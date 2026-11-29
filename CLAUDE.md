@@ -339,6 +339,7 @@ export function useCreateThing({ mutationConfig }: { mutationConfig?: MutationCo
 - **Los mensajes de éxito no van en el hook**: el llamador hace `notify(SUCCESS_MESSAGES.thing.created)`; errores `notify(getErrorMessage(error), { variant: "error" })`.
 
 ### Contrato con el backend real (eval-col)
+- **Valores de lista (selects, combos, radios de catálogo):** salen del anexo de listas de la especificación, cargados de `TLISTA_VALOR` por su endpoint (`useCatalogo` / `fetchSelectCategory`); nunca un array fijo en el front ni copiado del prototipo. Si el endpoint no existe, se pide al backend.
 - Bodies en **UPPER_SNAKE** exactamente como los bindings SQL (`FK_TGRUPO`, `PAGEINDEX`/`PAGE_INDEX`, `SORTING: { ID, DESC }`…). El nombre exacto varía por endpoint: **copiá el del endpoint vecino o la colección Postman**, no lo inventes.
 - **El validador de placeholders rechaza cualquier hoja no declarada**: aplaná catálogos a `.id`, sacá `id` y campos read-only, sacá campos solo-front (`operatingLicense`, `minAbsences`, `isPrincipal`…). Respetá typos del backend (`comune`).
 - Respuestas snake_case → mapear a camelCase en el archivo de query. `total_count` suele venir repetido en cada fila; `pageCount` se calcula en front. Paginación **0-based**.
