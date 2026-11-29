@@ -488,12 +488,19 @@ Las definió el equipo de diseño (ajustadas a lo acordado en §7): el prototipo
 - En un grupo de botones, el primario va siempre al final (a la derecha).
 
 **Tablas**
-- Acciones de fila: iconos sueltos con tooltip en la columna `actions` (aparecen al hover), nunca un menú ⁞. Eliminar: `TrashIcon` con `color="destructive"` (rojo, también en hover).
+- Acciones de fila: iconos sueltos con tooltip en la columna `actions` (aparecen al hover), con el componente común `AccionesFila`. Hasta `MAX_ACCIONES_VISIBLES` (6) van como iconos; con más, las 6 primeras como iconos y el sobrante en un ⋮. Nunca un `DropdownMenu` propio por fila; el ⋮ que dibuja el prototipo no es una diferencia. Las que no aplican se deshabilitan, no se ocultan. Eliminar: `TrashIcon` con `color="destructive"` (rojo, también en hover).
 - Encabezados o labels que necesitan explicación: ⓘ con tooltip (`TituloConAyuda`, `src/components/titulo-con-ayuda.tsx`).
 - Filas inactivas o anuladas: `isRowMuted` (la fila atenuada al 50% que pone `DataTable`; los iconos del hover quedan al 100%). Misma opacidad en ítems inactivos de paneles y tarjetas.
 - Columnas de solo números: encabezado y celdas centrados (`text-center tabular-nums`).
 - No forzar anchos ni `nowrap` por columna sin necesidad: el reparto del ancho lo decide `DataTable` (columna `growColumnId` absorbe el sobrante). No midas el DOM ni dupliques renders para ajustarlo.
 - Etiqueta Inactivo: `Badge variant="soft" color="neutral"`.
+- Toda columna salvo la de acciones se puede ocultar desde «Columnas visibles». `DataTable` solo lista las que tienen `accessorFn` (o `accessorKey`) y `meta.label`; una columna con solo `id` + `cell` desaparece del menú en silencio.
+
+**Layout**
+- Páginas y secciones a todo el ancho: nada de `max-w-*` salvo en `DialogContent`.
+
+**Combos con búsqueda remota**
+- Al elegir una opción, Base UI reporta su id como texto de búsqueda. Filtrar por `details.reason` con `TYPING_REASONS` (`src/components/ui/combobox.tsx`): solo lo tecleado busca. Comparar con la etiqueta no sirve.
 
 **Formularios y modales**
 - `*` de obligatorio en rojo, después del texto del label. También en interruptores y campos de solo lectura que siempre tienen valor, si el prototipo los marca.
