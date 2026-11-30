@@ -88,7 +88,7 @@ function MenuAcciones({ etiqueta, acciones, extra }: { etiqueta: string; accione
           {acciones.map((a, i) => (
             <Fragment key={a.id}>
               {a.separada && i > 0 && <DropdownMenuSeparator />}
-              <DropdownMenuItem disabled={a.disabled} onClick={a.onSelect}>
+              <DropdownMenuItem className="px-2.5 py-1.5 [&_svg:not([class*='size-'])]:size-[15px]" disabled={a.disabled} onClick={a.onSelect}>
                 {a.icon}
                 {a.label}
               </DropdownMenuItem>
