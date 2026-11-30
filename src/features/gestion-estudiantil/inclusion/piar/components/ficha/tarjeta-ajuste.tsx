@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { CheckCircleIcon, PencilIcon } from "@/components/ui/icons"
 
+import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { usePeriodosPiarQuery } from "@/features/gestion-estudiantil/inclusion/piar/api/query/use-piar-query"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { Ajuste } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
@@ -59,10 +59,13 @@ export function TarjetaAjuste({ ajuste, indice, piarId, editaAjuste, puedeEditar
         {editaAjuste && (
           <span className="ml-auto flex items-center gap-1">
             {ajuste.por_mapear && sensible && <BotonSeccion disabled={bloqueado} onClick={() => onDialogo({ tipo: "asignar", ajuste, indice })}>Asignar asignatura</BotonSeccion>}
-            <Button size="icon-xs" variant="ghost" color="neutral" aria-label="Modificar ajuste" disabled={bloqueado} onClick={() => onDialogo({ tipo: "ajuste", ajuste })}>
-              <PencilIcon />
-            </Button>
             {sensible && <BotonQuitar disabled={bloqueado} onClick={() => onDialogo({ tipo: "quitarAjuste", ajuste })} />}
+            {/* FIC.1: Modificar ajuste va en el ⋮ del ajuste; `bloqueado` sale de `puede_modificar` del expediente (FIC.4). */}
+            <AccionesFila
+              modo="menu"
+              etiqueta={`Acciones del ajuste ${ajuste.asignatura_nombre ?? indice}`}
+              acciones={[{ id: "modificar", label: "Modificar ajuste", icon: <PencilIcon />, disabled: bloqueado, onSelect: () => onDialogo({ tipo: "ajuste", ajuste }) }]}
+            />
           </span>
         )}
       </header>
