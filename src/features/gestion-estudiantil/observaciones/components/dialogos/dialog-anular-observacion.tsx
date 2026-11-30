@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { ProhibitIcon } from "@/components/ui/icons"
@@ -35,8 +36,8 @@ export function DialogAnularObservacion({ observacion: o, onClose }: Props) {
   const [motivo, setMotivo] = useState("")
   const mut = useAnularObservacion({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Observación anulada.", { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : "Observación anulada.", { variant: "success" })
         onClose()
       },
       onError: (e: Error) => s.setError(e),

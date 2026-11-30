@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
@@ -73,8 +74,8 @@ export function DialogoInscribir({ actividad: a, onClose }: Props) {
 
   const mut = useInscribirEstudiante({
     mutationConfig: {
-      onSuccess: () => {
-        avisarExito(notify, "Estudiante inscrito.")
+      onSuccess: (r) => {
+        avisarExito(notify, r?.queued ? QUEUED_MESSAGE : "Estudiante inscrito.")
         onClose()
       },
       onError: (e: Error) => {

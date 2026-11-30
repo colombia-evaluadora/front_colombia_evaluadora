@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { parseDateValue } from "@/lib/date-value"
@@ -78,7 +79,8 @@ export function useReconocimientoForm({ modo, otorgantes, onClose }: Opciones) {
     mutationConfig: {
       onSuccess: (filas) => {
         const n = Array.isArray(filas) ? filas.length : 1
-        notify(n > 1 ? `${n} reconocimientos creados.` : "Reconocimiento creado.", { variant: "success" })
+        if ((filas as { queued?: boolean }).queued) notify(QUEUED_MESSAGE, { variant: "success" })
+        else notify(n > 1 ? `${n} reconocimientos creados.` : "Reconocimiento creado.", { variant: "success" })
         onClose()
       },
       onError,
@@ -86,8 +88,8 @@ export function useReconocimientoForm({ modo, otorgantes, onClose }: Opciones) {
   })
   const modificar = useModificarReconocimiento({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Reconocimiento modificado.", { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : "Reconocimiento modificado.", { variant: "success" })
         onClose()
       },
       onError,
@@ -95,8 +97,8 @@ export function useReconocimientoForm({ modo, otorgantes, onClose }: Opciones) {
   })
   const otorgar = useOtorgarSugerencia({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Reconocimiento otorgado.", { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : "Reconocimiento otorgado.", { variant: "success" })
         onClose()
       },
       onError,

@@ -14,6 +14,7 @@ export function useActividadesMutation<F extends (input: any) => Promise<any>>(
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
     mutationFn: fn,
+    networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: actividadesKeys.all })

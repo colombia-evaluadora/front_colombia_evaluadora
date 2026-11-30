@@ -70,6 +70,12 @@ export const evalCol = {
     return toRows<T>(await api.post(`${PREFIX}${url}`, data, { readOnly: true }))
   },
 
+  /** POST de ESCRITURA que devuelve una lista (p. ej. un alta que crea una fila por estudiante):
+   *  a diferencia de `postRows`, lleva `Idempotency-Key` (la de la outbox si se pasa en `config`). */
+  async postWriteRows<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T[]> {
+    return toRows<T>(await api.post(`${PREFIX}${url}`, data, config))
+  },
+
   /** PATCH que devuelve un único recurso. */
   async patchRow<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
     return toRow<T>(await api.patch(`${PREFIX}${url}`, data, config), url)

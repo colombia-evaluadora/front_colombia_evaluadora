@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -24,8 +25,8 @@ export function DialogAnularReconocimiento({ reconocimiento: r, onClose }: Props
   const [motivo, setMotivo] = useState("")
   const mut = useAnularReconocimiento({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Reconocimiento anulado.", { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : "Reconocimiento anulado.", { variant: "success" })
         onClose()
       },
       onError: (e: Error) => s.setError(e),

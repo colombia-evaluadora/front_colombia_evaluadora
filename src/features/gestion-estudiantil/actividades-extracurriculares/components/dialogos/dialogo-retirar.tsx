@@ -1,5 +1,6 @@
 import { useNotify } from "@/components/notice/notice-context"
 import { PersonRemoveIcon } from "@/components/ui/icons"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
@@ -20,8 +21,8 @@ export function DialogoRetirar({ actividadNombre, participante: p, onClose }: Pr
   const s = useEstadoDialogo()
   const mut = useRetirarParticipante({
     mutationConfig: {
-      onSuccess: () => {
-        avisarExito(notify, "Participante retirado.")
+      onSuccess: (r) => {
+        avisarExito(notify, r?.queued ? QUEUED_MESSAGE : "Participante retirado.")
         onClose()
       },
       onError: (e: Error) => s.setError(e),

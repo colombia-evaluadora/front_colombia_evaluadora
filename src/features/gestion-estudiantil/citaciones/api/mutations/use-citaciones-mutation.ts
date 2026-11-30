@@ -14,6 +14,7 @@ export function useCitacionesMutation<F extends (input: any) => Promise<any>>(fn
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
     mutationFn: fn,
+    networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: citacionesKeys.all })
