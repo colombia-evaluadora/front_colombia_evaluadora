@@ -32,7 +32,7 @@ import { useMatriculaDependentCatalogsQuery } from "@/features/coverage/matricul
 import { useMatriculaPeriodosAbiertosQuery } from "@/features/coverage/matricula/api/query/use-matricula-periodos-abiertos"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { XIcon } from "@/components/ui/icons"
+import { FunnelXIcon, XIcon } from "@/components/ui/icons"
 import { SearchMatricula } from "@/features/coverage/matricula/components/search/search-matricula"
 import { ExportMatriculaDialog } from "@/features/coverage/matricula/components/dialogs/dialog-export-matricula"
 import { BarraLote } from "@/features/coverage/matricula/components/dialogs/acciones/barra-lote"
@@ -53,10 +53,11 @@ const EXPORT_KEYS_EXTRA: Partial<Record<string, string | string[]>> = {
 interface MatriculaDataTableProps {
   title: ReactNode
   action?: ReactNode
-  titleAction?: ReactNode
+  /** Acciones secundarias de la línea del buscador, antes de Exportar (p. ej. la configuración de parámetros, CLAUDE.md §13). */
+  accionesSecundarias?: ReactNode
 }
 
-export function MatriculaDataTable({ title, action, titleAction }: MatriculaDataTableProps) {
+export function MatriculaDataTable({ title, action, accionesSecundarias }: MatriculaDataTableProps) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
 
   const { filters, queryFilters, applyFilters, clearAllFilters, activeFilterCount } =
@@ -145,7 +146,7 @@ export function MatriculaDataTable({ title, action, titleAction }: MatriculaData
     <NoticeProvider>
       <TableScreen>
         <TableScreenHeader>
-          <TableScreenTitle action={titleAction}>{title}</TableScreenTitle>
+          <TableScreenTitle>{title}</TableScreenTitle>
           <AvisoSolicitudesRetiro
             filtrando={filters.solicitud === "CON_SOLICITUD"}
             onFiltrar={() => applyFilters({ ...filters, solicitud: "CON_SOLICITUD" })}
@@ -165,6 +166,7 @@ export function MatriculaDataTable({ title, action, titleAction }: MatriculaData
               />
 
               <TableScreenActions>
+                {accionesSecundarias}
                 <OnlineOnlyAction>
                   <ExportMatriculaDialog filters={queryFilters} columns={exportColumns} />
                 </OnlineOnlyAction>
@@ -187,6 +189,7 @@ export function MatriculaDataTable({ title, action, titleAction }: MatriculaData
                     </Badge>
                   ))}
                   <Button type="button" variant="link" color="primary" size="sm" onClick={clearAllFilters}>
+                    <FunnelXIcon data-icon="inline-start" />
                     Limpiar filtros
                   </Button>
                 </div>
@@ -214,6 +217,7 @@ export function MatriculaDataTable({ title, action, titleAction }: MatriculaData
                 <span className="inline-flex flex-col items-center gap-1">
                   No hay estudiantes que coincidan con la búsqueda y los filtros aplicados.
                   <Button type="button" variant="link" color="primary" size="sm" onClick={clearAllFilters}>
+                    <FunnelXIcon data-icon="inline-start" />
                     Limpiar filtros
                   </Button>
                 </span>

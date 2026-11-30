@@ -4,15 +4,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, DotsThreeVerticalIcon, EyeIcon, FileDownloadOutlinedIcon, PaperclipIcon, PlusIcon, SpinnerIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, EyeIcon, FileDownloadOutlinedIcon, PaperclipIcon, PlusIcon, SpinnerIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -44,6 +37,7 @@ import {
   type TipoSoporte,
 } from "@/features/coverage/matricula/api/soportes"
 import { MatriculaFormSection } from "./fields"
+import { AccionesFila, BotonAccion } from "@/features/coverage/matricula/components/dialogs/acciones/boton-accion"
 
 type Aviso = { id: number; message: string } | null
 const OBS_MIN = 10
@@ -209,48 +203,19 @@ export function MatriculaSoportesSection({ matriculaId, editable, revisable = ed
                       {s?.revisadoPor ? `${s.revisadoPor} · ${formatearFecha(s.revisadoAt)}` : "—"}
                     </TableCell>
                     <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              color="neutral"
-                              size="icon-sm"
-                              aria-label={`Acciones de ${fila.sub ? `${fila.etiqueta}, ${fila.sub}` : fila.etiqueta}`}
-                            />
-                          }
-                        >
-                          <DotsThreeVerticalIcon />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-44">
-                          <DropdownMenuItem disabled={!cargado} onClick={() => setViendo(fila)}>
-                            <EyeIcon /> Ver archivo
-                          </DropdownMenuItem>
-                          {editable ? (
-                            <DropdownMenuItem disabled={!cargado} onClick={() => setReemplazando(fila)}>
-                              <UploadSimpleIcon /> Reemplazar
-                            </DropdownMenuItem>
-                          ) : null}
-                          {revisable ? (
-                            <DropdownMenuItem disabled={!cargado} onClick={() => setRevisando(fila)}>
-                              <CheckIcon /> Revisar soporte
-                            </DropdownMenuItem>
-                          ) : null}
-                          {editable ? (
-                            <>
-                              {fila.tipo === "OTRO" ? (
-                                <>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem variant="destructive" onClick={() => setQuitando(fila)}>
-                                    <TrashIcon /> Quitar
-                                  </DropdownMenuItem>
-                                </>
-                              ) : null}
-                            </>
-                          ) : null}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      {/* Íconos sueltos con tooltip, «Ver archivo» primero; sin menú ⁞ (CLAUDE.md §13). */}
+                      <AccionesFila limite={6}>
+                        <BotonAccion modo="icon" label="Ver archivo" Icon={EyeIcon} disabled={!cargado} onClick={() => setViendo(fila)} />
+                        {editable ? (
+                          <BotonAccion modo="icon" label="Reemplazar" Icon={UploadSimpleIcon} disabled={!cargado} onClick={() => setReemplazando(fila)} />
+                        ) : null}
+                        {revisable ? (
+                          <BotonAccion modo="icon" label="Revisar soporte" Icon={CheckIcon} disabled={!cargado} onClick={() => setRevisando(fila)} />
+                        ) : null}
+                        {editable && fila.tipo === "OTRO" ? (
+                          <BotonAccion modo="icon" label="Quitar" Icon={TrashIcon} destructivo onClick={() => setQuitando(fila)} />
+                        ) : null}
+                      </AccionesFila>
                     </TableCell>
                   </TableRow>
                 )

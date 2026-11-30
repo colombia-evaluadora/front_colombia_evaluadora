@@ -1,5 +1,6 @@
 import { useAsistenteMatricula } from "@/features/coverage/matricula/hooks/use-asistente-matricula"
 import { useEstudianteExistenteQuery } from "@/features/coverage/matricula/api/query/use-estudiante-existente"
+import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import {
   AvisoGradoTraslado,
   VerificacionEstudianteExistente,
@@ -54,8 +55,7 @@ import { MatriculaFormBody } from "@/features/coverage/matricula/components/form
 import {
   createEmptySupportFiles,
   createInitialMatriculaValues,
-  getMatriculaFieldErrorMessage,
-  pickMatriculaErrorField,
+  getMatriculaPendingMessage,
   validateMatricula,
   type MatriculaAccountsFound,
 } from "@/features/coverage/matricula/utils/matricula-form-defaults"
@@ -403,7 +403,7 @@ function AddMatriculaPageContent() {
       dismiss()
       return
     }
-    notify(getMatriculaFieldErrorMessage(pickMatriculaErrorField(missingFields, values), values), {
+    notify(getMatriculaPendingMessage(missingFields, values), {
       variant: "error",
       autoCloseMs: 0,
     })
@@ -558,7 +558,7 @@ function AddMatriculaPageContent() {
 
   // Conteo en vivo (prototipo C.1.AGR): lo mismo que bloquearía el Guardar.
   const pendingFields = validateMatricula(values, undefined, fieldSettings, accountsFound, validacion)
-
+  // «Ver N pendientes»: abre la sección del primer campo que falta y lo enfoca.
   function showFirstPending() {
     const id = pendingFields.find((fieldId) => document.getElementById(fieldId))
     if (!id) return
@@ -572,6 +572,11 @@ function AddMatriculaPageContent() {
   }
 
   const saving = createMatricula.isPending
+  // Sin nada escrito (los valores por defecto no cuentan): Guardar deshabilitado y Cerrar en lugar de Cancelar
+  // (CLAUDE.md §13, igual que Editar matrícula). La base ya trae los predeterminados del establecimiento.
+  const hayCambios =
+    JSON.stringify(values) !== JSON.stringify(initialValuesRef.current) ||
+    Object.values(files).some((lista) => Array.isArray(lista) && lista.length > 0)
   const nombreEstudiante = [values.student.firstName, values.student.lastName].filter(Boolean).join(" ")
   // Cancelar con datos o archivos sin guardar pregunta antes de salir.
   const [confirmarSalida, setConfirmarSalida] = useState(false)
@@ -588,6 +593,8 @@ function AddMatriculaPageContent() {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
+          // Miga: la pantalla cuelga de Matrícula (CLAUDE.md §13, encabezado con miga).
+          ruta="Matrícula"
           action={
             <div className="flex flex-wrap items-center justify-end gap-2">
               {pendingFields.length > 0 ? (
@@ -596,7 +603,8 @@ function AddMatriculaPageContent() {
                   <CaretRightIcon data-icon="inline-end" />
                 </Button>
               ) : null}
-              <Button type="button" variant="outline" color="neutral" size="sm" onClick={cancelar}>
+              {/* Cancelar con datos o archivos sin guardar pregunta antes de salir. */}
+              <Button type="button" variant="outline" color="neutral" size="sm" disabled={saving} onClick={cancelar}>
                 <XIcon data-icon="inline-start" />
                 Cancelar
               </Button>
@@ -605,7 +613,7 @@ function AddMatriculaPageContent() {
                 variant="fill"
                 color="primary"
                 size="sm"
-                disabled={saving}
+                disabled={saving || !hayCambios}
                 aria-busy={saving}
                 onClick={() => handleSave("close")}
               >
@@ -627,6 +635,8 @@ function AddMatriculaPageContent() {
       <TableScreenBody>
         <MatriculaPendingContext value={pendingFields}>
         <div id={ADD_MATRICULA_FORM_ID} className="flex flex-col gap-4 [counter-reset:seccion]">
+          {/* Formulario largo: buscador de campos (CLAUDE.md §13), como en Editar y Ver detalle. */}
+          <DetalleConBusqueda etiqueta="Buscar un campo o valor">
           <MatriculaFormBody
             // AGR.2: el aviso del traslado va en el bloque 2; en el 1 queda el error corto del Grado.
             avisoEstudiante={
@@ -664,6 +674,7 @@ function AddMatriculaPageContent() {
               Las asignaturas obligatorias del plan quedan matriculadas solas.
             </p>
           </div>
+          </DetalleConBusqueda>
         </div>
         </MatriculaPendingContext>
       </TableScreenBody>

@@ -5,7 +5,7 @@ import { TableScreenTabs, TableScreenTitle } from "@/components/layout/table-scr
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { OnlineOnlyAction } from "@/components/offline/online-only-action"
 import { Button } from "@/components/ui/button"
-import { PlusIcon } from "@/components/ui/icons"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { paths } from "@/config/paths"
 import { coberturaComplementariaRoute } from "@/router"
@@ -44,39 +44,46 @@ function Contenido() {
   const { puedeCrear } = useMenuPermission(MENU_COMPLEMENTARIA)
   const [nuevoConvenio, setNuevoConvenio] = useState(false)
 
+  // Botón de crear de cada pestaña: va en su barra, a la derecha del buscador (CLAUDE.md §13).
+  const accion =
+    tab === "convenios" && puedeCrear ? (
+      <OnlineOnlyAction>
+        <Button type="button" variant="fill" color="primary" size="sm" onClick={() => setNuevoConvenio(true)}>
+          <ControlPointIcon data-icon="inline-start" />
+          Nuevo convenio
+        </Button>
+      </OnlineOnlyAction>
+    ) : tab === "postulaciones" && puedeCrear ? (
+      <OnlineOnlyAction>
+        <Button
+          render={<Link to={paths.app.coberturaPostulacionNueva.getHref()} />}
+          nativeButton={false}
+          variant="fill"
+          color="primary"
+          size="sm"
+        >
+          <ControlPointIcon data-icon="inline-start" />
+          Nueva postulación
+        </Button>
+      </OnlineOnlyAction>
+    ) : tab === "convocatorias" && puedeCrear ? (
+      <OnlineOnlyAction>
+        <Button
+          render={<Link to={paths.app.coberturaConvocatoriaNueva.getHref()} />}
+          nativeButton={false}
+          variant="fill"
+          color="primary"
+          size="sm"
+        >
+          <ControlPointIcon data-icon="inline-start" />
+          Nueva convocatoria
+        </Button>
+      </OnlineOnlyAction>
+    ) : null
+
   const encabezado = (
     <>
-      <TableScreenTitle
-        action={
-          tab === "convenios" && puedeCrear ? (
-            <OnlineOnlyAction>
-              <Button type="button" variant="fill" color="primary" size="sm" onClick={() => setNuevoConvenio(true)}>
-                <PlusIcon data-icon="inline-start" />
-                Nuevo convenio
-              </Button>
-            </OnlineOnlyAction>
-          ) : (tab === "convocatorias" || tab === "postulaciones") && puedeCrear ? (
-            <OnlineOnlyAction>
-              <Button
-                render={
-                  <Link
-                    to={tab === "convocatorias" ? paths.app.coberturaConvocatoriaNueva.getHref() : paths.app.coberturaPostulacionNueva.getHref()}
-                  />
-                }
-                nativeButton={false}
-                variant="fill"
-                color="primary"
-                size="sm"
-              >
-                <PlusIcon data-icon="inline-start" />
-                {tab === "convocatorias" ? "Nueva convocatoria" : "Nueva postulación"}
-              </Button>
-            </OnlineOnlyAction>
-          ) : null
-        }
-      >
-        Matrícula complementaria
-      </TableScreenTitle>
+      <TableScreenTitle>Matrícula complementaria</TableScreenTitle>
       <TableScreenTabs>
         <Tabs
           value={tab}
@@ -96,12 +103,13 @@ function Contenido() {
     </>
   )
 
-  if (tab === "convocatorias") return <ConvocatoriasTab encabezado={encabezado} />
-  if (tab === "postulaciones") return <PostulacionesTab encabezado={encabezado} />
+  if (tab === "convocatorias") return <ConvocatoriasTab encabezado={encabezado} accion={accion} />
+  if (tab === "postulaciones")
+    return <PostulacionesTab encabezado={encabezado} accion={accion} />
   if (tab === "convenios")
     return (
       <>
-        <ConveniosTab encabezado={encabezado} />
+        <ConveniosTab encabezado={encabezado} accion={accion} />
         {nuevoConvenio ? <DialogNuevoConvenio onOpenChange={setNuevoConvenio} /> : null}
       </>
     )
