@@ -88,6 +88,12 @@ const configuracion = (): ConfiguracionEspacio => ({
   herramientas,
   tieneContenido: true,
   puedeEditar: true,
+  disponibles: [
+    { codigo: "CHAT", nombre: "Chat" },
+    { codigo: "FORO", nombre: "Foro" },
+    { codigo: "ENCUESTAS", nombre: "Encuestas" },
+    { codigo: "EQUIPOS", nombre: "Equipos" },
+  ],
 })
 
 const filas = (rows: unknown[]) => HttpResponse.json({ rows })
@@ -109,7 +115,7 @@ export const comunicacionesEspaciosHandlers = [
     filas([
       Number(params.actividad) === ACTIVIDAD
         ? configuracion()
-        : { espacioId: null, herramientas: [], tieneContenido: false, puedeEditar: true },
+        : { ...configuracion(), espacioId: null, herramientas: [], tieneContenido: false },
     ]),
   ),
   http.put(URL("/actividad/:actividad"), async ({ request }) => {

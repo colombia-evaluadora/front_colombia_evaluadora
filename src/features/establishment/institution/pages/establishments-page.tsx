@@ -4,25 +4,25 @@ import { TableScreenTabs, TableScreenTitle } from "@/components/layout/table-scr
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { establishmentsRoute } from "@/router"
 
-import type { PestanaEstablecimientos } from "@/features/establishment/institution/api/schema"
+import {
+  PESTANAS_ESTABLECIMIENTOS,
+  type PestanaEstablecimientos,
+} from "@/features/establishment/institution/api/schema"
 import { usePuedeGestionarEstablecimientosQuery } from "@/features/establishment/institution/api/query/use-puede-gestionar-establecimientos"
 import { useOrientacionesPendientesQuery } from "@/features/establishment/institution/api/query/use-orientaciones-recibidas"
 import { OrientacionesTab } from "@/features/establishment/institution/components/orientaciones/orientaciones-tab"
+import { HerramientasTab } from "@/features/establishment/institution/components/herramientas/herramientas-tab"
 import { VinculosTab } from "@/features/establishment/institution/components/vinculos/vinculos-tab"
 import { EstablishmentsDataTable } from "@/features/establishment/institution/components/table/table-establishments"
 import { useAccesoGestion } from "@/features/establishment/institution/hooks/use-acceso-gestion"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
-/** Pestañas que todavía no tienen pantalla: se ven, deshabilitadas, como en el prototipo. */
-const PESTANAS_PENDIENTES = ["Herramientas externas"]
-
 /**
- * Vista Establecimientos con sus pestañas (informe, 2, 2.3 y 2.4). Orientaciones y Vínculos de participación
- * solo para el Administrador y el Gestor administrativo del establecimiento y el Superadministrador.
+ * Vista Establecimientos con sus pestañas (informe, 2, 2.3, 2.4 y 2.5). Orientaciones, Vínculos de participación
+ * y Herramientas externas solo para el Administrador y el Gestor administrativo del establecimiento y el Superadministrador.
  */
 export function EstablishmentsPage() {
   const search = establishmentsRoute.useSearch()
@@ -45,7 +45,7 @@ export function EstablishmentsPage() {
       // La paginación y el orden son de cada tabla: al cambiar de pestaña vuelven al inicio.
       search: (prev) => ({
         ...prev,
-        tab: value === "orientaciones" || value === "vinculos" ? value : undefined,
+        tab: PESTANAS_ESTABLECIMIENTOS.find((p) => p === value),
         page: 0,
         sortBy: undefined,
         sortDir: undefined,
@@ -72,16 +72,9 @@ export function EstablishmentsPage() {
             {acceso.visible ? (
               <TabsTrigger value="vinculos">Vínculos de participación</TabsTrigger>
             ) : null}
-            {PESTANAS_PENDIENTES.map((label) => (
-              <Tooltip key={label}>
-                <TooltipTrigger render={<span className="inline-flex" />}>
-                  <TabsTrigger value={label} disabled>
-                    {label}
-                  </TabsTrigger>
-                </TooltipTrigger>
-                <TooltipContent>Disponible próximamente</TooltipContent>
-              </Tooltip>
-            ))}
+            {acceso.visible ? (
+              <TabsTrigger value="herramientas">Herramientas externas</TabsTrigger>
+            ) : null}
           </TabsList>
         </Tabs>
       </TableScreenTabs>
@@ -90,6 +83,7 @@ export function EstablishmentsPage() {
 
   if (tab === "orientaciones") return <OrientacionesTab encabezado={encabezado} acceso={acceso} />
   if (tab === "vinculos") return <VinculosTab encabezado={encabezado} acceso={acceso} />
+  if (tab === "herramientas") return <HerramientasTab encabezado={encabezado} acceso={acceso} />
 
   return (
     <EstablishmentsDataTable
