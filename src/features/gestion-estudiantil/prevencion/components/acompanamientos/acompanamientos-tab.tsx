@@ -1,6 +1,6 @@
 "use no memo"
 
-import { useCallback, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useState, type ReactNode } from "react"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
@@ -27,6 +27,7 @@ import type {
   AccionAcomp,
   AccionReporteConsumo,
 } from "@/features/gestion-estudiantil/prevencion/components/acompanamientos/acciones-acompanamiento"
+import { useConsumoAccess } from "@/features/gestion-estudiantil/prevencion/api/use-consumo-access"
 import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-navegacion-prevencion"
 import { useDialogosAcompanamiento } from "@/features/gestion-estudiantil/prevencion/components/acompanamientos/dialogos/use-dialogos-acompanamiento"
 import { resumenDesdeFila } from "@/features/gestion-estudiantil/prevencion/utils/formularios-acompanamiento"
@@ -36,7 +37,13 @@ import {
   useReportesConsumoLista,
 } from "@/features/gestion-estudiantil/prevencion/hooks/use-acompanamientos-lista"
 
-type Vista = "acompanamientos" | "reportes"
+const DialogReportarConsumo = lazy(() =>
+  import("@/features/gestion-estudiantil/prevencion/components/acompanamientos/dialogos/dialog-reportar-consumo").then((m) => ({
+    default: m.DialogReportarConsumo,
+  })),
+)
+
+type Vista ="acompanamientos" | "reportes"
 
 interface Props {
   tabs: ReactNode
@@ -53,6 +60,10 @@ interface Props {
 export function AcompanamientosTab({ tabs, tipo, verReportes = false, puedeCrear = false, puedeExportar = false }: Props) {
   const { irAcompNuevo } = useNavegacionPrevencion()
   const [vista, setVista] = useState<Vista>("acompanamientos")
+  const [reportar, setReportar] = useState(false)
+  const consumo = useConsumoAccess()
+  // Quien no crea acompañamientos (Supervisor de sede, Administrador) reporta consumo en su lugar (G.8.CON.7a/7c).
+  const reportarEnLugar = tipo === "CONSUMO" && !puedeCrear && consumo.puedeReportar
   const actual: Vista = tipo === "CONSUMO" && verReportes ? vista : "acompanamientos"
 
   const selector =
@@ -84,10 +95,17 @@ export function AcompanamientosTab({ tabs, tipo, verReportes = false, puedeCrear
               <FileXlsIcon data-icon="inline-start" />
               Exportar para el SIUCE
             </Button>
-            <Button size="sm" type="button" disabled={!puedeCrear} onClick={() => irAcompNuevo(tipo)}>
-              <ControlPointIcon data-icon="inline-start" />
-              Nuevo acompañamiento
-            </Button>
+            {reportarEnLugar ? (
+              <Button size="sm" type="button" onClick={() => setReportar(true)}>
+                <ControlPointIcon data-icon="inline-start" />
+                Reportar consumo
+              </Button>
+            ) : (
+              <Button size="sm" type="button" disabled={!puedeCrear} onClick={() => irAcompNuevo(tipo)}>
+                <ControlPointIcon data-icon="inline-start" />
+                Nuevo acompañamiento
+              </Button>
+            )}
           </div>
         }
       >
@@ -97,10 +115,19 @@ export function AcompanamientosTab({ tabs, tipo, verReportes = false, puedeCrear
     </>
   )
 
-  return actual === "reportes" ? (
-    <VistaReportes encabezado={encabezado} selector={selector} />
-  ) : (
-    <VistaAcompanamientos key={tipo} tipo={tipo} encabezado={encabezado} selector={selector} />
+  return (
+    <>
+      {actual === "reportes" ? (
+        <VistaReportes encabezado={encabezado} selector={selector} puedeVincular={puedeCrear} />
+      ) : (
+        <VistaAcompanamientos key={tipo} tipo={tipo} encabezado={encabezado} selector={selector} />
+      )}
+      {reportar && (
+        <Suspense fallback={null}>
+          <DialogReportarConsumo onClose={() => setReportar(false)} />
+        </Suspense>
+      )}
+    </>
   )
 }
 
@@ -200,7 +227,7 @@ function VistaAcompanamientos({ tipo, encabezado, selector }: VistaProps & { tip
   )
 }
 
-function VistaReportes({ encabezado, selector }: VistaProps) {
+function VistaReportes({ encabezado, selector, puedeVincular }: VistaProps & { puedeVincular: boolean }) {
   const d = useDialogosAcompanamiento()
   const { abrir } = d
   const onAccion = useCallback(
@@ -208,7 +235,7 @@ function VistaReportes({ encabezado, selector }: VistaProps) {
       abrir({ dialogo: accion === "ver" ? "ver-reporte" : "vincular", reporte: fila }),
     [abrir],
   )
-  const l = useReportesConsumoLista(true, onAccion)
+  const l = useReportesConsumoLista(true, onAccion, puedeVincular)
   const { f, query, table, filters, pageIndex, pageSize } = l
   const { data, isPending, isError, error, refetch } = query
   const total = data?.totalCount ?? 0

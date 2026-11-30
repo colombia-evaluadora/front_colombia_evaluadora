@@ -49,7 +49,7 @@ export function DialogReportarConsumo({ matricula, estudiante, onClose }: Props)
   )
   const opcionesEstudiante = (estudiantes.data ?? []).map((e) => ({
     value: String(e.fk_tmatricula),
-    label: `${e.estudiante_nombre} · ${e.grado_grupo}`,
+    label: [e.estudiante_nombre, e.grado_grupo, e.sede_nombre, e.jornada_nombre].filter(Boolean).join(" · "),
   }))
   const matriculaElegida = prefijado ? matricula : elegida ? Number(elegida) : undefined
 
