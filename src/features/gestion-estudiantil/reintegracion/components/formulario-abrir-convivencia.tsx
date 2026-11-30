@@ -23,7 +23,7 @@ export function FormularioAbrirConvivencia({ caso }: { caso: CasoDetalle }) {
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          ruta="Reintegración"
+          ruta="Convivencia"
           action={
             <div className="flex shrink-0 items-center gap-2">
               <Button size="sm" variant="outline" color="neutral" onClick={form.volver} disabled={guardando}>
@@ -39,7 +39,7 @@ export function FormularioAbrirConvivencia({ caso }: { caso: CasoDetalle }) {
             </div>
           }
         >
-          Abrir caso de convivencia · {caso.estudiante_nombre}
+          Nuevo caso
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       </TableScreenHeader>

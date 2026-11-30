@@ -189,7 +189,7 @@ function CriterioForm({
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
-          ruta="Criterios de prioridad"
+          ruta={enUso ? "Criterio" : "Criterios de prioridad"}
           action={
             <div className="flex items-center gap-2">
               <Button size="sm" variant="outline" color="neutral" onClick={cancelar}>

@@ -34,14 +34,16 @@ export function toPiarFilters(search: string, f: PiarFiltros) {
   }
 }
 
+export const fetchGradosFiltroPiar = () =>
+  evalCol
+    .getRows<{ id: number; nombre: string }>(`${PIAR}/opciones/grados-filtro`)
+    .then((r): Opcion[] => r.map((g) => ({ value: String(g.id), label: g.nombre })))
+
 /** `GET /piar/opciones/grados-filtro`: grados de los PIAR visibles. */
 export function useGradosFiltroQuery() {
   return useQuery({
     queryKey: piarKeys.gradosFiltro(),
-    queryFn: () =>
-      evalCol
-        .getRows<{ id: number; nombre: string }>(`${PIAR}/opciones/grados-filtro`)
-        .then((r): Opcion[] => r.map((g) => ({ value: String(g.id), label: g.nombre }))),
+    queryFn: fetchGradosFiltroPiar,
     staleTime: 60_000,
   })
 }
@@ -127,7 +129,11 @@ export function useAsignaturasPiarQuery(piarId: number, enabled = true) {
 export function usePeriodosPiarQuery(piarId: number, ajuste: number | undefined) {
   return useQuery({
     queryKey: piarKeys.opciones(piarId, "periodos", ajuste),
-    queryFn: () => evalCol.getRows<PeriodoEvaluacionOpcion>(`${PIAR}/${piarId}/opciones/periodos-evaluacion?AJUSTE=${ajuste}`),
+    queryFn: () =>
+      evalCol
+        .getRows<PeriodoEvaluacionOpcion>(`${PIAR}/${piarId}/opciones/periodos-evaluacion?AJUSTE=${ajuste}`)
+        // Por número del período («Período 2» antes que «Período 10»).
+        .then((r) => [...r].sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }))),
     enabled: ajuste != null,
   })
 }
