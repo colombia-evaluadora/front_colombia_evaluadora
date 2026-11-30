@@ -8,8 +8,14 @@ import { BarraBusquedaFiltros } from "@/features/gestion-estudiantil/commons/com
 import { ComboOpciones as Combo } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { useSearchFiltros } from "@/features/gestion-estudiantil/commons/hooks/use-search-filtros"
 import type { Opcion } from "@/features/gestion-estudiantil/commons/utils/opcion"
-import { FILTROS_VACIOS, type PiarFiltros } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
+import { FILTROS_VACIOS, PROFESIONAL_SIN, PROFESIONAL_YO, type PiarFiltros } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import { piarKeys } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
+
+/** Valores que acepta el filtro del backend (V601): «Todos» es el valor vacío. */
+const OPCIONES_PROFESIONAL: Opcion[] = [
+  { value: PROFESIONAL_YO, label: "Yo" },
+  { value: PROFESIONAL_SIN, label: "Sin profesional a cargo" },
+]
 
 interface Props {
   search: string
@@ -43,6 +49,7 @@ export function BusquedaPiar({ search, filtros, onSearch, onFiltros, grados }: P
       optionTerm("jornada", "jornada", opciones.jornadaOpciones),
       optionTerm("grado", "grado", grados),
       optionTerm("estado", "estado", estados),
+      optionTerm("profesional", "profesional", OPCIONES_PROFESIONAL),
     ],
   })
   const { draft, setDraft } = s
@@ -73,6 +80,13 @@ export function BusquedaPiar({ search, filtros, onSearch, onFiltros, grados }: P
           value={draft.estado}
           options={estados}
           onChange={(estado) => setDraft({ ...draft, estado })}
+        />
+        <Combo
+          id="piar-profesional"
+          label="Profesional a cargo"
+          value={draft.profesional}
+          options={OPCIONES_PROFESIONAL}
+          onChange={(profesional) => setDraft({ ...draft, profesional })}
         />
         <Combo
           id="piar-grado"
