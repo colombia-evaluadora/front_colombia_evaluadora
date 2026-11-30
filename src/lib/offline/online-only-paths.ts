@@ -10,7 +10,10 @@ export const ONLINE_ONLY_PREFIXES = [
 ] as const
 
 /** Formularios que ya encolan sus cambios sin red (Fase 2, un módulo a la vez). */
-const FORMULARIOS_CON_COLA: readonly RegExp[] = [/^\/app\/gestion-estudiantil\/observador\//]
+const FORMULARIOS_CON_COLA: readonly RegExp[] = [
+  /^\/app\/gestion-estudiantil\/observador\//,
+  /^\/app\/cobertura\/matricula\/(agregar|detalle\/[^/]+\/editar)(\/|$)/,
+]
 
 export function isOnlineOnlyPath(pathname: string): boolean {
   return ONLINE_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
