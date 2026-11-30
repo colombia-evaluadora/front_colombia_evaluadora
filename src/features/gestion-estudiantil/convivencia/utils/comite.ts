@@ -313,7 +313,7 @@ export function desdeSesion(s: SesionDetalle): ValoresSesion {
       fk_caso: c.fk_caso,
       tipo_codigo: c.tipo_codigo,
       numero: String(c.numero),
-      decision: c.decision,
+      decision: c.decision ?? "",
       responsable: c.fk_funcionario_responsable != null ? String(c.fk_funcionario_responsable) : "",
       responsable_nombre: c.responsable_nombre ?? "",
       fecha_seguimiento: dia(c.fecha_seguimiento),
@@ -321,6 +321,17 @@ export function desdeSesion(s: SesionDetalle): ValoresSesion {
     otros: s.otros_temas ?? "",
   }
 }
+
+/**
+ * Registrar la sesión de una convocatoria (G.2.COM.SES.3c): Tipo, Objetivo, Orden del día, Hora, Lugar y Casos
+ * vienen de la convocatoria; la fecha es la de la reunión (hoy) y los asistentes y las decisiones se registran.
+ */
+export function desdeConvocatoria(s: SesionDetalle): ValoresSesion {
+  return { ...desdeSesion(s), fecha: HOY(), asistentes: [], elabora: "", adjuntosGuardados: [], otros: "" }
+}
+
+/** Solo una sesión Realizada tiene asistentes, quórum y acta; sin estado (backend viejo) se toma como Realizada. */
+export const esRealizada = (s: { estado?: string | null }) => (s.estado ?? "REALIZADA") === "REALIZADA"
 
 /** `conformacion`: el tipo de sesión es Conformación (registra la elección y no exige casos ni otros temas). */
 export function validarSesion(v: ValoresSesion, conformacion = false): ErroresSesion {
