@@ -46,6 +46,8 @@ import {
 } from "@tanstack/react-query"
 
 import { isNetworkError } from "@/lib/network-error"
+import { connectivityStore } from "@/lib/offline/connectivity"
+import { derivarLista } from "@/lib/offline/derivar-lista"
 import { conMetaPorDefecto, conservarEnMemoria } from "@/lib/offline/modulos-persistibles"
 
 /** Marca de las opciones cuyo `networkMode` decide este módulo (y no la query). */
@@ -85,6 +87,31 @@ export function syncQueryNetworkMode(query: Query): void {
 }
 
 /**
+ * Sin red, una lista con búsqueda o página que no se preparó se muestra armada desde lo guardado
+ * (`derivarLista`) como `placeholderData`: no se escribe en el cache ni se persiste, y al volver la
+ * red se pide la de verdad. Va ANTES del `placeholderData` propio de la query (el "dato anterior"
+ * de una paginación mostraría otra búsqueda).
+ */
+function conDerivacionSinRed<T extends { queryKey?: QueryKey; placeholderData?: unknown; meta?: Record<string, unknown> }>(
+  client: QueryClient,
+  options: T,
+): T {
+  if (!options.meta?.offline || !options.queryKey) return options
+  const propio = options.placeholderData
+  const queryKey = options.queryKey
+  return {
+    ...options,
+    placeholderData: (previo: unknown, previaQuery: unknown) => {
+      if (connectivityStore.getState().status === "offline") {
+        const derivado = derivarLista(client, queryKey)
+        if (derivado !== undefined) return derivado
+      }
+      return typeof propio === "function" ? (propio as (a: unknown, b: unknown) => unknown)(previo, previaQuery) : propio
+    },
+  }
+}
+
+/**
  * Un refetch que falla por RED deja la query en `error` aunque conserve su dato,
  * y casi todas las pantallas miran `isError` antes que `data`: la tabla decía
  * "no está guardada" con "Mostrando 1-1 de 1 registros" al pie. Pasa al cortarse
@@ -117,7 +144,7 @@ export class OfflineAwareQueryClient extends QueryClient {
       | QueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey, TPageParam>
       | DefaultedQueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey>,
   ): DefaultedQueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey> {
-    const defaulted = conservarEnMemoria(conMetaPorDefecto(super.defaultQueryOptions(options)))
+    const defaulted = conDerivacionSinRed(this, conservarEnMemoria(conMetaPorDefecto(super.defaultQueryOptions(options))))
     const query = defaulted.queryHash ? this.getQueryCache().get(defaulted.queryHash) : undefined
     return applyAutoNetworkMode(defaulted, query?.state.data !== undefined)
   }
