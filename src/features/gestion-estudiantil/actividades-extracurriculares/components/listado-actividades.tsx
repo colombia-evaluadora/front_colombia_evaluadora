@@ -45,6 +45,7 @@ export function ListadoActividades({ onFiltersChange }: { onFiltersChange: (f: A
           isPending={isPending}
           isError={isError}
           onRetry={refetch}
+          isRowMuted={(row) => !row.original.esta_activa}
           emptyMessage={
             f.hayFiltros ? "No hay actividades para los filtros aplicados." : "Aún no hay actividades en este período."
           }
