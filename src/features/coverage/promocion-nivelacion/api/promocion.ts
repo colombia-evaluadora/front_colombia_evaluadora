@@ -25,7 +25,8 @@ const BASE = "/cobertura-academica/promocion-nivelacion"
 const all = ["promocion-nivelacion"] as const
 export const promocionKeys = {
   all,
-  opciones: [...all, "opciones"] as const,
+  establecimientos: [...all, "establecimientos"] as const,
+  opciones: (ee: number | null) => [...all, "opciones", ee ?? "todos"] as const,
   reprobados: (p: unknown) => [...all, "reprobados", p] as const,
   areasDelAnio: (id: number) => [...all, "reprobados", id, "areas"] as const,
   previa: (ids: number[]) => [...all, "previa", ids] as const,
@@ -35,16 +36,39 @@ export const promocionKeys = {
 
 const nulo = (v: string | undefined) => (v ? Number(v) : null)
 
-export function useOpcionesPromocionQuery() {
+export async function fetchOpcionesPromocion(ee: number | null = null) {
+  return camelizar<OpcionesPromocion>(await evalCol.getRow(`${BASE}/opciones${ee != null ? `?ESTABLECIMIENTO=${ee}` : ""}`))
+}
+
+/** Filtros del alcance; con establecimiento elegido, solo los suyos. */
+export function useOpcionesPromocionQuery(ee: number | null) {
   return useQuery({
-    queryKey: promocionKeys.opciones,
-    queryFn: async () => camelizar<OpcionesPromocion>(await evalCol.getRow(`${BASE}/opciones`)),
+    queryKey: promocionKeys.opciones(ee),
+    queryFn: () => fetchOpcionesPromocion(ee),
     staleTime: 5 * 60_000,
   })
 }
 
+export type EstablecimientoPromocion = { id: number; nombre: string }
+
+export async function fetchEstablecimientosPromocion() {
+  return evalCol.getRows<EstablecimientoPromocion>(`${BASE}/establecimientos`)
+}
+
+/** Establecimientos del alcance: el selector aparece solo con más de uno (roles territoriales). */
+export function useEstablecimientosPromocionQuery() {
+  return useQuery({
+    queryKey: promocionKeys.establecimientos,
+    queryFn: fetchEstablecimientosPromocion,
+    staleTime: 10 * 60_000,
+  })
+}
+
+type FiltrosPromocion = Omit<PromocionSearch, "tab" | "page" | "pageSize">
+
 /** Filtros de cada pestaña; los reusa el export (mismos que la tabla). */
-export const filtrosReprobados = (s: PromocionSearch) => ({
+export const filtrosReprobados = (s: FiltrosPromocion) => ({
+  ESTABLECIMIENTO: nulo(s.ee),
   SEARCH: s.q || null,
   ANIO: s.anio ?? null,
   PERIODO: nulo(s.periodo),
@@ -54,32 +78,47 @@ export const filtrosReprobados = (s: PromocionSearch) => ({
   GRUPO: nulo(s.grupo),
 })
 
-export const filtrosPendientes = (s: PromocionSearch) => ({
+export const filtrosPendientes = (s: FiltrosPromocion) => ({
+  ESTABLECIMIENTO: nulo(s.ee),
   SEARCH: s.q || null,
   ANIO: s.anio ?? null,
   SEDE: nulo(s.sede),
   JORNADA: nulo(s.jornada),
+  GRADO: nulo(s.grado),
   SEGUIMIENTO: s.seguimiento ?? null,
 })
 
 type Pagina = { pageIndex: number; pageSize: number }
 
+/** Body de la lista: es también su key. */
+export const cuerpoReprobados = (s: FiltrosPromocion, p: Pagina) => ({
+  ...filtrosReprobados(s),
+  PAGE_INDEX: p.pageIndex,
+  PAGE_SIZE: p.pageSize,
+})
+
+export async function fetchReprobados(body: ReturnType<typeof cuerpoReprobados>) {
+  const rows = await evalCol.postRows<Record<string, unknown> & { total_count: number }>(`${BASE}/reprobados/query`, body)
+  return toPaginated(rows, { pageSize: body.PAGE_SIZE, map: (r) => camelizar<Reprobado>(r) })
+}
+
 export function useReprobadosQuery(s: PromocionSearch, p: Pagina) {
-  const body = { ...filtrosReprobados(s), PAGE_INDEX: p.pageIndex, PAGE_SIZE: p.pageSize }
+  const body = cuerpoReprobados(s, p)
   return useQuery({
     queryKey: promocionKeys.reprobados(body),
-    queryFn: async () => {
-      const rows = await evalCol.postRows<Record<string, unknown> & { total_count: number }>(`${BASE}/reprobados/query`, body)
-      return toPaginated(rows, { pageSize: p.pageSize, map: (r) => camelizar<Reprobado>(r) })
-    },
+    queryFn: () => fetchReprobados(body),
     placeholderData: keepPreviousData,
   })
+}
+
+export async function fetchAreasDelAnio(matriculaId: number) {
+  return camelizar<AreaDelAnio[]>(await evalCol.getRows(`${BASE}/reprobados/${matriculaId}/areas`))
 }
 
 export function useAreasDelAnioQuery(matriculaId: number) {
   return useQuery({
     queryKey: promocionKeys.areasDelAnio(matriculaId),
-    queryFn: async () => camelizar<AreaDelAnio[]>(await evalCol.getRows(`${BASE}/reprobados/${matriculaId}/areas`)),
+    queryFn: () => fetchAreasDelAnio(matriculaId),
   })
 }
 
@@ -91,22 +130,35 @@ export function usePreviaPromoverQuery(ids: number[]) {
   })
 }
 
+/** Body de la lista: es también su key. */
+export const cuerpoPendientes = (s: FiltrosPromocion, p: Pagina) => ({
+  ...filtrosPendientes(s),
+  PAGE_INDEX: p.pageIndex,
+  PAGE_SIZE: p.pageSize,
+})
+
+export async function fetchPendientes(body: ReturnType<typeof cuerpoPendientes>) {
+  const rows = await evalCol.postRows<Record<string, unknown> & { total_count: number }>(`${BASE}/pendientes/query`, body)
+  return toPaginated(rows, { pageSize: body.PAGE_SIZE, map: (r) => camelizar<Promovido>(r) })
+}
+
 export function usePendientesQuery(s: PromocionSearch, p: Pagina) {
-  const body = { ...filtrosPendientes(s), PAGE_INDEX: p.pageIndex, PAGE_SIZE: p.pageSize }
+  const body = cuerpoPendientes(s, p)
   return useQuery({
     queryKey: promocionKeys.pendientes(body),
-    queryFn: async () => {
-      const rows = await evalCol.postRows<Record<string, unknown> & { total_count: number }>(`${BASE}/pendientes/query`, body)
-      return toPaginated(rows, { pageSize: p.pageSize, map: (r) => camelizar<Promovido>(r) })
-    },
+    queryFn: () => fetchPendientes(body),
     placeholderData: keepPreviousData,
   })
+}
+
+export async function fetchDetallePromocion(promocionId: number) {
+  return camelizar<DetallePromocion>(await evalCol.getRow(`${BASE}/pendientes/${promocionId}`))
 }
 
 export function useDetallePromocionQuery(promocionId: number) {
   return useQuery({
     queryKey: promocionKeys.detalle(promocionId),
-    queryFn: async () => camelizar<DetallePromocion>(await evalCol.getRow(`${BASE}/pendientes/${promocionId}`)),
+    queryFn: () => fetchDetallePromocion(promocionId),
   })
 }
 

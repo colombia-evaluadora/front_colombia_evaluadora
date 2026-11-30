@@ -6,7 +6,7 @@ import {
 } from "@/features/coverage/matricula/components/verificacion-estudiante-existente"
 import { useMatriculaValidacionOpciones } from "@/features/coverage/matricula/hooks/use-matricula-validacion-opciones"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 
 import {
   TableScreen,
@@ -15,6 +15,7 @@ import {
   TableScreenTitle,
 } from "@/components/layout/table-screen"
 import { Button } from "@/components/ui/button"
+import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { CaretRightIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 
@@ -202,7 +203,7 @@ function AddMatriculaPageContent() {
   // Lo que había escrito antes de precargar: si cambian el documento, se devuelve.
   const antesPrecarga = useRef<Pick<
     CreateMatriculaInput["student"],
-    "firstName" | "secondName" | "lastName" | "secondLastName" | "birthDate"
+    "firstName" | "secondName" | "lastName" | "secondLastName" | "birthDate" | "gender"
   > | null>(null)
   useEffect(() => {
     const doc = values.student.documentNumber.trim()
@@ -219,7 +220,7 @@ function AddMatriculaPageContent() {
     }
     if (docPrecargado.current === doc) return
     docPrecargado.current = doc
-    const { firstName, secondName, lastName, secondLastName, birthDate } = estudianteExistente
+    const { firstName, secondName, lastName, secondLastName, birthDate, gender } = estudianteExistente
     setValues((prev) => {
       // Solo la primera vez: al pasar de un estudiante registrado a otro se conserva lo original.
       antesPrecarga.current ??= {
@@ -228,10 +229,20 @@ function AddMatriculaPageContent() {
         lastName: prev.student.lastName,
         secondLastName: prev.student.secondLastName,
         birthDate: prev.student.birthDate,
+        gender: prev.student.gender,
       }
       return {
         ...prev,
-        student: { ...prev.student, firstName, secondName, lastName, secondLastName, birthDate },
+        student: {
+          ...prev.student,
+          firstName,
+          secondName,
+          lastName,
+          secondLastName,
+          birthDate,
+          // Sin género registrado se deja el que ya estaba (predeterminado o elegido).
+          gender: gender || prev.student.gender,
+        },
       }
     })
   }, [estudianteExistente, values.student.documentNumber])
@@ -421,7 +432,7 @@ function AddMatriculaPageContent() {
     if (failedOtherDocumentsCount > 0) {
       notify(
         `${message} ${failedOtherDocumentsCount} archivo(s) de "otros documentos" no se pudieron subir; ` +
-          `puede reintentarlos desde "Archivos" en el detalle del estudiante.`,
+          `puede adjuntarlos en Soportes, al editar la matrícula.`,
         { variant: "error" },
       )
     } else {
@@ -555,6 +566,16 @@ function AddMatriculaPageContent() {
 
   const saving = createMatricula.isPending
   const nombreEstudiante = [values.student.firstName, values.student.lastName].filter(Boolean).join(" ")
+  // Cancelar con datos o archivos sin guardar pregunta antes de salir.
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const irALista = () => navigate({ to: paths.app.coberturaMatricula.getHref() })
+  function cancelar() {
+    const hayCambios =
+      JSON.stringify(values) !== JSON.stringify(initialValuesRef.current) ||
+      Object.values(files).some((lista) => lista.length > 0)
+    if (hayCambios) setConfirmarSalida(true)
+    else irALista()
+  }
 
   return (
     <TableScreen>
@@ -568,13 +589,7 @@ function AddMatriculaPageContent() {
                   <CaretRightIcon data-icon="inline-end" />
                 </Button>
               ) : null}
-              <Button
-                render={<Link to={paths.app.coberturaMatricula.getHref()} />}
-                variant="outline"
-                color="neutral"
-                size="sm"
-                nativeButton={false}
-              >
+              <Button type="button" variant="outline" color="neutral" size="sm" onClick={cancelar}>
                 <XIcon data-icon="inline-start" />
                 Cancelar
               </Button>
@@ -702,6 +717,8 @@ function AddMatriculaPageContent() {
           onConfirm={(evidencia) => crear(dialogoExistente.mode, evidencia)}
         />
       )}
+
+      <ConfirmDiscardDialog open={confirmarSalida} onOpenChange={setConfirmarSalida} onConfirm={irALista} />
     </TableScreen>
   )
 }
