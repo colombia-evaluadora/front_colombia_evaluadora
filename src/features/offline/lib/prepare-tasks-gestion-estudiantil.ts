@@ -3,13 +3,15 @@
  * de su pantalla (misma key), sus páginas siguientes, sus catálogos y el
  * detalle de cada fila. Cada bloque va detrás de su ruta de menú.
  *
- * NO se siembran los detalles cuyo GET ESCRIBE en el backend: dejan traza de
- * consulta del expediente (Sección 14 / Regla 21, `fn_expediente_consulta_registrar_interno`)
- * o cambian su estado (un reporte de consumo pasa a Recibido). Bajarlos en
- * segundo plano registraría consultas que nadie hizo. Son: PIAR y su historial
- * (para quien ve lo sensible), remisiones y atenciones de orientación, señal
- * de salud mental, acompañamiento, reporte de consumo, caracterización,
- * historial académico y remisión externa.
+ * Los detalles sensibles cuyo GET deja traza de consulta (Sección 14 / Regla 21,
+ * `fn_expediente_consulta_registrar_interno`) o cambia estado (reporte de consumo
+ * → Recibido) también se bajan: la preparación los pide con `X-Offline-Prefetch: S`
+ * (api-client) y el backend los registra como «descarga para uso sin conexión»
+ * (ACCION DESCARGA_OFFLINE) sin cambiar estado (SSO, V608.1). Se guardan cifrados
+ * con el PIN (`sensible()`). Son: PIAR y su historial, remisiones y atenciones de
+ * orientación, señal de salud mental, acompañamiento, reporte de consumo,
+ * caracterización y remisión externa. El historial académico no: depende de lo que
+ * se elija en su diálogo.
  */
 import type { QueryClient, QueryKey } from "@tanstack/react-query"
 
@@ -81,14 +83,17 @@ import { CITACIONES_FILTROS_VACIOS, COMPROMISOS_FILTROS_VACIOS } from "@/feature
 import { fetchInformeInclusion } from "@/features/gestion-estudiantil/inclusion/informe/api/use-informe-query"
 import { orientacionKeys } from "@/features/gestion-estudiantil/inclusion/orientacion/api/query-keys"
 import {
+  fetchAtencion,
   fetchAtenciones,
+  fetchRemisionOrientacion,
+  remisionOrientacionKey,
   fetchMisRemisiones,
   fetchRemisiones,
 } from "@/features/gestion-estudiantil/inclusion/orientacion/api/query/use-orientacion-query"
 import { FILTROS_VACIOS as ORIENTACION_VACIOS } from "@/features/gestion-estudiantil/inclusion/orientacion/api/types"
 import { fetchAccesoInclusion } from "@/features/gestion-estudiantil/inclusion/piar/api/use-piar-access"
 import { piarKeys } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
-import { fetchGradosFiltroPiar, fetchPiarLista, fetchSinPiar, piarQueryOptions } from "@/features/gestion-estudiantil/inclusion/piar/api/query/use-piar-query"
+import { fetchGradosFiltroPiar, fetchPiarHistorial, fetchPiarLista, fetchSinPiar, piarQueryOptions } from "@/features/gestion-estudiantil/inclusion/piar/api/query/use-piar-query"
 import { FILTROS_VACIOS as PIAR_VACIOS } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 // Reconocimientos
 import { reconocimientosKeys } from "@/features/gestion-estudiantil/reconocimientos/api/query-keys"
@@ -138,17 +143,20 @@ import {
 import { fetchIntervenciones } from "@/features/gestion-estudiantil/reintegracion/api/query/use-intervenciones-query"
 import { fetchOpcionesLista } from "@/features/gestion-estudiantil/reintegracion/api/query/use-opciones-query"
 import { fetchPermisosReintegracion } from "@/features/gestion-estudiantil/reintegracion/api/query/use-permisos-query"
-import { fetchPlazoRemisiones, fetchRemisionesCaso } from "@/features/gestion-estudiantil/reintegracion/api/query/use-remisiones-query"
+import { fetchPlazoRemisiones, fetchRemisionExterna, fetchRemisionesCaso } from "@/features/gestion-estudiantil/reintegracion/api/query/use-remisiones-query"
 import { CASOS_FILTROS_VACIOS } from "@/features/gestion-estudiantil/reintegracion/api/types"
 // Prevención y retención
 import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
 import {
+  fetchAcompanamiento,
   fetchAcompanamientos,
+  fetchReporteConsumo,
   fetchReportesConsumo,
   toAcompanamientosFilters,
   toReportesConsumoFilters,
 } from "@/features/gestion-estudiantil/prevencion/api/query/use-acompanamientos-query"
 import {
+  fetchCaracterizacion,
   fetchCaracterizaciones,
   fetchCaracterizacionFiltros,
   toCaracterizacionesFilters,
@@ -180,7 +188,7 @@ import {
   fetchIndicadoresGestion,
   fetchParametrosRiesgo,
 } from "@/features/gestion-estudiantil/prevencion/api/query/use-parametros-indicadores-query"
-import { fetchSaludMental, toSaludMentalFilters } from "@/features/gestion-estudiantil/prevencion/api/query/use-salud-mental-query"
+import { fetchSaludMental, fetchSenalSM, toSaludMentalFilters } from "@/features/gestion-estudiantil/prevencion/api/query/use-salud-mental-query"
 import { fetchTablero, historialQueryOptions, toTableroFilters } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import {
   fetchPlan,
@@ -232,6 +240,11 @@ const ROOT = "/app/gestion-estudiantil"
 const meta = () => offlineMeta(TTL_OFFLINE.grupo)
 
 type Sede = Awaited<ReturnType<typeof fetchSedesGe>>[number]
+
+/** Detalle sensible: solo se guarda con el PIN abierto (cifrado). Si falla no marca la preparación. */
+function sensible<T>(queryKey: QueryKey, queryFn: () => Promise<T>): PrepareTask {
+  return seed(queryKey, queryFn, { offline: { ttl: TTL_OFFLINE.grupo, requierePin: true } }, { optional: true })
+}
 
 /** Dato accesorio o detalle: si falla no marca la preparación. */
 function extra<T>(queryKey: QueryKey, queryFn: () => Promise<T>, then?: SeedOptions<T>["then"]): PrepareTask {
@@ -452,8 +465,6 @@ function inclusionTasks(): PrepareTask[] {
 function inclusionSegunAcceso(
   acceso: Record<"veListado" | "veOrientacion" | "veAvisoSinPiar" | "veInforme" | "informeRequiereSede", boolean>,
 ): PrepareTask[] {
-  // Solo quien NO ve lo sensible (el docente) abre el PIAR sin dejar traza de consulta.
-  const sinTraza = acceso.veListado && !acceso.veOrientacion
   const tasks: PrepareTask[] = []
   if (acceso.veListado) {
     tasks.push(
@@ -464,9 +475,8 @@ function inclusionSegunAcceso(
         },
         {
           fila: (p) => {
-            if (!sinTraza) return []
             const { queryKey, queryFn } = piarQueryOptions(p.id)
-            return [extra(queryKey, queryFn)]
+            return [sensible(queryKey, queryFn), sensible(piarKeys.historial(p.id), () => fetchPiarHistorial(p.id))]
           },
         },
       ),
@@ -480,8 +490,12 @@ function inclusionSegunAcceso(
   if (acceso.veOrientacion) {
     const params = (pageIndex: number) => ({ search: "", filtros: ORIENTACION_VACIOS, pageIndex, pageSize: PAGE_SIZE })
     tasks.push(
-      listado((i) => ({ queryKey: orientacionKeys.lista("remisiones", params(i)), queryFn: () => fetchRemisiones(params(i)) })),
-      listado((i) => ({ queryKey: orientacionKeys.lista("atenciones", params(i)), queryFn: () => fetchAtenciones(params(i)) })),
+      listado((i) => ({ queryKey: orientacionKeys.lista("remisiones", params(i)), queryFn: () => fetchRemisiones(params(i)) }), {
+        fila: (r) => [sensible(remisionOrientacionKey(r.id), () => fetchRemisionOrientacion(r.id))],
+      }),
+      listado((i) => ({ queryKey: orientacionKeys.lista("atenciones", params(i)), queryFn: () => fetchAtenciones(params(i)) }), {
+        fila: (a) => [sensible(orientacionKeys.atencion(a.id), () => fetchAtencion(a.id))],
+      }),
       extra([...orientacionKeys.all, "opciones-grupos"], fetchOpcionesGrupos),
       ...catalogos(
         "MOTIVO_ORIENTACION",
@@ -666,7 +680,9 @@ function reintegracionTasks(): PrepareTask[] {
             // Comprobado en el backend (V676): este GET es STABLE, no registra la consulta.
             extra(reintegracionKeys.caso(c.id), () => fetchCasoReintegracion(c.id)),
             extra(reintegracionKeys.intervenciones(c.id), () => fetchIntervenciones(c.id)),
-            extra(reintegracionKeys.remisiones(c.id), () => fetchRemisionesCaso(c.id)),
+            extra(reintegracionKeys.remisiones(c.id), () => fetchRemisionesCaso(c.id), (remisiones) =>
+              remisiones.map((r) => sensible(reintegracionKeys.remisionExterna(r.id), () => fetchRemisionExterna(r.id))),
+            ),
           ],
         }),
       ]
@@ -694,7 +710,10 @@ function prevencionPorAcceso(ee: number, acceso: AccesoPrevencion | null): Prepa
   if (acceso?.puede_salud_mental) {
     tasks.push(
       ...catalogos("SEVERIDAD_SENAL"),
-      listadoFiltrado(prevencionKeys.saludMental, fetchSaludMental, toSaludMentalFilters(ee, "", SALUD_MENTAL_FILTROS_VACIOS), secundario),
+      listadoFiltrado(prevencionKeys.saludMental, fetchSaludMental, toSaludMentalFilters(ee, "", SALUD_MENTAL_FILTROS_VACIOS), {
+        ...secundario,
+        fila: (s) => [sensible(prevencionKeys.senalSM(s.id), () => fetchSenalSM(s.id))],
+      }),
     )
   }
   if (acceso?.ver_embarazo || acceso?.ver_consumo) {
@@ -712,7 +731,7 @@ function prevencionPorAcceso(ee: number, acceso: AccesoPrevencion | null): Prepa
         prevencionKeys.acompanamientos,
         fetchAcompanamientos,
         toAcompanamientosFilters(ee, tipo, "", ACOMPANAMIENTOS_FILTROS_VACIOS),
-        secundario,
+        { ...secundario, fila: (a) => [sensible(prevencionKeys.acompanamiento(a.id), () => fetchAcompanamiento(a.id))] },
       ),
     )
   }
@@ -722,7 +741,7 @@ function prevencionPorAcceso(ee: number, acceso: AccesoPrevencion | null): Prepa
         prevencionKeys.reportesConsumo,
         fetchReportesConsumo,
         toReportesConsumoFilters(ee, "", REPORTES_CONSUMO_FILTROS_VACIOS),
-        secundario,
+        { ...secundario, fila: (r) => [sensible(prevencionKeys.reporteConsumo(r.id), () => fetchReporteConsumo(r.id))] },
       ),
     )
   }
@@ -745,7 +764,14 @@ function prevencionPorAcceso(ee: number, acceso: AccesoPrevencion | null): Prepa
         prevencionKeys.caracterizaciones,
         fetchCaracterizaciones,
         toCaracterizacionesFilters(ee, "", CARACTERIZACIONES_FILTROS_VACIOS),
-        secundario,
+        {
+          ...secundario,
+          // Solo las diligenciadas: «Sin diligenciar» se abre como formulario vacío.
+          fila: (c) =>
+            c.fk_tprevencion_caracterizacion != null
+              ? [sensible(prevencionKeys.caracterizacion(c.fk_tmatricula), () => fetchCaracterizacion(c.fk_tmatricula))]
+              : [],
+        },
       ),
     )
   }

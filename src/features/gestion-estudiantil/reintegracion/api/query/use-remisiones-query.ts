@@ -26,14 +26,16 @@ export function useRemisionesQuery(casoId: number | undefined, enabled = true) {
   })
 }
 
+export const fetchRemisionExterna = (remisionId: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_COMUN}/remisiones-externas/${remisionId}`)
+    .then((r) => desenvolver<RemisionExternaDetalle>(r[0], "datos", "No se encontró la remisión."))
+
 /** `GET /remisiones-externas/:ID` (común, V669) → columna `datos`. */
 export function useRemisionExternaQuery(remisionId: number | undefined) {
   return useQuery({
     queryKey: reintegracionKeys.remisionExterna(remisionId ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_COMUN}/remisiones-externas/${remisionId}`)
-        .then((r) => desenvolver<RemisionExternaDetalle>(r[0], "datos", "No se encontró la remisión.")),
+    queryFn: () => fetchRemisionExterna(remisionId as number),
     enabled: remisionId != null,
     retry: false,
   })

@@ -1,7 +1,7 @@
 // "Preparar" de Administración, Bitácora y Comunicaciones (salvo el chat, que ya está en `prepare-tasks.ts`).
-// Cada key es la que arma la pantalla al abrir con valores por defecto. Nunca se siembra una lectura con
-// efectos en el backend: el detalle de un comunicado ajeno lo marca leído y la consulta del archivo
-// histórico (conservación de datos) queda en la Bitácora.
+// Cada key es la que arma la pantalla al abrir con valores por defecto. Las lecturas con efectos (detalle de
+// un comunicado ajeno, consulta del archivo histórico) van con X-Offline-Prefetch: el backend no marca leído
+// y registra una descarga para uso sin conexión en vez de una consulta.
 import type { QueryClient, QueryKey } from "@tanstack/react-query"
 
 import { paths } from "@/config/paths"
@@ -53,6 +53,7 @@ import { fetchRoles } from "@/features/administration/roles-menus/api/query/use-
 import { conservacionKeys } from "@/features/administration/conservacion-datos/api/query-keys"
 import {
   fetchAmpliaciones,
+  fetchArchivo,
   fetchConservacionConfig,
   fetchDetalleVencido,
   fetchEstablecimientosConservacion,
@@ -233,10 +234,24 @@ const establecimientosTask = (then?: (primero: number | null) => PrepareTask[]) 
   })
 
 /** Sin la pestaña Archivo: su POST deja cada consulta en la Bitácora. */
+const ARCHIVO_PAGE_SIZE = 25
+const ARCHIVO_MAX_PAGINAS = 10
+
 function conservacionTasks(esSuperAdmin: boolean): PrepareTask[] {
   const ampliaciones = (pk: number | null) =>
     seed(conservacionKeys.ampliaciones(pk), () => fetchAmpliaciones(pk), meta(), opcional)
+  // Archivo histórico como abre (sin filtros, 25 por página) y sus páginas siguientes. Va con
+  // X-Offline-Prefetch: la Bitácora lo registra como descarga para uso sin conexión.
+  const archivo = (page: number): PrepareTask =>
+    seed(conservacionKeys.archivo({ page, pageSize: ARCHIVO_PAGE_SIZE }), () => fetchArchivo({ page, pageSize: ARCHIVO_PAGE_SIZE }), meta(), {
+      ...opcional,
+      then: (r) =>
+        page === 0
+          ? Array.from({ length: Math.min(Math.ceil((r?.total ?? 0) / ARCHIVO_PAGE_SIZE), ARCHIVO_MAX_PAGINAS) - 1 }, (_, i) => archivo(i + 1))
+          : [],
+    })
   return [
+    archivo(0),
     seed(conservacionKeys.politicas, fetchPoliticas, meta(), {
       then: (politicas) =>
         politicas
@@ -366,11 +381,10 @@ function comunicadosTasks(queryClient: QueryClient): PrepareTask[] {
     paginado({
       key: (p) => comunicadosGestionListaKey(comunicadosFiltros(pestana, p)),
       fetch: (p) => fetchComunicadosGestion(comunicadosFiltros(pestana, p)),
-      // El GET del detalle marca leído a quien no lo creó (la marca es de una sola vez): solo los propios
-      // y los que la persona ya leyó.
+      // Todos: con X-Offline-Prefetch el GET del detalle no lo marca leído (comms-service); se
+      // marca cuando la persona lo abre con red.
       hijos: ({ items }) =>
         items
-          .filter((c) => c.esAutor === true || c.leido === true)
           .flatMap((c) => [
             seed(chatKeys.comunicado(c.id), () => fetchComunicado(c.id), offlineMeta(TTL_OFFLINE.detalle), opcional),
             ...(c.esAutor

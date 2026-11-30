@@ -192,14 +192,14 @@ describe("gestionEstudiantilTasks", () => {
     expect(tiene(configuracionKeys.acceso(8))).toBe(true)
   })
 
-  it("nunca pide los detalles que dejan traza de consulta o cambian estado", async () => {
-    await preparar(MODULOS, ["CEVAL-RECTOR", "CEVAL-PSICO_ORIENTADOR"])
-    const prohibidas =
-      /piar\/\d|orientacion\/(remisiones|atenciones)\/\d|salud-mental\/\d|acompanamientos\/(\d|consumo\/reportes\/\d)|caracterizaciones\/\d|historial-academico|remisiones-externas\/\d|\/documento/
-    expect(http.urls.filter((u) => prohibidas.test(u))).toEqual([])
-    http.veOrientacion = false
-    // El docente abre el PIAR sin traza (solo ajustes): a él sí se le guarda.
-    expect((await preparar(["inclusion-orientacion"], ["CEVAL-DOCENTE"])).tiene(piarKeys.detalle(5))).toBe(true)
+  it("baja los detalles sensibles con PIN (el backend los registra como descarga sin conexión)", async () => {
+    const { cola, tiene } = await preparar(MODULOS, ["CEVAL-RECTOR", "CEVAL-PSICO_ORIENTADOR"])
+    expect(tiene(piarKeys.detalle(5))).toBe(true)
+    expect(tiene(piarKeys.historial(5))).toBe(true)
+    const piar = cola.find((t) => JSON.stringify(t.queryKey) === JSON.stringify(piarKeys.detalle(5)))
+    expect(piar?.meta?.offline?.requierePin).toBe(true)
+    // Ni el historial académico (depende de su diálogo) ni los documentos.
+    expect(http.urls.filter((u) => /historial-academico|\/documento/.test(u))).toEqual([])
   })
 
   it("corta en el tope de páginas y toda key es de un módulo persistible", async () => {

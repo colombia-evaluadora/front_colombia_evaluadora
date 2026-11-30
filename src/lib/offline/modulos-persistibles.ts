@@ -39,13 +39,10 @@ const RAICES = new Set([
   "catalogs", "select-category", "sede-jornadas-activas",
 ])
 
-/** Lecturas con efectos: consultar el Archivo deja registro en la Bitácora (V595); nunca se refrescan solas. */
-function tieneEfectos(queryKey: readonly unknown[]): boolean {
-  return queryKey[0] === "conservacion-datos" && queryKey[1] === "archivo"
-}
-
+// Las lecturas con traza (Archivo histórico, expedientes sensibles) también se guardan: la
+// preparación las pide con X-Offline-Prefetch y el backend las registra como descarga para uso
+// sin conexión. Quedan cifradas con el PIN como el resto (`requierePin`).
 export function esModuloPersistible(queryKey: readonly unknown[] | undefined): boolean {
-  if (queryKey && tieneEfectos(queryKey)) return false
   return typeof queryKey?.[0] === "string" && RAICES.has(queryKey[0])
 }
 
