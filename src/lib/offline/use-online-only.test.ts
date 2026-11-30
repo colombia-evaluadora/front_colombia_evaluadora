@@ -51,6 +51,9 @@ describe("isOnlineOnlyPath", async () => {
       expect(guardarNecesitaConexion("/app/" + p)).toBe(true)
     }
     expect(guardarNecesitaConexion("/app/planeador/actividades/agregar")).toBe(false)
+    // Fase 2: los módulos con cola guardan sin red.
+    expect(guardarNecesitaConexion("/app/gestion-estudiantil/observador/nueva")).toBe(false)
+    expect(guardarNecesitaConexion("/app/gestion-estudiantil/observador/editar/4")).toBe(false)
     expect(isOnlineOnlyPath("/app/mis-dispositivos")).toBe(true)
   })
 })
