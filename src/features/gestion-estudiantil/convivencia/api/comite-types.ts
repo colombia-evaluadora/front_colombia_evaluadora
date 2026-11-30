@@ -211,13 +211,16 @@ export interface SiuceFiltros {
   SOLO_PENDIENTES: boolean
 }
 
-/** `vista_previa` de `POST /siuce/vista-previa`. */
+/**
+ * `vista_previa` de `POST /siuce/vista-previa`: `filas` son reportes (uno por afectado), `casos` los casos distintos,
+ * `pendientes` los afectados sin código y `excluidos_fecha_desconocida` casos; `hojas` lista las hojas del Excel.
+ */
 export interface SiuceVistaPrevia {
   filas: number
   casos: number
   pendientes: number
   excluidos_fecha_desconocida: number
-  hojas: number
+  hojas: { clave: string; nombre: string; filas: number }[]
 }
 
 /** Un integrante al crear el Comité o sustituir a otro (claves en minúscula, como el endpoint). */
