@@ -10,9 +10,8 @@ import type { QueryClient } from "@tanstack/react-query"
 
 import { paths } from "@/config/paths"
 import { humanizeSlug } from "@/config/breadcrumbs"
-import { hasSession, USER_QUERY_KEY } from "@/lib/auth"
+import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
-import { NetworkSessionError } from "@/lib/network-error"
 import { queryClient } from "@/lib/query-client"
 import { NotFoundPage } from "@/components/layout/not-found-page"
 import { ErrorPage } from "@/components/layout/error-page"
@@ -469,11 +468,9 @@ const loginRoute = createRoute({
     ],
   }),
   beforeLoad: async ({ context, search }) => {
-    // Sin red no se sabe si hay sesión: se muestra el login.
-    const loggedIn = await hasSession(context.queryClient).catch((error) => {
-      if (error instanceof NetworkSessionError) return false
-      throw error
-    })
+    // Nunca deja la navegación pendiente: sin red, con red intermitente o tras cerrar sesión se
+    // muestra el login (que explica lo de la conexión y ofrece el desbloqueo sin red).
+    const loggedIn = await hasSessionForLogin(context.queryClient)
     if (loggedIn) {
       throw redirect({ to: search.redirectTo || paths.app.root.getHref() })
     }

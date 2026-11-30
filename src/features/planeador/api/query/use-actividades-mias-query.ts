@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { estadoDerivadoToStatus } from "@/features/planeador/lib/estado-derivado"
@@ -13,6 +13,7 @@ import {
   type PlaneadorAlcanceParams,
 } from "@/features/planeador/hooks/use-planeador-docente-scope"
 import { railDelDia } from "@/features/planeador/lib/rail-guardado"
+import { filtrarActividades, nombreInstrumento } from "@/features/planeador/lib/planeador-sin-red"
 import { useConnectivity } from "@/lib/offline/use-connectivity"
 import { TTL_OFFLINE, offlineMeta } from "@/lib/offline/query-meta"
 import { motivoNoEditableDeFila, tieneResultadosDeFila } from "@/features/planeador/lib/actividad-editable"
@@ -126,6 +127,7 @@ function toActividadResumen(row: ActividadMiaRow & { pk_tactividad: number }): A
     fechaInicio: toDateOnly(row.fecha_inicio),
     fechaCierre: toDateOnly(row.fecha_cierre),
     status: estadoDerivadoToStatus(row.estado),
+    estadoDerivado: row.estado,
     evaluados: row.estudiantes_evaluados,
     totalEstudiantes: row.estudiantes_asignados,
     motivoNoEditable: motivoNoEditableDeFila(row),
@@ -278,19 +280,24 @@ export function useActividadesMiasQuery(params: UseActividadesMiasParams) {
     queryFn: () => fetchTodasLasActividadesMias(alcance),
     enabled: false,
   })
+  const queryClient = useQueryClient()
+  // Sin red: el rail de cualquier día, búsqueda, estado o instrumento sale del listado completo
+  // (`planeador-sin-red`). Derivable = la query exacta no se pide (el banner no la cuenta).
+  const instrumentoNombre = nombreInstrumento(queryClient, instrumento)
+  const derivable = offline && todas.data !== undefined && Boolean(dia) && instrumentoNombre !== undefined
   const query = useQuery({
     meta: offlineMeta(TTL_OFFLINE.grupo),
     queryKey: planeadorKeys.actividades.mias(conDocente),
     queryFn: () => fetchActividadesMias(conDocente),
-    enabled: scope.consultasHabilitadas,
+    enabled: scope.consultasHabilitadas && !derivable,
     placeholderData: (previous) => previous,
     staleTime: 1000 * 30,
   })
   const sinDato = query.data === undefined || query.isPlaceholderData
-  if (offline && sinDato && todas.data && dia && !search && !estados && instrumento == null) {
+  if (derivable && sinDato && todas.data && dia) {
     return {
       ...query,
-      data: railDelDia(todas.data, dia),
+      data: railDelDia(filtrarActividades(todas.data, { search, estados, instrumentoNombre }), dia),
       isPending: false,
       isError: false,
       error: null,
