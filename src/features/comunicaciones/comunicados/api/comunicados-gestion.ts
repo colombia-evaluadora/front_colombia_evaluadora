@@ -41,6 +41,12 @@ export interface ComunicadoGestion {
   actualizadoEn: string | null
   // Establecimiento del comunicado: quien recibe (estudiante o acudiente) ve de dónde viene (3.1).
   establecimiento?: string | null
+  // Acciones del menú (comms-service PermisosComunicado): Modificar (Publicado: autor; Programado: autor
+  // o Administrador del establecimiento), Cancelar (Programado) y Anular (Supervisor de sede o
+  // Administrador, Publicado o Vencido), siempre dentro de su alcance.
+  puedeModificar?: boolean
+  puedeCancelar?: boolean
+  puedeAnular?: boolean
 }
 
 export interface PaginaComunicados {
@@ -71,28 +77,32 @@ export interface FiltrosComunicados {
 /** Prefijo de todas las páginas del listado: lo invalidan anular, cancelar y modificar. */
 export const comunicadosGestionKey = ["comunicados-gestion"] as const
 
+export const comunicadosGestionListaKey = (filtros: FiltrosComunicados) => [...comunicadosGestionKey, filtros] as const
+
+export async function fetchComunicadosGestion(filtros: FiltrosComunicados): Promise<PaginaComunicados> {
+  const params = new URLSearchParams({
+    pestana: filtros.pestana,
+    page: String(filtros.page),
+    pageSize: String(filtros.pageSize),
+  })
+  if (filtros.q?.trim()) params.set("q", filtros.q.trim())
+  if (filtros.estado) params.set("estado", filtros.estado)
+  if (filtros.desde) params.set("desde", filtros.desde)
+  // Solo con valor: el backend anterior no los conoce y los ignora si faltan.
+  if (filtros.emisor?.trim()) params.set("emisor", filtros.emisor.trim())
+  if (filtros.tipo) params.set("tipo", filtros.tipo)
+  if (filtros.sortBy) {
+    params.set("sortBy", filtros.sortBy)
+    params.set("sortDir", filtros.sortDir ?? "asc")
+  }
+  const [pagina] = await evalCol.getRows<PaginaComunicados>(`${RUTA}?${params.toString()}`)
+  return pagina ?? { items: [], totalCount: 0, pageCount: 0 }
+}
+
 export function useComunicadosGestionQuery(filtros: FiltrosComunicados) {
   return useQuery({
-    queryKey: [...comunicadosGestionKey, filtros],
-    queryFn: async () => {
-      const params = new URLSearchParams({
-        pestana: filtros.pestana,
-        page: String(filtros.page),
-        pageSize: String(filtros.pageSize),
-      })
-      if (filtros.q?.trim()) params.set("q", filtros.q.trim())
-      if (filtros.estado) params.set("estado", filtros.estado)
-      if (filtros.desde) params.set("desde", filtros.desde)
-      // Solo con valor: el backend anterior no los conoce y los ignora si faltan.
-      if (filtros.emisor?.trim()) params.set("emisor", filtros.emisor.trim())
-      if (filtros.tipo) params.set("tipo", filtros.tipo)
-      if (filtros.sortBy) {
-        params.set("sortBy", filtros.sortBy)
-        params.set("sortDir", filtros.sortDir ?? "asc")
-      }
-      const [pagina] = await evalCol.getRows<PaginaComunicados>(`${RUTA}?${params.toString()}`)
-      return pagina ?? { items: [], totalCount: 0, pageCount: 0 }
-    },
+    queryKey: comunicadosGestionListaKey(filtros),
+    queryFn: () => fetchComunicadosGestion(filtros),
     placeholderData: keepPreviousData,
   })
 }
@@ -119,6 +129,13 @@ export interface SeguimientoComunicado {
 export const seguimientoComunicadoKey = (conversacionId: number) =>
   [...comunicadosGestionKey, "seguimiento", conversacionId] as const
 
+export async function fetchSeguimientoComunicado(conversacionId: number) {
+  const [fila] = await evalCol.getRows<SeguimientoComunicado>(
+    `/comunicaciones/conversaciones/${conversacionId}/comunicado/seguimiento`,
+  )
+  return fila ? { ...fila, personas: fila.personas ?? [] } : null
+}
+
 /**
  * GET /comunicaciones/conversaciones/{id}/comunicado/seguimiento. Mientras el backend no lo tenga
  * desplegado responde 404: el detalle cae a los contadores del propio comunicado (sin romperse).
@@ -126,12 +143,7 @@ export const seguimientoComunicadoKey = (conversacionId: number) =>
 export function useSeguimientoComunicadoQuery(conversacionId: number, enabled: boolean) {
   return useQuery({
     queryKey: seguimientoComunicadoKey(conversacionId),
-    queryFn: async () => {
-      const [fila] = await evalCol.getRows<SeguimientoComunicado>(
-        `/comunicaciones/conversaciones/${conversacionId}/comunicado/seguimiento`,
-      )
-      return fila ? { ...fila, personas: fila.personas ?? [] } : null
-    },
+    queryFn: () => fetchSeguimientoComunicado(conversacionId),
     enabled: enabled && Number.isFinite(conversacionId),
   })
 }
@@ -143,6 +155,9 @@ export interface CorregirComunicadoInput {
   // Archivos nuevos y adjuntos guardados a quitar (se conservan para auditoría en comms-service).
   archivos: File[]
   quitarAdjuntos: number[]
+  // Solo Programado: fecha y hora ISO y Visible hasta (yyyy-MM-dd, "" = sin fecha). Sin ellos se conservan.
+  publicarEn?: string
+  visibleHasta?: string
 }
 
 /**
@@ -158,6 +173,8 @@ export function useCorregirComunicado(conversacionId: number) {
       const c = await evalCol.patchRow<Comunicado>(`${base}/corregir`, {
         TITULO: v.titulo.trim(),
         MENSAJE: v.mensaje.trim(),
+        ...(v.publicarEn ? { PUBLICAR_EN: v.publicarEn } : {}),
+        ...(v.visibleHasta != null ? { VISIBLE_HASTA: v.visibleHasta } : {}),
       })
       return aplicarCambiosAdjuntos(conversacionId, c, v.quitarAdjuntos, v.archivos)
     },

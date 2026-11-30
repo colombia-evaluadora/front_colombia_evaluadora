@@ -35,6 +35,7 @@ import {
 } from "@/features/coverage/matricula-complementaria/api/schema"
 import { promocionNivelacionSearchSchema } from "@/features/coverage/promocion-nivelacion/api/schema"
 import { actualizacionDatosSearchSchema } from "@/features/coverage/actualizacion-datos/api/schema"
+import { informesReportesSearchSchema } from "@/features/coverage/informes-reportes/api/schema"
 import {
   auditsSearchSchema,
   auditTablesSearchSchema,
@@ -71,7 +72,10 @@ import { citacionesSearchSchema, origenDeSearch, origenSearchSchema } from "@/fe
 import { observadorSearchSchema } from "@/features/gestion-estudiantil/observador/api/schema"
 import { areasOficialesSearchSchema } from "@/features/administration/areas-oficiales/api/schema"
 import { festivosSearchSchema } from "@/features/administration/festivos/api/schema"
-import { conservacionSearchSchema } from "@/features/administration/conservacion-datos/api/schema"
+import {
+  conservacionSearchSchema,
+  vencidoDetalleSearchSchema,
+} from "@/features/administration/conservacion-datos/api/schema"
 import { bitacoraSearchSchema } from "@/features/bitacora/api/schema"
 import { BITACORA_MODULOS, BITACORA_MODULO_SLUG, moduloDeSlug } from "@/features/bitacora/api/types/bitacora"
 import { criteriosPrioridadSearchSchema } from "@/features/administration/criterios-prioridad/api/schema"
@@ -286,6 +290,11 @@ const FestivosPage = lazyRouteComponent(
 const ConservacionDatosPage = lazyRouteComponent(
   () => import("@/features/administration/conservacion-datos/pages/conservacion-datos-page"),
   "ConservacionDatosPage"
+)
+
+const PoliticaFormPage = lazyRouteComponent(
+  () => import("@/features/administration/conservacion-datos/pages/politica-form-page"),
+  "PoliticaFormPage"
 )
 
 const VencidoDetallePage = lazyRouteComponent(
@@ -990,6 +999,39 @@ export const coberturaActualizacionDatosRoute = createRoute({
   component: ActualizacionDatosPage,
 })
 
+const InformesReportesPage = lazyRouteComponent(
+  () => import("@/features/coverage/informes-reportes/pages/informes-reportes-page"),
+  "InformesReportesPage",
+)
+
+export const coberturaInformesReportesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.coberturaInformesReportes.path,
+  validateSearch: informesReportesSearchSchema,
+  staticData: {
+    breadcrumb: [COBERTURA_CRUMB, { label: "Informes y reportes", to: paths.app.coberturaInformesReportes.getHref() }],
+  },
+  component: InformesReportesPage,
+})
+
+const InformeMatriculaDetallePage = lazyRouteComponent(
+  () => import("@/features/coverage/informes-reportes/pages/informe-matricula-detalle-page"),
+  "InformeMatriculaDetallePage",
+)
+
+export const coberturaInformesMatriculaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.coberturaInformesMatricula.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      COBERTURA_CRUMB,
+      { label: "Informes y reportes", to: paths.app.coberturaInformesReportes.getHref() },
+      { label: "Detalle de matrícula", to: paths.app.coberturaInformesMatricula.getHref(params.matriculaId) },
+    ],
+  },
+  component: InformeMatriculaDetallePage,
+})
+
 export const coberturaConvocatoriaNuevaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaConvocatoriaNueva.path,
@@ -1355,10 +1397,28 @@ export const conservacionDatosRoute = createRoute({
   component: ConservacionDatosPage,
 })
 
-// S.12.VEN.3: detalle de un lote vencido, en su propia pantalla (solo consulta).
+export const conservacionPoliticaNuevaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.conservacionPoliticaNueva.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, CONSERVACION_CRUMB, { label: "Nueva política" }],
+  },
+  component: PoliticaFormPage,
+})
+
+export const conservacionPoliticaEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.conservacionPoliticaEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, CONSERVACION_CRUMB, { label: "Modificar política" }],
+  },
+  component: PoliticaFormPage,
+})
+
 export const conservacionVencidoDetalleRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.conservacionVencidoDetalle.path,
+  validateSearch: vencidoDetalleSearchSchema,
   staticData: {
     breadcrumb: [
       ADMINISTRACION_CRUMB,
@@ -2931,6 +2991,8 @@ const routeTree = rootRoute.addChildren([
     coberturaComplementariaRoute,
     coberturaPromocionRoute,
     coberturaActualizacionDatosRoute,
+    coberturaInformesReportesRoute,
+    coberturaInformesMatriculaRoute,
     coberturaConvocatoriaNuevaRoute,
     coberturaConvocatoriaDetalleRoute,
     coberturaConvocatoriaEditarRoute,
@@ -2967,6 +3029,8 @@ const routeTree = rootRoute.addChildren([
     relacionesAlumnoGrupoRoute,
     festivosRoute,
     conservacionDatosRoute,
+    conservacionPoliticaNuevaRoute,
+    conservacionPoliticaEditarRoute,
     conservacionVencidoDetalleRoute,
     periodosAcademicosRoute,
     periodosAcademicosAgregarRoute,

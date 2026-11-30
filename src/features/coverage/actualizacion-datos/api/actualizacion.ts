@@ -16,47 +16,83 @@ const BASE = "/cobertura-academica/actualizacion-datos"
 const all = ["actualizacion-datos"] as const
 export const actualizacionKeys = {
   all,
+  establecimientos: [...all, "establecimientos"] as const,
   configuracion: [...all, "configuracion"] as const,
+  configuracionDe: (ee: number | "none") => [...all, "configuracion", ee] as const,
   solicitudes: [...all, "solicitudes"] as const,
   lista: (p: unknown) => [...all, "solicitudes", "lista", p] as const,
   pendientes: [...all, "solicitudes", "pendientes"] as const,
 }
 
-export function useConfiguracionQuery() {
+export type EstablecimientoActualizacion = { id: number; nombre: string }
+
+/** Los que el usuario alcanza: el suyo o, si es territorial, los de su entidad (Sección 7). */
+export async function fetchEstablecimientosActualizacion() {
+  return evalCol.getRows<EstablecimientoActualizacion>(`${BASE}/establecimientos`)
+}
+
+export function useEstablecimientosActualizacionQuery() {
   return useQuery({
-    queryKey: actualizacionKeys.configuracion,
-    queryFn: async () => camelizar<ConfiguracionActualizacion>(await evalCol.getRow(`${BASE}/configuracion`)),
+    queryKey: actualizacionKeys.establecimientos,
+    queryFn: fetchEstablecimientosActualizacion,
+    staleTime: 1000 * 60 * 10,
   })
 }
 
+export async function fetchConfiguracionActualizacion(ee: number) {
+  return camelizar<ConfiguracionActualizacion>(await evalCol.getRow(`${BASE}/configuracion?ESTABLECIMIENTO=${ee}`))
+}
+
+export function useConfiguracionQuery(ee: number | null) {
+  return useQuery({
+    queryKey: actualizacionKeys.configuracionDe(ee ?? "none"),
+    queryFn: () => fetchConfiguracionActualizacion(ee as number),
+    enabled: ee != null,
+  })
+}
+
+type FiltrosSolicitudes = Pick<ActualizacionDatosSearch, "q" | "estado">
+type Pagina = { pageIndex: number; pageSize: number }
+
 /** Filtros de la lista; los reusa el export (mismos que la tabla). */
-export const filtrosSolicitudes = (s: ActualizacionDatosSearch) => ({
+export const filtrosSolicitudes = (s: FiltrosSolicitudes) => ({
   SEARCH: s.q || null,
   ESTADO: s.estado === "TODOS" ? null : (s.estado ?? "PENDIENTE"),
 })
 
 type Fila = Record<string, unknown> & { total_count: number }
 
-export function useSolicitudesQuery(s: ActualizacionDatosSearch, p: { pageIndex: number; pageSize: number }) {
-  const body = { ...filtrosSolicitudes(s), PAGE_INDEX: p.pageIndex, PAGE_SIZE: p.pageSize }
+/** Body de la lista: es también su key. */
+export const cuerpoSolicitudes = (s: FiltrosSolicitudes, p: Pagina) => ({
+  ...filtrosSolicitudes(s),
+  PAGE_INDEX: p.pageIndex,
+  PAGE_SIZE: p.pageSize,
+})
+
+export async function fetchSolicitudes(body: ReturnType<typeof cuerpoSolicitudes>) {
+  const rows = await evalCol.postRows<Fila>(`${BASE}/solicitudes/query`, body)
+  return toPaginated(rows, { pageSize: body.PAGE_SIZE, map: (r) => camelizar<SolicitudCorreccion>(r) })
+}
+
+export function useSolicitudesQuery(s: ActualizacionDatosSearch, p: Pagina) {
+  const body = cuerpoSolicitudes(s, p)
   return useQuery({
     queryKey: actualizacionKeys.lista(body),
-    queryFn: async () => {
-      const rows = await evalCol.postRows<Fila>(`${BASE}/solicitudes/query`, body)
-      return toPaginated(rows, { pageSize: p.pageSize, map: (r) => camelizar<SolicitudCorreccion>(r) })
-    },
+    queryFn: () => fetchSolicitudes(body),
     placeholderData: keepPreviousData,
   })
+}
+
+export async function fetchPendientesCount() {
+  const rows = await evalCol.postRows<Fila>(`${BASE}/solicitudes/query`, { SEARCH: null, ESTADO: "PENDIENTE", PAGE_INDEX: 0, PAGE_SIZE: 1 })
+  return Number(rows[0]?.total_count ?? 0)
 }
 
 /** Número de la pestaña: las Pendientes, con el mismo listado y una fila. */
 export function usePendientesCountQuery() {
   return useQuery({
     queryKey: actualizacionKeys.pendientes,
-    queryFn: async () => {
-      const rows = await evalCol.postRows<Fila>(`${BASE}/solicitudes/query`, { SEARCH: null, ESTADO: "PENDIENTE", PAGE_INDEX: 0, PAGE_SIZE: 1 })
-      return Number(rows[0]?.total_count ?? 0)
-    },
+    queryFn: fetchPendientesCount,
   })
 }
 
@@ -70,8 +106,9 @@ function useMutacion<V>(fn: (v: V) => Promise<unknown>, key: readonly unknown[])
 
 export const useGuardarConfiguracion = () =>
   useMutacion(
-    (c: ConfiguracionActualizacion) =>
+    ({ ee, config: c }: { ee: number; config: ConfiguracionActualizacion }) =>
       evalCol.putRow(`${BASE}/configuracion`, {
+        FK_TESTABLECIMIENTO: ee,
         ACTIVO: c.activo ? "S" : "N",
         FECHA_INICIO: c.fechaInicio,
         FECHA_CIERRE: c.fechaCierre,

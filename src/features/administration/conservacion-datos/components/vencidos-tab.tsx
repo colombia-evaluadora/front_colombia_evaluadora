@@ -6,8 +6,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
-import { useDataTable } from "@/hooks/use-data-table"
 import { paths } from "@/config/paths"
+import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -54,10 +54,8 @@ export function VencidosTab() {
       id: "cantidad",
       accessorKey: "cantidad",
       meta: { label: "Registros" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Registros" className="justify-center" />,
-      cell: ({ row }) => (
-        <span className="block text-center tabular-nums">{row.original.cantidad.toLocaleString("es-CO")}</span>
-      ),
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Registros" />,
+      cell: ({ row }) => <span className="tabular-nums">{row.original.cantidad.toLocaleString("es-CO")}</span>,
       size: 120,
     },
     {
@@ -84,10 +82,12 @@ export function VencidosTab() {
             {
               label: "Ver detalle",
               icon: <EyeIcon />,
-              // S.12.VEN.3: en su propia pantalla.
               onClick: () =>
                 navigate({
-                  to: paths.app.conservacionVencidoDetalle.getHref(row.original.pkPolitica, row.original.pkEstablecimiento),
+                  to: paths.app.conservacionVencidoDetalle.getHref(
+                    row.original.pkPolitica,
+                    row.original.pkEstablecimiento,
+                  ),
                 }),
             },
             { label: "Disponer", icon: <ArchiveIcon />, onClick: () => setDisponer(row.original) },
@@ -145,4 +145,3 @@ export function VencidosTab() {
     </>
   )
 }
-
