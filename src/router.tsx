@@ -2529,11 +2529,21 @@ const PiarHistorialPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-historial-page"),
   "PiarHistorialPage",
 )
+const HistoriaDetallePage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/inclusion/historia/pages/historia-detalle-page"),
+  "HistoriaDetallePage",
+)
+export const historiaDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.historiaDetalle.path,
+  staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, INCLUSION_CRUMB, { label: "Historia escolar" }] },
+  component: HistoriaDetallePage,
+})
 export const inclusionOrientacionRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.inclusionOrientacion.path,
-  validateSearch: (s: Record<string, unknown>): { tab?: "orientacion" | "informe" } =>
-    s.tab === "orientacion" || s.tab === "informe" ? { tab: s.tab } : {},
+  validateSearch: (s: Record<string, unknown>): { tab?: "orientacion" | "informe" | "historia" } =>
+    s.tab === "orientacion" || s.tab === "informe" || s.tab === "historia" ? { tab: s.tab } : {},
   staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, { label: "Inclusión y orientación" }] },
   component: PiarListaPage,
 })
@@ -3036,6 +3046,7 @@ const routeTree = rootRoute.addChildren([
     piarNuevoRoute,
     piarFichaRoute,
     piarHistorialRoute,
+    historiaDetalleRoute,
     observadorRoute,
     observadorNuevaRoute,
     observadorEditarRoute,

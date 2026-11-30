@@ -552,6 +552,10 @@ export const paths = {
       path: "gestion-estudiantil/inclusion/piar/$piarId/historial",
       getHref: (piarId: number | string) => `/app/gestion-estudiantil/inclusion/piar/${piarId}/historial`,
     },
+    historiaDetalle: {
+      path: "gestion-estudiantil/inclusion/historia/$historiaId",
+      getHref: (historiaId: number | string) => `/app/gestion-estudiantil/inclusion/historia/${historiaId}`,
+    },
     observador: {
       path: "gestion-estudiantil/observador",
       getHref: () => "/app/gestion-estudiantil/observador",
