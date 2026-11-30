@@ -125,7 +125,7 @@ export function ReopenAcademicPeriodDialog({
         >
           <form.AppField name="motivo">
             {(field) => (
-              <field.TextareaField
+              <field.TextareaField kind="texto-largo"
                 label="Motivo"
                 required
                 maxLength={500}

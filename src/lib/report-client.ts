@@ -18,6 +18,7 @@ reportApi.interceptors.request.use(authRequestInterceptor)
 export type ReportKey =
   | "funcionarios"
   | "establecimientos"
+  | "vinculos-participacion"
   | "sedes"
   | "periodos-academicos"
   | "periodos-evaluacion"

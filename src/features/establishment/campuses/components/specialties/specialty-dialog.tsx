@@ -198,7 +198,7 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
           <div className="sm:col-span-3">
             <form.AppField name="description">
               {(f) => (
-                <f.TextareaField
+                <f.TextareaField kind="texto-largo"
                   label="Descripción"
                   maxLength={1000}
                   rows={3}
@@ -210,7 +210,7 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
           <div className="sm:col-span-3">
             <form.AppField name="activities">
               {(f) => (
-                <f.TextareaField
+                <f.TextareaField kind="texto-largo"
                   label="Actividades para conocerla"
                   maxLength={1000}
                   rows={3}

@@ -89,7 +89,7 @@ export function DialogAnularAnotacion({ anotacion, onClose }: DialogAnularAnotac
           <FieldLabel htmlFor="anular-motivo">
             Motivo*
           </FieldLabel>
-          <Textarea
+          <Textarea kind="texto-largo"
             id="anular-motivo"
             rows={3}
             className={TEXTAREA_OUTLINED}

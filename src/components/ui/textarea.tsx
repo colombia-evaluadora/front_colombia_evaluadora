@@ -1,11 +1,27 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { INPUT_KINDS, type InputKind } from "@/lib/text-input"
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+type TextareaProps = React.ComponentProps<"textarea"> & {
+  /** Tipo de dato: filtra lo escrito/pegado antes del `onChange`, como en `Input`. */
+  kind?: InputKind
+}
+
+function Textarea({ className, kind, onChange, ...props }: TextareaProps) {
+  const rule = kind ? INPUT_KINDS[kind] : undefined
   return (
     <textarea
       data-slot="textarea"
+      onChange={
+        rule && onChange
+          ? (event) => {
+              const filtered = rule.filter(event.target.value)
+              if (filtered !== event.target.value) event.target.value = filtered
+              onChange(event)
+            }
+          : onChange
+      }
       className={cn(
         // `text-sm` fijo, igual que `inputVariants` — ver la nota en input.tsx.
         "flex field-sizing-content min-h-16 w-full resize-none rounded-none border border-transparent border-b-input bg-transparent px-0 py-3 text-sm transition-[color,border-color] outline-none placeholder:text-muted-foreground focus-visible:border-b-ring disabled:cursor-not-allowed disabled:bg-muted-22 disabled:text-muted-foreground aria-invalid:border-b-red dark:aria-invalid:border-b-red/50",

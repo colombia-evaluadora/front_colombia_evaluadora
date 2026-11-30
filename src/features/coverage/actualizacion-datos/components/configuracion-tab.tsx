@@ -7,8 +7,10 @@ import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { CaretDownIcon, CaretRightIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CaretDownIcon, CaretRightIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Switch } from "@/components/ui/switch"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { getErrorMessage } from "@/lib/api-client"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
@@ -66,6 +68,8 @@ function Casilla({
     )
   const marcados = admitidos.filter((c) => c[perfil]).length
   return (
+    // La casilla es un bloque: `text-center` de la celda no la centraba (el «—» sí).
+    <div className="flex justify-center">
     <Checkbox
       aria-label={`${etiqueta}: ${perfil === "acudiente" ? "Acudiente" : "Estudiante"}`}
       checked={marcados === admitidos.length}
@@ -73,10 +77,9 @@ function Casilla({
       disabled={disabled}
       onCheckedChange={(v) => onChange(!!v)}
     />
+    </div>
   )
 }
-
-const celda = "px-3 py-3 text-center"
 
 /**
  * Pestaña Configuración (C.6.CFG.1; Sección 2.19, Regla 69): un registro por
@@ -122,12 +125,16 @@ export function ConfiguracionTab({ pestanas }: { pestanas: ReactNode }) {
     })
   }
 
+  // Sin cambios: Guardar deshabilitado y sin Cancelar; con cambios, Cancelar vuelve a lo guardado (CLAUDE.md §13).
   const acciones = puedeEditar ? (
     <div className="flex gap-2">
-      <Button type="button" variant="outline" color="neutral" size="sm" disabled={!sucio || guardar.isPending} onClick={() => data && setForm(data)}>
-        Cancelar
-      </Button>
-      <Button type="button" variant="fill" color="primary" size="sm" disabled={!form || guardar.isPending} onClick={onGuardar}>
+      {sucio ? (
+        <Button type="button" variant="outline" color="neutral" size="sm" disabled={guardar.isPending} onClick={() => data && setForm(data)}>
+          <XIcon data-icon="inline-start" />
+          Cancelar
+        </Button>
+      ) : null}
+      <Button type="button" variant="fill" color="primary" size="sm" disabled={!form || !sucio || guardar.isPending} onClick={onGuardar}>
         {guardar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FloppyDiskIcon data-icon="inline-start" />}
         Guardar
       </Button>
@@ -174,18 +181,27 @@ export function ConfiguracionTab({ pestanas }: { pestanas: ReactNode }) {
             <NoticeOutlet />
             <ErrorNoticeBanner error={errorGuardar} />
             <div className="flex flex-wrap items-start gap-6">
-              <div className="grid gap-2">
-                <span className="text-sm" id="actualizacion-activo">
-                  <span data-required-mark="">*</span> Actualización de datos{" "}
-                  <Ayuda>Abre o cierra la ventana en la que el acudiente y el estudiante actualizan sus datos desde Mi cuenta.</Ayuda>
-                </span>
-                <Switch
-                  aria-labelledby="actualizacion-activo"
-                  checked={form.activo}
-                  disabled={soloLectura}
-                  onCheckedChange={(v) => setForm({ ...form, activo: v })}
-                />
-              </div>
+              {/* Sí/No: interruptor redondo dentro de su recuadro, con el texto según su estado (CLAUDE.md §13). */}
+              <MarcoOpciones
+                id="actualizacion-activo"
+                label={
+                  <>
+                    Actualización de datos <Ayuda>Abre o cierra la ventana en la que el acudiente y el estudiante actualizan sus datos desde Mi cuenta.</Ayuda>
+                  </>
+                }
+                required
+                className="w-56"
+              >
+                <label className="flex w-fit items-center gap-2 text-sm">
+                  <Switch
+                    aria-label="Actualización de datos"
+                    checked={form.activo}
+                    disabled={soloLectura}
+                    onCheckedChange={(v) => setForm({ ...form, activo: v })}
+                  />
+                  {form.activo ? "Sí" : "No"}
+                </label>
+              </MarcoOpciones>
               <Field variant="outlined" className="w-44 gap-2">
                 <FieldLabel htmlFor="actualizacion-inicio">Fecha de inicio</FieldLabel>
                 <DatePicker
@@ -212,26 +228,25 @@ export function ConfiguracionTab({ pestanas }: { pestanas: ReactNode }) {
               </Field>
             </div>
 
-            <div className="overflow-x-auto rounded-md border border-border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th className="px-3 py-3 text-left font-medium">
+            <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>
                       Qué pueden actualizar{" "}
                       <Ayuda>El correo siempre se puede cambiar en Mi cuenta. Los datos de identidad se piden con una solicitud de corrección.</Ayuda>
-                    </th>
-                    <th className={`${celda} w-32 font-medium`}>Acudiente</th>
-                    <th className={`${celda} w-32 font-medium`}>Estudiante</th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                    <TableHead className="w-32 text-center">Acudiente</TableHead>
+                    <TableHead className="w-32 text-center">Estudiante</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {agrupar(form.campos).map(([bloque, campos]) => {
                     const expandible = campos.length > 1
                     const abierto = abiertos.has(bloque)
                     const codigos = campos.map((c) => c.codigo)
                     return [
-                      <tr key={bloque} className="border-t border-border">
-                        <td className="px-3 py-3">
+                      <TableRow key={bloque}>
+                        <TableCell>
                           {expandible ? (
                             <button
                               type="button"
@@ -252,30 +267,29 @@ export function ConfiguracionTab({ pestanas }: { pestanas: ReactNode }) {
                           ) : (
                             <span className="pl-5">{bloque}</span>
                           )}
-                        </td>
+                        </TableCell>
                         {(["acudiente", "estudiante"] as const).map((p) => (
-                          <td key={p} className={celda}>
+                          <TableCell key={p} className="text-center [&:has([role=checkbox])]:pr-4">
                             <Casilla campos={campos} perfil={p} etiqueta={bloque} disabled={soloLectura} onChange={(v) => marcar(codigos, p, v)} />
-                          </td>
+                          </TableCell>
                         ))}
-                      </tr>,
+                      </TableRow>,
                       ...(expandible && abierto
                         ? campos.map((c) => (
-                            <tr key={c.codigo} className="border-t border-border">
-                              <td className="py-3 pr-3 pl-12 text-muted-foreground">{c.nombre}</td>
+                            <TableRow key={c.codigo}>
+                              <TableCell className="pl-12 text-muted-foreground">{c.nombre}</TableCell>
                               {(["acudiente", "estudiante"] as const).map((p) => (
-                                <td key={p} className={celda}>
+                                <TableCell key={p} className="text-center [&:has([role=checkbox])]:pr-4">
                                   <Casilla campos={[c]} perfil={p} etiqueta={c.nombre} disabled={soloLectura} onChange={(v) => marcar([c.codigo], p, v)} />
-                                </td>
+                                </TableCell>
                               ))}
-                            </tr>
+                            </TableRow>
                           ))
                         : []),
                     ]
                   })}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+            </Table>
             <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
           </div>
         )}

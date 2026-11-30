@@ -254,7 +254,7 @@ export function DialogReingresar({
             <Field variant="outlined" className="gap-1.5" data-invalid={(intentado && !observacionValida) || undefined}>
               <FieldLabel htmlFor="reingreso-observacion">Observación</FieldLabel>
               <div className="relative">
-                <Textarea
+                <Textarea kind="texto-largo"
                   id="reingreso-observacion"
                   rows={2}
                   maxLength={OBSERVACION_MAX}

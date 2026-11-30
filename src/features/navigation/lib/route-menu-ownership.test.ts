@@ -41,6 +41,8 @@ const MENU = {
   reconocimientos: "/app/gestion-estudiantil/reconocimientos",
   observacionesSugerencias: "/app/gestion-estudiantil/observaciones-sugerencias",
   prevencionRetencion: "/app/gestion-estudiantil/prevencion-retencion",
+  // Cuelga de la URL de Prevención y retención: ese menú también la abre (es una de sus pestañas).
+  consumoMisReportes: "/app/gestion-estudiantil/prevencion-retencion/consumo/mis-reportes",
   reintegracion: "/app/gestion-estudiantil/reintegracion",
   actividadesExtracurriculares: "/app/gestion-estudiantil/actividades-extracurriculares",
   inclusion: "/app/gestion-estudiantil/inclusion-orientacion",
@@ -87,6 +89,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/cobertura/matricula": MENU.matricula,
   "/app/cobertura/matricula/agregar": MENU.matricula,
   "/app/cobertura/matricula/configuracion": MENU.matricula,
+  "/app/cobertura/matricula/importaciones": MENU.matricula,
+  "/app/cobertura/matricula/importaciones/$tipo": MENU.matricula,
   "/app/cobertura/matricula/detalle/$matriculaId": MENU.matricula,
   "/app/cobertura/matricula/detalle/$matriculaId/editar": MENU.matricula,
   "/app/cobertura/promocion-nivelacion": MENU.promocion,
@@ -194,6 +198,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/gestion-estudiantil/reintegracion/caso/$casoId": MENU.reintegracion,
   "/app/gestion-estudiantil/reintegracion/caso/$casoId/convivencia": MENU.reintegracion,
   "/app/gestion-estudiantil/prevencion-retencion": MENU.prevencionRetencion,
+  "/app/gestion-estudiantil/prevencion-retencion/consumo/mis-reportes": MENU.consumoMisReportes,
   "/app/gestion-estudiantil/prevencion-retencion/historial/$matricula": MENU.prevencionRetencion,
   "/app/gestion-estudiantil/prevencion-retencion/valorar": MENU.prevencionRetencion,
   "/app/gestion-estudiantil/prevencion-retencion/plan/nuevo": MENU.prevencionRetencion,
@@ -282,7 +287,7 @@ describe("dueño de cada ruta de /app", () => {
     expect(
       canAccessPath(
         path,
-        ALL_MENU_URLS.filter((url) => url !== owner),
+        ALL_MENU_URLS.filter((url) => url !== owner && !owner.startsWith(`${url}/`)),
       ),
     ).toBe(false)
   })

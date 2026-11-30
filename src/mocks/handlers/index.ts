@@ -61,6 +61,7 @@ import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-bolet
 import { preMatriculaHandlers } from "@/mocks/handlers/pre-matricula"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
+import { importacionesHandlers } from "@/mocks/handlers/matricula-importaciones"
 import { informesReportesHandlers } from "@/mocks/handlers/informes-reportes"
 import { notasHomologadasHandlers } from "@/mocks/handlers/notas-homologadas"
 import { matriculaAsignaturasHandlers } from "@/mocks/handlers/matricula-asignaturas"
@@ -191,6 +192,8 @@ export const handlers = [
   ...reactivarHandlers,
   ...estudianteExistenteHandlers,
   ...informesReportesHandlers,
+  // Antes que matrícula: su `/matricula/:id` se tragaría `/matricula/importaciones`.
+  ...importacionesHandlers,
   ...matriculaHandlers,
   ...curricularReferencesHandlers,
   ...curricularStatementsHandlers,

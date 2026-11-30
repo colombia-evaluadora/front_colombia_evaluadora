@@ -59,8 +59,17 @@ export interface ComiteDetalle {
 /** Fila de `POST /comite/:ID/sesiones/query`. */
 export interface SesionFila {
   id: number
-  numero: number | string
+  /** Nulo en una convocatoria: el número lo toma al registrarse la sesión. */
+  numero: number | string | null
   fecha: string
+  hora?: string | null
+  lugar?: string | null
+  estado?: EstadoSesion
+  estado_nombre?: string
+  /** Solo una Convocada: la fecha ya pasó sin registrar la sesión. */
+  fecha_vencida?: boolean
+  /** Solo una Cancelada. */
+  motivo_cancelacion?: string | null
   fk_tlv_tipo: number
   tipo_nombre: string
   asistentes: number
@@ -73,6 +82,9 @@ export interface SesionFila {
   puede_modificar_sesion?: boolean
   total_count?: number
 }
+
+/** `ESTADO` de la sesión; las anteriores a la convocatoria son Realizadas. */
+export type EstadoSesion = "CONVOCADA" | "REALIZADA" | "CANCELADA"
 
 export type MotivoQuorum = "SIN_PRESIDENTE" | "INSUFICIENTE" | "ESTAMENTO_FALTANTE"
 
@@ -117,7 +129,8 @@ export interface InvitadoSesion {
 export interface CasoSesion {
   fk_caso: number
   numero: number | string
-  decision: string
+  /** Nula mientras la sesión es una convocatoria. */
+  decision: string | null
   tipo_codigo: string
   tipo_nombre: string
   manifestacion_nombre: string | null
@@ -132,7 +145,11 @@ export interface CasoSesion {
 export interface SesionDetalle {
   id: number
   fk_comite: number
-  numero: number | string
+  numero: number | string | null
+  estado?: EstadoSesion
+  estado_nombre?: string
+  fecha_vencida?: boolean
+  motivo_cancelacion?: string | null
   periodo_nombre: string
   fk_tlv_tipo: number
   tipo_nombre: string
@@ -211,13 +228,16 @@ export interface SiuceFiltros {
   SOLO_PENDIENTES: boolean
 }
 
-/** `vista_previa` de `POST /siuce/vista-previa`. */
+/**
+ * `vista_previa` de `POST /siuce/vista-previa`: `filas` son reportes (uno por afectado), `casos` los casos distintos,
+ * `pendientes` los afectados sin código y `excluidos_fecha_desconocida` casos; `hojas` lista las hojas del Excel.
+ */
 export interface SiuceVistaPrevia {
   filas: number
   casos: number
   pendientes: number
   excluidos_fecha_desconocida: number
-  hojas: number
+  hojas: { clave: string; nombre: string; filas: number }[]
 }
 
 /** Un integrante al crear el Comité o sustituir a otro (claves en minúscula, como el endpoint). */
@@ -240,6 +260,18 @@ export interface CasoSesionInput {
   decision: string
   fk_funcionario_responsable?: number | null
   fecha_seguimiento?: string | null
+}
+
+/** Cuerpo de `POST /comite/:ID/convocatorias` y `PUT /comite/convocatorias/:ID`. */
+export interface ConvocatoriaInput {
+  FK_TLV_TIPO: number
+  FECHA: string
+  HORA: string
+  LUGAR: string
+  OBJETIVO?: string | null
+  ORDEN_DIA?: string | null
+  /** Ids de caso a tratar; ninguno en una sesión de Conformación. */
+  CASOS: number[]
 }
 
 /** Cuerpo de `POST /comite/:ID/sesiones` y `PUT /comite/sesiones/:ID`. */

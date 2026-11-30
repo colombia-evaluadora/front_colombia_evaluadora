@@ -8,6 +8,8 @@ import type { AccionPlanInput } from "@/features/gestion-estudiantil/prevencion/
 
 export const ANALISIS_MIN = 10
 export const ANALISIS_MAX = 3000
+export const ALTERNATIVA_MIN = 3
+export const ALTERNATIVA_MAX = 200
 export const OBJETIVO_MIN = 10
 export const OBJETIVO_MAX = 1000
 export const DESCRIPCION_MIN = 10
@@ -22,6 +24,9 @@ export interface ValoresValoracion {
   fecha: Date | undefined
   nivel: string
   analisis: string
+  /** Alternativa educativa acordada y su fecha de inicio: opcionales, van juntas. */
+  alternativa?: string
+  fechaAlternativa?: Date | undefined
 }
 
 export type ErroresValoracion = Partial<Record<keyof ValoresValoracion, string>>
@@ -33,6 +38,12 @@ export function validarValoracion(v: ValoresValoracion, ahora = new Date()): Err
   if (!v.nivel) e.nivel = "El nivel de riesgo es obligatorio."
   const analisis = errorLargo(v.analisis, ANALISIS_MIN, ANALISIS_MAX, "El análisis")
   if (analisis) e.analisis = analisis
+  const alt = (v.alternativa ?? "").trim()
+  if (alt) {
+    const largo = errorLargo(alt, ALTERNATIVA_MIN, ALTERNATIVA_MAX, "La alternativa educativa acordada")
+    if (largo) e.alternativa = largo
+    if (!v.fechaAlternativa) e.fechaAlternativa = "Indique la fecha acordada de inicio de la alternativa educativa."
+  } else if (v.fechaAlternativa) e.alternativa = "Indique la alternativa educativa acordada."
   return e
 }
 

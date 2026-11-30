@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { InputKind } from "@/lib/text-input"
 import { useStore } from "@tanstack/react-form"
 
 import { cn } from "@/lib/utils"
@@ -143,6 +144,8 @@ interface TextFieldProps extends BaseFieldProps {
   readOnly?: boolean
   /** Sanitizador de `onChange` (`toLettersOnly`, `toSafeTextInput`, `toNitInput`…). */
   transform?: (value: string) => string
+  /** Tipo de dato del input (filtro al escribir + teclado), ver `INPUT_KINDS`. */
+  kind?: InputKind
   /** Con `maxLength`, muestra el conteo dentro del input, a la derecha. */
   showCounter?: boolean
 }
@@ -155,6 +158,7 @@ export function TextField({
   autoComplete,
   readOnly,
   transform,
+  kind,
   showCounter = false,
   ...frame
 }: TextFieldProps) {
@@ -167,6 +171,7 @@ export function TextField({
       name={field.name}
       type={type}
       inputMode={inputMode}
+      kind={kind}
       autoComplete={autoComplete}
       maxLength={maxLength}
       placeholder={placeholder}
@@ -210,6 +215,8 @@ interface TextareaFieldProps extends BaseFieldProps {
   textareaClassName?: string
   /** Sanitizador de `onChange`, como en `TextField` (p. ej. `toSafeTextInput`). */
   transform?: (value: string) => string
+  /** Tipo de dato (filtro al escribir), ver `INPUT_KINDS`; en textos libres, "texto-largo". */
+  kind?: InputKind
 }
 
 export function TextareaField({
@@ -219,6 +226,7 @@ export function TextareaField({
   rows,
   textareaClassName,
   transform,
+  kind,
   ...frame
 }: TextareaFieldProps) {
   const { field, value, invalid, errors, disabled } = useRegisteredField<string>(frame.disabled)
@@ -241,6 +249,7 @@ export function TextareaField({
         id={id}
         name={field.name}
         rows={rows}
+        kind={kind}
         maxLength={maxLength}
         placeholder={placeholder}
         disabled={disabled}

@@ -10,34 +10,25 @@ import {
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
-import { Field, FieldLabel } from "@/components/ui/field"
-import {
-  ComboboxField,
-  ComboboxFieldContent,
-  ComboboxFieldItem,
-  ComboboxFieldTrigger,
-  ComboboxFieldValue,
-} from "@/components/ui/combobox"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
-import { toSelectItemsMap } from "@/lib/catalog-options"
 import { establishmentsRoute } from "@/router"
 
-import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 import { useOrientacionesRecibidasQuery } from "@/features/establishment/institution/api/query/use-orientaciones-recibidas"
 import type { OrientacionRecibida } from "@/features/establishment/institution/api/types/orientacion"
 import { createOrientacionesColumns } from "@/features/establishment/institution/components/orientaciones/columns-orientaciones"
 import { DialogDetalleOrientacion } from "@/features/establishment/institution/components/orientaciones/dialog-detalle-orientacion"
 import { DialogResponderOrientacion } from "@/features/establishment/institution/components/orientaciones/dialog-responder-orientacion"
+import { SelectorEstablecimiento } from "@/features/establishment/institution/components/selector-establecimiento"
 import { SearchOrientaciones } from "@/features/establishment/institution/components/orientaciones/search-orientaciones"
-import type { AccesoOrientaciones } from "@/features/establishment/institution/hooks/use-acceso-orientaciones"
+import type { AccesoGestion } from "@/features/establishment/institution/hooks/use-acceso-gestion"
 import { useOrientacionesFilters } from "@/features/establishment/institution/hooks/use-orientaciones-filters"
 
 interface OrientacionesTabProps {
   /** Título y pestañas de la vista: los pone la página. */
   encabezado: ReactNode
-  acceso: AccesoOrientaciones
+  acceso: AccesoGestion
 }
 
 /**
@@ -52,8 +43,7 @@ export function OrientacionesTab({ encabezado, acceso }: OrientacionesTabProps) 
   const [porResponder, setPorResponder] = useState<OrientacionRecibida | null>(null)
 
   // El Superadministrador consulta eligiendo el establecimiento; los demás ven los suyos.
-  const { data: establecimientos = [] } = useEstablishmentsOptionsQuery(acceso.esSuperAdmin)
-  const establecimientoId = acceso.esSuperAdmin ? search.oEstablecimiento : undefined
+  const establecimientoId = acceso.esSuperAdmin ? search.ee : undefined
   const falteElegir = acceso.esSuperAdmin && establecimientoId == null
 
   const { data, isPending, isError, error, refetch } = useOrientacionesRecibidasQuery(
@@ -76,7 +66,7 @@ export function OrientacionesTab({ encabezado, acceso }: OrientacionesTabProps) 
   const columns = createOrientacionesColumns({
     onVer: (o) => verDetalle(o.id),
     onResponder: setPorResponder,
-    puedeResponder: acceso.puedeResponder,
+    puedeResponder: acceso.puedeGuardar,
   })
 
   const { table } = useDataTable({
@@ -93,46 +83,13 @@ export function OrientacionesTab({ encabezado, acceso }: OrientacionesTabProps) 
     columnVisibilityStorageKey: "table-orientaciones-recibidas-column-visibility",
   })
 
-  const establecimientoItems = establecimientos.map((e) => ({ value: String(e.id), label: e.name }))
-
   return (
     <TableScreen>
       <TableScreenHeader>
         {encabezado}
         <TableScreenToolbar>
           {acceso.esSuperAdmin ? (
-            <Field orientation="vertical" variant="outlined" className="w-full max-w-xs gap-2">
-              <FieldLabel htmlFor="orientaciones-establecimiento">Establecimiento</FieldLabel>
-              <ComboboxField
-                items={toSelectItemsMap(establecimientoItems)}
-                value={establecimientoId != null ? String(establecimientoId) : ""}
-                onValueChange={(value) =>
-                  navigate({
-                    search: (prev) => ({
-                      ...prev,
-                      oEstablecimiento: value ? Number(value) : undefined,
-                      page: 0,
-                    }),
-                    replace: true,
-                  })
-                }
-              >
-                <ComboboxFieldTrigger
-                  id="orientaciones-establecimiento"
-                  size="sm"
-                  className="w-full"
-                >
-                  <ComboboxFieldValue placeholder="Seleccione" />
-                </ComboboxFieldTrigger>
-                <ComboboxFieldContent>
-                  {establecimientoItems.map((item) => (
-                    <ComboboxFieldItem key={item.value} value={item.value} title={item.label}>
-                      {item.label}
-                    </ComboboxFieldItem>
-                  ))}
-                </ComboboxFieldContent>
-              </ComboboxField>
-            </Field>
+            <SelectorEstablecimiento id="orientaciones-establecimiento" />
           ) : null}
           <SearchOrientaciones
             filters={filters}
@@ -177,7 +134,7 @@ export function OrientacionesTab({ encabezado, acceso }: OrientacionesTabProps) 
       <DialogDetalleOrientacion
         id={search.orientacion}
         onClose={() => verDetalle(undefined)}
-        puedeResponder={acceso.puedeResponder}
+        puedeResponder={acceso.puedeGuardar}
         onResponder={(o) => {
           verDetalle(undefined)
           setPorResponder(o)

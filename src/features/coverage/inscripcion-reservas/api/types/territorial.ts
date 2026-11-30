@@ -78,10 +78,14 @@ export interface CalendarioCobertura {
   fechaLimiteMatricula: string
   /** Informativa: corte del reporte al sistema nacional. */
   corteReporte: string | null
-  /** Días hábiles para atender una solicitud de retiro (1 a 30). */
-  plazoSolicitudRetiro: number
   soporte: string | null
   estado: EstadoCalendario
+}
+
+/** Parámetros de la sección Calendario (3.10): uno solo para la entidad territorial. */
+export interface ParametrosTerritoriales {
+  /** Días hábiles para atender una solicitud de retiro (1 a 30). */
+  plazoSolicitudRetiro: number
 }
 
 export interface GuardarCalendarioInput {
@@ -95,7 +99,6 @@ export interface GuardarCalendarioInput {
   fechaLiberacionReservas: string | null
   fechaLimiteMatricula: string
   corteReporte: string | null
-  plazoSolicitudRetiro: number
   estado: Exclude<EstadoCalendario, "FINALIZADO">
   soporte: File | null
 }
@@ -206,6 +209,8 @@ export interface UbicarInput {
 export interface ResultadoUbicar {
   ubicados: number
   omitidos: string[]
+  /** Sin confirmación, otro proceso ocupó el último cupo (RED.3b): la opción quedó En lista de espera. */
+  enListaEspera?: string[]
 }
 
 export type EstadoUbicacion = "RESERVADA" | "PENDIENTE_CONFIRMACION"

@@ -270,6 +270,13 @@ export function sancionesVigentes(p: ProcesoDetalle): SancionDTO[] {
 
 export const estaPendiente = (s: SancionDTO) => s.estado.codigo === "PENDIENTE"
 
+/** Ajustar fechas (G.2.PRD.CUM.2) solo se ofrece con el proceso En firme y la bandera del backend. */
+export const puedeAjustarFechas = (p: ProcesoDetalle) => p.acciones.puede_ajustar === true && p.estado.codigo === "EN_FIRME"
+
+/** Sanción ajustable: Pendiente, con duración y que empezaba antes de la firmeza (el mismo criterio del backend). */
+export const esAjustable = (p: ProcesoDetalle, s: SancionDTO) =>
+  estaPendiente(s) && s.tiene_duracion && p.fecha_en_firme != null && s.fecha_inicio != null && s.fecha_inicio < p.fecha_en_firme
+
 /** «Queda pendiente: Actividad (fin: 04/06/2027).» o, si no queda ninguna, «… pasará a Cerrado» (§5.1). */
 export function avisoCumplimiento(otras: SancionDTO[]): string {
   if (otras.length === 0) return "Con este registro el proceso pasará a Cerrado."

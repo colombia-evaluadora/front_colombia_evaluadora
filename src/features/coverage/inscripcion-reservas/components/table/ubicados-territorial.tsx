@@ -341,7 +341,7 @@ function LiberarDialog({
         >
           <form.AppField name="motivo">
             {(f) => (
-              <f.TextareaField
+              <f.TextareaField kind="texto-largo"
                 label="Motivo"
                 required
                 maxLength={500}

@@ -358,7 +358,7 @@ function DialogOrientar({ f, onClose }: { f: FueraMatricula; onClose: () => void
             <FieldLabel htmlFor="fue-orientacion">
               Orientación<span data-required-mark="">*</span>
             </FieldLabel>
-            <Textarea id="fue-orientacion" maxLength={1000} value={texto} onChange={(e) => setTexto(e.target.value)} rows={5} />
+            <Textarea kind="texto-largo" id="fue-orientacion" maxLength={1000} value={texto} onChange={(e) => setTexto(e.target.value)} rows={5} />
             <FieldDescription>
               {texto.length} / 1000 · No incluya datos sensibles de estudiantes.
             </FieldDescription>

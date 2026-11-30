@@ -18,22 +18,29 @@ export function MenuAccionesAcomp({ fila, onAccion }: { fila: AcompanamientoRow;
 export function MenuAccionesReporteConsumo({
   fila,
   onAccion,
+  puedeVincular = true,
 }: {
   fila: ReporteConsumoRow
   onAccion: (accion: AccionReporteConsumo) => void
+  /** Solo orientación vincula; el Supervisor de sede y el Administrador solo ven el reporte (G.8.CON.7a/7c). */
+  puedeVincular?: boolean
 }) {
   return (
     <AccionesFila
       etiqueta={`Acciones del reporte de ${fila.estudiante_nombre}`}
       acciones={[
         { id: "ver", label: "Ver reporte", icon: <EyeIcon />, onSelect: () => onAccion("ver") },
-        {
-          id: "vincular",
-          label: "Vincular reporte",
-          icon: <LinkIcon />,
-          disabled: fila.estado === "ATENDIDO",
-          onSelect: () => onAccion("vincular"),
-        },
+        ...(puedeVincular
+          ? [
+              {
+                id: "vincular",
+                label: "Vincular reporte",
+                icon: <LinkIcon />,
+                disabled: fila.estado === "ATENDIDO",
+                onSelect: () => onAccion("vincular"),
+              },
+            ]
+          : []),
       ]}
     />
   )

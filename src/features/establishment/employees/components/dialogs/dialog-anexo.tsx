@@ -72,7 +72,7 @@ export function DialogAnexo({ open, onOpenChange, onAdd }: DialogAnexoProps) {
             {(f) => <f.TextField label="Nombre documento" required maxLength={100} showCounter placeholder="Ej.: Acta de posesión" />}
           </form.AppField>
           <form.AppField name="description">
-            {(f) => <f.TextareaField label="Descripción" required maxLength={500} rows={3} placeholder="Para qué requisito es el soporte" />}
+            {(f) => <f.TextareaField kind="texto-largo" label="Descripción" required maxLength={500} rows={3} placeholder="Para qué requisito es el soporte" />}
           </form.AppField>
           <form.AppField name="file">
             {() => (

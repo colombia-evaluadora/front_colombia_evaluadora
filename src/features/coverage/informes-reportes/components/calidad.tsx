@@ -381,7 +381,7 @@ function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onC
             {t.campo}
             <span data-required-mark="">*</span>
           </FieldLabel>
-          <Textarea id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Textarea kind="texto-largo" id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
           <FieldDescription>{texto.length} / 500 · Mínimo 10 caracteres. No cambia el dato: para ajustarlo use la acción de su bloque.</FieldDescription>
         </Field>
         {errorEnvio ? <p className="text-sm text-red">{errorEnvio}</p> : null}

@@ -246,7 +246,7 @@ export function CambioGradoMatriculaDialog(props: CambioGradoMatriculaDialogProp
             <>
               <Field variant="outlined">
                 <FieldLabel htmlFor={reasonId}>{reasonLabel}</FieldLabel>
-                <Textarea
+                <Textarea kind="texto-largo"
                   id={reasonId}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}

@@ -304,6 +304,7 @@ export function MatriculaAcademicSection({
           invalid={invalidFields.includes("matricula-institucion-externa")}
           value={value.institucionExterna ?? ""}
           maxLength={150}
+          kind="texto"
           onChange={(institucionExterna) => onChange({ ...value, institucionExterna })}
         />
       ) : null}

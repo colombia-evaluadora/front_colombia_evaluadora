@@ -100,7 +100,7 @@ export function DialogCodigo({ establecimiento, codigo, tipos, situaciones, esNe
               Descripción<span data-required-mark="">*</span>
             </span>
           </FieldLabel>
-          <Textarea
+          <Textarea kind="texto-largo"
             id="codigo-descripcion"
             rows={3}
             className={TEXTAREA_OUTLINED}

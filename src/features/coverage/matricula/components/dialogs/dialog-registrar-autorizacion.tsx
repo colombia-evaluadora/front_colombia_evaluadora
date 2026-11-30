@@ -66,6 +66,7 @@ export function DialogRegistrarAutorizacion({
           </FieldLabel>
           <Input
             id="autorizacion-acudiente"
+            kind="nombre"
             size="sm"
             maxLength={130}
             value={acudiente}

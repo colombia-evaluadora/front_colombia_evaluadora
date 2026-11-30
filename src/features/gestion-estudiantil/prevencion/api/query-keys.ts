@@ -28,6 +28,7 @@ export const prevencionKeys = {
   acompanamiento: (id: number | "none") => [...all, "acompanamiento", id] as const,
   acompHistorial: (matricula: number | "none", tipo: string | null) => [...all, "acomp-historial", matricula, tipo] as const,
   reportesConsumo: <P>(params: P) => [...all, "reportes-consumo", params] as const,
+  misReportesConsumo: <P>(params: P) => [...all, "mis-reportes-consumo", params] as const,
   reporteConsumo: (id: number | "none") => [...all, "reporte-consumo", id] as const,
   gestionAlertas: <P>(params: P) => [...all, "gestion-alertas", params] as const,
   gestionAlerta: (id: number | "none") => [...all, "gestion-alerta", id] as const,

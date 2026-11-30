@@ -16,3 +16,8 @@ export type ConvivenciaSearch = z.infer<typeof convivenciaSearchSchema>
 export const comitePeriodoSearchSchema = z.object({
   periodo: z.coerce.number().int().positive().optional().catch(undefined),
 })
+
+/** «Registrar sesión» desde una convocatoria: además del período, la convocatoria que se registra. */
+export const sesionNuevaSearchSchema = comitePeriodoSearchSchema.extend({
+  convocatoria: z.coerce.number().int().positive().optional().catch(undefined),
+})

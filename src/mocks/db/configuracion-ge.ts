@@ -210,6 +210,7 @@ export const sancionesDb: SancionMock[] = [
 export const parametrosRiesgoDb: ParametrosRiesgo = {
   fk_testablecimiento: ESTABLECIMIENTO_CONFIGURACION,
   inasist_consec_alerta: 3,
+  inasist_consec_alerta_extraedad: 1,
   caida_ra_alerta: 1.5,
   caida_ra_referencia: 0.5,
   areas_reprobadas_alerta: 2,

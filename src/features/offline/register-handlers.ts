@@ -72,6 +72,11 @@ import "@/features/gestion-estudiantil/configuracion/api/mutations/niveles"
 import "@/features/gestion-estudiantil/configuracion/api/mutations/proceso"
 import "@/features/gestion-estudiantil/configuracion/api/mutations/riesgo-servicio"
 import "@/features/gestion-estudiantil/catalogo-anotaciones/api/mutations/codigos"
+// Fase 2: Comunicaciones (chat, comunicados, espacios, procesos).
+import "@/features/comunicaciones/chat/api/mutations/use-enviar-mensaje"
+import "@/features/comunicaciones/chat/api/mutations/use-crear-comunicado"
+import "@/features/comunicaciones/espacios/api/mutations/use-acciones-espacio"
+import "@/features/comunicaciones/procesos/api/procesos"
 
 const SYNC_TOAST_ID = "outbox-sync"
 

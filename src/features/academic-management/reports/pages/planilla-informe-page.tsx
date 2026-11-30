@@ -598,7 +598,7 @@ function DialogRechazarCambios({
         </DialogHeader>
         <Field variant="outlined">
           <FieldLabel htmlFor="motivo-rechazo">Motivo</FieldLabel>
-          <Textarea
+          <Textarea kind="texto-largo"
             id="motivo-rechazo"
             value={motivo}
             maxLength={MOTIVO_MAX}

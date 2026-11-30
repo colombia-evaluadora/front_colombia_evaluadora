@@ -625,7 +625,7 @@ function OrientarForm({
             </div>
             <form.AppField name="orientacion">
               {(f) => (
-                <f.TextareaField
+                <f.TextareaField kind="texto-largo"
                   label="Orientación"
                   required
                   maxLength={1000}

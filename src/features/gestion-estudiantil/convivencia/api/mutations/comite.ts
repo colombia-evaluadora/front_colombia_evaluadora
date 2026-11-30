@@ -6,7 +6,7 @@ import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
 
-import type { IntegranteInput, SesionInput } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
+import type { ConvocatoriaInput, IntegranteInput, SesionInput } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 import { subirSoporteConvivencia } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
 import { comiteKeys, convivenciaKeys } from "@/features/gestion-estudiantil/convivencia/api/query-keys"
 
@@ -63,6 +63,19 @@ const crearSesion = async ({ comiteId, ...input }: SesionConArchivos & { comiteI
 
 const actualizarSesion = async ({ sesionId, ...input }: SesionConArchivos & { sesionId: number }, req?: AxiosRequestConfig) =>
   evalCol.putRow(`${BASE}/sesiones/${sesionId}`, await conAdjuntos(input), req)
+
+/** Convocatoria: convocar, modificar, cancelar y registrar la sesión. Avisan a los integrantes: no se encolan sin red. */
+const convocar = ({ comiteId, ...body }: ConvocatoriaInput & { comiteId: number }, req?: AxiosRequestConfig) =>
+  evalCol.postRow<{ id?: number } & Record<string, unknown>>(`${BASE}/${comiteId}/convocatorias`, body, req)
+
+const actualizarConvocatoria = ({ sesionId, ...body }: ConvocatoriaInput & { sesionId: number }, req?: AxiosRequestConfig) =>
+  evalCol.putRow(`${BASE}/convocatorias/${sesionId}`, body, req)
+
+const cancelarConvocatoria = ({ sesionId, ...body }: { sesionId: number; MOTIVO: string }, req?: AxiosRequestConfig) =>
+  evalCol.postRow(`${BASE}/convocatorias/${sesionId}/cancelar`, body, req)
+
+const registrarDesdeConvocatoria = async ({ sesionId, ...input }: SesionConArchivos & { sesionId: number }, req?: AxiosRequestConfig) =>
+  evalCol.postRow<{ id?: number } & Record<string, unknown>>(`${BASE}/convocatorias/${sesionId}/sesion`, await conAdjuntos(input), req)
 
 /**
  * Las del Comité invalidan solo su clave. Una sesión además cambia lo que muestran los casos
@@ -164,3 +177,10 @@ export const useCrearSesionMutation = ({ mutationConfig }: Cfg<typeof crearSesio
   useComiteMutation(crearSesionCola, true, mutationConfig)
 export const useActualizarSesionMutation = ({ mutationConfig }: Cfg<typeof actualizarSesionCola> = {}) =>
   useComiteMutation(actualizarSesionCola, true, mutationConfig)
+export const useConvocarMutation = ({ mutationConfig }: Cfg<typeof convocar> = {}) => useComiteMutation(convocar, false, mutationConfig)
+export const useActualizarConvocatoriaMutation = ({ mutationConfig }: Cfg<typeof actualizarConvocatoria> = {}) =>
+  useComiteMutation(actualizarConvocatoria, false, mutationConfig)
+export const useCancelarConvocatoriaMutation = ({ mutationConfig }: Cfg<typeof cancelarConvocatoria> = {}) =>
+  useComiteMutation(cancelarConvocatoria, false, mutationConfig)
+export const useRegistrarDesdeConvocatoriaMutation = ({ mutationConfig }: Cfg<typeof registrarDesdeConvocatoria> = {}) =>
+  useComiteMutation(registrarDesdeConvocatoria, true, mutationConfig)

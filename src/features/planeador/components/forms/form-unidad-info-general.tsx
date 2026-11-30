@@ -451,7 +451,7 @@ export function UnidadInfoGeneralFields({
 
       <Field variant="outlined" data-invalid={Boolean(errorDe(unidadCampoId.descripcion)) || undefined}>
         <FieldLabel htmlFor={unidadCampoId.descripcion}>Descripción</FieldLabel>
-        <Textarea
+        <Textarea kind="texto-largo"
           className={TEXTAREA_OUTLINED}
           rows={3}
           placeholder="Propósito pedagógico y dinámica general"
