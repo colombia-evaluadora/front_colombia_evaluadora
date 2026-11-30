@@ -87,6 +87,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/cobertura/matricula": MENU.matricula,
   "/app/cobertura/matricula/agregar": MENU.matricula,
   "/app/cobertura/matricula/configuracion": MENU.matricula,
+  "/app/cobertura/matricula/importaciones": MENU.matricula,
+  "/app/cobertura/matricula/importaciones/$tipo": MENU.matricula,
   "/app/cobertura/matricula/detalle/$matriculaId": MENU.matricula,
   "/app/cobertura/matricula/detalle/$matriculaId/editar": MENU.matricula,
   "/app/cobertura/promocion-nivelacion": MENU.promocion,

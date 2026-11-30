@@ -126,6 +126,15 @@ export const paths = {
       path: "cobertura/matricula/configuracion",
       getHref: () => "/app/cobertura/matricula/configuracion",
     },
+    // Importaciones (C.1.IMP): la lista y el asistente de cada carga.
+    coberturaMatriculaImportaciones: {
+      path: "cobertura/matricula/importaciones",
+      getHref: () => "/app/cobertura/matricula/importaciones",
+    },
+    coberturaMatriculaImportar: {
+      path: "cobertura/matricula/importaciones/$tipo",
+      getHref: (tipo: "matriculas" | "barreras" | "simat") => `/app/cobertura/matricula/importaciones/${tipo}`,
+    },
     // Bajo `detalle/`: un `$id` suelto chocaría con `agregar` y `configuracion`.
     coberturaMatriculaDetalle: {
       path: "cobertura/matricula/detalle/$matriculaId",

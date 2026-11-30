@@ -325,6 +325,16 @@ const MatriculaPage = lazyRouteComponent(
   "MatriculaPage",
 )
 
+const ImportacionesPage = lazyRouteComponent(
+  () => import("@/features/coverage/matricula/pages/importaciones-page"),
+  "ImportacionesPage",
+)
+
+const ImportarPage = lazyRouteComponent(
+  () => import("@/features/coverage/matricula/pages/importar-page"),
+  "ImportarPage",
+)
+
 const AddMatriculaPage = lazyRouteComponent(
   () => import("@/features/coverage/matricula/pages/add-matricula-page"),
   "AddMatriculaPage",
@@ -903,6 +913,39 @@ export const coberturaMatriculaConfiguracionRoute = createRoute({
     ],
   },
   component: MatriculaFieldConfigPage,
+})
+
+export const coberturaMatriculaImportacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.coberturaMatriculaImportaciones.path,
+  staticData: {
+    breadcrumb: [
+      COBERTURA_CRUMB,
+      { label: "Matrícula", to: paths.app.coberturaMatricula.getHref() },
+      { label: "Importaciones" },
+    ],
+  },
+  component: ImportacionesPage,
+})
+
+const TITULO_IMPORTAR: Record<string, string> = {
+  matriculas: "Importar matrículas",
+  barreras: "Importar estudiantes con barreras",
+  simat: "Cargar matrícula contratada del SIMAT",
+}
+
+export const coberturaMatriculaImportarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.coberturaMatriculaImportar.path,
+  staticData: {
+    breadcrumb: (params: { tipo?: string }) => [
+      COBERTURA_CRUMB,
+      { label: "Matrícula", to: paths.app.coberturaMatricula.getHref() },
+      { label: "Importaciones", to: paths.app.coberturaMatriculaImportaciones.getHref() },
+      { label: TITULO_IMPORTAR[params.tipo ?? ""] ?? "Importar" },
+    ],
+  },
+  component: ImportarPage,
 })
 
 // `detalle/$id` y no `$id` suelto: competía con `agregar` y `configuracion`.
@@ -2899,6 +2942,8 @@ const routeTree = rootRoute.addChildren([
     coberturaMatriculaAgregarRoute,
     coberturaMatriculaEditarRoute,
     coberturaMatriculaConfiguracionRoute,
+    coberturaMatriculaImportacionesRoute,
+    coberturaMatriculaImportarRoute,
     coberturaMatriculaDetalleRoute,
     coberturaComplementariaRoute,
     coberturaPromocionRoute,
