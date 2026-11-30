@@ -15,11 +15,14 @@ import {
   WarningIcon,
   XIcon,
 } from "@/components/ui/icons"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input, inputTriggerVariants, inputVariants } from "@/components/ui/input"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
 import { fileTooLarge, invalidFileType, required } from "@/lib/forms/messages"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
+import { cn } from "@/lib/utils"
 
 import { useDisponer } from "@/features/administration/conservacion-datos/api/mutations/conservacion-mutations"
 import { ACTA_MAX_BYTES } from "@/features/administration/conservacion-datos/api/schema"
@@ -118,47 +121,70 @@ export function DialogDisponer({
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant="error" />
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm">Disposición</span>
-            <div className="flex h-10 items-center justify-between rounded-md border border-border bg-muted/40 px-3 text-sm text-muted-foreground">
-              {DISPOSICION_LABELS[vencido.disposicion]}
-              <LockIcon className="size-4" aria-hidden />
-            </div>
-            <p className="text-xs text-muted-foreground">La de la política.</p>
-          </div>
+          {/* Reglas de UI: campo de solo lectura con label flotante y candado. */}
+          <Field variant="outlined" data-disabled>
+            <FieldLabel htmlFor="disponer-disposicion">Disposición</FieldLabel>
+            <Tooltip>
+              <TooltipTrigger render={<div className="relative" />}>
+                <Input
+                  id="disponer-disposicion"
+                  value={DISPOSICION_LABELS[vencido.disposicion]}
+                  disabled
+                  readOnly
+                  className="pr-9"
+                />
+                <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              </TooltipTrigger>
+              {archivarBloqueado ? (
+                // Texto emergente de S.12.VEN.2.
+                <TooltipContent className="max-w-72">El almacenamiento del archivo aún no está habilitado.</TooltipContent>
+              ) : null}
+            </Tooltip>
+            <FieldDescription>
+              {archivarBloqueado
+                ? "El almacenamiento del archivo histórico no está configurado."
+                : "La de la política."}
+            </FieldDescription>
+          </Field>
 
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm">
+          {/* Acta como un campo más: label flotante sobre el borde, 40 px, ícono de carga a la derecha. */}
+          <Field variant="outlined" data-invalid={(intentado || errorActa) && errores.acta ? true : undefined}>
+            <FieldLabel htmlFor="disponer-acta">
               Acta<span className="text-red"> *</span>
-            </span>
+            </FieldLabel>
             <input
               ref={inputRef}
               type="file"
               accept="application/pdf,.pdf"
-              className="sr-only"
+              // `hidden` y no `sr-only`: absoluto, se salía por la derecha y le ponía scroll horizontal al modal.
+              className="hidden"
               tabIndex={-1}
               onChange={(e) => {
                 elegirActa(e.target.files?.[0])
                 e.target.value = ""
               }}
             />
-            <Button
+            <button
               type="button"
-              variant="outline"
-              color="neutral"
-              className="justify-start overflow-hidden"
-              aria-invalid={intentado && errores.acta ? true : undefined}
+              id="disponer-acta"
+              aria-invalid={(intentado || errorActa) && errores.acta ? true : undefined}
+              className={cn(
+                inputVariants({ variant: "outlined" }),
+                inputTriggerVariants({ variant: "outlined" }),
+                "flex items-center gap-2 text-left",
+                !acta && "text-muted-foreground",
+              )}
               onClick={() => inputRef.current?.click()}
             >
-              <FileUploadOutlinedIcon data-icon="inline-start" />
-              <span className="truncate">{acta ? acta.name : "Cargar acta"}</span>
-            </Button>
+              <span className="min-w-0 flex-1 truncate">{acta ? acta.name : "Cargar PDF"}</span>
+              <FileUploadOutlinedIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
             {(intentado || errorActa) && errores.acta ? (
-              <p className="text-xs text-red">{errores.acta}</p>
+              <FieldError>{errores.acta}</FieldError>
             ) : (
-              <p className="text-xs text-muted-foreground">Solo PDF, hasta 10 MB.</p>
+              <FieldDescription>Solo PDF, hasta 10 MB.</FieldDescription>
             )}
-          </div>
+          </Field>
 
           <Field
             variant="outlined"
@@ -201,7 +227,8 @@ export function DialogDisponer({
           </Alert>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
           <Button variant="outline" color="neutral" size="sm" disabled={disponer.isPending} onClick={onClose}>
             <XIcon data-icon="inline-start" />
             Cancelar
