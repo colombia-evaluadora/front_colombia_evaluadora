@@ -273,6 +273,10 @@ export const paths = {
       path: "administracion/parametros-edad",
       getHref: () => "/app/administracion/parametros-edad",
     },
+    parametrosInclusion: {
+      path: "administracion/parametros-inclusion",
+      getHref: () => "/app/administracion/parametros-inclusion",
+    },
     relacionesAlumnoGrupo: {
       path: "administracion/relaciones-alumno-grupo",
       getHref: () => "/app/administracion/relaciones-alumno-grupo",

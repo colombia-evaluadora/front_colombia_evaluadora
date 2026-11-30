@@ -253,6 +253,10 @@ const ParametrosEdadPage = lazyRouteComponent(
   () => import("@/features/administration/parametros-edad/pages/parametros-edad-page"),
   "ParametrosEdadPage"
 )
+const ParametrosInclusionTerritorialPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/configuracion/components/inclusion/inclusion-tab"),
+  "ParametrosInclusionTerritorialPage"
+)
 const RelacionesAlumnoGrupoPage = lazyRouteComponent(
   () => import("@/features/administration/relaciones-alumno-grupo/pages/relaciones-alumno-grupo-page"),
   "RelacionesAlumnoGrupoPage"
@@ -1316,6 +1320,15 @@ export const parametrosEdadRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, { label: "Parámetros de edad" }],
   },
   component: ParametrosEdadPage,
+})
+
+export const parametrosInclusionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.parametrosInclusion.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Parámetros de inclusión" }],
+  },
+  component: ParametrosInclusionTerritorialPage,
 })
 
 export const relacionesAlumnoGrupoRoute = createRoute({
@@ -2987,6 +3000,7 @@ const routeTree = rootRoute.addChildren([
     supervisoresTerritorialesRoute,
     administradoresTerritorialesRoute,
     parametrosEdadRoute,
+    parametrosInclusionRoute,
     relacionesAlumnoGrupoRoute,
     festivosRoute,
     conservacionDatosRoute,
