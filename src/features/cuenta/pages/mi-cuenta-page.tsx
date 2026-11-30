@@ -1,149 +1,21 @@
 import { useEffect, useRef } from "react"
-import { useForm } from "@tanstack/react-form"
-import * as z from "zod"
 
-import { FichaDatos } from "@/components/ficha-datos"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { EnvelopeIcon, WarningIcon } from "@/components/ui/icons"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
-import { getErrorMessage } from "@/lib/api-client"
+import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
+import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useUser } from "@/lib/auth"
-import { toEmailInput } from "@/lib/text-input"
-import { useSolicitarCambioCorreo } from "@/features/cuenta/api/cambio-correo"
-import { SeguridadSegundoFactor } from "@/features/cuenta/components/seguridad-segundo-factor"
-import { CambiarContrasena } from "@/features/cuenta/components/cambiar-contrasena"
-import { SesionesActivas } from "@/features/cuenta/components/sesiones-activas"
-import { AutorizacionesDatos } from "@/features/cuenta/components/autorizaciones-datos"
-import type { SeccionCuenta } from "@/features/cuenta/api/schema"
 import { miCuentaRoute } from "@/router"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { PERFIL_LABEL, perfilesDeRoles } from "@/features/navigation/lib/perfil"
 
-const cambioCorreoSchema = z.object({
-  correoNuevo: z.string().transform(toEmailInput).pipe(z.email("Escriba un correo válido")),
-  password: z.string().min(1, "Requerido"),
-})
-
-const FORM_ID = "form-cambio-correo"
-
-/** Mis datos: nombre, correo y perfiles; cambio de correo (U.6.COR). */
-function MisDatos() {
-  const { data: user } = useUser()
-  const solicitar = useSolicitarCambioCorreo()
-
-  const form = useForm({
-    defaultValues: { correoNuevo: "", password: "" },
-    validators: { onSubmit: cambioCorreoSchema },
-    onSubmit: ({ value, formApi }) =>
-      solicitar.mutate(
-        { correoNuevo: toEmailInput(value.correoNuevo), password: value.password },
-        { onSuccess: () => formApi.reset() },
-      ),
-  })
-
-  return (
-    <div className="flex flex-col gap-6">
-
-      {/* Datos de la cuenta en la ficha de los Ver detalle (CLAUDE.md §13): ya trae su marco. Un dato
-          por fila: la página es angosta y en media fila el correo se partía. */}
-      <FichaDatos
-        datos={[
-          { etiqueta: "Nombre", valor: user?.name, ancho: true },
-          { etiqueta: "Correo", valor: user?.email, ancho: true },
-        ]}
-      />
-
-      <section className="bg-card flex flex-col gap-4 rounded-xl border p-5">
-        <div>
-          <h2 className="text-lg font-semibold">Cambiar el correo</h2>
-          <p className="text-muted-foreground text-sm">
-            Le enviamos un enlace al correo nuevo que vale 24 horas. Hasta que lo confirme, su cuenta sigue
-            con el correo actual. Al confirmar, avisamos al correo anterior.
-          </p>
-        </div>
-
-        {solicitar.isSuccess && (
-          <Alert>
-            <EnvelopeIcon aria-hidden="true" />
-            <AlertTitle>Revise el correo nuevo</AlertTitle>
-            <AlertDescription>
-              Enviamos el enlace a {solicitar.data.maskedEmail}. Ábralo en las próximas 24 horas para terminar el cambio.
-            </AlertDescription>
-          </Alert>
-        )}
-        {solicitar.isError && (
-          <Alert variant="destructive">
-            <WarningIcon aria-hidden="true" />
-            <AlertTitle>No se pudo pedir el cambio</AlertTitle>
-            <AlertDescription>{getErrorMessage(solicitar.error)}</AlertDescription>
-          </Alert>
-        )}
-
-        <form
-          id={FORM_ID}
-          onSubmit={(e) => {
-            e.preventDefault()
-            form.handleSubmit()
-          }}
-        >
-          <FieldGroup>
-            <form.Field name="correoNuevo">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                return (
-                  <Field variant="outlined" data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>Correo nuevo</FieldLabel>
-                    <Input
-                      id={field.name}
-                      type="email"
-                      autoComplete="email"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(toEmailInput(e.target.value))}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                )
-              }}
-            </form.Field>
-            <form.Field name="password">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                return (
-                  <Field variant="outlined" data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>Contraseña actual</FieldLabel>
-                    <Input
-                      id={field.name}
-                      type="password"
-                      autoComplete="current-password"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                    />
-                    {isInvalid ? (
-                      <FieldError errors={field.state.meta.errors} />
-                    ) : (
-                      <FieldDescription>La pedimos para confirmar que es usted.</FieldDescription>
-                    )}
-                  </Field>
-                )
-              }}
-            </form.Field>
-          </FieldGroup>
-        </form>
-        <Button type="submit" form={FORM_ID} color="primary" className="self-start" disabled={solicitar.isPending}>
-          {solicitar.isPending && <Spinner data-icon="inline-start" />}
-          Enviar enlace al correo nuevo
-        </Button>
-      </section>
-    </div>
-  )
-}
+import { usePortalActualizacionQuery } from "@/features/cuenta/api/actualizar-datos"
+import type { SeccionCuenta } from "@/features/cuenta/api/schema"
+import { ActualizarDatos } from "@/features/cuenta/components/actualizar-datos"
+import { AutorizacionesDatos } from "@/features/cuenta/components/autorizaciones-datos"
+import { MisDatos } from "@/features/cuenta/components/mis-datos"
+import { SeguridadContrasena } from "@/features/cuenta/components/cambiar-contrasena"
+import { SeguridadSegundoFactor } from "@/features/cuenta/components/seguridad-segundo-factor"
+import { SesionesActivas } from "@/features/cuenta/components/sesiones-activas"
+import { perfilesDeRoles } from "@/features/navigation/lib/perfil"
+import { useEstadoSegundoFactor } from "@/features/auth/api/segundo-factor"
 
 /**
  * Mi cuenta (Administración del Sistema §13.5): pestañas Mis datos,
@@ -165,40 +37,58 @@ export function MiCuentaPage() {
     return () => window.cancelAnimationFrame(t)
   }, [seccion])
   const perfiles = perfilesDeRoles(user?.roles)
+  // Autorizaciones (W.18.AUT.1) es del acudiente; la del funcionario va como aviso en Mis datos (S.8.CTA.1c).
+  const conAutorizaciones = perfiles.includes("ACUDIENTE") || seccion === "autorizaciones"
+  // Datos que puedo actualizar (W.18.DAT.2): solo para el acudiente y el estudiante (el back responde su perfil; a los
+  // demás, error o nada, y la pestaña no aparece).
+  const portal = usePortalActualizacionQuery()
+  const conActualizar = Boolean(portal.data?.perfil)
+  const verAutorizaciones = conAutorizaciones || conActualizar
+  // Sin verificación en dos pasos, Contraseña es el único bloque de Seguridad.
+  const dosPasos = useEstadoSegundoFactor()
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6">
-      <div>
-        <h1 className="text-2xl font-bold">Mi cuenta</h1>
-        <p className="text-muted-foreground text-sm">
-          {perfiles.length > 0
-            ? `Perfiles: ${perfiles.map((p) => PERFIL_LABEL[p]).join(" · ")}`
-            : "Los datos con los que ingresa a la plataforma."}
-        </p>
-      </div>
-      <Tabs
-        value={seccion}
-        onValueChange={(v) => void navigate({ search: { seccion: v as SeccionCuenta }, replace: true })}
-      >
-        <TabsList>
-          <TabsTrigger value="datos">Mis datos</TabsTrigger>
-          <TabsTrigger value="seguridad">Seguridad</TabsTrigger>
-          <TabsTrigger value="sesiones">Sesiones activas</TabsTrigger>
-          <TabsTrigger value="autorizaciones">Autorizaciones</TabsTrigger>
-        </TabsList>
-        <TabsContent value="datos" className="pt-4">
-          <MisDatos />
-        </TabsContent>
-        <TabsContent value="seguridad" className="flex flex-col gap-6 pt-4">
-          <CambiarContrasena />
-          <SeguridadSegundoFactor />
-        </TabsContent>
-        <TabsContent value="sesiones" className="pt-4">
-          <SesionesActivas />
-        </TabsContent>
-        <TabsContent value="autorizaciones" className="scroll-mt-20 pt-4" ref={autorizacionesRef}>
-          <AutorizacionesDatos />
-        </TabsContent>
-      </Tabs>
-    </div>
+    // Diseño de la plataforma (CLAUDE.md §13): encabezado con título y pestañas, cuerpo a todo el ancho.
+    <NoticeProvider>
+      <TableScreen>
+        <TableScreenHeader>
+          <TableScreenTitle description="Los datos con los que ingresa a la plataforma y su seguridad.">
+            Mi cuenta
+          </TableScreenTitle>
+          <TableScreenTabs>
+            <Tabs
+              value={seccion}
+              onValueChange={(v) => void navigate({ search: { seccion: v as SeccionCuenta }, replace: true })}
+            >
+              <TabsList className="border-b-0">
+                {/* Orden del prototipo (W.18.DAT.2): Mis datos · Datos que puedo actualizar · Autorizaciones ·
+                    Seguridad · Sesiones activas. */}
+                <TabsTrigger value="datos">Mis datos</TabsTrigger>
+                {conActualizar ? <TabsTrigger value="actualizar">Datos que puedo actualizar</TabsTrigger> : null}
+                {verAutorizaciones ? <TabsTrigger value="autorizaciones">Autorizaciones</TabsTrigger> : null}
+                <TabsTrigger value="seguridad">Seguridad</TabsTrigger>
+                <TabsTrigger value="sesiones">Sesiones activas</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </TableScreenTabs>
+          <NoticeOutlet className="mx-(--screen-spacing) mt-4" />
+        </TableScreenHeader>
+        <TableScreenBody>
+          {seccion === "datos" ? <MisDatos /> : null}
+          {seccion === "actualizar" && conActualizar && portal.data ? <ActualizarDatos portal={portal.data} /> : null}
+          {seccion === "seguridad" ? (
+            <div className="flex flex-col gap-4">
+              <SeguridadContrasena sinAcordeon={!dosPasos.data?.disponible} />
+              <SeguridadSegundoFactor />
+            </div>
+          ) : null}
+          {seccion === "sesiones" ? <SesionesActivas /> : null}
+          {seccion === "autorizaciones" && verAutorizaciones ? (
+            <div className="scroll-mt-20" ref={autorizacionesRef}>
+              <AutorizacionesDatos />
+            </div>
+          ) : null}
+        </TableScreenBody>
+      </TableScreen>
+    </NoticeProvider>
   )
 }

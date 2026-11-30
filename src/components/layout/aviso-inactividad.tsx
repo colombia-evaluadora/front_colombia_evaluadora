@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { ClockIcon, SignOutIcon } from "@/components/ui/icons"
+import { CheckIcon, ClockIcon, SignOutIcon, SpinnerIcon } from "@/components/ui/icons"
 import {
   CLAVE_ACTIVIDAD,
   CLAVE_CIERRE,
@@ -190,6 +190,8 @@ export function AvisoInactividad() {
             Cerrar sesión
           </Button>
           <Button color="primary" disabled={renovando} aria-busy={renovando} onClick={() => void seguirConectado()}>
+            {/* Todo botón con texto lleva su ícono (CLAUDE.md §13). */}
+            {renovando ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
             {renovando ? "Renovando…" : "Seguir conectado"}
           </Button>
         </AlertDialogFooter>

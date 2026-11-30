@@ -1,4 +1,6 @@
 import { authHandlers } from "@/mocks/handlers/auth"
+import { sesionesCuentaHandlers } from "@/mocks/handlers/sesiones-cuenta"
+import { miCuentaHandlers } from "@/mocks/handlers/mi-cuenta"
 import { devicesHandlers } from "@/mocks/handlers/devices"
 import { notificacionesHandlers } from "@/mocks/handlers/notificaciones"
 import { comunicacionesEspaciosHandlers } from "@/mocks/handlers/comunicaciones-espacios"
@@ -117,6 +119,8 @@ export const handlers = [
   ...actualizacionDatosHandlers,
   ...continuidadHandlers,
   ...authHandlers,
+  ...sesionesCuentaHandlers,
+  ...miCuentaHandlers,
   ...devicesHandlers,
   ...agenteHandlers,
   ...healthHandlers,
