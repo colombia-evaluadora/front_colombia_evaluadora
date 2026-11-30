@@ -75,18 +75,25 @@ export function useMisRemisionesQuery(p: { estado: string; pageIndex: number; pa
   })
 }
 
+export const remisionOrientacionKey = (remisionId: number | undefined) => ["orientacion", "remision", remisionId] as const
+export const fetchRemisionOrientacion = (remisionId: number) =>
+  evalCol.getRow<{ resultado: RemisionDetalle }>(`${BASE}/remisiones/${remisionId}`).then((r) => r.resultado)
+
 export function useRemisionQuery(remisionId: number | undefined) {
   return useQuery({
-    queryKey: ["orientacion", "remision", remisionId],
-    queryFn: () => evalCol.getRow<{ resultado: RemisionDetalle }>(`${BASE}/remisiones/${remisionId}`).then((r) => r.resultado),
+    queryKey: remisionOrientacionKey(remisionId),
+    queryFn: () => fetchRemisionOrientacion(remisionId as number),
     enabled: remisionId != null,
   })
 }
 
+export const fetchAtencion = (atencionId: number) =>
+  evalCol.getRow<{ resultado: AtencionDetalle }>(`${BASE}/atenciones/${atencionId}`).then((r) => r.resultado)
+
 export function useAtencionQuery(atencionId: number | undefined) {
   return useQuery({
     queryKey: orientacionKeys.atencion(atencionId ?? 0),
-    queryFn: () => evalCol.getRow<{ resultado: AtencionDetalle }>(`${BASE}/atenciones/${atencionId}`).then((r) => r.resultado),
+    queryFn: () => fetchAtencion(atencionId as number),
     enabled: atencionId != null,
   })
 }
