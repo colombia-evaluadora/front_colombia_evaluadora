@@ -1,3 +1,4 @@
+import type { InscripcionSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
 import { useQuery } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
@@ -59,11 +60,12 @@ export interface GrupoAdmisionRow {
   desempate: GrupoAdmisionConfig["desempate"]
   sorteoEjecutado: boolean
   bloqueado: boolean
+  periodoAbierto?: boolean
   configurado: boolean
   criterios: number[]
   documentosRequeridos: number[]
-  /** "Sede · Jornada" de cada período del grupo. */
-  periodos: { id: number; nombre: string }[]
+  /** "Sede · Jornada" de cada período del grupo, con la jornada aparte. */
+  periodos: { id: number; nombre: string; jornada?: string }[]
 }
 
 export async function fetchGruposAdmisionRows(ee: number): Promise<GrupoAdmisionRow[]> {
@@ -73,17 +75,18 @@ export async function fetchGruposAdmisionRows(ee: number): Promise<GrupoAdmision
   return row ? datos(row) : []
 }
 
-async function fetchGruposAdmision(): Promise<GrupoAdmision[]> {
+export async function fetchGruposAdmision(): Promise<GrupoAdmision[]> {
   const ee = await fetchEstablecimientoId()
   if (ee == null) return []
   const grupos = await fetchGruposAdmisionRows(ee)
   return Promise.all(
     grupos.map(async (g) => {
       // El grupo no trae grados: salen de sus períodos.
-      const grados = new Set<string>()
-      for (const p of g.periodos) for (const gr of await fetchGrados(p.id)) grados.add(gr.nombre)
+      // En paralelo: en serie eran N peticiones encadenadas antes de pintar la pantalla.
+      const porPeriodo = await Promise.all(g.periodos.map((p) => fetchGrados(p.id)))
+      const grados = new Set(porPeriodo.flat().map((gr) => gr.nombre))
       const jornadas = [
-        ...new Set(g.periodos.map((p) => p.nombre.split(" · ").at(-1) ?? "")),
+        ...new Set(g.periodos.map((p) => p.jornada ?? p.nombre.split(" · ").at(-1) ?? "")),
       ].filter(Boolean)
       return {
         id: String(g.id),
@@ -233,9 +236,12 @@ export interface InscripcionDetalleRow {
   paisOrigen: string | null
   lenguaMaterna: string | null
   condicionMigratoria: string | null
+  socioeconomico?: InscripcionSocioeconomico | null
   opciones: {
     id: number
     preferencia: number
+    periodoId?: number
+    gradoId?: number
     grado: string
     establecimiento: string
     sede: string
@@ -267,6 +273,8 @@ export function toInscripcionDetalle(d: InscripcionDetalleRow): InscripcionDetal
       establecimiento: o.establecimiento,
       sede: o.sede,
       jornada: o.jornada,
+      periodoId: o.periodoId,
+      gradoId: o.gradoId,
       numeroSorteo: formatNumeroSorteo(o.numeroSorteo),
       estado: o.estado,
       hermanoVerificado: o.hermanoVerificado,
@@ -304,18 +312,22 @@ export function toInscripcionDetalle(d: InscripcionDetalleRow): InscripcionDetal
       archivo: s.archivo,
       revision: s.revision,
     })),
+    socioeconomico: d.socioeconomico ?? null,
   }
+}
+
+export async function fetchInscripcionDetalle(id: string) {
+  return toInscripcionDetalle(
+    datos(
+      await evalCol.getRow<{ datos: InscripcionDetalleRow }>(`${INSCRIPCIONES_BASE}/${id}`),
+    ),
+  )
 }
 
 export function useInscripcionDetalleQuery(id: string) {
   return useQuery({
     queryKey: inscripcionesKeys.detalle(id),
-    queryFn: async () =>
-      toInscripcionDetalle(
-        datos(
-          await evalCol.getRow<{ datos: InscripcionDetalleRow }>(`${INSCRIPCIONES_BASE}/${id}`),
-        ),
-      ),
+    queryFn: () => fetchInscripcionDetalle(id),
     enabled: Boolean(id),
   })
 }
@@ -377,9 +389,12 @@ export function useCatalogosInscripcionQuery() {
 /** Motivos de no admisión y de anulación (Listas de Valores), por nombre. */
 export function useMotivosInscripcion() {
   const { data } = useCatalogosInscripcionQuery()
+  // Opciones con el pk como valor: el back recibe FK_TLV_MOTIVO y dos motivos pueden llamarse igual.
+  const opciones = (l: { id: number; nombre: string }[] | undefined) =>
+    (l ?? []).map((m) => ({ value: String(m.id), label: m.nombre }))
   return {
-    noAdmision: (data?.motivosNoAdmision ?? []).map((m) => m.nombre),
-    anulacion: (data?.motivosAnulacion ?? []).map((m) => m.nombre),
+    noAdmision: opciones(data?.motivosNoAdmision),
+    anulacion: opciones(data?.motivosAnulacion),
   }
 }
 

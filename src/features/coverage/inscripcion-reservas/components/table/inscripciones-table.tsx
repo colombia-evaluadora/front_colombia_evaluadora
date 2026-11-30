@@ -1,7 +1,9 @@
 "use no memo"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { format } from "date-fns"
+import { toast } from "sonner"
 
 import { paths } from "@/config/paths"
 import {
@@ -61,7 +63,10 @@ import {
 } from "@/features/coverage/inscripcion-reservas/api/ui-mappings-inscripcion"
 import { GenerarListaSorteoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-generar-lista-sorteo"
 import { CampoLectura } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
-import { createInscripcionesColumns } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
+import {
+  admisible as decidible,
+  createInscripcionesColumns,
+} from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
 
 const TODAS = "__todas__"
 
@@ -72,6 +77,7 @@ function SelectSimple({
   value,
   options,
   onChange,
+  disabled,
 }: {
   id: string
   label: string
@@ -79,6 +85,7 @@ function SelectSimple({
   value: string
   options: { value: string; label: string }[]
   onChange: (value: string) => void
+  disabled?: boolean
 }) {
   const items = Object.fromEntries(options.map((o) => [o.value, o.label]))
   return (
@@ -87,9 +94,9 @@ function SelectSimple({
         {label}
         {required && <span className="text-red">*</span>}
       </FieldLabel>
-      <Select items={items} value={value} onValueChange={(v) => v != null && onChange(v)}>
+      <Select items={items} value={value} onValueChange={(v) => v != null && onChange(v)} disabled={disabled}>
         <SelectTrigger id={id}>
-          <SelectValue placeholder="Seleccionar" />
+          <SelectValue placeholder={disabled ? "—" : "Seleccionar"} />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
@@ -108,11 +115,15 @@ function SelectSimple({
 const fechaCorta = (iso: string) => iso.split("-").reverse().join("/")
 
 /** Pestaña "Inscripciones" (Cobertura Educativa, Sección 3.3). */
+// Solo Pendientes y En lista de espera se deciden: sin ninguna, el lote no abre el diálogo.
+const sinDecidibles = (accion: string) =>
+  toast.info(`Ninguna de las opciones seleccionadas se puede ${accion}: ya están decididas.`)
+
 export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInscritosRoute.useSearch()
   const navigate = coberturaInscritosRoute.useNavigate()
   const pagination = useTablePagination()
-  const { data: grupo, grupos } = useGrupoAdmisionQuery(search.inscGrupo)
+  const { data: grupo, grupos, isPending: gruposPending } = useGrupoAdmisionQuery(search.inscGrupo)
 
   // El grado es obligatorio: sin uno en la URL se toma el primero del grupo.
   const grado = search.inscGrado ?? grupo?.grados[0] ?? ""
@@ -144,6 +155,14 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
 
   const sorteoEjecutado = grupo?.sorteoEjecutado ?? false
   const fechaSorteo = grupo ? fechaCorta(grupo.fechaCierre) : ""
+  // Igual que el back (Regla 28): cierre cumplido y, si desempata por sorteo, sorteo hecho.
+  const admisionAbierta =
+    !!grupo?.fechaCierre &&
+    grupo.fechaCierre <= format(new Date(), "yyyy-MM-dd") &&
+    (grupo.desempate !== "SORTEO" || sorteoEjecutado)
+  // Ampliar se cierra con la fecha de cierre aunque no haya sorteo (desempate por orden).
+  const inscripcionCerrada =
+    sorteoEjecutado || (!!grupo?.fechaCierre && grupo.fechaCierre <= format(new Date(), "yyyy-MM-dd"))
 
   // Un modal a la vez: por fila o desde la selección.
   const [porAdmitir, setPorAdmitir] = useState<OpcionInscripcion[]>([])
@@ -153,29 +172,35 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
   const [porAmpliar, setPorAmpliar] = useState<InscripcionObjetivo | null>(null)
   const [porElegir, setPorElegir] = useState<InscripcionObjetivo | null>(null)
 
-  const columns = createInscripcionesColumns({
-    sorteoEjecutado,
-    fechaSorteo,
-    onAction: (accion, o) => {
-      setDesdeSeleccion(false)
-      switch (accion) {
-        case "VER_DETALLE":
-          return navigate({ to: paths.app.coberturaInscripcionDetalle.getHref(o.inscripcionId) })
-        case "EDITAR":
-          return navigate({ to: paths.app.coberturaInscripcionEditar.getHref(o.inscripcionId) })
-        case "ADMITIR":
-          return setPorAdmitir([o])
-        case "NO_ADMITIR":
-          return setPorNoAdmitir([o])
-        case "ANULAR":
-          return setPorAnular({ id: o.inscripcionId, numeroInscripcion: o.numeroInscripcion })
-        case "AMPLIAR":
-          return setPorAmpliar({ inscripcionId: o.inscripcionId, aspirante: o.aspirante, grado })
-        case "ELEGIR_OPCION":
-          return setPorElegir({ inscripcionId: o.inscripcionId, aspirante: o.aspirante, grado })
-      }
-    },
-  })
+  // Memo: sin él la tabla se rehace con cada tecla del buscador (setters y navigate son estables).
+  const columns = useMemo(
+    () =>
+      createInscripcionesColumns({
+        inscripcionCerrada,
+        admisionAbierta,
+        fechaSorteo,
+        onAction: (accion, o) => {
+          setDesdeSeleccion(false)
+          switch (accion) {
+            case "VER_DETALLE":
+              return navigate({ to: paths.app.coberturaInscripcionDetalle.getHref(o.inscripcionId) })
+            case "EDITAR":
+              return navigate({ to: paths.app.coberturaInscripcionEditar.getHref(o.inscripcionId) })
+            case "ADMITIR":
+              return setPorAdmitir([o])
+            case "NO_ADMITIR":
+              return setPorNoAdmitir([o])
+            case "ANULAR":
+              return setPorAnular({ id: o.inscripcionId, numeroInscripcion: o.numeroInscripcion })
+            case "AMPLIAR":
+              return setPorAmpliar({ inscripcionId: o.inscripcionId, aspirante: o.aspirante, grado })
+            case "ELEGIR_OPCION":
+              return setPorElegir({ inscripcionId: o.inscripcionId, aspirante: o.aspirante, grado })
+          }
+        },
+      }),
+    [inscripcionCerrada, admisionAbierta, fechaSorteo, grado, navigate],
+  )
 
   const { table, selectedIds, selectedRows, hasSelection, resetSelection } = useDataTable({
     columns,
@@ -187,7 +212,10 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
   })
 
   const jornadaLabel = search.inscJornada ?? "todas las jornadas"
-  const emptyMessage = `No hay opciones por admitir en ${grado} · ${jornadaLabel}. Cuando se liberen cupos, las opciones en lista de espera se pueden admitir aquí.`
+  // Sin grupo de admisión la lista nunca se pide: se avisa en vez de dejar el esqueleto.
+  const emptyMessage = !grupo
+    ? "Aún no hay grupos de admisión. Se crean solos al habilitar Inscripciones en un período académico."
+    : `No hay opciones por admitir en ${grado} · ${jornadaLabel}. Cuando se liberen cupos, las opciones en lista de espera se pueden admitir aquí.`
 
   return (
     <TableScreen>
@@ -195,9 +223,11 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
         {encabezado}
 
         <div className="grid gap-3 px-(--screen-spacing) pt-4">
-          <Badge variant="soft" color="neutral" className="text-xs font-medium tracking-normal">
-            Cupos disponibles: {data?.cuposDisponibles ?? "…"}
-          </Badge>
+          {grupo && (
+            <Badge variant="soft" color="neutral" className="text-xs font-medium tracking-normal">
+              Cupos disponibles: {data?.cuposDisponibles ?? "…"}
+            </Badge>
+          )}
           <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
             {grupos.length > 1 ? (
               <SelectSimple
@@ -223,6 +253,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
               label="Grado"
               required
               value={grado}
+              disabled={!grupo}
               options={(grupo?.grados ?? []).map((g) => ({ value: g, label: g }))}
               onChange={(v) => {
                 resetSelection()
@@ -232,7 +263,9 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
             <SelectSimple
               id="insc-jornada"
               label="Jornada"
-              value={search.inscJornada ?? TODAS}
+              // Sin grupo no hay jornadas: vacío como Grado, no "Todas".
+              value={grupo ? (search.inscJornada ?? TODAS) : ""}
+              disabled={!grupo}
               options={[
                 { value: TODAS, label: "Todas" },
                 ...(grupo?.jornadas ?? []).map((j) => ({ value: j, label: j })),
@@ -318,18 +351,22 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
                   variant="outline"
                   color="destructive"
                   onClick={() => {
+                    const filas = selectedRows.filter(decidible)
+                    if (!filas.length) return sinDecidibles("no admitir")
                     setDesdeSeleccion(true)
-                    setPorNoAdmitir(selectedRows)
+                    setPorNoAdmitir(filas)
                   }}
                 >
                   <XCircleIcon data-icon="inline-start" />
                   No admitir
                 </Button>
                 <Button
-                  disabled={!sorteoEjecutado}
+                  disabled={!admisionAbierta}
                   onClick={() => {
+                    const filas = selectedRows.filter(decidible)
+                    if (!filas.length) return sinDecidibles("admitir")
                     setDesdeSeleccion(true)
-                    setPorAdmitir(selectedRows)
+                    setPorAdmitir(filas)
                   }}
                 >
                   <CheckCircleIcon data-icon="inline-start" />
@@ -346,12 +383,24 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
                     message: `Se exportaron las inscripciones en ${format === "pdf" ? "PDF" : "Excel"}.`,
                   })}
                 />
-                <Button
-                  onClick={() => navigate({ to: paths.app.coberturaInscripcionNueva.getHref() })}
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  Nueva inscripción
-                </Button>
+                {/* Sin grupo no hay grados que elegir: el formulario no se podría guardar. El span
+                    recibe el hover porque un botón deshabilitado no dispara eventos. */}
+                <Tooltip>
+                  <TooltipTrigger render={<span className="inline-flex" />}>
+                    <Button
+                      disabled={!grupo}
+                      onClick={() => navigate({ to: paths.app.coberturaInscripcionNueva.getHref() })}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      Nueva inscripción
+                    </Button>
+                  </TooltipTrigger>
+                  {!grupo && (
+                    <TooltipContent>
+                      Aún no hay grupos de admisión. Se crean solos al habilitar Inscripciones en un período académico.
+                    </TooltipContent>
+                  )}
+                </Tooltip>
               </>
             )}
           </TableScreenActions>
@@ -361,7 +410,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
       <TableScreenBody>
         <DataTable
           table={table}
-          isPending={isPending}
+          isPending={gruposPending || (!!grupo && !!grado && isPending)}
           isError={isError}
           onRetry={refetch}
           emptyMessage={emptyMessage}

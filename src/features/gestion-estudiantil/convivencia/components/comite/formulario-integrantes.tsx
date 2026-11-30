@@ -24,11 +24,27 @@ export function FormularioIntegrantes({ form, comite, puedeEscribir }: Props) {
           label="Copiar integrantes de"
           size="default"
           todos="Ninguno"
+          description="Solo al crear el Comité. Trae los cargos de funcionarios con rol activo."
           value={form.copiarDe}
           options={form.periodosCopiables.map((p) => ({ value: String(p.fk_periodo), label: rotuloPeriodo(p) }))}
           onChange={form.setCopiarDe}
         />
       )}
+
+      <div className="grid grid-cols-1 gap-3 sm:max-w-2xl">
+        <ComboOpciones
+          id="int-criterio"
+          label="Criterio de quórum"
+          required
+          size="default"
+          todos={false}
+          description="Mitad más uno o Por estamento. Con cualquiera, sin el Rector no hay quórum."
+          disabled={!puedeEscribir}
+          value={form.criterio}
+          options={form.criterios}
+          onChange={form.setCriterio}
+        />
+      </div>
 
       <AvisoCargosVacios
         cargos={form.cargosSinIntegrante}

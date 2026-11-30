@@ -35,6 +35,7 @@ import {
 } from "@/features/coverage/matricula-complementaria/api/schema"
 import { promocionNivelacionSearchSchema } from "@/features/coverage/promocion-nivelacion/api/schema"
 import { actualizacionDatosSearchSchema } from "@/features/coverage/actualizacion-datos/api/schema"
+import { informesReportesSearchSchema } from "@/features/coverage/informes-reportes/api/schema"
 import {
   auditsSearchSchema,
   auditTablesSearchSchema,
@@ -59,6 +60,7 @@ import {
   planillaInformeSearchSchema,
 } from "@/features/academic-management/reports/api/schema"
 import {
+  asistenciaDiariaSearchSchema,
   asistenciaManualSearchSchema,
   asistenciaSearchSchema,
 } from "@/features/academic-management/asistencia/api/schema"
@@ -70,7 +72,10 @@ import { citacionesSearchSchema, origenDeSearch, origenSearchSchema } from "@/fe
 import { observadorSearchSchema } from "@/features/gestion-estudiantil/observador/api/schema"
 import { areasOficialesSearchSchema } from "@/features/administration/areas-oficiales/api/schema"
 import { festivosSearchSchema } from "@/features/administration/festivos/api/schema"
-import { conservacionSearchSchema } from "@/features/administration/conservacion-datos/api/schema"
+import {
+  conservacionSearchSchema,
+  vencidoDetalleSearchSchema,
+} from "@/features/administration/conservacion-datos/api/schema"
 import { bitacoraSearchSchema } from "@/features/bitacora/api/schema"
 import { BITACORA_MODULOS, BITACORA_MODULO_SLUG, moduloDeSlug } from "@/features/bitacora/api/types/bitacora"
 import { criteriosPrioridadSearchSchema } from "@/features/administration/criterios-prioridad/api/schema"
@@ -290,6 +295,11 @@ const ConservacionDatosPage = lazyRouteComponent(
 const PoliticaFormPage = lazyRouteComponent(
   () => import("@/features/administration/conservacion-datos/pages/politica-form-page"),
   "PoliticaFormPage"
+)
+
+const VencidoDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/conservacion-datos/pages/vencido-detalle-page"),
+  "VencidoDetallePage"
 )
 
 const EstablishmentDetailPage = lazyRouteComponent(
@@ -989,6 +999,39 @@ export const coberturaActualizacionDatosRoute = createRoute({
   component: ActualizacionDatosPage,
 })
 
+const InformesReportesPage = lazyRouteComponent(
+  () => import("@/features/coverage/informes-reportes/pages/informes-reportes-page"),
+  "InformesReportesPage",
+)
+
+export const coberturaInformesReportesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.coberturaInformesReportes.path,
+  validateSearch: informesReportesSearchSchema,
+  staticData: {
+    breadcrumb: [COBERTURA_CRUMB, { label: "Informes y reportes", to: paths.app.coberturaInformesReportes.getHref() }],
+  },
+  component: InformesReportesPage,
+})
+
+const InformeMatriculaDetallePage = lazyRouteComponent(
+  () => import("@/features/coverage/informes-reportes/pages/informe-matricula-detalle-page"),
+  "InformeMatriculaDetallePage",
+)
+
+export const coberturaInformesMatriculaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.coberturaInformesMatricula.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      COBERTURA_CRUMB,
+      { label: "Informes y reportes", to: paths.app.coberturaInformesReportes.getHref() },
+      { label: "Detalle de matrícula", to: paths.app.coberturaInformesMatricula.getHref(params.matriculaId) },
+    ],
+  },
+  component: InformeMatriculaDetallePage,
+})
+
 export const coberturaConvocatoriaNuevaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaConvocatoriaNueva.path,
@@ -1370,6 +1413,21 @@ export const conservacionPoliticaEditarRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, CONSERVACION_CRUMB, { label: "Modificar política" }],
   },
   component: PoliticaFormPage,
+})
+
+export const conservacionVencidoDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.conservacionVencidoDetalle.path,
+  validateSearch: vencidoDetalleSearchSchema,
+  staticData: {
+    breadcrumb: [
+      ADMINISTRACION_CRUMB,
+      CONSERVACION_CRUMB,
+      { label: "Vencidos", to: `${paths.app.conservacionDatos.getHref()}?tab=vencidos` },
+      { label: "Detalle del lote" },
+    ],
+  },
+  component: VencidoDetallePage,
 })
 
 // Un `NoticeProvider` compartido: el aviso de un formulario sigue visible al
@@ -2624,6 +2682,25 @@ export const asistenciaManualRoute = createRoute({
   component: AsistenciaManualPage,
 })
 
+const AsistenciaDiariaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/asistencia/pages/asistencia-diaria-page"),
+  "AsistenciaDiariaPage",
+)
+
+export const asistenciaDiariaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.asistenciaDiaria.path,
+  validateSearch: asistenciaDiariaSearchSchema,
+  staticData: {
+    breadcrumb: [
+      GESTION_ACADEMICA_CRUMB,
+      { label: "Asistencia", to: paths.app.asistencia.getHref() },
+      { label: "Asistencia diaria", to: paths.app.asistenciaDiaria.getHref() },
+    ],
+  },
+  component: AsistenciaDiariaPage,
+})
+
 const EspaciosPage = lazyRouteComponent(
   () => import("@/features/comunicaciones/espacios/pages/espacios-page"),
   "EspaciosPage",
@@ -2914,6 +2991,8 @@ const routeTree = rootRoute.addChildren([
     coberturaComplementariaRoute,
     coberturaPromocionRoute,
     coberturaActualizacionDatosRoute,
+    coberturaInformesReportesRoute,
+    coberturaInformesMatriculaRoute,
     coberturaConvocatoriaNuevaRoute,
     coberturaConvocatoriaDetalleRoute,
     coberturaConvocatoriaEditarRoute,
@@ -2952,6 +3031,7 @@ const routeTree = rootRoute.addChildren([
     conservacionDatosRoute,
     conservacionPoliticaNuevaRoute,
     conservacionPoliticaEditarRoute,
+    conservacionVencidoDetalleRoute,
     periodosAcademicosRoute,
     periodosAcademicosAgregarRoute,
     periodosAcademicosEditarRoute,
@@ -2999,6 +3079,7 @@ const routeTree = rootRoute.addChildren([
     observadorNuevaRoute,
     observadorEditarRoute,
     asistenciaManualRoute,
+    asistenciaDiariaRoute,
     convivenciaRoute,
     convivenciaNuevoRoute,
     convivenciaCasoRoute,

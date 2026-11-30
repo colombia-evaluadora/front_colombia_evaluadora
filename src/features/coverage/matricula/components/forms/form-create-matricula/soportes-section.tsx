@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -56,7 +56,7 @@ const COLOR_REVISION: Record<RevisionSoporte, "success" | "warning" | "destructi
   SIN_REVISAR: "muted",
 }
 
-function RevisionBadge({ revision }: { revision: RevisionSoporte }) {
+export function RevisionBadge({ revision }: { revision: RevisionSoporte }) {
   return (
     <Badge variant="outline" color={COLOR_REVISION[revision]} className="rounded-full text-xs font-medium tracking-normal">
       {REVISION_SOPORTE[revision]}
@@ -65,7 +65,7 @@ function RevisionBadge({ revision }: { revision: RevisionSoporte }) {
 }
 
 /** Fila de la tabla: los fijos siempre aparecen, cargados o no. */
-interface Fila {
+export interface FilaSoporte {
   key: string
   tipo: TipoSoporte
   etiqueta: string
@@ -73,8 +73,8 @@ interface Fila {
   soporte: Soporte | null
 }
 
-function armarFilas(soportes: Soporte[]): Fila[] {
-  const fijos = SOPORTES_FIJOS.map((tipo): Fila => {
+export function armarFilas(soportes: Soporte[]): FilaSoporte[] {
+  const fijos = SOPORTES_FIJOS.map((tipo): FilaSoporte => {
     const soporte = soportes.find((s) => s.tipo === tipo && s.archivoId != null) ?? null
     return { key: tipo, tipo, etiqueta: NOMBRE_SOPORTE[tipo], soporte }
   })
@@ -82,7 +82,7 @@ function armarFilas(soportes: Soporte[]): Fila[] {
   return [
     ...fijos,
     ...otros.map(
-      (s, i): Fila => ({
+      (s, i): FilaSoporte => ({
         key: `OTRO-${s.id}`,
         tipo: "OTRO",
         etiqueta: NOMBRE_SOPORTE.OTRO,
@@ -96,6 +96,8 @@ function armarFilas(soportes: Soporte[]): Fila[] {
 interface SoportesSectionProps {
   matriculaId: string
   editable: boolean
+  /** Revisar soporte sin poder adjuntar ni reemplazar: Ver detalle (manual §5.4). Por defecto, igual que `editable`. */
+  revisable?: boolean
   /** Complementaria por adscripción: suma los documentos requeridos del convenio. */
   porAdscripcion?: boolean
 }
@@ -105,7 +107,7 @@ interface SoportesSectionProps {
  * revisión. Cada operación se guarda al momento, no con el botón Guardar de la
  * matrícula; la revisión nunca impide la matrícula.
  */
-export function MatriculaSoportesSection({ matriculaId, editable, porAdscripcion = false }: SoportesSectionProps) {
+export function MatriculaSoportesSection({ matriculaId, editable, revisable = editable, porAdscripcion = false }: SoportesSectionProps) {
   const { notify } = useNotify()
   const soportesQuery = useSoportesQuery(matriculaId)
   const cargar = useCargarSoporte(matriculaId)
@@ -113,10 +115,10 @@ export function MatriculaSoportesSection({ matriculaId, editable, porAdscripcion
   // A qué fila va el archivo elegido con el input oculto (adjuntar o agregar).
   const destino = useRef<{ tipo: TipoSoporte; id: number | null } | null>(null)
 
-  const [viendo, setViendo] = useState<Fila | null>(null)
-  const [revisando, setRevisando] = useState<Fila | null>(null)
-  const [reemplazando, setReemplazando] = useState<Fila | null>(null)
-  const [quitando, setQuitando] = useState<Fila | null>(null)
+  const [viendo, setViendo] = useState<FilaSoporte | null>(null)
+  const [revisando, setRevisando] = useState<FilaSoporte | null>(null)
+  const [reemplazando, setReemplazando] = useState<FilaSoporte | null>(null)
+  const [quitando, setQuitando] = useState<FilaSoporte | null>(null)
 
   const filas = armarFilas(soportesQuery.data ?? [])
 
@@ -226,13 +228,17 @@ export function MatriculaSoportesSection({ matriculaId, editable, porAdscripcion
                             <EyeIcon /> Ver archivo
                           </DropdownMenuItem>
                           {editable ? (
+                            <DropdownMenuItem disabled={!cargado} onClick={() => setReemplazando(fila)}>
+                              <UploadSimpleIcon /> Reemplazar
+                            </DropdownMenuItem>
+                          ) : null}
+                          {revisable ? (
+                            <DropdownMenuItem disabled={!cargado} onClick={() => setRevisando(fila)}>
+                              <CheckIcon /> Revisar soporte
+                            </DropdownMenuItem>
+                          ) : null}
+                          {editable ? (
                             <>
-                              <DropdownMenuItem disabled={!cargado} onClick={() => setReemplazando(fila)}>
-                                <UploadSimpleIcon /> Reemplazar
-                              </DropdownMenuItem>
-                              <DropdownMenuItem disabled={!cargado} onClick={() => setRevisando(fila)}>
-                                <CheckIcon /> Revisar soporte
-                              </DropdownMenuItem>
                               {fila.tipo === "OTRO" ? (
                                 <>
                                   <DropdownMenuSeparator />
@@ -298,11 +304,50 @@ function Ficha({ filas }: { filas: [string, ReactNode][] }) {
   )
 }
 
+type VistaPrevia =
+  | { estado: "cargando" | "sin-vista" | "error" }
+  | { estado: "imagen" | "pdf"; src: string }
+
+/**
+ * Baja el archivo como blob y decide la vista por su content-type real, no por
+ * el nombre (hay soportes sin extensión). El `blob:` además evita que un
+ * `X-Frame-Options` del gateway bloquee el PDF dentro del iframe.
+ */
+function useVistaPrevia(url: string | undefined): VistaPrevia {
+  const [vista, setVista] = useState<VistaPrevia>({ estado: "cargando" })
+  useEffect(() => {
+    if (!url) return
+    let src: string | null = null
+    let vigente = true
+    setVista({ estado: "cargando" })
+    fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status))
+        return r.blob()
+      })
+      .then((blob) => {
+        if (!vigente) return
+        const tipo = blob.type.toLowerCase()
+        const estado = tipo.startsWith("image/") ? "imagen" : tipo === "application/pdf" ? "pdf" : null
+        if (!estado) return setVista({ estado: "sin-vista" })
+        src = URL.createObjectURL(blob)
+        setVista({ estado, src })
+      })
+      .catch(() => vigente && setVista({ estado: "error" }))
+    return () => {
+      vigente = false
+      if (src) URL.revokeObjectURL(src)
+    }
+  }, [url])
+  return vista
+}
+
 /** Ver archivo (EDI.1h): vista previa y, al lado, la ficha con la revisión vigente. */
-function DialogVerSoporte({ fila, onClose }: { fila: Fila; onClose: () => void }) {
+/** Vista previa del soporte; la reusa la ficha de una reserva (Asignar grupo). */
+export function DialogVerSoporte({ fila, onClose }: { fila: FilaSoporte; onClose: () => void }) {
   const s = fila.soporte as Soporte
   const { data: url, isPending } = useArchivoViewUrl(s.archivoId)
-  const esPdf = (s.archivoNombre ?? "").toLowerCase().endsWith(".pdf")
+  const vista = useVistaPrevia(url)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-4xl">
@@ -311,12 +356,18 @@ function DialogVerSoporte({ fila, onClose }: { fila: Fila; onClose: () => void }
         </DialogHeader>
         <div className="grid gap-4 md:grid-cols-[1fr_18rem]">
           <div className="flex min-h-96 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40">
-            {isPending || !url ? (
+            {isPending || !url || vista.estado === "cargando" ? (
               <SpinnerIcon className="animate-spin text-muted-foreground" aria-label="Cargando vista previa" />
-            ) : esPdf ? (
-              <iframe src={url} title={`Vista previa de ${s.archivoNombre}`} className="h-[32rem] w-full" />
+            ) : vista.estado === "imagen" ? (
+              <img src={vista.src} alt={`Vista previa de ${s.archivoNombre}`} className="max-h-[32rem] object-contain" />
+            ) : vista.estado === "pdf" ? (
+              <iframe src={vista.src} title={`Vista previa de ${s.archivoNombre}`} className="h-[32rem] w-full" />
             ) : (
-              <img src={url} alt={`Vista previa de ${s.archivoNombre}`} className="max-h-[32rem] object-contain" />
+              <p className="px-6 text-center text-sm text-muted-foreground">
+                {vista.estado === "error"
+                  ? "No se pudo cargar el archivo. Intente descargarlo."
+                  : "Este tipo de archivo no tiene vista previa. Use Descargar para abrirlo."}
+              </p>
             )}
           </div>
           <Ficha
@@ -352,8 +403,28 @@ function DialogVerSoporte({ fila, onClose }: { fila: Fila; onClose: () => void }
   )
 }
 
-/** Revisar soporte (EDI.1c, Regla 73): la observación es obligatoria salvo en Soportado. */
-function DialogRevisarSoporte({ matriculaId, fila, onClose }: { matriculaId: string; fila: Fila; onClose: () => void }) {
+/** Revisión elegida en el modal, para guardarla después (Asignar grupo de una reserva). */
+export interface RevisionPendiente {
+  resultado: Exclude<RevisionSoporte, "SIN_REVISAR">
+  observacion: string
+}
+
+interface DialogSoporteProps {
+  matriculaId: string
+  fila: FilaSoporte
+  onClose: () => void
+}
+
+/**
+ * Revisar soporte (EDI.1c, Regla 73): la observación es obligatoria salvo en Soportado. Con
+ * `onGuardar` no llama al back: Asignar grupo la aplica a la matrícula nueva al crearla.
+ */
+export function DialogRevisarSoporte({
+  matriculaId,
+  fila,
+  onClose,
+  onGuardar,
+}: DialogSoporteProps & { onGuardar?: (revision: RevisionPendiente) => void }) {
   const s = fila.soporte as Soporte
   const { notify } = useNotify()
   const revisar = useRevisarSoporte(matriculaId)
@@ -375,6 +446,10 @@ function DialogRevisarSoporte({ matriculaId, fila, onClose }: { matriculaId: str
   function guardar() {
     setIntento(true)
     if (invalido || resultado == null) return
+    if (onGuardar) {
+      onGuardar({ resultado, observacion: observacion.trim() })
+      return onClose()
+    }
     revisar.mutate(
       { id: s.id as number, resultado, observacion },
       {
@@ -468,8 +543,16 @@ function DialogRevisarSoporte({ matriculaId, fila, onClose }: { matriculaId: str
   )
 }
 
-/** Reemplazar (EDI.1i, Regla 73): la revisión vuelve a Sin revisar y la anterior queda en la Bitácora. */
-function DialogReemplazarSoporte({ matriculaId, fila, onClose }: { matriculaId: string; fila: Fila; onClose: () => void }) {
+/**
+ * Reemplazar (EDI.1i, Regla 73): la revisión vuelve a Sin revisar y la anterior queda en la Bitácora.
+ * Con `onGuardar` no sube nada: Asignar grupo lo sube a la matrícula nueva al crearla.
+ */
+export function DialogReemplazarSoporte({
+  matriculaId,
+  fila,
+  onClose,
+  onGuardar,
+}: DialogSoporteProps & { onGuardar?: (archivo: File) => void }) {
   const s = fila.soporte as Soporte
   const { notify } = useNotify()
   const cargar = useCargarSoporte(matriculaId)
@@ -483,6 +566,10 @@ function DialogReemplazarSoporte({ matriculaId, fila, onClose }: { matriculaId: 
       return
     }
     if (errorArchivo) return
+    if (onGuardar) {
+      onGuardar(archivo)
+      return onClose()
+    }
     cargar.mutate(
       { tipo: fila.tipo, id: s.id, archivo },
       {
@@ -541,7 +628,7 @@ function DialogReemplazarSoporte({ matriculaId, fila, onClose }: { matriculaId: 
 }
 
 /** Quitar (EDI.1j, patrón P.4): solo los de Otros documentos relevantes. */
-function DialogQuitarSoporte({ matriculaId, fila, onClose }: { matriculaId: string; fila: Fila; onClose: () => void }) {
+function DialogQuitarSoporte({ matriculaId, fila, onClose }: { matriculaId: string; fila: FilaSoporte; onClose: () => void }) {
   const s = fila.soporte as Soporte
   const { notify } = useNotify()
   const quitar = useQuitarSoporte(matriculaId)

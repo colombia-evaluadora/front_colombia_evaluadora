@@ -38,6 +38,7 @@ import { textoFallidos } from "@/features/comunicaciones/chat/api/mutations/use-
 import {
   CONJUNTO_VACIO,
   TIPOS,
+  esAspirantes,
   usePrevisualizarDocumento,
   usePublicarDocumento,
   type Cascada,
@@ -55,6 +56,7 @@ import {
   numeroDeCampo,
   resumenConjunto,
   sinPeriodos,
+  soloFuncionariosInactivos,
   textoFiltros,
   textoPeriodo,
   type ErroresCampos,
@@ -113,7 +115,10 @@ function NuevoComunicadoContent() {
   // Cancelar vuelve al listado de Comunicados institucionales (de donde se entra), no a la mensajería.
   const volver = () => void navigate({ to: paths.app.comunicacionesComunicados.getHref() })
   const sucio = !!titulo || !!mensaje || archivos.length > 0 || conjuntos.some((c) => c.tipos.length > 0 || !!c.sede)
-  const bloqueado = conjuntos.some((c, i) => sinPeriodos(c, datos.current[i]))
+  // También si todos los funcionarios elegidos de un conjunto están Inactivos en el EE (Regla 101).
+  const bloqueado = conjuntos.some(
+    (c, i) => sinPeriodos(c, datos.current[i]) || soloFuncionariosInactivos(c, datos.current[i]),
+  )
   const mensajeLimpio = mensaje.trim()
   // Errores por id de control y en orden visual (conjuntos, Contenido, Publicación): el primero es
   // el que se enfoca. Se recalculan en cada render, así se van apagando al corregir.
@@ -342,6 +347,7 @@ function NuevoComunicadoContent() {
           conjuntos={conjuntos.map((c, i) => ({
             periodo: textoPeriodo(c, datos.current[i]),
             filtros: textoFiltros(c, datos.current[i]),
+            inscripciones: esAspirantes(c),
           }))}
           // Tipos que no se eligieron en ningún conjunto: la previsualización lo dice antes de confirmar.
           tiposSinElegir={TIPOS.filter((t) => !conjuntos.some((c) => c.tipos.includes(t.valor))).map((t) => t.etiqueta)}
@@ -400,7 +406,8 @@ function PrevisualizarDialog({
 }: {
   datos: PrevisualizacionDocumento
   titulo: string
-  conjuntos: { periodo: string | null; filtros: string }[]
+  // `inscripciones`: conjunto de Aspirantes (período en Inscripciones, no Abierto).
+  conjuntos: { periodo: string | null; filtros: string; inscripciones: boolean }[]
   tiposSinElegir: string[]
   programada: boolean
   pendiente: boolean
@@ -460,9 +467,15 @@ function PrevisualizarDialog({
                   <span className="min-w-0 break-words">
                     <span className="font-semibold">Período:</span> {c.periodo}
                   </span>
-                  <Badge variant="soft" color="success">
-                    Abierto
-                  </Badge>
+                  {c.inscripciones ? (
+                    <Badge variant="soft" color="info">
+                      Inscripciones
+                    </Badge>
+                  ) : (
+                    <Badge variant="soft" color="success">
+                      Abierto
+                    </Badge>
+                  )}
                 </p>
               )}
               {c.filtros && (

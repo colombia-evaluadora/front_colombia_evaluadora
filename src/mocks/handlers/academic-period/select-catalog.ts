@@ -23,18 +23,24 @@ import {
 } from "@/mocks/db/citaciones-compromisos"
 import { TIPOS_RECONOCIMIENTO_MOCK } from "@/mocks/db/reconocimientos"
 import { LISTAS_VALOR_COMUNICADO } from "@/mocks/db/comunicaciones-listas-valor"
+import { LISTAS_JERARQUICAS } from "@/mocks/db/catalogs/listas-jerarquicas"
+import { TEMAS_ORIENTACION_MOCK } from "@/mocks/db/temas-orientacion"
 
 interface SelectCategoryRow {
   pk_lista_valor: number
   nombre: string
   valor: string
   accion: string | null
+  etiqueta?: string | null
+  fk_tlista_valor_padre?: number | null
 }
 
 const deMock = (lista: CatalogoMock[]): SelectCategoryRow[] =>
   lista.map((c) => ({ pk_lista_valor: c.pk, nombre: c.nombre, valor: c.valor, accion: null }))
 
 const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
+  TEMA_ORIENTACION_TERRITORIAL: () => deMock(TEMAS_ORIENTACION_MOCK),
+  ...Object.fromEntries(Object.entries(LISTAS_JERARQUICAS).map(([k, filas]) => [k, () => filas])),
   ...Object.fromEntries(Object.entries(LISTAS_VALOR_COMUNICADO).map(([k, filas]) => [k, () => filas])),
   METODOLOGIA: () => METODOLOGIAS.map((m) => ({ ...m, valor: m.nombre, accion: null })),
   ...Object.fromEntries(
@@ -268,6 +274,20 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
   // catalog.ts`) — sin esto, el catálogo real resuelve `[]` (categoría
   // desconocida, no 404: ver el fallback del handler) y bloqueaba CUALQUIER
   // URL con mocks activos, no solo las que de verdad hay que rechazar.
+  // Regla 96, planillas auxiliares (sso V747). Calificaciones y Rúbricas
+  // están en la lista aunque el modal todavía no las ofrece.
+  TIPO_PLANILLA_AUXILIAR: () =>
+    [
+      { nombre: "Listado de estudiantes", valor: "LISTADO" },
+      { nombre: "Asistencia", valor: "ASISTENCIA" },
+      { nombre: "Calificaciones", valor: "CALIFICACIONES" },
+      { nombre: "Rúbricas", valor: "RUBRICAS" },
+    ].map(({ nombre, valor }, i) => ({ pk_lista_valor: i + 1, nombre, valor, accion: null })),
+  CONTENIDO_PLANILLA: () =>
+    [
+      { nombre: "En blanco", valor: "EN_BLANCO", predeterminado: true },
+      { nombre: "Con lo registrado", valor: "CON_REGISTRADO", predeterminado: false },
+    ].map((o, i) => ({ pk_lista_valor: i + 1, accion: null, ...o })),
   // Regla 109: fuente de la justificación sin archivo (sso V542.3).
   FUENTE_JUSTIFICACION: () =>
     ["Llamada del acudiente", "Mensaje del acudiente", "Aviso del establecimiento", "Otra"].map((nombre, i) => ({
@@ -287,7 +307,7 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
 }
 
 export const selectCatalogHandlers = [
-  http.get("/api/eval-col/select/:categoria", async ({ params }) => {
+  http.get("*/api/eval-col/select/:categoria", async ({ params }) => {
     await delay(150)
     const categoria = String(params.categoria).toUpperCase()
     const criteria = EVALUATION_CRITERIA_CATALOGS[categoria as keyof typeof EVALUATION_CRITERIA_CATALOGS]

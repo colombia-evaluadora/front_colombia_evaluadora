@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
-import { DataTableColumnHeader } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
 import {
   BrainIcon,
@@ -12,11 +11,23 @@ import {
   ProhibitIcon,
 } from "@/components/ui/icons"
 
+import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
+import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import { colorDeTipo } from "@/features/gestion-estudiantil/observador/api/ui-mappings"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { AnotacionRow } from "@/features/gestion-estudiantil/observador/api/types"
+
+/** Columnas que el backend ordena (`BODY.ORDEN`): id de columna → valor de ORDEN. */
+export const ORDEN_ANOTACIONES: MapaOrden = {
+  fecha: "fecha",
+  estudiante: "estudiante",
+  grupo: "grupo",
+  tipo: "tipo",
+  codigo: "codigo",
+  responsable: "responsable",
+}
 
 /** Ver, Modificar, Anular, Reportar salud mental, Remitir y Abrir proceso disciplinario (orden de la guía de diseño). */
 const ACCIONES_ANOTACION = 7
@@ -25,12 +36,10 @@ interface ColumnasOpciones {
   onVer: (row: AnotacionRow) => void
   onModificar: (row: AnotacionRow) => void
   onAnular: (row: AnotacionRow) => void
-  puedeEditar: boolean
+  /** Anular también exige la capacidad de la página; la fila trae su propio `puede_anular`. */
   puedeAnular: boolean
   puedeRemitir: boolean
   puedeReportarSaludMental: boolean
-  /** Supervisor de sede y Administrador del establecimiento (Convivencia). */
-  puedeAbrirProceso: boolean
   onAbrirProceso: (row: AnotacionRow) => void
   onRemitir: (row: AnotacionRow) => void
   /** Sección 9.6: abre el reporte de Prevención con el estudiante de la fila. */
@@ -43,11 +52,9 @@ export function buildColumnsAnotaciones({
   onVer,
   onModificar,
   onAnular,
-  puedeEditar,
   puedeAnular,
   puedeRemitir,
   puedeReportarSaludMental,
-  puedeAbrirProceso,
   onAbrirProceso,
   onRemitir,
   onReportarSaludMental,
@@ -55,51 +62,33 @@ export function buildColumnsAnotaciones({
 }: ColumnasOpciones): ColumnDef<AnotacionRow>[] {
   return [
     {
-      id: "fecha",
+      ...columnaOrden<AnotacionRow>(ORDEN_ANOTACIONES, "fecha", "Fecha"),
       accessorKey: "fecha",
-      enableSorting: false,
-      enableHiding: false,
-      meta: { label: "Fecha" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha" />,
       cell: ({ row }) => formatFecha(row.original.fecha),
     },
     {
-      id: "estudiante",
+      ...columnaOrden<AnotacionRow>(ORDEN_ANOTACIONES, "estudiante", "Estudiante"),
       accessorKey: "estudiante_nombre",
-      enableSorting: false,
-      enableHiding: false,
-      meta: { label: "Estudiante" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Estudiante" />,
       cell: ({ row }) => (
 <span className="font-medium">{row.original.estudiante_nombre}</span>
       ),
     },
     {
-      id: "grupo",
+      ...columnaOrden<AnotacionRow>(ORDEN_ANOTACIONES, "grupo", "Grado/Grupo"),
       accessorKey: "grado_grupo",
-      enableSorting: false,
-      meta: { label: "Grado/Grupo" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Grado/Grupo" />,
     },
     {
-      id: "tipo",
+      ...columnaOrden<AnotacionRow>(ORDEN_ANOTACIONES, "tipo", "Tipo"),
       accessorKey: "tipo_nombre",
-      enableSorting: false,
-      meta: { label: "Tipo" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo" />,
       cell: ({ row }) => (
-        <Badge variant="soft" color={colorDeTipo(row.original.tipo_nombre)}>
+        <Badge variant="soft" color={colorDeTipo(row.original.tipo_codigo)}>
           {row.original.tipo_nombre}
         </Badge>
       ),
     },
     {
-      id: "codigo",
+      ...columnaOrden<AnotacionRow>(ORDEN_ANOTACIONES, "codigo", "Código y descripción"),
       accessorKey: "codigo",
-      enableSorting: false,
-      enableHiding: false,
-      meta: { label: "Código y descripción" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Código y descripción" />,
       cell: ({ row }) => (
         // `min-w-64`: la columna ya no absorbe el sobrante de la tabla, y sin un mínimo cortaba
         // en la primera palabra posible. Código y descripción van en una línea; solo una descripción
@@ -118,18 +107,12 @@ export function buildColumnsAnotaciones({
       ),
     },
     {
-      id: "responsable",
+      ...columnaOrden<AnotacionRow>(ORDEN_ANOTACIONES, "responsable", "Responsable de enseñanza"),
       accessorKey: "responsable_nombre",
-      enableSorting: false,
-      meta: { label: "Responsable de enseñanza" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Responsable de enseñanza" />,
     },
     {
-      id: "estado",
+      ...columnaOrden<AnotacionRow>(ORDEN_ANOTACIONES, "estado", "Estado"),
       accessorKey: "anulada",
-      enableSorting: false,
-      meta: { label: "Estado" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
       // Solo cuando aplica: una anotación vigente no lleva estado (G.1.LIS.1).
       cell: ({ row }) =>
         row.original.anulada ? (
@@ -147,7 +130,7 @@ export function buildColumnsAnotaciones({
       cell: ({ row }) => {
         const a = row.original
         const vigente = !a.anulada
-        // Las acciones se ven siempre; se deshabilitan si no aplican. Modifica solo quien la registró.
+        // Las acciones se ven siempre; se deshabilitan si no aplican (cada fila trae sus `puede_*`).
         return (
           <AccionesFila
             etiqueta={`Acciones de la anotación de ${a.estudiante_nombre}`}
@@ -157,10 +140,10 @@ export function buildColumnsAnotaciones({
                 id: "modificar",
                 label: "Modificar",
                 icon: <PencilIcon />,
-                disabled: !(puedeEditar && vigente && a.es_propia),
+                disabled: !(vigente && a.puede_modificar),
                 onSelect: () => onModificar(a),
               },
-              { id: "anular", label: "Anular", icon: <ProhibitIcon />, disabled: !(puedeAnular && vigente), onSelect: () => onAnular(a) },
+              { id: "anular", label: "Anular", icon: <ProhibitIcon />, disabled: !(puedeAnular && vigente && a.puede_anular), onSelect: () => onAnular(a) },
               // Salud mental abre el reporte de Prevención (§9.6; el backend decide el alcance). Proceso disciplinario:
               // solo en una anotación Negativa vigente (G.1.LIS.3); abre el formulario con el estudiante y la anotación.
               { id: "salud", label: "Reportar salud mental", icon: <BrainIcon />, disabled: !puedeReportarSaludMental, onSelect: () => onReportarSaludMental(a) },
@@ -174,9 +157,9 @@ export function buildColumnsAnotaciones({
               { id: "remitir", label: "Remitir a orientación", icon: <PersonIcon />, disabled: !puedeRemitir, onSelect: () => onRemitir(a) },
               {
                 id: "disciplinario",
-                label: "Abrir proceso disciplinario",
+                label: a.fk_tproceso_disciplinario != null ? "Ver proceso disciplinario" : "Abrir proceso disciplinario",
                 icon: <GavelIcon />,
-                disabled: !(puedeAbrirProceso && vigente && colorDeTipo(a.tipo_nombre) === "destructive"),
+                disabled: !(a.fk_tproceso_disciplinario != null || (vigente && a.puede_abrir_proceso)),
                 onSelect: () => onAbrirProceso(a),
               },
             ]}

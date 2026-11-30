@@ -13,6 +13,8 @@ import { useConvivenciaAccess } from "@/features/gestion-estudiantil/convivencia
 import { SeccionAsistentes } from "@/features/gestion-estudiantil/convivencia/components/comite/sesion/seccion-asistentes"
 import { SeccionCasosTratados } from "@/features/gestion-estudiantil/convivencia/components/comite/sesion/seccion-casos-tratados"
 import { SeccionDatosSesion } from "@/features/gestion-estudiantil/convivencia/components/comite/sesion/seccion-datos-sesion"
+import { SeccionActaAdjuntos } from "@/features/gestion-estudiantil/convivencia/components/comite/sesion/seccion-acta"
+import { SeccionEleccion } from "@/features/gestion-estudiantil/convivencia/components/comite/sesion/seccion-eleccion"
 import { SeccionInvitados } from "@/features/gestion-estudiantil/convivencia/components/comite/sesion/seccion-invitados"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { useSesionForm } from "@/features/gestion-estudiantil/convivencia/hooks/use-sesion-form"
@@ -52,19 +54,30 @@ function SesionForm({ periodo, comite, sesion }: FormProps) {
 
       <TableScreenBody>
         <div className="flex flex-col gap-5 pb-6">
-          <SeccionDatosSesion form={form} periodoRotulo={rotuloPeriodo(periodo)} />
+          <SeccionDatosSesion
+            form={form}
+            periodoRotulo={rotuloPeriodo(periodo)}
+            inicio={periodo.fecha_inicio.slice(0, 10)}
+            fin={periodo.fecha_fin.slice(0, 10)}
+          />
           <SeccionAsistentes form={form} />
           <SeccionInvitados form={form} />
-          <SeccionCasosTratados form={form} comite={comite.fk_comite as number} periodo={periodo.fk_periodo} />
+          {form.conformacion && <SeccionEleccion form={form} />}
+          {form.conformacion ? (
+            <p className="text-sm text-muted-foreground">Una sesión de Conformación no exige casos tratados.</p>
+          ) : (
+            <SeccionCasosTratados form={form} comite={comite.fk_comite as number} periodo={periodo.fk_periodo} />
+          )}
           <TextoLargo
             id="sesion-otros"
-            label="Otros temas"
+            label="Otros temas tratados"
             rows={4}
             max={LIM.otros}
             value={v.otros}
             error={errores.otros}
             onChange={(otros) => set({ otros })}
           />
+          <SeccionActaAdjuntos form={form} />
           <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
         </div>
       </TableScreenBody>

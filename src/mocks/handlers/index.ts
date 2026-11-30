@@ -45,12 +45,12 @@ import { funcionariosRolesHandlers } from "@/mocks/handlers/funcionarios-roles"
 import { selectCatalogHandlers } from "./academic-period/select-catalog"
 import { catalogHandlers } from "@/mocks/handlers/catalog"
 import { reservationsHandlers } from "@/mocks/handlers/reservations"
-import { reservasCupoHandlers } from "@/mocks/handlers/reservas-cupo"
-import { reservaCupoAccionesHandlers } from "@/mocks/handlers/reservas-cupo-acciones"
 import { inscripcionesConfiguracionHandlers } from "@/mocks/handlers/inscripciones-configuracion"
 import { autorizacionDatosHandlers } from "@/mocks/handlers/autorizacion-datos"
 import { inscripcionPublicaHandlers } from "@/mocks/handlers/inscripcion-publica"
 import { inscripcionesHandlers } from "@/mocks/handlers/inscripciones"
+import { reservasCupoHandlers } from "@/mocks/handlers/reservas-cupo"
+import { sinMockHandlers } from "@/mocks/handlers/sin-mock"
 import { entidadTerritorialHandlers } from "@/mocks/handlers/entidad-territorial"
 import { rolesHandlers } from "@/mocks/handlers/roles"
 import { plansHandlers } from "@/mocks/handlers/plans"
@@ -59,6 +59,7 @@ import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-bolet
 import { preMatriculaHandlers } from "@/mocks/handlers/pre-matricula"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
+import { informesReportesHandlers } from "@/mocks/handlers/informes-reportes"
 import { notasHomologadasHandlers } from "@/mocks/handlers/notas-homologadas"
 import { matriculaAsignaturasHandlers } from "@/mocks/handlers/matricula-asignaturas"
 import { matriculaSoportesHandlers } from "@/mocks/handlers/matricula-soportes"
@@ -78,6 +79,7 @@ import { curricularStatementsHandlers } from "@/mocks/handlers/academic-manageme
 import { planeadorHandlers } from "@/mocks/handlers/planeador"
 import { planeadorDocentesHandlers } from "@/mocks/handlers/planeador/docentes"
 import { planeadorPlanillaHandlers } from "@/mocks/handlers/planeador/planilla"
+import { planillasAuxiliaresHandlers } from "@/mocks/handlers/planeador/planillas-auxiliares"
 import { planeadorValidacionCoordinadorHandlers } from "@/mocks/handlers/planeador/validacion-coordinador"
 import { planeadorEscalaPrecargaHandlers } from "@/mocks/handlers/planeador/escala-precarga"
 import { asistenciaHandlers } from "@/mocks/handlers/asistencia/asistencia"
@@ -153,13 +155,12 @@ export const handlers = [
   ...curriculumNodesHandlers,
   ...especialidadesHandlers,
   ...selectCatalogHandlers,
-  ...reservasCupoHandlers,
-  ...reservaCupoAccionesHandlers,
   ...inscripcionesConfiguracionHandlers,
   // Antes que inscripciones: `autorizaciones-pendientes` no debe tomarse como un `:id`.
   ...autorizacionDatosHandlers,
   ...inscripcionPublicaHandlers,
   ...inscripcionesHandlers,
+  ...reservasCupoHandlers,
   ...entidadTerritorialHandlers,
   ...reservationsHandlers,
   ...establishmentHandlers,
@@ -175,6 +176,7 @@ export const handlers = [
   // Antes de `planeadorHandlers`: MSW usa el primer match.
   ...planeadorEscalaPrecargaHandlers,
   ...planeadorValidacionCoordinadorHandlers,
+  ...planillasAuxiliaresHandlers,
   ...planeadorHandlers,
   ...planeadorDocentesHandlers,
   ...planeadorPlanillaHandlers,
@@ -184,6 +186,7 @@ export const handlers = [
   ...solicitudRetiroHandlers,
   ...reactivarHandlers,
   ...estudianteExistenteHandlers,
+  ...informesReportesHandlers,
   ...matriculaHandlers,
   ...curricularReferencesHandlers,
   ...curricularStatementsHandlers,
@@ -210,4 +213,6 @@ export const handlers = [
   ...comunicacionesHilosAcudientesHandlers,
   ...comunicacionesHandlers,
   ...notificacionesHandlers,
+  // Siempre el último: lo que ningún mock atendió no sale al backend real (ver sin-mock.ts).
+  ...sinMockHandlers,
 ]
