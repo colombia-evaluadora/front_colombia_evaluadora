@@ -203,7 +203,8 @@ const reportarConsumoCola = encolable({
   kind: "prevencion.reportarConsumo",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Reportar consumo", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  // Mis reportes y la pestaña unificada del Observador (remisiones + salud mental + consumo) cambian con el reporte.
+  invalidates: () => [prevencionKeys.all, ["orientacion"]],
   send: reportarConsumo,
 })
 

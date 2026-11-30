@@ -17,6 +17,18 @@ export interface MenuSource {
 }
 
 /**
+ * Entradas del menú que no se pintan si el usuario ya tiene otro menú que las cubre (el catálogo del backend solo
+ * trae los menús del usuario). «Mis reportes de consumo» es la pestaña del mismo nombre dentro de Prevención y
+ * retención: solo quien no tiene ese menú (el Gestor administrativo) la necesita en el lateral.
+ */
+const OCULTAR_SI_TIENE: ReadonlyArray<{ ruta: string; siTiene: string }> = [
+  {
+    ruta: "/app/gestion-estudiantil/prevencion-retencion/consumo/mis-reportes",
+    siTiene: "/app/gestion-estudiantil/prevencion-retencion",
+  },
+]
+
+/**
  * Aplana el catálogo a lo que pinta el sidebar: un árbol de un solo nivel
  * {title,url,icon,items?:{title,url}[]}.
  *
@@ -42,7 +54,12 @@ export interface MenuSource {
  * puede navegar, así que no entra al menú.
  */
 export function toNavItemDtos(menus: MenuSource[]): NavItemDto[] {
-  const visibles = menus.filter((menu) => menu.visible !== false)
+  const rutas = new Set(menus.map((menu) => menu.path))
+  const visibles = menus.filter(
+    (menu) =>
+      menu.visible !== false &&
+      !OCULTAR_SI_TIENE.some((regla) => menu.path === regla.ruta && rutas.has(regla.siTiene)),
+  )
   const sorted = [...visibles].sort((a, b) => a.menuOrder - b.menuOrder)
 
   const childrenByParent = new Map<number, MenuSource[]>()

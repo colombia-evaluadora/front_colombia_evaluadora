@@ -16,6 +16,8 @@ import type {
   OpcionAcompAbierto,
   OpcionAtencionAcomp,
   OpcionResponsable,
+  MiReporteConsumoRow,
+  MisReportesConsumoQueryFilters,
   ReporteConsumoDetalle,
   ReporteConsumoRow,
   ReportesConsumoFiltros,
@@ -174,6 +176,18 @@ export function useReportesConsumoQuery(params: ParamsPaginados<ReportesConsumoQ
   return useQuery({
     queryKey: prevencionKeys.reportesConsumo(params),
     queryFn: () => fetchReportesConsumo(params),
+    enabled: enabled && params.filters != null,
+    retry: false,
+    placeholderData: (prev) => prev,
+  })
+}
+
+/** `GET /acompanamientos/consumo/reportes/mios`: los reportes propios (menú CONSUMO_MIS_REPORTES, VER). */
+export function useMisReportesConsumoQuery(params: ParamsPaginados<MisReportesConsumoQueryFilters>, enabled = true) {
+  return useQuery({
+    queryKey: prevencionKeys.misReportesConsumo(params),
+    queryFn: () =>
+      paginado<MiReporteConsumoRow>(`${BASE_ACOMPANAMIENTOS}/consumo/reportes/mios`, params.filters, params.pageIndex, params.pageSize),
     enabled: enabled && params.filters != null,
     retry: false,
     placeholderData: (prev) => prev,

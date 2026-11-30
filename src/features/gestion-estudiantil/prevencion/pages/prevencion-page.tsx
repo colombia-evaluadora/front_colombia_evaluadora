@@ -7,6 +7,8 @@ import { TablePaginationProvider } from "@/hooks/use-table-pagination"
 
 import { useAmbitoPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-ambito-prevencion"
 import { useAccesoPrevencionQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-parametros-indicadores-query"
+import { useConsumoAccess } from "@/features/gestion-estudiantil/prevencion/api/use-consumo-access"
+import { MisReportesConsumoTab } from "@/features/gestion-estudiantil/prevencion/components/acompanamientos/mis-reportes-consumo-tab"
 import { AcompanamientosTab } from "@/features/gestion-estudiantil/prevencion/components/acompanamientos/acompanamientos-tab"
 import { GestionAlertasTab } from "@/features/gestion-estudiantil/prevencion/components/gestion-alertas/gestion-alertas-tab"
 import { useGestionAlertasContadorQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-gestion-alertas-query"
@@ -17,7 +19,7 @@ import { SaludMentalTab } from "@/features/gestion-estudiantil/prevencion/compon
 import { ValoracionesTab } from "@/features/gestion-estudiantil/prevencion/components/valoraciones/valoraciones-tab"
 import { TableroTab } from "@/features/gestion-estudiantil/prevencion/components/tablero/tablero-tab"
 
-type Pestana = "tablero" | "valoraciones" | "gestion-alertas" | "salud-mental" | "embarazo" | "consumo" | "estrategias" | "caracterizacion" | "indicadores"
+type Pestana = "tablero" | "valoraciones" | "gestion-alertas" | "salud-mental" | "embarazo" | "consumo" | "mis-reportes-consumo" | "estrategias" | "caracterizacion" | "indicadores"
 
 const PESTANAS: { value: Pestana; label: string }[] = [
   { value: "tablero", label: "Tablero de alertas" },
@@ -26,6 +28,7 @@ const PESTANAS: { value: Pestana; label: string }[] = [
   { value: "salud-mental", label: "Salud mental" },
   { value: "embarazo", label: "Embarazo y maternidad/paternidad" },
   { value: "consumo", label: "Consumo de sustancias" },
+  { value: "mis-reportes-consumo", label: "Mis reportes de consumo" },
   { value: "estrategias", label: "Estrategias" },
   { value: "caracterizacion", label: "Caracterización" },
   { value: "indicadores", label: "Indicadores" },
@@ -56,6 +59,7 @@ function PrevencionContent() {
   const { establecimientoId } = useAmbitoPrevencion("")
   // Las pestañas Indicadores, Salud mental, Embarazo, Consumo, Estrategias y Caracterización salen del acceso que declara el backend.
   const acceso = useAccesoPrevencionQuery(establecimientoId).data
+  const consumo = useConsumoAccess(establecimientoId)
   const contador = useGestionAlertasContadorQuery(acceso?.ver_gestion_alertas === true).data ?? 0
 
   const visibles = useMemo(
@@ -67,10 +71,11 @@ function PrevencionContent() {
           (p.value !== "gestion-alertas" || acceso?.ver_gestion_alertas) &&
           (p.value !== "embarazo" || acceso?.ver_embarazo) &&
           (p.value !== "consumo" || acceso?.ver_consumo) &&
+          (p.value !== "mis-reportes-consumo" || consumo.puedeVerMisReportes) &&
           (p.value !== "estrategias" || acceso?.puede_estrategias) &&
           (p.value !== "caracterizacion" || acceso?.puede_caracterizacion),
       ),
-    [acceso],
+    [acceso, consumo.puedeVerMisReportes],
   )
   const actual: Pestana = visibles.some((p) => p.value === pestana) ? pestana : "tablero"
 
@@ -98,6 +103,7 @@ function PrevencionContent() {
   if (actual === "embarazo") return <AcompanamientosTab tabs={tabs} tipo="EMBARAZO" puedeCrear={puedeCrear} puedeExportar={puedeExportar} />
   if (actual === "consumo")
     return <AcompanamientosTab tabs={tabs} tipo="CONSUMO" verReportes={acceso?.ver_reportes_consumo === true} puedeCrear={puedeCrear} puedeExportar={puedeExportar} />
+  if (actual === "mis-reportes-consumo") return <MisReportesConsumoTab tabs={tabs} />
   if (actual === "estrategias") return <EstrategiasTab tabs={tabs} />
   if (actual === "caracterizacion") return <CaracterizacionesTab tabs={tabs} />
   return <IndicadoresTab tabs={tabs} />

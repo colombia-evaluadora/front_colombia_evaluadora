@@ -40,6 +40,8 @@ interface ColumnasOpciones {
   puedeAnular: boolean
   puedeRemitir: boolean
   puedeReportarSaludMental: boolean
+  /** Permiso de reportar consumo (menú CONSUMO_MIS_REPORTES o capacidad del docente); el gate valida el alcance. */
+  puedeReportarConsumo: boolean
   onAbrirProceso: (row: AnotacionRow) => void
   onRemitir: (row: AnotacionRow) => void
   /** Sección 9.6: abre el reporte de Prevención con el estudiante de la fila. */
@@ -55,6 +57,7 @@ export function buildColumnsAnotaciones({
   puedeAnular,
   puedeRemitir,
   puedeReportarSaludMental,
+  puedeReportarConsumo,
   onAbrirProceso,
   onRemitir,
   onReportarSaludMental,
@@ -151,7 +154,7 @@ export function buildColumnsAnotaciones({
                 id: "consumo",
                 label: "Reportar posible consumo",
                 icon: <WarningCircleIcon />,
-                disabled: !puedeReportarSaludMental,
+                disabled: !puedeReportarConsumo,
                 onSelect: () => onReportarConsumo(a),
               },
               { id: "remitir", label: "Remitir a orientación", icon: <PersonIcon />, disabled: !puedeRemitir, onSelect: () => onRemitir(a) },
