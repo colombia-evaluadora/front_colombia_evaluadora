@@ -16,7 +16,7 @@ import {
   validarValoracion,
 } from "@/features/gestion-estudiantil/prevencion/utils/formularios"
 
-type CampoValoracion = "estudiante" | "fecha" | "nivel" | "analisis"
+type CampoValoracion = "estudiante" | "fecha" | "nivel" | "analisis" | "alternativa" | "fechaAlternativa"
 
 /** Estado, consultas, validación y envío de «Valorar riesgo»; `onVolver` regresa a donde se venía. */
 export function useValorarForm(matriculaInicial: number | undefined, onVolver: () => void) {
@@ -27,6 +27,8 @@ export function useValorarForm(matriculaInicial: number | undefined, onVolver: (
   const [fecha, setFecha] = useState<Date | undefined>(() => new Date())
   const [nivel, setNivel] = useState("")
   const [analisis, setAnalisis] = useState("")
+  const [alternativa, setAlternativa] = useState("")
+  const [fechaAlternativa, setFechaAlternativa] = useState<Date | undefined>()
   /** pk de la valoración recién guardada: abre la oferta de crear plan. */
   const [guardada, setGuardada] = useState<number | null>(null)
 
@@ -44,9 +46,9 @@ export function useValorarForm(matriculaInicial: number | undefined, onVolver: (
   const historial = useHistorialQuery(matricula)
 
   const errores = useMemo<Partial<Record<CampoValoracion, string>>>(() => {
-    const e = validarValoracion({ fecha, nivel, analisis })
+    const e = validarValoracion({ fecha, nivel, analisis, alternativa, fechaAlternativa })
     return estudiante ? e : { ...e, estudiante: "El estudiante es obligatorio." }
-  }, [fecha, nivel, analisis, estudiante])
+  }, [fecha, nivel, analisis, alternativa, fechaAlternativa, estudiante])
   const error = (c: CampoValoracion) => (s.intento ? errores[c] : undefined)
 
   const mut = useCrearValoracion({
@@ -68,7 +70,15 @@ export function useValorarForm(matriculaInicial: number | undefined, onVolver: (
       enfocarPrimerError()
       return
     }
-    mut.mutate({ MATRICULA: Number(estudiante), FECHA: fechaParaBackend(fecha as Date), FK_NIVEL: Number(nivel), ANALISIS: analisis })
+    const alt = alternativa.trim()
+    mut.mutate({
+      MATRICULA: Number(estudiante),
+      FECHA: fechaParaBackend(fecha as Date),
+      FK_NIVEL: Number(nivel),
+      ANALISIS: analisis,
+      ALTERNATIVA_EDUCATIVA: alt || null,
+      FECHA_INICIO_ALTERNATIVA: alt && fechaAlternativa ? fechaParaBackend(fechaAlternativa) : null,
+    })
   }
 
   const a = alertas.data
@@ -82,6 +92,10 @@ export function useValorarForm(matriculaInicial: number | undefined, onVolver: (
     setNivel,
     analisis,
     setAnalisis,
+    alternativa,
+    setAlternativa,
+    fechaAlternativa,
+    setFechaAlternativa,
     nivelOpciones,
     alertas: { cargando: alertas.isPending, consideradas, faltanDatos: Boolean(a?.faltan_datos) },
     error,

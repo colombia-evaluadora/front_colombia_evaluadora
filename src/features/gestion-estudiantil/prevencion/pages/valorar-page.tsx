@@ -13,7 +13,7 @@ import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/te
 import { DialogOfrecerPlan } from "@/features/gestion-estudiantil/prevencion/components/dialogos/dialog-ofrecer-plan"
 import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-navegacion-prevencion"
 import { useValorarForm } from "@/features/gestion-estudiantil/prevencion/hooks/use-valorar-form"
-import { ANALISIS_MAX } from "@/features/gestion-estudiantil/prevencion/utils/formularios"
+import { ALTERNATIVA_MAX, ANALISIS_MAX } from "@/features/gestion-estudiantil/prevencion/utils/formularios"
 import { MarcoOpciones } from "@/components/marco-opciones"
 
 function ValorarContent({ matricula: matriculaInicial }: { matricula?: number }) {
@@ -118,6 +118,26 @@ function ValorarContent({ matricula: matriculaInicial }: { matricula?: number })
             error={f.error("analisis")}
             onChange={f.setAnalisis}
           />
+          <TextoLargo
+            id="valoracion-alternativa"
+            label="Alternativa educativa acordada"
+            max={ALTERNATIVA_MAX}
+            rows={2}
+            placeholder="Alternativa acordada con el estudiante y su familia"
+            value={f.alternativa}
+            error={f.error("alternativa")}
+            onChange={f.setAlternativa}
+          />
+          <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(f.error("fechaAlternativa")) || undefined}>
+            <FieldLabel htmlFor="valoracion-fecha-alternativa">Fecha acordada de inicio</FieldLabel>
+            <DatePicker
+              id="valoracion-fecha-alternativa"
+              value={f.fechaAlternativa}
+              aria-invalid={Boolean(f.error("fechaAlternativa")) || undefined}
+              onChange={f.setFechaAlternativa}
+            />
+            {f.error("fechaAlternativa") && <FieldError>{f.error("fechaAlternativa")}</FieldError>}
+          </Field>
           <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
         </div>
       </TableScreenBody>
