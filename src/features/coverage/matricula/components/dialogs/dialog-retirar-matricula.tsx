@@ -204,6 +204,7 @@ export function DialogRetirar({
             <FieldLabel htmlFor="retiro-destino">Institución de destino</FieldLabel>
             <Input
               id="retiro-destino"
+              kind="texto"
               maxLength={DESTINO_MAX}
               value={esTraslado ? institucionDestino : ""}
               disabled={!esTraslado}
@@ -234,7 +235,7 @@ export function DialogRetirar({
         <Field variant="outlined" className="gap-1.5" data-invalid={(intentado && !observacionValida) || undefined}>
           <FieldLabel htmlFor="retiro-observacion">Observación</FieldLabel>
           <div className="relative">
-            <Textarea
+            <Textarea kind="texto-largo"
               id="retiro-observacion"
               rows={2}
               maxLength={OBSERVACION_MAX}

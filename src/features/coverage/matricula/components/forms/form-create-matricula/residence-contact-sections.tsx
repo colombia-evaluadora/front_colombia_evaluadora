@@ -1,4 +1,3 @@
-import { aTelefono } from "@/features/coverage/matricula/utils/matricula-formatos"
 import { isFieldRequired, isFieldVisible, type MatriculaFieldSettingsMap } from "@/features/coverage/matricula/utils/matricula-field-settings"
 import type { MatriculaContact, MatriculaResidence } from "@/features/coverage/matricula/api/types/matricula"
 import { useContext, useState } from "react"
@@ -99,6 +98,7 @@ export function MatriculaResidenceSection({
           invalid={invalidFields.includes(addressId)}
           value={value.address}
           maxLength={150}
+          kind="direccion"
           onChange={(address) => onChange({ ...value, address })}
         />
       )}
@@ -108,6 +108,7 @@ export function MatriculaResidenceSection({
           label={neighborhoodLabel}
           value={value.neighborhood ?? ""}
           maxLength={100}
+          kind="texto"
           onChange={(neighborhood) => onChange({ ...value, neighborhood })}
         />
       )}
@@ -191,7 +192,7 @@ export function MatriculaContactSection({
           value={value.phone}
           // Bloque 2.4/2.12: 7 a 15 dígitos, «+» opcional al inicio.
           maxLength={16}
-          transform={aTelefono}
+          kind="telefono"
           description={idPrefix === "student-contact" ? "Solo dígitos; admite + al inicio." : undefined}
           disabled={disabled}
           onChange={(phone) => onChange({ ...value, phone })}
@@ -212,6 +213,7 @@ export function MatriculaContactSection({
               : "Recibe las notificaciones y, si es nuevo, el enlace para crear su contraseña."
           }
           disabled={disabled}
+          kind="correo"
           onChange={(email) => onChange({ ...value, email })}
         />
       )}

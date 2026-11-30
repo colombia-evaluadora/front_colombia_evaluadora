@@ -21,7 +21,7 @@ export function ContactDataFormSection({ value, onChange, invalidFields = [], er
         <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-4">
             <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={isInvalid("contact.phone") ? "true" : undefined}>
                 <FieldLabel htmlFor="establishment-phone">Teléfono</FieldLabel>
-                <Input
+                <Input kind="telefono"
                     id="establishment-phone"
                     placeholder="Ej.: 6076543210"
                     // De 7 a 15 dígitos, con + opcional para el indicativo.
@@ -51,7 +51,7 @@ export function ContactDataFormSection({ value, onChange, invalidFields = [], er
 
             <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={isInvalid("contact.email") ? "true" : undefined}>
                 <FieldLabel htmlFor="establishment-email">Correo electrónico</FieldLabel>
-                <Input
+                <Input kind="correo"
                     id="establishment-email"
                     placeholder="Ej.: contacto@iecentral.edu.co"
                     type="email"

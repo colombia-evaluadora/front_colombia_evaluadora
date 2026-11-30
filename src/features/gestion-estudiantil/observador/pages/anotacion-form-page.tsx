@@ -299,7 +299,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
             <FieldLabel htmlFor="anotacion-observacion">
               Observación*
             </FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               id="anotacion-observacion"
               rows={3}
               className={TEXTAREA_OUTLINED}

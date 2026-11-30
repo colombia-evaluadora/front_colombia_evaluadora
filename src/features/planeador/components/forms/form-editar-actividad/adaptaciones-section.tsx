@@ -457,7 +457,7 @@ function AdaptacionItem({
 
       <Field variant="outlined" className="mt-4">
         <FieldLabel>Describa cómo se adapta la actividad para este caso</FieldLabel>
-        <Textarea
+        <Textarea kind="texto-largo"
           rows={3}
           maxLength={500}
           placeholder="Describa la adaptación…"
@@ -795,7 +795,7 @@ export function SeguimientoSection({ form, disabled }: { form: FormActividad; di
             data-invalid={Boolean(observacionesInvalidas) && (field.state.meta.isTouched || submissionAttempts > 0)}
           >
             <FieldLabel htmlFor={field.name}>Observaciones del docente</FieldLabel>
-            <Textarea className={TEXTAREA_OUTLINED}
+            <Textarea kind="texto-largo" className={TEXTAREA_OUTLINED}
               id={field.name}
               rows={4}
               placeholder="Ej: Reforzar con ejemplos del contexto local, revisar individualmente la participación de los estudiantes con bajo rendimiento…"

@@ -148,7 +148,7 @@ export function DialogUnificarEstudiantes({ open, onOpenChange, documentoInicial
           <FieldLabel htmlFor="unificar-motivo">
             Motivo<span className="text-red"> *</span>
           </FieldLabel>
-          <Textarea
+          <Textarea kind="texto-largo"
             id="unificar-motivo"
             rows={3}
             maxLength={MOTIVO_MAX}

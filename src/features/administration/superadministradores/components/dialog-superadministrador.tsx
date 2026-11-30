@@ -350,7 +350,7 @@ function SuperadministradorForm({
             <FormDisabledProvider disabled={persona != null}>
               <form.AppField name="primerNombre">
                 {(f) => (
-                  <f.TextField
+                  <f.TextField kind="nombre"
                     label="Primer nombre"
                     required
                     maxLength={50}
@@ -360,7 +360,7 @@ function SuperadministradorForm({
               </form.AppField>
               <form.AppField name="segundoNombre">
                 {(f) => (
-                  <f.TextField
+                  <f.TextField kind="nombre"
                     label="Segundo nombre"
                     maxLength={50}
                     transform={(v) => limpiarNombre(v).slice(0, 50)}
@@ -369,7 +369,7 @@ function SuperadministradorForm({
               </form.AppField>
               <form.AppField name="primerApellido">
                 {(f) => (
-                  <f.TextField
+                  <f.TextField kind="nombre"
                     label="Primer apellido"
                     required
                     maxLength={50}
@@ -379,7 +379,7 @@ function SuperadministradorForm({
               </form.AppField>
               <form.AppField name="segundoApellido">
                 {(f) => (
-                  <f.TextField
+                  <f.TextField kind="nombre"
                     label="Segundo apellido"
                     maxLength={50}
                     transform={(v) => limpiarNombre(v).slice(0, 50)}
@@ -391,7 +391,7 @@ function SuperadministradorForm({
             <FormDisabledProvider disabled={Boolean(persona?.correo)}>
               <form.AppField name="correo">
                 {(f) => (
-                  <f.TextField
+                  <f.TextField kind="correo"
                     label="Correo electrónico"
                     required
                     type="email"

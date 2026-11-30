@@ -658,7 +658,7 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
                             <div className="md:col-span-4">
                               <form.AppField name="address" listeners={{ onBlur: autoLocate }}>
                                 {(f) => (
-                                  <f.TextField label="Dirección de la sede" maxLength={150} transform={(v) => toDireccionInput(v, 150)} />
+                                  <f.TextField kind="direccion" label="Dirección de la sede" maxLength={150} transform={(v) => toDireccionInput(v, 150)} />
                                 )}
                               </form.AppField>
                             </div>

@@ -11,7 +11,7 @@ export function CountedTextarea({
 }: React.ComponentProps<typeof Textarea> & { value: string; maxLength: number }) {
   return (
     <div className="rounded-sm border border-input transition-[color,border-color] hover:border-ring focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 has-[[aria-invalid=true]]:border-red has-[[aria-invalid=true]]:focus-within:ring-red/20">
-      <Textarea
+      <Textarea kind="texto-largo"
         value={value}
         maxLength={maxLength}
         // Crece con el texto: con 400 caracteres no hace falta scroll.

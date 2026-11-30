@@ -262,7 +262,7 @@ export function RevisionCambiosAsistenciaSheet({ sesion, onOpenChange }: Revisio
 
           <Field orientation="vertical" variant="outlined" className="gap-2">
             <FieldLabel>Motivo (obligatorio para rechazar)</FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               value={motivo}
               maxLength={MOTIVO_MAX}
               onChange={(e) => setMotivo(e.target.value)}

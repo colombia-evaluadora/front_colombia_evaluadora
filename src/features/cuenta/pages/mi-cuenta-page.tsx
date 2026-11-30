@@ -96,7 +96,7 @@ function MisDatos() {
                 return (
                   <Field variant="outlined" data-invalid={isInvalid}>
                     <FieldLabel htmlFor={field.name}>Correo nuevo</FieldLabel>
-                    <Input
+                    <Input kind="correo"
                       id={field.name}
                       type="email"
                       autoComplete="email"

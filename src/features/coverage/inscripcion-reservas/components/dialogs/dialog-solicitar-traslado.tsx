@@ -27,7 +27,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { isFieldInvalid, useAppForm } from "@/lib/forms"
 import { maxLength, minLength, required } from "@/lib/forms/messages"
-import { toSafeTextInput } from "@/lib/text-input"
 
 import { useSolicitarTraslado } from "@/features/coverage/inscripcion-reservas/api/mutations/acciones-reserva"
 import {
@@ -221,7 +220,7 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
                   required
                   maxLength={20}
                   description="Debe tener matrícula vigente en el establecimiento de destino."
-                  transform={(v) => v.replace(/[^A-Za-z0-9]/g, "").slice(0, 20)}
+                  kind="documento-alfanumerico"
                 />
               )}
             </form.AppField>
@@ -345,7 +344,7 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
                     label="Nombre del establecimiento de destino"
                     required
                     maxLength={150}
-                    transform={toSafeTextInput}
+                    kind="texto"
                   />
                 )}
               </form.AppField>
@@ -360,7 +359,7 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
 
           <form.AppField name="observacion">
             {(f) => (
-              <f.TextareaField label="Observación para el destino" maxLength={500} rows={2} />
+              <f.TextareaField kind="texto-largo" label="Observación para el destino" maxLength={500} rows={2} />
             )}
           </form.AppField>
 

@@ -150,7 +150,7 @@ function Contenido({
 
       <Field orientation="vertical" variant="outlined" data-invalid={(intento && errorMotivo) || undefined}>
         <FieldLabel htmlFor="restaurar-motivo">Motivo *</FieldLabel>
-        <Textarea
+        <Textarea kind="texto-largo"
           id="restaurar-motivo"
           className={TEXTAREA_OUTLINED}
           value={motivo}

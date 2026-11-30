@@ -606,16 +606,16 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                       ) : (
                         <>
                           <form.AppField name="firstName">
-                            {(f) => <f.TextField label="Primer nombre" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+                            {(f) => <f.TextField kind="nombre" label="Primer nombre" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
                           </form.AppField>
                           <form.AppField name="middleName">
-                            {(f) => <f.TextField label="Segundo nombre" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+                            {(f) => <f.TextField kind="nombre" label="Segundo nombre" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
                           </form.AppField>
                           <form.AppField name="lastName">
-                            {(f) => <f.TextField label="Primer apellido" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+                            {(f) => <f.TextField kind="nombre" label="Primer apellido" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
                           </form.AppField>
                           <form.AppField name="secondLastName">
-                            {(f) => <f.TextField label="Segundo apellido" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+                            {(f) => <f.TextField kind="nombre" label="Segundo apellido" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
                           </form.AppField>
                         </>
                       )}
@@ -629,7 +629,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                         <>
                           <form.AppField name="email">
                             {(f) => (
-                              <f.TextField
+                              <f.TextField kind="correo"
                                 label="Correo electrónico"
                                 required
                                 type="email"
@@ -746,7 +746,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                         ) : (
                           <form.AppField name="address">
                             {(f) => (
-                              <f.TextField label="Dirección" maxLength={150} placeholder="Ej.: Carrera 27 # 45-18" transform={(v) => toDireccionInput(v, 150)} />
+                              <f.TextField kind="direccion" label="Dirección" maxLength={150} placeholder="Ej.: Carrera 27 # 45-18" transform={(v) => toDireccionInput(v, 150)} />
                             )}
                           </form.AppField>
                         )}
