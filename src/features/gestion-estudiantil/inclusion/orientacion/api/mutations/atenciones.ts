@@ -3,9 +3,10 @@ import type { AxiosRequestConfig } from "axios"
 
 import { api } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
-import { altaNueva, encolable } from "@/lib/offline/outbox/encolable"
+import { altaNueva, encolable, subirArchivos } from "@/lib/offline/outbox/encolable"
 import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado"
 
+import { subirSoportePiar } from "@/features/gestion-estudiantil/inclusion/piar/api/mutations/piar"
 import { orientacionKeys } from "@/features/gestion-estudiantil/inclusion/orientacion/api/query-keys"
 
 const BASE = "/gestion-estudiantil/orientacion/atenciones"
@@ -31,8 +32,9 @@ const remisionExterna = encolable({
   kind: "orientacion.remisionExterna",
   entityKey: (p: { atencionId: number; body: unknown }) => `orientacion-atencion:${p.atencionId}`,
   describe: describir("Remisión externa"),
-  send: ({ atencionId, body }: { atencionId: number; body: unknown }, req?: AxiosRequestConfig) =>
-    api.post(`/eval-col${BASE}/${atencionId}/remisiones-externas`, body, req),
+  // Los soportes (SOPORTES) viajan como archivo y se suben aquí, antes de registrar la remisión.
+  send: async ({ atencionId, body }: { atencionId: number; body: unknown }, req?: AxiosRequestConfig) =>
+    api.post(`/eval-col${BASE}/${atencionId}/remisiones-externas`, await subirArchivos(body, subirSoportePiar), req),
 })
 
 const marcarPresuncionBap = encolable({

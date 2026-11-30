@@ -102,6 +102,27 @@ function sinArchivos<P>(p: P): P {
 }
 
 /**
+ * Sube cada `File` de `v` (a cualquier profundidad) con `subir` y lo reemplaza por su pk. Para los
+ * soportes que el backend recibe como FK: la pantalla pasa el archivo en el payload, la cola lo
+ * guarda cifrado y la subida ocurre al enviar, encadenada con el guardado (antes de él).
+ */
+export async function subirArchivos<T>(v: T, subir: (f: File) => Promise<number>): Promise<T> {
+  const recorrer = async (x: unknown): Promise<unknown> => {
+    if (x instanceof File) return subir(x)
+    if (Array.isArray(x)) return Promise.all(x.map(recorrer))
+    if (x && typeof x === "object" && Object.getPrototypeOf(x) === Object.prototype)
+      return Object.fromEntries(await Promise.all(Object.entries(x).map(async ([k, y]) => [k, await recorrer(y)])))
+    return x
+  }
+  return (await recorrer(v)) as T
+}
+
+/** `send` que primero sube los archivos del payload con `subir` (ver `subirArchivos`). */
+export function conSoportes<P, R>(subir: (f: File) => Promise<number>, fn: (p: P, req?: AxiosRequestConfig) => Promise<R>) {
+  return async (p: P, req?: AxiosRequestConfig): Promise<R> => fn(await subirArchivos(p, subir), req)
+}
+
+/**
  * Entidad por el primer id del payload (`casoId`, `procesoId`, `id`…): los cambios del mismo
  * registro salen en orden. Sin id es un alta (`altaNueva`).
  */

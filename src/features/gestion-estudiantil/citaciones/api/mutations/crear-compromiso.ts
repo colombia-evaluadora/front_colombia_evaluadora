@@ -1,6 +1,6 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
-import { altaNueva, encolable } from "@/lib/offline/outbox/encolable"
+import { altaNueva, encolable, subirArchivos } from "@/lib/offline/outbox/encolable"
 import { citacionesKeys } from "@/features/gestion-estudiantil/citaciones/api/query-keys"
 
 import { BASE_COMPROMISOS } from "@/features/gestion-estudiantil/citaciones/api/query/use-compromisos-query"
@@ -10,6 +10,7 @@ import {
   type ResultadoEscritura,
 } from "@/features/gestion-estudiantil/citaciones/api/mutations/use-citaciones-mutation"
 import type { CrearCompromisoInput } from "@/features/gestion-estudiantil/citaciones/api/types"
+import { subirSoporteCompromiso } from "@/features/gestion-estudiantil/citaciones/api/mutations/soporte-compromiso"
 
 /**
  * `POST /compromisos` (CREAR): Vigente si `ACEPTADO` con `FK_ARCHIVO` (soporte ya cargado), si no
@@ -20,8 +21,8 @@ const crearCompromiso = encolable({
   entityKey: (p) => altaNueva("citaciones", p),
   describe: () => ({ titulo: "Nuevo compromiso", detalle: "", ruta: "/app/gestion-estudiantil/citaciones-compromisos" }),
   invalidates: () => [citacionesKeys.all],
-  send: (input: CrearCompromisoInput, req?: AxiosRequestConfig) =>
-    evalCol.postRow<ResultadoEscritura>(BASE_COMPROMISOS, input, req),
+  send: async (input: CrearCompromisoInput, req?: AxiosRequestConfig) =>
+    evalCol.postRow<ResultadoEscritura>(BASE_COMPROMISOS, await subirArchivos(input, subirSoporteCompromiso), req),
 })
 
 export const useCrearCompromiso = ({ mutationConfig }: MutationCfg<typeof crearCompromiso> = {}) =>
