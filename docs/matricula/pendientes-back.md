@@ -458,3 +458,7 @@ Cuando se haga el front de cada una con mock, se anota aquí su ruta y su contra
 - Front: la campana muestra «Abrir Retirar» (`ENLACE_POR_TIPO`); `accion=retirar` en el Detalle abre Retirar con
   la novedad «Inasistencia continua de más de 30 días calendario sin justificación válida» (nueva opción de
   Motivo de la novedad). El mock deja de usar `acciones` (el back no las manda).
+
+### Restablecer segundo factor de un funcionario (E.3.FAC.1; Administración del Sistema §13.3)
+- Front listo en Establecimiento › Funcionarios (ícono de llave en la fila de un funcionario activo, con motivo). Mock en `mocks/handlers/funcionarios-roles.ts`.
+- Pendiente: `POST /eval-col/establecimientos/funcionarios/:ID/restablecer-segundo-factor` `{ MOTIVO (10–500) }`. Igual que `/auth/segundo-factor/restablecer` de Superadministradores (que pide el correo, y el listado de funcionarios no lo trae): borra el segundo factor, cierra las sesiones, envía el correo S.8.COR.1e y deja la Bitácora. Lo puede hacer quien tenga Editar en Funcionarios del establecimiento; el funcionario lo configura de nuevo en su siguiente ingreso (U.5.DOS.3).
