@@ -36,35 +36,39 @@ export interface SaludMentalParams {
   pageSize: number
 }
 
+export const fetchSaludMental = async (params: SaludMentalParams) => {
+  const rows = await evalCol.getRows<SenalSMRow>(
+    `${BASE_PREVENCION}/salud-mental${queryString({
+      ...params.filters,
+      PAGEINDEX: params.pageIndex,
+      PAGESIZE: params.pageSize,
+    })}`,
+  )
+  const totalCount = Number(rows[0]?.total_count ?? 0)
+  return { rows, totalCount, pageCount: toPageCount(totalCount, params.pageSize) }
+}
+
 /** `GET /salud-mental`: señales que la persona ve, más recientes primero; `total_count` viene en cada fila. */
 export function useSaludMentalQuery(params: SaludMentalParams) {
   return useQuery({
     queryKey: prevencionKeys.saludMental(params),
-    queryFn: async () => {
-      const rows = await evalCol.getRows<SenalSMRow>(
-        `${BASE_PREVENCION}/salud-mental${queryString({
-          ...params.filters,
-          PAGEINDEX: params.pageIndex,
-          PAGESIZE: params.pageSize,
-        })}`,
-      )
-      const totalCount = Number(rows[0]?.total_count ?? 0)
-      return { rows, totalCount, pageCount: toPageCount(totalCount, params.pageSize) }
-    },
+    queryFn: () => fetchSaludMental(params),
     enabled: params.filters != null,
     retry: false,
     placeholderData: (prev) => prev,
   })
 }
 
+export const fetchSenalSM = (senalId: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/salud-mental/${senalId}`)
+    .then((r) => desenvolver<SenalSMDetalle>(r[0], "datos", "No se encontró la señal de salud mental."))
+
 /** `GET /salud-mental/:ID` → columna `datos`. Cada apertura deja traza de consulta (Regla 21): no se cachea. */
 export function useSenalSMQuery(senalId: number | undefined) {
   return useQuery({
     queryKey: prevencionKeys.senalSM(senalId ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/salud-mental/${senalId}`)
-        .then((r) => desenvolver<SenalSMDetalle>(r[0], "datos", "No se encontró la señal de salud mental.")),
+    queryFn: () => fetchSenalSM(senalId as number),
     enabled: senalId != null,
     retry: false,
     staleTime: 0,

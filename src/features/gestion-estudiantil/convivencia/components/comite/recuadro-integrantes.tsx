@@ -1,7 +1,8 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { ArrowsLeftRightIcon, PencilIcon } from "@/components/ui/icons"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { ArrowsLeftRightIcon } from "@/components/ui/icons"
 
 import type { ComiteDetalle, IntegranteComite } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -13,11 +14,10 @@ import { dia } from "@/features/gestion-estudiantil/convivencia/utils/comite"
 interface Props {
   comite: ComiteDetalle
   puedeGestionar: boolean
-  onAdministrar: () => void
 }
 
 /** «Integrantes del Comité» en el orden en que llegan: Cargo, Nombre, Desde y Reemplazar (G.2.COM.SES.1). */
-export function RecuadroIntegrantes({ comite, puedeGestionar, onAdministrar }: Props) {
+export function RecuadroIntegrantes({ comite, puedeGestionar }: Props) {
   const [reemplazando, setReemplazando] = useState<IntegranteComite | null>(null)
   const vigentes = comite.integrantes.filter((i) => i.vigente)
   return (
@@ -25,14 +25,6 @@ export function RecuadroIntegrantes({ comite, puedeGestionar, onAdministrar }: P
       <div className="overflow-hidden rounded-lg border border-border bg-background">
         <SeccionPlegable
           titulo={`Integrantes del comité (${vigentes.length})`}
-          accion={
-            puedeGestionar && (
-              <Button type="button" size="sm" variant="outline" color="neutral" onClick={onAdministrar}>
-                <PencilIcon data-icon="inline-start" />
-                Administrar integrantes
-              </Button>
-            )
-          }
         >
           {vigentes.length === 0 ? (
             <p className="px-4 py-3 text-sm text-muted-foreground">No hay integrantes vigentes.</p>
@@ -42,27 +34,34 @@ export function RecuadroIntegrantes({ comite, puedeGestionar, onAdministrar }: P
                 <li key={i.id} className="flex items-center gap-3 px-4 py-2 text-sm">
                   <span className="w-48 shrink-0 font-medium">{i.cargo_nombre}</span>
                   <span className="min-w-0 flex-1 truncate">{i.nombre}</span>
+                  {i.estamento && <span className="shrink-0 text-xs text-muted-foreground">{i.estamento}</span>}
                   <span className="shrink-0 text-xs text-muted-foreground">Desde {formatFecha(dia(i.desde))}</span>
-                  {puedeGestionar && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      color="neutral"
-                      aria-label={`Reemplazar ${i.cargo_nombre}`}
-                      onClick={() => setReemplazando(i)}
+                  {/* Siempre visible: sin permiso queda deshabilitada, no oculta. */}
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          color="neutral"
+                          aria-label={`Reemplazar ${i.cargo_nombre}`}
+                          disabled={!puedeGestionar}
+                          onClick={() => setReemplazando(i)}
+                        />
+                      }
                     >
-                      <ArrowsLeftRightIcon data-icon="inline-start" />
-                      Reemplazar
-                    </Button>
-                  )}
+                      <ArrowsLeftRightIcon />
+                    </TooltipTrigger>
+                    <TooltipContent>Reemplazar</TooltipContent>
+                  </Tooltip>
                 </li>
               ))}
             </ul>
           )}
         </SeccionPlegable>
       </div>
-      <AvisoCargosVacios cargos={comite.cargos_vacios} accion={puedeGestionar ? "Agréguelos en Administrar integrantes." : undefined} />
+      <AvisoCargosVacios cargos={comite.cargos_vacios} accion={puedeGestionar ? "Agréguelos en Integrantes." : undefined} />
       <DialogReemplazarIntegrante integrante={reemplazando} periodo={comite.fk_periodo} onClose={() => setReemplazando(null)} />
     </div>
   )

@@ -307,9 +307,15 @@ function prepareScopeInterceptor(config: InternalAxiosRequestConfig) {
   if (prepareScopeDepth > 0 && config.background == null && isReadRequest(config)) {
     config.background = true
     config.prepare = true
+    // El backend registra una «descarga para uso sin conexión» en vez de una consulta en las
+    // lecturas con traza (expedientes sensibles, archivo histórico) y no cambia estado al leer
+    // (comunicado leído, reporte de consumo recibido): SSO query-service y comms-service.
+    config.headers.set(OFFLINE_PREFETCH_HEADER, "S")
   }
   return config
 }
+
+export const OFFLINE_PREFETCH_HEADER = "X-Offline-Prefetch"
 
 /** Solo tests. */
 export function __resetAuthRefreshForTests() {
