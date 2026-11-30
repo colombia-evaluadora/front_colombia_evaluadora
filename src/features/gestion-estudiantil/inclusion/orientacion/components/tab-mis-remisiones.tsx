@@ -5,7 +5,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { optionTerm } from "@/components/search/query-syntax"
 import { Badge } from "@/components/ui/badge"
-import { FilePdfIcon, PencilIcon } from "@/components/ui/icons"
+import { Button } from "@/components/ui/button"
+import { ControlPointIcon, FilePdfIcon, PencilIcon } from "@/components/ui/icons"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
@@ -54,7 +55,13 @@ const SIN_FILTROS: FiltrosMis = { tipo: "", estado: "" }
 const sinOpcionesDependientes = () => {}
 
 /** G.1.REP.3: las remisiones propias, solo con su estado (Regla 1). Incluye las señales de salud mental reportadas (§9.6). */
-export function TabMisRemisiones() {
+export function TabMisRemisiones({
+  puedeReportarConsumo = false,
+  onReportarConsumo,
+}: {
+  puedeReportarConsumo?: boolean
+  onReportarConsumo?: () => void
+}) {
   const [filtros, setFiltros] = useState<FiltrosMis>(SIN_FILTROS)
   const [texto, setTexto] = useState("")
   const { tipo, estado } = filtros
@@ -144,13 +151,21 @@ export function TabMisRemisiones() {
     <div className="flex flex-col gap-4">
       {aviso && <AvisoPiar tipo="error">{aviso}</AvisoPiar>}
       {/* Tipo y Estado van dentro del panel de filtros del buscador, como en el resto del proyecto. */}
-      <div className="pt-2">
+      <div className="flex items-end gap-3 pt-2">
+        <div className="min-w-0 flex-1">
         <BarraBusquedaFiltros id="mis-remisiones-buscar" placeholder="Buscar por estudiante o grado/grupo" estado={barra}>
           <div className="grid grid-cols-1 gap-3 px-4 sm:grid-cols-2">
             <Combo id="mis-tipo" label="Tipo" value={barra.draft.tipo} options={tipos} onChange={(v) => barra.setDraft({ ...barra.draft, tipo: v })} />
             <Combo id="mis-estado" label="Estado" value={barra.draft.estado} options={estados} onChange={(v) => barra.setDraft({ ...barra.draft, estado: v })} />
           </div>
         </BarraBusquedaFiltros>
+        </div>
+        {onReportarConsumo && (
+          <Button size="sm" type="button" disabled={!puedeReportarConsumo} onClick={onReportarConsumo}>
+            <ControlPointIcon data-icon="inline-start" />
+            Reportar consumo
+          </Button>
+        )}
       </div>
       <TablaOrientacion
         titulo="Mis remisiones"
