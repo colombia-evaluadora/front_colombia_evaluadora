@@ -20,6 +20,7 @@ import {
 import {
   ArrowUUpLeftIcon,
   CalendarPlusIcon,
+  ClockCountdownIcon,
   PlayCircleIcon,
   CheckCircleIcon,
   EyeIcon,
@@ -58,6 +59,7 @@ import {
   AmpliarLimiteDialog,
   InscripcionEnLineaDialog,
   CalendarioDialog,
+  PlazoSolicitudRetiroDialog,
   ESTADO_CALENDARIO_UI,
   nombreCalendario,
 } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-territorial"
@@ -102,6 +104,7 @@ export function TerritorialTab({ encabezado }: { encabezado: (accion?: ReactNode
   const navigate = coberturaInscritosRoute.useNavigate()
   const { data: contexto } = useContextoTerritorialQuery()
   const [nuevo, setNuevo] = useState(false)
+  const [plazo, setPlazo] = useState(false)
   // La subpestaña muestra cuántos esperan redistribución.
   const { data: enRedistribucion } = useRedistribucionQuery({ pageIndex: 0, pageSize: 1 })
   const { data: solicitudes } = useSolicitudesRetiroQuery()
@@ -110,12 +113,21 @@ export function TerritorialTab({ encabezado }: { encabezado: (accion?: ReactNode
     ["PENDIENTE", "VENCIDA", "OBJETADA"].includes(s.estado),
   ).length
 
+  // CAL.1d: el plazo es un parametro de la seccion; el Supervisor lo consulta.
   const accion =
-    terr === "calendario" && contexto?.puedeGestionarCalendario ? (
-      <Button onClick={() => setNuevo(true)}>
-        <PlusIcon data-icon="inline-start" />
-        Nuevo calendario
-      </Button>
+    terr === "calendario" ? (
+      <>
+        <Button variant="outline" color="neutral" onClick={() => setPlazo(true)}>
+          <ClockCountdownIcon data-icon="inline-start" />
+          Plazo de atención de la solicitud de retiro
+        </Button>
+        {contexto?.puedeGestionarCalendario && (
+          <Button onClick={() => setNuevo(true)}>
+            <PlusIcon data-icon="inline-start" />
+            Nuevo calendario
+          </Button>
+        )}
+      </>
     ) : undefined
 
   // Orientar es una pantalla propia (3.10): sin encabezado de pestañas.
@@ -191,6 +203,11 @@ export function TerritorialTab({ encabezado }: { encabezado: (accion?: ReactNode
         )}
       </TableScreenBody>
       <CalendarioDialog abierto={nuevo} calendario={null} onOpenChange={setNuevo} />
+      <PlazoSolicitudRetiroDialog
+        open={plazo}
+        puedeModificar={contexto?.puedeGestionarCalendario ?? false}
+        onOpenChange={setPlazo}
+      />
     </TableScreen>
   )
 }
