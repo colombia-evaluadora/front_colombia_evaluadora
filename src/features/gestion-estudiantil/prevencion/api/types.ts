@@ -15,6 +15,8 @@ export type SenalRiesgo =
   | "COMPROMISOS_INCUMPLIDOS"
   | "EXTRAEDAD"
   | "RIESGO_EXTRAEDAD"
+  | "EXTRAEDAD_REPITENCIA"
+  | "EXTRAEDAD_INASISTENCIA"
   | "FACTORES_VULNERABILIDAD"
   | "CONDICIONES_MATRICULA"
   | "SALUD_MENTAL"
@@ -101,6 +103,8 @@ export interface ValoracionDetalle {
   nivel_valor: NivelRiesgo
   nivel_nombre: string
   analisis: string
+  alternativa_educativa?: string | null
+  fecha_inicio_alternativa?: string | null
   /** Señales y condiciones vigentes al valorar (JSONB tal cual lo guardó el backend). */
   alertas_consideradas: unknown
   valorada_por: string
@@ -320,6 +324,7 @@ export interface AlertasEstudiante {
 export interface ParametrosRiesgo {
   fk_testablecimiento: number
   inasist_consec_alerta: number
+  inasist_consec_alerta_extraedad: number
   caida_ra_alerta: number | null
   caida_ra_referencia: number | null
   areas_reprobadas_alerta: number
@@ -545,6 +550,9 @@ export interface CrearValoracionInput {
   /** pk de `NIVEL_RIESGO`. */
   FK_NIVEL: number
   ANALISIS: string
+  ALTERNATIVA_EDUCATIVA?: string | null
+  /** `aaaa-mm-dd`; va junto con la alternativa. */
+  FECHA_INICIO_ALTERNATIVA?: string | null
 }
 
 export interface AnularInput {
@@ -603,6 +611,7 @@ export interface RegistrarAvanceInput {
 export interface GuardarParametrosInput {
   ESTABLECIMIENTO: number
   INASIST_CONSEC_ALERTA: number
+  INASIST_CONSEC_ALERTA_EXTRAEDAD: number
   CAIDA_RA_ALERTA: number | null
   AREAS_REPROBADAS_ALERTA: number
   INASIST_CONSEC_INTERVENCION: number
@@ -1666,6 +1675,8 @@ export interface GestionAlertaRow {
   vencida: boolean
   seguimiento_reforzado: boolean
   motivos_seguimiento: string[]
+  /** Marca informativa de extraedad (códigos de `SenalRiesgo`), sin factores sensibles. */
+  alertas_extraedad: SenalRiesgo[] | null
   /** Indicador al borde de la fila: Responsable con la gestión Pendiente o vencida, o Sin responsable de su sede. */
   resaltar: boolean
   puede_tomar: boolean
