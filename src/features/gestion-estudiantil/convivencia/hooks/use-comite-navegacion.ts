@@ -14,6 +14,9 @@ export function useComiteNavegacion() {
       navigate({ to: paths.app.convivenciaComiteIntegrantes.getHref(), search: periodo != null ? { periodo } : {} }),
     aSesionNueva: (periodo?: number) =>
       navigate({ to: paths.app.convivenciaSesionNueva.getHref(), search: periodo != null ? { periodo } : {} }),
+    /** «Registrar sesión» de una convocatoria: el formulario de sesión con sus datos precargados. */
+    aSesionDesdeConvocatoria: (convocatoria: number, periodo?: number) =>
+      navigate({ to: paths.app.convivenciaSesionNueva.getHref(), search: { convocatoria, ...(periodo != null && { periodo }) } }),
     aSesion: (id: number) => navigate({ to: paths.app.convivenciaSesion.getHref(id) }),
     aSesionEditar: (id: number) => navigate({ to: paths.app.convivenciaSesionEditar.getHref(id) }),
     cambiarPeriodoIntegrantes: (periodo: number) =>
