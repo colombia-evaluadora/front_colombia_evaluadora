@@ -33,18 +33,20 @@ export interface ConveniosParams {
   pageSize: number
 }
 
+export async function fetchConvenios(p: ConveniosParams) {
+  const rows = await evalCol.postRows<Record<string, unknown> & { total_count: number }>(`${BASE}/query`, {
+    SEARCH: p.search || null,
+    ANIO: p.anio ?? null,
+    PAGE_INDEX: p.pageIndex,
+    PAGE_SIZE: p.pageSize,
+  })
+  return toPaginated(rows, { pageSize: p.pageSize, map: (r) => camelizar<Convenio>(r) })
+}
+
 export function useConveniosQuery(p: ConveniosParams) {
   return useQuery({
     queryKey: convenioKeys.lista(p),
-    queryFn: async () => {
-      const rows = await evalCol.postRows<Record<string, unknown> & { total_count: number }>(`${BASE}/query`, {
-        SEARCH: p.search || null,
-        ANIO: p.anio ?? null,
-        PAGE_INDEX: p.pageIndex,
-        PAGE_SIZE: p.pageSize,
-      })
-      return toPaginated(rows, { pageSize: p.pageSize, map: (r) => camelizar<Convenio>(r) })
-    },
+    queryFn: () => fetchConvenios(p),
     placeholderData: keepPreviousData,
   })
 }
@@ -98,9 +100,9 @@ export const useCrearConvenios = () =>
   )
 
 export const useAceptarConvenio = () =>
-  useMutacion((v: { id: number; vinculos: { especialidadId: number; sede: string; accion: "VINCULAR" | "CREAR" }[] }) =>
+  useMutacion((v: { id: number; vinculos: { especialidadId: number; sedeId: number; accion: "VINCULAR" | "CREAR" }[] }) =>
     evalCol.put(`${BASE}/${v.id}/aceptar`, {
-      VINCULOS: v.vinculos.map((x) => ({ FK_ESPECIALIDAD: x.especialidadId, SEDE: x.sede, ACCION: x.accion })),
+      VINCULOS: v.vinculos.map((x) => ({ FK_ESPECIALIDAD: x.especialidadId, SEDE: x.sedeId, ACCION: x.accion })),
     }),
   )
 
