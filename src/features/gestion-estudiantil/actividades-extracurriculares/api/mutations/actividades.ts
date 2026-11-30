@@ -2,7 +2,7 @@ import type { AxiosRequestConfig } from "axios"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
-import { altaNueva, encolable } from "@/lib/offline/outbox/encolable"
+import { altaNueva, encolable, subirArchivos } from "@/lib/offline/outbox/encolable"
 
 import { desenvolver } from "@/features/gestion-estudiantil/commons/api/jsonb"
 import { actividadesKeys } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query-keys"
@@ -103,7 +103,7 @@ const registrarSesion = encolable({
     desenvolver<NuevaSesionResultado>(
       await evalCol.postRow<Record<string, unknown>>(
         `${BASE_ACTIVIDADES}/${id}/sesiones`,
-        { ...resto, OBSERVACION: OBSERVACION?.trim() || null },
+        await subirArchivos({ ...resto, OBSERVACION: OBSERVACION?.trim() || null }, subirSoporteActividad),
         req,
       ),
       "resultado",

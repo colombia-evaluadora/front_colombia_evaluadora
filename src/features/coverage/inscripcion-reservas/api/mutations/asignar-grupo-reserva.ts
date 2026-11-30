@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { getErrorMessage } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
@@ -73,12 +75,11 @@ export interface AsignarGrupoReservaResult {
  * No es atómico (decisión del 2026-11-19): si falla 2, 3 o 4 la matrícula ya existe y el llamador
  * lleva a Editar matrícula con lo que quedó pendiente.
  */
-export async function asignarGrupoReserva(input: AsignarGrupoReservaInput): Promise<AsignarGrupoReservaResult> {
+export async function asignarGrupoReserva(input: AsignarGrupoReservaInput, req?: AxiosRequestConfig): Promise<AsignarGrupoReservaResult> {
   const { reservaId, grupoId, especialidadId, values, contexto } = input
   const row = await evalCol.postRow<{ datos: { matriculas: { reserva: number; matricula: number }[] } }>(
     `${RESERVAS_BASE}/asignar-grupo`,
-    { RESERVAS: [Number(reservaId)], FK_TGRUPO: grupoId, FK_ENFASIS: especialidadId ?? undefined },
-  )
+    { RESERVAS: [Number(reservaId)], FK_TGRUPO: grupoId, FK_ENFASIS: especialidadId ?? undefined }, req)
   const matricula = row.datos?.matriculas?.[0]?.matricula
   if (matricula == null) throw new Error("El back no devolvió la matrícula creada.")
   const matriculaId = String(matricula)
@@ -141,7 +142,7 @@ export async function asignarGrupoReserva(input: AsignarGrupoReservaInput): Prom
 export function useAsignarGrupoReserva() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: asignarGrupoReserva,
+    mutationFn: asignarGrupoReservaCola,
     // Aunque fallen pasos posteriores, la reserva ya quedó Matriculada y hay una matrícula nueva.
     onSettled: (data) => {
       if (!data) return
@@ -150,3 +151,13 @@ export function useAsignarGrupoReserva() {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const asignarGrupoReservaCola = encolable({
+  kind: "cobertura.asignarGrupoReserva",
+  entityKey: porId("cobertura"),
+  describe: () => ({ titulo: "Asignar grupo reserva", detalle: "", ruta: "/app/cobertura" }),
+  invalidates: () => [reservasCupoKeys.all, ["matricula"]],
+  send: asignarGrupoReserva,
+})

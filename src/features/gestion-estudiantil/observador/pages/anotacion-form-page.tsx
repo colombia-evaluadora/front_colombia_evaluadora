@@ -203,7 +203,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
             <FieldLabel htmlFor="anotacion-estudiantes">{editar ? "Estudiante" : "Estudiantes*"}</FieldLabel>
             {editar ? (
               // La anotación es de un estudiante: no se cambia al modificar.
-              <Input id="anotacion-estudiantes" value={v.estudiantes[0]?.estudiante_nombre ?? ""} readOnly disabled />
+              <Input id="anotacion-estudiantes" value={`${v.estudiantes[0]?.estudiante_nombre ?? ""} (no se cambia)`} readOnly disabled />
             ) : (
               <SelectorChips
                 items={estudiantesQuery.data ?? []}
@@ -299,7 +299,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
             <FieldLabel htmlFor="anotacion-observacion">
               Observación*
             </FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               id="anotacion-observacion"
               rows={3}
               className={TEXTAREA_OUTLINED}
@@ -339,7 +339,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
                   aria-label="Requiere mediación"
                 />
                 Requiere mediación
-                <span className="text-xs text-muted-foreground">· solo con un código Tipo I y dos o más estudiantes</span>
+                <span className="text-xs text-muted-foreground">· {editar ? "no aplica al modificar" : "solo con un código Tipo I y dos o más estudiantes"}</span>
               </label>
             </MarcoOpciones>
           </div>
@@ -353,7 +353,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
               </AlertDescription>
             </Alert>
           )}
-          {esGrave && (
+          {esGrave && !editar && (
             <Alert variant="info">
               <InfoIcon aria-hidden="true" />
               <AlertDescription>

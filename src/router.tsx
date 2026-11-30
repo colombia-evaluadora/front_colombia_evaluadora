@@ -10,9 +10,8 @@ import type { QueryClient } from "@tanstack/react-query"
 
 import { paths } from "@/config/paths"
 import { humanizeSlug } from "@/config/breadcrumbs"
-import { hasSession, USER_QUERY_KEY } from "@/lib/auth"
+import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
-import { NetworkSessionError } from "@/lib/network-error"
 import { queryClient } from "@/lib/query-client"
 import { NotFoundPage } from "@/components/layout/not-found-page"
 import { ErrorPage } from "@/components/layout/error-page"
@@ -67,7 +66,7 @@ import {
 import { listasValorSearchSchema } from "@/features/administration/listas-valor/api/schema"
 import { catalogoSearchSchema } from "@/features/gestion-estudiantil/catalogo-anotaciones/api/schema"
 import { guardarPestanaConfiguracion } from "@/features/gestion-estudiantil/configuracion/utils/pestana"
-import { comitePeriodoSearchSchema, convivenciaSearchSchema } from "@/features/gestion-estudiantil/convivencia/api/schema"
+import { comitePeriodoSearchSchema, convivenciaSearchSchema, sesionNuevaSearchSchema } from "@/features/gestion-estudiantil/convivencia/api/schema"
 import { citacionesSearchSchema, origenDeSearch, origenSearchSchema } from "@/features/gestion-estudiantil/citaciones/api/schema"
 import { observadorSearchSchema } from "@/features/gestion-estudiantil/observador/api/schema"
 import { areasOficialesSearchSchema } from "@/features/administration/areas-oficiales/api/schema"
@@ -325,6 +324,16 @@ const MatriculaPage = lazyRouteComponent(
   "MatriculaPage",
 )
 
+const ImportacionesPage = lazyRouteComponent(
+  () => import("@/features/coverage/matricula/pages/importaciones-page"),
+  "ImportacionesPage",
+)
+
+const ImportarPage = lazyRouteComponent(
+  () => import("@/features/coverage/matricula/pages/importar-page"),
+  "ImportarPage",
+)
+
 const AddMatriculaPage = lazyRouteComponent(
   () => import("@/features/coverage/matricula/pages/add-matricula-page"),
   "AddMatriculaPage",
@@ -469,11 +478,9 @@ const loginRoute = createRoute({
     ],
   }),
   beforeLoad: async ({ context, search }) => {
-    // Sin red no se sabe si hay sesión: se muestra el login.
-    const loggedIn = await hasSession(context.queryClient).catch((error) => {
-      if (error instanceof NetworkSessionError) return false
-      throw error
-    })
+    // Nunca deja la navegación pendiente: sin red, con red intermitente o tras cerrar sesión se
+    // muestra el login (que explica lo de la conexión y ofrece el desbloqueo sin red).
+    const loggedIn = await hasSessionForLogin(context.queryClient)
     if (loggedIn) {
       throw redirect({ to: search.redirectTo || paths.app.root.getHref() })
     }
@@ -903,6 +910,39 @@ export const coberturaMatriculaConfiguracionRoute = createRoute({
     ],
   },
   component: MatriculaFieldConfigPage,
+})
+
+export const coberturaMatriculaImportacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.coberturaMatriculaImportaciones.path,
+  staticData: {
+    breadcrumb: [
+      COBERTURA_CRUMB,
+      { label: "Matrícula", to: paths.app.coberturaMatricula.getHref() },
+      { label: "Importaciones" },
+    ],
+  },
+  component: ImportacionesPage,
+})
+
+const TITULO_IMPORTAR: Record<string, string> = {
+  matriculas: "Importar matrículas",
+  barreras: "Importar estudiantes con barreras",
+  simat: "Cargar matrícula contratada del SIMAT",
+}
+
+export const coberturaMatriculaImportarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.coberturaMatriculaImportar.path,
+  staticData: {
+    breadcrumb: (params: { tipo?: string }) => [
+      COBERTURA_CRUMB,
+      { label: "Matrícula", to: paths.app.coberturaMatricula.getHref() },
+      { label: "Importaciones", to: paths.app.coberturaMatriculaImportaciones.getHref() },
+      { label: TITULO_IMPORTAR[params.tipo ?? ""] ?? "Importar" },
+    ],
+  },
+  component: ImportarPage,
 })
 
 // `detalle/$id` y no `$id` suelto: competía con `agregar` y `configuracion`.
@@ -2014,6 +2054,19 @@ export const prevencionRetencionRoute = createRoute({
   component: PrevencionPage,
 })
 
+const MisReportesConsumoPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/prevencion/pages/mis-reportes-consumo-page"),
+  "MisReportesConsumoPage",
+)
+
+/** Menú CONSUMO_MIS_REPORTES (G.8.CON.7b): el Gestor administrativo no tiene Prevención y retención. */
+export const misReportesConsumoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.misReportesConsumo.path,
+  staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, { label: "Prevención y retención" }, { label: "Mis reportes de consumo" }] },
+  component: MisReportesConsumoPage,
+})
+
 const PrevencionHistorialPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/prevencion/pages/historial-page"),
   "HistorialPage",
@@ -2421,11 +2474,11 @@ const SesionFormPage = lazyRouteComponent(
 export const convivenciaSesionNuevaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.convivenciaSesionNueva.path,
-  validateSearch: comitePeriodoSearchSchema,
+  validateSearch: sesionNuevaSearchSchema,
   staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, CONVIVENCIA_CRUMB, { label: "Nueva sesión" }] },
   component: function SesionNuevaRoute() {
-    const { periodo } = convivenciaSesionNuevaRoute.useSearch()
-    return <SesionFormPage periodo={periodo} />
+    const { periodo, convocatoria } = convivenciaSesionNuevaRoute.useSearch()
+    return <SesionFormPage periodo={periodo} convocatoriaId={convocatoria} />
   },
 })
 
@@ -2899,6 +2952,8 @@ const routeTree = rootRoute.addChildren([
     coberturaMatriculaAgregarRoute,
     coberturaMatriculaEditarRoute,
     coberturaMatriculaConfiguracionRoute,
+    coberturaMatriculaImportacionesRoute,
+    coberturaMatriculaImportarRoute,
     coberturaMatriculaDetalleRoute,
     coberturaComplementariaRoute,
     coberturaPromocionRoute,
@@ -3012,6 +3067,7 @@ const routeTree = rootRoute.addChildren([
     reintegracionCasoRoute,
     reintegracionConvivenciaRoute,
     prevencionRetencionRoute,
+    misReportesConsumoRoute,
     prevencionHistorialRoute,
     prevencionValorarRoute,
     prevencionPlanNuevoRoute,

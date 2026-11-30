@@ -11,7 +11,7 @@ interface Props {
   data: SiuceVistaPrevia | undefined
 }
 
-/** Cuántas filas, casos y pendientes traerá el reporte, y cuántos casos quedan fuera por fecha desconocida. */
+/** Cuántos reportes (afectados), casos y pendientes traerá el reporte, sus hojas, y cuántos casos quedan fuera por fecha desconocida. */
 export function VistaPreviaSiuce({ rangoOk, isPending, isError, data }: Props) {
   if (!rangoOk) return <p className="text-sm text-muted-foreground">Elija un rango de fechas para ver la previsualización.</p>
   if (isError) return <p className="text-sm text-red">No se pudo calcular la previsualización.</p>
@@ -21,7 +21,7 @@ export function VistaPreviaSiuce({ rangoOk, isPending, isError, data }: Props) {
     <div className="flex flex-col gap-2">
       <dl className="grid grid-cols-3 gap-3 rounded-lg border border-border px-4 py-3 text-sm">
         <div>
-          <dt className="text-xs text-muted-foreground">Filas</dt>
+          <dt className="text-xs text-muted-foreground">Reportes (uno por afectado)</dt>
           <dd className="font-medium">{data.filas}</dd>
         </div>
         <div>
@@ -29,10 +29,15 @@ export function VistaPreviaSiuce({ rangoOk, isPending, isError, data }: Props) {
           <dd className="font-medium">{data.casos}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Pendientes de reporte</dt>
+          <dt className="text-xs text-muted-foreground">Afectados pendientes de reporte</dt>
           <dd className="font-medium">{data.pendientes}</dd>
         </div>
       </dl>
+      {data.hojas?.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Hojas del Excel: {data.hojas.map((h) => `${h.nombre} (${h.filas})`).join(", ")}.
+        </p>
+      )}
       {fuera > 0 && (
         <Alert variant="warning">
           <InfoIcon aria-hidden="true" />

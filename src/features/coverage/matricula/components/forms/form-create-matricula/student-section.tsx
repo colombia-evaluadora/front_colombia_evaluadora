@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { aDocumentoAlfanumerico, aNombre, esTipoDocExtranjero, fechaMinimaNacimiento } from "@/features/coverage/matricula/utils/matricula-formatos"
+import { esTipoDocExtranjero, fechaMinimaNacimiento } from "@/features/coverage/matricula/utils/matricula-formatos"
 import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { useEtniasCatalogo } from "@/features/coverage/matricula/api/query/catalogos-fijos"
 import { isFieldRequired, isFieldVisible, type MatriculaFieldSettingsMap } from "@/features/coverage/matricula/utils/matricula-field-settings"
@@ -68,8 +68,7 @@ export function MatriculaStudentSection({
         required
         invalid={invalidFields.includes("student-document-number")}
         value={value.documentNumber}
-        numeric={!extranjero}
-          transform={extranjero ? aDocumentoAlfanumerico : undefined}
+        kind={extranjero ? "documento-alfanumerico" : "documento"}
         maxLength={20}
         disabled={identityDisabled}
         description="Se busca al salir del campo."
@@ -82,7 +81,7 @@ export function MatriculaStudentSection({
         invalid={invalidFields.includes("student-first-name")}
         value={value.firstName}
         maxLength={50}
-          transform={aNombre}
+          kind="nombre"
           disabled={bloqueado}
         onChange={(firstName) => onChange({ ...value, firstName })}
       />
@@ -94,7 +93,7 @@ export function MatriculaStudentSection({
           invalid={invalidFields.includes("student-second-name")}
           value={value.secondName}
           maxLength={50}
-          transform={aNombre}
+          kind="nombre"
           disabled={bloqueado}
           onChange={(secondName) => onChange({ ...value, secondName })}
         />
@@ -106,7 +105,7 @@ export function MatriculaStudentSection({
         invalid={invalidFields.includes("student-last-name")}
         value={value.lastName}
         maxLength={50}
-          transform={aNombre}
+          kind="nombre"
           disabled={bloqueado}
         onChange={(lastName) => onChange({ ...value, lastName })}
       />
@@ -118,7 +117,7 @@ export function MatriculaStudentSection({
           invalid={invalidFields.includes("student-second-last-name")}
           value={value.secondLastName}
           maxLength={50}
-          transform={aNombre}
+          kind="nombre"
           disabled={bloqueado}
           onChange={(secondLastName) => onChange({ ...value, secondLastName })}
         />

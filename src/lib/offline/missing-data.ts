@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react"
 import { useQueryClient, type Query, type QueryClient } from "@tanstack/react-query"
 
 import { isNetworkError } from "@/lib/network-error"
+import { derivarLista } from "@/lib/offline/derivar-lista"
 import { useConnectivity } from "@/lib/offline/use-connectivity"
 
 /**
@@ -27,7 +28,11 @@ export function isMissingOfflineData(query: Query): boolean {
 const avisadas = new Set<string>()
 
 export function hasMissingOfflineData(client: QueryClient): boolean {
-  const faltan = client.getQueryCache().getAll().filter(isMissingOfflineData)
+  // Lo que se arma desde lo guardado (búsqueda o página de un listado preparado) no falta.
+  const faltan = client
+    .getQueryCache()
+    .getAll()
+    .filter((q) => isMissingOfflineData(q) && derivarLista(client, q.queryKey) === undefined)
   // Qué dato exacto falta: "parte de esta pantalla" no alcanza para corregir la preparación.
   for (const query of faltan) {
     if (avisadas.has(query.queryHash)) continue

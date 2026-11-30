@@ -24,7 +24,7 @@ export function fechaCorta(value: string | null | undefined): string {
 }
 
 /** Roles del token que ven la pestaña (informe, 2.3). El backend lo vuelve a exigir. */
-export const ROLES_ORIENTACIONES = ["CEVAL-RECTOR", "CEVAL-JEFE_SISTEMA_ESTABLECIMIENTO"] as const
+export const ROLES_GESTION_ESTABLECIMIENTO = ["CEVAL-RECTOR", "CEVAL-JEFE_SISTEMA_ESTABLECIMIENTO"] as const
 
 /** «Enviada el 02/05/2027 por Supervisor territorial»: la bajada de los dos modales. */
 export function enviadaTexto(orientacion: Pick<OrientacionRecibida, "fechaEnvio" | "enviadaPor">) {

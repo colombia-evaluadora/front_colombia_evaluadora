@@ -5,7 +5,7 @@ import type { GestionAlertaRow } from "@/features/gestion-estudiantil/prevencion
 /** Marcas separadas (Regla 44): Reincidente, Seguimiento reforzado, Vencida y Sin responsable. */
 export function MarcasGestion({ f }: { f: GestionAlertaRow }) {
   const marcas: { id: string; texto: string; color: "warning" | "destructive" | "orange" | "muted"; title?: string }[] = []
-  if (f.vencida) marcas.push({ id: "vencida", texto: "Vencida", color: "destructive" })
+  if (f.vencida) marcas.push({ id: "vencida", texto: "Acción vencida", color: "destructive" })
   if (f.sin_responsable) marcas.push({ id: "sin", texto: "Sin responsable", color: "warning" })
   if (f.reincidente) marcas.push({ id: "reincidente", texto: "Reincidente", color: "orange" })
   if (f.seguimiento_reforzado)

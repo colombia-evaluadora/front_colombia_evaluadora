@@ -86,6 +86,7 @@ export function useAcompanamientosLista(
 export function useReportesConsumoLista(
   enabled: boolean,
   onAccion: (fila: ReporteConsumoRow, accion: AccionReporteConsumo) => void,
+  puedeVincular = true,
 ) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const f = useAcompanamientosFiltros(REPORTES_CONSUMO_FILTROS_VACIOS, goToPage, { estados: "reporte_consumo" })
@@ -95,7 +96,7 @@ export function useReportesConsumoLista(
     [f.establecimientoId, f.search, f.filtros],
   )
   const query = useReportesConsumoQuery({ filters: filters && { ...filters, ...ordenServidor(sorting, ORDEN_REPORTES_CONSUMO) }, pageIndex, pageSize }, enabled)
-  const columns = useMemo(() => buildColumnsReportesConsumo(onAccion), [onAccion])
+  const columns = useMemo(() => buildColumnsReportesConsumo(onAccion, puedeVincular), [onAccion, puedeVincular])
 
   const { table } = useDataTable({
     columns,

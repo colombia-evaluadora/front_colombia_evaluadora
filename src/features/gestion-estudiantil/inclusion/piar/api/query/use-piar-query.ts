@@ -3,19 +3,22 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { evalCol } from "@/lib/eval-col-client"
 import { toPageCount } from "@/lib/pagination"
 
-import { PIAR, piarKeys } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
+import { PIAR, PROFESIONAL_CARGO, piarKeys } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
 import type { OrdenServidor } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
 import type { Opcion } from "@/features/gestion-estudiantil/commons/utils/opcion"
-import type {
-  AsignaturaOpcion,
-  MatriculaDisponible,
-  ParticipanteOpcion,
-  PeriodoEvaluacionOpcion,
-  PiarDetalle,
-  PiarFiltros,
-  PiarHistorial,
-  PiarRow,
-  SinPiarRow,
+import {
+  PROFESIONAL_SIN,
+  PROFESIONAL_YO,
+  type AsignaturaOpcion,
+  type MatriculaDisponible,
+  type ParticipanteOpcion,
+  type PeriodoEvaluacionOpcion,
+  type PiarDetalle,
+  type PiarFiltros,
+  type PiarHistorial,
+  type PiarRow,
+  type SinPiarRow,
+  type FuncionarioOpcion,
 } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 
 
@@ -29,6 +32,9 @@ export function toPiarFilters(search: string, f: PiarFiltros) {
     FK_GRUPO: null,
     FK_GRADO: id(f.grado),
     FK_ESTADO: id(f.estado),
+    // YO y SIN_PROFESIONAL son palabras clave; un número es el funcionario a cargo.
+    PROFESIONAL: f.profesional === PROFESIONAL_YO || f.profesional === PROFESIONAL_SIN ? f.profesional : null,
+    FK_PROFESIONAL_CARGO: /^\d+$/.test(f.profesional) ? Number(f.profesional) : null,
     CONDICION: null,
     CON_PENDIENTES: null,
   }
@@ -146,6 +152,24 @@ export function useParticipantesOpcionQuery(piarId: number, enabled: boolean) {
     queryKey: piarKeys.opciones(piarId, "participantes"),
     queryFn: () => evalCol.getRows<ParticipanteOpcion>(`${PIAR}/${piarId}/opciones/participantes`),
     enabled,
+  })
+}
+
+/**
+ * ASG.1: funcionarios con el rol de orientación en la sede y jornada del estudiante. El endpoint no
+ * busca ni pagina: el texto tecleado se aplica aquí sobre la lista que devuelve.
+ */
+export function useFuncionariosCargoQuery(matricula: number | null, search: string) {
+  return useQuery({
+    queryKey: piarKeys.funcionariosCargo(matricula ?? 0, ""),
+    queryFn: () =>
+      evalCol.getRows<FuncionarioOpcion>(`${PROFESIONAL_CARGO}/opciones/funcionarios?FK_MATRICULA=${matricula}`),
+    enabled: matricula != null,
+    staleTime: 30_000,
+    select: (rows) => {
+      const q = search.trim().toLowerCase()
+      return (q ? rows.filter((f) => f.nombre.toLowerCase().includes(q)) : rows).map((f): Opcion => ({ value: String(f.id), label: f.nombre }))
+    },
   })
 }
 

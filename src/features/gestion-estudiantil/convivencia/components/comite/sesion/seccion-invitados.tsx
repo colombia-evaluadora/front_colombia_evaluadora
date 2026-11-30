@@ -32,7 +32,7 @@ export function SeccionInvitados({ form }: { form: SesionFormState }) {
                 <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-3 sm:grid-cols-2">
                   <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(err?.nombre) || undefined}>
                     <FieldLabel htmlFor={`inv-nombre-${i.key}`}>Nombre*</FieldLabel>
-                    <Input
+                    <Input kind="nombre"
                       id={`inv-nombre-${i.key}`}
                       maxLength={LIM.invitadoNombre.max}
                       value={i.nombre}

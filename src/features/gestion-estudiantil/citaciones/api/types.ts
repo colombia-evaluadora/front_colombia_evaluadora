@@ -285,14 +285,15 @@ export interface CrearCompromisoInput {
   FECHA_REVISION: string
   ITEMS: ItemCompromisoInput[]
   ACEPTADO?: boolean
-  FK_ARCHIVO?: number | null
+  /** pk del soporte, o el archivo: se sube al enviar (también desde la cola sin conexión). */
+  FK_ARCHIVO?: number | File | null
   ORIGEN_TIPO?: OrigenCompromisoTipo | null
   ORIGEN_ID?: number | null
 }
 
 export interface AceptacionPresencialInput {
   id: number
-  FK_ARCHIVO: number
+  FK_ARCHIVO: number | File
 }
 
 export interface ResultadoCompromisoInput {

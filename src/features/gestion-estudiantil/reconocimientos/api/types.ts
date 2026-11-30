@@ -136,7 +136,7 @@ export interface CrearReconocimientoInput {
   FECHA: string
   FK_OTORGADO_POR: number
   FK_ACTIVIDAD?: number | null
-  FK_SOPORTE?: number | null
+  FK_SOPORTE?: number | File | null
 }
 
 export interface ModificarReconocimientoInput {
@@ -146,7 +146,7 @@ export interface ModificarReconocimientoInput {
   FECHA: string
   FK_OTORGADO_POR: number
   FK_ACTIVIDAD?: number | null
-  FK_SOPORTE?: number | null
+  FK_SOPORTE?: number | File | null
 }
 
 export interface AnularReconocimientoInput {
@@ -160,5 +160,5 @@ export interface OtorgarSugerenciaInput {
   FECHA: string
   FK_OTORGADO_POR: number
   FK_ACTIVIDAD?: number | null
-  FK_SOPORTE?: number | null
+  FK_SOPORTE?: number | File | null
 }

@@ -7,6 +7,7 @@ import { selectCategoryQueryOptions } from "@/features/establishment/academic-pe
 import { datos } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
 import type {
   CalendarioCobertura,
+  ParametrosTerritoriales,
   ContextoTerritorial,
   CupoContratadoGrupo,
   EnRedistribucion,
@@ -31,6 +32,7 @@ export const territorialKeys = {
   proyeccion: [...all, "proyeccion"] as const,
   proyeccionDetalle: (id: number | "none") => [...all, "proyeccion", id] as const,
   calendarios: [...all, "calendarios"] as const,
+  parametros: [...all, "parametros"] as const,
   seguimiento: [...all, "seguimiento"] as const,
   seguimientoDetalle: (id: number | "none") => [...all, "seguimiento", id] as const,
   redistribucion: [...all, "redistribucion"] as const,
@@ -137,6 +139,16 @@ export function useCalendariosQuery() {
   return useQuery({
     queryKey: territorialKeys.calendarios,
     queryFn: fetchCalendariosCobertura,
+  })
+}
+
+export function useParametrosTerritorialesQuery() {
+  return useQuery({
+    queryKey: territorialKeys.parametros,
+    queryFn: async () =>
+      datos(
+        await evalCol.getRow<{ datos: ParametrosTerritoriales }>(`${TERRITORIAL_BASE}/parametros`),
+      ),
   })
 }
 

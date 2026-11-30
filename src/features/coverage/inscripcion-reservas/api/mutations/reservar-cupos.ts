@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { fetchEstablecimientoId } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
@@ -20,12 +22,12 @@ interface ResumenRow {
   }
 }
 
-async function reservarCupos({ periodoIds }: ReservarCuposInput): Promise<ReservarCuposResumen> {
+async function reservarCupos({ periodoIds }: ReservarCuposInput, req?: AxiosRequestConfig): Promise<ReservarCuposResumen> {
   const ee = await fetchEstablecimientoId()
   const { datos } = await evalCol.postRow<ResumenRow>(`${RESERVAS_BASE}/reservar-cupos`, {
     FK_TESTABLECIMIENTO: ee,
     PERIODOS: periodoIds.map(Number),
-  })
+  }, req)
   const o = datos.omitidos
   return {
     creadas: datos.creadas,
@@ -41,7 +43,17 @@ async function reservarCupos({ periodoIds }: ReservarCuposInput): Promise<Reserv
 export function useReservarCupos() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: reservarCupos,
+    mutationFn: reservarCuposCola,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: reservasCupoKeys.all }),
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const reservarCuposCola = encolable({
+  kind: "cobertura.reservarCupos",
+  entityKey: porId("cobertura"),
+  describe: () => ({ titulo: "Reservar cupos", detalle: "", ruta: "/app/cobertura" }),
+  invalidates: () => [reservasCupoKeys.all],
+  send: reservarCupos,
+})

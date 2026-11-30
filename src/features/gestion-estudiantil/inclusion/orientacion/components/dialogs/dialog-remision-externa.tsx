@@ -16,7 +16,6 @@ import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/te
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
 import { enfocarPrimerError, errorLargo } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import { useRemisionExterna } from "@/features/gestion-estudiantil/inclusion/orientacion/api/mutations/atenciones"
-import { subirSoportePiar } from "@/features/gestion-estudiantil/inclusion/piar/api/mutations/piar"
 import { fechaParaBackend } from "@/features/gestion-estudiantil/prevencion/utils/formularios"
 
 const MAX_RECORDATORIOS = 5
@@ -86,8 +85,7 @@ export function DialogRemisionExterna({ atencionId, fechaAtencion, entidades, on
     if (Object.keys(errores).length > 0 || !fecha) return enfocarPrimerError()
     setSubiendo(true)
     try {
-      // Los soportes se suben al confirmar: una subida cancelada no deja un TARCHIVO huérfano.
-      const pks = await Promise.all(soportes.map(subirSoportePiar))
+      // Los soportes viajan como archivo: se suben al enviar, encadenados con la remisión (también desde la cola).
       await guardar.mutateAsync({
         REMISION_EXTERNA: null,
         FK_ENTIDAD: Number(entidad),
@@ -96,7 +94,7 @@ export function DialogRemisionExterna({ atencionId, fechaAtencion, entidades, on
         ...(ajusta && esperada ? { FECHA_ESPERADA: fechaParaBackend(esperada), MOTIVO_AJUSTE: motivoAjuste.trim() } : {}),
         ...(fechaRespuesta ? { FECHA_RESPUESTA: fechaParaBackend(fechaRespuesta), RESPUESTA: respuesta.trim() } : {}),
         ...(!fechaRespuesta && fechasRec.length > 0 ? { RECORDATORIOS: fechasRec.map(fechaParaBackend) } : {}),
-        SOPORTES: pks,
+        SOPORTES: soportes,
       })
       notify("Remisión externa registrada.", { variant: "success" })
       onClose()

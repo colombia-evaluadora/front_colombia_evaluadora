@@ -22,6 +22,12 @@ export function SeccionValoracion({ valoracion: v }: { valoracion: ValoracionDet
           { etiqueta: "Valorada por", valor: abreviarPersona(v.valorada_por) },
           { etiqueta: "Alertas consideradas", valor: alertasConsideradas(v.alertas_consideradas).join(" · ") || "Ninguna", ancho: true },
           { etiqueta: "Análisis", valor: v.analisis, ancho: true },
+          ...(v.alternativa_educativa
+            ? [
+                { etiqueta: "Alternativa educativa acordada", valor: v.alternativa_educativa, ancho: true },
+                { etiqueta: "Fecha acordada de inicio", valor: formatFecha(v.fecha_inicio_alternativa) },
+              ]
+            : []),
           ...(v.anulacion
             ? [
                 { etiqueta: "Fecha de anulación", valor: formatFecha(v.anulacion.fecha) },

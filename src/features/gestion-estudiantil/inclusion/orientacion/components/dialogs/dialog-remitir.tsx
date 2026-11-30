@@ -80,7 +80,7 @@ export function DialogRemitir({ matricula, estudiante, remisionId, onClose, onRe
           </div>
         )}
         <form.AppField name="motivo">{(f) => <f.SelectField label="Motivo" required options={motivos} placeholder="Seleccione" />}</form.AppField>
-        <form.AppField name="descripcion">{(f) => <f.TextareaField label="Descripción breve" required maxLength={500} />}</form.AppField>
+        <form.AppField name="descripcion">{(f) => <f.TextareaField kind="texto-largo" label="Descripción breve" required maxLength={500} />}</form.AppField>
         <h3 className="text-sm font-medium">Secciones de la remisión</h3>
         <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
           {SECCIONES_REMISION.map((s) => (
@@ -96,7 +96,7 @@ export function DialogRemitir({ matricula, estudiante, remisionId, onClose, onRe
                   }
                   contentClassName="p-4"
                 >
-                  <form.AppField name={s.name}>{(f) => <f.TextareaField label={s.label} hideLabel maxLength={1500} placeholder={s.guia || undefined} />}</form.AppField>
+                  <form.AppField name={s.name}>{(f) => <f.TextareaField kind="texto-largo" label={s.label} hideLabel maxLength={1500} placeholder={s.guia || undefined} />}</form.AppField>
                 </SeccionPlegable>
               )}
             </form.Subscribe>

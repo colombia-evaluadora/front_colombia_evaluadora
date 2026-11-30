@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
@@ -20,7 +22,7 @@ import type {
 const CALENDARIOS = `/eval-col${TERRITORIAL_BASE}/calendarios`
 
 /** Nuevo calendario o Editar: multipart por el soporte (PDF, JPG o PNG). */
-function guardarCalendario({ id, soporte, ...c }: GuardarCalendarioInput) {
+function guardarCalendario({ id, soporte, ...c }: GuardarCalendarioInput, _req?: AxiosRequestConfig) {
   return postMultipart(
     id == null ? CALENDARIOS : `${CALENDARIOS}/${id}`,
     {
@@ -32,7 +34,6 @@ function guardarCalendario({ id, soporte, ...c }: GuardarCalendarioInput) {
       FECHA_LIBERACION_RESERVAS: c.fechaLiberacionReservas,
       FECHA_LIMITE_MATRICULA: c.fechaLimiteMatricula,
       CORTE_REPORTE: c.corteReporte,
-      PLAZO_SOLICITUD_RETIRO: c.plazoSolicitudRetiro,
       ESTADO: c.estado,
     },
     { SOPORTE: soporte },
@@ -42,8 +43,18 @@ function guardarCalendario({ id, soporte, ...c }: GuardarCalendarioInput) {
 export function useGuardarCalendario() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: guardarCalendario,
+    mutationFn: guardarCalendarioCola,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.calendarios }),
+  })
+}
+
+/** Plazo de atención de la solicitud de retiro: parámetro de la sección, no de cada calendario. */
+export function useGuardarPlazoSolicitudRetiro() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (plazo: number) =>
+      evalCol.postRow(`${TERRITORIAL_BASE}/parametros`, { PLAZO_SOLICITUD_RETIRO: plazo }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.parametros }),
   })
 }
 
@@ -211,3 +222,13 @@ export function useGuardarOferentes() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.all }),
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const guardarCalendarioCola = encolable({
+  kind: "cobertura.guardarCalendario",
+  entityKey: porId("cobertura"),
+  describe: () => ({ titulo: "Guardar calendario", detalle: "", ruta: "/app/cobertura" }),
+  invalidates: () => [territorialKeys.all],
+  send: guardarCalendario,
+})

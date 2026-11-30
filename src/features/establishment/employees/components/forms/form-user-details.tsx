@@ -303,7 +303,7 @@ export function UserDetailsForm({
     const firstNameField = (
         <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={isInvalid(`${fieldPrefix}.firstName`) ? "true" : undefined}>
             <FieldLabel htmlFor="user-name">Primer nombre{required ? "*" : ""}</FieldLabel>
-            <Input
+            <Input kind="nombre"
                 id="user-name"
                 size="sm"
                 disabled={bloqueada}
@@ -320,7 +320,7 @@ export function UserDetailsForm({
     const middleNameField = (
         <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={isInvalid(`${fieldPrefix}.middleName`) ? "true" : undefined}>
             <FieldLabel htmlFor="user-second-name">Segundo nombre</FieldLabel>
-            <Input
+            <Input kind="nombre"
                 id="user-second-name"
                 size="sm"
                 disabled={bloqueada}
@@ -337,7 +337,7 @@ export function UserDetailsForm({
     const lastNameField = (
         <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={isInvalid(`${fieldPrefix}.lastName`) ? "true" : undefined}>
             <FieldLabel htmlFor="user-last-name">Primer apellido{required ? "*" : ""}</FieldLabel>
-            <Input
+            <Input kind="nombre"
                 id="user-last-name"
                 size="sm"
                 disabled={bloqueada}
@@ -354,7 +354,7 @@ export function UserDetailsForm({
     const secondLastNameField = (
         <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={isInvalid(`${fieldPrefix}.secondLastName`) ? "true" : undefined}>
             <FieldLabel htmlFor="user-second-last-name">Segundo apellido</FieldLabel>
-            <Input
+            <Input kind="nombre"
                 id="user-second-last-name"
                 size="sm"
                 disabled={bloqueada}
@@ -371,7 +371,7 @@ export function UserDetailsForm({
     const emailField = (
         <Field orientation="vertical" variant="outlined" className={twoColumns || layout === "essentials" ? "w-full" : "w-full md:col-span-2"} data-invalid={isInvalid(`${fieldPrefix}.email`) ? "true" : undefined}>
             <FieldLabel htmlFor="user-email">Correo electrónico{required ? "*" : ""}</FieldLabel>
-            <Input
+            <Input kind="correo"
                 id="user-email"
                 size="sm"
                 disabled={bloqueada}
@@ -394,7 +394,7 @@ export function UserDetailsForm({
     const phoneField = (
         <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={isInvalid(`${fieldPrefix}.phone`) ? "true" : undefined}>
             <FieldLabel htmlFor="user-phone">Teléfono</FieldLabel>
-            <Input
+            <Input kind="telefono"
                 id="user-phone"
                 size="sm"
                 disabled={bloqueada}

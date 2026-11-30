@@ -571,7 +571,7 @@ function CerrarSinRetiroDialog({
         >
           <form.AppField name="motivo">
             {(f) => (
-              <f.TextareaField
+              <f.TextareaField kind="texto-largo"
                 label="Motivo del cierre"
                 required
                 maxLength={500}

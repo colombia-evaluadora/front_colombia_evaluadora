@@ -1,3 +1,5 @@
+import { useState } from "react"
+
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon, InfoIcon, WarningIcon } from "@/components/ui/icons"
@@ -7,6 +9,9 @@ import { TablePaginationProvider } from "@/hooks/use-table-pagination"
 
 import { useConvivenciaAccess } from "@/features/gestion-estudiantil/convivencia/api/use-convivencia-access"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
+import type { SesionFila } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
+import { DialogCancelarConvocatoria } from "@/features/gestion-estudiantil/convivencia/components/comite/dialog-cancelar-convocatoria"
+import { DialogConvocatoria } from "@/features/gestion-estudiantil/convivencia/components/comite/dialog-convocatoria"
 import { RecuadroIntegrantes } from "@/features/gestion-estudiantil/convivencia/components/comite/recuadro-integrantes"
 import { SeccionSesiones } from "@/features/gestion-estudiantil/convivencia/components/comite/seccion-sesiones"
 import { useComiteNavegacion } from "@/features/gestion-estudiantil/convivencia/hooks/use-comite-navegacion"
@@ -16,10 +21,15 @@ import { rotuloPeriodo } from "@/features/gestion-estudiantil/convivencia/utils/
 interface Props {
   periodo?: number
   onPeriodoChange: (periodo: number) => void
+  /** «Convocar sesión» del encabezado está abierto. */
+  convocando?: boolean
+  onConvocarCerrado?: () => void
 }
 
-function Contenido({ periodo, onPeriodoChange }: Props) {
+function Contenido({ periodo, onPeriodoChange, convocando = false, onConvocarCerrado = () => {} }: Props) {
   const { puedeGestionarComite } = useConvivenciaAccess()
+  const [modificando, setModificando] = useState<number | null>(null)
+  const [cancelando, setCancelando] = useState<SesionFila | null>(null)
   const nav = useComiteNavegacion()
   const tab = useComiteTab(periodo)
   const { actual, comite } = tab
@@ -83,7 +93,21 @@ function Contenido({ periodo, onPeriodoChange }: Props) {
             tab={tab}
             onVer={nav.aSesion}
             onModificar={nav.aSesionEditar}
+            puedeGestionar={puedeGestionarComite}
+            onModificarConvocatoria={setModificando}
+            onCancelarConvocatoria={setCancelando}
+            onRegistrarConvocatoria={(id) => nav.aSesionDesdeConvocatoria(id, actual.fk_periodo)}
           />
+          <DialogConvocatoria
+            destino={convocando ? "convocar" : modificando}
+            comite={comite.data.fk_comite}
+            periodo={actual}
+            onClose={() => {
+              setModificando(null)
+              onConvocarCerrado()
+            }}
+          />
+          <DialogCancelarConvocatoria convocatoria={cancelando} onClose={() => setCancelando(null)} />
         </>
       )}
     </div>

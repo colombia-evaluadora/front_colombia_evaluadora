@@ -136,6 +136,7 @@ export function buildColumnsAcompanamientos({ tipo, onAccion }: ColumnasAcompOpc
 /** Columnas de Reportes recibidos (§9.10): Fecha · Estudiante · Contexto · Quién reporta · Estado. */
 export function buildColumnsReportesConsumo(
   onAccion: (fila: ReporteConsumoRow, accion: AccionReporteConsumo) => void,
+  puedeVincular = true,
 ): ColumnDef<ReporteConsumoRow>[] {
   return [
     {
@@ -172,9 +173,13 @@ export function buildColumnsReportesConsumo(
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(ACCIONES_REPORTE_CONSUMO),
+      size: anchoAccionesFila(puedeVincular ? ACCIONES_REPORTE_CONSUMO : 1),
       cell: ({ row }) => (
-        <MenuAccionesReporteConsumo fila={row.original} onAccion={(accion) => onAccion(row.original, accion)} />
+        <MenuAccionesReporteConsumo
+          fila={row.original}
+          puedeVincular={puedeVincular}
+          onAccion={(accion) => onAccion(row.original, accion)}
+        />
       ),
     },
   ]

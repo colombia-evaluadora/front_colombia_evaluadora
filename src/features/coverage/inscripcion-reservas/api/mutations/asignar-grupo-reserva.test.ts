@@ -64,7 +64,7 @@ describe("asignarGrupoReserva", () => {
       RESERVAS: [7],
       FK_TGRUPO: 30,
       FK_ENFASIS: undefined,
-    })
+    }, undefined)
     expect(m.updateMatricula).not.toHaveBeenCalled()
     expect(m.cargarSoporte).not.toHaveBeenCalled()
     expect(m.saveMatriculaAsignaturas).not.toHaveBeenCalled()

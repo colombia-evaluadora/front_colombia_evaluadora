@@ -122,3 +122,85 @@ export function plainTextInvalidChars(value: string, { puntuacion = false }: { p
   }
   return [...invalidos]
 }
+
+/*
+ * Filtros por tipo de dato para el `onChange` de los inputs de texto, con su
+ * patrón de validación al lado (para valores que ya vienen de la base o de un
+ * borrador y no pasaron por el filtro). Regla general: el filtro quita al
+ * escribir/pegar lo que nunca es válido; el patrón marca el campo en rojo.
+ */
+
+/** Nombres y apellidos: letras (con tildes, diéresis y ñ), espacios, apóstrofo y guion. */
+export const PERSON_NAME_PATTERN = /^[\p{L}\s'’-]*$/u
+
+export function toPersonNameInput(value: string, maxLength?: number): string {
+  const cleaned = value.replace(/[^\p{L}\s'’-]/gu, "")
+  return maxLength ? cleaned.slice(0, maxLength) : cleaned
+}
+
+/** Teléfono: «+» opcional al inicio y dígitos (7 a 15 los valida cada formulario). */
+export const PHONE_PATTERN = /^\+?\d*$/
+
+export function toPhoneInput(value: string, maxLength?: number): string {
+  const limpio = value.replace(/[^\d+]/g, "")
+  const tel = (limpio.startsWith("+") ? "+" : "") + limpio.replace(/\+/g, "")
+  return maxLength ? tel.slice(0, maxLength) : tel
+}
+
+/** Documento alfanumérico (pasaporte, PPT, PEP, NES): letras ASCII y dígitos, en mayúscula. */
+export const ALPHANUMERIC_DOC_PATTERN = /^[A-Z0-9]*$/i
+
+export function toAlphanumericDocInput(value: string, maxLength?: number): string {
+  const doc = value.replace(/[^A-Za-z0-9]/g, "").toUpperCase()
+  return maxLength ? doc.slice(0, maxLength) : doc
+}
+
+/** Dirección: letras, dígitos, espacios y . , # - / ° º (nomenclatura colombiana: "Cra. 45 # 12-30 Apto 2/B"). */
+export const ADDRESS_PATTERN = /^[\p{L}\p{N}\s.,#°º/-]*$/u
+
+export function toAddressInput(value: string, maxLength?: number): string {
+  const cleaned = value.replace(/[^\p{L}\p{N}\s.,#°º/-]/gu, "")
+  return maxLength ? cleaned.slice(0, maxLength) : cleaned
+}
+
+/**
+ * Texto libre largo (motivos, observaciones): letras, dígitos, espacios y
+ * saltos de línea, y la puntuación de redacción . , ; : ¿ ? ¡ ! ( ) " ' ’ - / # & % @ °.
+ * Sin emojis, < > ni otros símbolos.
+ */
+export const LONG_TEXT_PATTERN = /^[\p{L}\p{N}\s.,;:¿?¡!()"'’/#&%@°º-]*$/u
+
+export function toLongTextInput(value: string, maxLength?: number): string {
+  const cleaned = value.replace(/[^\p{L}\p{N}\s.,;:¿?¡!()"'’/#&%@°º-]/gu, "")
+  return maxLength ? cleaned.slice(0, maxLength) : cleaned
+}
+
+/**
+ * Tipo de dato de un input o área de texto (`<Input kind>`, `<Textarea kind>`):
+ * elige el filtro que se aplica al escribir/pegar y el teclado en celular.
+ * "texto" es el conjunto seguro del back (`SAFE_TEXT_PATTERN`); "texto-largo",
+ * el de redacción libre (`LONG_TEXT_PATTERN`).
+ */
+export type InputKind =
+  | "nombre"
+  | "documento"
+  | "documento-alfanumerico"
+  | "telefono"
+  | "correo"
+  | "direccion"
+  | "texto"
+  | "texto-largo"
+
+export const INPUT_KINDS: Record<
+  InputKind,
+  { filter: (value: string) => string; inputMode?: "numeric" | "tel" | "email" }
+> = {
+  nombre: { filter: (v) => toPersonNameInput(v) },
+  documento: { filter: (v) => toDigitsOnly(v), inputMode: "numeric" },
+  "documento-alfanumerico": { filter: (v) => toAlphanumericDocInput(v) },
+  telefono: { filter: (v) => toPhoneInput(v), inputMode: "tel" },
+  correo: { filter: toEmailInput, inputMode: "email" },
+  direccion: { filter: (v) => toAddressInput(v) },
+  texto: { filter: (v) => toSafeTextInput(v) },
+  "texto-largo": { filter: (v) => toLongTextInput(v) },
+}

@@ -1,7 +1,16 @@
 import type { AdjuntoMensaje, Mencion } from "@/features/comunicaciones/chat/api/types"
 
-/** Bloque 4 del Planeador. Documentos, sesiones y pizarra esperan proveedor (fase 2.3): no se ofrecen. */
+/**
+ * Bloque 4 del Planeador: códigos de la Lista de Valores HERRAMIENTA_ESPACIO (sso V571.3) que se ofrecen hoy.
+ * Documentos, sesiones y pizarra son externas: esperan el proveedor del establecimiento (Regla 118).
+ */
 export type HerramientaEspacio = "CHAT" | "FORO" | "ENCUESTAS" | "EQUIPOS"
+
+/** Herramienta que el docente puede habilitar, con su nombre de la Lista de Valores. */
+export interface HerramientaDisponible {
+  codigo: HerramientaEspacio
+  nombre: string
+}
 export type EstadoEspacio = "POR_ABRIR" | "ABIERTO" | "SOLO_LECTURA"
 export type RolEspacio = "PROPIETARIO" | "ESTUDIANTE" | "EX_ESTUDIANTE" | "SUPERVISOR"
 
@@ -41,6 +50,8 @@ export interface ConfiguracionEspacio {
   herramientas: HerramientaEspacio[]
   tieneContenido: boolean
   puedeEditar: boolean
+  /** Las que se pueden habilitar (HERRAMIENTA_ESPACIO sin las externas), en el orden de la lista. */
+  disponibles: HerramientaDisponible[]
 }
 
 export interface Participante {

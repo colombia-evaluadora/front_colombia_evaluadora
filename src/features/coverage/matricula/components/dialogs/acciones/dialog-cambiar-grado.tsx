@@ -301,7 +301,7 @@ export function DialogCambiarGrado({
                   Motivo<span data-required-mark="">*</span>
                 </FieldLabel>
                 <div className="relative">
-                  <Textarea
+                  <Textarea kind="texto-largo"
                     id="cambio-grado-motivo"
                     rows={2}
                     maxLength={MOTIVO_MAX}

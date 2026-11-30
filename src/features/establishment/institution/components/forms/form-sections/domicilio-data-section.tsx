@@ -174,7 +174,7 @@ export function DomicilioDataFormSection({ value, onChange, invalidFields = [], 
 
             <Field orientation="vertical" variant="outlined" className="w-full md:col-span-4" data-invalid={isInvalid("address.address") ? "true" : undefined}>
                 <FieldLabel htmlFor="establishment-address">Dirección</FieldLabel>
-                <Input
+                <Input kind="direccion"
                     id="establishment-address"
                     placeholder="Agregar"
                     // TESTABLECIMIENTO.DIRECCION es VARCHAR(130).

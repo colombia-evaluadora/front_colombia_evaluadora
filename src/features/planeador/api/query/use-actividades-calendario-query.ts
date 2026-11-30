@@ -1,4 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { fetchTodasLasActividadesMias } from "@/features/planeador/api/query/use-actividades-mias-query"
+import { calendarioLocal, filtrarActividades, nombreInstrumento } from "@/features/planeador/lib/planeador-sin-red"
+import { useConnectivity } from "@/lib/offline/use-connectivity"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { estadoDerivadoToStatus } from "@/features/planeador/lib/estado-derivado"
@@ -136,11 +140,25 @@ export async function fetchActividadesCalendario(
 export function useActividadesCalendarioQuery(params: UseActividadesCalendarioParams) {
   const scope = usePlaneadorDocenteScope()
   const conDocente = conAlcance(params, scope)
-  return useQuery({
+  const queryClient = useQueryClient()
+  const offline = useConnectivity().status === "offline"
+  // Sin red: cualquier búsqueda, estado, instrumento, mes o pestaña sale del listado completo
+  // guardado («Preparar»), filtrado en el equipo con las reglas del backend (`planeador-sin-red`).
+  const { fechaDesde, fechaHasta, search, estados, instrumento, ...alcance } = conDocente
+  const todas = useQuery({
+    meta: offlineMeta(TTL_OFFLINE.grupo),
+    queryKey: planeadorKeys.actividades.miasTodas(alcance),
+    queryFn: () => fetchTodasLasActividadesMias(alcance),
+    enabled: false,
+  })
+  const instrumentoNombre = nombreInstrumento(queryClient, instrumento)
+  const derivable = offline && todas.data !== undefined && instrumentoNombre !== undefined
+  const query = useQuery({
     meta: offlineMeta(TTL_OFFLINE.grupo),
     queryKey: planeadorKeys.actividades.calendario(conDocente),
     queryFn: () => fetchActividadesCalendario(conDocente),
-    enabled: scope.consultasHabilitadas,
+    // Derivable sin red: la query exacta no se pide (el banner no la cuenta como faltante).
+    enabled: scope.consultasHabilitadas && !derivable,
     // SIN `placeholderData`, a propósito: la grilla mensual mapea estas
     // actividades por día-DE-MES (`date.getDate()`, ver
     // `planeador-page.tsx`), sin el mes en la clave. Si al cambiar de mes se
@@ -151,4 +169,8 @@ export function useActividadesCalendarioQuery(params: UseActividadesCalendarioPa
     // vacío que un mes mostrando datos de otro.
     staleTime: 1000 * 30,
   })
+  if (derivable && query.data === undefined && todas.data) {
+    return { ...query, data: calendarioLocal(filtrarActividades(todas.data, { search, estados, instrumentoNombre }), fechaDesde, fechaHasta), isPending: false, isError: false, error: null } as unknown as typeof query
+  }
+  return query
 }

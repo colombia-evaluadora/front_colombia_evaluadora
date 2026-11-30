@@ -401,6 +401,29 @@ Cuando se haga el front de cada una con mock, se anota aquí su ruta y su contra
 - Fuera de esta vista (Administración del Sistema, Sección 13.5, Mi cuenta): Datos que puedo actualizar según la ventana y el perfil, y Solicitar corrección (dato, valor solicitado, motivo 10–500 y soporte obligatorio). Bitácora con la marca «Actualizado por el titular».
 - Mock: src/mocks/db/actualizacion-datos.ts, src/mocks/handlers/actualizacion-datos.ts.
 
+### 31. Importaciones de matrícula (C.1.IMP.1–12; Sección 2, Sección 2.20)
+- **Estado: hecho en el SSO** (rama `feat/matricula-importaciones`: V788–V790 y file-service `FILE:importacion`). Falta del back: BAP Reportada con fuente Importación y aviso al Profesional de orientación (barreras), y las validaciones grado–edad y grado–metodología del Anexo 6A.
+- Pantalla: botón «Importaciones» en la lista de Matrícula → `/app/cobertura/matricula/importaciones` (lista) y `/app/cobertura/matricula/importaciones/:tipo` (asistente; `tipo` = matriculas | barreras | simat).
+- Quién: Administrador y Gestor administrativo del establecimiento (sus Sedes y Jornadas) y Administrador territorial (toda la instalación). La carga del SIMAT es solo del Administrador territorial. El front decide el botón con `capacidades.cambiar_grado` o el rol `CEVAL-ADM_TER`; el back debe volver a validarlo en cada ruta.
+- Base: `/eval-col/cobertura-academica/matricula/importaciones`. Respuestas con alias `AS datos`, en camelCase (como Entidad territorial).
+- `GET /` → `[{ id, fecha (ISO), tipo: "MATRICULAS"|"BARRERAS"|"SIMAT", archivo, usuario («M. Pardo (Administrador territorial)»), filas, creadas, actualizadas (null en SIMAT), errores }]`, de la más reciente a la más antigua, del alcance de quien consulta. Sin filas: «Aún no hay importaciones.»
+- `GET /periodos` → `[{ clave, nombre }]` con los períodos Abiertos del alcance agrupados por Año, Modalidad y Ciclo (`nombre` = «2027 · Anual · Ciclo 1»). El sistema no supone el período en curso.
+- `GET /plantilla/:tipo` (`tipo` = MATRICULAS | BARRERAS | SIMAT) → `{ archivo, columnas: string[] }`; el front arma el .csv. Matrículas usa las variables del Anexo 6A del SIMAT.
+- `POST /files/eval-col/cobertura-academica/matricula/importaciones/validar` (multipart) `{ TIPO, PERIODO (clave; null en SIMAT), ARCHIVO (.xlsx o .csv) }`. file-service lee el archivo (`FILE:importacion`) y manda las filas al catálogo; no toca ninguna matrícula, empareja solo por número de documento normalizado (sin puntos ni espacios), lee las columnas por su encabezado e ignora las que no reconoce.
+  - Respuesta: `{ id (de la validación, para confirmar), tipo, archivo, tamanoBytes, columnasIgnoradas: string[], resumen: { NUEVO, SIN_CAMBIOS, CON_DIFERENCIAS, CON_ERROR } (en SIMAT: { CONCUERDA, DISCORDANTE, SOLO_SIMAT, CON_ERROR, SOLO_PLATAFORMA }), conAdvertencia, filas: [{ fila, documento, estudiante, resultado, detalle, advertencia, condicion?, segunSimat?, segunPlataforma? }], diferencias: [{ id, documento, estudiante, dato, enPlataforma, enArchivo }], veSensible }`.
+  - Cada fila cae en una sola categoría; las advertencias van aparte (posible duplicado, grado distinto al resultado del año anterior, datos no actualizados).
+  - Barreras: la barrera se guarda en la matrícula del período; sin matrícula en él, la fila va Con error. `condicion` solo si el usuario ve información sensible. Para los roles territoriales `veSensible: false`, `filas` trae solo las Con error, sin `condicion`, y `diferencias` vacío (sin paso de revisión).
+  - SIMAT: compara oferente, sede, grado y estado con la matrícula contratada; `detalle` de una Discordante = el motivo («Otro oferente», «Otro grado»). `SOLO_PLATAFORMA` son estudiantes que no están en el archivo (`fila` null).
+  - Errores 400 con `message`: sin archivo, extensión distinta, sin período (salvo SIMAT), «Falta la columna obligatoria «Número de documento». El archivo no se cargó.»
+- `POST /:id/confirmar` `{ DIFERENCIAS_ARCHIVO: JSON string[] con los `id` de diferencia que se guardan con el dato del archivo }` (las demás conservan el de la plataforma; los vacíos se llenan solos). Aplica y no se deshace.
+  - Respuesta: `{ creadas, actualizadas, sinCambios, rechazadas }`; en SIMAT `{ rechazadas, concuerdan, discordantes, soloSimat, soloPlataforma, fecha }`.
+  - Matrículas: crea y actualiza; las creadas quedan **sin la autorización de tratamiento de datos**. Barreras: las Nuevo llenan la condición de la matrícula (dispara el aviso del PIAR), dejan al estudiante en BAP Reportada con fuente Importación y avisan al Profesional de orientación con la cantidad por revisar. SIMAT: guarda la foto con su fecha, el archivo y las cantidades; no toca matrículas ni reservas; la concordancia de registros (2.20) usa siempre la última carga.
+  - Todas quedan en la Bitácora con el archivo; el original se conserva según la política de conservación.
+  - Errores: 404 si la validación ya no existe («vuelva a cargar el archivo»).
+- `GET /:id/errores` → `[{ fila, documento, estudiante, motivo }]` (Con error de la validación y rechazadas al confirmar); el front arma el .csv.
+- Mock: src/mocks/handlers/matricula-importaciones.ts (test al lado). Rechazo con «sin-documento» en el nombre del archivo; la vista territorial de barreras con «territorial» en el nombre.
+- Diferencia con el prototipo: el aviso de columnas ignoradas sale en el paso 2 (lo da la validación del back), no en el paso 1.
+
 ## Formato para nuevas tareas
 
 ```

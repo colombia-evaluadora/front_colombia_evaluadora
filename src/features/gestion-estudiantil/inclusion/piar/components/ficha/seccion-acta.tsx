@@ -64,10 +64,10 @@ export function SeccionActa({ ficha }: { ficha: FichaPiar }) {
         <acta.AppField name="fecha_acuerdo">{(f) => <f.DateField label="Fecha del acuerdo" disabled={bloqueado} />}</acta.AppField>
         <p className="self-center">Versión del plan: <strong>{version.numero}</strong> · {version.estado.nombre}</p>
         <div className="sm:col-span-2">
-          <acta.AppField name="compromisos_establecimiento">{(f) => <f.TextareaField label="Compromisos del establecimiento" maxLength={3000} disabled={bloqueado} />}</acta.AppField>
+          <acta.AppField name="compromisos_establecimiento">{(f) => <f.TextareaField kind="texto-largo" label="Compromisos del establecimiento" maxLength={3000} disabled={bloqueado} />}</acta.AppField>
         </div>
         <div className="sm:col-span-2">
-          <acta.AppField name="compromisos_familia">{(f) => <f.TextareaField label="Compromisos de la familia" maxLength={3000} disabled={bloqueado} />}</acta.AppField>
+          <acta.AppField name="compromisos_familia">{(f) => <f.TextareaField kind="texto-largo" label="Compromisos de la familia" maxLength={3000} disabled={bloqueado} />}</acta.AppField>
         </div>
       </div>
       <div className="grid gap-2">

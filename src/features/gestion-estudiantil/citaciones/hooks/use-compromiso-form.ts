@@ -8,7 +8,6 @@ import { paths } from "@/config/paths"
 
 import type { OrigenManual } from "@/features/gestion-estudiantil/citaciones/api/types"
 import { useCrearCompromiso } from "@/features/gestion-estudiantil/citaciones/api/mutations/crear-compromiso"
-import { subirSoporteCompromiso } from "@/features/gestion-estudiantil/citaciones/api/mutations/soporte-compromiso"
 import { useCitacionQuery } from "@/features/gestion-estudiantil/citaciones/api/query/use-citaciones-query"
 import {
   crearCompromisoInput,
@@ -38,7 +37,6 @@ export function useCompromisoForm(citacion: number | undefined, origenManual?: O
   }))
   const [nombreElegido, setNombreElegido] = useState(estudiante ?? "")
   const [intento, setIntento] = useState(false)
-  const [subiendo, setSubiendo] = useState(false)
   // Error del backend (o de la subida del soporte): va en el banner del modal, con su texto.
   const [error, setError] = useState<unknown>(null)
 
@@ -82,20 +80,9 @@ export function useCompromisoForm(citacion: number | undefined, origenManual?: O
       enfocarPrimerError()
       return
     }
-    // Dos pasos (contrato 2.7): el soporte se sube primero y su pk viaja en FK_ARCHIVO.
-    let archivo: number | null = null
-    if (v.aceptado && v.soporte) {
-      setSubiendo(true)
-      try {
-        archivo = await subirSoporteCompromiso(v.soporte)
-      } catch (e) {
-        setError(e)
-        return
-      } finally {
-        setSubiendo(false)
-      }
-    }
-    crear.mutate(crearCompromisoInput(v, archivo, citacion ?? null, origenManual))
+    // Dos pasos (contrato 2.7): el soporte viaja como archivo y la mutación lo sube antes de
+    // crear el compromiso (sin red, los dos pasos quedan juntos en la cola).
+    crear.mutate(crearCompromisoInput(v, v.aceptado && v.soporte ? v.soporte : null, citacion ?? null, origenManual))
   }
 
   return {
@@ -112,7 +99,7 @@ export function useCompromisoForm(citacion: number | undefined, origenManual?: O
       setNombreElegido(n)
       set({ matricula })
     },
-    guardando: crear.isPending || subiendo,
+    guardando: crear.isPending,
     guardar,
   }
 }
