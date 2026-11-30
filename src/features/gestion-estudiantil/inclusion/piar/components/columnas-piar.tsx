@@ -107,9 +107,9 @@ export function buildColumnasPiar({ access, prefetch, irFicha, asignarProfesiona
       header: "Profesional a cargo",
       cell: ({ row }) =>
         row.original.profesional_cargo ? (
-          row.original.profesional_cargo
+          <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.profesional_cargo}</span>
         ) : (
-          <Badge variant="soft" color="muted">
+          <Badge variant="soft" color="muted" className="whitespace-normal">
             <span>Sin profesional a cargo</span>
           </Badge>
         ),
