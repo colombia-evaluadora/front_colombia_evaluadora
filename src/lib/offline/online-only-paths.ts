@@ -11,9 +11,9 @@ export const ONLINE_ONLY_PREFIXES = [
 
 /** Formularios que ya encolan sus cambios sin red (Fase 2, un módulo a la vez). */
 const FORMULARIOS_CON_COLA: readonly RegExp[] = [
-  /^\/app\/gestion-estudiantil\/observador\//,
   /^\/app\/cobertura\/matricula\/(agregar|detalle\/[^/]+\/editar)(\/|$)/,
-  /^\/app\/gestion-estudiantil\/(citaciones-compromisos|actividades-extracurriculares|reconocimientos|observaciones-sugerencias)\//,
+  // Gestión estudiantil completa (Observador, citaciones, convivencia, inclusión, prevención…).
+  /^\/app\/gestion-estudiantil\//,
 ]
 
 export function isOnlineOnlyPath(pathname: string): boolean {

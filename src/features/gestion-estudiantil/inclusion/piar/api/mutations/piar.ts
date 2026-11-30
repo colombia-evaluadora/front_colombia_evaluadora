@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
+import type { AxiosRequestConfig } from "axios"
 import { postMultipart } from "@/lib/files"
+import { altaNueva, encolable } from "@/lib/offline/outbox/encolable"
+import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado"
 
 import { BASE, PIAR, piarKeys } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
 
@@ -25,14 +28,35 @@ export interface Operacion {
   body?: unknown
 }
 
-export const enviar = ({ method, url, body }: Operacion) => api[method](`/eval-col${PIAR}${url}`, body ?? {})
+const enviarDirecto = ({ method, url, body }: Operacion, req?: AxiosRequestConfig) =>
+  api[method](`/eval-col${PIAR}${url}`, body ?? {}, req)
+
+/**
+ * Fase 2 offline: toda escritura del PIAR se encola sin red (cifrada con el PIN) y se envía sola
+ * al reconectar. Las del mismo expediente (primer número de la URL) salen en orden.
+ */
+export const enviar = encolable({
+  kind: "piar.operacion",
+  entityKey: (p: Operacion) => {
+    const id = /^\/(\d+)/.exec(p.url)?.[1]
+    return id ? `piar:${id}` : altaNueva("piar", p)
+  },
+  describe: (p) => ({ titulo: "Cambio en el PIAR", detalle: p.url, ruta: "/app/gestion-estudiantil/inclusion-orientacion" }),
+  invalidates: () => [piarKeys.all],
+  send: enviarDirecto,
+})
 
 /** Toda escritura del expediente recalcula lista, ficha, historial y opciones: las reglas cruzan bloques. */
 export function usePiarMutation() {
   const queryClient = useQueryClient()
+  const avisarSiEncolado = useAvisarSiEncolado()
   return useMutation({
     mutationFn: enviar,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: piarKeys.all }),
+    networkMode: "always",
+    onSuccess: (r) => {
+      queryClient.invalidateQueries({ queryKey: piarKeys.all })
+      avisarSiEncolado(r)
+    },
   })
 }
 

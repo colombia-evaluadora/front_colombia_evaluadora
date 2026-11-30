@@ -58,7 +58,7 @@ describe("isOnlineOnlyPath", async () => {
     expect(guardarNecesitaConexion("/app/cobertura/matricula/detalle/5/editar")).toBe(false)
     expect(guardarNecesitaConexion("/app/gestion-estudiantil/citaciones-compromisos/nueva")).toBe(false)
     expect(guardarNecesitaConexion("/app/gestion-estudiantil/actividades-extracurriculares/4/editar")).toBe(false)
-    expect(guardarNecesitaConexion("/app/gestion-estudiantil/convivencia/nuevo")).toBe(true)
+    expect(guardarNecesitaConexion("/app/gestion-estudiantil/convivencia/nuevo")).toBe(false)
     expect(isOnlineOnlyPath("/app/mis-dispositivos")).toBe(true)
   })
 })

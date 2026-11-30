@@ -1,5 +1,8 @@
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
+import { reintegracionKeys } from "@/features/gestion-estudiantil/reintegracion/api/query-keys"
 
 import { BASE_REINTEGRACION } from "@/features/gestion-estudiantil/reintegracion/api/query/use-casos-query"
 import {
@@ -15,18 +18,18 @@ import type {
 const intervencionesUrl = (caso: number) => `${BASE_REINTEGRACION}/casos/${caso}/intervenciones`
 
 /** `POST /casos/:ID/intervenciones`: con fecha de realización exige resultado y trabajo realizado de 10 a 3000. */
-const registrarIntervencion = ({ id, ...body }: IntervencionInput) =>
-  evalCol.postRow<ResultadoEscritura>(intervencionesUrl(id), body)
+const registrarIntervencion = ({ id, ...body }: IntervencionInput, req?: AxiosRequestConfig) =>
+  evalCol.postRow<ResultadoEscritura>(intervencionesUrl(id), body, req)
 
-export const useRegistrarIntervencion = ({ mutationConfig }: MutationCfg<typeof registrarIntervencion> = {}) =>
-  useReintegracionMutation(registrarIntervencion, mutationConfig)
+export const useRegistrarIntervencion = ({ mutationConfig }: MutationCfg<typeof registrarIntervencionCola> = {}) =>
+  useReintegracionMutation(registrarIntervencionCola, mutationConfig)
 
 /** `PUT /casos/:ID/intervenciones/:INTERVENCION`: `EVIDENCIAS` es el conjunto completo; sin enviarlo se conservan. */
-const modificarIntervencion = ({ id, intervencion, ...body }: ModificarIntervencionInput) =>
-  evalCol.putRow<ResultadoEscritura>(`${intervencionesUrl(id)}/${intervencion}`, body)
+const modificarIntervencion = ({ id, intervencion, ...body }: ModificarIntervencionInput, req?: AxiosRequestConfig) =>
+  evalCol.putRow<ResultadoEscritura>(`${intervencionesUrl(id)}/${intervencion}`, body, req)
 
-export const useModificarIntervencion = ({ mutationConfig }: MutationCfg<typeof modificarIntervencion> = {}) =>
-  useReintegracionMutation(modificarIntervencion, mutationConfig)
+export const useModificarIntervencion = ({ mutationConfig }: MutationCfg<typeof modificarIntervencionCola> = {}) =>
+  useReintegracionMutation(modificarIntervencionCola, mutationConfig)
 
 /**
  * `POST /reintegracion/soporte` (file-service, campo `SOPORTE`, PDF o imagen hasta 10 MB): la misma llamada
@@ -43,3 +46,21 @@ export async function subirSoporteReintegracion(file: File): Promise<number> {
   if (typeof pk !== "number") throw new Error("No se pudo cargar el soporte.")
   return pk
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const registrarIntervencionCola = encolable({
+  kind: "reintegracion.registrarIntervencion",
+  entityKey: porId("reintegracion"),
+  describe: () => ({ titulo: "Registrar intervención", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
+  invalidates: () => [reintegracionKeys.all],
+  send: registrarIntervencion,
+})
+
+const modificarIntervencionCola = encolable({
+  kind: "reintegracion.modificarIntervencion",
+  entityKey: porId("reintegracion"),
+  describe: () => ({ titulo: "Modificar intervención", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
+  invalidates: () => [reintegracionKeys.all],
+  send: modificarIntervencion,
+})
