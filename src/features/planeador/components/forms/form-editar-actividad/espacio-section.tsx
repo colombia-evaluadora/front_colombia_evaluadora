@@ -16,12 +16,6 @@ import {
 import { useConfiguracionEspacioQuery } from "@/features/comunicaciones/espacios/api/query/use-espacios-query"
 import type { ConfiguracionEspacio, HerramientaEspacio } from "@/features/comunicaciones/espacios/api/types"
 
-const HERRAMIENTAS: { valor: HerramientaEspacio; label: string }[] = [
-  { valor: "CHAT", label: "Chat" },
-  { valor: "FORO", label: "Foro" },
-  { valor: "ENCUESTAS", label: "Encuestas" },
-  { valor: "EQUIPOS", label: "Equipos" },
-]
 const OPCIONES = { SIN: "Sin espacio", INTERNO: "Espacio interno" }
 
 function Formulario({ actividadId, config }: { actividadId: number; config: ConfiguracionEspacio }) {
@@ -64,16 +58,17 @@ function Formulario({ actividadId, config }: { actividadId: number; config: Conf
       {tipo === "INTERNO" && (
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Herramientas del espacio</legend>
-          {HERRAMIENTAS.map((h) => (
-            <label key={h.valor} className="flex items-center gap-2 text-sm">
+          {/* Las herramientas y sus nombres salen de la Lista de Valores (comms, fn_espacio_herramientas_disponibles). */}
+          {(config.disponibles ?? []).map((h) => (
+            <label key={h.codigo} className="flex items-center gap-2 text-sm">
               <Checkbox
                 disabled={bloqueado}
-                checked={elegidas.includes(h.valor)}
+                checked={elegidas.includes(h.codigo)}
                 onCheckedChange={(marcada) =>
-                  setElegidas(marcada ? [...elegidas, h.valor] : elegidas.filter((x) => x !== h.valor))
+                  setElegidas(marcada ? [...elegidas, h.codigo] : elegidas.filter((x) => x !== h.codigo))
                 }
               />
-              {h.label}
+              {h.nombre}
             </label>
           ))}
           <p className="text-xs text-muted-foreground">
