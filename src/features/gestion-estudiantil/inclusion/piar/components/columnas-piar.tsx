@@ -31,9 +31,6 @@ interface Opciones {
   hayAsignables: boolean
 }
 
-/** ASG.4: quien puede registrar en el PIAR y no asigna toma a cargo al estudiante sin profesional. */
-export const puedeTomarACargo = (r: PiarRow) => r.fk_tfuncionario_cargo == null && !r.puede_asignar_profesional && Boolean(r.puede_modificar)
-
 export function buildColumnasPiar({ access, prefetch, irFicha, asignarProfesional, tomarACargo, hayAsignables }: Opciones): ColumnDef<PiarRow>[] {
   const columnas: ColumnDef<PiarRow>[] = [
     {
@@ -145,7 +142,7 @@ export function buildColumnasPiar({ access, prefetch, irFicha, asignarProfesiona
                 disabled: !r.puede_asignar_profesional,
                 onSelect: () => asignarProfesional(r),
               },
-              { id: "tomar", label: "Tomar a cargo", icon: <PersonCheckIcon />, disabled: !puedeTomarACargo(r), onSelect: () => tomarACargo(r) },
+              { id: "tomar", label: "Tomar a cargo", icon: <PersonCheckIcon />, disabled: !r.puede_tomar_a_cargo, onSelect: () => tomarACargo(r) },
             ]}
           />
         )

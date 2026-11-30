@@ -42,6 +42,7 @@ export interface PiarRow {
   fk_tfuncionario_cargo?: number | null
   profesional_cargo?: string | null
   puede_asignar_profesional?: boolean
+  puede_tomar_a_cargo?: boolean
 }
 
 /** Fila de `GET /inclusion/profesional-cargo/opciones/funcionarios`. */
