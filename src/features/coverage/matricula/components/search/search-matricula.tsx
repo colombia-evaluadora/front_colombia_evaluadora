@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { SearchQueryBar } from "@/components/search/search-query-bar"
-import { optionsTerm, type QuerySyntax } from "@/components/search/query-syntax"
+import { optionTerm, optionsTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { useQuerySearch } from "@/components/search/use-query-search"
 import { Field, FieldLabel } from "@/components/ui/field"
 import {
@@ -24,6 +24,7 @@ const SEARCH_INPUT_ID = "matricula-search"
 const EMPTY_FILTERS: MatriculaFiltersFormInput = {
   search: "",
   statuses: [],
+  establecimiento: "",
   campus: "",
   shift: "",
   grade: "",
@@ -38,7 +39,8 @@ const EMPTY_FILTERS: MatriculaFiltersFormInput = {
 // Aún no hay matrículas complementarias (informe 2.16): el back las devuelve vacías.
 const SOLICITUD_ITEMS = [
   { value: "", label: "Todas" },
-  { value: "CON_SOLICITUD", label: "Con solicitud pendiente" },
+  // También trae las anulaciones pendientes (aviso «Ver estudiantes»): el nombre dice las dos cosas.
+  { value: "CON_SOLICITUD", label: "Con solicitud o anulación pendiente" },
 ]
 
 const NUEVO_ITEMS = [
@@ -119,21 +121,13 @@ export function SearchMatricula({ filters, applyFilters, clearAllFilters, active
   const { data: STATUS_OPTIONS = [] } = useMatriculaStatusOptionsQuery()
   const { data: metodologias } = useMatriculaCatalogQuery("metodologia")
 
-  // El estado también se escribe dentro del input: `estado:(Cursando)`.
-  const syntax: QuerySyntax<MatriculaFiltersFormInput> = {
-    empty: EMPTY_FILTERS,
-    freeText: { key: "texto", field: "search" },
-    terms: [optionsTerm("estado", "statuses", STATUS_OPTIONS)],
-  }
-  const { search, setSearch, freeText } = useQuerySearch({ syntax, filters, applyFilters })
-  const advancedFilterCount = activeFilterCount - (filters.search ? 1 : 0)
 
   useEffect(() => {
     if (open) setDraft(filters)
   }, [open, filters])
 
   // Cambiar un campo de la cascada limpia los que dependen de él.
-  const CASCADA = ["campus", "shift", "periodo", "grade", "group"] as const
+  const CASCADA = ["establecimiento", "campus", "shift", "periodo", "grade", "group"] as const
   function setCascada(key: (typeof CASCADA)[number], value: string) {
     const index = CASCADA.indexOf(key)
     setDraft((prev) => {
@@ -148,13 +142,14 @@ export function SearchMatricula({ filters, applyFilters, clearAllFilters, active
     setOpen(false)
   }
 
-  function handleClearAll() {
-    clearAllFilters()
-    setSearch("")
-    setOpen(false)
-  }
 
-  const campusItems = [{ value: "", label: "Todas" }, ...(catalogs?.campuses ?? []).map((c) => ({ value: c, label: c }))]
+  // Con un establecimiento elegido, solo sus sedes (el backend filtra la sede por nombre).
+  const establecimientos = catalogs?.establecimientos ?? []
+  const establecimientoItems = [{ value: "", label: "Todos" }, ...establecimientos.map((e) => ({ value: String(e.id), label: e.nombre }))]
+  const campuses = draft.establecimiento
+    ? [...new Set((catalogs?.sedes ?? []).filter((s) => String(s.establecimientoId) === draft.establecimiento).map((s) => s.nombre))]
+    : (catalogs?.campuses ?? [])
+  const campusItems = [{ value: "", label: "Todas" }, ...campuses.map((c) => ({ value: c, label: c }))]
   const shiftItems = [{ value: "", label: "Todas" }, ...(dependentCatalogs?.shifts ?? []).map((s) => ({ value: s, label: s }))]
   const periodoItems = [{ value: "", label: "Todos" }, ...periodos]
   const gradeItems = [
@@ -171,6 +166,41 @@ export function SearchMatricula({ filters, applyFilters, clearAllFilters, active
     ...(metodologias ?? []).map((m) => ({ value: String(m.id), label: m.nombre })),
   ]
 
+  // Como en el Observador: todos los filtros aplicados se escriben dentro del buscador
+  // (`sede:(Sur) tipo:(Principal) nuevo:(Sí) texto`) y se pueden editar o borrar ahí mismo;
+  // no hay una fila de chips aparte (CLAUDE.md §13).
+  const sinTodos = (items: { value: string; label: string }[]) => items.filter((i) => i.value !== "")
+  const syntax: QuerySyntax<MatriculaFiltersFormInput> = {
+    empty: EMPTY_FILTERS,
+    freeText: { key: "texto", field: "search" },
+    terms: [
+      optionTerm("sede", "campus", sinTodos(campusItems)),
+      optionTerm("jornada", "shift", sinTodos(shiftItems)),
+      optionTerm("periodo", "periodo", periodos),
+      optionTerm("grado", "grade", sinTodos(gradeItems)),
+      optionTerm("grupo", "group", sinTodos(groupItems)),
+      optionsTerm("estado", "statuses", STATUS_OPTIONS),
+      optionTerm("tipo", "tipo", sinTodos(TIPO_ITEMS)),
+      optionTerm("metodologia", "metodologia", sinTodos(metodologiaItems)),
+      optionTerm("nuevo", "nuevo", sinTodos(NUEVO_ITEMS)),
+      optionTerm("solicitud", "solicitud", sinTodos(SOLICITUD_ITEMS)),
+    ],
+  }
+  const { search, setSearch, freeText } = useQuerySearch({ syntax, filters, applyFilters })
+  const advancedFilterCount = activeFilterCount - (filters.search ? 1 : 0)
+
+  function handleClearAll() {
+    clearAllFilters()
+    setSearch("")
+    setOpen(false)
+  }
+
+  // «Limpiar filtros» del panel: quita los filtros y deja el texto buscado (igual que el Observador).
+  function handleClearFilters() {
+    setDraft(EMPTY_FILTERS)
+    applyFilters({ ...EMPTY_FILTERS, search: freeText })
+  }
+
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <SearchQueryBar
@@ -179,6 +209,7 @@ export function SearchMatricula({ filters, applyFilters, clearAllFilters, active
         value={search}
         onValueChange={setSearch}
         onClearAll={handleClearAll}
+        onClearFilters={handleClearFilters}
         activeFilterCount={activeFilterCount}
         badgeCount={advancedFilterCount}
         open={open}
@@ -187,6 +218,15 @@ export function SearchMatricula({ filters, applyFilters, clearAllFilters, active
         size="lg"
       >
         <div className="grid grid-cols-1 gap-3 px-4 sm:grid-cols-2">
+          {establecimientos.length > 1 ? (
+            <FilterSelect
+              id="matricula-establecimiento"
+              label="Establecimiento"
+              items={establecimientoItems}
+              value={draft.establecimiento}
+              onChange={(v) => setCascada("establecimiento", v)}
+            />
+          ) : null}
           <FilterSelect id="matricula-campus" label="Sede" items={campusItems} value={draft.campus} onChange={(v) => setCascada("campus", v)} />
           <FilterSelect
             id="matricula-shift"
@@ -254,7 +294,7 @@ export function SearchMatricula({ filters, applyFilters, clearAllFilters, active
           />
           <FilterSelect
             id="matricula-solicitud"
-            label="Solicitud de retiro"
+            label="Solicitud o anulación"
             items={SOLICITUD_ITEMS}
             value={draft.solicitud}
             onChange={(v) => setDraft((prev) => ({ ...prev, solicitud: v }))}

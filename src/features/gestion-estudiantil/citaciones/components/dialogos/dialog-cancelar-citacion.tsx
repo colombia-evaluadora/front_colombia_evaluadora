@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -24,8 +25,8 @@ export function DialogCancelarCitacion({ citacion: c, onClose }: Props) {
   const [motivo, setMotivo] = useState("")
   const mut = useCancelarCitacion({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Citación cancelada.", { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : "Citación cancelada.", { variant: "success" })
         onClose()
       },
       onError: (e: Error) => s.setError(e),

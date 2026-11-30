@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react"
 
 import { Button } from "@/components/ui/button"
+import { XIcon } from "@/components/ui/icons"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useOutboxSummary } from "@/lib/offline/outbox/hooks"
 import { vaultStore } from "@/lib/offline/vault"
@@ -45,6 +46,7 @@ export function LogoutDeviceDialog({
         </Button>
         <DialogFooter>
           <Button variant="outline" color="neutral" onClick={() => onOpenChange(false)}>
+            <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
           <Button color="primary" onClick={onLogout}>

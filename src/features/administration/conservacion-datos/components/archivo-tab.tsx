@@ -1,15 +1,17 @@
 "use no memo"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import type { ColumnDef } from "@tanstack/react-table"
+
+import { TableScreenToolbar } from "@/components/layout/table-screen"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Button } from "@/components/ui/button"
-import { FileDownloadOutlinedIcon, FilePdfIcon, MagnifyingGlassIcon, FunnelXIcon } from "@/components/ui/icons"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { FileDownloadOutlinedIcon, FilePdfIcon } from "@/components/ui/icons"
 import { SelectCampo } from "@/features/administration/conservacion-datos/components/select-campo"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -39,7 +41,7 @@ const ANIOS = Array.from({ length: 15 }, (_, i) => ANIO_ACTUAL - i)
  * S.12.ARC.1: el índice de lo archivado. Solo lectura: no se restaura.
  * Administrador y Gestor ven solo su establecimiento (lo filtra el back).
  */
-export function ArchivoTab({ esSuperAdmin }: { esSuperAdmin: boolean }) {
+export function ArchivoTab({ esSuperAdmin, toolbarSlot }: { esSuperAdmin: boolean; toolbarSlot: HTMLElement | null }) {
   const { notify } = useNotify()
   const search = conservacionDatosRoute.useSearch()
   const navigate = conservacionDatosRoute.useNavigate()
@@ -65,7 +67,46 @@ export function ArchivoTab({ esSuperAdmin }: { esSuperAdmin: boolean }) {
 
   const filtrar = (cambios: Partial<ConservacionSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...cambios, page: 0 }), replace: true })
-  const hayFiltros = Boolean(search.q || search.establecimiento || search.tipo || search.anio)
+  const filtrosPanel = [conFiltroEe ? search.establecimiento : undefined, search.tipo, search.anio].filter(
+    (v) => v != null && v !== "",
+  ).length
+  const hayFiltros = Boolean(search.q) || filtrosPanel > 0
+
+  // El texto se aplica solo al dejar de escribir: la búsqueda va al back.
+  useEffect(() => {
+    const limpio = texto.trim()
+    if (limpio === (search.q ?? "")) return
+    const t = setTimeout(() => filtrar({ q: limpio || undefined }), 350)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texto])
+
+  // Borrador del panel del embudo: se aplica con «Aplicar filtros».
+  const [abierto, setAbierto] = useState(false)
+  const [borrador, setBorrador] = useState({ establecimiento: "", tipo: "", anio: "" })
+  useEffect(() => {
+    if (!abierto) return
+    setBorrador({
+      establecimiento: search.establecimiento != null ? String(search.establecimiento) : "",
+      tipo: search.tipo ?? "",
+      anio: search.anio != null ? String(search.anio) : "",
+    })
+  }, [abierto, search.establecimiento, search.tipo, search.anio])
+
+  function aplicar() {
+    filtrar({
+      establecimiento: borrador.establecimiento ? Number(borrador.establecimiento) : undefined,
+      tipo: borrador.tipo || undefined,
+      anio: borrador.anio ? Number(borrador.anio) : undefined,
+    })
+    setAbierto(false)
+  }
+
+  function limpiarTodo() {
+    setTexto("")
+    filtrar({ q: undefined, establecimiento: undefined, tipo: undefined, anio: undefined })
+    setAbierto(false)
+  }
 
   const descargar = useDescargarArchivo()
   const [huellaFallida, setHuellaFallida] = useState<{ archivo: Archivado; error: HuellaNoCoincideError } | null>(
@@ -82,7 +123,16 @@ export function ArchivoTab({ esSuperAdmin }: { esSuperAdmin: boolean }) {
       },
     )
 
+  // Orden de columnas del md (S.12.HIS.1): Tipo de registro, Estudiante, Año, Establecimiento,
+  // Fecha de disposición y Acta.
   const columns: ColumnDef<Archivado>[] = [
+    {
+      id: "tipoRegistro",
+      accessorKey: "tipoRegistro",
+      meta: { label: "Tipo de registro" },
+      header: "Tipo de registro",
+      enableSorting: false,
+    },
     {
       id: "estudiante",
       accessorKey: "estudiante",
@@ -96,13 +146,12 @@ export function ArchivoTab({ esSuperAdmin }: { esSuperAdmin: boolean }) {
       ),
       enableSorting: false,
     },
-    { id: "tipoRegistro", accessorKey: "tipoRegistro", meta: { label: "Tipo" }, header: "Tipo", enableSorting: false },
     {
       id: "anio",
       accessorKey: "anio",
       meta: { label: "Año" },
-      header: "Año",
-      cell: ({ row }) => <span className="tabular-nums">{row.original.anio}</span>,
+      header: () => <span className="block text-center">Año</span>,
+      cell: ({ row }) => <span className="block text-center tabular-nums">{row.original.anio}</span>,
       enableSorting: false,
       size: 80,
     },
@@ -116,8 +165,8 @@ export function ArchivoTab({ esSuperAdmin }: { esSuperAdmin: boolean }) {
     {
       id: "fechaDisposicion",
       accessorKey: "fechaDisposicion",
-      meta: { label: "Dispuesto" },
-      header: "Dispuesto",
+      meta: { label: "Fecha de disposición" },
+      header: "Fecha de disposición",
       cell: ({ row }) => <span className="tabular-nums">{fechaCorta(row.original.fechaDisposicion)}</span>,
       enableSorting: false,
       size: 120,
@@ -175,72 +224,64 @@ export function ArchivoTab({ esSuperAdmin }: { esSuperAdmin: boolean }) {
     pageCount,
     getRowId: (row) => String(row.pkArchivo),
     ...paginacion,
-    columnVisibilityStorageKey: "conservacion-archivo-column-visibility",
+    columnVisibilityStorageKey: "conservacion-archivo-column-visibility-v2",
   })
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <form
-          className="w-full max-w-sm"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault()
-            filtrar({ q: texto.trim() || undefined })
-          }}
-        >
-          <Field variant="outlined">
-            <FieldLabel htmlFor="archivo-buscar">Estudiante</FieldLabel>
-            <div className="relative">
-              <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="archivo-buscar"
-                className="pl-9"
-                placeholder="Nombre o documento"
+      {/* Reglas de UI: buscador SearchQueryBar; los filtros van en el panel del embudo. */}
+      {/* En el encabezado, bajo las pestañas, como la barra de las demás vistas (con su línea de cierre). */}
+      {toolbarSlot
+        ? createPortal(
+            <TableScreenToolbar>
+              <SearchQueryBar
+                id="archivo-search"
+                label="Buscar por estudiante (nombre o documento)"
+                placeholder="Buscar"
                 value={texto}
-                onChange={(e) => setTexto(e.target.value)}
-                onBlur={() => texto.trim() !== (search.q ?? "") && filtrar({ q: texto.trim() || undefined })}
-              />
-            </div>
-          </Field>
-        </form>
-        {conFiltroEe ? (
-          <Filtro
-            label="Establecimiento"
-            buscable
-            className="w-full sm:w-80"
-            value={search.establecimiento}
-            opciones={(establecimientos.data ?? []).map((e) => ({ value: String(e.id), label: e.name }))}
-            onChange={(v) => filtrar({ establecimiento: v ? Number(v) : undefined })}
-          />
-        ) : null}
-        <Filtro
-          label="Tipo de registro"
-          value={search.tipo}
-          opciones={tipos.map((t) => ({ value: t, label: t }))}
-          onChange={(v) => filtrar({ tipo: v || undefined })}
-        />
-        <Filtro
-          label="Año"
-          value={search.anio}
-          opciones={ANIOS.map((a) => ({ value: String(a), label: String(a) }))}
-          onChange={(v) => filtrar({ anio: v ? Number(v) : undefined })}
-        />
-        {hayFiltros ? (
-          <Button
-            variant="ghost"
-            color="primary"
-            size="sm"
-            onClick={() => {
-              setTexto("")
-              filtrar({ q: undefined, establecimiento: undefined, tipo: undefined, anio: undefined })
-            }}
-          >
-            <FunnelXIcon data-icon="inline-start" />
-            Limpiar filtros
-          </Button>
-        ) : null}
-      </div>
+                onValueChange={setTexto}
+                onClearAll={limpiarTodo}
+                activeFilterCount={(search.q ? 1 : 0) + filtrosPanel}
+                badgeCount={filtrosPanel}
+                open={abierto}
+                onOpenChange={setAbierto}
+                onApply={aplicar}
+                size="sm"
+              >
+                <div className="flex flex-col gap-3 px-4">
+                  {conFiltroEe ? (
+                    <SelectCampo
+                      id="archivo-establecimiento"
+                      label="Establecimiento"
+                      buscable
+                      todos="Todos"
+                      value={borrador.establecimiento}
+                      options={(establecimientos.data ?? []).map((e) => ({ value: String(e.id), label: e.name }))}
+                      onChange={(v) => setBorrador((b) => ({ ...b, establecimiento: v }))}
+                    />
+                  ) : null}
+                  <SelectCampo
+                    id="archivo-tipo"
+                    label="Tipo de registro"
+                    todos="Todos"
+                    value={borrador.tipo}
+                    options={tipos.map((t) => ({ value: t, label: t }))}
+                    onChange={(v) => setBorrador((b) => ({ ...b, tipo: v }))}
+                  />
+                  <SelectCampo
+                    id="archivo-anio"
+                    label="Año"
+                    todos="Todos"
+                    value={borrador.anio}
+                    options={ANIOS.map((a) => ({ value: String(a), label: String(a) }))}
+                    onChange={(v) => setBorrador((b) => ({ ...b, anio: v }))}
+                  />
+                </div>
+              </SearchQueryBar>
+            </TableScreenToolbar>,
+            toolbarSlot,
+          )
+        : null}
 
       <DataTable
         table={table}
@@ -251,7 +292,7 @@ export function ArchivoTab({ esSuperAdmin }: { esSuperAdmin: boolean }) {
         emptyMessage={
           hayFiltros
             ? "No hay archivos que coincidan con la búsqueda y los filtros aplicados."
-            : "Aún no hay registros archivados."
+            : "Aún no se ha archivado nada."
         }
       />
       <Pagination
@@ -274,34 +315,5 @@ export function ArchivoTab({ esSuperAdmin }: { esSuperAdmin: boolean }) {
         />
       ) : null}
     </div>
-  )
-}
-
-function Filtro({
-  label,
-  value,
-  opciones,
-  onChange,
-  buscable,
-  className = "w-full sm:w-60",
-}: {
-  label: string
-  value: string | number | undefined
-  opciones: { value: string; label: string }[]
-  onChange: (value: string) => void
-  buscable?: boolean
-  className?: string
-}) {
-  return (
-    <SelectCampo
-      id={`archivo-${label.toLowerCase().replace(/\s+/g, "-")}`}
-      label={label}
-      className={className}
-      buscable={buscable}
-      todos="Todos"
-      value={value != null ? String(value) : ""}
-      options={opciones}
-      onChange={onChange}
-    />
   )
 }

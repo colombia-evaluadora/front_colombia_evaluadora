@@ -1,4 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
+import type { AxiosRequestConfig } from "axios"
+import { encolable } from "@/lib/offline/outbox/encolable"
+import { citacionesKeys } from "@/features/gestion-estudiantil/citaciones/api/query-keys"
 
 import { BASE_CITACIONES } from "@/features/gestion-estudiantil/citaciones/api/query/use-citaciones-query"
 import {
@@ -9,8 +12,14 @@ import {
 import type { CancelarCitacionInput } from "@/features/gestion-estudiantil/citaciones/api/types"
 
 /** `POST /citaciones/:ID/cancelar`: Por programar, Programada o Confirmada → Cancelada (final). */
-const cancelarCitacion = ({ id, MOTIVO }: CancelarCitacionInput) =>
-  evalCol.postRow<ResultadoEscritura>(`${BASE_CITACIONES}/${id}/cancelar`, { MOTIVO: MOTIVO.trim() })
+const cancelarCitacion = encolable({
+  kind: "citaciones.cancelarCitacion",
+  entityKey: (p) => `citaciones:${p.id}`,
+  describe: () => ({ titulo: "Cancelar citación", detalle: "", ruta: "/app/gestion-estudiantil/citaciones-compromisos" }),
+  invalidates: () => [citacionesKeys.all],
+  send: ({ id, MOTIVO }: CancelarCitacionInput, req?: AxiosRequestConfig) =>
+    evalCol.postRow<ResultadoEscritura>(`${BASE_CITACIONES}/${id}/cancelar`, { MOTIVO: MOTIVO.trim() }, req),
+})
 
 export const useCancelarCitacion = ({ mutationConfig }: MutationCfg<typeof cancelarCitacion> = {}) =>
   useCitacionesMutation(cancelarCitacion, mutationConfig)

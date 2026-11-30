@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { FloppyDiskIcon, SpinnerIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
@@ -54,7 +54,7 @@ export function DialogRegistrarAutorizacion({
 
   return (
     <Dialog open onOpenChange={(o) => !registrar.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Registrar autorización de datos — {nombreDe(matricula)}</DialogTitle>
         </DialogHeader>
@@ -91,16 +91,15 @@ export function DialogRegistrarAutorizacion({
           </label>
           <FieldDescription>Al autorizar, los datos dejan de verse enmascarados y se podrán modificar.</FieldDescription>
         </Field>
-        <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
 
         <DialogFooter>
-          <Button
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          <Button variant="outline" color="neutral"
             type="button"
-            variant="outline"
-            color="neutral"
             disabled={registrar.isPending}
             onClick={() => onOpenChange(false)}
           >
+            <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
           <Button type="button" disabled={registrar.isPending} onClick={guardar}>

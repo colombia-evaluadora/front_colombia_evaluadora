@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ArrowsLeftRightIcon, CheckIcon, SpinnerIcon } from "@/components/ui/icons"
+import { ArrowsLeftRightIcon, CheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -241,15 +241,16 @@ function DialogCambiarGrupoIndividual({
                 </section>
               )
             ) : null}
-            <p className="text-xs text-muted-foreground">
-              Los campos marcados con * son obligatorios
-              {sede && sede !== sedeOrigen ? ` · Destino: ${sedeNombre(sede)}` : ""}
-            </p>
           </>
         )}
 
         <DialogFooter>
-          <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => onOpenChange(false)}>
+          <p className="text-xs text-muted-foreground sm:mr-auto">
+            Los campos marcados con * son obligatorios
+            {sede && sede !== sedeOrigen ? ` · Destino: ${sedeNombre(sede)}` : ""}
+          </p>
+          <Button variant="outline" color="neutral" type="button" size="sm" onClick={() => onOpenChange(false)}>
+            <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
           <Button
@@ -371,10 +372,10 @@ function DialogCambiarGrupoLote({ matriculas, onOpenChange, onDone }: Props) {
             {n} estudiantes pasan a {destino.codigo}. Sus notas se homologan con el mismo plan de estudio.
           </Aviso>
         ) : null}
-        <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
-
         <DialogFooter>
-          <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => onOpenChange(false)}>
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          <Button variant="outline" color="neutral" type="button" size="sm" onClick={() => onOpenChange(false)}>
+            <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
           <Button type="button" variant="fill" color="primary" size="sm" disabled={cambiar.isPending} onClick={confirmar}>

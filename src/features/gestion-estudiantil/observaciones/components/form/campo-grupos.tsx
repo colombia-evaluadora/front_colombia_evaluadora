@@ -7,6 +7,7 @@ import {
   ComboboxFieldTrigger,
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
+import { ChipsSeleccion } from "@/components/chips-seleccion"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 
 import type { OpcionGrupoObservacion } from "@/features/gestion-estudiantil/observaciones/api/types"
@@ -27,7 +28,9 @@ export function CampoGrupos({ id, grupos, value, error, onChange }: Props) {
 
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(error) || undefined}>
-      <FieldLabel htmlFor={id}>Grado/Grupo*</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        Grado/Grupo<span data-required-mark="">*</span>
+      </FieldLabel>
       <ComboboxField<number, true> multiple disabled={sinGrupos} value={value} onValueChange={(v) => onChange(v ?? [])}>
         <ComboboxFieldTrigger id={id} className="w-full" aria-invalid={Boolean(error) || undefined}>
           <ComboboxFieldValue placeholder={sinGrupos ? "No dirige ningún grupo" : "Seleccionar"}>
@@ -36,7 +39,13 @@ export function CampoGrupos({ id, grupos, value, error, onChange }: Props) {
                 ? sinGrupos
                   ? "No dirige ningún grupo"
                   : "Seleccionar"
-                : elegidos.map((g) => etiquetas.get(g) ?? `Grupo ${g}`).join(", ")
+                : (
+                    <ChipsSeleccion
+                      elementos={elegidos.map((g) => ({ id: g, label: etiquetas.get(g) ?? `Grupo ${g}` }))}
+                      deshabilitado={sinGrupos}
+                      onQuitar={(g) => onChange(elegidos.filter((x) => x !== g))}
+                    />
+                  )
             }
           </ComboboxFieldValue>
         </ComboboxFieldTrigger>

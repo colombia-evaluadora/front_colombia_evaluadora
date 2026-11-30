@@ -20,6 +20,7 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useAnularAnotacion } from "@/features/gestion-estudiantil/observador/api/mutations/anotaciones"
 import { colorDeTipo, MENSAJES } from "@/features/gestion-estudiantil/observador/api/ui-mappings"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -41,8 +42,8 @@ export function DialogAnularAnotacion({ anotacion, onClose }: DialogAnularAnotac
 
   const anular = useAnularAnotacion({
     mutationConfig: {
-      onSuccess: () => {
-        notify(MENSAJES.anulada, { variant: "success" })
+      onSuccess: ({ queued }) => {
+        notify(queued ? QUEUED_MESSAGE : MENSAJES.anulada, { variant: "success" })
         cerrar()
       },
       onError: (error) => setError(error),
@@ -114,7 +115,7 @@ export function DialogAnularAnotacion({ anotacion, onClose }: DialogAnularAnotac
         <DialogFooter className="sm:items-center">
           {/* Nota de obligatorios a la izquierda, en la misma línea que los botones. */}
           <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
-          <DialogClose render={<Button size="sm" type="button" variant="outline" color="neutral" />}>
+          <DialogClose render={<Button variant="outline" color="neutral" size="sm" type="button" />}>
             <XIcon data-icon="inline-start" />
             Cancelar
           </DialogClose>

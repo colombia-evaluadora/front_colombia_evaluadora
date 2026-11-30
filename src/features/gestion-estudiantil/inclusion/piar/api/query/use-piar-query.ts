@@ -111,10 +111,13 @@ export function usePiarQueryOpcional(piarId: number | null) {
   return useQuery({ ...piarQueryOptions(piarId as number), enabled: piarId != null })
 }
 
+export const fetchPiarHistorial = (piarId: number) =>
+  evalCol.getRow<{ resultado: PiarHistorial }>(`${PIAR}/${piarId}/historial`).then((r) => r.resultado)
+
 export function usePiarHistorialQuery(piarId: number) {
   return useQuery({
     queryKey: piarKeys.historial(piarId),
-    queryFn: () => evalCol.getRow<{ resultado: PiarHistorial }>(`${PIAR}/${piarId}/historial`).then((r) => r.resultado),
+    queryFn: () => fetchPiarHistorial(piarId),
   })
 }
 

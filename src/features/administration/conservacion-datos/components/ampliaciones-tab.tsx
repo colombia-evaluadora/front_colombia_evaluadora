@@ -231,7 +231,8 @@ export function AmpliacionesTab({
     plazoMinimo: 0,
     plazoEstablecimiento: null,
   }
-  const filas = nuevaAbierta ? [...ampliadas, filaNueva] : ampliadas
+  // La fila nueva va arriba, como en Parámetros de edad: S.12.AMP.1 no dice dónde va y así queda a la vista.
+  const filas = nuevaAbierta ? [filaNueva, ...ampliadas] : ampliadas
 
   const { table } = useDataTable({
     columns,

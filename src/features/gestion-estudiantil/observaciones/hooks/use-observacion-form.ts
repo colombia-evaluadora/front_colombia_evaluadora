@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { parseDateValue } from "@/lib/date-value"
@@ -82,7 +83,8 @@ export function useObservacionForm({ modo, grupos, onClose }: Opciones) {
     mutationConfig: {
       onSuccess: (r) => {
         const n = r.estudiantes
-        notify(`Observación guardada para ${n} ${n === 1 ? "estudiante" : "estudiantes"}.`, { variant: "success" })
+        if (r.queued) notify(QUEUED_MESSAGE, { variant: "success" })
+        else notify(`Observación guardada para ${n} ${n === 1 ? "estudiante" : "estudiantes"}.`, { variant: "success" })
         onClose()
       },
       onError,
@@ -90,8 +92,8 @@ export function useObservacionForm({ modo, grupos, onClose }: Opciones) {
   })
   const modificar = useModificarObservacion({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Observación modificada.", { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : "Observación modificada.", { variant: "success" })
         onClose()
       },
       onError,

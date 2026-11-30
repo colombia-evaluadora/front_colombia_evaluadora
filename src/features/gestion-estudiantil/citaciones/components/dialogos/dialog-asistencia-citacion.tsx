@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useNotify } from "@/components/notice/notice-context"
@@ -29,8 +30,8 @@ export function DialogAsistenciaCitacion({ citacion: c, onClose }: Props) {
   const [resumen, setResumen] = useState("")
   const mut = useRegistrarAsistencia({
     mutationConfig: {
-      onSuccess: () => {
-        notify(
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : 
           asistencia === "ASISTIO"
             ? "Asistencia registrada. Puede crear un compromiso desde el menú de la citación."
             : "Inasistencia registrada.",

@@ -353,9 +353,7 @@ function LiberarDialog({
           </form.AppField>
         </form>
         <DialogFooter>
-          <Button
-            variant="outline"
-            color="neutral"
+          <Button variant="outline" color="neutral"
             disabled={liberar.isPending}
             onClick={() => onOpenChange(false)}
           >
@@ -365,7 +363,7 @@ function LiberarDialog({
           <Button
             type="submit"
             form="liberar-ubicacion-form"
-            color="destructive"
+            color="primary"
             disabled={liberar.isPending}
           >
             {liberar.isPending ? (

@@ -344,6 +344,25 @@ describe("fin de sesión: nada sale con el token viejo", () => {
     expect(location.href).toBe(location.pathname)
   })
 
+  it("las lecturas de Preparar llevan X-Offline-Prefetch (descarga, no consulta); las de pantalla no", async () => {
+    setAuthToken("tok")
+    const vistos: (string | null)[] = []
+    server.use(
+      http.get(`${BASE}/eval-col/pref`, ({ request }) => {
+        vistos.push(request.headers.get("X-Offline-Prefetch"))
+        return HttpResponse.json({ rows: [] })
+      }),
+    )
+    setPrepareRequestScope(true)
+    try {
+      await api.get("/eval-col/pref")
+    } finally {
+      setPrepareRequestScope(false)
+    }
+    await api.get("/eval-col/pref")
+    expect(vistos).toEqual(["S", null])
+  })
+
   it("sesión vencida: un solo cierre, sin toasts, y lo demás queda cancelado", async () => {
     setAuthToken("tok")
     server.use(

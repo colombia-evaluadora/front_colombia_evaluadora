@@ -95,13 +95,15 @@ export function useOpcionesCaracterizacionQuery() {
  * `GET /caracterizaciones/:MATRICULA` → columna `datos`. No crea la fila (sin ella devuelve la copia del año
  * anterior como Por confirmar, o Sin diligenciar) y deja la traza de consulta: no se reconsulta al enfocar.
  */
+export const fetchCaracterizacion = (matricula: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/caracterizaciones/${matricula}`)
+    .then((r) => desenvolver<CaracterizacionDetalle>(r[0], "datos", "No se encontró la caracterización."))
+
 export function useCaracterizacionQuery(matricula: number | undefined) {
   return useQuery({
     queryKey: prevencionKeys.caracterizacion(matricula ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/caracterizaciones/${matricula}`)
-        .then((r) => desenvolver<CaracterizacionDetalle>(r[0], "datos", "No se encontró la caracterización.")),
+    queryFn: () => fetchCaracterizacion(matricula as number),
     enabled: matricula != null,
     retry: false,
     refetchOnWindowFocus: false,

@@ -1,5 +1,6 @@
 import { useAsistenteMatricula } from "@/features/coverage/matricula/hooks/use-asistente-matricula"
 import { useEstudianteExistenteQuery } from "@/features/coverage/matricula/api/query/use-estudiante-existente"
+import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import {
   AvisoGradoTraslado,
   VerificacionEstudianteExistente,
@@ -22,6 +23,7 @@ import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/componen
 import { paths } from "@/config/paths"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { getErrorMessage } from "@/lib/api-client"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useCreateMatricula } from "@/features/coverage/matricula/api/mutations/create-matricula"
 import { checkMatriculaByDocument } from "@/features/coverage/matricula/api/query/use-matricula-document-check"
 import { useMatriculaFieldConfigQuery } from "@/features/coverage/matricula/api/query/use-matricula-field-config-query"
@@ -36,7 +38,6 @@ import type {
   MatriculaDocumentCheckResult,
 } from "@/features/coverage/matricula/api/types/matricula"
 import { DialogMatricularYSolicitar } from "@/features/coverage/matricula/components/dialogs/dialog-matricular-y-solicitar"
-import { solicitarRetiro } from "@/features/coverage/matricula/api/solicitud-retiro"
 import type { SnapshotPendiente } from "@/features/coverage/matricula/api/types/notas-homologadas"
 import { fetchSnapshotPendiente } from "@/features/coverage/matricula/api/query/use-snapshot-pendiente"
 import { HomologationMatriculaDialog } from "@/features/coverage/matricula/components/dialogs/dialog-homologation-matricula"
@@ -54,8 +55,7 @@ import { MatriculaFormBody } from "@/features/coverage/matricula/components/form
 import {
   createEmptySupportFiles,
   createInitialMatriculaValues,
-  getMatriculaFieldErrorMessage,
-  pickMatriculaErrorField,
+  getMatriculaPendingMessage,
   validateMatricula,
   type MatriculaAccountsFound,
 } from "@/features/coverage/matricula/utils/matricula-form-defaults"
@@ -403,7 +403,7 @@ function AddMatriculaPageContent() {
       dismiss()
       return
     }
-    notify(getMatriculaFieldErrorMessage(pickMatriculaErrorField(missingFields, values), values), {
+    notify(getMatriculaPendingMessage(missingFields, values), {
       variant: "error",
       autoCloseMs: 0,
     })
@@ -480,21 +480,28 @@ function AddMatriculaPageContent() {
         files,
         pkUsuarioEstudiante: pkUsuarioEstudianteRef.current,
         pkUsuarioAcudiente: pkUsuarioAcudienteRef.current,
+        evidenciaRetiro: evidenciaRetiro ?? null,
       },
       {
-        onSuccess: async ({ matricula, failedOtherDocuments, asignaturasError }) => {
+        onSuccess: async ({ matricula, failedOtherDocuments, asignaturasError, retiroError, queued }) => {
           setDialogoExistente(null)
-          if (evidenciaRetiro) {
-            // La matrícula ya existe: si falla la solicitud, se avisa y se sigue.
-            const errorSolicitud = await solicitarRetiro(matricula.id, evidenciaRetiro).then(
-              () => null,
-              (error) => getErrorMessage(error),
-            )
-            if (errorSolicitud) {
-              notify(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${errorSolicitud}`, {
-                variant: "error",
-              })
+          // Sin conexión: el alta completa (con sus archivos y la solicitud de retiro) quedó en la
+          // cola y se envía sola al reconectar; la homologación se ofrece después, desde Editar.
+          if (queued) {
+            if (mode === "close") {
+              queueNotice(QUEUED_MESSAGE)
+              navigate({ to: paths.app.coberturaMatricula.getHref() })
+            } else {
+              notify(QUEUED_MESSAGE)
+              resetForm()
             }
+            return
+          }
+          // La matrícula ya existe: si falló la solicitud de retiro, se avisa y se sigue.
+          if (retiroError) {
+            notify(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${retiroError}`, {
+              variant: "error",
+            })
           }
           if (asignaturasError) {
             // La matrícula ya existe: el resto se corrige desde Editar matrícula.
@@ -551,7 +558,7 @@ function AddMatriculaPageContent() {
 
   // Conteo en vivo (prototipo C.1.AGR): lo mismo que bloquearía el Guardar.
   const pendingFields = validateMatricula(values, undefined, fieldSettings, accountsFound, validacion)
-
+  // «Ver N pendientes»: abre la sección del primer campo que falta y lo enfoca.
   function showFirstPending() {
     const id = pendingFields.find((fieldId) => document.getElementById(fieldId))
     if (!id) return
@@ -565,6 +572,11 @@ function AddMatriculaPageContent() {
   }
 
   const saving = createMatricula.isPending
+  // Sin nada escrito (los valores por defecto no cuentan): Guardar deshabilitado y Cerrar en lugar de Cancelar
+  // (CLAUDE.md §13, igual que Editar matrícula). La base ya trae los predeterminados del establecimiento.
+  const hayCambios =
+    JSON.stringify(values) !== JSON.stringify(initialValuesRef.current) ||
+    Object.values(files).some((lista) => Array.isArray(lista) && lista.length > 0)
   const nombreEstudiante = [values.student.firstName, values.student.lastName].filter(Boolean).join(" ")
   // Cancelar con datos o archivos sin guardar pregunta antes de salir.
   const [confirmarSalida, setConfirmarSalida] = useState(false)
@@ -581,6 +593,8 @@ function AddMatriculaPageContent() {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
+          // Miga: la pantalla cuelga de Matrícula (CLAUDE.md §13, encabezado con miga).
+          ruta="Matrícula"
           action={
             <div className="flex flex-wrap items-center justify-end gap-2">
               {pendingFields.length > 0 ? (
@@ -589,7 +603,8 @@ function AddMatriculaPageContent() {
                   <CaretRightIcon data-icon="inline-end" />
                 </Button>
               ) : null}
-              <Button type="button" variant="outline" color="neutral" size="sm" onClick={cancelar}>
+              {/* Cancelar con datos o archivos sin guardar pregunta antes de salir. */}
+              <Button type="button" variant="outline" color="neutral" size="sm" disabled={saving} onClick={cancelar}>
                 <XIcon data-icon="inline-start" />
                 Cancelar
               </Button>
@@ -598,7 +613,7 @@ function AddMatriculaPageContent() {
                 variant="fill"
                 color="primary"
                 size="sm"
-                disabled={saving}
+                disabled={saving || !hayCambios}
                 aria-busy={saving}
                 onClick={() => handleSave("close")}
               >
@@ -620,6 +635,8 @@ function AddMatriculaPageContent() {
       <TableScreenBody>
         <MatriculaPendingContext value={pendingFields}>
         <div id={ADD_MATRICULA_FORM_ID} className="flex flex-col gap-4 [counter-reset:seccion]">
+          {/* Formulario largo: buscador de campos (CLAUDE.md §13), como en Editar y Ver detalle. */}
+          <DetalleConBusqueda etiqueta="Buscar un campo o valor">
           <MatriculaFormBody
             // AGR.2: el aviso del traslado va en el bloque 2; en el 1 queda el error corto del Grado.
             avisoEstudiante={
@@ -657,6 +674,7 @@ function AddMatriculaPageContent() {
               Las asignaturas obligatorias del plan quedan matriculadas solas.
             </p>
           </div>
+          </DetalleConBusqueda>
         </div>
         </MatriculaPendingContext>
       </TableScreenBody>

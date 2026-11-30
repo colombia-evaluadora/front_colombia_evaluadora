@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { queueNotice } from "@/components/notice/notice-context"
 import { formatDateValue } from "@/lib/date-value"
@@ -58,6 +59,12 @@ export function useCompromisoForm(citacion: number | undefined, origenManual?: O
   const crear = useCrearCompromiso({
     mutationConfig: {
       onSuccess: (r) => {
+        if (r.queued) {
+          // Sin conexión todavía no hay id: se vuelve al listado y el compromiso aparece al sincronizar.
+          queueNotice(QUEUED_MESSAGE, { variant: "success" })
+          navigate({ to: paths.app.citacionesCompromisos.getHref() } as never)
+          return
+        }
         queueNotice(
           v.aceptado ? "Compromiso registrado y vigente." : "Compromiso registrado; queda pendiente de aceptación.",
           { variant: "success" },

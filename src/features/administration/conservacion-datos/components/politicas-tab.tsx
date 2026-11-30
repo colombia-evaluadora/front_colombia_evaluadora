@@ -1,14 +1,19 @@
 "use no memo"
 
+import { useState } from "react"
+import { createPortal } from "react-dom"
 import type { ColumnDef } from "@tanstack/react-table"
 import { useNavigate } from "@tanstack/react-router"
 
+import { TableScreenActions, TableScreenToolbar } from "@/components/layout/table-screen"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { paginarLocal } from "@/features/administration/conservacion-datos/lib/paginar-local"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { getErrorMessage } from "@/lib/api-client"
@@ -21,15 +26,19 @@ import {
   DISPOSICION_LABELS,
   type Politica,
 } from "@/features/administration/conservacion-datos/api/types"
-import { CheckCircleIcon, PencilIcon, ProhibitIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, ControlPointIcon, PencilIcon, ProhibitIcon } from "@/components/ui/icons"
 import { RowActions } from "@/features/administration/conservacion-datos/components/row-actions"
 import { anchoAcciones } from "@/features/administration/conservacion-datos/lib/ancho-acciones"
+
+/** Sin tildes ni mayúsculas: «gestion» encuentra «Gestión estudiantil». */
+const normalizar = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
 
 const SIN_VALOR = <span className="text-muted-foreground">—</span>
 
 /** S.12.POL.1: una fila por tipo de registro. Administrador y Gestor solo consultan. */
-export function PoliticasTab({ puedeEditar }: { puedeEditar: boolean }) {
+export function PoliticasTab({ puedeEditar, toolbarSlot }: { puedeEditar: boolean; toolbarSlot: HTMLElement | null }) {
   const navigate = useNavigate()
+  const [busqueda, setBusqueda] = useState("")
   const { notify } = useNotify()
   const paginacion = useTablePagination()
   const { data = [], isPending, isError, error, refetch } = usePoliticasQuery()
@@ -49,9 +58,7 @@ export function PoliticasTab({ puedeEditar }: { puedeEditar: boolean }) {
       header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo de registro" />,
       cell: ({ row }) => (
         <span className="flex flex-col">
-          <span className={row.original.habilitado ? "font-medium" : "font-medium text-muted-foreground"}>
-            {row.original.tipoRegistro}
-          </span>
+          <span className="font-medium">{row.original.tipoRegistro}</span>
           {!row.original.permanente && !row.original.conFuente ? (
             <span className="text-xs text-muted-foreground">La plataforma aún no lee este tipo: no vence.</span>
           ) : null}
@@ -106,7 +113,7 @@ export function PoliticasTab({ puedeEditar }: { puedeEditar: boolean }) {
             Activa
           </Badge>
         ) : (
-          <Badge variant="outline" color="neutral">
+          <Badge variant="soft" color="neutral">
             Inactiva
           </Badge>
         ),
@@ -146,7 +153,11 @@ export function PoliticasTab({ puedeEditar }: { puedeEditar: boolean }) {
     },
   ]
 
-  const { pagina, pageCount, pageIndex } = paginarLocal(data, paginacion, (p, col) =>
+  // Búsqueda en el navegador (la lista es corta): tipo de registro o módulo.
+  const q = normalizar(busqueda.trim())
+  const filtradas = q ? data.filter((p) => normalizar(`${p.tipoRegistro} ${p.modulo}`).includes(q)) : data
+
+  const { pagina, pageCount, pageIndex } = paginarLocal(filtradas, paginacion, (p, col) =>
     col === "plazo" ? (p.permanente ? 1000 : (p.plazoMinimo ?? 0)) : String(p[col as keyof Politica] ?? ""),
   )
   const { table } = useDataTable({
@@ -161,14 +172,46 @@ export function PoliticasTab({ puedeEditar }: { puedeEditar: boolean }) {
 
   return (
     <>
+    {/* En el encabezado, bajo las pestañas: buscador a la izquierda y el botón de crear a la derecha. */}
+    {toolbarSlot
+      ? createPortal(
+          <TableScreenToolbar>
+            <SearchQueryBar
+              id="politicas-search"
+              label="Buscar por tipo de registro o módulo"
+              placeholder="Buscar"
+              value={busqueda}
+              onValueChange={(v) => {
+                setBusqueda(v)
+                paginacion.goToPage(0)
+              }}
+              onClearAll={() => setBusqueda("")}
+              activeFilterCount={busqueda ? 1 : 0}
+            />
+            {puedeEditar ? (
+              <TableScreenActions>
+                <Button color="primary" size="sm" onClick={() => navigate({ to: paths.app.conservacionPoliticaNueva.getHref() })}>
+                  <ControlPointIcon data-icon="inline-start" />
+                  Política
+                </Button>
+              </TableScreenActions>
+            ) : null}
+          </TableScreenToolbar>,
+          toolbarSlot,
+        )
+      : null}
     <DataTable
       table={table}
       isPending={isPending}
       isError={isError}
       onRetry={refetch}
       errorMessage={error ? getErrorMessage(error) : undefined}
+      // Inactivas atenuadas; los íconos del hover quedan al 100%.
+      isRowMuted={(row) => !row.original.habilitado}
       emptyMessage={
-        puedeEditar
+        q && data.length > 0
+          ? "Ninguna política coincide con la búsqueda."
+          : puedeEditar
           ? "Aún no hay políticas: ningún registro vence. Use Política para agregar la primera."
           : "Aún no hay políticas de conservación."
       }
@@ -180,7 +223,7 @@ export function PoliticasTab({ puedeEditar }: { puedeEditar: boolean }) {
       canPrev={pageIndex > 0}
       canNext={pageIndex < pageCount - 1}
       onPageChange={paginacion.goToPage}
-      totalCount={data.length}
+      totalCount={filtradas.length}
       pageSize={paginacion.pageSize}
       onPageSizeChange={paginacion.setPageSize}
     />
