@@ -24,6 +24,13 @@ import "@/features/academic-management/reports/api/mutations/use-observacion"
 // Fase 2 (escritura offline por módulo): Observador.
 import "@/features/gestion-estudiantil/observador/api/mutations/anotaciones"
 import "@/features/gestion-estudiantil/observador/api/firmado"
+// Fase 2: Matrícula.
+import "@/features/coverage/matricula/api/mutations/create-matricula"
+import "@/features/coverage/matricula/api/mutations/update-matricula"
+import "@/features/coverage/matricula/api/mutations/save-matricula-asignaturas"
+import "@/features/coverage/matricula/api/mutations/add-matricula-documento"
+import "@/features/coverage/matricula/api/mutations/subir-hoja-firmada"
+import "@/features/coverage/matricula/api/mutations/marcar-simpade"
 
 const SYNC_TOAST_ID = "outbox-sync"
 
