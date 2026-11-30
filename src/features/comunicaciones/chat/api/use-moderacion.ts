@@ -15,6 +15,15 @@ export interface ReporteConversacion {
   fecha: string
 }
 
+export interface SedeSuspension {
+  id: number
+  nombre: string
+}
+
+/**
+ * Suspensión vigente (Comunicaciones 4.7). `todasLasSedes`: anterior a 4.7, sin sedes. `puedeLevantar`:
+ * la directa solo el Administrador; la de un reporte, quien la aplicó, quien ve el reporte o el Administrador.
+ */
 export interface SuspensionMensajeria {
   id: number
   usuarioId: number
@@ -22,6 +31,27 @@ export interface SuspensionMensajeria {
   motivo: string
   fecha: string
   venceEn: string | null
+  sedes?: SedeSuspension[]
+  todasLasSedes?: boolean
+  suspendidoPor?: string | null
+  origen?: "DIRECTA" | "REPORTE"
+  reporteId?: number | null
+  puedeLevantar?: boolean
+}
+
+/** Participante de la conversación reportada; `suspendido`: ya suspendido desde este reporte. */
+export interface ParticipanteReportado {
+  id: number
+  nombre: string
+  suspendido: boolean
+}
+
+/** La suspensión propia, para el aviso fijo: sin motivo ni quién la aplicó. */
+export interface MiSuspension {
+  vigente: boolean
+  todasLasSedes: boolean
+  sedes: string[]
+  bloqueadoEnConversacion: boolean | null
 }
 
 export interface ConfiguracionMensajeria {
@@ -37,6 +67,10 @@ const keys = {
   reportes: [...chatKeys.all, "moderacion", "reportes"] as const,
   mensajes: (id: number) => [...chatKeys.all, "moderacion", "reportes", id, "mensajes"] as const,
   suspensiones: [...chatKeys.all, "moderacion", "suspensiones"] as const,
+  participantes: (id: number) => [...chatKeys.all, "moderacion", "reportes", id, "participantes"] as const,
+  sedesPersona: (id: number) => [...chatKeys.all, "moderacion", "personas", id, "sedes"] as const,
+  miSuspension: (conversacion: number | "ninguna") =>
+    [...chatKeys.all, "moderacion", "mi-suspension", conversacion] as const,
   configuracion: [...chatKeys.all, "moderacion", "configuracion"] as const,
 }
 
@@ -81,25 +115,90 @@ export function useSuspensionesQuery(enabled: boolean) {
   })
 }
 
+/** Suspensión directa del Administrador del establecimiento: persona, sedes y motivo (M.2.MOD.3). */
 export function useSuspender() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (v: { usuarioId: number; motivo: string; reporteId: number | null; venceEn: string | null }) =>
+    mutationFn: (v: { usuarioId: number; motivo: string; sedes: number[] }) =>
       evalCol.postRow("/comunicaciones/moderacion/suspensiones", {
         FK_USUARIO: v.usuarioId,
         MOTIVO: v.motivo,
-        ...(v.reporteId != null && { FK_REPORTE: v.reporteId }),
-        ...(v.venceEn && { VENCE_EN: v.venceEn }),
+        SEDES: v.sedes,
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.suspensiones }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
   })
 }
 
+/** Levantar con motivo obligatorio (Regla 58). */
 export function useLevantarSuspension() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => evalCol.patchRow(`/comunicaciones/moderacion/suspensiones/${id}/levantar`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.suspensiones }),
+    mutationFn: (v: { id: number; motivo: string }) =>
+      evalCol.patchRow(`/comunicaciones/moderacion/suspensiones/${v.id}/levantar`, { MOTIVO: v.motivo }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+  })
+}
+
+/** Participantes de la conversación reportada (M.2.MOD.2a / M.2.MOD.3b). */
+export function useParticipantesReporteQuery(reporteId: number | null) {
+  return useQuery({
+    queryKey: keys.participantes(reporteId ?? 0),
+    queryFn: () =>
+      evalCol.getRows<ParticipanteReportado>(`/comunicaciones/moderacion/reportes/${reporteId}/participantes`),
+    enabled: reporteId != null,
+  })
+}
+
+/** El Supervisor de sede suspende a los participantes marcados, en las sedes de la conversación. */
+export function useSuspenderParticipantes() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { reporteId: number; usuarios: number[]; motivo: string }) =>
+      evalCol.postRow(`/comunicaciones/moderacion/reportes/${v.reporteId}/suspender`, {
+        USUARIOS: v.usuarios,
+        MOTIVO: v.motivo,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+  })
+}
+
+/** Levanta las suspensiones aplicadas desde ese reporte a los participantes marcados. */
+export function useLevantarParticipantes() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { reporteId: number; usuarios: number[]; motivo: string }) =>
+      evalCol.postRow(`/comunicaciones/moderacion/reportes/${v.reporteId}/levantar`, {
+        USUARIOS: v.usuarios,
+        MOTIVO: v.motivo,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+  })
+}
+
+/** Sedes donde participa la persona: el selector Sedes del formulario del Administrador. */
+export function useSedesPersonaQuery(personaId: number | null) {
+  return useQuery({
+    queryKey: keys.sedesPersona(personaId ?? 0),
+    queryFn: () => evalCol.getRows<SedeSuspension>(`/comunicaciones/moderacion/personas/${personaId}/sedes`),
+    enabled: personaId != null,
+  })
+}
+
+/**
+ * La suspensión propia (aviso fijo y área de redacción). Con `conversacionId`, si bloquea escribir
+ * ahí. Un error no bloquea la pantalla: el servidor rechaza el envío igual (403).
+ */
+export function useMiSuspensionQuery(conversacionId: number | undefined, enabled = true) {
+  return useQuery({
+    queryKey: keys.miSuspension(conversacionId ?? "ninguna"),
+    queryFn: () =>
+      evalCol
+        .getRows<MiSuspension>(
+          `/comunicaciones/moderacion/mi-suspension${conversacionId != null ? `?conversacion=${conversacionId}` : ""}`,
+        )
+        .then((r) => r[0] ?? null),
+    enabled,
+    staleTime: 60_000,
   })
 }
 
