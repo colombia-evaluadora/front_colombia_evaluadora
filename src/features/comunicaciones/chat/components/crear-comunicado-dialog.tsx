@@ -3,6 +3,7 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useStore } from "@tanstack/react-form"
 import { addDays } from "date-fns"
 import { z } from "zod"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { Button } from "@/components/ui/button"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
@@ -281,9 +282,14 @@ export function CrearComunicadoDialog({
           ? { ...cuerpo, audiencia: editar.audiencia, destinos: editar.destinos, quitarAdjuntos: quitados, borradorId }
           : { ...cuerpo, quitarAdjuntos: quitados, borradorId },
         {
-          onSuccess: ({ dato, fallidos }) => {
-            notify(`Se guardaron los cambios de ${dato.titulo}.`)
-            avisarFallidos(fallidos)
+          onSuccess: (r) => {
+            if (r.queued) {
+              notify(QUEUED_MESSAGE)
+              reiniciar()
+              return
+            }
+            notify(`Se guardaron los cambios de ${r.dato.titulo}.`)
+            avisarFallidos(r.fallidos)
             reiniciar()
           },
         },

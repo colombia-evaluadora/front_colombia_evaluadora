@@ -1,3 +1,5 @@
+import type { AxiosRequestConfig } from "axios"
+import { encolable } from "@/lib/offline/outbox/encolable"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
@@ -163,14 +165,54 @@ export function useCrearComunicado() {
  * archivos siempre; destinatarios y fecha solo mientras siga programado (comms-service responde 409
  * si ya se publicó).
  */
+// Fase 2 offline: editar (con sus archivos cifrados en la cola), anular y cancelar se encolan sin
+// red y se envían solos al reconectar. Publicar uno NUEVO sigue necesitando conexión: exige la
+// previsualización de destinatarios que resuelve el servidor antes de confirmar.
+const RUTA_COMUNICADOS = "/app/comunicaciones/comunicados"
+const invalidaComunicado = (id: number) => [chatKeys.comunicado(id), chatKeys.conversaciones, chatKeys.enviadosTodos, ["comunicados-gestion"]]
+
+const editarCola = encolable({
+  kind: "comunicados.editar",
+  entityKey: (p: { conversacionId: number; v: CrearComunicadoInput }) => `comunicado:${p.conversacionId}`,
+  coalesce: (prev, next) => (prev.v.archivos.length || next.v.archivos.length ? null : next),
+  describe: (p) => ({ titulo: "Editar comunicado", detalle: p.v.titulo ?? "", ruta: RUTA_COMUNICADOS }),
+  invalidates: (p) => invalidaComunicado(p.conversacionId),
+  send: async ({ conversacionId, v }: { conversacionId: number; v: CrearComunicadoInput }, req?: AxiosRequestConfig) => {
+    const c = await evalCol.patchRow<Comunicado>(base(conversacionId), cuerpoComunicado(v), { ...conBorrador(v.borradorId), ...req })
+    return aplicarCambiosAdjuntos(conversacionId, c, v.quitarAdjuntos ?? [], v.archivos)
+  },
+})
+
+const anularCola = encolable({
+  kind: "comunicados.anular",
+  entityKey: (p: { conversacionId: number; motivo: string }) => `comunicado:${p.conversacionId}`,
+  describe: (p) => ({ titulo: "Anular comunicado", detalle: p.motivo.slice(0, 80), ruta: RUTA_COMUNICADOS }),
+  invalidates: (p) => invalidaComunicado(p.conversacionId),
+  applyOptimistic: (qc, p) =>
+    qc.setQueryData<Comunicado>(chatKeys.comunicado(p.conversacionId), (c) => (c ? { ...c, estado: "ANULADO", motivoAnulacion: p.motivo } : c)),
+  send: ({ conversacionId, motivo }: { conversacionId: number; motivo: string }, req?: AxiosRequestConfig) =>
+    evalCol.patchRow<Comunicado>(`${base(conversacionId)}/anular`, { MOTIVO: motivo }, req),
+})
+
+const cancelarCola = encolable({
+  kind: "comunicados.cancelar",
+  entityKey: (p: { conversacionId: number }) => `comunicado:${p.conversacionId}`,
+  describe: () => ({ titulo: "Cancelar comunicado programado", detalle: "", ruta: RUTA_COMUNICADOS }),
+  invalidates: (p) => invalidaComunicado(p.conversacionId),
+  applyOptimistic: (qc, p) =>
+    qc.setQueryData<Comunicado>(chatKeys.comunicado(p.conversacionId), (c) => (c ? { ...c, estado: "CANCELADO" } : c)),
+  send: ({ conversacionId }: { conversacionId: number }, req?: AxiosRequestConfig) =>
+    evalCol.patchRow<Comunicado>(`${base(conversacionId)}/cancelar`, {}, req),
+})
+
 export function useEditarComunicado(conversacionId: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (v: CrearComunicadoInput): Promise<ResultadoComunicado<Comunicado>> => {
-      const c = await evalCol.patchRow<Comunicado>(base(conversacionId), cuerpoComunicado(v), conBorrador(v.borradorId))
-      return aplicarCambiosAdjuntos(conversacionId, c, v.quitarAdjuntos ?? [], v.archivos)
-    },
-    onSuccess: ({ dato }) => {
+    mutationFn: (v: CrearComunicadoInput) => editarCola({ conversacionId, v }),
+    networkMode: "always",
+    onSuccess: (r) => {
+      if (r.queued) return
+      const { dato } = r
       queryClient.setQueryData(chatKeys.comunicado(conversacionId), dato)
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: chatKeys.conversaciones }),
@@ -183,11 +225,14 @@ export function useEditarComunicado(conversacionId: number) {
   })
 }
 
-function useCambiarEstadoComunicado<V>(conversacionId: number, accion: (v: V) => Promise<Comunicado>) {
+function useCambiarEstadoComunicado<V>(conversacionId: number, accion: (v: V) => Promise<Comunicado & { queued?: boolean }>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: accion,
+    networkMode: "always",
     onSuccess: (dato) => {
+      // Encolado: el cache ya muestra el estado nuevo (optimista); la cola refresca al enviarse.
+      if (dato.queued) return
       queryClient.setQueryData(chatKeys.comunicado(conversacionId), dato)
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: chatKeys.conversaciones }),
@@ -201,16 +246,12 @@ function useCambiarEstadoComunicado<V>(conversacionId: number, accion: (v: V) =>
 
 /** Publicado o Vencido → Anulado, con motivo obligatorio. */
 export function useAnularComunicado(conversacionId: number) {
-  return useCambiarEstadoComunicado(conversacionId, (motivo: string) =>
-    evalCol.patchRow<Comunicado>(`${base(conversacionId)}/anular`, { MOTIVO: motivo }),
-  )
+  return useCambiarEstadoComunicado(conversacionId, (motivo: string) => anularCola({ conversacionId, motivo }))
 }
 
 /** Programado → Cancelado (sin motivo: aún no se ha publicado). */
 export function useCancelarComunicado(conversacionId: number) {
-  return useCambiarEstadoComunicado(conversacionId, (_: void) =>
-    evalCol.patchRow<Comunicado>(`${base(conversacionId)}/cancelar`, {}),
-  )
+  return useCambiarEstadoComunicado(conversacionId, (_: void) => cancelarCola({ conversacionId }))
 }
 
 /** "N archivos no se pudieron adjuntar: a.pdf (motivo)". */
