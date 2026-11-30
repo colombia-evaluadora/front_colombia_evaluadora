@@ -8,7 +8,7 @@ import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle, Tabl
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon } from "@/components/ui/icons"
+import { ControlPointIcon, PersonAddIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { paths } from "@/config/paths"
@@ -23,6 +23,7 @@ import { FILTROS_VACIOS, type PiarFiltros, type PiarRow } from "@/features/gesti
 import { usePiarAccess } from "@/features/gestion-estudiantil/inclusion/piar/api/use-piar-access"
 import { BusquedaPiar } from "@/features/gestion-estudiantil/inclusion/piar/components/busqueda-piar"
 import { buildColumnasPiar, ORDEN_PIAR } from "@/features/gestion-estudiantil/inclusion/piar/components/columnas-piar"
+import { DialogProfesionalCargo, type DialogoProfesional } from "@/features/gestion-estudiantil/inclusion/piar/components/dialogos/dialog-profesional-cargo"
 import { AvisoPiar } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
 
 type Pestana = "piar" | "orientacion" | "informe"
@@ -87,9 +88,24 @@ function PiarListaContent() {
   const irFicha = (row: PiarRow, accion?: "acta" | "cerrar") =>
     navigate({ to: paths.app.piarFicha.getHref(row.id), search: accion ? { accion } : {} })
 
-  const columns = conOrdenServidor(columnasGestionables(buildColumnasPiar({ access, prefetch, irFicha })), ORDEN_PIAR)
+  const [dialogoProfesional, setDialogoProfesional] = useState<DialogoProfesional | null>(null)
+  const hayAsignables = (data?.rows ?? []).some((r) => r.puede_asignar_profesional)
 
-  const { table } = useDataTable({
+  const columns = conOrdenServidor(
+    columnasGestionables(
+      buildColumnasPiar({
+        access,
+        prefetch,
+        irFicha,
+        hayAsignables,
+        asignarProfesional: (fila) => setDialogoProfesional({ tipo: "asignar", filas: [fila] }),
+        tomarACargo: (fila) => setDialogoProfesional({ tipo: "tomar", fila }),
+      }),
+    ),
+    ORDEN_PIAR,
+  )
+
+  const { table, selectedRows, resetSelection } = useDataTable({
     columns,
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? 1,
@@ -103,7 +119,9 @@ function PiarListaContent() {
     columnVisibilityStorageKey: "piar-column-visibility",
   })
 
-  const badgeCount = Object.values(filtros).filter(Boolean).length
+  const seleccionadas = selectedRows.filter((r) => r.puede_asignar_profesional)
+
+  const badgeCount =Object.values(filtros).filter(Boolean).length
   const hayFiltros = Boolean(search) || badgeCount > 0
 
   return (
@@ -112,10 +130,24 @@ function PiarListaContent() {
         <TableScreenTitle
           action={
             pestana === "piar" ? (
-              <Button size="sm" disabled={!access.puedeCrearPiar} onClick={() => navigate({ to: paths.app.piarNuevo.getHref() })}>
-                <ControlPointIcon data-icon="inline-start" />
-                Nuevo PIAR
-              </Button>
+              <div className="flex items-center gap-2">
+                {hayAsignables && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    color="neutral"
+                    disabled={seleccionadas.length === 0}
+                    onClick={() => setDialogoProfesional({ tipo: "asignar", filas: seleccionadas })}
+                  >
+                    <PersonAddIcon data-icon="inline-start" />
+                    Asignar a varios
+                  </Button>
+                )}
+                <Button size="sm" disabled={!access.puedeCrearPiar} onClick={() => navigate({ to: paths.app.piarNuevo.getHref() })}>
+                  <ControlPointIcon data-icon="inline-start" />
+                  Nuevo PIAR
+                </Button>
+              </div>
             ) : pestana === "orientacion" ? (
               <Button size="sm" disabled={!access.puedeCrearAtencion} onClick={() => navigate({ to: paths.app.atencionNueva.getHref() })}>
                 <ControlPointIcon data-icon="inline-start" />
@@ -173,6 +205,7 @@ function PiarListaContent() {
         />
       </TableScreenBody>
       )}
+      <DialogProfesionalCargo dialogo={dialogoProfesional} onClose={() => setDialogoProfesional(null)} onHecho={resetSelection} />
     </>
   )
 }

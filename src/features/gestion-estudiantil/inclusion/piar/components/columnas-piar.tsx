@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { EyeIcon, FileUploadOutlinedIcon, LockIcon, PencilIcon } from "@/components/ui/icons"
+import { Checkbox } from "@/components/ui/checkbox"
+import { EyeIcon, FileUploadOutlinedIcon, LockIcon, PencilIcon, PersonAddIcon, PersonCheckIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
@@ -25,10 +26,36 @@ interface Opciones {
   access: { veAvisoSinPiar: boolean }
   prefetch: (id: number) => void
   irFicha: (row: PiarRow, accion?: "acta" | "cerrar") => void
+  asignarProfesional: (row: PiarRow) => void
+  tomarACargo: (row: PiarRow) => void
+  hayAsignables: boolean
 }
 
-export function buildColumnasPiar({ access, prefetch, irFicha }: Opciones): ColumnDef<PiarRow>[] {
+export function buildColumnasPiar({ access, prefetch, irFicha, asignarProfesional, tomarACargo, hayAsignables }: Opciones): ColumnDef<PiarRow>[] {
   const columnas: ColumnDef<PiarRow>[] = [
+    {
+      // ASG.3: la selección alimenta «Asignar a varios»; solo se marcan las filas que `puede_asignar_profesional`.
+      id: "select",
+      enableHiding: false,
+      enableSorting: false,
+      size: 32,
+      header: ({ table }) => (
+        <Checkbox
+          aria-label="Seleccionar página"
+          checked={table.getIsAllPageRowsSelected()}
+          indeterminate={!table.getIsAllPageRowsSelected() && table.getIsSomePageRowsSelected()}
+          onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
+        />
+      ),
+      cell: ({ row }) =>
+        row.original.puede_asignar_profesional ? (
+          <Checkbox
+            aria-label={`Seleccionar ${row.original.estudiante_nombre}`}
+            checked={row.getIsSelected()}
+            onCheckedChange={(v) => row.toggleSelected(!!v)}
+          />
+        ) : null,
+    },
     {
       id: "estudiante",
       accessorKey: "estudiante_nombre",
@@ -74,10 +101,24 @@ export function buildColumnasPiar({ access, prefetch, irFicha }: Opciones): Colu
       cell: ({ row }) => <span className="block text-center tabular-nums">{row.original.seguimientos_pendientes}</span>,
     },
     {
+      id: "profesional",
+      accessorKey: "profesional_cargo",
+      enableSorting: false,
+      header: "Profesional a cargo",
+      cell: ({ row }) =>
+        row.original.profesional_cargo ? (
+          <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.profesional_cargo}</span>
+        ) : (
+          <Badge variant="soft" color="muted" className="whitespace-normal">
+            <span>Sin profesional a cargo</span>
+          </Badge>
+        ),
+    },
+    {
       id: "actions",
       enableHiding: false,
       header: () => null,
-      size: anchoAccionesFila(4),
+      size: anchoAccionesFila(6),
       cell: ({ row }) => {
         const r = row.original
         return (
@@ -94,6 +135,14 @@ export function buildColumnasPiar({ access, prefetch, irFicha }: Opciones): Colu
                 onSelect: () => irFicha(r, "acta"),
               },
               { id: "cerrar", label: "Cerrar", icon: <LockIcon />, disabled: !r.puede_cerrar, onSelect: () => irFicha(r, "cerrar") },
+              {
+                id: "asignar-profesional",
+                label: r.fk_tfuncionario_cargo != null ? "Reasignar profesional a cargo" : "Asignar profesional a cargo",
+                icon: <PersonAddIcon />,
+                disabled: !r.puede_asignar_profesional,
+                onSelect: () => asignarProfesional(r),
+              },
+              { id: "tomar", label: "Tomar a cargo", icon: <PersonCheckIcon />, disabled: !r.puede_tomar_a_cargo, onSelect: () => tomarACargo(r) },
             ]}
           />
         )
@@ -101,5 +150,8 @@ export function buildColumnasPiar({ access, prefetch, irFicha }: Opciones): Colu
     },
   ]
   // Las cifras cuentan todo el PIAR y el docente solo ve lo de sus asignaturas (Regla 1).
-  return access.veAvisoSinPiar ? columnas : columnas.filter((c) => c.id !== "ajustes" && c.id !== "pendientes")
+  const sinCifras = (c: ColumnDef<PiarRow>) => access.veAvisoSinPiar || (c.id !== "ajustes" && c.id !== "pendientes")
+  // La casilla solo existe para quien puede asignar a alguna fila de la página.
+  const conCasilla = (c: ColumnDef<PiarRow>) => hayAsignables || c.id !== "select"
+  return columnas.filter((c) => sinCifras(c) && conCasilla(c))
 }
