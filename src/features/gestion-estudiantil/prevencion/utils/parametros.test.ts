@@ -12,6 +12,7 @@ import {
 const base: ParametrosRiesgo = {
   fk_testablecimiento: 1,
   inasist_consec_alerta: 3,
+  inasist_consec_alerta_extraedad: 1,
   caida_ra_alerta: null,
   caida_ra_referencia: 3.8,
   areas_reprobadas_alerta: 2,

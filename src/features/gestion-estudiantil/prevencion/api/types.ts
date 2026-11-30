@@ -320,6 +320,7 @@ export interface AlertasEstudiante {
 export interface ParametrosRiesgo {
   fk_testablecimiento: number
   inasist_consec_alerta: number
+  inasist_consec_alerta_extraedad: number
   caida_ra_alerta: number | null
   caida_ra_referencia: number | null
   areas_reprobadas_alerta: number
@@ -603,6 +604,7 @@ export interface RegistrarAvanceInput {
 export interface GuardarParametrosInput {
   ESTABLECIMIENTO: number
   INASIST_CONSEC_ALERTA: number
+  INASIST_CONSEC_ALERTA_EXTRAEDAD: number
   CAIDA_RA_ALERTA: number | null
   AREAS_REPROBADAS_ALERTA: number
   INASIST_CONSEC_INTERVENCION: number

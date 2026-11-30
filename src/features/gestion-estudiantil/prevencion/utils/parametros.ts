@@ -6,6 +6,7 @@ export const AVISO_PARAMETROS =
 
 export type CampoEntero =
   | "inasistAlerta"
+  | "inasistAlertaExtraedad"
   | "areas"
   | "intervencion"
   | "reintConsec"
@@ -38,6 +39,7 @@ interface DefCampoEntero {
 /** Campos enteros en el orden del prototipo (G.10.RIE.1); la caída del RA va aparte (decimal y opcional). */
 export const CAMPOS_ENTEROS: DefCampoEntero[] = [
   { campo: "inasistAlerta", label: "Inasistencias consecutivas para alerta", min: 2, max: 30, predeterminado: 3, ayuda: "Inasistencias injustificadas." },
+  { campo: "inasistAlertaExtraedad", label: "Inasistencias consecutivas para alerta en extraedad", min: 1, max: 30, predeterminado: 1, ayuda: "Solo para estudiantes en extraedad." },
   { campo: "areas", label: "Asignaturas reprobadas para alerta", min: 1, max: 20, predeterminado: 2 },
   { campo: "intervencion", label: "Inasistencias consecutivas de intervención", min: 3, max: 60, predeterminado: 5, ayuda: "Mayor que las inasistencias para alerta." },
   { campo: "reintConsec", label: "Inasistencias consecutivas de reintegración", min: 3, max: 60, predeterminado: 10, ayuda: "Mayor que las de intervención." },
@@ -67,6 +69,7 @@ const texto = (n: number) => String(n)
 export function valoresIniciales(p: ParametrosRiesgo): ValoresParametros {
   return {
     inasistAlerta: texto(p.inasist_consec_alerta),
+    inasistAlertaExtraedad: texto(p.inasist_consec_alerta_extraedad ?? 1),
     caidaRa: p.caida_ra_alerta == null ? "" : String(p.caida_ra_alerta).replace(".", ","),
     areas: texto(p.areas_reprobadas_alerta),
     intervencion: texto(p.inasist_consec_intervencion),
@@ -133,6 +136,7 @@ export function parametrosParaBackend(establecimiento: number, v: ValoresParamet
   return {
     ESTABLECIMIENTO: establecimiento,
     INASIST_CONSEC_ALERTA: Number(v.inasistAlerta),
+    INASIST_CONSEC_ALERTA_EXTRAEDAD: Number(v.inasistAlertaExtraedad),
     CAIDA_RA_ALERTA: v.caidaRa.trim() ? parseDecimal(v.caidaRa) : null,
     AREAS_REPROBADAS_ALERTA: Number(v.areas),
     INASIST_CONSEC_INTERVENCION: Number(v.intervencion),
