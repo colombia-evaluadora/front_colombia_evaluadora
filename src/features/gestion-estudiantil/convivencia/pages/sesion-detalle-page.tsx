@@ -1,6 +1,7 @@
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
-import { dia } from "@/features/gestion-estudiantil/convivencia/utils/comite"
+import { dia, esRealizada } from "@/features/gestion-estudiantil/convivencia/utils/comite"
+import { BadgeEstadoSesion } from "@/features/gestion-estudiantil/convivencia/components/comite/badge-estado-sesion"
 import { Button } from "@/components/ui/button"
 import { ArrowLeftIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -24,6 +25,8 @@ import { useSesionDetalle } from "@/features/gestion-estudiantil/convivencia/hoo
 
 function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; periodo: number | undefined; etiqueta: string }) {
   const d = useSesionDetalle(sesion, periodo)
+  // Una convocatoria no tiene asistentes, quórum ni acta hasta que se registra la sesión.
+  const realizada = esRealizada(sesion)
 
   return (
     <>
@@ -32,10 +35,12 @@ function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; perio
           ruta="Convivencia › Comité"
           action={
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" color="neutral" onClick={d.descargar} disabled={d.descargando}>
-                <IconoCarga cargando={d.descargando}><FileDownloadOutlinedIcon data-icon="inline-start" /></IconoCarga>
-                Descargar acta
-              </Button>
+              {realizada && (
+                <Button size="sm" variant="outline" color="neutral" onClick={d.descargar} disabled={d.descargando}>
+                  <IconoCarga cargando={d.descargando}><FileDownloadOutlinedIcon data-icon="inline-start" /></IconoCarga>
+                  Descargar acta
+                </Button>
+              )}
               <Button size="sm" variant="outline" color="neutral" onClick={d.volver}>
                 <ArrowLeftIcon data-icon="inline-start" />
                 Volver
@@ -45,7 +50,7 @@ function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; perio
         >
           <span className="inline-flex flex-wrap items-center gap-2">
             Sesión del {formatFecha(dia(sesion.fecha))}
-            <BadgeQuorum conQuorum={sesion.con_quorum} />
+            {realizada ? <BadgeQuorum conQuorum={sesion.con_quorum} /> : <BadgeEstadoSesion estado={sesion.estado} nombre={sesion.estado_nombre} />}
           </span>
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
@@ -54,12 +59,12 @@ function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; perio
       <TableScreenBody>
         <div className="flex flex-col gap-6 pb-6">
           <DatosSesion sesion={sesion} periodo={etiqueta} />
-          <AsistentesSesion sesion={sesion} />
+          {realizada && <AsistentesSesion sesion={sesion} />}
           <EleccionSesion sesion={sesion} />
           <CasosSesion sesion={sesion} />
           <OtrosTemasSesion sesion={sesion} />
           <AdjuntosSesion sesion={sesion} />
-          <ActaSesion sesion={sesion} descargando={d.descargando} onDescargar={d.descargar} />
+          {realizada && <ActaSesion sesion={sesion} descargando={d.descargando} onDescargar={d.descargar} />}
         </div>
       </TableScreenBody>
     </>

@@ -4,7 +4,11 @@ import { queueNotice, useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 
 import type { ComiteDetalle, SesionDetalle } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
-import { useActualizarSesionMutation, useCrearSesionMutation } from "@/features/gestion-estudiantil/convivencia/api/mutations/comite"
+import {
+  useActualizarSesionMutation,
+  useCrearSesionMutation,
+  useRegistrarDesdeConvocatoriaMutation,
+} from "@/features/gestion-estudiantil/convivencia/api/mutations/comite"
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { useQuorumQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-comite-query"
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
@@ -12,6 +16,7 @@ import { useComiteNavegacion } from "@/features/gestion-estudiantil/convivencia/
 import {
   asistentesVigentes,
   casoVacio,
+  desdeConvocatoria,
   desdeSesion,
   eleccionVacia,
   integrantesVigentesEn,
@@ -31,17 +36,22 @@ interface Params {
   comite: ComiteDetalle
   /** Sesión que se modifica; ausente al crear. */
   sesion?: SesionDetalle
+  /** Convocatoria que se registra como sesión (G.2.COM.SES.3c): precarga sus datos y la pasa a Realizada. */
+  convocatoria?: SesionDetalle
 }
 
 /** Estado, cálculo de asistentes vigentes y quórum, validación y envío de Nueva sesión / Modificar (G.2.COM.SES.3). */
-export function useSesionForm({ periodo, comite, sesion }: Params) {
+export function useSesionForm({ periodo, comite, sesion, convocatoria }: Params) {
   const editar = sesion != null
   const { notify } = useNotify()
   const nav = useComiteNavegacion()
-  const [v, setV] = useState<ValoresSesion>(() => (sesion ? desdeSesion(sesion) : valoresSesionVacios()))
+  const [v, setV] = useState<ValoresSesion>(() =>
+    sesion ? desdeSesion(sesion) : convocatoria ? desdeConvocatoria(convocatoria) : valoresSesionVacios(),
+  )
   const [intento, setIntento] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const crear = useCrearSesionMutation()
+  const registrarConvocatoria = useRegistrarDesdeConvocatoriaMutation()
   const actualizar = useActualizarSesionMutation()
 
   const set = (patch: Partial<ValoresSesion>) => setV((prev) => ({ ...prev, ...patch }))
@@ -106,6 +116,7 @@ export function useSesionForm({ periodo, comite, sesion }: Params) {
     try {
       const input = sesionInput({ ...v, asistentes }, conformacion)
       if (editar) await actualizar.mutateAsync({ sesionId: sesion.id, ...input })
+      else if (convocatoria) await registrarConvocatoria.mutateAsync({ sesionId: convocatoria.id, ...input })
       else await crear.mutateAsync({ comiteId: comite.fk_comite as number, ...input })
       queueNotice(editar ? "Sesión modificada." : "Sesión registrada.", { variant: "success" })
       if (editar) nav.aSesion(sesion.id)
@@ -119,6 +130,7 @@ export function useSesionForm({ periodo, comite, sesion }: Params) {
 
   return {
     editar,
+    desdeConvocatoria: convocatoria != null,
     v,
     set,
     errores,
