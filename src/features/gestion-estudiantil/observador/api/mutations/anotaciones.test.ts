@@ -9,8 +9,10 @@ vi.mock("@/lib/eval-col-client", () => ({
   evalCol: { putRow: (...a: unknown[]) => putRow(...a), postRow: (...a: unknown[]) => postRow(...a) },
 }))
 vi.mock("@/lib/report-client", () => ({ downloadReport: vi.fn() }))
+vi.mock("@/lib/files", () => ({ postMultipart: vi.fn() }))
 
 import "@/features/gestion-estudiantil/observador/api/mutations/anotaciones"
+import "@/features/gestion-estudiantil/observador/api/firmado"
 import { observadorKeys } from "@/features/gestion-estudiantil/observador/api/query-keys"
 import type { AnotacionRow } from "@/features/gestion-estudiantil/observador/api/types"
 import { getOutboxHandler } from "@/lib/offline/outbox/registry"
@@ -36,6 +38,20 @@ describe("Observador sin conexión (outbox)", () => {
     const [url, body, config] = post.mock.calls[0]
     expect(url).toBe("/eval-col/gestion-estudiantil/observador")
     expect(body).toMatchObject({ FK_MATRICULAS: [1, 2], OBSERVACION: "hola", REQUIERE_MEDIACION: true })
+    expect(config.headers["Idempotency-Key"]).toBe("clave-fija")
+  })
+
+  it("observador firmado: sube el PDF guardado y registra el firmado con su pk y la clave fija", async () => {
+    const h = getOutboxHandler<Record<string, unknown>>("observador.firmado")!
+    const resolveFile = vi.fn().mockResolvedValue(55)
+    await h.send(
+      { FK_MATRICULA: 3, FK_PERIODO_EVALUACION: null, FECHA_FIRMA: "2026-11-03", archivo: "firmado", archivoNombre: "f.pdf" },
+      { ...ctx, resolveFile },
+    )
+    expect(resolveFile).toHaveBeenCalledWith("firmado")
+    const [url, body, config] = postRow.mock.calls[0]
+    expect(url).toBe("/gestion-estudiantil/observador/firmado")
+    expect(body).toEqual({ FK_MATRICULA: 3, FK_PERIODO_EVALUACION: null, FECHA_FIRMA: "2026-11-03", FK_ARCHIVO: 55 })
     expect(config.headers["Idempotency-Key"]).toBe("clave-fija")
   })
 
