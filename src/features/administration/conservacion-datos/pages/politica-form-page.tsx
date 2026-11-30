@@ -1,22 +1,35 @@
 import { useState } from "react"
+import { useNavigate, useParams } from "@tanstack/react-router"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
-import { MarcoOpciones } from "@/components/marco-opciones"
+import {
+  TableScreen,
+  TableScreenBody,
+  TableScreenHeader,
+  TableScreenTitle,
+} from "@/components/layout/table-screen"
+import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
-import { useNotify } from "@/components/notice/notice-context"
+import { NoticeProvider, queueNotice } from "@/components/notice/notice-context"
+import { FormSectionHeading } from "@/components/form-section-heading"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Card, CardContent } from "@/components/ui/card"
 import { FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
-import { isFieldInvalid, useAppForm } from "@/lib/forms"
 import { toDigitsOnly } from "@/lib/text-input"
+import { isFieldInvalid, useAppForm } from "@/lib/forms"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
-import { useGuardedDialog } from "@/features/establishment/academic-period/hooks/use-guarded-dialog"
 
 import { useSavePolitica } from "@/features/administration/conservacion-datos/api/mutations/conservacion-mutations"
-import { useModulosQuery } from "@/features/administration/conservacion-datos/api/query/use-conservacion-queries"
+import {
+  useModulosQuery,
+  usePoliticaQuery,
+} from "@/features/administration/conservacion-datos/api/query/use-conservacion-queries"
 import {
   politicaFormSchema,
   toTipoRegistroInput,
@@ -31,15 +44,35 @@ import {
 } from "@/features/administration/conservacion-datos/api/types"
 
 const FORM_ID = "politica-form"
+// Fuentes de TCONSERVACION_FUENTE (V591): el back enlaza la política por nombre.
+const TIPOS_CON_FUENTE = "«Observador» y «Casos de convivencia»"
+const LISTADO = paths.app.conservacionDatos.getHref()
 
-/**
- * Nueva política y Modificar (S.12.POL.2 / POL.3) en un modal, a pedido: el md los pone en una pantalla
- * propia. Mismo formulario para los dos: tipo de registro, módulo, permanente, plazo mínimo, desde cuándo
- * se cuenta, disposición final y estado. Con Permanente en Sí no hay plazo, desde ni disposición.
- */
-export function DialogPolitica({ politica, onClose }: { politica: Politica | null; onClose: () => void }) {
-  const { notify } = useNotify()
+/** S.12.POL.2 (nueva) y S.12.POL.3 (modificar): misma pantalla, distinto origen de datos. */
+export function PoliticaFormPage() {
+  const { politicaId } = useParams({ strict: false }) as { politicaId?: string }
+  const id = politicaId ? Number(politicaId) : null
+  const { data, isPending, isError, error } = usePoliticaQuery(id)
+
+  return (
+    <NoticeProvider>
+      {id == null ? (
+        <PoliticaForm politica={null} />
+      ) : isError ? (
+        <ErrorNoticeBanner error={error} />
+      ) : isPending ? (
+        <Skeleton className="h-72" />
+      ) : (
+        <PoliticaForm key={data.pkPolitica} politica={data} />
+      )}
+    </NoticeProvider>
+  )
+}
+
+function PoliticaForm({ politica }: { politica: Politica | null }) {
+  const navigate = useNavigate()
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const { data: modulos = [] } = useModulosQuery()
   const save = useSavePolitica()
 
@@ -64,8 +97,8 @@ export function DialogPolitica({ politica, onClose }: { politica: Politica | nul
           tipoRegistro: value.tipoRegistro.trim(),
           plazoMinimo: value.permanente ? null : Number(value.plazoMinimo),
         })
-        notify(politica ? SUCCESS_MESSAGES.politicaConservacion.updated : SUCCESS_MESSAGES.politicaConservacion.created)
-        onClose()
+        queueNotice(politica ? SUCCESS_MESSAGES.politicaConservacion.updated : SUCCESS_MESSAGES.politicaConservacion.created)
+        navigate({ to: LISTADO })
       } catch (err) {
         // 409: tipo de registro repetido, con el texto del back.
         setNotice({ id: Date.now(), message: getErrorMessage(err) })
@@ -73,28 +106,50 @@ export function DialogPolitica({ politica, onClose }: { politica: Politica | nul
     },
   })
 
-  const { confirmDiscardOpen, requestClose, onOpenChange, discardDialogProps } = useGuardedDialog({
-    isSaving: save.isPending,
-    isDirty: () => JSON.stringify(form.state.values) !== JSON.stringify(defaultValues),
-    onOpen: () => {},
-    onClose,
-  })
+  function cancelar() {
+    if (save.isPending) return
+    if (JSON.stringify(form.state.values) !== JSON.stringify(defaultValues)) setConfirmDiscard(true)
+    else navigate({ to: LISTADO })
+  }
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl" inert={confirmDiscardOpen}>
-        <DialogHeader>
-          <DialogTitle>{politica ? `Modificar política: ${politica.tipoRegistro}` : "Nueva política"}</DialogTitle>
-        </DialogHeader>
-        <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant="error" />
-
+    <TableScreen>
+      <TableScreenHeader>
+        <TableScreenTitle
+          ruta="Conservación de datos"
+          action={
+            <div className="flex items-center gap-2">
+              <p className="mr-2 hidden text-xs text-muted-foreground sm:block">Los campos marcados con * son obligatorios</p>
+              <Button size="sm" variant="outline" color="neutral" onClick={cancelar}>
+                <XIcon data-icon="inline-start" />
+                Cancelar
+              </Button>
+              <Button size="sm" color="primary" type="submit" form={FORM_ID} disabled={save.isPending}>
+                {save.isPending ? (
+                  <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <FloppyDiskIcon data-icon="inline-start" />
+                )}
+                Guardar
+              </Button>
+            </div>
+          }
+        >
+          {politica ? politica.tipoRegistro : "Nueva política"}
+        </TableScreenTitle>
+      </TableScreenHeader>
+      <TableScreenBody>
+        <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant="error" className="mb-4" />
+        <Card className="rounded-md border border-border py-5">
+          <CardContent className="grid gap-5">
+            <FormSectionHeading>Datos de la política</FormSectionHeading>
         <form
           id={FORM_ID}
           onSubmit={(e) => {
             e.preventDefault()
             form.handleSubmit()
           }}
-          className="grid gap-x-6 gap-y-6 pt-2 sm:grid-cols-2"
+          className="grid max-w-6xl gap-x-6 gap-y-6 md:grid-cols-3"
         >
           <form.AppField name="tipoRegistro">
             {(f) => (
@@ -105,6 +160,11 @@ export function DialogPolitica({ politica, onClose }: { politica: Politica | nul
                 showCounter
                 transform={toTipoRegistroInput}
                 placeholder="Ej. Observador"
+                description={
+                  politica && !politica.permanente && !politica.conFuente
+                    ? `La plataforma aún no lee los registros de este tipo: no vencerá. Hoy vencen ${TIPOS_CON_FUENTE}.`
+                    : `Hoy la plataforma sabe hacer vencer ${TIPOS_CON_FUENTE}; con otro nombre, la política no vence.`
+                }
               />
             )}
           </form.AppField>
@@ -120,9 +180,9 @@ export function DialogPolitica({ politica, onClose }: { politica: Politica | nul
           </form.AppField>
           <form.Field name="permanente">
             {(field) => (
-              // Reglas de UI: el interruptor va en el recuadro de opciones.
+              // Reglas de UI (§13): el interruptor va en el recuadro de opciones.
               <MarcoOpciones id="politica-permanente" label="Permanente" required>
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 text-sm">
                   <Switch
                     size="sm"
                     round
@@ -139,7 +199,7 @@ export function DialogPolitica({ politica, onClose }: { politica: Politica | nul
           <form.Subscribe selector={(st) => st.values.permanente}>
             {(permanente) =>
               permanente ? (
-                <p className="self-center rounded-md bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
+                <p className="rounded-md bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground md:col-span-3">
                   Un registro permanente no vence ni se dispone: no lleva plazo ni disposición final.
                 </p>
               ) : (
@@ -159,11 +219,11 @@ export function DialogPolitica({ politica, onClose }: { politica: Politica | nul
                     {(field) => (
                       <Opciones
                         legend="Se cuenta desde"
-                        className="sm:col-span-2"
+                        className="md:col-span-2"
                         value={field.state.value}
                         onChange={(v) => field.handleChange(v as CuentaDesde)}
                         labels={CUENTA_DESDE_LABELS}
-                        // El validador corre en cada cambio del form: el error solo se muestra al tocar el campo o al guardar.
+                        // El validador corre en cada cambio: el error solo se muestra al tocar el campo o al guardar.
                         error={isFieldInvalid(field, form.state.submissionAttempts) ? field.state.meta.errors[0]?.message : undefined}
                       />
                     )}
@@ -175,6 +235,7 @@ export function DialogPolitica({ politica, onClose }: { politica: Politica | nul
                         value={field.state.value}
                         onChange={(v) => field.handleChange(v as Disposicion)}
                         labels={DISPOSICION_LABELS}
+                        // El validador corre en cada cambio: el error solo se muestra al tocar el campo o al guardar.
                         error={isFieldInvalid(field, form.state.submissionAttempts) ? field.state.meta.errors[0]?.message : undefined}
                       />
                     )}
@@ -195,29 +256,19 @@ export function DialogPolitica({ politica, onClose }: { politica: Politica | nul
             )}
           </form.Field>
         </form>
-
-        <DialogFooter className="sm:items-center">
-          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
-          <Button variant="outline" color="neutral" size="sm" type="button" onClick={requestClose}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button size="sm" color="primary" type="submit" form={FORM_ID} disabled={save.isPending} aria-busy={save.isPending}>
-            {save.isPending ? (
-              <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
-            Guardar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-      <ConfirmDiscardDialog {...discardDialogProps} />
-    </Dialog>
+          </CardContent>
+        </Card>
+      </TableScreenBody>
+      <ConfirmDiscardDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        onConfirm={() => navigate({ to: LISTADO })}
+      />
+    </TableScreen>
   )
 }
 
-/** Opción única en línea, como en el prototipo, dentro del recuadro de opciones (reglas de UI). */
+/** Opción única en línea, como en el prototipo, dentro del recuadro de opciones (reglas de UI §13). */
 function Opciones({
   legend,
   value,
@@ -236,7 +287,12 @@ function Opciones({
   const id = `politica-${legend.toLowerCase().replace(/\s+/g, "-")}`
   return (
     <MarcoOpciones id={id} label={legend} required error={error} className={className}>
-      <RadioGroup aria-labelledby={`${id}-label`} value={value ?? ""} onValueChange={(v) => onChange(v as string)}>
+      <RadioGroup
+        aria-labelledby={`${id}-label`}
+        className="flex flex-wrap gap-x-6 gap-y-2 lg:flex-nowrap"
+        value={value ?? ""}
+        onValueChange={(v) => onChange(v as string)}
+      >
         {Object.entries(labels).map(([key, label]) => (
           <label key={key} className="flex items-center gap-2 text-sm whitespace-nowrap">
             <RadioGroupItem value={key} />

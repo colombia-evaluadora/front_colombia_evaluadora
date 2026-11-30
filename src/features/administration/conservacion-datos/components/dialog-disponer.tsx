@@ -1,6 +1,5 @@
 import { useRef, useState } from "react"
 
-import { MarcoOpciones } from "@/components/marco-opciones"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -9,7 +8,6 @@ import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   ArchiveIcon,
-  EyeSlashIcon,
   FileUploadOutlinedIcon,
   InfoIcon,
   LockIcon,
@@ -17,32 +15,29 @@ import {
   WarningIcon,
   XIcon,
 } from "@/components/ui/icons"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input, inputTriggerVariants, inputVariants } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
-import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
 import { fileTooLarge, invalidFileType, required } from "@/lib/forms/messages"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
+import { cn } from "@/lib/utils"
 
 import { useDisponer } from "@/features/administration/conservacion-datos/api/mutations/conservacion-mutations"
 import { ACTA_MAX_BYTES } from "@/features/administration/conservacion-datos/api/schema"
 import {
-  ALMACENAMIENTO_NO_RESPONDE,
   ARCHIVAR_NO_DISPONIBLE,
   DISPOSICION_LABELS,
-  type Disposicion,
   type Vencido,
 } from "@/features/administration/conservacion-datos/api/types"
 
 const MOTIVO_MAX = 500
 
 /**
- * Modal Disponer (Sección 6.4): aplica la disposición de la política al lote,
- * con acta en PDF y motivo. Sin almacenamiento de archivo, Archivar queda
- * inactivo y solo se puede anonimizar (S.12.VEN.2).
+ * Modal Disponer (Sección 6.4): aplica al lote la disposición de la política,
+ * de solo lectura, con acta en PDF y motivo. Un lote de una política Archivar
+ * no se puede disponer mientras no haya almacenamiento del archivo histórico.
  */
 export function DialogDisponer({
   vencido,
@@ -53,17 +48,12 @@ export function DialogDisponer({
   vencido: Vencido
   almacenamientoArchivo: boolean
   onClose: () => void
-  /** Tras disponer, en lugar del aviso y cerrar (p. ej. el detalle del lote vuelve a Vencidos). */
+  /** Reemplaza el aviso y el cierre por defecto (p. ej. el detalle vuelve al listado). */
   onDispuesto?: () => void
 }) {
   const { notify } = useNotify()
   const inputRef = useRef<HTMLInputElement>(null)
   const archivarBloqueado = vencido.disposicion === "ARCHIVAR" && !almacenamientoArchivo
-  // Con almacenamiento: la de la política, de solo lectura. Sin él y política
-  // Archivar: hay que elegir Anonimizar a conciencia.
-  const [disposicion, setDisposicion] = useState<Disposicion | null>(
-    archivarBloqueado ? null : vencido.disposicion,
-  )
   const [acta, setActa] = useState<File | null>(null)
   const [motivo, setMotivo] = useState("")
   const [intentado, setIntentado] = useState(false)
@@ -83,8 +73,7 @@ export function DialogDisponer({
 
   const motivoLimpio = motivo.trim()
   const errores = {
-    disposicion: disposicion ? null : "Seleccione la disposición.",
-    acta: errorActa ?? (acta ? null : required("El acta", { femenino: true })),
+    acta: errorActa ?? (acta ? null : required("El acta")),
     motivo:
       motivoLimpio.length === 0
         ? required("El motivo")
@@ -109,17 +98,16 @@ export function DialogDisponer({
 
   function enviar() {
     setIntentado(true)
-    if (errores.disposicion || errores.acta || errores.motivo || !disposicion || !acta) return
+    if (archivarBloqueado || errores.acta || errores.motivo || !acta) return
     disponer.mutate({
       pkPolitica: vencido.pkPolitica,
       pkEstablecimiento: vencido.pkEstablecimiento,
-      disposicion,
       acta,
       motivo: motivoLimpio,
     })
   }
 
-  const accion = disposicion ? DISPOSICION_LABELS[disposicion] : "Disponer"
+  const accion = DISPOSICION_LABELS[vencido.disposicion]
 
   return (
     <Dialog open onOpenChange={(open) => !open && !disponer.isPending && onClose()}>
@@ -133,42 +121,11 @@ export function DialogDisponer({
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant="error" />
 
         <div className="grid gap-5 sm:grid-cols-2">
-          {archivarBloqueado ? (
-            <MarcoOpciones
-              id="disponer-disposicion"
-              label="Disposición"
-              required
-              className="sm:col-span-2"
-              error={intentado ? (errores.disposicion ?? undefined) : undefined}
-              descripcion={ALMACENAMIENTO_NO_RESPONDE}
-            >
-              <RadioGroup
-                aria-labelledby="disponer-disposicion-label"
-                value={disposicion ?? ""}
-                onValueChange={(v) => setDisposicion(v as Disposicion)}
-              >
-                <label className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem value="ANONIMIZAR" />
-                  Anonimizar
-                </label>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={<label className="flex cursor-not-allowed items-center gap-2 text-sm text-muted-foreground" />}
-                  >
-                    <RadioGroupItem value="ARCHIVAR" disabled />
-                    Archivar
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-72">{ALMACENAMIENTO_NO_RESPONDE}</TooltipContent>
-                </Tooltip>
-              </RadioGroup>
-            </MarcoOpciones>
-          ) : (
-            // Reglas de UI: campo de solo lectura con label flotante y candado (como en Criterios de prioridad).
-            <Field variant="outlined" data-disabled>
-              <FieldLabel htmlFor="disponer-disposicion">
-                Disposición<span data-required-mark="">*</span>
-              </FieldLabel>
-              <div className="relative">
+          {/* Reglas de UI: campo de solo lectura con label flotante y candado. */}
+          <Field variant="outlined" data-disabled>
+            <FieldLabel htmlFor="disponer-disposicion">Disposición</FieldLabel>
+            <Tooltip>
+              <TooltipTrigger render={<div className="relative" />}>
                 <Input
                   id="disponer-disposicion"
                   value={DISPOSICION_LABELS[vencido.disposicion]}
@@ -177,15 +134,23 @@ export function DialogDisponer({
                   className="pr-9"
                 />
                 <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              </div>
-              <FieldDescription>La de la política.</FieldDescription>
-            </Field>
-          )}
+              </TooltipTrigger>
+              {archivarBloqueado ? (
+                // Texto emergente de S.12.VEN.2.
+                <TooltipContent className="max-w-72">El almacenamiento del archivo aún no está habilitado.</TooltipContent>
+              ) : null}
+            </Tooltip>
+            <FieldDescription>
+              {archivarBloqueado
+                ? "El almacenamiento del archivo histórico no está configurado."
+                : "La de la política."}
+            </FieldDescription>
+          </Field>
 
-          {/* Carga del acta como un campo más: label flotante sobre el borde, 40 px, ícono de carga a la derecha. */}
+          {/* Acta como un campo más: label flotante sobre el borde, 40 px, ícono de carga a la derecha. */}
           <Field variant="outlined" data-invalid={(intentado || errorActa) && errores.acta ? true : undefined}>
             <FieldLabel htmlFor="disponer-acta">
-              Acta<span data-required-mark="">*</span>
+              Acta<span className="text-red"> *</span>
             </FieldLabel>
             <input
               ref={inputRef}
@@ -223,11 +188,11 @@ export function DialogDisponer({
 
           <Field
             variant="outlined"
-            className={archivarBloqueado ? "" : "sm:col-span-2"}
+            className="sm:col-span-2"
             data-invalid={intentado && errores.motivo ? true : undefined}
           >
             <FieldLabel htmlFor="disponer-motivo">
-              Motivo<span data-required-mark="">*</span>
+              Motivo<span className="text-red"> *</span>
             </FieldLabel>
             <Textarea
               id="disponer-motivo"
@@ -271,13 +236,11 @@ export function DialogDisponer({
           <Button
             size="sm"
             color="primary"
-            disabled={disponer.isPending || (archivarBloqueado && !disposicion)}
+            disabled={disponer.isPending || archivarBloqueado}
             onClick={enviar}
           >
             {disponer.isPending ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            ) : disposicion === "ANONIMIZAR" ? (
-              <EyeSlashIcon data-icon="inline-start" />
             ) : (
               <ArchiveIcon data-icon="inline-start" />
             )}

@@ -26,7 +26,7 @@ interface Props {
 
 function HistorialContent({ matricula, gradoGrupo }: Props) {
   const navigate = useNavigate()
-  const { irValorar, irPlanNuevo, irPlan } = useNavegacionPrevencion()
+  const { irValorar, irPlanNuevo, irPlan, irGestionAlerta } = useNavegacionPrevencion()
   const q = useHistorialQuery(matricula)
   const historialAcademico = useEntradaHistorialAcademico(matricula)
   const h = q.data
@@ -39,6 +39,7 @@ function HistorialContent({ matricula, gradoGrupo }: Props) {
     <>
       <TableScreenHeader>
         <TableScreenTitle
+          ruta="Prevención"
           action={
             <div className="flex shrink-0 items-center gap-2">
               <Button size="sm" type="button" disabled={!h?.puede_valorar} onClick={() => irValorar(matricula)}>
@@ -74,9 +75,8 @@ function HistorialContent({ matricula, gradoGrupo }: Props) {
                     id: "gestionar",
                     label: "Gestionar",
                     icon: <GearIcon />,
-                    // Gestión de alertas (9.11) no tiene backend.
-                    disabled: true,
-                    onSelect: () => undefined,
+                    disabled: !h?.puede_gestionar || h.fk_gestion_alerta == null,
+                    onSelect: () => h?.fk_gestion_alerta != null && irGestionAlerta(h.fk_gestion_alerta),
                   },
                 ]}
               />
@@ -89,7 +89,7 @@ function HistorialContent({ matricula, gradoGrupo }: Props) {
             </Button>
           }
         >
-          <span className="whitespace-normal">{h ? `Prevención › Historial · ${nombre}${gradoGrupo ? ` · ${gradoGrupo}` : ""}` : "Prevención › Historial"}</span>
+          {h ? `Historial · ${nombre}${gradoGrupo ? ` · ${gradoGrupo}` : ""}` : "Historial"}
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       </TableScreenHeader>

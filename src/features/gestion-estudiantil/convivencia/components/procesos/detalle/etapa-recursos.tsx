@@ -23,7 +23,7 @@ function ItemRecurso({ recurso: r }: { recurso: RecursoDTO }) {
       <p className="text-sm font-semibold">{resumenRecurso(r)}</p>
       <FichaDatos
         datos={[
-          { etiqueta: "Argumentos", valor: <span className="whitespace-pre-line">{r.argumentos}</span>, ancho: true },
+          { etiqueta: "Argumentos", valor: <span className="whitespace-pre-wrap">{r.argumentos}</span>, ancho: true },
           { etiqueta: "Escrito del recurso", valor: <ChipArchivo archivo={r.escrito} /> },
         ]}
       />
@@ -35,7 +35,7 @@ function ItemRecurso({ recurso: r }: { recurso: RecursoDTO }) {
               { etiqueta: "Resultado", valor: r.resolucion.resultado.nombre },
               { etiqueta: "Plazo para recurrir", valor: formatFecha(r.resolucion.plazo_recurrir) },
               { etiqueta: "Notificación", valor: textoNotificacion(r.resolucion.notificacion) },
-              { etiqueta: "Motivación", valor: <span className="whitespace-pre-line">{r.resolucion.motivacion}</span>, ancho: true },
+              { etiqueta: "Motivación", valor: <span className="whitespace-pre-wrap">{r.resolucion.motivacion}</span>, ancho: true },
               { etiqueta: "Acto de la resolución", valor: <ChipArchivo archivo={r.resolucion.acto} /> },
             ]}
           />
@@ -53,7 +53,7 @@ export function EtapaRecursos({ proceso }: { proceso: ProcesoDetalle }) {
   const e = proceso.etapas.recursos
   return (
     <EtapaProceso
-      titulo="Recursos"
+      titulo="4. Recursos"
       alcanzada={e.alcanzada}
       resumen={
         e.por_resolver > 0 ? (
