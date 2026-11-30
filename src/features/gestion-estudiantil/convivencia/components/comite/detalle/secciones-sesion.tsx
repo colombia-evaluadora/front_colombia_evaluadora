@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
+import { FichaDatos } from "@/components/ficha-datos"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CheckIcon, FileDownloadOutlinedIcon, PaperclipIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
@@ -9,7 +10,7 @@ import type { SesionDetalle } from "@/features/gestion-estudiantil/convivencia/a
 import { COLOR_ESTADO } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
 import { formatFecha, formatHora } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { EstadoCasoCodigo } from "@/features/gestion-estudiantil/convivencia/api/types"
-import { Dato, Seccion } from "@/features/gestion-estudiantil/commons/components/dato"
+import { Seccion } from "@/features/gestion-estudiantil/commons/components/dato"
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { BadgeQuorum } from "@/features/gestion-estudiantil/convivencia/components/comite/badge-quorum"
 import { ChipArchivo } from "@/features/gestion-estudiantil/convivencia/components/procesos/detalle/chip-archivo"
@@ -19,37 +20,33 @@ import { dia, nombreActa, textoAsistentes, textoMotivoQuorum } from "@/features/
 export function DatosSesion({ sesion, periodo }: { sesion: SesionDetalle; periodo: string }) {
   const motivo = sesion.con_quorum ? null : textoMotivoQuorum(sesion.motivo_quorum)
   return (
-    <dl className="grid grid-cols-1 gap-4 rounded-lg border border-border p-4 sm:grid-cols-3">
-      <Dato label="Período académico">{periodo}</Dato>
-      <Dato label="Tipo de sesión">{sesion.tipo_nombre}</Dato>
-      <Dato label="Fecha">{formatFecha(dia(sesion.fecha))}</Dato>
-      <Dato label="Hora">{formatHora(sesion.hora)}</Dato>
-      <Dato label="Lugar">{sesion.lugar}</Dato>
-      <Dato label="Elabora el acta">
-        {sesion.elabora ? `${sesion.elabora.cargo_nombre} · ${sesion.elabora.nombre}` : ""}
-      </Dato>
-      <Dato label="Quórum">
-        <span className="flex flex-wrap items-center gap-2">
-          <BadgeQuorum conQuorum={sesion.con_quorum} />
-          {sesion.criterio_quorum && <span className="text-muted-foreground">Criterio de quórum: {sesion.criterio_quorum}</span>}
-          {motivo && <span className="text-muted-foreground">{motivo}</span>}
-        </span>
-      </Dato>
-      {sesion.objetivo && (
-        <div className="sm:col-span-3">
-          <Dato label="Objetivo">
-            <span className="whitespace-pre-wrap">{sesion.objetivo}</span>
-          </Dato>
-        </div>
-      )}
-      {sesion.orden_dia && (
-        <div className="sm:col-span-3">
-          <Dato label="Orden del día">
-            <span className="whitespace-pre-wrap">{sesion.orden_dia}</span>
-          </Dato>
-        </div>
-      )}
-    </dl>
+    <FichaDatos
+      datos={[
+        { etiqueta: "Período académico", valor: periodo },
+        { etiqueta: "Tipo de sesión", valor: sesion.tipo_nombre },
+        { etiqueta: "Fecha", valor: formatFecha(dia(sesion.fecha)) },
+        { etiqueta: "Hora", valor: formatHora(sesion.hora) },
+        { etiqueta: "Lugar", valor: sesion.lugar },
+        { etiqueta: "Elabora el acta", valor: sesion.elabora ? `${sesion.elabora.cargo_nombre} · ${sesion.elabora.nombre}` : "" },
+        {
+          etiqueta: "Quórum",
+          ancho: true,
+          valor: (
+            <span className="flex flex-wrap items-center gap-2">
+              <BadgeQuorum conQuorum={sesion.con_quorum} />
+              {sesion.criterio_quorum && <span className="text-muted-foreground">Criterio de quórum: {sesion.criterio_quorum}</span>}
+              {motivo && <span className="text-muted-foreground">{motivo}</span>}
+            </span>
+          ),
+        },
+        ...(sesion.objetivo
+          ? [{ etiqueta: "Objetivo", ancho: true, valor: <span className="whitespace-pre-wrap">{sesion.objetivo}</span> }]
+          : []),
+        ...(sesion.orden_dia
+          ? [{ etiqueta: "Orden del día", ancho: true, valor: <span className="whitespace-pre-wrap">{sesion.orden_dia}</span> }]
+          : []),
+      ]}
+    />
   )
 }
 

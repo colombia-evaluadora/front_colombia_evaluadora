@@ -205,6 +205,7 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
   50: "CONSERVACION_DATOS",
   61: "CITACIONES_COMPROMISOS",
   62: "RECONOCIMIENTOS",
+  63: "OBSERVACIONES_SUGERENCIAS",
   // Códigos que usan las pantallas de Gestión estudiantil (useMenuPermission).
   64: "CONVIVENCIA",
   65: "OBSERVADOR",
