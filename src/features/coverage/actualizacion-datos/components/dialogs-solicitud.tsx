@@ -121,7 +121,7 @@ export function DialogRechazarSolicitud({ solicitud: s, onClose }: { solicitud: 
           Motivo del rechazo<span data-required-mark="">*</span>
         </FieldLabel>
         <div className="relative">
-          <Textarea
+          <Textarea kind="texto-largo"
             id="rechazo-motivo"
             rows={3}
             maxLength={MOTIVO_MAX}

@@ -189,7 +189,7 @@ export function DialogLiberarCupo({ postulacion: p, onOpenChange }: { postulacio
         <Field variant="outlined" className="gap-1.5">
           <FieldLabel htmlFor="liberar-motivo">Motivo</FieldLabel>
           <div className="relative">
-            <Textarea
+            <Textarea kind="texto-largo"
               id="liberar-motivo"
               rows={2}
               maxLength={500}

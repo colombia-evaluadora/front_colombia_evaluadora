@@ -144,16 +144,16 @@ export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishme
             )}
           </form.AppField>
           <form.AppField name="firstName">
-            {(f) => <f.TextField label="Primer nombre" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+            {(f) => <f.TextField kind="nombre" label="Primer nombre" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
           </form.AppField>
           <form.AppField name="middleName">
-            {(f) => <f.TextField label="Segundo nombre" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+            {(f) => <f.TextField kind="nombre" label="Segundo nombre" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
           </form.AppField>
           <form.AppField name="lastName">
-            {(f) => <f.TextField label="Primer apellido" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+            {(f) => <f.TextField kind="nombre" label="Primer apellido" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
           </form.AppField>
           <form.AppField name="secondLastName">
-            {(f) => <f.TextField label="Segundo apellido" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+            {(f) => <f.TextField kind="nombre" label="Segundo apellido" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
           </form.AppField>
           <form.AppField name="birthDate">
             {(f) => (
@@ -166,7 +166,7 @@ export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishme
           </form.AppField>
           <div className="md:col-span-2">
             <form.AppField name="reason">
-              {(f) => <f.TextareaField label="Motivo" required maxLength={500} rows={3} placeholder="Por qué se corrigen los datos" />}
+              {(f) => <f.TextareaField kind="texto-largo" label="Motivo" required maxLength={500} rows={3} placeholder="Por qué se corrigen los datos" />}
             </form.AppField>
           </div>
           <div className="md:col-span-2">

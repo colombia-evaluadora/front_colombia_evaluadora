@@ -90,7 +90,7 @@ function DecidirContent({ decision, onClose }: { decision: DecisionVinculo; onCl
         {rechazar ? (
           <Field variant="outlined" className="gap-1.5">
             <FieldLabel htmlFor="vinculo-motivo-rechazo">Motivo del rechazo</FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               id="vinculo-motivo-rechazo"
               rows={3}
               maxLength={MOTIVO_MAX}

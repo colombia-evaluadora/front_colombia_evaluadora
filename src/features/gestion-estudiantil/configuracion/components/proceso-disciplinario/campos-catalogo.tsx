@@ -42,7 +42,7 @@ export function CampoDescripcion({ id, label, value, max, error, onChange }: Tex
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Textarea
+      <Textarea kind="texto-largo"
         id={id}
         rows={3}
         className={TEXTAREA_OUTLINED}

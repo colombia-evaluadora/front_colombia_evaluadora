@@ -326,7 +326,7 @@ export function ObservacionEstudianteSheet({
             </div>
             <Field variant="outlined">
               <FieldLabel htmlFor="observacion-estudiante">Observación</FieldLabel>
-              <Textarea
+              <Textarea kind="texto-largo"
                 id="observacion-estudiante"
                 value={texto}
                 maxLength={MAX_CARACTERES}

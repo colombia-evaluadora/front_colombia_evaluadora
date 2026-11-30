@@ -221,7 +221,7 @@ export function CrearUnidadPopover({
 
           <Field variant="outlined" data-invalid={Boolean(errores.descripcionError) || undefined}>
             <FieldLabel htmlFor="crear-unidad-popover-descripcion">Descripción breve</FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               id="crear-unidad-popover-descripcion"
               rows={3}
               placeholder="Propósito pedagógico y dinámica general"

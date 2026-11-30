@@ -126,7 +126,7 @@ export function DialogJustificarAusencia({
         >
           <form.AppField name="justificacion">
             {(f) => (
-              <f.TextareaField
+              <f.TextareaField kind="texto-largo"
                 label="Justificación"
                 required
                 maxLength={200}

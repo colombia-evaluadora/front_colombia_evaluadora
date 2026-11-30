@@ -213,7 +213,7 @@ export function DialogAgregarCriterio({ unidadId, open, onOpenChange, criterio }
           <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant="error" />
           <Field variant="outlined" data-invalid={Boolean(errorNombre) || undefined}>
             <FieldLabel htmlFor="agregar-criterio-nombre">Criterio *</FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               id="agregar-criterio-nombre"
               className={TEXTAREA_OUTLINED}
               rows={2}
@@ -237,7 +237,7 @@ export function DialogAgregarCriterio({ unidadId, open, onOpenChange, criterio }
           {draft.niveles.map((nivel, index) => (
             <Field key={index} variant="outlined">
               <FieldLabel>{nivel.nombre} *</FieldLabel>
-              <Textarea
+              <Textarea kind="texto-largo"
                 className={TEXTAREA_OUTLINED}
                 rows={2}
                 placeholder="Agregar"

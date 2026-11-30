@@ -89,6 +89,7 @@ export function DialogGenerarConstancias({
             </FieldLabel>
             <Input
               id="constancia-dirigida"
+              kind="texto"
               variant="outlined"
               maxLength={DIRIGIDA_MAX}
               value={dirigidaA}

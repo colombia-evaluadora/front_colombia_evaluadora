@@ -148,7 +148,7 @@ export function DialogCorregirNota({ matriculaId, nota, escala, contexto, marca,
             Motivo<span data-required-mark="">*</span>
           </FieldLabel>
           <div className="relative">
-            <Textarea
+            <Textarea kind="texto-largo"
               id="nota-motivo"
               rows={2}
               maxLength={MOTIVO_MAX}

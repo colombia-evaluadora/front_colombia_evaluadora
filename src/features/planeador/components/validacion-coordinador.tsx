@@ -260,7 +260,7 @@ function DialogValidarActividad({
         {declinando && (
           <Field variant="outlined" data-invalid={observacionInvalida}>
             <FieldLabel htmlFor="observacion-validacion">Observación *</FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               className={TEXTAREA_OUTLINED}
               id="observacion-validacion"
               rows={4}

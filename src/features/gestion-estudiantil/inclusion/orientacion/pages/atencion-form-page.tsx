@@ -174,7 +174,7 @@ function AtencionFormContenido({ detalle, estado }: { detalle: AtencionDetalle |
                       }
                       contentClassName="p-4"
                     >
-                      <form.AppField name={c.name}>{(f) => <f.TextareaField label={c.label} maxLength={c.max} />}</form.AppField>
+                      <form.AppField name={c.name}>{(f) => <f.TextareaField kind="texto-largo" label={c.label} maxLength={c.max} />}</form.AppField>
                     </SeccionPlegable>
                   )}
                 </form.Subscribe>

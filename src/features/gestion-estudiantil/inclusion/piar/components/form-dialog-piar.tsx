@@ -184,7 +184,7 @@ export function FormDialogPiar({
                             </RadioGroup>
                           </MarcoOpciones>
                         ) : c.kind === "area" ? (
-                          <field.TextareaField label={c.label} required={c.required} maxLength={c.max} placeholder={c.placeholder} />
+                          <field.TextareaField kind="texto-largo" label={c.label} required={c.required} maxLength={c.max} placeholder={c.placeholder} />
                         ) : c.kind === "fecha" ? (
                           <field.DateField label={c.label} required={c.required} />
                         ) : c.kind === "select" ? (

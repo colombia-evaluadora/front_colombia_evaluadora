@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useTruncated } from "@/hooks/use-truncated"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import type { InputKind } from "@/lib/text-input"
 import { DatePicker } from "@/components/date-picker"
 import { ComboboxField, ComboboxFieldContent, ComboboxFieldItem, ComboboxFieldTrigger, ComboboxFieldValue } from "@/components/ui/combobox"
 import { isFieldRequired, isFieldVisible, type MatriculaFieldSettingsMap } from "@/features/coverage/matricula/utils/matricula-field-settings"
@@ -293,6 +294,8 @@ interface TextFieldProps {
   masked?: boolean
   /** Sanitizador de lo que se escribe (sustituye a `numeric`). */
   transform?: (value: string) => string
+  /** Tipo de dato (filtro + teclado del `Input`); preferilo a `transform`. */
+  kind?: InputKind
   /** Ayuda debajo del campo. */
   description?: string
 }
@@ -310,6 +313,7 @@ export function MatriculaTextField({
   disabled,
   masked,
   transform,
+  kind,
   description,
 }: TextFieldProps) {
   const oculto = useEnmascarado(id)
@@ -335,6 +339,7 @@ export function MatriculaTextField({
         value={masked ? enmascarar(value) : value}
         readOnly={masked}
         aria-invalid={invalid}
+        kind={kind}
         inputMode={numeric ? "numeric" : undefined}
         maxLength={maxLength}
         disabled={disabled || masked}

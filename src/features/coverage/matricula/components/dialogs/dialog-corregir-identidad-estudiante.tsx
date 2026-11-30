@@ -317,7 +317,7 @@ export function DialogCorregirIdentidadEstudiante({ open, onOpenChange, matricul
         <Field variant="outlined" data-invalid={intentado && !motivoValido}>
           <FieldLabel htmlFor="correccion-motivo">Descripción*</FieldLabel>
           <div className="relative">
-            <Textarea
+            <Textarea kind="texto-largo"
               id="correccion-motivo"
               rows={2}
               maxLength={MOTIVO_MAX}

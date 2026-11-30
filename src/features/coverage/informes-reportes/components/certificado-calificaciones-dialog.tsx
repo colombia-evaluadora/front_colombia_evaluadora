@@ -101,6 +101,7 @@ export function CertificadoCalificacionesDialog({
           </FieldLabel>
           <Input
             id="certificado-dirigida"
+            kind="texto"
             variant="outlined"
             maxLength={DIRIGIDA_MAX}
             value={dirigidaA}
