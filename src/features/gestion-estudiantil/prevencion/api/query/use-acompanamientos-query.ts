@@ -86,14 +86,16 @@ export function useAcompanamientosQuery(params: ParamsPaginados<AcompanamientosQ
   })
 }
 
+export const fetchAcompanamiento = (acompId: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_ACOMPANAMIENTOS}/${acompId}`)
+    .then((r) => desenvolver<AcompanamientoDetalle>(r[0], "datos", "No se encontró el acompañamiento."))
+
 /** `GET /acompanamientos/:ID` → `datos`. Abrirlo deja traza de consulta (Regla 21): no se cachea. */
 export function useAcompanamientoQuery(acompId: number | undefined) {
   return useQuery({
     queryKey: prevencionKeys.acompanamiento(acompId ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_ACOMPANAMIENTOS}/${acompId}`)
-        .then((r) => desenvolver<AcompanamientoDetalle>(r[0], "datos", "No se encontró el acompañamiento.")),
+    queryFn: () => fetchAcompanamiento(acompId as number),
     enabled: acompId != null,
     retry: false,
     staleTime: 0,
@@ -178,14 +180,16 @@ export function useReportesConsumoQuery(params: ParamsPaginados<ReportesConsumoQ
   })
 }
 
+export const fetchReporteConsumo = (reporteId: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_ACOMPANAMIENTOS}/consumo/reportes/${reporteId}`)
+    .then((r) => desenvolver<ReporteConsumoDetalle>(r[0], "datos", "No se encontró el reporte."))
+
 /** `GET /acompanamientos/consumo/reportes/:ID` → `datos`. Abrirlo lo pasa a Recibido y deja traza: no se cachea. */
 export function useReporteConsumoQuery(reporteId: number | undefined) {
   return useQuery({
     queryKey: prevencionKeys.reporteConsumo(reporteId ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_ACOMPANAMIENTOS}/consumo/reportes/${reporteId}`)
-        .then((r) => desenvolver<ReporteConsumoDetalle>(r[0], "datos", "No se encontró el reporte.")),
+    queryFn: () => fetchReporteConsumo(reporteId as number),
     enabled: reporteId != null,
     retry: false,
     staleTime: 0,

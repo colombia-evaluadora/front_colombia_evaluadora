@@ -458,6 +458,11 @@ export function AddEstablishmentPage() {
       {/* El encabezado es sticky: Cancelar y Guardar quedan a mano en todo el formulario. */}
       <TableScreenHeader>
         <TableScreenTitle
+          ruta={
+            <Link to={listHref} search={(prev) => prev} className="hover:text-foreground">
+              Establecimientos educativos
+            </Link>
+          }
           action={
             <div className="flex shrink-0 items-center gap-2">
               <Button
@@ -484,16 +489,7 @@ export function AddEstablishmentPage() {
             </div>
           }
         >
-          <span className="flex min-w-0 items-baseline gap-2">
-            <Link
-              to={listHref}
-              search={(prev) => prev}
-              className="shrink-0 text-sm font-normal text-muted-foreground hover:text-foreground"
-            >
-              Establecimientos educativos ›
-            </Link>
-            <span className="truncate">{isEditMode ? "Editar establecimiento" : "Nuevo establecimiento"}</span>
-          </span>
+          {isEditMode ? "Editar establecimiento" : "Nuevo establecimiento"}
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       </TableScreenHeader>
@@ -504,7 +500,7 @@ export function AddEstablishmentPage() {
             <AccordionItem value="datos-establecimiento" className={accordionItemClassName}>
               <AccordionTrigger className={accordionTriggerClassName}>Datos de establecimiento</AccordionTrigger>
               <AccordionContent>
-                <div className="-mx-4 border-t border-border px-4 pt-4">
+                <div className="-mx-4 px-4 pt-4">
                   <EstablishmentDetailsForm
                     value={formValues}
                     onChange={setFormValues}
@@ -528,7 +524,7 @@ export function AddEstablishmentPage() {
                 </span>
               </AccordionTrigger>
               <AccordionContent>
-                <div className="-mx-4 border-t border-border px-4 pt-4">
+                <div className="-mx-4 px-4 pt-4">
                   {/* Quien no puede cambiar a los directivos los ve en tabla, como en el detalle. */}
                   {directivosEnTabla ? (
                     <div className="rounded-lg border border-border bg-card p-4">

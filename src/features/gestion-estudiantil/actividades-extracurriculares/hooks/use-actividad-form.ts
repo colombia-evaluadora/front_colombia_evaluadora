@@ -27,6 +27,7 @@ import {
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
 import { useNavegacionActividades } from "@/features/gestion-estudiantil/actividades-extracurriculares/hooks/use-navegacion-actividades"
 import { mensajeNombreRepetido } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/errores-actividad"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { encolarExito } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/avisos"
 import {
   dateAFechaIso,
@@ -182,7 +183,12 @@ export function useActividadForm(actividad?: ActividadDetalle) {
     } else s.setError(e)
   }
 
-  const alExito = ({ id }: { id: number }) => {
+  const alExito = ({ id, queued }: { id: number; queued?: boolean }) => {
+    // Sin conexión: quedó en la cola; una actividad nueva todavía no tiene id, se vuelve al listado.
+    if (queued) {
+      encolarExito(QUEUED_MESSAGE)
+      return actividad ? irActividad(actividad.id) : irListado()
+    }
     encolarExito(edicion ? "Actividad actualizada." : "Actividad creada.")
     irActividad(id)
   }

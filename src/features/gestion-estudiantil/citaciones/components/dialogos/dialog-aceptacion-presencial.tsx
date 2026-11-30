@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -32,8 +33,8 @@ export function DialogAceptacionPresencial({ compromiso: c, onClose }: Props) {
 
   const mut = useRegistrarAceptacionPresencial({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Aceptación presencial registrada; el compromiso quedó vigente.", { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : "Aceptación presencial registrada; el compromiso quedó vigente.", { variant: "success" })
         onClose()
       },
       onError: (e: Error) => s.setError(e),

@@ -423,6 +423,11 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
       {/* El encabezado es sticky: las acciones quedan a mano en todo el formulario. */}
       <TableScreenHeader>
         <TableScreenTitle
+          ruta={
+            <Link to={listHref} className="hover:text-foreground">
+              Sedes educativas
+            </Link>
+          }
           action={
             <div className="flex shrink-0 items-center gap-2">
               {readOnly ? (
@@ -463,11 +468,8 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
             </div>
           }
         >
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-            <Link to={listHref} className="shrink-0 text-sm font-normal text-muted-foreground hover:text-foreground">
-              Sedes educativas ›
-            </Link>
-            <span className="truncate">{title}</span>
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {title}
             {principal ? <PrincipalBadge /> : null}
             {campus?.status === "I" ? <CampusStatusBadge status="I" /> : null}
           </span>
@@ -480,7 +482,7 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
           <AccordionItem value="datos" className={accordionItemClassName}>
             <AccordionTrigger className={accordionTriggerClassName}>Datos de la sede</AccordionTrigger>
             <AccordionContent>
-              <div className="-mx-4 border-t border-border bg-card px-4 pt-4">
+              <div className="-mx-4 bg-card px-4 pt-4">
                 <form
                   id={FORM_ID}
                   noValidate
@@ -726,7 +728,7 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
             <AccordionItem value="especialidades" className={accordionItemClassName}>
               <AccordionTrigger className={accordionTriggerClassName}>Especialidades de la sede</AccordionTrigger>
               <AccordionContent>
-                <div className="-mx-4 border-t border-border bg-card px-4 py-4">
+                <div className="-mx-4 bg-card px-4 py-4">
                   <CampusSpecialtiesSection campusId={campus.id} readOnly={readOnly || !puedeEditar} />
                 </div>
               </AccordionContent>

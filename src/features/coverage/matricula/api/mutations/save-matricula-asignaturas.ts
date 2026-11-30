@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
+import { runOrQueue } from "@/lib/offline/outbox/engine"
+import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import { matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
 import type {
   MatriculaAcademicInfo,
@@ -33,13 +35,34 @@ export async function saveMatriculaAsignaturas({ matriculaId, academic, cambios 
   })
 }
 
+/**
+ * Fase 2 offline: sin red se encola. Es un PUT de reemplazo con el estado completo del bloque 15:
+ * dos guardados seguidos se fusionan en el último. Comparte entidad con Editar matrícula
+ * (`matricula:<id>`), así sale después del PATCH de la misma matrícula.
+ */
+registerOutboxHandler<SaveMatriculaAsignaturasInput>({
+  kind: "matricula.asignaturas",
+  version: 1,
+  entityKey: (p) => `matricula:${p.matriculaId}`,
+  coalesce: (prev, next) => (prev.matriculaId === next.matriculaId ? { ...next, cambios: { ...prev.cambios, ...next.cambios } } : null),
+  send: (p) => saveMatriculaAsignaturas(p),
+  invalidates: (p) => [matriculaKeys.asignaturas(p.matriculaId), matriculaKeys.detalle(p.matriculaId)],
+  describe: (p) => ({ titulo: "Asignaturas de la matrícula", detalle: `Matrícula ${p.matriculaId}`, ruta: "/app/cobertura/matricula" }),
+})
+
+async function guardarAsignaturas(input: SaveMatriculaAsignaturasInput): Promise<{ queued?: boolean }> {
+  const r = await runOrQueue("matricula.asignaturas", input)
+  return r.queued ? { queued: true } : {}
+}
+
 export function useSaveMatriculaAsignaturas({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof saveMatriculaAsignaturas> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof guardarAsignaturas> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: saveMatriculaAsignaturas,
+    mutationFn: guardarAsignaturas,
+    networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: matriculaKeys.asignaturas(args[1].matriculaId) })

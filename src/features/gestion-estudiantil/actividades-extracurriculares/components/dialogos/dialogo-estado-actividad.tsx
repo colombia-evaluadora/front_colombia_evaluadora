@@ -1,6 +1,7 @@
 import { useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircleIcon, ProhibitIcon } from "@/components/ui/icons"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
@@ -17,8 +18,8 @@ export function DialogoEstadoActividad({ actividad: a, onClose }: { actividad: A
   const inactivar = a.esta_activa
   const mut = useCambiarEstadoActividad({
     mutationConfig: {
-      onSuccess: () => {
-        avisarExito(notify, inactivar ? "Actividad inactivada." : "Actividad activada.")
+      onSuccess: (r) => {
+        avisarExito(notify, r?.queued ? QUEUED_MESSAGE : inactivar ? "Actividad inactivada." : "Actividad activada.")
         onClose()
       },
       onError: (e: Error) => s.setError(e),

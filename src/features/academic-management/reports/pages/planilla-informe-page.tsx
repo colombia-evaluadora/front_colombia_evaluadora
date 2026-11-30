@@ -608,13 +608,14 @@ function DialogRechazarCambios({
           />
         </Field>
         <DialogFooter>
-          <DialogClose render={<Button size="sm" variant="fill" color="neutral" disabled={rechazar.isPending} />}>
+          <DialogClose render={<Button variant="outline" color="neutral" size="sm" disabled={rechazar.isPending} />}>
+            <XIcon data-icon="inline-start" />
             Cancelar
           </DialogClose>
           <Button
             size="sm"
             variant="fill"
-            color="destructive"
+            color="primary"
             disabled={motivo.trim() === "" || rechazar.isPending}
             onClick={confirmar}
           >

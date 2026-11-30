@@ -46,11 +46,19 @@ describe("isOnlineOnlyPath", async () => {
 
   it("ningún formulario se bloquea; los que no encolan avisan que guardar necesita conexión", async () => {
     const { guardarNecesitaConexion } = await import("@/lib/offline/online-only-paths")
-    for (const p of ["cobertura/matricula/agregar", "cobertura/matricula/detalle/5/editar", "establecimiento-educativo/editar/3", "comunicaciones/comunicados/nuevo"]) {
+    for (const p of ["cobertura/matricula-complementaria/convocatorias/nueva", "establecimiento-educativo/editar/3", "comunicaciones/comunicados/nuevo"]) {
       expect(isOnlineOnlyPath("/app/" + p)).toBe(false)
       expect(guardarNecesitaConexion("/app/" + p)).toBe(true)
     }
     expect(guardarNecesitaConexion("/app/planeador/actividades/agregar")).toBe(false)
+    // Fase 2: los módulos con cola guardan sin red.
+    expect(guardarNecesitaConexion("/app/gestion-estudiantil/observador/nueva")).toBe(false)
+    expect(guardarNecesitaConexion("/app/gestion-estudiantil/observador/editar/4")).toBe(false)
+    expect(guardarNecesitaConexion("/app/cobertura/matricula/agregar")).toBe(false)
+    expect(guardarNecesitaConexion("/app/cobertura/matricula/detalle/5/editar")).toBe(false)
+    expect(guardarNecesitaConexion("/app/gestion-estudiantil/citaciones-compromisos/nueva")).toBe(false)
+    expect(guardarNecesitaConexion("/app/gestion-estudiantil/actividades-extracurriculares/4/editar")).toBe(false)
+    expect(guardarNecesitaConexion("/app/gestion-estudiantil/convivencia/nuevo")).toBe(true)
     expect(isOnlineOnlyPath("/app/mis-dispositivos")).toBe(true)
   })
 })

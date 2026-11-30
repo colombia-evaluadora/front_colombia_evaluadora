@@ -14,45 +14,47 @@ export function MatriculaPage() {
   // El alta es de quien opera la matrícula: el super-admin y los territoriales solo ven (V186).
   const { operar } = useMatriculaCapacidades()
 
+  // Todas las acciones en la línea del buscador (CLAUDE.md §13), no en el título: la configuración de
+  // parámetros requeridos (secundaria) antes de Exportar… y Agregar estudiante (primaria) al final.
   return (
     <MatriculaDataTable
       title="Matrícula"
-      titleAction={
+      accionesSecundarias={
         puedeEditar ? (
-        <OnlineOnlyAction>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                render={<Link to={paths.app.coberturaMatriculaConfiguracion.getHref()} />}
-                variant="outline"
-                color="neutral"
-                size="icon-sm"
-                aria-label="Configuración de parámetros requeridos"
-                nativeButton={false}
-              />
-            }
-          >
-            <GearIcon />
-          </TooltipTrigger>
-          <TooltipContent>Configuración de parámetros requeridos</TooltipContent>
-        </Tooltip>
-        </OnlineOnlyAction>
+          <OnlineOnlyAction>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    render={<Link to={paths.app.coberturaMatriculaConfiguracion.getHref()} />}
+                    variant="outline"
+                    color="neutral"
+                    size="icon-sm"
+                    aria-label="Configuración de parámetros requeridos"
+                    nativeButton={false}
+                  />
+                }
+              >
+                <GearIcon />
+              </TooltipTrigger>
+              <TooltipContent>Configuración de parámetros requeridos</TooltipContent>
+            </Tooltip>
+          </OnlineOnlyAction>
         ) : null
       }
       action={
         puedeCrear && operar ? (
           <OnlineOnlyAction>
-          <Button
-            render={<Link to={paths.app.coberturaMatriculaAgregar.getHref()} />}
-            variant="fill"
-            color="primary"
-            size="sm"
-            nativeButton={false}
-          >
-            <ControlPointIcon data-icon="inline-start" />
-            Agregar estudiante
-          </Button>
+            <Button
+              render={<Link to={paths.app.coberturaMatriculaAgregar.getHref()} />}
+              variant="fill"
+              color="primary"
+              size="sm"
+              nativeButton={false}
+            >
+              <ControlPointIcon data-icon="inline-start" />
+              Agregar estudiante
+            </Button>
           </OnlineOnlyAction>
         ) : undefined
       }

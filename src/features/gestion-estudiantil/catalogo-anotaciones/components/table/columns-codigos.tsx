@@ -36,7 +36,8 @@ export function buildColumnsCodigos({ puedeEditar, puedeEliminar, onModificar, o
     {
       ...columnaOrden<CodigoRow>(ORDEN_CODIGOS, "descripcion", "Descripción"),
       accessorKey: "descripcion",
-      cell: ({ row }) => <span className="whitespace-normal">{row.original.descripcion}</span>,
+      // `overflow-wrap:anywhere` parte también una palabra sin espacios, que si no se montaba sobre la columna Tipo.
+      cell: ({ row }) => <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.descripcion}</span>,
     },
     {
       ...columnaOrden<CodigoRow>(ORDEN_CODIGOS, "tipo", "Tipo"),
@@ -56,7 +57,7 @@ export function buildColumnsCodigos({ puedeEditar, puedeEliminar, onModificar, o
       ...columnaOrden<CodigoRow>(ORDEN_CODIGOS, "estado", "Estado"),
       accessorKey: "habilitado",
       cell: ({ row }) => (
-        <Badge variant="soft" color={row.original.habilitado ? "success" : "muted"}>
+        <Badge variant="soft" color={row.original.habilitado ? "success" : "neutral"}>
           {row.original.habilitado ? "Activo" : "Inactivo"}
         </Badge>
       ),

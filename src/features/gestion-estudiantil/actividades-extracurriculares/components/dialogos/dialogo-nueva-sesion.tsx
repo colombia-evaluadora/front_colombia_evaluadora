@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
@@ -95,7 +96,9 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
       onSuccess: (r) => {
         avisarExito(
           notify,
-          servicioSocial
+          r.queued
+            ? QUEUED_MESSAGE
+            : servicioSocial
             ? `Sesión guardada; se sumaron las horas de ${r.asistentes} ${r.asistentes === 1 ? "estudiante" : "estudiantes"} a su servicio social.`
             : "Sesión guardada.",
         )

@@ -31,6 +31,8 @@ import { relacionesAlumnoGrupoHandlers } from "@/mocks/handlers/relaciones-alumn
 import { conservacionDatosHandlers } from "@/mocks/handlers/conservacion-datos"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { reconocimientosHandlers } from "@/mocks/handlers/reconocimientos"
+import { observacionesSugerenciasHandlers } from "@/mocks/handlers/observaciones-sugerencias"
+import { configuracionGeHandlers } from "@/mocks/handlers/configuracion-ge"
 import { academicAssignmentsHandlers } from "@/mocks/handlers/academic-period/academic-assignments"
 import { academicAssignmentListHandlers } from "@/mocks/handlers/academic-period/academic-assignment-list"
 import { horarioHandlers } from "@/mocks/handlers/academic-period/horario"
@@ -49,6 +51,8 @@ import { inscripcionesConfiguracionHandlers } from "@/mocks/handlers/inscripcion
 import { autorizacionDatosHandlers } from "@/mocks/handlers/autorizacion-datos"
 import { inscripcionPublicaHandlers } from "@/mocks/handlers/inscripcion-publica"
 import { inscripcionesHandlers } from "@/mocks/handlers/inscripciones"
+import { reservasCupoHandlers } from "@/mocks/handlers/reservas-cupo"
+import { sinMockHandlers } from "@/mocks/handlers/sin-mock"
 import { entidadTerritorialHandlers } from "@/mocks/handlers/entidad-territorial"
 import { rolesHandlers } from "@/mocks/handlers/roles"
 import { plansHandlers } from "@/mocks/handlers/plans"
@@ -146,6 +150,8 @@ export const handlers = [
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,
   ...reconocimientosHandlers,
+  ...observacionesSugerenciasHandlers,
+  ...configuracionGeHandlers,
   ...academicAssignmentListHandlers,
   ...academicAssignmentsHandlers,
   ...horarioHandlers,
@@ -158,6 +164,7 @@ export const handlers = [
   ...autorizacionDatosHandlers,
   ...inscripcionPublicaHandlers,
   ...inscripcionesHandlers,
+  ...reservasCupoHandlers,
   ...entidadTerritorialHandlers,
   ...reservationsHandlers,
   ...establishmentHandlers,
@@ -210,4 +217,6 @@ export const handlers = [
   ...comunicacionesHilosAcudientesHandlers,
   ...comunicacionesHandlers,
   ...notificacionesHandlers,
+  // Siempre el último: lo que ningún mock atendió no sale al backend real (ver sin-mock.ts).
+  ...sinMockHandlers,
 ]

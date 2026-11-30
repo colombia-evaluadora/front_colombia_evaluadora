@@ -12,6 +12,7 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
 import { NoticeProvider, queueNotice } from "@/components/notice/notice-context"
 import { FormSectionHeading } from "@/components/form-section-heading"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
@@ -21,9 +22,8 @@ import { Switch } from "@/components/ui/switch"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
 import { toDigitsOnly } from "@/lib/text-input"
-import { useAppForm } from "@/lib/forms"
+import { isFieldInvalid, useAppForm } from "@/lib/forms"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
-import { cn } from "@/lib/utils"
 
 import { useSavePolitica } from "@/features/administration/conservacion-datos/api/mutations/conservacion-mutations"
 import {
@@ -116,8 +116,10 @@ function PoliticaForm({ politica }: { politica: Politica | null }) {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
+          ruta="Conservación de datos"
           action={
             <div className="flex items-center gap-2">
+              <p className="mr-2 hidden text-xs text-muted-foreground sm:block">Los campos marcados con * son obligatorios</p>
               <Button size="sm" variant="outline" color="neutral" onClick={cancelar}>
                 <XIcon data-icon="inline-start" />
                 Cancelar
@@ -133,7 +135,6 @@ function PoliticaForm({ politica }: { politica: Politica | null }) {
             </div>
           }
         >
-          Conservación de datos <span className="text-muted-foreground">›</span>{" "}
           {politica ? politica.tipoRegistro : "Nueva política"}
         </TableScreenTitle>
       </TableScreenHeader>
@@ -179,20 +180,19 @@ function PoliticaForm({ politica }: { politica: Politica | null }) {
           </form.AppField>
           <form.Field name="permanente">
             {(field) => (
-              <label className="flex flex-col gap-2 text-sm">
-                <span>
-                  Permanente<span className="text-red"> *</span>
-                </span>
-                <span className="flex items-center gap-2">
+              // Reglas de UI (§13): el interruptor va en el recuadro de opciones.
+              <MarcoOpciones id="politica-permanente" label="Permanente" required>
+                <label className="flex items-center gap-2 text-sm">
                   <Switch
                     size="sm"
                     round
+                    aria-labelledby="politica-permanente-label"
                     checked={field.state.value}
                     onCheckedChange={(v) => field.handleChange(v)}
                   />
                   <span className="text-muted-foreground">{field.state.value ? "Sí" : "No"}</span>
-                </span>
-              </label>
+                </label>
+              </MarcoOpciones>
             )}
           </form.Field>
 
@@ -223,7 +223,8 @@ function PoliticaForm({ politica }: { politica: Politica | null }) {
                         value={field.state.value}
                         onChange={(v) => field.handleChange(v as CuentaDesde)}
                         labels={CUENTA_DESDE_LABELS}
-                        error={field.state.meta.errors[0]?.message}
+                        // El validador corre en cada cambio: el error solo se muestra al tocar el campo o al guardar.
+                        error={isFieldInvalid(field, form.state.submissionAttempts) ? field.state.meta.errors[0]?.message : undefined}
                       />
                     )}
                   </form.Field>
@@ -234,7 +235,8 @@ function PoliticaForm({ politica }: { politica: Politica | null }) {
                         value={field.state.value}
                         onChange={(v) => field.handleChange(v as Disposicion)}
                         labels={DISPOSICION_LABELS}
-                        error={field.state.meta.errors[0]?.message}
+                        // El validador corre en cada cambio: el error solo se muestra al tocar el campo o al guardar.
+                        error={isFieldInvalid(field, form.state.submissionAttempts) ? field.state.meta.errors[0]?.message : undefined}
                       />
                     )}
                   </form.Field>
@@ -266,7 +268,7 @@ function PoliticaForm({ politica }: { politica: Politica | null }) {
   )
 }
 
-/** Opción única en línea, como en el prototipo. */
+/** Opción única en línea, como en el prototipo, dentro del recuadro de opciones (reglas de UI §13). */
 function Opciones({
   legend,
   value,
@@ -282,13 +284,11 @@ function Opciones({
   error?: string
   className?: string
 }) {
+  const id = `politica-${legend.toLowerCase().replace(/\s+/g, "-")}`
   return (
-    <fieldset className={cn("flex flex-col gap-2", className)}>
-      <legend className="mb-2 text-sm">
-        {legend}
-        <span className="text-red"> *</span>
-      </legend>
+    <MarcoOpciones id={id} label={legend} required error={error} className={className}>
       <RadioGroup
+        aria-labelledby={`${id}-label`}
         className="flex flex-wrap gap-x-6 gap-y-2 lg:flex-nowrap"
         value={value ?? ""}
         onValueChange={(v) => onChange(v as string)}
@@ -300,7 +300,6 @@ function Opciones({
           </label>
         ))}
       </RadioGroup>
-      {error ? <p className="text-xs text-red">{error}</p> : null}
-    </fieldset>
+    </MarcoOpciones>
   )
 }

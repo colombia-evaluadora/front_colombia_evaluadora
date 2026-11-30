@@ -31,7 +31,7 @@ function texto<T>(id: string, titulo: string, valor: (f: T) => string, extra: Pa
 function estado<T extends Fila>(): ColumnDef<T> {
   return texto<T>("estado", "Estado", (f) => (f.habilitado ? "Activo" : "Inactivo"), {
     cell: ({ row }) => (
-      <Badge variant="soft" color={row.original.habilitado ? "success" : "muted"}>
+      <Badge variant="soft" color={row.original.habilitado ? "success" : "neutral"}>
         {row.original.habilitado ? "Activo" : "Inactivo"}
       </Badge>
     ),
@@ -81,7 +81,7 @@ export function buildColumnsClasificaciones(a: Acciones<ClasificacionRow>): Colu
       cell: ({ row }) => <span className="font-semibold">{row.original.nombre}</span>,
     }),
     texto<ClasificacionRow>("descripcion", "Descripción", (f) => f.descripcion ?? "", {
-      cell: ({ row }) => <span className="whitespace-normal">{row.original.descripcion || "—"}</span>,
+      cell: ({ row }) => <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.descripcion || "—"}</span>,
     }),
     estado<ClasificacionRow>(),
     acciones(a),
@@ -92,7 +92,7 @@ export function buildColumnsClasificaciones(a: Acciones<ClasificacionRow>): Colu
 export function buildColumnsSanciones(a: Acciones<SancionRow>): ColumnDef<SancionRow>[] {
   return [
     texto<SancionRow>("nombre", "Nombre", (f) => f.nombre, {
-      cell: ({ row }) => <span className="font-semibold whitespace-normal">{row.original.nombre}</span>,
+      cell: ({ row }) => <span className="font-semibold whitespace-normal [overflow-wrap:anywhere]">{row.original.nombre}</span>,
     }),
     texto<SancionRow>("instancia", "Instancia que decide", (f) => f.instancia_nombre),
     texto<SancionRow>("duracion", "Duración", (f) => (f.tiene_duracion ? "Sí" : "No")),

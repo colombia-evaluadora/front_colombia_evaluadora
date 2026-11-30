@@ -16,7 +16,7 @@ export interface MatriculaPeriodoOption {
   /** "2027 · Anual · Ciclo 1", como el prototipo C.1.LIS. */
   label: string
   /** Fecha límite de matrícula ya pasó (AGR.5): se lista deshabilitado. */
-  vencido: boolean
+  vencido: boolean
 }
 
 const hoy = () => new Date().toISOString().slice(0, 10)

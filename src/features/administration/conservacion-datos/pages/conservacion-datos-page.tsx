@@ -8,6 +8,7 @@ import {
   TableScreenHeader,
   TableScreenTabs,
   TableScreenTitle,
+  TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
@@ -61,6 +62,9 @@ function ConservacionDatosContent() {
   const editaPoliticas = esSuperAdmin && permisos.puedeEditar
   const lotes = vencidos.data?.length ?? 0
   const [nuevaAmpliacion, setNuevaAmpliacion] = useState(false)
+  // Cada pestaña dibuja su barra (buscador y botones) en el encabezado, bajo las pestañas, con un portal:
+  // así queda como en las demás vistas, con la línea que la separa de la tabla (reglas de UI §13).
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null)
 
   // Cada pestaña arranca sin filtros ni página.
   const irA = (next: ConservacionTab) =>
@@ -69,31 +73,8 @@ function ConservacionDatosContent() {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle
-          action={
-            tab === "politicas" && editaPoliticas ? (
-              <TableScreenActions>
-                <Button
-                  color="primary"
-                  size="sm"
-                  onClick={() => navigate({ to: paths.app.conservacionPoliticaNueva.getHref() })}
-                >
-                  <ControlPointIcon data-icon="inline-start" />
-                  Política
-                </Button>
-              </TableScreenActions>
-            ) : tab === "ampliaciones" && permisos.puedeCrear ? (
-              <TableScreenActions>
-                <Button color="primary" size="sm" onClick={() => setNuevaAmpliacion(true)}>
-                  <ControlPointIcon data-icon="inline-start" />
-                  Ampliación
-                </Button>
-              </TableScreenActions>
-            ) : null
-          }
-        >
-          Conservación de datos
-        </TableScreenTitle>
+        {/* Reglas de UI: el botón de crear de cada pestaña va en su línea de herramientas, no en el título. */}
+        <TableScreenTitle>Conservación de datos</TableScreenTitle>
         <TableScreenTabs>
           <Tabs
             value={tab}
@@ -115,10 +96,22 @@ function ConservacionDatosContent() {
             </TabsList>
           </Tabs>
         </TableScreenTabs>
-        <NoticeOutlet className="px-(--screen-spacing) pb-3 empty:hidden" />
+        <div ref={setToolbarSlot} />
+        {tab === "ampliaciones" && permisos.puedeCrear ? (
+          <TableScreenToolbar>
+            <span />
+            <TableScreenActions>
+              <Button color="primary" size="sm" onClick={() => setNuevaAmpliacion(true)}>
+                <ControlPointIcon data-icon="inline-start" />
+                Ampliación
+              </Button>
+            </TableScreenActions>
+          </TableScreenToolbar>
+        ) : null}
+        <NoticeOutlet className="px-(--screen-spacing) py-3 empty:hidden" />
       </TableScreenHeader>
       <TableScreenBody>
-        {tab === "politicas" ? <PoliticasTab puedeEditar={editaPoliticas} /> : null}
+        {tab === "politicas" ? <PoliticasTab puedeEditar={editaPoliticas} toolbarSlot={toolbarSlot} /> : null}
         {tab === "ampliaciones" ? (
           <AmpliacionesTab
             esSuperAdmin={esSuperAdmin}
@@ -128,7 +121,7 @@ function ConservacionDatosContent() {
           />
         ) : null}
         {tab === "vencidos" ? <VencidosTab /> : null}
-        {tab === "archivo" ? <ArchivoTab esSuperAdmin={esSuperAdmin} /> : null}
+        {tab === "archivo" ? <ArchivoTab esSuperAdmin={esSuperAdmin} toolbarSlot={toolbarSlot} /> : null}
       </TableScreenBody>
     </TableScreen>
   )

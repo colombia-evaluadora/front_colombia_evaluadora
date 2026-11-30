@@ -240,39 +240,9 @@ export const paths = {
       path: "administracion/supervisores-territoriales",
       getHref: () => "/app/administracion/supervisores-territoriales",
     },
-    // Bajo `detalle/` y `modificar/`: un `$id` suelto chocaría con `nuevo`.
-    supervisorTerritorialNuevo: {
-      path: "administracion/supervisores-territoriales/nuevo",
-      getHref: () => "/app/administracion/supervisores-territoriales/nuevo",
-    },
-    supervisorTerritorialDetalle: {
-      path: "administracion/supervisores-territoriales/detalle/$supervisorId",
-      getHref: (supervisorId: number | string) =>
-        `/app/administracion/supervisores-territoriales/detalle/${supervisorId}`,
-    },
-    supervisorTerritorialModificar: {
-      path: "administracion/supervisores-territoriales/modificar/$supervisorId",
-      getHref: (supervisorId: number | string) =>
-        `/app/administracion/supervisores-territoriales/modificar/${supervisorId}`,
-    },
     administradoresTerritoriales: {
       path: "administracion/administradores-territoriales",
       getHref: () => "/app/administracion/administradores-territoriales",
-    },
-    // Bajo `detalle/` y `modificar/`: un `$id` suelto chocaría con `nuevo`.
-    administradorTerritorialNuevo: {
-      path: "administracion/administradores-territoriales/nuevo",
-      getHref: () => "/app/administracion/administradores-territoriales/nuevo",
-    },
-    administradorTerritorialDetalle: {
-      path: "administracion/administradores-territoriales/detalle/$administradorId",
-      getHref: (administradorId: number | string) =>
-        `/app/administracion/administradores-territoriales/detalle/${administradorId}`,
-    },
-    administradorTerritorialModificar: {
-      path: "administracion/administradores-territoriales/modificar/$administradorId",
-      getHref: (administradorId: number | string) =>
-        `/app/administracion/administradores-territoriales/modificar/${administradorId}`,
     },
     criteriosPrioridad: {
       path: "administracion/criterios-prioridad",
