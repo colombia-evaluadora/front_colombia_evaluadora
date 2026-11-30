@@ -3,6 +3,11 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { DotsThreeVerticalIcon, FileUploadOutlinedIcon, ListChecksIcon } from "@/components/ui/icons"
 
+import type { ColumnDef } from "@tanstack/react-table"
+
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import { useAjustesVersionesQuery } from "@/features/gestion-estudiantil/inclusion/piar/api/query/use-piar-query"
+import type { VersionAjuste } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { TablaDatos } from "@/features/gestion-estudiantil/inclusion/piar/components/tabla-datos"
@@ -144,15 +149,62 @@ export function SeccionCobertura({ ficha: { piar, gestiona, setDialogo } }: { fi
   )
 }
 
+const CLASIFICACION: Record<string, string> = { CORRECCION_FORMA: "Corrección de forma", CAMBIO_SUSTANCIAL: "Cambio sustancial" }
+
+function EstadoVersion({ v }: { v: VersionAjuste }) {
+  if (v.estado === "PENDIENTE_ACUERDO") return <Badge variant="soft" color="warning"><span>Pendiente de acuerdo</span></Badge>
+  if (v.estado === "REEMPLAZADA") return <Badge variant="soft" color="muted"><span>Reemplazada</span></Badge>
+  return <Badge variant="soft" color="success"><span>{v.rige ? "Acordada · rige" : "Acordada"}</span></Badge>
+}
+
+const columnasVersiones: ColumnDef<VersionAjuste>[] = [
+  { id: "version", accessorKey: "version", header: () => <span className="block text-center">Ver.</span>, cell: ({ row }) => <span className="block text-center tabular-nums">{row.original.version}</span>, meta: { label: "Versión" } },
+  { id: "ajuste", accessorKey: "ajuste", header: "Ajuste", cell: ({ row }) => <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.ajuste}</span> },
+  { id: "clasificacion", accessorFn: (v) => (v.clasificacion ? CLASIFICACION[v.clasificacion] : "—"), header: "Clasificación" },
+  { id: "motivo", accessorFn: (v) => v.motivo ?? "—", header: "Motivo", cell: ({ row }) => <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.motivo ?? "—"}</span> },
+  { id: "autor", accessorFn: (v) => v.autor ?? "—", header: "Autor" },
+  { id: "fecha", accessorFn: (v) => formatFecha(v.fecha), header: "Fecha" },
+  { id: "estado", accessorKey: "estado", header: "Estado", cell: ({ row }) => <EstadoVersion v={row.original} /> },
+]
+
+/** FIC.8: historial de versiones de cada ajuste con más de una versión o una pendiente de acuerdo. */
+export function SeccionVersionesAjustes({ ficha: { piar } }: { ficha: FichaPiar }) {
+  const { data } = useAjustesVersionesQuery(piar.id, piar.ve_sensible && piar.estado.codigo !== "BORRADOR")
+  if (!data?.length) return null
+  return (
+    <SeccionPlegable titulo={<Titulo>Versiones de los ajustes ({data.length})</Titulo>} contentClassName="grid gap-4 p-4 text-sm">
+      {data.map((g) => (
+        <div key={g.fk_tpiar_ajuste} className="grid gap-2">
+          <strong>Ajuste de {g.area}</strong>
+          <TablaDatos
+            id="piar-versiones-ajuste"
+            columns={columnasVersiones}
+            rows={g.versiones}
+            rowId={(v) => String(v.id)}
+            emptyMessage="Sin versiones."
+            growColumnId="ajuste"
+            gestorColumnas
+          />
+        </div>
+      ))}
+    </SeccionPlegable>
+  )
+}
+
 export function SeccionAjustes({ ficha: { piar, gestiona, estado, setDialogo } }: { ficha: FichaPiar }) {
   const borrador = estado === "BORRADOR"
+  // AJU.6: en Vigente se modifica creando una versión; solo con permiso de gestión de orientación (el gate lo repite el backend).
+  const gestion = useMenuPermission("INCLUSION_GESTION_ORIENTACION")
+  const versionable = estado === "VIGENTE" && gestion.puedeEditar
+  const { data: versiones } = useAjustesVersionesQuery(piar.id, piar.ve_sensible && !borrador)
+  const pendiente = new Set((versiones ?? []).filter((g) => g.hay_pendiente).map((g) => g.fk_tpiar_ajuste))
   return (
     <SeccionPlegable
       titulo={<Titulo>Ajustes razonables ({piar.ajustes.length})</Titulo>}
       accion={borrador && piar.fk_tpiar_origen == null && <BotonSeccion disabled={!gestiona} onClick={() => setDialogo({ tipo: "ajuste" })}>Agregar ajuste</BotonSeccion>}
       contentClassName="grid gap-3 p-4"
     >
-      {piar.ajustes.map((a, i) => <TarjetaAjuste key={a.id} ajuste={a} indice={i + 1} piarId={piar.id} editaAjuste={borrador} sensible puedeEditar puedeSeguimiento bloqueado={!gestiona} evidenciaBloqueada={!piar.puede_registrar_expediente} seguimientoBloqueado={!piar.puede_registrar_seguimiento} onDialogo={setDialogo} />)}
+      {piar.ajustes.map((a, i) => <TarjetaAjuste key={a.id} ajuste={a} indice={i + 1} piarId={piar.id} editaAjuste={borrador} sensible puedeEditar puedeSeguimiento bloqueado={!gestiona} evidenciaBloqueada={!piar.puede_registrar_expediente} seguimientoBloqueado={!piar.puede_registrar_seguimiento} versionable={versionable} pendienteAcuerdo={pendiente.has(a.id)} onDialogo={setDialogo} />)}
       {!piar.ajustes.length && <Vacio>Sin ajustes.</Vacio>}
     </SeccionPlegable>
   )

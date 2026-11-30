@@ -24,6 +24,8 @@ import { usePiarAccess } from "@/features/gestion-estudiantil/inclusion/piar/api
 import { BusquedaPiar } from "@/features/gestion-estudiantil/inclusion/piar/components/busqueda-piar"
 import { buildColumnasPiar, ORDEN_PIAR } from "@/features/gestion-estudiantil/inclusion/piar/components/columnas-piar"
 import { DialogProfesionalCargo, type DialogoProfesional } from "@/features/gestion-estudiantil/inclusion/piar/components/dialogos/dialog-profesional-cargo"
+import { AvisoSedeSinResponsable, AvisoSinProfesional } from "@/features/gestion-estudiantil/inclusion/piar/components/avisos-sede"
+import type { AvisoSedeRow } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import { AvisoPiar } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
 
 type Pestana = "piar" | "orientacion" | "informe"
@@ -119,6 +121,10 @@ function PiarListaContent() {
     columnVisibilityStorageKey: "piar-column-visibility",
   })
 
+  // ASG.2: el aviso entrega filas mínimas; el modal solo usa nombre, grado, condición y matrícula.
+  const [marcados, setMarcados] = useState<number[]>([])
+  const comoPiarRow = (f: AvisoSedeRow) => ({ ...f, id: f.fk_tpiar ?? 0, fk_tfuncionario_cargo: null }) as unknown as PiarRow
+  const hayTomables = (data?.rows ?? []).some((r) => r.puede_tomar_a_cargo)
   const seleccionadas = selectedRows.filter((r) => r.puede_asignar_profesional)
 
   const badgeCount =Object.values(filtros).filter(Boolean).length
@@ -169,6 +175,18 @@ function PiarListaContent() {
         {pestana === "piar" && (
           <div className="px-(--screen-spacing) pt-4 empty:hidden">
             <AvisoSinPiar enabled={access.veAvisoSinPiar} />
+            <div className="mt-3 grid gap-4 empty:hidden">
+              <AvisoSedeSinResponsable enabled={access.veAvisoSinPiar} />
+              <AvisoSinProfesional
+                enabled={access.veAvisoSinPiar}
+                seleccion={marcados}
+                onSeleccion={setMarcados}
+                onAsignar={(f) => setDialogoProfesional({ tipo: "asignar", filas: [comoPiarRow(f)] })}
+                onAsignarVarios={(fs) => setDialogoProfesional({ tipo: "asignar", filas: fs.map(comoPiarRow) })}
+                onTomar={(f) => setDialogoProfesional({ tipo: "tomar", fila: comoPiarRow(f) })}
+                puedeTomar={hayTomables}
+              />
+            </div>
           </div>
         )}
         {pestana === "piar" && <TableScreenToolbar>

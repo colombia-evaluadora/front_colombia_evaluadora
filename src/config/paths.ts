@@ -548,6 +548,10 @@ export const paths = {
       path: "gestion-estudiantil/inclusion/piar/$piarId",
       getHref: (piarId: number | string) => `/app/gestion-estudiantil/inclusion/piar/${piarId}`,
     },
+    piarEscalamiento: {
+      path: "gestion-estudiantil/inclusion/piar/ajustes/$ajusteId/escalamiento",
+      getHref: (ajusteId: number | string) => `/app/gestion-estudiantil/inclusion/piar/ajustes/${ajusteId}/escalamiento`,
+    },
     piarHistorial: {
       path: "gestion-estudiantil/inclusion/piar/$piarId/historial",
       getHref: (piarId: number | string) => `/app/gestion-estudiantil/inclusion/piar/${piarId}/historial`,
