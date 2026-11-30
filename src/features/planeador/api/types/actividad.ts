@@ -391,6 +391,9 @@ export interface Actividad {
   /** `yyyy-MM-dd`. */
   fechaCierre: string
   status: ActividadStatus
+  /** Estado derivado del backend (`PENDIENTE_POR_EVALUAR`, `PROGRAMADA`…) tal cual: `status` lo
+   *  agrupa. Solo viene del listado; lo usa el filtro por estado sin conexión. */
+  estadoDerivado?: string
   /** Estudiantes ya evaluados en la actividad. */
   evaluados: number
   /** Total de estudiantes del grupo al que se asignó la actividad. */
