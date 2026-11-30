@@ -56,7 +56,7 @@ export function buildColumnsCodigos({ puedeEditar, puedeEliminar, onModificar, o
       ...columnaOrden<CodigoRow>(ORDEN_CODIGOS, "estado", "Estado"),
       accessorKey: "habilitado",
       cell: ({ row }) => (
-        <Badge variant="soft" color={row.original.habilitado ? "success" : "muted"}>
+        <Badge variant="soft" color={row.original.habilitado ? "success" : "neutral"}>
           {row.original.habilitado ? "Activo" : "Inactivo"}
         </Badge>
       ),
