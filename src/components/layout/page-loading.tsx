@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { LoadingLabel } from "@/components/offline/loading-label"
+import { useOfflineStall } from "@/lib/offline/use-offline-stall"
 
 // Pasado este tiempo el mensaje deja de ser genérico: avisa que la espera es
 // larga por la conexión y no porque la pantalla se haya trabado.
@@ -13,6 +14,8 @@ const SLOW_AFTER_MS = 5000
  */
 export function PageLoading() {
   const [slow, setSlow] = useState(false)
+  // Sin red `LoadingLabel` ya dice que el dato no está guardado: "puede tardar" lo contradecía.
+  const stalled = useOfflineStall(true)
 
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), SLOW_AFTER_MS)
@@ -28,7 +31,7 @@ export function PageLoading() {
       <div className="flex items-center gap-3 text-base font-medium">
         <LoadingLabel>{slow ? "Tu conexión está lenta, sigue cargando…" : "Cargando…"}</LoadingLabel>
       </div>
-      {slow && <p className="text-sm text-muted-foreground">No cierres ni recargues la página, puede tardar un poco más.</p>}
+      {slow && !stalled && <p className="text-sm text-muted-foreground">No cierres ni recargues la página, puede tardar un poco más.</p>}
     </div>
   )
 }
