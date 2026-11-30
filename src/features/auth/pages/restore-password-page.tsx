@@ -7,8 +7,8 @@ import {
   ShieldIcon,
   WarningCircleIcon,
 } from "@/components/ui/icons"
-import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { toast } from "sonner"
+import { useState } from "react"
+import { Link, useSearch } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -26,12 +26,14 @@ import { useCaptcha } from "@/hooks/use-captcha"
 import { useRestorePassword } from "@/features/auth/api/mutations/restore-password"
 import { usePasswordResetLink } from "@/features/auth/hooks/use-password-reset-link"
 import { RestorePasswordForm } from "@/features/auth/components/forms/form-restore-password"
+import { ContrasenaEstablecida } from "@/features/auth/components/contrasena-establecida"
 import type { RestorePasswordFormValues } from "@/features/auth/api/schema"
 
 const RESTORE_PASSWORD_FORM_ID = "restore-password-form"
 
 export function RestorePasswordPage() {
-  const navigate = useNavigate()
+  // U.6.ESC.3: al guardar, la confirmación «Contraseña establecida» en su propia pantalla.
+  const [establecida, setEstablecida] = useState(false)
   const token = useSearch({
     from: "/_auth/restore-password",
     select: (s) => s.token,
@@ -49,10 +51,7 @@ export function RestorePasswordPage() {
 
   const restorePasswordMutation = useRestorePassword({
     mutationConfig: {
-      onSuccess: () => {
-        toast.success("Contraseña actualizada. Ya puedes iniciar sesión.")
-        navigate({ to: paths.auth.login.path })
-      },
+      onSuccess: () => setEstablecida(true),
     },
   })
 
@@ -67,7 +66,9 @@ export function RestorePasswordPage() {
 
   return (
     <>
-      {isInvalid ? (
+      {establecida ? (
+        <ContrasenaEstablecida descripcion="Ya puede iniciar sesión con su contraseña nueva. Por seguridad, se cerraron las sesiones que tenía abiertas." />
+      ) : isInvalid ? (
         <>
           <CardHeader className="text-center">
             <div className="relative mx-auto size-20">
@@ -82,8 +83,7 @@ export function RestorePasswordPage() {
             </div>
             <CardTitle>Enlace inválido</CardTitle>
             <CardDescription>
-              Este enlace de recuperación no es válido. Solicita uno nuevo para restablecer tu
-              contraseña.
+              Este enlace no es válido o ya se usó. Solicite uno nuevo para establecer su contraseña.
             </CardDescription>
           </CardHeader>
           <CardFooter>
@@ -113,7 +113,7 @@ export function RestorePasswordPage() {
             <CardTitle>El enlace expiró</CardTitle>
             <CardDescription>
               Por seguridad, los enlaces de recuperación vencen
-              {ttlLabel === null ? "" : ` a los ${ttlLabel}`}. Solicita uno nuevo para continuar.
+              {ttlLabel === null ? "" : ` a los ${ttlLabel}`}. Solicite uno nuevo para continuar.
             </CardDescription>
           </CardHeader>
           <CardFooter>
@@ -138,10 +138,9 @@ export function RestorePasswordPage() {
             <div className="bg-primary/10 mx-auto flex size-14 items-center justify-center rounded-full">
               <PasswordIcon className="text-primary size-7" aria-hidden="true" />
             </div>
-            <CardTitle>Crea tu nueva contraseña</CardTitle>
+            <CardTitle>Establecer contraseña</CardTitle>
             <CardDescription>
-              Por tu seguridad, elige una contraseña fácil de recordar para ti, pero difícil de
-              descubrir para otros.
+              Elija una contraseña fácil de recordar para usted, pero difícil de descubrir para otros.
               {remainingLabel !== null && (
                 <>
                   <br />
@@ -172,7 +171,7 @@ export function RestorePasswordPage() {
               disabled={restorePasswordMutation.isPending || !captcha.ready}
               className="w-full"
             >
-              Actualizar contraseña
+              Establecer contraseña
               {restorePasswordMutation.isPending ? (
                 <Spinner data-icon="inline-end" />
               ) : (
@@ -194,7 +193,7 @@ export function RestorePasswordPage() {
             </Button>
             <p className="text-muted-foreground inline-flex items-start text-center text-xs">
               <ShieldIcon className="size-5 shrink-0" aria-hidden="true" />
-              Tu seguridad es importante. Nunca compartas tu contraseña con nadie.
+              Su seguridad es importante. Nunca comparta su contraseña con nadie.
             </p>
           </CardFooter>
         </>

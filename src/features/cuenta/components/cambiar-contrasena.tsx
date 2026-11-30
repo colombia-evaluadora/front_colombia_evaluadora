@@ -6,14 +6,12 @@ import { SeccionPlegable } from "@/components/seccion-plegable"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, FloppyDiskIcon, KeyIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, KeyIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
 import { passwordRules } from "@/features/auth/api/schema"
+import { ReglasContrasena } from "@/features/auth/components/reglas-contrasena"
 import { useCambiarContrasena } from "@/features/cuenta/api/cuenta"
 
-/** Reglas que solo el servidor puede comprobar: se muestran en la lista, sin marcar. */
-const REGLAS_SERVIDOR = ["Sin su documento ni su nombre", "Distinta de las 3 últimas"]
 
 /** Mi cuenta › Seguridad › Contraseña (S.8.CTA.1a): «La contraseña no vence.» y «Cambiar contraseña» en diálogo. */
 export function SeguridadContrasena({ sinAcordeon = false }: { sinAcordeon?: boolean }) {
@@ -95,24 +93,8 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
               Nueva contraseña<span data-required-mark="">*</span>
             </FieldLabel>
             <Input id="pwd-nueva" size="sm" type="password" autoComplete="new-password" maxLength={64} value={nueva} onChange={(e) => setNueva(e.target.value)} />
-            {/* Reglas visibles (S.8.PAS.1): se marcan al cumplirse; las del servidor quedan sin marcar. */}
-            <ul className="grid gap-1 text-xs" aria-label="Reglas de la contraseña">
-              {passwordRules.map((r) => {
-                const ok = nueva.length > 0 && r.test(nueva)
-                return (
-                  <li key={r.label} className={cn("flex items-center gap-1.5", ok ? "text-green" : "text-muted-foreground")}>
-                    {ok ? <CheckIcon className="size-3.5" aria-hidden /> : <span aria-hidden className="mx-1 size-1.5 rounded-full bg-current" />}
-                    {r.label}
-                  </li>
-                )
-              })}
-              {REGLAS_SERVIDOR.map((r) => (
-                <li key={r} className="flex items-center gap-1.5 text-muted-foreground">
-                  <span aria-hidden className="mx-1 size-1.5 rounded-full bg-current" />
-                  {r}
-                </li>
-              ))}
-            </ul>
+            {/* Reglas visibles (S.8.PAS.1), las mismas de Establecer contraseña. */}
+            <ReglasContrasena valor={nueva} />
           </Field>
           <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(ver("confirmar") || noCoinciden) || undefined}>
             <FieldLabel htmlFor="pwd-confirmar">
