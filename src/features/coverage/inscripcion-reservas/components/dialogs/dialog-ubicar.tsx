@@ -284,13 +284,18 @@ export function UbicarDialog({
                   requiereConfirmacion: confirmacion,
                 },
                 {
-                  onSuccess: ({ ubicados, omitidos }) => {
+                  onSuccess: ({ ubicados, omitidos, enListaEspera = [] }) => {
                     // Mensajes de Ubicar por lote (Cobertura Educativa 3.10).
-                    toast.success(
+                    if (ubicados > 0 || !enListaEspera.length)
+                      toast.success(
                       confirmacion
                         ? `Ubicación propuesta a ${ubicados} ${ubicados === 1 ? "estudiante" : "estudiantes"}. ${ubicados === 1 ? "El acudiente tiene" : "Cada acudiente tiene"} 24 horas para confirmar.`
                         : `${ubicados} ${ubicados === 1 ? "estudiante ubicado" : "estudiantes ubicados"}.`,
                     )
+                    if (enListaEspera.length)
+                      toast.warning(
+                        `Otro proceso ocupó el último cupo: ${enListaEspera.length === 1 ? "la opción de la inscripción" : "las opciones de las inscripciones"} ${enListaEspera.join(", ")} ${enListaEspera.length === 1 ? "quedó" : "quedaron"} en lista de espera del establecimiento y ${enListaEspera.length === 1 ? "sigue" : "siguen"} en redistribución.`,
+                      )
                     if (omitidos.length)
                       toast.warning(
                         `No se incluyó ${omitidos.length === 1 ? "la inscripción" : "las inscripciones"} ${omitidos.join(", ")}: ya no ${omitidos.length === 1 ? "estaba" : "estaban"} en redistribución.`,

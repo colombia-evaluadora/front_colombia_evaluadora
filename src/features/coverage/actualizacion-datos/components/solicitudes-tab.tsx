@@ -4,13 +4,12 @@ import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
-import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle, TableScreenToolbar } from "@/components/layout/table-screen"
+import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle, TableScreenActions, TableScreenToolbar } from "@/components/layout/table-screen"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { CheckIcon, DotsThreeVerticalIcon, EyeIcon, FileDownloadOutlinedIcon, PaperclipIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, EyeIcon, FileDownloadOutlinedIcon, PaperclipIcon, SpinnerIcon, XCircleIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
@@ -25,6 +24,7 @@ import {
   DialogDetalleSolicitud,
   DialogRechazarSolicitud,
 } from "@/features/coverage/actualizacion-datos/components/dialogs-solicitud"
+import { AccionesFila, BotonAccion } from "@/features/coverage/matricula/components/dialogs/acciones/boton-accion"
 import { Buscador } from "@/features/coverage/matricula-complementaria/components/buscador"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
@@ -34,19 +34,10 @@ const ESTADO: Record<EstadoSolicitud, { label: string; color: "warning" | "succe
   RECHAZADA: { label: "Rechazada", color: "destructive" },
 }
 
-/** «Rosa R.»: primer nombre e inicial del primer apellido; el completo va en el texto emergente. */
-function corto(nombre: string) {
-  const p = nombre.trim().split(/\s+/)
-  if (p.length < 2) return nombre
-  // Con 2 o 3 palabras el primer apellido es la segunda; con 4, la tercera.
-  const apellido = p.length >= 4 ? p[2] : p[1]
-  return `${p[0]} ${apellido[0]}.`
-}
-
-/** dd/mm/aa: formato corto de la columna Fecha. */
-const fechaCorta = (iso: string) => {
+/** dd/mm/aaaa: la fecha completa, como en el resto de tablas. */
+const fechaCompleta = (iso: string) => {
   const [a, m, d] = iso.split("-")
-  return `${d}/${m}/${a.slice(2)}`
+  return `${d}/${m}/${a}`
 }
 
 type Dialogo = "aprobar" | "rechazar" | "detalle"
@@ -67,56 +58,49 @@ function Acciones({ s, onAbrir }: { s: SolicitudCorreccion; onAbrir: (d: Dialogo
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={`Acciones de la solicitud de ${s.solicitante}`} />}
-      >
-        <DotsThreeVerticalIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        {pendiente ? (
-          <>
-            <DropdownMenuItem disabled={s.soporteId == null} onClick={() => void verSoporte()}>
-              <PaperclipIcon /> Ver soporte
-            </DropdownMenuItem>
-            {puedeEditar ? (
-              <>
-                <DropdownMenuItem onClick={() => onAbrir("aprobar")}>
-                  <CheckIcon /> Aprobar
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onAbrir("rechazar")}>
-                  <XIcon /> Rechazar
-                </DropdownMenuItem>
-              </>
-            ) : null}
-          </>
-        ) : (
-          <DropdownMenuItem onClick={() => onAbrir("detalle")}>
-            <EyeIcon /> Ver detalle
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    // Íconos con tooltip, «Ver detalle» primero en todas las filas (CLAUDE.md §13).
+    <AccionesFila limite={6}>
+      <BotonAccion modo="icon" label="Ver detalle" Icon={EyeIcon} onClick={() => onAbrir("detalle")} />
+      {pendiente ? (
+        <>
+          <BotonAccion
+            modo="icon"
+            label="Ver soporte"
+            Icon={PaperclipIcon}
+            disabled={s.soporteId == null}
+            motivoInactiva="La solicitud no trae soporte"
+            onClick={() => void verSoporte()}
+          />
+          {puedeEditar ? (
+            <>
+              <BotonAccion modo="icon" label="Aprobar" Icon={CheckIcon} onClick={() => onAbrir("aprobar")} />
+              <BotonAccion modo="icon" label="Rechazar" Icon={XCircleIcon} onClick={() => onAbrir("rechazar")} />
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </AccionesFila>
   )
 }
 
-const texto = (id: keyof SolicitudCorreccion, title: string, completo?: (s: SolicitudCorreccion) => string): ColumnDef<SolicitudCorreccion> => ({
+// Textos completos (sin abreviar); si la tabla no cabe, se parten en varias líneas (CLAUDE.md §13).
+const texto = (id: keyof SolicitudCorreccion, title: string): ColumnDef<SolicitudCorreccion> => ({
   id,
   accessorFn: (s) => s[id],
   meta: { label: title },
   header: ({ column }) => <DataTableColumnHeader column={column} title={title} />,
   cell: ({ row }) => {
-    // Valor actual vacío (p. ej. sin segundo nombre) llega null.
+    // Valor vacío (p. ej. sin segundo nombre) llega null: «—». Texto completo, sin abreviar.
     const v = row.original[id] == null || row.original[id] === "" ? "—" : String(row.original[id])
-    return completo ? <span title={completo(row.original)}>{corto(v)}</span> : v
+    return <span className="whitespace-normal [overflow-wrap:anywhere]">{v}</span>
   },
   enableSorting: false,
 })
 
 function columnas(onAbrir: (s: SolicitudCorreccion, d: Dialogo) => void): ColumnDef<SolicitudCorreccion>[] {
   return [
-    texto("solicitante", "Solicitante", (s) => s.solicitante),
-    texto("estudiante", "Estudiante", (s) => s.estudiante),
+    texto("solicitante", "Solicitante"),
+    texto("estudiante", "Estudiante"),
     { ...texto("dato", "Dato"), enableHiding: false },
     { ...texto("valorActual", "Valor actual"), enableHiding: false },
     { ...texto("valorSolicitado", "Valor solicitado"), enableHiding: false },
@@ -125,7 +109,7 @@ function columnas(onAbrir: (s: SolicitudCorreccion, d: Dialogo) => void): Column
       accessorFn: (s) => s.fecha,
       meta: { label: "Fecha" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha" />,
-      cell: ({ row }) => <span className="tabular-nums">{fechaCorta(row.original.fecha)}</span>,
+      cell: ({ row }) => <span className="tabular-nums">{fechaCompleta(row.original.fecha)}</span>,
       enableSorting: false,
     },
     {
@@ -145,7 +129,8 @@ function columnas(onAbrir: (s: SolicitudCorreccion, d: Dialogo) => void): Column
     },
     {
       id: "actions",
-      size: 48,
+      // Hasta 4 íconos de 36 px.
+      size: 4 * 36 + 16,
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => <Acciones s={row.original} onAbrir={(d) => onAbrir(row.original, d)} />,
       enableHiding: false,
@@ -211,7 +196,7 @@ export function SolicitudesTab({ pestanas }: { pestanas: ReactNode }) {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle action={<ExportarExcel />}>Actualización de datos</TableScreenTitle>
+        <TableScreenTitle>Actualización de datos</TableScreenTitle>
         {pestanas}
         <TableScreenToolbar>
           {/* Filtros escritos en el buscador, como el Observador (CLAUDE.md §13). */}
@@ -228,6 +213,10 @@ export function SolicitudesTab({ pestanas }: { pestanas: ReactNode }) {
             }
             onLimpiar={() => setSearch({ estado: "TODOS", q: undefined })}
           />
+          {/* Exportar va en la línea del buscador, a la derecha (CLAUDE.md §13), no en el título. */}
+          <TableScreenActions>
+            <ExportarExcel />
+          </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>
       <TableScreenBody>

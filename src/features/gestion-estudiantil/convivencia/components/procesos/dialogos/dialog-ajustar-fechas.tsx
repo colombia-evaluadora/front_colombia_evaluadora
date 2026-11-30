@@ -13,20 +13,20 @@ import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components
 import { CampoFecha } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-fecha"
 import { DialogProcesoShell, ResumenProceso } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/dialog-proceso-shell"
 import { useResultadoEtapa } from "@/features/gestion-estudiantil/convivencia/hooks/use-resultado-etapa"
-import { estaPendiente, hayErrores, mensajeAjuste, type Errores, sancionesVigentes, validarAjuste } from "@/features/gestion-estudiantil/convivencia/utils/proceso-etapas"
+import { esAjustable, hayErrores, mensajeAjuste, type Errores, sancionesVigentes, validarAjuste } from "@/features/gestion-estudiantil/convivencia/utils/proceso-etapas"
 
 interface Props {
   proceso: ProcesoDetalle
-  /** Sanción a ajustar; sin ella se elige entre las pendientes con duración. */
+  /** Sanción a ajustar; sin ella se elige entre las que el backend deja ajustar. */
   sancionId?: number
   onClose: () => void
 }
 
-/** Ajustar fechas — [Sanción] (G.2.PRD.CUM.2): nuevas fechas de inicio y fin, acotadas por el fin del período. */
+/** Ajustar fechas — [Sanción] (G.2.PRD.CUM.2): nuevas fechas de inicio y fin, el inicio no puede ser anterior a la firmeza (lo valida el backend). */
 export function DialogAjustarFechas({ proceso: p, sancionId, onClose }: Props) {
   const [hoy] = useState(() => formatDateValue(new Date()))
   const candidatas = useMemo(
-    () => sancionesVigentes(p).filter((s) => s.tiene_duracion && estaPendiente(s) && (sancionId == null || s.id === sancionId)),
+    () => sancionesVigentes(p).filter((s) => esAjustable(p, s) && (sancionId == null || s.id === sancionId)),
     [p, sancionId],
   )
   const [elegida, setElegida] = useState("")

@@ -24,10 +24,12 @@ interface FormProps {
   periodo: PeriodoComite
   comite: ComiteDetalle
   sesion?: SesionDetalle
+  /** Convocatoria que se registra como sesión (G.2.COM.SES.3c). */
+  convocatoria?: SesionDetalle
 }
 
-function SesionForm({ periodo, comite, sesion }: FormProps) {
-  const form = useSesionForm({ periodo: periodo.fk_periodo, comite, sesion })
+function SesionForm({ periodo, comite, sesion, convocatoria }: FormProps) {
+  const form = useSesionForm({ periodo: periodo.fk_periodo, comite, sesion, convocatoria })
   const { v, set, errores } = form
 
   return (
@@ -55,6 +57,15 @@ function SesionForm({ periodo, comite, sesion }: FormProps) {
 
       <TableScreenBody>
         <div className="flex flex-col gap-5 pb-6">
+          {form.desdeConvocatoria && (
+            <Alert variant="info">
+              <InfoIcon aria-hidden="true" />
+              <AlertDescription>
+                Desde la convocatoria: el tipo de sesión, la hora, el lugar, el objetivo, el orden del día y los casos a tratar vienen de ella. Al
+                guardar, pasa a Realizada.
+              </AlertDescription>
+            </Alert>
+          )}
           <SeccionDatosSesion
             form={form}
             periodoRotulo={rotuloPeriodo(periodo)}
@@ -86,20 +97,25 @@ function SesionForm({ periodo, comite, sesion }: FormProps) {
   )
 }
 
-/** Nueva sesión o Modificar (G.2.COM.SES.3). El período o la sesión llegan por props desde router.tsx. */
-export function SesionFormPage({ periodo, sesionId }: { periodo?: number; sesionId?: number }) {
+/** Nueva sesión, Modificar o Registrar una convocatoria (G.2.COM.SES.3 y 3c). El período, la sesión o la convocatoria llegan por props desde router.tsx. */
+export function SesionFormPage({ periodo, sesionId, convocatoriaId }: { periodo?: number; sesionId?: number; convocatoriaId?: number }) {
   const { puedeGestionarComite } = useConvivenciaAccess()
   const periodos = usePeriodosComiteQuery()
   const sesion = useSesionQuery(sesionId ?? null)
+  const convocatoria = useSesionQuery(convocatoriaId ?? null)
   const lista = periodos.data ?? []
-  // Al modificar, el período es el del Comité de la sesión.
-  const actual = sesionId != null
-    ? lista.find((p) => p.fk_comite != null && p.fk_comite === sesion.data?.fk_comite)
+  // Al modificar o registrar una convocatoria, el período es el del Comité de esa sesión.
+  const deSesion = sesionId != null ? sesion : convocatoriaId != null ? convocatoria : null
+  const actual = deSesion
+    ? lista.find((p) => p.fk_comite != null && p.fk_comite === deSesion.data?.fk_comite)
     : (lista.find((p) => p.fk_periodo === periodo) ?? periodoPorDefecto(lista))
   const comite = useComiteQuery(actual?.fk_periodo ?? null)
 
-  const cargando = periodos.isPending || (sesionId != null && sesion.isPending) || (actual != null && comite.isPending)
-  const error = periodos.error ?? sesion.error ?? comite.error
+  const cargando =
+    periodos.isPending || (sesionId != null && sesion.isPending) || (convocatoriaId != null && convocatoria.isPending) || (actual != null && comite.isPending)
+  const error = periodos.error ?? sesion.error ?? convocatoria.error ?? comite.error
+  // Solo una convocatoria Convocada se puede registrar.
+  const noConvocada = convocatoria.data != null && convocatoria.data.estado !== "CONVOCADA"
 
   return (
     <NoticeProvider>
@@ -111,7 +127,12 @@ export function SesionFormPage({ periodo, sesionId }: { periodo?: number; sesion
           </Alert>
         ) : cargando ? (
           <Skeleton className="m-6 h-96" />
-        ) : error || !actual || !comite.data || (sesionId != null && !sesion.data) ? (
+        ) : noConvocada ? (
+          <Alert variant="info" className="m-6 w-auto">
+            <InfoIcon aria-hidden="true" />
+            <AlertDescription>Solo una convocatoria en estado Convocada se puede registrar como sesión.</AlertDescription>
+          </Alert>
+        ) : error || !actual || !comite.data || (sesionId != null && !sesion.data) || (convocatoriaId != null && !convocatoria.data) ? (
           <ErrorNoticeBanner error={error ?? true} fallback="No se encontró el comité de este período." className="m-6" />
         ) : comite.data.fk_comite == null ? (
           <Alert variant="info" className="m-6 w-auto">
@@ -119,7 +140,13 @@ export function SesionFormPage({ periodo, sesionId }: { periodo?: number; sesion
             <AlertDescription>Este período aún no tiene comité: registre primero a sus integrantes.</AlertDescription>
           </Alert>
         ) : (
-          <SesionForm key={sesion.data?.id ?? "nueva"} periodo={actual} comite={comite.data} sesion={sesion.data ?? undefined} />
+          <SesionForm
+            key={sesion.data?.id ?? (convocatoria.data ? `conv-${convocatoria.data.id}` : "nueva")}
+            periodo={actual}
+            comite={comite.data}
+            sesion={sesion.data ?? undefined}
+            convocatoria={convocatoria.data ?? undefined}
+          />
         )}
       </TableScreen>
     </NoticeProvider>

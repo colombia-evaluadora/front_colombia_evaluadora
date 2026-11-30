@@ -21,7 +21,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { paths } from "@/config/paths"
 
 import { toConvivenciaFilters, useCasosQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-casos-query"
-import { usePeriodosComiteQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-comite-query"
+import { useComiteQuery, usePeriodosComiteQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-comite-query"
 import { useCitacionesAccess } from "@/features/gestion-estudiantil/citaciones/hooks/use-citaciones-access"
 import { useConvivenciaAccess } from "@/features/gestion-estudiantil/convivencia/api/use-convivencia-access"
 import { resumenDeFila } from "@/features/gestion-estudiantil/convivencia/api/types"
@@ -45,7 +45,7 @@ import { useDialogosCaso } from "@/features/gestion-estudiantil/convivencia/comp
 import { periodoPorDefecto } from "@/features/gestion-estudiantil/convivencia/utils/comite"
 
 interface PestanaProps {
-  cabecera: (periodoComite?: number) => React.ReactNode
+  cabecera: (periodoComite?: number, convocatoria?: { onConvocar: () => void; puedeConvocar: boolean }) => React.ReactNode
 }
 
 function PestanaCasos({ cabecera }: PestanaProps) {
@@ -230,12 +230,16 @@ function PestanaComite({ cabecera, periodo, onPeriodoChange }: PestanaProps & { 
   // Los botones del encabezado apuntan al período que se está viendo (el elegido o el abierto).
   const lista = periodos.data ?? []
   const actual = lista.find((p) => p.fk_periodo === periodo) ?? periodoPorDefecto(lista)
+  const comite = useComiteQuery(actual?.fk_periodo ?? null)
+  const [convocando, setConvocando] = useState(false)
   return (
     <>
-      <TableScreenHeader>{cabecera(actual?.fk_periodo)}</TableScreenHeader>
+      <TableScreenHeader>
+        {cabecera(actual?.fk_periodo, { onConvocar: () => setConvocando(true), puedeConvocar: comite.data?.fk_comite != null })}
+      </TableScreenHeader>
       <TableScreenBody>
         <div className="px-(--screen-spacing) pt-4">
-          <TabComite periodo={periodo} onPeriodoChange={onPeriodoChange} />
+          <TabComite periodo={periodo} onPeriodoChange={onPeriodoChange} convocando={convocando} onConvocarCerrado={() => setConvocando(false)} />
         </div>
       </TableScreenBody>
     </>
@@ -256,13 +260,15 @@ function ConvivenciaContent() {
   const irA = (tab: PestanaConvivencia, periodo?: number) =>
     navigate({ to: paths.app.convivencia.getHref(), search: { tab, ...(periodo != null && { periodo }) } })
 
-  const cabecera = (periodoComite?: number) => (
+  const cabecera = (periodoComite?: number, convocatoria?: { onConvocar: () => void; puedeConvocar: boolean }) => (
     <CabeceraConvivencia
       pestana={pestana}
       onPestana={(p) => irA(p, p === "comite" ? search.periodo : undefined)}
       access={access}
       periodo={periodoComite}
       onExportarSiuce={() => setExportarAbierto(true)}
+      onConvocar={convocatoria?.onConvocar}
+      puedeConvocar={convocatoria?.puedeConvocar}
     />
   )
 

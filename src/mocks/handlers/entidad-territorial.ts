@@ -151,7 +151,6 @@ const calendariosDb: CalendarioCobertura[] = [
     fechaLiberacionReservas: "2027-01-15",
     fechaLimiteMatricula: "2027-01-31",
     corteReporte: "2027-02-28",
-    plazoSolicitudRetiro: 5,
     soporte: "Resolucion_calendario_2027.pdf",
     estado: "PUBLICADO",
   },
@@ -165,7 +164,6 @@ const calendariosDb: CalendarioCobertura[] = [
     fechaLiberacionReservas: null,
     fechaLimiteMatricula: "2027-07-20",
     corteReporte: "2027-02-28",
-    plazoSolicitudRetiro: 5,
     soporte: null,
     estado: "BORRADOR",
   },
@@ -179,11 +177,13 @@ const calendariosDb: CalendarioCobertura[] = [
     fechaLiberacionReservas: "2026-01-15",
     fechaLimiteMatricula: "2026-01-31",
     corteReporte: null,
-    plazoSolicitudRetiro: 5,
     soporte: null,
     estado: "FINALIZADO",
   },
 ]
+
+// Parámetro de la sección Calendario (3.10).
+const parametrosDb = { plazoSolicitudRetiro: 5 }
 
 const conDatos = (datos: unknown) => HttpResponse.json({ rows: [{ datos }] })
 const error = (status: number, message: string) => HttpResponse.json({ message }, { status })
@@ -200,7 +200,7 @@ const texto = (f: FormData, k: string) => {
   return typeof v === "string" && v !== "" ? v : null
 }
 
-/** Mismas reglas que el formulario: fechas en orden y plazo de 1 a 30 días hábiles. */
+/** Mismas reglas que el formulario: fechas en orden. */
 function validar(c: Omit<CalendarioCobertura, "id" | "soporte">): string | null {
   if (c.fechaCierreInscripcion <= c.inicioInscripcion)
     return "La Fecha de cierre de inscripción debe ser posterior al inicio de la inscripción."
@@ -213,8 +213,6 @@ function validar(c: Omit<CalendarioCobertura, "id" | "soporte">): string | null 
   ) {
     return "La Fecha de liberación de reservas debe estar entre el cierre de inscripción y la Fecha límite de matrícula."
   }
-  if (!(c.plazoSolicitudRetiro >= 1 && c.plazoSolicitudRetiro <= 30))
-    return "El plazo de atención de la solicitud de retiro es de 1 a 30 días hábiles."
   return null
 }
 
@@ -228,7 +226,6 @@ function leer(f: FormData): Omit<CalendarioCobertura, "id" | "soporte"> {
     fechaLiberacionReservas: texto(f, "FECHA_LIBERACION_RESERVAS"),
     fechaLimiteMatricula: texto(f, "FECHA_LIMITE_MATRICULA") ?? "",
     corteReporte: texto(f, "CORTE_REPORTE"),
-    plazoSolicitudRetiro: Number(texto(f, "PLAZO_SOLICITUD_RETIRO")),
     estado: (texto(f, "ESTADO") ?? "BORRADOR") as EstadoCalendario,
   }
 }
@@ -944,7 +941,7 @@ export const entidadTerritorialHandlers = [
       })
       redistribucionDb.splice(redistribucionDb.indexOf(f), 1)
     }
-    return conDatos({ ubicados: filas.length, omitidos })
+    return conDatos({ ubicados: filas.length, omitidos, enListaEspera: [] })
   }),
 
   http.get(`${BASE}/ubicados`, async () => {
@@ -1082,6 +1079,18 @@ export const entidadTerritorialHandlers = [
     return conDatos(proyeccionDb)
   }),
 
+  http.get(`${BASE}/parametros`, async () => {
+    await delay(150)
+    return conDatos(parametrosDb)
+  }),
+  http.post(`${BASE}/parametros`, async ({ request }) => {
+    await delay(200)
+    const plazo = Number(((await request.json()) as { PLAZO_SOLICITUD_RETIRO?: number }).PLAZO_SOLICITUD_RETIRO)
+    if (!(Number.isInteger(plazo) && plazo >= 1 && plazo <= 30))
+      return error(400, "El plazo de atención de la solicitud de retiro es de 1 a 30 días hábiles")
+    parametrosDb.plazoSolicitudRetiro = plazo
+    return conDatos(parametrosDb)
+  }),
   http.get(`${BASE}/calendarios`, async () => {
     await delay(200)
     return conDatos([...calendariosDb].sort((a, b) => b.anio - a.anio || a.ciclo - b.ciclo))

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon, FileDownloadOutlinedIcon, UsersThreeIcon } from "@/components/ui/icons"
+import { CalendarPlusIcon, ControlPointIcon, FileDownloadOutlinedIcon, UsersThreeIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TableScreenTitle } from "@/components/layout/table-screen"
 import { paths } from "@/config/paths"
@@ -15,9 +15,13 @@ interface Props {
   pestana: PestanaConvivencia
   onPestana: (p: PestanaConvivencia) => void
   access: ConvivenciaAccess
-  /** Período del Comité al que apuntan «Integrantes» y «Nueva sesión» (el elegido o el abierto). */
+  /** Período del Comité al que apuntan «Integrantes» y «Registrar sesión» (el elegido o el abierto). */
   periodo?: number
   onExportarSiuce: () => void
+  /** Abre «Convocar sesión» (G.2.COM.SES.6). */
+  onConvocar?: () => void
+  /** El período que se ve ya tiene Comité: sin él no hay a quién convocar. */
+  puedeConvocar?: boolean
 }
 
 /** Botón de cabecera que navega: siempre visible y deshabilitado si el usuario no tiene el permiso. */
@@ -34,7 +38,7 @@ function BotonConEnlace({ habilitado, to, children }: { habilitado: boolean; to:
 }
 
 /** Título, acciones y pestañas de Convivencia: las acciones cambian con la pestaña. */
-export function CabeceraConvivencia({ pestana, onPestana, access, periodo, onExportarSiuce }: Props) {
+export function CabeceraConvivencia({ pestana, onPestana, access, periodo, onExportarSiuce, onConvocar, puedeConvocar = false }: Props) {
   const nav = useComiteNavegacion()
   return (
     <>
@@ -53,9 +57,19 @@ export function CabeceraConvivencia({ pestana, onPestana, access, periodo, onExp
                   <UsersThreeIcon data-icon="inline-start" />
                   Integrantes
                 </Button>
-                <Button size="sm" disabled={!access.puedeGestionarComite} onClick={() => nav.aSesionNueva(periodo)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  color="neutral"
+                  disabled={!access.puedeGestionarComite}
+                  onClick={() => nav.aSesionNueva(periodo)}
+                >
                   <ControlPointIcon data-icon="inline-start" />
-                  Nueva sesión
+                  Registrar sesión
+                </Button>
+                <Button size="sm" disabled={!access.puedeGestionarComite || !puedeConvocar} onClick={onConvocar}>
+                  <CalendarPlusIcon data-icon="inline-start" />
+                  Convocar sesión
                 </Button>
               </>
             ) : pestana === "procesos" ? (

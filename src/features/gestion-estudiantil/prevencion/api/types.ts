@@ -1494,6 +1494,32 @@ export interface ReporteConsumoRow {
   total_count: number
 }
 
+/**
+ * Fila de `GET /acompanamientos/consumo/reportes/mios` (Mis reportes de consumo): lo que reportó el usuario, sin
+ * valoración ni expediente. `total_count` en cada fila.
+ */
+export interface MiReporteConsumoRow {
+  id: number
+  fecha_conocimiento: string
+  fk_tmatricula: number
+  estudiante_nombre: string
+  grado_grupo: string
+  sede_nombre: string
+  jornada_nombre: string | null
+  fuente: string
+  descripcion: string
+  estado: EstadoReporteConsumo
+  estado_nombre: string
+  creado_en: string
+  total_count: number
+}
+
+export interface MisReportesConsumoQueryFilters {
+  ESTABLECIMIENTO: number
+  ESTADO: string | null
+  SEARCH: string | null
+}
+
 export interface ReportesConsumoFiltros {
   sede: string
   jornada: string

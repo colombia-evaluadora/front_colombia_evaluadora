@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
@@ -35,6 +35,8 @@ export function DialogAprobarSolicitud({ solicitud: s, onClose }: { solicitud: S
     <DialogoOperacionShell
       titulo="Aprobar solicitud de corrección"
       resumen={resumen(s)}
+      // Sin campos que llenar: sin la nota de obligatorios.
+      sinCampos
       onClose={onClose}
       error={error}
       pending={aprobar.isPending}
@@ -54,12 +56,14 @@ export function DialogAprobarSolicitud({ solicitud: s, onClose }: { solicitud: S
       }}
     >
       <div className="grid gap-3 text-sm">
-        <p>
-          <span className="text-muted-foreground">Solicitante:</span> {s.solicitante} · {formatoFecha(s.fecha)}
-        </p>
-        <p>
-          <span className="text-muted-foreground">Motivo:</span> {s.motivo}
-        </p>
+        {/* Los datos de la solicitud en la ficha de solo lectura (CLAUDE.md §13). */}
+        <FichaDatos
+          datos={[
+            { etiqueta: "Solicitante", valor: s.solicitante },
+            { etiqueta: "Fecha", valor: formatoFecha(s.fecha) },
+            { etiqueta: "Motivo", valor: <span className="whitespace-pre-line">{s.motivo}</span>, ancho: true },
+          ]}
+        />
         <Aviso tono="info">Se aplica como corrección de datos de identidad, con el motivo y el soporte del solicitante, y queda en la Bitácora.</Aviso>
       </div>
     </DialogoOperacionShell>
@@ -88,10 +92,13 @@ export function DialogRechazarSolicitud({ solicitud: s, onClose }: { solicitud: 
       onClose={onClose}
       error={error}
       pending={rechazar.isPending}
+      // Sin motivo escrito: Cerrar y Rechazar deshabilitado; al escribir, Cancelar (CLAUDE.md §13).
+      cancelarLabel={motivo.trim() ? "Cancelar" : "Cerrar"}
       confirmar={{
-        label: "Confirmar rechazo",
-        color: "destructive",
-        icon: <XIcon data-icon="inline-start" />,
+        disabled: !motivo.trim(),
+        // Rechazar va azul: no borra ni apaga un registro (CLAUDE.md §13).
+        label: "Rechazar",
+        icon: <XCircleIcon data-icon="inline-start" />,
         onClick: () => {
           setIntento(true)
           setError(null)
@@ -137,7 +144,7 @@ const ETIQUETA_ESTADO = { PENDIENTE: "Pendiente", APROBADA: "Aprobada", RECHAZAD
 export function DialogDetalleSolicitud({ solicitud: s, onClose }: { solicitud: SolicitudCorreccion; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent showCloseButton={false} className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Solicitud de corrección</DialogTitle>
         </DialogHeader>
@@ -161,7 +168,8 @@ export function DialogDetalleSolicitud({ solicitud: s, onClose }: { solicitud: S
           ]}
         />
         <DialogFooter>
-          <Button type="button" variant="fill" color="primary" size="sm" onClick={onClose}>
+          <Button type="button" variant="outline" color="neutral" size="sm" onClick={onClose}>
+            <XIcon data-icon="inline-start" />
             Cerrar
           </Button>
         </DialogFooter>

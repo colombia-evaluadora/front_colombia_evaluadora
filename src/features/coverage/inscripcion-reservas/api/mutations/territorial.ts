@@ -32,7 +32,6 @@ function guardarCalendario({ id, soporte, ...c }: GuardarCalendarioInput) {
       FECHA_LIBERACION_RESERVAS: c.fechaLiberacionReservas,
       FECHA_LIMITE_MATRICULA: c.fechaLimiteMatricula,
       CORTE_REPORTE: c.corteReporte,
-      PLAZO_SOLICITUD_RETIRO: c.plazoSolicitudRetiro,
       ESTADO: c.estado,
     },
     { SOPORTE: soporte },
@@ -44,6 +43,16 @@ export function useGuardarCalendario() {
   return useMutation({
     mutationFn: guardarCalendario,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.calendarios }),
+  })
+}
+
+/** Plazo de atención de la solicitud de retiro: parámetro de la sección, no de cada calendario. */
+export function useGuardarPlazoSolicitudRetiro() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (plazo: number) =>
+      evalCol.postRow(`${TERRITORIAL_BASE}/parametros`, { PLAZO_SOLICITUD_RETIRO: plazo }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.parametros }),
   })
 }
 

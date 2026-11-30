@@ -10,6 +10,7 @@ import { DialogRegistrarDecision } from "@/features/gestion-estudiantil/conviven
 import { DialogRegistrarDescargos } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/dialog-registrar-descargos"
 import { DialogRegistrarRecurso } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/dialog-registrar-recurso"
 import { DialogResolverRecurso } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/dialog-resolver-recurso"
+import { puedeAjustarFechas } from "@/features/gestion-estudiantil/convivencia/utils/proceso-etapas"
 import type { AccionEtapa } from "@/features/gestion-estudiantil/convivencia/utils/proceso-detalle"
 
 export interface DialogoActivo {
@@ -58,7 +59,7 @@ export function DialogosProceso({ activo, onClose }: Props) {
       return recurso ? <DialogResolverRecurso proceso={p} recurso={recurso} onClose={onClose} /> : null
     }
     case "ajustar":
-      return <DialogAjustarFechas proceso={p} sancionId={activo.sancionId} onClose={onClose} />
+      return puedeAjustarFechas(p) ? <DialogAjustarFechas proceso={p} sancionId={activo.sancionId} onClose={onClose} /> : null
     case "cumplimiento":
       return <DialogRegistrarCumplimiento proceso={p} sancionId={activo.sancionId} onClose={onClose} />
   }
