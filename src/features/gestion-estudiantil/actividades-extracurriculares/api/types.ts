@@ -236,7 +236,7 @@ export interface NuevaSesionInput {
   FECHA: string
   DURACION_HORAS: number
   OBSERVACION?: string | null
-  FK_ARCHIVO_SOPORTE?: number | null
+  FK_ARCHIVO_SOPORTE?: number | File | null
   ASISTENTES: SesionAsistente[]
 }
 

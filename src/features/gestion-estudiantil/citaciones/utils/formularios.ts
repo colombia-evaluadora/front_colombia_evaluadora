@@ -155,7 +155,7 @@ export const hayErroresCompromiso = (e: ErroresCompromiso) =>
 
 export function crearCompromisoInput(
   v: ValoresCompromiso,
-  archivo: number | null,
+  archivo: number | File | null,
   citacion: number | null,
   origen?: OrigenManual,
 ): CrearCompromisoInput {

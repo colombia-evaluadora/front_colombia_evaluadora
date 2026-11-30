@@ -11,7 +11,6 @@ import { useAppForm } from "@/lib/forms"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
-import { subirSoportePiar } from "@/features/gestion-estudiantil/inclusion/piar/api/mutations/piar"
 import { BotonQuitar } from "@/features/gestion-estudiantil/commons/components/boton-quitar"
 
 export interface CampoPiar {
@@ -73,7 +72,8 @@ interface FormDialogPiarProps {
   confirmarColor?: "destructive"
   onClose: () => void
   /** Recibe los valores recortados y los `pk_tarchivo` ya subidos. */
-  onSubmit: (valores: Record<string, string>, archivos: number[]) => Promise<unknown>
+  /** `archivos` va tal cual en el cuerpo: la operación del PIAR los sube antes de enviarse. */
+  onSubmit: (valores: Record<string, string>, archivos: File[]) => Promise<unknown>
   children?: ReactNode
 }
 
@@ -116,8 +116,7 @@ export function FormDialogPiar({
       }
       setPending(true)
       try {
-        const pks = await Promise.all(files.map(subirSoportePiar))
-        await onSubmit(Object.fromEntries(Object.entries(value).map(([k, v]) => [k, v.trim()])), pks)
+        await onSubmit(Object.fromEntries(Object.entries(value).map(([k, v]) => [k, v.trim()])), files)
         onClose()
       } catch (error) {
         setNotice({ id: Date.now(), message: mensajePiar(error) })
