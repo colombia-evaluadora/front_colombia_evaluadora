@@ -13,6 +13,8 @@ export function DialogosAjustes({ piar, dialogo, onClose }: DialogoProps) {
   const barreras = useCatalogo("TIPO_BARRERA")
   const adaptaciones = useCatalogo("TIPO_ADAPTACION")
   const coberturas = useCatalogo("COBERTURA_AJUSTES_PIAR")
+  const decisiones = useCatalogo("DECISION_AJUSTE_PIAR")
+  const resultados = useCatalogo("RESULTADO_AJUSTE_PIAR")
   const asignaturas = (useAsignaturasPiarQuery(piar.id, dialogo?.tipo === "ajuste" || dialogo?.tipo === "asignar").data ?? []).map((a) => ({ value: String(a.fk_tasignatura), label: a.nombre }))
   const periodos = (usePeriodosPiarQuery(piar.id, dialogo?.tipo === "seguimiento" ? dialogo.ajuste.id : undefined).data ?? [])
     .filter((p) => !p.tiene_seguimiento)
@@ -131,8 +133,17 @@ export function DialogosAjustes({ piar, dialogo, onClose }: DialogoProps) {
           campos={[
             { name: "periodo", label: "Período de evaluación", kind: "select", required: true, options: periodos, ancho: true },
             texto("avance", "Avance", 2000, { required: true, min: 10 }),
+            { name: "resultado", label: "Resultado del ajuste en el período", kind: "select", required: true, options: resultados },
+            { name: "decision", label: "Decisión sobre el ajuste", kind: "select", required: true, options: decisiones },
           ]}
-          onSubmit={(v) => ejecutar("post", `/ajustes/${dialogo.ajuste.id}/seguimientos`, { FK_PERIODO_EVALUACION: Number(v.periodo), AVANCE: v.avance })}
+          onSubmit={(v) =>
+            ejecutar("post", `/ajustes/${dialogo.ajuste.id}/seguimientos`, {
+              FK_PERIODO_EVALUACION: Number(v.periodo),
+              AVANCE: v.avance,
+              FK_RESULTADO: Number(v.resultado),
+              FK_DECISION: Number(v.decision),
+            })
+          }
         />
       )
     case "evidencia": {

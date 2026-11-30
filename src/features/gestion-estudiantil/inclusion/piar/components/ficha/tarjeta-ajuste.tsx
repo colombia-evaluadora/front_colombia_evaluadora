@@ -93,6 +93,15 @@ export function TarjetaAjuste({ ajuste, indice, piarId, editaAjuste, puedeEditar
               <PeriodosSeguimiento ajuste={ajuste} piarId={piarId} />
               {puedeSeguimiento && <BotonSeccion disabled={seguimientoBloqueado} onClick={() => onDialogo({ tipo: "seguimiento", ajuste })}>Registrar</BotonSeccion>}
             </span>
+            {ajuste.seguimientos.some((s) => s.decision || s.resultado) && (
+              <ul className="mt-1 grid gap-0.5 text-xs text-muted-foreground">
+                {ajuste.seguimientos.map((s) => (
+                  <li key={s.id}>
+                    {s.periodo_nombre}: {s.resultado ?? "Sin resultado"} · Decisión: {s.decision ?? "sin registrar"}
+                  </li>
+                ))}
+              </ul>
+            )}
           </Par>
         )}
       </ListaDatos>
