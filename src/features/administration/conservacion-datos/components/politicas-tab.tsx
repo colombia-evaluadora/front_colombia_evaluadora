@@ -3,8 +3,9 @@
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import type { ColumnDef } from "@tanstack/react-table"
+import { useNavigate } from "@tanstack/react-router"
 
-import { TableScreenToolbar } from "@/components/layout/table-screen"
+import { TableScreenActions, TableScreenToolbar } from "@/components/layout/table-screen"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
@@ -13,6 +14,7 @@ import { useTablePagination } from "@/hooks/use-table-pagination"
 import { paginarLocal } from "@/features/administration/conservacion-datos/lib/paginar-local"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { getErrorMessage } from "@/lib/api-client"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
@@ -25,7 +27,6 @@ import {
   type Politica,
 } from "@/features/administration/conservacion-datos/api/types"
 import { CheckCircleIcon, ControlPointIcon, PencilIcon, ProhibitIcon } from "@/components/ui/icons"
-import { DialogPolitica } from "@/features/administration/conservacion-datos/components/dialog-politica"
 import { RowActions } from "@/features/administration/conservacion-datos/components/row-actions"
 import { anchoAcciones } from "@/features/administration/conservacion-datos/lib/ancho-acciones"
 
@@ -36,11 +37,10 @@ const SIN_VALOR = <span className="text-muted-foreground">—</span>
 
 /** S.12.POL.1: una fila por tipo de registro. Administrador y Gestor solo consultan. */
 export function PoliticasTab({ puedeEditar, toolbarSlot }: { puedeEditar: boolean; toolbarSlot: HTMLElement | null }) {
-  // Nueva política y Modificar abren el mismo modal; `politica` null = nueva.
-  const [dialogo, setDialogo] = useState<{ politica: Politica | null } | null>(null)
+  const navigate = useNavigate()
+  const [busqueda, setBusqueda] = useState("")
   const { notify } = useNotify()
   const paginacion = useTablePagination()
-  const [busqueda, setBusqueda] = useState("")
   const { data = [], isPending, isError, error, refetch } = usePoliticasQuery()
   const estado = useEstadoPolitica({
     mutationConfig: {
@@ -132,7 +132,8 @@ export function PoliticasTab({ puedeEditar, toolbarSlot }: { puedeEditar: boolea
                     {
                       label: "Modificar",
                       icon: <PencilIcon />,
-                      onClick: () => setDialogo({ politica: p }),
+                      onClick: () =>
+                        navigate({ to: paths.app.conservacionPoliticaEditar.getHref(p.pkPolitica) }),
                     },
                     {
                       label: p.habilitado ? "Inactivar" : "Activar",
@@ -154,9 +155,7 @@ export function PoliticasTab({ puedeEditar, toolbarSlot }: { puedeEditar: boolea
 
   // Búsqueda en el navegador (la lista es corta): tipo de registro o módulo.
   const q = normalizar(busqueda.trim())
-  const filtradas = q
-    ? data.filter((p) => normalizar(`${p.tipoRegistro} ${p.modulo}`).includes(q))
-    : data
+  const filtradas = q ? data.filter((p) => normalizar(`${p.tipoRegistro} ${p.modulo}`).includes(q)) : data
 
   const { pagina, pageCount, pageIndex } = paginarLocal(filtradas, paginacion, (p, col) =>
     col === "plazo" ? (p.permanente ? 1000 : (p.plazoMinimo ?? 0)) : String(p[col as keyof Politica] ?? ""),
@@ -172,31 +171,31 @@ export function PoliticasTab({ puedeEditar, toolbarSlot }: { puedeEditar: boolea
   })
 
   return (
-    // Mismo contenedor que Ampliaciones y Archivo histórico: separa el botón de la tabla.
-    <div className="flex flex-col gap-4">
-    {/* Línea de herramientas: buscador a la izquierda y el botón de crear a la derecha. */}
-    {/* En el encabezado, bajo las pestañas, como la barra de las demás vistas (con su línea de cierre). */}
+    <>
+    {/* En el encabezado, bajo las pestañas: buscador a la izquierda y el botón de crear a la derecha. */}
     {toolbarSlot
       ? createPortal(
           <TableScreenToolbar>
-      <SearchQueryBar
-        id="politicas-search"
-        label="Buscar por tipo de registro o módulo"
-        placeholder="Buscar"
-        value={busqueda}
-        onValueChange={(v) => {
-          setBusqueda(v)
-          paginacion.goToPage(0)
-        }}
-        onClearAll={() => setBusqueda("")}
-        activeFilterCount={busqueda ? 1 : 0}
-      />
-      {puedeEditar ? (
-        <Button color="primary" size="sm" onClick={() => setDialogo({ politica: null })}>
-          <ControlPointIcon data-icon="inline-start" />
-          Nueva política
-        </Button>
-      ) : null}
+            <SearchQueryBar
+              id="politicas-search"
+              label="Buscar por tipo de registro o módulo"
+              placeholder="Buscar"
+              value={busqueda}
+              onValueChange={(v) => {
+                setBusqueda(v)
+                paginacion.goToPage(0)
+              }}
+              onClearAll={() => setBusqueda("")}
+              activeFilterCount={busqueda ? 1 : 0}
+            />
+            {puedeEditar ? (
+              <TableScreenActions>
+                <Button color="primary" size="sm" onClick={() => navigate({ to: paths.app.conservacionPoliticaNueva.getHref() })}>
+                  <ControlPointIcon data-icon="inline-start" />
+                  Política
+                </Button>
+              </TableScreenActions>
+            ) : null}
           </TableScreenToolbar>,
           toolbarSlot,
         )
@@ -213,8 +212,8 @@ export function PoliticasTab({ puedeEditar, toolbarSlot }: { puedeEditar: boolea
         q && data.length > 0
           ? "Ninguna política coincide con la búsqueda."
           : puedeEditar
-          ? "Aún no hay políticas de conservación. Mientras no haya, ningún registro vence. Use Nueva política para agregar la primera."
-          : "Aún no hay políticas de conservación. Mientras no haya, ningún registro vence."
+          ? "Aún no hay políticas: ningún registro vence. Use Política para agregar la primera."
+          : "Aún no hay políticas de conservación."
       }
     />
     <Pagination
@@ -228,13 +227,6 @@ export function PoliticasTab({ puedeEditar, toolbarSlot }: { puedeEditar: boolea
       pageSize={paginacion.pageSize}
       onPageSizeChange={paginacion.setPageSize}
     />
-    {dialogo ? (
-      <DialogPolitica
-        key={dialogo.politica?.pkPolitica ?? "nueva"}
-        politica={dialogo.politica}
-        onClose={() => setDialogo(null)}
-      />
-    ) : null}
-    </div>
+    </>
   )
 }

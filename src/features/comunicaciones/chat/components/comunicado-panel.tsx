@@ -11,7 +11,15 @@ import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ChatCircleTextIcon, ClockIcon, LockIcon, MegaphoneIcon, WarningCircleIcon, WarningIcon, XIcon } from "@/components/ui/icons"
+import {
+  ChatCircleTextIcon,
+  ClockIcon,
+  LockIcon,
+  MegaphoneIcon,
+  WarningCircleIcon,
+  WarningIcon,
+  XIcon,
+} from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 import { paths } from "@/config/paths"
 import type { Comunicado, EstadoComunicado } from "@/features/comunicaciones/chat/api/types"
@@ -122,12 +130,12 @@ export function ComunicadoArticulo({ comunicado: c }: { comunicado: Comunicado }
             </Badge>
           )}
           {c.estado && <EstadoComunicadoBadge estado={c.estado} />}
-          {gestiona && (c.estado === "PUBLICADO" || c.estado === "VENCIDO") && (
+          {(c.puedeAnular ?? (gestiona && (c.estado === "PUBLICADO" || c.estado === "VENCIDO"))) && (
             <Button size="sm" variant="outline" color="destructive" onClick={() => setDialogo("anular")}>
               Anular
             </Button>
           )}
-          {gestiona && c.estado === "PROGRAMADO" && (
+          {(c.puedeCancelar ?? (gestiona && c.estado === "PROGRAMADO")) && (
             <Button size="sm" variant="outline" color="destructive" onClick={() => setDialogo("cancelar")}>
               Cancelar
             </Button>
@@ -276,9 +284,10 @@ export function AnularDialog({ comunicado: c, onClose }: { comunicado: Comunicad
           <CharacterCounter value={motivo} max={MAX_MOTIVO} />
           {intentado && vacio && <FieldError>Escribe el motivo de la anulación.</FieldError>}
         </Field>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" type="button" onClick={cerrar} disabled={anular.isPending}>
-            <XIcon data-icon="inline-start" />
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          <Button type="button" variant="outline" color="neutral" onClick={cerrar} disabled={anular.isPending}>
+            <XIcon data-icon="inline-start" aria-hidden />
             Cancelar
           </Button>
           <Button

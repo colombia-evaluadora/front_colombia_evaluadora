@@ -3,12 +3,16 @@ import { useNavigate } from "@tanstack/react-router"
 
 import {
   TableScreen,
+  TableScreenActions,
   TableScreenBody,
   TableScreenHeader,
   TableScreenTabs,
   TableScreenTitle,
+  TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
+import { Button } from "@/components/ui/button"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import { useUser } from "@/lib/auth"
 import { Badge } from "@/components/ui/badge"
@@ -57,8 +61,9 @@ function ConservacionDatosContent() {
   const tab = search.tab && tabs.includes(search.tab) ? search.tab : "politicas"
   const editaPoliticas = esSuperAdmin && permisos.puedeEditar
   const lotes = vencidos.data?.length ?? 0
-  // Cada pestaña dibuja su barra (buscador y botones) aquí, en el encabezado, con un portal: así queda
-  // como en las demás vistas, con la línea que la separa de la tabla.
+  const [nuevaAmpliacion, setNuevaAmpliacion] = useState(false)
+  // Cada pestaña dibuja su barra (buscador y botones) en el encabezado, bajo las pestañas, con un portal:
+  // así queda como en las demás vistas, con la línea que la separa de la tabla (reglas de UI §13).
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null)
 
   // Cada pestaña arranca sin filtros ni página.
@@ -92,21 +97,27 @@ function ConservacionDatosContent() {
           </Tabs>
         </TableScreenTabs>
         <div ref={setToolbarSlot} />
-        {/* El banner recibe la clase en sí mismo: el margen va en un contenedor para que no quede pegado a las pestañas ni a los bordes. */}
-        <div className="px-(--screen-spacing) pt-3 empty:hidden">
-          <NoticeOutlet />
-        </div>
+        {tab === "ampliaciones" && permisos.puedeCrear ? (
+          <TableScreenToolbar>
+            <span />
+            <TableScreenActions>
+              <Button color="primary" size="sm" onClick={() => setNuevaAmpliacion(true)}>
+                <ControlPointIcon data-icon="inline-start" />
+                Ampliación
+              </Button>
+            </TableScreenActions>
+          </TableScreenToolbar>
+        ) : null}
+        <NoticeOutlet className="px-(--screen-spacing) py-3 empty:hidden" />
       </TableScreenHeader>
       <TableScreenBody>
-        {tab === "politicas" ? (
-          <PoliticasTab puedeEditar={editaPoliticas} toolbarSlot={toolbarSlot} />
-        ) : null}
+        {tab === "politicas" ? <PoliticasTab puedeEditar={editaPoliticas} toolbarSlot={toolbarSlot} /> : null}
         {tab === "ampliaciones" ? (
           <AmpliacionesTab
             esSuperAdmin={esSuperAdmin}
-            puedeCrear={permisos.puedeCrear}
             puedeEditar={permisos.puedeEditar}
-            toolbarSlot={toolbarSlot}
+            nuevaAbierta={nuevaAmpliacion}
+            onCerrarNueva={() => setNuevaAmpliacion(false)}
           />
         ) : null}
         {tab === "vencidos" ? <VencidosTab /> : null}

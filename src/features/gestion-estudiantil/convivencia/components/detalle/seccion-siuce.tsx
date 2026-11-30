@@ -25,7 +25,8 @@ export function SeccionSiuceDetalle({ caso }: { caso: CasoDetalle }) {
           { etiqueta: "Evento generador", valor: nombreDe(eventos, caso.fk_tlv_evento_generador) },
           { etiqueta: "Situación repetitiva", valor: siNo(caso.situacion_repetitiva) },
           { etiqueta: "Secuelas físicas", valor: siNo(caso.secuelas_fisicas) },
-          { etiqueta: "Soporte", valor: caso.fk_tarchivo_soporte ? "Adjunto" : "" },
+          { etiqueta: "Número del caso en el SIUCE", valor: caso.numero_siuce },
+          { etiqueta: "Soporte", valor: caso.soporte?.nombre ?? (caso.fk_tarchivo_soporte ? "Adjunto" : "Sin soporte") },
         ]}
       />
     </SeccionPlegable>

@@ -39,40 +39,44 @@ export interface CaracterizacionesParams {
   pageSize: number
 }
 
+export const fetchCaracterizaciones = async (params: CaracterizacionesParams) => {
+  const rows = await evalCol.getRows<CaracterizacionRow>(
+    `${BASE_PREVENCION}/caracterizaciones${queryString({
+      ...params.filters,
+      PAGEINDEX: params.pageIndex,
+      PAGESIZE: params.pageSize,
+    })}`,
+  )
+  const totalCount = Number(rows[0]?.total_count ?? 0)
+  return {
+    rows,
+    totalCount,
+    sinConfirmar: Number(rows[0]?.sin_confirmar ?? 0),
+    pageCount: toPageCount(totalCount, params.pageSize),
+  }
+}
+
 /** `GET /caracterizaciones`: estudiantes Cursando con su estado; `total_count` y `sin_confirmar` vienen en cada fila. */
 export function useCaracterizacionesQuery(params: CaracterizacionesParams) {
   return useQuery({
     queryKey: prevencionKeys.caracterizaciones(params),
-    queryFn: async () => {
-      const rows = await evalCol.getRows<CaracterizacionRow>(
-        `${BASE_PREVENCION}/caracterizaciones${queryString({
-          ...params.filters,
-          PAGEINDEX: params.pageIndex,
-          PAGESIZE: params.pageSize,
-        })}`,
-      )
-      const totalCount = Number(rows[0]?.total_count ?? 0)
-      return {
-        rows,
-        totalCount,
-        sinConfirmar: Number(rows[0]?.sin_confirmar ?? 0),
-        pageCount: toPageCount(totalCount, params.pageSize),
-      }
-    },
+    queryFn: () => fetchCaracterizaciones(params),
     enabled: params.filters != null,
     retry: false,
     placeholderData: (prev) => prev,
   })
 }
 
+export const fetchCaracterizacionFiltros = (establecimiento: number | null) =>
+  evalCol.getRows<OpcionCaracterizacionFiltro>(
+    `${BASE_PREVENCION}/opciones/caracterizacion-filtros${queryString({ ESTABLECIMIENTO: establecimiento })}`,
+  )
+
 /** `GET /opciones/caracterizacion-filtros`: grupos con estudiantes Cursando en el ámbito sensible de quien consulta. */
 export function useCaracterizacionFiltrosQuery(establecimiento: number | null) {
   return useQuery({
     queryKey: prevencionKeys.opciones.caracterizacionFiltros(establecimiento ?? "none"),
-    queryFn: () =>
-      evalCol.getRows<OpcionCaracterizacionFiltro>(
-        `${BASE_PREVENCION}/opciones/caracterizacion-filtros${queryString({ ESTABLECIMIENTO: establecimiento })}`,
-      ),
+    queryFn: () => fetchCaracterizacionFiltros(establecimiento),
     enabled: establecimiento != null,
     staleTime: 60_000,
   })
@@ -91,13 +95,15 @@ export function useOpcionesCaracterizacionQuery() {
  * `GET /caracterizaciones/:MATRICULA` → columna `datos`. No crea la fila (sin ella devuelve la copia del año
  * anterior como Por confirmar, o Sin diligenciar) y deja la traza de consulta: no se reconsulta al enfocar.
  */
+export const fetchCaracterizacion = (matricula: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/caracterizaciones/${matricula}`)
+    .then((r) => desenvolver<CaracterizacionDetalle>(r[0], "datos", "No se encontró la caracterización."))
+
 export function useCaracterizacionQuery(matricula: number | undefined) {
   return useQuery({
     queryKey: prevencionKeys.caracterizacion(matricula ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/caracterizaciones/${matricula}`)
-        .then((r) => desenvolver<CaracterizacionDetalle>(r[0], "datos", "No se encontró la caracterización.")),
+    queryFn: () => fetchCaracterizacion(matricula as number),
     enabled: matricula != null,
     retry: false,
     refetchOnWindowFocus: false,

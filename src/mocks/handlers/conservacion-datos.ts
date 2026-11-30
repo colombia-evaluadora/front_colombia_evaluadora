@@ -5,7 +5,7 @@ import {
   actasDb,
   ampliacionesDb,
   archivoDb,
-  almacenamientoDisponible,
+  conservacionConfigDb,
   FUENTES_MOCK,
   modulosDb,
   politicasDb,
@@ -112,12 +112,18 @@ async function sha256(texto: string) {
 export const conservacionDatosHandlers = [
   http.get(`${BASE}/config`, async () => {
     await delay(100)
-    return resultado({ almacenamientoArchivo: almacenamientoDisponible() })
+    return resultado({ ...conservacionConfigDb })
   }),
 
   http.get(`${BASE}/modulos`, async () => {
     await delay(100)
     return resultado(modulosDb)
+  }),
+
+  // El mock no distingue roles: devuelve todos, como al Superadministrador.
+  http.get(`${BASE}/establecimientos`, async () => {
+    await delay(100)
+    return resultado(establishmentsRowsDb.map((e) => ({ id: e.id, name: e.name })))
   }),
 
   http.get(`${BASE}/politicas`, async () => {
@@ -216,7 +222,7 @@ export const conservacionDatosHandlers = [
         pkEstablecimiento: v.pkEstablecimiento,
         establecimiento: establecimiento(v.pkEstablecimiento)?.name ?? "",
         cantidad: v.registros.length,
-        vencidoDesde: v.registros.map((r) => r.vencidoDesde).sort()[0],
+        vencidoDesde: v.registros.map((r) => r.vence).sort()[0],
         disposicion: p.disposicion,
       }]
     })
@@ -244,13 +250,9 @@ export const conservacionDatosHandlers = [
     if (!(acta instanceof File)) return error(400, "El acta es obligatoria.")
     if (motivo.length < 10 || motivo.length > 500) return error(400, "El motivo debe tener entre 10 y 500 caracteres.")
     const p = politicasDb.find((x) => x.pkPolitica === pkPolitica)
-    let disposicion = p?.disposicion ?? "ANONIMIZAR"
-    const pedida = form.get("DISPOSICION")
-    if (pedida === "ANONIMIZAR" && disposicion === "ARCHIVAR" && !almacenamientoDisponible())
-      disposicion = "ANONIMIZAR"
-    else if (pedida && pedida !== disposicion) return error(400, "La disposición debe ser la de la política.")
-    if (disposicion === "ARCHIVAR" && !almacenamientoDisponible())
-      return error(400, "Archivar no está disponible: no se pudo conectar con el almacenamiento del archivo histórico. Intente de nuevo más tarde.")
+    const disposicion = p?.disposicion ?? "ANONIMIZAR"
+    if (disposicion === "ARCHIVAR" && !conservacionConfigDb.almacenamientoArchivo)
+      return error(400, "Archivar no está disponible hasta que se configure el almacenamiento del archivo histórico.")
     const cantidad = vencidosDb[i].registros.length
     vencidosDb.splice(i, 1)
     actasDb.set(nextId([...actasDb.keys()]), acta.name)
@@ -279,7 +281,7 @@ export const conservacionDatosHandlers = [
     const page = Math.max(b.PAGE_INDEX ?? 0, 0)
     const filas = filtradas
       .slice(page * size, (page + 1) * size)
-      .map(({ contenido: _c, fkTarchivoActa: _f, pkEstablecimiento: _e, alterado: _a, ...fila }) => fila)
+      .map(({ contenido: _c, fkTarchivoActa: _f, pkEstablecimiento: _e, ...fila }) => fila)
     return resultado({ total: filtradas.length, filas })
   }),
 
@@ -287,11 +289,12 @@ export const conservacionDatosHandlers = [
     await delay(150)
     const a = archivoDb.find((x) => x.pkArchivo === Number(params.id))
     if (!a) return error(404, "El archivo no existe.")
+    if (params.accion === "huella-no-coincide") return resultado(null)
     return resultado({
       pkArchivo: a.pkArchivo,
       ubicacion: `data:text/plain;charset=utf-8,${encodeURIComponent(a.contenido)}`,
-      // Alterado: la huella guardada es la del contenido original, no la del que se entrega.
-      huella: await sha256(a.alterado ? `${a.contenido} (original)` : a.contenido),
+      // El último archivo del mock trae una huella que no coincide, para ver la ventana de error.
+      huella: a.pkArchivo === archivoDb.length ? "0".repeat(64) : await sha256(a.contenido),
       fkTarchivoActa: a.fkTarchivoActa,
     })
   }),
