@@ -35,6 +35,11 @@ declare module "axios" {
     // Marca una lectura por POST (`api.query`, `evalCol.postRows`): no lleva
     // `Idempotency-Key` porque no muta nada.
     readOnly?: boolean
+    // Op de la outbox con varios requests (Fase 2): cada escritura lleva la
+    // `Idempotency-Key` `<base>:<hash de método, URL y cuerpo>`. Así un reintento
+    // de la op repite cada paso con SU clave (el gateway devuelve la respuesta
+    // guardada) y dos pasos distintos nunca comparten clave (sería un 422).
+    idempotencyBase?: string
     // Request enviada por la outbox (Fase 2 offline): sin toast global y sin
     // redirigir a /login ante un 401 — la cola se pausa, conserva las ops y el
     // banner pide iniciar sesión (`lib/offline/outbox/processor.ts`).
@@ -573,8 +578,24 @@ const MUTATION_METHODS = new Set(["post", "put", "patch", "delete"])
  * se conserva. Las lecturas por POST (`readOnly`) no la llevan. Va al mismo
  * origen (`/api` lo proxea el Worker/Vite), así que no hay preflight CORS.
  */
+function hashCorto(texto: string): string {
+  let h1 = 0x811c9dc5
+  let h2 = 0
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 16777619)
+    h2 = (Math.imul(31, h2) + c) | 0
+  }
+  return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36)
+}
+
 export function idempotencyKeyInterceptor(config: InternalAxiosRequestConfig) {
   const method = (config.method ?? "get").toLowerCase()
+  if (config.headers && config.idempotencyBase && MUTATION_METHODS.has(method)) {
+    const cuerpo = typeof config.data === "string" ? config.data : config.data instanceof FormData ? "" : JSON.stringify(config.data ?? null)
+    config.headers["Idempotency-Key"] = `${config.idempotencyBase}:${hashCorto(`${method} ${config.url ?? ""} ${cuerpo}`)}`.slice(0, 128)
+    return config
+  }
   if (config.headers && MUTATION_METHODS.has(method) && !config.readOnly) {
     if (!config.headers["Idempotency-Key"]) {
       config.headers["Idempotency-Key"] = crypto.randomUUID()

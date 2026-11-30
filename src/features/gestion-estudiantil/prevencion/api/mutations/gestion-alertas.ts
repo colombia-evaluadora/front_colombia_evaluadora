@@ -1,4 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
+import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
 
 import { BASE_GESTION_ALERTAS } from "@/features/gestion-estudiantil/prevencion/api/query/use-gestion-alertas-query"
 import {
@@ -14,49 +17,107 @@ import type {
 } from "@/features/gestion-estudiantil/prevencion/api/types"
 
 /** `PUT /gestion-alertas/:ID`: causas (con su estado en paralelo), medidas y fecha prevista; NULL no toca. */
-const guardarGestion = ({ id, ...input }: GuardarGestionInput) =>
-  evalCol.putRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}`, input)
+const guardarGestion = ({ id, ...input }: GuardarGestionInput, req?: AxiosRequestConfig) =>
+  evalCol.putRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}`, input, req)
 
-export const useGuardarGestion = ({ mutationConfig }: MutationCfg<typeof guardarGestion> = {}) =>
-  usePrevencionMutation(guardarGestion, mutationConfig)
+export const useGuardarGestion = ({ mutationConfig }: MutationCfg<typeof guardarGestionCola> = {}) =>
+  usePrevencionMutation(guardarGestionCola, mutationConfig)
 
 /** `POST /:ID/contactos`. */
-const registrarContacto = ({ id, ...input }: ContactoGestionInput) =>
-  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/contactos`, input)
+const registrarContacto = ({ id, ...input }: ContactoGestionInput, req?: AxiosRequestConfig) =>
+  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/contactos`, input, req)
 
-export const useRegistrarContactoGestion = ({ mutationConfig }: MutationCfg<typeof registrarContacto> = {}) =>
-  usePrevencionMutation(registrarContacto, mutationConfig)
+export const useRegistrarContactoGestion = ({ mutationConfig }: MutationCfg<typeof registrarContactoCola> = {}) =>
+  usePrevencionMutation(registrarContactoCola, mutationConfig)
 
 /** `POST /:ID/tomar`: el Supervisor de sede asume una gestión Sin responsable (Regla 44). */
-const tomarGestion = ({ id }: { id: number }) => evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/tomar`, {})
+const tomarGestion = ({ id }: { id: number }, req?: AxiosRequestConfig) => evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/tomar`, {}, req)
 
-export const useTomarGestion = ({ mutationConfig }: MutationCfg<typeof tomarGestion> = {}) =>
-  usePrevencionMutation(tomarGestion, mutationConfig)
+export const useTomarGestion = ({ mutationConfig }: MutationCfg<typeof tomarGestionCola> = {}) =>
+  usePrevencionMutation(tomarGestionCola, mutationConfig)
 
 /** `POST /:ID/apoyo-orientacion`. */
-const apoyoOrientacion = ({ id }: { id: number }) =>
-  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/apoyo-orientacion`, {})
+const apoyoOrientacion = ({ id }: { id: number }, req?: AxiosRequestConfig) =>
+  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/apoyo-orientacion`, {}, req)
 
-export const useApoyoOrientacionGestion = ({ mutationConfig }: MutationCfg<typeof apoyoOrientacion> = {}) =>
-  usePrevencionMutation(apoyoOrientacion, mutationConfig)
+export const useApoyoOrientacionGestion = ({ mutationConfig }: MutationCfg<typeof apoyoOrientacionCola> = {}) =>
+  usePrevencionMutation(apoyoOrientacionCola, mutationConfig)
 
 /** `POST /:ID/escalar`: a la entidad territorial. */
-const escalarGestion = ({ id }: { id: number }) =>
-  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/escalar`, {})
+const escalarGestion = ({ id }: { id: number }, req?: AxiosRequestConfig) =>
+  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/escalar`, {}, req)
 
-export const useEscalarGestion = ({ mutationConfig }: MutationCfg<typeof escalarGestion> = {}) =>
-  usePrevencionMutation(escalarGestion, mutationConfig)
+export const useEscalarGestion = ({ mutationConfig }: MutationCfg<typeof escalarGestionCola> = {}) =>
+  usePrevencionMutation(escalarGestionCola, mutationConfig)
 
 /** `POST /:ID/resolver`: FECHA_VERIFICACION no posterior a hoy. */
-const resolverGestion = ({ id, ...input }: ResolverGestionInput) =>
-  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/resolver`, input)
+const resolverGestion = ({ id, ...input }: ResolverGestionInput, req?: AxiosRequestConfig) =>
+  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/resolver`, input, req)
 
-export const useResolverGestion = ({ mutationConfig }: MutationCfg<typeof resolverGestion> = {}) =>
-  usePrevencionMutation(resolverGestion, mutationConfig)
+export const useResolverGestion = ({ mutationConfig }: MutationCfg<typeof resolverGestionCola> = {}) =>
+  usePrevencionMutation(resolverGestionCola, mutationConfig)
 
 /** `POST /:ID/ruta-proteccion`: activa la ruta (remisión externa con fecha esperada y recordatorios). */
-const activarRuta = ({ id, ...input }: RutaProteccionInput) =>
-  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/ruta-proteccion`, input)
+const activarRuta = ({ id, ...input }: RutaProteccionInput, req?: AxiosRequestConfig) =>
+  evalCol.postRow<ResultadoEscritura>(`${BASE_GESTION_ALERTAS}/${id}/ruta-proteccion`, input, req)
 
-export const useActivarRutaProteccion = ({ mutationConfig }: MutationCfg<typeof activarRuta> = {}) =>
-  usePrevencionMutation(activarRuta, mutationConfig)
+export const useActivarRutaProteccion = ({ mutationConfig }: MutationCfg<typeof activarRutaCola> = {}) =>
+  usePrevencionMutation(activarRutaCola, mutationConfig)
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const guardarGestionCola = encolable({
+  kind: "prevencion.guardarGestion",
+  entityKey: porId("prevencion"),
+  describe: () => ({ titulo: "Guardar gestión", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
+  invalidates: () => [prevencionKeys.all],
+  send: guardarGestion,
+})
+
+const registrarContactoCola = encolable({
+  kind: "prevencion.registrarContacto",
+  entityKey: porId("prevencion"),
+  describe: () => ({ titulo: "Registrar contacto", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
+  invalidates: () => [prevencionKeys.all],
+  send: registrarContacto,
+})
+
+const tomarGestionCola = encolable({
+  kind: "prevencion.tomarGestion",
+  entityKey: porId("prevencion"),
+  describe: () => ({ titulo: "Tomar gestión", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
+  invalidates: () => [prevencionKeys.all],
+  send: tomarGestion,
+})
+
+const apoyoOrientacionCola = encolable({
+  kind: "prevencion.apoyoOrientacion",
+  entityKey: porId("prevencion"),
+  describe: () => ({ titulo: "Apoyo orientación", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
+  invalidates: () => [prevencionKeys.all],
+  send: apoyoOrientacion,
+})
+
+const escalarGestionCola = encolable({
+  kind: "prevencion.escalarGestion",
+  entityKey: porId("prevencion"),
+  describe: () => ({ titulo: "Escalar gestión", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
+  invalidates: () => [prevencionKeys.all],
+  send: escalarGestion,
+})
+
+const resolverGestionCola = encolable({
+  kind: "prevencion.resolverGestion",
+  entityKey: porId("prevencion"),
+  describe: () => ({ titulo: "Resolver gestión", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
+  invalidates: () => [prevencionKeys.all],
+  send: resolverGestion,
+})
+
+const activarRutaCola = encolable({
+  kind: "prevencion.activarRuta",
+  entityKey: porId("prevencion"),
+  describe: () => ({ titulo: "Activar ruta", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
+  invalidates: () => [prevencionKeys.all],
+  send: activarRuta,
+})

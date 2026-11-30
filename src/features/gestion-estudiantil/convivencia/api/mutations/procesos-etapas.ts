@@ -1,4 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
+import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -18,13 +21,16 @@ const resultadoDe = (fila: unknown): ResultadoEtapa => {
 /** Mutación de etapa: tras el éxito invalida todo Convivencia (el listado y el detalle cuelgan de `convivenciaKeys.all`). */
 function useMutacionEtapa<I>(mutationFn: (i: I) => Promise<ResultadoEtapa>, mutationConfig?: MutationConfig<typeof mutationFn>) {
   const queryClient = useQueryClient()
+  const avisarSiEncolado = useAvisarSiEncolado()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
     mutationFn,
+    networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: convivenciaKeys.all })
       onSuccess?.(...args)
+      avisarSiEncolado(args[0])
     },
   })
 }
@@ -44,9 +50,9 @@ export interface DescargosInput {
 }
 
 /** `POST /procesos/:ID/descargos` (§4.1): sube antes las pruebas y el acta. */
-async function registrarDescargos(i: DescargosInput) {
+async function registrarDescargos(i: DescargosInput, req?: AxiosRequestConfig) {
   if (!i.presento) {
-    return resultadoDe(await evalCol.postRow(`${BASE}/${i.procesoId}/descargos`, { PRESENTO: false, CONSTANCIA: i.constancia.trim() }))
+    return resultadoDe(await evalCol.postRow(`${BASE}/${i.procesoId}/descargos`, { PRESENTO: false, CONSTANCIA: i.constancia.trim() }, req))
   }
   const [pruebas, acta] = await Promise.all([
     Promise.all(
@@ -66,12 +72,12 @@ async function registrarDescargos(i: DescargosInput) {
       OTROS_ASISTENTES: i.otrosAsistentes.trim() || null,
       PRUEBAS: pruebas.length ? pruebas : null,
       FK_ARCHIVO_ACTA: acta,
-    }),
+    }, req),
   )
 }
 
 export const useRegistrarDescargos = ({ mutationConfig }: Config<DescargosInput> = {}) =>
-  useMutacionEtapa(registrarDescargos, mutationConfig)
+  useMutacionEtapa(registrarDescargosCola, mutationConfig)
 
 export interface DecisionInput {
   procesoId: number
@@ -86,7 +92,7 @@ export interface DecisionInput {
 }
 
 /** `POST /procesos/:ID/decision` (§4.2). */
-async function registrarDecision(i: DecisionInput) {
+async function registrarDecision(i: DecisionInput, req?: AxiosRequestConfig) {
   const acto = await subirSoporteConvivencia(i.acto)
   return resultadoDe(
     await evalCol.postRow(`${BASE}/${i.procesoId}/decision`, {
@@ -97,12 +103,12 @@ async function registrarDecision(i: DecisionInput) {
       MOTIVACION: i.motivacion.trim(),
       SANCIONES: i.sanciones,
       FK_ARCHIVO_ACTO: acto,
-    }),
+    }, req),
   )
 }
 
 export const useRegistrarDecision = ({ mutationConfig }: Config<DecisionInput> = {}) =>
-  useMutacionEtapa(registrarDecision, mutationConfig)
+  useMutacionEtapa(registrarDecisionCola, mutationConfig)
 
 export interface NotificacionInput {
   procesoId: number
@@ -111,15 +117,15 @@ export interface NotificacionInput {
 }
 
 /** `POST /procesos/:ID/notificacion` (§4.3). */
-async function registrarNotificacion(i: NotificacionInput) {
+async function registrarNotificacion(i: NotificacionInput, req?: AxiosRequestConfig) {
   const soporte = await subirSoporteConvivencia(i.soporte)
   return resultadoDe(
-    await evalCol.postRow(`${BASE}/${i.procesoId}/notificacion`, { FECHA_NOTIFICACION: i.fecha, FK_ARCHIVO_SOPORTE: soporte }),
+    await evalCol.postRow(`${BASE}/${i.procesoId}/notificacion`, { FECHA_NOTIFICACION: i.fecha, FK_ARCHIVO_SOPORTE: soporte }, req),
   )
 }
 
 export const useRegistrarNotificacion = ({ mutationConfig }: Config<NotificacionInput> = {}) =>
-  useMutacionEtapa(registrarNotificacion, mutationConfig)
+  useMutacionEtapa(registrarNotificacionCola, mutationConfig)
 
 export interface RecursoInput {
   procesoId: number
@@ -132,7 +138,7 @@ export interface RecursoInput {
 }
 
 /** `POST /procesos/:ID/recursos` (§4.4). */
-async function registrarRecurso(i: RecursoInput) {
+async function registrarRecurso(i: RecursoInput, req?: AxiosRequestConfig) {
   const escrito = await subirSoporteConvivencia(i.escrito)
   return resultadoDe(
     await evalCol.postRow(`${BASE}/${i.procesoId}/recursos`, {
@@ -142,12 +148,12 @@ async function registrarRecurso(i: RecursoInput) {
       ARGUMENTOS: i.argumentos.trim(),
       FK_ARCHIVO_ESCRITO: escrito,
       FK_INSTANCIA_RESUELVE: i.instancia,
-    }),
+    }, req),
   )
 }
 
 export const useRegistrarRecurso = ({ mutationConfig }: Config<RecursoInput> = {}) =>
-  useMutacionEtapa(registrarRecurso, mutationConfig)
+  useMutacionEtapa(registrarRecursoCola, mutationConfig)
 
 export interface ResolucionInput {
   recursoId: number
@@ -160,7 +166,7 @@ export interface ResolucionInput {
 }
 
 /** `POST /procesos/recursos/:ID/resolucion` (§4.5). */
-async function resolverRecurso(i: ResolucionInput) {
+async function resolverRecurso(i: ResolucionInput, req?: AxiosRequestConfig) {
   const acto = await subirSoporteConvivencia(i.acto)
   return resultadoDe(
     await evalCol.postRow(`${BASE}/recursos/${i.recursoId}/resolucion`, {
@@ -169,12 +175,12 @@ async function resolverRecurso(i: ResolucionInput) {
       MOTIVACION: i.motivacion.trim(),
       SANCIONES: i.sanciones,
       FK_ARCHIVO_ACTO: acto,
-    }),
+    }, req),
   )
 }
 
 export const useResolverRecurso = ({ mutationConfig }: Config<ResolucionInput> = {}) =>
-  useMutacionEtapa(resolverRecurso, mutationConfig)
+  useMutacionEtapa(resolverRecursoCola, mutationConfig)
 
 export interface CumplimientoInput {
   sancionId: number
@@ -183,16 +189,16 @@ export interface CumplimientoInput {
 }
 
 /** `PATCH /procesos/sanciones/:ID/cumplimiento` (§5.1). */
-const registrarCumplimiento = async (i: CumplimientoInput) =>
+const registrarCumplimiento = async (i: CumplimientoInput, req?: AxiosRequestConfig) =>
   resultadoDe(
     await evalCol.patchRow(`${BASE}/sanciones/${i.sancionId}/cumplimiento`, {
       RESULTADO: i.resultado,
       OBSERVACION: i.observacion.trim(),
-    }),
+    }, req),
   )
 
 export const useRegistrarCumplimiento = ({ mutationConfig }: Config<CumplimientoInput> = {}) =>
-  useMutacionEtapa(registrarCumplimiento, mutationConfig)
+  useMutacionEtapa(registrarCumplimientoCola, mutationConfig)
 
 export interface AjusteFechasInput {
   sancionId: number
@@ -201,8 +207,66 @@ export interface AjusteFechasInput {
 }
 
 /** `PATCH /procesos/sanciones/:ID/fechas` (§5.2). */
-const ajustarFechas = async (i: AjusteFechasInput) =>
-  resultadoDe(await evalCol.patchRow(`${BASE}/sanciones/${i.sancionId}/fechas`, { FECHA_INICIO: i.inicio, FECHA_FIN: i.fin }))
+const ajustarFechas = async (i: AjusteFechasInput, req?: AxiosRequestConfig) =>
+  resultadoDe(await evalCol.patchRow(`${BASE}/sanciones/${i.sancionId}/fechas`, { FECHA_INICIO: i.inicio, FECHA_FIN: i.fin }, req))
 
 export const useAjustarFechas = ({ mutationConfig }: Config<AjusteFechasInput> = {}) =>
-  useMutacionEtapa(ajustarFechas, mutationConfig)
+  useMutacionEtapa(ajustarFechasCola, mutationConfig)
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const registrarDescargosCola = encolable({
+  kind: "convivencia.registrarDescargos",
+  entityKey: porId("convivencia"),
+  describe: () => ({ titulo: "Registrar descargos", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
+  invalidates: () => [convivenciaKeys.all],
+  send: registrarDescargos,
+})
+
+const registrarDecisionCola = encolable({
+  kind: "convivencia.registrarDecision",
+  entityKey: porId("convivencia"),
+  describe: () => ({ titulo: "Registrar decisión", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
+  invalidates: () => [convivenciaKeys.all],
+  send: registrarDecision,
+})
+
+const registrarNotificacionCola = encolable({
+  kind: "convivencia.registrarNotificacion",
+  entityKey: porId("convivencia"),
+  describe: () => ({ titulo: "Registrar notificación", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
+  invalidates: () => [convivenciaKeys.all],
+  send: registrarNotificacion,
+})
+
+const registrarRecursoCola = encolable({
+  kind: "convivencia.registrarRecurso",
+  entityKey: porId("convivencia"),
+  describe: () => ({ titulo: "Registrar recurso", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
+  invalidates: () => [convivenciaKeys.all],
+  send: registrarRecurso,
+})
+
+const resolverRecursoCola = encolable({
+  kind: "convivencia.resolverRecurso",
+  entityKey: porId("convivencia"),
+  describe: () => ({ titulo: "Resolver recurso", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
+  invalidates: () => [convivenciaKeys.all],
+  send: resolverRecurso,
+})
+
+const registrarCumplimientoCola = encolable({
+  kind: "convivencia.registrarCumplimiento",
+  entityKey: porId("convivencia"),
+  describe: () => ({ titulo: "Registrar cumplimiento", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
+  invalidates: () => [convivenciaKeys.all],
+  send: registrarCumplimiento,
+})
+
+const ajustarFechasCola = encolable({
+  kind: "convivencia.ajustarFechas",
+  entityKey: porId("convivencia"),
+  describe: () => ({ titulo: "Ajustar fechas", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
+  invalidates: () => [convivenciaKeys.all],
+  send: ajustarFechas,
+})
