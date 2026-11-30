@@ -16,6 +16,7 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { Paginas, usePaginadoServidor } from "./paginado-territorial"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { coberturaInscritosRoute } from "@/router"
 
 import {
@@ -205,21 +206,43 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     {
       id: "cercana",
       accessorFn: () => null,
-      header: () => <span className={cn(wrap, "block min-w-40")}>Sede más cercana con cupo</span>,
+      header: () => (
+        <TituloConAyuda
+          titulo="Sede más cercana con cupo"
+          ayuda="La sede con cupo en el grado y la modalidad más cercana a la residencia del aspirante (Regla 51)."
+        />
+      ),
       meta: { label: "Sede más cercana con cupo" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).sede}</span>,
     },
     {
+      id: "area",
+      accessorFn: () => null,
+      header: () => <span className={wrap}>Dentro del área de influencia</span>,
+      meta: { label: "Dentro del área de influencia" },
+      cell: ({ row }) => siNo(row.original.dentroAreaInfluencia),
+    },
+    {
       id: "establecimiento",
       accessorFn: () => null,
-      header: "Establecimiento",
+      header: () => (
+        <TituloConAyuda
+          titulo="Establecimiento"
+          ayuda="Establecimiento de la sede más cercana con cupo."
+        />
+      ),
       meta: { label: "Establecimiento" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).establecimiento}</span>,
     },
     {
       id: "origen",
       accessorFn: () => null,
-      header: "Establecimiento de origen",
+      header: () => (
+        <TituloConAyuda
+          titulo="Establecimiento de origen"
+          ayuda="Establecimiento donde el aspirante hizo la inscripción."
+        />
+      ),
       meta: { label: "Establecimiento de origen" },
       cell: ({ row }) => <span className={wrap}>{row.original.establecimientoOrigen}</span>,
     },
@@ -260,6 +283,14 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     pageCount,
     getRowId: (r) => String(r.id),
     columnVisibilityStorageKey: "territorial-redistribucion-column-visibility",
+    // RED.1: por defecto solo aspirante, grado y modalidad, sede cercana y área de influencia.
+    initialColumnVisibility: {
+      jornada: false,
+      distancia: false,
+      establecimiento: false,
+      origen: false,
+      dias: false,
+    },
   })
   // Los marcados en cualquier página, no solo en la que se ve.
   const elegidos = marcados
@@ -347,7 +378,7 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
         emptyMessage={
           q || area
             ? "Ninguna inscripción coincide con la búsqueda."
-            : "No hay aspirantes en redistribución."
+            : "No hay estudiantes en redistribución en los grados y modalidades con cupo de sus establecimientos."
         }
         errorMessage={error ? getErrorMessage(error) : undefined}
       />

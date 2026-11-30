@@ -28,8 +28,10 @@ import { required } from "@/lib/forms/messages"
 import {
   useAmpliarLimiteMatricula,
   useGuardarCalendario,
+  useGuardarPlazoSolicitudRetiro,
   useInscripcionEnLinea,
 } from "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
+import { useParametrosTerritorialesQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import type {
   CalendarioCobertura,
   CampoCalendario,
@@ -95,11 +97,6 @@ const schema = z
       .string()
       .min(1, required("La fecha límite de matrícula", { femenino: true })),
     corteReporte: opcional,
-    plazoSolicitudRetiro: z
-      .number({ error: required("El plazo de atención de la solicitud de retiro") })
-      .int()
-      .min(1, "El plazo es de 1 a 30 días hábiles.")
-      .max(30, "El plazo es de 1 a 30 días hábiles."),
     estado: z.enum(["BORRADOR", "PUBLICADO"]),
   })
   .superRefine((v, ctx) => {
@@ -158,7 +155,6 @@ const valoresDe = (c: CalendarioCobertura | null): Valores => ({
   fechaLiberacionReservas: c?.fechaLiberacionReservas ?? null,
   fechaLimiteMatricula: c?.fechaLimiteMatricula ?? "",
   corteReporte: c?.corteReporte ?? null,
-  plazoSolicitudRetiro: c?.plazoSolicitudRetiro ?? 5,
   estado: c?.estado === "PUBLICADO" ? "PUBLICADO" : "BORRADOR",
 })
 
@@ -369,17 +365,6 @@ function CalendarioContenido({
                   />
                 </div>
               </div>
-              <form.AppField name="plazoSolicitudRetiro">
-                {(f) => (
-                  <f.NumberField
-                    label="Plazo de atención de la solicitud de retiro"
-                    required
-                    valueAs="number"
-                    maxDigits={2}
-                    description="Días hábiles, de 1 a 30."
-                  />
-                )}
-              </form.AppField>
               <p className="text-xs text-muted-foreground sm:col-span-3">
                 Los campos marcados con * son obligatorios
               </p>
@@ -848,6 +833,136 @@ function EnLineaContenido({
           {accion === "HABILITAR" ? "Habilitar" : "Suspender"}
         </Button>
       </DialogFooter>
+    </>
+  )
+}
+
+const plazoSchema = z.object({
+  plazo: z
+    .number({ error: required("El plazo de atención de la solicitud de retiro") })
+    .int("El plazo es de 1 a 30 días hábiles.")
+    .min(1, "El plazo es de 1 a 30 días hábiles.")
+    .max(30, "El plazo es de 1 a 30 días hábiles."),
+})
+
+/**
+ * Plazo de atención de la solicitud de retiro (3.10, CAL.6): parámetro único de la sección
+ * Calendario. Solo el Administrador territorial lo modifica; el Supervisor lo consulta.
+ */
+export function PlazoSolicitudRetiroDialog({
+  open,
+  puedeModificar,
+  onOpenChange,
+}: {
+  open: boolean
+  puedeModificar: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { data } = useParametrosTerritorialesQuery()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md" showCloseButton={false}>
+        {open && data && (
+          <PlazoContenido
+            plazo={data.plazoSolicitudRetiro}
+            puedeModificar={puedeModificar}
+            cerrar={() => onOpenChange(false)}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function PlazoContenido({
+  plazo,
+  puedeModificar,
+  cerrar,
+}: {
+  plazo: number
+  puedeModificar: boolean
+  cerrar: () => void
+}) {
+  const guardar = useGuardarPlazoSolicitudRetiro()
+  const form = useAppForm({
+    defaultValues: { plazo },
+    validators: { onSubmit: plazoSchema },
+    onSubmit: ({ value }) =>
+      guardar.mutateAsync(value.plazo, {
+        onSuccess: () => {
+          toast.success("Se guardó el plazo de atención de la solicitud de retiro.")
+          cerrar()
+        },
+      }),
+  })
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Plazo de atención de la solicitud de retiro</DialogTitle>
+        <DialogDescription>
+          Al vencer, la solicitud pasa a Vencida y espera la decisión del Administrador territorial;
+          la alerta diaria continúa. Aplica a las solicitudes nuevas.
+        </DialogDescription>
+      </DialogHeader>
+      <form
+        id="plazo-solicitud-retiro-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          form.handleSubmit()
+        }}
+      >
+        <FormDisabledProvider disabled={!puedeModificar || guardar.isPending}>
+          <form.AppField name="plazo">
+            {(f) => (
+              <f.NumberField
+                label="Plazo (días hábiles)"
+                required
+                valueAs="number"
+                maxDigits={2}
+                description="Número entero de 1 a 30."
+              />
+            )}
+          </form.AppField>
+        </FormDisabledProvider>
+      </form>
+      <form.Subscribe selector={(s) => s.values.plazo !== plazo}>
+        {(cambio) => (
+          <DialogFooter>
+            {cambio && puedeModificar ? (
+              <Button
+                variant="outline"
+                color="neutral"
+                disabled={guardar.isPending}
+                onClick={() => form.reset()}
+              >
+                <XIcon data-icon="inline-start" />
+                Cancelar
+              </Button>
+            ) : (
+              <Button variant="outline" color="neutral" onClick={cerrar}>
+                <XIcon data-icon="inline-start" />
+                Cerrar
+              </Button>
+            )}
+            {puedeModificar && (
+              <Button
+                type="submit"
+                form="plazo-solicitud-retiro-form"
+                disabled={!cambio || guardar.isPending}
+              >
+                {guardar.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <FloppyDiskIcon data-icon="inline-start" />
+                )}
+                Guardar
+              </Button>
+            )}
+          </DialogFooter>
+        )}
+      </form.Subscribe>
     </>
   )
 }
