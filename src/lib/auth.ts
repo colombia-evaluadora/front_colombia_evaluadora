@@ -537,6 +537,30 @@ export async function hasSession(queryClient: QueryClient): Promise<boolean> {
   }
 }
 
+/** Tope de la verificación de sesión de /login: más que esto, se muestra el formulario. */
+export const LOGIN_SESSION_CHECK_MS = 4000
+
+/**
+ * Guard de /login: ¿ya hay sesión (para saltar al app)? A diferencia de `hasSession` (guard de
+ * /app), NUNCA espera: sin red, con red intermitente o tras cerrar sesión, la respuesta por
+ * defecto es "no" y se muestra el login, que ya explica lo de la conexión y ofrece el desbloqueo
+ * sin red en el equipo personal. Antes /login heredaba el backoff de `hasSession` (1+2+4 s más
+ * los timeouts de red) y quedaba la pantalla de carga en blanco tras cerrar sesión.
+ */
+export async function hasSessionForLogin(queryClient: QueryClient): Promise<boolean> {
+  const cached = queryClient.getQueryData<{ offline?: boolean } | null>(USER_QUERY_KEY)
+  if (cached) return !cached.offline
+  if (connectivityStore.getState().status === "offline") return false
+  const intento = (async () => {
+    await initOfflinePersistence()
+    const user = await queryClient.fetchQuery({ queryKey: USER_QUERY_KEY, queryFn: getUser, retry: false, networkMode: "always" })
+    if (user && !user.offline) await onOnlineAuthenticated(queryClient, user)
+    return Boolean(user && !user.offline)
+  })().catch(() => false)
+  const tope = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), LOGIN_SESSION_CHECK_MS))
+  return Promise.race([intento, tope])
+}
+
 /**
  * Body de `/auth/login`: el backend acepta `email` o `documento` (sso V215).
  * Sin "@" el identificador es un documento; el backend lo normaliza.

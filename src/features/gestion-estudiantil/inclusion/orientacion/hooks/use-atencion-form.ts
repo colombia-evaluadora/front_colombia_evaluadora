@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { queueNotice } from "@/components/notice/notice-context"
 import { paths } from "@/config/paths"
@@ -64,8 +65,8 @@ export function useAtencionForm(detalle: AtencionDetalle | undefined, estado: { 
         FIRMANTES: JSON.stringify(firmantes.map((f) => ({ fk_tfuncionario: Number(f.funcionario), fk_tlv_calidad: Number(f.calidad) }))),
       }
       try {
-        await guardar.mutateAsync({ id, body: id ? body : { ...body, FK_MATRICULA: Number(matricula) } })
-        queueNotice(id ? "Atención actualizada." : "Atención registrada.")
+        const r = await guardar.mutateAsync({ id, body: id ? body : { ...body, FK_MATRICULA: Number(matricula) } })
+        queueNotice(r.queued ? QUEUED_MESSAGE : id ? "Atención actualizada." : "Atención registrada.")
         volver()
       } catch (e) {
         avisar(e)

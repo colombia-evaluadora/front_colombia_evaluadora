@@ -1,4 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { fetchTodasLasActividadesMias } from "@/features/planeador/api/query/use-actividades-mias-query"
+import { filtrarActividades, nombreInstrumento, statsLocales } from "@/features/planeador/lib/planeador-sin-red"
+import { useConnectivity } from "@/lib/offline/use-connectivity"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { ActividadStatus } from "@/features/planeador/api/types/actividad"
@@ -74,11 +78,29 @@ export async function fetchActividadesStats(
 export function useActividadesStatsQuery(params: UseActividadesStatsParams = {}) {
   const scope = usePlaneadorDocenteScope()
   const conDocente = conAlcance(params, scope)
-  return useQuery({
+  const queryClient = useQueryClient()
+  const offline = useConnectivity().status === "offline"
+  // Sin red: cualquier búsqueda, instrumento o pestaña se cuenta sobre el listado completo guardado
+  // («Preparar»), con las reglas del backend (`planeador-sin-red`). Derivable = la query exacta no
+  // se pide, así el banner no la cuenta como faltante.
+  const { search, instrumento, ...alcance } = conDocente
+  const todas = useQuery({
+    meta: offlineMeta(TTL_OFFLINE.grupo),
+    queryKey: planeadorKeys.actividades.miasTodas(alcance),
+    queryFn: () => fetchTodasLasActividadesMias(alcance),
+    enabled: false,
+  })
+  const instrumentoNombre = nombreInstrumento(queryClient, instrumento)
+  const derivable = offline && todas.data !== undefined && instrumentoNombre !== undefined
+  const query = useQuery({
     meta: offlineMeta(TTL_OFFLINE.grupo),
     queryKey: planeadorKeys.actividades.stats(conDocente),
     queryFn: () => fetchActividadesStats(conDocente),
-    enabled: scope.consultasHabilitadas,
+    enabled: scope.consultasHabilitadas && !derivable,
     staleTime: 1000 * 30,
   })
+  if (derivable && query.data === undefined && todas.data) {
+    return { ...query, data: statsLocales(filtrarActividades(todas.data, { search, instrumentoNombre })), isPending: false, isError: false, error: null } as unknown as typeof query
+  }
+  return query
 }
