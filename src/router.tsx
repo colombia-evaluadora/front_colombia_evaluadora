@@ -2054,6 +2054,19 @@ export const prevencionRetencionRoute = createRoute({
   component: PrevencionPage,
 })
 
+const MisReportesConsumoPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/prevencion/pages/mis-reportes-consumo-page"),
+  "MisReportesConsumoPage",
+)
+
+/** Menú CONSUMO_MIS_REPORTES (G.8.CON.7b): el Gestor administrativo no tiene Prevención y retención. */
+export const misReportesConsumoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.misReportesConsumo.path,
+  staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, { label: "Prevención y retención" }, { label: "Mis reportes de consumo" }] },
+  component: MisReportesConsumoPage,
+})
+
 const PrevencionHistorialPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/prevencion/pages/historial-page"),
   "HistorialPage",
@@ -3054,6 +3067,7 @@ const routeTree = rootRoute.addChildren([
     reintegracionCasoRoute,
     reintegracionConvivenciaRoute,
     prevencionRetencionRoute,
+    misReportesConsumoRoute,
     prevencionHistorialRoute,
     prevencionValorarRoute,
     prevencionPlanNuevoRoute,

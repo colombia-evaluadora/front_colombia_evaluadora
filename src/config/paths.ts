@@ -624,6 +624,10 @@ export const paths = {
       path: "gestion-estudiantil/prevencion-retencion",
       getHref: () => "/app/gestion-estudiantil/prevencion-retencion",
     },
+    misReportesConsumo: {
+      path: "gestion-estudiantil/prevencion-retencion/consumo/mis-reportes",
+      getHref: () => "/app/gestion-estudiantil/prevencion-retencion/consumo/mis-reportes",
+    },
     prevencionValorar: {
       path: "gestion-estudiantil/prevencion-retencion/valorar",
       getHref: () => "/app/gestion-estudiantil/prevencion-retencion/valorar",
