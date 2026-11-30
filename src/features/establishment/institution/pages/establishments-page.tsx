@@ -12,31 +12,31 @@ import type { PestanaEstablecimientos } from "@/features/establishment/instituti
 import { usePuedeGestionarEstablecimientosQuery } from "@/features/establishment/institution/api/query/use-puede-gestionar-establecimientos"
 import { useOrientacionesPendientesQuery } from "@/features/establishment/institution/api/query/use-orientaciones-recibidas"
 import { OrientacionesTab } from "@/features/establishment/institution/components/orientaciones/orientaciones-tab"
+import { VinculosTab } from "@/features/establishment/institution/components/vinculos/vinculos-tab"
 import { EstablishmentsDataTable } from "@/features/establishment/institution/components/table/table-establishments"
-import { useAccesoOrientaciones } from "@/features/establishment/institution/hooks/use-acceso-orientaciones"
+import { useAccesoGestion } from "@/features/establishment/institution/hooks/use-acceso-gestion"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
 /** Pestañas que todavía no tienen pantalla: se ven, deshabilitadas, como en el prototipo. */
-const PESTANAS_PENDIENTES = ["Vínculos de participación", "Herramientas externas"]
+const PESTANAS_PENDIENTES = ["Herramientas externas"]
 
 /**
- * Vista Establecimientos con sus pestañas (informe, 2 y 2.3). Orientaciones solo para el Administrador y
- * el Gestor administrativo del establecimiento y el Superadministrador.
+ * Vista Establecimientos con sus pestañas (informe, 2, 2.3 y 2.4). Orientaciones y Vínculos de participación
+ * solo para el Administrador y el Gestor administrativo del establecimiento y el Superadministrador.
  */
 export function EstablishmentsPage() {
   const search = establishmentsRoute.useSearch()
   const navigate = establishmentsRoute.useNavigate()
-  const acceso = useAccesoOrientaciones()
+  const acceso = useAccesoGestion()
   // Un EE nace con su rector: crearlo es del Superadministrador o del nivel territorial con Eliminar.
   const { puedeEliminar } = useMenuPermission("ESTABLECIMIENTO", { onlineOnlyWrites: true })
   const { data: puedeGestionarDirectivos } = usePuedeGestionarEstablecimientosQuery()
 
-  const tab: PestanaEstablecimientos | undefined =
-    search.tab === "orientaciones" && acceso.visible ? "orientaciones" : undefined
+  const tab: PestanaEstablecimientos | undefined = acceso.visible ? search.tab : undefined
   // El Superadministrador ve el número del establecimiento que eligió.
-  const eligio = !acceso.esSuperAdmin || search.oEstablecimiento != null
+  const eligio = !acceso.esSuperAdmin || search.ee != null
   const { data: pendientes = 0 } = useOrientacionesPendientesQuery(
-    acceso.esSuperAdmin ? search.oEstablecimiento : undefined,
+    acceso.esSuperAdmin ? search.ee : undefined,
     acceso.visible && eligio,
   )
 
@@ -45,11 +45,12 @@ export function EstablishmentsPage() {
       // La paginación y el orden son de cada tabla: al cambiar de pestaña vuelven al inicio.
       search: (prev) => ({
         ...prev,
-        tab: value === "orientaciones" ? "orientaciones" : undefined,
+        tab: value === "orientaciones" || value === "vinculos" ? value : undefined,
         page: 0,
         sortBy: undefined,
         sortDir: undefined,
         orientacion: undefined,
+        vinculo: undefined,
       }),
     })
 
@@ -68,6 +69,9 @@ export function EstablishmentsPage() {
                 {pendientes > 0 ? `Orientaciones (${pendientes})` : "Orientaciones"}
               </TabsTrigger>
             ) : null}
+            {acceso.visible ? (
+              <TabsTrigger value="vinculos">Vínculos de participación</TabsTrigger>
+            ) : null}
             {PESTANAS_PENDIENTES.map((label) => (
               <Tooltip key={label}>
                 <TooltipTrigger render={<span className="inline-flex" />}>
@@ -85,6 +89,7 @@ export function EstablishmentsPage() {
   )
 
   if (tab === "orientaciones") return <OrientacionesTab encabezado={encabezado} acceso={acceso} />
+  if (tab === "vinculos") return <VinculosTab encabezado={encabezado} acceso={acceso} />
 
   return (
     <EstablishmentsDataTable
