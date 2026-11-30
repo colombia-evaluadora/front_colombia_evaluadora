@@ -14,6 +14,7 @@ import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
@@ -123,8 +124,8 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
 
   const crear = useCrearAnotacion({
     mutationConfig: {
-      onSuccess: (rows) => {
-        queueNotice(MENSAJES.creada(rows.length || v.estudiantes.length), { variant: "success" })
+      onSuccess: ({ rows, queued }) => {
+        queueNotice(queued ? QUEUED_MESSAGE : MENSAJES.creada(rows.length || v.estudiantes.length), { variant: "success" })
         volver()
       },
       onError,
@@ -132,8 +133,8 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
   })
   const actualizar = useActualizarAnotacion({
     mutationConfig: {
-      onSuccess: () => {
-        queueNotice(MENSAJES.modificada, { variant: "success" })
+      onSuccess: ({ queued }) => {
+        queueNotice(queued ? QUEUED_MESSAGE : MENSAJES.modificada, { variant: "success" })
         volver()
       },
       onError,

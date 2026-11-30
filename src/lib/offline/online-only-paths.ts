@@ -9,6 +9,9 @@ export const ONLINE_ONLY_PREFIXES = [
   "/app/mis-dispositivos",
 ] as const
 
+/** Formularios que ya encolan sus cambios sin red (Fase 2, un módulo a la vez). */
+const FORMULARIOS_CON_COLA: readonly RegExp[] = [/^\/app\/gestion-estudiantil\/observador\//]
+
 export function isOnlineOnlyPath(pathname: string): boolean {
   return ONLINE_ONLY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 }
@@ -16,8 +19,10 @@ export function isOnlineOnlyPath(pathname: string): boolean {
 /**
  * Formularios de módulos sin cola de cambios: se abren y se consultan sin red
  * (decisión del líder: ningún "Editar" bloqueado), pero Guardar necesita
- * conexión y el banner lo avisa. Planeador, planilla y asistencia sí encolan.
+ * conexión y el banner lo avisa. Planeador, planilla y asistencia sí encolan,
+ * y los módulos de `FORMULARIOS_CON_COLA` (Fase 2) también.
  */
 export function guardarNecesitaConexion(pathname: string): boolean {
+  if (FORMULARIOS_CON_COLA.some((r) => r.test(pathname))) return false
   return /^\/app\/(cobertura|gestion-estudiantil|administracion|establecimiento-educativo|comunicaciones)\/(.*\/)?(agregar|nueva|nuevo|editar)(\/|$)/.test(pathname)
 }

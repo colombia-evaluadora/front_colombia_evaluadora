@@ -21,6 +21,8 @@ import "@/features/planeador/offline/saga-handlers"
 import "@/features/academic-management/curricular-references/api/mutations/use-statement-mutations"
 import "@/features/academic-management/curricular-references/api/mutations/use-toggle-status"
 import "@/features/academic-management/reports/api/mutations/use-observacion"
+// Fase 2 (escritura offline por módulo): Observador.
+import "@/features/gestion-estudiantil/observador/api/mutations/anotaciones"
 
 const SYNC_TOAST_ID = "outbox-sync"
 
