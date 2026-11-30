@@ -7,7 +7,7 @@ import {
 } from "@/features/coverage/matricula/components/verificacion-estudiante-existente"
 import { useMatriculaValidacionOpciones } from "@/features/coverage/matricula/hooks/use-matricula-validacion-opciones"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 
 import {
   TableScreen,
@@ -16,7 +16,8 @@ import {
   TableScreenTitle,
 } from "@/components/layout/table-screen"
 import { Button } from "@/components/ui/button"
-import { FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { CaretRightIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 
 import { paths } from "@/config/paths"
@@ -45,6 +46,7 @@ import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-
 import { StudentAlreadyMatriculatedDialog } from "@/features/coverage/matricula/components/dialogs/dialog-student-already-matriculated"
 import {
   MatriculaPendingContext,
+  OPEN_SECTION_EVENT,
   type DepartmentOption,
   type MatriculaSupportFiles,
 } from "@/features/coverage/matricula/components/forms/form-create-matricula"
@@ -201,7 +203,7 @@ function AddMatriculaPageContent() {
   // Lo que había escrito antes de precargar: si cambian el documento, se devuelve.
   const antesPrecarga = useRef<Pick<
     CreateMatriculaInput["student"],
-    "firstName" | "secondName" | "lastName" | "secondLastName" | "birthDate"
+    "firstName" | "secondName" | "lastName" | "secondLastName" | "birthDate" | "gender"
   > | null>(null)
   useEffect(() => {
     const doc = values.student.documentNumber.trim()
@@ -218,7 +220,7 @@ function AddMatriculaPageContent() {
     }
     if (docPrecargado.current === doc) return
     docPrecargado.current = doc
-    const { firstName, secondName, lastName, secondLastName, birthDate } = estudianteExistente
+    const { firstName, secondName, lastName, secondLastName, birthDate, gender } = estudianteExistente
     setValues((prev) => {
       // Solo la primera vez: al pasar de un estudiante registrado a otro se conserva lo original.
       antesPrecarga.current ??= {
@@ -227,10 +229,20 @@ function AddMatriculaPageContent() {
         lastName: prev.student.lastName,
         secondLastName: prev.student.secondLastName,
         birthDate: prev.student.birthDate,
+        gender: prev.student.gender,
       }
       return {
         ...prev,
-        student: { ...prev.student, firstName, secondName, lastName, secondLastName, birthDate },
+        student: {
+          ...prev.student,
+          firstName,
+          secondName,
+          lastName,
+          secondLastName,
+          birthDate,
+          // Sin género registrado se deja el que ya estaba (predeterminado o elegido).
+          gender: gender || prev.student.gender,
+        },
       }
     })
   }, [estudianteExistente, values.student.documentNumber])
@@ -420,7 +432,7 @@ function AddMatriculaPageContent() {
     if (failedOtherDocumentsCount > 0) {
       notify(
         `${message} ${failedOtherDocumentsCount} archivo(s) de "otros documentos" no se pudieron subir; ` +
-          `puede reintentarlos desde "Archivos" en el detalle del estudiante.`,
+          `puede adjuntarlos en Soportes, al editar la matrícula.`,
         { variant: "error" },
       )
     } else {
@@ -539,6 +551,18 @@ function AddMatriculaPageContent() {
 
   // Conteo en vivo (prototipo C.1.AGR): lo mismo que bloquearía el Guardar.
   const pendingFields = validateMatricula(values, undefined, fieldSettings, accountsFound, validacion)
+  // «Ver N pendientes»: abre la sección del primer campo que falta y lo enfoca.
+  function showFirstPending() {
+    const id = pendingFields.find((fieldId) => document.getElementById(fieldId))
+    if (!id) return
+    window.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: id }))
+    // La sección se abre en el próximo render; recién ahí el campo es enfocable.
+    requestAnimationFrame(() => {
+      const field = document.getElementById(id)
+      field?.scrollIntoView({ block: "center", behavior: "smooth" })
+      field?.focus({ preventScroll: true })
+    })
+  }
 
   const saving = createMatricula.isPending
   // Sin nada escrito (los valores por defecto no cuentan): Guardar deshabilitado y Cerrar en lugar de Cancelar
@@ -547,6 +571,16 @@ function AddMatriculaPageContent() {
     JSON.stringify(values) !== JSON.stringify(initialValuesRef.current) ||
     Object.values(files).some((lista) => Array.isArray(lista) && lista.length > 0)
   const nombreEstudiante = [values.student.firstName, values.student.lastName].filter(Boolean).join(" ")
+  // Cancelar con datos o archivos sin guardar pregunta antes de salir.
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const irALista = () => navigate({ to: paths.app.coberturaMatricula.getHref() })
+  function cancelar() {
+    const hayCambios =
+      JSON.stringify(values) !== JSON.stringify(initialValuesRef.current) ||
+      Object.values(files).some((lista) => lista.length > 0)
+    if (hayCambios) setConfirmarSalida(true)
+    else irALista()
+  }
 
   return (
     <TableScreen>
@@ -556,24 +590,17 @@ function AddMatriculaPageContent() {
           ruta="Matrícula"
           action={
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {hayCambios ? (
-                // Cancelar vacía el formulario (vuelve a como se abrió), como en Editar.
-                <Button type="button" variant="outline" color="neutral" size="sm" disabled={saving} onClick={resetForm}>
-                  <XIcon data-icon="inline-start" />
-                  Cancelar
+              {pendingFields.length > 0 ? (
+                <Button type="button" variant="link" color="primary" size="sm" onClick={showFirstPending}>
+                  {pendingFields.length === 1 ? "Ver 1 pendiente" : `Ver ${pendingFields.length} pendientes`}
+                  <CaretRightIcon data-icon="inline-end" />
                 </Button>
-              ) : (
-                <Button
-                  render={<Link to={paths.app.coberturaMatricula.getHref()} />}
-                  variant="outline"
-                  color="neutral"
-                  size="sm"
-                  nativeButton={false}
-                >
-                  <XIcon data-icon="inline-start" />
-                  Cerrar
-                </Button>
-              )}
+              ) : null}
+              {/* Cancelar con datos o archivos sin guardar pregunta antes de salir. */}
+              <Button type="button" variant="outline" color="neutral" size="sm" disabled={saving} onClick={cancelar}>
+                <XIcon data-icon="inline-start" />
+                Cancelar
+              </Button>
               <Button
                 type="button"
                 variant="fill"
@@ -701,6 +728,8 @@ function AddMatriculaPageContent() {
           onConfirm={(evidencia) => crear(dialogoExistente.mode, evidencia)}
         />
       )}
+
+      <ConfirmDiscardDialog open={confirmarSalida} onOpenChange={setConfirmarSalida} onConfirm={irALista} />
     </TableScreen>
   )
 }

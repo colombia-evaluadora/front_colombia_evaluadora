@@ -21,10 +21,28 @@ async function resultado<T>(url: string, vacio: T) {
   return row?.resultado ?? vacio
 }
 
+export const fetchConservacionConfig = () =>
+  resultado<ConservacionConfig>("/config", { almacenamientoArchivo: false })
+export const fetchModulos = () => resultado<ModuloOpcion[]>("/modulos", [])
+/** Los que el usuario puede elegir: todos para el Superadministrador, los suyos para el resto. */
+export const fetchEstablecimientosConservacion = () =>
+  resultado<{ id: number; name: string }[]>("/establecimientos", [])
+export const fetchPoliticas = () => resultado<Politica[]>("/politicas", [])
+export const fetchPolitica = async (id: number) =>
+  (await evalCol.getRow<Resultado<Politica>>(`${CONSERVACION_BASE}/politicas/${id}`)).resultado
+export const fetchAmpliaciones = (pkEstablecimiento: number | null) =>
+  resultado<Ampliacion[]>(
+    `/ampliaciones${pkEstablecimiento ? `?PK_ESTABLECIMIENTO=${pkEstablecimiento}` : ""}`,
+    [],
+  )
+export const fetchVencidos = () => resultado<Vencido[]>("/vencidos", [])
+export const fetchDetalleVencido = (pkPolitica: number, pkEstablecimiento: number) =>
+  resultado<RegistroVencido[]>(`/vencidos/${pkPolitica}/${pkEstablecimiento}`, [])
+
 export function useConservacionConfigQuery() {
   return useQuery({
     queryKey: conservacionKeys.config,
-    queryFn: () => resultado<ConservacionConfig>("/config", { almacenamientoArchivo: false }),
+    queryFn: fetchConservacionConfig,
   })
 }
 
@@ -32,7 +50,7 @@ export function useConservacionConfigQuery() {
 export function useModulosQuery() {
   return useQuery({
     queryKey: conservacionKeys.modulos,
-    queryFn: () => resultado<ModuloOpcion[]>("/modulos", []),
+    queryFn: fetchModulos,
     staleTime: Infinity,
   })
 }
@@ -41,25 +59,23 @@ export function useModulosQuery() {
 export function usePoliticasQuery() {
   return useQuery({
     queryKey: conservacionKeys.politicas,
-    queryFn: () => resultado<Politica[]>("/politicas", []),
+    queryFn: fetchPoliticas,
   })
 }
 
 export function usePoliticaQuery(id: number | null) {
   return useQuery({
     queryKey: conservacionKeys.politica(id ?? "none"),
-    queryFn: async () =>
-      (await evalCol.getRow<Resultado<Politica>>(`${CONSERVACION_BASE}/politicas/${id}`)).resultado,
+    queryFn: () => fetchPolitica(id as number),
     enabled: id != null,
   })
 }
 
 /** Sin establecimiento el back usa el del usuario (Administrador y Gestor). */
 export function useAmpliacionesQuery(pkEstablecimiento: number | null, enabled = true) {
-  const q = pkEstablecimiento ? `?PK_ESTABLECIMIENTO=${pkEstablecimiento}` : ""
   return useQuery({
     queryKey: conservacionKeys.ampliaciones(pkEstablecimiento),
-    queryFn: () => resultado<Ampliacion[]>(`/ampliaciones${q}`, []),
+    queryFn: () => fetchAmpliaciones(pkEstablecimiento),
     enabled,
   })
 }
@@ -68,17 +84,16 @@ export function useAmpliacionesQuery(pkEstablecimiento: number | null, enabled =
 export function useVencidosQuery(enabled = true) {
   return useQuery({
     queryKey: conservacionKeys.vencidos,
-    queryFn: () => resultado<Vencido[]>("/vencidos", []),
+    queryFn: fetchVencidos,
     enabled,
   })
 }
 
-export function useDetalleVencidoQuery(vencido: Vencido | null) {
+export function useDetalleVencidoQuery(pkPolitica: number, pkEstablecimiento: number) {
   return useQuery({
-    queryKey: conservacionKeys.detalleVencido(vencido?.pkPolitica ?? 0, vencido?.pkEstablecimiento ?? 0),
-    queryFn: () =>
-      resultado<RegistroVencido[]>(`/vencidos/${vencido?.pkPolitica}/${vencido?.pkEstablecimiento}`, []),
-    enabled: vencido != null,
+    queryKey: conservacionKeys.detalleVencido(pkPolitica, pkEstablecimiento),
+    queryFn: () => fetchDetalleVencido(pkPolitica, pkEstablecimiento),
+    enabled: pkPolitica > 0 && pkEstablecimiento > 0,
   })
 }
 
@@ -91,25 +106,37 @@ export interface ArchivoParams {
   pageSize: number
 }
 
+/** POST: cada consulta queda en la Bitácora (la de «Preparar sin conexión», como descarga). */
+export async function fetchArchivo(params: ArchivoParams) {
+  const row = await evalCol.postRow<Resultado<{ total: number; filas: Archivado[] }>>(
+    `${CONSERVACION_BASE}/archivo/consultar`,
+    {
+      BUSCAR: params.q || null,
+      PK_ESTABLECIMIENTO: params.pkEstablecimiento ?? null,
+      TIPO_REGISTRO: params.tipoRegistro || null,
+      ANIO: params.anio ?? null,
+      PAGE_INDEX: params.page,
+      PAGE_SIZE: params.pageSize,
+    },
+    // Lectura por POST: así «Preparar sin conexión» la marca como descarga (X-Offline-Prefetch).
+    { readOnly: true },
+  )
+  return row.resultado
+}
+
 // El índice crece sin tope: se pagina y filtra en el back.
 export function useArchivoQuery(params: ArchivoParams) {
   return useQuery({
     queryKey: conservacionKeys.archivo(params),
-    // POST: cada consulta queda en la Bitácora.
-    queryFn: async () => {
-      const row = await evalCol.postRow<Resultado<{ total: number; filas: Archivado[] }>>(
-        `${CONSERVACION_BASE}/archivo/consultar`,
-        {
-          BUSCAR: params.q || null,
-          PK_ESTABLECIMIENTO: params.pkEstablecimiento ?? null,
-          TIPO_REGISTRO: params.tipoRegistro || null,
-          ANIO: params.anio ?? null,
-          PAGE_INDEX: params.page,
-          PAGE_SIZE: params.pageSize,
-        },
-      )
-      return row.resultado
-    },
+    queryFn: () => fetchArchivo(params),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useEstablecimientosConservacionQuery() {
+  return useQuery({
+    queryKey: conservacionKeys.establecimientos,
+    queryFn: fetchEstablecimientosConservacion,
+    staleTime: 1000 * 60 * 5,
   })
 }

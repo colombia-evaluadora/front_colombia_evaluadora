@@ -339,6 +339,7 @@ export function useCreateThing({ mutationConfig }: { mutationConfig?: MutationCo
 - **Los mensajes de éxito no van en el hook**: el llamador hace `notify(SUCCESS_MESSAGES.thing.created)`; errores `notify(getErrorMessage(error), { variant: "error" })`.
 
 ### Contrato con el backend real (eval-col)
+- **Valores de lista (selects, combos, radios de catálogo):** salen del anexo de listas de la especificación, cargados de `TLISTA_VALOR` por su endpoint (`useCatalogo` / `fetchSelectCategory`); nunca un array fijo en el front ni copiado del prototipo. Si el endpoint no existe, se pide al backend.
 - Bodies en **UPPER_SNAKE** exactamente como los bindings SQL (`FK_TGRUPO`, `PAGEINDEX`/`PAGE_INDEX`, `SORTING: { ID, DESC }`…). El nombre exacto varía por endpoint: **copiá el del endpoint vecino o la colección Postman**, no lo inventes.
 - **El validador de placeholders rechaza cualquier hoja no declarada**: aplaná catálogos a `.id`, sacá `id` y campos read-only, sacá campos solo-front (`operatingLicense`, `minAbsences`, `isPrincipal`…). Respetá typos del backend (`comune`).
 - Respuestas snake_case → mapear a camelCase en el archivo de query. `total_count` suele venir repetido en cada fila; `pageCount` se calcula en front. Paginación **0-based**.
@@ -489,7 +490,7 @@ Las definió el equipo de diseño (ajustadas a lo acordado en §7): el prototipo
 - Filtros de las listas, **como en el Observador** (`gestion-estudiantil/observador/components/search/search-anotaciones.tsx`): el embudo del `SearchQueryBar` abre «Filtros avanzados» con «Limpiar filtros» (`onClearFilters`) y «Aplicar filtros». Los filtros aplicados **se escriben dentro del mismo buscador** con la sintaxis `campo:(valor)` (`useQuerySearch` + `optionTerm`/`optionsTerm` de `components/search/query-syntax.ts`, p. ej. `tipo:(Principal) nuevo:(Sí) texto`) y el embudo muestra cuántos hay; se editan o borran ahí mismo. **Todo filtro del panel tiene su término en la sintaxis.** Nunca una fila de chips aparte bajo el buscador.
 
 **Tablas**
-- Acciones de fila: iconos sueltos con tooltip en la columna `actions` (aparecen al hover). **Hasta 6 íconos**; si la fila tiene más acciones, las 6 primeras van como íconos y el resto en un menú ⁞ «Más acciones» al final (en Matrícula, `AccionesFila limite={6}`). Nunca todas las acciones en ⁞. **«Ver detalle» (ojo) es siempre el primer ícono de la fila**, en todas las filas por igual; las acciones propias de un estado (Responder solicitud, Anular…) van después, nunca antes ni al final. Eliminar: `TrashIcon` con `color="destructive"` (rojo, también en hover).
+- Acciones de fila: iconos sueltos con tooltip en la columna `actions` (aparecen al hover), con el componente común `AccionesFila`. Hasta `MAX_ACCIONES_VISIBLES` (6) van como iconos; con más, las 6 primeras como iconos y el sobrante en un ⋮. Nunca un `DropdownMenu` propio por fila; el ⋮ que dibuja el prototipo no es una diferencia. Las que no aplican se deshabilitan, no se ocultan. **«Ver detalle» (ojo) es siempre el primer ícono de la fila**, en todas las filas por igual; las acciones propias de un estado (Responder solicitud, Anular…) van después, nunca antes ni al final. Eliminar: `TrashIcon` con `color="destructive"` (rojo, también en hover).
 - Todo botón con texto lleva su ícono a la izquierda (`data-icon="inline-start"`): Cancelar/Cerrar/No agregar `XIcon`, Entendido `CheckIcon`, Guardar `CheckIcon` o `FloppyDiskIcon`, Retirar `PersonRemoveIcon`, Objetar `XCircleIcon`, Reintentar `ArrowCounterClockwiseIcon`, etc. Ninguno solo con texto (salvo los `variant="link"`).
 - Botones de solo ícono (en tablas y fuera de ellas: listas, paneles, fichas, el clip de adjuntar): `Button variant="ghost" color="neutral" size="icon-sm"` con tooltip, ícono oscuro, y el contenedor con `ACTIONS_BUTTON_HOVER_CLASS` (`src/components/table-row-actions.tsx`): al pasar el mouse, ícono azul sobre fondo azul claro; los destructivos, rojo sobre rojo claro. No les pongas color propio (`color="primary"`, `text-foreground`) ni otro hover.
 - Encabezados o labels que necesitan explicación: ⓘ con tooltip (`TituloConAyuda`, `src/components/titulo-con-ayuda.tsx`).
@@ -497,6 +498,13 @@ Las definió el equipo de diseño (ajustadas a lo acordado en §7): el prototipo
 - Columnas de solo números: encabezado y celdas centrados (`text-center tabular-nums`).
 - No forzar anchos ni `nowrap` por columna: el reparto del ancho lo decide `DataTable` según el contenido (por defecto, `ajustarAlContenido`). Si todo cabe, cada columna va en una línea y el sobrante queda al final, con las líneas de las filas de borde a borde; si no cabe, se parten solo las celdas `whitespace-normal`. Los textos largos que pueden partirse llevan `whitespace-normal [overflow-wrap:anywhere]`. `DataTable` mide la tabla antes de pintar para decidirlo; las vistas no miden nada por su cuenta.
 - Etiqueta Inactivo: `Badge variant="soft" color="neutral"`.
+- Toda columna salvo la de acciones se puede ocultar desde «Columnas visibles». `DataTable` solo lista las que tienen `accessorFn` (o `accessorKey`) y `meta.label`; una columna con solo `id` + `cell` desaparece del menú en silencio.
+
+**Layout**
+- Páginas y secciones a todo el ancho: nada de `max-w-*` salvo en `DialogContent`.
+
+**Combos con búsqueda remota**
+- Al elegir una opción, Base UI reporta su id como texto de búsqueda. Filtrar por `details.reason` con `TYPING_REASONS` (`src/components/ui/combobox.tsx`): solo lo tecleado busca. Comparar con la etiqueta no sirve.
 
 **Formularios y modales**
 - `*` de obligatorio en rojo, después del texto del label. También en interruptores y campos de solo lectura que siempre tienen valor, si el prototipo los marca.

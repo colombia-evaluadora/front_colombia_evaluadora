@@ -58,7 +58,7 @@ export function toReportesConsumoFilters(
   }
 }
 
-interface ParamsPaginados<F> {
+export interface ParamsPaginados<F> {
   filters: F | null
   pageIndex: number
   pageSize: number
@@ -72,25 +72,30 @@ async function paginado<T extends { total_count: number }>(url: string, filters:
   return { rows, totalCount, pageCount: toPageCount(totalCount, pageSize) }
 }
 
+export const fetchAcompanamientos = (params: ParamsPaginados<AcompanamientosQueryFilters>) =>
+  paginado<AcompanamientoRow>(BASE_ACOMPANAMIENTOS, params.filters, params.pageIndex, params.pageSize)
+
 /** `GET /acompanamientos?TIPO=`: pestañas Embarazo y Consumo, más recientes primero; `total_count` en cada fila. */
 export function useAcompanamientosQuery(params: ParamsPaginados<AcompanamientosQueryFilters>) {
   return useQuery({
     queryKey: prevencionKeys.acompanamientos(params),
-    queryFn: () => paginado<AcompanamientoRow>(BASE_ACOMPANAMIENTOS, params.filters, params.pageIndex, params.pageSize),
+    queryFn: () => fetchAcompanamientos(params),
     enabled: params.filters != null,
     retry: false,
     placeholderData: (prev) => prev,
   })
 }
 
+export const fetchAcompanamiento = (acompId: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_ACOMPANAMIENTOS}/${acompId}`)
+    .then((r) => desenvolver<AcompanamientoDetalle>(r[0], "datos", "No se encontró el acompañamiento."))
+
 /** `GET /acompanamientos/:ID` → `datos`. Abrirlo deja traza de consulta (Regla 21): no se cachea. */
 export function useAcompanamientoQuery(acompId: number | undefined) {
   return useQuery({
     queryKey: prevencionKeys.acompanamiento(acompId ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_ACOMPANAMIENTOS}/${acompId}`)
-        .then((r) => desenvolver<AcompanamientoDetalle>(r[0], "datos", "No se encontró el acompañamiento.")),
+    queryFn: () => fetchAcompanamiento(acompId as number),
     enabled: acompId != null,
     retry: false,
     staleTime: 0,
@@ -161,26 +166,30 @@ export function useOpcionesAcompAbiertosQuery(matricula: number | undefined, ena
   })
 }
 
+export const fetchReportesConsumo = (params: ParamsPaginados<ReportesConsumoQueryFilters>) =>
+  paginado<ReporteConsumoRow>(`${BASE_ACOMPANAMIENTOS}/consumo/reportes`, params.filters, params.pageIndex, params.pageSize)
+
 /** `GET /acompanamientos/consumo/reportes`: vista Reportes recibidos (solo orientación). */
 export function useReportesConsumoQuery(params: ParamsPaginados<ReportesConsumoQueryFilters>, enabled = true) {
   return useQuery({
     queryKey: prevencionKeys.reportesConsumo(params),
-    queryFn: () =>
-      paginado<ReporteConsumoRow>(`${BASE_ACOMPANAMIENTOS}/consumo/reportes`, params.filters, params.pageIndex, params.pageSize),
+    queryFn: () => fetchReportesConsumo(params),
     enabled: enabled && params.filters != null,
     retry: false,
     placeholderData: (prev) => prev,
   })
 }
 
+export const fetchReporteConsumo = (reporteId: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_ACOMPANAMIENTOS}/consumo/reportes/${reporteId}`)
+    .then((r) => desenvolver<ReporteConsumoDetalle>(r[0], "datos", "No se encontró el reporte."))
+
 /** `GET /acompanamientos/consumo/reportes/:ID` → `datos`. Abrirlo lo pasa a Recibido y deja traza: no se cachea. */
 export function useReporteConsumoQuery(reporteId: number | undefined) {
   return useQuery({
     queryKey: prevencionKeys.reporteConsumo(reporteId ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_ACOMPANAMIENTOS}/consumo/reportes/${reporteId}`)
-        .then((r) => desenvolver<ReporteConsumoDetalle>(r[0], "datos", "No se encontró el reporte.")),
+    queryFn: () => fetchReporteConsumo(reporteId as number),
     enabled: reporteId != null,
     retry: false,
     staleTime: 0,

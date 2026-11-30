@@ -1,11 +1,10 @@
 "use no memo"
 
 import { useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate, useParams } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
-import { FichaDatos } from "@/components/ficha-datos"
 import {
   TableScreen,
   TableScreenActions,
@@ -18,16 +17,14 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeProvider, queueNotice } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArchiveIcon, ArrowLeftIcon, EyeSlashIcon } from "@/components/ui/icons"
+import { ArchiveIcon, ArrowLeftIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
-import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
+import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
-import { conservacionVencidoDetalleRoute } from "@/router"
 
 import {
   useConservacionConfigQuery,
@@ -43,118 +40,67 @@ import {
 import { DialogDisponer } from "@/features/administration/conservacion-datos/components/dialog-disponer"
 import { paginarLocal } from "@/features/administration/conservacion-datos/lib/paginar-local"
 
-const VENCIDOS = `${paths.app.conservacionDatos.getHref()}?tab=vencidos`
+const VENCIDOS = { to: paths.app.conservacionDatos.getHref(), search: { tab: "vencidos" as const } }
+
+const normalizar = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim()
 
 /**
- * S.12.VEN.3: los registros de un lote vencido, en su propia pantalla y solo de consulta (no dispone
- * nada). Solo el Superadministrador. Volver regresa a Vencidos; Disponer abre el modal del lote completo.
+ * Ver detalle de un lote vencido (Sección 6.4): pantalla propia, solo
+ * consulta y solo para el Superadministrador. Disponer abre el mismo modal
+ * del listado sobre el lote completo; el detalle no dispone nada.
  */
 export function VencidoDetallePage() {
   return (
     <NoticeProvider>
-      <TablePaginationProvider>
-        <VencidoDetalleContent />
-      </TablePaginationProvider>
+      <VencidoDetalleContent />
     </NoticeProvider>
   )
 }
 
 function VencidoDetalleContent() {
+  const { politica, establecimiento } = useParams({ strict: false }) as {
+    politica?: string
+    establecimiento?: string
+  }
+  const pkPolitica = Number(politica)
+  const pkEstablecimiento = Number(establecimiento)
+  const lotes = useVencidosQuery()
+  const vencido = lotes.data?.find(
+    (v) => v.pkPolitica === pkPolitica && v.pkEstablecimiento === pkEstablecimiento,
+  )
+
+  if (lotes.isError) return <ErrorNoticeBanner error={lotes.error} />
+  if (lotes.isPending) return <Skeleton className="h-72" />
+  if (!vencido) return <LoteNoEncontrado />
+  return <Detalle vencido={vencido} />
+}
+
+function LoteNoEncontrado() {
   const navigate = useNavigate()
-  const { politicaId, establecimientoId } = conservacionVencidoDetalleRoute.useParams()
-  const vencidos = useVencidosQuery()
-  const config = useConservacionConfigQuery()
-  const lote =
-    vencidos.data?.find(
-      (v) => v.pkPolitica === Number(politicaId) && v.pkEstablecimiento === Number(establecimientoId),
-    ) ?? null
-  const [disponer, setDisponer] = useState(false)
-  const [busqueda, setBusqueda] = useState("")
-  const paginacion = useTablePagination()
-
-  const volver = () => navigate({ to: VENCIDOS })
-  const anonimizar = lote?.disposicion === "ANONIMIZAR"
-
   return (
-    <TableScreen>
-      <TableScreenHeader>
-        {/* Encabezado con miga (diseño de Figma): ruta en gris y el título en negrita; el buscador y las
-            acciones van en la barra del encabezado. */}
-        <TableScreenTitle
-          ruta="Conservación de datos › Vencidos"
-          description="Registros del lote vencido. Solo consulta: Disponer aplica la disposición de la política a todo el lote."
-        >
-          {lote ? `${lote.tipoRegistro} · ${lote.establecimiento}` : "Detalle del lote"}
-        </TableScreenTitle>
-        <TableScreenToolbar>
-          {lote ? (
-            <SearchQueryBar
-              id="vencido-detalle-search"
-              label="Buscar por estudiante (nombre o documento)"
-              placeholder="Buscar"
-              value={busqueda}
-              onValueChange={(v) => {
-                setBusqueda(v)
-                paginacion.goToPage(0)
-              }}
-              onClearAll={() => setBusqueda("")}
-              activeFilterCount={busqueda ? 1 : 0}
-            />
-          ) : null}
-          <TableScreenActions className="ml-auto">
-            <Button variant="outline" color="neutral" size="sm" onClick={volver}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              Volver
-            </Button>
-            {lote ? (
-              <Button color="primary" size="sm" onClick={() => setDisponer(true)}>
-                {anonimizar ? <EyeSlashIcon data-icon="inline-start" /> : <ArchiveIcon data-icon="inline-start" />}
-                Disponer
-              </Button>
-            ) : null}
-          </TableScreenActions>
-        </TableScreenToolbar>
-      </TableScreenHeader>
-      <TableScreenBody>
-        {vencidos.isError ? (
-          <ErrorNoticeBanner error={vencidos.error} />
-        ) : vencidos.isPending ? (
-          <Skeleton className="h-72" />
-        ) : !lote ? (
-          <p className="text-sm text-muted-foreground">Este lote ya no tiene registros vencidos.</p>
-        ) : (
-          <DetalleLote lote={lote} busqueda={busqueda} />
-        )}
-      </TableScreenBody>
-      {disponer && lote ? (
-        <DialogDisponer
-          vencido={lote}
-          almacenamientoArchivo={config.data?.almacenamientoArchivo ?? false}
-          onClose={() => setDisponer(false)}
-          onDispuesto={() => {
-            // El lote ya no existe: se vuelve a Vencidos con el aviso.
-            queueNotice(SUCCESS_MESSAGES.loteVencido.created)
-            volver()
-          }}
-        />
-      ) : null}
-    </TableScreen>
+    <div className="flex flex-col items-start gap-3">
+      <p className="text-sm text-muted-foreground">El lote ya no tiene registros vencidos.</p>
+      <Button size="sm" variant="outline" color="neutral" onClick={() => navigate(VENCIDOS)}>
+        <ArrowLeftIcon data-icon="inline-start" />
+        Volver
+      </Button>
+    </div>
   )
 }
 
-const normalizar = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-
 const columnas: ColumnDef<RegistroVencido>[] = [
   {
-    id: "registro",
-    accessorFn: (r) => r.registro ?? "",
+    id: "pkRegistro",
+    accessorKey: "pkRegistro",
     meta: { label: "Registro" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Registro" />,
-    cell: ({ row }) => row.original.registro ?? <span className="text-muted-foreground">—</span>,
+    cell: ({ row }) => <span className="tabular-nums">#{row.original.pkRegistro}</span>,
+    size: 120,
   },
   {
     id: "estudiante",
@@ -170,85 +116,133 @@ const columnas: ColumnDef<RegistroVencido>[] = [
   },
   {
     id: "fechaRegistro",
-    accessorFn: (r) => r.fechaRegistro ?? "",
+    accessorKey: "fechaRegistro",
     meta: { label: "Fecha del registro" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha del registro" />,
     cell: ({ row }) =>
-      row.original.fechaRegistro ? (
-        <span className="tabular-nums">{fechaCorta(row.original.fechaRegistro)}</span>
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      ),
+      row.original.fechaRegistro ? <span className="tabular-nums">{fechaCorta(row.original.fechaRegistro)}</span> : "—",
+    size: 160,
   },
   {
-    id: "vencidoDesde",
-    accessorKey: "vencidoDesde",
+    id: "vence",
+    accessorKey: "vence",
     meta: { label: "Vence" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Vence" />,
-    cell: ({ row }) => <span className="tabular-nums">{fechaCorta(row.original.vencidoDesde)}</span>,
+    cell: ({ row }) => <span className="tabular-nums">{fechaCorta(row.original.vence)}</span>,
+    size: 140,
   },
 ]
 
-function DetalleLote({ lote, busqueda }: { lote: Vencido; busqueda: string }) {
+function Detalle({ vencido }: { vencido: Vencido }) {
+  const navigate = useNavigate()
   const paginacion = useTablePagination()
-  const { data = [], isPending, isError, error, refetch } = useDetalleVencidoQuery(lote)
+  const config = useConservacionConfigQuery()
+  const [texto, setTexto] = useState("")
+  const [disponer, setDisponer] = useState(false)
+  const { data = [], isPending, isError, error, refetch } = useDetalleVencidoQuery(
+    vencido.pkPolitica,
+    vencido.pkEstablecimiento,
+  )
 
-  // Búsqueda por estudiante (nombre o documento), en el navegador.
-  const q = normalizar(busqueda.trim())
+  const q = normalizar(texto)
   const filtradas = q
-    ? data.filter((r) => normalizar(r.estudiante).includes(q) || r.documento.includes(busqueda.trim()))
+    ? data.filter((r) => normalizar(r.estudiante ?? "").includes(q) || (r.documento ?? "").includes(texto.trim()))
     : data
   const { pagina, pageCount, pageIndex } = paginarLocal(filtradas, paginacion, (r, col) =>
-    String(r[col as keyof RegistroVencido] ?? ""),
+    col === "pkRegistro" ? r.pkRegistro : String(r[col as keyof RegistroVencido] ?? ""),
   )
   const { table } = useDataTable({
     columns: columnas,
     data: pagina,
     pageCount,
-    getRowId: (r) => `${r.documento}-${r.registro ?? ""}-${r.fechaRegistro ?? r.anio}`,
+    getRowId: (r) => String(r.pkRegistro),
     ...paginacion,
     pageIndex,
     columnVisibilityStorageKey: "conservacion-vencido-detalle-column-visibility",
   })
 
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Resumen del lote. */}
-      <div className="flex flex-col gap-3">
-        <Badge variant="soft" color="warning" className="w-fit tabular-nums">
-          {lote.cantidad.toLocaleString("es-CO")} {lote.cantidad === 1 ? "registro vencido" : "registros vencidos"}
-        </Badge>
-        <FichaDatos
-          datos={[
-            { etiqueta: "Tipo de registro", valor: lote.tipoRegistro },
-            { etiqueta: "Establecimiento", valor: lote.establecimiento },
-            { etiqueta: "Vencido desde", valor: <span className="tabular-nums">{fechaCorta(lote.vencidoDesde)}</span> },
-            { etiqueta: "Disposición de la política", valor: DISPOSICION_LABELS[lote.disposicion] },
-          ]}
-        />
-      </div>
+  const resumen: [string, string][] = [
+    ["Tipo de registro", vencido.tipoRegistro],
+    ["Establecimiento", vencido.establecimiento],
+    ["Vencido desde", fechaCorta(vencido.vencidoDesde)],
+    ["Disposición", DISPOSICION_LABELS[vencido.disposicion]],
+    ["Registros vencidos", vencido.cantidad.toLocaleString("es-CO")],
+  ]
 
-      <DataTable
-        table={table}
-        isPending={isPending}
-        isError={isError}
-        onRetry={refetch}
-        errorMessage={error ? getErrorMessage(error) : undefined}
-        emptyMessage={
-          q ? "Ningún registro coincide con la búsqueda." : "Este lote ya no tiene registros vencidos."
-        }
-      />
-      <Pagination
-        viewOptions={<DataTableViewOptions table={table} />}
-        pageIndex={pageIndex}
-        pageCount={pageCount}
-        canPrev={pageIndex > 0}
-        canNext={pageIndex < pageCount - 1}
-        onPageChange={paginacion.goToPage}
-        totalCount={filtradas.length}
-        pageSize={paginacion.pageSize}
-        onPageSizeChange={paginacion.setPageSize}
-      />
-    </div>
+  return (
+    <TableScreen>
+      <TableScreenHeader>
+        <TableScreenTitle>
+          Conservación de datos <span className="text-muted-foreground">›</span> Vencidos{" "}
+          <span className="text-muted-foreground">›</span> {vencido.tipoRegistro} · {vencido.establecimiento}
+        </TableScreenTitle>
+        <dl className="mx-(--screen-spacing) mb-3 grid gap-3 rounded-md border border-border p-4 sm:grid-cols-3 lg:grid-cols-5">
+          {resumen.map(([etiqueta, valor]) => (
+            <div key={etiqueta} className="flex min-w-0 flex-col gap-0.5">
+              <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
+              <dd className="truncate text-sm font-medium">{valor}</dd>
+            </div>
+          ))}
+        </dl>
+        <TableScreenToolbar>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <SearchQueryBar
+              id="vencido-detalle-buscar"
+              placeholder="Buscar por estudiante (nombre o documento)"
+              value={texto}
+              onValueChange={(v) => {
+                setTexto(v)
+                paginacion.goToPage(0)
+              }}
+              onClearAll={() => setTexto("")}
+              activeFilterCount={texto.trim() ? 1 : 0}
+            />
+          </div>
+          <TableScreenActions>
+            <Button size="sm" variant="outline" color="neutral" onClick={() => navigate(VENCIDOS)}>
+              <ArrowLeftIcon data-icon="inline-start" />
+              Volver
+            </Button>
+            <Button size="sm" color="primary" onClick={() => setDisponer(true)}>
+              <ArchiveIcon data-icon="inline-start" />
+              Disponer
+            </Button>
+          </TableScreenActions>
+        </TableScreenToolbar>
+      </TableScreenHeader>
+      <TableScreenBody>
+        <DataTable
+          table={table}
+          isPending={isPending}
+          isError={isError}
+          onRetry={refetch}
+          errorMessage={error ? getErrorMessage(error) : undefined}
+          emptyMessage={q ? "Ningún registro coincide con la búsqueda." : "El lote ya no tiene registros vencidos."}
+        />
+        <Pagination
+          viewOptions={<DataTableViewOptions table={table} />}
+          pageIndex={pageIndex}
+          pageCount={pageCount}
+          canPrev={pageIndex > 0}
+          canNext={pageIndex < pageCount - 1}
+          onPageChange={paginacion.goToPage}
+          totalCount={filtradas.length}
+          pageSize={paginacion.pageSize}
+          onPageSizeChange={paginacion.setPageSize}
+        />
+      </TableScreenBody>
+      {disponer ? (
+        <DialogDisponer
+          vencido={vencido}
+          almacenamientoArchivo={config.data?.almacenamientoArchivo ?? false}
+          onClose={() => setDisponer(false)}
+          onDispuesto={() => {
+            // El lote desaparece al disponerlo: se vuelve a Vencidos con el aviso.
+            queueNotice(SUCCESS_MESSAGES.loteVencido.created)
+            navigate(VENCIDOS)
+          }}
+        />
+      ) : null}
+    </TableScreen>
   )
 }

@@ -13,10 +13,6 @@ import { coberturaComplementariaRoute } from "@/router"
 import type { PestanaComplementaria } from "@/features/coverage/matricula-complementaria/api/schema"
 import { ContinuidadTab } from "@/features/coverage/matricula-complementaria/components/continuidad-tab"
 import { ConveniosTab } from "@/features/coverage/matricula-complementaria/components/convenios-tab"
-import {
-  DialogCambiarCupoPorId,
-  DialogPostulacion,
-} from "@/features/coverage/matricula-complementaria/components/dialog-postulacion"
 import { DialogNuevoConvenio } from "@/features/coverage/matricula-complementaria/components/dialogs-convenio"
 import { PostulacionesTab } from "@/features/coverage/matricula-complementaria/components/postulaciones-tab"
 import { ConvocatoriasTab, MENU_COMPLEMENTARIA } from "@/features/coverage/matricula-complementaria/components/convocatorias-tab"
@@ -43,13 +39,10 @@ export function MatriculaComplementariaPage() {
 }
 
 function Contenido() {
-  const { tab = "convocatorias", postular, cambiarCupo } = coberturaComplementariaRoute.useSearch()
+  const { tab = "convocatorias" } = coberturaComplementariaRoute.useSearch()
   const navigate = coberturaComplementariaRoute.useNavigate()
   const { puedeCrear } = useMenuPermission(MENU_COMPLEMENTARIA)
   const [nuevoConvenio, setNuevoConvenio] = useState(false)
-  // Nueva postulación y Cambiar cupo van en modal; la URL lo abre para que sirvan los enlaces directos.
-  const cerrarPostulacion = () =>
-    navigate({ search: (prev) => ({ ...prev, postular: undefined, cambiarCupo: undefined }), replace: true })
 
   // Botón de crear de cada pestaña: va en su barra, a la derecha del buscador (CLAUDE.md §13).
   const accion =
@@ -63,11 +56,11 @@ function Contenido() {
     ) : tab === "postulaciones" && puedeCrear ? (
       <OnlineOnlyAction>
         <Button
-          type="button"
+          render={<Link to={paths.app.coberturaPostulacionNueva.getHref()} />}
+          nativeButton={false}
           variant="fill"
           color="primary"
           size="sm"
-          onClick={() => navigate({ search: (prev) => ({ ...prev, postular: true }) })}
         >
           <ControlPointIcon data-icon="inline-start" />
           Nueva postulación
@@ -112,15 +105,7 @@ function Contenido() {
 
   if (tab === "convocatorias") return <ConvocatoriasTab encabezado={encabezado} accion={accion} />
   if (tab === "postulaciones")
-    return (
-      <>
-        <PostulacionesTab encabezado={encabezado} accion={accion} />
-        {postular ? <DialogPostulacion onOpenChange={(open) => !open && cerrarPostulacion()} /> : null}
-        {cambiarCupo != null ? (
-          <DialogCambiarCupoPorId id={cambiarCupo} onOpenChange={(open) => !open && cerrarPostulacion()} />
-        ) : null}
-      </>
-    )
+    return <PostulacionesTab encabezado={encabezado} accion={accion} />
   if (tab === "convenios")
     return (
       <>

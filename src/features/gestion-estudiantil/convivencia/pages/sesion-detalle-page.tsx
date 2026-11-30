@@ -13,9 +13,11 @@ import { usePeriodosComiteQuery, useSesionQuery } from "@/features/gestion-estud
 import { BadgeQuorum } from "@/features/gestion-estudiantil/convivencia/components/comite/badge-quorum"
 import {
   ActaSesion,
+  AdjuntosSesion,
   AsistentesSesion,
   CasosSesion,
   DatosSesion,
+  EleccionSesion,
   OtrosTemasSesion,
 } from "@/features/gestion-estudiantil/convivencia/components/comite/detalle/secciones-sesion"
 import { useSesionDetalle } from "@/features/gestion-estudiantil/convivencia/hooks/use-sesion-detalle"
@@ -27,6 +29,7 @@ function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; perio
     <>
       <TableScreenHeader>
         <TableScreenTitle
+          ruta="Convivencia › Comité"
           action={
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" color="neutral" onClick={d.descargar} disabled={d.descargando}>
@@ -40,8 +43,8 @@ function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; perio
             </div>
           }
         >
-          <span className="flex flex-wrap items-center gap-2">
-            Convivencia › Comité › Sesión del {formatFecha(dia(sesion.fecha))}
+          <span className="inline-flex flex-wrap items-center gap-2">
+            Sesión del {formatFecha(dia(sesion.fecha))}
             <BadgeQuorum conQuorum={sesion.con_quorum} />
           </span>
         </TableScreenTitle>
@@ -52,8 +55,10 @@ function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; perio
         <div className="flex flex-col gap-6 pb-6">
           <DatosSesion sesion={sesion} periodo={etiqueta} />
           <AsistentesSesion sesion={sesion} />
+          <EleccionSesion sesion={sesion} />
           <CasosSesion sesion={sesion} />
           <OtrosTemasSesion sesion={sesion} />
+          <AdjuntosSesion sesion={sesion} />
           <ActaSesion sesion={sesion} descargando={d.descargando} onDescargar={d.descargar} />
         </div>
       </TableScreenBody>

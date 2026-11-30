@@ -15,7 +15,6 @@ import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
 import {
-  useConfiguracionConstanciaQuery,
   useGenerarCarnes,
   useGenerarConstancias,
   useGenerarHojas,
@@ -37,8 +36,8 @@ const DIRIGIDA_DEFAULT = "A quien interese"
 
 /**
  * Generar constancia(s) de estudio (Sección 2.17, Regla 58): un solo «Dirigida a»
- * para todas y un solo PDF. Solo matrículas Cursando. Con numeración se puede
- * generar como borrador (sin número, con marca BORRADOR y sin QR).
+ * para todas y un solo PDF. Solo matrículas Cursando. Como borrador sale sin
+ * número, con la marca BORRADOR y sin QR.
  */
 export function DialogGenerarConstancias({
   matriculas,
@@ -50,7 +49,6 @@ export function DialogGenerarConstancias({
   onDone?: () => void
 }) {
   const { notify } = useNotify()
-  const { data: config } = useConfiguracionConstanciaQuery()
   const generar = useGenerarConstancias()
   const [dirigidaA, setDirigidaA] = useState(DIRIGIDA_DEFAULT)
   const [borrador, setBorrador] = useState(true)
@@ -63,7 +61,7 @@ export function DialogGenerarConstancias({
   function confirmar() {
     if (!valido) return
     generar.mutate(
-      { matriculaIds: matriculas.map((m) => m.id), dirigidaA: dirigidaA.trim(), borrador: Boolean(config?.numeracion) && borrador },
+      { matriculaIds: matriculas.map((m) => m.id), dirigidaA: dirigidaA.trim(), borrador },
       {
         onSuccess: () => {
           notify(uno ? `Se generó la constancia de estudio de ${nombreDe(matriculas[0])}.` : `Se generaron ${matriculas.length} constancias de estudio.`)
@@ -84,50 +82,50 @@ export function DialogGenerarConstancias({
         </DialogHeader>
         <NoticeBanner notice={error} onClose={() => setError(null)} variant="error" />
 
-        <Field variant="outlined" className="gap-1.5" data-invalid={!valido || undefined}>
-          <FieldLabel htmlFor="constancia-dirigida">
-            Dirigida a<span data-required-mark="">*</span>
-          </FieldLabel>
-          <Input
-            id="constancia-dirigida"
-            variant="outlined"
-            maxLength={DIRIGIDA_MAX}
-            value={dirigidaA}
-            aria-invalid={!valido}
-            onChange={(e) => setDirigidaA(e.target.value)}
-          />
-          <FieldDescription className={cn(!valido && "text-red")}>
-            {valido ? "Se puede cambiar; p. ej. el nombre de la entidad que la pide." : `Entre ${DIRIGIDA_MIN} y ${DIRIGIDA_MAX} caracteres.`}
-          </FieldDescription>
-        </Field>
-
-        {/* La fecha la pone el sistema (hoy): campo de solo lectura con candado (§13). */}
-        <Field variant="outlined" className="gap-1.5">
-          <FieldLabel htmlFor="constancia-fecha">Fecha de expedición</FieldLabel>
-          <div className="relative">
+        <div className="grid gap-4 sm:grid-cols-[1fr_11rem]">
+          <Field variant="outlined" className="gap-1.5" data-invalid={!valido || undefined}>
+            <FieldLabel htmlFor="constancia-dirigida">
+              Dirigida a<span data-required-mark="">*</span>
+            </FieldLabel>
             <Input
-              id="constancia-fecha"
+              id="constancia-dirigida"
               variant="outlined"
-              readOnly
-              className="pr-9"
-              value={new Date().toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" })}
+              maxLength={DIRIGIDA_MAX}
+              value={dirigidaA}
+              aria-invalid={!valido}
+              onChange={(e) => setDirigidaA(e.target.value)}
             />
-            <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          </div>
-        </Field>
+            <FieldDescription className={cn(!valido && "text-red")}>
+              {valido ? "Se puede cambiar; p. ej. el nombre de la entidad que la pide." : `Entre ${DIRIGIDA_MIN} y ${DIRIGIDA_MAX} caracteres.`}
+            </FieldDescription>
+          </Field>
+          <Field variant="outlined" className="gap-1.5">
+            <FieldLabel htmlFor="constancia-expedicion">Fecha de expedición</FieldLabel>
+            {/* La fecha la pone el sistema (hoy): campo de solo lectura con candado (§13). */}
+            <div className="relative">
+              <Input
+                id="constancia-expedicion"
+                variant="outlined"
+                value={new Date().toLocaleDateString("es-CO")}
+                disabled
+                className="pr-9"
+              />
+              <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            </div>
+          </Field>
+        </div>
 
-        {config?.numeracion ? (
-          <MarcoOpciones
-            id="constancia-borrador-marco"
-            label="Generar como borrador"
-            descripcion="No consume número y sale con la marca BORRADOR, sin código QR."
-          >
-            <label className="flex cursor-pointer items-center gap-2">
-              <Switch aria-labelledby="constancia-borrador-marco-label" checked={borrador} onCheckedChange={setBorrador} />
-              {borrador ? "Sí" : "No"}
-            </label>
-          </MarcoOpciones>
-        ) : null}
+        {/* Interruptor dentro de su recuadro con label flotante (`MarcoOpciones`, §13). */}
+        <MarcoOpciones
+          id="constancia-borrador-marco"
+          label="Generar como borrador"
+          descripcion="Como borrador no se asigna número y el documento sale con la marca BORRADOR, sin código QR."
+        >
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <Switch id="constancia-borrador" aria-labelledby="constancia-borrador-marco-label" checked={borrador} onCheckedChange={setBorrador} />
+            {borrador ? "Sí" : "No"}
+          </label>
+        </MarcoOpciones>
 
         <DialogFooter>
           <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>

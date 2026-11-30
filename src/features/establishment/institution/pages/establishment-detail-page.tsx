@@ -31,6 +31,12 @@ import {
   DirectivosSoloLecturaNota,
 } from "@/features/establishment/institution/components/directivos-read-only"
 import { esSectorNoOficial } from "@/features/establishment/institution/utils/sector"
+import {
+  PREGUNTAS_ARTICULACION,
+  PREGUNTAS_CALCULADAS,
+  PREGUNTAS_ORGANIZACION,
+  respuestaTexto,
+} from "@/features/establishment/institution/utils/organizacion"
 import { ArchivoImage } from "@/features/files/components/archivo-image"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
@@ -153,6 +159,7 @@ export function EstablishmentDetailPage() {
                             { etiqueta: "Naturaleza jurídica", valor: texto(nameOf(ownershipTypes, establishment.basicInfo.ownershipType)) },
                             { etiqueta: "Sector", valor: texto(sector) },
                             { etiqueta: "Modalidad de prestación del servicio", valor: texto(nameOf(modalities, establishment.basicInfo.serviceModality)) },
+                            { etiqueta: "Oferente de cupo contratado", valor: texto(yesNo(establishment.basicInfo.contractedQuotaProvider)) },
                           ]}
                         />
                         <DetailSection
@@ -201,6 +208,32 @@ export function EstablishmentDetailPage() {
                           { etiqueta: "Atiende población con capacidades o talentos excepcionales", valor: texto(yesNo(poblacion?.exceptionalTalents === true)) },
                           { etiqueta: "Ofrece subsidio", valor: texto(yesNo(poblacion?.subsidy === true)) },
                         ]}
+                      />
+                    </CardContent>
+                  </Card>
+                  </BloqueBuscable>
+                  <BloqueBuscable>
+                  <Card className={accordionCardClassName}>
+                    <CardContent className="flex flex-col gap-6">
+                      <DetailSection
+                        title="Organización"
+                        datos={[
+                          ...PREGUNTAS_ORGANIZACION.map(({ label, key }) => ({
+                            etiqueta: label,
+                            valor: texto(respuestaTexto(establishment.organization?.[key])),
+                          })),
+                          ...PREGUNTAS_CALCULADAS.map(({ label, key }) => ({
+                            etiqueta: label,
+                            valor: texto(yesNo(establishment.organization?.[key] === true)),
+                          })),
+                        ]}
+                      />
+                      <DetailSection
+                        title="Articulación"
+                        datos={PREGUNTAS_ARTICULACION.map(({ label, key }) => ({
+                          etiqueta: label,
+                          valor: texto(respuestaTexto(establishment.organization?.[key])),
+                        }))}
                       />
                     </CardContent>
                   </Card>

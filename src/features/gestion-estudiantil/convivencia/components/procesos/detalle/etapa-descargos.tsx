@@ -11,7 +11,7 @@ const siNo = (v: boolean | null | undefined) => (v == null ? "" : v ? "Sí" : "N
 /** Descargos: si el estudiante los presentó (versión, acta, pruebas) o la constancia de que no. */
 export function EtapaDescargosProceso({ etapa }: { etapa: EtapaDescargos }) {
   return (
-    <EtapaProceso titulo="Descargos" alcanzada={etapa.alcanzada} resumen={formatFecha(etapa.fecha)}>
+    <EtapaProceso titulo="2. Descargos" alcanzada={etapa.alcanzada} resumen={formatFecha(etapa.fecha)}>
       <FichaDatos
         datos={[
           { etiqueta: "Presentó descargos", valor: siNo(etapa.presento) },
@@ -24,12 +24,12 @@ export function EtapaDescargosProceso({ etapa }: { etapa: EtapaDescargos }) {
           { etiqueta: "Registrado por", valor: etapa.registrado_por ?? "" },
           ...(etapa.presento
             ? [
-                { etiqueta: "Versión del estudiante", valor: <span className="whitespace-pre-line">{etapa.version}</span>, ancho: true },
+                { etiqueta: "Versión del estudiante", valor: <span className="whitespace-pre-wrap">{etapa.version}</span>, ancho: true },
                 { etiqueta: "Otros asistentes", valor: etapa.otros_asistentes ?? "", ancho: true },
                 datoPruebas(etapa.pruebas),
                 { etiqueta: "Acta de descargos firmada", valor: etapa.acta ? <ChipArchivo archivo={etapa.acta} /> : "" },
               ]
-            : [{ etiqueta: "Constancia", valor: <span className="whitespace-pre-line">{etapa.constancia}</span>, ancho: true }]),
+            : [{ etiqueta: "Constancia", valor: <span className="whitespace-pre-wrap">{etapa.constancia}</span>, ancho: true }]),
         ]}
       />
     </EtapaProceso>

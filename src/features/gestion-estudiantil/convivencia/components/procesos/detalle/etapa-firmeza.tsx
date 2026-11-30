@@ -11,7 +11,7 @@ export function EtapaFirmeza({ proceso }: { proceso: ProcesoDetalle }) {
   const e = proceso.etapas.firmeza
   const desde = e.fecha_en_firme ?? proceso.fecha_en_firme
   return (
-    <EtapaProceso titulo="Firmeza" alcanzada={e.alcanzada} resumen={desde ? `En firme desde el ${formatFecha(desde)}` : undefined}>
+    <EtapaProceso titulo="5. Firmeza y cumplimiento" alcanzada={e.alcanzada} resumen={desde ? `En firme desde el ${formatFecha(desde)}` : undefined}>
       <FichaDatos datos={[{ etiqueta: "En firme desde", valor: formatFecha(desde) }]} />
       {/* La tabla de sanciones no cabe en una celda de la ficha: va debajo, con su etiqueta. */}
       <Dato label="Sanciones vigentes">

@@ -20,6 +20,7 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useAnularAnotacion } from "@/features/gestion-estudiantil/observador/api/mutations/anotaciones"
 import { colorDeTipo, MENSAJES } from "@/features/gestion-estudiantil/observador/api/ui-mappings"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -41,8 +42,8 @@ export function DialogAnularAnotacion({ anotacion, onClose }: DialogAnularAnotac
 
   const anular = useAnularAnotacion({
     mutationConfig: {
-      onSuccess: () => {
-        notify(MENSAJES.anulada, { variant: "success" })
+      onSuccess: ({ queued }) => {
+        notify(queued ? QUEUED_MESSAGE : MENSAJES.anulada, { variant: "success" })
         cerrar()
       },
       onError: (error) => setError(error),

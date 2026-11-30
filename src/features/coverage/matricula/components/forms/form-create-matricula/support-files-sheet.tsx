@@ -414,7 +414,7 @@ export function SupportFilesSheet({
             // La instrucción va en un aviso azul (informativo), no como texto suelto bajo el título.
             <SheetDescription render={<div />}>
               <Aviso tono="info" className="text-foreground">
-                Por favor cargue los siguientes documentos requeridos para completar la inscripción del estudiante. Se
+                Por favor cargue los siguientes documentos requeridos para completar la matrícula del estudiante. Se
                 aceptan archivos PDF, JPG o PNG (la foto, solo JPG o PNG) de hasta 10 MB.
               </Aviso>
             </SheetDescription>

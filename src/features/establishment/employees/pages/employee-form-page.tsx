@@ -143,7 +143,7 @@ function ExistingPersonNotice({ persona, documentTypeName }: { persona: PersonaP
           <p className="text-sm text-muted-foreground">
             {persona.linked
               ? "Ya pertenece a este establecimiento: búsquelo en el listado para modificarlo."
-              : "Sus datos están protegidos. Los de identidad los corrige el Rector o el Jefe de Sistemas, con motivo y soporte."}
+              : "Sus datos están protegidos. Los de identidad los corrige el Administrador del establecimiento o el Gestor administrativo del establecimiento, con motivo y soporte."}
           </p>
           {persona.dataRestricted ? <SinAutorizacionBadge /> : null}
         </div>
@@ -446,6 +446,11 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
+          ruta={
+            <Link to={listHref} search={search} className="hover:text-foreground">
+              Funcionarios
+            </Link>
+          }
           action={
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               {mode === "edit" && ficha?.canCorrectIdentity ? (
@@ -508,11 +513,8 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
             </div>
           }
         >
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-            <Link to={listHref} search={search} className="shrink-0 text-sm font-normal text-muted-foreground hover:text-foreground">
-              Funcionarios ›
-            </Link>
-            <span className="truncate">{nombreCompleto}</span>
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {nombreCompleto}
             {ficha ? (
               <Badge {...ESTADO_FUNCIONARIO_BADGE[ficha.status]}>{ESTADO_FUNCIONARIO_LABELS[ficha.status]}</Badge>
             ) : null}
@@ -672,7 +674,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                       {persona ? <ExistingPersonNotice persona={persona} documentTypeName={documentTypeName} /> : null}
                       {mode === "edit" && !ficha?.canCorrectIdentity ? (
                         <p className="text-xs text-muted-foreground md:col-span-2">
-                          Los datos de identidad los corrige el Rector o el Jefe de Sistemas, con motivo y soporte.
+                          Los datos de identidad los corrige el Administrador del establecimiento o el Gestor administrativo del establecimiento, con motivo y soporte.
                         </p>
                       ) : null}
                     </div>

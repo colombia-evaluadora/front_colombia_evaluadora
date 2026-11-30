@@ -13,14 +13,14 @@ import { textoNotificacion } from "@/features/gestion-estudiantil/convivencia/ut
 export function EtapaDecisionProceso({ etapa, cargos }: { etapa: EtapaDecision; cargos: CargoDTO[] }) {
   const probados = cargos.filter((c) => etapa.cargos_probados?.includes(c.id)).map((c) => `${c.orden}. ${c.codigo}`)
   return (
-    <EtapaProceso titulo="Decisión" alcanzada={etapa.alcanzada} resumen={formatFecha(etapa.fecha)}>
+    <EtapaProceso titulo="3. Decisión" alcanzada={etapa.alcanzada} resumen={formatFecha(etapa.fecha)}>
       <FichaDatos
         datos={[
           { etiqueta: "Instancia que decide", valor: etapa.instancia?.nombre ?? "" },
           { etiqueta: "Resultado", valor: etapa.resultado?.nombre ?? "" },
           { etiqueta: "Cargos probados", valor: probados.join(", ") },
           { etiqueta: "Plazo para recurrir", valor: formatFecha(etapa.plazo_recurrir) },
-          { etiqueta: "Motivación", valor: <span className="whitespace-pre-line">{etapa.motivacion}</span>, ancho: true },
+          { etiqueta: "Motivación", valor: <span className="whitespace-pre-wrap">{etapa.motivacion}</span>, ancho: true },
           { etiqueta: "Acto de decisión firmado", valor: etapa.acto ? <ChipArchivo archivo={etapa.acto} /> : "" },
           { etiqueta: "Notificación de la decisión", valor: etapa.notificacion ? textoNotificacion(etapa.notificacion) : "" },
         ]}

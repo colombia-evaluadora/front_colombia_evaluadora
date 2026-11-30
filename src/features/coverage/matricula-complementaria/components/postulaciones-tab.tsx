@@ -1,7 +1,6 @@
 "use no memo"
 
 import { useState, type ReactNode } from "react"
-import { DialogPostulacion } from "@/features/coverage/matricula-complementaria/components/dialog-postulacion"
 import { AccionesFila, BotonAccion } from "@/features/coverage/matricula/components/dialogs/acciones/boton-accion"
 import { useNavigate } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
@@ -110,7 +109,7 @@ const columns: ColumnDef<Postulacion>[] = [
   },
 ]
 
-type Dialogo = "matricula" | "liberar" | "cupo" | "cupoAbierta" | "anular" | null
+type Dialogo = "matricula" | "liberar" | "cupo" | "anular" | null
 
 function AccionesPostulacion({ postulacion: p }: { postulacion: Postulacion }) {
   const navigate = useNavigate()
@@ -123,9 +122,13 @@ function AccionesPostulacion({ postulacion: p }: { postulacion: Postulacion }) {
       {/* Íconos con tooltip, «Ver detalle» primero; más de 6 van a «Más acciones» (CLAUDE.md §13). */}
       <AccionesFila limite={6}>
           <BotonAccion modo="icon" label="Ver detalle" Icon={EyeIcon} onClick={() => navigate({ to: paths.app.coberturaPostulacionDetalle.getHref(p.id) })} />
-          {/* Cambiar cupo: con la forma Abierta, el modal de la postulación; por el origen, el suyo. */}
+          {/* Cambiar cupo: con la forma Abierta va a la pantalla (como la postulación); por el origen, al modal. */}
           {a.cambiarCupo ? (
-            <BotonAccion modo="icon" label="Cambiar cupo" Icon={ArrowsLeftRightIcon} onClick={() => setAbierto(p.forma === "ABIERTA" ? "cupoAbierta" : "cupo")} />
+            <BotonAccion modo="icon" label="Cambiar cupo" Icon={ArrowsLeftRightIcon} onClick={() =>
+                p.forma === "ABIERTA"
+                  ? navigate({ to: paths.app.coberturaPostulacionCambiarCupo.getHref(p.id) })
+                  : setAbierto("cupo")
+              } />
           ) : null}
           {a.agregarMatricula ? (
             <BotonAccion modo="icon" label="Agregar matrícula complementaria" Icon={PersonAddIcon} onClick={() => setAbierto("matricula")} />
@@ -142,7 +145,6 @@ function AccionesPostulacion({ postulacion: p }: { postulacion: Postulacion }) {
       {abierto === "matricula" ? <DialogAgregarMatriculaAdscripcion postulacion={p} onOpenChange={cerrar} /> : null}
       {abierto === "liberar" ? <DialogLiberarCupo postulacion={p} onOpenChange={cerrar} /> : null}
       {abierto === "cupo" ? <DialogCambiarCupo postulacion={p} onOpenChange={cerrar} /> : null}
-      {abierto === "cupoAbierta" ? <DialogPostulacion postulacion={p} onOpenChange={cerrar} /> : null}
       {abierto === "anular" ? <DialogAnularPostulacion postulacion={p} onOpenChange={cerrar} /> : null}
     </>
   )
