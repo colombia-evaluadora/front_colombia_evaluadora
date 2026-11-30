@@ -5,9 +5,14 @@ export interface PiarFiltros {
   jornada: string
   grado: string
   estado: string
+  /** "" (Todos), "YO", "SIN_PROFESIONAL" o el id de un funcionario (`FK_PROFESIONAL_CARGO`). */
+  profesional: string
 }
 
-export const FILTROS_VACIOS: PiarFiltros = { sede: "", jornada: "", grado: "", estado: "" }
+export const FILTROS_VACIOS: PiarFiltros = { sede: "", jornada: "", grado: "", estado: "", profesional: "" }
+
+export const PROFESIONAL_YO = "YO"
+export const PROFESIONAL_SIN = "SIN_PROFESIONAL"
 
 /** Fila de `fn_piar_listar_interno` (V601). */
 export interface PiarRow {
@@ -33,6 +38,16 @@ export interface PiarRow {
   puede_cerrar?: boolean
   puede_anular?: boolean
   total_count: number
+  /** Profesional de orientación a cargo vigente; NULL = Sin profesional a cargo. */
+  fk_tfuncionario_cargo?: number | null
+  profesional_cargo?: string | null
+  puede_asignar_profesional?: boolean
+}
+
+/** Fila de `GET /inclusion/profesional-cargo/opciones/funcionarios`. */
+export interface FuncionarioOpcion {
+  id: number
+  nombre: string
 }
 
 /** Fila de `fn_piar_aviso_sin_piar` (Regla 28). */
@@ -57,6 +72,10 @@ export interface Seguimiento {
   fk_tperiodo_evaluacion: number
   periodo_nombre: string
   avance: string
+  fk_resultado?: number | null
+  resultado?: string | null
+  fk_decision?: number | null
+  decision?: string | null
   registra: string | null
   fecha: string
 }
