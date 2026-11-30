@@ -28,6 +28,7 @@ import { useOpcionesCascada } from "@/features/gestion-estudiantil/commons/hooks
 import { SelectorEstudianteObservador } from "@/features/gestion-estudiantil/observador/components/selector-estudiante-observador"
 import type { EstudianteObservador } from "@/features/gestion-estudiantil/observador/api/types"
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useCargarFirmado, useObservadorFirmadosQuery } from "@/features/gestion-estudiantil/observador/api/firmado"
 
 interface Props {
@@ -96,8 +97,8 @@ export function DialogCargarObservadorFirmado({ disabled }: Props) {
   }
   const mut = useCargarFirmado({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Observador firmado cargado.", { variant: "success" })
+      onSuccess: ({ queued }) => {
+        notify(queued ? QUEUED_MESSAGE : "Observador firmado cargado.", { variant: "success" })
         setOpen(false)
         reiniciar()
       },
