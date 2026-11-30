@@ -59,14 +59,16 @@ export function useSaludMentalQuery(params: SaludMentalParams) {
   })
 }
 
+export const fetchSenalSM = (senalId: number) =>
+  evalCol
+    .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/salud-mental/${senalId}`)
+    .then((r) => desenvolver<SenalSMDetalle>(r[0], "datos", "No se encontró la señal de salud mental."))
+
 /** `GET /salud-mental/:ID` → columna `datos`. Cada apertura deja traza de consulta (Regla 21): no se cachea. */
 export function useSenalSMQuery(senalId: number | undefined) {
   return useQuery({
     queryKey: prevencionKeys.senalSM(senalId ?? "none"),
-    queryFn: () =>
-      evalCol
-        .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/salud-mental/${senalId}`)
-        .then((r) => desenvolver<SenalSMDetalle>(r[0], "datos", "No se encontró la señal de salud mental.")),
+    queryFn: () => fetchSenalSM(senalId as number),
     enabled: senalId != null,
     retry: false,
     staleTime: 0,

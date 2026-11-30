@@ -21,7 +21,8 @@ async function resultado<T>(url: string, vacio: T) {
   return row?.resultado ?? vacio
 }
 
-export const fetchConservacionConfig = () => resultado<ConservacionConfig>("/config", { almacenamientoArchivo: false })
+export const fetchConservacionConfig = () =>
+  resultado<ConservacionConfig>("/config", { almacenamientoArchivo: false })
 export const fetchModulos = () => resultado<ModuloOpcion[]>("/modulos", [])
 /** Los que el usuario puede elegir: todos para el Superadministrador, los suyos para el resto. */
 export const fetchEstablecimientosConservacion = () =>
@@ -30,7 +31,10 @@ export const fetchPoliticas = () => resultado<Politica[]>("/politicas", [])
 export const fetchPolitica = async (id: number) =>
   (await evalCol.getRow<Resultado<Politica>>(`${CONSERVACION_BASE}/politicas/${id}`)).resultado
 export const fetchAmpliaciones = (pkEstablecimiento: number | null) =>
-  resultado<Ampliacion[]>(`/ampliaciones${pkEstablecimiento ? `?PK_ESTABLECIMIENTO=${pkEstablecimiento}` : ""}`, [])
+  resultado<Ampliacion[]>(
+    `/ampliaciones${pkEstablecimiento ? `?PK_ESTABLECIMIENTO=${pkEstablecimiento}` : ""}`,
+    [],
+  )
 export const fetchVencidos = () => resultado<Vencido[]>("/vencidos", [])
 export const fetchDetalleVencido = (pkPolitica: number, pkEstablecimiento: number) =>
   resultado<RegistroVencido[]>(`/vencidos/${pkPolitica}/${pkEstablecimiento}`, [])
@@ -102,25 +106,29 @@ export interface ArchivoParams {
   pageSize: number
 }
 
+/** POST: cada consulta queda en la Bitácora (la de «Preparar sin conexión», como descarga). */
+export async function fetchArchivo(params: ArchivoParams) {
+  const row = await evalCol.postRow<Resultado<{ total: number; filas: Archivado[] }>>(
+    `${CONSERVACION_BASE}/archivo/consultar`,
+    {
+      BUSCAR: params.q || null,
+      PK_ESTABLECIMIENTO: params.pkEstablecimiento ?? null,
+      TIPO_REGISTRO: params.tipoRegistro || null,
+      ANIO: params.anio ?? null,
+      PAGE_INDEX: params.page,
+      PAGE_SIZE: params.pageSize,
+    },
+    // Lectura por POST: así «Preparar sin conexión» la marca como descarga (X-Offline-Prefetch).
+    { readOnly: true },
+  )
+  return row.resultado
+}
+
 // El índice crece sin tope: se pagina y filtra en el back.
 export function useArchivoQuery(params: ArchivoParams) {
   return useQuery({
     queryKey: conservacionKeys.archivo(params),
-    // POST: cada consulta queda en la Bitácora.
-    queryFn: async () => {
-      const row = await evalCol.postRow<Resultado<{ total: number; filas: Archivado[] }>>(
-        `${CONSERVACION_BASE}/archivo/consultar`,
-        {
-          BUSCAR: params.q || null,
-          PK_ESTABLECIMIENTO: params.pkEstablecimiento ?? null,
-          TIPO_REGISTRO: params.tipoRegistro || null,
-          ANIO: params.anio ?? null,
-          PAGE_INDEX: params.page,
-          PAGE_SIZE: params.pageSize,
-        },
-      )
-      return row.resultado
-    },
+    queryFn: () => fetchArchivo(params),
     placeholderData: keepPreviousData,
   })
 }

@@ -117,9 +117,9 @@ describe("administracionTasks", () => {
     }
   })
 
-  it("nunca siembra el archivo histórico (cada consulta queda en la Bitácora)", () => {
+  it("siembra el archivo histórico como abre (la Bitácora lo registra como descarga sin conexión)", () => {
     const keys = hashes(administracionTasks(cliente(ROLES_MENU), ["CEVAL-SUPER_ADMINISTRADOR"]))
-    expect(keys.some((k) => k.includes('"conservacion-datos","archivo"'))).toBe(false)
+    expect(keys).toContain(JSON.stringify(["conservacion-datos", "archivo", { page: 0, pageSize: 25 }]))
   })
 
   it("sin permiso de publicar no pide Publicados", () => {
@@ -127,7 +127,7 @@ describe("administracionTasks", () => {
     expect(keys.some((k) => k.includes("PUBLICADOS"))).toBe(false)
   })
 
-  it("de los comunicados solo baja el detalle de los propios y los ya leídos, y todas las páginas", async () => {
+  it("de los comunicados baja el detalle de todos (no se marcan leídos), y todas las páginas", async () => {
     const queryClient = cliente([{ url: "/app/comunicaciones/comunicados" }], [])
     vi.mocked(fetchComunicadosGestion).mockResolvedValue({
       items: [
@@ -145,8 +145,9 @@ describe("administracionTasks", () => {
     expect(keys).toContain(hashKey(chatKeys.comunicado(1)))
     expect(keys).toContain(hashKey(seguimientoComunicadoKey(1)))
     expect(keys).toContain(hashKey(chatKeys.comunicado(3)))
-    expect(keys).not.toContain(hashKey(chatKeys.comunicado(2)))
-    expect(keys).not.toContain(hashKey(chatKeys.comunicado(4)))
+    expect(keys).toContain(hashKey(chatKeys.comunicado(2)))
+    expect(keys).toContain(hashKey(chatKeys.comunicado(4)))
+    expect(keys).not.toContain(hashKey(seguimientoComunicadoKey(2)))
     expect(keys.filter((k) => k.includes("RECIBIDOS"))).toHaveLength(89)
   })
 })
