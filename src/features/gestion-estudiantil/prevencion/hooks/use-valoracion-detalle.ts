@@ -1,5 +1,6 @@
 import { useCallback } from "react"
 
+import { useAlternativaQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-alternativa-query"
 import type { ValoracionDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { useDialogosPrevencion } from "@/features/gestion-estudiantil/prevencion/components/dialogos/use-dialogos-prevencion"
 import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-navegacion-prevencion"
@@ -13,8 +14,18 @@ export function useValoracionDetalle(v: ValoracionDetalle) {
     () => abrir({ dialogo: "anular-valoracion", valoracionId: v.id, estudiante: v.estudiante_nombre }),
     [abrir, v.id, v.estudiante_nombre],
   )
+  const alternativa = useAlternativaQuery(v.id).data
+  const accionAlternativa = useCallback(
+    (dialogo: "iniciar-alternativa" | "cancelar-alternativa") =>
+      abrir({ dialogo, valoracionId: v.id, estudiante: v.estudiante_nombre, alternativa: alternativa?.alternativa_educativa ?? "" }),
+    [abrir, v.id, v.estudiante_nombre, alternativa?.alternativa_educativa],
+  )
   const verPlan = useCallback(() => {
     if (v.fk_tprevencion_plan != null) irPlan(v.fk_tprevencion_plan)
   }, [irPlan, v.fk_tprevencion_plan])
-  return { volver, verPlan, anular, dialogos: dialogos.dialogos }
+  const acordarAlternativa = useCallback(
+    () => abrir({ dialogo: "acordar-alternativa", valoracionId: v.id, estudiante: v.estudiante_nombre }),
+    [abrir, v.id, v.estudiante_nombre],
+  )
+  return { volver, verPlan, anular, alternativa, accionAlternativa, acordarAlternativa, dialogos: dialogos.dialogos }
 }
