@@ -49,6 +49,8 @@ import { inscripcionesConfiguracionHandlers } from "@/mocks/handlers/inscripcion
 import { autorizacionDatosHandlers } from "@/mocks/handlers/autorizacion-datos"
 import { inscripcionPublicaHandlers } from "@/mocks/handlers/inscripcion-publica"
 import { inscripcionesHandlers } from "@/mocks/handlers/inscripciones"
+import { reservasCupoHandlers } from "@/mocks/handlers/reservas-cupo"
+import { sinMockHandlers } from "@/mocks/handlers/sin-mock"
 import { entidadTerritorialHandlers } from "@/mocks/handlers/entidad-territorial"
 import { rolesHandlers } from "@/mocks/handlers/roles"
 import { plansHandlers } from "@/mocks/handlers/plans"
@@ -57,6 +59,7 @@ import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-bolet
 import { preMatriculaHandlers } from "@/mocks/handlers/pre-matricula"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
+import { informesReportesHandlers } from "@/mocks/handlers/informes-reportes"
 import { notasHomologadasHandlers } from "@/mocks/handlers/notas-homologadas"
 import { matriculaAsignaturasHandlers } from "@/mocks/handlers/matricula-asignaturas"
 import { matriculaSoportesHandlers } from "@/mocks/handlers/matricula-soportes"
@@ -157,6 +160,7 @@ export const handlers = [
   ...autorizacionDatosHandlers,
   ...inscripcionPublicaHandlers,
   ...inscripcionesHandlers,
+  ...reservasCupoHandlers,
   ...entidadTerritorialHandlers,
   ...reservationsHandlers,
   ...establishmentHandlers,
@@ -182,6 +186,7 @@ export const handlers = [
   ...solicitudRetiroHandlers,
   ...reactivarHandlers,
   ...estudianteExistenteHandlers,
+  ...informesReportesHandlers,
   ...matriculaHandlers,
   ...curricularReferencesHandlers,
   ...curricularStatementsHandlers,
@@ -208,4 +213,6 @@ export const handlers = [
   ...comunicacionesHilosAcudientesHandlers,
   ...comunicacionesHandlers,
   ...notificacionesHandlers,
+  // Siempre el último: lo que ningún mock atendió no sale al backend real (ver sin-mock.ts).
+  ...sinMockHandlers,
 ]

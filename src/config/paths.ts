@@ -151,6 +151,15 @@ export const paths = {
       path: "cobertura/actualizacion-datos",
       getHref: () => "/app/cobertura/actualizacion-datos",
     },
+    // Informes y reportes (Sección 3.9): consultas e informes de todos los períodos (Regla 55).
+    coberturaInformesReportes: {
+      path: "cobertura/informes-reportes",
+      getHref: () => "/app/cobertura/informes-reportes",
+    },
+    coberturaInformesMatricula: {
+      path: "cobertura/informes-reportes/matricula/$matriculaId",
+      getHref: (matriculaId: string) => `/app/cobertura/informes-reportes/matricula/${matriculaId}`,
+    },
     coberturaConvocatoriaNueva: {
       path: "cobertura/matricula-complementaria/convocatorias/nueva",
       getHref: () => "/app/cobertura/matricula-complementaria/convocatorias/nueva",
@@ -305,6 +314,11 @@ export const paths = {
       path: "administracion/conservacion-datos/politicas/editar/$politicaId",
       getHref: (politicaId: number | string) =>
         `/app/administracion/conservacion-datos/politicas/editar/${politicaId}`,
+    },
+    conservacionVencidoDetalle: {
+      path: "administracion/conservacion-datos/vencidos/detalle/$politica/$establecimiento",
+      getHref: (politica: number | string, establecimiento: number | string) =>
+        `/app/administracion/conservacion-datos/vencidos/detalle/${politica}/${establecimiento}`,
     },
     periodosAcademicos: {
       path: "establecimiento-educativo/periodos",

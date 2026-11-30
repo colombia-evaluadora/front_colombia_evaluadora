@@ -50,6 +50,9 @@ export interface Conversacion {
   // Comunicaciones §4.6: otra persona lo retiró del grupo. Queda en la bandeja en solo lectura con lo
   // que recibió hasta su retiro (comms-service no le entrega nada posterior); no escribe.
   retirado?: boolean
+  // Directo (no el asistente): la otra persona (`users.id_user`, mismo id que `/personas`). Lo usa el
+  // aviso de conversaciones existentes de «Nuevo mensaje» (QA 106). null en el resto.
+  contraparteId?: number | null
   // Igual con el marcador de entrega (comms-service, `GREATEST(entregado, leído)` por miembro): un
   // mensaje propio con id menor o igual ya llegó a un cliente de todos (✓✓ gris, como WhatsApp).
   // Llega en vivo con `conversacion.entrega`.
@@ -539,6 +542,11 @@ export interface Comunicado {
   // Nombre del establecimiento del comunicado (bandeja de estudiantes y acudientes, 3.1). Opcional.
   establecimiento?: string | null
   esCreador: boolean
+  // Acciones según estado, autoría, rol y alcance (comms-service PermisosComunicado, 3.1). Opcionales:
+  // un backend anterior no las trae y se cae a esCreador/gestiona.
+  puedeModificar?: boolean
+  puedeCancelar?: boolean
+  puedeAnular?: boolean
   // Gestiona la actividad (comms-service `BaseActividades#gestiona`): su creador mientras siga en el
   // canal, los ADMIN del canal y los directivos miembros. Opcional: el mock no lo manda.
   gestiona?: boolean
@@ -574,6 +582,12 @@ export interface OpcionDestino {
   etiqueta: string
 }
 
+/** Conjunto del formulario por documento (Sección 3.1): `resumen` es el contexto que confirmó el emisor. */
+export interface ConjuntoDestino {
+  tipos: ("ESTUDIANTES" | "ACUDIENTES" | "FUNCIONARIOS")[]
+  resumen?: string | null
+}
+
 export interface DestinosComunicado {
   grados: OpcionDestino[]
   grupos: OpcionDestino[]
@@ -587,6 +601,8 @@ export interface DestinosComunicado {
   sedes?: OpcionDestino[]
   jornadas?: OpcionDestino[]
   poblacion?: "MATRICULADOS" | "ASPIRANTES"
+  // Formulario por documento: reemplaza a todo lo anterior.
+  conjuntos?: ConjuntoDestino[]
 }
 
 export interface AdjuntoComunicado {
