@@ -11,6 +11,7 @@ import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { useOpcionesCascada } from "@/features/gestion-estudiantil/commons/hooks/use-opciones-cascada"
 import { useOpcionesFuncionariosQuery } from "@/features/gestion-estudiantil/reintegracion/api/query/use-opciones-query"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useMarcarSimpadeMatricula } from "@/features/coverage/matricula/api/mutations/marcar-simpade"
 import type { Matricula } from "@/features/coverage/matricula/api/types/matricula"
 
@@ -43,8 +44,8 @@ export function DialogMarcarSimpade({ matricula, onClose }: { matricula: Matricu
 
   const mut = useMarcarSimpadeMatricula({
     mutationConfig: {
-      onSuccess: () => {
-        notify(`El retiro de ${nombre} quedó marcado como ingresado al SIMPADE.`, { variant: "success" })
+      onSuccess: ({ queued }) => {
+        notify(queued ? QUEUED_MESSAGE : `El retiro de ${nombre} quedó marcado como ingresado al SIMPADE.`, { variant: "success" })
         onClose()
       },
       onError: (e: Error) => setError(e),

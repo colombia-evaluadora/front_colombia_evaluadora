@@ -3,8 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { patchMultipart } from "@/lib/files"
 import { toUpdateMatriculaBody } from "@/features/coverage/matricula/api/mutations/to-update-matricula-body"
 import type { MutationConfig } from "@/lib/react-query"
-import type { CreateMatriculaInput } from "@/features/coverage/matricula/api/types/matricula"
-import { invalidarMatriculas } from "@/features/coverage/matricula/api/query-keys"
+import type { CreateMatriculaInput, MatriculaDetailResult } from "@/features/coverage/matricula/api/types/matricula"
+import { invalidarMatriculas, matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
+import { runOrQueue } from "@/lib/offline/outbox/engine"
+import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import { resolvePkUsuarioAcudiente } from "@/features/coverage/matricula/api/mutations/create-matricula"
 import { updatePersona } from "@/features/coverage/matricula/api/mutations/update-persona"
 
@@ -74,8 +76,37 @@ export async function updateMatricula({
   )
 }
 
+/**
+ * Fase 2 offline: Editar matrícula se encola sin red. Todos sus pasos son de "dejar en este
+ * valor" (PATCH de personas y de la matrícula; el acudiente reemplazado se busca primero por
+ * documento), así un reintento completo no duplica nada. Dos guardados seguidos: vale el último.
+ * El detalle muestra los valores nuevos antes de sincronizar.
+ */
+registerOutboxHandler<UpdateMatriculaMutationInput>({
+  kind: "matricula.editar",
+  version: 1,
+  entityKey: (p) => `matricula:${p.id}`,
+  coalesce: (prev, next) => (prev.id === next.id ? { ...next, guardianReplaced: prev.guardianReplaced || next.guardianReplaced } : null),
+  send: (p) => updateMatricula(p),
+  invalidates: (p) => [matriculaKeys.all, matriculaKeys.detalle(p.id)],
+  applyOptimistic: (queryClient, p) =>
+    queryClient.setQueryData<MatriculaDetailResult>(matriculaKeys.detalle(p.id), (d) =>
+      d?.details ? { ...d, details: { ...d.details, ...p.values } } : d,
+    ),
+  describe: (p) => ({
+    titulo: "Editar matrícula",
+    detalle: `${p.values.student.firstName} ${p.values.student.lastName}`.trim(),
+    ruta: `/app/cobertura/matricula`,
+  }),
+})
+
+async function guardarMatricula(input: UpdateMatriculaMutationInput): Promise<{ queued?: boolean }> {
+  const r = await runOrQueue("matricula.editar", input)
+  return r.queued ? { queued: true } : {}
+}
+
 interface UseUpdateMatriculaOptions {
-  mutationConfig?: MutationConfig<typeof updateMatricula>
+  mutationConfig?: MutationConfig<typeof guardarMatricula>
 }
 
 export function useUpdateMatricula({ mutationConfig }: UseUpdateMatriculaOptions = {}) {
@@ -83,9 +114,10 @@ export function useUpdateMatricula({ mutationConfig }: UseUpdateMatriculaOptions
   const { onSuccess, ...restConfig } = mutationConfig ?? {}
 
   return useMutation({
-    mutationFn: updateMatricula,
+    mutationFn: guardarMatricula,
+    networkMode: "always",
     onSuccess: (...args) => {
-      invalidarMatriculas(queryClient)
+      if (!args[0].queued) invalidarMatriculas(queryClient)
       onSuccess?.(...args)
     },
     ...restConfig,

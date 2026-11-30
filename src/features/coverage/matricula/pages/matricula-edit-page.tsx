@@ -32,6 +32,7 @@ import { useMatriculaFieldConfigQuery } from "@/features/coverage/matricula/api/
 import { useEstablecimientoDeSede } from "@/features/coverage/matricula/api/query/use-establecimiento-de-sede"
 import { useMatriculaCampusesQuery } from "@/features/coverage/matricula/api/query/use-matricula-campuses-query"
 import { useMatriculaDependentCatalogsQuery } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useUpdateMatricula } from "@/features/coverage/matricula/api/mutations/update-matricula"
 import { useSaveMatriculaAsignaturas } from "@/features/coverage/matricula/api/mutations/save-matricula-asignaturas"
 import { useMatriculaAsignaturasQuery } from "@/features/coverage/matricula/api/query/use-matricula-asignaturas"
@@ -360,7 +361,7 @@ function MatriculaEditPageContent() {
         guardianReplaced,
       },
       {
-        onSuccess: async () => {
+        onSuccess: async ({ queued }) => {
           if (asignaturasCambiaron()) {
             try {
               await saveAsignaturas.mutateAsync({
@@ -380,7 +381,8 @@ function MatriculaEditPageContent() {
             onSaved()
             return
           }
-          notify(SUCCESS_MESSAGES.matricula.updated)
+          // Sin conexión quedó en la cola (con las asignaturas detrás): el detalle ya lo muestra.
+          notify(queued ? QUEUED_MESSAGE : SUCCESS_MESSAGES.matricula.updated)
           navigate({ to: paths.app.coberturaMatriculaDetalle.getHref(matriculaId), search: (prev) => ({ ...prev, accion: undefined }) })
         },
       },

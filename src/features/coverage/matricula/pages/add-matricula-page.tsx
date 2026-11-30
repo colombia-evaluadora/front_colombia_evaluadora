@@ -23,6 +23,7 @@ import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/componen
 import { paths } from "@/config/paths"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { getErrorMessage } from "@/lib/api-client"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useCreateMatricula } from "@/features/coverage/matricula/api/mutations/create-matricula"
 import { checkMatriculaByDocument } from "@/features/coverage/matricula/api/query/use-matricula-document-check"
 import { useMatriculaFieldConfigQuery } from "@/features/coverage/matricula/api/query/use-matricula-field-config-query"
@@ -37,7 +38,6 @@ import type {
   MatriculaDocumentCheckResult,
 } from "@/features/coverage/matricula/api/types/matricula"
 import { DialogMatricularYSolicitar } from "@/features/coverage/matricula/components/dialogs/dialog-matricular-y-solicitar"
-import { solicitarRetiro } from "@/features/coverage/matricula/api/solicitud-retiro"
 import type { SnapshotPendiente } from "@/features/coverage/matricula/api/types/notas-homologadas"
 import { fetchSnapshotPendiente } from "@/features/coverage/matricula/api/query/use-snapshot-pendiente"
 import { HomologationMatriculaDialog } from "@/features/coverage/matricula/components/dialogs/dialog-homologation-matricula"
@@ -480,21 +480,28 @@ function AddMatriculaPageContent() {
         files,
         pkUsuarioEstudiante: pkUsuarioEstudianteRef.current,
         pkUsuarioAcudiente: pkUsuarioAcudienteRef.current,
+        evidenciaRetiro: evidenciaRetiro ?? null,
       },
       {
-        onSuccess: async ({ matricula, failedOtherDocuments, asignaturasError }) => {
+        onSuccess: async ({ matricula, failedOtherDocuments, asignaturasError, retiroError, queued }) => {
           setDialogoExistente(null)
-          if (evidenciaRetiro) {
-            // La matrícula ya existe: si falla la solicitud, se avisa y se sigue.
-            const errorSolicitud = await solicitarRetiro(matricula.id, evidenciaRetiro).then(
-              () => null,
-              (error) => getErrorMessage(error),
-            )
-            if (errorSolicitud) {
-              notify(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${errorSolicitud}`, {
-                variant: "error",
-              })
+          // Sin conexión: el alta completa (con sus archivos y la solicitud de retiro) quedó en la
+          // cola y se envía sola al reconectar; la homologación se ofrece después, desde Editar.
+          if (queued) {
+            if (mode === "close") {
+              queueNotice(QUEUED_MESSAGE)
+              navigate({ to: paths.app.coberturaMatricula.getHref() })
+            } else {
+              notify(QUEUED_MESSAGE)
+              resetForm()
             }
+            return
+          }
+          // La matrícula ya existe: si falló la solicitud de retiro, se avisa y se sigue.
+          if (retiroError) {
+            notify(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${retiroError}`, {
+              variant: "error",
+            })
           }
           if (asignaturasError) {
             // La matrícula ya existe: el resto se corrige desde Editar matrícula.
