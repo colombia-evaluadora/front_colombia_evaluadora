@@ -1,10 +1,10 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTableColumnHeader } from "@/components/data-table"
-import { Button } from "@/components/ui/button"
 import { ChatTextIcon, EyeIcon } from "@/components/ui/icons"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
+import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
+import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import type { OrientacionRecibida } from "@/features/establishment/institution/api/types/orientacion"
 import { EstadoOrientacionBadge } from "@/features/establishment/institution/components/orientaciones/estado-orientacion-badge"
 import { fechaCorta } from "@/features/establishment/institution/utils/orientaciones"
@@ -75,49 +75,30 @@ export function createOrientacionesColumns({ onVer, onResponder, puedeResponder 
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: 96,
+      size: anchoAccionesFila(2),
       cell: ({ row }) => {
         const orientacion = row.original
+        // Ver detalle siempre primero; Responder siempre visible y deshabilitado si no aplica (una Atendida
+        // no se modifica y el Superadministrador solo consulta).
         return (
-          <div className="flex items-center justify-end gap-1">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    color="neutral"
-                    size="icon-sm"
-                    aria-label={`Ver detalle de la orientación sobre ${orientacion.tema}`}
-                    onClick={() => onVer(orientacion)}
-                  />
-                }
-              >
-                <EyeIcon />
-              </TooltipTrigger>
-              <TooltipContent>Ver detalle</TooltipContent>
-            </Tooltip>
-            {/* Responder solo en las Enviadas: una Atendida no se modifica. */}
-            {puedeResponder && orientacion.estado === "ENVIADA" ? (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      color="neutral"
-                      size="icon-sm"
-                      aria-label={`Responder la orientación sobre ${orientacion.tema}`}
-                      onClick={() => onResponder(orientacion)}
-                    />
-                  }
-                >
-                  <ChatTextIcon />
-                </TooltipTrigger>
-                <TooltipContent>Responder</TooltipContent>
-              </Tooltip>
-            ) : null}
-          </div>
+          <AccionesFila
+            etiqueta={`Acciones de la orientación sobre ${orientacion.tema}`}
+            acciones={[
+              {
+                id: "ver",
+                label: "Ver detalle",
+                icon: <EyeIcon />,
+                onSelect: () => onVer(orientacion),
+              },
+              {
+                id: "responder",
+                label: "Responder",
+                icon: <ChatTextIcon />,
+                onSelect: () => onResponder(orientacion),
+                disabled: !puedeResponder || orientacion.estado !== "ENVIADA",
+              },
+            ]}
+          />
         )
       },
     },
