@@ -7,7 +7,6 @@ import { FieldError } from "@/components/ui/field"
 import { InfoIcon, PencilIcon } from "@/components/ui/icons"
 
 import { useRegistrarAceptacionPresencial } from "@/features/gestion-estudiantil/citaciones/api/mutations/aceptacion-presencial"
-import { subirSoporteCompromiso } from "@/features/gestion-estudiantil/citaciones/api/mutations/soporte-compromiso"
 import type { CompromisoRow } from "@/features/gestion-estudiantil/citaciones/api/types"
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
@@ -51,8 +50,8 @@ export function DialogAceptacionPresencial({ compromiso: c, onClose }: Props) {
     }
     setSubiendo(true)
     try {
-      const archivo = await subirSoporteCompromiso(soporte)
-      mut.mutate({ id: c.id, FK_ARCHIVO: archivo })
+      // El soporte se sube al enviar, encadenado con la aceptación (también desde la cola).
+      mut.mutate({ id: c.id, FK_ARCHIVO: soporte })
     } catch (e) {
       s.setError(e)
     } finally {

@@ -9,7 +9,6 @@ import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils
 import { useCrearReconocimiento } from "@/features/gestion-estudiantil/reconocimientos/api/mutations/crear-reconocimiento"
 import { useModificarReconocimiento } from "@/features/gestion-estudiantil/reconocimientos/api/mutations/modificar-reconocimiento"
 import { useOtorgarSugerencia } from "@/features/gestion-estudiantil/reconocimientos/api/mutations/otorgar-sugerencia"
-import { subirSoporteReconocimiento } from "@/features/gestion-estudiantil/reconocimientos/api/mutations/soporte-reconocimiento"
 import type {
   OpcionOtorganteReconocimiento,
   ReconocimientoDetalle,
@@ -129,7 +128,8 @@ export function useReconocimientoForm({ modo, otorgantes, onClose }: Opciones) {
     try {
       // Dos pasos como el soporte de compromisos: el archivo se sube primero y su pk viaja en FK_SOPORTE.
       const soporteActual = modo.modo === "modificar" ? modo.detalle.fk_tarchivo_soporte : null
-      const soporte = valores.soporte ? await subirSoporteReconocimiento(valores.soporte) : soporteActual
+      // El archivo nuevo viaja tal cual: la mutación lo sube antes de guardar (también desde la cola).
+      const soporte = valores.soporte ?? soporteActual
       const comun = {
         FK_TIPO: Number(valores.tipo),
         MOTIVO: valores.motivo.trim(),

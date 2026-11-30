@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api-client"
 import type { AxiosRequestConfig } from "axios"
 import { postMultipart } from "@/lib/files"
-import { altaNueva, encolable } from "@/lib/offline/outbox/encolable"
+import { altaNueva, encolable, subirArchivos } from "@/lib/offline/outbox/encolable"
 import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado"
 
 import { BASE, PIAR, piarKeys } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
@@ -28,8 +28,9 @@ export interface Operacion {
   body?: unknown
 }
 
-const enviarDirecto = ({ method, url, body }: Operacion, req?: AxiosRequestConfig) =>
-  api[method](`/eval-col${PIAR}${url}`, body ?? {}, req)
+// Los soportes viajan como archivo en el cuerpo y se suben aquí, antes de la operación.
+const enviarDirecto = async ({ method, url, body }: Operacion, req?: AxiosRequestConfig) =>
+  api[method](`/eval-col${PIAR}${url}`, await subirArchivos(body ?? {}, subirSoportePiar), req)
 
 /**
  * Fase 2 offline: toda escritura del PIAR se encola sin red (cifrada con el PIN) y se envía sola

@@ -15,7 +15,7 @@ import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/te
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import {
-  subirSoporteActividad,
+
   useRegistrarSesion,
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/mutations/actividades"
 import { useParticipantesQuery } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
@@ -116,11 +116,8 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
       return
     }
     try {
-      let archivo: number | null = null
-      if (soporte[0]) {
-        setSubiendo(true)
-        archivo = await subirSoporteActividad(soporte[0])
-      }
+      // El soporte se sube al enviar, encadenado con la sesión (también desde la cola).
+      const archivo = soporte[0] ?? null
       mut.mutate({
         id: a.id,
         FECHA: dateAFechaIso(fecha!),
