@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useNotify } from "@/components/notice/notice-context"
@@ -34,8 +35,8 @@ export function DialogResultadoCompromiso({ compromiso: c, onClose }: Props) {
 
   const mut = useRegistrarResultado({
     mutationConfig: {
-      onSuccess: () => {
-        notify(resultado === "CUMPLIDO" ? "Compromiso marcado como cumplido." : "Compromiso marcado como incumplido.", {
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : resultado === "CUMPLIDO" ? "Compromiso marcado como cumplido." : "Compromiso marcado como incumplido.", {
           variant: "success",
         })
         onClose()

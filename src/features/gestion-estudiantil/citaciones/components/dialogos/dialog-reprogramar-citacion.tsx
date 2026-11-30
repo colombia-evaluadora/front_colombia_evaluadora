@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { format } from "date-fns"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
@@ -35,8 +36,8 @@ export function DialogReprogramarCitacion({ citacion: c, onClose }: Props) {
 
   const mut = useReprogramarCitacion({
     mutationConfig: {
-      onSuccess: () => {
-        notify("Citación reprogramada; se avisó al acudiente.", { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : "Citación reprogramada; se avisó al acudiente.", { variant: "success" })
         onClose()
       },
       onError: (e: Error) => s.setError(e),

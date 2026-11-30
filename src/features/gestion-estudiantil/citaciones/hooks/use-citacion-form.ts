@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import type { OrigenManual } from "@/features/gestion-estudiantil/citaciones/api/types"
 import { useAcudienteQuery } from "@/features/gestion-estudiantil/citaciones/api/query/use-citaciones-query"
@@ -35,7 +36,7 @@ export function useCitacionForm({ origen, matricula, estudiante, onCreada }: Opc
 
   const crear = useCrearCitacion({
     mutationConfig: {
-      onSuccess: () => onCreada(`Citación programada; se avisó a ${acudiente ?? "el acudiente"}.`),
+      onSuccess: (r) => onCreada(r?.queued ? QUEUED_MESSAGE : `Citación programada; se avisó a ${acudiente ?? "el acudiente"}.`),
       onError: (e: Error) => setError(e),
     },
   })

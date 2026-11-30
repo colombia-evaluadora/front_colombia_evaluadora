@@ -1,7 +1,11 @@
+import type { AxiosRequestConfig } from "axios"
+
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
+import { altaNueva, encolable } from "@/lib/offline/outbox/encolable"
 
 import { desenvolver } from "@/features/gestion-estudiantil/commons/api/jsonb"
+import { actividadesKeys } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query-keys"
 import { BASE_ACTIVIDADES } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
 import {
   useActividadesMutation,
@@ -17,52 +21,95 @@ import type {
   ResultadoEscritura,
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
 
+// Fase 2 offline: toda escritura se encola sin red y se envía sola al reconectar (`encolable`).
+const RUTA = "/app/gestion-estudiantil/actividades-extracurriculares"
+const comun = { invalidates: () => [actividadesKeys.all] }
+const describir = (titulo: string) => () => ({ titulo, detalle: "", ruta: RUTA })
+
 /** `POST /actividades`: crea la actividad y sus grados; devuelve el id. */
-const crearActividad = ({ NOMBRE, ...resto }: ActividadInput) =>
-  evalCol.postRow<ResultadoEscritura>(BASE_ACTIVIDADES, { ...resto, NOMBRE: NOMBRE.trim() })
+const crearActividad = encolable({
+  ...comun,
+  kind: "actividades.crearActividad",
+  entityKey: (p) => altaNueva("actividades", p),
+  describe: describir("Nueva actividad extracurricular"),
+  send: ({ NOMBRE, ...resto }: ActividadInput, req?: AxiosRequestConfig) =>
+    evalCol.postRow<ResultadoEscritura>(BASE_ACTIVIDADES, { ...resto, NOMBRE: NOMBRE.trim() }, req),
+})
 
 export const useCrearActividad = ({ mutationConfig }: MutationCfg<typeof crearActividad> = {}) =>
   useActividadesMutation(crearActividad, mutationConfig)
 
 /** `PUT /actividades/:ID`: sede, jornada, período y estado no cambian. */
-const modificarActividad = ({ id, NOMBRE, ...resto }: ModificarActividadInput) =>
-  evalCol.putRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/${id}`, { ...resto, NOMBRE: NOMBRE.trim() })
+const modificarActividad = encolable({
+  ...comun,
+  kind: "actividades.modificarActividad",
+  entityKey: (p) => `actividades:${p.id}`,
+  coalesce: (_prev, next) => next,
+  describe: describir("Modificar actividad extracurricular"),
+  send: ({ id, NOMBRE, ...resto }: ModificarActividadInput, req?: AxiosRequestConfig) =>
+    evalCol.putRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/${id}`, { ...resto, NOMBRE: NOMBRE.trim() }, req),
+})
 
 export const useModificarActividad = ({ mutationConfig }: MutationCfg<typeof modificarActividad> = {}) =>
   useActividadesMutation(modificarActividad, mutationConfig)
 
 /** `PUT /actividades/:ID/estado`: Activar o Inactivar. */
-const cambiarEstadoActividad = ({ id, ESTADO }: CambiarEstadoActividadInput) =>
-  evalCol.putRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/${id}/estado`, { ESTADO })
+const cambiarEstadoActividad = encolable({
+  ...comun,
+  kind: "actividades.cambiarEstadoActividad",
+  entityKey: (p) => `actividades:${p.id}`,
+  describe: describir("Activar o inactivar actividad"),
+  send: ({ id, ESTADO }: CambiarEstadoActividadInput, req?: AxiosRequestConfig) =>
+    evalCol.putRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/${id}/estado`, { ESTADO }, req),
+})
 
 export const useCambiarEstadoActividad = ({ mutationConfig }: MutationCfg<typeof cambiarEstadoActividad> = {}) =>
   useActividadesMutation(cambiarEstadoActividad, mutationConfig)
 
 /** `POST /actividades/:ID/participantes`: inscribe una matrícula (409 si el cupo está completo). */
-const inscribirEstudiante = ({ id, ...body }: InscribirInput) =>
-  evalCol.postRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/${id}/participantes`, body)
+const inscribirEstudiante = encolable({
+  ...comun,
+  kind: "actividades.inscribirEstudiante",
+  entityKey: (p) => `actividades:${p.id}`,
+  describe: describir("Inscribir estudiante en actividad"),
+  send: ({ id, ...body }: InscribirInput, req?: AxiosRequestConfig) =>
+    evalCol.postRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/${id}/participantes`, body, req),
+})
 
 export const useInscribirEstudiante = ({ mutationConfig }: MutationCfg<typeof inscribirEstudiante> = {}) =>
   useActividadesMutation(inscribirEstudiante, mutationConfig)
 
 /** `PUT /actividades/participantes/:ID/retirar`. */
-const retirarParticipante = ({ id }: { id: number }) =>
-  evalCol.putRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/participantes/${id}/retirar`, {})
+const retirarParticipante = encolable({
+  ...comun,
+  kind: "actividades.retirarParticipante",
+  entityKey: (p) => `actividades-participante:${p.id}`,
+  describe: describir("Retirar participante"),
+  send: ({ id }: { id: number }, req?: AxiosRequestConfig) =>
+    evalCol.putRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/participantes/${id}/retirar`, {}, req),
+})
 
 export const useRetirarParticipante = ({ mutationConfig }: MutationCfg<typeof retirarParticipante> = {}) =>
   useActividadesMutation(retirarParticipante, mutationConfig)
 
 /** `POST /actividades/:ID/sesiones`: registra la sesión con sus asistentes; en servicio social suma horas. */
-const registrarSesion = async ({ id, OBSERVACION, ...resto }: NuevaSesionInput) =>
-  // El JSONB llega en la columna `resultado` ({id, asistentes, servicio_social}).
-  desenvolver<NuevaSesionResultado>(
-    await evalCol.postRow<Record<string, unknown>>(`${BASE_ACTIVIDADES}/${id}/sesiones`, {
-      ...resto,
-      OBSERVACION: OBSERVACION?.trim() || null,
-    }),
-    "resultado",
-    "No se pudo registrar la sesión.",
-  )
+const registrarSesion = encolable({
+  ...comun,
+  kind: "actividades.registrarSesion",
+  entityKey: (p) => altaNueva(`actividades:${p.id}:sesion`, p),
+  describe: describir("Registrar sesión de actividad"),
+  send: async ({ id, OBSERVACION, ...resto }: NuevaSesionInput, req?: AxiosRequestConfig) =>
+    // El JSONB llega en la columna `resultado` ({id, asistentes, servicio_social}).
+    desenvolver<NuevaSesionResultado>(
+      await evalCol.postRow<Record<string, unknown>>(
+        `${BASE_ACTIVIDADES}/${id}/sesiones`,
+        { ...resto, OBSERVACION: OBSERVACION?.trim() || null },
+        req,
+      ),
+      "resultado",
+      "No se pudo registrar la sesión.",
+    ),
+})
 
 export const useRegistrarSesion = ({ mutationConfig }: MutationCfg<typeof registrarSesion> = {}) =>
   useActividadesMutation(registrarSesion, mutationConfig)

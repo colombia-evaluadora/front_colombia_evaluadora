@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { format } from "date-fns"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
@@ -37,8 +38,8 @@ export function DialogProgramarCitacion({ citacion: c, onClose }: Props) {
 
   const mut = useProgramarCitacion({
     mutationConfig: {
-      onSuccess: () => {
-        notify(`Citación programada; se avisó a ${c.acudiente_nombre ?? "el acudiente"}.`, { variant: "success" })
+      onSuccess: (r) => {
+        notify(r?.queued ? QUEUED_MESSAGE : `Citación programada; se avisó a ${c.acudiente_nombre ?? "el acudiente"}.`, { variant: "success" })
         onClose()
       },
       onError: (e: Error) => s.setError(e),

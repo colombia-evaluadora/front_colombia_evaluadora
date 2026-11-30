@@ -13,6 +13,7 @@ export const ONLINE_ONLY_PREFIXES = [
 const FORMULARIOS_CON_COLA: readonly RegExp[] = [
   /^\/app\/gestion-estudiantil\/observador\//,
   /^\/app\/cobertura\/matricula\/(agregar|detalle\/[^/]+\/editar)(\/|$)/,
+  /^\/app\/gestion-estudiantil\/(citaciones-compromisos|actividades-extracurriculares|reconocimientos|observaciones-sugerencias)\//,
 ]
 
 export function isOnlineOnlyPath(pathname: string): boolean {
