@@ -93,12 +93,25 @@ export function useBusquedaEspacio(id: number, filtros: FiltrosBusqueda | null) 
 export function useCrearTema(id: number, equipo: number | null) {
   const invalidar = useInvalidarEspacio(id)
   return useMutation({
-    mutationFn: ({ titulo, texto, archivos }: { titulo: string; texto: string; archivos: File[] }) =>
-      postConAdjuntos<Tema>(
+    // `destino`: «Dirigido a» del modal (M.3.CHA.4); sin él, el equipo del foro donde se abrió.
+    mutationFn: ({
+      titulo,
+      texto,
+      archivos,
+      equipo: destino,
+    }: {
+      titulo: string
+      texto: string
+      archivos: File[]
+      equipo?: number | null
+    }) => {
+      const fk = destino !== undefined ? destino : equipo
+      return postConAdjuntos<Tema>(
         `${base(id)}/foro/temas`,
-        { TITULO: titulo, TEXTO: texto, CLIENT_MESSAGE_ID: crypto.randomUUID(), ...(equipo && { FK_EQUIPO: equipo }) },
+        { TITULO: titulo, TEXTO: texto, CLIENT_MESSAGE_ID: crypto.randomUUID(), ...(fk && { FK_EQUIPO: fk }) },
         archivos,
-      ),
+      )
+    },
     onSuccess: invalidar,
   })
 }
