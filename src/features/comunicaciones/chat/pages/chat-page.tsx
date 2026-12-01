@@ -365,7 +365,10 @@ function ChatContent() {
           className="mx-4 my-3 flex items-start gap-2 rounded-md border border-yellow-stroke bg-yellow-22 px-3 py-2 text-sm md:mx-5"
         >
           <WarningIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-yellow" />
-          {avisoSuspension(miSuspension.sedes, miSuspension.todasLasSedes)}
+          <span>
+            <strong className="block font-medium">Envío de mensajes suspendido</strong>
+            {avisoSuspension(miSuspension.sedes, miSuspension.todasLasSedes)}
+          </span>
         </p>
       )}
 
