@@ -126,15 +126,12 @@ import {
 import {
   curricularEvidencesQueryKey,
   fetchEvidences,
+  DEFAULT_EVIDENCES_STATE,
 } from "@/features/academic-management/curricular-references/api/query/use-curricular-evidences"
 import {
   educationLevelsQueryKey,
   fetchEducationLevels,
 } from "@/features/academic-management/curricular-references/api/query/use-education-levels"
-import {
-  fetchSubjectLabelOptions,
-  subjectLabelOptionsQueryKey,
-} from "@/features/academic-management/curricular-references/api/query/use-subject-label-options"
 import {
   fetchResolvedSubjectLabel,
   resolvedSubjectLabelQueryKey,
@@ -773,10 +770,10 @@ function referenteDetalleTasks(id: number): PrepareTask[] {
             const areaId = referencia.areas.length > 0 ? (referencia.areas[0].id as number) : null
             const gradeId = grados.length > 0 ? grados[0].id : null
             return [
-              seed(curricularStatementsQueryKey(id, areaId, gradeId), () => fetchStatements(id, areaId, gradeId), catalogoMeta(), {
+              seed(curricularStatementsQueryKey(id, { areaId, gradeId, search: "" }), () => fetchStatements(id, { areaId, gradeId, search: "" }), catalogoMeta(), {
                 then: (enunciados) =>
                   enunciados.length > 0
-                    ? [seed(curricularEvidencesQueryKey(enunciados[0].id), () => fetchEvidences(enunciados[0].id), catalogoMeta(), { optional: true })]
+                    ? [seed(curricularEvidencesQueryKey(enunciados[0].id, DEFAULT_EVIDENCES_STATE), () => fetchEvidences({ statementId: enunciados[0].id, ...DEFAULT_EVIDENCES_STATE }), catalogoMeta(), { optional: true })]
                     : [],
               }),
             ]
@@ -805,7 +802,6 @@ function referentesTasks(): PrepareTask[] {
     seed(educationLevelsQueryKey(), fetchEducationLevels, catalogoMeta()),
     seedListaValor("ENFOQUE_PEDAGOGICO"),
     seedListaValor("TIPO_EVALUACION"),
-    seed(subjectLabelOptionsQueryKey(), fetchSubjectLabelOptions, catalogoMeta()),
     referentesPagina(0),
   ]
 }
