@@ -52,6 +52,7 @@ export function ParticipacionItem({
   etiqueta,
   extra,
   columnas = false,
+  burbuja = false,
 }: {
   espacio: EspacioDetalle
   p: Participacion
@@ -60,6 +61,8 @@ export function ParticipacionItem({
   extra?: { label: string; onClick: () => void }[]
   /** Foro (M.3.CHA.1): autor y fecha en una columna a la izquierda, el texto a la derecha. */
   columnas?: boolean
+  /** Chat (M.3.CHA.2): burbujas, las propias a la derecha; la oculta, una línea sin burbuja. */
+  burbuja?: boolean
 }) {
   const id = espacio.espacio.id
   const { notify } = useNotify()
@@ -88,26 +91,41 @@ export function ParticipacionItem({
   const hayMenu = abierto && (moderar || p.editable || (extra?.length ?? 0) > 0)
   // Al docente no se le silencia: el backend solo admite estudiantes de la actividad.
   const puedeSilenciar = moderar && !p.esPropia
+  const propia = burbuja && p.esPropia
 
   return (
     <article
       id={`participacion-${p.id}`}
       className={cn(
-        "rounded-md border p-3",
+        burbuja ? "flex flex-col gap-1" : "rounded-md border p-3",
+        burbuja && (propia ? "items-end" : "items-start"),
         columnas && "md:grid md:grid-cols-[9rem_minmax(0,1fr)_auto] md:gap-x-4",
-        p.meMenciona && "border-yellow-stroke bg-yellow-22/60",
+        !burbuja && p.meMenciona && "border-yellow-stroke bg-yellow-22/60",
       )}
     >
-      <header className={cn("flex items-start justify-between gap-2", columnas && "md:contents")}>
+      <header
+        className={cn(
+          "flex items-start justify-between gap-2",
+          columnas && "md:contents",
+          burbuja && "items-center",
+          propia && "flex-row-reverse",
+        )}
+      >
         <p
           className={cn(
             "flex flex-wrap items-center gap-2 text-sm",
+            burbuja && "gap-1 text-xs text-muted-foreground",
             columnas && "md:col-start-1 md:row-start-1 md:flex-col md:items-start md:gap-0.5",
           )}
         >
-          <span className="font-medium">{p.autor}</span>
+          <span className={cn(!burbuja && "font-medium")}>{p.autor}</span>
           <span className="text-xs text-muted-foreground">
-            {columnas ? fechaCorta(p.fecha) : `${fechaCorta(p.fecha)} · ${horaMensaje(p.fecha)}`}
+            {burbuja && "· "}
+            {burbuja
+              ? horaMensaje(p.fecha)
+              : columnas
+                ? fechaCorta(p.fecha)
+                : `${fechaCorta(p.fecha)} · ${horaMensaje(p.fecha)}`}
             {p.editada && " · Editado"}
           </span>
           {p.fijada && (
@@ -183,6 +201,12 @@ export function ParticipacionItem({
         className={cn(
           "min-w-0",
           columnas && "md:col-start-2 md:row-start-1 md:[&>*:first-child]:mt-0",
+          burbuja &&
+            !p.oculta &&
+            !p.retirada &&
+            "max-w-[85%] rounded-xl border px-3 py-2 text-sm [&>*:first-child]:mt-0",
+          burbuja && !p.oculta && !p.retirada && (propia ? "border-blue-stroke bg-blue-22" : "bg-muted/40"),
+          burbuja && p.meMenciona && "border-yellow-stroke bg-yellow-22/60",
         )}
       >
         {p.oculta ? (
