@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { DotsThreeVerticalIcon, EyeIcon, FunnelXIcon, XIcon } from "@/components/ui/icons"
+import { DotsThreeVerticalIcon, EyeIcon, FunnelXIcon, InfoIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -62,9 +62,12 @@ export function ComunicadosTerritorialPage() {
     <NoticeProvider>
       <TableScreen>
         <TableScreenHeader>
-          <TableScreenTitle description="Consulta de los comunicados de sus establecimientos, sin publicar.">
-            Comunicados institucionales
-          </TableScreenTitle>
+          <TableScreenTitle>Comunicados institucionales</TableScreenTitle>
+          {/* M.1.TER.1: aviso azul bajo el título, antes del buscador. */}
+          <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+            <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-blue" />
+            <span>Consulta de los comunicados de los establecimientos de su alcance, sin publicar.</span>
+          </p>
           <TableScreenToolbar>
             <FiltrosTerritorial />
           </TableScreenToolbar>

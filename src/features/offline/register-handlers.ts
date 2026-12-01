@@ -77,6 +77,16 @@ import "@/features/comunicaciones/chat/api/mutations/use-enviar-mensaje"
 import "@/features/comunicaciones/chat/api/mutations/use-crear-comunicado"
 import "@/features/comunicaciones/espacios/api/mutations/use-acciones-espacio"
 import "@/features/comunicaciones/procesos/api/procesos"
+// Fase 2: Cobertura (además de Matrícula).
+import "@/features/coverage/enrollments/api/mutations/delete-enrollment"
+import "@/features/coverage/enrollments/api/mutations/update-enrollment"
+import "@/features/coverage/inscripcion-reservas/api/mutations/asignar-grupo-reserva"
+import "@/features/coverage/inscripcion-reservas/api/mutations/configuracion"
+import "@/features/coverage/inscripcion-reservas/api/mutations/editar-inscripcion"
+import "@/features/coverage/inscripcion-reservas/api/mutations/reservar-cupos"
+import "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
+import "@/features/coverage/actualizacion-datos/api/actualizacion"
+import "@/features/coverage/promocion-nivelacion/api/promocion"
 
 const SYNC_TOAST_ID = "outbox-sync"
 

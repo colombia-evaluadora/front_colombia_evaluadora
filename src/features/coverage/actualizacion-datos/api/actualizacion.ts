@@ -1,4 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { toPaginated } from "@/lib/pagination"
@@ -104,24 +106,43 @@ function useMutacion<V>(fn: (v: V) => Promise<unknown>, key: readonly unknown[])
 }
 
 export const useGuardarConfiguracion = () =>
-  useMutacion(
-    ({ ee, config: c }: { ee: number; config: ConfiguracionActualizacion }) =>
+  useMutacion(guardarConfiguracionCola, actualizacionKeys.configuracion)
+
+/** Se aplica como corrección de datos de identidad (Regla 43), con el motivo y el soporte del solicitante. */
+export const useAprobarSolicitud = () =>
+  useMutacion(aprobarSolicitudCola, actualizacionKeys.solicitudes)
+
+export const useRechazarSolicitud = () =>
+  useMutacion(rechazarSolicitudCola, actualizacionKeys.solicitudes)
+
+// Fase 2 offline: estas escrituras se encolan sin red y se envían solas al reconectar (`encolable`).
+const guardarConfiguracionCola = encolable({
+  kind: "actualizacion-datos.guardarConfiguracion",
+  entityKey: porId("actualizacion-datos"),
+  describe: () => ({ titulo: "Guardar configuración", detalle: "", ruta: "/app/cobertura/actualizacion-datos" }),
+  invalidates: () => [actualizacionKeys.configuracion],
+  send: ({ ee, config: c }: { ee: number; config: ConfiguracionActualizacion }, req?: AxiosRequestConfig) =>
       evalCol.putRow(`${BASE}/configuracion`, {
         FK_TESTABLECIMIENTO: ee,
         ACTIVO: c.activo ? "S" : "N",
         FECHA_INICIO: c.fechaInicio,
         FECHA_CIERRE: c.fechaCierre,
         CAMPOS: c.campos.map((f) => ({ CODIGO: f.codigo, ACUDIENTE: f.acudiente === true ? "S" : "N", ESTUDIANTE: f.estudiante === true ? "S" : "N" })),
-      }),
-    actualizacionKeys.configuracion,
-  )
+      }, req),
+})
 
-/** Se aplica como corrección de datos de identidad (Regla 43), con el motivo y el soporte del solicitante. */
-export const useAprobarSolicitud = () =>
-  useMutacion((id: number) => evalCol.putRow(`${BASE}/solicitudes/${id}/aprobar`, {}), actualizacionKeys.solicitudes)
+const aprobarSolicitudCola = encolable({
+  kind: "actualizacion-datos.aprobarSolicitud",
+  entityKey: porId("actualizacion-datos"),
+  describe: () => ({ titulo: "Aprobar solicitud", detalle: "", ruta: "/app/cobertura/actualizacion-datos" }),
+  invalidates: () => [actualizacionKeys.solicitudes],
+  send: (id: number, req?: AxiosRequestConfig) => evalCol.putRow(`${BASE}/solicitudes/${id}/aprobar`, {}, req),
+})
 
-export const useRechazarSolicitud = () =>
-  useMutacion(
-    (v: { id: number; motivo: string }) => evalCol.putRow(`${BASE}/solicitudes/${v.id}/rechazar`, { MOTIVO: v.motivo }),
-    actualizacionKeys.solicitudes,
-  )
+const rechazarSolicitudCola = encolable({
+  kind: "actualizacion-datos.rechazarSolicitud",
+  entityKey: porId("actualizacion-datos"),
+  describe: () => ({ titulo: "Rechazar solicitud", detalle: "", ruta: "/app/cobertura/actualizacion-datos" }),
+  invalidates: () => [actualizacionKeys.solicitudes],
+  send: (v: { id: number; motivo: string }, req?: AxiosRequestConfig) => evalCol.putRow(`${BASE}/solicitudes/${v.id}/rechazar`, { MOTIVO: v.motivo }, req),
+})
