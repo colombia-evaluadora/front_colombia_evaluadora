@@ -94,7 +94,7 @@ export interface AcademicPeriodsQueryResponse {
 
 export interface CreateAcademicPeriodRequest {
   FK_SEDE: number
-  FK_ESTADO: number
+  // Sin FK_ESTADO: el estado lo calcula el sistema con las fechas (Regla 15).
   FECHA_INICIO: string
   FECHA_FIN: string
   FECHA_LIMITE_MATRICULA: string

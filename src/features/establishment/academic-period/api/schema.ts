@@ -106,7 +106,7 @@ export const academicPeriodFormSchema = z
     enrollmentDeadline: z.string().min(1, "La fecha límite de matrícula es obligatoria"),
     sedeId: z.string().min(1, "La sede es obligatoria"),
     previousPeriodId: z.number().int().positive().nullable(),
-    // Lo calcula el sistema con las fechas (Regla 15); se conserva para el body.
+    // Lo calcula el sistema con las fechas (Regla 15); solo se lee (aviso de la Regla 29), no se envía.
     statusId: z.number().int(),
     jornadaId: z.number().int().positive("La jornada es obligatoria"),
     enrollmentModality: z.enum(["ANUAL", "SEMESTRAL", "TRIMESTRAL", "BIMESTRAL"]),

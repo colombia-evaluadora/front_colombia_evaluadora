@@ -61,7 +61,6 @@ function fromCreateRequest(body: CreateAcademicPeriodRequest): {
   period: Pick<
     AcademicPeriod,
     | "sedeId"
-    | "statusId"
     | "previousPeriodId"
     | "startDate"
     | "endDate"
@@ -72,7 +71,6 @@ function fromCreateRequest(body: CreateAcademicPeriodRequest): {
   return {
     period: {
       sedeId: String(body.FK_SEDE),
-      statusId: body.FK_ESTADO,
       previousPeriodId: body.FK_PERIODO_ANTERIOR,
       startDate: body.FECHA_INICIO,
       endDate: body.FECHA_FIN,

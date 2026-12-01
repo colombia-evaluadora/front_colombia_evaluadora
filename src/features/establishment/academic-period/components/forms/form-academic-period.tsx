@@ -285,14 +285,6 @@ export function AcademicPeriodForm({
     onDirtyChange?.(!isDefaultValue)
   }, [isDefaultValue, onDirtyChange])
 
-  // El estado lo calcula el sistema con las fechas (Regla 15); al crear se
-  // manda "Inscripciones" para que el backend actual lo acepte.
-  useEffect(() => {
-    if (!isCreating || form.state.values.statusId) return
-    const inscripciones = statusOptions.find((o) => o.key === "I")
-    if (inscripciones) form.setFieldValue("statusId", inscripciones.id)
-  }, [isCreating, statusOptions, form])
-
   // Al crear, jornada arranca en el predeterminado de Listas valor (si hay).
   const { data: jornadaPredeterminada } = usePredeterminadoQuery("JORNADA")
   useEffect(() => {
