@@ -8,18 +8,20 @@ import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 
 interface Props {
-  tabs: ReactNode
+  /** Sin pestañas (pantalla propia, p. ej. predeterminados territoriales) ni barra bajo el título. */
+  tabs?: ReactNode
+  titulo?: string
   /** Contenido extra bajo las pestañas (barra de búsqueda del catálogo). */
   children?: ReactNode
   action?: ReactNode
 }
 
 /** Encabezado común de Configuración: título, acción a la derecha y las pestañas. */
-export function EncabezadoConfiguracion({ tabs, children, action }: Props) {
+export function EncabezadoConfiguracion({ tabs, titulo = "Configuración", children, action }: Props) {
   return (
     <TableScreenHeader>
-      <TableScreenTitle action={action}>Configuración</TableScreenTitle>
-      <TableScreenTabs>{tabs}</TableScreenTabs>
+      <TableScreenTitle action={action}>{titulo}</TableScreenTitle>
+      {tabs && <TableScreenTabs>{tabs}</TableScreenTabs>}
       {/* El aviso de la pantalla lo pinta `TableScreenToolbar` (Catálogo de anotaciones). Las pestañas sin barra
           (Proceso disciplinario y los formularios) no tenían dónde mostrarlo: «Sanción eliminada.», «Plazos del
           proceso guardados.»… se enviaban y no se veían. */}
