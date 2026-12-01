@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -16,7 +18,7 @@ interface UpdateStudyPlanItemInput {
 async function updateStudyPlanItem({
   codigo,
   values,
-}: UpdateStudyPlanItemInput): Promise<MutationResult> {
+}: UpdateStudyPlanItemInput, req?: AxiosRequestConfig): Promise<MutationResult> {
   return api.put(`/eval-col/plan-asignaturas/${codigo}`, {
     FK_ASIGNATURA: values.asignaturaId,
     NUMERO_HORA: values.intensidadHoraria,
@@ -27,17 +29,17 @@ async function updateStudyPlanItem({
     APROBACION_OBLIGATORIA: values.aprobacionObligatoria,
     FK_FORMATO_CALIF: values.formatoCalificacion || null,
     FK_CRITERIO_NOTA: values.criterioNota || null,
-  })
+  }, req)
 }
 
 interface UseUpdateStudyPlanItemOptions {
-  mutationConfig?: MutationConfig<typeof updateStudyPlanItem>
+  mutationConfig?: MutationConfig<typeof updateStudyPlanItemCola>
 }
 
 export function useUpdateStudyPlanItem({ mutationConfig }: UseUpdateStudyPlanItemOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateStudyPlanItem,
+    mutationFn: updateStudyPlanItemCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateStudyPlanRelated(queryClient)
@@ -45,3 +47,13 @@ export function useUpdateStudyPlanItem({ mutationConfig }: UseUpdateStudyPlanIte
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateStudyPlanItemCola = encolable({
+  kind: "establecimiento.updateStudyPlanItem",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Update study plan item", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: updateStudyPlanItem,
+})

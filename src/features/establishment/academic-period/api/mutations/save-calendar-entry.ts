@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -19,7 +21,7 @@ function saveCalendarEntry({
   academicPeriodId,
   id,
   values,
-}: SaveCalendarEntryInput): Promise<unknown> {
+}: SaveCalendarEntryInput, req?: AxiosRequestConfig): Promise<unknown> {
   const body = {
     FK_PERIODO_ACADEMICO: academicPeriodId,
     TIPO: values.type,
@@ -28,22 +30,22 @@ function saveCalendarEntry({
     MOTIVO: values.reason.trim(),
   }
   return id == null
-    ? api.post("/eval-col/calendario", body)
-    : api.put(`/eval-col/calendario/${id}`, body)
+    ? api.post("/eval-col/calendario", body, req)
+    : api.put(`/eval-col/calendario/${id}`, body, req)
 }
 
 // Baja lógica, como el resto del feature.
-function deleteCalendarEntry({ id }: { id: number; academicPeriodId: number }): Promise<unknown> {
-  return api.patch(`/eval-col/calendario/${id}/eliminar`)
+function deleteCalendarEntry({ id }: { id: number; academicPeriodId: number }, req?: AxiosRequestConfig): Promise<unknown> {
+  return api.patch(`/eval-col/calendario/${id}/eliminar`, req)
 }
 
 export function useSaveCalendarEntry({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof saveCalendarEntry> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof saveCalendarEntryCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: saveCalendarEntry,
+    mutationFn: saveCalendarEntryCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: academicPeriodKeys.academicCalendar.all })
@@ -54,11 +56,11 @@ export function useSaveCalendarEntry({
 
 export function useDeleteCalendarEntry({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof deleteCalendarEntry> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof deleteCalendarEntryCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: deleteCalendarEntry,
+    mutationFn: deleteCalendarEntryCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: academicPeriodKeys.academicCalendar.all })
@@ -66,3 +68,21 @@ export function useDeleteCalendarEntry({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveCalendarEntryCola = encolable({
+  kind: "establecimiento.saveCalendarEntry",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Save calendar entry", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [academicPeriodKeys.academicCalendar.all],
+  send: saveCalendarEntry,
+})
+
+const deleteCalendarEntryCola = encolable({
+  kind: "establecimiento.deleteCalendarEntry",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Delete calendar entry", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [academicPeriodKeys.academicCalendar.all],
+  send: deleteCalendarEntry,
+})
