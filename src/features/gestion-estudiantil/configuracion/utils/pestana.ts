@@ -5,11 +5,11 @@ export const PESTANAS_CONFIGURACION: { value: PestanaConfiguracion; label: strin
   { value: "catalogo", label: "Catálogo de anotaciones" },
   { value: "proceso", label: "Proceso disciplinario" },
   { value: "riesgo", label: "Parámetros de riesgo" },
+  // G.10.INC.1 / G.10.INC.2: solo se muestra con el menú PARAM_INCLUSION o PARAM_INCLUSION_TERR (ver la página).
+  { value: "inclusion", label: "Parámetros de inclusión" },
   { value: "servicio-social", label: "Servicio social" },
   { value: "remisiones", label: "Seguimiento de remisiones" },
   { value: "niveles", label: "Niveles de convivencia" },
-  // G.10.INC.1 / G.10.INC.2: solo se muestra con el menú PARAM_INCLUSION o PARAM_INCLUSION_TERR (ver la página).
-  { value: "inclusion", label: "Parámetros de inclusión" },
 ]
 
 const CLAVE_PESTANA = "configuracion-ge-pestana"
