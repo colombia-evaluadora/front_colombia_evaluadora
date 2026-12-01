@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
-import { ChatCircleTextIcon } from "@/components/ui/icons"
+import { ChatCircleTextIcon, WarningIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { chatRoute } from "@/router"
@@ -87,6 +87,11 @@ import {
 import type { RealtimeStatus } from "@/lib/realtime/protocol"
 import type { VistaChat } from "@/features/comunicaciones/chat/api/schema"
 import { motivoSinEscritura } from "@/features/comunicaciones/chat/lib/modo-grupo"
+import { useMiSuspensionQuery } from "@/features/comunicaciones/chat/api/use-moderacion"
+import {
+  avisoSuspension,
+  SIN_ESCRITURA_SUSPENDIDA,
+} from "@/features/comunicaciones/chat/lib/suspension-mensajeria"
 import { useResponderInvitacionEnlazada } from "@/features/comunicaciones/chat/hooks/use-responder-invitacion-enlazada"
 import { useSincronizarBot } from "@/features/comunicaciones/chat/api/mutations/use-sincronizar-bot"
 import { useDialogosAtajos } from "@/features/comunicaciones/chat/components/dialogos-atajos"
@@ -179,10 +184,15 @@ function ChatContent() {
   // Retirado del grupo por otra persona (Comunicaciones §4.6): conserva en solo lectura lo que ya
   // recibió; no escribe, no responde ni marca leído, y no pide la lista de participantes (404).
   const retirado = !!activa?.retirado
+  // Suspensión de la mensajería (4.7): bloquea la redacción solo en las conversaciones de las sedes
+  // cubiertas; el servidor lo rechaza igual (403).
+  const miSuspension = useMiSuspensionQuery(activa?.id).data
   const sinEscritura = activa
     ? retirado
       ? "Ya no participa en este grupo. Puede leer lo que recibió hasta su retiro."
-      : (motivoSinEscrituraHilo(hiloActivo) ?? motivoSinEscritura(activa, perfil))
+      : miSuspension?.bloqueadoEnConversacion
+        ? SIN_ESCRITURA_SUSPENDIDA
+        : (motivoSinEscrituraHilo(hiloActivo) ?? motivoSinEscritura(activa, perfil))
     : null
 
   // Campana de una solicitud de aprobación (?colevabot=1): abre la conversación de Colevabot en
@@ -340,6 +350,15 @@ function ChatContent() {
         <SelectorDisponibilidad className="ml-auto" />
       </div>
       <NoticeOutlet className="mx-4 my-3 md:mx-5" />
+      {miSuspension?.vigente && (
+        <p
+          role="status"
+          className="mx-4 my-3 flex items-start gap-2 rounded-md border border-yellow-stroke bg-yellow-22 px-3 py-2 text-sm md:mx-5"
+        >
+          <WarningIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-yellow" />
+          {avisoSuspension(miSuspension.sedes, miSuspension.todasLasSedes)}
+        </p>
+      )}
 
       <div className="flex min-h-0 flex-1">
         <ChatSidebar
