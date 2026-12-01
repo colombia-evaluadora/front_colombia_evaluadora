@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -10,18 +12,18 @@ interface DeleteGradeGroupsBulkInput {
 }
 
 // `POST /eval-col/grupos/bulk-delete` (`fn_grupo_bulk_delete`).
-function deleteGradeGroupsBulk({ ids }: DeleteGradeGroupsBulkInput): Promise<BulkDeleteResult> {
-  return api.post("/eval-col/grupos/bulk-delete", { IDS: ids })
+function deleteGradeGroupsBulk({ ids }: DeleteGradeGroupsBulkInput, req?: AxiosRequestConfig): Promise<BulkDeleteResult> {
+  return api.post("/eval-col/grupos/bulk-delete", { IDS: ids }, req)
 }
 
 interface UseDeleteGradeGroupsBulkOptions {
-  mutationConfig?: MutationConfig<typeof deleteGradeGroupsBulk>
+  mutationConfig?: MutationConfig<typeof deleteGradeGroupsBulkCola>
 }
 
 export function useDeleteGradeGroupsBulk({ mutationConfig }: UseDeleteGradeGroupsBulkOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: deleteGradeGroupsBulk,
+    mutationFn: deleteGradeGroupsBulkCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateGradeGroupRelated(queryClient)
@@ -29,3 +31,13 @@ export function useDeleteGradeGroupsBulk({ mutationConfig }: UseDeleteGradeGroup
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const deleteGradeGroupsBulkCola = encolable({
+  kind: "establecimiento.deleteGradeGroupsBulk",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Delete grade groups bulk", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: deleteGradeGroupsBulk,
+})

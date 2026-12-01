@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -19,12 +21,12 @@ interface UpdateAcademicPeriodReservationInput {
 function updateAcademicPeriodReservation({
   id,
   body,
-}: UpdateAcademicPeriodReservationInput): Promise<MutationResult> {
-  return api.put(`/eval-col/periodos-academicos/editar/${id}`, body)
+}: UpdateAcademicPeriodReservationInput, req?: AxiosRequestConfig): Promise<MutationResult> {
+  return api.put(`/eval-col/periodos-academicos/editar/${id}`, body, req)
 }
 
 interface UseUpdateAcademicPeriodReservationOptions {
-  mutationConfig?: MutationConfig<typeof updateAcademicPeriodReservation>
+  mutationConfig?: MutationConfig<typeof updateAcademicPeriodReservationCola>
 }
 
 export function useUpdateAcademicPeriodReservation({
@@ -32,7 +34,7 @@ export function useUpdateAcademicPeriodReservation({
 }: UseUpdateAcademicPeriodReservationOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateAcademicPeriodReservation,
+    mutationFn: updateAcademicPeriodReservationCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       // Invalida tanto el listado como el detalle de un solo periodo, para
@@ -50,3 +52,12 @@ export function useUpdateAcademicPeriodReservation({
     },
   })
 }
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateAcademicPeriodReservationCola = encolable({
+  kind: "establecimiento.updateAcademicPeriodReservation",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Update academic period reservation", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [academicPeriodKeys.academicPeriods.all, academicPeriodKeys.academicPeriod.all, ["reservations"], ["pre-matricula"], ["enrollments"]],
+  send: updateAcademicPeriodReservation,
+})

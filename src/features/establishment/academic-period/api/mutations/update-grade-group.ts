@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -17,7 +19,7 @@ interface UpdateGradeGroupInput {
 async function updateGradeGroup({
   id,
   values,
-}: UpdateGradeGroupInput): Promise<MutationResult> {
+}: UpdateGradeGroupInput, req?: AxiosRequestConfig): Promise<MutationResult> {
   const fkModeloPedagogico = await resolveMetodologiaId(values.metodologia)
   return api.put<MutationResult>(`/eval-col/grupos/${id}`, {
     NOMBRE: values.codigo,
@@ -26,17 +28,17 @@ async function updateGradeGroup({
     FK_FUNCIONARIO: values.directorId,
     // Pendiente en el backend (Regla 108).
     DICTA_TODAS: values.directorId != null && values.dictaTodas ? "S" : "N",
-  })
+  }, req)
 }
 
 interface UseUpdateGradeGroupOptions {
-  mutationConfig?: MutationConfig<typeof updateGradeGroup>
+  mutationConfig?: MutationConfig<typeof updateGradeGroupCola>
 }
 
 export function useUpdateGradeGroup({ mutationConfig }: UseUpdateGradeGroupOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateGradeGroup,
+    mutationFn: updateGradeGroupCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateGradeGroupRelated(queryClient)
@@ -44,3 +46,13 @@ export function useUpdateGradeGroup({ mutationConfig }: UseUpdateGradeGroupOptio
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateGradeGroupCola = encolable({
+  kind: "establecimiento.updateGradeGroup",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Update grade group", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: updateGradeGroup,
+})

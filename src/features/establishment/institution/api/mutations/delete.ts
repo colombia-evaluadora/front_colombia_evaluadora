@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
@@ -12,13 +14,13 @@ export interface DeleteEstablishmentResult {
 }
 
 // PUT: es borrado lógico (`fn_est_soft_delete`).
-function deleteEstablishment(id: number): Promise<DeleteEstablishmentResult> {
+function deleteEstablishment(id: number, req?: AxiosRequestConfig): Promise<DeleteEstablishmentResult> {
   const url = apiPath(`/establishments/${id}`, `/establecimientos/${id}`)
-  return env.ENABLE_API_MOCKING ? api.delete(url) : api.put(url)
+  return env.ENABLE_API_MOCKING ? api.delete(url, req) : api.put(url, req)
 }
 
 interface UseDeleteOptions {
-  mutationConfig?: MutationConfig<typeof deleteEstablishment>
+  mutationConfig?: MutationConfig<typeof deleteEstablishmentCola>
 }
 
 export function useDelete({
@@ -27,7 +29,7 @@ export function useDelete({
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: deleteEstablishment,
+    mutationFn: deleteEstablishmentCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: establishmentKeys.all })
@@ -35,3 +37,12 @@ export function useDelete({
     },
   })
 }
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const deleteEstablishmentCola = encolable({
+  kind: "establecimiento.deleteEstablishment",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Delete establishment", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [establishmentKeys.all],
+  send: deleteEstablishment,
+})

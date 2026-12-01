@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -16,7 +18,7 @@ interface UpdateHorarioInput {
 // un diff. `p_entries` espera exactamente `{grupoId, planItemId, diaId,
 // bloque}` por elemento — mismos nombres que `ScheduleEntry`, así que el
 // array viaja tal cual sin remapear campos.
-function updateHorario({ gradeId, entries }: UpdateHorarioInput): Promise<number> {
+function updateHorario({ gradeId, entries }: UpdateHorarioInput, req?: AxiosRequestConfig): Promise<number> {
   return api.post("/eval-col/horarios", {
     FK_GRADO: gradeId,
     // `:BODY_RAW.ENTRIES` se castea a JSONB del lado del gateway; mandar el
@@ -30,17 +32,17 @@ function updateHorario({ gradeId, entries }: UpdateHorarioInput): Promise<number
       bloque,
       horarioId,
     })),
-  })
+  }, req)
 }
 
 interface UseUpdateHorarioOptions {
-  mutationConfig?: MutationConfig<typeof updateHorario>
+  mutationConfig?: MutationConfig<typeof updateHorarioCola>
 }
 
 export function useUpdateHorario({ mutationConfig }: UseUpdateHorarioOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateHorario,
+    mutationFn: updateHorarioCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: academicPeriodKeys.horario.all })
@@ -48,3 +50,13 @@ export function useUpdateHorario({ mutationConfig }: UseUpdateHorarioOptions = {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateHorarioCola = encolable({
+  kind: "establecimiento.updateHorario",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Update horario", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [academicPeriodKeys.horario.all],
+  send: updateHorario,
+})

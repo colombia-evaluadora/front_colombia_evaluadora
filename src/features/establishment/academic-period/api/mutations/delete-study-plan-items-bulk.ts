@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -10,12 +12,12 @@ interface DeleteStudyPlanItemsBulkInput {
 }
 
 // `POST /eval-col/plan-asignaturas/bulk-delete` (`fn_plan_asignatura_bulk_delete`).
-function deleteStudyPlanItemsBulk({ ids }: DeleteStudyPlanItemsBulkInput): Promise<BulkDeleteResult> {
-  return api.post("/eval-col/plan-asignaturas/bulk-delete", { IDS: ids })
+function deleteStudyPlanItemsBulk({ ids }: DeleteStudyPlanItemsBulkInput, req?: AxiosRequestConfig): Promise<BulkDeleteResult> {
+  return api.post("/eval-col/plan-asignaturas/bulk-delete", { IDS: ids }, req)
 }
 
 interface UseDeleteStudyPlanItemsBulkOptions {
-  mutationConfig?: MutationConfig<typeof deleteStudyPlanItemsBulk>
+  mutationConfig?: MutationConfig<typeof deleteStudyPlanItemsBulkCola>
 }
 
 export function useDeleteStudyPlanItemsBulk({
@@ -23,7 +25,7 @@ export function useDeleteStudyPlanItemsBulk({
 }: UseDeleteStudyPlanItemsBulkOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: deleteStudyPlanItemsBulk,
+    mutationFn: deleteStudyPlanItemsBulkCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateStudyPlanRelated(queryClient)
@@ -31,3 +33,13 @@ export function useDeleteStudyPlanItemsBulk({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const deleteStudyPlanItemsBulkCola = encolable({
+  kind: "establecimiento.deleteStudyPlanItemsBulk",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Delete study plan items bulk", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: deleteStudyPlanItemsBulk,
+})

@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -16,7 +18,7 @@ interface UpdateSubjectInput {
   academicPeriodId?: number
 }
 
-async function updateSubject(input: UpdateSubjectInput): Promise<void> {
+async function updateSubject(input: UpdateSubjectInput, req?: AxiosRequestConfig): Promise<void> {
   await api.put(`/eval-col/areas/asignaturas/${input.subjectId}`, {
     FK_AREA_ASIGNATURA: input.areaGeneralId,
     NOMBRE_INTERNO: input.nombreInterno,
@@ -24,17 +26,17 @@ async function updateSubject(input: UpdateSubjectInput): Promise<void> {
     ORDEN_REPORTES: input.ordenReportes,
     COLOR: input.color,
     FK_ENFASIS: input.enfasisId,
-  })
+  }, req)
 }
 
 interface UseUpdateSubjectOptions {
-  mutationConfig?: MutationConfig<typeof updateSubject>
+  mutationConfig?: MutationConfig<typeof updateSubjectCola>
 }
 
 export function useUpdateSubject({ mutationConfig }: UseUpdateSubjectOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateSubject,
+    mutationFn: updateSubjectCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateSubjectRelated(queryClient)
@@ -42,3 +44,13 @@ export function useUpdateSubject({ mutationConfig }: UseUpdateSubjectOptions = {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateSubjectCola = encolable({
+  kind: "establecimiento.updateSubject",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Update subject", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: updateSubject,
+})

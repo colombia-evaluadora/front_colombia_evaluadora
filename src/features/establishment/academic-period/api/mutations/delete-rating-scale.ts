@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -6,18 +8,18 @@ import type { MutationResult } from "@/features/establishment/academic-period/ap
 import { invalidateRatingScaleRelated } from "./invalidate"
 
 // `fn_escala_eliminar` (id_query 54); el SSO no admite DELETE.
-function deleteRatingScale(codigo: number): Promise<MutationResult> {
-  return api.put(`/eval-col/escalas/${codigo}`)
+function deleteRatingScale(codigo: number, req?: AxiosRequestConfig): Promise<MutationResult> {
+  return api.put(`/eval-col/escalas/${codigo}`, req)
 }
 
 interface UseDeleteRatingScaleOptions {
-  mutationConfig?: MutationConfig<typeof deleteRatingScale>
+  mutationConfig?: MutationConfig<typeof deleteRatingScaleCola>
 }
 
 export function useDeleteRatingScale({ mutationConfig }: UseDeleteRatingScaleOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: deleteRatingScale,
+    mutationFn: deleteRatingScaleCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateRatingScaleRelated(queryClient)
@@ -25,3 +27,13 @@ export function useDeleteRatingScale({ mutationConfig }: UseDeleteRatingScaleOpt
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const deleteRatingScaleCola = encolable({
+  kind: "establecimiento.deleteRatingScale",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Delete rating scale", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: deleteRatingScale,
+})
