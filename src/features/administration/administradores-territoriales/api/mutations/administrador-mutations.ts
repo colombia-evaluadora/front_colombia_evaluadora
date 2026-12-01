@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { env } from "@/config/env"
 import { getErrorMessage } from "@/lib/api-client"
@@ -50,7 +52,7 @@ interface ActualizarRespuesta {
 
 // Igual que Superadministradores: el back guarda la persona y la cuenta y el
 // correo lo manda después el auth-center. Si ese paso falla, no se revierte.
-async function saveAdministrador({ id, ...datos }: SaveAdministradorVariables): Promise<SaveAdministradorResult> {
+async function saveAdministrador({ id, ...datos }: SaveAdministradorVariables, req?: AxiosRequestConfig): Promise<SaveAdministradorResult> {
   const body = {
     TIPO_DOCUMENTO: datos.tipoDocumento,
     NUMERO_DOCUMENTO: datos.numeroDocumento,
@@ -64,7 +66,7 @@ async function saveAdministrador({ id, ...datos }: SaveAdministradorVariables): 
   }
 
   if (id == null) {
-    const { resultado } = await evalCol.postRow<Resultado<CrearRespuesta>>("/administradores-territoriales", body)
+    const { resultado } = await evalCol.postRow<Resultado<CrearRespuesta>>("/administradores-territoriales", body, req)
     const correo = resultado.administrador.correo
     let enlaceFallido: string | null = null
     if (resultado.invitar && !env.ENABLE_API_MOCKING) {
@@ -84,8 +86,7 @@ async function saveAdministrador({ id, ...datos }: SaveAdministradorVariables): 
 
   const { resultado } = await evalCol.putRow<Resultado<ActualizarRespuesta>>(
     `/administradores-territoriales/${id}`,
-    body,
-  )
+    body, req)
   const nuevo = resultado.administrador.correo
   let enlaceFallido: string | null = null
   if (resultado.correoAnterior && !env.ENABLE_API_MOCKING) {
@@ -106,11 +107,11 @@ async function saveAdministrador({ id, ...datos }: SaveAdministradorVariables): 
 
 export function useSaveAdministrador({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof saveAdministrador> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof saveAdministradorCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: saveAdministrador,
+    mutationFn: saveAdministradorCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: administradorKeys.all })
@@ -120,20 +121,20 @@ export function useSaveAdministrador({
 }
 
 // Inactivo pierde el acceso y se cierran sus sesiones.
-async function setEstadoAdministrador({ id, activo }: { id: number; activo: boolean }) {
+async function setEstadoAdministrador({ id, activo }: { id: number; activo: boolean }, req?: AxiosRequestConfig) {
   const row = await evalCol.putRow<Resultado<AdministradorTerritorial>>(`/administradores-territoriales/${id}/estado`, {
     ACTIVO: activo,
-  })
+  }, req)
   return row.resultado
 }
 
 export function useEstadoAdministrador({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof setEstadoAdministrador> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof setEstadoAdministradorCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: setEstadoAdministrador,
+    mutationFn: setEstadoAdministradorCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: administradorKeys.all })
@@ -141,3 +142,21 @@ export function useEstadoAdministrador({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveAdministradorCola = encolable({
+  kind: "administradores-territoriales.saveAdministrador",
+  entityKey: porId("administradores-territoriales"),
+  describe: () => ({ titulo: "Save administrador", detalle: "", ruta: "/app" }),
+  invalidates: () => [administradorKeys.all],
+  send: saveAdministrador,
+})
+
+const setEstadoAdministradorCola = encolable({
+  kind: "administradores-territoriales.setEstadoAdministrador",
+  entityKey: porId("administradores-territoriales"),
+  describe: () => ({ titulo: "Set estado administrador", detalle: "", ruta: "/app" }),
+  invalidates: () => [administradorKeys.all],
+  send: setEstadoAdministrador,
+})

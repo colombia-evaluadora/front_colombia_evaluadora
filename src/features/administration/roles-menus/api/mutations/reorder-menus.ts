@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -13,18 +15,18 @@ import { navigationKeys } from "@/features/navigation/api/query-keys"
  * hermanos: si se mandaran de a uno, el menú quedaría con un orden a medio
  * aplicar ante cualquier error en el medio.
  */
-function reorderMenus(items: MenuOrderItem[]): Promise<void> {
-  return evalCol.put("/menus/order", { items })
+function reorderMenus(items: MenuOrderItem[], req?: AxiosRequestConfig): Promise<void> {
+  return evalCol.put("/menus/order", { items }, req)
 }
 
 interface UseReorderMenusOptions {
-  mutationConfig?: MutationConfig<typeof reorderMenus>
+  mutationConfig?: MutationConfig<typeof reorderMenusCola>
 }
 
 export function useReorderMenus({ mutationConfig }: UseReorderMenusOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: reorderMenus,
+    mutationFn: reorderMenusCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: roleMenuKeys.menus.all })
@@ -34,3 +36,13 @@ export function useReorderMenus({ mutationConfig }: UseReorderMenusOptions = {})
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const reorderMenusCola = encolable({
+  kind: "roles-menus.reorderMenus",
+  entityKey: porId("roles-menus"),
+  describe: () => ({ titulo: "Reorder menus", detalle: "", ruta: "/app" }),
+  invalidates: () => [roleMenuKeys.menus.all, navigationKeys.menu],
+  send: reorderMenus,
+})

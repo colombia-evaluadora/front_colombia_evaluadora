@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -15,18 +17,18 @@ interface UpdateRoleMenusInput {
 function updateRoleMenus({
   roleId,
   menus,
-}: UpdateRoleMenusInput): Promise<UpdateRoleMenusResult> {
-  return evalCol.putRow<UpdateRoleMenusResult>(`/roles/${roleId}/menus`, { menus })
+}: UpdateRoleMenusInput, req?: AxiosRequestConfig): Promise<UpdateRoleMenusResult> {
+  return evalCol.putRow<UpdateRoleMenusResult>(`/roles/${roleId}/menus`, { menus }, req)
 }
 
 interface UseUpdateRoleMenusOptions {
-  mutationConfig?: MutationConfig<typeof updateRoleMenus>
+  mutationConfig?: MutationConfig<typeof updateRoleMenusCola>
 }
 
 export function useUpdateRoleMenus({ mutationConfig }: UseUpdateRoleMenusOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateRoleMenus,
+    mutationFn: updateRoleMenusCola,
     ...mutationConfig,
     onSuccess: (data, variables, ...rest) => {
       queryClient.invalidateQueries({ queryKey: roleMenuKeys.roleMenus.detalle(variables.roleId) })
@@ -37,3 +39,13 @@ export function useUpdateRoleMenus({ mutationConfig }: UseUpdateRoleMenusOptions
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateRoleMenusCola = encolable({
+  kind: "roles-menus.updateRoleMenus",
+  entityKey: porId("roles-menus"),
+  describe: () => ({ titulo: "Update role menus", detalle: "", ruta: "/app" }),
+  invalidates: () => [navigationKeys.menu],
+  send: updateRoleMenus,
+})

@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { env } from "@/config/env"
 import { getErrorMessage } from "@/lib/api-client"
@@ -55,7 +57,7 @@ interface ActualizarRespuesta {
 async function saveSuperadministrador({
   id,
   ...datos
-}: SaveSuperadministradorVariables): Promise<SaveSuperadministradorResult> {
+}: SaveSuperadministradorVariables, req?: AxiosRequestConfig): Promise<SaveSuperadministradorResult> {
   const body = {
     TIPO_DOCUMENTO: datos.tipoDocumento,
     NUMERO_DOCUMENTO: datos.numeroDocumento,
@@ -69,8 +71,7 @@ async function saveSuperadministrador({
   if (id == null) {
     const { resultado } = await evalCol.postRow<Resultado<CrearRespuesta>>(
       "/superadministradores",
-      body,
-    )
+      body, req)
     const correo = resultado.superadministrador.correo
     let enlaceFallido: string | null = null
     // Sin handler MSW para el auth-center: con mocks se da por enviado.
@@ -91,8 +92,7 @@ async function saveSuperadministrador({
 
   const { resultado } = await evalCol.putRow<Resultado<ActualizarRespuesta>>(
     `/superadministradores/${id}`,
-    body,
-  )
+    body, req)
   const nuevo = resultado.superadministrador.correo
   let enlaceFallido: string | null = null
   if (resultado.correoAnterior) {
@@ -116,11 +116,11 @@ async function saveSuperadministrador({
 
 export function useSaveSuperadministrador({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof saveSuperadministrador> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof saveSuperadministradorCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: saveSuperadministrador,
+    mutationFn: saveSuperadministradorCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: superadministradorKeys.lista })
@@ -128,3 +128,13 @@ export function useSaveSuperadministrador({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveSuperadministradorCola = encolable({
+  kind: "superadministradores.saveSuperadministrador",
+  entityKey: porId("superadministradores"),
+  describe: () => ({ titulo: "Save superadministrador", detalle: "", ruta: "/app" }),
+  invalidates: () => [superadministradorKeys.lista],
+  send: saveSuperadministrador,
+})
