@@ -567,9 +567,9 @@ function Suspensiones({ activo }: { activo: boolean }) {
               <tr>
                 <th className="px-3 py-2 font-medium">Persona</th>
                 <th className="px-3 py-2 font-medium">Sedes</th>
+                <th className="px-3 py-2 font-medium">Origen</th>
                 <th className="px-3 py-2 font-medium">Desde</th>
                 <th className="px-3 py-2 font-medium">Aplicada por</th>
-                <th className="px-3 py-2 font-medium">Origen</th>
                 <th className="px-3 py-2 font-medium">Motivo</th>
                 <th className="px-3 py-2">
                   <span className="sr-only">Acciones</span>
@@ -581,9 +581,9 @@ function Suspensiones({ activo }: { activo: boolean }) {
                 <tr key={s.id} className="border-t align-top">
                   <td className="px-3 py-2 font-medium">{s.usuario}</td>
                   <td className="px-3 py-2">{etiquetaSedes(s.sedes ?? [], s.todasLasSedes ?? false)}</td>
+                  <td className="px-3 py-2">{etiquetaOrigen(s.origen ?? "DIRECTA")}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{fechaCorta(s.fecha)}</td>
                   <td className="px-3 py-2">{s.suspendidoPor ?? "—"}</td>
-                  <td className="px-3 py-2">{etiquetaOrigen(s.origen ?? "DIRECTA")}</td>
                   <td className="px-3 py-2">{s.motivo}</td>
                   <td className="px-3 py-2 text-right">
                     {s.puedeLevantar !== false && (
@@ -650,6 +650,7 @@ export function AccionesAdministradorMensajeria() {
   const { puedeSuspender } = useChatAccess()
   const esAdministrador = (useAuth().user?.roles ?? []).includes("CEVAL-RECTOR")
   const [abierto, setAbierto] = useState<"suspensiones" | "configuracion" | null>(null)
+  const establecimiento = useEstablishmentsOptionsQuery(abierto === "suspensiones").data?.[0]?.name
   if (!esAdministrador) return null
   return (
     <>
@@ -665,13 +666,21 @@ export function AccionesAdministradorMensajeria() {
       </Button>
       {abierto === "suspensiones" && (
         <Dialog open onOpenChange={(o) => !o && setAbierto(null)}>
-          <DialogContent className="sm:max-w-3xl">
+          {/* M.2.MOD.3: título con el establecimiento y «Cerrar» en el pie (sin X, regla de UI §13). */}
+          <DialogContent showCloseButton={false} className="sm:max-w-3xl">
             <DialogHeader>
-              <DialogTitle>Suspensiones de la mensajería</DialogTitle>
+              <DialogTitle className="text-balance break-words">
+                Suspensiones de la mensajería{establecimiento ? ` — ${establecimiento}` : ""}
+              </DialogTitle>
             </DialogHeader>
             <div className="max-h-[60vh] overflow-y-auto">
               <Suspensiones activo />
             </div>
+            <DialogFooter>
+              <Button variant="outline" color="neutral" onClick={() => setAbierto(null)}>
+                Cerrar
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
