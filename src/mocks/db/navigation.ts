@@ -99,16 +99,6 @@ export const navigationMenu: MockMenu[] = [
     }),
   ),
   {
-    id: 14,
-    name: "Pre-matrícula",
-    icon: "",
-    path: "/app/cobertura/pre-matricula",
-    menuOrder: 1,
-    type: "ITEM",
-    idParent: 12,
-    roleIds: [1, 2],
-  },
-  {
     id: 16,
     name: "Matricula",
     icon: "",

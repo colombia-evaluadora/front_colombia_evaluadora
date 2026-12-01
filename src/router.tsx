@@ -23,7 +23,6 @@ import {
   restorePasswordSearchSchema,
 } from "@/features/auth/api/schema"
 import {
-  preMatriculaSearchSchema,
   matriculaSearchSchema,
 } from "@/features/coverage/shared/api/schema"
 import { inscripcionReservasSearchSchema } from "@/features/coverage/inscripcion-reservas/api/schema"
@@ -696,19 +695,6 @@ export const coberturaReservaCupoRoute = createRoute({
   beforeLoad: () => {
     throw redirect({ to: paths.app.coberturaInscritos.getHref(), replace: true })
   },
-})
-
-const PreMatriculaPage = lazyRouteComponent(
-  () => import("@/features/coverage/pre-matricula/pages/pre-matricula-page"),
-  "PreMatriculaPage"
-)
-
-export const coberturaPreMatriculaRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.coberturaPreMatricula.path,
-  validateSearch: preMatriculaSearchSchema,
-  staticData: { breadcrumb: [COBERTURA_CRUMB, { label: "Pre-matrícula" }] },
-  component: PreMatriculaPage,
 })
 
 // Ítem de menú "Inscripciones": vista Inscripción y reservas (Cobertura, Sección 3).
@@ -2938,7 +2924,6 @@ const routeTree = rootRoute.addChildren([
     appIndexRoute,
     sinAccesoRoute,
     coberturaReservaCupoRoute,
-    coberturaPreMatriculaRoute,
     coberturaInscritosRoute,
     coberturaInscritoDetalleRoute,
     coberturaReservaDetalleRoute,

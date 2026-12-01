@@ -9,7 +9,6 @@ import { canAccessPath } from "@/features/navigation/lib/route-access"
  */
 const MENU = {
   inscritos: "/app/cobertura/inscritos",
-  preMatricula: "/app/cobertura/pre-matricula",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
   promocion: "/app/cobertura/promocion-nivelacion",
@@ -76,7 +75,6 @@ const ROUTE_OWNERS: Record<string, Owner> = {
 
   // Sin ítem de menú: bloqueada para todos.
   "/app/cobertura/reserva-de-cupo": NONE,
-  "/app/cobertura/pre-matricula": MENU.preMatricula,
   "/app/cobertura/inscritos": MENU.inscritos,
   "/app/cobertura/inscritos/$enrollmentId": MENU.inscritos,
   "/app/cobertura/inscritos/inscripciones/$inscripcionId": MENU.inscritos,
