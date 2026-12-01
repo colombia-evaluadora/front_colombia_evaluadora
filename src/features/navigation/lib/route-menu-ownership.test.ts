@@ -227,6 +227,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/gestion-estudiantil/inclusion/orientacion/atencion/$atencionId": MENU.inclusion,
   "/app/gestion-estudiantil/inclusion/piar/$piarId": MENU.inclusion,
   "/app/gestion-estudiantil/inclusion/piar/$piarId/historial": MENU.inclusion,
+  "/app/gestion-estudiantil/inclusion/historia/$historiaId": MENU.inclusion,
   "/app/gestion-estudiantil/inclusion/piar/ajustes/$ajusteId/escalamiento": MENU.inclusion,
   "/app/gestion-estudiantil/observador": MENU.observador,
   "/app/gestion-estudiantil/observador/nueva": MENU.observador,

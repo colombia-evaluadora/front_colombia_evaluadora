@@ -25,6 +25,9 @@ export function usePiarAccess() {
   return {
     cargando: q.isPending,
     veListado: Boolean(a?.puede_ver_piar),
+    // `/inclusion/acceso` no trae bandera de historia escolar: con acceso a Inclusión se muestra la pestaña y el gate
+    // INCLUSION_HISTORIA_ESCOLAR/VER del listado responde 42501 a quien no la tenga.
+    veHistoria: Boolean(a?.puede_ver),
     veOrientacion: Boolean(a?.puede_ver_orientacion),
     veAvisoSinPiar: Boolean(a?.puede_ver_aviso_sin_piar),
     veInforme: Boolean(a?.puede_ver_informe),

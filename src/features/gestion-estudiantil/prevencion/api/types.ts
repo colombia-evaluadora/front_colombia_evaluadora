@@ -514,6 +514,45 @@ export interface ValoracionesQueryFilters {
   ANULADAS: boolean
 }
 
+/** Fila de `GET /indicadores/extraedad`: un indicador por establecimiento (nivel y umbrales null sin umbrales o sin casos). */
+export interface IndicadorExtraedadRow {
+  indicador: string
+  fk_testablecimiento: number
+  total: number
+  numerador: number
+  a_tiempo: number
+  tarde: number
+  vencidos: number
+  pendientes: number
+  exigibles: number
+  en_curso_vencidos: number
+  excl_retirado: number
+  excl_cerrada: number
+  excl_sin_parametros: number
+  resultado_pct: number | null
+  resultado_a_tiempo_pct: number | null
+  plazo_dias: number | null
+  umbral_medio: number | null
+  umbral_alto: number | null
+  nivel: string | null
+}
+
+export interface IndicadoresExtraedadFilters {
+  ESTABLECIMIENTO: number
+  PERIODO_ACADEMICO: number | null
+  SEDE: number | null
+  JORNADA: number | null
+}
+
+/** Cuerpo de `PUT /indicadores/extraedad/parametros`. */
+export interface GuardarParametroIndicadorInput {
+  ESTABLECIMIENTO: number
+  INDICADOR: string
+  PLAZO_DIAS: number | null
+  UMBRAL_MEDIO: number | null
+  UMBRAL_ALTO: number | null
+}
+
 export interface IndicadoresFiltros {
   periodoAcademico: string
   periodo: string

@@ -9,7 +9,7 @@ import { invalidateAcademicPeriodRelated } from "./invalidate"
 
 // Soft delete expuesto como PUT.
 function deleteAcademicPeriod(id: number, req?: AxiosRequestConfig): Promise<MutationResult> {
-  return api.put(`/eval-col/periodos-academicos/${id}`, req)
+  return api.put(`/eval-col/periodos-academicos/${id}`, undefined, req)
 }
 
 interface UseDeleteAcademicPeriodOptions {

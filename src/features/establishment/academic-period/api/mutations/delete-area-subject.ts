@@ -8,7 +8,7 @@ import type { MutationResult } from "@/features/establishment/academic-period/ap
 import { invalidateAreaSubjectRelated } from "./invalidate"
 
 function deleteAreaSubject(codigo: number, req?: AxiosRequestConfig): Promise<MutationResult> {
-  return api.put(`/eval-col/areas/eliminar/${codigo}`, req)
+  return api.put(`/eval-col/areas/eliminar/${codigo}`, undefined, req)
 }
 
 interface UseDeleteAreaSubjectOptions {

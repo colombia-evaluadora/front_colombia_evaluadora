@@ -1,7 +1,7 @@
 "use no memo"
 
 import { useState, type ReactNode } from "react"
-import type { ColumnDef } from "@tanstack/react-table"
+import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table"
 import { useRouter } from "@tanstack/react-router"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -39,6 +39,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
+import { columnasCsv } from "@/lib/columnas-export"
 import { Paginas, usePaginado } from "./paginado-territorial"
 import { AccionFila as Accion, useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 import { getErrorMessage } from "@/lib/api-client"
@@ -123,30 +124,25 @@ function useIrA() {
     navigate({ search: (prev) => ({ ...prev, terrEE, terrOrientar }) })
 }
 
-/** Exporta la lista tal como se ve (CSV con BOM para que Excel lea las tildes). */
-function exportar(filas: SeguimientoEstablecimiento[]) {
-  const cab = [
-    "Establecimiento",
-    "Cursando",
-    "Reservadas",
-    "Sin continuidad",
-    "Omitidos",
-    "Traslados pendientes",
-    "Días del más antiguo",
-  ]
-  exportarCsv(
-    "seguimiento-reservas-traslados.csv",
-    cab,
-    filas.map((f) => [
-      f.establecimiento,
-      f.cursando,
-      f.reservadas,
-      f.sinContinuidad,
-      f.omitidos,
-      f.trasladosPendientes,
-      f.diasMasAntiguo ?? "",
-    ]),
-  )
+// Cada columna de la tabla con su valor: el id de la columna es el campo de la fila.
+const CSV_SEGUIMIENTO = Object.fromEntries(
+  (
+    [
+      ["establecimiento", "Establecimiento"],
+      ["cursando", "Cursando"],
+      ["reservadas", "Reservadas"],
+      ["sinContinuidad", "Sin continuidad"],
+      ["omitidos", "Omitidos"],
+      ["trasladosPendientes", "Traslados pendientes"],
+      ["diasMasAntiguo", "Días del más antiguo"],
+    ] as const
+  ).map(([id, titulo]) => [id, [[titulo, (f: SeguimientoEstablecimiento) => f[id] ?? ""] as const]]),
+)
+
+/** Exporta la lista con las columnas visibles, en su orden (CSV con BOM para que Excel lea las tildes). */
+function exportar(table: TanstackTable<SeguimientoEstablecimiento>, filas: SeguimientoEstablecimiento[]) {
+  const { cabecera, fila } = columnasCsv(table, CSV_SEGUIMIENTO)
+  exportarCsv("seguimiento-reservas-traslados.csv", cabecera, filas.map(fila))
 }
 
 // --- Lista ----------------------------------------------------------------------
@@ -284,7 +280,7 @@ export function SeguimientoSeccion() {
             variant="outline"
             color="neutral"
             disabled={!filas.length}
-            onClick={() => exportar(filas)}
+            onClick={() => exportar(table, filas)}
           >
             <FileDownloadOutlinedIcon data-icon="inline-start" />
             Exportar reservas y traslados

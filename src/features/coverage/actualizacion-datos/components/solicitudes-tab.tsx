@@ -15,6 +15,7 @@ import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { fetchArchivoViewUrl } from "@/lib/files"
 import { downloadReport } from "@/lib/report-client"
+import { columnasExport, publicarColumnasExport } from "@/lib/columnas-export"
 import { coberturaActualizacionDatosRoute } from "@/router"
 
 import { filtrosSolicitudes, MENU_ACTUALIZACION, useSolicitudesQuery } from "@/features/coverage/actualizacion-datos/api/actualizacion"
@@ -97,6 +98,17 @@ const texto = (id: keyof SolicitudCorreccion, title: string): ColumnDef<Solicitu
   enableSorting: false,
 })
 
+// Columna de la tabla → columnas del reporte (reporting-service). El estado lleva la decisión y su motivo.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  solicitante: ["solicitante"],
+  estudiante: ["estudiante"],
+  dato: ["dato"],
+  valorActual: ["valor_actual"],
+  valorSolicitado: ["valor_solicitado"],
+  fecha: ["fecha"],
+  estado: ["estado", "motivo", "motivo_decision", "decidido_por", "fecha_decision"],
+}
+
 function columnas(onAbrir: (s: SolicitudCorreccion, d: Dialogo) => void): ColumnDef<SolicitudCorreccion>[] {
   return [
     texto("solicitante", "Solicitante"),
@@ -152,7 +164,11 @@ function ExportarExcel() {
   const [pendiente, setPendiente] = useState(false)
   async function exportar() {
     setPendiente(true)
-    const r = await downloadReport("actualizacion-datos-solicitudes", { format: "excel", filters: filtrosSolicitudes(search) })
+    const r = await downloadReport("actualizacion-datos-solicitudes", {
+      format: "excel",
+      filters: filtrosSolicitudes(search),
+      columns: columnasExport("actualizacion-datos-solicitudes"),
+    })
     setPendiente(false)
     if (r.status === "error") notify(r.message, { variant: "error" })
   }
@@ -187,6 +203,7 @@ export function SolicitudesTab({ pestanas }: { pestanas: ReactNode }) {
     setSorting,
     columnVisibilityStorageKey: "table-actualizacion-solicitudes",
   })
+  publicarColumnasExport("actualizacion-datos-solicitudes", table, COLUMNAS_EXPORT)
 
   const setSearch = (patch: Partial<typeof search>) => navigate({ search: (prev) => ({ ...prev, ...patch, page: 0 }), replace: true })
   const estado = search.estado ?? "PENDIENTE"

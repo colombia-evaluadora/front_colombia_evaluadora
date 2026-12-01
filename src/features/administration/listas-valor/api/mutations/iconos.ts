@@ -43,7 +43,7 @@ async function setEstadoIcono({ id, habilitado }: { id: number; habilitado: bool
 
 // Baja lógica; 409 si alguna valoración lo usa.
 function deleteIcono({ id }: { id: number }, req?: AxiosRequestConfig) {
-  return evalCol.put(`/listas-valor/iconos/${id}/eliminar`, req)
+  return evalCol.put(`/listas-valor/iconos/${id}/eliminar`, undefined, req)
 }
 
 // ORDEN lleva TODOS los pk en el orden nuevo, como string JSON (mismo contrato que /categorias/:C/orden).

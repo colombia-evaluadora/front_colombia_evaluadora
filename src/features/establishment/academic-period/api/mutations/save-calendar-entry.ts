@@ -36,7 +36,7 @@ function saveCalendarEntry({
 
 // Baja lógica, como el resto del feature.
 function deleteCalendarEntry({ id }: { id: number; academicPeriodId: number }, req?: AxiosRequestConfig): Promise<unknown> {
-  return api.patch(`/eval-col/calendario/${id}/eliminar`, req)
+  return api.patch(`/eval-col/calendario/${id}/eliminar`, undefined, req)
 }
 
 export function useSaveCalendarEntry({
