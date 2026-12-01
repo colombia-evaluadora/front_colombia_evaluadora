@@ -15,7 +15,7 @@ interface DeleteEvaluationPeriodInput {
 function deleteEvaluationPeriod({
   id,
 }: DeleteEvaluationPeriodInput, req?: AxiosRequestConfig): Promise<unknown> {
-  return api.put(`/eval-col/periodo-evaluacion/${id}`, req)
+  return api.put(`/eval-col/periodo-evaluacion/${id}`, undefined, req)
 }
 
 interface UseDeleteEvaluationPeriodOptions {

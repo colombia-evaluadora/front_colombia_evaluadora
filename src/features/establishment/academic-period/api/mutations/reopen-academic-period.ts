@@ -18,7 +18,7 @@ function reopenAcademicPeriod({ id, motivo, cerrarEl }: { id: number; motivo: st
 // `PUT /eval-col/periodos-academicos/:id/cerrar`: vuelve a Cerrado un período
 // reabierto antes de su fecha "Cerrar de nuevo el".
 function closeAcademicPeriod({ id }: { id: number }, req?: AxiosRequestConfig) {
-  return api.put(`/eval-col/periodos-academicos/${id}/cerrar`, req)
+  return api.put(`/eval-col/periodos-academicos/${id}/cerrar`, undefined, req)
 }
 
 function usePeriodStateMutation<TVars>(

@@ -23,7 +23,7 @@ async function updateRatingScale({
   academicPeriodId,
   values,
 }: UpdateRatingScaleInput, req?: AxiosRequestConfig): Promise<MutationResult> {
-  await api.put(`/eval-col/escalas/${codigo}`, req)
+  await api.put(`/eval-col/escalas/${codigo}`, undefined, req)
   const [refs] = await resolveRatingScaleRefs([values])
   return api.post("/eval-col/escalas", {
     ACADEMIC_PERIOD_ID: academicPeriodId,
