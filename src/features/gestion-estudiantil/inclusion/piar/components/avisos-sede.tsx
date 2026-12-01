@@ -173,7 +173,12 @@ export function AvisoSedeSinResponsable({ enabled }: { enabled: boolean }) {
     <div className="grid gap-3">
       {grupos.map((g) => (
         <AvisoPiar key={`${g.sede}-${g.jornada}`} tipo="error">
-          {g.sede} · {g.jornada} no tiene un Profesional de orientación activo y tiene {plural(g.n)} con condición especial sin PIAR. Asigne el rol a un funcionario (docente de apoyo, docente de aula o directivo).
+          {g.sede} · {g.jornada} no tiene un Profesional de orientación activo y tiene {plural(g.n)} con condición especial sin PIAR.{" "}
+          {/* Como el prototipo: el rol se asigna desde Funcionarios (docente de apoyo, docente de aula o directivo). */}
+          <Link className="text-primary underline-offset-2 hover:underline" to={paths.app.establishments.officials.getHref()}>
+            Asignar el rol a un funcionario
+          </Link>
+          .
         </AvisoPiar>
       ))}
       <Buscador id="aviso-sede-sin-responsable-search" value={buscar} onChange={setBuscar} />
