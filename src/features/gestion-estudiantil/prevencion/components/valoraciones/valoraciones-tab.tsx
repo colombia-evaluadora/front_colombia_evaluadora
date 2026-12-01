@@ -67,7 +67,8 @@ export function ValoracionesTab({ tabs }: Props) {
       } else if (planId != null) {
         if (accion === "avance") dialogos.abrir({ dialogo: "avance", planId, estudiante })
         else if (accion === "aceptacion") dialogos.abrir({ dialogo: "aceptacion", planId, estudiante })
-        else if (accion === "marcar") dialogos.abrir({ dialogo: "marcar", planId, estudiante })
+        else if (accion === "marcar-superado") dialogos.abrir({ dialogo: "marcar", planId, estudiante, estado: "SUPERADO" })
+        else if (accion === "marcar-incumplido") dialogos.abrir({ dialogo: "marcar", planId, estudiante, estado: "INCUMPLIDO" })
         else if (accion === "anular-plan") dialogos.abrir({ dialogo: "anular-plan", planId, estudiante })
         else if (accion === "modificar") irPlanEditar(planId)
       }
