@@ -8,6 +8,9 @@ import { paths } from "@/config/paths"
 import { evalCol } from "@/lib/eval-col-client"
 import type { ExportResult } from "@/features/establishment/institution/api/types/export"
 
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import { MENU_BAP_IMPORTADA, useBapImportadaResumenQuery, useEstablecimientoBap } from "@/features/gestion-estudiantil/inclusion/orientacion/api/bap-importada"
+import { BannerBapImportada, ListaBapImportada } from "@/features/gestion-estudiantil/inclusion/orientacion/components/bap-importada"
 import { useAtencionesQuery, useRemisionesQuery } from "@/features/gestion-estudiantil/inclusion/orientacion/api/query/use-orientacion-query"
 import { FILTROS_VACIOS, type AtencionDetalle, type OrientacionFiltros } from "@/features/gestion-estudiantil/inclusion/orientacion/api/types"
 import { DialogMarcarBap, type MarcaBap } from "@/features/gestion-estudiantil/inclusion/orientacion/components/dialogs/dialog-marcar-bap"
@@ -37,7 +40,11 @@ export function TabOrientacion() {
   const [ordenA, setOrdenA] = useState<SortingState>([])
   const remisiones = useRemisionesQuery({ search, filtros, pageIndex: pagR.i, pageSize: pagR.s, orden: ordenServidor(ordenR, ORDEN_REMISIONES) })
   const atenciones = useAtencionesQuery({ search, filtros, pageIndex: pagA.i, pageSize: pagA.s, orden: ordenServidor(ordenA, ORDEN_ATENCIONES) })
-  const hayFiltros = Boolean(search) || Object.values(filtros).some(Boolean)
+  const bapPermiso = useMenuPermission(MENU_BAP_IMPORTADA)
+  const establecimientoBap = useEstablecimientoBap()
+  const [revisandoBap, setRevisandoBap] = useState(false)
+  const resumenBap = useBapImportadaResumenQuery(establecimientoBap, bapPermiso.puedeVer)
+  const hayFiltros =Boolean(search) || Object.values(filtros).some(Boolean)
   const descargar = async (p: Promise<ExportResult>) => {
     const r = await p
     setAviso(r.status === "error" ? "No pudimos generar el documento. Inténtelo de nuevo en unos minutos." : null)
@@ -60,6 +67,12 @@ export function TabOrientacion() {
   return (
     <div className="flex flex-col gap-5">
       {aviso && <AvisoPiar tipo="error">{aviso}</AvisoPiar>}
+      {bapPermiso.puedeVer && !revisandoBap && (resumenBap.data?.pendientes ?? 0) > 0 && (
+        <BannerBapImportada pendientes={resumenBap.data?.pendientes ?? 0} onRevisar={() => setRevisandoBap(true)} />
+      )}
+      {bapPermiso.puedeVer && revisandoBap && (
+        <ListaBapImportada establecimiento={establecimientoBap} puedeEditar={bapPermiso.puedeEditar} onCerrar={() => setRevisandoBap(false)} />
+      )}
       <SearchOrientacion
         search={search}
         filtros={filtros}
