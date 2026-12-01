@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
-import { ChatCircleTextIcon, InfoIcon, WarningIcon } from "@/components/ui/icons"
+import { ChatCircleTextIcon, InfoIcon, PaperclipIcon, WarningIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { chatRoute } from "@/router"
@@ -562,6 +562,20 @@ function ChatContent() {
                 <p className="shrink-0 border-t px-5 py-4 text-center text-sm text-muted-foreground">
                   En este foro no se pueden enviar mensajes.
                 </p>
+              ) : sinEscritura === SIN_ESCRITURA_SUSPENDIDA ? (
+                // M.2.MOD.4: con la suspensión, el área de redacción se ve pero queda inactiva.
+                <div className="flex shrink-0 items-center gap-2 border-t px-3 py-3 md:px-5">
+                  <input
+                    disabled
+                    aria-label="Mensaje"
+                    placeholder="No puede enviar mensajes mientras dure la suspensión"
+                    className="h-9 min-w-0 flex-1 rounded-md border bg-muted/40 px-3 text-sm placeholder:text-muted-foreground"
+                  />
+                  <Button size="icon" variant="outline" color="neutral" disabled aria-label="Adjuntar">
+                    <PaperclipIcon />
+                  </Button>
+                  <Button disabled>Enviar</Button>
+                </div>
               ) : sinEscritura ? (
                 <p role="status" className="shrink-0 border-t px-5 py-4 text-center text-sm text-muted-foreground">
                   {sinEscritura}
