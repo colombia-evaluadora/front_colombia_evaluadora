@@ -336,7 +336,7 @@ function DetalleDialog({ id, onClose }: { id: number; onClose: () => void }) {
         ) : q.isError || !d ? (
           <p className="text-sm text-muted-foreground">{q.isError ? getErrorMessage(q.error) : "El comunicado no existe."}</p>
         ) : (
-          <div className="min-h-0 space-y-3 overflow-y-auto text-sm">
+          <div className="min-h-0 space-y-3 overflow-x-hidden overflow-y-auto pb-1 text-sm [overflow-wrap:anywhere]">
             <dl className="text-xs text-muted-foreground">
               <div>
                 <dt className="inline">Establecimiento: </dt>
