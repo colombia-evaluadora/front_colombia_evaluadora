@@ -8,7 +8,9 @@ import { BASE_PREVENCION } from "@/features/gestion-estudiantil/prevencion/api/q
 import type {
   AccesoPrevencion,
   IndicadorGestionRow,
+  IndicadorExtraedadRow,
   IndicadorRow,
+  IndicadoresExtraedadFilters,
   IndicadoresQueryFilters,
   ParametrosRiesgo,
 } from "@/features/gestion-estudiantil/prevencion/api/types"
@@ -38,6 +40,20 @@ export function useIndicadoresQuery(filters: IndicadoresQueryFilters | null) {
     queryKey: prevencionKeys.indicadores(filters),
     queryFn: () => fetchIndicadores(filters),
     enabled: filters != null,
+    placeholderData: (prev) => prev,
+  })
+}
+
+export const fetchIndicadoresExtraedad = (filters: IndicadoresExtraedadFilters) =>
+  evalCol.getRows<IndicadorExtraedadRow>(`${BASE_PREVENCION}/indicadores/extraedad${queryString({ ...filters })}`)
+
+/** `GET /indicadores/extraedad`: se pide solo con el menú PREVENCION_INDICADORES (VER); los errores del back van tal cual. */
+export function useIndicadoresExtraedadQuery(filters: IndicadoresExtraedadFilters | null, enabled = true) {
+  return useQuery({
+    queryKey: prevencionKeys.indicadoresExtraedad(filters),
+    queryFn: () => fetchIndicadoresExtraedad(filters as IndicadoresExtraedadFilters),
+    enabled: enabled && filters != null,
+    retry: false,
     placeholderData: (prev) => prev,
   })
 }

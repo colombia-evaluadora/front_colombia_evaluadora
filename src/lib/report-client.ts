@@ -92,6 +92,7 @@ export type ReportKey =
   | "inscripcion-lista-sorteo"
   | "prevencion-indicadores"
   | "prevencion-indicadores"
+  | "prevencion-indicadores-extraedad"
   | "prevencion-simpade"
   | "prevencion-embarazo-siuce"
   | "prevencion-consumo-siuce"
