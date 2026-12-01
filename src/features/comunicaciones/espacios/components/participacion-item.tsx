@@ -99,6 +99,8 @@ export function ParticipacionItem({
       className={cn(
         burbuja ? "flex flex-col gap-1" : "rounded-md border p-3",
         burbuja && (propia ? "items-end" : "items-start"),
+        // M.3.CHA.2: la oculta va en una sola línea, «Autor · hora · Oculta por el moderador.», en cursiva.
+        burbuja && p.oculta && "flex-row flex-wrap items-center gap-1 text-sm text-muted-foreground italic",
         columnas && "md:grid md:grid-cols-[9rem_minmax(0,1fr)_auto] md:gap-x-4",
         !burbuja && p.meMenciona && "border-yellow-stroke bg-yellow-22/60",
       )}
@@ -210,7 +212,13 @@ export function ParticipacionItem({
         )}
       >
         {p.oculta ? (
-          <p className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground italic">
+          <p
+            className={cn(
+              "flex items-start gap-1.5 text-sm text-muted-foreground italic",
+              burbuja ? "items-center" : "mt-1",
+            )}
+          >
+            {burbuja && <span aria-hidden>·</span>}
             <EyeSlashIcon aria-hidden className="mt-0.5 size-4 shrink-0 not-italic" />
             Oculta por el moderador.
             {esDocente && p.motivoOculta ? ` Motivo: ${p.motivoOculta}` : ""}
