@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { invalidateListaValor } from "@/features/establishment/academic-period/api/query/fetch-select-category"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -51,7 +53,7 @@ async function saveValor({
   padre,
   orden,
   marcas,
-}: SaveValorVariables) {
+}: SaveValorVariables, req?: AxiosRequestConfig) {
   const row =
     id == null
       ? await evalCol.postRow<Resultado<ListaValor>>("/listas-valor", {
@@ -63,24 +65,24 @@ async function saveValor({
           PADRE: padre,
           ORDEN: orden,
           ...marcasBody(marcas),
-        })
+        }, req)
       : await evalCol.putRow<Resultado<ListaValor>>(`/listas-valor/${id}`, {
           NOMBRE: nombre,
           ETIQUETA: etiqueta,
           ACCION: accion,
           PADRE: padre,
           ...marcasBody(marcas),
-        })
+        }, req)
   return row.resultado
 }
 
 export function useSaveValor({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof saveValor> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof saveValorCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: saveValor,
+    mutationFn: saveValorCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: listaValorKeys.all })
@@ -89,3 +91,13 @@ export function useSaveValor({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveValorCola = encolable({
+  kind: "listas-valor.saveValor",
+  entityKey: porId("listas-valor"),
+  describe: () => ({ titulo: "Save valor", detalle: "", ruta: "/app" }),
+  invalidates: () => [listaValorKeys.all],
+  send: saveValor,
+})

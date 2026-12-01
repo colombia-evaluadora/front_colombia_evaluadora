@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 
@@ -32,7 +34,7 @@ export function leerResultadoRegistrar(raw: RespuestaRegistrar): DiariaRegistrar
   }
 }
 
-async function registrarAsistenciaDiaria({ REGISTROS, ...body }: DiariaRegistrarInput) {
+async function registrarAsistenciaDiaria({ REGISTROS, ...body }: DiariaRegistrarInput, req?: AxiosRequestConfig) {
   const registros = REGISTROS
     ? await Promise.all(
         REGISTROS.map(async (r) => ({
@@ -44,14 +46,14 @@ async function registrarAsistenciaDiaria({ REGISTROS, ...body }: DiariaRegistrar
   const raw = await api.post<RespuestaRegistrar>("/eval-col/asistencias/diaria/registrar", {
     ...body,
     ...(registros && { REGISTROS: registros }),
-  })
+  }, req)
   return leerResultadoRegistrar(raw)
 }
 
 export function useAsistenciaDiariaRegistrarMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: registrarAsistenciaDiaria,
+    mutationFn: registrarAsistenciaDiariaCola,
     onSuccess: () => {
       // El día se reparte por clase: cambian también las vistas por clase y el planeador.
       queryClient.invalidateQueries({ queryKey: asistenciaKeys.all })
@@ -61,17 +63,35 @@ export function useAsistenciaDiariaRegistrarMutation() {
 }
 
 /** Regla 109: `PATCH /asistencias/diaria/:ID/justificar`; FUENTE es obligatoria (no se quita por aquí). */
-async function justificarAsistenciaDiaria({ pk, justificacion, fuente }: { pk: number; justificacion: string; fuente: number }) {
-  await api.patch(`/eval-col/asistencias/diaria/${pk}/justificar`, { JUSTIFICACION: justificacion, FUENTE: fuente })
+async function justificarAsistenciaDiaria({ pk, justificacion, fuente }: { pk: number; justificacion: string; fuente: number }, req?: AxiosRequestConfig) {
+  await api.patch(`/eval-col/asistencias/diaria/${pk}/justificar`, { JUSTIFICACION: justificacion, FUENTE: fuente }, req)
 }
 
 export function useAsistenciaDiariaJustificarMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: justificarAsistenciaDiaria,
+    mutationFn: justificarAsistenciaDiariaCola,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: asistenciaKeys.all })
       invalidarPlaneadorPorAsistencia(queryClient)
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const registrarAsistenciaDiariaCola = encolable({
+  kind: "asistencia.registrarAsistenciaDiaria",
+  entityKey: porId("asistencia"),
+  describe: () => ({ titulo: "Registrar asistencia diaria", detalle: "", ruta: "/app" }),
+  invalidates: () => [asistenciaKeys.all],
+  send: registrarAsistenciaDiaria,
+})
+
+const justificarAsistenciaDiariaCola = encolable({
+  kind: "asistencia.justificarAsistenciaDiaria",
+  entityKey: porId("asistencia"),
+  describe: () => ({ titulo: "Justificar asistencia diaria", detalle: "", ruta: "/app" }),
+  invalidates: () => [asistenciaKeys.all],
+  send: justificarAsistenciaDiaria,
+})

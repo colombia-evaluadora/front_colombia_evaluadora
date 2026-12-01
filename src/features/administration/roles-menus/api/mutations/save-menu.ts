@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -22,20 +24,20 @@ interface SaveMenuInput extends MenuFormValues {
   id?: number
 }
 
-function saveMenu({ id, ...values }: SaveMenuInput): Promise<MenuNode> {
+function saveMenu({ id, ...values }: SaveMenuInput, req?: AxiosRequestConfig): Promise<MenuNode> {
   return id == null
-    ? evalCol.postRow<MenuNode>("/menus", values)
-    : evalCol.patchRow<MenuNode>(`/menus/${id}`, values)
+    ? evalCol.postRow<MenuNode>("/menus", values, req)
+    : evalCol.patchRow<MenuNode>(`/menus/${id}`, values, req)
 }
 
 interface UseSaveMenuOptions {
-  mutationConfig?: MutationConfig<typeof saveMenu>
+  mutationConfig?: MutationConfig<typeof saveMenuCola>
 }
 
 export function useSaveMenu({ mutationConfig }: UseSaveMenuOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: saveMenu,
+    mutationFn: saveMenuCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: roleMenuKeys.menus.all })
@@ -44,3 +46,13 @@ export function useSaveMenu({ mutationConfig }: UseSaveMenuOptions = {}) {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveMenuCola = encolable({
+  kind: "roles-menus.saveMenu",
+  entityKey: porId("roles-menus"),
+  describe: () => ({ titulo: "Save menu", detalle: "", ruta: "/app" }),
+  invalidates: () => [roleMenuKeys.menus.all, navigationKeys.menu],
+  send: saveMenu,
+})

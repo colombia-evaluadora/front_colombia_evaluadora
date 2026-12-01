@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -50,16 +52,15 @@ async function updatePromotionCriteria({
   academicPeriodId,
   gradeId,
   values,
-}: UpdatePromotionCriteriaInput): Promise<MutationResult> {
+}: UpdatePromotionCriteriaInput, req?: AxiosRequestConfig): Promise<MutationResult> {
   const body = toPromotionCriteriaRequest(gradeId, values)
   return api.put(
     `/eval-col/periodos/${academicPeriodId}/criterio-promocion`,
-    body
-  )
+    body, req)
 }
 
 interface UseUpdatePromotionCriteriaOptions {
-  mutationConfig?: MutationConfig<typeof updatePromotionCriteria>
+  mutationConfig?: MutationConfig<typeof updatePromotionCriteriaCola>
 }
 
 export function useUpdatePromotionCriteria({
@@ -67,7 +68,7 @@ export function useUpdatePromotionCriteria({
 }: UseUpdatePromotionCriteriaOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updatePromotionCriteria,
+    mutationFn: updatePromotionCriteriaCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: academicPeriodKeys.promotionCriteria.all })
@@ -75,3 +76,13 @@ export function useUpdatePromotionCriteria({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updatePromotionCriteriaCola = encolable({
+  kind: "establecimiento.updatePromotionCriteria",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Update promotion criteria", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [academicPeriodKeys.promotionCriteria.all],
+  send: updatePromotionCriteria,
+})

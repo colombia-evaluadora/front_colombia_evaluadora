@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { create } from "@/features/establishment/institution/api/mutations/create"
 import type { MutationConfig } from "@/lib/react-query"
@@ -13,19 +15,19 @@ interface CreateEstablishmentInput {
 
 // `create` toma dos argumentos y `mutationFn` solo pasa uno: se envuelve para
 // que las variables de la mutación sean un objeto, igual que en `useUpdate`.
-function createEstablishmentMutation({ values, logo }: CreateEstablishmentInput) {
+function createEstablishmentMutation({ values, logo }: CreateEstablishmentInput, _req?: AxiosRequestConfig) {
   return create(values, logo)
 }
 
 interface UseCreateOptions {
-  mutationConfig?: MutationConfig<typeof createEstablishmentMutation>
+  mutationConfig?: MutationConfig<typeof createEstablishmentMutationCola>
 }
 
 export function useCreate({ mutationConfig }: UseCreateOptions = {}) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: createEstablishmentMutation,
+    mutationFn: createEstablishmentMutationCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: establishmentKeys.all })
@@ -33,3 +35,13 @@ export function useCreate({ mutationConfig }: UseCreateOptions = {}) {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const createEstablishmentMutationCola = encolable({
+  kind: "establecimiento.createEstablishmentMutation",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Create establishment mutation", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [establishmentKeys.all],
+  send: createEstablishmentMutation,
+})

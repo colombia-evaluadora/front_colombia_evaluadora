@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -38,12 +40,12 @@ export interface SaveCampusSpecialtyInput {
   isOther: boolean
 }
 
-export async function saveCampusSpecialty({ campusId, specialtyItemId, values, isOther }: SaveCampusSpecialtyInput) {
+export async function saveCampusSpecialty({ campusId, specialtyItemId, values, isOther }: SaveCampusSpecialtyInput, req?: AxiosRequestConfig) {
   if (specialtyItemId == null) {
-    await evalCol.postRow(`/establecimientos/sedes/${campusId}/especialidades`, toBody(values, isOther))
+    await evalCol.postRow(`/establecimientos/sedes/${campusId}/especialidades`, toBody(values, isOther), req)
     return
   }
-  await evalCol.patchRow(`/establecimientos/sedes/especialidades/${specialtyItemId}`, toBody(values, isOther))
+  await evalCol.patchRow(`/establecimientos/sedes/especialidades/${specialtyItemId}`, toBody(values, isOther), req)
 }
 
 export interface DeleteCampusSpecialtyInput {
@@ -52,17 +54,17 @@ export interface DeleteCampusSpecialtyInput {
 }
 
 /** Baja lógica; si la usan asignaturas o matrículas responde 409 con la lista y solo se puede inactivar. */
-export async function deleteCampusSpecialty({ specialtyItemId }: DeleteCampusSpecialtyInput) {
-  await evalCol.put(`/establecimientos/sedes/especialidades/${specialtyItemId}/eliminar`)
+export async function deleteCampusSpecialty({ specialtyItemId }: DeleteCampusSpecialtyInput, req?: AxiosRequestConfig) {
+  await evalCol.put(`/establecimientos/sedes/especialidades/${specialtyItemId}/eliminar`, req)
 }
 
 export function useSaveCampusSpecialty({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof saveCampusSpecialty> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof saveCampusSpecialtyCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: saveCampusSpecialty,
+    mutationFn: saveCampusSpecialtyCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: campusKeys.especialidades(args[1].campusId) })
@@ -75,11 +77,11 @@ export function useSaveCampusSpecialty({
 
 export function useDeleteCampusSpecialty({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof deleteCampusSpecialty> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof deleteCampusSpecialtyCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: deleteCampusSpecialty,
+    mutationFn: deleteCampusSpecialtyCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: campusKeys.especialidades(args[1].campusId) })
@@ -89,3 +91,21 @@ export function useDeleteCampusSpecialty({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveCampusSpecialtyCola = encolable({
+  kind: "establecimiento.saveCampusSpecialty",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Save campus specialty", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: saveCampusSpecialty,
+})
+
+const deleteCampusSpecialtyCola = encolable({
+  kind: "establecimiento.deleteCampusSpecialty",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Delete campus specialty", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: deleteCampusSpecialty,
+})

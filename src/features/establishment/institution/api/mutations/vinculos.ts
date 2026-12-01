@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
@@ -66,7 +68,7 @@ export interface GuardarVinculoInput {
 }
 
 /** Crear o modificar: sube los soportes nuevos y manda la lista completa de soportes. */
-export async function guardarVinculo(input: GuardarVinculoInput): Promise<number> {
+export async function guardarVinculo(input: GuardarVinculoInput, req?: AxiosRequestConfig): Promise<number> {
   const nuevos = await subirSoportes(input.archivosNuevos)
   const archivos = [...input.soportesExistentes, ...nuevos]
   if (input.id) {
@@ -75,7 +77,7 @@ export async function guardarVinculo(input: GuardarVinculoInput): Promise<number
       CONDICION: input.condicion.trim(),
       ALCANCE: input.alcance.trim(),
       ARCHIVOS: archivos,
-    })
+    }, req)
     return input.id
   }
   const p = input.personaNueva
@@ -103,17 +105,17 @@ export async function guardarVinculo(input: GuardarVinculoInput): Promise<number
     ESTADO: input.estado,
     MOTIVO: input.estado === "RECHAZADO" ? input.motivo.trim() || null : null,
     ARCHIVOS: archivos,
-  })
+  }, req)
   return row.id
 }
 
 export function useGuardarVinculo({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof guardarVinculo> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof guardarVinculoCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: guardarVinculo,
+    mutationFn: guardarVinculoCola,
     ...rest,
     onSuccess: (...args) => {
       // Lista, detalle y la búsqueda de personas (puede haber una nueva) cuelgan del mismo prefijo.
@@ -130,20 +132,19 @@ export interface DecidirVinculoInput {
 }
 
 /** Verificar o Rechazar (Regla 111): el backend guarda quién y cuándo, y no deja hacerlo sobre el propio vínculo. */
-export function decidirVinculo({ id, decision, motivo }: DecidirVinculoInput) {
+export function decidirVinculo({ id, decision, motivo }: DecidirVinculoInput, req?: AxiosRequestConfig) {
   return evalCol.postRow<{ id: number }>(
     `${VINCULOS_BASE}/${id}/${decision}`,
-    decision === "rechazar" ? { MOTIVO: motivo?.trim() || null } : {},
-  )
+    decision === "rechazar" ? { MOTIVO: motivo?.trim() || null } : {}, req)
 }
 
 export function useDecidirVinculo({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof decidirVinculo> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof decidirVinculoCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: decidirVinculo,
+    mutationFn: decidirVinculoCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: establishmentKeys.vinculos.all })
@@ -163,3 +164,21 @@ export function exportVinculos(input: {
     sorting: { ID: input.filters.sortBy ?? null, DESC: input.filters.sortDesc ?? false },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const guardarVinculoCola = encolable({
+  kind: "establecimiento.guardarVinculo",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Guardar vinculo", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [establishmentKeys.vinculos.all],
+  send: guardarVinculo,
+})
+
+const decidirVinculoCola = encolable({
+  kind: "establecimiento.decidirVinculo",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Decidir vinculo", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [establishmentKeys.vinculos.all],
+  send: decidirVinculo,
+})

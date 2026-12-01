@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -15,7 +17,7 @@ import { invalidateAreaSubjectRelated } from "./invalidate"
 
 async function createAreaSubject(
   input: CreateAreaSubjectRequest
-): Promise<AreaSubject> {
+, req?: AxiosRequestConfig): Promise<AreaSubject> {
   const academicPeriodId = input.academicPeriodId ?? 0
 
   const areaRaw: WriteResultResponse = await api.post("/eval-col/areas", {
@@ -25,14 +27,14 @@ async function createAreaSubject(
     ABREVIACION: input.abreviacion,
     ORDEN_REPORTES: input.ordenReportes,
     ...(input.color ? { COLOR: input.color } : {}),
-  })
+  }, req)
   const areaId = extractWriteResultId(areaRaw)
 
   if (input.subjects.length > 0) {
     await api.put(`/eval-col/areas/${areaId}/asignaturas`, {
       // JSONB espera STRING, no array anidado (mismo caso que SCALES/OBLIGATORIAS).
       ASIGNATURAS: JSON.stringify(toAsignaturasPayload(input.subjects)),
-    })
+    }, req)
   }
 
   return {
@@ -46,13 +48,13 @@ async function createAreaSubject(
 }
 
 interface UseCreateAreaSubjectOptions {
-  mutationConfig?: MutationConfig<typeof createAreaSubject>
+  mutationConfig?: MutationConfig<typeof createAreaSubjectCola>
 }
 
 export function useCreateAreaSubject({ mutationConfig }: UseCreateAreaSubjectOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: createAreaSubject,
+    mutationFn: createAreaSubjectCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateAreaSubjectRelated(queryClient)
@@ -60,3 +62,13 @@ export function useCreateAreaSubject({ mutationConfig }: UseCreateAreaSubjectOpt
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const createAreaSubjectCola = encolable({
+  kind: "establecimiento.createAreaSubject",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Create area subject", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: createAreaSubject,
+})
