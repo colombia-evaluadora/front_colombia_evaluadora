@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { invalidateListaValor } from "@/features/establishment/academic-period/api/query/fetch-select-category"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -25,21 +27,20 @@ async function updateCategoria({
   descripcion,
   padre,
   ordinal,
-}: UpdateCategoriaVariables) {
+}: UpdateCategoriaVariables, req?: AxiosRequestConfig) {
   const row = await evalCol.putRow<Resultado<Categoria>>(
     `/listas-valor/categorias/${encodeURIComponent(categoria)}`,
-    { NOMBRE: nombre, DESCRIPCION: descripcion, PADRE: padre, ORDINAL: ordinal },
-  )
+    { NOMBRE: nombre, DESCRIPCION: descripcion, PADRE: padre, ORDINAL: ordinal }, req)
   return row.resultado
 }
 
 export function useUpdateCategoria({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof updateCategoria> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof updateCategoriaCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: updateCategoria,
+    mutationFn: updateCategoriaCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: listaValorKeys.all })
@@ -48,3 +49,13 @@ export function useUpdateCategoria({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateCategoriaCola = encolable({
+  kind: "listas-valor.updateCategoria",
+  entityKey: porId("listas-valor"),
+  describe: () => ({ titulo: "Update categoria", detalle: "", ruta: "/app" }),
+  invalidates: () => [listaValorKeys.all],
+  send: updateCategoria,
+})

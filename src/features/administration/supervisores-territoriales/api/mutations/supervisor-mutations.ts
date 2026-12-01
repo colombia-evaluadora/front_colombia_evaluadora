@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { env } from "@/config/env"
 import { getErrorMessage } from "@/lib/api-client"
@@ -52,7 +54,7 @@ interface ActualizarRespuesta {
 
 // Igual que Superadministradores: el back guarda la persona y la cuenta y el
 // correo lo manda después el auth-center. Si ese paso falla, no se revierte.
-async function saveSupervisor({ id, ...datos }: SaveSupervisorVariables): Promise<SaveSupervisorResult> {
+async function saveSupervisor({ id, ...datos }: SaveSupervisorVariables, req?: AxiosRequestConfig): Promise<SaveSupervisorResult> {
   const body = {
     TIPO_DOCUMENTO: datos.tipoDocumento,
     NUMERO_DOCUMENTO: datos.numeroDocumento,
@@ -68,7 +70,7 @@ async function saveSupervisor({ id, ...datos }: SaveSupervisorVariables): Promis
   }
 
   if (id == null) {
-    const { resultado } = await evalCol.postRow<Resultado<CrearRespuesta>>("/supervisores-territoriales", body)
+    const { resultado } = await evalCol.postRow<Resultado<CrearRespuesta>>("/supervisores-territoriales", body, req)
     const correo = resultado.supervisor.correo
     let enlaceFallido: string | null = null
     if (resultado.invitar && !env.ENABLE_API_MOCKING) {
@@ -88,8 +90,7 @@ async function saveSupervisor({ id, ...datos }: SaveSupervisorVariables): Promis
 
   const { resultado } = await evalCol.putRow<Resultado<ActualizarRespuesta>>(
     `/supervisores-territoriales/${id}`,
-    body,
-  )
+    body, req)
   const nuevo = resultado.supervisor.correo
   let enlaceFallido: string | null = null
   if (resultado.correoAnterior && !env.ENABLE_API_MOCKING) {
@@ -110,11 +111,11 @@ async function saveSupervisor({ id, ...datos }: SaveSupervisorVariables): Promis
 
 export function useSaveSupervisor({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof saveSupervisor> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof saveSupervisorCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: saveSupervisor,
+    mutationFn: saveSupervisorCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: supervisorKeys.all })
@@ -124,20 +125,20 @@ export function useSaveSupervisor({
 }
 
 // Inactivo pierde el acceso y se cierran sus sesiones.
-async function setEstadoSupervisor({ id, activo }: { id: number; activo: boolean }) {
+async function setEstadoSupervisor({ id, activo }: { id: number; activo: boolean }, req?: AxiosRequestConfig) {
   const row = await evalCol.putRow<Resultado<SupervisorTerritorial>>(`/supervisores-territoriales/${id}/estado`, {
     ACTIVO: activo,
-  })
+  }, req)
   return row.resultado
 }
 
 export function useEstadoSupervisor({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof setEstadoSupervisor> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof setEstadoSupervisorCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: setEstadoSupervisor,
+    mutationFn: setEstadoSupervisorCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: supervisorKeys.all })
@@ -145,3 +146,21 @@ export function useEstadoSupervisor({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveSupervisorCola = encolable({
+  kind: "supervisores-territoriales.saveSupervisor",
+  entityKey: porId("supervisores-territoriales"),
+  describe: () => ({ titulo: "Save supervisor", detalle: "", ruta: "/app" }),
+  invalidates: () => [supervisorKeys.all],
+  send: saveSupervisor,
+})
+
+const setEstadoSupervisorCola = encolable({
+  kind: "supervisores-territoriales.setEstadoSupervisor",
+  entityKey: porId("supervisores-territoriales"),
+  describe: () => ({ titulo: "Set estado supervisor", detalle: "", ruta: "/app" }),
+  invalidates: () => [supervisorKeys.all],
+  send: setEstadoSupervisor,
+})
