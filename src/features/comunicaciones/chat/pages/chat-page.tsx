@@ -89,6 +89,7 @@ import type { VistaChat } from "@/features/comunicaciones/chat/api/schema"
 import { motivoSinEscritura } from "@/features/comunicaciones/chat/lib/modo-grupo"
 import { useMiSuspensionQuery, useReportesQuery } from "@/features/comunicaciones/chat/api/use-moderacion"
 import { ConversacionReportada } from "@/features/comunicaciones/chat/components/conversacion-reportada"
+import { AccionesAdministradorMensajeria } from "@/features/comunicaciones/chat/components/moderacion-dialog"
 import {
   avisoSuspension,
   SIN_ESCRITURA_SUSPENDIDA,
@@ -351,7 +352,11 @@ function ChatContent() {
       <div className="flex h-16 shrink-0 items-center border-b bg-chat-panel px-5">
         <h1 className="text-2xl font-bold">Mensajería interna</h1>
         {realtimeEnabled && <EstadoConexion />}
-        <SelectorDisponibilidad className="ml-auto" />
+        <div className="ml-auto flex items-center gap-2">
+          {/* Administrador del establecimiento (M.2.MOD.2 y M.2.MOD.3): Suspensiones y Configuración. */}
+          <AccionesAdministradorMensajeria />
+          <SelectorDisponibilidad />
+        </div>
       </div>
       <NoticeOutlet className="mx-4 my-3 md:mx-5" />
       {miSuspension?.vigente && (
