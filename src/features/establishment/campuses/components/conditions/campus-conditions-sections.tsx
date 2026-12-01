@@ -19,6 +19,7 @@ import {
   PLANT_ADDRESS_MAX,
   YES_NO_LABELS,
 } from "@/features/establishment/campuses/lib/conditions"
+import { EMPTY_TIC } from "@/features/establishment/campuses/lib/tic"
 import { toDireccionInput } from "@/features/establishment/shared/text-field-rules"
 
 /** Forma del formulario de la sede, solo para tipar `withForm`: los valores reales los da la página. */
@@ -36,6 +37,7 @@ const CAMPUS_FORM_SHAPE: CampusFormValues = {
   location: "",
   influenceArea: null,
   conditions: EMPTY_CONDITIONS,
+  tic: EMPTY_TIC,
 }
 
 /**

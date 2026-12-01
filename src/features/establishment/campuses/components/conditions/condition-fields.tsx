@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 
 import { selectCategoryQueryOptions } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import type { YesNoUnknown } from "@/features/establishment/campuses/api/types/campus"
-import { EXCLUSIVE_VALUE, toggleExclusive } from "@/features/establishment/campuses/lib/conditions"
+import { EXCLUSIVE_VALUES, toggleExclusive } from "@/features/establishment/campuses/lib/conditions"
 
 /** Estado del campo actual, como los campos registrados de `@/lib/forms`. */
 function useConditionField<TValue>() {
@@ -61,7 +61,9 @@ export function YesNoUnknownField({ label }: { label: string }) {
       </label>
       {value != null && !disabled ? (
         // Fuera del flujo: el botón no agranda el marco de 40 px de alto.
-        <div className={cn("absolute top-1/2 right-1 -translate-y-1/2", ACTIONS_BUTTON_HOVER_CLASS)}>
+        <div
+          className={cn("absolute top-1/2 right-1 -translate-y-1/2", ACTIONS_BUTTON_HOVER_CLASS)}
+        >
           <Tooltip>
             <TooltipTrigger
               render={
@@ -96,19 +98,23 @@ export function ListChecksField({
   label,
   categoria,
   description,
+  allowed,
 }: {
   label: string
   categoria: string
   description?: string
+  /** Opciones que aplican hoy según otras respuestas (p. ej. «Página web»); las demás no se muestran. */
+  allowed?: (code: string) => boolean
 }) {
   const { field, value, invalid, errors, disabled } = useConditionField<number[]>()
   const { data: opciones = [] } = useQuery({
     ...selectCategoryQueryOptions(categoria),
     select: (rows) => rows.map((r) => ({ id: r.pk_lista_valor, nombre: r.nombre, valor: r.valor })),
   })
+  const visibles = allowed ? opciones.filter((o) => allowed(o.valor)) : opciones
   const marcados = new Set(value ?? [])
   const orden = opciones.map((o) => o.id)
-  const exclusivo = opciones.find((o) => o.valor === EXCLUSIVE_VALUE)?.id ?? null
+  const exclusivo = opciones.find((o) => EXCLUSIVE_VALUES.includes(o.valor))?.id ?? null
   const marcoId = `campus-${field.name.replace(/\W+/g, "-")}`
   return (
     <MarcoOpciones
@@ -117,7 +123,7 @@ export function ListChecksField({
       error={invalid ? errors[0]?.message : undefined}
       descripcion={description}
     >
-      {opciones.map((o) => {
+      {visibles.map((o) => {
         const id = `${marcoId}-${o.id}`
         return (
           <label

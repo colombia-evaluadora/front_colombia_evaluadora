@@ -4,6 +4,7 @@ import { maxLength, minLength, required } from "@/lib/forms/messages"
 import { TELEFONO, MENSAJES } from "@/features/establishment/shared/person-field-rules"
 import type { CampusConditions } from "@/features/establishment/campuses/api/types/campus"
 import { PLANT_ADDRESS_MAX, PLANT_ADDRESS_MIN } from "@/features/establishment/campuses/lib/conditions"
+import { ticIssues, type CampusTic } from "@/features/establishment/campuses/lib/tic"
 import {
   validarDireccion,
   validarLugar,
@@ -165,6 +166,11 @@ export function buildCampusFormSchema({
         const message = validatePlantAddress(plant)
         if (message) ctx.addIssue({ code: "custom", message, path: ["physicalPlants", i] })
       })
+    }),
+    // TIC (C600 módulo VIII): cantidades de 1 a 99, textos de al menos 3 caracteres y las filas de bienes y de
+    // frecuencia completas. Lo que depende de una lista (p. ej. «Otro, ¿cuál?») lo valida su campo.
+    tic: z.custom<CampusTic>().superRefine((tic, ctx) => {
+      for (const issue of tic ? ticIssues(tic) : []) ctx.addIssue({ code: "custom", ...issue })
     }),
   })
 }

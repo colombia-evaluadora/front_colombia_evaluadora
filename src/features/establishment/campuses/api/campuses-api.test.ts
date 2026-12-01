@@ -24,17 +24,26 @@ const { fetchCampus } = await import("@/features/establishment/campuses/api/quer
 const { fetchNextConsecutive } = await import("@/features/establishment/campuses/api/query/use-establishment-campuses")
 const { createCampus, updateCampus } = await import("@/features/establishment/campuses/api/mutations/create")
 const { EMPTY_CONDITIONS } = await import("@/features/establishment/campuses/lib/conditions")
+const { EMPTY_TIC } = await import("@/features/establishment/campuses/lib/tic")
 const { fetchCampusConditions } = await import("@/features/establishment/campuses/api/query/use-campus-conditions")
 const { saveCampusConditions } = await import("@/features/establishment/campuses/api/mutations/create")
 type CampusFormValues = import("@/features/establishment/campuses/api/types/campus").CampusFormValues
 type UpdateCampusInput = import("@/features/establishment/campuses/api/mutations/create").UpdateCampusInput
 // Las condiciones de la sede se prueban aparte: aquí van vacías.
-const crear = (values: Omit<CampusFormValues, "conditions">) =>
-  createCampus({ values: { ...values, conditions: EMPTY_CONDITIONS }, nonOfficial: false }).then((r) => r.id)
+const crear = (values: Omit<CampusFormValues, "conditions" | "tic">) =>
+  createCampus({ values: { ...values, conditions: EMPTY_CONDITIONS, tic: EMPTY_TIC }, nonOfficial: false }).then((r) => r.id)
 const actualizar = (
-  input: Omit<UpdateCampusInput, "values" | "originalConditions" | "nonOfficial"> & { values: Omit<CampusFormValues, "conditions"> },
+  input: Omit<UpdateCampusInput, "values" | "originalConditions" | "originalTic" | "nonOfficial"> & {
+    values: Omit<CampusFormValues, "conditions" | "tic">
+  },
 ) =>
-  updateCampus({ ...input, values: { ...input.values, conditions: EMPTY_CONDITIONS }, originalConditions: EMPTY_CONDITIONS, nonOfficial: false })
+  updateCampus({
+    ...input,
+    values: { ...input.values, conditions: EMPTY_CONDITIONS, tic: EMPTY_TIC },
+    originalConditions: EMPTY_CONDITIONS,
+    originalTic: EMPTY_TIC,
+    nonOfficial: false,
+  })
 const { changeCampusStatus } = await import("@/features/establishment/campuses/api/mutations/change-status")
 const { fetchCampusSpecialties, fetchSpecialtyCatalog } = await import(
   "@/features/establishment/campuses/api/query/use-campus-specialties"

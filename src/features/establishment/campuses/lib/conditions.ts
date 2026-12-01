@@ -12,8 +12,11 @@ export const CONDITION_LISTS = {
   complementarySessions: "JORNADA_COMPLEMENTARIA",
 } as const
 
-/** Valor de una lista que no se combina con los demás (Zonas de riesgo: «No aplica»). */
-export const EXCLUSIVE_VALUE = "NO_APLICA"
+/**
+ * Valores de una lista que no se combinan con los demás: «No aplica» en las zonas de riesgo y NINGUNO en las de
+ * TIC («No ha participado», «No tiene acceso a los repositorios»…), sso V446.
+ */
+export const EXCLUSIVE_VALUES: readonly string[] = ["NO_APLICA", "NINGUNO"]
 
 export const PLANT_ADDRESS_MIN = 8
 export const PLANT_ADDRESS_MAX = 150

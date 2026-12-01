@@ -1,5 +1,6 @@
 import type { InfluenceArea } from "@/features/establishment/campuses/lib/geo"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
+import type { CampusTic } from "@/features/establishment/campuses/lib/tic"
 
 /**
  * Sede como la usan otros features (permisos de funcionarios, selects):
@@ -90,6 +91,8 @@ export interface CampusFormValues {
   influenceArea: InfluenceArea | null
   /** Condiciones de la sede y otras plantas físicas: se guardan aparte, después de la sede. */
   conditions: CampusConditions
+  /** TIC de la sede (C600 módulo VIII): se guardan aparte, después de las condiciones. */
+  tic: CampusTic
 }
 
 /**
@@ -143,6 +146,8 @@ export interface EstablishmentOption {
   name: string
   /** Solo en el selector de Nueva sede: sector No oficial (ofrece Otras plantas físicas). */
   nonOfficial?: boolean
+  /** Solo en el selector de Nueva sede: el establecimiento registró su página web (TIC, pregunta 62). */
+  websiteRegistered?: boolean
 }
 
 export interface CampusesQueryFilters {

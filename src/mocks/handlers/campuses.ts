@@ -169,6 +169,9 @@ function applyBody(campus: Campus, body: CampusBody): Campus {
   }
 }
 
+/** TIC guardadas por sede, como el JSON del SSO (en memoria: recargar las borra). */
+const ticDb = new Map<number, Record<string, unknown>>()
+
 /** Condiciones guardadas por sede (en memoria: recargar las borra). */
 const condicionesDb = new Map<number, Omit<CampusConditionsRow, "no_oficial">>()
 
@@ -210,7 +213,8 @@ export const campusHandlers = [
   http.get("*/api/eval-col/establecimientos/sedes/establecimientos-disponibles", async () => {
     await delay(150)
     return HttpResponse.json({
-      rows: establishmentsRowsDb.map((e) => ({ id: e.id, name: e.name, no_oficial: esNoOficial(e.id) })),
+      // En el mock todos registraron su página web (TIC, pregunta 62).
+      rows: establishmentsRowsDb.map((e) => ({ id: e.id, name: e.name, no_oficial: esNoOficial(e.id), pagina_web: true })),
     })
   }),
 
@@ -414,6 +418,28 @@ export const campusHandlers = [
       plantas_fisicas: plantas,
     })
     return HttpResponse.json({ rows: [{ pk_sede: id }] })
+  }),
+
+  // TIC de la sede (sso V449): el JSON del formulario, con reemplazo total. Niveles de ejemplo: primaria y media.
+  http.get("*/api/eval-col/establecimientos/sedes/:id/tic", async ({ params }) => {
+    await delay(150)
+    const id = Number(params.id)
+    return HttpResponse.json({
+      rows: [
+        {
+          tic: ticDb.get(id) ?? {},
+          niveles_ofrecidos: [9441, 9443],
+          pagina_web: true,
+          no_oficial: esNoOficial(establecimientoDeSede(id)),
+        },
+      ],
+    })
+  }),
+  http.put("*/api/eval-col/establecimientos/sedes/:id/tic", async ({ params, request }) => {
+    await delay(200)
+    const body = (await request.json()) as { TIC: string }
+    ticDb.set(Number(params.id), JSON.parse(body.TIC) as Record<string, unknown>)
+    return HttpResponse.json({ rows: [{ pk_sede: Number(params.id) }] })
   }),
 
   http.put("*/api/eval-col/establecimientos/sedes/:id/estado", async ({ params, request }) => {

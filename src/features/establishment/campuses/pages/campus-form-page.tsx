@@ -51,6 +51,9 @@ import {
   CampusPlantsFields,
 } from "@/features/establishment/campuses/components/conditions/campus-conditions-sections"
 import { EMPTY_CONDITIONS } from "@/features/establishment/campuses/lib/conditions"
+import { useCampusTicQuery } from "@/features/establishment/campuses/api/query/use-campus-tic"
+import { CampusTicFields } from "@/features/establishment/campuses/components/conditions/campus-tic-fields"
+import { EMPTY_TIC, type CampusTicDetail } from "@/features/establishment/campuses/lib/tic"
 import {
   describeCampusProcesses,
   useCampusProcessesQuery,
@@ -101,9 +104,14 @@ const accordionItemClassName = "rounded-lg border border-border bg-muted/40 not-
 
 type Mode = "create" | "edit" | "detail"
 
-function toFormValues(campus: CampusDetail | null, conditions: CampusConditionsDetail | null = null): CampusFormValues {
+function toFormValues(
+  campus: CampusDetail | null,
+  conditions: CampusConditionsDetail | null = null,
+  tic: CampusTicDetail | null = null,
+): CampusFormValues {
   return {
     conditions: conditions?.conditions ?? EMPTY_CONDITIONS,
+    tic: tic?.tic ?? EMPTY_TIC,
     establishmentId: campus?.establishmentId ?? null,
     consecutive: campus?.consecutive ?? "",
     name: campus?.name ?? "",
@@ -181,11 +189,13 @@ function CampusForm({
   mode,
   campus,
   conditionsDetail,
+  ticDetail,
   justSaved,
 }: {
   mode: Mode
   campus: CampusDetail | null
   conditionsDetail: CampusConditionsDetail | null
+  ticDetail: CampusTicDetail | null
   /** Recién creada (E.2.AGR.4): Datos plegado y Especialidades a la vista. */
   justSaved: boolean
 }) {
@@ -222,7 +232,7 @@ function CampusForm({
         // La sede ya existe aunque sus condiciones fallen: se avisa sin repetir el alta.
         notify(
           conditionsError
-            ? `Sede guardada, pero no sus condiciones: ${conditionsError} Revíselas y vuelva a guardar.`
+            ? `Sede guardada, pero no ${conditionsError} Revíselas y vuelva a guardar.`
             : SUCCESS_MESSAGES.campus.created,
           conditionsError ? { variant: "error" } : undefined,
         )
@@ -258,6 +268,7 @@ function CampusForm({
         moveTo: isMove(values) ? values.establishmentId : null,
         originalInfluenceArea: campus.influenceArea,
         originalConditions: conditionsDetail?.conditions ?? EMPTY_CONDITIONS,
+        originalTic: ticDetail?.tic ?? EMPTY_TIC,
         nonOfficial,
       })
   }
@@ -268,7 +279,7 @@ function CampusForm({
     else save(values)
   }
 
-  const initialValues = toFormValues(campus, conditionsDetail)
+  const initialValues = toFormValues(campus, conditionsDetail, ticDetail)
   const form = useAppForm({
     defaultValues: initialValues,
     // Al editar, lo que no cambió no se revalida: las sedes viejas conservan sus datos.
@@ -304,6 +315,11 @@ function CampusForm({
     mode === "create"
       ? creatable.find((e) => e.id === establishmentId)?.nonOfficial === true
       : conditionsDetail?.nonOfficial === true
+  // «Página web» en las TIC solo si el establecimiento la registró (pregunta 62).
+  const websiteRegistered =
+    mode === "create"
+      ? creatable.find((e) => e.id === establishmentId)?.websiteRegistered === true
+      : ticDetail?.websiteRegistered === true
 
   // Guardar sin cambios = deshabilitado (CLAUDE.md §13). Al crear no cuentan el establecimiento ni el
   // consecutivo, que el sistema puede dejar puestos solos.
@@ -830,6 +846,22 @@ function CampusForm({
               </AccordionContent>
             </AccordionItem>
 
+            <AccordionItem value="tic" className={accordionItemClassName}>
+              <AccordionTrigger className={accordionTriggerClassName}>
+                Tecnologías de la información y las comunicaciones (TIC)
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="-mx-4 bg-card px-4">
+                  <CampusTicFields
+                    form={form}
+                    websiteRegistered={websiteRegistered}
+                    nonOfficial={nonOfficial}
+                    offeredLevelIds={ticDetail?.offeredLevelIds ?? []}
+                  />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
             {nonOfficial ? (
               <AccordionItem value="plantas" className={accordionItemClassName}>
                 <AccordionTrigger
@@ -932,9 +964,10 @@ export function CampusFormPage() {
   const campusQuery = useCampusQuery(campusId)
   // Los valores iniciales se leen una sola vez: el formulario espera también las condiciones.
   const conditionsQuery = useCampusConditionsQuery(campusId)
+  const ticQuery = useCampusTicQuery(campusId)
   const search = useSearch({ strict: false }) as { guardada?: boolean }
 
-  if (campusId != null && (campusQuery.isPending || conditionsQuery.isPending)) {
+  if (campusId != null && (campusQuery.isPending || conditionsQuery.isPending || ticQuery.isPending)) {
     return (
       <TableScreen>
         <TableScreenBody>
@@ -947,9 +980,9 @@ export function CampusFormPage() {
     )
   }
 
-  if (campusId != null && (campusQuery.isError || !campusQuery.data || conditionsQuery.isError)) {
+  if (campusId != null && (campusQuery.isError || !campusQuery.data || conditionsQuery.isError || ticQuery.isError)) {
     // Sin filas el SSO dice que la sede no existe o está borrada.
-    const error = campusQuery.error ?? conditionsQuery.error
+    const error = campusQuery.error ?? conditionsQuery.error ?? ticQuery.error
     const message = error instanceof Error && error.message.startsWith("La respuesta de")
       ? "No se encontró la sede."
       : getErrorMessage(error)
@@ -981,6 +1014,7 @@ export function CampusFormPage() {
       mode={mode}
       campus={campusQuery.data ?? null}
       conditionsDetail={conditionsQuery.data ?? null}
+      ticDetail={ticQuery.data ?? null}
       justSaved={mode === "edit" && search.guardada === true}
     />
   )

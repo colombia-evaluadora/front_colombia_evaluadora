@@ -55,7 +55,39 @@ const LISTAS_CONDICIONES_SEDE: Record<string, [string, string][]> = {
   JORNADA_COMPLEMENTARIA: [["MUSICA", "Música"], ["APOYO_PEDAGOGICO", "Apoyo pedagógico"], ["ARTES", "Artes"], ["LECTURA", "Lectura"], ["DEPORTES", "Deportes"], ["DESARROLLO_HUMANO", "Desarrollo humano"], ["LUDICA", "Lúdica"], ["AMBIENTAL", "Ambiental"], ["CIENTIFICA", "Científica"], ["ESTILOS_VIDA_SALUDABLE", "Estilos de vida saludable"], ["REFUERZO_ESCOLAR", "Refuerzo escolar"], ["PREESCOLAR_INTEGRAL", "Preescolar integral"]],
 }
 
+/**
+ * TIC de la sede (Anexo A, C600 módulo VIII; sso V445.1): [categoría, id base, [valor, nombre][]]. NIVEL_USO_TIC
+ * empieza en 9440 porque el mock de TIC ofrece primaria (9441) y media (9443).
+ */
+const LISTAS_TIC_SEDE: [string, number, [string, string][]][] = [
+  ["TIPO_ENERGIA_SEDE", 9200, [["RED_CONVENCIONAL", "Red eléctrica convencional"], ["PANELES_SOLARES", "Paneles solares"], ["EOLICA", "Eólica"], ["TERMICA", "Térmica"], ["HIDRAULICA", "Hidráulica"], ["PLANTA_COMBUSTIBLE", "Planta de combustible"]]],
+  ["MOTIVO_SIN_INTERNET", 9210, [["COSTOSO", "Es muy costoso"], ["SIN_DISPOSITIVOS", "No tiene dispositivos"], ["SIN_COBERTURA", "No hay cobertura (no llega señal)"], ["NO_NECESARIO", "No considera necesario el uso de internet"]]],
+  ["PRESENCIA_WEB_SEDE", 9220, [["PAGINA_WEB", "Página web"], ["REDES_SOCIALES", "Redes sociales"], ["BLOGS", "Blogs"], ["NINGUNO", "La sede educativa no tiene presencia web"]]],
+  ["TIPO_BIEN_TIC", 9230, [["ESCRITORIO", "Computadores de escritorio"], ["PORTATILES", "Computadores portátiles"], ["TABLETAS", "Tabletas"]]],
+  ["CAUSA_CAMBIO_BIEN_TIC", 9240, [["SUMINISTRO", "Suministro de equipos (préstamo)"], ["DONACION", "Donación de equipos"], ["COMPRA", "Compra de equipos"], ["REPARACION", "Reparación de equipos"], ["ALQUILER", "Alquiler de equipos"], ["SIN_USO_BUEN_ESTADO", "Sin uso pero en buen estado"], ["OBSOLETOS", "Obsoletos o por daño en equipos"], ["HURTO", "Hurto de equipos"], ["OTRO", "Otro"]]],
+  ["ORIGEN_BIEN_TIC", 9260, [["COMPUTADORES_EDUCAR", "Computadores para educar"], ["OBRAS_IMPUESTOS", "Proyectos obras por impuestos"], ["REGALIAS", "Proyectos de regalías"], ["MUNICIPIO", "Municipio"], ["GOBERNACION", "Gobernación"], ["SECTOR_PRIVADO", "Desde el sector privado"]]],
+  ["ACTIVIDAD_USO_TIC", 9270, [["INTRANET", "Exposición y enseñanza de los contenidos curriculares en red (intranet)"], ["BUSCADORES", "Consulta de contenidos educativos, mediante buscadores en internet"], ["PLATAFORMA_VIRTUAL", "Aprendizaje y evaluación del aprendizaje utilizando una plataforma virtual"]]],
+  ["NIVEL_USO_TIC", 9440, [["PREESCOLAR", "Preescolar"], ["BASICA_PRIMARIA", "Básica primaria"], ["BASICA_SECUNDARIA", "Básica secundaria"], ["MEDIA", "Media"], ["CLEI", "CLEI"]]],
+  ["FRECUENCIA_USO_TIC", 9280, [["NINGUN_DIA", "Ningún día a la semana"], ["TODOS_LOS_DIAS", "Todos los días de la semana"], ["SEMANAL", "Al menos una vez a la semana"], ["MENSUAL", "Al menos una vez al mes"], ["OCASIONAL", "Una vez al mes pero no todos los meses del año"]]],
+  ["ACTIVIDAD_DOCENTE_TIC", 9290, [["PLAN_ESTUDIOS", "Elaborar plan de estudios"], ["PLANIFICAR_CLASES", "Planificar clases"], ["ACTIVIDADES_ACADEMICAS", "Desarrollar actividades académicas con los estudiantes"], ["EVALUACIONES_AULA", "Realizar evaluaciones de aula"]]],
+  ["ENTIDAD_ACTIVIDAD_TIC", 9300, [["MEN", "Ministerio de Educación"], ["MINTIC", "MinTIC"], ["SECRETARIA", "Secretaría de Educación"], ["UNIVERSIDADES", "Universidades privadas y oficiales"], ["EMPRESA_PRIVADA", "Empresa privada u organizaciones internacionales"], ["NINGUNO", "No ha participado"]]],
+  ["ACCION_SEGUIMIENTO_TIC", 9310, [["EVALUACIONES_LINEA", "Evaluaciones académicas en línea para los estudiantes"], ["REPORTES_PADRES", "Envío de reportes de evaluaciones de estudiantes a los padres de familia a través de medio electrónico"], ["SEGUIMIENTO_APRENDIZAJE", "Seguimiento al aprendizaje de los estudiantes por parte de docentes o padres"], ["PLANEACION_CURRICULAR", "Seguimiento a los procesos de planeación curricular"], ["NINGUNO", "No realiza acciones de seguimiento y evaluación con TIC"]]],
+  ["PROYECTO_USO_TIC", 9320, [["FORMACION_DOCENTE", "Formación docente en uso de TIC"], ["CONTENIDOS_DIGITALES", "Gestión y distribución de contenidos educativos digitales"], ["DOTACION", "Dotación en infraestructura tecnológica (dispositivos tecnológicos y conectividad)"], ["CONECTIVIDAD", "Servicios de conectividad"], ["NINGUNO", "No ha participado"]]],
+  ["RECURSO_EDUCATIVO_TIC", 9330, [["LABORATORIOS_VIRTUALES", "Acceso a laboratorios experimentales virtuales o plataformas educativas"], ["RECURSOS_ABIERTOS", "Acceso a recursos educativos digitales abiertos"], ["LMS", "Sistema de gestión del aprendizaje LMS (Learning Management System)"], ["SOFTWARE_EDUCATIVO", "Software educativo"]]],
+  ["SERVICIO_COLOMBIA_APRENDE", 9340, [["COMUNIDADES_PRACTICA", "Comunidades de práctica"], ["BANCO_CONTENIDOS", "Banco de contenidos educativos"], ["EXPERIENCIAS_TIC", "Experiencias TIC"], ["EDUSITIOS", "Edusitios"], ["CAMPUS_VIRTUAL", "Campus virtual (cursos virtuales)"], ["NINGUNO", "No se conoce el Portal Educativo Colombia Aprende"]]],
+  ["CANAL_COMUNIDAD_TIC", 9350, [["FORMACION_DOCENTE", "Formación docente"], ["EVENTOS_ACADEMICOS", "Participación en eventos académicos"], ["DIVULGACION", "Divulgación de las actividades de la sede educativa"], ["COMPARTIR_INFORMACION", "Compartir información"]]],
+  ["REPOSITORIO_EDUCATIVO", 9360, [["BANCO_CONTENIDOS", "Banco de contenidos"], ["PLATAFORMAS_EDUCATIVAS", "Plataformas educativas"], ["PORTALES_EDUCATIVOS", "Portales educativos"], ["BIBLIOTECAS_DIGITALES", "Bibliotecas digitales"], ["NINGUNO", "No tiene acceso a los repositorios"]]],
+  ["COMPONENTE_PLAN_TIC", 9370, [["INFRAESTRUCTURA", "Infraestructura o conectividad de los bienes TIC"], ["FORMACION_DOCENTE", "Formación docente en uso y apropiación de TIC"], ["CONTENIDOS_PLATAFORMAS", "Gestión de contenidos educativos digitales y uso de plataformas"], ["SEGUIMIENTO_PLAN", "Seguimiento y evaluación a la implementación del plan de gestión TIC"]]],
+  ["ESTRATEGIA_FLEXIBLE", 9380, [["NINGUNO", "No se aplica ninguna estrategia"], ["RADIO", "Radio"], ["TELEVISION", "Televisión"], ["PLATAFORMAS_VIRTUALES", "Plataformas virtuales (a través de internet en PC, portátil, Tablet o celular)"], ["APPS_COMUNICACION", "Aplicaciones de comunicación (a través de internet en PC, portátil, Tablet o celular)"], ["GUIAS_CORREO", "Guías de contenido pedagógico a través de correo electrónico"], ["GUIAS_FISICAS", "Guías físicas de contenidos pedagógicos"], ["LLAMADAS", "Llamadas telefónicas"], ["VISITAS", "Visitas presenciales"]]],
+]
+
 const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
+  ...Object.fromEntries(
+    LISTAS_TIC_SEDE.map(([k, base, filas]) => [
+      k,
+      () => filas.map(([valor, nombre], j) => ({ pk_lista_valor: base + j, nombre, valor, accion: null, orden: j + 1 })),
+    ]),
+  ),
   ...Object.fromEntries(
     Object.entries(LISTAS_CONDICIONES_SEDE).map(([k, filas], i) => [
       k,

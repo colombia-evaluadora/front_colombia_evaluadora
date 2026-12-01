@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { buildCampusFormSchema, campusSpecialtySchema, hasRepeatedName } from "@/features/establishment/campuses/api/schema"
 import { EMPTY_CONDITIONS } from "@/features/establishment/campuses/lib/conditions"
+import { EMPTY_TIC } from "@/features/establishment/campuses/lib/tic"
 import { toInfluenceArea } from "@/features/establishment/campuses/lib/geo"
 
 const valid = {
@@ -18,6 +19,7 @@ const valid = {
   location: "10.470000,-73.250000",
   influenceArea: null,
   conditions: EMPTY_CONDITIONS,
+  tic: EMPTY_TIC,
 }
 
 const messages = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
