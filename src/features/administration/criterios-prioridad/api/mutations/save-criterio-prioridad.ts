@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -23,7 +25,7 @@ interface SaveCriterioVariables {
 }
 
 // 409 (23505) nombre repetido; 400 (22023) datos inválidos o regla que no aplica al campo.
-async function saveCriterio({ id, habilitado, ...datos }: SaveCriterioVariables) {
+async function saveCriterio({ id, habilitado, ...datos }: SaveCriterioVariables, req?: AxiosRequestConfig) {
   const body = {
     NOMBRE: datos.nombre,
     DESCRIPCION: datos.descripcion,
@@ -36,18 +38,18 @@ async function saveCriterio({ id, habilitado, ...datos }: SaveCriterioVariables)
       ? await evalCol.postRow<Resultado<CriterioPrioridad>>("/criterios-prioridad", {
           ...body,
           HABILITADO: habilitado ?? true,
-        })
-      : await evalCol.putRow<Resultado<CriterioPrioridad>>(`/criterios-prioridad/${id}`, body)
+        }, req)
+      : await evalCol.putRow<Resultado<CriterioPrioridad>>(`/criterios-prioridad/${id}`, body, req)
   return row.resultado
 }
 
 export function useSaveCriterioPrioridad({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof saveCriterio> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof saveCriterioCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: saveCriterio,
+    mutationFn: saveCriterioCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: criterioPrioridadKeys.lista })
@@ -55,3 +57,13 @@ export function useSaveCriterioPrioridad({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveCriterioCola = encolable({
+  kind: "criterios-prioridad.saveCriterio",
+  entityKey: porId("criterios-prioridad"),
+  describe: () => ({ titulo: "Save criterio", detalle: "", ruta: "/app" }),
+  invalidates: () => [criterioPrioridadKeys.lista],
+  send: saveCriterio,
+})

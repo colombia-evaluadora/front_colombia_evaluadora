@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -16,7 +18,7 @@ interface UpdateGradeInput {
 }
 
 // `fn_grado_actualizar` (id_query 58, PUT desde V67); el código no se edita.
-async function updateGrade({ id, values }: UpdateGradeInput): Promise<MutationResult> {
+async function updateGrade({ id, values }: UpdateGradeInput, req?: AxiosRequestConfig): Promise<MutationResult> {
   const fkGradoSiguiente =
     values.tieneGradoSiguiente === false
       ? null
@@ -33,17 +35,17 @@ async function updateGrade({ id, values }: UpdateGradeInput): Promise<MutationRe
     HORA_FIN: values.personalizarHorario ? values.horaFin : null,
     BLOQUES: values.personalizarHorario ? values.bloques : null,
     RECESOS: values.personalizarHorario ? toRecesosBody(values.recesos) : [],
-  })
+  }, req)
 }
 
 interface UseUpdateGradeOptions {
-  mutationConfig?: MutationConfig<typeof updateGrade>
+  mutationConfig?: MutationConfig<typeof updateGradeCola>
 }
 
 export function useUpdateGrade({ mutationConfig }: UseUpdateGradeOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateGrade,
+    mutationFn: updateGradeCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateGradeRelated(queryClient)
@@ -51,3 +53,13 @@ export function useUpdateGrade({ mutationConfig }: UseUpdateGradeOptions = {}) {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateGradeCola = encolable({
+  kind: "establecimiento.updateGrade",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Update grade", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: updateGrade,
+})

@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -19,7 +21,7 @@ interface CreateSubjectInput {
 }
 
 // `fn_subject_crear` (id_query 39): alta de una asignatura; devuelve su id.
-async function createSubject(input: CreateSubjectInput): Promise<number> {
+async function createSubject(input: CreateSubjectInput, req?: AxiosRequestConfig): Promise<number> {
   const raw: WriteResultResponse = await api.post(`/eval-col/areas/${input.areaId}/asignaturas`, {
     FK_AREA_ASIGNATURA: input.areaGeneralId,
     NOMBRE_INTERNO: input.nombreInterno,
@@ -27,18 +29,18 @@ async function createSubject(input: CreateSubjectInput): Promise<number> {
     ORDEN_REPORTES: input.ordenReportes,
     COLOR: input.color,
     FK_ENFASIS: input.enfasisId,
-  })
+  }, req)
   return extractWriteResultId(raw)
 }
 
 interface UseCreateSubjectOptions {
-  mutationConfig?: MutationConfig<typeof createSubject>
+  mutationConfig?: MutationConfig<typeof createSubjectCola>
 }
 
 export function useCreateSubject({ mutationConfig }: UseCreateSubjectOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: createSubject,
+    mutationFn: createSubjectCola,
     ...mutationConfig,
     onSuccess: async (...args) => {
       // Se espera el refetch: el plan autoselecciona la nueva asignatura.
@@ -47,3 +49,13 @@ export function useCreateSubject({ mutationConfig }: UseCreateSubjectOptions = {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const createSubjectCola = encolable({
+  kind: "establecimiento.createSubject",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Create subject", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: createSubject,
+})

@@ -25,8 +25,11 @@ import { useComiteQuery, usePeriodosComiteQuery } from "@/features/gestion-estud
 import { useCitacionesAccess } from "@/features/gestion-estudiantil/citaciones/hooks/use-citaciones-access"
 import { useConvivenciaAccess } from "@/features/gestion-estudiantil/convivencia/api/use-convivencia-access"
 import { resumenDeFila } from "@/features/gestion-estudiantil/convivencia/api/types"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import { TabEnElTiempo } from "@/features/gestion-estudiantil/convivencia/tiempo/components/tab-en-el-tiempo"
 import {
   CabeceraConvivencia,
+  type AccionesTiempo,
   type PestanaConvivencia,
 } from "@/features/gestion-estudiantil/convivencia/components/cabecera-convivencia"
 import { toProcesosFilters, useProcesosQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-procesos-query"
@@ -246,7 +249,11 @@ function PestanaComite({ cabecera, periodo, onPeriodoChange }: PestanaProps & { 
   )
 }
 
-type Navegar = (opts: { to: string; search: Record<string, unknown>; replace?: boolean }) => void
+function PestanaTiempo({ cabecera }: { cabecera: (tiempo?: AccionesTiempo) => React.ReactNode }) {
+  return <TabEnElTiempo cabecera={cabecera} />
+}
+
+type Navegar =(opts: { to: string; search: Record<string, unknown>; replace?: boolean }) => void
 
 function ConvivenciaContent() {
   const access = useConvivenciaAccess()
@@ -255,13 +262,26 @@ function ConvivenciaContent() {
   const [exportarAbierto, setExportarAbierto] = useState(false)
 
   // Sin permiso para ver el Comité, la pestaña queda deshabilitada y se vuelve a Casos.
+  const puedeVerTiempo = useMenuPermission("CONVIVENCIA_TIEMPO").puedeVer
   const pestana: PestanaConvivencia =
-    search.tab === "comite" && access.puedeVerComite ? "comite" : search.tab === "procesos" ? "procesos" : "casos"
+    search.tab === "comite" && access.puedeVerComite
+      ? "comite"
+      : search.tab === "tiempo" && puedeVerTiempo
+        ? "tiempo"
+        : search.tab === "procesos"
+          ? "procesos"
+          : "casos"
   const irA = (tab: PestanaConvivencia, periodo?: number) =>
     navigate({ to: paths.app.convivencia.getHref(), search: { tab, ...(periodo != null && { periodo }) } })
 
-  const cabecera = (periodoComite?: number, convocatoria?: { onConvocar: () => void; puedeConvocar: boolean }) => (
+  const cabecera = (
+    periodoComite?: number,
+    convocatoria?: { onConvocar: () => void; puedeConvocar: boolean },
+    tiempo?: AccionesTiempo,
+  ) => (
     <CabeceraConvivencia
+      tiempo={tiempo}
+      puedeVerTiempo={puedeVerTiempo}
       pestana={pestana}
       onPestana={(p) => irA(p, p === "comite" ? search.periodo : undefined)}
       access={access}
@@ -276,6 +296,8 @@ function ConvivenciaContent() {
     <>
       {pestana === "comite" ? (
         <PestanaComite cabecera={cabecera} periodo={search.periodo} onPeriodoChange={(p) => irA("comite", p)} />
+      ) : pestana === "tiempo" ? (
+        <PestanaTiempo cabecera={(tiempo) => cabecera(undefined, undefined, tiempo)} />
       ) : pestana === "procesos" ? (
         <PestanaProcesos cabecera={cabecera} />
       ) : (

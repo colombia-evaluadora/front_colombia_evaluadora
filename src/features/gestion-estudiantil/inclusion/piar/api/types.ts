@@ -302,3 +302,78 @@ export interface ParticipanteOpcion {
   calidad_sugerida: string | null
   detalle: string | null
 }
+
+export type ClasificacionCambio = "CORRECCION_FORMA" | "CAMBIO_SUSTANCIAL"
+export type EstadoVersionAjuste = "ACORDADA" | "PENDIENTE_ACUERDO" | "REEMPLAZADA"
+
+/** Una versión de `GET /piar/:ID/ajustes/versiones` (`fn_piar_ajustes_versiones_interno`, V607.8). */
+export interface VersionAjuste {
+  id: number
+  version: number
+  ajuste: string
+  clasificacion: ClasificacionCambio | null
+  motivo: string | null
+  estado: EstadoVersionAjuste
+  /** `true` = la versión que rige. */
+  rige: boolean
+  autor: string | null
+  fecha: string
+  rige_desde: string | null
+  valores_anteriores: Record<string, unknown>
+  valores_nuevos: Record<string, unknown>
+}
+
+/** FIC.8: un ajuste con más de una versión o con una pendiente de acuerdo. */
+export interface AjusteVersiones {
+  /** Id del ajuste que rige. */
+  fk_tpiar_ajuste: number
+  fk_tasignatura: number | null
+  area: string
+  hay_pendiente: boolean
+  versiones: VersionAjuste[]
+}
+
+export interface AtencionEscalamiento {
+  id: number
+  fecha: string
+  accion: string
+  responsable: string | null
+  registra: string | null
+}
+
+/** FIC.7: `GET /piar/ajustes/:ID/escalamiento` (`fn_piar_escalamiento_detalle_interno`). */
+export interface Escalamiento {
+  fk_tpiar_ajuste: number
+  fk_tpiar: number
+  fk_tseguimiento: number
+  estudiante: string
+  grado_grupo: string
+  estado_piar: string
+  area: string
+  ajuste: string
+  periodo_evaluacion: string
+  avance: string
+  resultado: string | null
+  decision: string | null
+  escalado_en: string
+  escalado_por: string | null
+  /** `false`: un Mantener o Modificar posterior ya cerró la alerta. */
+  abierto: boolean
+  atenciones: AtencionEscalamiento[]
+}
+
+/** Fila de ASG.2 (`sin-profesional`) y LIS.4 (`aviso-sede-sin-responsable`): sin datos clínicos. */
+export interface AvisoSedeRow {
+  fk_testablecimiento: number
+  fk_tsede: number
+  sede_nombre: string
+  fk_tlv_jornada: number
+  jornada_nombre: string
+  fk_tmatricula: number
+  estudiante_nombre: string
+  grado_grupo: string
+  condicion: string | null
+  /** Estado del PIAR o `SIN_PIAR`. */
+  piar_estado: string
+  fk_tpiar: number | null
+}

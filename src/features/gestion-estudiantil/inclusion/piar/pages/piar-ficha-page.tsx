@@ -10,7 +10,7 @@ import { paths } from "@/config/paths"
 import { FormDisabledProvider } from "@/lib/forms"
 
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
-import { usePiarQuery } from "@/features/gestion-estudiantil/inclusion/piar/api/query/use-piar-query"
+import { useAjustesVersionesQuery, usePiarQuery } from "@/features/gestion-estudiantil/inclusion/piar/api/query/use-piar-query"
 import type { PiarDetalle } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import { CamposDatosPiar } from "@/features/gestion-estudiantil/inclusion/piar/components/campos-datos-piar"
 import { DialogosPiar } from "@/features/gestion-estudiantil/inclusion/piar/components/dialogos-piar"
@@ -24,6 +24,7 @@ import {
   SeccionDatosExistentes,
   SeccionInformes,
   SeccionRedes,
+  SeccionVersionesAjustes,
 } from "@/features/gestion-estudiantil/inclusion/piar/components/ficha/secciones-expediente"
 import { TarjetaAjuste } from "@/features/gestion-estudiantil/inclusion/piar/components/ficha/tarjeta-ajuste"
 import { AvisoPiar, ListaDatos, Par, Vacio } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
@@ -36,8 +37,18 @@ function AvisosFicha({ piar }: { piar: PiarDetalle }) {
   const pendientes = (piar.cobertura ?? []).filter((c) => c.cobertura === "PENDIENTE_REVISION").length
   const progreso = piar.ve_sensible ? progresoBloques(piar) : null
   const borrador = piar.estado.codigo === "BORRADOR"
+  const { data: versiones } = useAjustesVersionesQuery(piar.id, piar.ve_sensible && !borrador)
   return (
     <>
+      {/* FIC.8: la versión pendiente no rige hasta cargar el soporte firmado de la actualización del acuerdo. */}
+      {(versiones ?? []).filter((g) => g.hay_pendiente).map((g) => {
+        const pendiente = g.versiones.find((v) => v.estado === "PENDIENTE_ACUERDO")
+        return (
+          <AvisoPiar key={g.fk_tpiar_ajuste} tipo="info">
+            El ajuste de {g.area} tiene una versión {pendiente?.version} pendiente de acuerdo. Sigue rigiendo la última versión acordada hasta que se cargue el soporte firmado de la actualización del acuerdo.
+          </AvisoPiar>
+        )
+      })}
       {borrador && piar.fk_tpiar_origen != null && (porMapear > 0 || pendientes > 0) && (
         <AvisoPiar>
           PIAR de un estudiante trasladado:{" "}
@@ -106,6 +117,7 @@ function Expediente({ ficha }: { ficha: FichaPiar }) {
       <SeccionAntecedentes ficha={ficha} />
       <SeccionCobertura ficha={ficha} />
       {!concluida && <SeccionAjustes ficha={ficha} />}
+      {!concluida && <SeccionVersionesAjustes ficha={ficha} />}
       {!concluida && <SeccionActividades ficha={ficha} />}
       {!concluida && <SeccionActa ficha={ficha} />}
       {piar.cierre && (

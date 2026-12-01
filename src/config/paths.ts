@@ -73,10 +73,6 @@ export const paths = {
       path: "cobertura/reserva-de-cupo",
       getHref: () => "/app/cobertura/reserva-de-cupo",
     },
-    coberturaPreMatricula: {
-      path: "cobertura/pre-matricula",
-      getHref: () => "/app/cobertura/pre-matricula",
-    },
     coberturaInscritos: {
       path: "cobertura/inscritos",
       getHref: () => "/app/cobertura/inscritos",
@@ -272,6 +268,10 @@ export const paths = {
     parametrosEdad: {
       path: "administracion/parametros-edad",
       getHref: () => "/app/administracion/parametros-edad",
+    },
+    parametrosInclusion: {
+      path: "administracion/parametros-inclusion",
+      getHref: () => "/app/administracion/parametros-inclusion",
     },
     relacionesAlumnoGrupo: {
       path: "administracion/relaciones-alumno-grupo",
@@ -547,6 +547,10 @@ export const paths = {
     piarFicha: {
       path: "gestion-estudiantil/inclusion/piar/$piarId",
       getHref: (piarId: number | string) => `/app/gestion-estudiantil/inclusion/piar/${piarId}`,
+    },
+    piarEscalamiento: {
+      path: "gestion-estudiantil/inclusion/piar/ajustes/$ajusteId/escalamiento",
+      getHref: (ajusteId: number | string) => `/app/gestion-estudiantil/inclusion/piar/ajustes/${ajusteId}/escalamiento`,
     },
     piarHistorial: {
       path: "gestion-estudiantil/inclusion/piar/$piarId/historial",

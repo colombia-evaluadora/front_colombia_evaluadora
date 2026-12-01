@@ -50,7 +50,7 @@ export function DialogGestor({ caso, onClose }: Props) {
   return (
     <DialogCasoShell
       caso={caso}
-      titulo={asignar ? "Asignar gestor" : "Reasignar"}
+      titulo={asignar ? "Asignar gestor" : "Reasignar gestor"}
       onClose={cerrar}
       error={errorMutacion}
       pending={mut.isPending}

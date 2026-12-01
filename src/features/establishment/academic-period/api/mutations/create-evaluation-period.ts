@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -34,16 +36,15 @@ export function toCreateEvaluationPeriodRequest(
 // Devuelve `{rows: [{fn_periodo_eval_crear: <id>}]}`.
 async function createEvaluationPeriod(
   input: CreateEvaluationPeriodInput
-): Promise<number> {
+, req?: AxiosRequestConfig): Promise<number> {
   const raw: WriteResultResponse = await api.post(
     "/eval-col/periodo-evaluacion",
-    toCreateEvaluationPeriodRequest(input)
-  )
+    toCreateEvaluationPeriodRequest(input), req)
   return extractWriteResultId(raw)
 }
 
 interface UseCreateEvaluationPeriodOptions {
-  mutationConfig?: MutationConfig<typeof createEvaluationPeriod>
+  mutationConfig?: MutationConfig<typeof createEvaluationPeriodCola>
 }
 
 export function useCreateEvaluationPeriod({
@@ -51,7 +52,7 @@ export function useCreateEvaluationPeriod({
 }: UseCreateEvaluationPeriodOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: createEvaluationPeriod,
+    mutationFn: createEvaluationPeriodCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateEvaluationPeriodRelated(queryClient)
@@ -59,3 +60,13 @@ export function useCreateEvaluationPeriod({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const createEvaluationPeriodCola = encolable({
+  kind: "establecimiento.createEvaluationPeriod",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Create evaluation period", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: createEvaluationPeriod,
+})

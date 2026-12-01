@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { CalendarIcon, CheckIcon, DotsThreeVerticalIcon, PencilIcon, ProhibitIcon, SpinnerIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaPromocionRoute } from "@/router"
@@ -270,6 +271,16 @@ function columnas(expandidoId: number | null, onToggle: (id: number) => void): C
 }
 
 /** Pestaña Áreas pendientes (C.5.PEN.1–8; Sección 4.7): los promovidos con áreas pendientes de todos los años. */
+// Columna de la tabla → columnas del reporte (reporting-service); expandir, seleccionar y acciones no salen.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  estudiante: ["documento", "estudiante"],
+  promovidoDe: ["promovido_de"],
+  grupoActual: ["grupo_actual"],
+  niveladas: ["areas_pendientes", "niveladas"],
+  plazo: ["plazo"],
+  seguimiento: ["seguimiento"],
+}
+
 export function AreasPendientesTab({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaPromocionRoute.useSearch()
   const navigate = coberturaPromocionRoute.useNavigate()
@@ -291,6 +302,7 @@ export function AreasPendientesTab({ encabezado }: { encabezado: ReactNode }) {
     setSorting,
     columnVisibilityStorageKey: "table-promocion-pendientes",
   })
+  publicarColumnasExport("promocion-areas-pendientes", table, COLUMNAS_EXPORT)
 
   const setFiltro = (key: string, value: string) =>
     navigate({

@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -9,7 +11,7 @@ import { invalidateRatingScaleRelated } from "./invalidate"
 // `fn_escala_guardar_bulk` (id_query 53); devuelve la cantidad creada.
 async function createRatingScalesBulk(
   input: BulkCreateRatingScalesRequest
-): Promise<number> {
+, req?: AxiosRequestConfig): Promise<number> {
   const refs = await resolveRatingScaleRefs(input.scales)
   return api.post("/eval-col/escalas", {
     ACADEMIC_PERIOD_ID: input.academicPeriodId,
@@ -27,11 +29,11 @@ async function createRatingScalesBulk(
         notaEquivalente: scale.notaEquivalente,
       }))
     ),
-  })
+  }, req)
 }
 
 interface UseCreateRatingScalesBulkOptions {
-  mutationConfig?: MutationConfig<typeof createRatingScalesBulk>
+  mutationConfig?: MutationConfig<typeof createRatingScalesBulkCola>
 }
 
 export function useCreateRatingScalesBulk({
@@ -39,7 +41,7 @@ export function useCreateRatingScalesBulk({
 }: UseCreateRatingScalesBulkOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: createRatingScalesBulk,
+    mutationFn: createRatingScalesBulkCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateRatingScaleRelated(queryClient)
@@ -47,3 +49,13 @@ export function useCreateRatingScalesBulk({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const createRatingScalesBulkCola = encolable({
+  kind: "establecimiento.createRatingScalesBulk",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Create rating scales bulk", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: createRatingScalesBulk,
+})

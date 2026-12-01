@@ -1,22 +1,24 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import { invalidateSubjectRelated } from "./invalidate"
 
 // Baja definitiva; falla si la asignatura sigue en uso.
-function deleteSubject(subjectId: number): Promise<void> {
-  return api.put(`/eval-col/areas/asignaturas/eliminar/${subjectId}`)
+function deleteSubject(subjectId: number, req?: AxiosRequestConfig): Promise<void> {
+  return api.put(`/eval-col/areas/asignaturas/eliminar/${subjectId}`, req)
 }
 
 interface UseDeleteSubjectOptions {
-  mutationConfig?: MutationConfig<typeof deleteSubject>
+  mutationConfig?: MutationConfig<typeof deleteSubjectCola>
 }
 
 export function useDeleteSubject({ mutationConfig }: UseDeleteSubjectOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: deleteSubject,
+    mutationFn: deleteSubjectCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateSubjectRelated(queryClient)
@@ -26,20 +28,20 @@ export function useDeleteSubject({ mutationConfig }: UseDeleteSubjectOptions = {
 }
 
 /** Bajas en paralelo sin cortar en la primera que falle; mismo orden de entrada. */
-function deleteSubjects(subjectIds: (number | undefined)[]): Promise<PromiseSettledResult<void>[]> {
+function deleteSubjects(subjectIds: (number | undefined)[], _req?: AxiosRequestConfig): Promise<PromiseSettledResult<void>[]> {
   return Promise.allSettled(
     subjectIds.map((id) => (id != null ? deleteSubject(id) : Promise.reject())),
   )
 }
 
 interface UseDeleteSubjectsOptions {
-  mutationConfig?: MutationConfig<typeof deleteSubjects>
+  mutationConfig?: MutationConfig<typeof deleteSubjectsCola>
 }
 
 export function useDeleteSubjects({ mutationConfig }: UseDeleteSubjectsOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: deleteSubjects,
+    mutationFn: deleteSubjectsCola,
     ...mutationConfig,
     onSuccess: (results, ...rest) => {
       // Una sola invalidación, y solo si se borró al menos una.
@@ -48,3 +50,21 @@ export function useDeleteSubjects({ mutationConfig }: UseDeleteSubjectsOptions =
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const deleteSubjectCola = encolable({
+  kind: "establecimiento.deleteSubject",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Delete subject", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: deleteSubject,
+})
+
+const deleteSubjectsCola = encolable({
+  kind: "establecimiento.deleteSubjects",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Delete subjects", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [["academic-periods"]],
+  send: deleteSubjects,
+})

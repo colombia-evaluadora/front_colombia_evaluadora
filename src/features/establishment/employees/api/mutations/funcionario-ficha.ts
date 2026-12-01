@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
@@ -32,7 +34,7 @@ export interface GuardarFichaResult {
   correoAnterior: string | null
 }
 
-export async function guardarFicha({ funcionarioId, establishmentId, contacto, complementaria }: GuardarFichaInput) {
+export async function guardarFicha({ funcionarioId, establishmentId, contacto, complementaria }: GuardarFichaInput, req?: AxiosRequestConfig) {
   const body = {
     ESTABLECIMIENTO: establishmentId,
     CON_CONTACTO: contacto != null,
@@ -52,14 +54,14 @@ export async function guardarFicha({ funcionarioId, establishmentId, contacto, c
   const path = `/establecimientos/funcionarios/${funcionarioId}/ficha`
   const response = contacto?.photo
     ? await postMultipart<unknown>(`/eval-col${path}`, body, { FOTO: contacto.photo })
-    : await api.post(`/eval-col${path}`, body)
+    : await api.post(`/eval-col${path}`, body, req)
   return firstResult<GuardarFichaResult>(response, "ficha")
 }
 
 export function useGuardarFicha() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: guardarFicha,
+    mutationFn: guardarFichaCola,
     onSuccess: (_result, { funcionarioId }) => {
       void queryClient.invalidateQueries({ queryKey: employeeKeys.all })
       void queryClient.invalidateQueries({ queryKey: employeeKeys.detalle(funcionarioId) })
@@ -136,7 +138,7 @@ export interface CrearAnexoInput {
   file: File
 }
 
-export async function crearAnexo(input: CrearAnexoInput) {
+export async function crearAnexo(input: CrearAnexoInput, _req?: AxiosRequestConfig) {
   return postMultipart<unknown>(
     `/eval-col/establecimientos/funcionarios/${input.funcionarioId}/archivos`,
     { ESTABLECIMIENTO: input.establishmentId, NOMBRE: input.name.trim(), DESCRIPCION: input.description.trim() },
@@ -147,7 +149,7 @@ export async function crearAnexo(input: CrearAnexoInput) {
 export function useCrearAnexo() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: crearAnexo,
+    mutationFn: crearAnexoCola,
     onSuccess: (_result, { funcionarioId }) => {
       void queryClient.invalidateQueries({ queryKey: employeeKeys.detalle(funcionarioId) })
     },
@@ -164,3 +166,21 @@ export function useEliminarAnexo() {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const guardarFichaCola = encolable({
+  kind: "establecimiento.guardarFicha",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Guardar ficha", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [employeeKeys.all],
+  send: guardarFicha,
+})
+
+const crearAnexoCola = encolable({
+  kind: "establecimiento.crearAnexo",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Crear anexo", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [employeeKeys.all],
+  send: crearAnexo,
+})

@@ -59,7 +59,7 @@ import {
 
 const NO_APLICA = "No aplica a funcionarios"
 const NO_APLICA_ASPIRANTES = "No aplica a aspirantes"
-const SOLO_GESTOR = "Como Gestor administrativo, solo publica a aspirantes."
+const SOLO_GESTOR = "Como Gestor administrativo del establecimiento, solo publica a aspirantes."
 const SUPERIOR = "Incluidos en la selección superior"
 const SIN = "Sin opciones"
 

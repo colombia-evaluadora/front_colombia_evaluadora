@@ -77,6 +77,27 @@ const herramientasCola = encolable({
       : evalCol.putRow<ConfiguracionEspacio>(`/comunicaciones/espacios/actividad/${actividad}`, { HERRAMIENTAS: herramientas }, req),
 })
 
+// Moderación del espacio: ocultar una participación y silenciar/reactivar a alguien, también a la cola.
+const ocultarCola = encolable({
+  kind: "espacios.ocultar",
+  entityKey: (p: { id: number; mensaje: number; motivo: string }) => `espacio:${p.id}:mensaje:${p.mensaje}`,
+  describe: describir("Ocultar participación"),
+  invalidates: (p) => [espaciosKeys.espacio(p.id)],
+  send: ({ id, mensaje, motivo }: { id: number; mensaje: number; motivo: string }, req?: AxiosRequestConfig) =>
+    evalCol.patchRow<Participacion>(`/comunicaciones/espacios/${id}/mensajes/${mensaje}/ocultar`, { MOTIVO: motivo }, req),
+})
+
+const silenciarCola = encolable({
+  kind: "espacios.silenciar",
+  entityKey: (p: { id: number; usuario: number; motivo?: string; reactivar?: boolean }) => `espacio:${p.id}:usuario:${p.usuario}`,
+  describe: (p) => describir(p.reactivar ? "Reactivar participante" : "Silenciar participante")(),
+  invalidates: (p) => [espaciosKeys.espacio(p.id)],
+  send: ({ id, usuario, motivo, reactivar }: { id: number; usuario: number; motivo?: string; reactivar?: boolean }, req?: AxiosRequestConfig) =>
+    reactivar
+      ? api.patch(`/eval-col/comunicaciones/espacios/${id}/silenciados/${usuario}/reactivar`, undefined, req)
+      : api.post(`/eval-col/comunicaciones/espacios/${id}/silenciados`, { FK_USUARIO: usuario, MOTIVO: motivo }, req),
+})
+
 /** Toda acción del espacio puede cambiar pestañas, participaciones y estado: se refresca el espacio entero. */
 export function useInvalidarEspacio(id: number) {
   const queryClient = useQueryClient()
@@ -113,7 +134,6 @@ export function useEnviarChatEspacio(id: number, equipo: number | null) {
 
 export function useAccionesParticipacion(id: number) {
   const invalidar = useInvalidarEspacio(id)
-  const ruta = (m: number) => `/comunicaciones/espacios/${id}/mensajes/${m}`
   return {
     editar: useMutation({
       mutationFn: ({ mensaje, texto }: { mensaje: number; texto: string }) => participacionCola({ id, mensaje, accion: "editar", texto }),
@@ -131,8 +151,7 @@ export function useAccionesParticipacion(id: number) {
       onSuccess: invalidar,
     }),
     ocultar: useMutation({
-      mutationFn: ({ mensaje, motivo }: { mensaje: number; motivo: string }) =>
-        evalCol.patchRow<Participacion>(`${ruta(mensaje)}/ocultar`, { MOTIVO: motivo }),
+      mutationFn: ({ mensaje, motivo }: { mensaje: number; motivo: string }) => ocultarCola({ id, mensaje, motivo }),
       onSuccess: invalidar,
     }),
   }
@@ -143,13 +162,11 @@ export function useSilenciar(id: number) {
   const invalidar = useInvalidarEspacio(id)
   return {
     silenciar: useMutation({
-      mutationFn: ({ usuario, motivo }: { usuario: number; motivo: string }) =>
-        api.post(`/eval-col/comunicaciones/espacios/${id}/silenciados`, { FK_USUARIO: usuario, MOTIVO: motivo }),
+      mutationFn: ({ usuario, motivo }: { usuario: number; motivo: string }) => silenciarCola({ id, usuario, motivo }),
       onSuccess: invalidar,
     }),
     reactivar: useMutation({
-      mutationFn: (usuario: number) =>
-        api.patch(`/eval-col/comunicaciones/espacios/${id}/silenciados/${usuario}/reactivar`),
+      mutationFn: (usuario: number) => silenciarCola({ id, usuario, reactivar: true }),
       onSuccess: invalidar,
     }),
   }

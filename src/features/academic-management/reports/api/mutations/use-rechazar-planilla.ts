@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 
@@ -29,7 +31,7 @@ export interface RechazarPlanillaInput {
  * `GET /aprobaciones/pendientes` filtra por grupo y acá por asignatura y
  * periodo; `POST /aprobaciones/rechazar-masivo` las resuelve en una llamada.
  */
-async function rechazarPlanilla(input: RechazarPlanillaInput): Promise<{ rechazadas: number; fallidas: number }> {
+async function rechazarPlanilla(input: RechazarPlanillaInput, _req?: AxiosRequestConfig): Promise<{ rechazadas: number; fallidas: number }> {
   // Notas y observaciones: las dos se resuelven desde la planilla.
   const porTipo = await Promise.all(
     ["CORRECCION_RESULTADO", "CORRECCION_OBSERVACION"].map((tipo) =>
@@ -54,7 +56,7 @@ async function rechazarPlanilla(input: RechazarPlanillaInput): Promise<{ rechaza
 export function useRechazarPlanillaMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: rechazarPlanilla,
+    mutationFn: rechazarPlanillaCola,
     // También con fallidas: las que pasaron ya cambiaron.
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: planillaInformeQueryKeyPrefix() })
@@ -64,3 +66,13 @@ export function useRechazarPlanillaMutation() {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const rechazarPlanillaCola = encolable({
+  kind: "reports.rechazarPlanilla",
+  entityKey: porId("reports"),
+  describe: () => ({ titulo: "Rechazar planilla", detalle: "", ruta: "/app" }),
+  invalidates: () => [planeadorKeys.all],
+  send: rechazarPlanilla,
+})

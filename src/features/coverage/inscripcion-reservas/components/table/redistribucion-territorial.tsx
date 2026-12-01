@@ -168,6 +168,28 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     return { establecimiento: establecimiento || "—", sede: sede.join(" · ") || "—" }
   }
 
+  // Columnas que se exportan, por id de columna de la tabla: el aspirante sale en dos (número y nombre).
+  const EXPORTABLES: Record<string, [string, (r: EnRedistribucion) => string | number][]> = {
+    aspirante: [
+      ["Inscripción", (r) => r.numero],
+      ["Aspirante", (r) => r.aspirante],
+    ],
+    grado: [["Grado y modalidad", (r) => `${r.grado} · ${r.modalidad}`]],
+    jornada: [["Jornada pedida", (r) => r.jornada]],
+    distancia: [["Distancia (km)", (r) => km(r.distanciaKm)]],
+    cercana: [["Sede cercana con cupo", (r) => cercana(r).sede]],
+    area: [["Dentro del área de influencia", (r) => siNo(r.dentroAreaInfluencia)]],
+    establecimiento: [["Establecimiento de la sede cercana", (r) => cercana(r).establecimiento]],
+    origen: [["Establecimiento de origen", (r) => r.establecimientoOrigen]],
+    dias: [["Días en redistribución", (r) => r.diasEnRedistribucion]],
+    situacion: [
+      [
+        "Situación de edad",
+        (r) => (SITUACION_EDAD_UI[r.situacionEdad as SituacionEdad] ?? SITUACION_EDAD_UI.SIN_CALCULAR).label,
+      ],
+    ],
+  }
+
   const columns: ColumnDef<EnRedistribucion>[] = [
     seleccionColumna<EnRedistribucion>(mismoGrado, () => marcados[0]),
     {
@@ -208,11 +230,11 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       accessorFn: () => null,
       header: () => (
         <TituloConAyuda
-          titulo="Sede más cercana con cupo"
-          ayuda="La sede con cupo en el grado y la modalidad más cercana a la residencia del aspirante (Regla 51)."
+          titulo="Sede cercana con cupo"
+          ayuda="Destino probable: la sede con cupo en el grado y la modalidad más cercana a la residencia del aspirante (Regla 51)."
         />
       ),
-      meta: { label: "Sede más cercana con cupo" },
+      meta: { label: "Sede cercana con cupo" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).sede}</span>,
     },
     {
@@ -227,11 +249,11 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       accessorFn: () => null,
       header: () => (
         <TituloConAyuda
-          titulo="Establecimiento"
-          ayuda="Establecimiento de la sede más cercana con cupo."
+          titulo="Establecimiento de la sede cercana"
+          ayuda="Destino probable: el establecimiento de la sede cercana con cupo, donde se ubicaría al aspirante."
         />
       ),
-      meta: { label: "Establecimiento" },
+      meta: { label: "Establecimiento de la sede cercana" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).establecimiento}</span>,
     },
     {
@@ -240,7 +262,7 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       header: () => (
         <TituloConAyuda
           titulo="Establecimiento de origen"
-          ayuda="Establecimiento donde el aspirante hizo la inscripción."
+          ayuda="Origen: el establecimiento donde el aspirante no obtuvo cupo. No es el destino."
         />
       ),
       meta: { label: "Establecimiento de origen" },
@@ -252,6 +274,14 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       header: () => <span className={wrap}>Días en redistribución</span>,
       meta: { label: "Días en redistribución" },
       cell: ({ row }) => <span className={num}>{row.original.diasEnRedistribucion}</span>,
+    },
+    {
+      id: "situacion",
+      accessorFn: () => null,
+      header: "Situación de edad",
+      meta: { label: "Situación de edad" },
+      cell: ({ row }) =>
+        (SITUACION_EDAD_UI[row.original.situacionEdad as SituacionEdad] ?? SITUACION_EDAD_UI.SIN_CALCULAR).label,
     },
     {
       id: "actions",
@@ -290,6 +320,7 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       establecimiento: false,
       origen: false,
       dias: false,
+      situacion: false,
     },
   })
   // Los marcados en cualquier página, no solo en la que se ve.
@@ -319,32 +350,15 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
           <BotonExportar
             disabled={!filas.length}
             onClick={async () => {
-              // Exporta todo lo que cumple los filtros, no solo la página.
+              // Exporta todo lo que cumple los filtros, no solo la página, con las columnas visibles y en su orden.
               const todas = (await fetchRedistribucion(filtros)).filas
+              const visibles = table
+                .getVisibleLeafColumns()
+                .flatMap((c) => EXPORTABLES[c.id as keyof typeof EXPORTABLES] ?? [])
               exportarCsv(
                 "redistribucion.csv",
-                [
-                  "Inscripción",
-                  "Aspirante",
-                  "Grado",
-                  "Jornada",
-                  "Dentro del área",
-                  "Distancia (km)",
-                  "Sede más cercana con cupo",
-                  "Establecimiento de origen",
-                  "Días",
-                ],
-                todas.map((r) => [
-                  r.numero,
-                  r.aspirante,
-                  r.grado,
-                  r.jornada,
-                  siNo(r.dentroAreaInfluencia),
-                  km(r.distanciaKm),
-                  r.sedeCercana ?? "",
-                  r.establecimientoOrigen,
-                  r.diasEnRedistribucion,
-                ]),
+                visibles.map(([titulo]) => titulo),
+                todas.map((r) => visibles.map(([, valor]) => valor(r))),
               )
             }}
           />

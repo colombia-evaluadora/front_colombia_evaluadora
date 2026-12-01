@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -12,18 +14,18 @@ import { navigationKeys } from "@/features/navigation/api/query-keys"
  * (el grupo se lleva a sus ítems) bajo `PUT /menus/{id}/eliminar`, que responde
  * `{status, message}`. Un id inexistente da 404, no un `status: "error"`.
  */
-function deleteMenu({ id }: { id: number }): Promise<UpdateRoleMenusResult> {
-  return evalCol.putRow<UpdateRoleMenusResult>(`/menus/${id}/eliminar`)
+function deleteMenu({ id }: { id: number }, req?: AxiosRequestConfig): Promise<UpdateRoleMenusResult> {
+  return evalCol.putRow<UpdateRoleMenusResult>(`/menus/${id}/eliminar`, req)
 }
 
 interface UseDeleteMenuOptions {
-  mutationConfig?: MutationConfig<typeof deleteMenu>
+  mutationConfig?: MutationConfig<typeof deleteMenuCola>
 }
 
 export function useDeleteMenu({ mutationConfig }: UseDeleteMenuOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: deleteMenu,
+    mutationFn: deleteMenuCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: roleMenuKeys.menus.all })
@@ -34,3 +36,13 @@ export function useDeleteMenu({ mutationConfig }: UseDeleteMenuOptions = {}) {
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const deleteMenuCola = encolable({
+  kind: "roles-menus.deleteMenu",
+  entityKey: porId("roles-menus"),
+  describe: () => ({ titulo: "Delete menu", detalle: "", ruta: "/app" }),
+  invalidates: () => [roleMenuKeys.menus.all, roleMenuKeys.roleMenus.all, navigationKeys.menu],
+  send: deleteMenu,
+})

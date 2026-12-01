@@ -5,6 +5,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -168,12 +170,57 @@ function MenuAcciones({
   )
 }
 
+/**
+ * Por qué una fila no se puede marcar para Asignar grupo por lote (3.6), o null.
+ * Un grupo es de un solo grado, sede y jornada: con la primera marca, las de
+ * otro grado, sede, jornada o período quedan bloqueadas; y solo las Reservadas.
+ */
+export function bloqueoLote(r: ReservaCupo, base: ReservaCupo | undefined): string | null {
+  if (r.trasladoEntrante || r.estado !== "RESERVADA") return "Solo se asigna grupo a reservas Reservadas."
+  if (!base) return null
+  if (r.codigoGrado !== base.codigoGrado || r.fkTsede !== base.fkTsede || r.fkTlvJornada !== base.fkTlvJornada || r.periodoId !== base.periodoId) {
+    return `Solo se marcan reservas de ${base.grado} · ${base.sede} · ${base.jornada}: un grupo es de un solo grado, sede y jornada.`
+  }
+  return null
+}
+
 export function createColumns({
   onAction,
+  baseLote,
 }: {
   onAction: (accion: AccionReserva, reserva: ReservaCupo) => void
+  /** Primera reserva marcada: fija el grado, la sede y la jornada del lote. */
+  baseLote?: ReservaCupo
 }): ColumnDef<ReservaCupo>[] {
   return [
+    {
+      id: "select",
+      enableHiding: false,
+      enableSorting: false,
+      size: 32,
+      header: () => <span className="sr-only">Seleccionar para asignar grupo</span>,
+      cell: ({ row }) => {
+        const marcada = row.getIsSelected()
+        const motivo = marcada ? null : bloqueoLote(row.original, baseLote)
+        const casilla = (
+          <Checkbox
+            aria-label={`Seleccionar la reserva de ${row.original.estudiante}`}
+            className="translate-y-0.5"
+            checked={marcada}
+            disabled={Boolean(motivo)}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+          />
+        )
+        if (!motivo) return casilla
+        return (
+          <Tooltip>
+            {/* Una casilla deshabilitada no recibe el hover: el tooltip va en un span. */}
+            <TooltipTrigger render={<span className="inline-flex" />}>{casilla}</TooltipTrigger>
+            <TooltipContent className="max-w-xs">{motivo}</TooltipContent>
+          </Tooltip>
+        )
+      },
+    },
     {
       id: "estudiante",
       accessorKey: "estudiante",

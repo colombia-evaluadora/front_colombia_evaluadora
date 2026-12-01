@@ -23,7 +23,6 @@ import {
   restorePasswordSearchSchema,
 } from "@/features/auth/api/schema"
 import {
-  preMatriculaSearchSchema,
   matriculaSearchSchema,
 } from "@/features/coverage/shared/api/schema"
 import { inscripcionReservasSearchSchema } from "@/features/coverage/inscripcion-reservas/api/schema"
@@ -252,6 +251,10 @@ const CriterioDetallePage = lazyRouteComponent(
 const ParametrosEdadPage = lazyRouteComponent(
   () => import("@/features/administration/parametros-edad/pages/parametros-edad-page"),
   "ParametrosEdadPage"
+)
+const ParametrosInclusionTerritorialPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/configuracion/components/inclusion/inclusion-tab"),
+  "ParametrosInclusionTerritorialPage"
 )
 const RelacionesAlumnoGrupoPage = lazyRouteComponent(
   () => import("@/features/administration/relaciones-alumno-grupo/pages/relaciones-alumno-grupo-page"),
@@ -696,19 +699,6 @@ export const coberturaReservaCupoRoute = createRoute({
   beforeLoad: () => {
     throw redirect({ to: paths.app.coberturaInscritos.getHref(), replace: true })
   },
-})
-
-const PreMatriculaPage = lazyRouteComponent(
-  () => import("@/features/coverage/pre-matricula/pages/pre-matricula-page"),
-  "PreMatriculaPage"
-)
-
-export const coberturaPreMatriculaRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.coberturaPreMatricula.path,
-  validateSearch: preMatriculaSearchSchema,
-  staticData: { breadcrumb: [COBERTURA_CRUMB, { label: "Pre-matrícula" }] },
-  component: PreMatriculaPage,
 })
 
 // Ítem de menú "Inscripciones": vista Inscripción y reservas (Cobertura, Sección 3).
@@ -1316,6 +1306,15 @@ export const parametrosEdadRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, { label: "Parámetros de edad" }],
   },
   component: ParametrosEdadPage,
+})
+
+export const parametrosInclusionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.parametrosInclusion.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Parámetros de inclusión" }],
+  },
+  component: ParametrosInclusionTerritorialPage,
 })
 
 export const relacionesAlumnoGrupoRoute = createRoute({
@@ -2525,6 +2524,10 @@ const PiarFichaPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-ficha-page"),
   "PiarFichaPage",
 )
+const PiarEscalamientoPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-escalamiento-page"),
+  "PiarEscalamientoPage",
+)
 const PiarHistorialPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-historial-page"),
   "PiarHistorialPage",
@@ -2586,6 +2589,12 @@ export const piarFichaRoute = createRoute({
     s.accion === "acta" || s.accion === "cerrar" ? { accion: s.accion } : {},
   staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, INCLUSION_CRUMB, { label: "PIAR" }] },
   component: PiarFichaPage,
+})
+export const piarEscalamientoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.piarEscalamiento.path,
+  staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, INCLUSION_CRUMB, { label: "Ajuste escalado" }] },
+  component: PiarEscalamientoPage,
 })
 export const piarHistorialRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
@@ -2948,7 +2957,6 @@ const routeTree = rootRoute.addChildren([
     appIndexRoute,
     sinAccesoRoute,
     coberturaReservaCupoRoute,
-    coberturaPreMatriculaRoute,
     coberturaInscritosRoute,
     coberturaInscritoDetalleRoute,
     coberturaReservaDetalleRoute,
@@ -2997,6 +3005,7 @@ const routeTree = rootRoute.addChildren([
     supervisoresTerritorialesRoute,
     administradoresTerritorialesRoute,
     parametrosEdadRoute,
+    parametrosInclusionRoute,
     relacionesAlumnoGrupoRoute,
     festivosRoute,
     conservacionDatosRoute,
@@ -3045,6 +3054,7 @@ const routeTree = rootRoute.addChildren([
     atencionFichaRoute,
     piarNuevoRoute,
     piarFichaRoute,
+    piarEscalamientoRoute,
     piarHistorialRoute,
     historiaDetalleRoute,
     observadorRoute,
