@@ -1,5 +1,6 @@
 import { useId, useState } from "react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import {
@@ -317,12 +318,18 @@ export function ParticipantesDialog({
           <DialogDescription>
             {suspendiendo
               ? "Quienes marque no podrán iniciar conversaciones ni enviar mensajes de ningún tipo en las sedes que usted supervisa de esta conversación. Seguirán recibiendo y leyendo mensajes."
-              : "Quienes marque podrán volver a enviar mensajes internos en esas sedes."}
+              : "Los participantes que marque volverán a poder iniciar conversaciones y enviar mensajes en las sedes que usted supervisa de esta conversación."}
           </DialogDescription>
         </DialogHeader>
         {accion.isError && <p role="alert" className="text-sm text-red">{getErrorMessage(accion.error)}</p>}
-        <MarcoOpciones id={`${id}-participantes`} label="Participantes" required contentClassName="flex-col items-start">
-          {participantes.map((p) => {
+        <MarcoOpciones
+          id={`${id}-participantes`}
+          label={suspendiendo ? "Participantes" : "Participantes suspendidos"}
+          required
+          contentClassName="flex-col items-start"
+        >
+          {/* M.2.MOD.3b: al levantar solo se listan los suspendidos, con la etiqueta «Suspendido». */}
+          {(suspendiendo ? participantes : participantes.filter((p) => p.suspendido)).map((p) => {
             const yaSuspendido = suspendiendo && p.suspendido
             return (
               <label key={p.id} className={cn("flex items-center gap-2 text-sm", yaSuspendido && "opacity-60")}>
@@ -335,6 +342,11 @@ export function ParticipantesDialog({
                 />
                 {p.nombre}
                 {yaSuspendido && <span className="text-xs text-muted-foreground">(ya suspendido)</span>}
+                {!suspendiendo && (
+                  <Badge variant="soft" color="warning">
+                    Suspendido
+                  </Badge>
+                )}
               </label>
             )
           })}
