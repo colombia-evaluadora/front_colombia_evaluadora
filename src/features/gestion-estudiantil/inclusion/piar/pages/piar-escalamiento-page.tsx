@@ -87,7 +87,9 @@ function Contenido({ ajusteId }: { ajusteId: number }) {
       <TableScreenBody contentClassName="flex flex-col gap-4">
         <AvisoPiar tipo="info">
           Ajuste escalado el {formatFecha(e.escalado_en)}{e.escalado_por ? ` por ${e.escalado_por}` : ""}.
-          {!e.abierto && " Un seguimiento posterior (Mantener o Modificar) ya cerró la alerta."}
+          {e.abierto
+            ? " Puede registrar atenciones del escalamiento; el ajuste no se modifica desde aquí."
+            : " Un seguimiento posterior (Mantener o Modificar) ya cerró la alerta."}
         </AvisoPiar>
         <ListaDatos>
           <Par label="Ajuste">{e.area} · {e.ajuste}</Par>
