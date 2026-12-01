@@ -1917,3 +1917,48 @@ export type ResumenGestion = Pick<
   GestionAlertaRow,
   "id" | "estudiante_nombre" | "grado_grupo" | "umbral" | "umbral_nombre" | "estado" | "estado_nombre"
 >
+
+// --- Alternativa educativa de la valoración (G.8.VAL.3a, 9 y 10) ---
+
+export type EstadoAlternativa = "SIN_ALTERNATIVA" | "ACORDADA" | "INICIADA" | "CANCELADA"
+
+/** `GET /valoraciones/:ID/alternativa` → columna `datos`. Las banderas las decide el backend por menú y estado. */
+export interface AlternativaValoracion {
+  id: number
+  estado: EstadoAlternativa
+  alternativa_educativa: string | null
+  fecha_acordada: string | null
+  fecha_inicio: string | null
+  evidencia: string | null
+  inicio_confirmado_en: string | null
+  inicio_confirmado_por: string | null
+  inicio_a_tiempo: boolean | null
+  cancelada_en: string | null
+  motivo_cancelacion: string | null
+  cancelada_por: string | null
+  anteriores: {
+    alternativa_educativa: string
+    fecha_acordada: string | null
+    cancelada_en: string | null
+    motivo: string | null
+  }[]
+  puede_iniciar: boolean
+  puede_acordar: boolean
+}
+
+export interface IniciarAlternativaInput {
+  id: number
+  FECHA_INICIO: string
+  EVIDENCIA: string
+}
+
+export interface CancelarAlternativaInput {
+  id: number
+  MOTIVO: string
+}
+
+export interface AcordarAlternativaInput {
+  id: number
+  ALTERNATIVA_EDUCATIVA: string
+  FECHA_INICIO_ALTERNATIVA: string
+}
