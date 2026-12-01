@@ -79,6 +79,7 @@ export const academicPeriodKeys = {
     all: evaluationPeriodsAll,
     list: <P extends WithEnabled>(params: P) =>
       [...evaluationPeriodsAll, withoutEnabled(params)] as const,
+    deletePreview: (id: number) => [...evaluationPeriodsAll, "delete-preview", id] as const,
   },
   gradeGroups: {
     all: gradeGroupsAll,
