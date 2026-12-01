@@ -104,7 +104,7 @@ export interface CreateAcademicPeriodRequest {
   RESERVA: "S" | "N"
   BLOQUES_POR_DEFECTO: number | null
   FK_PERIODO_ANTERIOR: number | null
-  // Pendiente en el backend: modalidad y ciclo forman parte de la identidad del periodo.
+  // Modalidad y ciclo forman parte de la identidad del periodo (Regla 14).
   MODALIDAD_MATRICULA: EnrollmentModality
   CICLO: number
   // JSONB `[{label,location,afterBlock,durationMinutes}]`; `[]` borra todos los recesos.
@@ -120,6 +120,8 @@ export interface CreateAcademicPeriodRequest {
 export interface CreateAcademicPeriodBody extends CreateAcademicPeriodRequest {
   GENERAR_GRADOS: "S" | "N"
   COPIAR_CRITERIOS: "S" | "N"
+  // Regla 114: grados, grupos y cupos del período del año anterior.
+  COPIAR_ANIO_ANTERIOR: "S" | "N"
 }
 
 export type UpdateAcademicPeriodRequest = CreateAcademicPeriodRequest

@@ -115,6 +115,8 @@ export const academicPeriodFormSchema = z
     // Regla 96: solo al crear un ciclo > 1; por defecto No.
     generateNextGrades: z.boolean().default(false),
     copyScalesAndCriteria: z.boolean().default(false),
+    // Regla 114: solo al crear en una sede con adscripción y período del año anterior.
+    copyPreviousYear: z.boolean().default(false),
     defaultBlocksCount: z
       .number()
       .int()

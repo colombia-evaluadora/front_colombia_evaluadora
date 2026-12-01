@@ -46,6 +46,7 @@ function toCreateBody(values: AcademicPeriodFormValues): CreateAcademicPeriodBod
     ...toCreateAcademicPeriodRequest(values),
     GENERAR_GRADOS: conCicloAnterior && values.generateNextGrades ? "S" : "N",
     COPIAR_CRITERIOS: conCicloAnterior && values.copyScalesAndCriteria ? "S" : "N",
+    COPIAR_ANIO_ANTERIOR: values.copyPreviousYear ? "S" : "N",
   }
 }
 

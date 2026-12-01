@@ -39,6 +39,7 @@ export const academicPeriodKeys = {
     previousBySede: (sedeId: string, excludeId?: number) =>
       [...academicPeriodsAll, "previous", sedeId, excludeId ?? null] as const,
     previousCycle: <P>(params: P) => [...academicPeriodsAll, "previous-cycle", params] as const,
+    context: <P>(params: P) => [...academicPeriodsAll, "context", params] as const,
   },
   academicPeriod: {
     all: academicPeriodAll,
