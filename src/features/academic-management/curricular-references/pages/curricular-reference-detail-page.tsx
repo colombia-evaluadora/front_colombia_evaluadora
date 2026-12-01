@@ -75,9 +75,9 @@ function GeneralInfoTab({ reference }: { reference: CurricularReference }) {
     { etiqueta: "Rótulo de Secuencia de Actividades", valor: reference.instrument || "—" },
     { etiqueta: "Rótulo de Ejecución", valor: reference.executionLabel || "—" },
     {
-      // `[]` = el referente aplica a todos los grados.
+      // Derivado de los componentes de Nivel 1: vacío = aún sin contenido.
       etiqueta: "Grados vinculados",
-      valor: reference.gradosVinculados.length === 0 ? "Todos" : <Chips items={reference.gradosVinculados} />,
+      valor: reference.gradosVinculados.length === 0 ? "—" : <Chips items={reference.gradosVinculados} />,
     },
     {
       etiqueta: "Información adicional de la Secuencia de Actividades",
