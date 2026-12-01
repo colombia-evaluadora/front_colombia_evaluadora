@@ -9,7 +9,6 @@ import { canAccessPath } from "@/features/navigation/lib/route-access"
  */
 const MENU = {
   inscritos: "/app/cobertura/inscritos",
-  preMatricula: "/app/cobertura/pre-matricula",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
   promocion: "/app/cobertura/promocion-nivelacion",
@@ -24,6 +23,7 @@ const MENU = {
   administradoresTerritoriales: "/app/administracion/administradores-territoriales",
   supervisoresTerritoriales: "/app/administracion/supervisores-territoriales",
   parametrosEdad: "/app/administracion/parametros-edad",
+  parametrosInclusion: "/app/administracion/parametros-inclusion",
   relacionesAlumnoGrupo: "/app/administracion/relaciones-alumno-grupo",
   festivos: "/app/administracion/festivos",
   conservacionDatos: "/app/administracion/conservacion-datos",
@@ -76,7 +76,6 @@ const ROUTE_OWNERS: Record<string, Owner> = {
 
   // Sin ítem de menú: bloqueada para todos.
   "/app/cobertura/reserva-de-cupo": NONE,
-  "/app/cobertura/pre-matricula": MENU.preMatricula,
   "/app/cobertura/inscritos": MENU.inscritos,
   "/app/cobertura/inscritos/$enrollmentId": MENU.inscritos,
   "/app/cobertura/inscritos/inscripciones/$inscripcionId": MENU.inscritos,
@@ -121,6 +120,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/administracion/administradores-territoriales": MENU.administradoresTerritoriales,
   "/app/administracion/supervisores-territoriales": MENU.supervisoresTerritoriales,
   "/app/administracion/parametros-edad": MENU.parametrosEdad,
+  "/app/administracion/parametros-inclusion": MENU.parametrosInclusion,
   "/app/administracion/relaciones-alumno-grupo": MENU.relacionesAlumnoGrupo,
   "/app/administracion/festivos": MENU.festivos,
   "/app/administracion/conservacion-datos": MENU.conservacionDatos,

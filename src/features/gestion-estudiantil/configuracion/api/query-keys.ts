@@ -12,4 +12,6 @@ export const configuracionKeys = {
   efectos: (establecimiento: number | "none") => [...proceso, "efectos", establecimiento] as const,
   causasReservadas: (establecimiento: number | "none") => [...all, "causas-reservadas", establecimiento] as const,
   servicioSocial: (establecimiento: number | "none") => [...all, "servicio-social", establecimiento] as const,
+  inclusion: (establecimiento: number | "none") => [...all, "inclusion", establecimiento] as const,
+  inclusionTerritorial: [...all, "inclusion-territorial"] as const,
 } as const

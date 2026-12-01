@@ -58,7 +58,6 @@ import { rolesHandlers } from "@/mocks/handlers/roles"
 import { plansHandlers } from "@/mocks/handlers/plans"
 import { reportesHandlers } from "@/mocks/handlers/reportes"
 import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-boletin"
-import { preMatriculaHandlers } from "@/mocks/handlers/pre-matricula"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
 import { importacionesHandlers } from "@/mocks/handlers/matricula-importaciones"
@@ -176,7 +175,6 @@ export const handlers = [
   ...catalogHandlers,
   ...rolesHandlers,
   ...plansHandlers,
-  ...preMatriculaHandlers,
   ...enrollmentsHandlers,
   // Antes de `planeadorHandlers`: MSW usa el primer match.
   ...planeadorEscalaPrecargaHandlers,

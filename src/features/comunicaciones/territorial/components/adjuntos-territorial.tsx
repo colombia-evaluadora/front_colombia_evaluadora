@@ -33,7 +33,7 @@ export function AdjuntosTerritorial({ adjuntos }: { adjuntos: AdjuntoComunicado[
       <ul className="space-y-1">
         {adjuntos.map((a) => (
           <li key={a.id} className="flex items-center gap-2">
-            <span className="min-w-0 break-words">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {a.nombre}
               {a.peso > 0 && <span className="text-xs text-muted-foreground"> · {pesoLegible(a.peso)}</span>}
             </span>

@@ -46,7 +46,6 @@ export function useUpdateAcademicPeriodReservation({
       // (ej. listado de establecimientos con cupos disponibles para
       // reserva) tiene que reconsultar al cambiar el flag.
       queryClient.invalidateQueries({ queryKey: ["reservations"] })
-      queryClient.invalidateQueries({ queryKey: ["pre-matricula"] })
       queryClient.invalidateQueries({ queryKey: ["enrollments"] })
       mutationConfig?.onSuccess?.(...args)
     },
@@ -58,6 +57,6 @@ const updateAcademicPeriodReservationCola = encolable({
   kind: "establecimiento.updateAcademicPeriodReservation",
   entityKey: porId("establecimiento"),
   describe: () => ({ titulo: "Update academic period reservation", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [academicPeriodKeys.academicPeriods.all, academicPeriodKeys.academicPeriod.all, ["reservations"], ["pre-matricula"], ["enrollments"]],
+  invalidates: () => [academicPeriodKeys.academicPeriods.all, academicPeriodKeys.academicPeriod.all, ["reservations"], ["enrollments"]],
   send: updateAcademicPeriodReservation,
 })

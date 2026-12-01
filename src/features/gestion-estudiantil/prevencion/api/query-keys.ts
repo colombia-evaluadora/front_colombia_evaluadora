@@ -8,6 +8,7 @@ export const prevencionKeys = {
   alertas: (matricula: number | "none") => [...all, "alertas", matricula] as const,
   valoraciones: <P>(params: P) => [...all, "valoraciones", params] as const,
   valoracion: (id: number | "none") => [...all, "valoracion", id] as const,
+  alternativa: (id: number | "none") => [...all, "alternativa", id] as const,
   plan: (id: number | "none") => [...all, "plan", id] as const,
   planSoporte: (id: number | "none") => [...all, "plan-soporte", id] as const,
   saludMental: <P>(params: P) => [...all, "salud-mental", params] as const,
