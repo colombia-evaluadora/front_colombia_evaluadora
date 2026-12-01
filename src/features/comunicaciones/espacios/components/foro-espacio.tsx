@@ -19,6 +19,7 @@ import {
 import type { EspacioDetalle } from "@/features/comunicaciones/espacios/api/types"
 import { ComposerEspacio } from "@/features/comunicaciones/espacios/components/composer-espacio"
 import { ParticipacionItem } from "@/features/comunicaciones/espacios/components/participacion-item"
+import { fechaCorta } from "@/features/comunicaciones/chat/lib/chat-format"
 
 function TemaAbierto({
   detalle,
@@ -44,6 +45,7 @@ function TemaAbierto({
     <div className="space-y-2 border-l-2 pl-3">
       {data.respuestas.map((r) => (
         <ParticipacionItem
+          columnas
           key={r.id}
           espacio={detalle}
           p={r}
@@ -99,9 +101,12 @@ function FilaTema({
           className="min-w-0 text-left font-medium hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
           onClick={() => setAbierto(!abierto)}
         >
+          {/* M.3.CHA.1: el número de respuestas solo con el tema cerrado; luego autor y fecha. */}
           {abierto ? "▾" : "▸"} Tema: {tema.titulo}
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            ({tema.respuestas} {tema.respuestas === 1 ? "respuesta" : "respuestas"})
+          {!abierto && ` (${tema.respuestas} ${tema.respuestas === 1 ? "respuesta" : "respuestas"})`}
+          <span className="text-sm font-normal text-muted-foreground">
+            {" "}
+            · {tema.apertura.autor} · {fechaCorta(tema.apertura.fecha)}
           </span>
         </button>
         <span className="flex items-center gap-2">
@@ -128,6 +133,7 @@ function FilaTema({
         </span>
       </div>
       <ParticipacionItem
+          columnas
         espacio={detalle}
         p={tema.apertura}
         esDocente={detalle.espacio.rol === "PROPIETARIO"}
