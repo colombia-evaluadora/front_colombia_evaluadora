@@ -2,7 +2,7 @@ import { MutationCache } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { OfflineAwareQueryClient } from "@/lib/offline/offline-query-client"
-import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
+import { avisoColaReciente, QUEUED_MESSAGE } from "@/lib/offline/outbox/aviso-cola"
 import { queryConfig } from "@/lib/react-query"
 
 /**
@@ -13,7 +13,10 @@ import { queryConfig } from "@/lib/react-query"
 const mutationCache = new MutationCache({
   onSuccess: (data) => {
     if (data && typeof data === "object" && (data as { queued?: boolean }).queued) {
-      toast.info(QUEUED_MESSAGE, { id: "outbox-encolado" })
+      // Espera a que la pantalla muestre su aviso (va después de este callback): si ya avisó, no se repite.
+      setTimeout(() => {
+        if (!avisoColaReciente()) toast.info(QUEUED_MESSAGE, { id: "outbox-encolado" })
+      }, 300)
     }
   },
 })

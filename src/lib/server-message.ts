@@ -15,6 +15,9 @@
  * - si se acumuló más de un mensaje distinto (borrado múltiple, guardado de
  *   varios pasos) se usa el texto local, que resume la operación completa.
  */
+
+import { marcarSiAvisoCola } from "@/lib/offline/outbox/aviso-cola"
+
 const TTL_MS = 8000
 
 let pending: { messages: string[]; at: number } | null = null
@@ -44,6 +47,8 @@ export function takeServerMessage(): string | null {
 
 /** Texto de un aviso de éxito: el del servidor si lo hay, si no el local. */
 export function resolveSuccessMessage(localMessage: string, variant: string | undefined): string {
+  // Aviso de la pantalla de "guardado en la cola": el aviso general (`query-client`) ya no se repite.
+  marcarSiAvisoCola(localMessage)
   if (variant && variant !== "success") return localMessage
   return takeServerMessage() ?? localMessage
 }
