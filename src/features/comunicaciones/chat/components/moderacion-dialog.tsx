@@ -290,7 +290,7 @@ function Reportes({ activo, puedeSuspender, resaltado }: { activo: boolean; pued
  * M.2.MOD.2a (Suspender participantes) y M.2.MOD.3b (Levantar suspensión): casillas con los
  * participantes y motivo obligatorio. Al suspender, los ya suspendidos aparecen marcados y no se eligen.
  */
-function ParticipantesDialog({
+export function ParticipantesDialog({
   modo,
   reporteId,
   participantes,
