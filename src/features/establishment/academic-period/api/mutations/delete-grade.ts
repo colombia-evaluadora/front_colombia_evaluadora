@@ -9,7 +9,7 @@ import { invalidateGradeRelated } from "./invalidate"
 
 // `fn_grado_soft_delete` (id_query 59, PUT desde V67).
 function deleteGrade(id: number, req?: AxiosRequestConfig): Promise<MutationResult> {
-  return api.put(`/eval-col/grados/${id}/eliminar`, req)
+  return api.put(`/eval-col/grados/${id}/eliminar`, undefined, req)
 }
 
 interface UseDeleteGradeOptions {

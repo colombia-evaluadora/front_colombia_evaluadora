@@ -9,7 +9,7 @@ import { invalidateGradeGroupRelated } from "./invalidate"
 
 // `fn_grupo_soft_delete` (id_query 64, PUT desde V68); usa el PK real.
 function deleteGradeGroup(id: number, req?: AxiosRequestConfig): Promise<MutationResult> {
-  return api.put(`/eval-col/grupos/${id}/eliminar`, req)
+  return api.put(`/eval-col/grupos/${id}/eliminar`, undefined, req)
 }
 
 interface UseDeleteGradeGroupOptions {

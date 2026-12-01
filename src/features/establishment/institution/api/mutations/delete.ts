@@ -16,7 +16,7 @@ export interface DeleteEstablishmentResult {
 // PUT: es borrado lógico (`fn_est_soft_delete`).
 function deleteEstablishment(id: number, req?: AxiosRequestConfig): Promise<DeleteEstablishmentResult> {
   const url = apiPath(`/establishments/${id}`, `/establecimientos/${id}`)
-  return env.ENABLE_API_MOCKING ? api.delete(url, req) : api.put(url, req)
+  return env.ENABLE_API_MOCKING ? api.delete(url, req) : api.put(url, undefined, req)
 }
 
 interface UseDeleteOptions {

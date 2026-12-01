@@ -9,7 +9,7 @@ import { invalidateStudyPlanRelated } from "./invalidate"
 
 // `fn_plan_eliminar` (id_query 74, PUT desde V68).
 function deleteStudyPlanItem(codigo: number, req?: AxiosRequestConfig): Promise<MutationResult> {
-  return api.put(`/eval-col/plan-asignaturas/${codigo}/eliminar`, req)
+  return api.put(`/eval-col/plan-asignaturas/${codigo}/eliminar`, undefined, req)
 }
 
 interface UseDeleteStudyPlanItemOptions {

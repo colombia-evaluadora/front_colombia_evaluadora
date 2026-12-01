@@ -8,7 +8,7 @@ import { invalidateSubjectRelated } from "./invalidate"
 
 // Baja definitiva; falla si la asignatura sigue en uso.
 function deleteSubject(subjectId: number, req?: AxiosRequestConfig): Promise<void> {
-  return api.put(`/eval-col/areas/asignaturas/eliminar/${subjectId}`, req)
+  return api.put(`/eval-col/areas/asignaturas/eliminar/${subjectId}`, undefined, req)
 }
 
 interface UseDeleteSubjectOptions {
