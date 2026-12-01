@@ -134,8 +134,32 @@ export function SearchBitacora({
     setOpen(false)
   }
 
+  // Cambiar de módulo aplica de inmediato: es otra bitácora (otra ruta), con sus entidades y acciones.
+  function cambiarModulo(v: string) {
+    const modulo = v as BitacoraFilters["modulo"]
+    if (!v || modulo === filters.modulo) return
+    applyFilters({
+      ...filters,
+      q: freeText,
+      modulo,
+      entidad: "",
+      accion: accionPorDefecto(modulo),
+      ...(moduloConSedeJornada(modulo) ? {} : { sede: "", jornada: "" }),
+    })
+  }
+
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
+    <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
+      {/*
+        El módulo también es el submenú de Bitácora (la ruta), pero esos submenús no existen en el
+        menú del backend. Escondido en el embudo, la vista quedaba en Establecimiento y QA no
+        encontraba los eventos de Comunicaciones (reportes, suspensiones, comunicados; QA 93, 97):
+        por eso va a la vista, junto al buscador.
+      */}
+      <div className="w-full sm:w-60">
+        <Combo id="bitacora-modulo" label="Módulo *" options={modulos} value={filters.modulo} onChange={cambiarModulo} obligatorio />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
       <SearchQueryBar
         id="bitacora-search"
         placeholder="Buscar por usuario: nombre o documento"
@@ -152,30 +176,6 @@ export function SearchBitacora({
         size="sm"
       >
         <div className="flex flex-col gap-3 px-4">
-          {/*
-            El módulo también es el submenú de Bitácora (la ruta), pero esos submenús no existen en
-            el menú del backend: sin este filtro la pestaña Bitácora queda fija en Establecimiento y
-            los registros de Comunicaciones (comunicados, moderación) no se encuentran (QA 93, 97).
-            Al aplicarlo se navega a la ruta del módulo (applyFilters). Entidad y acciones son de
-            cada módulo, y sede/jornada solo aplican a los módulos que las tienen.
-          */}
-          <Combo
-            id="bitacora-modulo"
-            label="Módulo *"
-            options={modulos}
-            value={draft.modulo}
-            onChange={(v) => {
-              const modulo = v as BitacoraFilters["modulo"]
-              if (!v || modulo === draft.modulo) return
-              set({
-                modulo,
-                entidad: "",
-                accion: accionPorDefecto(modulo),
-                ...(moduloConSedeJornada(modulo) ? {} : { sede: "", jornada: "" }),
-              })
-            }}
-            obligatorio
-          />
           {esSuperAdmin && draft.modulo !== "ADMINISTRACION" && (
             <Combo
               id="bitacora-establecimiento"
@@ -248,6 +248,7 @@ export function SearchBitacora({
           </fieldset>
         </div>
       </SearchQueryBar>
+      </div>
     </div>
   )
 }
