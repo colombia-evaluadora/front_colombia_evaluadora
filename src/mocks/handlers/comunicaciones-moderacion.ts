@@ -23,6 +23,10 @@ export const reportesMock: ReporteConversacion[] = [
     motivo: "Lenguaje inadecuado en el hilo.",
     estado: "PENDIENTE",
     fecha: "2026-11-02T15:00:00.000Z",
+    ultimoMensajeAutor: personas[1]?.nombre ?? personas[0].nombre,
+    ultimoMensajeEn: "2026-11-02T14:55:00.000Z",
+    noLeido: true,
+    oculto: false,
   },
 ]
 export const suspensionesMock: SuspensionMensajeria[] = []
@@ -76,7 +80,17 @@ export const comunicacionesModeracionHandlers = [
     if (!revisa(request)) return prohibido()
     const r = reportesMock.find((x) => x.id === Number(params.id))
     if (!r) return HttpResponse.json({ message: "El reporte no existe." }, { status: 404 })
+    // Abrirla la marca vista para el supervisor (M.2.BAN.2a).
+    r.noLeido = false
     return HttpResponse.json({ rows: mensajes.filter((m) => m.conversacionId === r.conversacionId) })
+  }),
+  // "Eliminar de mi bandeja" de la conversación reportada: solo para el supervisor; no resuelve el reporte.
+  http.patch(URL("moderacion/reportes/:id/ocultar"), ({ params, request }) => {
+    if (!revisa(request)) return prohibido()
+    const r = reportesMock.find((x) => x.id === Number(params.id))
+    if (!r) return HttpResponse.json({ message: "El reporte no existe." }, { status: 404 })
+    r.oculto = true
+    return ok()
   }),
   http.patch(URL("moderacion/reportes/:id/revisar"), ({ params, request }) => {
     if (!revisa(request)) return prohibido()

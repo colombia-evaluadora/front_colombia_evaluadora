@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
-import { ChatCircleTextIcon, WarningIcon } from "@/components/ui/icons"
+import { ChatCircleTextIcon, InfoIcon, WarningIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { chatRoute } from "@/router"
@@ -87,7 +87,9 @@ import {
 import type { RealtimeStatus } from "@/lib/realtime/protocol"
 import type { VistaChat } from "@/features/comunicaciones/chat/api/schema"
 import { motivoSinEscritura } from "@/features/comunicaciones/chat/lib/modo-grupo"
-import { useMiSuspensionQuery } from "@/features/comunicaciones/chat/api/use-moderacion"
+import { useMiSuspensionQuery, useReportesQuery } from "@/features/comunicaciones/chat/api/use-moderacion"
+import { ConversacionReportada } from "@/features/comunicaciones/chat/components/conversacion-reportada"
+import { AccionesAdministradorMensajeria } from "@/features/comunicaciones/chat/components/moderacion-dialog"
 import {
   avisoSuspension,
   SIN_ESCRITURA_SUSPENDIDA,
@@ -111,7 +113,7 @@ export function ChatPage() {
 }
 
 function ChatContent() {
-  const { canal, vista, mensaje: mensajeEnlazado, invitacion, accion, colevabot } = chatRoute.useSearch()
+  const { canal, vista, mensaje: mensajeEnlazado, invitacion, accion, colevabot, reporte } = chatRoute.useSearch()
   const navigate = chatRoute.useNavigate()
   const { notify } = useNotify()
   const [busqueda, setBusqueda] = useState("")
@@ -138,12 +140,15 @@ function ChatContent() {
       ? borrador
       : borradores.find((b) => b.conversacionId === activa.id && b.estado === "BORRADOR")
     : undefined
-  const panelAbierto = !!activa || !!vista
+  const { esEstudiante, puedeMencionarMasivo, perfil, puedeRevisarReportes, puedeSuspender } = useChatAccess()
+  // Conversación reportada abierta desde la bandeja del Supervisor de sede (M.2.BAN.2a).
+  const reportesQuery = useReportesQuery(puedeRevisarReportes)
+  const reporteActivo = reporte != null ? reportesQuery.data?.find((r) => r.id === reporte) : undefined
+  const panelAbierto = !!activa || !!vista || !!reporteActivo
   const mensajesQuery = useMensajesQuery(activa?.id)
   const esEleccion = activa?.categoria === "VOTACION"
   const eleccionQuery = useEleccionQuery(esEleccion ? activa.id : undefined)
   const eleccion = eleccionQuery.data
-  const { esEstudiante, puedeMencionarMasivo, perfil } = useChatAccess()
   // El estudiante vota mientras la elección sigue abierta; al cerrar ve los resultados.
   // Vota quien no la creó (estudiante o funcionario habilitado); el servidor valida el censo.
   // QA 78: el creador que se eligió como votante también vota; ya votado, vuelve a su vista de
@@ -272,12 +277,12 @@ function ChatContent() {
     setDestacado(undefined)
     setBorrador(null)
     setRespondiendo(null)
-    navigate({ search: (prev) => ({ ...prev, canal: id, vista: undefined, mensaje }) })
+    navigate({ search: (prev) => ({ ...prev, canal: id, vista: undefined, mensaje, reporte: undefined }) })
   }
 
   const abrirVista = (v: VistaChat) => {
     setBorrador(null)
-    navigate({ search: (prev) => ({ ...prev, canal: undefined, vista: v }) })
+    navigate({ search: (prev) => ({ ...prev, canal: undefined, vista: v, reporte: undefined }) })
   }
 
   const editarBorrador = (b: Borrador) => {
@@ -347,7 +352,11 @@ function ChatContent() {
       <div className="flex h-16 shrink-0 items-center border-b bg-chat-panel px-5">
         <h1 className="text-2xl font-bold">Mensajería interna</h1>
         {realtimeEnabled && <EstadoConexion />}
-        <SelectorDisponibilidad className="ml-auto" />
+        <div className="ml-auto flex items-center gap-2">
+          {/* Administrador del establecimiento (M.2.MOD.2 y M.2.MOD.3): Suspensiones y Configuración. */}
+          <AccionesAdministradorMensajeria />
+          <SelectorDisponibilidad />
+        </div>
       </div>
       <NoticeOutlet className="mx-4 my-3 md:mx-5" />
       {miSuspension?.vigente && (
@@ -357,6 +366,16 @@ function ChatContent() {
         >
           <WarningIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-yellow" />
           {avisoSuspension(miSuspension.sedes, miSuspension.todasLasSedes)}
+        </p>
+      )}
+
+      {reporteActivo && (
+        <p
+          role="status"
+          className="mx-4 my-3 flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm md:mx-5"
+        >
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-blue" />
+          Conversación reportada por {reporteActivo.reportante}. Usted ve solo esta conversación.
         </p>
       )}
 
@@ -376,7 +395,14 @@ function ChatContent() {
         />
 
         <main className={cn("flex min-w-0 flex-1 flex-col bg-card", !panelAbierto && "max-md:hidden")}>
-          {vista === "archivos" ? (
+          {reporteActivo ? (
+            <ConversacionReportada
+              key={reporteActivo.id}
+              reporte={reporteActivo}
+              puedeSuspender={puedeSuspender}
+              onCerrar={() => navigate({ search: (prev) => ({ ...prev, reporte: undefined }) })}
+            />
+          ) : vista === "archivos" ? (
             <ArchivosView onVolver={() => seleccionar(undefined)} />
           ) : vista === "borradores" ? (
             <BorradoresView
