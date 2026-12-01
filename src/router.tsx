@@ -2524,6 +2524,10 @@ const PiarFichaPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-ficha-page"),
   "PiarFichaPage",
 )
+const PiarEscalamientoPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-escalamiento-page"),
+  "PiarEscalamientoPage",
+)
 const PiarHistorialPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-historial-page"),
   "PiarHistorialPage",
@@ -2575,6 +2579,12 @@ export const piarFichaRoute = createRoute({
     s.accion === "acta" || s.accion === "cerrar" ? { accion: s.accion } : {},
   staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, INCLUSION_CRUMB, { label: "PIAR" }] },
   component: PiarFichaPage,
+})
+export const piarEscalamientoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.piarEscalamiento.path,
+  staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, INCLUSION_CRUMB, { label: "Ajuste escalado" }] },
+  component: PiarEscalamientoPage,
 })
 export const piarHistorialRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
@@ -3034,6 +3044,7 @@ const routeTree = rootRoute.addChildren([
     atencionFichaRoute,
     piarNuevoRoute,
     piarFichaRoute,
+    piarEscalamientoRoute,
     piarHistorialRoute,
     observadorRoute,
     observadorNuevaRoute,

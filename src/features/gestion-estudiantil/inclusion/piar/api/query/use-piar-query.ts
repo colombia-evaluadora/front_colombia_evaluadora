@@ -8,6 +8,9 @@ import type { OrdenServidor } from "@/features/gestion-estudiantil/commons/utils
 import type { Opcion } from "@/features/gestion-estudiantil/commons/utils/opcion"
 import {
   PROFESIONAL_SIN,
+  type AjusteVersiones,
+  type AvisoSedeRow,
+  type Escalamiento,
   PROFESIONAL_YO,
   type AsignaturaOpcion,
   type MatriculaDisponible,
@@ -170,6 +173,60 @@ export function useFuncionariosCargoQuery(matricula: number | null, search: stri
       const q = search.trim().toLowerCase()
       return (q ? rows.filter((f) => f.nombre.toLowerCase().includes(q)) : rows).map((f): Opcion => ({ value: String(f.id), label: f.nombre }))
     },
+  })
+}
+
+/** FIC.8: tabla de versiones de cada ajuste con más de una versión o una pendiente de acuerdo. */
+export function useAjustesVersionesQuery(piarId: number, enabled: boolean) {
+  return useQuery({
+    enabled,
+    queryKey: piarKeys.versiones(piarId),
+    queryFn: () => evalCol.getRow<{ ajustes: AjusteVersiones[] }>(`${PIAR}/${piarId}/ajustes/versiones`).then((r) => r.ajustes ?? []),
+  })
+}
+
+/** FIC.7: ajuste escalado con sus atenciones. */
+export function useEscalamientoQuery(ajusteId: number) {
+  return useQuery({
+    queryKey: piarKeys.escalamiento(ajusteId),
+    queryFn: () => evalCol.getRow<{ escalamiento: Escalamiento }>(`${PIAR}/ajustes/${ajusteId}/escalamiento`).then((r) => r.escalamiento),
+  })
+}
+
+/** AJU.7: selector Responsable (funcionarios del establecimiento del PIAR). */
+export function useEscalamientoFuncionariosQuery(ajusteId: number, enabled: boolean) {
+  return useQuery({
+    enabled,
+    queryKey: piarKeys.escalamientoFuncionarios(ajusteId),
+    queryFn: () =>
+      evalCol
+        .getRows<FuncionarioOpcion>(`${PIAR}/ajustes/${ajusteId}/escalamiento/opciones/funcionarios`)
+        .then((r): Opcion[] => r.map((f) => ({ value: String(f.id), label: f.nombre }))),
+    staleTime: 30_000,
+  })
+}
+
+const conBuscar = (buscar: string) => (buscar.trim() ? `?BUSCAR=${encodeURIComponent(buscar.trim())}` : "")
+
+/** ASG.2: estudiantes con condición sin profesional a cargo, en sedes y jornadas que sí tienen uno. */
+export function useAvisoSinProfesionalQuery(buscar: string, enabled: boolean) {
+  return useQuery({
+    enabled,
+    queryKey: piarKeys.avisoSinProfesional(buscar),
+    queryFn: () => evalCol.getRows<AvisoSedeRow>(`${PROFESIONAL_CARGO}/sin-profesional${conBuscar(buscar)}`),
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** LIS.4: estudiantes sin PIAR en sedes y jornadas sin Profesional de orientación activo. */
+export function useAvisoSedeSinResponsableQuery(buscar: string, enabled: boolean) {
+  return useQuery({
+    enabled,
+    queryKey: piarKeys.avisoSedeSinResponsable(buscar),
+    queryFn: () => evalCol.getRows<AvisoSedeRow>(`${PIAR}/aviso-sede-sin-responsable${conBuscar(buscar)}`),
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
   })
 }
 
