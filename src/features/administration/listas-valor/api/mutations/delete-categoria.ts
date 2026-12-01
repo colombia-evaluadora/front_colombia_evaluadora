@@ -10,7 +10,7 @@ import { listaValorKeys } from "@/features/administration/listas-valor/api/query
 
 // Baja lógica de todos sus valores; 409 si alguno está en uso o tiene hijos activos.
 function deleteCategoria({ categoria }: { categoria: string }, req?: AxiosRequestConfig) {
-  return evalCol.put(`/listas-valor/categorias/${encodeURIComponent(categoria)}/eliminar`, req)
+  return evalCol.put(`/listas-valor/categorias/${encodeURIComponent(categoria)}/eliminar`, undefined, req)
 }
 
 export function useDeleteCategoria({
