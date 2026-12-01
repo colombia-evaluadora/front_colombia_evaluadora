@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { FilePdfIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
@@ -110,6 +111,18 @@ function columnas(pendiente: boolean, onGenerar: (c: Culminante) => void): Colum
 }
 
 /** Certificados de culminación (C.4.CUL.1): matrículas Aprobado del grado de fin de nivel. */
+// Columna de la tabla → columnas del reporte (reporting-service): se exportan solo las visibles, en su orden.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  documento: ["documento"],
+  estudiante: ["estudiante"],
+  grado: ["grado"],
+  grupo: ["grupo"],
+  nivel: ["nivel"],
+  generado: ["generado"],
+  numero: ["numero"],
+  generadoEn: ["generado_en"],
+}
+
 export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { notify } = useNotify()
@@ -161,6 +174,7 @@ export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
     setSorting,
     columnVisibilityStorageKey: "table-informes-culminacion",
   })
+  publicarColumnasExport("informes-culminacion", table, COLUMNAS_EXPORT)
 
   const todosQuinto = selectedRows.length > 0 && selectedRows.every((x) => x.nivel === "PRIMARIA")
   const ningunQuinto = selectedRows.length > 0 && selectedRows.every((x) => x.nivel !== "PRIMARIA")

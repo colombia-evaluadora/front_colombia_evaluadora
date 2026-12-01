@@ -15,6 +15,7 @@ import { EyeIcon, FileTextIcon, XIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
@@ -182,6 +183,19 @@ const CASCADA = ["sede", "anio", "jornada", "periodo", "grado", "grupo"] as cons
  * Consulta de matriculados (Cobertura 3.9; Regla 55): matrículas de todos los
  * períodos del alcance, Abiertos y Cerrados, sin Anuladas. Solo consulta.
  */
+// Columna de la tabla → columnas del reporte (reporting-service): se exportan solo las visibles, en su orden.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  documentNumber: ["document_number"],
+  lastName: ["first_name", "last_name"],
+  periodo: ["anio", "periodo"],
+  campus: ["institution", "campus", "shift"],
+  grade: ["grade", "grupo"],
+  status: ["status"],
+  situacionEdad: ["age_situation"],
+  metodologia: ["metodologia_grupo"],
+  nuevo: ["nuevo"],
+}
+
 export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const navigate = coberturaInformesReportesRoute.useNavigate()
@@ -203,6 +217,7 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
     columnVisibilityStorageKey: "table-informes-matriculados",
     initialColumnVisibility: { metodologia: false, nuevo: false },
   })
+  publicarColumnasExport("informes-matriculados", table, COLUMNAS_EXPORT)
 
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState(search.q ?? "")

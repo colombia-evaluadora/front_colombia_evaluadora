@@ -9,7 +9,7 @@ import { criterioPrioridadKeys } from "@/features/administration/criterios-prior
 
 // Baja lógica; 409 (23503) si está en uso (la pantalla ya esconde la acción).
 function deleteCriterio({ id }: { id: number }, req?: AxiosRequestConfig) {
-  return evalCol.put(`/criterios-prioridad/${id}/eliminar`, req)
+  return evalCol.put(`/criterios-prioridad/${id}/eliminar`, undefined, req)
 }
 
 export function useDeleteCriterioPrioridad({

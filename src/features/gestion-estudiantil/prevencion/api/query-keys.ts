@@ -24,6 +24,7 @@ export const prevencionKeys = {
   senalSM: (id: number | "none") => [...all, "senal-sm", id] as const,
   parametros: (establecimiento: number | "none") => [...all, "parametros", establecimiento] as const,
   indicadores: <P>(params: P) => [...all, "indicadores", params] as const,
+  indicadoresExtraedad: <P>(params: P) => [...all, "indicadores-extraedad", params] as const,
   indicadoresGestion: <P>(params: P) => [...all, "indicadores-gestion", params] as const,
   acompanamientos: <P>(params: P) => [...all, "acompanamientos", params] as const,
   acompanamiento: (id: number | "none") => [...all, "acompanamiento", id] as const,

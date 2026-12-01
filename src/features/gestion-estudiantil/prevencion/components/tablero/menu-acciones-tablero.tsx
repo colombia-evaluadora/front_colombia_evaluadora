@@ -10,7 +10,7 @@ import type { TableroRow } from "@/features/gestion-estudiantil/prevencion/api/t
 
 export type AccionTablero = "valorar" | "plan" | "historial" | "gestionar"
 
-/** Valorar riesgo, Crear plan, Ver historial y Gestionar. */
+/** Valorar, Crear plan, Ver historial y Gestionar. */
 export const ACCIONES_TABLERO = 4
 
 interface Props {
@@ -29,7 +29,7 @@ export function MenuAccionesTablero({ fila, onAccion }: Props) {
       acciones={[
         {
           id: "valorar",
-          label: "Valorar riesgo",
+          label: "Valorar",
           icon: <ClipboardCheckIcon />,
           disabled: !fila.puede_valorar,
           onSelect: () => onAccion("valorar"),

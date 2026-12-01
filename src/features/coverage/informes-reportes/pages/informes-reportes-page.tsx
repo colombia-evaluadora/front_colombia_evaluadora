@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { api } from "@/lib/api-client"
 import { AUDIT_API_PREFIX } from "@/lib/api-routes"
 import { downloadReport, type ReportKey } from "@/lib/report-client"
+import { columnasExport } from "@/lib/columnas-export"
 import { coberturaInformesReportesRoute } from "@/router"
 
 import { filtrosMatriculados } from "@/features/coverage/informes-reportes/api/informes"
@@ -134,7 +135,8 @@ function Exportar({ informe }: { informe: InformeId }) {
   async function exportar(format: "excel" | "pdf", reporte: ReportKey = config!.reporte) {
     setPendiente(true)
     const filters = config!.filtros(search)
-    const r = await downloadReport(reporte, { format, filters })
+    // Solo las columnas visibles de la tabla del informe, en su orden (las publica la tabla al pintarse).
+    const r = await downloadReport(reporte, { format, filters, columns: columnasExport(reporte) })
     // Bitácora (Regla 47): usuario, filtros y filas; un fallo del registro no tumba la descarga.
     if (r.status === "ok") {
       await api

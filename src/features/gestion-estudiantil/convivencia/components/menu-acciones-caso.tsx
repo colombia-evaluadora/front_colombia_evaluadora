@@ -78,7 +78,8 @@ export function MenuAccionesCaso({ caso, onAccion, conVer = true, puedeCitar = f
   ]
 
   const visibles = esFinal(caso.estado_codigo) ? lista.filter((a) => a.id === "ver") : lista
-  const acciones = conVer ? visibles : visibles.filter((a) => a.id !== "ver")
+  // G.2.CAS.LIS.1: «Abrir proceso disciplinario» no va en la fila, solo en el detalle (G.2.CAS.DIS.1).
+  const acciones = conVer ? visibles.filter((a) => a.id !== "proceso") : visibles.filter((a) => a.id !== "ver")
   if (acciones.length === 0) return null
 
   return <AccionesFila etiqueta={`Acciones del caso ${caso.numero}`} acciones={acciones} modo={conVer ? "fila" : "menu"} />

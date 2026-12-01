@@ -15,7 +15,7 @@ import { navigationKeys } from "@/features/navigation/api/query-keys"
  * `{status, message}`. Un id inexistente da 404, no un `status: "error"`.
  */
 function deleteMenu({ id }: { id: number }, req?: AxiosRequestConfig): Promise<UpdateRoleMenusResult> {
-  return evalCol.putRow<UpdateRoleMenusResult>(`/menus/${id}/eliminar`, req)
+  return evalCol.putRow<UpdateRoleMenusResult>(`/menus/${id}/eliminar`, undefined, req)
 }
 
 interface UseDeleteMenuOptions {

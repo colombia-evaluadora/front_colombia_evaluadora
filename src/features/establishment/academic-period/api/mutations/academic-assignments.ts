@@ -53,7 +53,7 @@ function setAcademicAssignmentStatus({
 
 // Se permite siempre (Regla 70): lo registrado queda sin propietario.
 function deleteAcademicAssignment({ id }: { id: number }, req?: AxiosRequestConfig) {
-  return api.patch(`/eval-col/asignaciones/${id}/eliminar`, req)
+  return api.patch(`/eval-col/asignaciones/${id}/eliminar`, undefined, req)
 }
 
 function useAssignmentMutation<TVars>(

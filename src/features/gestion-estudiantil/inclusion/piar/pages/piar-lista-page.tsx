@@ -28,7 +28,11 @@ import { AvisoSedeSinResponsable, AvisoSinProfesional } from "@/features/gestion
 import type { AvisoSedeRow } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import { AvisoPiar } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
 
-type Pestana = "piar" | "orientacion" | "informe"
+type Pestana = "piar" | "orientacion" | "informe" | "historia"
+
+const TabHistoria = lazy(() =>
+  import("@/features/gestion-estudiantil/inclusion/historia/components/tab-historia").then((m) => ({ default: m.TabHistoria })),
+)
 
 const TabOrientacion = lazy(() =>
   import("@/features/gestion-estudiantil/inclusion/orientacion/components/tab-orientacion").then((m) => ({ default: m.TabOrientacion })),
@@ -170,6 +174,7 @@ function PiarListaContent() {
             {access.veListado && <TabsTrigger value="piar">PIAR</TabsTrigger>}
             {access.veOrientacion && <TabsTrigger value="orientacion">Orientación</TabsTrigger>}
             {access.veInforme && <TabsTrigger value="informe">Gestión de inclusión</TabsTrigger>}
+            {access.veHistoria && <TabsTrigger value="historia">Historia escolar</TabsTrigger>}
           </TabsList>
         </Tabs>
         {pestana === "piar" && (
@@ -196,7 +201,7 @@ function PiarListaContent() {
       {pestana !== "piar" ? (
         <TableScreenBody>
           <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-            {pestana === "orientacion" ? <TabOrientacion /> : <TabInforme />}
+            {pestana === "orientacion" ? <TabOrientacion /> : pestana === "historia" ? <TabHistoria /> : <TabInforme />}
           </Suspense>
         </TableScreenBody>
       ) : (

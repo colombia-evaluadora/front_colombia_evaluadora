@@ -9,7 +9,7 @@ import { invalidarFestivos } from "@/features/administration/festivos/api/mutati
 
 // 409 (23503) si un período que ya comenzó lo usa (la pantalla ya esconde la acción).
 function deleteFestivo({ id }: { id: number }, req?: AxiosRequestConfig) {
-  return evalCol.put(`/festivos/${id}/eliminar`, req)
+  return evalCol.put(`/festivos/${id}/eliminar`, undefined, req)
 }
 
 export function useDeleteFestivo({

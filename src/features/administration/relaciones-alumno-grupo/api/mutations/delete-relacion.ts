@@ -9,7 +9,7 @@ import { relacionesAlumnoGrupoKeys } from "@/features/administration/relaciones-
 
 // Solo quita la advertencia del Cupo. PUT: query-service no admite DELETE.
 function deleteRelacion({ pkRelacion }: { pkRelacion: number }, req?: AxiosRequestConfig) {
-  return evalCol.put(`/relaciones-alumno-grupo/${pkRelacion}/eliminar`, req)
+  return evalCol.put(`/relaciones-alumno-grupo/${pkRelacion}/eliminar`, undefined, req)
 }
 
 export function useDeleteRelacion({

@@ -2,6 +2,8 @@
 
 import { useCallback, useMemo, type ReactNode } from "react"
 
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+
 import { TableScreenBody, TableScreenHeader, TableScreenTabs, TableScreenTitle, TableScreenToolbar } from "@/components/layout/table-screen"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
@@ -10,9 +12,11 @@ import { getErrorMessage } from "@/lib/api-client"
 
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import { Seccion } from "@/features/gestion-estudiantil/commons/components/dato"
+import { useExportarIndicadoresExtraedad } from "@/features/gestion-estudiantil/prevencion/api/mutations/indicadores-extraedad"
 import { useExportarIndicadores } from "@/features/gestion-estudiantil/prevencion/api/mutations/exportar-indicadores"
 import {
   useAccesoPrevencionQuery,
+  useIndicadoresExtraedadQuery,
   useIndicadoresGestionQuery,
   useIndicadoresQuery,
 } from "@/features/gestion-estudiantil/prevencion/api/query/use-parametros-indicadores-query"
@@ -22,6 +26,7 @@ import {
   COLUMNAS_GESTION,
   buildColumnsIndicadores,
 } from "@/features/gestion-estudiantil/prevencion/components/indicadores/columns-indicadores"
+import { TarjetasExtraedad } from "@/features/gestion-estudiantil/prevencion/components/indicadores/tarjetas-extraedad"
 import { ResumenIndicadores } from "@/features/gestion-estudiantil/prevencion/components/indicadores/resumen-indicadores"
 import { SearchIndicadores } from "@/features/gestion-estudiantil/prevencion/components/indicadores/search-indicadores"
 import { TablaSimple } from "@/features/gestion-estudiantil/prevencion/components/indicadores/tabla-simple"
@@ -40,6 +45,28 @@ export function IndicadoresTab({ tabs }: { tabs: ReactNode }) {
   const acceso = useAccesoPrevencionQuery(f.establecimientoId).data
   const gestion = useIndicadoresGestionQuery({ establecimiento: f.establecimientoId }, acceso?.puede_indicadores_gestion === true)
   const exportar = useExportarIndicadores({
+    mutationConfig: {
+      onSuccess: (r) => notify(r.message, { variant: r.status === "error" ? "error" : "success" }),
+      onError: (e) => notify(getErrorMessage(e), { variant: "error" }),
+    },
+  })
+  // Extraedad e inclusión: visibilidad y edición por menú (PREVENCION_INDICADORES/VER, PREVENCION_IND_PARAM/EDITAR), nunca por rol.
+  const menuVer = useMenuPermission("PREVENCION_INDICADORES")
+  const menuParam = useMenuPermission("PREVENCION_IND_PARAM")
+  const filtrosExtraedad = useMemo(
+    () =>
+      f.queryFilters
+        ? {
+            ESTABLECIMIENTO: f.queryFilters.ESTABLECIMIENTO,
+            PERIODO_ACADEMICO: f.queryFilters.PERIODO_ACADEMICO,
+            SEDE: f.queryFilters.SEDE,
+            JORNADA: f.queryFilters.JORNADA,
+          }
+        : null,
+    [f.queryFilters],
+  )
+  const extraedad = useIndicadoresExtraedadQuery(filtrosExtraedad, menuVer.puedeVer)
+  const exportarExtraedad = useExportarIndicadoresExtraedad({
     mutationConfig: {
       onSuccess: (r) => notify(r.message, { variant: r.status === "error" ? "error" : "success" }),
       onError: (e) => notify(getErrorMessage(e), { variant: "error" }),
@@ -117,6 +144,38 @@ export function IndicadoresTab({ tabs }: { tabs: ReactNode }) {
           {estrategias.length > 0 && (
             <Seccion titulo="Efectividad de las estrategias">
               <TablaSimple columns={COLUMNAS_ESTRATEGIAS} data={estrategias} getRowId={idFila} />
+            </Seccion>
+          )}
+          {menuVer.puedeVer && filtrosExtraedad && (
+            <Seccion titulo="Extraedad e inclusión">
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  color="neutral"
+                  disabled={exportarExtraedad.isPending || !extraedad.isSuccess}
+                  onClick={() => exportarExtraedad.mutate(filtrosExtraedad)}
+                >
+                  <IconoCarga cargando={exportarExtraedad.isPending}>
+                    <FileDownloadOutlinedIcon data-icon="inline-start" />
+                  </IconoCarga>
+                  Exportar extraedad
+                </Button>
+              </div>
+              {extraedad.isError ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {getErrorMessage(extraedad.error)}
+                </p>
+              ) : extraedad.data ? (
+                <TarjetasExtraedad
+                  filas={extraedad.data}
+                  establecimientoId={filtrosExtraedad.ESTABLECIMIENTO}
+                  puedeParametrizar={menuParam.puedeEditar}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">Cargando indicadores…</p>
+              )}
             </Seccion>
           )}
           {acceso?.puede_indicadores_gestion && gestion.isSuccess && gestion.data.length > 0 && (

@@ -10,7 +10,7 @@ import { invalidarAreasOficiales } from "@/features/administration/areas-oficial
 // Baja lógica del área y de sus asignaturas de catálogo; 409 (23503) si algún
 // Plan de Estudio o Referente la usa (la pantalla ya esconde la acción).
 function deleteAreaOficial({ id }: { id: number }, req?: AxiosRequestConfig) {
-  return evalCol.put(`/areas-oficiales/${id}/eliminar`, req)
+  return evalCol.put(`/areas-oficiales/${id}/eliminar`, undefined, req)
 }
 
 export function useDeleteAreaOficial({

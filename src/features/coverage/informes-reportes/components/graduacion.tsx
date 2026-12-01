@@ -33,6 +33,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
@@ -191,6 +192,18 @@ function columnas(onAccion: (g: Graduando, a: Accion) => void, esAdministrador: 
  * requisitos, acta, diploma y entrega. Acciones por fila y en lote (Marcar requisito, Registrar
  * grado, Generar diplomas).
  */
+// Columna de la tabla → columnas del reporte (reporting-service): se exportan solo las visibles, en su orden.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  documento: ["documento"],
+  estudiante: ["estudiante"],
+  grupo: ["grupo"],
+  estado: ["estado", "leyenda"],
+  cumplidos: ["cumplidos", "requisitos", "faltan"],
+  acta: ["acta", "fecha_grado"],
+  diploma: ["diploma"],
+  entrega: ["entrega"],
+}
+
 export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { notify } = useNotify()
@@ -212,6 +225,7 @@ export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
     setSorting,
     columnVisibilityStorageKey: "table-informes-graduacion",
   })
+  publicarColumnasExport("informes-graduacion", table, COLUMNAS_EXPORT)
 
   function generarDiplomas(sel: Graduando[]) {
     diplomas.mutate(

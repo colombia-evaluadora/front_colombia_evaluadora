@@ -42,9 +42,9 @@ function ConfiguracionContent() {
 
   const tabs = (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-      <Tabs value={pestana} onValueChange={(v) => setPestana(v as PestanaConfiguracion)}>
-        {/* El borde inferior ya lo pone TableScreenTabs. */}
-        <TabsList className="border-b-0" aria-label="Secciones de configuración">
+      <Tabs className="min-w-0 max-w-full" value={pestana} onValueChange={(v) => setPestana(v as PestanaConfiguracion)}>
+        {/* El borde inferior ya lo pone TableScreenTabs. Son 7 pestañas: si no caben, se desplazan en horizontal. */}
+        <TabsList className="border-b-0 overflow-x-auto overflow-y-hidden" aria-label="Secciones de configuración">
           {pestanas.map((p) => (
             <TabsTrigger key={p.value} value={p.value}>
               {p.label}
