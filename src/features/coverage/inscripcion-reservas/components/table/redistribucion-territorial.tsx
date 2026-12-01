@@ -21,6 +21,8 @@ import { coberturaInscritosRoute } from "@/router"
 
 import {
   fetchRedistribucion,
+  useContextoTerritorialQuery,
+  useListaFiltroQuery,
   useRedistribucionQuery,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import type { EnRedistribucion } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
@@ -149,11 +151,27 @@ export function RedistribucionSeccion() {
 
 function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
   const { texto, setTexto, q } = useBusquedaTerritorial()
-  const [area, setArea] = useState("")
+  const [valores, setValores] = useState<Record<string, string>>({})
+  const filtro = (k: string) => valores[k] || undefined
+  const pk = (k: string) => (valores[k] ? Number(valores[k]) : undefined)
+  const { data: contexto } = useContextoTerritorialQuery()
+  const { data: grados = [] } = useListaFiltroQuery("GRADOS", "codigo")
+  const { data: modalidades = [] } = useListaFiltroQuery("MODALIDAD_MATRICULA", "pk")
+  const { data: jornadas = [] } = useListaFiltroQuery("JORNADA", "pk")
+  const { data: edades = [] } = useListaFiltroQuery("SITUACION_EDAD", "codigo")
   const [varios, setVarios] = useState<EnRedistribucion[]>([])
   // La búsqueda, el filtro y la página van al back: solo llega la página.
   const paginado = usePaginadoServidor(0)
-  const filtros = { q, area: area || undefined }
+  // Filtros del informe (3.5): grado y modalidad, jornada pedida, situación de edad y establecimiento de origen.
+  const filtros = {
+    q,
+    area: filtro("area"),
+    codigoGrado: filtro("grado"),
+    modalidadId: pk("modalidad"),
+    jornadaId: pk("jornada"),
+    establecimientoId: pk("establecimiento"),
+    situacionEdad: filtro("edad"),
+  }
   const { data, isPending, isError, error, refetch } = useRedistribucionQuery({
     ...filtros,
     pageIndex: paginado.pagination.pageIndex,
@@ -334,15 +352,29 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
             id="territorial-redistribucion-search"
             texto={texto}
             onTexto={setTexto}
-            filtro={area}
-            onFiltro={(v) => {
-              setArea(v)
+            valores={valores}
+            onValores={(x) => {
+              setValores(x)
               paginado.pagination.goToPage(0)
             }}
-            etiqueta="Dentro del área de influencia"
-            opciones={[
-              ["S", "Sí"],
-              ["N", "No"],
+            filtros={[
+              { clave: "grado", etiqueta: "Grado", opciones: grados },
+              { clave: "modalidad", etiqueta: "Modalidad", opciones: modalidades },
+              { clave: "jornada", etiqueta: "Jornada pedida", opciones: jornadas },
+              { clave: "edad", etiqueta: "Situación de edad", opciones: edades },
+              {
+                clave: "establecimiento",
+                etiqueta: "Establecimiento de origen",
+                opciones: (contexto?.establecimientos ?? []).map((e): [string, string] => [String(e.id), e.nombre]),
+              },
+              {
+                clave: "area",
+                etiqueta: "Dentro del área de influencia",
+                opciones: [
+                  ["S", "Sí"],
+                  ["N", "No"],
+                ],
+              },
             ]}
           />
         </div>
@@ -390,7 +422,7 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
         isError={isError}
         onRetry={refetch}
         emptyMessage={
-          q || area
+          q || Object.values(valores).some(Boolean)
             ? "Ninguna inscripción coincide con la búsqueda."
             : "No hay estudiantes en redistribución en los grados y modalidades con cupo de sus establecimientos."
         }

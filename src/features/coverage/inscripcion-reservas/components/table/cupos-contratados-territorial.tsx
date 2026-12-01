@@ -35,10 +35,12 @@ import {
 import {
   useContextoTerritorialQuery,
   useCuposContratadosQuery,
+  useListaFiltroQuery,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import type { CupoContratadoGrupo } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 
 const num = "tabular-nums text-center block"
+const SIN_FILTROS = { establecimiento: "", sede: "", jornada: "", grado: "" }
 const wrap = "whitespace-normal"
 
 /** Cupos contratados (3.10): por grupo, cuánto del cupo paga la entidad territorial y cuánto queda libre. */
@@ -51,8 +53,12 @@ export function CuposContratadosSeccion() {
   const [elegirOferentes, setElegirOferentes] = useState(false)
   const { texto, setTexto, q } = useBusquedaTerritorial()
   const [abierto, setAbierto] = useState(false)
-  const [establecimiento, setEstablecimiento] = useState("")
-  const [borrador, setBorrador] = useState("")
+  const [filtros, setFiltros] = useState(SIN_FILTROS)
+  const [borrador, setBorrador] = useState(SIN_FILTROS)
+  const { establecimiento, sede, jornada, grado } = filtros
+  const nFiltros = Object.values(filtros).filter(Boolean).length
+  const { data: grados = [] } = useListaFiltroQuery("GRADOS", "codigo")
+  const { data: jornadas = [] } = useListaFiltroQuery("JORNADA", "pk")
   const [editar, setEditar] = useState<CupoContratadoGrupo | null>(null)
 
   // La búsqueda, el filtro y la página van al back: solo llega la página.
@@ -60,11 +66,15 @@ export function CuposContratadosSeccion() {
   const { data, isPending, isError, error, refetch } = useCuposContratadosQuery({
     q,
     establecimientoId: establecimiento ? Number(establecimiento) : undefined,
+    sedeId: sede ? Number(sede) : undefined,
+    jornadaId: jornada ? Number(jornada) : undefined,
+    codigoGrado: grado || undefined,
     pageIndex: paginado.pagination.pageIndex,
     pageSize: paginado.pagination.pageSize,
   })
   const filas = data?.filas ?? []
   const total = data?.total ?? 0
+  const sedes = data?.sedes ?? []
 
   const cifra = (id: keyof CupoContratadoGrupo, label: string): ColumnDef<CupoContratadoGrupo> => ({
     id,
@@ -150,32 +160,60 @@ export function CuposContratadosSeccion() {
             onValueChange={setTexto}
             onClearAll={() => {
               setTexto("")
-              setEstablecimiento("")
+              setFiltros(SIN_FILTROS)
               setAbierto(false)
             }}
-            onClearFilters={() => setBorrador("")}
-            activeFilterCount={(establecimiento ? 1 : 0) + (search.terrQ ? 1 : 0)}
-            badgeCount={establecimiento ? 1 : 0}
+            onClearFilters={() => setBorrador(SIN_FILTROS)}
+            activeFilterCount={nFiltros + (search.terrQ ? 1 : 0)}
+            badgeCount={nFiltros}
             open={abierto}
             onOpenChange={(o) => {
-              if (o) setBorrador(establecimiento)
+              if (o) setBorrador(filtros)
               setAbierto(o)
             }}
             onApply={() => {
-              setEstablecimiento(borrador)
+              // La sede elegida deja de valer si se cambia el establecimiento.
+              setFiltros(borrador.establecimiento !== establecimiento ? { ...borrador, sede: "" } : borrador)
               paginado.pagination.goToPage(0)
               setAbierto(false)
             }}
           >
-            <div className="px-4">
+            <div className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2">
               <MatriculaSelectField
                 id="filtro-cupos-establecimiento"
                 label="Establecimiento"
                 placeholder="Todos"
-                value={borrador}
+                value={borrador.establecimiento}
                 options={oferentes.map((e) => String(e.id))}
                 labelFor={(v) => oferentes.find((e) => String(e.id) === v)?.nombre ?? v}
-                onChange={setBorrador}
+                onChange={(v) => setBorrador((b) => ({ ...b, establecimiento: v }))}
+              />
+              <MatriculaSelectField
+                id="filtro-cupos-sede"
+                label="Sede"
+                placeholder="Todas"
+                value={borrador.sede}
+                options={sedes.map((s) => String(s.id))}
+                labelFor={(v) => sedes.find((s) => String(s.id) === v)?.nombre ?? v}
+                onChange={(v) => setBorrador((b) => ({ ...b, sede: v }))}
+              />
+              <MatriculaSelectField
+                id="filtro-cupos-jornada"
+                label="Jornada"
+                placeholder="Todas"
+                value={borrador.jornada}
+                options={jornadas.map(([v]) => v)}
+                labelFor={(v) => jornadas.find(([x]) => x === v)?.[1] ?? v}
+                onChange={(v) => setBorrador((b) => ({ ...b, jornada: v }))}
+              />
+              <MatriculaSelectField
+                id="filtro-cupos-grado"
+                label="Grado"
+                placeholder="Todos"
+                value={borrador.grado}
+                options={grados.map(([v]) => v)}
+                labelFor={(v) => grados.find(([x]) => x === v)?.[1] ?? v}
+                onChange={(v) => setBorrador((b) => ({ ...b, grado: v }))}
               />
             </div>
           </SearchQueryBar>
@@ -196,7 +234,7 @@ export function CuposContratadosSeccion() {
         isError={isError}
         onRetry={refetch}
         emptyMessage={
-          q || establecimiento
+          q || nFiltros
             ? "Ningún grupo coincide con la búsqueda."
             : "Aún no hay establecimientos oferentes con grupos."
         }
