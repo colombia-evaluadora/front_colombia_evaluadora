@@ -2,7 +2,13 @@ import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +16,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { DotsThreeVerticalIcon, FileDownloadOutlinedIcon, PushPinIcon, XIcon } from "@/components/ui/icons"
+import {
+  DotsThreeVerticalIcon,
+  EyeSlashIcon,
+  FileDownloadOutlinedIcon,
+  PushPinIcon,
+  XIcon,
+} from "@/components/ui/icons"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { useNotify } from "@/components/notice/notice-context"
@@ -39,12 +51,15 @@ export function ParticipacionItem({
   esDocente,
   etiqueta,
   extra,
+  columnas = false,
 }: {
   espacio: EspacioDetalle
   p: Participacion
   esDocente: boolean
   etiqueta?: string
   extra?: { label: string; onClick: () => void }[]
+  /** Foro (M.3.CHA.1): autor y fecha en una columna a la izquierda, el texto a la derecha. */
+  columnas?: boolean
 }) {
   const id = espacio.espacio.id
   const { notify } = useNotify()
@@ -77,13 +92,22 @@ export function ParticipacionItem({
   return (
     <article
       id={`participacion-${p.id}`}
-      className={cn("rounded-md border p-3", p.meMenciona && "border-yellow-stroke bg-yellow-22/60")}
+      className={cn(
+        "rounded-md border p-3",
+        columnas && "md:grid md:grid-cols-[9rem_minmax(0,1fr)_auto] md:gap-x-4",
+        p.meMenciona && "border-yellow-stroke bg-yellow-22/60",
+      )}
     >
-      <header className="flex items-start justify-between gap-2">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
+      <header className={cn("flex items-start justify-between gap-2", columnas && "md:contents")}>
+        <p
+          className={cn(
+            "flex flex-wrap items-center gap-2 text-sm",
+            columnas && "md:col-start-1 md:row-start-1 md:flex-col md:items-start md:gap-0.5",
+          )}
+        >
           <span className="font-medium">{p.autor}</span>
           <span className="text-xs text-muted-foreground">
-            {fechaCorta(p.fecha)} · {horaMensaje(p.fecha)}
+            {columnas ? fechaCorta(p.fecha) : `${fechaCorta(p.fecha)} · ${horaMensaje(p.fecha)}`}
             {p.editada && " · Editado"}
           </span>
           {p.fijada && (
@@ -99,81 +123,109 @@ export function ParticipacionItem({
           )}
         </p>
         {hayMenu && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  color="neutral"
-                  size="icon-sm"
-                  aria-label={`Acciones de la participación de ${p.autor}`}
-                >
-                  <DotsThreeVerticalIcon />
-                </Button>
-              }
-            />
-            <DropdownMenuContent align="end">
-              {p.editable && <DropdownMenuItem onClick={() => abrir("editar")}>Editar</DropdownMenuItem>}
-              {p.editable && (
-                <DropdownMenuItem onClick={() => acciones.retirar.mutate(p.id, { onError: fallar })}>
-                  Retirar
-                </DropdownMenuItem>
-              )}
-              {moderar && (
-                <DropdownMenuItem
-                  onClick={() => acciones.fijar.mutate({ mensaje: p.id, fijado: !p.fijada }, { onError: fallar })}
-                >
-                  {p.fijada ? "Desfijar mensaje" : "Fijar mensaje"}
-                </DropdownMenuItem>
-              )}
-              {extra?.map((x) => (
-                <DropdownMenuItem key={x.label} onClick={x.onClick}>
-                  {x.label}
-                </DropdownMenuItem>
-              ))}
-              {moderar && <DropdownMenuItem onClick={() => abrir("ocultar")}>Ocultar</DropdownMenuItem>}
-              {puedeSilenciar && (
-                <DropdownMenuItem onClick={() => abrir("silenciar")}>Silenciar en este espacio</DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className={cn(columnas && "md:col-start-3 md:row-start-1")}>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    color="neutral"
+                    size="icon-sm"
+                    aria-label={`Acciones de la participación de ${p.autor}`}
+                  >
+                    <DotsThreeVerticalIcon />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end">
+                {p.editable && (
+                  <DropdownMenuItem onClick={() => abrir("editar")}>Editar</DropdownMenuItem>
+                )}
+                {p.editable && (
+                  <DropdownMenuItem
+                    onClick={() => acciones.retirar.mutate(p.id, { onError: fallar })}
+                  >
+                    Retirar
+                  </DropdownMenuItem>
+                )}
+                {moderar && (
+                  <DropdownMenuItem
+                    onClick={() =>
+                      acciones.fijar.mutate(
+                        { mensaje: p.id, fijado: !p.fijada },
+                        { onError: fallar },
+                      )
+                    }
+                  >
+                    {p.fijada ? "Desfijar mensaje" : "Fijar mensaje"}
+                  </DropdownMenuItem>
+                )}
+                {extra?.map((x) => (
+                  <DropdownMenuItem key={x.label} onClick={x.onClick}>
+                    {x.label}
+                  </DropdownMenuItem>
+                ))}
+                {moderar && (
+                  <DropdownMenuItem onClick={() => abrir("ocultar")}>Ocultar</DropdownMenuItem>
+                )}
+                {puedeSilenciar && (
+                  <DropdownMenuItem onClick={() => abrir("silenciar")}>
+                    Silenciar en este espacio
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         )}
       </header>
 
-      {p.oculta ? (
-        <p className="mt-1 text-sm text-muted-foreground italic">
-          Oculta por el moderador.{esDocente && p.motivoOculta ? ` Motivo: ${p.motivoOculta}` : ""}
-        </p>
-      ) : p.retirada ? (
-        <p className="mt-1 text-sm text-muted-foreground italic">El autor retiró esta participación.</p>
-      ) : (
-        <>
-          {p.texto && (
-            <div className="mt-1">
-              <TextoFormateado texto={p.texto} menciones={p.menciones} />
-            </div>
-          )}
-          {p.adjuntos.length > 0 && (
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {p.adjuntos
-                .filter((a) => !a.eliminadoEn && a.archivoId)
-                .map((a) => (
-                  <li key={a.archivoId}>
-                    <Button
-                      variant="outline"
-                      color="neutral"
-                      size="sm"
-                      onClick={() => descargarAdjunto(a.archivoId as number, a.nombre).catch(fallar)}
-                    >
-                      <FileDownloadOutlinedIcon data-icon="inline-start" aria-hidden />
-                      {a.nombre} {a.peso ? `(${pesoLegible(a.peso)})` : ""}
-                    </Button>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </>
-      )}
+      <div
+        className={cn(
+          "min-w-0",
+          columnas && "md:col-start-2 md:row-start-1 md:[&>*:first-child]:mt-0",
+        )}
+      >
+        {p.oculta ? (
+          <p className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground italic">
+            <EyeSlashIcon aria-hidden className="mt-0.5 size-4 shrink-0 not-italic" />
+            Oculta por el moderador.
+            {esDocente && p.motivoOculta ? ` Motivo: ${p.motivoOculta}` : ""}
+          </p>
+        ) : p.retirada ? (
+          <p className="mt-1 text-sm text-muted-foreground italic">
+            El autor retiró esta participación.
+          </p>
+        ) : (
+          <>
+            {p.texto && (
+              <div className="mt-1">
+                <TextoFormateado texto={p.texto} menciones={p.menciones} />
+              </div>
+            )}
+            {p.adjuntos.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {p.adjuntos
+                  .filter((a) => !a.eliminadoEn && a.archivoId)
+                  .map((a) => (
+                    <li key={a.archivoId}>
+                      <Button
+                        variant="outline"
+                        color="neutral"
+                        size="sm"
+                        onClick={() =>
+                          descargarAdjunto(a.archivoId as number, a.nombre).catch(fallar)
+                        }
+                      >
+                        <FileDownloadOutlinedIcon data-icon="inline-start" aria-hidden />
+                        {a.nombre} {a.peso ? `(${pesoLegible(a.peso)})` : ""}
+                      </Button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
 
       <Dialog open={dialogo !== null} onOpenChange={(o) => !o && setDialogo(null)}>
         <DialogContent showCloseButton={false}>
@@ -186,12 +238,14 @@ export function ParticipacionItem({
           </DialogHeader>
           {dialogo === "silenciar" && (
             <p className="text-sm text-muted-foreground">
-              {p.autor} no podrá escribir en este espacio hasta que usted lo reactive. Sus participaciones
-              anteriores se conservan.
+              {p.autor} no podrá escribir en este espacio hasta que usted lo reactive. Sus
+              participaciones anteriores se conservan.
             </p>
           )}
           <Field variant="outlined">
-            <FieldLabel htmlFor={`valor-${p.id}`}>{dialogo === "editar" ? "Texto" : "Motivo"}</FieldLabel>
+            <FieldLabel htmlFor={`valor-${p.id}`}>
+              {dialogo === "editar" ? "Texto" : "Motivo"}
+            </FieldLabel>
             <Textarea
               id={`valor-${p.id}`}
               className={TEXTAREA_OUTLINED}
@@ -199,9 +253,7 @@ export function ParticipacionItem({
               maxLength={dialogo === "editar" ? 4000 : 500}
               onChange={(e) => setValor(e.target.value)}
             />
-            {dialogo !== "editar" && (
-              <CharacterCounter value={valor} max={500} />
-            )}
+            {dialogo !== "editar" && <CharacterCounter value={valor} max={500} />}
           </Field>
           <DialogFooter>
             <Button variant="outline" color="neutral" onClick={() => setDialogo(null)}>
