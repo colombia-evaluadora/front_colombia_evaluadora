@@ -23,6 +23,18 @@ const { fetchCampuses } = await import("@/features/establishment/campuses/api/qu
 const { fetchCampus } = await import("@/features/establishment/campuses/api/query/use-campus")
 const { fetchNextConsecutive } = await import("@/features/establishment/campuses/api/query/use-establishment-campuses")
 const { createCampus, updateCampus } = await import("@/features/establishment/campuses/api/mutations/create")
+const { EMPTY_CONDITIONS } = await import("@/features/establishment/campuses/lib/conditions")
+const { fetchCampusConditions } = await import("@/features/establishment/campuses/api/query/use-campus-conditions")
+const { saveCampusConditions } = await import("@/features/establishment/campuses/api/mutations/create")
+type CampusFormValues = import("@/features/establishment/campuses/api/types/campus").CampusFormValues
+type UpdateCampusInput = import("@/features/establishment/campuses/api/mutations/create").UpdateCampusInput
+// Las condiciones de la sede se prueban aparte: aquí van vacías.
+const crear = (values: Omit<CampusFormValues, "conditions">) =>
+  createCampus({ values: { ...values, conditions: EMPTY_CONDITIONS }, nonOfficial: false }).then((r) => r.id)
+const actualizar = (
+  input: Omit<UpdateCampusInput, "values" | "originalConditions" | "nonOfficial"> & { values: Omit<CampusFormValues, "conditions"> },
+) =>
+  updateCampus({ ...input, values: { ...input.values, conditions: EMPTY_CONDITIONS }, originalConditions: EMPTY_CONDITIONS, nonOfficial: false })
 const { changeCampusStatus } = await import("@/features/establishment/campuses/api/mutations/change-status")
 const { fetchCampusSpecialties, fetchSpecialtyCatalog } = await import(
   "@/features/establishment/campuses/api/query/use-campus-specialties"
@@ -70,7 +82,7 @@ describe("crear y editar", () => {
     const consecutivo = await fetchNextConsecutive(ee)
     expect(consecutivo).toBeGreaterThanOrEqual(2)
 
-    const id = await createCampus({
+    const id = await crear({
       establishmentId: ee,
       consecutive: String(consecutivo),
       name: "Sede de prueba",
@@ -90,13 +102,13 @@ describe("crear y editar", () => {
     expect(detalle.workSchedules.map((j) => j.id)).toEqual([1, 2])
 
     await expect(
-      createCampus({ ...{ establishmentId: ee, name: "Otra", dane: "999000000002", zoneId: 11 }, consecutive: String(consecutivo), neighborhood: "", commune: "", address: "", phone: "", workScheduleIds: [1], location: "10.47,-73.25", influenceArea: null }),
+      crear({ ...{ establishmentId: ee, name: "Otra", dane: "999000000002", zoneId: 11 }, consecutive: String(consecutivo), neighborhood: "", commune: "", address: "", phone: "", workScheduleIds: [1], location: "10.47,-73.25", influenceArea: null }),
     ).rejects.toSatisfy((error) => status(error) === 409)
   })
 
   it("una anexa nueva sin ubicación no se crea (Regla 89)", async () => {
     const { rows } = await lista()
-    const error = await createCampus({
+    const error = await crear({
       establishmentId: rows[0].establishmentId,
       consecutive: "",
       name: "Sin ubicación",
@@ -122,7 +134,7 @@ describe("crear y editar", () => {
         return HttpResponse.json({ rows: [{ pk_sede_actualizada: 1 }] })
       }),
     )
-    await updateCampus({
+    await actualizar({
       campusId: 1,
       isPrincipal: true,
       values: { establishmentId: 1, consecutive: "1", name: "X", dane: "1", zoneId: 11, neighborhood: "", commune: "", address: "", phone: "", workScheduleIds: [1], location: "10.5,-73.2", influenceArea: area },
@@ -131,14 +143,14 @@ describe("crear y editar", () => {
     expect(body).toEqual({ zone: 11, workSchedules: [1], georeference: "10.5,-73.2", influenceArea: JSON.stringify(area) })
 
     // Sin cambios en el área no viaja; quitarla manda "null".
-    await updateCampus({
+    await actualizar({
       campusId: 1,
       isPrincipal: true,
       values: { establishmentId: 1, consecutive: "1", name: "X", dane: "1", zoneId: 11, neighborhood: "", commune: "", address: "", phone: "", workScheduleIds: [1], location: "", influenceArea: area },
       originalInfluenceArea: area,
     })
     expect(body).toEqual({ zone: 11, workSchedules: [1], georeference: null })
-    await updateCampus({
+    await actualizar({
       campusId: 1,
       isPrincipal: true,
       values: { establishmentId: 1, consecutive: "1", name: "X", dane: "1", zoneId: 11, neighborhood: "", commune: "", address: "", phone: "", workScheduleIds: [1], location: "", influenceArea: null },
@@ -242,11 +254,11 @@ describe("cambiar establecimiento", () => {
       influenceArea: detalle.influenceArea,
     }
     // El 1 es de la principal del destino.
-    const error = await updateCampus({ campusId: anexa.id, values: valores, isPrincipal: false, moveTo: destino }).catch((e) => e)
+    const error = await actualizar({ campusId: anexa.id, values: valores, isPrincipal: false, moveTo: destino }).catch((e) => e)
     expect(status(error)).toBe(409)
 
     const libre = String(await fetchNextConsecutive(destino))
-    await updateCampus({ campusId: anexa.id, values: { ...valores, consecutive: libre }, isPrincipal: false, moveTo: destino })
+    await actualizar({ campusId: anexa.id, values: { ...valores, consecutive: libre }, isPrincipal: false, moveTo: destino })
     const sedesDestino = await fetchEstablishmentCampuses(destino)
     expect(sedesDestino.find((s) => s.id === anexa.id)?.consecutive).toBe(libre)
   })
@@ -289,5 +301,35 @@ describe("ubicación y área de influencia", () => {
     expect(barrio?.precision).toBe("neighborhood")
     const nada = await geocodeCampusAddress({ address: "Calle sin mapa 2", neighborhood: "", municipality: "" })
     expect(nada).toBeNull()
+  })
+})
+
+describe("condiciones de la sede", () => {
+  it("sin guardar quedan en Sin información y se guardan con reemplazo total", async () => {
+    const { rows } = await lista()
+    const sede = rows[0]
+    const vacias = await fetchCampusConditions(sede.id)
+    expect(vacias.conditions).toEqual(EMPTY_CONDITIONS)
+
+    await saveCampusConditions(sede.id, { ...EMPTY_CONDITIONS, accessibleRamps: true, serviceIds: [9120, 9121] }, false)
+    const guardadas = await fetchCampusConditions(sede.id)
+    expect(guardadas.conditions).toMatchObject({ accessibleRamps: true, safeAccess: null, serviceIds: [9120, 9121] })
+
+    await saveCampusConditions(sede.id, { ...guardadas.conditions, serviceIds: [] }, false)
+    expect((await fetchCampusConditions(sede.id)).conditions.serviceIds).toEqual([])
+  })
+
+  it("sin sector No oficial las plantas no viajan", async () => {
+    let body: Record<string, unknown> | null = null
+    server.use(
+      http.put("*/api/eval-col/establecimientos/sedes/:id/condiciones", async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ rows: [{ pk_sede: 1 }] })
+      }),
+    )
+    await saveCampusConditions(1, { ...EMPTY_CONDITIONS, physicalPlants: ["Calle 10 # 4-20"] }, false)
+    expect(body).toMatchObject({ PLANTAS_FISICAS: [], RAMPAS_ACCESIBLES: null })
+    await saveCampusConditions(1, { ...EMPTY_CONDITIONS, physicalPlants: ["Calle 10 # 4-20"] }, true)
+    expect(body).toMatchObject({ PLANTAS_FISICAS: ["Calle 10 # 4-20"] })
   })
 })

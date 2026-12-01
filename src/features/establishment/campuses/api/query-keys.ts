@@ -7,6 +7,8 @@ export const campusKeys = {
   detalle,
   /** Catálogo de especialidades de la sede: cuelga del detalle. */
   especialidades: (id: number | null | undefined) => [...detalle(id), "especialidades"] as const,
+  /** Condiciones de la sede y otras plantas físicas (informe 3.1): cuelgan del detalle. */
+  condiciones: (id: number | null | undefined) => [...detalle(id), "condiciones"] as const,
   /** Inscripciones, reservas y periodos en curso: se advierten antes de moverla o convertirla. */
   procesos: (id: number | null | undefined) => [...detalle(id), "procesos-en-curso"] as const,
   options: () => [...all, "options"] as const,

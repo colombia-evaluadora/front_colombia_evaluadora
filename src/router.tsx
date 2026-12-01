@@ -50,7 +50,7 @@ import {
   planeadorUnidadesSearchSchema,
 } from "@/features/planeador/api/schema"
 import { establishmentsSearchSchema } from "@/features/establishment/institution/api/schema"
-import { campusesSearchSchema } from "@/features/establishment/campuses/api/schema"
+import { campusEditSearchSchema, campusesSearchSchema } from "@/features/establishment/campuses/api/schema"
 import { employeeFormSearchSchema, employeesSearchSchema } from "@/features/establishment/employees/api/schema"
 import { curricularReferencesSearchSchema } from "@/features/academic-management/curricular-references/api/schema"
 import {
@@ -1428,6 +1428,7 @@ export const campusDetailRoute = createRoute({
 export const campusEditRoute = createRoute({
   getParentRoute: () => establishmentLayoutRoute,
   path: paths.app.establishments.campusEdit.path,
+  validateSearch: campusEditSearchSchema,
   staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, SEDES_CRUMB, { label: "Modificar" }] },
   component: CampusFormPage,
 })

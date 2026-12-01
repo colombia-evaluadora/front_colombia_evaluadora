@@ -46,7 +46,22 @@ interface SelectCategoryRow {
 const deMock = (lista: CatalogoMock[]): SelectCategoryRow[] =>
   lista.map((c) => ({ pk_lista_valor: c.pk, nombre: c.nombre, valor: c.valor, accion: null }))
 
+/** Condiciones de la sede (Anexo A, formato de sede del SIMPADE; sso V445.1). Ids 9100+ para no chocar. */
+const LISTAS_CONDICIONES_SEDE: Record<string, [string, string][]> = {
+  ESTADO_INFRAESTRUCTURA: [["MUY_BUENO", "Muy bueno"], ["BUENO", "Bueno"], ["REGULAR", "Regular"], ["MALO", "Malo"], ["MUY_MALO", "Muy malo"]],
+  ZONA_RIESGO_SEDE: [["INUNDACION", "Inundación"], ["DESLIZAMIENTO", "Deslizamiento"], ["FALLA_GEOLOGICA", "Falla geológica"], ["RELLENO_SANITARIO", "Relleno sanitario"], ["ZONA_PANTANOSA", "Zona pantanosa"], ["NO_APLICA", "No aplica"]],
+  SERVICIO_SEDE: [["AGUA", "Agua"], ["ALCANTARILLADO", "Alcantarillado"], ["GAS", "Gas"], ["TELEFONO", "Teléfono"], ["RECOLECCION_BASURA", "Recolección de basura"], ["INTERNET", "Internet"], ["ENERGIA", "Energía"]],
+  LABORATORIO_SEDE: [["CIENCIAS", "Ciencias"], ["COMPUTACION", "Computación"], ["FISICA", "Física"], ["QUIMICA", "Química"], ["MULTIMEDIA", "Multimedia"]],
+  JORNADA_COMPLEMENTARIA: [["MUSICA", "Música"], ["APOYO_PEDAGOGICO", "Apoyo pedagógico"], ["ARTES", "Artes"], ["LECTURA", "Lectura"], ["DEPORTES", "Deportes"], ["DESARROLLO_HUMANO", "Desarrollo humano"], ["LUDICA", "Lúdica"], ["AMBIENTAL", "Ambiental"], ["CIENTIFICA", "Científica"], ["ESTILOS_VIDA_SALUDABLE", "Estilos de vida saludable"], ["REFUERZO_ESCOLAR", "Refuerzo escolar"], ["PREESCOLAR_INTEGRAL", "Preescolar integral"]],
+}
+
 const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
+  ...Object.fromEntries(
+    Object.entries(LISTAS_CONDICIONES_SEDE).map(([k, filas], i) => [
+      k,
+      () => filas.map(([valor, nombre], j) => ({ pk_lista_valor: 9100 + i * 20 + j, nombre, valor, accion: null, orden: j + 1 })),
+    ]),
+  ),
   TEMA_ORIENTACION_TERRITORIAL: () => deMock(TEMAS_ORIENTACION_MOCK),
   ...Object.fromEntries(Object.entries(LISTAS_JERARQUICAS).map(([k, filas]) => [k, () => filas])),
   ...Object.fromEntries(Object.entries(LISTAS_VALOR_COMUNICADO).map(([k, filas]) => [k, () => filas])),

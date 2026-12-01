@@ -88,12 +88,61 @@ export interface CampusFormValues {
   /** "latitud,longitud" o vacío. */
   location: string
   influenceArea: InfluenceArea | null
+  /** Condiciones de la sede y otras plantas físicas: se guardan aparte, después de la sede. */
+  conditions: CampusConditions
+}
+
+/**
+ * Sí / No de las condiciones: `null` = Sin información (sin valor predeterminado, informe 3.1).
+ */
+export type YesNoUnknown = boolean | null
+
+/** Claves de los Sí / No de las condiciones de la sede, en el orden del formulario. */
+export const CONDITION_YES_NO_KEYS = [
+  "accessibleRamps",
+  "safeAccess",
+  "enclosure",
+  "recreationalSpaces",
+  "publicLibraries",
+  "schoolLibrary",
+  "schoolGarden",
+  "studentWellbeing",
+  "staffWellbeing",
+] as const
+export type ConditionYesNoKey = (typeof CONDITION_YES_NO_KEYS)[number]
+
+/**
+ * Condiciones de la sede (formato de sede del SIMPADE) y otras plantas físicas (C600, preguntas 33 y 34),
+ * sso V445.1-V449 (`/establecimientos/sedes/:ID/condiciones`). Todo opcional e informativo.
+ */
+export type CampusConditions = Record<ConditionYesNoKey, YesNoUnknown> & {
+  /** `pk_lista_valor` de ESTADO_INFRAESTRUCTURA. */
+  infrastructureStateId: number | null
+  /** `pk_lista_valor` marcados de ZONA_RIESGO_SEDE (No aplica no se combina con otra). */
+  riskZoneIds: number[]
+  /** `pk_lista_valor` marcados de SERVICIO_SEDE. */
+  serviceIds: number[]
+  /** `pk_lista_valor` marcados de LABORATORIO_SEDE. */
+  laboratoryIds: number[]
+  /** `pk_lista_valor` marcados de JORNADA_COMPLEMENTARIA. */
+  complementarySessionIds: number[]
+  /** Direcciones de las otras plantas físicas (solo sector No oficial). */
+  physicalPlants: string[]
+}
+
+/** Lo que devuelve el GET de condiciones: los valores más si el establecimiento es No oficial. */
+export interface CampusConditionsDetail {
+  conditions: CampusConditions
+  /** Sector No oficial: solo entonces la sede ofrece Otras plantas físicas. */
+  nonOfficial: boolean
 }
 
 /** Opción liviana para el selector de establecimiento. */
 export interface EstablishmentOption {
   id: number
   name: string
+  /** Solo en el selector de Nueva sede: sector No oficial (ofrece Otras plantas físicas). */
+  nonOfficial?: boolean
 }
 
 export interface CampusesQueryFilters {
