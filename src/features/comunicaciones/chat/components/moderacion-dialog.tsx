@@ -21,6 +21,7 @@ import {
   ArrowCounterClockwiseIcon,
   ControlPointIcon,
   DotsThreeVerticalIcon,
+  GearIcon,
   InfoIcon,
   ProhibitIcon,
   WarningIcon,
@@ -290,7 +291,7 @@ function Reportes({ activo, puedeSuspender, resaltado }: { activo: boolean; pued
  * M.2.MOD.2a (Suspender participantes) y M.2.MOD.3b (Levantar suspensión): casillas con los
  * participantes y motivo obligatorio. Al suspender, los ya suspendidos aparecen marcados y no se eligen.
  */
-function ParticipantesDialog({
+export function ParticipantesDialog({
   modo,
   reporteId,
   participantes,
@@ -410,8 +411,8 @@ function SuspenderMensajeriaDialog({
         <DialogHeader>
           <DialogTitle>Suspender mensajería</DialogTitle>
           <DialogDescription>
-            La persona no podrá iniciar conversaciones ni enviar mensajes internos en las sedes que elija. Seguirá
-            recibiendo y leyendo mensajes y recibiendo comunicados.
+            La persona no podrá iniciar conversaciones ni enviar mensajes internos en las sedes elegidas hasta que se
+            levante la suspensión. Seguirá recibiendo y leyendo mensajes y comunicados.
           </DialogDescription>
         </DialogHeader>
         {suspender.isError && <p role="alert" className="text-sm text-red">{getErrorMessage(suspender.error)}</p>}
@@ -636,6 +637,46 @@ function Configuracion({ activo, onCancelar }: { activo: boolean; onCancelar?: (
         permitirMenoresIniciar: config.data?.permitirMenoresIniciar ?? false,
       }}
     />
+  )
+}
+
+/**
+ * Entrada del Administrador del establecimiento en el encabezado de Mensajería interna (M.2.MOD.2 y
+ * M.2.MOD.3): «Suspensiones» abre la lista de suspensiones vigentes (con «Suspender mensajería» y Levantar
+ * por fila) y «Configuración», «Configuración de la mensajería — <EE>». El Supervisor de sede no las ve:
+ * suspende desde la conversación reportada de su bandeja (4.7).
+ */
+export function AccionesAdministradorMensajeria() {
+  const { puedeSuspender } = useChatAccess()
+  const esAdministrador = (useAuth().user?.roles ?? []).includes("CEVAL-RECTOR")
+  const [abierto, setAbierto] = useState<"suspensiones" | "configuracion" | null>(null)
+  if (!esAdministrador) return null
+  return (
+    <>
+      {puedeSuspender && (
+        <Button variant="outline" color="neutral" onClick={() => setAbierto("suspensiones")}>
+          <ProhibitIcon data-icon="inline-start" />
+          Suspensiones
+        </Button>
+      )}
+      <Button variant="outline" color="neutral" onClick={() => setAbierto("configuracion")}>
+        <GearIcon data-icon="inline-start" />
+        Configuración
+      </Button>
+      {abierto === "suspensiones" && (
+        <Dialog open onOpenChange={(o) => !o && setAbierto(null)}>
+          <DialogContent className="sm:max-w-3xl">
+            <DialogHeader>
+              <DialogTitle>Suspensiones de la mensajería</DialogTitle>
+            </DialogHeader>
+            <div className="max-h-[60vh] overflow-y-auto">
+              <Suspensiones activo />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+      <ConfiguracionMensajeriaDialog open={abierto === "configuracion"} onClose={() => setAbierto(null)} />
+    </>
   )
 }
 

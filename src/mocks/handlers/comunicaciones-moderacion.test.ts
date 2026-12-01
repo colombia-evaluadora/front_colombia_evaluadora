@@ -36,6 +36,22 @@ describe("moderación de la mensajería (mock)", () => {
     expect((await llamar("GET", "moderacion/reportes")).filas).toHaveLength(antes + 1)
   })
 
+  it("la conversación reportada en la bandeja del supervisor: abrirla la marca vista y ocultarla es solo para él", async () => {
+    rol.actual = "CEVAL-COORDINADOR"
+    const antes = (await llamar("GET", "moderacion/reportes")).filas.find((r) => r.id === 1)
+    expect(antes).toMatchObject({ noLeido: true, oculto: false })
+    await llamar("GET", "moderacion/reportes/1/mensajes")
+    expect((await llamar("GET", "moderacion/reportes")).filas.find((r) => r.id === 1)).toMatchObject({ noLeido: false })
+    rol.actual = "CEVAL-RECTOR"
+    expect((await llamar("PATCH", "moderacion/reportes/1/ocultar")).status).toBe(403)
+    rol.actual = "CEVAL-COORDINADOR"
+    expect((await llamar("PATCH", "moderacion/reportes/1/ocultar")).status).toBe(200)
+    expect((await llamar("GET", "moderacion/reportes")).filas.find((r) => r.id === 1)).toMatchObject({
+      oculto: true,
+      estado: "PENDIENTE",
+    })
+  })
+
   it("el rector no ve reportes ni la conversación reportada", async () => {
     rol.actual = "CEVAL-RECTOR"
     expect((await llamar("GET", "moderacion/reportes")).status).toBe(403)

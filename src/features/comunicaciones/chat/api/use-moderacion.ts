@@ -15,6 +15,13 @@ export interface ReporteConversacion {
   motivo: string
   estado: "PENDIENTE" | "REVISADO"
   fecha: string
+  // Bandeja del Supervisor de sede (M.2.BAN.2a, SSO #1138): la conversación reportada aparece en su
+  // bandeja de Mensajería interna sin hacerlo participante. Opcionales: un backend anterior no los manda.
+  ultimoMensajeAutor?: string | null
+  ultimoMensajeEn?: string | null
+  noLeido?: boolean
+  // "Eliminar de mi bandeja": solo para él; el reporte sigue en Moderación › Reportes.
+  oculto?: boolean
 }
 
 export interface SedeSuspension {
@@ -130,11 +137,19 @@ export function useReportesQuery(enabled: boolean) {
   })
 }
 
-/** Abrirla queda registrado en la Bitácora: solo se pide al elegir un reporte; sin caché reutilizable. */
+/**
+ * Abrirla queda registrado en la Bitácora: solo se pide al elegir un reporte; sin caché reutilizable.
+ * También la marca vista para el supervisor: se refresca la bandeja para quitar el punto de no leído.
+ */
 export function useMensajesReportadosQuery(id: number | null) {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: keys.mensajes(id ?? 0),
-    queryFn: () => evalCol.getRows<Mensaje>(`/comunicaciones/moderacion/reportes/${id}/mensajes`),
+    queryFn: async () => {
+      const filas = await evalCol.getRows<Mensaje>(`/comunicaciones/moderacion/reportes/${id}/mensajes`)
+      void queryClient.invalidateQueries({ queryKey: keys.reportes, exact: true })
+      return filas
+    },
     enabled: id != null,
     gcTime: 0,
   })
@@ -145,6 +160,18 @@ export function useRevisarReporte() {
   return useMutation({
     mutationFn: revisarCola,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.reportes }),
+  })
+}
+
+/**
+ * "Eliminar de mi bandeja" de la conversación reportada (M.2.BAN.2a): la oculta solo para el supervisor,
+ * sin resolver el reporte. Necesita conexión, como las demás acciones de moderación sobre un reporte.
+ */
+export function useOcultarReporte() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => evalCol.patchRow(`/comunicaciones/moderacion/reportes/${id}/ocultar`, undefined),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.reportes, exact: true }),
   })
 }
 
