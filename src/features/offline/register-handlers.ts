@@ -85,6 +85,8 @@ import "@/features/coverage/inscripcion-reservas/api/mutations/configuracion"
 import "@/features/coverage/inscripcion-reservas/api/mutations/editar-inscripcion"
 import "@/features/coverage/inscripcion-reservas/api/mutations/reservar-cupos"
 import "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
+import "@/features/coverage/actualizacion-datos/api/actualizacion"
+import "@/features/coverage/promocion-nivelacion/api/promocion"
 
 const SYNC_TOAST_ID = "outbox-sync"
 
