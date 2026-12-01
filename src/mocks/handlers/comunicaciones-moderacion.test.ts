@@ -45,25 +45,37 @@ describe("moderación de la mensajería (mock)", () => {
     expect((await llamar("GET", "moderacion/reportes/1/mensajes")).status).toBe(200)
   })
 
-  it("el supervisor de sede suspende y levanta, pero no cambia la configuración", async () => {
+  it("el supervisor de sede suspende y levanta desde la conversación reportada, no directo", async () => {
     rol.actual = "CEVAL-COORDINADOR"
-    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 3, MOTIVO: "x" })).status).toBe(200)
-    const [s] = (await llamar("GET", "moderacion/suspensiones")).filas
-    expect((await llamar("PATCH", `moderacion/suspensiones/${s.id}/levantar`)).status).toBe(200)
+    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 3, MOTIVO: "x", SEDES: [1] })).status).toBe(403)
+    const participantes = (await llamar("GET", "moderacion/reportes/1/participantes")).filas
+    expect(participantes.length).toBeGreaterThan(0)
+    const usuario = participantes[0].id as number
+    expect((await llamar("POST", "moderacion/reportes/1/suspender", { USUARIOS: [usuario] })).status).toBe(400)
+    expect((await llamar("POST", "moderacion/reportes/1/suspender", { USUARIOS: [usuario], MOTIVO: "x" })).status).toBe(200)
+    expect((await llamar("GET", "moderacion/reportes/1/participantes")).filas.find((p) => p.id === usuario)).toMatchObject({
+      suspendido: true,
+    })
+    expect((await llamar("POST", "moderacion/reportes/1/levantar", { USUARIOS: [usuario], MOTIVO: "revisado" })).status).toBe(200)
     expect((await llamar("GET", "moderacion/configuracion")).status).toBe(403)
     expect((await llamar("PUT", "moderacion/configuracion", { HORA_INICIO: "", HORA_FIN: "" })).status).toBe(403)
   })
 
-  it("el rector suspende, sin duplicar, y puede levantar; el docente no", async () => {
+  it("el rector suspende con sedes, sin duplicar, y levanta con motivo; el docente no", async () => {
     rol.actual = "CEVAL-DOCENTE"
-    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, MOTIVO: "x" })).status).toBe(403)
+    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, MOTIVO: "x", SEDES: [1] })).status).toBe(403)
     rol.actual = "CEVAL-RECTOR"
-    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2 })).status).toBe(400)
-    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, MOTIVO: "x" })).status).toBe(200)
-    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, MOTIVO: "x" })).status).toBe(409)
-    const [s] = (await llamar("GET", "moderacion/suspensiones")).filas
-    expect((await llamar("PATCH", `moderacion/suspensiones/${s.id}/levantar`)).status).toBe(200)
-    expect((await llamar("GET", "moderacion/suspensiones")).filas).toHaveLength(0)
+    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, SEDES: [1] })).status).toBe(400)
+    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, MOTIVO: "x" })).status).toBe(400)
+    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, MOTIVO: "x", SEDES: [1] })).status).toBe(200)
+    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, MOTIVO: "x", SEDES: [1] })).status).toBe(409)
+    // Otra sede: convive con la primera.
+    expect((await llamar("POST", "moderacion/suspensiones", { FK_USUARIO: 2, MOTIVO: "x", SEDES: [2] })).status).toBe(200)
+    const lista = (await llamar("GET", "moderacion/suspensiones")).filas
+    expect(lista).toHaveLength(2)
+    expect((await llamar("PATCH", `moderacion/suspensiones/${lista[0].id}/levantar`)).status).toBe(400)
+    expect((await llamar("PATCH", `moderacion/suspensiones/${lista[0].id}/levantar`, { MOTIVO: "ok" })).status).toBe(200)
+    expect((await llamar("GET", "moderacion/suspensiones")).filas).toHaveLength(1)
   })
 
   it("guarda el horario y rechaza uno invertido", async () => {
