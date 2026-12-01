@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { chatKeys } from "@/features/comunicaciones/chat/api/query-keys"
@@ -74,11 +76,50 @@ const keys = {
   configuracion: [...chatKeys.all, "moderacion", "configuracion"] as const,
 }
 
+// Fase 2 offline: reportar una conversación, marcar un reporte como revisado y la configuración de
+// mensajería se encolan sin red. Suspender y levantar suspensiones siguen necesitando conexión:
+// el moderador decide sobre el estado vivo del usuario y la respuesta llega a la otra persona ya.
+const RUTA_CHAT = "/app/comunicaciones/chat"
+const reportarCola = encolable({
+  kind: "moderacion.reportar",
+  entityKey: (p: { conversacionId: number; motivo: string }) => `moderacion-reporte:${p.conversacionId}`,
+  describe: () => ({ titulo: "Reportar conversación", detalle: "", ruta: RUTA_CHAT }),
+  invalidates: () => [],
+  send: ({ conversacionId, motivo }: { conversacionId: number; motivo: string }, req?: AxiosRequestConfig) =>
+    evalCol.postRow(`/comunicaciones/conversaciones/${conversacionId}/reportar`, { MOTIVO: motivo }, req),
+})
+
+const revisarCola = encolable({
+  kind: "moderacion.revisar",
+  entityKey: (id: number) => `moderacion-revisar:${id}`,
+  describe: () => ({ titulo: "Marcar reporte como revisado", detalle: "", ruta: RUTA_CHAT }),
+  invalidates: () => [keys.reportes],
+  send: (id: number, req?: AxiosRequestConfig) => evalCol.patchRow(`/comunicaciones/moderacion/reportes/${id}/revisar`, undefined, req),
+})
+
+type ConfigInput = { horaInicio: string; horaFin: string; incluyeSabado: boolean; permitirMenoresIniciar: boolean }
+const configuracionCola = encolable({
+  kind: "moderacion.configuracion",
+  entityKey: () => "moderacion-configuracion",
+  coalesce: (_prev, next) => next,
+  describe: () => ({ titulo: "Configuración de mensajería", detalle: "", ruta: RUTA_CHAT }),
+  invalidates: () => [keys.configuracion, chatKeys.politica],
+  send: (c: ConfigInput, req?: AxiosRequestConfig) =>
+    evalCol.putRow<ConfiguracionMensajeria>(
+      "/comunicaciones/moderacion/configuracion",
+      {
+        // "" en ambas = sin horario (SSO #1006).
+        HORA_INICIO: c.horaInicio,
+        HORA_FIN: c.horaFin,
+        INCLUYE_SABADO: c.incluyeSabado ? "S" : "N",
+        PERMITIR_MENORES_INICIAR: c.permitirMenoresIniciar ? "S" : "N",
+      },
+      req,
+    ),
+})
+
 export function useReportarConversacion() {
-  return useMutation({
-    mutationFn: ({ conversacionId, motivo }: { conversacionId: number; motivo: string }) =>
-      evalCol.postRow(`/comunicaciones/conversaciones/${conversacionId}/reportar`, { MOTIVO: motivo }),
-  })
+  return useMutation({ mutationFn: reportarCola })
 }
 
 export function useReportesQuery(enabled: boolean) {
@@ -102,7 +143,7 @@ export function useMensajesReportadosQuery(id: number | null) {
 export function useRevisarReporte() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => evalCol.patchRow(`/comunicaciones/moderacion/reportes/${id}/revisar`),
+    mutationFn: revisarCola,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.reportes }),
   })
 }
@@ -213,15 +254,9 @@ export function useConfiguracionQuery(enabled: boolean) {
 export function useGuardarConfiguracion() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (c: { horaInicio: string; horaFin: string; incluyeSabado: boolean; permitirMenoresIniciar: boolean }) =>
-      evalCol.putRow<ConfiguracionMensajeria>("/comunicaciones/moderacion/configuracion", {
-        // "" en ambas = sin horario (SSO #1006).
-        HORA_INICIO: c.horaInicio,
-        HORA_FIN: c.horaFin,
-        INCLUYE_SABADO: c.incluyeSabado ? "S" : "N",
-        PERMITIR_MENORES_INICIAR: c.permitirMenoresIniciar ? "S" : "N",
-      }),
+    mutationFn: configuracionCola,
     onSuccess: (c) => {
+      if (c.queued) return
       queryClient.setQueryData(keys.configuracion, c)
       // La política (`puedeIniciarConversaciones`) depende de este interruptor.
       return queryClient.invalidateQueries({ queryKey: chatKeys.politica })

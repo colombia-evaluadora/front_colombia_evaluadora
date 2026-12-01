@@ -196,3 +196,5 @@ import "@/features/administration/roles-menus/api/mutations/update-role-menus"
 import "@/features/administration/superadministradores/api/mutations/estado-superadministrador"
 import "@/features/administration/superadministradores/api/mutations/save-superadministrador"
 import "@/features/administration/supervisores-territoriales/api/mutations/supervisor-mutations"
+// Fase 2: moderación del chat (reportar, revisar, configuración).
+import "@/features/comunicaciones/chat/api/use-moderacion"
