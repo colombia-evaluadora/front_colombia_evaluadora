@@ -14,7 +14,7 @@ import {
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { Button } from "@/components/ui/button"
-import { PersonCheckIcon } from "@/components/ui/icons"
+import { PersonAddIcon, PersonCheckIcon, XIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
@@ -37,6 +37,7 @@ import {
   RechazarTrasladoDialog,
   RegistrarRetiroDialog,
 } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-motivo-reserva"
+import { AsignarGrupoLoteDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-asignar-grupo-lote"
 import { ReservarCuposDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-reservar-cupos"
 import { SolicitarTrasladoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-solicitar-traslado"
 import {
@@ -160,7 +161,13 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
   const cerrarModal = (open: boolean) => !open && setModal(null)
   const exito = (mensaje: string) => notify(mensaje, { variant: "success" })
 
+  const [loteAbierto, setLoteAbierto] = useState(false)
+  // La selección vive en useDataTable, que necesita las columnas: la primera marcada se guarda
+  // aparte para que las columnas bloqueen las filas de otro grado, sede o jornada (3.6).
+  const [baseLote, setBaseLote] = useState<ReservaCupo | undefined>(undefined)
+
   const columns = createColumns({
+    baseLote,
     onAction: (accion, r) => {
       switch (accion) {
         case "VER_DETALLE":
@@ -184,7 +191,7 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
     },
   })
 
-  const { table } = useDataTable({
+  const { table, selectedRows, hasSelection, resetSelection } = useDataTable({
     columns,
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
@@ -192,6 +199,14 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
     ...pagination,
     columnVisibilityStorageKey: "reservas-cupo-table-column-visibility",
   })
+
+  // Al quitar todas las marcas se desbloquean las filas.
+  const primera = selectedRows[0]
+  if (primera?.id !== baseLote?.id) setBaseLote(primera)
+  const quitarSeleccion = () => {
+    resetSelection()
+    setBaseLote(undefined)
+  }
 
   const hasFilters = Object.values(filters).some((v) => v !== undefined && v !== "")
   const emptyMessage = filters.entrantes
@@ -206,6 +221,31 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
         {encabezado}
         <Contadores contadores={data?.contadores} filters={filters} onToggle={toggleContador} />
 
+        {hasSelection ? (
+          <TableScreenToolbar>
+            {/* La selección reemplaza la barra, como en Matrícula: la acción por lote queda sola a la vista. */}
+            <div className="flex w-full flex-wrap items-center gap-2 rounded-md bg-primary-22 p-3">
+              <span className="mr-2 text-sm font-medium tabular-nums">
+                {selectedRows.length === 1 ? "1 seleccionada" : `${selectedRows.length} seleccionadas`}
+              </span>
+              <Button type="button" variant="ghost" color="primary" size="sm" onClick={quitarSeleccion}>
+                <XIcon data-icon="inline-start" />
+                Quitar selección
+              </Button>
+              <Button
+                type="button"
+                variant="fill"
+                color="primary"
+                size="sm"
+                className="sm:ml-auto"
+                onClick={() => setLoteAbierto(true)}
+              >
+                <PersonAddIcon data-icon="inline-start" />
+                Asignar grupo
+              </Button>
+            </div>
+          </TableScreenToolbar>
+        ) : (
         <TableScreenToolbar>
           <SearchReservasCupo
             filters={filters}
@@ -226,6 +266,7 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
             <ReservarCuposDialog />
           </TableScreenActions>
         </TableScreenToolbar>
+        )}
       </TableScreenHeader>
 
       <TableScreenBody>
@@ -252,6 +293,16 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
         )}
       </TableScreenBody>
 
+      {loteAbierto && selectedRows.length > 0 ? (
+        <AsignarGrupoLoteDialog
+          reservas={selectedRows}
+          onOpenChange={(open) => !open && setLoteAbierto(false)}
+          onDone={(mensaje) => {
+            quitarSeleccion()
+            exito(mensaje)
+          }}
+        />
+      ) : null}
       <CambiarJornadaSedeDialog
         reserva={reservaDe("CAMBIAR_JORNADA_SEDE")}
         onOpenChange={cerrarModal}
