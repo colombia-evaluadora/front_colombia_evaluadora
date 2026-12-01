@@ -73,10 +73,6 @@ export const paths = {
       path: "cobertura/reserva-de-cupo",
       getHref: () => "/app/cobertura/reserva-de-cupo",
     },
-    coberturaPreMatricula: {
-      path: "cobertura/pre-matricula",
-      getHref: () => "/app/cobertura/pre-matricula",
-    },
     coberturaInscritos: {
       path: "cobertura/inscritos",
       getHref: () => "/app/cobertura/inscritos",
