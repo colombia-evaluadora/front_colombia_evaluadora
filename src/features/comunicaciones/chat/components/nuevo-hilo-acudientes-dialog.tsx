@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useStore } from "@tanstack/react-form"
-import { XIcon } from "@/components/ui/icons"
+import { InfoIcon, XIcon } from "@/components/ui/icons"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -20,6 +20,9 @@ import {
 } from "@/features/comunicaciones/chat/lib/hilo-acudientes"
 
 const FORM_ID = "nuevo-hilo-acudientes"
+
+/** «Matemáticas · 7°B» → «Matemáticas 7°B · hilo con acudientes» (prototipo M.2.HIL.2). */
+const asuntoSugerido = (nombre: string) => `${nombre.replace(/\s*·\s*/g, " ")} · hilo con acudientes`.slice(0, MAX_ASUNTO)
 
 interface NuevoHiloAcudientesDialogProps {
   open: boolean
@@ -74,10 +77,15 @@ function NuevoHiloContenido({ onClose, onCreado }: NuevoHiloAcudientesDialogProp
       <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Nuevo hilo con acudientes</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             Los participantes son los acudientes vigentes del grupo; el sistema los mantiene al día.
           </DialogDescription>
         </DialogHeader>
+        {/* M.2.HIL.2: aviso azul bajo el título. */}
+        <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-blue" />
+          <span>Los acudientes vigentes verán y responderán en el mismo hilo, sin conversaciones privadas entre ellos.</span>
+        </p>
         <ErrorNoticeBanner
           error={crear.isError ? crear.error : opciones.isError ? opciones.error : null}
           fallback={crear.isError ? getErrorMessage(crear.error) : undefined}
@@ -91,10 +99,21 @@ function NuevoHiloContenido({ onClose, onCreado }: NuevoHiloAcudientesDialogProp
             void form.handleSubmit()
           }}
         >
-          <form.AppField name="opcion">
+          <form.AppField
+            name="opcion"
+            listeners={{
+              // El asunto se propone con el grupo o la ejecución elegida, salvo que la persona ya lo haya escrito.
+              onChange: ({ value }) => {
+                const o = lista.find((x) => valorOpcionHilo(x) === value)
+                const actual = form.getFieldValue("asunto")
+                if (o && (!actual || lista.some((x) => asuntoSugerido(x.nombre) === actual)))
+                  form.setFieldValue("asunto", asuntoSugerido(o.nombre))
+              },
+            }}
+          >
             {(f) => (
               <f.SelectField
-                label="Grupo o ejecución"
+                label="Para"
                 required
                 placeholder={opciones.isPending ? "Cargando…" : "Seleccione"}
                 options={lista.map((o) => ({
@@ -103,7 +122,7 @@ function NuevoHiloContenido({ onClose, onCreado }: NuevoHiloAcudientesDialogProp
                 }))}
                 description={
                   elegida
-                    ? `${acudientesTexto(elegida.acudientes)} ${elegida.acudientes === 1 ? "vigente quedaría" : "vigentes quedarían"} en el hilo.`
+                    ? `${acudientesTexto(elegida.acudientes)} ${elegida.acudientes === 1 ? "vigente" : "vigentes"}.`
                     : "Solo aparecen los grupos y ejecuciones a su cargo."
                 }
               />
@@ -114,11 +133,12 @@ function NuevoHiloContenido({ onClose, onCreado }: NuevoHiloAcudientesDialogProp
           </form.AppField>
           <form.AppField name="mensaje">
             {(f) => (
-              <f.TextareaField label="Primer mensaje" required maxLength={MAX_MENSAJE} rows={5} placeholder="Escriba su mensaje" />
+              <f.TextareaField label="Mensaje" required maxLength={MAX_MENSAJE} rows={5} placeholder="Escriba el primer mensaje" />
             )}
           </form.AppField>
         </form>
-        <DialogFooter>
+        <DialogFooter className="items-center">
+          <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
           <Button variant="outline" color="neutral" type="button" onClick={cerrar} disabled={pendiente}>
             <XIcon data-icon="inline-start" />
             Cancelar
