@@ -55,7 +55,7 @@ export interface DeleteCampusSpecialtyInput {
 
 /** Baja lógica; si la usan asignaturas o matrículas responde 409 con la lista y solo se puede inactivar. */
 export async function deleteCampusSpecialty({ specialtyItemId }: DeleteCampusSpecialtyInput, req?: AxiosRequestConfig) {
-  await evalCol.put(`/establecimientos/sedes/especialidades/${specialtyItemId}/eliminar`, req)
+  await evalCol.put(`/establecimientos/sedes/especialidades/${specialtyItemId}/eliminar`, undefined, req)
 }
 
 export function useSaveCampusSpecialty({

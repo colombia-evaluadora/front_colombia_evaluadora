@@ -9,7 +9,7 @@ import { invalidateRatingScaleRelated } from "./invalidate"
 
 // `fn_escala_eliminar` (id_query 54); el SSO no admite DELETE.
 function deleteRatingScale(codigo: number, req?: AxiosRequestConfig): Promise<MutationResult> {
-  return api.put(`/eval-col/escalas/${codigo}`, req)
+  return api.put(`/eval-col/escalas/${codigo}`, undefined, req)
 }
 
 interface UseDeleteRatingScaleOptions {

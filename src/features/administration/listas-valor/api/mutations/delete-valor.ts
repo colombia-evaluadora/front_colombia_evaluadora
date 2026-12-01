@@ -10,7 +10,7 @@ import { listaValorKeys } from "@/features/administration/listas-valor/api/query
 
 // Baja lógica; 409 si el valor está en uso o tiene hijos activos.
 function deleteValor({ id }: { id: number }, req?: AxiosRequestConfig) {
-  return evalCol.put(`/listas-valor/${id}/eliminar`, req)
+  return evalCol.put(`/listas-valor/${id}/eliminar`, undefined, req)
 }
 
 export function useDeleteValor({
