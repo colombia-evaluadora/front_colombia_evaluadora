@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ChartLineUpIcon, DotsThreeVerticalIcon, SpinnerIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaPromocionRoute } from "@/router"
@@ -220,6 +221,16 @@ function columnas({
  * de grados con grado siguiente, ordenadas por posibilidad de promoción (el orden
  * lo da el back).
  */
+// Columna de la tabla → columnas del reporte (reporting-service); expandir, seleccionar y acciones no salen.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  documento: ["documento"],
+  estudiante: ["estudiante"],
+  grupo: ["grado", "grupo"],
+  areas: ["areas_reprobadas"],
+  rendimiento: ["rendimiento"],
+  inasistencia: ["mayor_inasistencia"],
+}
+
 export function ReprobadosTab({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaPromocionRoute.useSearch()
   const navigate = coberturaPromocionRoute.useNavigate()
@@ -246,6 +257,7 @@ export function ReprobadosTab({ encabezado }: { encabezado: ReactNode }) {
     setSorting,
     columnVisibilityStorageKey: "table-promocion-reprobados",
   })
+  publicarColumnasExport("promocion-reprobados", table, COLUMNAS_EXPORT)
   const [lote, setLote] = useState(false)
 
   const setFiltro = (key: string, value: string) =>

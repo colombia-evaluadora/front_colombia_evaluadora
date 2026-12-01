@@ -1,7 +1,7 @@
 "use no memo"
 
 import { useState } from "react"
-import type { ColumnDef } from "@tanstack/react-table"
+import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table"
 import { format, parseISO } from "date-fns"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -19,6 +19,7 @@ import {
 import { ArrowLeftIcon, EyeIcon, LockIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
+import { columnasCsv } from "@/lib/columnas-export"
 import { Paginas, usePaginado } from "./paginado-territorial"
 import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
@@ -47,6 +48,27 @@ import {
 } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 
 const TIPO_CUPO: Record<TipoCupo, string> = { OFICIAL: "Oficial", CONTRATADO: "Contratado" }
+
+// Columnas que se exportan, por id de columna: el aspirante sale en dos (número y nombre).
+const CSV_UBICADOS = {
+  aspirante: [
+    ["Inscripción", (u: UbicadoSinGrupo) => u.numero],
+    ["Aspirante", (u: UbicadoSinGrupo) => u.aspirante],
+  ],
+  establecimiento: [["Establecimiento", (u: UbicadoSinGrupo) => u.establecimiento]],
+  sede: [["Sede", (u: UbicadoSinGrupo) => u.sede]],
+  jornada: [["Jornada", (u: UbicadoSinGrupo) => u.jornada]],
+  tipo: [["Tipo de cupo", (u: UbicadoSinGrupo) => TIPO_CUPO[u.tipoCupo]]],
+  confirmada: [["Confirmada por el acudiente", (u: UbicadoSinGrupo) => siNo(u.confirmadaAcudiente)]],
+  fecha: [["Fecha de la reserva", (u: UbicadoSinGrupo) => u.fechaReserva]],
+  limite: [["Días para el límite", (u: UbicadoSinGrupo) => u.diasParaLimite]],
+} as const
+
+/** Cabecera y filas del CSV con las columnas visibles, en su orden. */
+function csvUbicados(table: TanstackTable<UbicadoSinGrupo>, filas: UbicadoSinGrupo[]) {
+  const { cabecera, fila } = columnasCsv(table, CSV_UBICADOS)
+  return [cabecera, filas.map(fila)] as const
+}
 const ESTADO_UBICACION: Record<EstadoUbicacion, string> = {
   RESERVADA: "Reservada",
   PENDIENTE_CONFIRMACION: "Pendiente de confirmación",
@@ -174,30 +196,7 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
           <BotonExportar
             disabled={!filas.length}
             onClick={() =>
-              exportarCsv(
-                "ubicados-sin-grupo.csv",
-                [
-                  "Inscripción",
-                  "Aspirante",
-                  "Establecimiento",
-                  "Sede",
-                  "Jornada",
-                  "Tipo de cupo",
-                  "Confirmada por el acudiente",
-                  "Fecha de la reserva",
-                  "Días para el límite",
-                ],
-                filas.map((u) => [
-                  u.numero,
-                  u.aspirante,
-                  u.establecimiento,
-                  u.sede,
-                  u.jornada,
-                  TIPO_CUPO[u.tipoCupo],
-                  siNo(u.confirmadaAcudiente),
-                  u.fechaReserva,
-                  u.diasParaLimite,
-                ]),
+              exportarCsv("ubicados-sin-grupo.csv", ...csvUbicados(table, filas)
               )
             }
           />
