@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { CaretDownIcon, FileDownloadOutlinedIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { downloadReport } from "@/lib/report-client"
+import { columnasExport } from "@/lib/columnas-export"
 import { coberturaPromocionRoute } from "@/router"
 
 import { filtrosPendientes, filtrosReprobados } from "@/features/coverage/promocion-nivelacion/api/promocion"
@@ -37,8 +38,10 @@ function Exportar() {
 
   async function exportar(format: "excel" | "pdf") {
     setPendiente(true)
-    const r = await downloadReport(reprobados ? "promocion-reprobados" : "promocion-areas-pendientes", {
+    const reporte = reprobados ? "promocion-reprobados" : "promocion-areas-pendientes"
+    const r = await downloadReport(reporte, {
       format,
+      columns: columnasExport(reporte),
       filters: reprobados ? filtrosReprobados(search) : filtrosPendientes(search),
     })
     setPendiente(false)

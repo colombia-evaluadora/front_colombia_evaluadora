@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
@@ -188,6 +189,17 @@ function columnas(
  * continuidad y sin cupo en la plataforma, para focalizar la búsqueda activa.
  * Solo datos no sensibles.
  */
+// Columna de la tabla → columnas del reporte (reporting-service): se exportan solo las visibles, en su orden.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  estudiante: ["estudiante"],
+  grado: ["grado"],
+  municipio: ["municipio"],
+  origen: ["origen"],
+  situacion: ["situacion"],
+  fecha: ["fecha"],
+  motivo: ["motivo"],
+}
+
 export function FueraMatriculaInforme({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
@@ -216,6 +228,7 @@ export function FueraMatriculaInforme({ encabezado }: { encabezado: ReactNode })
     setSorting,
     columnVisibilityStorageKey: "table-informes-fuera-matricula",
   })
+  publicarColumnasExport("informes-fuera-matricula", table, COLUMNAS_EXPORT)
 
   return (
     <TableScreen>

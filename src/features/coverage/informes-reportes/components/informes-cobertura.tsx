@@ -9,6 +9,7 @@ import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { SpinnerIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
@@ -121,6 +122,22 @@ function Resumen({
 }
 
 /** Cupos frente a reservas (C.4.COB.1 y 1a). */
+// Columna de la tabla → columnas del reporte (reporting-service): se exportan solo las visibles, en su orden.
+const COLUMNAS_EXPORT: Record<"reservas-confirmar" | "traslados", Record<string, readonly string[]>> = {
+  "reservas-confirmar": {
+    estudiante: ["estudiante"],
+    grado: ["grado"],
+    sede: ["sede", "jornada"],
+    origen: ["origen"],
+    creada: ["creada"],
+    diasSinConfirmar: ["dias_sin_confirmar"],
+    acudiente: ["acudiente"],
+  },
+  traslados: Object.fromEntries(
+    ["estudiante", "direccion", "origen", "destino", "grado", "estado", "solicitado", "respondido"].map((k) => [k, [k]]),
+  ),
+}
+
 export function InformeCupos({ encabezado }: { encabezado: ReactNode }) {
   return (
     <Resumen
@@ -253,6 +270,7 @@ export function InformeListaCobertura({ encabezado, informe }: { encabezado: Rea
     setSorting,
     columnVisibilityStorageKey: `table-informes-${informe}`,
   })
+  publicarColumnasExport(`informes-${informe}`, table, COLUMNAS_EXPORT[informe])
   return (
     <TableScreen>
       <TableScreenHeader>{encabezado}</TableScreenHeader>

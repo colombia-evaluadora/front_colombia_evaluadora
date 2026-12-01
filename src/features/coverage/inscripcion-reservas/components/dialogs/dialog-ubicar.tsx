@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { MapPinIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, MapPinIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -86,6 +86,8 @@ export function UbicarDialog({
   const [elegida, setElegida] = useState<number | null>(null)
   const [tipo, setTipo] = useState<TipoCupo>("OFICIAL")
   const [confirmacion, setConfirmacion] = useState(true)
+  // Carrera por el último cupo (3.5): la ventana queda abierta hasta Entendido, con la opción que se eligió.
+  const [espera, setEspera] = useState<{ opcion: OpcionUbicacion; aspirantes: string[] } | null>(null)
 
   const alcanza = (o: OpcionUbicacion, t: TipoCupo) => cupoLibre(o, t) >= n
   // Solo las filas con cupo del tipo elegido para todos los marcados.
@@ -118,9 +120,23 @@ export function UbicarDialog({
     opcion && n > 1 ? inscripciones.filter((r) => r.jornada !== opcion.jornada) : []
   const cerrar = (o: boolean) => {
     if (ubicar.isPending) return
-    if (!o) setAbiertaPara("")
+    if (!o) {
+      setAbiertaPara("")
+      setEspera(null)
+    }
     onOpenChange(o)
   }
+
+  if (espera)
+    return (
+      <ListaEsperaDialog
+        {...espera}
+        onEntendido={() => {
+          cerrar(false)
+          onUbicado()
+        }}
+      />
+    )
 
   return (
     <Dialog open={n > 0} onOpenChange={cerrar}>
@@ -292,16 +308,24 @@ export function UbicarDialog({
                         ? `Ubicación propuesta a ${ubicados} ${ubicados === 1 ? "estudiante" : "estudiantes"}. ${ubicados === 1 ? "El acudiente tiene" : "Cada acudiente tiene"} 24 horas para confirmar.`
                         : `${ubicados} ${ubicados === 1 ? "estudiante ubicado" : "estudiantes ubicados"}.`,
                     )
-                    if (enListaEspera.length)
-                      toast.warning(
-                        `Otro proceso ocupó el último cupo: ${enListaEspera.length === 1 ? "la opción de la inscripción" : "las opciones de las inscripciones"} ${enListaEspera.join(", ")} ${enListaEspera.length === 1 ? "quedó" : "quedaron"} en lista de espera del establecimiento y ${enListaEspera.length === 1 ? "sigue" : "siguen"} en redistribución.`,
-                      )
                     if (omitidos.length)
                       toast.warning(
                         `No se incluyó ${omitidos.length === 1 ? "la inscripción" : "las inscripciones"} ${omitidos.join(", ")}: ya no ${omitidos.length === 1 ? "estaba" : "estaban"} en redistribución.`,
                       )
-                    cerrar(false)
-                    onUbicado()
+                    // Con lista de espera, la ventana de aviso reemplaza al modal hasta Entendido (y onUbicado
+                    // espera a ese clic: desde el detalle, vuelve a la lista y desmontaría la ventana). El back
+                    // devuelve los números de inscripción: se muestran los nombres de los marcados.
+                    if (enListaEspera.length && opcion) {
+                      setEspera({
+                        opcion,
+                        aspirantes: enListaEspera.map(
+                          (num) => inscripciones.find((r) => r.numero === num)?.aspirante ?? `la inscripción ${num}`,
+                        ),
+                      })
+                    } else {
+                      cerrar(false)
+                      onUbicado()
+                    }
                   },
                 },
               )
@@ -313,6 +337,63 @@ export function UbicarDialog({
               <MapPinIcon data-icon="inline-start" />
             )}
             Ubicar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** «a», «a y b», «a, b y c». */
+const enumerar = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`)
+
+/**
+ * La ubicación quedó en lista de espera (C.3.ET.RED.3b): al ubicar sin confirmación, otro proceso ocupó el
+ * último cupo de la Sede y Jornada elegidas. La opción de redistribución queda En lista de espera del
+ * establecimiento y el estudiante sigue En redistribución; si luego se admite, queda Ubicado (3.5).
+ */
+function ListaEsperaDialog({
+  opcion,
+  aspirantes,
+  onEntendido,
+}: {
+  opcion: OpcionUbicacion
+  aspirantes: string[]
+  onEntendido: () => void
+}) {
+  const uno = aspirantes.length === 1
+  return (
+    <Dialog open onOpenChange={(o) => !o && onEntendido()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <WarningIcon className="size-5 shrink-0 text-orange" aria-hidden />
+            La ubicación quedó en lista de espera
+          </DialogTitle>
+          <DialogDescription render={<div className="flex flex-col gap-3 text-sm text-foreground" />}>
+            <p>
+              Otro proceso ocupó el último cupo de{" "}
+              <strong>
+                {opcion.establecimiento} · {opcion.sede} · {opcion.jornada}
+              </strong>{" "}
+              antes de guardar la ubicación de <strong>{enumerar(aspirantes)}</strong>.
+            </p>
+            <p>
+              {uno ? "La opción de redistribución quedó" : "Las opciones de redistribución quedaron"}{" "}
+              <strong>En lista de espera</strong> de {opcion.establecimiento} y{" "}
+              {uno ? "el estudiante sigue" : "los estudiantes siguen"} <strong>En redistribución</strong>.
+            </p>
+          </DialogDescription>
+        </DialogHeader>
+        <Aviso tono="info">
+          {uno
+            ? "Si se libera un cupo y se admite la opción, el estudiante sale de la lista y queda Ubicado."
+            : "Si se libera un cupo y se admite la opción de un estudiante, sale de la lista y queda Ubicado."}
+        </Aviso>
+        <DialogFooter>
+          <Button type="button" onClick={onEntendido}>
+            <CheckIcon data-icon="inline-start" />
+            Entendido
           </Button>
         </DialogFooter>
       </DialogContent>
