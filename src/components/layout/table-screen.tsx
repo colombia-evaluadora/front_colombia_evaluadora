@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
 
 import { NoticeOutlet } from "@/components/notice/notice-context"
+import { ArrowLeftIcon } from "@/components/ui/icons"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 /**
@@ -92,19 +94,23 @@ function TableScreenHeader({ children, className }: { children: ReactNode; class
  * exportar— no van acá sino en `TableScreenActions`, junto al buscador.
  *
  * `ruta` es la miga de las pantallas que cuelgan de otra (formularios, detalles): el nivel o los niveles
- * anteriores, sin el «›» final (lo pone el componente). Va en texto pequeño gris y el título en negrita,
+ * anteriores, sin el «›» final (lo pone el componente). Con `onVolver`, la miga ES el regreso: «← Actividades» es un
+ * enlace que vuelve a esa pantalla (regla de UI: no hay botón «Volver» suelto bajo el título). Va en texto pequeño gris y el título en negrita,
  * en la misma línea si cabe; si el título es largo, la ruta queda arriba (diseño de Figma, nov-2026). La
  * etiqueta de estado va en `children`, junto al título.
  */
 function TableScreenTitle({
   children,
   ruta,
+  onVolver,
   description,
   action,
   className,
 }: {
   children: ReactNode
   ruta?: ReactNode
+  /** Vuelve a la pantalla de `ruta`: la miga se muestra como enlace «← ruta». */
+  onVolver?: () => void
   description?: ReactNode
   action?: ReactNode
   className?: string
@@ -123,9 +129,30 @@ function TableScreenTitle({
       <div className="min-w-0">
         {ruta ? (
           // Ruta y título en un solo `flex-wrap`: si no caben juntos, el título baja y la ruta queda arriba.
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <span className="text-sm text-muted-foreground">
-              {ruta} <span aria-hidden="true">›</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            {/* La miga y su «›» en una fila propia centrada con el título (con baseline, el ícono del enlace
+                bajaba el «›»). */}
+            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+              {onVolver ? (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        onClick={onVolver}
+                        className="inline-flex items-center gap-1 rounded-sm underline-offset-4 outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring/30"
+                      />
+                    }
+                  >
+                    <ArrowLeftIcon className="size-4" aria-hidden="true" />
+                    {ruta}
+                  </TooltipTrigger>
+                  <TooltipContent>Volver a {ruta}</TooltipContent>
+                </Tooltip>
+              ) : (
+                ruta
+              )}
+              <span aria-hidden="true">›</span>
             </span>
             <h1 className="font-heading min-w-0 text-2xl font-bold [overflow-wrap:anywhere]">{children}</h1>
           </div>

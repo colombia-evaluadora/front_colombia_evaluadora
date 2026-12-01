@@ -1,7 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -42,11 +41,6 @@ export function buildColumnsTablero({ sedePorGrupo, jornadaPorGrupo, onAccion }:
     {
       ...columna("estudiante", "Estudiante"),
       accessorKey: "estudiante_nombre",
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onAccion(row.original, "historial")}>
-          {row.original.estudiante_nombre}
-        </Button>
-      ),
     },
     { ...columna("grado_grupo", "Grado/Grupo"), accessorKey: "grado_grupo" },
     {

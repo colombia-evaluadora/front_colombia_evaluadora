@@ -16,11 +16,19 @@ function AbrirCasoContent() {
           ruta="Reintegración"
           action={
             <div className="flex shrink-0 items-center gap-2">
-              <Button size="sm" type="button" variant="outline" color="neutral" disabled={f.pending} onClick={f.volver}>
+              {/* Sin cambios: «Cerrar» (vuelve a la bandeja) y Guardar deshabilitado; con cambios, «Cancelar» deshace. */}
+              <Button
+                size="sm"
+                type="button"
+                variant="outline"
+                color="neutral"
+                disabled={f.pending}
+                onClick={f.hayCambios ? f.deshacer : f.volver}
+              >
                 <XIcon data-icon="inline-start" />
-                Cancelar
+                {f.hayCambios ? "Cancelar" : "Cerrar"}
               </Button>
-              <Button size="sm" type="button" disabled={f.pending} onClick={f.guardar}>
+              <Button size="sm" type="button" disabled={f.pending || !f.hayCambios} onClick={f.guardar}>
                 <IconoCarga cargando={f.pending}>
                   <FloppyDiskIcon data-icon="inline-start" />
                 </IconoCarga>

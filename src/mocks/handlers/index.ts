@@ -30,6 +30,7 @@ import { festivosHandlers } from "@/mocks/handlers/festivos"
 import { relacionesAlumnoGrupoHandlers } from "@/mocks/handlers/relaciones-alumno-grupo"
 import { conservacionDatosHandlers } from "@/mocks/handlers/conservacion-datos"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
+import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
 import { reconocimientosHandlers } from "@/mocks/handlers/reconocimientos"
 import { observacionesSugerenciasHandlers } from "@/mocks/handlers/observaciones-sugerencias"
 import { configuracionGeHandlers } from "@/mocks/handlers/configuracion-ge"
@@ -149,6 +150,8 @@ export const handlers = [
   ...conservacionDatosHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,
+  // Antes que Reconocimientos: los dos leen GET /gestion-estudiantil/actividades.
+  ...actividadesExtracurricularesHandlers,
   ...reconocimientosHandlers,
   ...observacionesSugerenciasHandlers,
   ...configuracionGeHandlers,

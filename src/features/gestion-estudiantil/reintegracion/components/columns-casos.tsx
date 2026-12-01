@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -38,10 +37,8 @@ export function buildColumnsCasos({ onAccion }: ColumnasOpciones): ColumnDef<Cas
       accessorFn: (f) => f.estudiante_nombre,
       cell: ({ row }) => (
         <div className="flex flex-col items-start">
-          <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-            {row.original.estudiante_nombre}
-          </Button>
-          <span className="px-2 text-xs text-muted-foreground">{row.original.estudiante_documento}</span>
+          <span>{row.original.estudiante_nombre}</span>
+          <span className="text-xs text-muted-foreground">{row.original.estudiante_documento}</span>
         </div>
       ),
     },

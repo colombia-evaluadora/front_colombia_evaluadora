@@ -1,16 +1,18 @@
 "use no memo"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
-import { Button } from "@/components/ui/button"
+import { EyeIcon, PaperclipIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { fetchArchivoViewUrl } from "@/lib/files"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 
+import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
+import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { useSesionesQuery } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
 import type { SesionRow } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
@@ -35,11 +37,6 @@ function columnas({ conSoporte, onSoporte, onVer }: Opciones): ColumnDef<SesionR
     {
       ...columna("fecha", "Fecha"),
       accessorFn: (f) => formatFecha(f.fecha),
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onVer(row.original.id)}>
-          {formatFecha(row.original.fecha)}
-        </Button>
-      ),
     },
     { ...columna("duracion", "Duración (horas)"), accessorFn: (f) => formatHoras(f.duracion_horas) },
     { ...columna("asistentes", "Asistentes"), accessorFn: (f) => `${f.asistentes} de ${f.inscritos}` },
@@ -50,9 +47,7 @@ function columnas({ conSoporte, onSoporte, onVer }: Opciones): ColumnDef<SesionR
       accessorFn: (f) => f.soporte_nombre ?? "",
       cell: ({ row }) =>
         row.original.fk_tarchivo_soporte != null ? (
-          <Button variant="link" size="sm" onClick={() => onSoporte(row.original.fk_tarchivo_soporte!)}>
-            {row.original.soporte_nombre ?? "Soporte"}
-          </Button>
+          <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.soporte_nombre ?? "Soporte"}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),
@@ -62,6 +57,33 @@ function columnas({ conSoporte, onSoporte, onVer }: Opciones): ColumnDef<SesionR
     accessorFn: (f) => f.observacion ?? "",
     cell: ({ row }) => <span className="whitespace-normal">{row.original.observacion || "—"}</span>,
   })
+  // Ver detalle (ojo, siempre primero) y, con entidad externa, abrir el soporte: iconos de la fila, no enlaces.
+  cols.push({
+    id: "actions",
+    header: () => <span className="sr-only">Acciones</span>,
+    enableSorting: false,
+    enableHiding: false,
+    size: anchoAccionesFila(conSoporte ? 2 : 1),
+    cell: ({ row }) => (
+      <AccionesFila
+        etiqueta={`Acciones de la sesión del ${formatFecha(row.original.fecha)}`}
+        acciones={[
+          { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => onVer(row.original.id) },
+          ...(conSoporte
+            ? [
+                {
+                  id: "soporte",
+                  label: "Ver soporte",
+                  icon: <PaperclipIcon />,
+                  disabled: row.original.fk_tarchivo_soporte == null,
+                  onSelect: () => onSoporte(row.original.fk_tarchivo_soporte!),
+                },
+              ]
+            : []),
+        ]}
+      />
+    ),
+  })
   return cols
 }
 
@@ -70,10 +92,13 @@ export function TabSesiones({
   actividadId,
   conSoporte,
   onVer,
+  acciones,
 }: {
   actividadId: number
   conSoporte: boolean
   onVer: (sesion: number) => void
+  /** «Nueva sesión»: en la línea de la tabla, a la derecha. */
+  acciones?: ReactNode
 }) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const [errorSoporte, setErrorSoporte] = useState<string | null>(null)
@@ -111,6 +136,12 @@ export function TabSesiones({
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {total} {total === 1 ? "sesión" : "sesiones"}
+        </p>
+        {acciones && <div className="flex items-center gap-2">{acciones}</div>}
+      </div>
       {errorSoporte && <p className="text-sm text-red">{errorSoporte}</p>}
       <DataTable
         table={table}

@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -39,11 +38,6 @@ export function buildColumnsEstrategias({ jornadaPorId, onAccion }: ColumnasOpci
     {
       ...columna("nombre", "Estrategia"),
       accessorKey: "nombre",
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-          {row.original.nombre}
-        </Button>
-      ),
     },
     { ...columna("tipo", "Tipo"), accessorKey: "tipo_nombre" },
     { ...columna("sede", "Sede"), accessorKey: "sede_nombre" },

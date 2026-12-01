@@ -6,7 +6,6 @@ import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import type { SenalSMDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import { BadgeEstadoSenal } from "@/features/gestion-estudiantil/prevencion/components/salud-mental/badges-senal"
 import { accionesSenal } from "@/features/gestion-estudiantil/prevencion/components/salud-mental/acciones-senal"
 import type { useSenalDetalle } from "@/features/gestion-estudiantil/prevencion/hooks/use-senal-detalle"
@@ -52,7 +51,7 @@ export function EncabezadoSenal({ senal: s, d }: Props) {
             )}
           </div>
         }
-        description={<BotonVolver onClick={d.volver} />}
+        onVolver={d.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           Señal de salud mental · {s.estudiante_nombre} · {s.grado_grupo}

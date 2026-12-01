@@ -190,12 +190,16 @@ function CriterioForm({
       <TableScreenHeader>
         <TableScreenTitle
           ruta={enUso ? "Criterio" : "Criterios de prioridad"}
+          // Solo lectura: el regreso es la miga; con Guardar, «Cancelar».
+          onVolver={conGuardar ? undefined : cancelar}
           action={
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" color="neutral" onClick={cancelar}>
-                <XIcon data-icon="inline-start" />
-                {conGuardar ? "Cancelar" : "Volver"}
-              </Button>
+              {conGuardar && (
+                <Button size="sm" variant="outline" color="neutral" onClick={cancelar}>
+                  <XIcon data-icon="inline-start" />
+                  Cancelar
+                </Button>
+              )}
               {conGuardar ? (
                 <Button size="sm" color="primary" type="submit" form={FORM_ID} disabled={busy} aria-busy={busy}>
                   {busy ? (

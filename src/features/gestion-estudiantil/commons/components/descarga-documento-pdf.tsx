@@ -43,6 +43,8 @@ export function DescargaDocumentoPdf({ titulo, clave, filtros, onClose }: Props)
 
   return (
     <DialogoOperacionShell
+      // Sin campos: no lleva la nota «Los campos marcados con * son obligatorios».
+      sinCampos
       titulo={titulo}
       onClose={onClose}
       error={error}

@@ -1,8 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { PersonRemoveIcon } from "@/components/ui/icons"
+import { ClockCounterClockwiseIcon, PersonRemoveIcon } from "@/components/ui/icons"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -39,12 +38,12 @@ export function buildColumnsBeneficiarios({
         const b = row.original
         return (
           <span className="flex flex-wrap items-baseline gap-x-2">
-            {puedeVerHistorial ? (
-              <Button variant="link" size="sm" onClick={() => onVerHistorial(b)}>
-                {b.estudiante_nombre}
-              </Button>
-            ) : (
-              <span>{b.estudiante_nombre}</span>
+            <span>{b.estudiante_nombre}</span>
+            {/* Quien ya salió queda en el historial de la estrategia: se marca, no se vuelve a retirar. */}
+            {b.fecha_salida && (
+              <Badge variant="soft" color="neutral">
+                Retirada
+              </Badge>
             )}
             {b.origen_plan && <span className="text-xs text-muted-foreground">· desde su plan de acompañamiento</span>}
           </span>
@@ -81,25 +80,26 @@ export function buildColumnsBeneficiarios({
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(1),
+      size: anchoAccionesFila(2),
       cell: ({ row }) => {
         const b = row.original
-        // Quien ya salió queda en el historial de la estrategia: se marca, no se vuelve a retirar.
-        if (b.fecha_salida)
-          return (
-            <Badge variant="soft" color="muted">
-              <span>Retirada</span>
-            </Badge>
-          )
         return (
           <AccionesFila
             etiqueta={`Acciones del beneficiario ${b.estudiante_nombre}`}
             acciones={[
+              // El historial del estudiante solo lo abre quien ve lo sensible: deshabilitado, no oculto.
+              {
+                id: "historial",
+                label: "Ver historial",
+                icon: <ClockCounterClockwiseIcon />,
+                disabled: !puedeVerHistorial,
+                onSelect: () => onVerHistorial(b),
+              },
               {
                 id: "retirar",
                 label: "Retirar",
                 icon: <PersonRemoveIcon />,
-                disabled: !b.puede_retirar,
+                disabled: Boolean(b.fecha_salida) || !b.puede_retirar,
                 onSelect: () => onRetirar(b),
               },
             ]}

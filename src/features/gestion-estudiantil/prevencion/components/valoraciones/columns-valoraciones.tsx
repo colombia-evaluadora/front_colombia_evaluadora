@@ -1,7 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -46,9 +45,7 @@ export function buildColumnsValoraciones({ onAccion }: ColumnasOpciones): Column
       accessorKey: "estudiante_nombre",
       cell: ({ row }) => (
         <span className="flex flex-wrap items-center gap-2">
-          <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-            {row.original.estudiante_nombre}
-          </Button>
+          <span>{row.original.estudiante_nombre}</span>
           {row.original.anulada && (
             <Badge variant="soft" color="muted">
               <span>Anulada</span>

@@ -302,8 +302,10 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
               <Link
                 to={paths.app.periodosAcademicos.getHref()}
                 search={(prev) => prev}
-                className="inline-flex items-center gap-0.5 text-sm text-muted-foreground hover:text-foreground focus-visible:underline focus-visible:outline-none"
+                // La miga es el regreso («← Períodos académicos ›»), como en `TableScreenTitle onVolver`.
+                className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:underline focus-visible:outline-none"
               >
+                <ArrowLeftIcon className="size-4" aria-hidden />
                 Períodos académicos
                 <CaretRightIcon className="size-4" aria-hidden />
               </Link>
@@ -346,20 +348,18 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              color="neutral"
-              render={<Link to={paths.app.periodosAcademicos.getHref()} search={(prev) => prev} />}
-              nativeButton={false}
-            >
-              {readOnly ? (
-                <ArrowLeftIcon data-icon="inline-start" />
-              ) : (
+            {!readOnly && (
+              <Button
+                size="sm"
+                variant="outline"
+                color="neutral"
+                render={<Link to={paths.app.periodosAcademicos.getHref()} search={(prev) => prev} />}
+                nativeButton={false}
+              >
                 <XIcon data-icon="inline-start" />
-              )}
-              {readOnly ? "Volver" : "Cancelar"}
-            </Button>
+                Cancelar
+              </Button>
+            )}
             {detail && academicPeriodId != null && (
               <PeriodStateAction
                 variant="button"

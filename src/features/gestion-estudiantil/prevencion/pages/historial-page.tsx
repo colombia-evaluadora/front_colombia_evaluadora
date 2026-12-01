@@ -5,7 +5,7 @@ import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } fro
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, ClipboardCheckIcon, ClipboardTextIcon, GearIcon, GraduationCapIcon, ListMagnifyingGlassIcon } from "@/components/ui/icons"
+import { ClipboardCheckIcon, ClipboardTextIcon, GearIcon, GraduationCapIcon, ListMagnifyingGlassIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { paths } from "@/config/paths"
 
@@ -39,7 +39,6 @@ function HistorialContent({ matricula, gradoGrupo }: Props) {
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          ruta="Prevención"
           action={
             <div className="flex shrink-0 items-center gap-2">
               <Button size="sm" type="button" disabled={!h?.puede_valorar} onClick={() => irValorar(matricula)}>
@@ -82,12 +81,8 @@ function HistorialContent({ matricula, gradoGrupo }: Props) {
               />
             </div>
           }
-          description={
-            <Button variant="ghost" color="neutral" size="sm" onClick={volver}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              Volver a Prevención y retención
-            </Button>
-          }
+          ruta="Prevención y retención"
+          onVolver={volver}
         >
           {h ? `Historial · ${nombre}${gradoGrupo ? ` · ${gradoGrupo}` : ""}` : "Historial"}
         </TableScreenTitle>

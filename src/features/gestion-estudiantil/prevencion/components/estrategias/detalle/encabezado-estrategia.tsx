@@ -5,7 +5,6 @@ import { CheckCircleIcon, CopyIcon, PencilIcon, ControlPointIcon } from "@/compo
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import type { EstrategiaDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import { BadgeEstadoEstrategia } from "@/features/gestion-estudiantil/prevencion/components/estrategias/badge-estado-estrategia"
 import type { useEstrategiaDetalle } from "@/features/gestion-estudiantil/prevencion/hooks/use-estrategia-detalle"
 
@@ -52,7 +51,7 @@ export function EncabezadoEstrategia({ estrategia: e, d }: Props) {
             />
           </div>
         }
-        description={<BotonVolver onClick={d.volver} />}
+        onVolver={d.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           Estrategia · {e.nombre}

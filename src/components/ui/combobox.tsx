@@ -492,12 +492,14 @@ function ComboboxFieldValue({
  * donde después aparece el cursor: la capa es `absolute inset-0`, o sea que
  * mide la caja de padding del campo y hay que reponer ese padding a mano.
  */
-const comboboxOverlayVariants = cva("absolute inset-0 flex items-center pr-7", {
+// El padding derecho deja libre la flecha (caret): con `px-*` en la variante, el `pr-7` de la base perdía y los
+// chips de las selecciones múltiples (Grados…) quedaban encima de la flecha.
+const comboboxOverlayVariants = cva("absolute inset-0 flex items-center", {
   variants: {
     variant: {
-      standard: "px-0 py-2",
-      outlined: "px-3 py-2",
-      filled: "px-3 pt-6 pb-2",
+      standard: "pl-0 pr-7 py-2",
+      outlined: "pl-3 pr-9 py-2",
+      filled: "pl-3 pr-9 pt-6 pb-2",
     },
   },
   defaultVariants: { variant: "standard" },

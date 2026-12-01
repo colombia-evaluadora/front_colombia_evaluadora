@@ -28,6 +28,12 @@ export function MenuAccionesTablero({ fila, onAccion }: Props) {
       etiqueta={`Acciones de ${fila.estudiante_nombre}`}
       acciones={[
         {
+          id: "historial",
+          label: "Ver historial",
+          icon: <ClockCounterClockwiseIcon />,
+          onSelect: () => onAccion("historial"),
+        },
+        {
           id: "valorar",
           label: "Valorar",
           icon: <ClipboardCheckIcon />,
@@ -40,12 +46,6 @@ export function MenuAccionesTablero({ fila, onAccion }: Props) {
           icon: <ClipboardTextIcon />,
           disabled: !fila.puede_crear_plan,
           onSelect: () => onAccion("plan"),
-        },
-        {
-          id: "historial",
-          label: "Ver historial",
-          icon: <ClockCounterClockwiseIcon />,
-          onSelect: () => onAccion("historial"),
         },
         {
           id: "gestionar",
