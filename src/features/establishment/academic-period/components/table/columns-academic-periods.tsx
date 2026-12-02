@@ -145,8 +145,8 @@ export const columns: ColumnDef<AcademicPeriod>[] = [
   {
     id: "previousPeriodName",
     accessorKey: "previousPeriodName",
-    meta: { label: "Periodo anterior" },
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Periodo anterior" />,
+    meta: { label: "Período anterior" },
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Período anterior" />,
     cell: ({ row }) => <span>{row.original.previousPeriodName ?? "—"}</span>,
   },
   {

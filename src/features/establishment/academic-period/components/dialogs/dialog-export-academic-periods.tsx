@@ -9,8 +9,8 @@ interface ExportAcademicPeriodsDialogProps {
 export function ExportAcademicPeriodsDialog({ filters }: ExportAcademicPeriodsDialogProps) {
   return (
     <ExportDialog
-      label="Exportar periodos filtrados"
-      description="Elige un formato para exportar todos los periodos que coincidan con los filtros activos."
+      label="Exportar períodos filtrados"
+      description="Elige un formato para exportar todos los períodos que coincidan con los filtros activos."
       onExport={(format) => exportAcademicPeriods({ filters, format })}
     />
   )

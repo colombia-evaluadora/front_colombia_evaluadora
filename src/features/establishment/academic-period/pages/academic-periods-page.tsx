@@ -14,7 +14,7 @@ export function AcademicPeriodsPage() {
   return (
     <NoticeProvider>
       <AcademicPeriodsDataTable
-        title="Periodos académicos"
+        title="Períodos académicos"
         action={
           puedeCrear ? (
             <Button
