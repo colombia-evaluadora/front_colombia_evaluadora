@@ -120,7 +120,7 @@ export function SolicitudesRetiroSeccion() {
   const q = texto.trim().toLowerCase()
   const filas = data.filter(
     (s) =>
-      (!q || s.estudiante.toLowerCase().includes(q)) &&
+      (!q || [s.estudiante, s.origen, s.solicitante].some((v) => v?.toLowerCase().includes(q))) &&
       (!filtros.origen || s.origen === filtros.origen) &&
       (!filtros.solicitante || s.solicitante === filtros.solicitante) &&
       (!filtros.estado || s.estado === filtros.estado),
@@ -227,7 +227,7 @@ export function SolicitudesRetiroSeccion() {
         <div className="w-full max-w-xl">
           <SearchQueryBar
             id="territorial-retiro-search"
-            placeholder="Buscar estudiante"
+            placeholder="Buscar por estudiante o establecimiento"
             value={texto}
             onValueChange={setTexto}
             onClearAll={() => {

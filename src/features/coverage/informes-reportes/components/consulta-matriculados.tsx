@@ -22,7 +22,7 @@ import { coberturaInformesReportesRoute } from "@/router"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { fetchGrados, fetchGrupos } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
-import { useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { useMatriculaCatalogQuery, useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { AGE_SITUATION_LABELS, MarcaComplementaria, MatriculaStatusBadge } from "@/features/coverage/matricula/components/table/columns-matricula"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
 import { informesKeys, useMatriculadosQuery, usePeriodosInformeQuery, type Matriculado } from "@/features/coverage/informes-reportes/api/informes"
@@ -173,6 +173,10 @@ const TIPOS = [
   { value: "PRINCIPAL", label: "Principal" },
   { value: "COMPLEMENTARIA", label: "Complementaria" },
 ]
+const NUEVO = [
+  { value: "S", label: "Sí" },
+  { value: "N", label: "No" },
+]
 const EDADES = Object.entries(AGE_SITUATION_LABELS).map(([value, label]) => ({ value, label }))
 
 type Borrador = Omit<InformesSearch, "informe" | "page" | "pageSize">
@@ -228,6 +232,7 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
 
   const { data: periodos = [] } = usePeriodosInformeQuery()
   const { data: estados = [] } = useMatriculaStatusOptionsQuery()
+  const { data: metodologias = [] } = useMatriculaCatalogQuery("metodologia")
   const { data: grados = [] } = useQuery({
     queryKey: [...informesKeys.all, "grados", b.periodo ?? "none"] as const,
     queryFn: () => fetchGrados(b.periodo ?? 0),
@@ -295,6 +300,12 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
     search.estado && { key: "estado", label: search.estado, claves: ["estado"] },
     search.tipo && { key: "tipo", label: search.tipo === "COMPLEMENTARIA" ? "Complementaria" : "Principal", claves: ["tipo"] },
     search.edad && { key: "edad", label: AGE_SITUATION_LABELS[search.edad], claves: ["edad"] },
+    search.metodologia != null && {
+      key: "metodologia",
+      label: metodologias.find((m) => m.id === search.metodologia)?.nombre ?? "Metodología",
+      claves: ["metodologia"],
+    },
+    search.nuevo && { key: "nuevo", label: search.nuevo === "S" ? "Nuevo" : "No nuevo", claves: ["nuevo"] },
   ].filter((c): c is Chip => Boolean(c))
 
   const activos = Object.entries(search).filter(([k, v]) => !["informe", "page", "pageSize"].includes(k) && v != null && v !== "").length
@@ -357,6 +368,15 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
               <ComboOpciones id="inf-estado" label="Estado de la matrícula" value={b.estado ?? ""} options={estados} onChange={(v) => set("estado", v)} />
               <ComboOpciones id="inf-tipo" label="Tipo de matrícula" todos="Todas" value={b.tipo ?? ""} options={TIPOS} onChange={(v) => set("tipo", v)} />
               <ComboOpciones id="inf-edad" label="Situación de edad" todos="Todas" value={b.edad ?? ""} options={EDADES} onChange={(v) => set("edad", v)} />
+              <ComboOpciones
+                id="inf-metodologia"
+                label="Metodología"
+                todos="Todas"
+                value={b.metodologia != null ? String(b.metodologia) : ""}
+                options={metodologias.map((m) => ({ value: String(m.id), label: m.nombre }))}
+                onChange={(v) => set("metodologia", v === "" ? undefined : Number(v))}
+              />
+              <ComboOpciones id="inf-nuevo" label="Nuevo" todos="Todos" value={b.nuevo ?? ""} options={NUEVO} onChange={(v) => set("nuevo", v)} />
             </div>
           </SearchQueryBar>
           {chips.length > 0 ? (

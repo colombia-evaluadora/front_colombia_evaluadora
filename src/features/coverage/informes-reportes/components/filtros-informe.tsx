@@ -3,13 +3,14 @@ import { useQuery } from "@tanstack/react-query"
 import { coberturaInformesReportesRoute } from "@/router"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { fetchGrados } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
+import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { AGE_SITUATION_LABELS } from "@/features/coverage/matricula/components/table/columns-matricula"
 import { informesKeys, usePeriodosInformeQuery } from "@/features/coverage/informes-reportes/api/informes"
 import { useGruposAdmisionQuery } from "@/features/coverage/informes-reportes/api/cobertura"
 import { useGradosCatalogQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 
-type Campo = "sede" | "jornada" | "periodo" | "grado" | "tipo" | "edad" | "grupoAdmision" | "direccion" | "estadoTraslado"
+type Campo = "sede" | "jornada" | "periodo" | "grado" | "tipo" | "edad" | "metodologia" | "nuevo" | "grupoAdmision" | "direccion" | "estadoTraslado"
 const CASCADA = ["sede", "jornada", "periodo", "grado"] as const
 
 const TIPOS = [
@@ -25,6 +26,10 @@ const ESTADOS_TRASLADO = [
   { value: "ACEPTADO", label: "Aceptado" },
   { value: "RECHAZADO", label: "Rechazado" },
   { value: "CANCELADO", label: "Cancelado" },
+]
+const NUEVO = [
+  { value: "S", label: "Sí" },
+  { value: "N", label: "No" },
 ]
 const EDADES = Object.entries(AGE_SITUATION_LABELS).map(([value, label]) => ({ value, label }))
 
@@ -48,6 +53,7 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
   const conPeriodo = campos.includes("periodo")
   const { data: catalogoGrados = [] } = useGradosCatalogQuery()
   const { data: grupos = [] } = useGruposAdmisionQuery()
+  const { data: metodologias = [] } = useMatriculaCatalogQuery("metodologia")
   const opcionesGrado = conPeriodo
     ? grados.map((g) => ({ value: String(g.valor), label: g.nombre }))
     : catalogoGrados.map((g) => ({ value: String(g.valor), label: g.nombre }))
@@ -57,7 +63,7 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
   const enJornada = enSede.filter((p) => !search.jornada || p.jornada === search.jornada)
 
   function set(campo: Campo, valor: string) {
-    const numerico = campo === "periodo" || campo === "grado" || campo === "grupoAdmision"
+    const numerico = campo === "periodo" || campo === "grado" || campo === "grupoAdmision" || campo === "metodologia"
     const i = CASCADA.indexOf(campo as (typeof CASCADA)[number])
     const limpiar = i >= 0 ? Object.fromEntries(CASCADA.slice(i + 1).map((k) => [k, undefined])) : {}
     navigate({
@@ -120,6 +126,20 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
       )}
       {campos.includes("edad") && (
         <ComboOpciones id="inf-f-edad" label="Situación de edad" todos="Todas" size="sm" value={search.edad ?? ""} options={EDADES} onChange={(v) => set("edad", v)} />
+      )}
+      {campos.includes("metodologia") && (
+        <ComboOpciones
+          id="inf-f-metodologia"
+          label="Metodología"
+          todos="Todas"
+          size="sm"
+          value={search.metodologia != null ? String(search.metodologia) : ""}
+          options={metodologias.map((m) => ({ value: String(m.id), label: m.nombre }))}
+          onChange={(v) => set("metodologia", v)}
+        />
+      )}
+      {campos.includes("nuevo") && (
+        <ComboOpciones id="inf-f-nuevo" label="Nuevo" todos="Todos" size="sm" value={search.nuevo ?? ""} options={NUEVO} onChange={(v) => set("nuevo", v)} />
       )}
     </>
   )
