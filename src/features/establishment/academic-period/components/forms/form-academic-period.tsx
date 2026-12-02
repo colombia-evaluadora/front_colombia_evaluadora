@@ -89,7 +89,7 @@ const MODALITY_OPTIONS = ENROLLMENT_MODALITIES.map((m) => ({ value: m.value, lab
 interface SwitchRowProps {
   id: string
   label: string
-  description: string
+  description?: string
   checked: boolean
   disabled: boolean
   onChange: (checked: boolean) => void
@@ -108,7 +108,7 @@ function SwitchRow({ id, label, description, checked, disabled, onChange }: Swit
         />
         <span className="text-sm">{label}</span>
       </label>
-      <p className="text-xs text-muted-foreground">{description}</p>
+      {description && <p className="text-xs text-muted-foreground">{description}</p>}
     </div>
   )
 }
@@ -318,7 +318,7 @@ export function AcademicPeriodForm({
       }}
     >
       <FormDisabledProvider disabled={readOnly}>
-        <FormSection title="Datos generales">
+        <FormSection>
           {showCoverageWarning && (
             <Alert variant="warning" className="mb-5">
               <WarningIcon />
@@ -497,6 +497,37 @@ export function AcademicPeriodForm({
               }}
             </form.Subscribe>
           </div>
+          {/* Regla 96: solo al crear un período que tiene ciclo anterior. */}
+          {hasPreviousCycle && (
+            <div className="mt-5 flex flex-col gap-3">
+              <form.Field name="generateNextGrades">
+                {(field) => (
+                  <SwitchRow
+                    id={field.name}
+                    label="Generar los grados siguientes del ciclo anterior, con sus grupos y cupos"
+                    checked={field.state.value ?? false}
+                    disabled={readOnly}
+                    onChange={(checked) => {
+                      field.handleChange(checked)
+                      if (!checked) form.setFieldValue("reservationEnabled", false)
+                    }}
+                  />
+                )}
+              </form.Field>
+              <form.Field name="copyScalesAndCriteria">
+                {(field) => (
+                  <SwitchRow
+                    id={field.name}
+                    label="Copiar escalas y criterios del ciclo anterior"
+                    description="Solo al crear un período de modalidad por ciclos con un ciclo anterior."
+                    checked={field.state.value ?? false}
+                    disabled={readOnly}
+                    onChange={(checked) => field.handleChange(checked)}
+                  />
+                )}
+              </form.Field>
+            </div>
+          )}
         </FormSection>
 
         {/* Regla 114: solo al crear en una sede que recibió estudiantes por adscripción. */}
@@ -523,44 +554,9 @@ export function AcademicPeriodForm({
         <FormSection title="Horario de la jornada">
           <JornadaScheduleFields
             form={asScheduleForm(form)}
-            blocksLabel="Número de bloques de la jornada"
+            blocksLabel="Bloques de la jornada"
           />
         </FormSection>
-
-        {/* Regla 96: solo al crear un período que tiene ciclo anterior. */}
-        {hasPreviousCycle && (
-          <FormSection title="Inicialización desde el ciclo anterior">
-            <div className="flex flex-col gap-4">
-              <form.Field name="generateNextGrades">
-                {(field) => (
-                  <SwitchRow
-                    id={field.name}
-                    label="Generar los grados siguientes del ciclo anterior"
-                    description="Crea los grados siguientes con sus grupos y cupos."
-                    checked={field.state.value ?? false}
-                    disabled={readOnly}
-                    onChange={(checked) => {
-                      field.handleChange(checked)
-                      if (!checked) form.setFieldValue("reservationEnabled", false)
-                    }}
-                  />
-                )}
-              </form.Field>
-              <form.Field name="copyScalesAndCriteria">
-                {(field) => (
-                  <SwitchRow
-                    id={field.name}
-                    label="Copiar escalas y criterios del ciclo anterior"
-                    description="Copia también el catálogo de asignaturas y áreas."
-                    checked={field.state.value ?? false}
-                    disabled={readOnly}
-                    onChange={(checked) => field.handleChange(checked)}
-                  />
-                )}
-              </form.Field>
-            </div>
-          </FormSection>
-        )}
 
         <FormSection title="Reserva de cupos">
           <form.Field name="reservationEnabled">

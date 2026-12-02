@@ -34,7 +34,7 @@ const SCHEDULE_DEFAULTS: JornadaScheduleValues = {
 // hora de clase calculada (Regla 32).
 export const JornadaScheduleFields = withForm({
   defaultValues: SCHEDULE_DEFAULTS,
-  props: { blocksLabel: "Número de bloques de la jornada" },
+  props: { blocksLabel: "Bloques de la jornada" },
   render: function Render({ form, blocksLabel }) {
     const disabled = useFormDisabled()
     const schedule = useSelector(form.store, (state) => ({
@@ -135,15 +135,16 @@ export const JornadaScheduleFields = withForm({
                       <form.AppField name={`breaks[${index}].durationMinutes`}>
                         {(field) => (
                           <field.NumberField
-                            label="Duración (min)"
+                            label="Duración"
                             required
                             valueAs="number"
+                            suffix="min"
                             maxDigits={3}
                           />
                         )}
                       </form.AppField>
                       <Field orientation="vertical" variant="outlined" className="w-full">
-                        <FieldLabel htmlFor={`breaks-${index}-time`}>Hora</FieldLabel>
+                        <FieldLabel htmlFor={`breaks-${index}-time`}>Horario calculado</FieldLabel>
                         <Input
                           id={`breaks-${index}-time`}
                           value={

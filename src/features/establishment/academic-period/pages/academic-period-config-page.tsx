@@ -302,7 +302,7 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
     ? toPeriodTitle(detail, jornadas.find((j) => j.id === detail.config.jornadaId)?.name)
     : isEditing
       ? "Editar período académico"
-      : "Agregar período académico"
+      : "Nuevo período académico"
 
   const generalBody =
     isEditing && isLoadingDetail ? (
