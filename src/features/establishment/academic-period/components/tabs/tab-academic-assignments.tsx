@@ -156,7 +156,7 @@ export function TabAcademicAssignments({ academicPeriodId }: TabAcademicAssignme
   return (
     <div className="flex flex-col gap-4">
       <h3 className="text-base font-medium">
-        Asignaciones académicas{title ? ` de ${title}` : ""}
+        Asignaciones académicas{title ? ` — ${title}` : ""}
       </h3>
 
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">

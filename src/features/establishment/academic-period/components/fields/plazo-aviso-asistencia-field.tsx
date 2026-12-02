@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from "react"
 
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import type { NotifyOptions } from "@/components/notice/pending-notice"
 import { getErrorMessage } from "@/lib/api-client"
@@ -89,14 +89,14 @@ export const PlazoAvisoAsistenciaField = forwardRef<
   const disabled = readOnly || isPending || save.isPending
 
   return (
-    <div className="flex flex-wrap gap-4">
+    <div className="grid gap-4 md:grid-cols-2">
       <Field
         variant="outlined"
-        className="w-full max-w-sm"
+        className="w-full"
         data-invalid={(invalidoAviso && draftAviso != null) || undefined}
       >
         <FieldLabel htmlFor="plazo-aviso-asistencia">
-          Plazo del aviso de asistencia sin registrar (días hábiles)<span className="text-red"> *</span>
+          Plazo del aviso de asistencia sin registrar (días hábiles)*
         </FieldLabel>
         {/* Se guardan con el Guardar del período. `type="number"` vale aquí: son SMALLINT, no VARCHAR. */}
         <Input
@@ -113,15 +113,38 @@ export const PlazoAvisoAsistenciaField = forwardRef<
           aria-invalid={invalidoAviso || undefined}
           onChange={(e) => setDraftAviso(toDigitsOnly(e.target.value, 2))}
         />
-        {invalidoAviso && draftAviso != null && <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>}
+        {invalidoAviso && draftAviso != null ? (
+          <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>
+        ) : (
+          plazos?.territorial != null &&
+          !invalidoAviso &&
+          Number(aviso) !== plazos.territorial && (
+            // 5.8: solo informa; no bloquea ni cambia el plazo del establecimiento.
+            <div className="flex flex-col gap-1 text-sm text-orange">
+              <p>
+                Su plazo ({aviso} {Number(aviso) === 1 ? "día hábil" : "días hábiles"}) no coincide con el de la
+                entidad territorial para el indicador Cumplimiento del registro de asistencia ({plazos.territorial}{" "}
+                {plazos.territorial === 1 ? "día hábil" : "días hábiles"}).
+              </p>
+              <p className="text-muted-foreground">
+                Las sesiones que se registren después de {plazos.territorial}{" "}
+                {plazos.territorial === 1 ? "día hábil" : "días hábiles"} no cuentan como registradas a tiempo en ese
+                indicador, aunque estén dentro de su plazo.
+              </p>
+            </div>
+          )
+        )}
+        {!(invalidoAviso && draftAviso != null) && (
+          <FieldDescription>De {MIN} a {MAX}.</FieldDescription>
+        )}
       </Field>
       <Field
         variant="outlined"
-        className="w-full max-w-sm"
+        className="w-full"
         data-invalid={(invalidoAusencia && draftAusencia != null) || undefined}
       >
         <FieldLabel htmlFor="plazo-ausencia-acudiente">
-          Plazo para que el acudiente informe una ausencia (días hábiles)<span className="text-red"> *</span>
+          Plazo para que el acudiente informe una ausencia (días hábiles)*
         </FieldLabel>
         <Input
           id="plazo-ausencia-acudiente"
@@ -137,8 +160,10 @@ export const PlazoAvisoAsistenciaField = forwardRef<
           aria-invalid={invalidoAusencia || undefined}
           onChange={(e) => setDraftAusencia(toDigitsOnly(e.target.value, 2))}
         />
-        {invalidoAusencia && draftAusencia != null && (
+        {invalidoAusencia && draftAusencia != null ? (
           <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>
+        ) : (
+          <FieldDescription>De {MIN} a {MAX}.</FieldDescription>
         )}
       </Field>
     </div>

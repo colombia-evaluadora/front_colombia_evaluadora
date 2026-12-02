@@ -504,7 +504,7 @@ export function AcademicPeriodForm({
                 {(field) => (
                   <SwitchRow
                     id={field.name}
-                    label="Generar los grados siguientes del ciclo anterior, con sus grupos y cupos"
+                    label="Generar los grados siguientes del ciclo anterior"
                     checked={field.state.value ?? false}
                     disabled={readOnly}
                     onChange={(checked) => {
@@ -553,7 +553,7 @@ export function AcademicPeriodForm({
         <FormSection title="Horario de la jornada">
           <JornadaScheduleFields
             form={asScheduleForm(form)}
-            blocksLabel="Bloques de la jornada"
+            blocksLabel="Número de bloques de la jornada"
           />
         </FormSection>
 

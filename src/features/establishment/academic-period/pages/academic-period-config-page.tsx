@@ -15,7 +15,9 @@ import { PeriodStateAction } from "@/features/establishment/academic-period/comp
 import {
   PeriodReadOnlyNotice,
   PeriodReadOnlyProvider,
+  resolvePeriodReadOnlyReason,
 } from "@/features/establishment/academic-period/utils/period-read-only"
+import { usePeriodSavePermissionQuery } from "@/features/establishment/academic-period/api/query/use-period-save-permission"
 import { formatCalendarRange } from "@/features/establishment/academic-period/utils/academic-calendar"
 import {
   DropdownMenu,
@@ -166,6 +168,8 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
     isError: isDetailError,
     error: detailError,
   } = useAcademicPeriodQuery(numericPeriodId)
+  // Sección 8: sin permiso de guardado, el período se abre en solo consulta.
+  const { data: savePermission } = usePeriodSavePermissionQuery(numericPeriodId ?? undefined)
 
   useSedeOptionsQuery()
   const { data: jornadas = [] } = useJornadasQuery()
@@ -295,7 +299,7 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
   }
   const showTabs = saved || (isEditing && !!detail)
   // Regla 16: Cerrado (o "Ver") deja el período y todas sus pestañas en solo lectura.
-  const readOnlyReason = viewOnly ? "ver" : detail?.status === "C" ? "cerrado" : null
+  const readOnlyReason = resolvePeriodReadOnlyReason(viewOnly, detail?.status, isEditing ? savePermission : undefined)
   const readOnly = readOnlyReason != null
   const stepIndex = detail ? STATUS_STEP_INDEX[detail.status] : undefined
   const title = detail
@@ -392,6 +396,16 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            {/* E.4.PER.CIE.2: en un período reabierto, Cerrar va antes de Cancelar. */}
+            {!readOnly && detail && academicPeriodId != null && (
+              <PeriodStateAction
+                variant="button"
+                periodId={academicPeriodId}
+                periodTitle={title}
+                status={detail.status}
+                reopenedUntil={detail.reopenedUntil}
+              />
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -406,7 +420,8 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
               )}
               {readOnly ? "Volver" : "Cancelar"}
             </Button>
-            {detail && academicPeriodId != null && (
+            {/* Reabrir solo por estado o "Ver", no sin permiso de guardado (Sección 8). */}
+            {(readOnlyReason === "cerrado" || readOnlyReason === "ver") && detail && academicPeriodId != null && (
               <PeriodStateAction
                 variant="button"
                 periodId={academicPeriodId}

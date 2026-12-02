@@ -42,6 +42,7 @@ export const academicPeriodKeys = {
   academicPeriod: {
     all: academicPeriodAll,
     detail: (id: number) => [...academicPeriodAll, id] as const,
+    permisoGuardado: (id: number | "none") => [...academicPeriodAll, id, "permiso-guardado"] as const,
   },
   areaSubjects: {
     all: areaSubjectsAll,
@@ -90,6 +91,7 @@ export const academicPeriodKeys = {
     list: <P>(params: P) => [...gradesAll, params] as const,
     dependencies: (id: number) => [...gradesAll, "dependencies", id] as const,
     cupoContratado: (id: number | "none") => [...gradesAll, "cupo-contratado", id] as const,
+    maximoGrupo: (id: number | "none") => [...gradesAll, "maximo-grupo", id] as const,
   },
   gradeRotulos: {
     byGrade: (gradeId?: number) => ["grade-rotulos-referente", gradeId] as const,
@@ -121,11 +123,12 @@ export const academicPeriodKeys = {
     all: studyPlansAll,
     list: <P extends WithEnabled>(params: P) => [...studyPlansAll, withoutEnabled(params)] as const,
     removePreview: (id: number) => [...studyPlansAll, "remove-preview", id] as const,
-    deleteRestrictions: (id: number) => [...studyPlansAll, "delete-restrictions", id] as const,
   },
   subjectDetails: {
     all: subjectDetailsAll,
     byPeriod: (academicPeriodId?: number) => [...subjectDetailsAll, academicPeriodId] as const,
+    // Regla 41: planes y criterios que impiden eliminarla del catálogo.
+    dependencias: (subjectId: number | "none") => [...subjectDetailsAll, "dependencias", subjectId] as const,
   },
   subjects: {
     all: subjectsAll,

@@ -1611,6 +1611,39 @@ export const periodosGradoEditarRoute = createRoute({
   component: GradePage,
 })
 
+const GroupPage = lazyRouteComponent(
+  () => import("@/features/establishment/academic-period/pages/group-page"),
+  "GroupPage",
+)
+
+const groupCrumbs = (periodId: string, gradeId: string, label: string) => [
+  ESTABLECIMIENTO_CRUMB,
+  PERIODOS_CRUMB,
+  { label: "Editar", to: paths.app.periodosAcademicosEditar.getHref(periodId) },
+  { label: "Grado", to: paths.app.periodosGradoEditar.getHref(periodId, gradeId) },
+  { label },
+]
+
+export const periodosGrupoAgregarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.periodosGrupoAgregar.path,
+  validateSearch: gradeSearchSchema,
+  staticData: {
+    breadcrumb: (params) => groupCrumbs(params.periodId, params.gradeId, "Nuevo grupo"),
+  },
+  component: GroupPage,
+})
+
+export const periodosGrupoEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.periodosGrupoEditar.path,
+  validateSearch: gradeSearchSchema,
+  staticData: {
+    breadcrumb: (params) => groupCrumbs(params.periodId, params.gradeId, "Grupo"),
+  },
+  component: GroupPage,
+})
+
 const ReportsPage = lazyRouteComponent(
   () => import("@/features/academic-management/reports/pages/reports-page"),
   "ReportsPage",
@@ -3019,6 +3052,8 @@ const routeTree = rootRoute.addChildren([
     periodosAcademicosVerRoute,
     periodosGradoAgregarRoute,
     periodosGradoEditarRoute,
+    periodosGrupoAgregarRoute,
+    periodosGrupoEditarRoute,
     gestionAcademicaInformesRoute,
     planillaInformeRoute,
     gestionAcademicaReferentesCurricularesRoute,
