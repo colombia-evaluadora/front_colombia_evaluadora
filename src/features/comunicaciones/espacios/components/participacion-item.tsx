@@ -279,13 +279,21 @@ export function ParticipacionItem({
               participaciones anteriores se conservan.
             </p>
           )}
+          {/* M.3.MOD.2: explica qué ve el autor antes de pedir el motivo. */}
+          {dialogo === "ocultar" && (
+            <p className="text-sm text-muted-foreground">
+              La participación no se borra: su autor la verá como «Oculta por el moderador» y se
+              ocultan también sus adjuntos.
+            </p>
+          )}
           <Field variant="outlined">
             <FieldLabel htmlFor={`valor-${p.id}`}>
-              {dialogo === "editar" ? "Texto" : "Motivo"}
+              {dialogo === "editar" ? "Texto *" : "Motivo *"}
             </FieldLabel>
             <Textarea
               id={`valor-${p.id}`}
               className={TEXTAREA_OUTLINED}
+              placeholder={dialogo === "editar" ? undefined : "Describa el motivo"}
               value={valor}
               maxLength={dialogo === "editar" ? 4000 : 500}
               onChange={(e) => setValor(e.target.value)}
@@ -297,7 +305,11 @@ export function ParticipacionItem({
               <XIcon data-icon="inline-start" />
               Cancelar
             </Button>
-            <Button disabled={!valor.trim()} onClick={confirmar}>
+            <Button
+              disabled={!valor.trim()}
+              onClick={confirmar}
+              color={dialogo === "editar" ? "primary" : "destructive"}
+            >
               {dialogo === "editar" && "Guardar"}
               {dialogo === "ocultar" && "Ocultar"}
               {dialogo === "silenciar" && "Silenciar en este espacio"}
