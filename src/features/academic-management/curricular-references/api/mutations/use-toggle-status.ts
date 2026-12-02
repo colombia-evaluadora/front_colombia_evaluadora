@@ -6,6 +6,7 @@ import { env } from "@/config/env"
 import { runOrQueue } from "@/lib/offline/outbox/engine"
 import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import type { MutationConfig } from "@/lib/react-query"
+import { curricularReferenceKeys } from "@/features/academic-management/curricular-references/api/query-keys"
 
 import type { CurricularReferenceMutationResult } from "@/features/academic-management/curricular-references/api/mutations/create"
 import type { CurricularReference } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
@@ -46,7 +47,7 @@ registerOutboxHandler<TogglePayload>({
   entityKey: (p) => `referente:${p.reference.id}:estado`,
   coalesce: (_prev, next) => next,
   send: (p) => sendToggleStatus(p),
-  invalidates: () => [["curricular-references"], ["curricular-reference"]],
+  invalidates: () => [curricularReferenceKeys.lista, curricularReferenceKeys.detalleAll],
   describe: (p) => ({
     titulo: p.active ? "Activar referente curricular" : "Inactivar referente curricular",
     detalle: p.reference.name ?? `#${p.reference.id}`,
@@ -67,8 +68,8 @@ export function useToggleStatus(options: { mutationConfig?: MutationConfig<typeo
     networkMode: "always",
     ...options.mutationConfig,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: ["curricular-references"] })
-      queryClient.invalidateQueries({ queryKey: ["curricular-reference"] })
+      queryClient.invalidateQueries({ queryKey: curricularReferenceKeys.lista })
+      queryClient.invalidateQueries({ queryKey: curricularReferenceKeys.detalleAll })
       options.mutationConfig?.onSuccess?.(...args)
     },
   })

@@ -2,7 +2,8 @@
 
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
@@ -20,6 +21,8 @@ import {
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 
+import { paths } from "@/config/paths"
+import { useToggleReference } from "@/features/academic-management/curricular-references/hooks/use-toggle-reference"
 import { useCurricularReferencesFilters } from "@/features/academic-management/curricular-references/hooks/use-filters"
 import { useCurricularReferencesQuery } from "@/features/academic-management/curricular-references/api/query/use-curricular-references"
 import { createColumns } from "@/features/academic-management/curricular-references/components/table/columns"
@@ -48,20 +51,48 @@ export function CurricularReferencesDataTable() {
 
   const [editorOpen, setEditorOpen] = useState(false)
   const soloEnLinea = useOnlineOnly()
-  const { puedeCrear } = useMenuPermission("REFERENTES_CURRICULARES")
+  // Sin escritura en el menú (roles de solo lectura) las acciones de escritura quedan deshabilitadas.
+  const { puedeCrear, puedeEditar } = useMenuPermission("REFERENTES_CURRICULARES")
   const [editingReferenceId, setEditingReferenceId] = useState<number | null>(null)
+  const navigate = useNavigate()
+  const toggleReference = useToggleReference()
 
   function openCreateDialog() {
     setEditingReferenceId(null)
     setEditorOpen(true)
   }
 
-  function openEditDialog(reference: CurricularReference) {
+  const openEditDialog = useCallback((reference: CurricularReference) => {
     setEditingReferenceId(reference.id)
     setEditorOpen(true)
-  }
+  }, [])
 
-  const columns = useMemo(() => createColumns({ onEdit: openEditDialog }), [])
+  const openManageContent = useCallback(
+    (reference: CurricularReference) => {
+      void navigate({
+        to: paths.app.gestionAcademicaReferentesCurricularesDetalle.getHref(reference.id),
+        search: (prev) => prev,
+      })
+    },
+    [navigate],
+  )
+
+  const { request: requestToggle, isBusy, blockedReason } = toggleReference
+  const editarBloqueado = soloEnLinea.disabled
+
+  const columns = useMemo(
+    () =>
+      createColumns({
+        puedeEditar,
+        editarBloqueado,
+        onEdit: openEditDialog,
+        onManage: openManageContent,
+        onToggle: requestToggle,
+        isBusy,
+        blockedReason,
+      }),
+    [puedeEditar, editarBloqueado, openEditDialog, openManageContent, requestToggle, isBusy, blockedReason],
+  )
 
   const { table } = useDataTable({
     columns,
@@ -121,8 +152,10 @@ export function CurricularReferencesDataTable() {
           isRowMuted={(row) => !(row.original as CurricularReference).active}
           emptyMessage={
             activeFilterCount > 0
-              ? "No hay referentes que coincidan con la búsqueda y los filtros aplicados"
-              : "Aún no hay referentes curriculares. Use + Nuevo referente para crear el primero"
+              ? "No hay referentes que coincidan con la búsqueda y los filtros aplicados."
+              : puedeCrear
+                ? "Aún no hay referentes curriculares. Use + Nuevo referente para crear el primero."
+                : "Aún no hay referentes curriculares."
           }
           // Mensaje real del backend para distinguir permisos (403) de red.
           errorMessage={error ? getErrorMessage(error) : undefined}
@@ -142,6 +175,8 @@ export function CurricularReferencesDataTable() {
           />
         )}
       </TableScreenBody>
+
+      {toggleReference.dialogs}
 
       <ManageCurricularReferenceDialog
         open={editorOpen}
