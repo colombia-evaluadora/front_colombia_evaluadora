@@ -485,7 +485,7 @@ export function useGenerarCarnes() {
 
 export interface PreviaPaquete {
   documentoIdentidad: boolean
-  /** Qué boletín entra (o el certificado del año anterior en Preescolar); null si ninguno. */
+  /** Qué boletín entra (en Preescolar, el informe formativo); null si ningún período empezó. El certificado del año anterior no cuenta. */
   boletin: string | null
   hojaFirmada: boolean
 }
@@ -503,10 +503,14 @@ export function usePreviaPaqueteQuery(matriculaId: string) {
   })
 }
 
+/** A quién se entrega el paquete; sale en la hoja de contenido (C.1.DOC.6). */
+export type ParaPaquete = "SECRETARIA" | "AUDITORIA"
+
 export function useGenerarPaquete() {
   return useMutation({
-    mutationFn: (matriculaId: string) =>
-      // reporting-service (V724.3): un solo PDF con portada y los soportes anexados.
-      reporte("matricula-paquete-soporte", { IDS: [Number(matriculaId)] }),
+    mutationFn: (v: { matriculaId: string; para: ParaPaquete }) =>
+      // reporting-service (V282: /matricula/paquete-soporte): hoja de contenido y detrás
+      // el documento de identidad, el boletín del período (sin QR) y la hoja firmada.
+      reporte("matricula-paquete-soporte", { IDS: [Number(v.matriculaId)], PARA: v.para }),
   })
 }

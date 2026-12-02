@@ -193,6 +193,15 @@ export interface RedistribucionParams {
   q?: string
   /** "S" o "N": dentro del área de influencia. */
   area?: string
+  /** Código del grado (VALOR de GRADOS). */
+  codigoGrado?: string
+  modalidadId?: number
+  /** Jornada pedida. */
+  jornadaId?: number
+  /** Establecimiento de origen. */
+  establecimientoId?: number
+  /** VALOR de SITUACION_EDAD. */
+  situacionEdad?: string
   /** Una sola inscripción (Ver). */
   id?: number
   pageIndex?: number
@@ -203,9 +212,29 @@ export async function fetchRedistribucion(p: RedistribucionParams = {}) {
   return datos(
     await evalCol.postRow<{ datos: Paginado<EnRedistribucion> }>(
       `${TERRITORIAL_BASE}/consulta/redistribucion`,
-      cuerpoPagina({ SEARCH: p.q, AREA: p.area, ID: p.id }, p),
+      cuerpoPagina(
+        {
+          SEARCH: p.q,
+          AREA: p.area,
+          ID: p.id,
+          CODIGO_GRADO: p.codigoGrado,
+          FK_TLV_MODALIDAD: p.modalidadId,
+          FK_TLV_JORNADA: p.jornadaId,
+          FK_TESTABLECIMIENTO: p.establecimientoId,
+          SITUACION_EDAD: p.situacionEdad,
+        },
+        p,
+      ),
     ),
   )
+}
+
+/** Valores de una Lista de Valores para un filtro: [valor, nombre], con el pk o el código como valor. */
+export function useListaFiltroQuery(categoria: string, valor: "pk" | "codigo") {
+  return useQuery({
+    ...selectCategoryQueryOptions(categoria),
+    select: (rows) => rows.map((r): [string, string] => [valor === "pk" ? String(r.pk_lista_valor) : r.valor, r.nombre]),
+  })
 }
 
 export function useRedistribucionQuery(params: RedistribucionParams = {}) {
@@ -243,15 +272,29 @@ export function useUbicadosQuery() {
 export interface CuposContratadosParams {
   q?: string
   establecimientoId?: number
+  sedeId?: number
+  jornadaId?: number
+  /** Código del grado (VALOR de GRADOS). */
+  codigoGrado?: string
   pageIndex?: number
   pageSize?: number
 }
 
 export async function fetchCuposContratados(params: CuposContratadosParams = {}) {
   return datos(
-    await evalCol.postRow<{ datos: Paginado<CupoContratadoGrupo> }>(
+    // `sedes`: opciones del filtro Sede (las de los oferentes elegidos).
+    await evalCol.postRow<{ datos: Paginado<CupoContratadoGrupo> & { sedes: { id: number; nombre: string }[] } }>(
       `${TERRITORIAL_BASE}/consulta/cupos-contratados`,
-      cuerpoPagina({ SEARCH: params.q, FK_ESTABLECIMIENTO: params.establecimientoId }, params),
+      cuerpoPagina(
+        {
+          SEARCH: params.q,
+          FK_ESTABLECIMIENTO: params.establecimientoId,
+          FK_TSEDE: params.sedeId,
+          FK_TLV_JORNADA: params.jornadaId,
+          CODIGO_GRADO: params.codigoGrado,
+        },
+        params,
+      ),
     ),
   )
 }

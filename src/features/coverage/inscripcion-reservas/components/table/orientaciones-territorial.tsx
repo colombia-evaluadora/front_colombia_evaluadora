@@ -34,6 +34,7 @@ import type {
 import { Ficha, fecha, useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 
 const wrap = "whitespace-normal"
+const SIN_FILTROS = { establecimiento: "", tema: "", estado: "" }
 const ESTADO: Record<EstadoOrientacion, { label: string; color: "info" | "success" }> = {
   ENVIADA: { label: "Enviada", color: "info" },
   ATENDIDA: { label: "Atendida", color: "success" },
@@ -70,8 +71,15 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
   const { data = [], isPending, isError, error, refetch } = useOrientacionesQuery()
   const { texto, setTexto, q } = useBusquedaTerritorial({ reiniciarPagina: false })
   const [abierto, setAbierto] = useState(false)
-  const [estado, setEstado] = useState("")
-  const [borrador, setBorrador] = useState("")
+  const { data: temas = [] } = useTemasOrientacionQuery()
+  const [filtros, setFiltros] = useState(SIN_FILTROS)
+  const [borrador, setBorrador] = useState(SIN_FILTROS)
+  const { establecimiento, tema, estado } = filtros
+  const nFiltros = [establecimiento, tema, estado].filter(Boolean).length
+  // Establecimientos con orientaciones, sin repetir, por nombre.
+  const establecimientos = [...new Map(data.map((o) => [String(o.establecimientoId), o.establecimiento])).entries()].sort(
+    (a, b) => a[1].localeCompare(b[1]),
+  )
   const [nueva, setNueva] = useState(false)
 
   const filas = data.filter(
@@ -80,6 +88,8 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
         [o.establecimiento, o.tema, o.orientacion, o.enviadaPor].some((t) =>
           t.toLowerCase().includes(q),
         )) &&
+      (!establecimiento || String(o.establecimientoId) === establecimiento) &&
+      (!tema || o.tema === tema) &&
       (!estado || o.estado === estado),
   )
 
@@ -184,31 +194,48 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
             onValueChange={setTexto}
             onClearAll={() => {
               setTexto("")
-              setEstado("")
+              setFiltros(SIN_FILTROS)
               setAbierto(false)
             }}
-            onClearFilters={() => setBorrador("")}
-            activeFilterCount={(estado ? 1 : 0) + (search.terrQ ? 1 : 0)}
-            badgeCount={estado ? 1 : 0}
+            onClearFilters={() => setBorrador(SIN_FILTROS)}
+            activeFilterCount={nFiltros + (search.terrQ ? 1 : 0)}
+            badgeCount={nFiltros}
             open={abierto}
             onOpenChange={(o) => {
-              if (o) setBorrador(estado)
+              if (o) setBorrador(filtros)
               setAbierto(o)
             }}
             onApply={() => {
-              setEstado(borrador)
+              setFiltros(borrador)
               setAbierto(false)
             }}
           >
-            <div className="px-4">
+            <div className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2">
+              <MatriculaSelectField
+                id="filtro-orientaciones-establecimiento"
+                label="Establecimiento"
+                placeholder="Todos"
+                value={borrador.establecimiento}
+                options={establecimientos.map(([id]) => id)}
+                labelFor={(v) => establecimientos.find(([id]) => id === v)?.[1] ?? v}
+                onChange={(v) => setBorrador((b) => ({ ...b, establecimiento: v }))}
+              />
+              <MatriculaSelectField
+                id="filtro-orientaciones-tema"
+                label="Tema"
+                placeholder="Todos"
+                value={borrador.tema}
+                options={temas.map((t) => t.label)}
+                onChange={(v) => setBorrador((b) => ({ ...b, tema: v }))}
+              />
               <MatriculaSelectField
                 id="filtro-orientaciones-estado"
                 label="Estado"
                 placeholder="Todos"
-                value={borrador}
+                value={borrador.estado}
                 options={["ENVIADA", "ATENDIDA"]}
                 labelFor={(v) => ESTADO[v as EstadoOrientacion].label}
-                onChange={setBorrador}
+                onChange={(v) => setBorrador((b) => ({ ...b, estado: v }))}
               />
             </div>
           </SearchQueryBar>
@@ -225,7 +252,7 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
         isError={isError}
         onRetry={refetch}
         emptyMessage={
-          q || estado
+          q || nFiltros
             ? "Ninguna orientación coincide con la búsqueda."
             : "Aún no hay orientaciones. Con Nueva orientación se envía una a un establecimiento."
         }

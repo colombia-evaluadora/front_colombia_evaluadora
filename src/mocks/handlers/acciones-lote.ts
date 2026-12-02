@@ -170,10 +170,7 @@ export const accionesLoteHandlers = [
       ],
     })
   }),
-  http.post("*/api/eval-col/cobertura-academica/matricula/:id/paquete-soporte", async ({ params }) => {
-    await delay(600)
-    return pdf(`Paquete de soporte de la matrícula ${String(params.id)}`)
-  }),
+  // El paquete en sí sale de reporting-service (matricula-paquete-soporte): lo atiende handlers/reportes.ts.
 ]
 
 function pdf(texto: string) {
