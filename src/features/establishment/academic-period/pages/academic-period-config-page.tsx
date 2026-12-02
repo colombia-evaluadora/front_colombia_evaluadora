@@ -392,6 +392,16 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            {/* E.4.PER.CIE.2: en un período reabierto, Cerrar va antes de Cancelar. */}
+            {!readOnly && detail && academicPeriodId != null && (
+              <PeriodStateAction
+                variant="button"
+                periodId={academicPeriodId}
+                periodTitle={title}
+                status={detail.status}
+                reopenedUntil={detail.reopenedUntil}
+              />
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -406,7 +416,7 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
               )}
               {readOnly ? "Volver" : "Cancelar"}
             </Button>
-            {detail && academicPeriodId != null && (
+            {readOnly && detail && academicPeriodId != null && (
               <PeriodStateAction
                 variant="button"
                 periodId={academicPeriodId}
