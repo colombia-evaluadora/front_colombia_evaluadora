@@ -113,7 +113,27 @@ export const PlazoAvisoAsistenciaField = forwardRef<
           aria-invalid={invalidoAviso || undefined}
           onChange={(e) => setDraftAviso(toDigitsOnly(e.target.value, 2))}
         />
-        {invalidoAviso && draftAviso != null && <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>}
+        {invalidoAviso && draftAviso != null ? (
+          <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>
+        ) : (
+          plazos?.territorial != null &&
+          !invalidoAviso &&
+          Number(aviso) !== plazos.territorial && (
+            // 5.8: solo informa; no bloquea ni cambia el plazo del establecimiento.
+            <div className="flex flex-col gap-1 text-sm text-orange">
+              <p>
+                Su plazo ({aviso} {Number(aviso) === 1 ? "día hábil" : "días hábiles"}) no coincide con el de la
+                entidad territorial para el indicador Cumplimiento del registro de asistencia ({plazos.territorial}{" "}
+                {plazos.territorial === 1 ? "día hábil" : "días hábiles"}).
+              </p>
+              <p className="text-muted-foreground">
+                Las sesiones que se registren después de {plazos.territorial}{" "}
+                {plazos.territorial === 1 ? "día hábil" : "días hábiles"} no cuentan como registradas a tiempo en ese
+                indicador, aunque estén dentro de su plazo.
+              </p>
+            </div>
+          )
+        )}
       </Field>
       <Field
         variant="outlined"

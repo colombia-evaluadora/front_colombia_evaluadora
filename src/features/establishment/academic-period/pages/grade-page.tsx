@@ -9,7 +9,11 @@ import { paths } from "@/config/paths"
 import { useGradesQuery } from "@/features/establishment/academic-period/api/query/use-grades"
 import { GradeScreen } from "@/features/establishment/academic-period/components/tabs/grade-screen"
 import { useAcademicPeriodQuery } from "@/features/establishment/academic-period/api/query/use-academic-period"
-import { PeriodReadOnlyProvider } from "@/features/establishment/academic-period/utils/period-read-only"
+import {
+  PeriodReadOnlyProvider,
+  resolvePeriodReadOnlyReason,
+} from "@/features/establishment/academic-period/utils/period-read-only"
+import { usePeriodSavePermissionQuery } from "@/features/establishment/academic-period/api/query/use-period-save-permission"
 
 // Página del grado (Sección 5.3): agregar (`grados/agregar`) o modificar
 // (`grados/editar/$gradeId`) un grado del período, con Grupos, Plan de
@@ -46,6 +50,10 @@ function GradePageContent() {
     Number.isFinite(academicPeriodId) ? academicPeriodId : undefined,
   )
 
+  const { data: savePermission } = usePeriodSavePermissionQuery(
+    Number.isFinite(academicPeriodId) ? academicPeriodId : undefined,
+  )
+
   // "Grados ›" vuelve a la pestaña Grados del período.
   const backToGrades = () =>
     navigate({
@@ -66,7 +74,7 @@ function GradePageContent() {
   }
 
   return (
-    <PeriodReadOnlyProvider reason={viewOnly ? "ver" : period?.status === "C" ? "cerrado" : null}>
+    <PeriodReadOnlyProvider reason={resolvePeriodReadOnlyReason(viewOnly, period?.status, savePermission)}>
       <TableScreen>
         {numericGradeId != null && isPending ? (
           <TableScreenBody>

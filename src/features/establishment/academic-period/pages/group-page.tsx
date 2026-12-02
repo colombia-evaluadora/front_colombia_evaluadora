@@ -10,7 +10,11 @@ import { useGradesQuery } from "@/features/establishment/academic-period/api/que
 import { useGradeGroupsQuery } from "@/features/establishment/academic-period/api/query/use-grade-groups"
 import { useAcademicPeriodQuery } from "@/features/establishment/academic-period/api/query/use-academic-period"
 import { GroupScreen } from "@/features/establishment/academic-period/components/tabs/group-screen"
-import { PeriodReadOnlyProvider } from "@/features/establishment/academic-period/utils/period-read-only"
+import {
+  PeriodReadOnlyProvider,
+  resolvePeriodReadOnlyReason,
+} from "@/features/establishment/academic-period/utils/period-read-only"
+import { usePeriodSavePermissionQuery } from "@/features/establishment/academic-period/api/query/use-period-save-permission"
 
 // Página del grupo (Sección 5.3): agregar (`grupos/agregar`) o ver y editar
 // (`grupos/editar/$groupId`) un grupo del grado, con su pestaña Horario.
@@ -55,6 +59,7 @@ function GroupPageContent() {
   })
   // Regla 16: con el período Cerrado, el grupo se abre en solo lectura.
   const { data: period } = useAcademicPeriodQuery(validIds ? academicPeriodId : undefined)
+  const { data: savePermission } = usePeriodSavePermissionQuery(validIds ? academicPeriodId : undefined)
 
   const search = viewOnly ? { ver: 1 } : {}
   const backToGrades = () =>
@@ -74,7 +79,7 @@ function GroupPageContent() {
   if (!loading && (!grade || (numericGroupId != null && !group))) return <NotFoundPage />
 
   return (
-    <PeriodReadOnlyProvider reason={viewOnly ? "ver" : period?.status === "C" ? "cerrado" : null}>
+    <PeriodReadOnlyProvider reason={resolvePeriodReadOnlyReason(viewOnly, period?.status, savePermission)}>
       <TableScreen>
         {loading || !grade ? (
           <TableScreenBody>

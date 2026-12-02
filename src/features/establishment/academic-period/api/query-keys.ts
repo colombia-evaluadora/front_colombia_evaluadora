@@ -42,6 +42,7 @@ export const academicPeriodKeys = {
   academicPeriod: {
     all: academicPeriodAll,
     detail: (id: number) => [...academicPeriodAll, id] as const,
+    permisoGuardado: (id: number | "none") => [...academicPeriodAll, id, "permiso-guardado"] as const,
   },
   areaSubjects: {
     all: areaSubjectsAll,
