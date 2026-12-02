@@ -1,3 +1,4 @@
+import { SpeakerHighIcon } from "@/components/ui/icons"
 import { getRouteApi, Link } from "@tanstack/react-router"
 
 import {
@@ -39,12 +40,12 @@ function TiraSilenciados({ detalle }: { detalle: EspacioDetalle }) {
   const { reactivar } = useSilenciar(detalle.espacio.id)
   if (detalle.silenciados.length === 0) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-md border border-yellow-stroke bg-yellow-22 p-2 text-sm">
-      <span className="font-medium">Silenciados en este espacio:</span>
+    <div className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm">
+      <span className="text-muted-foreground">Silenciados en este espacio:</span>
       <ul aria-label="Silenciados en este espacio" className="flex flex-wrap gap-2">
       {detalle.silenciados.map((s) => (
         <li key={s.usuarioId} className="flex items-center gap-2">
-          {s.nombre}
+          <span className="font-semibold">{s.nombre}</span>
           <Badge variant="soft" color="warning">
             Silenciado
           </Badge>
@@ -58,6 +59,7 @@ function TiraSilenciados({ detalle }: { detalle: EspacioDetalle }) {
                 })
               }
             >
+              <SpeakerHighIcon data-icon="inline-start" aria-hidden />
               Reactivar
             </Button>
           )}
@@ -122,7 +124,7 @@ function Contenido({ id }: { id: number }) {
         </p>
       )}
       {detalle.silenciado && (
-        <p className="text-sm text-red">El docente lo silenció en este espacio: puede consultar, pero no escribir.</p>
+        <p className="text-sm text-red">Silenciado: no puede escribir en este espacio.</p>
       )}
       <TiraSilenciados detalle={detalle} />
       <BuscarEspacio espacioId={id} />
