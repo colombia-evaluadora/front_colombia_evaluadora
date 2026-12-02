@@ -1,8 +1,11 @@
+import { useMemo } from "react"
+
 import { cn } from "@/lib/utils"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import {
   ComboboxField,
   ComboboxFieldContent,
@@ -12,21 +15,29 @@ import {
 } from "@/components/ui/combobox"
 import { useAreasOficialesOpcionesQuery } from "@/features/administration/areas-oficiales/api/query/use-areas-oficiales-opciones-query"
 import { SelectGeneralAreasDialog } from "@/features/academic-management/curricular-references/components/dialogs/dialog-select-general-areas"
-import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
+import { ChipsSeleccion } from "@/components/chips-seleccion"
 import { CountedTextarea } from "@/features/academic-management/curricular-references/components/forms/counted-textarea"
-import { SubjectLabelSelect } from "@/features/academic-management/curricular-references/components/forms/subject-label-select"
+import { FIELD_IDS } from "@/features/academic-management/curricular-references/utils/form-errors"
 
 import {
   esEnfoqueFormativo,
   esEvaluacionCualitativa,
-  toReferenteLongTextInput,
-  toReferenteTextInput,
 } from "@/features/academic-management/curricular-references/utils/catalogs"
 
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import type { CurricularReferenceDraft } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
 
 const TEXTAREA_OUTLINE_CLASS = cn(TEXTAREA_OUTLINED, "max-w-full break-all")
+
+// Texto y `*` en un solo hijo (el label flotante separa sus hijos); el `*` sale en rojo (§13).
+function Etiqueta({ texto, requerido }: { texto: string; requerido?: boolean }) {
+  return (
+    <span>
+      {texto}
+      {requerido ? <span data-required-mark="">*</span> : null}
+    </span>
+  )
+}
 
 // Conteo dentro del input, a la derecha (como `TextField showCounter` de período académico).
 function CountedInput({
@@ -57,6 +68,10 @@ interface CurricularReferenceDetailsFormProps {
   errors?: Record<string, string>
 }
 
+type TextKey = "name" | "level1" | "level2" | "areaLabel" | "instrument" | "executionLabel"
+
+const GRID = "grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2"
+
 export function CurricularReferenceDetailsForm({
   value,
   educationLevels,
@@ -65,41 +80,94 @@ export function CurricularReferenceDetailsForm({
   onChange,
   errors = {},
 }: CurricularReferenceDetailsFormProps) {
-  const pedagogicalApproachLabels = Object.fromEntries(
-    pedagogicalApproaches.map((item) => [item.id, item.name]),
+  const pedagogicalApproachLabels = useMemo(
+    () => Object.fromEntries(pedagogicalApproaches.map((item) => [item.id, item.name])),
+    [pedagogicalApproaches],
   )
-  const evaluationTypeLabels = Object.fromEntries(evaluationTypes.map((item) => [item.id, item.name]))
+  const evaluationTypeLabels = useMemo(
+    () => Object.fromEntries(evaluationTypes.map((item) => [item.id, item.name])),
+    [evaluationTypes],
+  )
 
   // Activas del catálogo de Áreas oficiales + las ya asociadas (que pueden estar
   // inactivas): sin estas últimas, tocar el selector las borraba del referente.
   const { data: areasOficiales = [] } = useAreasOficialesOpcionesQuery()
-  const areaById = new Map(value.areas.map((area) => [area.id, area]))
-  for (const area of areasOficiales)
-    areaById.set(area.pkAreaOficial, { id: area.pkAreaOficial, code: "", name: area.nombre })
+  const areaById = useMemo(() => {
+    const map = new Map(value.areas.map((area) => [area.id, area]))
+    for (const area of areasOficiales)
+      map.set(area.pkAreaOficial, { id: area.pkAreaOficial, code: "", name: area.nombre })
+    return map
+  }, [value.areas, areasOficiales])
 
   const isFormativo = esEnfoqueFormativo(value.pedagogicalApproach)
 
+  const levelNames = useMemo(
+    () => new Map(educationLevels.concat(value.educationLevels).map((item) => [item.id, item.name])),
+    [educationLevels, value.educationLevels],
+  )
+  const selectedLevelIds = useMemo(() => value.educationLevels.map((item) => item.id), [value.educationLevels])
+  function setLevels(ids: number[]) {
+    onChange({
+      ...value,
+      educationLevels: ids.map((id) => ({ id, code: "", name: levelNames.get(id) ?? "" })),
+    })
+  }
+
+  function textField(key: TextKey, label: string, placeholder: string, maxLength: number) {
+    return (
+      <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={errors[key] ? "true" : undefined}>
+        <FieldLabel htmlFor={FIELD_IDS[key]}>
+          <Etiqueta texto={label} requerido />
+        </FieldLabel>
+        <CountedInput
+          id={FIELD_IDS[key]}
+          size="sm"
+          maxLength={maxLength}
+          value={value[key]}
+          aria-invalid={Boolean(errors[key])}
+          onChange={(event) => onChange({ ...value, [key]: event.target.value })}
+          placeholder={placeholder}
+        />
+        <FieldError>{errors[key]}</FieldError>
+      </Field>
+    )
+  }
+
+  function textareaField(
+    key: "description" | "instrumentDescription" | "regulation",
+    label: string,
+    placeholder: string,
+    maxLength: number,
+  ) {
+    return (
+      <Field
+        orientation="vertical"
+        variant="outlined"
+        className="w-full md:col-span-2"
+        data-invalid={errors[key] ? "true" : undefined}
+      >
+        <FieldLabel htmlFor={FIELD_IDS[key]}>
+          <Etiqueta texto={label} />
+        </FieldLabel>
+        <CountedTextarea
+          id={FIELD_IDS[key]}
+          maxLength={maxLength}
+          value={value[key]}
+          aria-invalid={Boolean(errors[key])}
+          onChange={(event) => onChange({ ...value, [key]: event.target.value })}
+          placeholder={placeholder}
+          className={TEXTAREA_OUTLINE_CLASS}
+        />
+        <FieldError>{errors[key]}</FieldError>
+      </Field>
+    )
+  }
+
   return (
-    <div className="flex flex-col gap-4 [&_::placeholder]:opacity-60">
-      <div className="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2">
-        <Field
-          orientation="vertical"
-          variant="outlined"
-          className="w-full"
-          data-invalid={errors["name"] ? "true" : undefined}
-        >
-          <FieldLabel htmlFor="curricular-reference-name">Nombre del referente *</FieldLabel>
-          <CountedInput
-            id="curricular-reference-name"
-            size="sm"
-            maxLength={150}
-            value={value.name}
-            aria-invalid={Boolean(errors["name"])}
-            onChange={(event) => onChange({ ...value, name: toReferenteTextInput(event.target.value) })}
-            placeholder="Ej. DBA - Primaria"
-          />
-          <FieldError>{errors["name"]}</FieldError>
-        </Field>
+    <div className="flex flex-col gap-4 pb-1 [&_::placeholder]:opacity-60">
+      <p className="text-sm font-bold">Información general</p>
+      <div className={GRID}>
+        {textField("name", "Nombre del referente", "Ej. DBA - Primaria", 150)}
 
         <Field
           orientation="vertical"
@@ -107,52 +175,55 @@ export function CurricularReferenceDetailsForm({
           className="w-full"
           data-invalid={errors["educationLevels"] ? "true" : undefined}
         >
-          <FieldLabel htmlFor="curricular-reference-education-level">Nivel educativo *</FieldLabel>
-          <SubjectsMultiSelect
-            id="curricular-reference-education-level"
-            options={educationLevels.map((item) => ({ id: item.id, label: item.name }))}
-            value={value.educationLevels.map((item) => item.id)}
-            onChange={(ids) =>
-              onChange({
-                ...value,
-                educationLevels: ids
-                  .map((id) => educationLevels.find((item) => item.id === id))
-                  .filter((item): item is CatalogItem => item != null),
-              })
-            }
-            placeholder="Seleccione"
-          />
+          <FieldLabel htmlFor={FIELD_IDS.educationLevels}>
+            <Etiqueta texto="Nivel educativo" requerido />
+          </FieldLabel>
+          <ComboboxField<number, true>
+            multiple
+            value={selectedLevelIds}
+            onValueChange={(ids) => setLevels(ids ?? [])}
+          >
+            <ComboboxFieldTrigger
+              id={FIELD_IDS.educationLevels}
+              size="sm"
+              className="w-full"
+              aria-invalid={Boolean(errors["educationLevels"])}
+            >
+              <ComboboxFieldValue placeholder="Seleccione">
+                {(ids: number[]) =>
+                  ids.length === 0 ? (
+                    "Seleccione"
+                  ) : (
+                    <ChipsSeleccion
+                      elementos={ids.map((id) => ({ id, label: levelNames.get(id) ?? String(id) }))}
+                      onQuitar={(id) => setLevels(ids.filter((x) => x !== id))}
+                    />
+                  )
+                }
+              </ComboboxFieldValue>
+            </ComboboxFieldTrigger>
+            <ComboboxFieldContent>
+              {educationLevels.map((item) => (
+                <ComboboxFieldItem key={item.id} value={item.id}>
+                  {item.name}
+                </ComboboxFieldItem>
+              ))}
+            </ComboboxFieldContent>
+          </ComboboxField>
           <FieldError>{errors["educationLevels"]}</FieldError>
         </Field>
 
-        <Field
-          orientation="vertical"
-          variant="outlined"
-          className="w-full md:col-span-2"
-          data-invalid={errors["description"] ? "true" : undefined}
-        >
-          <FieldLabel htmlFor="curricular-reference-description">Descripción / Finalidad</FieldLabel>
-          <CountedTextarea
-            id="curricular-reference-description"
-            maxLength={400}
-            value={value.description}
-            aria-invalid={Boolean(errors["description"])}
-            onChange={(event) => onChange({ ...value, description: toReferenteLongTextInput(event.target.value) })}
-            placeholder="Describe la finalidad o propósito de este referente curricular."
-            className={TEXTAREA_OUTLINE_CLASS}
-          />
-          <FieldError>{errors["description"]}</FieldError>
-        </Field>
-      </div>
+        {textareaField("description", "Descripción / Finalidad", "Describa la finalidad o propósito de este referente.", 400)}
 
-      <div className="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2">
         <Field
           orientation="vertical"
           variant="outlined"
           className="w-full"
           data-invalid={errors["pedagogicalApproach"] ? "true" : undefined}
         >
-          <FieldLabel htmlFor="curricular-reference-approach">Enfoque pedagógico *</FieldLabel>
+          <FieldLabel htmlFor={FIELD_IDS.pedagogicalApproach}>
+            <Etiqueta texto="Enfoque pedagógico" requerido />
+          </FieldLabel>
           <ComboboxField
             items={pedagogicalApproachLabels}
             value={value.pedagogicalApproach?.id ?? null}
@@ -169,7 +240,7 @@ export function CurricularReferenceDetailsForm({
             }}
           >
             <ComboboxFieldTrigger
-              id="curricular-reference-approach"
+              id={FIELD_IDS.pedagogicalApproach}
               size="sm"
               aria-invalid={Boolean(errors["pedagogicalApproach"])}
             >
@@ -183,7 +254,11 @@ export function CurricularReferenceDetailsForm({
               ))}
             </ComboboxFieldContent>
           </ComboboxField>
-          <FieldError>{errors["pedagogicalApproach"]}</FieldError>
+          {errors["pedagogicalApproach"] ? (
+            <FieldError>{errors["pedagogicalApproach"]}</FieldError>
+          ) : isFormativo ? (
+            <FieldDescription>Con Enfoque Formativo se fija en Cualitativa.</FieldDescription>
+          ) : null}
         </Field>
 
         <Field
@@ -192,7 +267,9 @@ export function CurricularReferenceDetailsForm({
           className="w-full"
           data-invalid={errors["evaluationType"] ? "true" : undefined}
         >
-          <FieldLabel htmlFor="curricular-reference-evaluation-type">Tipo de evaluación *</FieldLabel>
+          <FieldLabel htmlFor={FIELD_IDS.evaluationType}>
+            <Etiqueta texto="Tipo de evaluación" requerido />
+          </FieldLabel>
           <ComboboxField
             items={evaluationTypeLabels}
             value={value.evaluationType?.id ?? null}
@@ -203,7 +280,7 @@ export function CurricularReferenceDetailsForm({
             }}
           >
             <ComboboxFieldTrigger
-              id="curricular-reference-evaluation-type"
+              id={FIELD_IDS.evaluationType}
               size="sm"
               disabled={isFormativo}
               aria-invalid={Boolean(errors["evaluationType"])}
@@ -220,61 +297,13 @@ export function CurricularReferenceDetailsForm({
           </ComboboxField>
           <FieldError>{errors["evaluationType"]}</FieldError>
         </Field>
-      </div>
 
-      <div>
-        <p className="text-sm font-bold">Estructura del referente</p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2">
-        <Field
-          orientation="vertical"
-          variant="outlined"
-          className="w-full"
-          data-invalid={errors["level1"] ? "true" : undefined}
-        >
-          <FieldLabel htmlFor="curricular-reference-level1">Rótulo de nivel 1 *</FieldLabel>
-          <CountedInput
-            id="curricular-reference-level1"
-            size="sm"
-            maxLength={50}
-            value={value.level1}
-            aria-invalid={Boolean(errors["level1"])}
-            onChange={(event) => onChange({ ...value, level1: toReferenteTextInput(event.target.value) })}
-            placeholder="Ej. Enunciado / Propósito"
-          />
-          <FieldError>{errors["level1"]}</FieldError>
-        </Field>
-
-        <Field
-          orientation="vertical"
-          variant="outlined"
-          className="w-full"
-          data-invalid={errors["level2"] ? "true" : undefined}
-        >
-          <FieldLabel htmlFor="curricular-reference-level2">Rótulo de nivel 2 *</FieldLabel>
-          <CountedInput
-            id="curricular-reference-level2"
-            size="sm"
-            maxLength={50}
-            value={value.level2}
-            aria-invalid={Boolean(errors["level2"])}
-            onChange={(event) => onChange({ ...value, level2: toReferenteTextInput(event.target.value) })}
-            placeholder="Ej. Evidencia / Imprescindible"
-          />
-          <FieldError>{errors["level2"]}</FieldError>
-        </Field>
-      </div>
-
-      <div>
-        <p className="text-sm font-bold">Áreas/dimensiones</p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2">
         <Field orientation="vertical" variant="outlined" className="w-full">
-          <FieldLabel htmlFor="curricular-reference-areas">Áreas o dimensiones</FieldLabel>
+          <FieldLabel htmlFor={FIELD_IDS.areas}>
+            <Etiqueta texto="Áreas o dimensiones" />
+          </FieldLabel>
           <SelectGeneralAreasDialog
-            id="curricular-reference-areas"
+            id={FIELD_IDS.areas}
             value={value.areas.map((area) => area.id)}
             selected={value.areas}
             onChange={(ids) =>
@@ -288,105 +317,41 @@ export function CurricularReferenceDetailsForm({
             }
             placeholder="Seleccione"
           />
+          <FieldDescription>Del catálogo de Áreas oficiales; no se escriben libremente.</FieldDescription>
         </Field>
+      </div>
 
-        <Field orientation="vertical" variant="outlined" className="w-full">
-          <FieldLabel htmlFor="curricular-reference-subject-label">Rótulo de área</FieldLabel>
-          <SubjectLabelSelect
-            id="curricular-reference-subject-label"
-            value={value.subjectLabel}
-            onChange={(option) => onChange({ ...value, subjectLabel: option })}
-            placeholder="Seleccione"
-          />
-        </Field>
+      <p className="text-sm font-bold">Rótulos</p>
+      <div className={GRID}>
+        {textField("level1", "Rótulo de Nivel 1", "Ej. DBA", 50)}
+        {textField("level2", "Rótulo de Nivel 2", "Ej. Evidencia", 50)}
 
-        <Field
-          orientation="vertical"
-          variant="outlined"
-          className="w-full"
-          data-invalid={errors["instrument"] ? "true" : undefined}
-        >
-          <FieldLabel htmlFor="curricular-reference-instrument">Rótulo de secuencia de actividades *</FieldLabel>
-          <CountedInput
-            id="curricular-reference-instrument"
-            size="sm"
-            maxLength={50}
-            value={value.instrument}
-            aria-invalid={Boolean(errors["instrument"])}
-            onChange={(event) => onChange({ ...value, instrument: toReferenteTextInput(event.target.value) })}
-            placeholder="Ej. Unidad temática"
-          />
-          <FieldError>{errors["instrument"]}</FieldError>
-        </Field>
+        {textField("areaLabel", "Rótulo de Área", "Ej. Asignatura", 50)}
+        {textField("instrument", "Rótulo de Secuencia de Actividades", "Ej. Unidad temática", 50)}
+        {textField("executionLabel", "Rótulo de Ejecución", "Ej. Actividad", 50)}
+        {textareaField(
+          "instrumentDescription",
+          "Información adicional de la Secuencia de Actividades",
+          "Describa qué incluye la secuencia de actividades y cómo se utiliza.",
+          400,
+        )}
+      </div>
 
-        <Field
-          orientation="vertical"
-          variant="outlined"
-          className="w-full"
-          data-invalid={errors["executionLabel"] ? "true" : undefined}
-        >
-          <FieldLabel htmlFor="curricular-reference-execution-label">Rótulo de ejecución *</FieldLabel>
-          <CountedInput
-            id="curricular-reference-execution-label"
-            size="sm"
-            maxLength={50}
-            value={value.executionLabel}
-            aria-invalid={Boolean(errors["executionLabel"])}
-            onChange={(event) => onChange({ ...value, executionLabel: toReferenteTextInput(event.target.value) })}
-            placeholder="Ej. Actividad"
-          />
-          <FieldError>{errors["executionLabel"]}</FieldError>
-        </Field>
+      <p className="text-sm font-bold">Normatividad y estado</p>
+      <div className={GRID}>
+        {textareaField("regulation", "Normatividad", "Escriba una o varias normas que aplican a este referente.", 400)}
 
-        <Field orientation="vertical" variant="outlined" className="w-full md:col-span-2">
-          <FieldLabel htmlFor="curricular-reference-instrument-description">
-            Información adicional de la secuencia de actividades
-          </FieldLabel>
-          <CountedTextarea
-            id="curricular-reference-instrument-description"
-            maxLength={400}
-            value={value.instrumentDescription}
-            onChange={(event) => {
-              const raw = toReferenteLongTextInput(event.target.value)
-              const next = raw.trim() === "" ? "" : raw
-              onChange({ ...value, instrumentDescription: next })
-            }}
-            placeholder="Describe qué incluye la secuencia de actividades y cómo se utiliza..."
-            className={TEXTAREA_OUTLINE_CLASS}
-          />
-        </Field>
-
-        <Field
-          orientation="vertical"
-          variant="outlined"
-          className="w-full md:col-span-2"
-          data-invalid={errors["regulation"] ? "true" : undefined}
-        >
-          <FieldLabel htmlFor="curricular-reference-regulation">Normatividad</FieldLabel>
-          <CountedTextarea
-            id="curricular-reference-regulation"
-            maxLength={400}
-            value={value.regulation}
-            aria-invalid={Boolean(errors["regulation"])}
-            onChange={(event) => onChange({ ...value, regulation: toReferenteLongTextInput(event.target.value) })}
-            placeholder="Escribe una o varias normas que aplican a este referente curricular..."
-            className={TEXTAREA_OUTLINE_CLASS}
-          />
-          <FieldError>{errors["regulation"]}</FieldError>
-        </Field>
-
-        <Field orientation="vertical" variant="outlined" className="w-full md:col-span-2">
-          <FieldLabel htmlFor="curricular-reference-status">Estado</FieldLabel>
-          <div className="border-input flex min-h-14 items-center gap-3 rounded-md border px-3 py-3">
-            <span className="text-muted-foreground text-sm">Inactivo / Activo</span>
+        <MarcoOpciones id="curricular-reference-status" label="Estado" required className="md:col-span-2">
+          <div className="flex items-center gap-3">
             <Switch
-              id="curricular-reference-status"
+              id={FIELD_IDS.active}
               checked={value.active}
               onCheckedChange={(checked) => onChange({ ...value, active: checked })}
-              className="rounded-full [&_[data-slot=switch-thumb]]:rounded-full"
+              aria-labelledby="curricular-reference-status-label"
             />
+            <span className="text-sm">{value.active ? "Activo" : "Inactivo"}</span>
           </div>
-        </Field>
+        </MarcoOpciones>
       </div>
     </div>
   )

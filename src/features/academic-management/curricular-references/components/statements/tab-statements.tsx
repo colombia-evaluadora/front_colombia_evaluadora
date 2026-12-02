@@ -1,15 +1,10 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import {
-  ControlPointIcon,
-  MagnifyingGlassIcon,
-  PencilIcon,
-} from "@/components/ui/icons"
+import { ControlPointIcon, MagnifyingGlassIcon, PencilIcon, TrashIcon } from "@/components/ui/icons"
 import { Field, FieldLabel } from "@/components/ui/field"
 import {
   ComboboxField,
@@ -19,21 +14,30 @@ import {
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from "@/components/ui/table"
-import { TableSortableHeader, sortBySortKey, type TableSort } from "@/components/table-sort-header"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { TableSortableHeader, type TableSort } from "@/components/table-sort-header"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Pagination } from "@/components/pagination"
+import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 
 import { toSentenceCase } from "@/features/academic-management/curricular-references/api/ui-mappings"
 import { useCurricularStatementsQuery } from "@/features/academic-management/curricular-references/api/query/use-curricular-statements"
 import { useCurricularReferenceGradesQuery } from "@/features/academic-management/curricular-references/api/query/use-curricular-reference-grades"
-import { useCurricularEvidencesQuery } from "@/features/academic-management/curricular-references/api/query/use-curricular-evidences"
-import { ManageStatementDialog } from "@/features/academic-management/curricular-references/components/statements/dialog-manage-statement"
-import { DeleteStatementDialog } from "@/features/academic-management/curricular-references/components/statements/dialog-delete-statement"
-import { AddEvidencesDialog } from "@/features/academic-management/curricular-references/components/statements/dialog-add-evidences"
-import { DeleteEvidenceDialog } from "@/features/academic-management/curricular-references/components/statements/dialog-delete-evidence"
+import {
+  DEFAULT_EVIDENCES_STATE,
+  useCurricularEvidencesQuery,
+  type EvidenceSortKey,
+} from "@/features/academic-management/curricular-references/api/query/use-curricular-evidences"
+import {
+  ManageComponentDialog,
+  type ManageTarget,
+} from "@/features/academic-management/curricular-references/components/statements/dialog-manage-component"
+import {
+  DeleteComponentDialog,
+  type DeleteTarget,
+} from "@/features/academic-management/curricular-references/components/statements/dialog-delete-component"
+import { contarRotulo, enFrase, pluralizarRotulo } from "@/features/academic-management/curricular-references/utils/plural-label"
 import type { CurricularReference } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
-import type { CurricularEvidence, CurricularStatement } from "@/features/academic-management/curricular-references/api/types/statement"
+import type { CurricularStatement } from "@/features/academic-management/curricular-references/api/types/statement"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { useOfflineWritable } from "@/lib/offline/outbox/hooks"
 
@@ -41,116 +45,175 @@ interface TabStatementsProps {
   reference: CurricularReference
 }
 
+const SEARCH_DELAY_MS = 300
+
+function useDebounced(value: string) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [value])
+  return debounced
+}
+
+const capitalize = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text)
+
+// Buscador siempre visible, como el del listado (InputGroup con lupa).
+function SearchField({
+  value,
+  onChange,
+  disabled,
+  placeholder,
+  className,
+}: {
+  value: string
+  onChange: (value: string) => void
+  disabled?: boolean
+  placeholder: string
+  className?: string
+}) {
+  return (
+    <InputGroup className={cn("h-9 min-w-0 flex-1 rounded-full", className)}>
+      <InputGroupAddon align="inline-start" className="ml-2">
+        <MagnifyingGlassIcon className="text-muted-foreground size-4" />
+      </InputGroupAddon>
+      <InputGroupInput
+        type="search"
+        autoComplete="off"
+        aria-label={placeholder}
+        disabled={disabled}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className="[&::-webkit-search-cancel-button]:appearance-none"
+      />
+    </InputGroup>
+  )
+}
+
+// A.1.GES.2: gestor de contenido de [Nivel 1] y [Nivel 2]. Los rótulos salen siempre del referente.
 export function TabStatements({ reference }: TabStatementsProps) {
-  // Enunciados y evidencias son parte del referente: agregar y editar piden Guardar.
   const { puedeEditar, puedeEliminar } = useMenuPermission("REFERENTES_CURRICULARES")
-  // Enunciados y evidencias no se crean ni editan sin red (plan offline §7.5).
-  // Fase 4 offline: las escrituras de enunciados/evidencias se encolan en la outbox.
+  // Sin red las escrituras se encolan o se bloquean según `useOfflineWritable`.
   const soloEnLinea = useOfflineWritable()
-  const level1Label = toSentenceCase(reference.level1 || "Enunciado")
-  const level2Label = toSentenceCase(reference.level2 || "Evidencia")
-  const [areaId, setAreaId] = useState<number | null | undefined>(
-    reference.areas.length > 0 ? reference.areas[0].id : null,
-  )
-  const [onlyUnassigned, setOnlyUnassigned] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [search, setSearch] = useState("")
-  const [evidenceSearchOpen, setEvidenceSearchOpen] = useState(false)
-  const [evidenceSearch, setEvidenceSearch] = useState("")
-  const [pickedStatementId, setSelectedStatementId] = useState<number | null>(null)
-  const [statementDialog, setStatementDialog] = useState<{ open: boolean; statement: CurricularStatement | null }>(
-    { open: false, statement: null },
-  )
-  const [evidenceDialog, setEvidenceDialog] = useState<{ open: boolean; evidence: CurricularEvidence | null }>(
-    { open: false, evidence: null },
-  )
-  const [evidenceSort, setEvidenceSort] = useState<TableSort<"id" | "text" | "active">>(null)
-  const [evidencePageIndex, setEvidencePageIndex] = useState(0)
-  const [evidencePageSize, setEvidencePageSize] = useState(10)
+  const canWrite = puedeEditar && !soloEnLinea.disabled
 
-  // Grado (Regla 12): solo se muestra si el referente ofrece grados.
+  const level1 = reference.level1.trim()
+  const level2 = reference.level2.trim()
+  const l1 = enFrase(level1)
+  const l2 = enFrase(level2)
+  const sequences = pluralizarRotulo(reference.instrument)
+  const executions = pluralizarRotulo(reference.executionLabel)
+
+  // Filtros del panel izquierdo (Grado y Área son además el contexto de un [Nivel 1] nuevo).
+  const hasAreas = reference.areas.length > 0
   const { data: grades = [], isPending: isGradesPending } = useCurricularReferenceGradesQuery(reference.id)
-  const hasGrades = grades.length > 0
-  const [pickedGradeId, setGradeId] = useState<number | undefined>(undefined)
-  // Si el elegido ya no está entre los grados, cae al primero.
-  const gradeId =
-    pickedGradeId !== undefined && grades.some((grade) => grade.id === pickedGradeId) ? pickedGradeId : grades[0]?.id
+  const [pickedGradeId, setPickedGradeId] = useState<number | null>(null)
+  const [pickedAreaId, setPickedAreaId] = useState<number | null>(null)
+  const gradeId = grades.some((grade) => grade.id === pickedGradeId) ? pickedGradeId : (grades[0]?.id ?? null)
+  const areaId = reference.areas.some((area) => area.id === pickedAreaId) ? pickedAreaId : (reference.areas[0]?.id ?? null)
+  const gradeName = grades.find((grade) => grade.id === gradeId)?.name
+  const areaName = reference.areas.find((area) => area.id === areaId)?.name
 
-  // `undefined` = aún sin grado elegido (o cargando): no consulta.
-  const statementsGradeId = isGradesPending ? undefined : hasGrades ? gradeId : null
+  const [search, setSearch] = useState("")
+  const debouncedSearch = useDebounced(search.trim())
+  const [pickedStatementId, setPickedStatementId] = useState<number | null>(null)
 
+  const filtersReady = !isGradesPending && (grades.length === 0 || gradeId != null)
   const { data: statements = [], isPending: isStatementsPending } = useCurricularStatementsQuery(
     reference.id,
-    areaId,
-    statementsGradeId,
+    { areaId: hasAreas ? areaId : null, gradeId, search: debouncedSearch },
+    { enabled: filtersReady },
   )
+  const selectedStatement: CurricularStatement | null =
+    statements.find((statement) => statement.id === pickedStatementId) ?? statements[0] ?? null
+  const selectedIndex = selectedStatement ? statements.indexOf(selectedStatement) + 1 : 0
 
-  const filteredStatements = statements.filter(
-    (statement) =>
-      statement.text.toLowerCase().includes(search.trim().toLowerCase()) &&
-      (!onlyUnassigned || statement.areaId === null),
+  // Nivel 2: búsqueda, orden y paginación en el servidor.
+  const [evidenceSearch, setEvidenceSearch] = useState("")
+  const debouncedEvidenceSearch = useDebounced(evidenceSearch.trim())
+  const [evidenceSort, setEvidenceSort] = useState<TableSort<EvidenceSortKey>>(null)
+  const [pageIndex, setPageIndex] = useState(0)
+  const [pageSize, setPageSize] = useState(DEFAULT_EVIDENCES_STATE.pageSize)
+  const sort = useMemo(
+    () => (evidenceSort ? { key: evidenceSort.key, desc: evidenceSort.dir === "desc" } : DEFAULT_EVIDENCES_STATE.sort),
+    [evidenceSort],
   )
-
-  // Si el elegido quedó fuera del filtro, se toma el primero visible.
-  const selectedStatementId = filteredStatements.some((statement) => statement.id === pickedStatementId)
-    ? pickedStatementId
-    : (filteredStatements[0]?.id ?? null)
-
-  const { data: evidences = [], isPending: isEvidencesPending } = useCurricularEvidencesQuery(
-    selectedStatementId,
-  )
-  const hasReferenceAreas = reference.areas.length > 0
-  const UNASSIGNED_AREA = -1
-  const areaLabels = {
-    [UNASSIGNED_AREA]: "Sin asignar",
-    ...Object.fromEntries(reference.areas.map((area) => [area.id, toSentenceCase(area.name)])),
-  }
-  const gradeLabels = Object.fromEntries(grades.map((grade) => [grade.id, toSentenceCase(grade.name)]))
-  // "[Grado] · [Área]" del estado vacío; sin grados o sin áreas se omite esa parte.
-  const emptyContext = [gradeId != null ? gradeLabels[gradeId] : null, areaId != null ? (areaLabels as Record<number, string>)[areaId] : null]
-    .filter(Boolean)
-    .join(" · ")
-  // Textos de §2.1 para el botón Eliminar deshabilitado de un componente ya usado.
-  const sequenceLabel = toSentenceCase(reference.instrument || "Secuencias de actividades")
-  const executionLabel = toSentenceCase(reference.executionLabel || "Actividad")
-  const statementBlockedMessage = `No se puede eliminar: el ${level1Label.toLowerCase()} ya se usó en ${sequenceLabel.toLowerCase()}. Puede inactivarlo.`
-  const evidenceBlockedMessage = `No se puede eliminar: la ${level2Label.toLowerCase()} ya se usó en ${executionLabel.toLowerCase()}. Puede inactivarla.`
-
-  // El nuevo Nivel 1 toma Grado y Área de los filtros: ambos deben tener valor real.
-  const hasAreaForCreate = hasReferenceAreas ? areaId != null && !onlyUnassigned : true
-  const hasGradeForCreate = !isGradesPending && (!hasGrades || gradeId !== undefined)
-  const canAddStatement = hasAreaForCreate && hasGradeForCreate
-  const filteredEvidences = evidences.filter((evidence) =>
-    evidence.text.toLowerCase().includes(evidenceSearch.trim().toLowerCase()),
-  )
-  const sortedEvidences = sortBySortKey(filteredEvidences, evidenceSort)
-  // El # es fijo por evidencia (orden de creación): viaja con la fila al ordenar o buscar.
-  const evidenceNumberById = new Map(
-    [...evidences].sort((a, b) => a.id - b.id).map((evidence, index) => [evidence.id, index + 1]),
-  )
-
-  const evidencePageCount = Math.max(1, Math.ceil(sortedEvidences.length / evidencePageSize))
-  const clampedEvidencePageIndex = Math.min(evidencePageIndex, evidencePageCount - 1)
-  const pagedEvidences = sortedEvidences.slice(
-    clampedEvidencePageIndex * evidencePageSize,
-    clampedEvidencePageIndex * evidencePageSize + evidencePageSize,
-  )
+  const { data: evidencesPage, isPending: isEvidencesPending } = useCurricularEvidencesQuery({
+    statementId: selectedStatement?.id ?? null,
+    search: debouncedEvidenceSearch,
+    sort,
+    pageIndex,
+    pageSize,
+  })
+  const evidences = evidencesPage?.rows ?? []
+  const totalEvidences = evidencesPage?.totalCount ?? 0
+  const pageCount = evidencesPage?.pageCount ?? 1
 
   useEffect(() => {
-    setEvidencePageIndex(0)
-  }, [selectedStatementId, evidenceSort, evidenceSearch])
+    setPageIndex(0)
+  }, [selectedStatement?.id, debouncedEvidenceSearch, evidenceSort])
+
+  const [manage, setManage] = useState<ManageTarget | null>(null)
+  const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
+  const closeManage = useCallback(() => setManage(null), [])
+  const closeDelete = useCallback(() => setDeleting(null), [])
+
+  const gradeLabels = useMemo(() => Object.fromEntries(grades.map((grade) => [grade.id, toSentenceCase(grade.name)])), [grades])
+  const areaLabels = useMemo(
+    () => Object.fromEntries(reference.areas.map((area) => [area.id, toSentenceCase(area.name)])),
+    [reference.areas],
+  )
+  const emptyContext = [gradeName ? toSentenceCase(gradeName) : null, hasAreas && areaName ? toSentenceCase(areaName) : null]
+    .filter(Boolean)
+    .join(" · ")
+
+  // Un [Nivel 1] nuevo toma Grado y Área de los filtros: ambos deben tener valor.
+  const canAddStatement = filtersReady && (grades.length === 0 || gradeId != null) && (!hasAreas || areaId != null)
+  const contextSuffix = emptyContext ? ` · ${emptyContext}` : ""
+
+  const statementBlocked = `No se puede eliminar: el ${l1} ya se usó en ${sequences}. Puede inactivarlo.`
+  const evidenceBlocked = `No se puede eliminar: el ${l2} ya se usó en ${executions}. Puede inactivarlo.`
+
+  function manageContext(target: ManageTarget, evidenceNumber?: number) {
+    if (target.kind === "evidence") {
+      return (
+        <>
+          {level2}
+          {evidenceNumber != null ? ` ${evidenceNumber}` : ""} del{" "}
+          <strong className="text-foreground">
+            {level1} {selectedIndex}
+          </strong>
+          {contextSuffix}
+        </>
+      )
+    }
+    const index = target.item ? statements.findIndex((statement) => statement.id === target.item?.id) + 1 : 0
+    return (
+      <>
+        {target.item ? (
+          <strong className="text-foreground">
+            {level1} {index}
+          </strong>
+        ) : (
+          level1
+        )}
+        {contextSuffix}
+      </>
+    )
+  }
+
+  const [evidenceNumber, setEvidenceNumber] = useState<number | undefined>()
 
   return (
     <div className="flex flex-col gap-4">
-      {(hasGrades || hasReferenceAreas) && (
-      <div className={cn("grid grid-cols-1 gap-4", hasGrades && hasReferenceAreas && "md:grid-cols-2")}>
-      {hasGrades && (
+      <div className={cn("grid grid-cols-1 gap-4", hasAreas && "md:grid-cols-2")}>
         <Field orientation="vertical" variant="outlined" className="w-full">
           <FieldLabel htmlFor="statement-grade">Grado</FieldLabel>
           <ComboboxField
             items={gradeLabels}
-            value={gradeId ?? null}
-            onValueChange={(value) => setGradeId(value == null ? undefined : (value as number))}
+            value={gradeId}
+            onValueChange={(value) => setPickedGradeId(value == null ? null : (value as number))}
           >
             <ComboboxFieldTrigger id="statement-grade" size="sm" className="h-12 w-full [&_svg]:size-5">
               <ComboboxFieldValue placeholder="Seleccionar" />
@@ -164,378 +227,304 @@ export function TabStatements({ reference }: TabStatementsProps) {
             </ComboboxFieldContent>
           </ComboboxField>
         </Field>
-      )}
-      {hasReferenceAreas && (
-        <Field orientation="vertical" variant="outlined" className="w-full">
-          <FieldLabel htmlFor="statement-area">Áreas o dimensiones</FieldLabel>
-          <ComboboxField
-            items={areaLabels}
-            value={onlyUnassigned ? UNASSIGNED_AREA : areaId}
-            onValueChange={(value) => {
-              if (value == null) {
-                setAreaId(undefined)
-                setOnlyUnassigned(false)
-                return
-              }
-              if (value === UNASSIGNED_AREA) {
-                setAreaId(null)
-                setOnlyUnassigned(true)
-                return
-              }
-              setAreaId(value as number)
-              setOnlyUnassigned(false)
-            }}
-          >
-            <ComboboxFieldTrigger id="statement-area" size="sm" className="h-12 w-full [&_svg]:size-5">
-              <ComboboxFieldValue placeholder="Seleccionar" />
-            </ComboboxFieldTrigger>
-            <ComboboxFieldContent>
-              <ComboboxFieldItem value={UNASSIGNED_AREA}>Sin asignar</ComboboxFieldItem>
-              {reference.areas.map((area) => (
-                <ComboboxFieldItem key={area.id} value={area.id}>
-                  {toSentenceCase(area.name)}
-                </ComboboxFieldItem>
-              ))}
-            </ComboboxFieldContent>
-          </ComboboxField>
-        </Field>
-      )}
-      </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[20rem_1fr]">
-      <div className="min-w-0 flex flex-col gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Popover open={searchOpen} onOpenChange={setSearchOpen}>
-            <PopoverTrigger
-              render={
-                <Button type="button" variant="outline" color="primary" size="icon-sm" aria-label="Buscar" />
-              }
+        {hasAreas ? (
+          <Field orientation="vertical" variant="outlined" className="w-full">
+            <FieldLabel htmlFor="statement-area">Área o dimensión</FieldLabel>
+            <ComboboxField
+              items={areaLabels}
+              value={areaId}
+              onValueChange={(value) => setPickedAreaId(value == null ? null : (value as number))}
             >
-              <MagnifyingGlassIcon />
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-72 p-2">
-              <InputGroup className="h-10 w-full rounded-full border-transparent border-b-transparent has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:border-b-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0">
-                <InputGroupAddon align="inline-start" className="ml-2">
-                  <MagnifyingGlassIcon className="text-muted-foreground size-4" />
-                </InputGroupAddon>
-                <InputGroupInput
-                  autoFocus
-                  type="search"
-                  autoComplete="off"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Buscar por"
-                  className="[&::-webkit-search-cancel-button]:appearance-none"
-                />
-              </InputGroup>
-            </PopoverContent>
-          </Popover>
-          <Button
-            type="button"
-            variant="fill"
-            color="primary"
-            size="sm"
-            className="min-w-0 shrink"
-            disabled={!canAddStatement || !puedeEditar || soloEnLinea.disabled}
-            title={soloEnLinea.tooltip ?? (canAddStatement ? undefined : "Selecciona grado y área para agregar")}
-            onClick={() => setStatementDialog({ open: true, statement: null })}
-          >
-            <ControlPointIcon data-icon="inline-start" className="size-5 shrink-0" />
-            <span className="truncate" title={`Agregar ${level1Label.toLowerCase()}`}>
-              Agregar {level1Label.toLowerCase()}
-            </span>
-          </Button>
-        </div>
-
-        <div className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto pr-1">
-          {isStatementsPending ? (
-            <>
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-            </>
-          ) : filteredStatements.length === 0 ? (
-            <p className="text-muted-foreground rounded-lg border p-4 text-center text-sm break-words">
-              {hasGrades && gradeId === undefined
-                ? "Selecciona un grado."
-                : areaId === undefined
-                  ? "Selecciona un área."
-                  : `Aún no hay ${level1Label.toLowerCase()}${emptyContext ? ` para ${emptyContext}` : ""}. Use + Agregar ${level1Label.toLowerCase()} para crear el primero.`}
-            </p>
-          ) : (
-            filteredStatements.map((statement) => {
-              const selected = statement.id === selectedStatementId
-              return (
-                <button
-                  key={statement.id}
-                  type="button"
-                  onClick={() => setSelectedStatementId(statement.id)}
-                  className={cn(
-                    "group flex flex-col gap-2 rounded-lg border p-3 text-left text-sm transition-colors",
-                    selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40",
-                  )}
-                >
-                  <p className="break-words font-bold">{statement.text}</p>
-                  <div className="flex items-center justify-between">
-                    <Badge variant="soft" color={statement.active ? "success" : "destructive"}>
-                      {statement.active ? "Activo" : "Inactivo"}
-                    </Badge>
-                    <div
-                      className={cn(
-                        "flex items-center gap-1",
-                        selected ? "opacity-100" : "opacity-0 group-hover:opacity-100",
-                      )}
-                    >
-                      {puedeEditar ? (
-                        <Tooltip>
-                          <TooltipTrigger render={<span className="inline-flex" />}>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              color="neutral"
-                              size="icon-sm"
-                              aria-label={`Editar ${level1Label.toLowerCase()}`}
-                              disabled={soloEnLinea.disabled}
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                setStatementDialog({ open: true, statement })
-                              }}
-                            >
-                              <PencilIcon />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {soloEnLinea.tooltip ?? `Editar ${level1Label.toLowerCase()}`}
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : null}
-                      {puedeEliminar ? (
-                        <DeleteStatementDialog
-                          statement={statement}
-                          levelLabel={level1Label}
-                          childLabel={level2Label}
-                          blockedMessage={statementBlockedMessage}
-                          onDeleted={() => setSelectedStatementId(null)}
-                        />
-                      ) : null}
-                    </div>
-                  </div>
-                </button>
-              )
-            })
-          )}
-        </div>
+              <ComboboxFieldTrigger id="statement-area" size="sm" className="h-12 w-full [&_svg]:size-5">
+                <ComboboxFieldValue placeholder="Seleccionar" />
+              </ComboboxFieldTrigger>
+              <ComboboxFieldContent>
+                {reference.areas.map((area) => (
+                  <ComboboxFieldItem key={area.id} value={area.id}>
+                    {toSentenceCase(area.name)}
+                  </ComboboxFieldItem>
+                ))}
+              </ComboboxFieldContent>
+            </ComboboxField>
+          </Field>
+        ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border">
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-table-screen-title px-4 py-2">
-          <p
-            className="min-w-0 flex-1 truncate font-heading text-[17px] font-bold"
-            title={`${level2Label}s del ${level1Label.toLowerCase()}`}
-          >
-            {level2Label}s del {level1Label.toLowerCase()}
-          </p>
-          <div className="flex shrink-0 items-center gap-2">
-            <Popover open={evidenceSearchOpen} onOpenChange={setEvidenceSearchOpen}>
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    color="primary"
-                    size="icon-sm"
-                    aria-label="Buscar"
-                    disabled={selectedStatementId == null}
-                  />
-                }
-              >
-                <MagnifyingGlassIcon />
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 p-2">
-                <InputGroup className="h-10 w-full rounded-full border-transparent border-b-transparent has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:border-b-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0">
-                  <InputGroupAddon align="inline-start" className="ml-2">
-                    <MagnifyingGlassIcon className="text-muted-foreground size-4" />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    autoFocus
-                    type="search"
-                    autoComplete="off"
-                    value={evidenceSearch}
-                    onChange={(event) => setEvidenceSearch(event.target.value)}
-                    placeholder="Buscar por"
-                    className="[&::-webkit-search-cancel-button]:appearance-none"
-                  />
-                </InputGroup>
-              </PopoverContent>
-            </Popover>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[22rem_1fr]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <SearchField value={search} onChange={setSearch} placeholder={`Buscar ${l1}`} />
             <Button
               type="button"
               variant="fill"
               color="primary"
               size="sm"
-              className="min-w-0 max-w-48"
-              disabled={selectedStatementId == null || !puedeEditar || soloEnLinea.disabled}
-              title={soloEnLinea.tooltip ?? undefined}
-              onClick={() => setEvidenceDialog({ open: true, evidence: null })}
+              className="min-w-0 shrink"
+              disabled={!canAddStatement || !canWrite}
+              title={soloEnLinea.tooltip ?? (canAddStatement ? undefined : "Seleccione grado y área para agregar")}
+              onClick={() => setManage({ kind: "statement", item: null })}
             >
               <ControlPointIcon data-icon="inline-start" className="size-5 shrink-0" />
-              <span className="truncate" title={`Agregar ${level2Label.toLowerCase()}s`}>
-                Agregar {level2Label.toLowerCase()}s
-              </span>
+              <span className="truncate">Agregar {l1}</span>
             </Button>
+          </div>
+
+          <div className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto pr-1">
+            {!filtersReady || isStatementsPending ? (
+              <>
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </>
+            ) : statements.length === 0 ? (
+              <p className="text-muted-foreground rounded-lg border p-4 text-center text-sm break-words">
+                {debouncedSearch
+                  ? `Ningún ${l1} coincide con la búsqueda.`
+                  : `Aún no hay ${level1}${emptyContext ? ` para ${emptyContext}` : ""}. Use + Agregar ${l1} para crear el primero.`}
+              </p>
+            ) : (
+              statements.map((statement, index) => {
+                const selected = statement.id === selectedStatement?.id
+                const used = (statement.usosUnidades ?? 0) > 0
+                return (
+                  <div
+                    key={statement.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={selected}
+                    onClick={() => setPickedStatementId(statement.id)}
+                    onKeyDown={(event) => {
+                      if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                        event.preventDefault()
+                        setPickedStatementId(statement.id)
+                      }
+                    }}
+                    className={cn(
+                      "group flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left text-sm transition-colors",
+                      selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40",
+                    )}
+                  >
+                    <p className="font-bold">
+                      {level1} {index + 1}
+                    </p>
+                    <p className="break-words">{statement.text}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="soft" color={statement.active ? "success" : "neutral"}>
+                        {statement.active ? "Activo" : "Inactivo"}
+                      </Badge>
+                      <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                        <AccionesFila
+                          etiqueta={`Acciones del ${level1} ${index + 1}`}
+                          acciones={[
+                            {
+                              id: "editar",
+                              label: `Editar ${l1}`,
+                              icon: <PencilIcon />,
+                              onSelect: () =>
+                                setManage({
+                                  kind: "statement",
+                                  item: { id: statement.id, text: statement.text, active: statement.active, used },
+                                }),
+                              disabled: !canWrite,
+                            },
+                            {
+                              id: "eliminar",
+                              label: statement.canDelete === false ? statementBlocked : `Eliminar ${l1}`,
+                              icon: <TrashIcon />,
+                              destructiva: true,
+                              onSelect: () =>
+                                setDeleting({ id: statement.id, kind: "statement", childCount: statement.evidenceCount }),
+                              disabled: !puedeEliminar || soloEnLinea.disabled || statement.canDelete === false,
+                            },
+                          ]}
+                        />
+                      </div>
+                    </div>
+                    {used ? (
+                      <p className="text-xs text-muted-foreground">
+                        Usado en {contarRotulo(statement.usosUnidades ?? 0, reference.instrument)}: solo se puede inactivar.
+                      </p>
+                    ) : null}
+                  </div>
+                )
+              })
+            )}
           </div>
         </div>
 
-        <div className="p-4">
-        <div className="max-h-[28rem] overflow-y-auto">
-        <Table className="table-fixed">
-          <TableHeader className="sticky top-0 z-10 bg-background">
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-16 text-foreground">
-                <div className="flex justify-center">
-                  <TableSortableHeader
-                    title="#"
-                    sortKey="id"
-                    sort={evidenceSort}
-                    onSortChange={setEvidenceSort}
-                  />
-                </div>
-              </TableHead>
-              <TableHead className="text-foreground">
-                <TableSortableHeader
-                  title={level2Label}
-                  titleClassName="max-w-40 truncate"
-                  sortKey="text"
-                  sort={evidenceSort}
-                  onSortChange={setEvidenceSort}
-                />
-              </TableHead>
-              <TableHead className="w-32 text-foreground">
-                <TableSortableHeader
-                  title="Estado"
-                  sortKey="active"
-                  sort={evidenceSort}
-                  onSortChange={setEvidenceSort}
-                />
-              </TableHead>
-              <TableHead className="w-24 text-foreground">
-                <span className="sr-only">Acciones</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {selectedStatementId == null ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground break-words">
-                  Elija un {level1Label.toLowerCase()} para ver sus {level2Label.toLowerCase()}s.
-                </TableCell>
-              </TableRow>
-            ) : isEvidencesPending ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={4}>
-                  <Skeleton className="h-6 w-full" />
-                </TableCell>
-              </TableRow>
-            ) : sortedEvidences.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground break-words">
-                  Este {level1Label.toLowerCase()} aún no tiene {level2Label.toLowerCase()}s. Use + Agregar{" "}
-                  {level2Label.toLowerCase()} para crear el primero.
-                </TableCell>
-              </TableRow>
-            ) : (
-              pagedEvidences.map((evidence) => (
-                <TableRow key={evidence.id} className="group">
-                  <TableCell className="text-center font-bold">
-                    {evidenceNumberById.get(evidence.id)}
-                  </TableCell>
-                  <TableCell className="whitespace-normal break-words">{evidence.text}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="soft"
-                      color={evidence.active ? "success" : "destructive"}
-                      className="rounded-full px-4 py-1.5 text-sm"
-                    >
-                      {evidence.active ? "Activo" : "Inactivo"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100">
-                      {puedeEditar ? (
-                        <Tooltip>
-                          <TooltipTrigger render={<span className="inline-flex" />}>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              color="neutral"
-                              size="icon-sm"
-                              aria-label={`Editar ${level2Label.toLowerCase()}`}
-                              disabled={soloEnLinea.disabled}
-                              onClick={() => setEvidenceDialog({ open: true, evidence })}
+        <div className="overflow-hidden rounded-lg border border-border">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-table-screen-title px-4 py-2">
+            <p className="min-w-0 flex-1 truncate font-heading text-[17px] font-bold">
+              {selectedStatement
+                ? `${capitalize(pluralizarRotulo(l2))} del ${level1} ${selectedIndex}`
+                : capitalize(pluralizarRotulo(l2))}
+            </p>
+            <div className="flex min-w-0 flex-1 basis-72 items-center justify-end gap-2">
+              <SearchField
+                value={evidenceSearch}
+                onChange={setEvidenceSearch}
+                placeholder={`Buscar ${l2}`}
+                disabled={selectedStatement == null}
+                className="max-w-64"
+              />
+              <Button
+                type="button"
+                variant="fill"
+                color="primary"
+                size="sm"
+                className="min-w-0 max-w-56"
+                disabled={selectedStatement == null || !canWrite}
+                title={soloEnLinea.tooltip ?? undefined}
+                onClick={() => {
+                  setEvidenceNumber(undefined)
+                  setManage({ kind: "evidence", item: null })
+                }}
+              >
+                <ControlPointIcon data-icon="inline-start" className="size-5 shrink-0" />
+                <span className="truncate">Agregar {l2}</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="p-4">
+            <div className="max-h-[28rem] overflow-y-auto">
+              <Table className="table-fixed">
+                <TableHeader className="sticky top-0 z-10 bg-background">
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-16 text-foreground">
+                      <div className="flex justify-center">
+                        <TableSortableHeader title="#" sortKey="numero" sort={evidenceSort} onSortChange={setEvidenceSort} />
+                      </div>
+                    </TableHead>
+                    <TableHead className="text-foreground">
+                      <TableSortableHeader
+                        title={level2}
+                        titleClassName="max-w-40 truncate"
+                        sortKey="texto"
+                        sort={evidenceSort}
+                        onSortChange={setEvidenceSort}
+                      />
+                    </TableHead>
+                    <TableHead className="w-32 text-foreground">
+                      <TableSortableHeader title="Estado" sortKey="estado" sort={evidenceSort} onSortChange={setEvidenceSort} />
+                    </TableHead>
+                    <TableHead className="w-24 text-foreground">
+                      <span className="sr-only">Acciones</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {selectedStatement == null ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={4} className="h-24 text-center text-muted-foreground break-words">
+                        Elija un {l1} para ver sus {pluralizarRotulo(l2)}.
+                      </TableCell>
+                    </TableRow>
+                  ) : isEvidencesPending ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={4}>
+                        <Skeleton className="h-6 w-full" />
+                      </TableCell>
+                    </TableRow>
+                  ) : evidences.length === 0 ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={4} className="h-24 text-center text-muted-foreground break-words">
+                        {debouncedEvidenceSearch
+                          ? `Ningún ${l2} coincide con la búsqueda.`
+                          : `Este ${l1} aún no tiene ${pluralizarRotulo(l2)}. Use + Agregar ${l2} para crear el primero.`}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    evidences.map((evidence) => {
+                      const used = (evidence.usosActividades ?? 0) > 0
+                      return (
+                        <TableRow key={evidence.id}>
+                          <TableCell className="text-center font-bold">{evidence.number}</TableCell>
+                          <TableCell className="whitespace-normal break-words">{evidence.text}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant="soft"
+                              color={evidence.active ? "success" : "neutral"}
+                              className="rounded-full px-4 py-1.5 text-sm"
                             >
-                              <PencilIcon />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {soloEnLinea.tooltip ?? `Editar ${level2Label.toLowerCase()}`}
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : null}
-                      {puedeEliminar ? (
-                        <DeleteEvidenceDialog
-                          evidence={evidence}
-                          levelLabel={level2Label}
-                          blockedMessage={evidenceBlockedMessage}
-                        />
-                      ) : null}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
+                              {evidence.active ? "Activo" : "Inactivo"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <AccionesFila
+                              etiqueta={`Acciones del ${level2} ${evidence.number}`}
+                              acciones={[
+                                {
+                                  id: "editar",
+                                  label: `Editar ${l2}`,
+                                  icon: <PencilIcon />,
+                                  onSelect: () => {
+                                    setEvidenceNumber(evidence.number)
+                                    setManage({
+                                      kind: "evidence",
+                                      item: { id: evidence.id, text: evidence.text, active: evidence.active, used },
+                                    })
+                                  },
+                                  disabled: !canWrite,
+                                },
+                                {
+                                  id: "eliminar",
+                                  label: evidence.canDelete === false ? evidenceBlocked : `Eliminar ${l2}`,
+                                  icon: <TrashIcon />,
+                                  destructiva: true,
+                                  onSelect: () => setDeleting({ id: evidence.id, kind: "evidence" }),
+                                  disabled: !puedeEliminar || soloEnLinea.disabled || evidence.canDelete === false,
+                                },
+                              ]}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            {selectedStatement != null && totalEvidences > 0 && (
+              <Pagination
+                pageIndex={pageIndex}
+                pageCount={pageCount}
+                canPrev={pageIndex > 0}
+                canNext={pageIndex < pageCount - 1}
+                onPageChange={setPageIndex}
+                totalCount={totalEvidences}
+                pageSize={pageSize}
+                onPageSizeChange={(size) => {
+                  setPageSize(size)
+                  setPageIndex(0)
+                }}
+              />
             )}
-          </TableBody>
-        </Table>
+          </div>
         </div>
-        {sortedEvidences.length > 0 && (
-          <Pagination
-            pageIndex={clampedEvidencePageIndex}
-            pageCount={evidencePageCount}
-            canPrev={clampedEvidencePageIndex > 0}
-            canNext={clampedEvidencePageIndex < evidencePageCount - 1}
-            onPageChange={setEvidencePageIndex}
-            totalCount={sortedEvidences.length}
-            pageSize={evidencePageSize}
-            onPageSizeChange={(size) => {
-              setEvidencePageSize(size)
-              setEvidencePageIndex(0)
-            }}
-          />
-        )}
-        </div>
-      </div>
       </div>
 
-      <ManageStatementDialog
-        open={statementDialog.open}
-        onOpenChange={(open) => setStatementDialog((prev) => ({ ...prev, open }))}
+      <ManageComponentDialog
+        target={manage}
+        onClose={closeManage}
         curricularReferenceId={reference.id}
-        areaId={areaId}
-        gradeId={hasGrades ? gradeId : null}
-        statement={statementDialog.statement}
-        levelLabel={level1Label}
-        onCreated={setSelectedStatementId}
+        level1Label={level1}
+        level2Label={level2}
+        areaId={hasAreas ? areaId : null}
+        gradeId={gradeId}
+        statementId={selectedStatement?.id ?? null}
+        context={manage ? manageContext(manage, evidenceNumber) : null}
+        onCreatedStatement={setPickedStatementId}
       />
 
-      {selectedStatementId != null && (
-        <AddEvidencesDialog
-          open={evidenceDialog.open}
-          onOpenChange={(open) => setEvidenceDialog((prev) => ({ ...prev, open }))}
-          curricularReferenceId={reference.id}
-          statementId={selectedStatementId}
-          levelLabel={level2Label}
-          evidence={evidenceDialog.evidence}
-        />
-      )}
+      <DeleteComponentDialog
+        target={deleting}
+        levelLabel={deleting?.kind === "evidence" ? level2 : level1}
+        childLabel={level2}
+        onClose={closeDelete}
+        onDeleted={() => {
+          if (deleting?.kind === "statement") setPickedStatementId(null)
+        }}
+      />
     </div>
   )
 }

@@ -275,7 +275,7 @@ export function ParticipacionItem({
           </DialogHeader>
           {dialogo === "silenciar" && (
             <p className="text-sm text-muted-foreground">
-              {p.autor} no podrá escribir en este espacio hasta que usted lo reactive. Sus
+              <strong className="font-semibold text-foreground">{p.autor}</strong> no podrá escribir en este espacio hasta que usted lo reactive. Sus
               participaciones anteriores se conservan.
             </p>
           )}

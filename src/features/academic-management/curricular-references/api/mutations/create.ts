@@ -14,45 +14,27 @@ export interface CurricularReferenceMutationResult {
 }
 
 
-function toRealCreatePayload(values: CurricularReferenceDraft) {
-  return {
-    NOMBRE: values.name,
-    DESCRIPCION: values.description,
-    NIVELES_IDS: values.educationLevels.map((level) => level.id),
-    ENFOQUE_PEDAGOGICO: values.pedagogicalApproach?.id ?? null,
-    TIPO_EVALUACION: values.evaluationType?.id ?? null,
-    NOMBRE_ASIGNATURA: values.subjectLabel?.id ?? null,
-    INSTRUMENTO: values.instrument,
-    INSTRUMENTO_INFO: values.instrumentDescription,
-    ROTULO_EJECUCION: values.executionLabel.trim(),
-    NORMATIVIDAD: values.regulation,
-    ANIO_DESDE: new Date().getFullYear(),
-    ANIO_HASTA: null,
-    NIVEL_1_ETIQUETA: values.level1,
-    NIVEL_2_ETIQUETA: values.level2,
-    ESTADO: values.active ? "A" : "I",
-    AREAS_IDS: values.areas.map((area) => area.id),
-  }
-}
+// Vacío opcional = null. Sin vigencia (ANIO_*): no está en la spec y el backend usa el año en curso.
+const orNull = (text: string) => (text.trim() === "" ? null : text.trim())
 
-function toRealUpdatePayload(values: CurricularReferenceDraft, previousActive?: boolean) {
-  const activeChanged = previousActive != null && previousActive !== values.active
+// Al editar, "" guarda NULL; null o ausente no toca el campo (contrato del PATCH).
+function toRealPayload(values: CurricularReferenceDraft, editing = false) {
+  const optional = editing ? (text: string) => text.trim() : orNull
   return {
-    NOMBRE: values.name,
-    DESCRIPCION: values.description,
+    NOMBRE: values.name.trim(),
+    DESCRIPCION: optional(values.description),
     NIVELES_IDS: values.educationLevels.map((level) => level.id),
     ENFOQUE_PEDAGOGICO: values.pedagogicalApproach?.id ?? null,
     TIPO_EVALUACION: values.evaluationType?.id ?? null,
-    NOMBRE_ASIGNATURA: values.subjectLabel?.id ?? null,
-    INSTRUMENTO: values.instrument,
-    INSTRUMENTO_INFO: values.instrumentDescription,
+    ROTULO_AREA: values.areaLabel.trim(),
+    INSTRUMENTO: values.instrument.trim(),
+    INSTRUMENTO_INFO: optional(values.instrumentDescription),
     ROTULO_EJECUCION: values.executionLabel.trim(),
-    NORMATIVIDAD: values.regulation,
-    NIVEL_1_ETIQUETA: values.level1,
-    NIVEL_2_ETIQUETA: values.level2,
+    NORMATIVIDAD: optional(values.regulation),
+    NIVEL_1_ETIQUETA: values.level1.trim(),
+    NIVEL_2_ETIQUETA: values.level2.trim(),
     ESTADO: values.active ? "A" : "I",
     AREAS_IDS: values.areas.map((area) => area.id),
-    ...(activeChanged ? { ANIO_HASTA: values.active ? null : new Date().getFullYear() } : {}),
   }
 }
 
@@ -64,17 +46,17 @@ export function createdReferenceId(result: CurricularReferenceMutationResult): n
 
 export function create(values: CurricularReferenceDraft): Promise<CurricularReferenceMutationResult> {
   const url = apiPath("/academic-management/curricular-references", "/referentes-curriculares")
-  return api.post(url, env.ENABLE_API_MOCKING ? values : toRealCreatePayload(values))
+  return api.post(url, env.ENABLE_API_MOCKING ? values : toRealPayload(values))
 }
 
 export function update(
   id: number,
   values: CurricularReferenceDraft,
-  previousActive?: boolean,
+  _previousActive?: boolean,
 ): Promise<CurricularReferenceMutationResult> {
   const url = apiPath(`/academic-management/curricular-references/${id}`, `/referentes-curriculares/${id}`)
   if (env.ENABLE_API_MOCKING) {
     return api.put(url, values)
   }
-  return api.patch(url, toRealUpdatePayload(values, previousActive))
+  return api.patch(url, toRealPayload(values, true))
 }
