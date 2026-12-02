@@ -80,9 +80,17 @@ const coincide = (x: { numero: string; aspirante: string }, q: string) =>
 export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
   const { data = [], isPending, isError, error, refetch } = useUbicadosQuery()
   const { texto, setTexto, q } = useBusquedaTerritorial()
-  const [tipo, setTipo] = useState("")
+  const [valores, setValores] = useState<Record<string, string>>({})
+  const { tipo, establecimiento } = valores
   const [liberar, setLiberar] = useState<UbicadoSinGrupo | null>(null)
-  const filas = data.filter((u) => coincide(u, q) && (!tipo || u.tipoCupo === tipo))
+  const filas = data.filter(
+    (u) =>
+      coincide(u, q) && (!tipo || u.tipoCupo === tipo) && (!establecimiento || u.establecimiento === establecimiento),
+  )
+  // Establecimientos con ubicados, sin repetir, por nombre.
+  const establecimientos = [...new Set(data.map((u) => u.establecimiento))]
+    .sort((a, b) => a.localeCompare(b))
+    .map((e): [string, string] => [e, e])
 
   const columns: ColumnDef<UbicadoSinGrupo>[] = [
     {
@@ -183,12 +191,18 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
             id="territorial-ubicados-search"
             texto={texto}
             onTexto={setTexto}
-            filtro={tipo}
-            onFiltro={setTipo}
-            etiqueta="Tipo de cupo"
-            opciones={[
-              ["OFICIAL", "Oficial"],
-              ["CONTRATADO", "Contratado"],
+            valores={valores}
+            onValores={setValores}
+            filtros={[
+              { clave: "establecimiento", etiqueta: "Establecimiento", opciones: establecimientos },
+              {
+                clave: "tipo",
+                etiqueta: "Tipo de cupo",
+                opciones: [
+                  ["OFICIAL", "Oficial"],
+                  ["CONTRATADO", "Contratado"],
+                ],
+              },
             ]}
           />
         </div>
