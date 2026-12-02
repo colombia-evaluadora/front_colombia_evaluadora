@@ -141,9 +141,3 @@ export interface ExportResult {
   status: "ok" | "error"
   message: string
 }
-
-export interface AcademicPeriodsExportRequest {
-  ids?: number[]
-  filters?: AcademicPeriodsQueryFilters
-  format: ExportFormat
-}

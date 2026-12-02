@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 import { CheckIcon, ProhibitIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { useNotify } from "@/components/notice/notice-context"
@@ -22,8 +22,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import { useDeleteStudyPlanItem } from "@/features/establishment/academic-period/api/mutations/delete-study-plan"
 import { useDeleteSubject } from "@/features/establishment/academic-period/api/mutations/delete-subject"
-import { checkPlanDeleteRestrictions } from "@/features/establishment/academic-period/api/mutations/check-plan-delete-restrictions"
-import { useStudyPlanRemovePreviewQuery } from "@/features/establishment/academic-period/api/query/use-study-plan-enrollment"
+import {
+  useStudyPlanDeleteRestrictionsQuery,
+  useStudyPlanRemovePreviewQuery,
+} from "@/features/establishment/academic-period/api/query/use-study-plan-enrollment"
 import type { StudyPlanItem } from "@/features/establishment/academic-period/api/types/study-plan"
 
 interface DeleteStudyPlanDialogProps {
@@ -40,10 +42,6 @@ export function DeleteStudyPlanDialog({
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<PendingAction>(null)
   const [isProcessing, setIsProcessing] = useState(false)
-  const [checkingBlock, setCheckingBlock] = useState(false)
-  const [canRemove, setCanRemove] = useState(true)
-  const [canDelete, setCanDelete] = useState(true)
-  const [blockedReason, setBlockedReason] = useState<string | null>(null)
   const { notify } = useNotify()
   const subjectWord = subjectLabel.toLowerCase()
   // Regla 98: con estudiantes que la tienen matriculada no se quita; si no, la
@@ -52,33 +50,14 @@ export function DeleteStudyPlanDialog({
   const matriculados = preview.data?.matriculados ?? 0
   const asignaciones = preview.data?.asignaciones ?? 0
   const blockedByEnrollment = matriculados > 0
+  // Si la verificación falla se deja actuar: el backend vuelve a validar al borrar.
+  const restrictions = useStudyPlanDeleteRestrictionsQuery(item.codigo, open)
+  const canDelete = restrictions.data?.puedeEliminar ?? true
+  const canRemove = restrictions.data?.puedeRemover ?? true
+  const blockedReason = canDelete ? null : restrictions.data?.motivo
 
   const deleteStudyPlanItem = useDeleteStudyPlanItem()
   const deleteSubject = useDeleteSubject()
-
-  useEffect(() => {
-    if (!open) {
-      setCanRemove(true)
-      setCanDelete(true)
-      setBlockedReason(null)
-      return
-    }
-    let cancelled = false
-    setCheckingBlock(true)
-    checkPlanDeleteRestrictions(item.codigo)
-      .then(({ puedeEliminar, puedeRemover, motivo }) => {
-        if (cancelled) return
-        setCanDelete(puedeEliminar)
-        setCanRemove(puedeRemover)
-        setBlockedReason(puedeEliminar ? null : motivo)
-      })
-      .finally(() => {
-        if (!cancelled) setCheckingBlock(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, item.codigo])
 
   function resetAndClose() {
     setOpen(false)
@@ -159,7 +138,7 @@ export function DeleteStudyPlanDialog({
         <AlertDialogOverlay forceRender className="bg-black/30" />
       </AlertDialogPortal>
       <AlertDialogContent>
-        {checkingBlock || preview.isPending ? (
+        {restrictions.isPending || preview.isPending ? (
           <div className="flex justify-center py-8 text-muted-foreground">
             <SpinnerIcon className="animate-spin" />
             <span className="sr-only">Revisando la {subjectWord}</span>

@@ -16,8 +16,8 @@ function updateCurricularReference({
   id: number
   values: CurricularReferenceDraft
   previousActive?: boolean
-}, _req?: AxiosRequestConfig) {
-  return update(id, values, previousActive)
+}, req?: AxiosRequestConfig) {
+  return update(id, values, previousActive, req)
 }
 
 interface UseUpdateOptions {

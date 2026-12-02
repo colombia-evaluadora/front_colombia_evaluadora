@@ -70,7 +70,7 @@ export function useUpdateEvaluationCriteria({
 const updateEvaluationCriteriaCola = encolable({
   kind: "establecimiento.updateEvaluationCriteria",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update evaluation criteria", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Modificar criterios de evaluación", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.evaluationCriteria.all, academicPeriodKeys.ratingScales.all],
   send: updateEvaluationCriteria,
 })

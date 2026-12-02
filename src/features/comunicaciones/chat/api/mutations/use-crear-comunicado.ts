@@ -75,11 +75,11 @@ const base = (conversacionId: number) => `/comunicaciones/conversaciones/${conve
  * Sube los archivos uno por uno (multipart a file-service, que reenvía `ADJUNTO = pk_tarchivo` a
  * comms-service). Devuelve los nombres de los que fallaron para avisar sin perder el comunicado.
  */
-export async function subirAdjuntos(conversacionId: number, archivos: File[]) {
+export async function subirAdjuntos(conversacionId: number, archivos: File[], req?: AxiosRequestConfig) {
   const fallidos: { nombre: string; error: string }[] = []
   for (const archivo of archivos) {
     try {
-      await postMultipart(`/eval-col${base(conversacionId)}/adjuntos`, {}, { ADJUNTO: archivo })
+      await postMultipart(`/eval-col${base(conversacionId)}/adjuntos`, {}, { ADJUNTO: archivo }, req)
     } catch (error) {
       fallidos.push({ nombre: archivo.name, error: getErrorMessage(error) })
     }
@@ -97,12 +97,13 @@ export async function aplicarCambiosAdjuntos(
   comunicado: Comunicado,
   quitar: number[],
   archivos: File[],
+  req?: AxiosRequestConfig,
 ): Promise<ResultadoComunicado<Comunicado>> {
   let c = comunicado
   for (const id of quitar) {
-    c = await evalCol.patchRow<Comunicado>(`${base(conversacionId)}/adjuntos/${id}/eliminar`, {})
+    c = await evalCol.patchRow<Comunicado>(`${base(conversacionId)}/adjuntos/${id}/eliminar`, {}, req)
   }
-  const fallidos = await subirAdjuntos(conversacionId, archivos)
+  const fallidos = await subirAdjuntos(conversacionId, archivos, req)
   if (archivos.length > fallidos.length) {
     const [fresco] = await evalCol.getRows<Comunicado>(base(conversacionId))
     if (fresco) c = fresco
@@ -179,7 +180,7 @@ const editarCola = encolable({
   invalidates: (p) => invalidaComunicado(p.conversacionId),
   send: async ({ conversacionId, v }: { conversacionId: number; v: CrearComunicadoInput }, req?: AxiosRequestConfig) => {
     const c = await evalCol.patchRow<Comunicado>(base(conversacionId), cuerpoComunicado(v), { ...conBorrador(v.borradorId), ...req })
-    return aplicarCambiosAdjuntos(conversacionId, c, v.quitarAdjuntos ?? [], v.archivos)
+    return aplicarCambiosAdjuntos(conversacionId, c, v.quitarAdjuntos ?? [], v.archivos, req)
   },
 })
 

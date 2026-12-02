@@ -5,6 +5,8 @@ import { toUpdateMatriculaBody } from "@/features/coverage/matricula/api/mutatio
 import type { MutationConfig } from "@/lib/react-query"
 import type { CreateMatriculaInput, MatriculaDetailResult } from "@/features/coverage/matricula/api/types/matricula"
 import { invalidarMatriculas, matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
+import type { AxiosRequestConfig } from "axios"
+import { configDeOp } from "@/lib/offline/outbox/encolable"
 import { runOrQueue } from "@/lib/offline/outbox/engine"
 import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import { resolvePkUsuarioAcudiente } from "@/features/coverage/matricula/api/mutations/create-matricula"
@@ -64,7 +66,7 @@ export async function updateMatricula({
   pkUsuarioEstudiante,
   pkUsuarioAcudiente: pkAcudienteActual,
   guardianReplaced,
-}: UpdateMatriculaMutationInput): Promise<void> {
+}: UpdateMatriculaMutationInput, req?: AxiosRequestConfig): Promise<void> {
   const [, { pkUsuarioAcudiente, actualizarAcudiente }] = await Promise.all([
     pkUsuarioEstudiante != null ? updateEstudiante(pkUsuarioEstudiante, values) : undefined,
     resolverAcudiente(values, pkAcudienteActual, guardianReplaced),
@@ -73,6 +75,7 @@ export async function updateMatricula({
     `/eval-col/cobertura-academica/matricula/${id}`,
     toUpdateMatriculaBody(values, { pkTpadre, pkUsuarioAcudiente, actualizarAcudiente }),
     {},
+    req,
   )
 }
 
@@ -87,7 +90,7 @@ registerOutboxHandler<UpdateMatriculaMutationInput>({
   version: 1,
   entityKey: (p) => `matricula:${p.id}`,
   coalesce: (prev, next) => (prev.id === next.id ? { ...next, guardianReplaced: prev.guardianReplaced || next.guardianReplaced } : null),
-  send: (p) => updateMatricula(p),
+  send: (p, ctx) => updateMatricula(p, configDeOp(ctx)),
   invalidates: (p) => [matriculaKeys.all, matriculaKeys.detalle(p.id)],
   applyOptimistic: (queryClient, p) =>
     queryClient.setQueryData<MatriculaDetailResult>(matriculaKeys.detalle(p.id), (d) =>

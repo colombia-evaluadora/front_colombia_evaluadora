@@ -9,7 +9,7 @@ import type {
   UpdateGradeRequest,
 } from "@/features/establishment/academic-period/api/types/grade"
 import { resolveGradoSiguienteId } from "@/features/establishment/academic-period/api/mutations/resolve-grado-siguiente"
-import { invalidateGradeRelated } from "./invalidate"
+import { invalidateGradeRelated, relatedKeys } from "./invalidate"
 import { toRecesosBody } from "@/features/establishment/academic-period/utils/recesos"
 
 interface UpdateGradeInput {
@@ -59,7 +59,7 @@ export function useUpdateGrade({ mutationConfig }: UseUpdateGradeOptions = {}) {
 const updateGradeCola = encolable({
   kind: "establecimiento.updateGrade",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update grade", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Modificar grado", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.grade,
   send: updateGrade,
 })

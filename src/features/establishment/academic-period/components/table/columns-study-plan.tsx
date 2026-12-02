@@ -1,6 +1,6 @@
 "use no memo"
 
-import type { ColumnDef, Table } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTableColumnHeader } from "@/components/data-table"
 
@@ -116,5 +116,3 @@ export function createStudyPlanColumns({
     },
   ]
 }
-
-export type StudyPlanTable = Table<StudyPlanItem>

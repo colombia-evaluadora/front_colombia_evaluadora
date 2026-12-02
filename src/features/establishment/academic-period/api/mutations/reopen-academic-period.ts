@@ -55,7 +55,7 @@ export function useCloseAcademicPeriod({
 const reopenAcademicPeriodCola = encolable({
   kind: "establecimiento.reopenAcademicPeriod",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Reopen academic period", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Reabrir período académico", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.academicPeriods.all, academicPeriodKeys.academicPeriod.all],
   send: reopenAcademicPeriod,
 })
@@ -63,7 +63,7 @@ const reopenAcademicPeriodCola = encolable({
 const closeAcademicPeriodCola = encolable({
   kind: "establecimiento.closeAcademicPeriod",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Close academic period", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Cerrar período académico", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.academicPeriods.all, academicPeriodKeys.academicPeriod.all],
   send: closeAcademicPeriod,
 })

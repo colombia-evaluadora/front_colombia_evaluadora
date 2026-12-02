@@ -1,4 +1,3 @@
-import { z } from "zod"
 export interface GradingRange {
   min: number
   max: number
@@ -27,35 +26,4 @@ export function parseGradingRange(gradingFormat?: string): GradingRange {
     return { min: 0, max: maxFromName }
   }
   return DEFAULT_GRADING_RANGE
-}
-
-export function makeRatingScaleGradesSchema({ min, max }: GradingRange) {
-  const nota = z
-    .number({ error: "Ingresa una nota válida" })
-    .min(min, `Debe ser ${min} o más`)
-    .max(max, `No puede superar ${max}`)
-  return z
-    .object({
-      nombre: z
-        .string()
-        .min(1, "El nombre es obligatorio")
-        .max(130, "El nombre no puede superar los 130 caracteres"),
-      abreviacion: z
-        .string()
-        .min(1, "La abreviación es obligatoria")
-        .max(30, "La abreviación no puede superar los 30 caracteres"),
-      tipo: z.string().min(1, "El tipo de valoración es obligatorio"),
-      iconografia: z.string().min(1, "La iconografía es obligatoria"),
-      notaMaxima: nota,
-      notaMinima: nota,
-      notaEquivalente: nota,
-    })
-    .refine((d) => d.notaMinima <= d.notaMaxima, {
-      message: "La nota mínima no puede superar la máxima",
-      path: ["notaMinima"],
-    })
-    .refine((d) => d.notaEquivalente >= d.notaMinima && d.notaEquivalente <= d.notaMaxima, {
-      message: "La nota equivalente debe estar entre la nota mínima y la máxima",
-      path: ["notaEquivalente"],
-    })
 }

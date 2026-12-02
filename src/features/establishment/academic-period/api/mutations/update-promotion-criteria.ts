@@ -84,7 +84,7 @@ export function useUpdatePromotionCriteria({
 const updatePromotionCriteriaCola = encolable({
   kind: "establecimiento.updatePromotionCriteria",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update promotion criteria", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Modificar criterios de promoción", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.promotionCriteria.all],
   send: updatePromotionCriteria,
 })

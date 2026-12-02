@@ -11,7 +11,7 @@ import {
   extractWriteResultId,
   type WriteResultResponse,
 } from "../utils/extract-write-result"
-import { invalidateEvaluationPeriodRelated } from "./invalidate"
+import { invalidateEvaluationPeriodRelated, relatedKeys } from "./invalidate"
 
 interface CreateEvaluationPeriodInput extends EvaluationPeriodFormValues {
   academicPeriodId?: number
@@ -66,7 +66,7 @@ export function useCreateEvaluationPeriod({
 const createEvaluationPeriodCola = encolable({
   kind: "establecimiento.createEvaluationPeriod",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Create evaluation period", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Crear período de evaluación", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.evaluationPeriod,
   send: createEvaluationPeriod,
 })

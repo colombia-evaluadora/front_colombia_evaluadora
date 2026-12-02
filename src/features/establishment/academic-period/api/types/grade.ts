@@ -66,9 +66,3 @@ export interface ExportResult {
   status: "ok" | "error"
   message: string
 }
-
-export interface GradesExportRequest {
-  ids?: number[]
-  filters?: GradesQueryFilters
-  format: ExportFormat
-}

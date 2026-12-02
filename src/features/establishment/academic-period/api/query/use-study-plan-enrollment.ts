@@ -46,3 +46,40 @@ export function useStudyPlanRemovePreviewQuery(id: number, enabled: boolean) {
     staleTime: 0,
   })
 }
+
+// `GET /plan-asignaturas/:ID/restricciones-eliminar`: si se puede quitar del plan
+// y si se puede eliminar del catálogo (con el motivo cuando no).
+interface PlanDeleteRestrictions {
+  puedeEliminar: boolean
+  puedeRemover: boolean
+  motivo: string | null
+}
+
+interface PlanDeleteRestrictionsRow {
+  puede_eliminar: boolean
+  puede_remover: boolean
+  motivo: string | null
+}
+
+async function fetchPlanDeleteRestrictions(id: number): Promise<PlanDeleteRestrictions> {
+  const [row] = await evalCol.getRows<PlanDeleteRestrictionsRow>(
+    `/plan-asignaturas/${id}/restricciones-eliminar`,
+  )
+  if (!row) {
+    return {
+      puedeEliminar: false,
+      puedeRemover: false,
+      motivo: "No se pudo verificar si se puede eliminar.",
+    }
+  }
+  return { puedeEliminar: row.puede_eliminar, puedeRemover: row.puede_remover, motivo: row.motivo }
+}
+
+export function useStudyPlanDeleteRestrictionsQuery(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: academicPeriodKeys.studyPlans.deleteRestrictions(id),
+    queryFn: () => fetchPlanDeleteRestrictions(id),
+    enabled,
+    staleTime: 0,
+  })
+}

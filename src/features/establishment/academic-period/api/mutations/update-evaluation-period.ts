@@ -11,7 +11,7 @@ import {
   extractWriteResultId,
   type WriteResultResponse,
 } from "../utils/extract-write-result"
-import { invalidateEvaluationPeriodRelated } from "./invalidate"
+import { invalidateEvaluationPeriodRelated, relatedKeys } from "./invalidate"
 
 interface UpdateEvaluationPeriodInput {
   // PK real (path); `fn_periodo_eval_actualizar` no recibe `fk_periodo`.
@@ -69,7 +69,7 @@ export function useUpdateEvaluationPeriod({
 const updateEvaluationPeriodCola = encolable({
   kind: "establecimiento.updateEvaluationPeriod",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update evaluation period", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Modificar período de evaluación", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.evaluationPeriod,
   send: updateEvaluationPeriod,
 })

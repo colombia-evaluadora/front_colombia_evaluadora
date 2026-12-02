@@ -1,3 +1,5 @@
+import type { AxiosRequestConfig } from "axios"
+
 import { api } from "@/lib/api-client"
 import { apiPath } from "@/lib/api-routes"
 import { env } from "@/config/env"
@@ -53,10 +55,11 @@ export function update(
   id: number,
   values: CurricularReferenceDraft,
   _previousActive?: boolean,
+  req?: AxiosRequestConfig,
 ): Promise<CurricularReferenceMutationResult> {
   const url = apiPath(`/academic-management/curricular-references/${id}`, `/referentes-curriculares/${id}`)
   if (env.ENABLE_API_MOCKING) {
-    return api.put(url, values)
+    return api.put(url, values, req)
   }
-  return api.patch(url, toRealPayload(values, true))
+  return api.patch(url, toRealPayload(values, true), req)
 }

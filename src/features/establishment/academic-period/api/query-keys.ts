@@ -32,12 +32,10 @@ const teacherAssignmentsAll = ["teacher-assignments"] as const
 
 export const academicPeriodKeys = {
   academicPeriods: {
-    /** Prefijo de la lista, los años lectivos y los periodos previos por sede. */
+    /** Prefijo de la lista, los años lectivos, el ciclo anterior y el contexto. */
     all: academicPeriodsAll,
     list: <P>(params: P) => [...academicPeriodsAll, params] as const,
     schoolYears: () => [...academicPeriodsAll, "school-years"] as const,
-    previousBySede: (sedeId: string, excludeId?: number) =>
-      [...academicPeriodsAll, "previous", sedeId, excludeId ?? null] as const,
     previousCycle: <P>(params: P) => [...academicPeriodsAll, "previous-cycle", params] as const,
     context: <P>(params: P) => [...academicPeriodsAll, "context", params] as const,
   },
@@ -123,6 +121,7 @@ export const academicPeriodKeys = {
     all: studyPlansAll,
     list: <P extends WithEnabled>(params: P) => [...studyPlansAll, withoutEnabled(params)] as const,
     removePreview: (id: number) => [...studyPlansAll, "remove-preview", id] as const,
+    deleteRestrictions: (id: number) => [...studyPlansAll, "delete-restrictions", id] as const,
   },
   subjectDetails: {
     all: subjectDetailsAll,

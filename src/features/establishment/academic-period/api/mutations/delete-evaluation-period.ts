@@ -4,7 +4,7 @@ import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
-import { invalidateEvaluationPeriodRelated } from "./invalidate"
+import { invalidateEvaluationPeriodRelated, relatedKeys } from "./invalidate"
 
 interface DeleteEvaluationPeriodInput {
   // PK real; el PK es único, así que no hace falta desambiguar por periodo.
@@ -41,7 +41,7 @@ export function useDeleteEvaluationPeriod({
 const deleteEvaluationPeriodCola = encolable({
   kind: "establecimiento.deleteEvaluationPeriod",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Delete evaluation period", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Eliminar período de evaluación", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.evaluationPeriod,
   send: deleteEvaluationPeriod,
 })

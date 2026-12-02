@@ -1,6 +1,6 @@
 "use no memo"
 
-import type { ColumnDef, Table } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTableColumnHeader } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
@@ -88,5 +88,3 @@ export function createGradeGroupColumns({
     },
   ]
 }
-
-export type GradeGroupTable = Table<GradeGroup>

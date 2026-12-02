@@ -22,12 +22,13 @@ interface SaveIconoInput {
 // endpoint con IMAGEN ya convertida en su pk_tarchivo (el back guarda su clave S3
 // en VALOR). Modificar es POST porque
 // los roles solo tienen POST /files/** (V305).
-async function saveIcono({ id, nombre, imagen, habilitado }: SaveIconoInput, _req?: AxiosRequestConfig) {
+async function saveIcono({ id, nombre, imagen, habilitado }: SaveIconoInput, req?: AxiosRequestConfig) {
   const ruta = id == null ? "/eval-col/listas-valor/iconos" : `/eval-col/listas-valor/iconos/${id}`
   const body = await postMultipart<{ rows?: Resultado<Icono>[] }>(
     ruta,
     { NOMBRE: nombre, HABILITADO: habilitado },
     { IMAGEN: imagen },
+    req,
   )
   const row = body?.rows?.[0]
   if (!row) throw new Error("La respuesta del guardado no trajo datos.")
