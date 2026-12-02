@@ -33,12 +33,12 @@ const plural = (n: number, one: string, many: string) =>
 // Regla 97: lo que impide eliminar el grado, en el orden del informe.
 function dependencyLines(d: GradeDependencies) {
   return [
-    d.matriculas > 0 && plural(d.matriculas, "matrícula", "matrículas"),
-    d.inscripciones > 0 && plural(d.inscripciones, "inscripción", "inscripciones"),
-    d.reservas > 0 && plural(d.reservas, "reserva", "reservas"),
+    d.matriculas > 0 && `${plural(d.matriculas, "matrícula", "matrículas")} en Cobertura Educativa`,
+    d.inscripciones > 0 && `${plural(d.inscripciones, "inscripción", "inscripciones")} en Cobertura Educativa`,
+    d.reservas > 0 && `${plural(d.reservas, "reserva de cupo", "reservas de cupo")} en Cobertura Educativa`,
     d.asignaciones > 0 && plural(d.asignaciones, "asignación académica", "asignaciones académicas"),
     d.registrosGestion > 0 &&
-      plural(d.registrosGestion, "registro en Gestión académica", "registros en Gestión académica"),
+      `Registros en Gestión Académica: ${plural(d.registrosGestion, "registro", "registros")}`,
   ].filter(Boolean) as string[]
 }
 

@@ -220,11 +220,11 @@ export const studyPlanFormSchema = z
     criterioNota: z.string(),
   })
   .superRefine((data, ctx) => {
-    // Regla 66: sin Aprobación obligatoria no influye en el rendimiento.
+    // Regla 66: sin Cuenta para la promoción no influye en el rendimiento.
     if (data.influyeDesempeno && !data.aprobacionObligatoria) {
       ctx.addIssue({
         code: "custom",
-        message: "Con Aprobación obligatoria en No, Influye en el rendimiento académico queda en No.",
+        message: "Con Cuenta para la promoción en No, Influye en el rendimiento académico queda en No.",
         path: ["influyeDesempeno"],
       })
     }

@@ -461,6 +461,13 @@ export function GradeScreen({
             </TabsContent>
             {/* keepMounted: los cambios sin guardar siguen ahí al volver de otra pestaña y Guardar los ve. */}
             <TabsContent value="promocion" className="pt-4" keepMounted>
+              {isFormativo && (
+                // Regla 106, punto 5: con Referente Formativo los criterios no se aplican.
+                <p className="mb-4 flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+                  <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />
+                  El Referente de este grado es Formativo: el cierre promueve siempre.
+                </p>
+              )}
               <NoticeProvider>
                 <TabPromotionCriteria
                   ref={promotionRef}
