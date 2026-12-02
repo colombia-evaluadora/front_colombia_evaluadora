@@ -31,7 +31,7 @@ import {
   useGuardarPlazoSolicitudRetiro,
   useInscripcionEnLinea,
 } from "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
-import { useParametrosTerritorialesQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
+import { useListaFiltroQuery, useParametrosTerritorialesQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import type {
   CalendarioCobertura,
   CampoCalendario,
@@ -47,7 +47,6 @@ export const CICLOS_MODALIDAD: Record<string, number> = {
   Trimestral: 4,
   Bimestral: 6,
 }
-const MODALIDADES = Object.keys(CICLOS_MODALIDAD).map((m) => ({ value: m, label: m }))
 
 export const ESTADO_CALENDARIO_UI = {
   BORRADOR: { label: "Borrador", color: "neutral", punto: false },
@@ -205,6 +204,8 @@ function CalendarioContenido({
   const [soporte, setSoporte] = useState<File | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
 
+  // Modalidad de matrícula: lista MODALIDAD_MATRICULA; el calendario guarda su nombre.
+  const { data: modalidades = [] } = useListaFiltroQuery("MODALIDAD_MATRICULA", "codigo")
   const form = useAppForm({
     defaultValues: valoresDe(calendario),
     validators: { onSubmit: schema },
@@ -261,7 +262,7 @@ function CalendarioContenido({
                 <f.SelectField
                   label={soloLectura ? "Modalidad" : "Modalidad de matrícula"}
                   required={!soloLectura}
-                  options={MODALIDADES}
+                  options={modalidades.map(([, nombre]) => ({ value: nombre, label: nombre }))}
                 />
               )}
             </form.AppField>

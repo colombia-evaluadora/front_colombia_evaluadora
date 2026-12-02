@@ -25,6 +25,7 @@ import { fetchGrados, fetchGrupos } from "@/features/coverage/matricula/api/quer
 import { useMatriculaCatalogQuery, useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { AGE_SITUATION_LABELS, MarcaComplementaria, MatriculaStatusBadge } from "@/features/coverage/matricula/components/table/columns-matricula"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
+import { useListaFiltroQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { informesKeys, useMatriculadosQuery, usePeriodosInformeQuery, type Matriculado } from "@/features/coverage/informes-reportes/api/informes"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 import { CertificadoCalificacionesDialog } from "@/features/coverage/informes-reportes/components/certificado-calificaciones-dialog"
@@ -177,7 +178,6 @@ const NUEVO = [
   { value: "S", label: "Sí" },
   { value: "N", label: "No" },
 ]
-const EDADES = Object.entries(AGE_SITUATION_LABELS).map(([value, label]) => ({ value, label }))
 
 type Borrador = Omit<InformesSearch, "informe" | "page" | "pageSize">
 // Cada campo de la cascada limpia los que dependen de él.
@@ -233,6 +233,8 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
   const { data: periodos = [] } = usePeriodosInformeQuery()
   const { data: estados = [] } = useMatriculaStatusOptionsQuery()
   const { data: metodologias = [] } = useMatriculaCatalogQuery("metodologia")
+  // Situación de edad: lista SITUACION_EDAD (el valor es el código que filtra el back).
+  const { data: edades = [] } = useListaFiltroQuery("SITUACION_EDAD", "codigo")
   const { data: grados = [] } = useQuery({
     queryKey: [...informesKeys.all, "grados", b.periodo ?? "none"] as const,
     queryFn: () => fetchGrados(b.periodo ?? 0),
@@ -367,7 +369,7 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
               />
               <ComboOpciones id="inf-estado" label="Estado de la matrícula" value={b.estado ?? ""} options={estados} onChange={(v) => set("estado", v)} />
               <ComboOpciones id="inf-tipo" label="Tipo de matrícula" todos="Todas" value={b.tipo ?? ""} options={TIPOS} onChange={(v) => set("tipo", v)} />
-              <ComboOpciones id="inf-edad" label="Situación de edad" todos="Todas" value={b.edad ?? ""} options={EDADES} onChange={(v) => set("edad", v)} />
+              <ComboOpciones id="inf-edad" label="Situación de edad" todos="Todas" value={b.edad ?? ""} options={edades.map(([value, label]) => ({ value, label }))} onChange={(v) => set("edad", v)} />
               <ComboOpciones
                 id="inf-metodologia"
                 label="Metodología"
