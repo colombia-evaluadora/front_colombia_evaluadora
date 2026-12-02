@@ -55,12 +55,17 @@ export const JornadaScheduleFields = withForm({
       schedule.blocks,
       schedule.breaks,
     )
-    // Al inicio, después de los bloques 1 a N − 1 y al final (Regla 28).
-    const locationOptions = [
+    // Al inicio, después de los bloques 1 a N − 1 y al final (Regla 28). Una
+    // ubicación guardada que ya no existe se sigue mostrando, con su error.
+    const validLocations = [
       "INICIO",
       ...Array.from({ length: Math.max(0, (schedule.blocks ?? 0) - 1) }, (_, i) => String(i + 1)),
       "FINAL",
-    ].map((value) => ({ value, label: getRecesoLocationLabel(value) }))
+    ]
+    const staleLocations = schedule.breaks
+      .map((b) => b.location)
+      .filter((l, i, all) => l && !validLocations.includes(l) && all.indexOf(l) === i)
+    const locationOptions = [...validLocations, ...staleLocations].map((value) => ({ value, label: getRecesoLocationLabel(value) }))
 
     return (
       <>
@@ -149,8 +154,8 @@ export const JornadaScheduleFields = withForm({
                           id={`breaks-${index}-time`}
                           value={
                             recesoTimes[index]
-                              ? `${recesoTimes[index].startTime} – ${recesoTimes[index].endTime}`
-                              : "—"
+                              ? `${recesoTimes[index].startTime} a ${recesoTimes[index].endTime}`
+                              : "— a —"
                           }
                           disabled
                           readOnly

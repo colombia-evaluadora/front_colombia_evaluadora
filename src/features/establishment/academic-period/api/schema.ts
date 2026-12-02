@@ -75,7 +75,7 @@ export function validateJornadaSchedule(
     if (blocks && Number.isInteger(after) && after > blocks) {
       ctx.addIssue({
         code: "custom",
-        message: `El receso ${nameOf(i)} va después del bloque ${after}, pero la jornada tiene ${blocks} bloques. Corrija su ubicación.`,
+        message: `Ubique el receso ${nameOf(i)} en un bloque que exista: la jornada tiene ${blocks} bloques y está después del ${after}.`,
         path: ["breaks", i, "location"],
       })
       return

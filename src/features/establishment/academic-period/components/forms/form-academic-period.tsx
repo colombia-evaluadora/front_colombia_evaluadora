@@ -528,30 +528,29 @@ export function AcademicPeriodForm({
               </form.Field>
             </div>
           )}
+          {/* Regla 114: solo al crear en una sede que recibió estudiantes por adscripción. */}
+          {hasPreviousYear && (
+            <div className="mt-5 flex flex-col gap-3">
+              <form.Field name="copyPreviousYear">
+                {(field) => (
+                  <SwitchRow
+                    id={field.name}
+                    label="Copiar grados, grupos y cupos del período del año anterior"
+                    description="Solo al crear un período de una sede que ha recibido estudiantes por adscripción. Los planes, horarios y asignaciones se configuran de nuevo."
+                    checked={field.state.value ?? false}
+                    disabled={readOnly}
+                    onChange={(checked) => {
+                      field.handleChange(checked)
+                      if (!checked && !generateNextGrades) form.setFieldValue("reservationEnabled", false)
+                    }}
+                  />
+                )}
+              </form.Field>
+            </div>
+          )}
         </FormSection>
 
-        {/* Regla 114: solo al crear en una sede que recibió estudiantes por adscripción. */}
-        {hasPreviousYear && (
-          <FormSection title="Copia del año anterior">
-            <form.Field name="copyPreviousYear">
-              {(field) => (
-                <SwitchRow
-                  id={field.name}
-                  label="Copiar grados, grupos y cupos del período del año anterior"
-                  description="Solo al crear un período de una sede que ha recibido estudiantes por adscripción. Los planes, horarios y asignaciones se configuran de nuevo."
-                  checked={field.state.value ?? false}
-                  disabled={readOnly}
-                  onChange={(checked) => {
-                    field.handleChange(checked)
-                    if (!checked && !generateNextGrades) form.setFieldValue("reservationEnabled", false)
-                  }}
-                />
-              )}
-            </form.Field>
-          </FormSection>
-        )}
-
-        <FormSection title="Horario de la jornada">
+        <FormSection title="Horario de la jornada">
           <JornadaScheduleFields
             form={asScheduleForm(form)}
             blocksLabel="Bloques de la jornada"
