@@ -36,7 +36,6 @@ function toUpdateRequest(
 ): CreateAcademicPeriodRequest {
   return {
     FK_SEDE: Number(detail.sedeId),
-    FK_ESTADO: detail.statusId ?? 0,
     FECHA_INICIO: detail.startDate,
     FECHA_FIN: detail.endDate,
     FECHA_LIMITE_MATRICULA: detail.enrollmentDeadline,

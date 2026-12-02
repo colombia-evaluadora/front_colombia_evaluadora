@@ -39,6 +39,7 @@ export const academicPeriodKeys = {
     previousBySede: (sedeId: string, excludeId?: number) =>
       [...academicPeriodsAll, "previous", sedeId, excludeId ?? null] as const,
     previousCycle: <P>(params: P) => [...academicPeriodsAll, "previous-cycle", params] as const,
+    context: <P>(params: P) => [...academicPeriodsAll, "context", params] as const,
   },
   academicPeriod: {
     all: academicPeriodAll,
@@ -78,6 +79,7 @@ export const academicPeriodKeys = {
     all: evaluationPeriodsAll,
     list: <P extends WithEnabled>(params: P) =>
       [...evaluationPeriodsAll, withoutEnabled(params)] as const,
+    deletePreview: (id: number) => [...evaluationPeriodsAll, "delete-preview", id] as const,
   },
   gradeGroups: {
     all: gradeGroupsAll,
@@ -88,6 +90,8 @@ export const academicPeriodKeys = {
   grades: {
     all: gradesAll,
     list: <P>(params: P) => [...gradesAll, params] as const,
+    dependencies: (id: number) => [...gradesAll, "dependencies", id] as const,
+    cupoContratado: (id: number | "none") => [...gradesAll, "cupo-contratado", id] as const,
   },
   gradeRotulos: {
     byGrade: (gradeId?: number) => ["grade-rotulos-referente", gradeId] as const,
@@ -118,6 +122,7 @@ export const academicPeriodKeys = {
   studyPlans: {
     all: studyPlansAll,
     list: <P extends WithEnabled>(params: P) => [...studyPlansAll, withoutEnabled(params)] as const,
+    removePreview: (id: number) => [...studyPlansAll, "remove-preview", id] as const,
   },
   subjectDetails: {
     all: subjectDetailsAll,

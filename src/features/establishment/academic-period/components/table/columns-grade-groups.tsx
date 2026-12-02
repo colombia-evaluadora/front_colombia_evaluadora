@@ -12,6 +12,7 @@ import { CreateGradeGroupDialog } from "@/features/establishment/academic-period
 
 interface CreateGradeGroupColumnsOptions {
   academicPeriodId?: number
+  gradeId?: number
   gradeName?: string
   onOpenSchedule: (group: GradeGroup) => void
 }
@@ -19,6 +20,7 @@ interface CreateGradeGroupColumnsOptions {
 // Grupos del grado (Sección 5.3): el horario de cada grupo se abre debajo de la tabla.
 export function createGradeGroupColumns({
   academicPeriodId,
+  gradeId,
   gradeName,
   onOpenSchedule,
 }: CreateGradeGroupColumnsOptions): ColumnDef<GradeGroup>[] {
@@ -76,7 +78,7 @@ export function createGradeGroupColumns({
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
         <div className="flex items-center justify-end gap-1">
-          <CreateGradeGroupDialog gradeGroup={row.original} academicPeriodId={academicPeriodId} />
+          <CreateGradeGroupDialog gradeGroup={row.original} gradeId={gradeId} academicPeriodId={academicPeriodId} />
           <DeleteGradeGroupDialog gradeGroup={row.original} gradeName={gradeName} />
         </div>
       ),

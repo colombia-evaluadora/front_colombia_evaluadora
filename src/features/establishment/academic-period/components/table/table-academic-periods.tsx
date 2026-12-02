@@ -26,6 +26,8 @@ import { ExportAcademicPeriodsDialog } from "@/features/establishment/academic-p
 import { ExportSelectedAcademicPeriodsDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-export-selected-academic-periods"
 import { DeleteSelectedAcademicPeriodsDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-delete-selected-academic-periods"
 import { ClearSelectionAcademicPeriodsDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-clear-selection-academic-periods"
+import { Button } from "@/components/ui/button"
+import { XIcon } from "@/components/ui/icons"
 import { SearchAcademicPeriods } from "@/features/establishment/academic-period/components/search/search-academic-periods"
 
 interface AcademicPeriodsDataTableProps {
@@ -117,7 +119,19 @@ export function AcademicPeriodsDataTable({ title, action }: AcademicPeriodsDataT
           isPending={isPending}
           isError={isError}
           onRetry={refetch}
-          emptyMessage="Sin resultados."
+          emptyMessage={
+            activeFilterCount > 0 ? (
+              <div className="flex flex-col items-center gap-2">
+                <span>No hay períodos académicos que coincidan con la búsqueda y los filtros aplicados.</span>
+                <Button variant="outline" color="neutral" size="sm" onClick={clearAllFilters}>
+                  <XIcon data-icon="inline-start" />
+                  Limpiar filtros
+                </Button>
+              </div>
+            ) : (
+              "Aún no hay períodos académicos. Use Nuevo período académico para crear el primero."
+            )
+          }
           errorMessage={error ? getErrorMessage(error) : undefined}
         />
         {data && (

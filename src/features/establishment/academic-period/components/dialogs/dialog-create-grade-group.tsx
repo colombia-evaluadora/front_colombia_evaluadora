@@ -41,6 +41,7 @@ import { useUpdateGradeGroup } from "@/features/establishment/academic-period/ap
 import { useJornadasQuery, useMetodologiasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { usePredeterminadoQuery } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import { useAcademicPeriodQuery } from "@/features/establishment/academic-period/api/query/use-academic-period"
+import { useGradeCupoContratadoQuery } from "@/features/establishment/academic-period/api/query/use-grade-cupo-contratado"
 import type { GradeGroup } from "@/features/establishment/academic-period/api/types/grade-group"
 import {
   gradeGroupFormSchema,
@@ -96,6 +97,9 @@ export function CreateGradeGroupDialog({
     pageSize: 200,
   })
   const teachers = assignmentTeachers?.rows ?? []
+  // Regla 110: solo se muestra si el establecimiento es oferente; 0 si no se ha definido.
+  const { data: cupoContratadoInfo } = useGradeCupoContratadoQuery(gradeId, open)
+  const cupoContratado = gradeGroup ? (cupoContratadoInfo?.porGrupo.get(gradeGroup.id) ?? 0) : 0
 
   const defaultValues: GradeGroupFormValues = gradeGroup
     ? {
@@ -252,7 +256,7 @@ export function CreateGradeGroupDialog({
         >
           <form.AppField name="codigo">
             {(field) => (
-              <field.TextField label="Grupo" transform={toPeriodoLongTextInput} required maxLength={20} showCounter placeholder="" />
+              <field.TextField label="Grupo" transform={toPeriodoLongTextInput} required maxLength={10} showCounter placeholder="" />
             )}
           </form.AppField>
 
@@ -280,6 +284,24 @@ export function CreateGradeGroupDialog({
               <field.NumberField label="Cupo" required valueAs="number" maxDigits={2} placeholder="" />
             )}
           </form.AppField>
+
+          {cupoContratadoInfo?.oferente && (
+            <Field variant="outlined">
+              <FieldLabel htmlFor="grade-group-cupo-contratado">Cupo contratado</FieldLabel>
+              <InputGroup className="h-10 rounded-sm border border-input bg-muted/50 px-3">
+                <InputGroupInput
+                  id="grade-group-cupo-contratado"
+                  readOnly
+                  disabled
+                  className="px-0"
+                  value={String(cupoContratado)}
+                />
+                <InputGroupAddon align="inline-end">
+                  <LockIcon className="size-4 text-muted-foreground" aria-label="Solo lectura" />
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
+          )}
 
           <form.AppField
             name="directorId"

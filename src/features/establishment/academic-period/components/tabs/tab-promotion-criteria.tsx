@@ -18,7 +18,6 @@ import {
   ComboboxFieldValue,
   ComboboxGroup,
 } from "@/components/ui/combobox"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,13 +38,20 @@ import {
   SpinnerIcon,
   WarningIcon,
   XIcon,
+  CheckIcon,
+  PencilIcon,
 } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 import { getErrorMessage } from "@/lib/api-client"
 import { formValuesEqual } from "@/features/establishment/academic-period/utils/form-values-equal"
 
 import { usePromotionCriteriaQuery } from "@/features/establishment/academic-period/api/query/use-promotion-criteria"
-import { useUpdatePromotionCriteria } from "@/features/establishment/academic-period/api/mutations/update-promotion-criteria"
+import {
+  useRenameGradeRequirement,
+  useUpdatePromotionCriteria,
+} from "@/features/establishment/academic-period/api/mutations/update-promotion-criteria"
+import { MarcoOpciones } from "@/components/marco-opciones"
+import { Switch } from "@/components/ui/switch"
 import { useResetPromotionCriteria } from "@/features/establishment/academic-period/api/mutations/reset-promotion-criteria"
 import {
   useSubjectsQuery,
@@ -84,8 +90,28 @@ const DEFAULTS: PromotionApprovalValues = {
   maxFailedForAverage: 1,
   requiredSubjects: [],
   complementaryRequired: false,
+  complementaryForPromotion: false,
   normRequirements: NORM_REQUIREMENTS.map((r) => r.code),
   ownRequirements: [],
+}
+
+// Solo los campos del formulario: el pk de los requisitos va aparte (para renombrarlos).
+function toFormValues(
+  criteria: Partial<PromotionApprovalValues> & { ownRequirementIds?: number[] },
+) {
+  const { ownRequirementIds: _ids, ...values } = criteria
+  return { ...DEFAULTS, ...values }
+}
+
+function ownIdsByName(
+  criteria?: { ownRequirements?: string[]; ownRequirementIds?: number[] } | null,
+) {
+  const map = new Map<string, number>()
+  criteria?.ownRequirements?.forEach((name, i) => {
+    const id = criteria.ownRequirementIds?.[i]
+    if (id != null) map.set(name.trim().toLowerCase(), id)
+  })
+  return map
 }
 
 const FORM_ID = "approval-parameters-form"
@@ -176,7 +202,7 @@ export const TabPromotionCriteria = forwardRef<PromotionCriteriaHandle, TabPromo
       isGradeScope &&
       gradeCriteria != null &&
       periodCriteria != null &&
-      !formValuesEqual({ ...DEFAULTS, ...gradeCriteria }, { ...DEFAULTS, ...periodCriteria })
+      !formValuesEqual(toFormValues(gradeCriteria), toFormValues(periodCriteria))
 
     const form = (
       <PromotionCriteriaForm
@@ -188,7 +214,8 @@ export const TabPromotionCriteria = forwardRef<PromotionCriteriaHandle, TabPromo
         readOnly={readOnly}
         academicPeriodId={academicPeriodId}
         gradeId={gradeId}
-        initialValues={{ ...DEFAULTS, ...criteria }}
+        initialValues={toFormValues(criteria ?? {})}
+        ownRequirementIds={ownIdsByName(criteria)}
         subjectOptions={subjectOptions}
         areaOptions={areaOptions}
         curriculumNodes={curriculumNodes}
@@ -233,7 +260,10 @@ export const TabPromotionCriteria = forwardRef<PromotionCriteriaHandle, TabPromo
         ) : null}
         {form}
         {/* No se cierra mientras restablece. */}
-        <AlertDialog open={confirmReset} onOpenChange={(next) => !resetMutation.isPending && setConfirmReset(next)}>
+        <AlertDialog
+          open={confirmReset}
+          onOpenChange={(next) => !resetMutation.isPending && setConfirmReset(next)}
+        >
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-start gap-2">
@@ -248,7 +278,11 @@ export const TabPromotionCriteria = forwardRef<PromotionCriteriaHandle, TabPromo
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel variant="outline" color="neutral" disabled={resetMutation.isPending}>
+              <AlertDialogCancel
+                variant="outline"
+                color="neutral"
+                disabled={resetMutation.isPending}
+              >
                 <XIcon data-icon="inline-start" />
                 Cancelar
               </AlertDialogCancel>
@@ -301,6 +335,8 @@ interface PromotionCriteriaFormProps {
   curriculumNodes: CurriculumNodeOption[]
   subjectLabel: string
   onDirtyChange?: (dirty: boolean) => void
+  // Pk de los requisitos propios guardados, por nombre en minúsculas (Regla 105).
+  ownRequirementIds?: Map<string, number>
 }
 
 const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, PromotionCriteriaFormProps>(
@@ -316,6 +352,7 @@ const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, PromotionCrite
       curriculumNodes,
       subjectLabel,
       onDirtyChange,
+      ownRequirementIds,
     },
     ref,
   ) {
@@ -342,7 +379,6 @@ const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, PromotionCrite
         },
       },
     })
-
 
     const form = useAppForm({
       defaultValues: initialValues,
@@ -481,44 +517,64 @@ const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, PromotionCrite
                   )}
                 </form.Field>
               </div>
+
+              <div className="md:col-span-2">
+                <form.Field name="complementaryForPromotion">
+                  {(field) => (
+                    <MarcoOpciones
+                      id="complementary-for-promotion"
+                      label="Exigir aprobar la formación de la matrícula complementaria para promover"
+                      required
+                      descripcion="Con Sí, la matrícula principal de quien tiene matrícula complementaria espera su resultado y no se promueve si quedó Reprobado."
+                    >
+                      <label className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed has-disabled:opacity-60">
+                        <Switch
+                          round
+                          aria-labelledby="complementary-for-promotion-label"
+                          checked={Boolean(field.state.value)}
+                          disabled={readOnly}
+                          onCheckedChange={(checked) => field.handleChange(checked)}
+                        />
+                        {field.state.value ? "Sí" : "No"}
+                      </label>
+                    </MarcoOpciones>
+                  )}
+                </form.Field>
+              </div>
             </div>
           </FormSection>
 
           <FormSection title="Aprobación por rendimiento académico">
             <form.Field name="applyAverageApproval">
               {(field) => (
-                <fieldset className="mb-5 flex flex-col gap-2">
-                  <legend className="mb-2 text-sm">
-                    ¿Aplica la aprobación por rendimiento académico?
-                    <span className="text-red"> *</span>
-                  </legend>
-                  <RadioGroup
-                    disabled={readOnly}
-                    className="flex items-center gap-6"
-                    value={field.state.value ? "si" : "no"}
-                    onValueChange={(value) => {
-                      const applies = value === "si"
-                      field.handleChange(applies)
-                      // Con No vuelven a su valor predeterminado (Regla 39).
-                      if (!applies) {
-                        form.setFieldValue("basePercentage", DEFAULTS.basePercentage)
-                        form.setFieldValue(
-                          "minimumSubjectPercentage",
-                          DEFAULTS.minimumSubjectPercentage,
-                        )
-                      }
-                    }}
+                <div className="mb-5">
+                  <MarcoOpciones
+                    id="apply-average-approval"
+                    label="¿Aplica la aprobación por rendimiento académico?"
+                    required
                   >
-                    <label className="flex items-center gap-2 text-sm">
-                      <RadioGroupItem value="si" />
-                      Sí
+                    <label className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed has-disabled:opacity-60">
+                      <Switch
+                        round
+                        aria-labelledby="apply-average-approval-label"
+                        checked={Boolean(field.state.value)}
+                        disabled={readOnly}
+                        onCheckedChange={(applies) => {
+                          field.handleChange(applies)
+                          // Con No vuelven a su valor predeterminado (Regla 39).
+                          if (!applies) {
+                            form.setFieldValue("basePercentage", DEFAULTS.basePercentage)
+                            form.setFieldValue(
+                              "minimumSubjectPercentage",
+                              DEFAULTS.minimumSubjectPercentage,
+                            )
+                          }
+                        }}
+                      />
+                      {field.state.value ? "Sí" : "No"}
                     </label>
-                    <label className="flex items-center gap-2 text-sm">
-                      <RadioGroupItem value="no" />
-                      No
-                    </label>
-                  </RadioGroup>
-                </fieldset>
+                  </MarcoOpciones>
+                </div>
               )}
             </form.Field>
 
@@ -550,7 +606,9 @@ const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, PromotionCrite
             </div>
           </FormSection>
 
-          <FormSection title={`Área/${subjectLabelPlural.toLowerCase()} obligatorias para la aprobación`}>
+          <FormSection
+            title={`Área/${subjectLabelPlural.toLowerCase()} obligatorias para la aprobación`}
+          >
             <form.Field name="requiredSubjects">
               {(field) => (
                 <form.Subscribe selector={(state) => state.values.curriculumNode}>
@@ -587,6 +645,7 @@ const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, PromotionCrite
                             complementary={complementary}
                             norm={norm}
                             own={own}
+                            ownIds={ownRequirementIds}
                           />
                         )}
                       </form.Field>
@@ -596,7 +655,6 @@ const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, PromotionCrite
               </form.Field>
             </FormSection>
           )}
-
 
           <AlertDialog
             open={pendingNode != null}
@@ -667,9 +725,10 @@ function RequiredSubjectsField({
   )
 }
 
-// Requisitos de grado (Regla 105): los de la norma se marcan en la lista y los
-// propios (3 a 80 caracteres, únicos, hasta 10) se escriben abajo y quedan
-// marcados; desmarcar uno propio lo quita. Lo marcado se ve como chips.
+// Requisitos de grado (Regla 105): los de la norma siempre aplican y se ven fijos;
+// los propios (3 a 80 caracteres, únicos, hasta 10) se escriben abajo y quedan
+// marcados; desmarcar uno propio lo quita. Uno ya guardado se renombra al momento
+// para conservar lo marcado por estudiante. Lo marcado se ve como chips.
 const COMPLEMENTARY_KEY = "__complementaria__"
 
 interface RequirementRow {
@@ -683,10 +742,12 @@ function GradeRequirementsField({
   complementary,
   norm,
   own,
+  ownIds,
 }: {
   complementary: AnyFieldApi
   norm: AnyFieldApi
   own: AnyFieldApi
+  ownIds?: Map<string, number>
 }) {
   // Solo lectura: la lista se puede abrir para consultar, pero no se marca ni se agrega.
   const disabled = useFormDisabled()
@@ -696,6 +757,28 @@ function GradeRequirementsField({
   const normValue = norm.state.value as string[]
   const ownItems = own.state.value as string[]
   const isFull = ownItems.length >= PROMOTION_REQUIREMENTS_MAX
+  const { notify } = useNotify()
+  const [renaming, setRenaming] = useState<{ id: number; from: string; value: string } | null>(null)
+  const renameMutation = useRenameGradeRequirement({
+    mutationConfig: {
+      onSuccess: (_data, { name }) => {
+        if (renaming) own.handleChange(ownItems.map((i) => (i === renaming.from ? name.trim() : i)))
+        setRenaming(null)
+        notify("Requisito renombrado.")
+      },
+      onError: (e) => setError(getErrorMessage(e)),
+    },
+  })
+
+  function saveRename() {
+    if (!renaming) return
+    const name = renaming.value.trim()
+    if (name.length < 3 || name.length > 80) {
+      setError("El requisito debe tener entre 3 y 80 caracteres.")
+      return
+    }
+    renameMutation.mutate({ id: renaming.id, name })
+  }
 
   // Orden de la lista: la norma, la complementaria y luego los propios.
   const rows: RequirementRow[] = [
@@ -722,7 +805,7 @@ function GradeRequirementsField({
 
   function toggle(row: RequirementRow, checked: boolean) {
     if (row.kind === "norm") {
-      norm.handleChange(checked ? [...normValue, row.key] : normValue.filter((c) => c !== row.key))
+      return
     } else if (row.kind === "complementary") {
       complementary.handleChange(checked)
     } else if (!checked) {
@@ -757,15 +840,17 @@ function GradeRequirementsField({
               selected.map((row) => (
                 <Badge key={row.key} variant="soft" color="info" className="gap-1 pr-1">
                   {row.label}
-                  <button
-                    type="button"
-                    aria-label={`Quitar ${row.label}`}
-                    onClick={() => toggle(row, false)}
-                    disabled={disabled}
-                    className="grid size-5 place-items-center rounded-full opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                  >
-                    <XIcon className="size-3.5" />
-                  </button>
+                  {row.kind !== "norm" && (
+                    <button
+                      type="button"
+                      aria-label={`Quitar ${row.label}`}
+                      onClick={() => toggle(row, false)}
+                      disabled={disabled}
+                      className="grid size-5 place-items-center rounded-full opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <XIcon className="size-3.5" />
+                    </button>
+                  )}
                 </Badge>
               ))
             )}
@@ -784,18 +869,88 @@ function GradeRequirementsField({
         {open && (
           <div className="border-t border-input">
             <ul className="flex flex-col py-1">
-              {rows.map((row) => (
-                <li key={row.key}>
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50">
-                    <Checkbox
-                      disabled={disabled}
-                      checked={row.checked}
-                      onCheckedChange={(checked) => toggle(row, Boolean(checked))}
-                    />
-                    {row.label}
-                  </label>
-                </li>
-              ))}
+              {rows.map((row) => {
+                const savedId =
+                  row.kind === "own" ? ownIds?.get(row.label.trim().toLowerCase()) : undefined
+                if (renaming && savedId === renaming.id) {
+                  return (
+                    <li key={row.key} className="flex items-center gap-2 px-3 py-1">
+                      <Input
+                        aria-label={`Nuevo nombre de ${row.label}`}
+                        maxLength={80}
+                        value={renaming.value}
+                        onChange={(e) => {
+                          setRenaming({
+                            ...renaming,
+                            value: toPeriodoLongTextInput(e.target.value),
+                          })
+                          setError(null)
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault()
+                            saveRename()
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        color="neutral"
+                        onClick={() => setRenaming(null)}
+                      >
+                        <XIcon data-icon="inline-start" />
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        color="primary"
+                        disabled={renameMutation.isPending}
+                        onClick={saveRename}
+                      >
+                        <CheckIcon data-icon="inline-start" />
+                        Guardar
+                      </Button>
+                    </li>
+                  )
+                }
+                return (
+                  <li key={row.key} className="flex items-center">
+                    <label
+                      className={cn(
+                        "flex flex-1 items-center gap-3 px-3 py-2 text-sm",
+                        row.kind === "norm" ? "cursor-default" : "cursor-pointer hover:bg-muted/50",
+                      )}
+                    >
+                      <Checkbox
+                        // Los de la norma siempre aplican y no se configuran (5.5).
+                        disabled={disabled || row.kind === "norm"}
+                        checked={row.checked}
+                        onCheckedChange={(checked) => toggle(row, Boolean(checked))}
+                      />
+                      {row.label}
+                    </label>
+                    {savedId != null && !disabled && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        color="neutral"
+                        size="icon-sm"
+                        className="mr-2"
+                        aria-label={`Cambiar el nombre de ${row.label}`}
+                        title="Cambiar el nombre"
+                        onClick={() =>
+                          setRenaming({ id: savedId, from: row.label, value: row.label })
+                        }
+                      >
+                        <PencilIcon />
+                      </Button>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
             <div className="flex flex-col gap-1 border-t border-input p-3">
               <div className="flex items-start gap-2">
@@ -832,7 +987,13 @@ function GradeRequirementsField({
                     />
                   </div>
                 </Field>
-                <Button type="button" color="primary" disabled={isFull || disabled} onClick={add} className="h-10">
+                <Button
+                  type="button"
+                  color="primary"
+                  disabled={isFull || disabled}
+                  onClick={add}
+                  className="h-10"
+                >
                   <PlusIcon data-icon="inline-start" />
                   Agregar
                 </Button>

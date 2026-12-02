@@ -28,7 +28,7 @@ export interface AcademicCalendarFilters {
 export const EMPTY_CALENDAR_FILTERS: AcademicCalendarFilters = { search: "", origin: "", type: "" }
 
 const ORIGIN_OPTIONS: QueryOption[] = [
-  { value: "FESTIVO", label: "Festivo" },
+  { value: "FESTIVO", label: "Oficial" },
   { value: "REGISTRADO", label: "Registrado" },
 ]
 const TYPE_OPTIONS: QueryOption[] = Object.entries(CALENDAR_ENTRY_TYPE_LABELS).map(

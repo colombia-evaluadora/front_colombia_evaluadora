@@ -14,7 +14,7 @@ import {
 type Notifier = (message: string, options?: NotifyOptions) => void
 
 // Lo usa el Guardar del encabezado del período, como Criterios de evaluación.
-// `save` avisa con el `notify` de la página y devuelve false si el valor no
+// `save` avisa con el `notify` de la página y devuelve false si algún valor no
 // es válido o si el back rechazó.
 export interface PlazoAvisoAsistenciaHandle {
   save: (notify: Notifier) => Promise<boolean>
@@ -28,20 +28,29 @@ interface PlazoAvisoAsistenciaFieldProps {
   onDirtyChange?: (dirty: boolean) => void
 }
 
-/** Regla 109.3: "Plazo del aviso de asistencia sin registrar", en días hábiles
- *  (0 a 30, 2 por defecto). Pasado el plazo, la clase Pendiente avisa al
- *  Responsable de enseñanza y al Supervisor de sede. */
+const MIN = 1
+const MAX = 10
+const fuera = (valor: string) => valor === "" || Number(valor) < MIN || Number(valor) > MAX
+
+/** Parámetros del calendario (Sección 5.8), en días hábiles de 1 a 10:
+ *  - Plazo del aviso de asistencia sin registrar (2 por defecto, Regla 109.3).
+ *  - Plazo para que el acudiente informe una ausencia (3 por defecto, Gestión
+ *    Académica, Regla 123). */
 export const PlazoAvisoAsistenciaField = forwardRef<
   PlazoAvisoAsistenciaHandle,
   PlazoAvisoAsistenciaFieldProps
 >(function PlazoAvisoAsistenciaField({ academicPeriodId, readOnly, onDirtyChange }, ref) {
-  const { data: plazo, isPending } = usePlazoAvisoAsistenciaQuery(academicPeriodId)
+  const { data: plazos, isPending } = usePlazoAvisoAsistenciaQuery(academicPeriodId)
   const save = useSavePlazoAvisoAsistencia(academicPeriodId)
-  const [draft, setDraft] = useState<string | null>(null)
-  const valor = draft ?? (plazo != null ? String(plazo) : "")
-  const numero = Number(valor)
-  const invalido = valor === "" || numero > 30
-  const cambiado = draft != null && numero !== plazo
+  const [draftAviso, setDraftAviso] = useState<string | null>(null)
+  const [draftAusencia, setDraftAusencia] = useState<string | null>(null)
+  const aviso = draftAviso ?? (plazos != null ? String(plazos.aviso) : "")
+  const ausencia = draftAusencia ?? (plazos != null ? String(plazos.ausencia) : "")
+  const invalidoAviso = fuera(aviso)
+  const invalidoAusencia = fuera(ausencia)
+  const cambiado =
+    (draftAviso != null && Number(aviso) !== plazos?.aviso) ||
+    (draftAusencia != null && Number(ausencia) !== plazos?.ausencia)
 
   useEffect(() => {
     onDirtyChange?.(cambiado)
@@ -49,19 +58,24 @@ export const PlazoAvisoAsistenciaField = forwardRef<
   // Al desmontar (cambio de período) ya no hay nada pendiente.
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
 
+  function discard() {
+    setDraftAviso(null)
+    setDraftAusencia(null)
+  }
+
   useImperativeHandle(ref, () => ({
     save: async (notify) => {
       if (!cambiado) return true
-      if (invalido) {
-        notify("El plazo del aviso de asistencia debe estar entre 0 y 30 días hábiles.", {
+      if (invalidoAviso || invalidoAusencia) {
+        notify(`Los plazos del calendario deben estar entre ${MIN} y ${MAX} días hábiles.`, {
           variant: "error",
         })
         return false
       }
       try {
-        await save.mutateAsync(numero)
-        setDraft(null)
-        notify("Se actualizó el plazo del aviso de asistencia.", { variant: "success" })
+        await save.mutateAsync({ aviso: Number(aviso), ausencia: Number(ausencia) })
+        discard()
+        notify("Se actualizaron los plazos del calendario.", { variant: "success" })
         return true
       } catch (error) {
         notify(getErrorMessage(error), { variant: "error" })
@@ -69,29 +83,64 @@ export const PlazoAvisoAsistenciaField = forwardRef<
       }
     },
     isDirty: () => cambiado,
-    discard: () => setDraft(null),
+    discard,
   }))
 
+  const disabled = readOnly || isPending || save.isPending
+
   return (
-    <Field variant="outlined" className="w-full max-w-sm" data-invalid={(invalido && draft != null) || undefined}>
-      <FieldLabel htmlFor="plazo-aviso-asistencia">Plazo del aviso de asistencia sin registrar (días hábiles)</FieldLabel>
-      {/* Se guarda con el Guardar del período.
-          `type="number"` (con flechas) vale aquí: PLAZO_AVISO_ASISTENCIA es SMALLINT, no VARCHAR. */}
-      <Input
-        id="plazo-aviso-asistencia"
-        type="number"
-        min={0}
-        max={30}
-        step={1}
+    <div className="flex flex-wrap gap-4">
+      <Field
         variant="outlined"
-        className="tabular-nums"
-        inputMode="numeric"
-        value={valor}
-        disabled={readOnly || isPending || save.isPending}
-        aria-invalid={invalido || undefined}
-        onChange={(e) => setDraft(toDigitsOnly(e.target.value, 2))}
-      />
-      {invalido && draft != null && <FieldError>Entre 0 y 30 días hábiles.</FieldError>}
-    </Field>
+        className="w-full max-w-sm"
+        data-invalid={(invalidoAviso && draftAviso != null) || undefined}
+      >
+        <FieldLabel htmlFor="plazo-aviso-asistencia">
+          Plazo del aviso de asistencia sin registrar (días hábiles)<span className="text-red"> *</span>
+        </FieldLabel>
+        {/* Se guardan con el Guardar del período. `type="number"` vale aquí: son SMALLINT, no VARCHAR. */}
+        <Input
+          id="plazo-aviso-asistencia"
+          type="number"
+          min={MIN}
+          max={MAX}
+          step={1}
+          variant="outlined"
+          className="tabular-nums"
+          inputMode="numeric"
+          value={aviso}
+          disabled={disabled}
+          aria-invalid={invalidoAviso || undefined}
+          onChange={(e) => setDraftAviso(toDigitsOnly(e.target.value, 2))}
+        />
+        {invalidoAviso && draftAviso != null && <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>}
+      </Field>
+      <Field
+        variant="outlined"
+        className="w-full max-w-sm"
+        data-invalid={(invalidoAusencia && draftAusencia != null) || undefined}
+      >
+        <FieldLabel htmlFor="plazo-ausencia-acudiente">
+          Plazo para que el acudiente informe una ausencia (días hábiles)<span className="text-red"> *</span>
+        </FieldLabel>
+        <Input
+          id="plazo-ausencia-acudiente"
+          type="number"
+          min={MIN}
+          max={MAX}
+          step={1}
+          variant="outlined"
+          className="tabular-nums"
+          inputMode="numeric"
+          value={ausencia}
+          disabled={disabled}
+          aria-invalid={invalidoAusencia || undefined}
+          onChange={(e) => setDraftAusencia(toDigitsOnly(e.target.value, 2))}
+        />
+        {invalidoAusencia && draftAusencia != null && (
+          <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>
+        )}
+      </Field>
+    </div>
   )
 })

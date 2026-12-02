@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import { CheckIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, ProhibitIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -23,6 +23,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useDeleteStudyPlanItem } from "@/features/establishment/academic-period/api/mutations/delete-study-plan"
 import { useDeleteSubject } from "@/features/establishment/academic-period/api/mutations/delete-subject"
 import { checkPlanDeleteRestrictions } from "@/features/establishment/academic-period/api/mutations/check-plan-delete-restrictions"
+import { useStudyPlanRemovePreviewQuery } from "@/features/establishment/academic-period/api/query/use-study-plan-enrollment"
 import type { StudyPlanItem } from "@/features/establishment/academic-period/api/types/study-plan"
 
 interface DeleteStudyPlanDialogProps {
@@ -30,9 +31,12 @@ interface DeleteStudyPlanDialogProps {
   subjectLabel?: string
 }
 
-type PendingAction = "eliminar" | "remover" | null
+type PendingAction = "eliminar" | null
 
-export function DeleteStudyPlanDialog({ item, subjectLabel = "Asignatura" }: DeleteStudyPlanDialogProps) {
+export function DeleteStudyPlanDialog({
+  item,
+  subjectLabel = "Asignatura",
+}: DeleteStudyPlanDialogProps) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<PendingAction>(null)
   const [isProcessing, setIsProcessing] = useState(false)
@@ -42,6 +46,12 @@ export function DeleteStudyPlanDialog({ item, subjectLabel = "Asignatura" }: Del
   const [blockedReason, setBlockedReason] = useState<string | null>(null)
   const { notify } = useNotify()
   const subjectWord = subjectLabel.toLowerCase()
+  // Regla 98: con estudiantes que la tienen matriculada no se quita; si no, la
+  // confirmación dice cuántas asignaciones académicas se eliminan.
+  const preview = useStudyPlanRemovePreviewQuery(item.codigo, open)
+  const matriculados = preview.data?.matriculados ?? 0
+  const asignaciones = preview.data?.asignaciones ?? 0
+  const blockedByEnrollment = matriculados > 0
 
   const deleteStudyPlanItem = useDeleteStudyPlanItem()
   const deleteSubject = useDeleteSubject()
@@ -114,7 +124,7 @@ export function DeleteStudyPlanDialog({ item, subjectLabel = "Asignatura" }: Del
       if (planResult.status === "error") {
         notify(planResult.message, { variant: "error" })
       } else {
-        notify(`${item.asignatura} se quitó de este plan de estudio.`)
+        notify(`${item.asignatura} se quitó del plan de estudio.`)
       }
     } catch (error) {
       notify(getErrorMessage(error), { variant: "error" })
@@ -135,7 +145,9 @@ export function DeleteStudyPlanDialog({ item, subjectLabel = "Asignatura" }: Del
       <Tooltip>
         <TooltipTrigger
           render={
-            <AlertDialogTrigger render={<Button variant="ghost" color="destructive" size="icon-sm" />} />
+            <AlertDialogTrigger
+              render={<Button variant="ghost" color="destructive" size="icon-sm" />}
+            />
           }
         >
           <span className="sr-only">Eliminar {subjectWord}</span>
@@ -147,71 +159,88 @@ export function DeleteStudyPlanDialog({ item, subjectLabel = "Asignatura" }: Del
         <AlertDialogOverlay forceRender className="bg-black/30" />
       </AlertDialogPortal>
       <AlertDialogContent>
-        {pending === null ? (
+        {checkingBlock || preview.isPending ? (
+          <div className="flex justify-center py-8 text-muted-foreground">
+            <SpinnerIcon className="animate-spin" />
+            <span className="sr-only">Revisando la {subjectWord}</span>
+          </div>
+        ) : blockedByEnrollment ? (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>{item.asignatura}</AlertDialogTitle>
+              <AlertDialogTitle className="flex items-start gap-2">
+                <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
+                No se puede quitar {item.asignatura} del plan de estudio
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                {!canRemove
-                  ? `No se puede remover ni eliminar: ${blockedReason}.`
-                  : blockedReason
-                    ? `No se puede eliminar por completo: ${blockedReason}. "Remover" solo la quita de este plan, conservándola para reutilizarla.`
-                    : `"Eliminar" la borra por completo. "Remover" solo la quita de este plan, conservándola para reutilizarla. Ninguna de las dos se puede deshacer.`}
+                <strong>
+                  {matriculados} {matriculados === 1 ? "estudiante" : "estudiantes"}
+                </strong>{" "}
+                de {preview.data?.grado || "este grado"}{" "}
+                {matriculados === 1 ? "la tiene" : "la tienen"} matriculada en Cobertura educativa.
+                Quítesela antes de quitarla del plan.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogAction onClick={resetAndClose}>
+                <CheckIcon data-icon="inline-start" />
+                Entendido
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </>
+        ) : pending === null ? (
+          <>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Quitar {item.asignatura} del plan de estudio</AlertDialogTitle>
+              <AlertDialogDescription>
+                {asignaciones > 0
+                  ? `Se eliminarán ${asignaciones} ${asignaciones === 1 ? "asignación académica" : "asignaciones académicas"}. Lo registrado en Gestión Académica quedará sin propietario y los Responsables de enseñanza no podrán consultarlo hasta que se haga una nueva asignación.`
+                  : `Se quitará ${item.asignatura} del plan de estudio de ${preview.data?.grado || "este grado"}; seguirá en el catálogo del período.`}
+                {!canDelete && blockedReason
+                  ? ` No se puede eliminar del catálogo: ${blockedReason}.`
+                  : ""}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel variant="outline" color="neutral">
                 <XIcon data-icon="inline-start" />
-                Cerrar
+                Cancelar
               </AlertDialogCancel>
               <Button
+                variant="outline"
                 color="destructive"
-                disabled={checkingBlock || !canDelete}
+                disabled={!canDelete}
                 title={!canDelete ? (blockedReason ?? undefined) : undefined}
                 onClick={() => setPending("eliminar")}
               >
                 <TrashIcon data-icon="inline-start" />
-                Eliminar
+                Eliminar del catálogo
               </Button>
               <Button
                 color="destructive"
-                className="opacity-70"
-                disabled={checkingBlock || !canRemove}
-                title={!canRemove ? (blockedReason ?? undefined) : undefined}
-                onClick={() => setPending("remover")}
+                disabled={!canRemove || isProcessing}
+                onClick={handleQuitar}
               >
-                <CheckIcon data-icon="inline-start" />
-                Remover
+                {isProcessing ? (
+                  <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <TrashIcon data-icon="inline-start" />
+                )}
+                Quitar
               </Button>
             </AlertDialogFooter>
           </>
         ) : (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+              <AlertDialogTitle>Eliminar {item.asignatura} del catálogo</AlertDialogTitle>
               <AlertDialogDescription>
-                {pending === "eliminar"
-                  ? `Vas a eliminar ${item.asignatura} por completo. Esta acción no se puede deshacer.`
-                  : `Vas a remover ${item.asignatura} de este plan de estudio. Esta acción no se puede deshacer.`}
+                Se quitará del plan de estudio y se eliminará del catálogo de asignaturas del
+                período. Esta acción no se puede deshacer.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogAction
-                color="destructive"
-                className={pending === "remover" ? "opacity-70" : undefined}
-                disabled={isProcessing}
-                aria-busy={isProcessing}
-                onClick={pending === "eliminar" ? handleEliminar : handleQuitar}
-              >
-                {isProcessing ? (
-                  <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-                ) : (
-                  <CheckIcon data-icon="inline-start" />
-                )}
-                Sí, {pending === "eliminar" ? "eliminar" : "remover"}
-              </AlertDialogAction>
               <Button
-                variant="fill"
+                variant="outline"
                 color="neutral"
                 disabled={isProcessing}
                 onClick={() => setPending(null)}
@@ -219,6 +248,19 @@ export function DeleteStudyPlanDialog({ item, subjectLabel = "Asignatura" }: Del
                 <XIcon data-icon="inline-start" />
                 Volver
               </Button>
+              <AlertDialogAction
+                color="destructive"
+                disabled={isProcessing}
+                aria-busy={isProcessing}
+                onClick={handleEliminar}
+              >
+                {isProcessing ? (
+                  <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <TrashIcon data-icon="inline-start" />
+                )}
+                Eliminar
+              </AlertDialogAction>
             </AlertDialogFooter>
           </>
         )}

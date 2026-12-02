@@ -39,6 +39,8 @@ interface PromotionCriteriaRow {
   requisito_complementaria?: "S" | "N" | null
   requisitos_propios?: string[] | null
   requisitos_norma?: string[] | null
+  exigir_complementaria?: "S" | "N" | null
+  requisitos_propios_ids?: number[] | null
 }
 
 interface PromotionCriteriaResponse {
@@ -59,9 +61,11 @@ export function toPromotionCriteria(row: PromotionCriteriaRow): PromotionCriteri
       .map((o) => (o.type === "subject" ? o.subjectId : o.areaId))
       .filter((id): id is number => id != null),
     complementaryRequired: row.requisito_complementaria === "S",
-    // Sin la columna, todos los de la norma (antes siempre aplicaban).
-    normRequirements: row.requisitos_norma ?? NORM_REQUIREMENTS.map((r) => r.code),
+    // Los de la norma siempre aplican y no se configuran (5.5).
+    normRequirements: NORM_REQUIREMENTS.map((r) => r.code),
     ownRequirements: row.requisitos_propios ?? [],
+    ownRequirementIds: (row.requisitos_propios_ids ?? []).map(Number),
+    complementaryForPromotion: row.exigir_complementaria === "S",
   }
 }
 

@@ -62,8 +62,8 @@ export function createAcademicAssignmentColumns({
     {
       id: "docente",
       accessorKey: "docente",
-      meta: { label: "Docente" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Docente" />,
+      meta: { label: "Responsable de enseñanza" },
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Responsable de enseñanza" />,
       cell: ({ row }) => (
         <span className="flex flex-wrap items-center gap-2">
           {row.original.docente}

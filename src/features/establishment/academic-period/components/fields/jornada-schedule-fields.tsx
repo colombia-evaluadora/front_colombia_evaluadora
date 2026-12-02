@@ -34,7 +34,7 @@ const SCHEDULE_DEFAULTS: JornadaScheduleValues = {
 // hora de clase calculada (Regla 32).
 export const JornadaScheduleFields = withForm({
   defaultValues: SCHEDULE_DEFAULTS,
-  props: { blocksLabel: "Número de bloques de la jornada" },
+  props: { blocksLabel: "Bloques de la jornada" },
   render: function Render({ form, blocksLabel }) {
     const disabled = useFormDisabled()
     const schedule = useSelector(form.store, (state) => ({
@@ -55,12 +55,17 @@ export const JornadaScheduleFields = withForm({
       schedule.blocks,
       schedule.breaks,
     )
-    // Al inicio, después de los bloques 1 a N − 1 y al final (Regla 28).
-    const locationOptions = [
+    // Al inicio, después de los bloques 1 a N − 1 y al final (Regla 28). Una
+    // ubicación guardada que ya no existe se sigue mostrando, con su error.
+    const validLocations = [
       "INICIO",
       ...Array.from({ length: Math.max(0, (schedule.blocks ?? 0) - 1) }, (_, i) => String(i + 1)),
       "FINAL",
-    ].map((value) => ({ value, label: getRecesoLocationLabel(value) }))
+    ]
+    const staleLocations = schedule.breaks
+      .map((b) => b.location)
+      .filter((l, i, all) => l && !validLocations.includes(l) && all.indexOf(l) === i)
+    const locationOptions = [...validLocations, ...staleLocations].map((value) => ({ value, label: getRecesoLocationLabel(value) }))
 
     return (
       <>
@@ -135,21 +140,22 @@ export const JornadaScheduleFields = withForm({
                       <form.AppField name={`breaks[${index}].durationMinutes`}>
                         {(field) => (
                           <field.NumberField
-                            label="Duración (min)"
+                            label="Duración"
                             required
                             valueAs="number"
+                            suffix="min"
                             maxDigits={3}
                           />
                         )}
                       </form.AppField>
                       <Field orientation="vertical" variant="outlined" className="w-full">
-                        <FieldLabel htmlFor={`breaks-${index}-time`}>Hora</FieldLabel>
+                        <FieldLabel htmlFor={`breaks-${index}-time`}>Horario calculado</FieldLabel>
                         <Input
                           id={`breaks-${index}-time`}
                           value={
                             recesoTimes[index]
-                              ? `${recesoTimes[index].startTime} – ${recesoTimes[index].endTime}`
-                              : "—"
+                              ? `${recesoTimes[index].startTime} a ${recesoTimes[index].endTime}`
+                              : "— a —"
                           }
                           disabled
                           readOnly
