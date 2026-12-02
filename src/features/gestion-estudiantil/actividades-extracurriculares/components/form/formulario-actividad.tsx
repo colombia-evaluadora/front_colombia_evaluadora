@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
-import { ESTADOS_ACTIVIDAD_FILTRO } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/ui-mappings"
 import { CampoGrados } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/form/campo-grados"
 import {
   DESCRIPCION_MAX,
@@ -17,7 +16,6 @@ import {
   NOMBRE_MAX,
   type ActividadForm,
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/hooks/use-actividad-form"
-import type { EstadoActividad } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
 import { MarcoOpciones } from "@/components/marco-opciones"
 
 /** Campo de texto con etiqueta, contador opcional y ayuda (Field outlined). */
@@ -67,6 +65,19 @@ function CampoTexto({
           {contador && max ? <CharacterCounter value={value} max={max} /> : null}
         </div>
       )}
+    </Field>
+  )
+}
+
+/** Campo de solo lectura con candado: Sede y Jornada al modificar (no cambian). */
+function CampoBloqueado({ id, label, value }: { id: string; label: string; value: string }) {
+  return (
+    <Field orientation="vertical" variant="outlined" className="gap-2">
+      <FieldLabel htmlFor={id}>{label}*</FieldLabel>
+      <div className="relative">
+        <Input id={id} value={value} readOnly className="pr-9" />
+        <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      </div>
     </Field>
   )
 }
@@ -134,6 +145,48 @@ export function FormularioActividad({ f }: { f: ActividadForm }) {
         />
       </div>
 
+      {f.edicion ? (
+        <>
+          <div className="sm:col-span-2">
+            <CampoBloqueado id="actividad-sede" label="Sede educativa" value={f.sedeNombre} />
+          </div>
+          <div className="sm:col-span-2">
+            <CampoBloqueado id="actividad-jornada" label="Jornada" value={f.jornadaNombre} />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="sm:col-span-2">
+            <ComboOpciones
+              id="actividad-sede"
+              label="Sede educativa"
+              required
+              size="default"
+              todos={false}
+              placeholder="Seleccione"
+              value={f.sede}
+              options={f.sedeOpciones}
+              error={f.error("sede")}
+              onChange={f.elegirSede}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <ComboOpciones
+              id="actividad-jornada"
+              label="Jornada"
+              required
+              size="default"
+              todos={false}
+              disabled={!f.sede}
+              placeholder={f.sede ? "Seleccione" : "Elija una sede primero"}
+              value={f.jornada}
+              options={f.jornadaOpciones}
+              error={f.error("jornada")}
+              onChange={f.elegirJornada}
+            />
+          </div>
+        </>
+      )}
       <div className="sm:col-span-2">
         <ComboOpciones
           id="actividad-responsable"
@@ -147,37 +200,6 @@ export function FormularioActividad({ f }: { f: ActividadForm }) {
           options={f.responsableOpciones}
           error={f.error("responsable")}
           onChange={f.setResponsable}
-        />
-      </div>
-
-      <div className="sm:col-span-2">
-        <ComboOpciones
-          id="actividad-sede"
-          label="Sede educativa"
-          required
-          size="default"
-          todos={false}
-          placeholder="Seleccione"
-          disabled={f.edicion}
-          value={f.sede}
-          options={f.sedeOpciones}
-          error={f.error("sede")}
-          onChange={f.elegirSede}
-        />
-      </div>
-      <div className="sm:col-span-2">
-        <ComboOpciones
-          id="actividad-jornada"
-          label="Jornada"
-          required
-          size="default"
-          todos={false}
-          disabled={f.edicion || !f.sede}
-          placeholder={f.sede ? "Seleccione" : "Elija una sede primero"}
-          value={f.jornada}
-          options={f.jornadaOpciones}
-          error={f.error("jornada")}
-          onChange={f.elegirJornada}
         />
       </div>
 
@@ -279,21 +301,6 @@ export function FormularioActividad({ f }: { f: ActividadForm }) {
         </>
       )}
 
-      {!f.edicion && (
-        <div className="sm:col-span-2">
-          <ComboOpciones
-            id="actividad-estado"
-            label="Estado"
-            required
-            size="default"
-            todos={false}
-            value={f.estado}
-            options={ESTADOS_ACTIVIDAD_FILTRO}
-            onChange={(v) => f.setEstado(v as EstadoActividad)}
-          />
-        </div>
-      )}
-
       <div className="sm:col-span-6">
         <TextoLargo
           id="actividad-descripcion"
@@ -304,7 +311,6 @@ export function FormularioActividad({ f }: { f: ActividadForm }) {
           onChange={f.setDescripcion}
         />
       </div>
-      <p className="text-xs text-muted-foreground sm:col-span-6">Los campos marcados con * son obligatorios</p>
     </div>
   )
 }

@@ -12,7 +12,8 @@ export const ESTADOS_ACTIVIDAD_FILTRO: Opcion[] = [
 
 export const ESTADO_ACTIVIDAD_COLOR: Record<EstadoActividad, BadgeColor> = {
   ACTIVA: "success",
-  INACTIVA: "muted",
+  // Etiqueta Inactivo: soft neutral (CLAUDE.md §13).
+  INACTIVA: "neutral",
 }
 
 export const ESTADOS_SERVICIO_SOCIAL_FILTRO: Opcion[] = [

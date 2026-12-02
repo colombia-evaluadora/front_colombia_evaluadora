@@ -1,26 +1,14 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
 
-import {
-  FileDownloadOutlinedIcon,
-  FilePdfIcon,
-  FileXlsIcon,
-  SpinnerIcon,
-  XIcon,
-} from "@/components/ui/icons"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { FileDownloadOutlinedIcon, FilePdfIcon, FileXlsIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -29,6 +17,10 @@ import type { ExportFormat, ExportResult } from "@/features/establishment/instit
 interface ExportDialogProps {
   /** Tooltip y aria-label del botón. */
   label: string
+  /**
+   * Qué se exporta («las actividades con los filtros aplicados»). Ya no hay diálogo intermedio: se conserva para
+   * los lectores de pantalla (descripción accesible del botón).
+   */
   description: ReactNode
   onExport: (format: ExportFormat) => Promise<ExportResult>
   /** Con `count` el botón muestra la cantidad seleccionada. */
@@ -37,13 +29,17 @@ interface ExportDialogProps {
   texto?: string
   onExported?: () => void
   errorMessage?: string
-  /** Abierto encima de otro Dialog: necesita su propio overlay. */
+  /** Antes abría un Dialog encima de otro; el menú desplegable ya no lo necesita. Se ignora. */
   nested?: boolean
   disabled?: boolean
   /** Reemplaza al `label` solo en el tooltip (p. ej. el aviso de "solo en línea"). */
   tooltip?: string | null
 }
 
+/**
+ * «Exportar» de todo el proyecto: un menú desplegable Excel / PDF, sin diálogo intermedio (como Matrícula, LIS.4/LIS.5).
+ * Exporta con los filtros o la selección de la pantalla y avisa el resultado.
+ */
 export function ExportDialog({
   label,
   description,
@@ -52,11 +48,9 @@ export function ExportDialog({
   texto,
   onExported,
   errorMessage,
-  nested = false,
   disabled = false,
   tooltip,
 }: ExportDialogProps) {
-  const [open, setOpen] = useState(false)
   const { notify } = useNotify()
 
   const exportar = useMutation({
@@ -67,7 +61,6 @@ export function ExportDialog({
         return
       }
       notify(result.message)
-      setOpen(false)
       onExported?.()
     },
     onError: (error) => {
@@ -75,23 +68,29 @@ export function ExportDialog({
     },
   })
 
-  // Ambos botones comparten la mutación: `variables` dice cuál disparó el spinner.
-  const pendingFormat = exportar.isPending ? exportar.variables : undefined
   const seleccion = count != null
+  const icono = exportar.isPending ? (
+    <SpinnerIcon data-icon="inline-start" className="animate-spin" aria-hidden="true" />
+  ) : (
+    <FileDownloadOutlinedIcon data-icon="inline-start" aria-hidden="true" />
+  )
+  const descripcion = typeof description === "string" ? description : undefined
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <DropdownMenu>
       <Tooltip>
         <TooltipTrigger
           render={
-            <DialogTrigger
+            <DropdownMenuTrigger
               render={
                 <Button
+                  type="button"
                   variant="outline"
-                  color="muted"
+                  color="neutral"
                   size={seleccion || texto ? "sm" : "icon-sm"}
                   aria-label={label}
-                  disabled={disabled}
+                  aria-description={descripcion}
+                  disabled={disabled || exportar.isPending}
                 />
               }
             />
@@ -99,71 +98,34 @@ export function ExportDialog({
         >
           {seleccion ? (
             <>
-              <FileDownloadOutlinedIcon data-icon="inline-start" aria-hidden="true" />
+              {icono}
               <span aria-hidden="true" className="tabular-nums">
                 ({count})
               </span>
             </>
           ) : texto ? (
             <>
-              <FileDownloadOutlinedIcon data-icon="inline-start" aria-hidden="true" />
+              {icono}
               {texto}
             </>
+          ) : exportar.isPending ? (
+            <SpinnerIcon className="animate-spin" />
           ) : (
             <FileDownloadOutlinedIcon />
           )}
         </TooltipTrigger>
         <TooltipContent>{tooltip ?? label}</TooltipContent>
       </Tooltip>
-      {nested && (
-        <DialogPortal>
-          <DialogOverlay forceRender className="bg-black/30" />
-        </DialogPortal>
-      )}
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>Exportar</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" color="neutral" size="sm" type="button" />}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </DialogClose>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button
-              size="sm"
-              type="button"
-              variant="outline"
-              disabled={exportar.isPending}
-              aria-busy={pendingFormat === "excel"}
-              onClick={() => exportar.mutate("excel")}
-            >
-              {pendingFormat === "excel" ? (
-                <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-              ) : (
-                <FileXlsIcon data-icon="inline-start" />
-              )}
-              Excel
-            </Button>
-            <Button
-              size="sm"
-              type="button"
-              color="primary"
-              disabled={exportar.isPending}
-              aria-busy={pendingFormat === "pdf"}
-              onClick={() => exportar.mutate("pdf")}
-            >
-              {pendingFormat === "pdf" ? (
-                <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-              ) : (
-                <FilePdfIcon data-icon="inline-start" />
-              )}
-              PDF
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => exportar.mutate("excel")}>
+          <FileXlsIcon />
+          Excel
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => exportar.mutate("pdf")}>
+          <FilePdfIcon />
+          PDF
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

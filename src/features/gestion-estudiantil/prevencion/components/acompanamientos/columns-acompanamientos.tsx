@@ -1,7 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -79,11 +78,6 @@ export function buildColumnsAcompanamientos({ tipo, onAccion }: ColumnasAcompOpc
     {
       ...columnaAcomp("estudiante", "Estudiante"),
       accessorKey: "estudiante_nombre",
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-          {row.original.estudiante_nombre}
-        </Button>
-      ),
     },
     {
       ...columna("contexto", "Contexto"),
@@ -147,11 +141,6 @@ export function buildColumnsReportesConsumo(
     {
       ...columnaReporte("estudiante", "Estudiante"),
       accessorKey: "estudiante_nombre",
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-          {row.original.estudiante_nombre}
-        </Button>
-      ),
     },
     {
       ...columna("contexto", "Contexto"),

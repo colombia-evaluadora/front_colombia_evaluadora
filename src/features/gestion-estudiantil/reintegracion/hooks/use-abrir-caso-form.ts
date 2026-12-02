@@ -90,6 +90,22 @@ export function useAbrirCasoForm() {
     setProfesional("")
   }
 
+  // «Guardar sin cambios = deshabilitado» (CLAUDE.md §13): el formulario abre vacío; cualquier dato elegido o escrito
+  // cuenta como cambio y «Cancelar» lo vuelve a dejar vacío.
+  const hayCambios =
+    matricula !== "" || motivo !== "" || profesional !== "" || alta || JSON.stringify(razones) !== JSON.stringify(RAZONES_VACIAS)
+  const deshacer = () => {
+    setMatricula("")
+    setTexto("")
+    setMotivo("")
+    setProfesional("")
+    setAlta(false)
+    setRazones(RAZONES_VACIAS)
+    setErrorCasoAbierto(null)
+    s.setIntento(false)
+    s.setError(null)
+  }
+
   const errores: Partial<Record<"matricula" | "motivo" | "otraRazon" | "profesional", string>> = {}
   if (!matricula) errores.matricula = "El estudiante es obligatorio."
   else if (elegida?.caso_abierto) errores.matricula = `${elegida.estudiante_nombre} ya tiene un caso de reintegración abierto.`
@@ -159,5 +175,7 @@ export function useAbrirCasoForm() {
     errorBackend: s.error,
     pending: mut.isPending,
     guardar,
+    hayCambios,
+    deshacer,
   }
 }

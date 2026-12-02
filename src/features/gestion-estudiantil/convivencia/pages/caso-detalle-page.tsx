@@ -1,6 +1,4 @@
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -23,12 +21,8 @@ function CasoDetalleContent({ caso }: { caso: CasoDetalle }) {
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          description={
-            <Button variant="ghost" color="neutral" size="sm" onClick={detalle.volver}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              Volver a Convivencia
-            </Button>
-          }
+          ruta="Convivencia"
+          onVolver={detalle.volver}
           action={caso.acceso_completo && !esFinal(caso.estado_codigo) && <AccionesDetalle caso={caso} detalle={detalle} />}
         >
           <span className="flex flex-wrap items-center gap-2">

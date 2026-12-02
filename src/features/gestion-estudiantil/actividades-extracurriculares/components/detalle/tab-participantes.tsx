@@ -1,6 +1,6 @@
 "use no memo"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { optionTerm } from "@/components/search/query-syntax"
 
@@ -58,7 +58,7 @@ function columnas(puedeRetirar: boolean, onRetirar: (p: ParticipanteRow) => void
       accessorKey: "estado_nombre",
       cell: ({ row }) => (
         <Badge variant="soft" color={COLOR_ESTADO[row.original.estado_valor] ?? "muted"}>
-          <span>{row.original.estado_nombre}</span>
+          {row.original.estado_nombre}
         </Badge>
       ),
     },
@@ -92,10 +92,13 @@ export function TabParticipantes({
   actividadId,
   puedeRetirar,
   onRetirar,
+  acciones,
 }: {
   actividadId: number
   puedeRetirar: boolean
   onRetirar: (p: ParticipanteRow) => void
+  /** «Inscribir estudiante»: en la línea del buscador, a la derecha. */
+  acciones?: ReactNode
 }) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const [search, setSearch] = useState("")
@@ -161,7 +164,7 @@ export function TabParticipantes({
 
   return (
     <div className="flex flex-col gap-3">
-      <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <BarraBusquedaFiltros id="participantes-search" placeholder="Buscar por estudiante" estado={s}>
           <div className="px-4">
             <ComboOpciones
@@ -173,6 +176,7 @@ export function TabParticipantes({
             />
           </div>
         </BarraBusquedaFiltros>
+        {acciones && <div className="flex items-center gap-2">{acciones}</div>}
       </div>
       <DataTable
         table={table}

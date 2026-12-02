@@ -3,10 +3,10 @@
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 
 import { paths } from "@/config/paths"
-import { ArrowLeftIcon, FileTextIcon, InfoIcon, PencilIcon } from "@/components/ui/icons"
+import { FileTextIcon, InfoIcon, PencilIcon } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { FichaDatos, type DatoFicha } from "@/components/ficha-datos"
@@ -106,6 +106,7 @@ function CurricularReferenceDetailPageContent() {
   const [editorOpen, setEditorOpen] = useState(false)
   const soloEnLinea = useOnlineOnly()
   const { puedeEditar } = useMenuPermission("REFERENTES_CURRICULARES")
+  const navigate = useNavigate()
 
   const { data: educationLevels = [] } = useEducationLevelsQuery()
   const { data: pedagogicalApproaches = [] } = usePedagogicalApproachesQuery()
@@ -115,19 +116,9 @@ function CurricularReferenceDetailPageContent() {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
-          description={
-            <Button
-              variant="ghost"
-              color="neutral"
-              size="sm"
-              className="-ml-3 h-auto"
-              render={<Link to={paths.app.gestionAcademicaReferentesCurriculares.getHref()} search={(prev) => prev} />}
-              nativeButton={false}
-            >
-              <ArrowLeftIcon data-icon="inline-start" />
-              Volver a referentes curriculares
-            </Button>
-          }
+          ruta="Referentes curriculares"
+          // Conserva los filtros del listado al volver.
+          onVolver={() => navigate({ to: paths.app.gestionAcademicaReferentesCurriculares.getHref(), search: (prev: Record<string, unknown>) => prev } as never)}
         >
           Detalle del referente
         </TableScreenTitle>

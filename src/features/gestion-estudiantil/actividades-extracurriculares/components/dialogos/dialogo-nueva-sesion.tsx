@@ -72,6 +72,31 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
     pageSize: MAX_PARTICIPANTES,
   })
   const inscritos = participantes.data?.rows ?? []
+
+  // «Guardar sin cambios = deshabilitado» (CLAUDE.md §13): la fecha de hoy, 1,0 h y todos marcados son los valores
+  // por defecto y no cuentan; con cambios, «Cancelar» vuelve a ellos.
+  const valores = () =>
+    JSON.stringify({
+      fecha: fecha ? dateAFechaIso(fecha) : "",
+      duracion,
+      quitados: [...quitados].sort((x, y) => x - y),
+      horasPorAsistente,
+      observacion,
+      soporte: soporte.map((f) => `${f.name}:${f.size}`),
+    })
+  const [inicial] = useState(valores)
+  const hayCambios = valores() !== inicial
+  const deshacer = () => {
+    const v = JSON.parse(inicial) as { fecha: string; duracion: string; observacion: string }
+    setFecha(fechaIsoADate(v.fecha || undefined))
+    setDuracion(v.duracion)
+    setQuitados(new Set())
+    setHorasPorAsistente({})
+    setObservacion(v.observacion)
+    setSoporte([])
+    s.setIntento(false)
+    s.setError(null)
+  }
   const marcados = inscritos.filter((p) => !quitados.has(p.id))
   const todosMarcados = inscritos.length > 0 && marcados.length === inscritos.length
 
@@ -160,7 +185,9 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
       onClose={onClose}
       error={s.error}
       pending={mut.isPending || subiendo}
-      confirmar={{ label: "Guardar", icon: <FloppyDiskIcon data-icon="inline-start" />, onClick: guardar }}
+      cancelarLabel={hayCambios ? "Cancelar" : "Cerrar"}
+      onCancelar={hayCambios ? deshacer : undefined}
+      confirmar={{ label: "Guardar", icon: <FloppyDiskIcon data-icon="inline-start" />, onClick: guardar, disabled: !hayCambios }}
     >
       <div className="max-h-[60vh] overflow-y-auto">
         <div className="grid grid-cols-1 gap-4 p-1 sm:grid-cols-2">
@@ -220,17 +247,26 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
                       </span>
                     </label>
                     {servicioSocial && marcado && (
-                      <Input
-                        aria-label={`Horas de ${p.estudiante_nombre}`}
-                        className="w-20"
-                        size="sm"
-                        inputMode="decimal"
-                        value={textoHoras(p.id)}
-                        aria-invalid={horasMal || undefined}
-                        onChange={(e) =>
-                          setHorasPorAsistente((h) => ({ ...h, [p.id]: e.target.value.replace(/[^\d.,]/g, "") }))
-                        }
-                      />
+                      // Campo con recuadro de 40 px como el resto del proyecto (no el subrayado), con la unidad adentro.
+                      <div className="relative w-20 shrink-0">
+                        <Input
+                          variant="outlined"
+                          aria-label={`Horas de ${p.estudiante_nombre}`}
+                          className="pr-7 text-right tabular-nums"
+                          inputMode="decimal"
+                          value={textoHoras(p.id)}
+                          aria-invalid={horasMal || undefined}
+                          onChange={(e) =>
+                            setHorasPorAsistente((h) => ({ ...h, [p.id]: e.target.value.replace(/[^\d.,]/g, "") }))
+                          }
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground"
+                        >
+                          h
+                        </span>
+                      </div>
                     )}
                   </li>
                 )

@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { FloppyDiskIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -34,11 +34,16 @@ function Contenido({ periodo, periodos, comite, onPeriodo }: ContenidoProps) {
       <TableScreenHeader>
         <TableScreenTitle
           ruta="Convivencia › Comité"
+          // Sin permiso de gestión es solo lectura: el regreso es la miga.
+          onVolver={puedeGestionarComite ? undefined : form.volver}
           action={
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" color="neutral" onClick={form.volver} disabled={form.guardando}>
-                {puedeGestionarComite ? "Cancelar" : "Volver"}
-              </Button>
+              {puedeGestionarComite && (
+                <Button size="sm" variant="outline" color="neutral" onClick={form.volver} disabled={form.guardando}>
+                  <XIcon data-icon="inline-start" />
+                  Cancelar
+                </Button>
+              )}
               {puedeGestionarComite && (
                 <Button size="sm" onClick={form.guardar} disabled={form.guardando}>
                   <IconoCarga cargando={form.guardando}><FloppyDiskIcon data-icon="inline-start" /></IconoCarga>
