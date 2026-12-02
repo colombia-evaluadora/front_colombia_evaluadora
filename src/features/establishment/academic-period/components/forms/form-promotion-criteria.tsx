@@ -335,7 +335,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
           </FormSection>
 
           <FormSection
-            title={`Área/${subjectLabelPlural.toLowerCase()} obligatorias para la aprobación`}
+            title={`Área/${subjectLabelPlural} obligatorias para la aprobación`}
           >
             <form.Field name="requiredSubjects">
               {(field) => (

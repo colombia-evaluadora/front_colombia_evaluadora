@@ -96,7 +96,7 @@ export const PlazoAvisoAsistenciaField = forwardRef<
         data-invalid={(invalidoAviso && draftAviso != null) || undefined}
       >
         <FieldLabel htmlFor="plazo-aviso-asistencia">
-          Plazo del aviso de asistencia sin registrar*
+          Plazo del aviso de asistencia sin registrar (días hábiles)*
         </FieldLabel>
         {/* Se guardan con el Guardar del período. `type="number"` vale aquí: son SMALLINT, no VARCHAR. */}
         <Input
@@ -135,7 +135,7 @@ export const PlazoAvisoAsistenciaField = forwardRef<
           )
         )}
         {!(invalidoAviso && draftAviso != null) && (
-          <FieldDescription>Días hábiles, de {MIN} a {MAX}.</FieldDescription>
+          <FieldDescription>De {MIN} a {MAX}.</FieldDescription>
         )}
       </Field>
       <Field
@@ -144,7 +144,7 @@ export const PlazoAvisoAsistenciaField = forwardRef<
         data-invalid={(invalidoAusencia && draftAusencia != null) || undefined}
       >
         <FieldLabel htmlFor="plazo-ausencia-acudiente">
-          Plazo para que el acudiente informe una ausencia*
+          Plazo para que el acudiente informe una ausencia (días hábiles)*
         </FieldLabel>
         <Input
           id="plazo-ausencia-acudiente"
@@ -163,7 +163,7 @@ export const PlazoAvisoAsistenciaField = forwardRef<
         {invalidoAusencia && draftAusencia != null ? (
           <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>
         ) : (
-          <FieldDescription>Días hábiles, de {MIN} a {MAX}.</FieldDescription>
+          <FieldDescription>De {MIN} a {MAX}.</FieldDescription>
         )}
       </Field>
     </div>
