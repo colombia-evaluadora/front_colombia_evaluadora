@@ -128,7 +128,6 @@ export function DeleteGradeGroupDialog({ gradeGroup, gradeName }: DeleteGradeGro
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel variant="outline" color="neutral">
-                <XIcon data-icon="inline-start" />
                 <CheckIcon data-icon="inline-start" />
                 Entendido
               </AlertDialogCancel>

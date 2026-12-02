@@ -210,7 +210,7 @@ export type AreaSubjectFormValues = z.infer<typeof areaSubjectFormSchema>
 // límite se restringe a 2 caracteres por requerimiento de negocio.
 // Grupo del grado (Sección 5.3, Reglas 55, 56 y 108).
 export const gradeGroupFormSchema = z.object({
-  codigo: z.string().trim().min(1, required("El grupo")).max(20, maxLength(20, "El grupo")),
+  codigo: z.string().trim().min(1, required("El grupo")).max(10, maxLength(10, "El grupo")),
   directorId: z.number().nullable(),
   // Solo cuenta con un Responsable de grupo elegido.
   dictaTodas: z.boolean(),

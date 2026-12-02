@@ -3,6 +3,7 @@ import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useSelector } from "@tanstack/react-form"
 import { useAppForm } from "@/lib/forms"
 import {
+  CheckIcon,
   ControlPointIcon,
   FloppyDiskIcon,
   InfoIcon,
@@ -48,6 +49,17 @@ import { QuickCreateSubjectDialog } from "./dialog-quick-create-subject"
 import { useCreateStudyPlanItem } from "@/features/establishment/academic-period/api/mutations/create-study-plan"
 import { useUpdateStudyPlanItem } from "@/features/establishment/academic-period/api/mutations/update-study-plan"
 import { useEvaluationCriteriaQuery } from "@/features/establishment/academic-period/api/query/use-evaluation-criteria"
+import { fetchGradeStudentsCursando } from "@/features/establishment/academic-period/api/query/use-study-plan-enrollment"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { useEvaluationCriteriaOptionsQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import type { StudyPlanItem } from "@/features/establishment/academic-period/api/types/study-plan"
 import {
@@ -83,6 +95,11 @@ export function CreateStudyPlanDialog({
   const { notify } = useNotify()
   const [open, setOpen] = useState(false)
   const [createSubjectOpen, setCreateSubjectOpen] = useState(false)
+  // Regla 98: antes de matricular la asignatura a los Cursando del grado, se confirma.
+  const [confirmMatricular, setConfirmMatricular] = useState<{
+    payload: StudyPlanFormValues
+    cursando: number
+  } | null>(null)
 
   const [notice, setNotice] = useState<{ id: number; message: string; variant: NoticeVariant } | null>(null)
   const noticeIdRef = useRef(0)
@@ -168,11 +185,33 @@ export function CreateStudyPlanDialog({
   const form = useAppForm({
     defaultValues,
     validators: { onSubmit: studyPlanFormSchema },
-    onSubmit: ({ value }) => {
+    onSubmit: async ({ value }) => {
       // Con Personalizar en No usa el Formato y el Criterio del período (Regla 61).
       const payload: StudyPlanFormValues = personalizar
         ? value
         : { ...value, formatoCalificacion: "", criterioNota: "" }
+      // Regla 98: agregarla obligatoria, o pasarla de No a Sí, la matricula a los Cursando.
+      const matricula =
+        payload.matriculaObligatoria &&
+        gradeId != null &&
+        (!isEditing || !item.matriculaObligatoria || payload.asignaturaId !== item.asignaturaId)
+      if (matricula) {
+        try {
+          const cursando = await fetchGradeStudentsCursando(gradeId)
+          if (cursando > 0) {
+            setConfirmMatricular({ payload, cursando })
+            return
+          }
+        } catch (error) {
+          notifyInDialog(getErrorMessage(error))
+          return
+        }
+      }
+      save(payload)
+    },
+  })
+
+  function save(payload: StudyPlanFormValues) {
       if (isEditing) {
         updateStudyPlanItem.mutate({
           codigo: item.codigo,
@@ -182,8 +221,7 @@ export function CreateStudyPlanDialog({
       } else {
         createStudyPlanItem.mutate({ ...payload, academicPeriodId, gradeId })
       }
-    },
-  })
+  }
 
   const values = useSelector(form.store, (s) => ({
     asignaturaId: s.values.asignaturaId,
@@ -503,6 +541,39 @@ export function CreateStudyPlanDialog({
         subjectLabel={subjectLabel}
       />
       <ConfirmDiscardDialog {...discardDialogProps} />
+      <AlertDialog open={confirmMatricular != null} onOpenChange={(next) => !next && setConfirmMatricular(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Matricular {asignaturaOptions.find((s) => s.id === values.asignaturaId)?.label ?? `la ${subjectWord}`} a los
+              estudiantes del grado
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Se matriculará a{" "}
+              <strong>
+                {confirmMatricular?.cursando} {confirmMatricular?.cursando === 1 ? "estudiante" : "estudiantes"}
+              </strong>{" "}
+              en estado Cursando del grado.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline" color="neutral">
+              <XIcon data-icon="inline-start" />
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const pending = confirmMatricular
+                setConfirmMatricular(null)
+                if (pending) save(pending.payload)
+              }}
+            >
+              <CheckIcon data-icon="inline-start" />
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   )
 }
