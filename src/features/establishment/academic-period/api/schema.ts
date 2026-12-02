@@ -388,6 +388,7 @@ export const promotionApprovalSchema = z.object({
   maxFailedForAverage: z.number(),
   requiredSubjects: z.array(z.number()),
   complementaryRequired: z.boolean(),
+  complementaryForPromotion: z.boolean(),
   normRequirements: z.array(z.string()),
   ownRequirements: z
     .array(z.string().trim().min(3, "Mínimo 3 caracteres").max(80, maxLength(80, "El requisito")))
