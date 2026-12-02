@@ -1,4 +1,4 @@
-import { SpeakerHighIcon } from "@/components/ui/icons"
+import { InfoIcon, SpeakerHighIcon } from "@/components/ui/icons"
 import { getRouteApi, Link } from "@tanstack/react-router"
 
 import {
@@ -118,7 +118,8 @@ function Contenido({ id }: { id: number }) {
       </TableScreenHeader>
       <TableScreenBody contentClassName="space-y-3">
       {supervision && (
-        <p className="text-sm text-muted-foreground">
+        <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-blue" />
           Consulta en solo lectura: un espacio académico es un aula supervisada. Moderan el Responsable de enseñanza
           y los estudiantes participan.
         </p>
