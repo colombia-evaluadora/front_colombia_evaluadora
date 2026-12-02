@@ -75,7 +75,7 @@ export function validateJornadaSchedule(
     if (blocks && Number.isInteger(after) && after > blocks) {
       ctx.addIssue({
         code: "custom",
-        message: `El receso ${nameOf(i)} va después del bloque ${after}, pero la jornada tiene ${blocks} bloques. Corrija su ubicación.`,
+        message: `Ubique el receso ${nameOf(i)} en un bloque que exista: la jornada tiene ${blocks} bloques y está después del ${after}.`,
         path: ["breaks", i, "location"],
       })
       return
@@ -106,7 +106,7 @@ export const academicPeriodFormSchema = z
     enrollmentDeadline: z.string().min(1, "La fecha límite de matrícula es obligatoria"),
     sedeId: z.string().min(1, "La sede es obligatoria"),
     previousPeriodId: z.number().int().positive().nullable(),
-    // Lo calcula el sistema con las fechas (Regla 15); se conserva para el body.
+    // Lo calcula el sistema con las fechas (Regla 15); solo se lee (aviso de la Regla 29), no se envía.
     statusId: z.number().int(),
     jornadaId: z.number().int().positive("La jornada es obligatoria"),
     enrollmentModality: z.enum(["ANUAL", "SEMESTRAL", "TRIMESTRAL", "BIMESTRAL"]),
@@ -115,6 +115,8 @@ export const academicPeriodFormSchema = z
     // Regla 96: solo al crear un ciclo > 1; por defecto No.
     generateNextGrades: z.boolean().default(false),
     copyScalesAndCriteria: z.boolean().default(false),
+    // Regla 114: solo al crear en una sede con adscripción y período del año anterior.
+    copyPreviousYear: z.boolean().default(false),
     defaultBlocksCount: z
       .number()
       .int()
@@ -208,7 +210,7 @@ export type AreaSubjectFormValues = z.infer<typeof areaSubjectFormSchema>
 // límite se restringe a 2 caracteres por requerimiento de negocio.
 // Grupo del grado (Sección 5.3, Reglas 55, 56 y 108).
 export const gradeGroupFormSchema = z.object({
-  codigo: z.string().trim().min(1, required("El grupo")).max(20, maxLength(20, "El grupo")),
+  codigo: z.string().trim().min(1, required("El grupo")).max(10, maxLength(10, "El grupo")),
   directorId: z.number().nullable(),
   // Solo cuenta con un Responsable de grupo elegido.
   dictaTodas: z.boolean(),
@@ -386,6 +388,7 @@ export const promotionApprovalSchema = z.object({
   maxFailedForAverage: z.number(),
   requiredSubjects: z.array(z.number()),
   complementaryRequired: z.boolean(),
+  complementaryForPromotion: z.boolean(),
   normRequirements: z.array(z.string()),
   ownRequirements: z
     .array(z.string().trim().min(3, "Mínimo 3 caracteres").max(80, maxLength(80, "El requisito")))

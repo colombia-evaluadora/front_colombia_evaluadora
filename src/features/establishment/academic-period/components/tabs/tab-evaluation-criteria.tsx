@@ -12,7 +12,7 @@ import type { NotifyOptions } from "@/components/notice/pending-notice"
 import { getErrorMessage } from "@/lib/api-client"
 import { Spinner } from "@/components/ui/spinner"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, InfoIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, InfoIcon, ProhibitIcon } from "@/components/ui/icons"
 import {
   ComboboxField,
   ComboboxFieldContent,
@@ -162,6 +162,13 @@ const EvaluationCriteriaForm = forwardRef<EvaluationCriteriaHandle, EvaluationCr
     const notify: Notifier = (message, options) =>
       (headerNotify.current ?? notifyTab)(message, options)
     const [scaleBlocked, setScaleBlocked] = useState(false)
+    // Regla 76: el back no deja pasar el criterio de la nota del área a porcentaje
+    // con asignaturas sin Porcentaje; su mensaje trae la lista por grado y área.
+    const [areaBlocked, setAreaBlocked] = useState<string | null>(null)
+    function notifySaveError(message: string) {
+      if (message.includes("no tienen Porcentaje")) setAreaBlocked(message)
+      else notify(message, { variant: "error" })
+    }
 
     const labelOf = (list: CriteriaOption[] | undefined, key: string) =>
       list?.find((o) => o.key === key)?.label
@@ -174,14 +181,14 @@ const EvaluationCriteriaForm = forwardRef<EvaluationCriteriaHandle, EvaluationCr
       mutationConfig: {
         onSuccess: (result) => {
           if (result.status === "error") {
-            notify(result.message, { variant: "error" })
+            notifySaveError(result.message)
             return
           }
           notify(SUCCESS_MESSAGES.evaluationCriteria.updated)
           form.reset(form.state.values)
         },
         onError: (error) => {
-          notify(getErrorMessage(error), { variant: "error" })
+          notifySaveError(getErrorMessage(error))
         },
       },
     })
@@ -498,8 +505,25 @@ const EvaluationCriteriaForm = forwardRef<EvaluationCriteriaHandle, EvaluationCr
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel variant="outline" color="neutral">
-                <XIcon data-icon="inline-start" />
+              <AlertDialogCancel variant="fill" color="primary">
+                <CheckIcon data-icon="inline-start" />
+                Entendido
+              </AlertDialogCancel>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={areaBlocked != null} onOpenChange={(open) => !open && setAreaBlocked(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-start gap-2">
+                <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
+                No se puede cambiar el criterio de la nota del área
+              </AlertDialogTitle>
+              <AlertDialogDescription>{areaBlocked}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel variant="fill" color="primary">
                 <CheckIcon data-icon="inline-start" />
                 Entendido
               </AlertDialogCancel>

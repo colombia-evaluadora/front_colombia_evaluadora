@@ -1,7 +1,14 @@
+import { getErrorMessage } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
 
-import type { CampusFormValues } from "@/features/establishment/campuses/api/types/campus"
+import type { CampusConditions, CampusFormValues } from "@/features/establishment/campuses/api/types/campus"
+import {
+  isEmptyConditions,
+  sameConditions,
+  toConditionsBody,
+} from "@/features/establishment/campuses/lib/conditions"
 import { sameInfluenceArea, type InfluenceArea } from "@/features/establishment/campuses/lib/geo"
+import { isEmptyTic, sameTic, toTicJson, type CampusTic } from "@/features/establishment/campuses/lib/tic"
 
 /**
  * Body de `POST` / `PATCH /establecimientos/sedes` (sso V449). El validador de
@@ -34,14 +41,56 @@ function influenceAreaBody(area: InfluenceArea | null, original: InfluenceArea |
   return { influenceArea: JSON.stringify(area) }
 }
 
+/**
+ * Condiciones de la sede y otras plantas físicas (`PUT /establecimientos/sedes/:ID/condiciones`, sso V449):
+ * van aparte, después de crear o modificar la sede, y reemplazan todo.
+ */
+export async function saveCampusConditions(campusId: number, conditions: CampusConditions, nonOfficial: boolean) {
+  await evalCol.putRow(`/establecimientos/sedes/${campusId}/condiciones`, toConditionsBody(conditions, nonOfficial))
+}
+
+export interface CreateCampusInput {
+  values: CampusFormValues
+  /** Sector No oficial del establecimiento elegido: solo entonces se guardan las otras plantas físicas. */
+  nonOfficial: boolean
+}
+
+/**
+ * TIC de la sede (`PUT /establecimientos/sedes/:ID/tic`, sso V449): el JSON del formulario como texto
+ * (`BODY.TIC` es JSONB, como `INFLUENCEAREA`), después de las condiciones; reemplaza todo.
+ */
+export async function saveCampusTic(campusId: number, tic: CampusTic) {
+  await evalCol.putRow(`/establecimientos/sedes/${campusId}/tic`, { TIC: JSON.stringify(toTicJson(tic)) })
+}
+
+export interface CreateCampusResult {
+  id: number
+  /**
+   * La sede ya quedó creada aunque sus condiciones o sus TIC fallen: el error se informa sin repetir el alta
+   * (si no, volver a Guardar crearía otra sede). Ya viene armado: «sus condiciones: <mensaje>».
+   */
+  conditionsError: string | null
+}
+
 /** Crea una sede anexa: el establecimiento solo viaja en el alta (después solo lo cambia Mover). */
-export async function createCampus(values: CampusFormValues): Promise<number> {
+export async function createCampus({ values, nonOfficial }: CreateCampusInput): Promise<CreateCampusResult> {
   const row = await evalCol.postRow<{ pk_sede_creada: number }>("/establecimientos/sedes", {
     ...toBody(values),
     ...influenceAreaBody(values.influenceArea, null),
     establishmentId: values.establishmentId,
   })
-  return Number(row.pk_sede_creada)
+  const id = Number(row.pk_sede_creada)
+  try {
+    if (!isEmptyConditions(values.conditions)) await saveCampusConditions(id, values.conditions, nonOfficial)
+  } catch (error) {
+    return { id, conditionsError: `sus condiciones: ${getErrorMessage(error)}` }
+  }
+  try {
+    if (!isEmptyTic(values.tic)) await saveCampusTic(id, values.tic)
+  } catch (error) {
+    return { id, conditionsError: `sus TIC: ${getErrorMessage(error)}` }
+  }
+  return { id, conditionsError: null }
 }
 
 export interface UpdateCampusInput {
@@ -56,6 +105,12 @@ export interface UpdateCampusInput {
   moveTo?: number | null
   /** El área guardada: solo se manda si cambió. */
   originalInfluenceArea?: InfluenceArea | null
+  /** Las condiciones guardadas: solo se mandan si cambiaron. */
+  originalConditions: CampusConditions
+  /** Las TIC guardadas: solo se mandan si cambiaron. */
+  originalTic: CampusTic
+  /** Sector No oficial: solo entonces se guardan las otras plantas físicas. */
+  nonOfficial: boolean
 }
 
 export async function updateCampus({
@@ -64,7 +119,35 @@ export async function updateCampus({
   isPrincipal,
   moveTo,
   originalInfluenceArea,
+  originalConditions,
+  originalTic,
+  nonOfficial,
 }: UpdateCampusInput): Promise<number> {
+  const id = await patchCampus({ campusId, values, isPrincipal, moveTo, originalInfluenceArea })
+  if (!sameConditions(values.conditions, originalConditions)) {
+    try {
+      await saveCampusConditions(campusId, values.conditions, nonOfficial)
+    } catch (error) {
+      throw new Error(`Se guardaron los datos de la sede, pero no sus condiciones: ${getErrorMessage(error)}`)
+    }
+  }
+  if (!sameTic(values.tic, originalTic)) {
+    try {
+      await saveCampusTic(campusId, values.tic)
+    } catch (error) {
+      throw new Error(`Se guardaron los datos de la sede, pero no sus TIC: ${getErrorMessage(error)}`)
+    }
+  }
+  return id
+}
+
+async function patchCampus({
+  campusId,
+  values,
+  isPrincipal,
+  moveTo,
+  originalInfluenceArea,
+}: Omit<UpdateCampusInput, "originalConditions" | "originalTic" | "nonOfficial">): Promise<number> {
   const body = toBody(values)
   const area = influenceAreaBody(values.influenceArea, originalInfluenceArea)
   // Ubicación y área se editan como en cualquier sede, también en la principal (Regla 85).

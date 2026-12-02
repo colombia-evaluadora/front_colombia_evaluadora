@@ -44,6 +44,7 @@ export function TabGradeGroups({ gradeId, academicPeriodId, grade }: TabGradeGro
   const columns = withoutRowActions(
     createGradeGroupColumns({
       academicPeriodId,
+      gradeId,
       gradeName: grade?.nombre,
       onOpenSchedule: (group) => setScheduleGroupId(group.id),
     }),

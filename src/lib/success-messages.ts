@@ -89,7 +89,8 @@ export const SUCCESS_MESSAGES = {
         : `Los ${count} establecimientos educativos se eliminaron correctamente.`,
   },
   campus: {
-    created: "La sede educativa se creó correctamente.",
+    // E.2.AGR.4: al guardar una sede nueva el formulario sigue abierto con este aviso.
+    created: "Sede guardada.",
     updated: "La sede educativa se actualizó correctamente.",
     deleted: "La sede educativa se eliminó correctamente.",
     deletedMany: (count) =>

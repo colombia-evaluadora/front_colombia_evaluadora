@@ -22,7 +22,6 @@ export function toCreateAcademicPeriodRequest(
   return {
     // El backend espera BIGINT.
     FK_SEDE: Number(values.sedeId), 
-    FK_ESTADO: values.statusId,
     FECHA_INICIO: values.startDate,
     FECHA_FIN: values.endDate,
     FECHA_LIMITE_MATRICULA: values.enrollmentDeadline,
@@ -46,6 +45,7 @@ function toCreateBody(values: AcademicPeriodFormValues): CreateAcademicPeriodBod
     ...toCreateAcademicPeriodRequest(values),
     GENERAR_GRADOS: conCicloAnterior && values.generateNextGrades ? "S" : "N",
     COPIAR_CRITERIOS: conCicloAnterior && values.copyScalesAndCriteria ? "S" : "N",
+    COPIAR_ANIO_ANTERIOR: values.copyPreviousYear ? "S" : "N",
   }
 }
 

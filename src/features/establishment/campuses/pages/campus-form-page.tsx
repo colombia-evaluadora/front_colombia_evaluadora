@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useStore } from "@tanstack/react-form"
-import { Link, useMatch, useNavigate, useParams } from "@tanstack/react-router"
+import { Link, useMatch, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import {
@@ -25,8 +25,11 @@ import {
   ArrowRightIcon,
   ArrowsLeftRightIcon,
   BankIcon,
+  CheckIcon,
+  ControlPointIcon,
   FloppyDiskIcon,
   PencilIcon,
+  ProhibitIcon,
   SpinnerIcon,
   WarningIcon,
   XIcon,
@@ -44,6 +47,16 @@ import { campusDetailRoute } from "@/router"
 import { buildCampusFormSchema, hasRepeatedName, normalizeCampusName } from "@/features/establishment/campuses/api/schema"
 import { campusKeys } from "@/features/establishment/campuses/api/query-keys"
 import { useCampusQuery } from "@/features/establishment/campuses/api/query/use-campus"
+import { useCampusConditionsQuery } from "@/features/establishment/campuses/api/query/use-campus-conditions"
+import {
+  CampusConditionsFields,
+  CampusPlantsFields,
+} from "@/features/establishment/campuses/components/conditions/campus-conditions-sections"
+import { EMPTY_CONDITIONS } from "@/features/establishment/campuses/lib/conditions"
+import { parseScheduleBlock, type ScheduleBlock } from "@/features/establishment/campuses/lib/schedule-block"
+import { useCampusTicQuery } from "@/features/establishment/campuses/api/query/use-campus-tic"
+import { CampusTicFields } from "@/features/establishment/campuses/components/conditions/campus-tic-fields"
+import { EMPTY_TIC, type CampusTicDetail } from "@/features/establishment/campuses/lib/tic"
 import {
   describeCampusProcesses,
   useCampusProcessesQuery,
@@ -56,7 +69,11 @@ import {
 import { useZonasSedeQuery } from "@/features/establishment/campuses/api/query/use-zonas-sede"
 import { useCreate } from "@/features/establishment/campuses/api/mutations/use-create"
 import { useUpdate } from "@/features/establishment/campuses/api/mutations/use-update"
-import type { CampusDetail, CampusFormValues } from "@/features/establishment/campuses/api/types/campus"
+import type {
+  CampusConditionsDetail,
+  CampusDetail,
+  CampusFormValues,
+} from "@/features/establishment/campuses/api/types/campus"
 import { CampusStatusBadge, PrincipalBadge } from "@/features/establishment/campuses/components/campus-badges"
 import {
   ReadOnlyValue,
@@ -90,8 +107,14 @@ const accordionItemClassName = "rounded-lg border border-border bg-muted/40 not-
 
 type Mode = "create" | "edit" | "detail"
 
-function toFormValues(campus: CampusDetail | null): CampusFormValues {
+function toFormValues(
+  campus: CampusDetail | null,
+  conditions: CampusConditionsDetail | null = null,
+  tic: CampusTicDetail | null = null,
+): CampusFormValues {
   return {
+    conditions: conditions?.conditions ?? EMPTY_CONDITIONS,
+    tic: tic?.tic ?? EMPTY_TIC,
     establishmentId: campus?.establishmentId ?? null,
     consecutive: campus?.consecutive ?? "",
     name: campus?.name ?? "",
@@ -165,7 +188,20 @@ function MoveCampusConfirm({
   )
 }
 
-function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null }) {
+function CampusForm({
+  mode,
+  campus,
+  conditionsDetail,
+  ticDetail,
+  justSaved,
+}: {
+  mode: Mode
+  campus: CampusDetail | null
+  conditionsDetail: CampusConditionsDetail | null
+  ticDetail: CampusTicDetail | null
+  /** Recién creada (E.2.AGR.4): Datos plegado y Especialidades a la vista. */
+  justSaved: boolean
+}) {
   const { notify } = useNotify()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -175,6 +211,7 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
   const listHref = paths.app.establishments.campuses.getHref()
 
   const [repeatedName, setRepeatedName] = useState<{ values: CampusFormValues; establishment: string } | null>(null)
+  const [scheduleBlock, setScheduleBlock] = useState<ScheduleBlock | null>(null)
   // Cambiar establecimiento (Reglas 75 y 92): solo el Superadministrador y solo en una sede anexa.
   const { data: user } = useUser()
   const canTransfer = mode === "edit" && campus != null && !principal && user?.isSuperAdmin === true
@@ -195,10 +232,17 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
 
   const createMutation = useCreate({
     mutationConfig: {
-      onSuccess: (id) => {
-        notify(SUCCESS_MESSAGES.campus.created)
-        // El catálogo de especialidades se gestiona con la sede ya creada (sección 3.2).
-        navigate({ to: paths.app.establishments.campusEdit.getHref(id) })
+      onSuccess: ({ id, conditionsError }) => {
+        // La sede ya existe aunque sus condiciones fallen: se avisa sin repetir el alta.
+        notify(
+          conditionsError
+            ? `Sede guardada, pero no ${conditionsError} Revíselas y vuelva a guardar.`
+            : SUCCESS_MESSAGES.campus.created,
+          conditionsError ? { variant: "error" } : undefined,
+        )
+        // E.2.AGR.4: el formulario sigue abierto con la sede guardada y el catálogo de especialidades a la
+        // vista (sección 3.2), que solo se gestiona con la sede ya creada.
+        navigate({ to: paths.app.establishments.campusEdit.getHref(id), search: { guardada: true } })
       },
       onError: (error) => notify(getErrorMessage(error), { variant: "error" }),
     },
@@ -213,13 +257,18 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
         )
         navigate({ to: listHref })
       },
-      onError: (error) => notify(getErrorMessage(error), { variant: "error" }),
+      onError: (error) => {
+        // Quitar una jornada con dependencias: modal de bloqueo con la lista (E.2.ESP.3), no un aviso.
+        const block = parseScheduleBlock(getErrorMessage(error))
+        if (block) setScheduleBlock(block)
+        else notify(getErrorMessage(error), { variant: "error" })
+      },
     },
   })
   const isSaving = createMutation.isPending || updateMutation.isPending
 
   function save(values: CampusFormValues) {
-    if (mode === "create") createMutation.mutate(values)
+    if (mode === "create") createMutation.mutate({ values, nonOfficial })
     else if (campus)
       updateMutation.mutate({
         campusId: campus.id,
@@ -227,6 +276,9 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
         isPrincipal: principal,
         moveTo: isMove(values) ? values.establishmentId : null,
         originalInfluenceArea: campus.influenceArea,
+        originalConditions: conditionsDetail?.conditions ?? EMPTY_CONDITIONS,
+        originalTic: ticDetail?.tic ?? EMPTY_TIC,
+        nonOfficial,
       })
   }
 
@@ -236,8 +288,9 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
     else save(values)
   }
 
+  const initialValues = toFormValues(campus, conditionsDetail, ticDetail)
   const form = useAppForm({
-    defaultValues: toFormValues(campus),
+    defaultValues: initialValues,
     // Al editar, lo que no cambió no se revalida: las sedes viejas conservan sus datos.
     validators: {
       onSubmit: buildCampusFormSchema({
@@ -265,6 +318,31 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
   })
 
   const establishmentId = useStore(form.store, (s) => s.values.establishmentId)
+  // Otras plantas físicas solo en el sector No oficial: al crear lo dice el establecimiento elegido; al
+  // modificar, el GET de condiciones.
+  const nonOfficial =
+    mode === "create"
+      ? creatable.find((e) => e.id === establishmentId)?.nonOfficial === true
+      : conditionsDetail?.nonOfficial === true
+  // «Página web» en las TIC solo si el establecimiento la registró (pregunta 62).
+  const websiteRegistered =
+    mode === "create"
+      ? creatable.find((e) => e.id === establishmentId)?.websiteRegistered === true
+      : ticDetail?.websiteRegistered === true
+
+  // Guardar sin cambios = deshabilitado (CLAUDE.md §13). Al crear no cuentan el establecimiento ni el
+  // consecutivo, que el sistema puede dejar puestos solos.
+  const values = useStore(form.store, (s) => s.values)
+  const comparable = (v: CampusFormValues) =>
+    JSON.stringify(mode === "create" ? { ...v, establishmentId: null, consecutive: "" } : v)
+  const dirty = !readOnly && comparable(values) !== comparable(initialValues)
+
+  function discardChanges() {
+    form.reset(initialValues)
+    setMoving(false)
+    suggestedFor.current = null
+  }
+
   const { data: zones = [] } = useZonasSedeQuery(establishmentId)
   const { data: nextConsecutive } = useNextConsecutiveQuery(mode === "create" ? establishmentId : null)
 
@@ -437,11 +515,12 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
                     Volver
                   </Button>
                   {puedeEditar && campus ? (
+                    // En modo ver no hay acción principal: Modificar es secundario (CLAUDE.md §13).
                     <Button
                       render={<Link to={paths.app.establishments.campusEdit.getHref(campus.id)} />}
                       nativeButton={false}
-                      variant="fill"
-                      color="primary"
+                      variant="outline"
+                      color="neutral"
                       size="sm"
                     >
                       <PencilIcon data-icon="inline-start" />
@@ -451,11 +530,28 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
                 </>
               ) : (
                 <>
-                  <Button render={<Link to={listHref} />} nativeButton={false} variant="outline" color="neutral" size="sm">
-                    <XIcon data-icon="inline-start" />
-                    Cancelar
-                  </Button>
-                  <Button type="submit" form={FORM_ID} variant="fill" color="primary" size="sm" disabled={isSaving} aria-busy={isSaving}>
+                  {/* Sin cambios: Volver (E.2.AGR.4) y Guardar deshabilitado; con cambios, Cancelar vuelve a
+                      como se abrió (CLAUDE.md §13). */}
+                  {dirty ? (
+                    <Button type="button" variant="outline" color="neutral" size="sm" disabled={isSaving} onClick={discardChanges}>
+                      <XIcon data-icon="inline-start" />
+                      Cancelar
+                    </Button>
+                  ) : (
+                    <Button render={<Link to={listHref} />} nativeButton={false} variant="outline" color="neutral" size="sm">
+                      <ArrowLeftIcon data-icon="inline-start" />
+                      Volver
+                    </Button>
+                  )}
+                  <Button
+                    type="submit"
+                    form={FORM_ID}
+                    variant="fill"
+                    color="primary"
+                    size="sm"
+                    disabled={isSaving || !dirty}
+                    aria-busy={isSaving}
+                  >
                     {isSaving ? (
                       <SpinnerIcon data-icon="inline-start" className="animate-spin" />
                     ) : (
@@ -478,7 +574,20 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
       </TableScreenHeader>
 
       <TableScreenBody>
-        <Accordion multiple defaultValue={["datos", "especialidades"]} keepMounted className="gap-4">
+        <Accordion
+          multiple
+          // Recién creada (E.2.AGR.4): Datos plegado, para ver el catálogo de especialidades sin desplazarse.
+          // En Ver detalle, las condiciones también desplegadas (E.2.DET.1).
+          defaultValue={
+            justSaved
+              ? ["especialidades"]
+              : readOnly
+                ? ["datos", "especialidades", "condiciones"]
+                : ["datos", "especialidades"]
+          }
+          keepMounted
+          className="gap-4"
+        >
           <AccordionItem value="datos" className={accordionItemClassName}>
             <AccordionTrigger className={accordionTriggerClassName}>Datos de la sede</AccordionTrigger>
             <AccordionContent>
@@ -734,8 +843,93 @@ function CampusForm({ mode, campus }: { mode: Mode; campus: CampusDetail | null 
               </AccordionContent>
             </AccordionItem>
           ) : null}
+
+          {/* Condiciones y otras plantas físicas (informe 3.1): del mismo formulario, se guardan con Guardar. */}
+          <FormDisabledProvider disabled={readOnly || sinEstablecimiento}>
+            <AccordionItem value="condiciones" className={accordionItemClassName}>
+              <AccordionTrigger className={accordionTriggerClassName}>Condiciones de la sede</AccordionTrigger>
+              <AccordionContent>
+                <div className="-mx-4 bg-card px-4">
+                  <CampusConditionsFields form={form} />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="tic" className={accordionItemClassName}>
+              <AccordionTrigger className={accordionTriggerClassName}>
+                Tecnologías de la información y las comunicaciones (TIC)
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="-mx-4 bg-card px-4">
+                  <CampusTicFields
+                    form={form}
+                    websiteRegistered={websiteRegistered}
+                    nonOfficial={nonOfficial}
+                    offeredLevelIds={ticDetail?.offeredLevelIds ?? []}
+                  />
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {nonOfficial ? (
+              <AccordionItem value="plantas" className={accordionItemClassName}>
+                <AccordionTrigger
+                  className={accordionTriggerClassName}
+                  accion={
+                    readOnly ? null : (
+                      <Button
+                        type="button"
+                        variant="fill"
+                        color="primary"
+                        size="sm"
+                        disabled={sinEstablecimiento}
+                        onClick={() => form.insertFieldValue("conditions.physicalPlants", 0, "")}
+                      >
+                        <ControlPointIcon data-icon="inline-start" />
+                        Agregar planta física
+                      </Button>
+                    )
+                  }
+                >
+                  Otras plantas físicas
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="-mx-4 bg-card px-4">
+                    <CampusPlantsFields form={form} />
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            ) : null}
+          </FormDisabledProvider>
         </Accordion>
       </TableScreenBody>
+
+      {/* Quitar una jornada con dependencias (Regla 84): bloqueo con la lista y un solo botón (E.2.ESP.3). */}
+      <AlertDialog open={scheduleBlock != null} onOpenChange={(open) => !open && setScheduleBlock(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-start gap-2">
+              <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
+              No se puede quitar la jornada {scheduleBlock?.schedule}
+            </AlertDialogTitle>
+            <AlertDialogDescription render={<div />} className="flex flex-col gap-2">
+              <p>{scheduleBlock?.intro}</p>
+              <ul className="list-disc space-y-1 pl-5">
+                {scheduleBlock?.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <p>{scheduleBlock?.closing}</p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="fill" color="primary">
+              <CheckIcon data-icon="inline-start" />
+              Entendido
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Nombre repetido (Regla 52): advertencia, no bloqueo. */}
       <AlertDialog open={repeatedName != null} onOpenChange={(open) => !open && setRepeatedName(null)}>
@@ -804,8 +998,12 @@ export function CampusFormPage() {
   const campusId = params.campusId ? Number(params.campusId) : null
   const mode: Mode = campusId == null ? "create" : isDetail ? "detail" : "edit"
   const campusQuery = useCampusQuery(campusId)
+  // Los valores iniciales se leen una sola vez: el formulario espera también las condiciones.
+  const conditionsQuery = useCampusConditionsQuery(campusId)
+  const ticQuery = useCampusTicQuery(campusId)
+  const search = useSearch({ strict: false }) as { guardada?: boolean }
 
-  if (campusId != null && campusQuery.isPending) {
+  if (campusId != null && (campusQuery.isPending || conditionsQuery.isPending || ticQuery.isPending)) {
     return (
       <TableScreen>
         <TableScreenBody>
@@ -818,11 +1016,12 @@ export function CampusFormPage() {
     )
   }
 
-  if (campusId != null && (campusQuery.isError || !campusQuery.data)) {
+  if (campusId != null && (campusQuery.isError || !campusQuery.data || conditionsQuery.isError || ticQuery.isError)) {
     // Sin filas el SSO dice que la sede no existe o está borrada.
-    const message = campusQuery.error instanceof Error && campusQuery.error.message.startsWith("La respuesta de")
+    const error = campusQuery.error ?? conditionsQuery.error ?? ticQuery.error
+    const message = error instanceof Error && error.message.startsWith("La respuesta de")
       ? "No se encontró la sede."
-      : getErrorMessage(campusQuery.error)
+      : getErrorMessage(error)
     return (
       <TableScreen>
         <TableScreenBody>
@@ -845,5 +1044,14 @@ export function CampusFormPage() {
   }
 
   // `key`: los valores iniciales del formulario se leen una sola vez al montar.
-  return <CampusForm key={`${mode}-${campusId ?? "nueva"}`} mode={mode} campus={campusQuery.data ?? null} />
+  return (
+    <CampusForm
+      key={`${mode}-${campusId ?? "nueva"}`}
+      mode={mode}
+      campus={campusQuery.data ?? null}
+      conditionsDetail={conditionsQuery.data ?? null}
+      ticDetail={ticQuery.data ?? null}
+      justSaved={mode === "edit" && search.guardada === true}
+    />
+  )
 }

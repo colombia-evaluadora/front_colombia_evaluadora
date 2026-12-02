@@ -52,6 +52,11 @@ import {
 } from "@/features/establishment/academic-period/api/schema"
 import type { AcademicPeriodDetail } from "@/features/establishment/academic-period/api/types/academic-period"
 import { AcademicPeriodForm } from "@/features/establishment/academic-period/components/forms/form-academic-period"
+import { DialogStudentsWithoutGroup } from "@/features/establishment/academic-period/components/dialogs/dialog-students-without-group"
+import {
+  fetchStudentsWithoutGroup,
+  type StudentsWithoutGroup,
+} from "@/features/establishment/academic-period/api/query/use-period-context-query"
 import { EvaluationPeriodsSection } from "@/features/establishment/academic-period/components/tabs/evaluation-periods-section"
 import type { EvaluationCriteriaHandle } from "@/features/establishment/academic-period/components/tabs/tab-evaluation-criteria"
 import type { PromotionCriteriaHandle } from "@/features/establishment/academic-period/components/tabs/tab-promotion-criteria"
@@ -150,6 +155,10 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
   const [isSavingPromotion, setIsSavingPromotion] = useState(false)
   // "Generar › Planes de estudio / Horarios" (Sección 5.7).
   const [generateKind, setGenerateKind] = useState<GenerateKind | null>(null)
+  // Regla 114: si hay adscritos que continúan sin grupo con cupo, se pide decidir antes de guardar.
+  const [withoutGroup, setWithoutGroup] = useState<{ rows: StudentsWithoutGroup[]; values: AcademicPeriodFormValues } | null>(null)
+  const [isCheckingGroups, setIsCheckingGroups] = useState(false)
+
 
   const {
     data: detail,
@@ -203,7 +212,31 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
 
   const academicPeriodId = isEditing ? numericPeriodId : (createdPeriodId ?? undefined)
 
-  function handleSubmit(values: AcademicPeriodFormValues) {
+  async function handleSubmit(values: AcademicPeriodFormValues) {
+    setIsCheckingGroups(true)
+    try {
+      const rows = await fetchStudentsWithoutGroup({
+        sedeId: values.sedeId,
+        jornadaId: values.jornadaId,
+        startDate: values.startDate,
+        modality: values.enrollmentModality,
+        cycle: values.cycle,
+        id: academicPeriodId,
+      })
+      if (rows.length > 0) {
+        setWithoutGroup({ rows, values })
+        return
+      }
+    } catch (error) {
+      notify(getErrorMessage(error), { variant: "error" })
+      return
+    } finally {
+      setIsCheckingGroups(false)
+    }
+    savePeriod(values)
+  }
+
+  function savePeriod(values: AcademicPeriodFormValues) {
     setJornada({
       startTime: values.scheduleStartTime,
       endTime: values.scheduleEndTime,
@@ -223,7 +256,7 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
   }
 
   const isSaving =
-    createPeriod.isPending || updatePeriod.isPending || isSavingCriteria || isSavingPlazo || isSavingPromotion
+    isCheckingGroups || createPeriod.isPending || updatePeriod.isPending || isSavingCriteria || isSavingPlazo || isSavingPromotion
 
   // Envía el formulario del período solo si cambió (al agregar siempre) y, si
   // hay cambios en Criterios de evaluación, los guarda también.
@@ -269,7 +302,7 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
     ? toPeriodTitle(detail, jornadas.find((j) => j.id === detail.config.jornadaId)?.name)
     : isEditing
       ? "Editar período académico"
-      : "Agregar período académico"
+      : "Nuevo período académico"
 
   const generalBody =
     isEditing && isLoadingDetail ? (
@@ -293,8 +326,21 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
       />
     )
 
+  const withoutGroupDialog = (
+    <DialogStudentsWithoutGroup
+      rows={withoutGroup?.rows ?? null}
+      onBack={() => setWithoutGroup(null)}
+      onConfirm={() => {
+        const pending = withoutGroup?.values
+        setWithoutGroup(null)
+        if (pending) savePeriod(pending)
+      }}
+    />
+  )
+
   return (
     <TableScreen>
+      {withoutGroupDialog}
       <TableScreenHeader>
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-table-screen-title px-(--screen-spacing) py-4">
           <div className="flex min-w-0 flex-col gap-1">
