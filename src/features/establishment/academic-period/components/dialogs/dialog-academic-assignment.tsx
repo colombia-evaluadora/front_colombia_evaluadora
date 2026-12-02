@@ -242,10 +242,10 @@ export function AcademicAssignmentDialog({
             <form.AppField name="funcionarioId">
               {(field) => (
                 <field.SelectField
-                  label="Docente"
+                  label="Responsable de enseñanza"
                   required
                   placeholder="Seleccione"
-                  description={`Docentes con rol Docente activo en ${sedeJornada}.`}
+                  description={`Funcionarios con rol Responsable de enseñanza activo en ${sedeJornada}.`}
                   options={teacherOptions}
                 />
               )}
