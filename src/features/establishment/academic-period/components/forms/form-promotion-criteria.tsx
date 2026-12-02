@@ -253,7 +253,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                       id="complementary-for-promotion"
                       label="Exigir aprobar la formación de la matrícula complementaria para promover"
                       required
-                      descripcion="Con Sí, la matrícula principal de quien tiene matrícula complementaria espera su resultado y no se promueve si quedó Reprobado."
+                      descripcion="Con Sí, la matrícula principal de un estudiante que tiene matrícula complementaria espera su resultado y no se promueve si ella quedó Reprobado."
                     >
                       <label className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed has-disabled:opacity-60">
                         <Switch
@@ -324,7 +324,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                   <DecimalField
                     suffix="%"
                     field={field}
-                    label={`Porcentaje mínimo de área/${subjectLabel.toLowerCase()}`}
+                    label={`Porcentaje mínimo de Área/${subjectLabel}`}
                     required={applyAverageApproval}
                     disabled={!applyAverageApproval}
                     description={applyAverageApproval ? undefined : "Se habilita con Sí."}
@@ -390,7 +390,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
           >
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Cambiar el nodo curricular</AlertDialogTitle>
+                <AlertDialogTitle>Cambiar el Nodo curricular</AlertDialogTitle>
                 <AlertDialogDescription>
                   Se quitarán {requiredCount === 1 ? "la" : `las ${requiredCount}`} obligatoria
                   {requiredCount === 1 ? "" : "s"} para la aprobación elegida

@@ -164,15 +164,15 @@ export function createRatingScaleColumns({
     {
       id: "notaMinima",
       accessorKey: "notaMinima",
-      meta: { label: "Nota mínima" },
-      header: () => <span className="block text-center">Nota mínima</span>,
+      meta: { label: "Nota mínimo" },
+      header: () => <span className="block text-center">Nota mínimo</span>,
       cell: ({ row }) => gradeCell(row.original.notaMinima),
     },
     {
       id: "notaMaxima",
       accessorKey: "notaMaxima",
-      meta: { label: "Nota máxima" },
-      header: () => <span className="block text-center">Nota máxima</span>,
+      meta: { label: "Nota máximo" },
+      header: () => <span className="block text-center">Nota máximo</span>,
       cell: ({ row }) => gradeCell(row.original.notaMaxima),
     },
     {

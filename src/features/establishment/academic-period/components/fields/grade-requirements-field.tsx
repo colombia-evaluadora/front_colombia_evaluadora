@@ -290,7 +290,7 @@ export function GradeRequirementsField({
                   className="h-10"
                 >
                   <PlusIcon data-icon="inline-start" />
-                  Agregar
+                  Agregar requisito
                 </Button>
               </div>
               {error ? (
