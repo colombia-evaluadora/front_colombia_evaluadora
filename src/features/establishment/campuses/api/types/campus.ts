@@ -202,6 +202,11 @@ export interface CampusSpecialty {
   description: string | null
   /** Ferias, visitas, muestras u otras actividades para conocerla. */
   activities: string | null
+  /**
+   * Especialidad por convenio de adscripción (Regla 115): el establecimiento que recibe. Su nombre y su estado los
+   * mantiene el sistema y su ficha es la del destino; desde la sede solo se consulta. `null` en las propias.
+   */
+  agreement: string | null
 }
 
 export interface CampusSpecialtyValues {

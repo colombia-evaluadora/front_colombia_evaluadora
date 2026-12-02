@@ -25,9 +25,11 @@ import {
   ArrowRightIcon,
   ArrowsLeftRightIcon,
   BankIcon,
+  CheckIcon,
   ControlPointIcon,
   FloppyDiskIcon,
   PencilIcon,
+  ProhibitIcon,
   SpinnerIcon,
   WarningIcon,
   XIcon,
@@ -51,6 +53,7 @@ import {
   CampusPlantsFields,
 } from "@/features/establishment/campuses/components/conditions/campus-conditions-sections"
 import { EMPTY_CONDITIONS } from "@/features/establishment/campuses/lib/conditions"
+import { parseScheduleBlock, type ScheduleBlock } from "@/features/establishment/campuses/lib/schedule-block"
 import { useCampusTicQuery } from "@/features/establishment/campuses/api/query/use-campus-tic"
 import { CampusTicFields } from "@/features/establishment/campuses/components/conditions/campus-tic-fields"
 import { EMPTY_TIC, type CampusTicDetail } from "@/features/establishment/campuses/lib/tic"
@@ -208,6 +211,7 @@ function CampusForm({
   const listHref = paths.app.establishments.campuses.getHref()
 
   const [repeatedName, setRepeatedName] = useState<{ values: CampusFormValues; establishment: string } | null>(null)
+  const [scheduleBlock, setScheduleBlock] = useState<ScheduleBlock | null>(null)
   // Cambiar establecimiento (Reglas 75 y 92): solo el Superadministrador y solo en una sede anexa.
   const { data: user } = useUser()
   const canTransfer = mode === "edit" && campus != null && !principal && user?.isSuperAdmin === true
@@ -253,7 +257,12 @@ function CampusForm({
         )
         navigate({ to: listHref })
       },
-      onError: (error) => notify(getErrorMessage(error), { variant: "error" }),
+      onError: (error) => {
+        // Quitar una jornada con dependencias: modal de bloqueo con la lista (E.2.ESP.3), no un aviso.
+        const block = parseScheduleBlock(getErrorMessage(error))
+        if (block) setScheduleBlock(block)
+        else notify(getErrorMessage(error), { variant: "error" })
+      },
     },
   })
   const isSaving = createMutation.isPending || updateMutation.isPending
@@ -894,6 +903,33 @@ function CampusForm({
           </FormDisabledProvider>
         </Accordion>
       </TableScreenBody>
+
+      {/* Quitar una jornada con dependencias (Regla 84): bloqueo con la lista y un solo botón (E.2.ESP.3). */}
+      <AlertDialog open={scheduleBlock != null} onOpenChange={(open) => !open && setScheduleBlock(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-start gap-2">
+              <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
+              No se puede quitar la jornada {scheduleBlock?.schedule}
+            </AlertDialogTitle>
+            <AlertDialogDescription render={<div />} className="flex flex-col gap-2">
+              <p>{scheduleBlock?.intro}</p>
+              <ul className="list-disc space-y-1 pl-5">
+                {scheduleBlock?.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <p>{scheduleBlock?.closing}</p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="fill" color="primary">
+              <CheckIcon data-icon="inline-start" />
+              Entendido
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Nombre repetido (Regla 52): advertencia, no bloqueo. */}
       <AlertDialog open={repeatedName != null} onOpenChange={(open) => !open && setRepeatedName(null)}>
