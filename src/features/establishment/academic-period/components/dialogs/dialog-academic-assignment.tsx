@@ -27,6 +27,7 @@ import { useAcademicAssignmentsQuery } from "@/features/establishment/academic-p
 import { useGradeGroupsQuery } from "@/features/establishment/academic-period/api/query/use-grade-groups"
 import { useGradesQuery } from "@/features/establishment/academic-period/api/query/use-grades"
 import { useStudyPlansQuery } from "@/features/establishment/academic-period/api/query/use-study-plans"
+import { useGradeSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 import type { AcademicAssignment } from "@/features/establishment/academic-period/api/types/academic-assignment"
 import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
 import { useGuardedDialog } from "@/features/establishment/academic-period/hooks/use-guarded-dialog"
@@ -179,7 +180,13 @@ export function AcademicAssignmentDialog({
   ].map(([value, label]) => ({ value, label }))
 
   const teacherName = teacherOptions.find((o) => o.value === values.funcionarioId)?.label
-  const gradeName = grades.find((g) => g.id === values.gradeId)?.nombre
+  const selectedGrade = grades.find((g) => g.id === values.gradeId)
+  const gradeName = selectedGrade?.nombre
+  // [Área]: el rótulo del Referente del grado elegido; sin él, Dimensión en Preescolar y Asignatura en los demás.
+  const subjectLabel = useGradeSubjectLabel(
+    hasGrade ? values.gradeId : undefined,
+    (selectedGrade?.teachingLevelName ?? "").toLowerCase().includes("preescolar"),
+  )
   const groupNames = values.groupIds
     .map((id) => groups.find((g) => g.id === id)?.codigo)
     .filter(Boolean) as string[]
@@ -325,13 +332,13 @@ export function AcademicAssignmentDialog({
             <form.AppField name="subjectId">
               {(field) => (
                 <field.SelectField
-                  label="Asignatura"
+                  label={subjectLabel}
                   required
                   emptyValue={0}
                   placeholder="Seleccione"
                   disabled={!hasGrade}
                   description={
-                    gradeName ? `Asignaturas del plan de estudio de ${gradeName}.` : undefined
+                    gradeName ? `Del plan de estudio de ${gradeName}.` : undefined
                   }
                   options={subjects}
                 />
