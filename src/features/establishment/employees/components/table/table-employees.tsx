@@ -1,6 +1,6 @@
 "use no memo"
 
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
@@ -15,6 +15,10 @@ import {
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { CATALOGS } from "@/lib/catalogs"
+import { DialogRestablecerSegundoFactor } from "@/components/dialog-restablecer-segundo-factor"
+import { useNotify } from "@/components/notice/notice-context"
+import { useRestablecerSegundoFactorFuncionario } from "@/features/establishment/employees/api/mutations/restablecer-segundo-factor"
+import type { FuncionarioListItem } from "@/features/establishment/employees/api/types/funcionario"
 import { getErrorMessage } from "@/lib/api-client"
 import { employeesRoute } from "@/router"
 
@@ -57,7 +61,10 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
       : { establishmentId: establecimiento.id, filters: queryFilters, sorting, pageIndex, pageSize },
   )
 
-  const columns = createColumns({ establishmentId: establecimiento.id })
+  const { notify } = useNotify()
+  const restablecer = useRestablecerSegundoFactorFuncionario()
+  const [aRestablecer, setARestablecer] = useState<FuncionarioListItem | null>(null)
+  const columns = createColumns({ establishmentId: establecimiento.id, onRestablecerSegundoFactor: setARestablecer })
 
   const { table } = useDataTable({
     columns,
@@ -141,6 +148,30 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
         )}
       </TableScreenBody>
 
+      <DialogRestablecerSegundoFactor
+        nombre={aRestablecer?.name ?? null}
+        pending={restablecer.isPending}
+        error={restablecer.error}
+        onClose={() => {
+          restablecer.reset()
+          setARestablecer(null)
+        }}
+        onConfirmar={(motivo) =>
+          aRestablecer &&
+          restablecer.mutate(
+            { funcionarioId: aRestablecer.id, motivo },
+            {
+              onSuccess: () => {
+                notify(`Se restableció el segundo factor de ${aRestablecer.name}. Lo configurará de nuevo en su siguiente ingreso.`, {
+                  variant: "success",
+                })
+                restablecer.reset()
+                setARestablecer(null)
+              },
+            },
+          )
+        }
+      />
     </TableScreen>
   )
 }

@@ -48,6 +48,8 @@ export interface TurnstileRenderOptions {
   action?: string
   size?: "normal" | "flexible" | "compact"
   "refresh-expired"?: "auto" | "manual" | "never"
+  /** `interaction-only`: invisible salvo que Cloudflare pida interacción. */
+  appearance?: "always" | "execute" | "interaction-only"
   callback?: (token: string) => void
   "expired-callback"?: () => void
   "error-callback"?: (code?: string) => void

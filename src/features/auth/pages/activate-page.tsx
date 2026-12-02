@@ -7,8 +7,8 @@ import {
   ShieldIcon,
   WarningCircleIcon,
 } from "@/components/ui/icons"
-import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { toast } from "sonner"
+import { useState } from "react"
+import { Link, useSearch } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -26,6 +26,7 @@ import { useCaptcha } from "@/hooks/use-captcha"
 import { useActivateAccount } from "@/features/auth/api/mutations/activate-account"
 import { useAccountActivationLink } from "@/features/auth/hooks/use-account-activation-link"
 import { RestorePasswordForm } from "@/features/auth/components/forms/form-restore-password"
+import { ContrasenaEstablecida } from "@/features/auth/components/contrasena-establecida"
 import type { RestorePasswordFormValues } from "@/features/auth/api/schema"
 
 const ACTIVATE_FORM_ID = "activate-account-form"
@@ -38,7 +39,8 @@ const ACTIVATE_FORM_ID = "activate-account-form"
  * texto de la pantalla.
  */
 export function ActivatePage() {
-  const navigate = useNavigate()
+  // U.6.ESC.3: al activar, la confirmación «Contraseña establecida» en su propia pantalla.
+  const [establecida, setEstablecida] = useState(false)
   const token = useSearch({
     from: "/_auth/activate",
     select: (s) => s.token,
@@ -54,10 +56,7 @@ export function ActivatePage() {
 
   const activateAccountMutation = useActivateAccount({
     mutationConfig: {
-      onSuccess: () => {
-        toast.success("Cuenta activada. Ya puedes iniciar sesión.")
-        navigate({ to: paths.auth.login.path })
-      },
+      onSuccess: () => setEstablecida(true),
     },
   })
 
@@ -72,7 +71,9 @@ export function ActivatePage() {
 
   return (
     <>
-      {isInvalid ? (
+      {establecida ? (
+        <ContrasenaEstablecida descripcion="Su cuenta quedó activa. Ya puede iniciar sesión con la contraseña que eligió." />
+      ) : isInvalid ? (
         <>
           <CardHeader className="text-center">
             <div className="relative mx-auto size-20">
@@ -171,7 +172,7 @@ export function ActivatePage() {
             </Button>
             <p className="text-muted-foreground inline-flex items-start text-center text-xs">
               <ShieldIcon className="size-5 shrink-0" aria-hidden="true" />
-              Tu seguridad es importante. Nunca compartas tu contraseña con nadie.
+              Su seguridad es importante. Nunca comparta su contraseña con nadie.
             </p>
           </CardFooter>
         </>

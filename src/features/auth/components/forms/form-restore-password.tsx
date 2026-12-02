@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
+import { ReglasContrasena } from "@/features/auth/components/reglas-contrasena"
 import {
   EyeIcon,
   EyeSlashIcon,
@@ -7,7 +8,7 @@ import {
   LockIcon,
 } from "@/components/ui/icons"
 
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import {
   InputGroup,
   InputGroupAddon,
@@ -15,7 +16,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 
-import { PASSWORD_SERVER_RULES, passwordRules, restorePasswordFormSchema } from "@/features/auth/api/schema"
+import { restorePasswordFormSchema } from "@/features/auth/api/schema"
 
 interface RestorePasswordFormProps {
   id: string
@@ -80,13 +81,12 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
                     </InputGroupButton>
                   </InputGroupAddon>
                 </InputGroup>
-                {isInvalid ? (
+                {/* Requisitos siempre a la vista, marcados al cumplirse (U.6.ESC.1a): ellos dicen qué falta. El error
+                    escrito solo aparece con el campo vacío, que la lista no explica. */}
+                {isInvalid && !field.state.value ? (
                   <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
-                ) : (
-                  <FieldDescription>
-                    {passwordRules.map((r) => r.label).join(", ")}. {PASSWORD_SERVER_RULES}
-                  </FieldDescription>
-                )}
+                ) : null}
+                <ReglasContrasena valor={field.state.value} id={isInvalid ? `${field.name}-error` : undefined} />
               </Field>
             )
           }}
