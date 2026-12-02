@@ -21,6 +21,7 @@ import {
   EyeSlashIcon,
   FileDownloadOutlinedIcon,
   PushPinIcon,
+  SpeakerXIcon,
   XIcon,
 } from "@/components/ui/icons"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
@@ -186,10 +187,14 @@ export function ParticipacionItem({
                   </DropdownMenuItem>
                 ))}
                 {moderar && (
-                  <DropdownMenuItem onClick={() => abrir("ocultar")}>Ocultar</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => abrir("ocultar")}>
+                    <EyeSlashIcon aria-hidden />
+                    Ocultar
+                  </DropdownMenuItem>
                 )}
                 {puedeSilenciar && (
                   <DropdownMenuItem onClick={() => abrir("silenciar")}>
+                    <SpeakerXIcon aria-hidden />
                     Silenciar en este espacio
                   </DropdownMenuItem>
                 )}
