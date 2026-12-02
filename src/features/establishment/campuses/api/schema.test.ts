@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { buildCampusFormSchema, campusSpecialtySchema, hasRepeatedName } from "@/features/establishment/campuses/api/schema"
+import { EMPTY_CONDITIONS } from "@/features/establishment/campuses/lib/conditions"
+import { EMPTY_TIC } from "@/features/establishment/campuses/lib/tic"
 import { toInfluenceArea } from "@/features/establishment/campuses/lib/geo"
 
 const valid = {
@@ -16,6 +18,8 @@ const valid = {
   workScheduleIds: [1],
   location: "10.470000,-73.250000",
   influenceArea: null,
+  conditions: EMPTY_CONDITIONS,
+  tic: EMPTY_TIC,
 }
 
 const messages = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
@@ -119,5 +123,14 @@ describe("campusSpecialtySchema", () => {
     const largo = messages(campusSpecialtySchema.safeParse({ ...sinOtra, description: "a".repeat(1001), activities: "b".repeat(1001) }))
     expect(largo.description).toBeDefined()
     expect(largo.activities).toBeDefined()
+  })
+
+  it("valida la dirección de cada planta física en su fila", () => {
+    const schema = buildCampusFormSchema({ principal: false })
+    const result = schema.safeParse({ ...valid, conditions: { ...EMPTY_CONDITIONS, physicalPlants: ["Calle 10 # 4-20", "", "Cl 1"] } })
+    expect(messages(result)).toMatchObject({
+      "conditions.physicalPlants.1": "La dirección de la planta física es obligatoria",
+      "conditions.physicalPlants.2": "La dirección de la planta física debe tener al menos 8 caracteres.",
+    })
   })
 })

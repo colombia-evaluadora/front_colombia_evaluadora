@@ -66,8 +66,9 @@ interface UserFormProps {
     onMatched?: (found: Partial<Person> | null) => void
     /**
      * `two-columns`: foto a la izquierda y los campos de a dos (formulario del
-     * establecimiento). `essentials`: solo los obligatorios, de a tres y sin foto
-     * (convertir una sede en establecimiento). Por defecto, la grilla de tres del
+     * establecimiento). `essentials`: sin foto ni segundos nombres, con correo,
+     * teléfono y fecha de nacimiento en una fila (convertir una sede en
+     * establecimiento, E.2.MOV.2). Por defecto, la grilla de tres del
      * modal de funcionarios.
      */
     layout?: "default" | "two-columns" | "essentials"
@@ -504,10 +505,17 @@ export function UserDetailsForm({
                 <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-3">
                     {documentTypeField}
                     {identificationField}
+                    {genderField}
+                </div>
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
                     {firstNameField}
                     {lastNameField}
-                    {genderField}
+                </div>
+                {/* E.2.MOV.2: la fecha de nacimiento va en la fila del correo y el teléfono. */}
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-3">
                     {emailField}
+                    {phoneField}
+                    {birthDateField}
                 </div>
             </div>
         )

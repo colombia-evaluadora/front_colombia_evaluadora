@@ -2,6 +2,9 @@ import { z } from "zod"
 
 import { maxLength, minLength, required } from "@/lib/forms/messages"
 import { TELEFONO, MENSAJES } from "@/features/establishment/shared/person-field-rules"
+import type { CampusConditions } from "@/features/establishment/campuses/api/types/campus"
+import { PLANT_ADDRESS_MAX, PLANT_ADDRESS_MIN } from "@/features/establishment/campuses/lib/conditions"
+import { ticIssues, type CampusTic } from "@/features/establishment/campuses/lib/tic"
 import {
   validarDireccion,
   validarLugar,
@@ -24,6 +27,14 @@ export const campusFiltersFormSchema = z.object({
 export type CampusFiltersFormInput = z.input<typeof campusFiltersFormSchema>
 
 export type CampusFiltersFormValues = z.infer<typeof campusFiltersFormSchema>
+
+/**
+ * Modificar sede. `guardada`: se llega recién creada (E.2.AGR.4): Datos de la sede plegado y Especialidades a la
+ * vista para agregarlas.
+ */
+export const campusEditSearchSchema = z.object({
+  guardada: z.boolean().optional().catch(undefined),
+})
 
 export const campusesSearchSchema = z.object({
   page: z.coerce.number().int().nonnegative().catch(0).default(0),
@@ -148,7 +159,29 @@ export function buildCampusFormSchema({
       const message = validateInfluenceArea(area ?? null)
       if (message) ctx.addIssue({ code: "custom", message })
     }),
+    // Condiciones de la sede: todo opcional; solo las direcciones de las otras plantas físicas se validan
+    // (C600, pregunta 34: de 8 a 150 caracteres). El resto pasa tal cual.
+    conditions: z.custom<CampusConditions>().superRefine((conditions, ctx) => {
+      ;(conditions?.physicalPlants ?? []).forEach((plant, i) => {
+        const message = validatePlantAddress(plant)
+        if (message) ctx.addIssue({ code: "custom", message, path: ["physicalPlants", i] })
+      })
+    }),
+    // TIC (C600 módulo VIII): cantidades de 1 a 99, textos de al menos 3 caracteres y las filas de bienes y de
+    // frecuencia completas. Lo que depende de una lista (p. ej. «Otro, ¿cuál?») lo valida su campo.
+    tic: z.custom<CampusTic>().superRefine((tic, ctx) => {
+      for (const issue of tic ? ticIssues(tic) : []) ctx.addIssue({ code: "custom", ...issue })
+    }),
   })
+}
+
+/** Dirección de una planta física (C600, pregunta 34): obligatoria en su fila, de 8 a 150 caracteres. */
+export function validatePlantAddress(value: string): string | undefined {
+  const v = value.trim()
+  if (!v) return required("La dirección de la planta física", { femenino: true })
+  if (v.length < PLANT_ADDRESS_MIN) return minLength(PLANT_ADDRESS_MIN, "La dirección de la planta física")
+  if (v.length > PLANT_ADDRESS_MAX) return maxLength(PLANT_ADDRESS_MAX, "La dirección de la planta física")
+  return undefined
 }
 
 /** Nombre de una sede comparable: sin espacios de más ni diferencias de mayúsculas. */
