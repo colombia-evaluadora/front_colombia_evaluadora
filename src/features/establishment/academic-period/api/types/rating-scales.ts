@@ -87,16 +87,8 @@ export interface RatingScalesQueryRequest {
   academicPeriodId?: number
 }
 
-export interface RatingScaleRecord extends RatingScale {
-  academicPeriodId: number
-}
-
 export interface RatingScalesQueryResponse {
   rows: RatingScale[]
-}
-
-export type CreateRatingScaleRequest = RatingScale & {
-  academicPeriodId?: number
 }
 
 // Una escala sin lo que asigna el backend (código y niveles resueltos).
@@ -125,10 +117,4 @@ export type ExportFormat = "pdf" | "excel"
 export interface ExportResult {
   status: "ok" | "error"
   message: string
-}
-
-export interface RatingScalesExportRequest {
-  ids?: number[]
-  filters?: RatingScalesQueryFilters
-  format: ExportFormat
 }

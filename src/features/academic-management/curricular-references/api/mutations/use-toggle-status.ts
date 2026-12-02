@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api-client"
 import { apiPath } from "@/lib/api-routes"
 import { env } from "@/config/env"
+import type { AxiosRequestConfig } from "axios"
+import { configDeOp } from "@/lib/offline/outbox/encolable"
 import { runOrQueue } from "@/lib/offline/outbox/engine"
 import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import type { MutationConfig } from "@/lib/react-query"
@@ -18,19 +20,19 @@ function sendToggleStatus({
 }: {
   reference: CurricularReference
   active: boolean
-}): Promise<CurricularReferenceMutationResult> {
+}, req?: AxiosRequestConfig): Promise<CurricularReferenceMutationResult> {
   const url = apiPath(
     `/academic-management/curricular-references/${reference.id}`,
     `/referentes-curriculares/${reference.id}`,
   )
   if (env.ENABLE_API_MOCKING) {
     // El mock reemplaza el registro completo.
-    return api.put(url, { ...reference, active })
+    return api.put(url, { ...reference, active }, req)
   }
   return api.patch(url, {
     ESTADO: active ? "A" : "I",
     ...(active ? {} : { ANIO_HASTA: new Date().getFullYear() }),
-  })
+  }, req)
 }
 
 /**
@@ -46,7 +48,7 @@ registerOutboxHandler<TogglePayload>({
   version: 1,
   entityKey: (p) => `referente:${p.reference.id}:estado`,
   coalesce: (_prev, next) => next,
-  send: (p) => sendToggleStatus(p),
+  send: (p, ctx) => sendToggleStatus(p, configDeOp(ctx)),
   invalidates: () => [curricularReferenceKeys.lista, curricularReferenceKeys.detalleAll],
   describe: (p) => ({
     titulo: p.active ? "Activar referente curricular" : "Inactivar referente curricular",

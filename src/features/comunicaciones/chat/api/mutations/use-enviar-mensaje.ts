@@ -49,7 +49,7 @@ async function enviarDirecto(
   if (archivos.length === 0) return evalCol.postRow<Mensaje>(ruta, campos, req)
   const crudo = await postMultipart<string | { rows: Mensaje[] } | Mensaje[]>(`/eval-col${ruta}`, campos, {
     ADJUNTO: archivos,
-  })
+  }, req)
   // file-service reenvía el cuerpo de comms-service tal cual; por si llega como texto.
   const body = typeof crudo === "string" ? (JSON.parse(crudo) as { rows: Mensaje[] }) : crudo
   const [mensaje] = Array.isArray(body) ? body : (body?.rows ?? [])

@@ -19,8 +19,8 @@ function updateEstablishmentMutation({
   establishmentId,
   values,
   logo,
-}: UpdateEstablishmentInput, _req?: AxiosRequestConfig) {
-  return updateEstablishment(establishmentId, values, logo)
+}: UpdateEstablishmentInput, req?: AxiosRequestConfig) {
+  return updateEstablishment(establishmentId, values, logo, req)
 }
 
 interface UseUpdateOptions {

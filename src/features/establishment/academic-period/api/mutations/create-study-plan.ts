@@ -9,11 +9,11 @@ import {
   extractWriteResultId,
   type WriteResultResponse,
 } from "@/features/establishment/academic-period/api/utils/extract-write-result"
-import { invalidateStudyPlanRelated } from "./invalidate"
+import { invalidateStudyPlanRelated, relatedKeys } from "./invalidate"
 
 async function createStudyPlanItem(
   input: CreateStudyPlanItemRequest
-, _req?: AxiosRequestConfig): Promise<{ id: number }> {
+, req?: AxiosRequestConfig): Promise<{ id: number }> {
   const raw = await api.post<WriteResultResponse>(
     `/eval-col/grados/${input.gradeId}/plan-asignaturas`,
     {
@@ -26,7 +26,7 @@ async function createStudyPlanItem(
       APROBACION_OBLIGATORIA: input.aprobacionObligatoria,
       FK_FORMATO_CALIF: input.formatoCalificacion || null,
       FK_CRITERIO_NOTA: input.criterioNota || null,
-    }
+    }, req
   )
   return { id: extractWriteResultId(raw) }
 }
@@ -52,7 +52,7 @@ export function useCreateStudyPlanItem({ mutationConfig }: UseCreateStudyPlanIte
 const createStudyPlanItemCola = encolable({
   kind: "establecimiento.createStudyPlanItem",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Create study plan item", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Agregar asignatura al plan de estudio", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.studyPlan,
   send: createStudyPlanItem,
 })

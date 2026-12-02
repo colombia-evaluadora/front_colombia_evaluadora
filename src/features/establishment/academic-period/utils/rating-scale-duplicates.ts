@@ -24,12 +24,6 @@ export function findDuplicateRatingScale<T extends RatingScaleNameFields>(
   return undefined
 }
 
-export function ratingScaleDuplicateMessage(field: RatingScaleDuplicateField, value: string): string {
-  return field === "nombre"
-    ? `Ya existe una escala de valoración con el nombre "${value}" en este nivel de enseñanza.`
-    : `Ya existe una escala de valoración con la abreviación "${value}" en este nivel de enseñanza.`
-}
-
 export interface RatingScaleRangeFields {
   notaMinima: number
   notaMaxima: number
@@ -43,8 +37,4 @@ export function findOverlappingRatingScale<T extends RatingScaleRangeFields>(
     (scale) =>
       candidate.notaMinima <= scale.notaMaxima && scale.notaMinima <= candidate.notaMaxima,
   )
-}
-
-export function ratingScaleOverlapMessage(scale: RatingScaleNameFields): string {
-  return `El rango de notas se solapa con la escala "${scale.nombre}" en este nivel de enseñanza.`
 }

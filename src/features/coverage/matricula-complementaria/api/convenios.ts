@@ -89,7 +89,7 @@ function useMutacion<V>(fn: (v: V) => Promise<unknown>) {
 export const useCrearConvenios = () =>
   useMutacion(
     (v: { origenIds: number[]; periodoIds: number[]; gradoIds: number[]; especialidadIds: number[]; cupoMaximo: number | null; documentos: string[] }) =>
-      evalCol.postRows(BASE, {
+      evalCol.postWriteRows(BASE, {
         ORIGENES: v.origenIds,
         PERIODOS: v.periodoIds,
         GRADOS: v.gradoIds,

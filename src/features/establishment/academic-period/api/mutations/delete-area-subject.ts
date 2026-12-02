@@ -5,7 +5,7 @@ import { encolable, porId } from "@/lib/offline/outbox/encolable"
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { MutationResult } from "@/features/establishment/academic-period/api/types/area-subject"
-import { invalidateAreaSubjectRelated } from "./invalidate"
+import { invalidateAreaSubjectRelated, relatedKeys } from "./invalidate"
 
 function deleteAreaSubject(codigo: number, req?: AxiosRequestConfig): Promise<MutationResult> {
   return api.put(`/eval-col/areas/eliminar/${codigo}`, undefined, req)
@@ -32,7 +32,7 @@ export function useDeleteAreaSubject({ mutationConfig }: UseDeleteAreaSubjectOpt
 const deleteAreaSubjectCola = encolable({
   kind: "establecimiento.deleteAreaSubject",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Delete area subject", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Eliminar área", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.areaSubject,
   send: deleteAreaSubject,
 })

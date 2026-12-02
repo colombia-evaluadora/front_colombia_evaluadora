@@ -10,8 +10,6 @@ export interface RecesoRow {
   afterBlock: number | null
   durationMinutes: number
 }
-
-export const RECESO_LABEL_MIN = 4
 export const RECESO_LABEL_MAX = 50
 
 // En el formulario la ubicación es un solo valor: "INICIO", "FINAL" o el número de bloque.

@@ -1,5 +1,5 @@
 import { ENROLLMENT_MODALITIES } from "@/features/establishment/academic-period/api/schema"
-import type { ColumnDef, Table } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -199,5 +199,3 @@ export const defaultColumnVisibility: Record<string, boolean> = {
   schedule: false,
   defaultBlocksCount: false,
 }
-
-export type AcademicPeriodTable = Table<AcademicPeriod>

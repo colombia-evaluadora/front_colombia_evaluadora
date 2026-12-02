@@ -24,7 +24,7 @@ export async function postConAdjuntos<T>(
   req?: AxiosRequestConfig,
 ): Promise<T> {
   if (archivos.length === 0) return evalCol.postRow<T>(ruta, campos, req)
-  const crudo = await postMultipart<string | { rows: T[] }>(`/eval-col${ruta}`, campos, { ADJUNTO: archivos })
+  const crudo = await postMultipart<string | { rows: T[] }>(`/eval-col${ruta}`, campos, { ADJUNTO: archivos }, req)
   const body = typeof crudo === "string" ? (JSON.parse(crudo) as { rows: T[] }) : crudo
   const [fila] = body?.rows ?? []
   if (!fila) throw new Error("La respuesta del envío no trajo la participación.")

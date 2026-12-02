@@ -1,3 +1,5 @@
+import type { AxiosRequestConfig } from "axios"
+
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 import { apiPath } from "@/lib/api-routes"
@@ -118,6 +120,7 @@ interface RealCreateRow {
 export async function create(
   values: EstablishmentDetails,
   logo?: File | null,
+  req?: AxiosRequestConfig,
 ): Promise<CreateResult> {
   // El response interceptor de `api` ya desenvuelve `response.data` en
   // runtime; el tipo de Axios no lo refleja (ver use-user-by-document.ts
@@ -129,8 +132,9 @@ export async function create(
           "/eval-col/establecimientos",
           payload,
           { logo },
+          req,
         )
-      : await api.post(apiPath("/establishments", "/establecimientos"), payload)
+      : await api.post(apiPath("/establishments", "/establecimientos"), payload, req)
   ) as unknown as CreateResult | RealCreateRow | { rows: RealCreateRow[] }
 
   if (env.ENABLE_API_MOCKING) return response as CreateResult
@@ -153,16 +157,17 @@ export function updateEstablishment(
   establishmentId: number,
   values: EstablishmentDetails,
   logo?: File | null,
+  req?: AxiosRequestConfig,
 ): Promise<CreateResult> {
   const url = apiPath(`/establishments/${establishmentId}`, `/establecimientos/${establishmentId}`)
   const payload = toOutgoingPayload(values)
 
-  if (env.ENABLE_API_MOCKING) return api.put(url, payload)
+  if (env.ENABLE_API_MOCKING) return api.put(url, payload, req)
 
   // Reemplazar el escudo es el mismo PATCH parcial, solo que multipart:
   // `fn_est_actualizar` únicamente toca las columnas cuyo parámetro llegó
   // no-NULL, así que mandar el resto del establecimiento no lo pisa.
   return logo
-    ? patchMultipart(`/eval-col/establecimientos/${establishmentId}`, payload, { logo })
-    : api.patch(url, payload)
+    ? patchMultipart(`/eval-col/establecimientos/${establishmentId}`, payload, { logo }, req)
+    : api.patch(url, payload, req)
 }

@@ -30,11 +30,11 @@ function leerResultado(raw: RespuestaMasivo): ResultadoMasivo {
 }
 
 /** Regla 75: una llamada por lote; el backend devuelve las fallidas con su motivo. */
-async function decidir({ decision, ids, motivo }: DecidirInput, _req?: AxiosRequestConfig): Promise<{ fallidas: number }> {
+async function decidir({ decision, ids, motivo }: DecidirInput, req?: AxiosRequestConfig): Promise<{ fallidas: number }> {
   const raw = await api.post<RespuestaMasivo>(`/eval-col/aprobaciones/${decision}-masivo`, {
     IDS: ids,
     ...(motivo.trim() ? { MOTIVO: motivo.trim() } : {}),
-  })
+  }, req)
   const { resueltas, fallidas } = leerResultado(raw)
   if (resueltas.length === 0 && fallidas.length > 0) throw new Error(fallidas[0].error)
   return { fallidas: fallidas.length }
