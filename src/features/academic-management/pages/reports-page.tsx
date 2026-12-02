@@ -460,16 +460,25 @@ function ReportsPageContent() {
     return partes.join("   ·   ")
   }, [grupos, grupoActivoId, periodos, periodosDisponibles, busqueda])
 
-  const listoParaBoletin = periodosReales.length === 1 && seleccionActiva.size > 0
+  // Un boletín es de un solo período. Con SOLO el Final marcado, el período es
+  // el Final (-1): el back lo imprime para preescolar (informe narrativo final),
+  // no para numéricos, así que en ese caso solo entran filas cualitativas.
+  const periodoBoletin =
+    periodosReales.length === 1
+      ? periodosReales[0]
+      : periodosReales.length === 0 && periodos.includes(PERIODO_FINAL_ID)
+        ? PERIODO_FINAL_ID
+        : null
 
   // Los seleccionados vistos desde su fila del período del boletín, sobre los
   // datos sin filtrar (un seleccionado puede estar oculto por el buscador).
   const estudiantesBoletin: EstudianteBoletin[] = (informeActivo.data ?? [])
     .filter(
       (fila) =>
-        periodosReales.length === 1 &&
-        fila.periodoId === periodosReales[0] &&
-        seleccionActiva.has(fila.matriculaId),
+        periodoBoletin != null &&
+        fila.periodoId === periodoBoletin &&
+        seleccionActiva.has(fila.matriculaId) &&
+        (periodoBoletin !== PERIODO_FINAL_ID || fila.formato === "cualitativo"),
     )
     .map((fila) => {
       const esPreescolar = fila.formato === "cualitativo"
@@ -481,6 +490,10 @@ function ReportsPageContent() {
         soloBorrador: esPreescolar && fila.observacionEstado === "BORRADOR",
       }
     })
+  const listoParaBoletin =
+    periodoBoletin === PERIODO_FINAL_ID
+      ? estudiantesBoletin.length > 0
+      : periodoBoletin != null && seleccionActiva.size > 0
 
   function toggleEstudiante(matriculaId: number) {
     setSeleccionPorGrupo((prev) => {
@@ -666,7 +679,7 @@ function ReportsPageContent() {
           <div className="flex items-center gap-2">
             <DialogGenerarBoletin
               grupoId={gruposAbiertos.length > 0 ? grupoActivoId : null}
-              periodoId={periodosReales.length === 1 ? periodosReales[0] : null}
+              periodoId={periodoBoletin}
               estudiantes={estudiantesBoletin}
               listo={listoParaBoletin}
               onIrAConsolidar={(ids) =>

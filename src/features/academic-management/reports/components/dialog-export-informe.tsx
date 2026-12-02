@@ -290,7 +290,7 @@ export function DialogGenerarBoletin({
         </TooltipTrigger>
         <TooltipContent>
           {!listo
-            ? "Selecciona un único período arriba y uno o varios estudiantes en la tabla para generar sus boletines."
+            ? "Selecciona un único período arriba (o solo el Final, para preescolar) y uno o varios estudiantes en la tabla para generar sus boletines."
             : varios
               ? "Generar los boletines de los estudiantes seleccionados en un solo documento, uno detrás de otro."
               : "Generar el boletín del estudiante seleccionado."}
