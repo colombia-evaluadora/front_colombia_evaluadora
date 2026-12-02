@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react"
 
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { useNotify } from "@/components/notice/notice-context"
@@ -12,7 +13,6 @@ import { coberturaInformesReportesRoute } from "@/router"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import {
-  MODOS_LIBRO,
   useGenerarLibro,
   usePreviaLibroQuery,
   type ModoLibro,
@@ -28,6 +28,8 @@ export function ControlesLibro() {
   const { notify } = useNotify()
   const modo: ModoLibro = search.libroModo ?? "GRUPO"
   const [borrador, setBorrador] = useState(true)
+  // Lista FORMA_LIBRO (el valor es el código que recibe el back).
+  const { data: formasLibro = [] } = useListaValores("FORMA_LIBRO")
   const listo = Boolean(search.periodo) && search.grado != null
   const previa = usePreviaLibroQuery(search.periodo, search.grado, modo)
   const generar = useGenerarLibro()
@@ -48,7 +50,7 @@ export function ControlesLibro() {
         label="Generar por"
         size="sm"
         value={modo}
-        options={MODOS_LIBRO}
+        options={formasLibro}
         onChange={(v) => navigate({ search: (prev) => ({ ...prev, libroModo: (v || undefined) as ModoLibro | undefined }), replace: true })}
       />
       <div className="flex items-end gap-3">

@@ -259,6 +259,38 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
       ],
       9150,
     ),
+  FORMA_POSTULACION: () => listaCodigos([["ABIERTA", "Abierta"], ["ORIGEN", "Por el establecimiento de origen"]], 9200),
+  MODO_PROCESO: () => listaCodigos([["MANUAL", "Manual"], ["AUTOMATICA", "Automática"]], 9210),
+  DESEMPATE: () => listaCodigos([["SORTEO", "Sorteo"], ["ORDEN", "Orden de inscripción"]], 9220),
+  ESTADO_CONVOCATORIA: () =>
+    listaCodigos(
+      [["PROGRAMADA", "Programada"], ["EN_POSTULACION", "En postulación"], ["EN_SELECCION", "En selección"], ["PUBLICADA", "Publicada"], ["CERRADA", "Cerrada"]],
+      9230,
+    ),
+  ESTADO_CONTINUIDAD: () =>
+    listaCodigos([["PREVISTA", "Prevista"], ["PENDIENTE_GRUPO", "Pendiente de grupo"], ["CREADA", "Creada"], ["SIN_CONTINUIDAD", "Sin continuidad"]], 9240),
+  TIPO_CAMBIO_GRADO: () =>
+    listaCodigos([["PROMOCION", "Promoción anticipada"], ["REUBICACION", "Reubicación"], ["CORRECCION", "Corrección"]], 9250),
+  DECISION_REGISTROS_EXISTENTES: () => listaCodigos([["HOMOLOGAR", "Homologar"], ["DESCARTAR", "Descartar"]], 9260),
+  DECISION_REGISTROS_NUEVA: () => listaCodigos([["HOMOLOGAR", "Homologar de vuelta"], ["DESCARTAR", "Descartar"]], 9270),
+  PRESENTACION_CALIFICACIONES: () => listaCodigos([["ESCALA", "Escala de valoración"], ["FORMATO", "Formato de calificación"]], 9280),
+  FORMA_LIBRO: () => listaCodigos([["GRUPO", "Por grupo"], ["ESTUDIANTE", "Por estudiante"]], 9290),
+  AGRUPACION_ESTADISTICA_EDADES: () =>
+    listaCodigos(
+      [
+        ["GRADO", "Grado"],
+        ["GRUPO", "Grupo"],
+        ["SEDE", "Sede"],
+        ["JORNADA", "Jornada"],
+        ["NIVEL", "Nivel de enseñanza"],
+        ["METODOLOGIA", "Metodología"],
+        ["ESTADO", "Estado de la matrícula"],
+        ["ESTABLECIMIENTO", "Establecimiento"],
+      ],
+      9300,
+    ),
+  COLUMNAS_ESTADISTICA_EDADES: () =>
+    listaCodigos([["AUTOMATICO", "Automático"], ["EDAD", "Edad por año"], ["RANGO", "Rango de edad"], ["SITUACION", "Situación de edad"]], 9310),
   ESTADO_MATRICULA: () =>
     MATRICULA_STATUSES.map((nombre, i) => ({
       pk_lista_valor: i + 1,

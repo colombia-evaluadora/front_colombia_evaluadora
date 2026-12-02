@@ -26,6 +26,7 @@ import { paths } from "@/config/paths"
 import { useConvocatoriasQuery } from "@/features/coverage/matricula-complementaria/api/convocatorias"
 import type { Convocatoria, EstadoConvocatoria, ModoSeleccion } from "@/features/coverage/matricula-complementaria/api/types"
 import { itemsFiltro, useFiltrosComplementariaQuery } from "@/features/coverage/matricula-complementaria/api/filtros"
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { Buscador } from "@/features/coverage/matricula-complementaria/components/buscador"
 import { coberturaComplementariaRoute } from "@/router"
 import {
@@ -220,6 +221,8 @@ function filtrar(
 export function ConvocatoriasTab({ encabezado, accion }: { encabezado: ReactNode; accion?: ReactNode }) {
   const search = coberturaComplementariaRoute.useSearch()
   const { data: opciones } = useFiltrosComplementariaQuery()
+  const { data: estadosConvocatoria = [] } = useListaValores("ESTADO_CONVOCATORIA")
+  const { data: modos = [] } = useListaValores("MODO_PROCESO")
   const navigate = coberturaComplementariaRoute.useNavigate()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   // La consulta del back no filtra (hay una convocatoria por año, son pocas): con algún filtro se traen
@@ -259,13 +262,13 @@ export function ConvocatoriasTab({ encabezado, accion }: { encabezado: ReactNode
               {
                 key: "estado",
                 label: "Estado",
-                items: [{ value: "", label: "Todos" }, ...Object.entries(ESTADO_CONVOCATORIA).map(([value, { label }]) => ({ value, label }))],
+                items: [{ value: "", label: "Todos" }, ...estadosConvocatoria],
                 value: search.estadoConvocatoria ?? "",
               },
               {
                 key: "modo",
                 label: "Modo",
-                items: [{ value: "", label: "Todos" }, ...Object.entries(MODO_LABEL).map(([value, label]) => ({ value, label }))],
+                items: [{ value: "", label: "Todos" }, ...modos],
                 value: search.modoSeleccion ?? "",
               },
             ]}
