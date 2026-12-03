@@ -395,7 +395,7 @@ export function UnidadInfoGeneralFields({
           <FieldLabel>Nombre</FieldLabel>
           <Input
             placeholder="Ej: Diseño de prototipo"
-            maxLength={50}
+            maxLength={150}
             value={draft.nombre}
             onChange={(e) => onChange({ nombre: e.target.value })}
             disabled={disabled}
@@ -424,6 +424,7 @@ export function UnidadInfoGeneralFields({
         onChange={(objetivos) => onChange({ objetivos })}
         placeholder="Escribe un nuevo objetivo"
         disabled={disabled}
+        maxLength={250}
       />
 
       <ContenidosCaja

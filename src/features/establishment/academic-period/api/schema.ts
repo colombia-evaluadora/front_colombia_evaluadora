@@ -165,12 +165,12 @@ export type AreaSubjectFormValues = z.infer<typeof areaSubjectFormSchema>
 
 // Grupos (grade-group)
 // `codigo` viaja como NOMBRE del grupo (ver create/update-grade-group.ts) — el
-// límite se restringe a 2 caracteres por requerimiento de negocio.
+// límite es de 10 caracteres (informe de diseño, Regla 55).
 export const gradeGroupFormSchema = z.object({
   codigo: z
     .string()
     .min(1, "El grupo es obligatorio")
-    .max(2, "El nombre del grupo no puede superar los 2 caracteres"),
+    .max(10, "El nombre del grupo no puede superar los 10 caracteres"),
   directorId: z.number().nullable(),
   metodologia: z.string(),
   cupo: z
