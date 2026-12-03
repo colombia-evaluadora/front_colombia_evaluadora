@@ -1,9 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { EyeIcon } from "@/components/ui/icons"
+import { EyeIcon, FileTextIcon } from "@/components/ui/icons"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -18,6 +17,8 @@ import {
 
 interface ColumnasOpciones {
   onVer: (fila: ServicioSocialRow) => void
+  /** G.5.SOC.LIS.3: el certificado, solo con el servicio social cumplido (el backend igual lo valida). */
+  onCertificado?: (fila: ServicioSocialRow) => void
 }
 
 /** Columnas que el backend ordena (`QUERY.ORDEN`/`BODY.ORDEN`): id de columna → valor de ORDEN. */
@@ -31,17 +32,15 @@ export const ORDEN_SERVICIO_SOCIAL: MapaOrden = {
 const columna = (id: string, titulo: string) => columnaOrden<ServicioSocialRow>(ORDEN_SERVICIO_SOCIAL, id, titulo)
 
 /** Columnas del listado de servicio social (G.5.SOC.LIS): Estudiante · Grado/Grupo · Horas · Estado; Sede y Jornada ocultas. */
-export function buildColumnsServicioSocial({ onVer }: ColumnasOpciones): ColumnDef<ServicioSocialRow>[] {
+export function buildColumnsServicioSocial({ onVer, onCertificado }: ColumnasOpciones): ColumnDef<ServicioSocialRow>[] {
   return [
     {
       ...columna("estudiante", "Estudiante"),
       accessorFn: (f) => f.estudiante_nombre,
       cell: ({ row }) => (
         <div className="flex flex-col items-start">
-          <Button variant="link" size="sm" onClick={() => onVer(row.original)}>
-            {row.original.estudiante_nombre}
-          </Button>
-          <span className="px-2 text-xs text-muted-foreground">{row.original.estudiante_documento}</span>
+          <span>{row.original.estudiante_nombre}</span>
+          <span className="text-xs text-muted-foreground">{row.original.estudiante_documento}</span>
         </div>
       ),
     },
@@ -57,7 +56,8 @@ export function buildColumnsServicioSocial({ onVer }: ColumnasOpciones): ColumnD
           <Progress
             value={Math.min(horas, requeridas)}
             max={requeridas || 1}
-            className="flex-nowrap items-center gap-3"
+            // En la tabla la barra se encogía hasta una rayita: lleva su propio ancho.
+            className="flex-nowrap items-center gap-3 [&>[data-slot=progress-track]]:w-20 [&>[data-slot=progress-track]]:shrink-0 [&>[data-slot=progress-track]]:h-1.5 [&>[data-slot=progress-track]]:rounded-full [&_[data-slot=progress-indicator]]:rounded-full"
           >
             <span className="order-last text-sm tabular-nums">
               {formatNumero(horas)} de {formatNumero(requeridas)}
@@ -71,7 +71,7 @@ export function buildColumnsServicioSocial({ onVer }: ColumnasOpciones): ColumnD
       accessorFn: (f) => ESTADO_SERVICIO_SOCIAL_ETIQUETA[f.estado],
       cell: ({ row }) => (
         <Badge variant="soft" color={ESTADO_SERVICIO_SOCIAL_COLOR[row.original.estado]}>
-          <span>{ESTADO_SERVICIO_SOCIAL_ETIQUETA[row.original.estado]}</span>
+          {ESTADO_SERVICIO_SOCIAL_ETIQUETA[row.original.estado]}
         </Badge>
       ),
     },
@@ -80,11 +80,25 @@ export function buildColumnsServicioSocial({ onVer }: ColumnasOpciones): ColumnD
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(1),
+      size: anchoAccionesFila(onCertificado ? 2 : 1),
       cell: ({ row }) => (
         <AccionesFila
           etiqueta={`Acciones de ${row.original.estudiante_nombre}`}
-          acciones={[{ id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => onVer(row.original) }]}
+          acciones={[
+            { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => onVer(row.original) },
+            ...(onCertificado
+              ? [
+                  {
+                    id: "certificado",
+                    label: "Certificado de servicio social",
+                    icon: <FileTextIcon />,
+                    // Las que no aplican se deshabilitan, no se ocultan (CLAUDE.md §13).
+                    disabled: row.original.estado !== "CUMPLIDO",
+                    onSelect: () => onCertificado(row.original),
+                  },
+                ]
+              : []),
+          ]}
         />
       ),
     },

@@ -352,8 +352,10 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
               <Link
                 to={paths.app.periodosAcademicos.getHref()}
                 search={(prev) => prev}
-                className="inline-flex items-center gap-0.5 text-sm text-muted-foreground hover:text-foreground focus-visible:underline focus-visible:outline-none"
+                // La miga es el regreso («← Períodos académicos ›»), como en `TableScreenTitle onVolver`.
+                className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:underline focus-visible:outline-none"
               >
+                <ArrowLeftIcon className="size-4" aria-hidden />
                 Períodos académicos
                 <CaretRightIcon className="size-4" aria-hidden />
               </Link>

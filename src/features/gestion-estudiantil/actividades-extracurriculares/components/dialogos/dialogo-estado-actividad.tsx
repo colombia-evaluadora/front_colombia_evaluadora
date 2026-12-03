@@ -1,3 +1,4 @@
+import { FichaDatos } from "@/components/ficha-datos"
 import { useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircleIcon, ProhibitIcon } from "@/components/ui/icons"
@@ -30,21 +31,6 @@ export function DialogoEstadoActividad({ actividad: a, onClose }: { actividad: A
     <DialogoOperacionShell
       sinCampos
       titulo={`${inactivar ? "Inactivar" : "Activar"} ${a.nombre}`}
-      resumen={
-        inactivar ? (
-          <div className="flex flex-col gap-1 text-sm">
-            <span>Tipo: {a.tipo_nombre}</span>
-            {a.grados_texto && <span>Grados: {a.grados_texto}</span>}
-            <span>Responsable: {abreviarPersona(a.responsable_nombre)}</span>
-            <span>
-              Estado:{" "}
-              <Badge variant="soft" color={ESTADO_ACTIVIDAD_COLOR.ACTIVA}>
-                <span>Activa</span>
-              </Badge>
-            </span>
-          </div>
-        ) : undefined
-      }
       onClose={onClose}
       error={s.error}
       pending={mut.isPending}
@@ -58,6 +44,23 @@ export function DialogoEstadoActividad({ actividad: a, onClose }: { actividad: A
         },
       }}
     >
+      {inactivar && (
+        <FichaDatos
+          datos={[
+            { etiqueta: "Tipo", valor: a.tipo_nombre },
+            { etiqueta: "Grados", valor: a.grados_texto || "—" },
+            { etiqueta: "Responsable", valor: abreviarPersona(a.responsable_nombre) },
+            {
+              etiqueta: "Estado",
+              valor: (
+                <Badge variant="soft" color={ESTADO_ACTIVIDAD_COLOR.ACTIVA}>
+                  Activa
+                </Badge>
+              ),
+            },
+          ]}
+        />
+      )}
       <p className="text-sm">
         {inactivar
           ? `Se inactivará la actividad ${a.nombre}, que tiene ${a.inscritos} ${a.inscritos === 1 ? "estudiante inscrito" : "estudiantes inscritos"}.`

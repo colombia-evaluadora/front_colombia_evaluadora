@@ -7,7 +7,6 @@ import { CheckCircleIcon, ControlPointIcon, EyeIcon, ProhibitIcon, XCircleIcon }
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import type { ValoracionDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { NIVEL_COLOR } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import type { useValoracionDetalle } from "@/features/gestion-estudiantil/prevencion/hooks/use-valoracion-detalle"
 
 interface Props {
@@ -60,7 +59,7 @@ export function EncabezadoValoracion({ valoracion: v, d }: Props) {
             />
           </div>
         }
-        description={<BotonVolver onClick={d.volver} />}
+        onVolver={d.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           Valoración · {v.estudiante_nombre} · {v.grado_grupo}

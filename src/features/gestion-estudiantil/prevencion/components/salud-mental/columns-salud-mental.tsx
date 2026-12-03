@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -43,11 +42,6 @@ export function buildColumnsSaludMental({ sedePorId, onAccion }: ColumnasOpcione
     {
       ...columna("estudiante", "Estudiante"),
       accessorKey: "estudiante_nombre",
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-          {row.original.estudiante_nombre}
-        </Button>
-      ),
     },
     { ...columna("grado_grupo", "Grado/Grupo"), accessorKey: "grado_grupo" },
     {

@@ -13,6 +13,12 @@ interface TurnstileProps {
   /** Etiqueta del panel de Turnstile (`login`, `forgot-password`…). */
   action?: string
   className?: string
+  /**
+   * Visible (por defecto) o invisible hasta que haga falta. El login lo deja invisible y lo muestra como
+   * desafío después de varios intentos fallidos (U.5.BLO.2); el token se pide igual en cada envío, porque el
+   * backend lo exige siempre.
+   */
+  visible?: boolean
 }
 
 /**
@@ -30,7 +36,7 @@ interface TurnstileProps {
  * Con mocks (MSW) no renderiza nada: no hay Cloudflare y el hook ya entrega
  * un token fijo.
  */
-export function Turnstile({ onToken, resetSignal, action, className }: TurnstileProps) {
+export function Turnstile({ onToken, resetSignal, action, className, visible = true }: TurnstileProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const onTokenRef = useRef(onToken)
@@ -58,6 +64,7 @@ export function Turnstile({ onToken, resetSignal, action, className }: Turnstile
           language: "es",
           action,
           size: "flexible",
+          appearance: visible ? "always" : "interaction-only",
           "refresh-expired": "auto",
           callback: (token) => {
             setWidgetError(false)
@@ -80,7 +87,7 @@ export function Turnstile({ onToken, resetSignal, action, className }: Turnstile
       widgetIdRef.current = null
       onTokenRef.current(null)
     }
-  }, [bypass, mode, action])
+  }, [bypass, mode, action, visible])
 
   useEffect(() => {
     if (resetSignal === 0 || !widgetIdRef.current) return
@@ -92,7 +99,7 @@ export function Turnstile({ onToken, resetSignal, action, className }: Turnstile
 
   return (
     <div className={cn("flex w-full flex-col items-center gap-1", className)} data-testid="captcha">
-      <div ref={containerRef} className="flex min-h-[65px] w-full justify-center" />
+      <div ref={containerRef} className={cn("flex w-full justify-center", visible && "min-h-[65px]")} />
       {loadError && (
         <p role="alert" className="text-red text-center text-xs">
           No se pudo cargar la verificación de seguridad. Revisa tu conexión y recarga la página.

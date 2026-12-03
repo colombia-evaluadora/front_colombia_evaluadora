@@ -4,8 +4,9 @@ import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { PersonAddIcon } from "@/components/ui/icons"
+import { PersonAddIcon, WarningIcon } from "@/components/ui/icons"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
@@ -27,7 +28,8 @@ const ESPERA_MS = 300
 const etiqueta = (c: CandidatoRow) => `${c.estudiante_nombre} · ${c.grado_grupo}`
 
 interface Props {
-  actividad: { id: number; nombre: string; fecha_inicio: string; fecha_fin: string }
+  /** `cupo` e `inscritos` (fila del listado o detalle) para avisar del cupo completo al abrir. */
+  actividad: { id: number; nombre: string; fecha_inicio: string; fecha_fin: string; cupo?: number | null; inscritos?: number }
   onClose: () => void
 }
 
@@ -65,6 +67,9 @@ export function DialogoInscribir({ actividad: a, onClose }: Props) {
     setMatricula(v)
     setErrorCupo(null)
   }
+
+  // G.5.ACT.LIS.1: con el cupo completo, el diálogo lo avisa en cuanto se abre (el backend igual lo valida al inscribir).
+  const cupoCompleto = a.cupo != null && (a.inscritos ?? 0) >= a.cupo
 
   const errores: { matricula?: string; fecha?: string } = {}
   if (!matricula) errores.matricula = "El estudiante es obligatorio."
@@ -107,6 +112,14 @@ export function DialogoInscribir({ actividad: a, onClose }: Props) {
       pending={mut.isPending}
       confirmar={{ label: "Inscribir", icon: <PersonAddIcon data-icon="inline-start" />, onClick: guardar }}
     >
+      {cupoCompleto && (
+        <Alert variant="warning">
+          <WarningIcon />
+          <AlertDescription>
+            La actividad {a.nombre} tiene su cupo completo ({a.cupo} {a.cupo === 1 ? "estudiante" : "estudiantes"}).
+          </AlertDescription>
+        </Alert>
+      )}
       <ComboOpciones
         id="inscribir-estudiante"
         label="Estudiante"

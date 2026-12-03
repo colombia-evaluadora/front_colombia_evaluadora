@@ -2,7 +2,6 @@ import type { Column, ColumnDef } from "@tanstack/react-table"
 
 import { DataTableColumnHeader } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
@@ -58,9 +57,7 @@ export function buildColumnsGestionAlertas(
           title={row.original.resaltar ? "Requiere su atención" : undefined}
         >
           <span className="flex flex-col items-start gap-1">
-            <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-              {row.original.estudiante_nombre}
-            </Button>
+            <span>{row.original.estudiante_nombre}</span>
             <MarcasExtraedad codigos={row.original.alertas_extraedad} />
           </span>
         </span>

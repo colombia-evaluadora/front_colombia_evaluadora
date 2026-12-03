@@ -1,4 +1,6 @@
 import { authHandlers } from "@/mocks/handlers/auth"
+import { sesionesCuentaHandlers } from "@/mocks/handlers/sesiones-cuenta"
+import { miCuentaHandlers } from "@/mocks/handlers/mi-cuenta"
 import { devicesHandlers } from "@/mocks/handlers/devices"
 import { notificacionesHandlers } from "@/mocks/handlers/notificaciones"
 import { comunicacionesEspaciosHandlers } from "@/mocks/handlers/comunicaciones-espacios"
@@ -30,6 +32,7 @@ import { festivosHandlers } from "@/mocks/handlers/festivos"
 import { relacionesAlumnoGrupoHandlers } from "@/mocks/handlers/relaciones-alumno-grupo"
 import { conservacionDatosHandlers } from "@/mocks/handlers/conservacion-datos"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
+import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
 import { reconocimientosHandlers } from "@/mocks/handlers/reconocimientos"
 import { observacionesSugerenciasHandlers } from "@/mocks/handlers/observaciones-sugerencias"
 import { configuracionGeHandlers } from "@/mocks/handlers/configuracion-ge"
@@ -116,6 +119,8 @@ export const handlers = [
   ...actualizacionDatosHandlers,
   ...continuidadHandlers,
   ...authHandlers,
+  ...sesionesCuentaHandlers,
+  ...miCuentaHandlers,
   ...devicesHandlers,
   ...agenteHandlers,
   ...healthHandlers,
@@ -149,6 +154,8 @@ export const handlers = [
   ...conservacionDatosHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,
+  // Antes que Reconocimientos: los dos leen GET /gestion-estudiantil/actividades.
+  ...actividadesExtracurricularesHandlers,
   ...reconocimientosHandlers,
   ...observacionesSugerenciasHandlers,
   ...configuracionGeHandlers,

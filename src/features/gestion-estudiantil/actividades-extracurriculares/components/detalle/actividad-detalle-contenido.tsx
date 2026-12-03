@@ -1,6 +1,10 @@
 import { useCallback, useState } from "react"
 
 import { TableScreenBody } from "@/components/layout/table-screen"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { CalendarPlusIcon, PersonAddIcon, WarningIcon } from "@/components/ui/icons"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TablePaginationProvider } from "@/hooks/use-table-pagination"
 
@@ -21,6 +25,7 @@ import {
 import { ResumenActividad } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/detalle/resumen-actividad"
 import { TabParticipantes } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/detalle/tab-participantes"
 import { TabSesiones } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/detalle/tab-sesiones"
+import { motivoSinInscripcion } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/formatos-actividad"
 import { useNavegacionActividades } from "@/features/gestion-estudiantil/actividades-extracurriculares/hooks/use-navegacion-actividades"
 
 type Dialogo =
@@ -38,16 +43,17 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
   const onVerSesion = useCallback((id: number) => setDialogo({ tipo: "ver-sesion", id }), [])
   // Sesiones solo existe si la actividad registra asistencia.
   const activa: PestanaActividad = pestana === "sesiones" && actividad.registra_asistencia ? "sesiones" : "participantes"
+  // Inscribir y registrar sesiones comparten gate (puede_inscribir) y piden la actividad Activa.
+  const puedeOperar = actividad.puede_inscribir && actividad.esta_activa
+  // Cupo completo o actividad terminada: se avisa en la pantalla y no se deja abrir el modal (solo en una activa).
+  const sinInscripcion = actividad.esta_activa ? motivoSinInscripcion(actividad) : null
 
   return (
     <>
       <EncabezadoActividad
         actividad={actividad}
-        pestana={activa}
         onVolver={() => irListado()}
         onModificar={() => irEditar(actividad.id)}
-        onInscribir={() => setDialogo({ tipo: "inscribir" })}
-        onNuevaSesion={() => setDialogo({ tipo: "sesion" })}
         onEstado={() => setDialogo({ tipo: "estado" })}
       />
       <TableScreenBody>
@@ -62,13 +68,48 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
           {/* Una paginación por pestaña. */}
           <TablePaginationProvider key={activa}>
             {activa === "participantes" ? (
+              <>
+              {sinInscripcion && (
+                <Alert variant="warning" className="mb-3">
+                  <WarningIcon />
+                  <AlertDescription>{sinInscripcion.aviso}</AlertDescription>
+                </Alert>
+              )}
               <TabParticipantes
                 actividadId={actividad.id}
                 puedeRetirar={actividad.puede_inscribir}
                 onRetirar={onRetirar}
+                acciones={
+                  // Deshabilitado, el botón no recibe el mouse: el tooltip con el motivo va en un span que lo envuelve.
+                  <Tooltip>
+                    <TooltipTrigger render={<span tabIndex={sinInscripcion ? 0 : -1} />}>
+                      <Button
+                        size="sm"
+                        type="button"
+                        disabled={!puedeOperar || sinInscripcion != null}
+                        onClick={() => setDialogo({ tipo: "inscribir" })}
+                      >
+                        <PersonAddIcon data-icon="inline-start" />
+                        Inscribir estudiante
+                      </Button>
+                    </TooltipTrigger>
+                    {sinInscripcion && <TooltipContent>{sinInscripcion.corto}</TooltipContent>}
+                  </Tooltip>
+                }
               />
+              </>
             ) : (
-              <TabSesiones actividadId={actividad.id} conSoporte={Boolean(actividad.entidad_externa)} onVer={onVerSesion} />
+              <TabSesiones
+                actividadId={actividad.id}
+                conSoporte={Boolean(actividad.entidad_externa)}
+                onVer={onVerSesion}
+                acciones={
+                  <Button size="sm" type="button" disabled={!puedeOperar} onClick={() => setDialogo({ tipo: "sesion" })}>
+                    <CalendarPlusIcon data-icon="inline-start" />
+                    Nueva sesión
+                  </Button>
+                }
+              />
             )}
           </TablePaginationProvider>
         </div>

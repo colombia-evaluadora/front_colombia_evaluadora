@@ -40,7 +40,7 @@ export function ResumenOrigen({ plan: p, analisisOrigen, canal, onVerCaso }: Pro
         </p>
       </div>
 
-      <FichaDatos
+      <FichaDatos pares={3} compacta
         datos={[
           {
             etiqueta: "Acudiente",

@@ -3,7 +3,6 @@ import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import type { CasoDetalle } from "@/features/gestion-estudiantil/reintegracion/api/types"
 import { accionesCaso, type AccionCaso } from "@/features/gestion-estudiantil/reintegracion/components/acciones-caso"
 import { BadgesEstadoCaso } from "@/features/gestion-estudiantil/reintegracion/components/badges-caso"
@@ -38,7 +37,8 @@ export function EncabezadoCaso({ caso: c, onVolver, onAccion }: Props) {
             />
           </div>
         }
-        description={<BotonVolver onClick={onVolver} />}
+        ruta="Reintegración"
+        onVolver={onVolver}
       >
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal">
           Caso · {c.estudiante_nombre} · {c.grado_grupo}

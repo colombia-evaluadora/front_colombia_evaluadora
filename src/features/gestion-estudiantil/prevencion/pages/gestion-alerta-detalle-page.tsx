@@ -10,7 +10,6 @@ import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/
 import { useGestionAlertaQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-gestion-alertas-query"
 import type { GestionAlertaDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { ESTADO_GESTION_COLOR } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import { accionesGestion } from "@/features/gestion-estudiantil/prevencion/components/gestion-alertas/acciones-gestion"
 import { DetalleGestion } from "@/features/gestion-estudiantil/prevencion/components/gestion-alertas/detalle/detalle-gestion"
 import {
@@ -33,7 +32,7 @@ function Encabezado({ d, abrir }: { d: GestionAlertaDetalle; abrir: (x: DialogoG
       <TableScreenTitle
         ruta="Gestión de alertas"
         action={<AccionesFila modo="menu" etiqueta="Acciones de la gestión" acciones={acciones} />}
-        description={<BotonVolver onClick={volver} />}
+        onVolver={volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           {d.estudiante_nombre} · {d.grado_grupo}
