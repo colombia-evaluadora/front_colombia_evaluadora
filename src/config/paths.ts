@@ -442,7 +442,10 @@ export const paths = {
       path: "planeador/unidades",
       getHref: () => "/app/planeador/unidades",
     },
-    // El detalle de la unidad vive en `?unidad=`, sin ruta propia.
+    planeadorUnidadDetalle: {
+      path: "planeador/unidades/$unidadId",
+      getHref: (unidadId: string) => `/app/planeador/unidades/${unidadId}`,
+    },
     planeadorUnidadCrear: {
       path: "planeador/unidades/agregar",
       getHref: () => "/app/planeador/unidades/agregar",
