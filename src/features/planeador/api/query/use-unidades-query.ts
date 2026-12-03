@@ -29,7 +29,7 @@ const PAGE_SIZE = 500
  * en el detalle, como se creía antes). `toUnidadTematica` igual tolera que
  * cualquiera venga ausente, por si el detalle no las repite todas.
  */
-interface UnidadRealRow extends DocenteDuenoRow {
+export interface UnidadRealRow extends DocenteDuenoRow {
   pk_tunidad: number
   /** Creador de la unidad (Regla 25): nombre e id. */
   docente?: string | null
@@ -66,6 +66,7 @@ interface UnidadRealRow extends DocenteDuenoRow {
   nota_maxima_pct?: number | null
   nota_maxima?: number | null
   formato_maximo?: number | null
+  nivel_ensenanza?: string | null
   objetivos?: { pk: number; orden: number; descripcion: string }[]
   /** `titulo` (sso V492, `TUNIDAD_CONTENIDO.TITULO`) — `null`/ausente en
    *  secciones sin título (antes de V492, o guardadas sin uno). */
@@ -107,7 +108,7 @@ function metodoCalculoFromLabel(label: string | undefined): MetodoCalculo {
   return "Ponderado"
 }
 
-function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
+export function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
   return {
     id: row.pk_tunidad,
     version: row.version ?? null,
@@ -132,6 +133,7 @@ function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     contenidos: (row.contenidos ?? []).map((c) => ({ titulo: c.titulo ?? undefined, descripcion: c.descripcion })),
     metodoCalculo: metodoCalculoFromLabel(row.calculo_definitiva),
     grado: row.grado,
+    nivelEnsenanza: row.nivel_ensenanza ?? undefined,
     asignatura: row.asignatura,
     gradoId: row.fk_tgrado,
     asignaturaId: row.fk_tasignatura,

@@ -7,8 +7,29 @@ import { invalidarVinculoActividadUnidad } from "@/features/planeador/api/query/
 
 // `PATCH`, no `DELETE` — mismo motor que el resto de soft-deletes del
 // Planeador. Sin body: el `:actividadId` en el path alcanza.
-export function unlinkActividadUnidad(actividadId: number, req?: WriteRequest): Promise<void> {
-  return api.patch(`/eval-col/planeador/unidades/actividades/${actividadId}`, undefined, writeConfig(req))
+/** Salida de `fn_unidad_actividad_desvincular`: peso que quedó libre y aviso del backend (solo si la unidad pondera). */
+export interface UnlinkActividadResultado {
+  porcentajeLibre: number | null
+  aviso: string | null
+}
+
+interface UnlinkRow {
+  porcentaje_libre?: number | null
+  aviso?: string | null
+}
+
+export async function unlinkActividadUnidad(
+  actividadId: number,
+  req?: WriteRequest,
+): Promise<UnlinkActividadResultado> {
+  const respuesta = await api.patch<UnlinkRow | { rows?: UnlinkRow[] } | UnlinkRow[] | undefined>(
+    `/eval-col/planeador/unidades/actividades/${actividadId}`,
+    undefined,
+    writeConfig(req),
+  )
+  const filas = Array.isArray(respuesta) ? respuesta : ((respuesta as { rows?: UnlinkRow[] } | undefined)?.rows ?? [respuesta])
+  const fila = (filas[0] ?? {}) as UnlinkRow
+  return { porcentajeLibre: fila.porcentaje_libre ?? null, aviso: fila.aviso ?? null }
 }
 
 interface UseUnlinkActividadUnidadOptions {

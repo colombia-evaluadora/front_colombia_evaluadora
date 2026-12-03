@@ -17,6 +17,8 @@ interface OpcionCrearRow {
   pk_referente_curricular: number | null
   rotulo_unidad: string | null
   es_evaluativo: boolean | null
+  /** Máximo numérico de la escala del par Grado+Área; NULL si no aplica (formato no numérico). */
+  formato_maximo: number | null
 }
 
 export interface UnidadOpcionCrear {
@@ -31,6 +33,7 @@ export interface UnidadOpcionCrear {
   referenteId: number | null
   rotuloUnidad: string | null
   esEvaluativo: boolean
+  formatoMaximo: number | null
 }
 
 /** Grado + área/asignatura que el docente puede elegir al crear (Fase 2 del front la usa en la ficha). */
@@ -52,6 +55,7 @@ export function useUnidadOpcionesCrearQuery(enabled = true) {
         referenteId: r.pk_referente_curricular ?? null,
         rotuloUnidad: r.rotulo_unidad ?? null,
         esEvaluativo: r.es_evaluativo ?? true,
+        formatoMaximo: r.formato_maximo ?? null,
       }))
     },
     enabled,

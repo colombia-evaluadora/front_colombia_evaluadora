@@ -44,6 +44,9 @@ export interface NivelDesempenoCriterio {
    *  `NIVELES[].fkTescalaValoracion`. `undefined` en datos de mock viejos
    *  que todavía no pasaron por ese endpoint. */
   valoracionId?: number
+  /** Rango de la banda en la escala (`rangoMin`/`rangoMax` del backend), para el encabezado «Superior · 9,0 – 10,0». */
+  rangoMin?: number | null
+  rangoMax?: number | null
 }
 
 /**
@@ -66,6 +69,13 @@ export interface CriterioUnidad {
   puedeGestionar?: boolean
   /** Nombre de quien creó el criterio (para explicar por qué no se edita). */
   autor?: string | null
+  /** `PK_TUSUARIO` del autor como texto (`created_by`): con él se decide «Creado por usted». */
+  createdBy?: string | null
+  /** Regla 106: actividades activas que lo usan y cuántas tienen resultados. */
+  actividadesAsociadas?: number
+  conResultados?: number
+  /** Motivo del backend cuando `puedeGestionar` es false (autoría o criterio en uso); se muestra tal cual. */
+  motivoNoGestionable?: string | null
 }
 
 /**
@@ -113,6 +123,13 @@ export interface UnidadActividad {
   /** Reglas 38/39: tiene resultados registrados (sso `tiene_resultados`); no
    *  se elimina. `undefined` = el backend no lo dijo. Ver `lib/actividad-editable.ts`. */
   tieneResultados?: boolean
+  /** Reglas 39/41 (`puede_desvincular`): con resultados no se desvincula. `undefined` = el backend no lo dijo. */
+  puedeDesvincular?: boolean
+  /** Regla 98: el Refuerzo lleva su badge y no tiene peso ni puntaje. */
+  esRefuerzo?: boolean
+  /** Regla 40 (`puede_eliminar`/`motivo_no_eliminar`): con resultados o siendo base de una recuperación no se elimina. */
+  puedeEliminar?: boolean
+  motivoNoEliminar?: string | null
 }
 
 export interface UnidadTematica {
@@ -141,6 +158,8 @@ export interface UnidadTematica {
   contenidos: { titulo?: string; descripcion: string }[]
   metodoCalculo: MetodoCalculo
   grado: string
+  /** Nivel de enseñanza (texto del backend) para el badge «Nivel: …» del detalle. */
+  nivelEnsenanza?: string
   asignatura: string
   /** `PK_TGRADO`/`PK_TASIGNATURA` reales. El listado/detalle real (sso
    *  V488) ya los manda (`fk_tgrado`/`fk_tasignatura`, ver `toUnidadTematica`

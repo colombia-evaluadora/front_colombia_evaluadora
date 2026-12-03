@@ -37,6 +37,10 @@ interface UnidadActividadRow {
   motivo_no_editable?: string | null
   /** Reglas 38/39 (sso V553/V492.4): 'S' si tiene resultados; "Eliminar" llega deshabilitado. */
   tiene_resultados?: "S" | "N" | null
+  puede_desvincular?: boolean | null
+  es_refuerzo?: boolean | null
+  puede_eliminar?: boolean | null
+  motivo_no_eliminar?: string | null
 }
 
 function toUnidadActividad(row: UnidadActividadRow): UnidadActividad {
@@ -56,6 +60,10 @@ function toUnidadActividad(row: UnidadActividadRow): UnidadActividad {
     notaMaxima: row.nota_maxima,
     motivoNoEditable: motivoNoEditableDeFila(row),
     tieneResultados: tieneResultadosDeFila(row),
+    puedeDesvincular: row.puede_desvincular ?? undefined,
+    esRefuerzo: row.es_refuerzo ?? undefined,
+    puedeEliminar: row.puede_eliminar ?? undefined,
+    motivoNoEliminar: row.motivo_no_eliminar ?? null,
   }
 }
 

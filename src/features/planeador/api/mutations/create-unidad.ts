@@ -6,7 +6,7 @@ import { evalCol } from "@/lib/eval-col-client"
 import { env } from "@/config/env"
 import type { MutationConfig } from "@/lib/react-query"
 import { resolveCalculoDefinitivaId } from "@/features/planeador/api/query/catalogos-lista-valor"
-import { contenidosABody, type UnidadInfoGeneral } from "@/features/planeador/api/mutations/update-unidad"
+import { contenidosABody, notaMaximaAPct, type UnidadInfoGeneral } from "@/features/planeador/api/mutations/update-unidad"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import { invalidarUnidad } from "@/features/planeador/api/query/invalidar-listados-actividades"
 
@@ -37,6 +37,9 @@ export async function createUnidad(data: UnidadInfoGeneral, req?: WriteRequest):
     OBJETIVOS: data.objetivos,
     ...contenidosABody(data.contenidos),
   }
+  // Nota máxima (R34): solo si el docente la tocó; sin ella el backend deja el máximo de la escala.
+  const ponderacion = notaMaximaAPct(data)
+  if (ponderacion != null) body.PONDERACION = ponderacion
   // Sin `FK_TLV_INSTRUMENTO_EVALUACION`: el instrumento se deriva de las actividades.
   if (data.enunciadosDba.length > 0) {
     body.ENUNCIADOS = data.enunciadosDba.map((enunciado) => enunciado.id)
