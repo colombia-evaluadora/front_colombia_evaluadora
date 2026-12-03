@@ -267,6 +267,8 @@ export function ReprobadosTab({ encabezado }: { encabezado: ReactNode }) {
         [key]: key === "anio" ? (value ? Number(value) : undefined) : value || undefined,
         // El período depende del año; todo depende del establecimiento.
         ...(key === "anio" ? { periodo: undefined } : {}),
+        // El grupo depende del grado.
+        ...(key === "grado" ? { grupo: undefined } : {}),
         ...(key === "ee" ? LIMPIAR_POR_ESTABLECIMIENTO : {}),
         page: 0,
       }),
@@ -279,6 +281,13 @@ export function ReprobadosTab({ encabezado }: { encabezado: ReactNode }) {
     { key: "jornada", label: "Jornada", options: op?.jornadas ?? [], value: search.jornada ?? "", todos: "Todas" },
     { key: "periodo", label: "Período", options: (op?.periodos ?? []).filter((p) => !search.anio || p.anio === search.anio), value: search.periodo ?? "" },
     { key: "grado", label: "Grado", options: op?.grados ?? [], value: search.grado ?? "" },
+    {
+      key: "grupo",
+      label: "Grupo",
+      options: (op?.grupos ?? []).filter((g) => !search.grado || g.grado === search.grado),
+      value: search.grupo ?? "",
+      todos: "Todos",
+    },
   ]
   const total = data?.totalCount ?? 0
 

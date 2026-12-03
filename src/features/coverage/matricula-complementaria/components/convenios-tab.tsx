@@ -21,6 +21,7 @@ import {
   ProhibitIcon,
   XIcon,
 } from "@/components/ui/icons"
+import { itemsFiltro, useFiltrosComplementariaQuery } from "@/features/coverage/matricula-complementaria/api/filtros"
 import { Buscador } from "@/features/coverage/matricula-complementaria/components/buscador"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -40,7 +41,6 @@ import {
 import { MENU_COMPLEMENTARIA } from "@/features/coverage/matricula-complementaria/components/convocatorias-tab"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
-const ANIOS = [2028, 2027, 2026, 2025]
 const num = "block text-center tabular-nums"
 
 const columns: ColumnDef<Convenio>[] = [
@@ -164,6 +164,7 @@ function AccionesConvenio({ convenio: c }: { convenio: Convenio }) {
 /** Pestaña Convenios de adscripción (Sección 2.16.1): los que recibe y los que envía. */
 export function ConveniosTab({ encabezado, accion }: { encabezado: ReactNode; accion?: ReactNode }) {
   const search = coberturaComplementariaRoute.useSearch()
+  const { data: opciones } = useFiltrosComplementariaQuery()
   const navigate = coberturaComplementariaRoute.useNavigate()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = useConveniosQuery({ search: search.q, anio: search.anio, pageIndex, pageSize })
@@ -192,7 +193,7 @@ export function ConveniosTab({ encabezado, accion }: { encabezado: ReactNode; ac
             id="convenios-buscar"
             placeholder="Buscar por establecimiento"
             texto={search.q ?? ""}
-            filtros={[{ key: "anio", label: "Año", items: [{ value: "", label: "Todos" }, ...ANIOS.map((a) => ({ value: String(a), label: String(a) }))], value: search.anio ? String(search.anio) : "" }]}
+            filtros={[{ key: "anio", label: "Año", items: itemsFiltro("Todos", opciones?.anios), value: search.anio ? String(search.anio) : "" }]}
             onBuscar={(v, q) => setSearch({ q: q || undefined, anio: v.anio ? Number(v.anio) : undefined })}
             onLimpiar={() => setSearch({ anio: undefined, q: undefined })}
           />

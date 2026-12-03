@@ -52,14 +52,13 @@ import {
   useInscripcionesQuery,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
 import {
-  ESTADOS_OPCION,
   ESTADOS_OPCION_POR_DEFECTO,
   type EstadoOpcion,
   type OpcionInscripcion,
 } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
+import { useListaFiltroQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import {
   DESEMPATE_LABEL,
-  ESTADO_OPCION_UI,
 } from "@/features/coverage/inscripcion-reservas/api/ui-mappings-inscripcion"
 import { GenerarListaSorteoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-generar-lista-sorteo"
 import { CampoLectura } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
@@ -128,6 +127,8 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
   // El grado es obligatorio: sin uno en la URL se toma el primero del grupo.
   const grado = search.inscGrado ?? grupo?.grados[0] ?? ""
   const estados = search.inscEstados ?? ESTADOS_OPCION_POR_DEFECTO
+  // Estado de la opción: lista ESTADO_OPCION_INSCRIPCION (el valor es el código que filtra el back).
+  const { data: estadosOpcion = [] } = useListaFiltroQuery("ESTADO_OPCION_INSCRIPCION", "codigo")
 
   const { data, isPending, isError, error, refetch } = useInscripcionesQuery(grupo, {
     filters: { grado, jornada: search.inscJornada, q: search.inscQ, estados },
@@ -321,7 +322,9 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
           >
             <fieldset className="grid gap-3 px-4">
               <legend className="mb-3 text-sm font-medium">Estado de la opción</legend>
-              {ESTADOS_OPCION.map((e) => (
+              {estadosOpcion.map(([valor, nombre]) => {
+                const e = valor as EstadoOpcion
+                return (
                 <label key={e} className="flex items-center gap-2.5 text-sm">
                   <Checkbox
                     checked={estadosDraft.includes(e)}
@@ -331,9 +334,10 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
                       )
                     }
                   />
-                  {ESTADO_OPCION_UI[e].label}
+                  {nombre}
                 </label>
-              ))}
+                )
+              })}
             </fieldset>
           </SearchQueryBar>
 
