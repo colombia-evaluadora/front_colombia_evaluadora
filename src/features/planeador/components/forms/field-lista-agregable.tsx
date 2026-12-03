@@ -41,6 +41,8 @@ const FILA_OUTLINED = cn(
 )
 
 interface ListaAgregableFieldProps {
+  /** Máximo de caracteres por ítem (objetivos: 250, informe de diseño). */
+  maxLength?: number
   label: string
   items: string[]
   onChange: (items: string[]) => void
@@ -66,6 +68,7 @@ interface ListaAgregableFieldProps {
  * que las tres pantallas se comporten igual.
  */
 export function ListaAgregableField({
+  maxLength = 50,
   label,
   items,
   onChange,
@@ -115,7 +118,7 @@ export function ListaAgregableField({
       <Input
         variant="outlined"
         placeholder={placeholder}
-        maxLength={50}
+        maxLength={maxLength}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -146,7 +149,7 @@ export function ListaAgregableField({
               <InputGroup className={cn(FILA_OUTLINED, "bg-card")}>
                 <InputGroupInput
                   aria-label={`Editar ítem ${index + 1} de "${label}"`}
-                  maxLength={50}
+                  maxLength={maxLength}
                   value={item}
                   onChange={(e) => editar(index, e.target.value)}
                 />
@@ -178,6 +181,8 @@ export function ListaAgregableField({
 }
 
 interface ListaAgregableCajaProps {
+  /** Máximo de caracteres por ítem (objetivos: 250, informe de diseño). */
+  maxLength?: number
   title: string
   description?: string
   /** Encabezado de la única columna de la caja (ej. "OBJETIVO",
@@ -214,6 +219,7 @@ interface ListaAgregableCajaProps {
  * mockup de la página completa pide la lista en su propia caja.
  */
 export function ListaAgregableCaja({
+  maxLength = 50,
   title,
   description,
   columnLabel,
@@ -271,7 +277,7 @@ export function ListaAgregableCaja({
                 <InputGroup className={FILA_OUTLINED}>
                   <InputGroupInput
                     aria-label={`Editar ${columnLabel.toLowerCase()} ${index + 1}`}
-                    maxLength={50}
+                    maxLength={maxLength}
                     value={item}
                     onChange={(e) => editar(index, e.target.value)}
                     disabled={disabled}
@@ -307,7 +313,7 @@ export function ListaAgregableCaja({
           variant="outlined"
           className="flex-1"
           placeholder={placeholder}
-          maxLength={50}
+          maxLength={maxLength}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {

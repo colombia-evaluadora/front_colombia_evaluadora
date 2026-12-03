@@ -229,7 +229,7 @@ export function CreateGradeGroupDialog({
                   <FieldLabel htmlFor={field.name}>Grupo*</FieldLabel>
                   <Input
                     id={field.name}
-                    maxLength={2}
+                    maxLength={10}
                     placeholder="Agregar"
                     value={field.state.value}
                     onBlur={field.handleBlur}

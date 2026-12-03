@@ -6444,7 +6444,7 @@ function CrearUnidadPopover({
             <FieldLabel>Nombre</FieldLabel>
             <Input
               placeholder="Agregar"
-              maxLength={50}
+              maxLength={150}
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
             />
@@ -6471,6 +6471,7 @@ function CrearUnidadPopover({
               label="Objetivos específicos relacionados"
               items={objetivos}
               onChange={setObjetivos}
+              maxLength={250}
             />
 
             <ListaAgregableField
