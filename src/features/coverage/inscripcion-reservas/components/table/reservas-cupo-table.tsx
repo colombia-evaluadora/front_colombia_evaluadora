@@ -5,6 +5,9 @@ import { useState, type ReactNode } from "react"
 import { paths } from "@/config/paths"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
+import { ExportDialog } from "@/components/export-dialog"
+import { exportarReservasCupo } from "@/features/coverage/inscripcion-reservas/api/mutations/exportar-reservas-cupo"
+import { columnasVisiblesExport } from "@/lib/columnas-export"
 import { Pagination } from "@/components/pagination"
 import {
   TableScreen,
@@ -21,7 +24,11 @@ import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { coberturaInscritosRoute } from "@/router"
 
-import { useReservasCupoQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
+import {
+  useEstablecimientoReservasQuery,
+  useReservasCupoCatalogosQuery,
+  useReservasCupoQuery,
+} from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
 import type {
   ReservaCupo,
   ReservasCupoContadores,
@@ -53,6 +60,15 @@ import {
 } from "@/features/coverage/inscripcion-reservas/components/table/columns-reservas-cupo"
 
 /** Los filtros que vacía "Limpiar" (todos menos la página y el orden). */
+// Columna de la tabla -> columnas del reporte `reservas-cupo` (application.yml); el resto sale solo en Excel.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  estudiante: ["estudiante", "documento"],
+  grado: ["grado"],
+  sede: ["sede"],
+  jornada: ["jornada"],
+  estado: ["estado", "confirmada"],
+}
+
 const SIN_FILTROS: Record<keyof ReservasCupoFilters, undefined> = {
   q: undefined,
   ciclo: undefined,
@@ -191,6 +207,9 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
     },
   })
 
+  const { data: ee } = useEstablecimientoReservasQuery()
+  const { data: catalogos } = useReservasCupoCatalogosQuery()
+
   const { table, selectedRows, hasSelection, resetSelection } = useDataTable({
     columns,
     data: data?.rows ?? [],
@@ -263,6 +282,20 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
               <PersonCheckIcon data-icon="inline-start" />
               Por confirmar
             </Button>
+            <ExportDialog
+              label="Exportar"
+              description="las reservas con los filtros aplicados"
+              disabled={ee == null}
+              onExport={(format) =>
+                exportarReservasCupo(
+                  ee as number,
+                  { filters, sorting: pagination.sorting, pageIndex: 0, pageSize: 0 },
+                  catalogos?.periodos ?? [],
+                  format,
+                  columnasVisiblesExport(table, COLUMNAS_EXPORT),
+                )
+              }
+            />
             <ReservarCuposDialog />
           </TableScreenActions>
         </TableScreenToolbar>
