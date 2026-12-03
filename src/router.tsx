@@ -59,6 +59,7 @@ import {
 } from "@/features/academic-management/reports/api/schema"
 import {
   asistenciaDiariaSearchSchema,
+  asistenciaRevisionSearchSchema,
   asistenciaManualSearchSchema,
   asistenciaSearchSchema,
 } from "@/features/academic-management/asistencia/api/schema"
@@ -2743,6 +2744,26 @@ export const asistenciaDiariaRoute = createRoute({
   component: AsistenciaDiariaPage,
 })
 
+const RevisionAsistenciaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/asistencia/pages/revision-asistencia-page"),
+  "RevisionAsistenciaPage",
+)
+
+// A.2.APR.3: la sesión con una corrección por aprobar, en solo lectura.
+export const asistenciaRevisionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.asistenciaRevision.path,
+  validateSearch: asistenciaRevisionSearchSchema,
+  staticData: {
+    breadcrumb: [
+      GESTION_ACADEMICA_CRUMB,
+      { label: "Asistencia", to: paths.app.asistencia.getHref() },
+      { label: "Aprobación de cambios", to: paths.app.asistenciaRevision.getHref() },
+    ],
+  },
+  component: RevisionAsistenciaPage,
+})
+
 const EspaciosPage = lazyRouteComponent(
   () => import("@/features/comunicaciones/espacios/pages/espacios-page"),
   "EspaciosPage",
@@ -3123,6 +3144,7 @@ const routeTree = rootRoute.addChildren([
     observadorEditarRoute,
     asistenciaManualRoute,
     asistenciaDiariaRoute,
+    asistenciaRevisionRoute,
     convivenciaRoute,
     convivenciaNuevoRoute,
     convivenciaCasoRoute,
