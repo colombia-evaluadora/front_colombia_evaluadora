@@ -8,7 +8,7 @@ import type {
   MutationResult,
   UpdateStudyPlanItemRequest,
 } from "@/features/establishment/academic-period/api/types/study-plan"
-import { invalidateStudyPlanRelated } from "./invalidate"
+import { invalidateStudyPlanRelated, relatedKeys } from "./invalidate"
 interface UpdateStudyPlanItemInput {
   codigo: number
   gradeId: number
@@ -53,7 +53,7 @@ export function useUpdateStudyPlanItem({ mutationConfig }: UseUpdateStudyPlanIte
 const updateStudyPlanItemCola = encolable({
   kind: "establecimiento.updateStudyPlanItem",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update study plan item", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Modificar asignatura del plan de estudio", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.studyPlan,
   send: updateStudyPlanItem,
 })

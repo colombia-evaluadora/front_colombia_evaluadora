@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { configDeOp } from "@/lib/offline/outbox/encolable"
 import { runOrQueue } from "@/lib/offline/outbox/engine"
 import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import { matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
@@ -21,7 +23,10 @@ export function hasAsignaturasParaGuardar({ academic, cambios }: Omit<SaveMatric
   return Boolean(academic.mediaTecnicaExterna) || Object.keys(cambios).length > 0
 }
 
-export async function saveMatriculaAsignaturas({ matriculaId, academic, cambios }: SaveMatriculaAsignaturasInput) {
+export async function saveMatriculaAsignaturas(
+  { matriculaId, academic, cambios }: SaveMatriculaAsignaturasInput,
+  req?: AxiosRequestConfig,
+) {
   const mediaTecnica = Boolean(academic.mediaTecnicaExterna)
   await evalCol.put(`/cobertura-academica/matricula/${matriculaId}/asignaturas`, {
     MEDIA_TECNICA_EXTERNA: mediaTecnica ? "S" : "N",
@@ -32,7 +37,7 @@ export async function saveMatriculaAsignaturas({ matriculaId, academic, cambios 
       // Sin media técnica externa nada se cursa afuera.
       externa: mediaTecnica && cambio.matriculada && cambio.externa ? "S" : "N",
     })),
-  })
+  }, req)
 }
 
 /**
@@ -45,7 +50,7 @@ registerOutboxHandler<SaveMatriculaAsignaturasInput>({
   version: 1,
   entityKey: (p) => `matricula:${p.matriculaId}`,
   coalesce: (prev, next) => (prev.matriculaId === next.matriculaId ? { ...next, cambios: { ...prev.cambios, ...next.cambios } } : null),
-  send: (p) => saveMatriculaAsignaturas(p),
+  send: (p, ctx) => saveMatriculaAsignaturas(p, configDeOp(ctx)),
   invalidates: (p) => [matriculaKeys.asignaturas(p.matriculaId), matriculaKeys.detalle(p.matriculaId)],
   describe: (p) => ({ titulo: "Asignaturas de la matrícula", detalle: `Matrícula ${p.matriculaId}`, ruta: "/app/cobertura/matricula" }),
 })

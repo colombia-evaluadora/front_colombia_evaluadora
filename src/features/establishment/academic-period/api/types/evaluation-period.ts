@@ -24,14 +24,6 @@ export interface EvaluationPeriodsQueryFilters {
   filtro?: string
 }
 
-export interface EvaluationPeriodsQueryRequest {
-  filters: EvaluationPeriodsQueryFilters
-  sorting: { id: string; desc: boolean }[]
-  pageIndex: number
-  pageSize: number
-  academicPeriodId?: number
-}
-
 export interface EvaluationPeriodRecord extends EvaluationPeriod {
   academicPeriodId: number
 }
@@ -57,20 +49,9 @@ export type UpdateEvaluationPeriodRequest = Omit<
   "FK_PERIODO"
 >
 
-export interface MutationResult {
-  status: "ok" | "error"
-  message: string
-}
-
 export type ExportFormat = "pdf" | "excel"
 
 export interface ExportResult {
   status: "ok" | "error"
   message: string
-}
-
-export interface EvaluationPeriodsExportRequest {
-  ids?: number[]
-  filters?: EvaluationPeriodsQueryFilters
-  format: ExportFormat
 }

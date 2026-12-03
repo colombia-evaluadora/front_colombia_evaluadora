@@ -6,7 +6,7 @@ import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { BulkCreateRatingScalesRequest } from "@/features/establishment/academic-period/api/types/rating-scales"
 import { resolveRatingScaleRefs } from "@/features/establishment/academic-period/api/mutations/resolve-rating-scale-refs"
-import { invalidateRatingScaleRelated } from "./invalidate"
+import { invalidateRatingScaleRelated, relatedKeys } from "./invalidate"
 
 // `fn_escala_guardar_bulk` (id_query 53); devuelve la cantidad creada.
 async function createRatingScalesBulk(
@@ -55,7 +55,7 @@ export function useCreateRatingScalesBulk({
 const createRatingScalesBulkCola = encolable({
   kind: "establecimiento.createRatingScalesBulk",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Create rating scales bulk", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Crear escalas de valoración", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.ratingScale,
   send: createRatingScalesBulk,
 })

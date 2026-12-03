@@ -56,7 +56,7 @@ export function useUpdateHorario({ mutationConfig }: UseUpdateHorarioOptions = {
 const updateHorarioCola = encolable({
   kind: "establecimiento.updateHorario",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update horario", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Modificar horario", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.horario.all],
   send: updateHorario,
 })

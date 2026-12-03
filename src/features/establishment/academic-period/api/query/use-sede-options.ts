@@ -38,7 +38,8 @@ export function useSedeOptionsQuery() {
   return useQuery({
     meta: proveedorMeta(),
     queryKey: academicPeriodKeys.sedeOptions(),
+    // staleTime por defecto: las mutaciones de sedes ya invalidan esta key
+    // (`invalidate-campuses.ts`); con 0 se repetía la petición en cada montaje.
     queryFn: fetchSedeOptions,
-    staleTime: 0,
   })
 }

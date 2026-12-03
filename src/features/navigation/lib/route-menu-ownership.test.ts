@@ -151,6 +151,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/establecimiento-educativo/periodos/$periodId/ver": MENU.periodos,
   "/app/establecimiento-educativo/periodos/$periodId/grados/agregar": MENU.periodos,
   "/app/establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId": MENU.periodos,
+  "/app/establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/agregar": MENU.periodos,
+  "/app/establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/editar/$groupId": MENU.periodos,
 
   "/app/gestion-academica/informes": MENU.informes,
   "/app/gestion-academica/informes/planilla/$grupoId/$asignaturaId/$periodoId": MENU.informes,

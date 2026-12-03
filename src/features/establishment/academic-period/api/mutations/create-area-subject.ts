@@ -13,7 +13,7 @@ import {
   type WriteResultResponse,
 } from "../utils/extract-write-result"
 import { toAsignaturasPayload } from "../utils/to-asignaturas-payload"
-import { invalidateAreaSubjectRelated } from "./invalidate"
+import { invalidateAreaSubjectRelated, relatedKeys } from "./invalidate"
 
 async function createAreaSubject(
   input: CreateAreaSubjectRequest
@@ -68,7 +68,7 @@ export function useCreateAreaSubject({ mutationConfig }: UseCreateAreaSubjectOpt
 const createAreaSubjectCola = encolable({
   kind: "establecimiento.createAreaSubject",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Create area subject", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Crear área y asignaturas", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.areaSubject,
   send: createAreaSubject,
 })

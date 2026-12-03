@@ -171,7 +171,6 @@ import { fetchAcademicPeriods } from "@/features/establishment/academic-period/a
 import { fetchAcademicPeriod } from "@/features/establishment/academic-period/api/query/use-academic-period"
 import { fetchEvaluationPeriods } from "@/features/establishment/academic-period/api/query/use-evaluation-periods"
 import { fetchSedeOptions } from "@/features/establishment/academic-period/api/query/use-sede-options"
-import { fetchSedePreviousPeriods } from "@/features/establishment/academic-period/api/query/use-sede-previous-periods-query"
 import { CATEGORY_BY_FIELD } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { fetchAcademicAssignments } from "@/features/establishment/academic-period/api/query/use-academic-assignments"
 import { fetchAcademicCalendar } from "@/features/establishment/academic-period/api/query/use-academic-calendar"
@@ -913,20 +912,7 @@ function periodoTasks(id: number): PrepareTask[] {
   const docentes = { academicPeriodId: id, sorting: [{ id: "name", desc: false }], pageIndex: 0, pageSize: 500 }
   const docentesGrupo = { academicPeriodId: id, sorting: [], pageIndex: 0, pageSize: 200 }
   return [
-    seed(academicPeriodKeys.academicPeriod.detail(id), () => fetchAcademicPeriod(id), proveedorMeta(), {
-      then: (detalle) => {
-        const sedeId = (detalle as { sedeId?: string | number | null }).sedeId
-        if (sedeId == null || sedeId === "") return []
-        return [
-          seed(
-            academicPeriodKeys.academicPeriods.previousBySede(String(sedeId), id),
-            () => fetchSedePreviousPeriods(String(sedeId), id),
-            proveedorMeta(),
-            OPCIONAL,
-          ),
-        ]
-      },
-    }),
+    seed(academicPeriodKeys.academicPeriod.detail(id), () => fetchAcademicPeriod(id), proveedorMeta()),
     // `enabled` no entra en la key (`withoutEnabled`), igual que en la pantalla.
     seed(academicPeriodKeys.evaluationPeriods.list(evaluacion), () => fetchEvaluationPeriods(evaluacion), proveedorMeta(), OPCIONAL),
     seed(academicPeriodKeys.academicCalendar.byPeriod(id), () => fetchAcademicCalendar(id), proveedorMeta(), OPCIONAL),

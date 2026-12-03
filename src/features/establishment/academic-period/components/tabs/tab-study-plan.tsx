@@ -65,6 +65,7 @@ export function TabStudyPlan({
       isPreescolar,
       isFormativo,
       subjectLabel,
+      gradeName,
       showPercentage: byPercentage,
     }),
     readOnly,

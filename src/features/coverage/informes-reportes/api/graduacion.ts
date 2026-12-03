@@ -108,7 +108,7 @@ export const useRegistrarGrado = () =>
   useMutacionGraduacion(
     async (v: { ids: string[]; fecha: Date; acta: string; modalidad: "CEREMONIA" | "VENTANILLA"; observacion: string }) =>
       camelizar<{ matriculaId: number; graduado: boolean; motivo: string | null }[]>(
-        await evalCol.postRows(`${BASE}/registrar`, {
+        await evalCol.postWriteRows(`${BASE}/registrar`, {
           IDS: ids(v.ids),
           FECHA: format(v.fecha, "yyyy-MM-dd"),
           ACTA: v.acta.trim(),

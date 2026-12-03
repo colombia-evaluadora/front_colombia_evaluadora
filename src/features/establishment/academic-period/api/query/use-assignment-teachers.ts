@@ -76,7 +76,7 @@ export async function fetchAssignmentTeachers(
 
   // `PERIODO_ACADEMICO_ID` va por path param (V85) — identifica el recurso
   // que se lista, no un filtro sobre él.
-  const raw: AssignmentTeachersRawResponse = await api.post(
+  const raw: AssignmentTeachersRawResponse = await api.query(
     `/eval-col/asignaciones/docentes/${params.academicPeriodId}`,
     body,
   )

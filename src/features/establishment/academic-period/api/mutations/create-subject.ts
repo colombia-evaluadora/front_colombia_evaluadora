@@ -5,7 +5,7 @@ import { encolable, porId } from "@/lib/offline/outbox/encolable"
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import { extractWriteResultId, type WriteResultResponse } from "../utils/extract-write-result"
-import { invalidateSubjectRelated } from "./invalidate"
+import { invalidateSubjectRelated, relatedKeys } from "./invalidate"
 
 interface CreateSubjectInput {
   areaId: number
@@ -55,7 +55,7 @@ export function useCreateSubject({ mutationConfig }: UseCreateSubjectOptions = {
 const createSubjectCola = encolable({
   kind: "establecimiento.createSubject",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Create subject", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Crear asignatura", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.subject,
   send: createSubject,
 })
