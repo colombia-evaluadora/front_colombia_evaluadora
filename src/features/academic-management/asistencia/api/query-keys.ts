@@ -13,7 +13,9 @@ export const asistenciaKeys = {
     porGrupo: <P>(params: P) => [...all, "diaria", "por-grupo", params] as const,
     grupos: <P>(params: P) => [...all, "diaria", "grupos", params] as const,
   },
-  diasInhabiles: <P>(params: P) => [...all, "dias-inhabiles", params] as const,
+  // Regla 122: por sede, porque el back resuelve su establecimiento.
+  parametros: (sede: number | "none") => [...all, "parametros", sede] as const,
+  diasInhabiles:<P>(params: P) => [...all, "dias-inhabiles", params] as const,
   porGrupo: <P>(params: P) => [...all, "por-grupo", params] as const,
   porGrupoPeriodos: <P>(grupo: P) => [...all, "por-grupo", "periodos", grupo] as const,
   porGrupoRotulo: <P>(grupo: P) => [...all, "por-grupo", "rotulo", grupo] as const,

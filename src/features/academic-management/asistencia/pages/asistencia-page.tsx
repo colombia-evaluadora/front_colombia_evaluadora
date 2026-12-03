@@ -29,6 +29,8 @@ import { useAsistenciaDiasInhabilesQuery, type DiaInhabil } from "@/features/aca
 import { useAsistenciaResumenHorasQuery } from "@/features/academic-management/asistencia/api/query/use-asistencia-resumen-horas-query"
 import { AsistenciaCambiosPendientesBanner } from "@/features/academic-management/asistencia/components/asistencia-cambios-pendientes-banner"
 import { DialogRegistrarSesion } from "@/features/academic-management/asistencia/components/dialogs/dialog-registrar-sesion"
+import { BotonParametrosAsistencia } from "@/features/academic-management/asistencia/components/dialogs/dialog-parametros-asistencia"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { AsistenciaSedeSelector } from "@/features/academic-management/asistencia/components/asistencia-sede-selector"
 import { AsistenciaMonthDayPicker } from "@/features/academic-management/asistencia/components/asistencia-month-day-picker"
 import { AsistenciaSummaryCards } from "@/features/academic-management/asistencia/components/asistencia-summary-cards"
@@ -70,6 +72,8 @@ export function AsistenciaPage() {
 function AsistenciaPageContent() {
   const { isDocente, isDirectorGrupo, esAdminEstablecimiento, puedeRegistrar, puedeAprobar } = useAsistenciaAccess()
   const { data: sedes } = useSedesOpcionesQuery()
+  // A.4.PAR.1: Parámetros (Regla 122) con el menú oculto PARAM_AUSENTISMO; editar lo decide el back.
+  const verParametros = useMenuPermission("PARAM_AUSENTISMO").puedeVer
   const navigate = asistenciaRoute.useNavigate()
   const search = asistenciaRoute.useSearch()
   const [sedeId, setSedeIdState] = React.useState<number | null>(search.sede ?? null)
@@ -252,6 +256,7 @@ function AsistenciaPageContent() {
                   setFiltrosGrupo({ grupo: undefined, asignatura: undefined, periodo: undefined })
                 }}
               />
+              {verParametros && sedeId != null && <BotonParametrosAsistencia sede={sedeId} />}
               {vista === "grupo" && (
                 <>
                   <Button
