@@ -27,7 +27,7 @@ export async function createUnidad(data: UnidadInfoGeneral, req?: WriteRequest):
   if (data.gradoId == null || data.asignaturaId == null) {
     throw new Error("Elegí un grado y una asignatura antes de guardar.")
   }
-  const calculoDefinitivaId = await resolveCalculoDefinitivaId(data.metodoCalculo)
+  const calculoDefinitivaId = data.calculoId ?? (await resolveCalculoDefinitivaId(data.metodoCalculo))
   const body: Record<string, unknown> = {
     NOMBRE: data.nombre,
     DESCRIPCION: data.descripcion,

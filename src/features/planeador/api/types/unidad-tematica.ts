@@ -159,6 +159,8 @@ export interface UnidadTematica {
   rotuloEjecucion?: string
   /** Nombre de la forma de cálculo tal como la entrega el catálogo (vacío en Preescolar, sin cálculo). */
   calculoDefinitiva?: string
+  /** `pk_lista_valor` de la forma de cálculo (catálogo `/opciones-calculo`); el borrador lo cambia al elegir. */
+  calculoId?: number
   /** Rótulo del área ("Asignatura"/"Dimensión"…) — columna del listado. */
   rotuloArea?: string
   /** Banderas del backend (`fn_unidad_listar`/`_buscar_por_pk`): deciden qué

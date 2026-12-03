@@ -43,11 +43,22 @@ interface UpdateUnidadResponse {
   unidad?: UnidadTematica
   /** `actividades_afectadas` del backend real; el mock siempre lo deja vacío. */
   actividadesAfectadas: ActividadAfectada[]
+  /** Textos del backend tras recalcular al cambiar la forma de cálculo (R18). */
+  mensajeAjuste?: string | null
+  alertaNormalizacion?: string | null
 }
 
 interface UpdateUnidadRealRow {
-  fn_unidad_actualizar: number
+  pk_tunidad?: number
   actividades_afectadas?: ActividadAfectada[]
+  mensaje_ajuste?: string | null
+  alerta_normalizacion?: string | null
+}
+
+/** Nota máxima (R34) → `PONDERACION`: % del máximo del formato de la escala. */
+export function notaMaximaAPct(data: Pick<UnidadInfoGeneral, "notaMaxima" | "formatoMaximo">): number | undefined {
+  if (data.notaMaxima == null || !data.formatoMaximo) return undefined
+  return Math.round((data.notaMaxima / data.formatoMaximo) * 100 * 10000) / 10000
 }
 
 /** PUT parcial: campo ausente preserva el valor; grado/asignatura solo si se re-eligieron. */
@@ -68,8 +79,10 @@ export async function updateUnidad(
     DESCRIPCION: data.descripcion,
     OBJETIVOS: data.objetivos,
     ...contenidosABody(data.contenidos),
-    FK_TLV_CALCULO_DEFINITIVA: await resolveCalculoDefinitivaId(data.metodoCalculo),
+    FK_TLV_CALCULO_DEFINITIVA: data.calculoId ?? (await resolveCalculoDefinitivaId(data.metodoCalculo)),
   }
+  const ponderacion = notaMaximaAPct(data)
+  if (ponderacion != null) body.PONDERACION = ponderacion
   if (data.gradoId != null) body.FK_TGRADO = data.gradoId
   if (data.asignaturaId != null) body.FK_TASIGNATURA = data.asignaturaId
   // Sin `FK_TLV_INSTRUMENTO_EVALUACION`: el instrumento se deriva de las actividades.
@@ -77,7 +90,12 @@ export async function updateUnidad(
   body.ENUNCIADOS = data.enunciadosDba.map((enunciado) => enunciado.id)
   if (baseVersion != null) body.BASE_VERSION = baseVersion
   const row = await api.put<UpdateUnidadRealRow>(`/eval-col/planeador/unidades/${unidadId}`, body, writeConfig(req))
-  return { status: "ok", actividadesAfectadas: row.actividades_afectadas ?? [] }
+  return {
+    status: "ok",
+    actividadesAfectadas: row.actividades_afectadas ?? [],
+    mensajeAjuste: row.mensaje_ajuste ?? null,
+    alertaNormalizacion: row.alerta_normalizacion ?? null,
+  }
 }
 
 interface UseUpdateUnidadOptions {

@@ -48,6 +48,7 @@ interface UnidadRealRow extends DocenteDuenoRow {
   fk_tgrado?: number
   descripcion?: string
   calculo_definitiva?: string
+  fk_tlv_calculo_definitiva?: number | null
   /** sso V488 — instrumento de evaluación FIJADO en la unidad (catálogo
    *  `INSTRUMENTO_EVALUACION`, mismo que usa cada actividad). `undefined`/
    *  `null` en unidades que no lo fijaron (todas las anteriores a V488). */
@@ -149,6 +150,7 @@ function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     instrumentoId: row.fk_tlv_instrumento_evaluacion ?? undefined,
     rotuloEjecucion: row.rotulo_ejecucion,
     calculoDefinitiva: row.calculo_definitiva,
+    calculoId: row.fk_tlv_calculo_definitiva ?? undefined,
     rotuloArea: row.rotulo_area,
     puedeModificar: row.puede_modificar,
     puedeEliminar: row.puede_eliminar,
