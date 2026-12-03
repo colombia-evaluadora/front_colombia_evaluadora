@@ -617,6 +617,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                       <div className="grid gap-1.5">
                         <MatriculaTextField
                           id="documento-hermano"
+                          kind="documento-alfanumerico"
                           label="Documento del hermano"
                           required
                           maxLength={20}
@@ -624,7 +625,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                           onChange={(documento) =>
                             setHermano({
                               ...hermano,
-                              documento: documento.replace(/[^A-Za-z0-9]/g, ""),
+                              documento,
                             })
                           }
                           invalid={intentado && !documentoHermanoValido}

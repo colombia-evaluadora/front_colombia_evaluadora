@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react"
 
+import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
@@ -23,12 +24,11 @@ import { useParametrosServicioSocialQuery } from "@/features/gestion-estudiantil
 import {
   TIPO_SERVICIO_SOCIAL,
   type ActividadDetalle,
-  type EstadoActividad,
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
 import { useNavegacionActividades } from "@/features/gestion-estudiantil/actividades-extracurriculares/hooks/use-navegacion-actividades"
 import { mensajeNombreRepetido } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/errores-actividad"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
-import { encolarExito } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/avisos"
+import { avisarExito, encolarExito } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/avisos"
 import {
   dateAFechaIso,
   enteroPositivo,
@@ -57,11 +57,17 @@ export type CampoActividad =
 /**
  * Estado, validación y envío del formulario de la actividad (G.5.ACT.NUE): crea (sin `actividad`) o modifica.
  * Al modificar, Sede, Jornada, Período y Estado no cambian. El Período Académico no se elige: sale de la
- * Jornada de la sede (la cascada de Informes lo trae por jornada).
+ * Jornada de la sede (la cascada de Informes lo trae por jornada). La actividad nueva nace Activa (el md del
+ * prototipo no tiene campo Estado); se inactiva después desde el listado o el detalle.
  */
-export function useActividadForm(actividad?: ActividadDetalle) {
+export function useActividadForm(
+  actividad?: ActividadDetalle,
+  /** El formulario va en un modal: «Cerrar» lo cierra y, al modificar, guardar avisa y lo cierra sin navegar. */
+  opciones: { alCerrar?: () => void } = {},
+) {
   const edicion = actividad != null
   const { irListado, irActividad } = useNavegacionActividades()
+  const { notify } = useNotify()
   const s = useEstadoDialogo()
 
   const [nombre, setNombre] = useState(actividad?.nombre ?? "")
@@ -83,8 +89,49 @@ export function useActividadForm(actividad?: ActividadDetalle) {
   const [registraAsistencia, setRegistraAsistencia] = useState(actividad?.registra_asistencia ?? false)
   const [entidad, setEntidad] = useState(actividad?.entidad_externa ?? "")
   const [supervisor, setSupervisor] = useState(actividad?.supervisor_externo ?? "")
-  const [estado, setEstado] = useState<EstadoActividad>("ACTIVA")
   const [descripcion, setDescripcion] = useState(actividad?.descripcion ?? "")
+
+  // «Guardar sin cambios = deshabilitado» (CLAUDE.md §13): lo actual contra lo que se abrió (vacío al crear,
+  // lo guardado al modificar). Las fechas van como texto para que la comparación no dependa de la hora.
+  const valores = {
+    nombre,
+    tipo,
+    sede,
+    jornada,
+    responsable,
+    inicio: inicio ? dateAFechaIso(inicio) : "",
+    fin: fin ? dateAFechaIso(fin) : "",
+    horario,
+    cupo,
+    grados,
+    registraAsistencia,
+    entidad,
+    supervisor,
+    descripcion,
+  }
+  const [inicial] = useState(() => JSON.stringify(valores))
+  const hayCambios = JSON.stringify(valores) !== inicial
+  /** Cancelar: vuelve a como se abrió. */
+  const deshacer = () => {
+    const v = JSON.parse(inicial) as typeof valores
+    setNombre(v.nombre)
+    setErrorNombre(null)
+    setTipo(v.tipo)
+    setSede(v.sede)
+    setJornada(v.jornada)
+    setResponsable(v.responsable)
+    setInicio(fechaIsoADate(v.inicio || undefined))
+    setFin(fechaIsoADate(v.fin || undefined))
+    setHorario(v.horario)
+    setCupo(v.cupo)
+    setGrados(v.grados)
+    setRegistraAsistencia(v.registraAsistencia)
+    setEntidad(v.entidad)
+    setSupervisor(v.supervisor)
+    setDescripcion(v.descripcion)
+    s.setIntento(false)
+    s.setError(null)
+  }
 
   const tipos = useCatalogo("TIPO_ACTIVIDAD_EXTRA")
   const esServicioSocial = codigoDe(tipos, tipo) === TIPO_SERVICIO_SOCIAL
@@ -189,6 +236,10 @@ export function useActividadForm(actividad?: ActividadDetalle) {
       encolarExito(QUEUED_MESSAGE)
       return actividad ? irActividad(actividad.id) : irListado()
     }
+    if (edicion && opciones.alCerrar) {
+      avisarExito(notify, "Actividad actualizada.")
+      return opciones.alCerrar()
+    }
     encolarExito(edicion ? "Actividad actualizada." : "Actividad creada.")
     irActividad(id)
   }
@@ -226,11 +277,11 @@ export function useActividadForm(actividad?: ActividadDetalle) {
         FK_SEDE: Number(sede),
         FK_JORNADA: Number(jornada),
         FK_PERIODO: periodo.id!,
-        ESTA_ACTIVA: estado === "ACTIVA",
+        ESTA_ACTIVA: true,
       })
   }
 
-  const volver = () => (actividad ? irActividad(actividad.id) : irListado())
+  const volver = () => (opciones.alCerrar ? opciones.alCerrar() : actividad ? irActividad(actividad.id) : irListado())
 
   return {
     edicion,
@@ -246,6 +297,9 @@ export function useActividadForm(actividad?: ActividadDetalle) {
     jornada,
     elegirJornada,
     jornadaOpciones: cascada.jornadaOpciones,
+    // Al modificar, Sede y Jornada no cambian: se muestran con candado.
+    sedeNombre: actividad?.sede_nombre ?? "",
+    jornadaNombre: actividad?.jornada_nombre ?? "",
     periodoNombre: edicion ? actividad.periodo_nombre : periodo.nombre,
     responsable,
     setResponsable,
@@ -268,8 +322,6 @@ export function useActividadForm(actividad?: ActividadDetalle) {
     setEntidad,
     supervisor,
     setSupervisor,
-    estado,
-    setEstado,
     descripcion,
     setDescripcion,
     error,
@@ -277,6 +329,8 @@ export function useActividadForm(actividad?: ActividadDetalle) {
     pending: crear.isPending || modificar.isPending,
     guardar,
     volver,
+    hayCambios,
+    deshacer,
   }
 }
 

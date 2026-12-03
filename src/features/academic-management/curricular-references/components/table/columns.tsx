@@ -1,151 +1,80 @@
-import { useOnlineOnly } from "@/lib/offline/use-online-only"
-import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Link } from "@tanstack/react-router"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { FileTextIcon, PencilIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, FileTextIcon, PencilIcon, ProhibitIcon } from "@/components/ui/icons"
 import { DataTableColumnHeader } from "@/components/data-table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useTruncated } from "@/hooks/use-truncated"
 import { paths } from "@/config/paths"
+import { formatPersonShort } from "@/features/academic-management/curricular-references/utils/format-person"
 
+import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
+import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
+
+import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import type { CurricularReference } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
 import {
   curricularReferenceStatusBadge,
   curricularReferenceStatusLabel,
-  curricularReferenceStatusPeriod,
   formatLastModifiedDate,
   toSentenceCase,
 } from "@/features/academic-management/curricular-references/api/ui-mappings"
-import { ToggleStatusButton } from "@/features/academic-management/curricular-references/components/table/toggle-status-button"
 
 interface CurricularReferenceColumnsOptions {
+  /** Escritura en el menú REFERENTES_CURRICULARES; sin ella Editar e Inactivar/Activar van deshabilitadas. */
+  puedeEditar: boolean
+  /** Sin red no se abre el formulario (escribe). */
+  editarBloqueado: boolean
   onEdit: (curricularReference: CurricularReference) => void
+  onManage: (curricularReference: CurricularReference) => void
+  onToggle: (curricularReference: CurricularReference) => void
+  /** Hay un cambio de estado en curso. */
+  isBusy: boolean
+  /** Motivo por el que no se puede cambiar el estado de la fila (sin red), si lo hay. */
+  blockedReason: (curricularReference: CurricularReference) => string | undefined
 }
 
 const MAX_LINES_CLASS = "line-clamp-5"
 
-function ActionsCell({
-  curricularReference,
-  onEdit,
-}: {
-  curricularReference: CurricularReference
-  onEdit: (curricularReference: CurricularReference) => void
-}) {
-  const label = curricularReference.name || "referente"
-  const soloEnLinea = useOnlineOnly()
-  const { puedeEditar } = useMenuPermission("REFERENTES_CURRICULARES")
+// Editar, Gestionar contenido, Inactivar/Activar (no se eliminan).
+const ACCIONES_REFERENTE = 3
 
+function enfoqueBadgeColor(code: string) {
+  return code === "FORMATIVO" ? "warning" : code === "EVALUATIVO" ? "info" : "neutral"
+}
+
+function CatalogBadge({ item, color }: { item: CatalogItem | null; color: "info" | "warning" | "neutral" }) {
+  if (!item) return <span className="text-sm">—</span>
   return (
-    <div className="flex items-center justify-end gap-1">
-      {puedeEditar ? (
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              color="neutral"
-              size="icon-sm"
-              aria-label={`Editar ${label}`}
-              disabled={soloEnLinea.disabled}
-              onClick={() => onEdit(curricularReference)}
-            />
-          }
-        >
-          <PencilIcon />
-        </TooltipTrigger>
-        <TooltipContent>{soloEnLinea.tooltip ?? `Editar ${label}`}</TooltipContent>
-      </Tooltip>
-      ) : null}
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              color="neutral"
-              size="icon-sm"
-              aria-label={`Gestionar contenido de ${label}`}
-              render={
-                <Link
-                  to={paths.app.gestionAcademicaReferentesCurricularesDetalle.getHref(curricularReference.id)}
-                  search={(prev) => prev}
-                />
-              }
-              nativeButton={false}
-            />
-          }
-        >
-          <FileTextIcon />
-        </TooltipTrigger>
-        <TooltipContent>Gestionar contenido</TooltipContent>
-      </Tooltip>
-      {puedeEditar ? <ToggleStatusButton curricularReference={curricularReference} /> : null}
-    </div>
+    <Badge variant="soft" color={color} className="normal-case tracking-normal">
+      {toSentenceCase(item.name)}
+    </Badge>
   )
 }
 
-// Cantidad de grados del Gestor de Contenido; sin grados aplica a todos.
-function gradosVinculadosLabel(count: number) {
-  if (count === 0) return "Todos"
-  return `${count} ${count === 1 ? "grado" : "grados"}`
-}
-
-function TitleWithDescriptionCell({ title, description }: { title: string; description: string }) {
-  const { ref, isTruncated } = useTruncated<HTMLDivElement>()
+/** El nombre lleva al detalle (Gestor de contenido) del referente. */
+function NameLinkCell({ id, name }: { id: number; name: string }) {
+  const { ref, isTruncated } = useTruncated<HTMLAnchorElement>()
   const [open, setOpen] = useState(false)
 
   const content = (
-    <div ref={ref} className={`max-w-[10rem] whitespace-normal ${MAX_LINES_CLASS}`}>
-      <span className="font-bold">{title}</span>
-      {description ? <span className="text-muted-foreground block text-xs">{description}</span> : null}
-    </div>
+    <Link
+      ref={ref}
+      to={paths.app.gestionAcademicaReferentesCurricularesDetalle.getHref(id)}
+      search={(prev) => prev}
+      className={`block max-w-[14rem] whitespace-normal font-bold text-primary hover:underline ${MAX_LINES_CLASS}`}
+    >
+      {name}
+    </Link>
   )
 
   return (
     <Tooltip open={isTruncated && open} onOpenChange={setOpen}>
       <TooltipTrigger render={content} />
-      <TooltipContent>
-        <p className="font-bold">{title}</p>
-        {description ? <p>{description}</p> : null}
-      </TooltipContent>
+      <TooltipContent>{name}</TooltipContent>
     </Tooltip>
-  )
-}
-
-function WrappedTextCell({ text }: { text: string }) {
-  const { ref, isTruncated } = useTruncated<HTMLSpanElement>()
-  const [open, setOpen] = useState(false)
-
-  const content = (
-    <span ref={ref} className={`block max-w-[9rem] whitespace-normal text-sm text-foreground ${MAX_LINES_CLASS}`}>
-      {text}
-    </span>
-  )
-
-  return (
-    <Tooltip open={isTruncated && open} onOpenChange={setOpen}>
-      <TooltipTrigger render={content} />
-      <TooltipContent>{text}</TooltipContent>
-    </Tooltip>
-  )
-}
-
-function StatusCell({ reference }: { reference: CurricularReference }) {
-  const period = curricularReferenceStatusPeriod(reference)
-
-  return (
-    <div className="flex flex-col items-start">
-      <Badge {...curricularReferenceStatusBadge(reference.active)} className="normal-case tracking-normal">
-        {curricularReferenceStatusLabel(reference.active)}
-      </Badge>
-      <p className="text-muted-foreground mt-1 text-xs">{period.from}</p>
-      {period.to ? <p className="text-muted-foreground text-xs">{period.to}</p> : null}
-    </div>
   )
 }
 
@@ -153,17 +82,19 @@ function LastModifiedCell({ reference }: { reference: CurricularReference }) {
   const date = formatLastModifiedDate(reference.lastModifiedAt)
   if (!date && !reference.lastModifiedBy) return <span className="text-sm">—</span>
 
-  return (
-    <div className="flex flex-col items-start">
-      {date ? <span className="text-sm">{date}</span> : null}
-      {reference.lastModifiedBy ? (
-        <WrappedTextCell text={reference.lastModifiedBy} />
-      ) : null}
-    </div>
-  )
+  const text = [date, formatPersonShort(reference.lastModifiedBy)].filter(Boolean).join(" · ")
+  return <span className="whitespace-nowrap text-sm">{text}</span>
 }
 
-export function createColumns({ onEdit }: CurricularReferenceColumnsOptions): ColumnDef<CurricularReference>[] {
+export function createColumns({
+  puedeEditar,
+  editarBloqueado,
+  onEdit,
+  onManage,
+  onToggle,
+  isBusy,
+  blockedReason,
+}: CurricularReferenceColumnsOptions): ColumnDef<CurricularReference>[] {
   return [
     {
       accessorKey: "name",
@@ -171,7 +102,7 @@ export function createColumns({ onEdit }: CurricularReferenceColumnsOptions): Co
       meta: { label: "Nombre" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre" />,
       cell: ({ row }) => (
-        <TitleWithDescriptionCell title={row.original.name} description={row.original.description} />
+        <NameLinkCell id={row.original.id} name={row.original.name} />
       ),
       enableHiding: false,
     },
@@ -181,9 +112,17 @@ export function createColumns({ onEdit }: CurricularReferenceColumnsOptions): Co
       meta: { label: "Nivel educativo" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Nivel educativo" />,
       cell: ({ row }) => (
-        <WrappedTextCell
-          text={row.original.educationLevels.map((level) => toSentenceCase(level.name)).join(", ") || "—"}
-        />
+        row.original.educationLevels.length === 0 ? (
+          <span className="text-sm">—</span>
+        ) : (
+          <div className="flex flex-wrap gap-1">
+            {row.original.educationLevels.map((level) => (
+              <Badge key={level.id} variant="soft" color="muted" className="normal-case tracking-normal">
+                {toSentenceCase(level.name)}
+              </Badge>
+            ))}
+          </div>
+        )
       ),
     },
     {
@@ -192,8 +131,9 @@ export function createColumns({ onEdit }: CurricularReferenceColumnsOptions): Co
       meta: { label: "Enfoque" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Enfoque" />,
       cell: ({ row }) => (
-        <WrappedTextCell
-          text={row.original.pedagogicalApproach ? toSentenceCase(row.original.pedagogicalApproach.name) : "—"}
+        <CatalogBadge
+          item={row.original.pedagogicalApproach}
+          color={enfoqueBadgeColor(row.original.pedagogicalApproach?.code ?? "")}
         />
       ),
     },
@@ -202,33 +142,35 @@ export function createColumns({ onEdit }: CurricularReferenceColumnsOptions): Co
       id: "evaluationType",
       meta: { label: "Tipo de evaluación" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo de evaluación" />,
-      cell: ({ row }) => (
-        <WrappedTextCell text={row.original.evaluationType ? toSentenceCase(row.original.evaluationType.name) : "—"} />
-      ),
+      cell: ({ row }) => <CatalogBadge item={row.original.evaluationType} color="neutral" />,
     },
     {
-      accessorKey: "gradosVinculados",
-      id: "gradosVinculados",
+      accessorKey: "totalGradosVinculados",
+      id: "totalGradosVinculados",
       meta: { label: "Grados vinculados" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Grados vinculados" />,
-      cell: ({ row }) => (
-        <WrappedTextCell
-          text={gradosVinculadosLabel(row.original.gradosVinculados.length)}
-        />
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Grados vinculados" className="justify-center [&_button]:whitespace-nowrap! [&_span]:whitespace-nowrap!" />
       ),
+      cell: ({ row }) => <span className="block text-center tabular-nums">{row.original.totalGradosVinculados}</span>,
+      // El listado del backend no ordena por esta columna.
+      enableSorting: false,
     },
     {
       accessorKey: "active",
       id: "active",
       meta: { label: "Estado" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
-      cell: ({ row }) => <StatusCell reference={row.original} />,
+      cell: ({ row }) => (
+        <Badge {...curricularReferenceStatusBadge(row.original.active)} className="normal-case tracking-normal">
+          {curricularReferenceStatusLabel(row.original.active)}
+        </Badge>
+      ),
     },
     {
       accessorKey: "lastModifiedAt",
       id: "lastModifiedAt",
       meta: { label: "Última modificación" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Última modificación" />,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Última modificación" className="[&_button]:whitespace-nowrap! [&_span]:whitespace-nowrap!" />,
       cell: ({ row }) => <LastModifiedCell reference={row.original} />,
       // El listado del backend no ordena por esta columna.
       enableSorting: false,
@@ -236,11 +178,41 @@ export function createColumns({ onEdit }: CurricularReferenceColumnsOptions): Co
     {
       id: "actions",
       header: () => <span className="sr-only">Acciones</span>,
-      cell: ({ row }) => <ActionsCell curricularReference={row.original} onEdit={onEdit} />,
+      cell: ({ row }) => {
+        const reference = row.original
+        const nombre = reference.name || "referente"
+        return (
+          <AccionesFila
+            etiqueta={`Acciones del referente ${nombre}`}
+            acciones={[
+              {
+                id: "editar",
+                label: "Editar",
+                icon: <PencilIcon />,
+                onSelect: () => onEdit(reference),
+                disabled: !puedeEditar || editarBloqueado,
+              },
+              {
+                id: "gestionar",
+                label: "Gestionar contenido",
+                icon: <FileTextIcon />,
+                onSelect: () => onManage(reference),
+              },
+              {
+                id: "estado",
+                label: reference.active ? "Inactivar" : "Activar",
+                icon: reference.active ? <ProhibitIcon /> : <CheckCircleIcon />,
+                onSelect: () => onToggle(reference),
+                disabled: !puedeEditar || isBusy || blockedReason(reference) != null,
+                destructiva: reference.active,
+              },
+            ]}
+          />
+        )
+      },
       enableSorting: false,
       enableHiding: false,
-      // Tres botones: editar, gestionar contenido y activar/inactivar (no se eliminan).
-      size: 120,
+      size: anchoAccionesFila(ACCIONES_REFERENTE),
     },
   ]
 }

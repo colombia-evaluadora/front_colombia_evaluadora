@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { format } from "date-fns"
 import { Link } from "@tanstack/react-router"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -299,8 +300,8 @@ export function AnularDialog({ comunicado: c, onClose }: { comunicado: Comunicad
               setIntentado(true)
               if (vacio) return
               anular.mutate(motivo.trim(), {
-                onSuccess: () => {
-                  notify(`Se anuló el comunicado ${c.titulo}.`)
+                onSuccess: (r) => {
+                  notify(r.queued ? QUEUED_MESSAGE : `Se anuló el comunicado ${c.titulo}.`)
                   onClose()
                 },
               })
@@ -353,8 +354,8 @@ export function CancelarDialog({ comunicado: c, onClose }: { comunicado: Comunic
             aria-busy={cancelar.isPending}
             onClick={() =>
               cancelar.mutate(undefined, {
-                onSuccess: () => {
-                  notify(`Se canceló el comunicado ${c.titulo}.`)
+                onSuccess: (r) => {
+                  notify(r.queued ? QUEUED_MESSAGE : `Se canceló el comunicado ${c.titulo}.`)
                   onClose()
                 },
               })

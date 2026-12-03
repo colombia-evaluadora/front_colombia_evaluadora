@@ -4,6 +4,7 @@ import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import {
   TableScreen,
+  TableScreenActions,
   TableScreenBody,
   TableScreenHeader,
   TableScreenTitle,
@@ -29,16 +30,7 @@ function ReintegracionContent() {
   return (
     <>
       <TableScreenHeader>
-        <TableScreenTitle
-          action={
-            <Button size="sm" type="button" disabled={!l.puedeAbrir} onClick={l.abrirCaso}>
-              <ControlPointIcon data-icon="inline-start" />
-              Abrir caso
-            </Button>
-          }
-        >
-          Reintegración
-        </TableScreenTitle>
+        <TableScreenTitle>Reintegración</TableScreenTitle>
         <TableScreenToolbar>
           <SearchCasos
             search={f.search}
@@ -49,9 +41,13 @@ function ReintegracionContent() {
             onDraftChange={f.onDraftChange}
             opciones={f.opciones}
           />
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {total} {total === 1 ? "caso" : "casos"}
-          </p>
+          {/* En la línea del buscador, a la derecha (CLAUDE.md §13); el total ya lo dice la paginación. */}
+          <TableScreenActions>
+            <Button size="sm" type="button" disabled={!l.puedeAbrir} onClick={l.abrirCaso}>
+              <ControlPointIcon data-icon="inline-start" />
+              Abrir caso
+            </Button>
+          </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>
 

@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it } from "vitest"
 
-import { derivarLista } from "@/lib/offline/derivar-lista"
+import { derivarLista, igualA, registrarFiltrosLocales } from "@/lib/offline/derivar-lista"
 
 const fila = (id: number, nombre: string, extra: Record<string, unknown> = {}) => ({ id, nombre, ...extra })
 const key = (p: Record<string, unknown>) => ["observador", "lista", p] as const
@@ -45,5 +45,24 @@ describe("derivarLista: búsqueda y páginas sin conexión desde lo guardado", (
 
   it("sin nada guardado de ese listado, no deriva", () => {
     expect(derivarLista(new QueryClient(), key({ search: "x", pageIndex: 0, pageSize: 10 }))).toBeUndefined()
+  })
+})
+
+describe("filtros locales registrados por lista", () => {
+  it("aplica en el equipo los filtros registrados (sede, gestor…) sobre el listado sin filtros", () => {
+    registrarFiltrosLocales(["casos-prueba", "lista"], { FK_SEDE: igualA("fk_tsede"), SIN: (f: { g?: number | null }) => f.g == null })
+    const qc = new QueryClient()
+    const k = (filters: Record<string, unknown>) => ["casos-prueba", "lista", { filters, pageIndex: 0, pageSize: 10 }] as const
+    qc.setQueryData(k({ FK_SEDE: null, SIN: null, FK_ESTABLECIMIENTO: 1 }), {
+      rows: [
+        { id: 1, fk_tsede: 3, g: 7 },
+        { id: 2, fk_tsede: 4, g: null },
+        { id: 3, fk_tsede: 3, g: null },
+      ],
+    })
+    expect((derivarLista(qc, k({ FK_SEDE: 3, SIN: null, FK_ESTABLECIMIENTO: 1 }))?.rows as { id: number }[]).map((f) => f.id)).toEqual([1, 3])
+    expect((derivarLista(qc, k({ FK_SEDE: 3, SIN: true, FK_ESTABLECIMIENTO: 1 }))?.rows as { id: number }[]).map((f) => f.id)).toEqual([3])
+    // Un filtro no registrado que cambia (establecimiento) no se deriva.
+    expect(derivarLista(qc, k({ FK_SEDE: 3, SIN: null, FK_ESTABLECIMIENTO: 2 }))).toBeUndefined()
   })
 })

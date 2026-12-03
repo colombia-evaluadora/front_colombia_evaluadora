@@ -23,6 +23,8 @@ interface RealCampusSpecialtyRow {
   estado: CampusStatus
   descripcion: string | null
   actividades: string | null
+  /** sso V447: el establecimiento que recibe, en las especialidades por convenio. */
+  convenio?: string | null
 }
 
 export function toCampusSpecialty(row: RealCampusSpecialtyRow): CampusSpecialty {
@@ -37,6 +39,7 @@ export function toCampusSpecialty(row: RealCampusSpecialtyRow): CampusSpecialty 
     status: row.estado === "I" ? "I" : "A",
     description: row.descripcion ?? null,
     activities: row.actividades ?? null,
+    agreement: row.convenio ?? null,
   }
 }
 

@@ -21,7 +21,7 @@ function useInvalidar(conversacionId: number) {
 export function useAgregarMiembros(conversacionId: number) {
   const invalidar = useInvalidar(conversacionId)
   return useMutation({
-    mutationFn: (ids: number[]) => evalCol.postRows<Miembro>(base(conversacionId), { MIEMBROS: ids }),
+    mutationFn: (ids: number[]) => evalCol.postWriteRows<Miembro>(base(conversacionId), { MIEMBROS: ids }),
     onSuccess: invalidar,
   })
 }
@@ -31,7 +31,7 @@ export function useAgregarMiembros(conversacionId: number) {
 export function useAgregarMiembrosMasivo(conversacionId: number) {
   const invalidar = useInvalidar(conversacionId)
   return useMutation({
-    mutationFn: (cuerpo: CuerpoSeleccion) => evalCol.postRows<Miembro>(`${base(conversacionId)}/masivo`, cuerpo),
+    mutationFn: (cuerpo: CuerpoSeleccion) => evalCol.postWriteRows<Miembro>(`${base(conversacionId)}/masivo`, cuerpo),
     onSuccess: invalidar,
   })
 }

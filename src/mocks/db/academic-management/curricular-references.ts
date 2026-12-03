@@ -33,7 +33,7 @@ export const curricularReferencesDb: CurricularReference[] = [
     level2: "Evidencia",
     pedagogicalApproach: approach("EVALUATIVO"),
     evaluationType: evaluationType("CUANTITATIVA"),
-    subjectLabel: null,
+    areaLabel: "Asignatura",
     areas: [
       { id: 15, code: "", name: "Matemáticas" },
       { id: 12, code: "", name: "Humanidades y lengua castellana" },
@@ -47,6 +47,7 @@ export const curricularReferencesDb: CurricularReference[] = [
     createdYear: 2023,
     deactivatedYear: null,
     gradosVinculados: [],
+    totalGradosVinculados: 0,
   },
   {
     id: 2,
@@ -57,7 +58,7 @@ export const curricularReferencesDb: CurricularReference[] = [
     level2: "Evidencia",
     pedagogicalApproach: approach("EVALUATIVO"),
     evaluationType: evaluationType("CUANTITATIVA"),
-    subjectLabel: null,
+    areaLabel: "Asignatura",
     areas: [],
     instrument: "Unidad temática",
     instrumentDescription: "Planes de área, rúbricas e informes de logro.",
@@ -67,6 +68,7 @@ export const curricularReferencesDb: CurricularReference[] = [
     createdYear: 2021,
     deactivatedYear: 2022,
     gradosVinculados: [],
+    totalGradosVinculados: 0,
   },
   {
     id: 3,
@@ -77,7 +79,7 @@ export const curricularReferencesDb: CurricularReference[] = [
     level2: "Imprescindible",
     pedagogicalApproach: approach("FORMATIVO"),
     evaluationType: evaluationType("CUALITATIVA"),
-    subjectLabel: null,
+    areaLabel: "Asignatura",
     areas: [],
     instrument: "Proyecto pedagógico",
     instrumentDescription: "Relatos pedagógicos, observaciones, registros de desarrollo.",
@@ -87,6 +89,7 @@ export const curricularReferencesDb: CurricularReference[] = [
     createdYear: 2023,
     deactivatedYear: null,
     gradosVinculados: [],
+    totalGradosVinculados: 0,
   },
 ]
 
@@ -122,7 +125,7 @@ curricularReferencesDb.push(
       level2: "Evidencia",
       pedagogicalApproach: PEDAGOGICAL_APPROACHES[index % PEDAGOGICAL_APPROACHES.length],
       evaluationType: EVALUATION_TYPES[index % EVALUATION_TYPES.length],
-      subjectLabel: null,
+      areaLabel: "Asignatura",
       areas: [],
       instrument: "Unidad temática",
       instrumentDescription: "",
@@ -132,6 +135,7 @@ curricularReferencesDb.push(
       createdYear: 2020 + (index % 5),
       deactivatedYear: active ? null : 2023,
       gradosVinculados: [],
+      totalGradosVinculados: 0,
     } satisfies CurricularReference
   }),
 )

@@ -3,7 +3,7 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { FloppyDiskIcon, InfoIcon, PencilIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, InfoIcon, PencilIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
@@ -45,11 +45,16 @@ export function PantallaCaracterizacion({ detalle, modo }: Props) {
       <TableScreenHeader>
         <TableScreenTitle
           ruta="Prevención"
+          // En modo ver, el regreso es la miga («← Prevención»); al editar, «Cancelar».
+          onVolver={modo === "ver" ? f.volver : undefined}
           action={
             <div className="flex shrink-0 items-center gap-2">
-              <Button size="sm" type="button" variant="outline" color="neutral" disabled={f.pending} onClick={f.volver}>
-                {modo === "ver" ? "Volver" : "Cancelar"}
-              </Button>
+              {modo !== "ver" && (
+                <Button size="sm" type="button" variant="outline" color="neutral" disabled={f.pending} onClick={f.volver}>
+                  <XIcon data-icon="inline-start" />
+                  Cancelar
+                </Button>
+              )}
               {modo === "ver" ? (
                 <Button size="sm" type="button" variant="outline" color="neutral" disabled={!e.puede_modificar} onClick={f.modificar}>
                   <PencilIcon data-icon="inline-start" />

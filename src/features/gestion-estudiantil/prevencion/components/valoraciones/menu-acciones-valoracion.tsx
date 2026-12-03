@@ -6,6 +6,7 @@ import {
   PencilIcon,
   PencilSimpleIcon,
   ProhibitIcon,
+  XCircleIcon,
 } from "@/components/ui/icons"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
@@ -14,15 +15,17 @@ import type { ValoracionRow } from "@/features/gestion-estudiantil/prevencion/ap
 export type AccionValoracion =
   | "ver"
   | "avance"
-  | "marcar"
+  | "marcar-superado"
+  | "marcar-incumplido"
   | "aceptacion"
+  | "iniciar-alternativa"
   | "modificar"
   | "anular-plan"
   | "anular-valoracion"
   | "gestionar"
 
-/** Ver, Registrar avance, Marcar, Aceptación presencial, Modificar, Anular plan, Anular valoración y Gestionar. */
-export const ACCIONES_VALORACION = 8
+/** Ver, Registrar avance, Marcar Superado, Marcar Incumplido, Aceptación presencial, Confirmar inicio de la alternativa, Modificar, Anular plan, Anular valoración y Gestionar. */
+export const ACCIONES_VALORACION = 10
 
 interface Props {
   fila: ValoracionRow
@@ -51,11 +54,18 @@ export function MenuAccionesValoracion({ fila: f, onAccion }: Props) {
           onSelect: () => onAccion("avance"),
         },
         {
-          id: "marcar",
-          label: "Marcar Superado / Incumplido",
+          id: "marcar-superado",
+          label: "Marcar Superado",
           icon: <CheckCircleIcon />,
           disabled: !f.puede_marcar,
-          onSelect: () => onAccion("marcar"),
+          onSelect: () => onAccion("marcar-superado"),
+        },
+        {
+          id: "marcar-incumplido",
+          label: "Marcar Incumplido",
+          icon: <XCircleIcon />,
+          disabled: !f.puede_marcar,
+          onSelect: () => onAccion("marcar-incumplido"),
         },
         {
           id: "aceptacion",
@@ -63,6 +73,14 @@ export function MenuAccionesValoracion({ fila: f, onAccion }: Props) {
           icon: <PencilIcon />,
           disabled: !f.puede_aceptar_presencial,
           onSelect: () => onAccion("aceptacion"),
+        },
+        {
+          // G.8.VAL.9: el diálogo abre sobre el listado, como en el prototipo.
+          id: "iniciar-alternativa",
+          label: "Confirmar inicio de la alternativa",
+          icon: <CheckCircleIcon />,
+          disabled: !f.puede_iniciar_alternativa,
+          onSelect: () => onAccion("iniciar-alternativa"),
         },
         {
           id: "modificar",

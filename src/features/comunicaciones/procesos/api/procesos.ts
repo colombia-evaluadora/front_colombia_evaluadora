@@ -1,3 +1,5 @@
+import type { AxiosRequestConfig } from "axios"
+import { altaNueva, encolable } from "@/lib/offline/outbox/encolable"
 import Axios from "axios"
 import type { AxiosResponse } from "axios"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -234,6 +236,30 @@ interface Accion {
   metodo?: "post" | "put" | "patch"
 }
 
+// Fase 2 offline: las acciones de un proceso (postular, votar, revisar…) y los documentos de una
+// postulación se encolan sin red y se envían al reconectar; las del mismo proceso, en orden. Si al
+// enviarse el plazo ya cerró, el servidor la rechaza y queda en «Cambios sin conexión».
+const accionCola = encolable({
+  kind: "procesos.accion",
+  entityKey: (p: Accion) => {
+    const id = /^\/[a-z-]+\/(\d+)/.exec(p.ruta)?.[1]
+    return id ? `proceso-ruta:${p.ruta.split("/")[1]}:${id}` : altaNueva("proceso", p)
+  },
+  describe: (p) => ({ titulo: "Acción en un proceso", detalle: p.ruta, ruta: "/app/comunicaciones/procesos" }),
+  invalidates: () => [procesosKeys.raiz],
+  send: ({ ruta, cuerpo, metodo = "post" }: Accion, req?: AxiosRequestConfig) =>
+    api[metodo]<{ rows: unknown[] }>(`/eval-col${BASE}${ruta}`, cuerpo ?? {}, req),
+})
+
+const documentoCola = encolable({
+  kind: "procesos.documento",
+  entityKey: (p: { postulacion: number; archivo: File; tipo: "SOPORTE" | "AUTORIZACION" }) => `proceso-postulacion:${p.postulacion}`,
+  describe: (p) => ({ titulo: "Documento de la postulación", detalle: p.tipo, ruta: "/app/comunicaciones/procesos" }),
+  invalidates: () => [procesosKeys.raiz],
+  send: ({ postulacion, archivo, tipo }: { postulacion: number; archivo: File; tipo: "SOPORTE" | "AUTORIZACION" }) =>
+    postMultipart(`/eval-col${BASE}/postulaciones/${postulacion}/documentos`, { TIPO: tipo }, { ADJUNTO: archivo }),
+})
+
 /**
  * Toda escritura del proceso mueve la etapa o el estado de varias pantallas a la vez, así que se
  * invalida el prefijo `["procesos"]` y no key por key.
@@ -241,8 +267,8 @@ interface Accion {
 export function useAccionProceso() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ ruta, cuerpo, metodo = "post" }: Accion) =>
-      api[metodo]<{ rows: unknown[] }>(`/eval-col${BASE}${ruta}`, cuerpo ?? {}),
+    mutationFn: accionCola,
+    networkMode: "always",
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
   })
 }
@@ -251,8 +277,8 @@ export function useAccionProceso() {
 export function useAdjuntarDocumento() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ postulacion, archivo, tipo }: { postulacion: number; archivo: File; tipo: "SOPORTE" | "AUTORIZACION" }) =>
-      postMultipart(`/eval-col${BASE}/postulaciones/${postulacion}/documentos`, { TIPO: tipo }, { ADJUNTO: archivo }),
+    mutationFn: documentoCola,
+    networkMode: "always",
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
   })
 }

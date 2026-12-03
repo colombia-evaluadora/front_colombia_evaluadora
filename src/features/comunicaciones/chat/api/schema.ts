@@ -25,6 +25,8 @@ export const chatSearchSchema = z.object({
   colevabot: z.literal("1").optional().catch(undefined),
   // Deep link de la campana (CHAT_REPORTE): abre la moderación con ese reporte resaltado.
   moderacion: z.coerce.number().int().positive().optional().catch(undefined),
+  // Conversación reportada abierta desde la bandeja del Supervisor de sede (M.2.BAN.2a): id del reporte.
+  reporte: z.coerce.number().int().positive().optional().catch(undefined),
   // Historial y filtros (lib/filtros-chat.ts): en la URL para compartirlos o guardarlos como
   // marcador. Palabras clave, persona, rol, grupo académico, tipo, fechas y estado.
   q: z.string().max(200).optional().catch(undefined),

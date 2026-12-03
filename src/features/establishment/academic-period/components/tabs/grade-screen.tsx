@@ -233,8 +233,10 @@ export function GradeScreen({
               <button
                 type="button"
                 onClick={requestBack}
-                className="inline-flex items-center gap-0.5 text-sm text-muted-foreground hover:text-foreground focus-visible:underline focus-visible:outline-none"
+                // La miga es el regreso («← Grados ›»), como en `TableScreenTitle onVolver`.
+                className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:underline focus-visible:outline-none"
               >
+                <ArrowLeftIcon className="size-4" aria-hidden />
                 Grados
                 <CaretRightIcon className="size-4" aria-hidden />
               </button>
@@ -249,14 +251,12 @@ export function GradeScreen({
                 <span aria-hidden className="mx-1 h-6 w-px bg-border" />
               </>
             )}
-            <Button size="sm" variant="outline" color="neutral" onClick={requestBack}>
-              {readOnly ? (
-                <ArrowLeftIcon data-icon="inline-start" />
-              ) : (
+            {!readOnly && (
+              <Button size="sm" variant="outline" color="neutral" onClick={requestBack}>
                 <XIcon data-icon="inline-start" />
-              )}
-              {readOnly ? "Volver" : "Cancelar"}
-            </Button>
+                Cancelar
+              </Button>
+            )}
             {!readOnly && (
               <Button
                 size="sm"
@@ -461,6 +461,13 @@ export function GradeScreen({
             </TabsContent>
             {/* keepMounted: los cambios sin guardar siguen ahí al volver de otra pestaña y Guardar los ve. */}
             <TabsContent value="promocion" className="pt-4" keepMounted>
+              {isFormativo && (
+                // Regla 106, punto 5: con Referente Formativo los criterios no se aplican.
+                <p className="mb-4 flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+                  <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />
+                  El Referente de este grado es Formativo: el cierre promueve siempre.
+                </p>
+              )}
               <NoticeProvider>
                 <TabPromotionCriteria
                   ref={promotionRef}

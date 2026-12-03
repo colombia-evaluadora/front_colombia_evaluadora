@@ -27,7 +27,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { isFieldInvalid, useAppForm } from "@/lib/forms"
 import { maxLength, minLength, required } from "@/lib/forms/messages"
-import { toSafeTextInput } from "@/lib/text-input"
 
 import { useSolicitarTraslado } from "@/features/coverage/inscripcion-reservas/api/mutations/acciones-reserva"
 import {
@@ -37,6 +36,8 @@ import {
 import { useReservasCupoCatalogosQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
 import type { ReservaCupo } from "@/features/coverage/inscripcion-reservas/api/types/reserva-cupo"
 import { Aviso } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
+
+import { useContextoTerritorialQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 
 const FORM_ID = "solicitar-traslado-form"
 /** Destino fuera de la plataforma: va el nombre en lugar del establecimiento (V505). */
@@ -58,10 +59,21 @@ const schema = z
     soporte: z.array(z.instanceof(File)),
     observacion: z.string(),
     autorizaDatos: z.boolean(),
+    /** Solo roles territoriales (3.2.1). */
+    territorial: z.boolean(),
+    motivoGestion: z.string(),
+    soporteGestion: z.array(z.instanceof(File)),
   })
   .superRefine((v, ctx) => {
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message })
+    if (v.territorial) {
+      const m = v.motivoGestion.trim().length
+      if (m === 0) issue("motivoGestion", required("El motivo de la gestión"))
+      else if (m < 10) issue("motivoGestion", minLength(10, "El motivo de la gestión"))
+      else if (m > 500) issue("motivoGestion", maxLength(500, "El motivo de la gestión"))
+      if (v.soporteGestion.length === 0) issue("soporteGestion", required("El soporte de la gestión"))
+    }
     if (v.destino === OTRO) {
       const n = v.nombreDestino.trim().length
       if (n < 3) issue("nombreDestino", minLength(3, "El nombre"))
@@ -95,6 +107,9 @@ const valoresIniciales: z.input<typeof schema> = {
   soporte: [],
   observacion: "",
   autorizaDatos: false,
+  territorial: false,
+  motivoGestion: "",
+  soporteGestion: [],
 }
 
 interface Props {
@@ -116,11 +131,14 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
   const { data: catalogos } = useReservasCupoCatalogosQuery()
   const destinos = useDestinosTrasladoQuery(reserva.id)
   const solicitar = useSolicitarTraslado()
+  // Supervisor y Administrador territorial (3.2.1): solo ellos reciben contexto territorial.
+  const { data: contextoTerritorial } = useContextoTerritorialQuery()
+  const territorial = Boolean(contextoTerritorial)
   // Archivo rechazado (tipo o tamaño): mensaje del componente bajo el campo.
   const [rechazo, setRechazo] = useState<string | null>(null)
 
   const form = useAppForm({
-    defaultValues: valoresIniciales,
+    defaultValues: { ...valoresIniciales, territorial },
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
       const fuera = value.destino === OTRO
@@ -141,6 +159,8 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
           soporte: fuera ? null : (value.soporte[0] ?? null),
           observacion: value.observacion.trim() || null,
           autorizaDatos: value.autorizaDatos,
+          motivoGestion: territorial ? value.motivoGestion.trim() : null,
+          soporteGestion: territorial ? (value.soporteGestion[0] ?? null) : null,
         })
       } catch {
         return // El banner del modal muestra el error.
@@ -221,7 +241,7 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
                   required
                   maxLength={20}
                   description="Debe tener matrícula vigente en el establecimiento de destino."
-                  transform={(v) => v.replace(/[^A-Za-z0-9]/g, "").slice(0, 20)}
+                  kind="documento-alfanumerico"
                 />
               )}
             </form.AppField>
@@ -282,6 +302,56 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
           )}
         </form.Field>
       </div>
+      {territorial ? (
+        // A nombre del origen (C.3.RES.19a): quedan en la Bitácora con el aviso al origen y al acudiente.
+        <div className="grid gap-4">
+          <form.AppField name="motivoGestion">
+            {(f) => <f.TextareaField label="Motivo de la gestión" required maxLength={500} />}
+          </form.AppField>
+          <form.Field name="soporteGestion">
+            {(f) => (
+              <div className="grid content-start gap-2">
+                <span className="text-sm font-medium">
+                  Soporte de la gestión<span className="text-red">*</span>
+                </span>
+                <FileUpload
+                  value={f.state.value}
+                  onValueChange={(files) => {
+                    setRechazo(null)
+                    f.handleChange(files)
+                  }}
+                  accept={TIPOS_SOPORTE}
+                  maxFiles={1}
+                  maxSize={MAX_SOPORTE_MB * 1024 * 1024}
+                  onFileReject={(_, message) => setRechazo(message)}
+                >
+                  <FileUploadTrigger
+                    render={<Button type="button" variant="outline" color="neutral" className="w-fit" />}
+                  >
+                    <FileUploadOutlinedIcon data-icon="inline-start" />
+                    Adjuntar archivo
+                  </FileUploadTrigger>
+                  <FileUploadList>
+                    {f.state.value.map((file) => (
+                      <FileUploadItem key={file.name} value={file}>
+                        <FileUploadItemPreview />
+                        <FileUploadItemMetadata />
+                        <FileUploadItemDelete />
+                      </FileUploadItem>
+                    ))}
+                  </FileUploadList>
+                </FileUpload>
+                <p className="text-xs text-muted-foreground">
+                  La solicitud del acudiente. PDF, JPG o PNG · máx. {MAX_SOPORTE_MB} MB.
+                </p>
+                {f.state.meta.errors.length > 0 && (
+                  <p className="text-xs text-red">{String(f.state.meta.errors[0]?.message ?? f.state.meta.errors[0])}</p>
+                )}
+              </div>
+            )}
+          </form.Field>
+        </div>
+      ) : null}
     </>
   )
 
@@ -345,7 +415,7 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
                     label="Nombre del establecimiento de destino"
                     required
                     maxLength={150}
-                    transform={toSafeTextInput}
+                    kind="texto"
                   />
                 )}
               </form.AppField>
@@ -360,7 +430,7 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
 
           <form.AppField name="observacion">
             {(f) => (
-              <f.TextareaField label="Observación para el destino" maxLength={500} rows={2} />
+              <f.TextareaField kind="texto-largo" label="Observación para el destino" maxLength={500} rows={2} />
             )}
           </form.AppField>
 

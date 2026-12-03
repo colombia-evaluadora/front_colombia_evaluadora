@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -28,13 +30,13 @@ export interface GuardarPlanillaInput {
   matriculas?: number[]
 }
 
-async function guardarPlanilla(input: GuardarPlanillaInput): Promise<DetalleGuardado[]> {
-  const rows = await evalCol.postRows<DetalleRow>("/informes/planilla/guardar", {
+async function guardarPlanilla(input: GuardarPlanillaInput, req?: AxiosRequestConfig): Promise<DetalleGuardado[]> {
+  const rows = await evalCol.postWriteRows<DetalleRow>("/informes/planilla/guardar", {
     FK_TGRUPO: input.grupoId,
     FK_TASIGNATURA: input.asignaturaId,
     FK_TPERIODO_EVALUACION: input.periodoId,
     MATRICULAS: input.matriculas?.length ? input.matriculas : null,
-  })
+  }, req)
   return rows.map((row) => ({
     matriculaId: row.fk_tmatricula,
     estudiante: row.estudiante,
@@ -51,12 +53,12 @@ async function guardarPlanilla(input: GuardarPlanillaInput): Promise<DetalleGuar
  *  (matrícula, período, asignatura) y ambos recalculan las mismas métricas. */
 export function useGuardarPlanillaMutation({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof guardarPlanilla> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof guardarPlanillaCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...restConfig } = mutationConfig ?? {}
 
   return useMutation({
-    mutationFn: guardarPlanilla,
+    mutationFn: guardarPlanillaCola,
     onSuccess: (result, variables, ...rest) => {
       queryClient.invalidateQueries({ queryKey: planillaInformeQueryKeyPrefix() })
       queryClient.invalidateQueries({ queryKey: informeGrupoQueryKeyPrefix() })
@@ -67,3 +69,13 @@ export function useGuardarPlanillaMutation({
     ...restConfig,
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const guardarPlanillaCola = encolable({
+  kind: "reports.guardarPlanilla",
+  entityKey: porId("reports"),
+  describe: () => ({ titulo: "Guardar planilla", detalle: "", ruta: "/app" }),
+  invalidates: () => [["academic-periods"]],
+  send: guardarPlanilla,
+})

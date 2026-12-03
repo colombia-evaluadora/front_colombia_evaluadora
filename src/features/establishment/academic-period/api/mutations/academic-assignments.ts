@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { AcademicAssignmentStatus } from "@/features/establishment/academic-period/api/types/academic-assignment"
-import { academicPeriodKeys } from "@/features/establishment/academic-period/api/query-keys"
+import { invalidateAcademicAssignmentRelated, relatedKeys } from "./invalidate"
 
 interface SaveAcademicAssignmentInput {
   academicPeriodId: number
@@ -23,20 +25,20 @@ function saveAcademicAssignment({
   funcionarioId,
   groupIds,
   subjectId,
-}: SaveAcademicAssignmentInput) {
+}: SaveAcademicAssignmentInput, req?: AxiosRequestConfig) {
   if (id != null) {
     return api.put(`/eval-col/asignaciones/${id}`, {
       FK_FUNCIONARIO: funcionarioId,
       FK_GRUPO: groupIds[0],
       FK_ASIGNATURA: subjectId,
-    })
+    }, req)
   }
   return api.post("/eval-col/asignaciones/crear", {
     ACADEMIC_PERIOD_ID: academicPeriodId,
     FK_FUNCIONARIO: funcionarioId,
     FK_GRUPOS: groupIds,
     FK_ASIGNATURA: subjectId,
-  })
+  }, req)
 }
 
 function setAcademicAssignmentStatus({
@@ -45,13 +47,13 @@ function setAcademicAssignmentStatus({
 }: {
   id: number
   status: AcademicAssignmentStatus
-}) {
-  return api.patch(`/eval-col/asignaciones/${id}/estado`, { ESTADO: status })
+}, req?: AxiosRequestConfig) {
+  return api.patch(`/eval-col/asignaciones/${id}/estado`, { ESTADO: status }, req)
 }
 
 // Se permite siempre (Regla 70): lo registrado queda sin propietario.
-function deleteAcademicAssignment({ id }: { id: number }) {
-  return api.patch(`/eval-col/asignaciones/${id}/eliminar`)
+function deleteAcademicAssignment({ id }: { id: number }, req?: AxiosRequestConfig) {
+  return api.patch(`/eval-col/asignaciones/${id}/eliminar`, undefined, req)
 }
 
 function useAssignmentMutation<TVars>(
@@ -64,10 +66,7 @@ function useAssignmentMutation<TVars>(
     mutationFn,
     ...rest,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: academicPeriodKeys.academicAssignments.all })
-      // Gestión Académica y el pool anterior leen de estas.
-      queryClient.invalidateQueries({ queryKey: academicPeriodKeys.teacherAssignments.all })
-      queryClient.invalidateQueries({ queryKey: academicPeriodKeys.assignmentSubjects.all })
+      invalidateAcademicAssignmentRelated(queryClient)
       onSuccess?.(...args)
     },
   })
@@ -75,12 +74,38 @@ function useAssignmentMutation<TVars>(
 
 export const useSaveAcademicAssignment = (
   options: { mutationConfig?: MutationConfig<typeof saveAcademicAssignment> } = {},
-) => useAssignmentMutation(saveAcademicAssignment, options.mutationConfig)
+) => useAssignmentMutation(saveAcademicAssignmentCola, options.mutationConfig)
 
 export const useSetAcademicAssignmentStatus = (
   options: { mutationConfig?: MutationConfig<typeof setAcademicAssignmentStatus> } = {},
-) => useAssignmentMutation(setAcademicAssignmentStatus, options.mutationConfig)
+) => useAssignmentMutation(setAcademicAssignmentStatusCola, options.mutationConfig)
 
 export const useDeleteAcademicAssignment = (
   options: { mutationConfig?: MutationConfig<typeof deleteAcademicAssignment> } = {},
-) => useAssignmentMutation(deleteAcademicAssignment, options.mutationConfig)
+) => useAssignmentMutation(deleteAcademicAssignmentCola, options.mutationConfig)
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const saveAcademicAssignmentCola = encolable({
+  kind: "establecimiento.saveAcademicAssignment",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Guardar asignación académica", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.academicAssignment,
+  send: saveAcademicAssignment,
+})
+
+const setAcademicAssignmentStatusCola = encolable({
+  kind: "establecimiento.setAcademicAssignmentStatus",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Cambiar estado de la asignación académica", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.academicAssignment,
+  send: setAcademicAssignmentStatus,
+})
+
+const deleteAcademicAssignmentCola = encolable({
+  kind: "establecimiento.deleteAcademicAssignment",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Eliminar asignación académica", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.academicAssignment,
+  send: deleteAcademicAssignment,
+})

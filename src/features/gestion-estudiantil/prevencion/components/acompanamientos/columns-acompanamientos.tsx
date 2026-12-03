@@ -1,7 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -79,11 +78,6 @@ export function buildColumnsAcompanamientos({ tipo, onAccion }: ColumnasAcompOpc
     {
       ...columnaAcomp("estudiante", "Estudiante"),
       accessorKey: "estudiante_nombre",
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-          {row.original.estudiante_nombre}
-        </Button>
-      ),
     },
     {
       ...columna("contexto", "Contexto"),
@@ -136,6 +130,7 @@ export function buildColumnsAcompanamientos({ tipo, onAccion }: ColumnasAcompOpc
 /** Columnas de Reportes recibidos (§9.10): Fecha · Estudiante · Contexto · Quién reporta · Estado. */
 export function buildColumnsReportesConsumo(
   onAccion: (fila: ReporteConsumoRow, accion: AccionReporteConsumo) => void,
+  puedeVincular = true,
 ): ColumnDef<ReporteConsumoRow>[] {
   return [
     {
@@ -146,11 +141,6 @@ export function buildColumnsReportesConsumo(
     {
       ...columnaReporte("estudiante", "Estudiante"),
       accessorKey: "estudiante_nombre",
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-          {row.original.estudiante_nombre}
-        </Button>
-      ),
     },
     {
       ...columna("contexto", "Contexto"),
@@ -172,9 +162,13 @@ export function buildColumnsReportesConsumo(
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(ACCIONES_REPORTE_CONSUMO),
+      size: anchoAccionesFila(puedeVincular ? ACCIONES_REPORTE_CONSUMO : 1),
       cell: ({ row }) => (
-        <MenuAccionesReporteConsumo fila={row.original} onAccion={(accion) => onAccion(row.original, accion)} />
+        <MenuAccionesReporteConsumo
+          fila={row.original}
+          puedeVincular={puedeVincular}
+          onAccion={(accion) => onAccion(row.original, accion)}
+        />
       ),
     },
   ]

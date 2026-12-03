@@ -79,6 +79,7 @@ export function MatriculaComplementarySection({
           invalid={invalidFields.includes("complementary-eps")}
           value={value.eps}
           maxLength={100}
+          kind="texto"
           onChange={(eps) => onChange({ ...value, eps })}
         />
       )}
@@ -88,6 +89,7 @@ export function MatriculaComplementarySection({
         invalid={invalidFields.includes("complementary-ips")}
         value={value.ips ?? ""}
         maxLength={100}
+        kind="texto"
         onChange={(ips) => onChange({ ...value, ips })}
       />
       <MatriculaSelectField
@@ -106,6 +108,7 @@ export function MatriculaComplementarySection({
           invalid={invalidFields.includes("complementary-ars")}
           value={value.ars}
           maxLength={100}
+          kind="texto"
           onChange={(ars) => onChange({ ...value, ars })}
         />
       )}

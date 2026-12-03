@@ -13,7 +13,7 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { FilePdfIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/icons"
+import { FilePdfIcon, FloppyDiskIcon, PlusIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FormDisabledProvider } from "@/lib/forms"
 
@@ -81,11 +81,19 @@ function AtencionFormContenido({ detalle, estado }: { detalle: AtencionDetalle |
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
+          ruta="Inclusión y orientación"
+          // Detalle (solo lectura): el regreso es la miga; al crear o modificar, «Cancelar».
+          onVolver={a.soloLectura ? a.volver : undefined}
           action={
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" color="neutral" disabled={!matriculaId || !puedeValorar} onClick={() => navigate({ to: paths.app.prevencionValorar.getHref(), search: { matricula: matriculaId } })}>Crear valoración del riesgo</Button>
               <Button size="sm" variant="outline" color="neutral" disabled={!matriculaId || !accesoPrevencion?.puede_reportar_salud_mental} onClick={() => navigate({ to: paths.app.prevencionSaludMentalNuevo.getHref(), search: { matricula: matriculaId, estudiante: estudianteTexto } })}>Registrar señal de salud mental</Button>
-              <Button size="sm" variant="outline" color="neutral" onClick={a.volver}>{a.soloLectura ? "Volver" : "Cancelar"}</Button>
+              {!a.soloLectura && (
+                <Button size="sm" variant="outline" color="neutral" onClick={a.volver}>
+                  <XIcon data-icon="inline-start" />
+                  Cancelar
+                </Button>
+              )}
               {!a.soloLectura && (
                 <Button size="sm" disabled={a.guardando} onClick={() => form.handleSubmit()}>
                   <IconoCarga cargando={a.guardando}><FloppyDiskIcon data-icon="inline-start" /></IconoCarga>
@@ -174,7 +182,7 @@ function AtencionFormContenido({ detalle, estado }: { detalle: AtencionDetalle |
                       }
                       contentClassName="p-4"
                     >
-                      <form.AppField name={c.name}>{(f) => <f.TextareaField label={c.label} maxLength={c.max} />}</form.AppField>
+                      <form.AppField name={c.name}>{(f) => <f.TextareaField kind="texto-largo" label={c.label} maxLength={c.max} />}</form.AppField>
                     </SeccionPlegable>
                   )}
                 </form.Subscribe>

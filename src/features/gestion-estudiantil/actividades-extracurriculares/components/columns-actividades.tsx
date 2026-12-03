@@ -1,7 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -37,18 +36,16 @@ export function buildColumnsActividades({ onAccion }: ColumnasOpciones): ColumnD
     {
       ...columna("nombre", "Nombre"),
       accessorKey: "nombre",
-      cell: ({ row }) => (
-        <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-          {row.original.nombre}
-        </Button>
-      ),
     },
     { ...columna("tipo", "Tipo"), accessorKey: "tipo_nombre" },
     { ...columna("responsable", "Responsable"), accessorFn: (f) => abreviarPersona(f.responsable_nombre) },
     { ...columna("grados", "Grados"), accessorFn: (f) => f.grados_texto ?? "" },
     {
+      // Columna de números: encabezado y celdas centrados (CLAUDE.md §13).
       ...columna("inscritos", "Inscritos"),
+      header: () => <div className="text-center text-sm font-medium">Inscritos</div>,
       accessorFn: (f) => (f.cupo != null ? `${f.inscritos} de ${f.cupo}` : String(f.inscritos)),
+      cell: ({ getValue }) => <span className="block text-center tabular-nums">{getValue<string>()}</span>,
     },
     {
       ...columna("fechas", "Fechas"),
@@ -59,7 +56,7 @@ export function buildColumnsActividades({ onAccion }: ColumnasOpciones): ColumnD
       accessorFn: (f) => (f.esta_activa ? "Activa" : "Inactiva"),
       cell: ({ row }) => (
         <Badge variant="soft" color={ESTADO_ACTIVIDAD_COLOR[row.original.esta_activa ? "ACTIVA" : "INACTIVA"]}>
-          <span>{row.original.esta_activa ? "Activa" : "Inactiva"}</span>
+          {row.original.esta_activa ? "Activa" : "Inactiva"}
         </Badge>
       ),
     },

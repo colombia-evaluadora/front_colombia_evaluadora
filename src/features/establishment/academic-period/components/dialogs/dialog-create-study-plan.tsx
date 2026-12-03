@@ -3,9 +3,9 @@ import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useSelector } from "@tanstack/react-form"
 import { useAppForm } from "@/lib/forms"
 import {
+  CheckIcon,
   ControlPointIcon,
   FloppyDiskIcon,
-  InfoIcon,
   PencilIcon,
   PlusIcon,
   QuestionIcon,
@@ -48,6 +48,17 @@ import { QuickCreateSubjectDialog } from "./dialog-quick-create-subject"
 import { useCreateStudyPlanItem } from "@/features/establishment/academic-period/api/mutations/create-study-plan"
 import { useUpdateStudyPlanItem } from "@/features/establishment/academic-period/api/mutations/update-study-plan"
 import { useEvaluationCriteriaQuery } from "@/features/establishment/academic-period/api/query/use-evaluation-criteria"
+import { fetchGradeStudentsCursando } from "@/features/establishment/academic-period/api/query/use-study-plan-enrollment"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { useEvaluationCriteriaOptionsQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import type { StudyPlanItem } from "@/features/establishment/academic-period/api/types/study-plan"
 import {
@@ -83,6 +94,11 @@ export function CreateStudyPlanDialog({
   const { notify } = useNotify()
   const [open, setOpen] = useState(false)
   const [createSubjectOpen, setCreateSubjectOpen] = useState(false)
+  // Regla 98: antes de matricular la asignatura a los Cursando del grado, se confirma.
+  const [confirmMatricular, setConfirmMatricular] = useState<{
+    payload: StudyPlanFormValues
+    cursando: number
+  } | null>(null)
 
   const [notice, setNotice] = useState<{ id: number; message: string; variant: NoticeVariant } | null>(null)
   const noticeIdRef = useRef(0)
@@ -136,7 +152,7 @@ export function CreateStudyPlanDialog({
   const { data: subjectDetails = [] } = useSubjectDetailsQuery(academicPeriodId)
 
   // Regla 106: si la asignatura (o su área, con Nodo Área) es obligatoria para
-  // la aprobación, Aprobación obligatoria queda en Sí y bloqueada.
+  // la aprobación, Cuenta para la promoción queda en Sí y bloqueada.
   const { data: periodPromotion } = usePromotionCriteriaQuery(academicPeriodId)
   const { data: gradePromotion } = usePromotionCriteriaQuery(academicPeriodId, gradeId)
   const promotion = gradePromotion ?? periodPromotion
@@ -168,11 +184,33 @@ export function CreateStudyPlanDialog({
   const form = useAppForm({
     defaultValues,
     validators: { onSubmit: studyPlanFormSchema },
-    onSubmit: ({ value }) => {
+    onSubmit: async ({ value }) => {
       // Con Personalizar en No usa el Formato y el Criterio del período (Regla 61).
       const payload: StudyPlanFormValues = personalizar
         ? value
         : { ...value, formatoCalificacion: "", criterioNota: "" }
+      // Regla 98: agregarla obligatoria, o pasarla de No a Sí, la matricula a los Cursando.
+      const matricula =
+        payload.matriculaObligatoria &&
+        gradeId != null &&
+        (!isEditing || !item.matriculaObligatoria || payload.asignaturaId !== item.asignaturaId)
+      if (matricula) {
+        try {
+          const cursando = await fetchGradeStudentsCursando(gradeId)
+          if (cursando > 0) {
+            setConfirmMatricular({ payload, cursando })
+            return
+          }
+        } catch (error) {
+          notifyInDialog(getErrorMessage(error))
+          return
+        }
+      }
+      save(payload)
+    },
+  })
+
+  function save(payload: StudyPlanFormValues) {
       if (isEditing) {
         updateStudyPlanItem.mutate({
           codigo: item.codigo,
@@ -182,8 +220,7 @@ export function CreateStudyPlanDialog({
       } else {
         createStudyPlanItem.mutate({ ...payload, academicPeriodId, gradeId })
       }
-    },
-  })
+  }
 
   const values = useSelector(form.store, (s) => ({
     asignaturaId: s.values.asignaturaId,
@@ -241,7 +278,7 @@ export function CreateStudyPlanDialog({
         inert={confirmDiscardOpen || createSubjectOpen}
       >
         <DialogHeader className="shrink-0 px-6 pt-6">
-          <DialogTitle>{isEditing ? "Modificar plan de estudio" : `Agregar ${subjectWord}`}</DialogTitle>
+          <DialogTitle>{isEditing ? `Modificar ${subjectWord}` : `Agregar ${subjectWord}`}</DialogTitle>
         </DialogHeader>
 
         <div className="scrollbar-slim flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-1">
@@ -251,13 +288,6 @@ export function CreateStudyPlanDialog({
             variant={notice?.variant}
             autoCloseMs={12000}
           />
-          {!isFormativo && (
-            <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
-              <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />
-              Con Personalizar en No, la {subjectWord} usa el Formato y el Criterio del período (Criterios de
-              evaluación).
-            </p>
-          )}
 
           <form
             id={FORM_ID}
@@ -347,7 +377,7 @@ export function CreateStudyPlanDialog({
                       onChange={(v) => field.handleChange(v)}
                       disabled={!values.aprobacionObligatoria}
                       description={
-                        values.aprobacionObligatoria ? undefined : "Con Aprobación obligatoria en No, queda en No."
+                        values.aprobacionObligatoria ? undefined : "Con Cuenta para la promoción en No, queda en No."
                       }
                     />
                   )}
@@ -374,7 +404,7 @@ export function CreateStudyPlanDialog({
                 >
                   {(field) => (
                     <YesNo
-                      label="Aprobación obligatoria"
+                      label="Cuenta para la promoción"
                       value={field.state.value}
                       onChange={(v) => field.handleChange(v)}
                       disabled={isMandatoryForApproval}
@@ -399,7 +429,6 @@ export function CreateStudyPlanDialog({
                     maxDigits={2}
                     suffix="bloques/semana"
                     placeholder=""
-                    description="Cada hora es un bloque de la jornada."
                   />
                 )}
               </form.AppField>
@@ -412,7 +441,7 @@ export function CreateStudyPlanDialog({
                       label="Porcentaje"
                       suffix="%"
                       required
-                      description="Peso de la asignatura dentro de su área."
+                      description={selected?.areaNombre ? `Peso relativo dentro de ${selected.areaNombre}.` : undefined}
                     />
                   )}
                 </form.Field>
@@ -457,6 +486,11 @@ export function CreateStudyPlanDialog({
                       label="Formato de calificación"
                       required
                       disabled={!personalizar}
+                      description={
+                        personalizar
+                          ? undefined
+                          : `Con Personalizar en No, la ${subjectWord} usa el Formato de calificación del período (Criterios de evaluación).`
+                      }
                       options={formatoOptions}
                     />
                   )}
@@ -503,6 +537,39 @@ export function CreateStudyPlanDialog({
         subjectLabel={subjectLabel}
       />
       <ConfirmDiscardDialog {...discardDialogProps} />
+      <AlertDialog open={confirmMatricular != null} onOpenChange={(next) => !next && setConfirmMatricular(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Matricular {asignaturaOptions.find((s) => s.id === values.asignaturaId)?.label ?? `la ${subjectWord}`} a los
+              estudiantes del grado
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Se matriculará a{" "}
+              <strong>
+                {confirmMatricular?.cursando} {confirmMatricular?.cursando === 1 ? "estudiante" : "estudiantes"}
+              </strong>{" "}
+              en estado Cursando del grado.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline" color="neutral">
+              <XIcon data-icon="inline-start" />
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const pending = confirmMatricular
+                setConfirmMatricular(null)
+                if (pending) save(pending.payload)
+              }}
+            >
+              <CheckIcon data-icon="inline-start" />
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   )
 }

@@ -1,12 +1,14 @@
 "use no memo"
 
-import type { ColumnDef, Table } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTableColumnHeader } from "@/components/data-table"
 
 import type { StudyPlanItem } from "@/features/establishment/academic-period/api/types/study-plan"
 import { DeleteStudyPlanDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-delete-study-plan"
 import { CreateStudyPlanDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-create-study-plan"
+import { DeleteCatalogSubjectDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-delete-catalog-subject"
+import { EditCatalogSubjectButton } from "@/features/establishment/academic-period/components/dialogs/edit-catalog-subject-button"
 import { formatPeso } from "@/features/establishment/academic-period/components/table/columns-evaluation-periods"
 
 interface CreateStudyPlanColumnsOptions {
@@ -15,6 +17,7 @@ interface CreateStudyPlanColumnsOptions {
   isPreescolar?: boolean
   isFormativo?: boolean
   subjectLabel?: string
+  gradeName?: string
   /** Solo con el criterio "Cada [Área] tiene un porcentaje" (Regla 76). */
   showPercentage?: boolean
 }
@@ -28,6 +31,7 @@ export function createStudyPlanColumns({
   isPreescolar,
   isFormativo,
   subjectLabel = "Asignatura",
+  gradeName,
   showPercentage = false,
 }: CreateStudyPlanColumnsOptions = {}): ColumnDef<StudyPlanItem>[] {
   return [
@@ -90,8 +94,8 @@ export function createStudyPlanColumns({
     {
       id: "aprobacionObligatoria",
       accessorKey: "aprobacionObligatoria",
-      meta: { label: "Aprobación obligatoria" },
-      header: () => <span>Aprobación obligatoria</span>,
+      meta: { label: "Cuenta para la promoción" },
+      header: () => <span>Cuenta para la promoción</span>,
       cell: ({ row }) => yesNo(row.original.aprobacionObligatoria),
     },
     {
@@ -107,14 +111,25 @@ export function createStudyPlanColumns({
             isFormativo={isFormativo}
             subjectLabel={subjectLabel}
           />
-          <DeleteStudyPlanDialog item={row.original} subjectLabel={subjectLabel} />
+          <DeleteStudyPlanDialog item={row.original} gradeName={gradeName} subjectLabel={subjectLabel} />
+          {/* Catálogo del período: uno solo para todos los grados. */}
+          <EditCatalogSubjectButton
+            academicPeriodId={academicPeriodId}
+            subjectId={row.original.asignaturaId}
+            subjectName={row.original.asignatura}
+            isPreescolar={isPreescolar}
+            subjectLabel={subjectLabel}
+          />
+          <DeleteCatalogSubjectDialog
+            subjectId={row.original.asignaturaId}
+            subjectName={row.original.asignatura}
+            subjectLabel={subjectLabel}
+          />
         </div>
       ),
       enableSorting: false,
       enableHiding: false,
-      size: 96,
+      size: 192,
     },
   ]
 }
-
-export type StudyPlanTable = Table<StudyPlanItem>

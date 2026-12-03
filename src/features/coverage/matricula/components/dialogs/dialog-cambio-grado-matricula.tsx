@@ -246,10 +246,11 @@ export function CambioGradoMatriculaDialog(props: CambioGradoMatriculaDialogProp
             <>
               <Field variant="outlined">
                 <FieldLabel htmlFor={reasonId}>{reasonLabel}</FieldLabel>
-                <Textarea
+                <Textarea kind="texto-largo"
                   id={reasonId}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
+                  maxLength={500}
                   placeholder="Ej: Nivelación de aprendizajes..."
                   rows={2}
                   className={cn(inputVariants({ variant: "outlined" }), "min-h-16 resize-none")}

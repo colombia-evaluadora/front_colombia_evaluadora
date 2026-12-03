@@ -102,7 +102,7 @@ export function DialogReactivarLote({
             Motivo<span data-required-mark="">*</span>
           </FieldLabel>
           <div className="relative">
-            <Textarea
+            <Textarea kind="texto-largo"
               id="reactivar-lote-motivo"
               rows={2}
               maxLength={MOTIVO_MAX}

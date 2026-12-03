@@ -147,7 +147,7 @@ export function TabEvaluationPeriods({ academicPeriodId }: TabEvaluationPeriodsP
         isPending={isPending}
         isError={isError}
         onRetry={refetch}
-        emptyMessage="Aún no hay períodos de evaluación. Agregue el primero para dividir el año en cortes."
+        emptyMessage="Aún no hay períodos de evaluación. Use Agregar período de evaluación para crear el primero."
         errorMessage={error ? getErrorMessage(error) : undefined}
       />
       {usaPesos && allLoaded && rows.length > 0 && <WeightTotal total={weightTotal} />}

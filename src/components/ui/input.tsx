@@ -3,6 +3,7 @@ import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { INPUT_KINDS, type InputKind } from "@/lib/text-input"
 import { useFieldVariant, type FieldVariant } from "@/hooks/use-field-variant"
 
 const inputVariants = cva(
@@ -83,10 +84,13 @@ type InputProps = Omit<React.ComponentProps<"input">, "size"> &
     // omitimos el `size` de `React.ComponentProps<"input">` (que es el
     // atributo HTML de ancho numérico) para que no choque con el nuestro.
     size?: "default" | "sm"
+    /** Tipo de dato: filtra lo escrito/pegado antes del `onChange` y elige el teclado (`INPUT_KINDS`). */
+    kind?: InputKind
   }
 
-function Input({ className, type, variant, size = "default", ...props }: InputProps) {
+function Input({ className, type, variant, size = "default", kind, inputMode, onChange, ...props }: InputProps) {
   const resolvedVariant = useInputVariant(variant)
+  const rule = kind ? INPUT_KINDS[kind] : undefined
 
   return (
     <InputPrimitive
@@ -94,6 +98,17 @@ function Input({ className, type, variant, size = "default", ...props }: InputPr
       data-slot="input"
       data-size={size}
       className={cn(inputVariants({ variant: resolvedVariant, size }), className)}
+      inputMode={inputMode ?? rule?.inputMode}
+      onChange={
+        rule && onChange
+          ? (event: React.ChangeEvent<HTMLInputElement>) => {
+              // Se filtra sobre el valor ya escrito: cubre pegado y autocompletado.
+              const filtered = rule.filter(event.target.value)
+              if (filtered !== event.target.value) event.target.value = filtered
+              onChange(event)
+            }
+          : onChange
+      }
       {...props}
     />
   )

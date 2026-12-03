@@ -2,13 +2,13 @@ import type { Column, ColumnDef } from "@tanstack/react-table"
 
 import { DataTableColumnHeader } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import { abreviarPersona, formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { GestionAlertaRow } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { ESTADO_GESTION_COLOR, UMBRAL_GESTION_COLOR } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
+import { MarcasExtraedad } from "@/features/gestion-estudiantil/prevencion/components/gestion-alertas/marcas-extraedad"
 import { MarcasGestion } from "@/features/gestion-estudiantil/prevencion/components/gestion-alertas/marcas-gestion"
 import {
   ACCIONES_GESTION,
@@ -56,9 +56,10 @@ export function buildColumnsGestionAlertas(
           className={row.original.resaltar ? "-ml-2 flex border-l-4 border-red pl-1" : "flex"}
           title={row.original.resaltar ? "Requiere su atención" : undefined}
         >
-          <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-            {row.original.estudiante_nombre}
-          </Button>
+          <span className="flex flex-col items-start gap-1">
+            <span>{row.original.estudiante_nombre}</span>
+            <MarcasExtraedad codigos={row.original.alertas_extraedad} />
+          </span>
         </span>
       ),
     },
@@ -90,7 +91,7 @@ export function buildColumnsGestionAlertas(
     {
       ...columna("marcas", "Marcas"),
       accessorFn: (f) =>
-        [f.vencida && "Vencida", f.sin_responsable && "Sin responsable", f.reincidente && "Reincidente", f.seguimiento_reforzado && "Seguimiento reforzado"]
+        [f.vencida && "Acción vencida", f.sin_responsable && "Sin responsable", f.reincidente && "Reincidente", f.seguimiento_reforzado && "Seguimiento reforzado"]
           .filter(Boolean)
           .join(", "),
       cell: ({ row }) => <MarcasGestion f={row.original} />,

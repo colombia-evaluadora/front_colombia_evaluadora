@@ -21,6 +21,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Field, FieldLabel } from "@/components/ui/field"
 import { EyeIcon, LockIcon, SpinnerIcon, UsersIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
+import { itemsFiltro, useFiltrosComplementariaQuery } from "@/features/coverage/matricula-complementaria/api/filtros"
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { Buscador } from "@/features/coverage/matricula-complementaria/components/buscador"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -42,8 +44,6 @@ import { MENU_COMPLEMENTARIA } from "@/features/coverage/matricula-complementari
 import { CampoSelect } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
-const ESPECIALIDADES = ["Sistemas", "Contabilidad", "Electricidad"]
-const ESTADOS = Object.entries(ESTADO_CONTINUIDAD) as [EstadoContinuidad, { label: string }][]
 
 const columns: ColumnDef<Continuidad>[] = [
   {
@@ -275,6 +275,8 @@ function DialogAsignarGrupo({ fila: f, onOpenChange }: { fila: Continuidad; onOp
 export function ContinuidadTab({ encabezado }: { encabezado: ReactNode }) {
   const accion: ReactNode = null
   const search = coberturaComplementariaRoute.useSearch()
+  const { data: opciones } = useFiltrosComplementariaQuery()
+  const { data: estadosContinuidad = [] } = useListaValores("ESTADO_CONTINUIDAD")
   const navigate = coberturaComplementariaRoute.useNavigate()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = useContinuidadQuery({
@@ -325,8 +327,8 @@ export function ContinuidadTab({ encabezado }: { encabezado: ReactNode }) {
                 ],
                 value: search.convocatoria != null ? String(search.convocatoria) : "",
               },
-              { key: "estado", label: "Estado", items: [{ value: "", label: "Todos" }, ...ESTADOS.map(([value, { label }]) => ({ value, label }))], value: search.estado ?? "" },
-              { key: "especialidad", label: "Especialidad", items: [{ value: "", label: "Todas" }, ...ESPECIALIDADES.map((e) => ({ value: e, label: e }))], value: search.especialidad ?? "" },
+              { key: "estado", label: "Estado", items: [{ value: "", label: "Todos" }, ...estadosContinuidad], value: search.estado ?? "" },
+              { key: "especialidad", label: "Especialidad", items: itemsFiltro("Todas", opciones?.especialidades), value: search.especialidad ?? "" },
             ]}
             onBuscar={(v, q) =>
               setSearch({

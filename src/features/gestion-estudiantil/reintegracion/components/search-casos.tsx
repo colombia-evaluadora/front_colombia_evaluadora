@@ -38,7 +38,7 @@ export function SearchCasos(props: Props) {
   const { draft, setDraft } = s
 
   return (
-    <BarraBusquedaFiltros id="reintegracion-casos-search" placeholder="Contiene las palabras" estado={s}>
+    <BarraBusquedaFiltros id="reintegracion-casos-search" placeholder="Buscar por estudiante" estado={s}>
       <div className="grid grid-cols-1 gap-x-4 gap-y-2 px-4 md:grid-cols-2">
         <Combo
           id="reintegracion-casos-sede"

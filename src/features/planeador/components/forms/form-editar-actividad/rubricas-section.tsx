@@ -280,7 +280,7 @@ function CriterioItem({
       {/* Descripción del criterio en sí, distinta de la de cada nivel. */}
       <Field variant="outlined" className="mt-3">
         <FieldLabel>Descripción o juicio de valor</FieldLabel>
-        <Textarea
+        <Textarea kind="texto-largo"
           className={TEXTAREA_OUTLINED}
           rows={2}
           placeholder="Describe qué evalúa este criterio en general"
@@ -305,7 +305,7 @@ function CriterioItem({
         >
           <p className="pt-2 text-sm font-semibold">Excelente</p>
           <Field data-invalid={excelenteDescripcionInvalida}>
-            <Textarea
+            <Textarea kind="texto-largo"
               className={TEXTAREA_OUTLINED}
               rows={2}
               placeholder="Describe el desempeño esperado en este nivel"
@@ -405,7 +405,7 @@ function CriterioItem({
           >
             <p className="line-clamp-3 pt-2 text-sm font-semibold wrap-anywhere" title={nivel.nombre}>{nivel.nombre}</p>
             <Field data-invalid={descripcionInvalida}>
-              <Textarea
+              <Textarea kind="texto-largo"
                 className={TEXTAREA_OUTLINED}
                 rows={2}
                 placeholder="Describe el desempeño esperado en este nivel"

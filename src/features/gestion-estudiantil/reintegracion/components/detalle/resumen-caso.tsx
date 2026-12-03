@@ -16,7 +16,7 @@ export function ResumenCaso({ caso: c, onCasoAnterior, onCasoConvivencia }: Prop
   const causa = c.causa_principal?.id
   return (
     <section className="flex flex-col gap-3 text-sm" aria-label="Resumen del caso">
-      <FichaDatos
+      <FichaDatos pares={3} compacta
         datos={[
           { etiqueta: "Origen", valor: c.origen.nombre },
           { etiqueta: "Apertura", valor: formatFecha(c.fecha_apertura) },

@@ -67,6 +67,8 @@ export interface MaterialEspacio {
   archivoId: number | null
   archivoNombre: string | null
   descripcion: string | null
+  /** Bytes del archivo (tarchivo.peso); null en enlaces. */
+  peso?: number | null
 }
 
 export interface Participacion {

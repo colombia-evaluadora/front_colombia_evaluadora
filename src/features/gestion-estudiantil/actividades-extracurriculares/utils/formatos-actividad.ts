@@ -1,5 +1,7 @@
 import { format } from "date-fns"
 
+import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
+
 import type { ActividadDetalle } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
 
 /** `yyyy-mm-dd` → `Date` local (sin el corrimiento de zona horaria de `new Date("yyyy-mm-dd")`). */
@@ -25,6 +27,26 @@ export function enteroPositivo(texto: string): number | null {
 /** «N de M cupos» (sin cupo, «N inscritos»). */
 export function textoCupos(a: Pick<ActividadDetalle, "inscritos" | "cupo">) {
   return a.cupo != null ? `${a.inscritos} de ${a.cupo} cupos` : `${a.inscritos} inscritos`
+}
+
+/**
+ * Por qué no se puede inscribir en la actividad, o `null` si se puede: el cupo está completo o la actividad ya
+ * terminó. `corto` va en el tooltip del botón deshabilitado y `aviso` en la pantalla. Se avisa antes de abrir el
+ * modal para no hacer elegir un estudiante que el backend igual rechazaría.
+ */
+export function motivoSinInscripcion(
+  a: Pick<ActividadDetalle, "nombre" | "cupo" | "inscritos" | "fecha_fin">,
+): { corto: string; aviso: string } | null {
+  if (a.cupo != null && a.inscritos >= a.cupo)
+    return {
+      corto: "Cupo completo",
+      aviso: `La actividad ${a.nombre} tiene su cupo completo (${a.cupo} ${a.cupo === 1 ? "estudiante" : "estudiantes"}).`,
+    }
+  const fin = fechaIsoADate(a.fecha_fin)
+  const t = new Date()
+  if (fin && new Date(t.getFullYear(), t.getMonth(), t.getDate()) > fin)
+    return { corto: "La actividad terminó", aviso: `La actividad terminó el ${formatFecha(a.fecha_fin)}.` }
+  return null
 }
 
 /** Hoy, si cae dentro de [inicio, fin] (inclusive); si no, undefined. */

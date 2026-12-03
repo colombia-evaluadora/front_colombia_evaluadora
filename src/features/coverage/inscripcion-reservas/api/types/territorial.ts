@@ -161,6 +161,35 @@ export interface OrientarInput {
   /** `pk_lista_valor` de TEMA_ORIENTACION_TERRITORIAL. */
   temaId: number
   orientacion: string
+  /** Pedir explicación de un ubicado (C.3.ET.RED.7): la respuesta entra al historial de la inscripción. */
+  inscripcionId?: number
+}
+
+/** Ver detalle de un aspirante de Redistribución (C.3.ET.RED.8, 8a, 8b). */
+export interface RedistribucionDetalle {
+  motivoEntrada: string | null
+  opciones: {
+    preferencia: number | null
+    origen: "Inscripción" | "Redistribución"
+    establecimiento: string
+    sede: string
+    jornada: string | null
+    grado: string
+    estado: string
+    estadoNombre: string
+    motivo: string | null
+  }[]
+  reserva: {
+    establecimiento: string
+    sede: string
+    jornada: string | null
+    tipoCupo: "OFICIAL" | "CONTRATADO"
+    quienUbico: string
+    requiereConfirmacion: boolean
+    confirmadaAt: string | null
+    diasParaLimite: number | null
+  } | null
+  historial: { fecha: string; evento: string; detalle: string | null }[]
 }
 
 /** Inscripción sin cupo en sus opciones que el rol territorial ubica en otro establecimiento (3.10). */
@@ -218,6 +247,10 @@ export type EstadoUbicacion = "RESERVADA" | "PENDIENTE_CONFIRMACION"
 /** Ubicado por el rol territorial que aún no tiene grupo: su reserva de cupo. */
 export interface UbicadoSinGrupo {
   id: number
+  /** PK de la inscripción (detalle, Pedir explicación). */
+  inscripcion: number
+  /** Establecimiento de la ubicación (Pedir explicación). */
+  fkTestablecimiento: number
   numero: string
   aspirante: string
   grado: string
@@ -296,6 +329,8 @@ export interface SolicitudRetiro {
   /** Días hábiles desde la solicitud sin que el origen responda; null si ya respondió o se resolvió. */
   diasSinRespuesta: number | null
   estado: EstadoSolicitudRetiro
+  /** Por anular en el destino: vence el plazo del destino, contado desde el cierre (C.3.ET.SOL.1c/1d). */
+  anularDestinoVenceEl?: string | null
   fechaResolucion: string | null
   evidencia: string | null
   motivoNovedad: string

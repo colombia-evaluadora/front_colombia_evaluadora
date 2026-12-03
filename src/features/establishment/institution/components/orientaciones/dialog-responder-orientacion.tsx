@@ -112,7 +112,7 @@ function ResponderContent({
         >
           <form.AppField name="respuesta">
             {(f) => (
-              <f.TextareaField
+              <f.TextareaField kind="texto-largo"
                 label={<TituloConAyuda titulo="Respuesta" ayuda={AYUDA_SIN_DATOS_SENSIBLES} />}
                 required
                 maxLength={RESPUESTA_MAX}

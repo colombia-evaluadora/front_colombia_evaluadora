@@ -1,5 +1,5 @@
 import { useMatriculaPeriodosAbiertosQuery } from "@/features/coverage/matricula/api/query/use-matricula-periodos-abiertos"
-import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { useMatriculaCatalogQuery, useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { catalogLabelFor, catalogOptions } from "./catalog-utils"
 import { useContext, useEffect, type ReactNode } from "react"
 import { useNotify } from "@/components/notice/notice-context"
@@ -11,7 +11,6 @@ import { resolverSede } from "@/features/coverage/matricula/utils/sede-matricula
 import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEspecialidadesQuery } from "@/features/establishment/academic-period/api/query/use-especialidades"
 import { isFieldRequired, isFieldVisible, type MatriculaFieldSettingsMap } from "@/features/coverage/matricula/utils/matricula-field-settings"
-import { MATRICULA_STATUSES } from "@/features/coverage/matricula/api/ui-mappings"
 import type { MatriculaAcademicInfo, MatriculaCampusCatalog } from "@/features/coverage/matricula/api/types/matricula"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Switch } from "@/components/ui/switch"
@@ -96,6 +95,8 @@ export function MatriculaAcademicSection({
   const etiquetaPeriodo = new Map(periodos.map((p) => [p.value, p.label]))
   const anio = etiquetaPeriodo.get(periodoElegido)?.split(" · ")[0] ?? ""
   const { data: internado } = useMatriculaCatalogQuery("internado")
+  // Estado de la matrícula: lista ESTADO_MATRICULA (solo lectura en el alta).
+  const { data: estadosMatricula = [] } = useMatriculaStatusOptionsQuery()
   const internadoNo = internado?.find((i) => /^no$/i.test(i.nombre.trim()))?.id
   const { data: especialidades } = useEspecialidadesQuery(periodoId ?? undefined)
   const especialidadNombreById = new Map((especialidades ?? []).map((e) => [String(e.id), e.label]))
@@ -212,9 +213,9 @@ export function MatriculaAcademicSection({
           id="matricula-status"
           label="Estado de la matrícula"
           value={value.status}
-          options={MATRICULA_STATUSES}
+          options={estadosMatricula.map((e) => e.value)}
           onChange={(status) => {
-            const entry = MATRICULA_STATUSES.find((option) => option === status)
+            const entry = estadosMatricula.find((option) => option.value === status)?.value
             onChange({ ...value, status: entry ?? "" })
           }}
           disabled
@@ -304,6 +305,7 @@ export function MatriculaAcademicSection({
           invalid={invalidFields.includes("matricula-institucion-externa")}
           value={value.institucionExterna ?? ""}
           maxLength={150}
+          kind="texto"
           onChange={(institucionExterna) => onChange({ ...value, institucionExterna })}
         />
       ) : null}

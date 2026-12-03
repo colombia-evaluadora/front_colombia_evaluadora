@@ -1,44 +1,42 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
-import type { MutationConfig } from "@/lib/react-query"
+import { academicPeriodKeys } from "@/features/establishment/academic-period/api/query-keys"
 import { invalidateSubjectRelated } from "./invalidate"
 
-interface UpdateSubjectInput {
+export interface UpdateSubjectInput {
   subjectId: number
-  areaGeneralId?: number
-  nombreInterno?: string
-  abreviacion?: string
-  ordenReportes?: number
+  areaId: number
+  areaGeneralId: number
+  nombreInterno: string
+  abreviacion: string
+  ordenReportes: number
   color?: string
   enfasisId?: number
-  /** Solo para invalidar el detalle de asignaturas del periodo; no viaja en el body. */
-  academicPeriodId?: number
 }
 
-async function updateSubject(input: UpdateSubjectInput): Promise<void> {
-  await api.put(`/eval-col/areas/asignaturas/${input.subjectId}`, {
+// `PUT /areas/asignaturas/:SUBJECT_ID` (`fn_subject_actualizar`): "Modificar del
+// catálogo" (Sección 5.3, Reglas 62 y 67). `FK_AREA` la cambia de área dentro del período.
+async function updateSubject(input: UpdateSubjectInput) {
+  return api.put(`/eval-col/areas/asignaturas/${input.subjectId}`, {
     FK_AREA_ASIGNATURA: input.areaGeneralId,
     NOMBRE_INTERNO: input.nombreInterno,
     ABREVIACION: input.abreviacion,
     ORDEN_REPORTES: input.ordenReportes,
     COLOR: input.color,
     FK_ENFASIS: input.enfasisId,
+    FK_AREA: input.areaId,
   })
 }
 
-interface UseUpdateSubjectOptions {
-  mutationConfig?: MutationConfig<typeof updateSubject>
-}
-
-export function useUpdateSubject({ mutationConfig }: UseUpdateSubjectOptions = {}) {
+export function useUpdateSubject() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: updateSubject,
-    ...mutationConfig,
-    onSuccess: (...args) => {
-      invalidateSubjectRelated(queryClient)
-      mutationConfig?.onSuccess?.(...args)
+    onSuccess: async () => {
+      // El catálogo es uno por período: el cambio se ve en todos los planes.
+      await invalidateSubjectRelated(queryClient)
+      await queryClient.invalidateQueries({ queryKey: academicPeriodKeys.studyPlans.all })
     },
   })
 }

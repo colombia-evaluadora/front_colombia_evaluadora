@@ -194,7 +194,7 @@ export function DialogDisponer({
             <FieldLabel htmlFor="disponer-motivo">
               Motivo<span className="text-red"> *</span>
             </FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               id="disponer-motivo"
               rows={3}
               maxLength={MOTIVO_MAX}

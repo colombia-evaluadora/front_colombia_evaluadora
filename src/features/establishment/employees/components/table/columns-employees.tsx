@@ -6,7 +6,7 @@ import { Link } from "@tanstack/react-router"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { EyeIcon, PencilIcon, ShieldIcon } from "@/components/ui/icons"
+import { EyeIcon, KeyIcon, PencilIcon, ShieldIcon } from "@/components/ui/icons"
 import { DataTableColumnHeader } from "@/components/data-table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
@@ -18,6 +18,8 @@ import { SinAutorizacionBadge } from "@/features/establishment/employees/compone
 
 interface EmployeeColumnsOptions {
   establishmentId: number | null
+  /** E.3.FAC.1: restablecer el segundo factor de un funcionario activo. */
+  onRestablecerSegundoFactor?: (employee: FuncionarioListItem) => void
 }
 
 function ActionButton({ label, children, ...rest }: { label: string; children: ReactNode } & ComponentProps<typeof Button>) {
@@ -33,7 +35,11 @@ function ActionButton({ label, children, ...rest }: { label: string; children: R
   )
 }
 
-function ActionsCell({ employee, establishmentId }: { employee: FuncionarioListItem } & EmployeeColumnsOptions) {
+function ActionsCell({
+  employee,
+  establishmentId,
+  onRestablecerSegundoFactor,
+}: { employee: FuncionarioListItem } & EmployeeColumnsOptions) {
   const { puedeEditar } = useMenuPermission("FUNCIONARIOS")
   const search = { establecimiento: establishmentId ?? undefined }
 
@@ -62,6 +68,12 @@ function ActionsCell({ employee, establishmentId }: { employee: FuncionarioListI
           >
             <ShieldIcon />
           </ActionButton>
+          {/* E.3.FAC.1: solo a un funcionario activo (el inactivo no entra). */}
+          {employee.status === "A" && onRestablecerSegundoFactor ? (
+            <ActionButton label="Restablecer segundo factor" onClick={() => onRestablecerSegundoFactor(employee)}>
+              <KeyIcon />
+            </ActionButton>
+          ) : null}
         </>
       ) : null}
     </div>
@@ -130,7 +142,8 @@ export function createColumns(options: EmployeeColumnsOptions): ColumnDef<Funcio
       id: "actions",
       enableHiding: false,
       enableSorting: false,
-      size: 144,
+      // Hasta 4 íconos de 36 px.
+      size: 4 * 36 + 16,
       cell: ({ row }) => <ActionsCell employee={row.original} {...options} />,
     },
   ]

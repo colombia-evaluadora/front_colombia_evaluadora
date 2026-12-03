@@ -404,7 +404,7 @@ export function DevolverProyeccionDialog({
         >
           <form.AppField name="observacion">
             {(f) => (
-              <f.TextareaField
+              <f.TextareaField kind="texto-largo"
                 label="Observación"
                 required
                 maxLength={500}

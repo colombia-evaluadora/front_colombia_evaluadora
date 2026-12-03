@@ -22,6 +22,8 @@ export const filtrosInformeMatricula = (s: InformesSearch) => ({
   ...filtrosBase(s),
   TIPO: s.tipo ?? null,
   SITUACION_EDAD: s.edad ?? null,
+  METODOLOGIA: s.metodologia ?? null,
+  NUEVO: s.nuevo ?? null,
 })
 
 export interface FilaInformeMatricula {

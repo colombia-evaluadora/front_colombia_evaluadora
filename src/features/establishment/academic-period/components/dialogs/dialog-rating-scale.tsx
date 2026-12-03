@@ -40,8 +40,10 @@ import type { GradingRange } from "@/features/establishment/academic-period/util
 import { heatColorFor } from "@/features/establishment/academic-period/components/table/columns-rating-scales"
 import { formatGrade } from "@/features/establishment/academic-period/utils/rating-scale-coverage"
 import {
+  alternatingTypeMessage,
   findDuplicateRatingScale,
   findOverlappingRatingScale,
+  isNonApprovingType,
 } from "@/features/establishment/academic-period/utils/rating-scale-duplicates"
 import { formValuesEqual } from "@/features/establishment/academic-period/utils/form-values-equal"
 import { toPeriodoTextInput, toPeriodoLongTextInput } from "@/features/establishment/academic-period/utils/text-input"
@@ -84,22 +86,22 @@ function makeSchema(range: GradingRange, singleScale: boolean) {
         .min(1, required("La abreviación", { femenino: true }))
         .max(10, maxLength(10, "La abreviación")),
       iconografia: z.string().min(1, required("La iconografía", { femenino: true })),
-      notaMinima: nota("La Nota mínima"),
-      notaMaxima: nota("La Nota máxima"),
+      notaMinima: nota("La Nota mínimo"),
+      notaMaxima: nota("La Nota máximo"),
       notaEquivalente: nota("La Nota equivalente"),
     })
     .superRefine((data, ctx) => {
       if (data.notaMinima > data.notaMaxima) {
         ctx.addIssue({
           code: "custom",
-          message: "La Nota mínima no puede ser mayor que la Nota máxima.",
+          message: "La Nota mínimo no puede ser mayor que la Nota máximo.",
           path: ["notaMinima"],
         })
       }
       if (data.notaEquivalente < data.notaMinima || data.notaEquivalente > data.notaMaxima) {
         ctx.addIssue({
           code: "custom",
-          message: "La Nota equivalente debe estar entre la Nota mínima y la Nota máxima.",
+          message: "La Nota equivalente debe estar entre la Nota mínimo y la Nota máximo.",
           path: ["notaEquivalente"],
         })
       }
@@ -137,6 +139,8 @@ export function RatingScaleDialog({
   const { notify } = useNotify()
   const { data: tipoOptions = [] } = useRatingScaleTypesQuery()
   const { data: symbols = [] } = useRatingSymbolsQuery()
+  const typeLabel = (key: string, name?: string) =>
+    tipoOptions.find((o) => o.key === key)?.label ?? name ?? ""
 
   const [notice, setNotice] = useState<{ id: number; message: string; variant: NoticeVariant } | null>(
     null,
@@ -220,7 +224,7 @@ export function RatingScaleDialog({
       const overlapping = findOverlappingRatingScale(draft, others)
       if (overlapping) {
         notifyInDialog(
-          `Las valoraciones ${draft.nombre} y ${overlapping.nombre} se cruzan. Ajuste la Nota mínima o la Nota máxima.`,
+          `Las valoraciones ${draft.nombre} y ${overlapping.nombre} se cruzan. Ajuste la Nota mínimo o la Nota máximo.`,
         )
         return
       }
@@ -309,7 +313,28 @@ export function RatingScaleDialog({
                 )}
               </form.AppField>
             )}
-            <form.AppField name="tipo">
+            <form.AppField
+              name="tipo"
+              validators={{
+                // Regla 113: el mensaje va bajo Tipo de valoración.
+                onSubmit: ({ value, fieldApi }) => {
+                  if (!value) return undefined
+                  const values = fieldApi.form.state.values
+                  const others = scalesForLevel(singleScale ? null : values.teachingLevelId)
+                    .filter((s) => !scale || s.codigo !== scale.codigo)
+                    .map((s) => ({ notaMinima: s.notaMinima, nonApproving: isNonApprovingType(typeLabel(s.tipo, s.tipoName)) }))
+                  const message = alternatingTypeMessage(
+                    {
+                      nombre: values.nombre.trim() || "La valoración",
+                      notaMinima: values.notaMinima,
+                      nonApproving: isNonApprovingType(typeLabel(value)),
+                    },
+                    others,
+                  )
+                  return message ? { message } : undefined
+                },
+              }}
+            >
               {(field) => (
                 <field.SelectField
                   label="Tipo de valoración"
@@ -378,7 +403,7 @@ export function RatingScaleDialog({
                 },
               }}
             >
-              {(field) => <DecimalField field={field} label="Nota mínima" required />}
+              {(field) => <DecimalField field={field} label="Nota mínimo" required />}
             </form.Field>
             <form.Field
               name="notaMaxima"
@@ -391,7 +416,7 @@ export function RatingScaleDialog({
                 },
               }}
             >
-              {(field) => <DecimalField field={field} label="Nota máxima" required />}
+              {(field) => <DecimalField field={field} label="Nota máximo" required />}
             </form.Field>
             <form.Field name="notaEquivalente">
               {(field) => (
@@ -399,7 +424,7 @@ export function RatingScaleDialog({
                   field={field}
                   label="Nota equivalente"
                   required
-                  description="Entre la Nota mínima y la Nota máxima."
+                  description="Entre la Nota mínimo y la Nota máximo."
                 />
               )}
             </form.Field>

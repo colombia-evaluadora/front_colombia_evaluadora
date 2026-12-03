@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { Badge } from "@/components/ui/badge"
+import { CampoArchivo } from "@/components/campo-archivo"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -477,7 +478,7 @@ export function DialogRevisarSoporte({
             Observación{pideObservacion ? <span data-required-mark="">*</span> : null}
           </FieldLabel>
           <div className="relative">
-            <Textarea
+            <Textarea kind="texto-largo"
               id="observacion-soporte"
               rows={3}
               maxLength={OBS_MAX}
@@ -549,27 +550,23 @@ export function DialogReemplazarSoporte({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !cargar.isPending && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent showCloseButton={false} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Reemplazar — {fila.etiqueta}</DialogTitle>
         </DialogHeader>
         <NoticeBanner notice={aviso} onClose={() => setAviso(null)} variant="error" />
-        <Field className="gap-1.5" data-invalid={Boolean(errorArchivo) || undefined}>
-          <FieldLabel htmlFor="archivo-reemplazo">
-            Archivo nuevo<span data-required-mark="">*</span>
-          </FieldLabel>
-          <input
-            id="archivo-reemplazo"
-            type="file"
-            accept={acceptDe(fila.tipo)}
-            className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-background file:px-3 file:py-1.5"
-            onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-          />
-          <FieldDescription className={cn(errorArchivo && "text-red")}>
-            {errorArchivo ?? (fila.tipo === "FOTO" ? "JPG, PNG o SVG · máx. 2 MB." : "PDF, JPG o PNG · máx. 10 MB.")}
-          </FieldDescription>
-        </Field>
-        <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+        {/* Marco con label flotante como los demás campos (el `Field` sin variante ponía el label en mayúsculas). */}
+        <CampoArchivo
+          id="archivo-reemplazo"
+          label="Archivo nuevo"
+          required
+          archivo={archivo}
+          onChange={setArchivo}
+          accept={acceptDe(fila.tipo)}
+          error={errorArchivo ?? undefined}
+          descripcion={fila.tipo === "FOTO" ? "JPG, PNG o SVG · máx. 2 MB." : "PDF, JPG o PNG · máx. 10 MB."}
+          disabled={cargar.isPending}
+        />
         {s.revision !== "SIN_REVISAR" ? (
           <p role="status" className="rounded-md border border-yellow-stroke bg-yellow-22 px-4 py-3 text-sm">
             Este soporte está {REVISION_SOPORTE[s.revision]}. Al reemplazar el archivo volverá a Sin revisar; la revisión
@@ -578,6 +575,7 @@ export function DialogReemplazarSoporte({
           </p>
         ) : null}
         <DialogFooter>
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
           <Button variant="outline" color="neutral" type="button" size="sm" disabled={cargar.isPending} onClick={onClose}>
             <XIcon data-icon="inline-start" />
             Cancelar

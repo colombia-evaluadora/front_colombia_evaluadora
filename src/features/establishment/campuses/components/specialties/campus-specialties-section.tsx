@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   CheckIcon,
+  EyeIcon,
   PauseCircleIcon,
   PencilIcon,
   PlayCircleIcon,
@@ -23,7 +24,6 @@ import {
   XIcon,
 } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { actionsOverlayClass } from "@/components/table-row-actions"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage, isConflictError } from "@/lib/api-client"
@@ -38,6 +38,8 @@ import {
 import type { CampusSpecialty } from "@/features/establishment/campuses/api/types/campus"
 import { CampusStatusBadge } from "@/features/establishment/campuses/components/campus-badges"
 import { SpecialtyDialog } from "@/features/establishment/campuses/components/specialties/specialty-dialog"
+import { SpecialtyDetailDialog } from "@/features/establishment/campuses/components/specialties/specialty-detail-dialog"
+import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 
 interface CampusSpecialtiesSectionProps {
   campusId: number
@@ -95,8 +97,7 @@ function DeleteSpecialtyDialog({
               <AlertDialogDescription>{blockedMessage}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel variant="outline" color="neutral">
-                <XIcon data-icon="inline-start" />
+              <AlertDialogCancel variant="fill" color="primary">
                 <CheckIcon data-icon="inline-start" />
                 Entendido
               </AlertDialogCancel>
@@ -215,12 +216,16 @@ function ChangeSpecialtyStatusDialog({
   )
 }
 
-/** Catálogo de especialidades de la sede (sección 3.2, Regla 86). */
+/**
+ * Catálogo de especialidades de la sede (sección 3.2, Regla 86). Las especialidades por convenio (E.2.ESP.4, Regla
+ * 115) muestran el establecimiento que recibe en la columna Convenio y solo se consultan.
+ */
 export function CampusSpecialtiesSection({ campusId, readOnly }: CampusSpecialtiesSectionProps) {
   const { data: items = [], isPending, isError, error } = useCampusSpecialtiesQuery(campusId)
   const [editing, setEditing] = useState<CampusSpecialty | "new" | null>(null)
   const [deleting, setDeleting] = useState<CampusSpecialty | null>(null)
   const [changingStatus, setChangingStatus] = useState<CampusSpecialty | null>(null)
+  const [viewing, setViewing] = useState<CampusSpecialty | null>(null)
 
   return (
     <div className="flex flex-col gap-3">
@@ -240,99 +245,87 @@ export function CampusSpecialtiesSection({ campusId, readOnly }: CampusSpecialti
               <TableHead>Carácter</TableHead>
               <TableHead>Especialidad</TableHead>
               <TableHead>Nombre propio</TableHead>
+              <TableHead>Convenio</TableHead>
               <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isPending ? (
               <TableRow>
-                <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
                   Cargando especialidades…
                 </TableCell>
               </TableRow>
             ) : isError ? (
               <TableRow>
-                <TableCell colSpan={4} className="py-6 text-center text-red">
+                <TableCell colSpan={5} className="py-6 text-center text-red">
                   {getErrorMessage(error)}
                 </TableCell>
               </TableRow>
             ) : items.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
                   La sede aún no tiene especialidades. Use Agregar especialidad para elegirlas de la lista.
                 </TableCell>
               </TableRow>
             ) : (
-              items.map((item) => (
-                <TableRow key={item.id} className="group/row">
-                  <TableCell>{item.characterName}</TableCell>
-                  <TableCell>{item.specialtyName}</TableCell>
-                  <TableCell>{item.ownName ?? "—"}</TableCell>
-                  <TableCell className="relative">
-                    <CampusStatusBadge status={item.status} />
-                    {readOnly ? null : (
+              items.map((item) => {
+                // Las especialidades por convenio (Regla 115) solo se consultan: lo demás va deshabilitado.
+                const porConvenio = item.agreement != null
+                const nombre = item.ownName ?? item.specialtyName
+                return (
+                  <TableRow key={item.id} className="group/row">
+                    <TableCell>{item.characterName}</TableCell>
+                    <TableCell>{item.specialtyName}</TableCell>
+                    <TableCell>{item.ownName ?? "—"}</TableCell>
+                    <TableCell>{item.agreement ?? "—"}</TableCell>
+                    <TableCell className="relative">
+                      <CampusStatusBadge status={item.status} />
                       <div className={actionsOverlayClass(false, "background")}>
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                color="neutral"
-                                size="icon-sm"
-                                aria-label="Modificar especialidad"
-                                onClick={() => setEditing(item)}
-                              />
-                            }
-                          >
-                            <PencilIcon />
-                          </TooltipTrigger>
-                          <TooltipContent>Modificar</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                color="destructive"
-                                size="icon-sm"
-                                aria-label={`${item.status === "A" ? "Inactivar" : "Activar"} especialidad`}
-                                onClick={() => setChangingStatus(item)}
-                              />
-                            }
-                          >
-                            {item.status === "A" ? <PauseCircleIcon /> : <PlayCircleIcon />}
-                          </TooltipTrigger>
-                          <TooltipContent>{item.status === "A" ? "Inactivar" : "Activar"}</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                color="destructive"
-                                size="icon-sm"
-                                aria-label="Eliminar especialidad"
-                                onClick={() => setDeleting(item)}
-                              />
-                            }
-                          >
-                            <TrashIcon />
-                          </TooltipTrigger>
-                          <TooltipContent>Eliminar</TooltipContent>
-                        </Tooltip>
+                        <AccionesFila
+                          etiqueta={`Acciones de la especialidad ${nombre}`}
+                          acciones={[
+                            { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => setViewing(item) },
+                            ...(readOnly
+                              ? []
+                              : [
+                                  {
+                                    id: "modificar",
+                                    label: "Modificar",
+                                    icon: <PencilIcon />,
+                                    onSelect: () => setEditing(item),
+                                    disabled: porConvenio,
+                                  },
+                                  {
+                                    id: "estado",
+                                    label: item.status === "A" ? "Inactivar" : "Activar",
+                                    icon: item.status === "A" ? <PauseCircleIcon /> : <PlayCircleIcon />,
+                                    onSelect: () => setChangingStatus(item),
+                                    disabled: porConvenio,
+                                    destructiva: item.status === "A",
+                                  },
+                                  {
+                                    id: "eliminar",
+                                    label: "Eliminar",
+                                    icon: <TrashIcon />,
+                                    onSelect: () => setDeleting(item),
+                                    disabled: porConvenio,
+                                    destructiva: true,
+                                  },
+                                ]),
+                          ]}
+                        />
                       </div>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
+                    </TableCell>
+                  </TableRow>
+                )
+              })
             )}
           </TableBody>
         </Table>
       </div>
 
+      <SpecialtyDetailDialog item={viewing} onClose={() => setViewing(null)} />
       {readOnly ? null : (
         <>
           <SpecialtyDialog

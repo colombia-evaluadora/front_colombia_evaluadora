@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -9,7 +11,7 @@ import {
   extractWriteResultId,
   type WriteResultResponse,
 } from "../utils/extract-write-result"
-import { invalidateEvaluationPeriodRelated } from "./invalidate"
+import { invalidateEvaluationPeriodRelated, relatedKeys } from "./invalidate"
 
 interface UpdateEvaluationPeriodInput {
   // PK real (path); `fn_periodo_eval_actualizar` no recibe `fk_periodo`.
@@ -37,16 +39,15 @@ function toUpdateEvaluationPeriodRequest(
 async function updateEvaluationPeriod({
   id,
   values,
-}: UpdateEvaluationPeriodInput): Promise<number> {
+}: UpdateEvaluationPeriodInput, req?: AxiosRequestConfig): Promise<number> {
   const raw: WriteResultResponse = await api.put(
     `/eval-col/periodo-evaluacion/editar/${id}`,
-    toUpdateEvaluationPeriodRequest(values)
-  )
+    toUpdateEvaluationPeriodRequest(values), req)
   return extractWriteResultId(raw)
 }
 
 interface UseUpdateEvaluationPeriodOptions {
-  mutationConfig?: MutationConfig<typeof updateEvaluationPeriod>
+  mutationConfig?: MutationConfig<typeof updateEvaluationPeriodCola>
 }
 
 export function useUpdateEvaluationPeriod({
@@ -54,7 +55,7 @@ export function useUpdateEvaluationPeriod({
 }: UseUpdateEvaluationPeriodOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateEvaluationPeriod,
+    mutationFn: updateEvaluationPeriodCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateEvaluationPeriodRelated(queryClient)
@@ -62,3 +63,13 @@ export function useUpdateEvaluationPeriod({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateEvaluationPeriodCola = encolable({
+  kind: "establecimiento.updateEvaluationPeriod",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Modificar período de evaluación", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.evaluationPeriod,
+  send: updateEvaluationPeriod,
+})

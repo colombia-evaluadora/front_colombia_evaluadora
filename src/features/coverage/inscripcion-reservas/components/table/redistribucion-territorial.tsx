@@ -3,6 +3,7 @@
 import { SITUACION_EDAD_UI } from "@/features/coverage/inscripcion-reservas/api/ui-mappings-inscripcion"
 import type { SituacionEdad } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
 
+import { DetalleRedistribucion } from "@/features/coverage/inscripcion-reservas/components/table/detalle-redistribucion"
 import { useState } from "react"
 import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table"
 import { toast } from "sonner"
@@ -21,6 +22,8 @@ import { coberturaInscritosRoute } from "@/router"
 
 import {
   fetchRedistribucion,
+  useContextoTerritorialQuery,
+  useListaFiltroQuery,
   useRedistribucionQuery,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import type { EnRedistribucion } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
@@ -149,11 +152,27 @@ export function RedistribucionSeccion() {
 
 function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
   const { texto, setTexto, q } = useBusquedaTerritorial()
-  const [area, setArea] = useState("")
+  const [valores, setValores] = useState<Record<string, string>>({})
+  const filtro = (k: string) => valores[k] || undefined
+  const pk = (k: string) => (valores[k] ? Number(valores[k]) : undefined)
+  const { data: contexto } = useContextoTerritorialQuery()
+  const { data: grados = [] } = useListaFiltroQuery("GRADOS", "codigo")
+  const { data: modalidades = [] } = useListaFiltroQuery("MODALIDAD_MATRICULA", "pk")
+  const { data: jornadas = [] } = useListaFiltroQuery("JORNADA", "pk")
+  const { data: edades = [] } = useListaFiltroQuery("SITUACION_EDAD", "codigo")
   const [varios, setVarios] = useState<EnRedistribucion[]>([])
   // La búsqueda, el filtro y la página van al back: solo llega la página.
   const paginado = usePaginadoServidor(0)
-  const filtros = { q, area: area || undefined }
+  // Filtros del informe (3.5): grado y modalidad, jornada pedida, situación de edad y establecimiento de origen.
+  const filtros = {
+    q,
+    area: filtro("area"),
+    codigoGrado: filtro("grado"),
+    modalidadId: pk("modalidad"),
+    jornadaId: pk("jornada"),
+    establecimientoId: pk("establecimiento"),
+    situacionEdad: filtro("edad"),
+  }
   const { data, isPending, isError, error, refetch } = useRedistribucionQuery({
     ...filtros,
     pageIndex: paginado.pagination.pageIndex,
@@ -166,6 +185,28 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
   const cercana = (r: EnRedistribucion) => {
     const [establecimiento, ...sede] = (r.sedeCercana ?? "").split(" · ")
     return { establecimiento: establecimiento || "—", sede: sede.join(" · ") || "—" }
+  }
+
+  // Columnas que se exportan, por id de columna de la tabla: el aspirante sale en dos (número y nombre).
+  const EXPORTABLES: Record<string, [string, (r: EnRedistribucion) => string | number][]> = {
+    aspirante: [
+      ["Inscripción", (r) => r.numero],
+      ["Aspirante", (r) => r.aspirante],
+    ],
+    grado: [["Grado y modalidad", (r) => `${r.grado} · ${r.modalidad}`]],
+    jornada: [["Jornada pedida", (r) => r.jornada]],
+    distancia: [["Distancia (km)", (r) => km(r.distanciaKm)]],
+    cercana: [["Sede cercana con cupo", (r) => cercana(r).sede]],
+    area: [["Dentro del área de influencia", (r) => siNo(r.dentroAreaInfluencia)]],
+    establecimiento: [["Establecimiento de la sede cercana", (r) => cercana(r).establecimiento]],
+    origen: [["Establecimiento de origen", (r) => r.establecimientoOrigen]],
+    dias: [["Días en redistribución", (r) => r.diasEnRedistribucion]],
+    situacion: [
+      [
+        "Situación de edad",
+        (r) => (SITUACION_EDAD_UI[r.situacionEdad as SituacionEdad] ?? SITUACION_EDAD_UI.SIN_CALCULAR).label,
+      ],
+    ],
   }
 
   const columns: ColumnDef<EnRedistribucion>[] = [
@@ -208,11 +249,11 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       accessorFn: () => null,
       header: () => (
         <TituloConAyuda
-          titulo="Sede más cercana con cupo"
-          ayuda="La sede con cupo en el grado y la modalidad más cercana a la residencia del aspirante (Regla 51)."
+          titulo="Sede cercana con cupo"
+          ayuda="Destino probable: la sede con cupo en el grado y la modalidad más cercana a la residencia del aspirante (Regla 51)."
         />
       ),
-      meta: { label: "Sede más cercana con cupo" },
+      meta: { label: "Sede cercana con cupo" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).sede}</span>,
     },
     {
@@ -227,11 +268,11 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       accessorFn: () => null,
       header: () => (
         <TituloConAyuda
-          titulo="Establecimiento"
-          ayuda="Establecimiento de la sede más cercana con cupo."
+          titulo="Establecimiento de la sede cercana"
+          ayuda="Destino probable: el establecimiento de la sede cercana con cupo, donde se ubicaría al aspirante."
         />
       ),
-      meta: { label: "Establecimiento" },
+      meta: { label: "Establecimiento de la sede cercana" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).establecimiento}</span>,
     },
     {
@@ -240,7 +281,7 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       header: () => (
         <TituloConAyuda
           titulo="Establecimiento de origen"
-          ayuda="Establecimiento donde el aspirante hizo la inscripción."
+          ayuda="Origen: el establecimiento donde el aspirante no obtuvo cupo. No es el destino."
         />
       ),
       meta: { label: "Establecimiento de origen" },
@@ -252,6 +293,14 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       header: () => <span className={wrap}>Días en redistribución</span>,
       meta: { label: "Días en redistribución" },
       cell: ({ row }) => <span className={num}>{row.original.diasEnRedistribucion}</span>,
+    },
+    {
+      id: "situacion",
+      accessorFn: () => null,
+      header: "Situación de edad",
+      meta: { label: "Situación de edad" },
+      cell: ({ row }) =>
+        (SITUACION_EDAD_UI[row.original.situacionEdad as SituacionEdad] ?? SITUACION_EDAD_UI.SIN_CALCULAR).label,
     },
     {
       id: "actions",
@@ -290,6 +339,7 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       establecimiento: false,
       origen: false,
       dias: false,
+      situacion: false,
     },
   })
   // Los marcados en cualquier página, no solo en la que se ve.
@@ -303,15 +353,29 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
             id="territorial-redistribucion-search"
             texto={texto}
             onTexto={setTexto}
-            filtro={area}
-            onFiltro={(v) => {
-              setArea(v)
+            valores={valores}
+            onValores={(x) => {
+              setValores(x)
               paginado.pagination.goToPage(0)
             }}
-            etiqueta="Dentro del área de influencia"
-            opciones={[
-              ["S", "Sí"],
-              ["N", "No"],
+            filtros={[
+              { clave: "grado", etiqueta: "Grado", opciones: grados },
+              { clave: "modalidad", etiqueta: "Modalidad", opciones: modalidades },
+              { clave: "jornada", etiqueta: "Jornada pedida", opciones: jornadas },
+              { clave: "edad", etiqueta: "Situación de edad", opciones: edades },
+              {
+                clave: "establecimiento",
+                etiqueta: "Establecimiento de origen",
+                opciones: (contexto?.establecimientos ?? []).map((e): [string, string] => [String(e.id), e.nombre]),
+              },
+              {
+                clave: "area",
+                etiqueta: "Dentro del área de influencia",
+                opciones: [
+                  ["S", "Sí"],
+                  ["N", "No"],
+                ],
+              },
             ]}
           />
         </div>
@@ -319,32 +383,15 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
           <BotonExportar
             disabled={!filas.length}
             onClick={async () => {
-              // Exporta todo lo que cumple los filtros, no solo la página.
+              // Exporta todo lo que cumple los filtros, no solo la página, con las columnas visibles y en su orden.
               const todas = (await fetchRedistribucion(filtros)).filas
+              const visibles = table
+                .getVisibleLeafColumns()
+                .flatMap((c) => EXPORTABLES[c.id as keyof typeof EXPORTABLES] ?? [])
               exportarCsv(
                 "redistribucion.csv",
-                [
-                  "Inscripción",
-                  "Aspirante",
-                  "Grado",
-                  "Jornada",
-                  "Dentro del área",
-                  "Distancia (km)",
-                  "Sede más cercana con cupo",
-                  "Establecimiento de origen",
-                  "Días",
-                ],
-                todas.map((r) => [
-                  r.numero,
-                  r.aspirante,
-                  r.grado,
-                  r.jornada,
-                  siNo(r.dentroAreaInfluencia),
-                  km(r.distanciaKm),
-                  r.sedeCercana ?? "",
-                  r.establecimientoOrigen,
-                  r.diasEnRedistribucion,
-                ]),
+                visibles.map(([titulo]) => titulo),
+                todas.map((r) => visibles.map(([, valor]) => valor(r))),
               )
             }}
           />
@@ -376,7 +423,7 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
         isError={isError}
         onRetry={refetch}
         emptyMessage={
-          q || area
+          q || Object.values(valores).some(Boolean)
             ? "Ninguna inscripción coincide con la búsqueda."
             : "No hay estudiantes en redistribución en los grados y modalidades con cupo de sus establecimientos."
         }
@@ -441,6 +488,7 @@ function RedistribucionDetalle({ id, volver }: { id: number; volver: () => void 
           ["Estado", "En redistribución"],
         ]}
       />
+      <DetalleRedistribucion inscripcionId={r.id} />
       <UbicarDialog
         inscripciones={ubicar ? [ubicar] : []}
         onOpenChange={(o) => !o && setUbicar(null)}

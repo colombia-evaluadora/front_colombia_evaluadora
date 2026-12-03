@@ -1,5 +1,6 @@
 import type { CurricularReferenceImpact } from "@/features/academic-management/curricular-references/api/query/fetch-impact"
 import type { CurricularReferenceDraft } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
+import { contarRotulo, pluralizarRotulo } from "@/features/academic-management/curricular-references/utils/plural-label"
 import { esEnfoqueFormativo } from "@/features/academic-management/curricular-references/utils/catalogs"
 
 
@@ -20,6 +21,8 @@ export interface HighImpactAlert {
   kind: "confirm" | "block"
   title: string
   message: string
+  /** Texto del botón de confirmar de este modal (si es el único). */
+  confirmLabel?: string
 }
 
 function plural(count: number, singular: string, pluralText: string) {
@@ -47,7 +50,7 @@ export function getChangedHighImpactFields(
   }
   if (initial.instrument.trim() !== next.instrument.trim()) fields.push("instrument")
   if (initial.executionLabel.trim() !== next.executionLabel.trim()) fields.push("executionLabel")
-  if (next.subjectLabel != null && next.subjectLabel.id !== initial.subjectLabel?.id) fields.push("subjectLabel")
+  if (initial.areaLabel.trim() !== next.areaLabel.trim()) fields.push("subjectLabel")
   // Agregar niveles o áreas no tiene impacto; solo retirarlos.
   if (getRemovedItems(initial.educationLevels, next.educationLevels).length > 0) fields.push("educationLevels")
   if (getRemovedItems(initial.areas, next.areas).length > 0) fields.push("areas")
@@ -82,15 +85,18 @@ function buildAlert(
     case "pedagogicalApproach": {
       if (!hasUse) return null
       const typeChanged = initial.evaluationType?.id !== next.evaluationType?.id
+      const sequences = pluralizarRotulo(initial.instrument)
+      const executions = pluralizarRotulo(initial.executionLabel)
       return {
         field,
         kind: "confirm",
-        title: "Cambio de enfoque pedagógico",
+        title: "Cambio de Enfoque Pedagógico",
+        confirmLabel: next.pedagogicalApproach?.name ? `Cambiar a ${next.pedagogicalApproach.name}` : "Confirmar cambio",
         message:
-          `Este cambio afecta ${units} y ${activities}. ` +
+          `Este Referente tiene ${contarRotulo(impact.units, initial.instrument)} y ${contarRotulo(impact.activities, initial.executionLabel)}. ` +
           (esEnfoqueFormativo(next.pedagogicalApproach)
-            ? "Las actividades evaluativas existentes perderán acceso a sus instrumentos."
-            : "Los registros narrativos existentes no se convierten automáticamente en instrumentos.") +
+            ? `Con el Enfoque Formativo, las ${executions} evaluativas existentes perderán el acceso a sus instrumentos. Las rúbricas de las ${sequences} dejarán de mostrarse.`
+            : `Con el nuevo Enfoque, las narrativas existentes de las ${executions} no se convierten automáticamente en instrumentos.`) +
           (typeChanged && impact.activities > 0 ? ` ${evaluationTypeMessage(next, impact)}` : ""),
       }
     }
@@ -119,7 +125,10 @@ function buildAlert(
         field,
         kind: "confirm",
         title: "Cambio de nombre del documento agrupador",
-        message: `${units} existentes cambiarán de rótulo.`,
+        confirmLabel: `Renombrar en ${contarRotulo(impact.units, initial.instrument)}`,
+        message:
+          `Cambiará el nombre en ${contarRotulo(impact.units, initial.instrument)} existentes: pasarán a llamarse ` +
+          `${next.instrument.trim()} en todas las pantallas, listados e informes de este Referente.`,
       }
     case "executionLabel":
       if (impact.activities === 0) return null
@@ -127,7 +136,10 @@ function buildAlert(
         field,
         kind: "confirm",
         title: "Cambio de nombre de la unidad de planeación",
-        message: `${activities} existentes cambiarán de rótulo en toda vista donde aparecen listadas o reportadas.`,
+        confirmLabel: `Renombrar en ${contarRotulo(impact.activities, initial.executionLabel)}`,
+        message:
+          `Cambiará el nombre en ${contarRotulo(impact.activities, initial.executionLabel)} existentes: pasarán a llamarse ` +
+          `${next.executionLabel.trim()} en el Planeador, los listados, los botones, los informes y las validaciones de este Referente.`,
       }
     case "subjectLabel":
       if (!hasUse) return null
@@ -135,7 +147,10 @@ function buildAlert(
         field,
         kind: "confirm",
         title: "Cambio de nombre del campo de área",
-        message: `${units} y ${activities} existentes cambiarán el rótulo de su campo de área.`,
+        confirmLabel: "Renombrar el campo de área",
+        message:
+          `El campo de área de ${contarRotulo(impact.units, initial.instrument)} y ${contarRotulo(impact.activities, initial.executionLabel)} ` +
+          `pasará a llamarse ${next.areaLabel.trim()} en lugar de ${initial.areaLabel.trim()}.`,
       }
     case "educationLevels": {
       const removed = names(getRemovedItems(initial.educationLevels, next.educationLevels))
@@ -242,7 +257,7 @@ export function revertHighImpactFields(
         reverted.executionLabel = initial.executionLabel
         break
       case "subjectLabel":
-        reverted.subjectLabel = initial.subjectLabel
+        reverted.areaLabel = initial.areaLabel
         break
       case "educationLevels":
         reverted.educationLevels = initial.educationLevels

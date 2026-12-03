@@ -16,7 +16,6 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 
 import { abreviarPersona, formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import type {
   ServicioSocialDetalle,
   ServicioSocialSesion,
@@ -74,9 +73,10 @@ function columnas(): ColumnDef<ServicioSocialSesion>[] {
       ),
     },
     {
-      ...columna("horas", "Horas", "justify-end"),
+      // Columna de números: encabezado y celdas centrados (CLAUDE.md §13).
+      ...columna("horas", "Horas", "justify-center"),
       accessorFn: (f) => formatHoras(f.horas),
-      cell: ({ row }) => <span className="block text-right tabular-nums">{formatHoras(row.original.horas)}</span>,
+      cell: ({ row }) => <span className="block text-center tabular-nums">{formatHoras(row.original.horas)}</span>,
     },
     { ...columna("responsable", "Responsable"), accessorFn: (f) => abreviarPersona(f.responsable) },
   ]
@@ -121,7 +121,15 @@ export function ServicioSocialContenido({ detalle: d }: { detalle: ServicioSocia
             <Tooltip>
               <TooltipTrigger render={<span tabIndex={0} />}>
                 {/* puede_certificar ya incluye el Cumplido (backend); el estado solo elige el texto del tooltip. */}
-                <Button size="sm" type="button" disabled={!d.puede_certificar} onClick={() => setCertificado(true)}>
+                {/* En una pantalla de detalle no hay acción principal (CLAUDE.md §13): secundario, como «Modificar». */}
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  color="neutral"
+                  disabled={!d.puede_certificar}
+                  onClick={() => setCertificado(true)}
+                >
                   <FileTextIcon data-icon="inline-start" />
                   Certificado de servicio social
                 </Button>
@@ -135,12 +143,12 @@ export function ServicioSocialContenido({ detalle: d }: { detalle: ServicioSocia
               )}
             </Tooltip>
           }
-          description={<BotonVolver onClick={() => irListado("servicio-social")} />}
+          onVolver={() => irListado("servicio-social")}
         >
           <span className="inline-flex flex-wrap items-center gap-2">
             {d.estudiante} · {d.grado_grupo}
             <Badge variant="soft" color={ESTADO_SERVICIO_SOCIAL_COLOR[d.estado]}>
-              <span>{ESTADO_SERVICIO_SOCIAL_ETIQUETA[d.estado]}</span>
+              {ESTADO_SERVICIO_SOCIAL_ETIQUETA[d.estado]}
             </Badge>
           </span>
         </TableScreenTitle>
@@ -152,7 +160,7 @@ export function ServicioSocialContenido({ detalle: d }: { detalle: ServicioSocia
             <Progress
               value={Math.min(d.horas, d.horas_requeridas)}
               max={d.horas_requeridas || 1}
-              className="w-64 shrink-0"
+              className="w-64 shrink-0 [&>[data-slot=progress-track]]:h-1.5 [&>[data-slot=progress-track]]:rounded-full [&_[data-slot=progress-indicator]]:rounded-full"
             />
             <div className="flex items-center gap-2 text-sm">
               <strong className="font-semibold tabular-nums">

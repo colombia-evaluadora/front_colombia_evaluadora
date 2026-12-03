@@ -5,7 +5,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { abreviarPersona } from "@/features/gestion-estudiantil/commons/utils/formatos"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import { FiltrosHistorialAcademico } from "@/features/gestion-estudiantil/prevencion/components/historial-academico/filtros-historial-academico"
 import { ResultadosHistorialAcademico } from "@/features/gestion-estudiantil/prevencion/components/historial-academico/resultados-historial-academico"
 import { useHistorialAcademico } from "@/features/gestion-estudiantil/prevencion/hooks/use-historial-academico"
@@ -23,7 +22,7 @@ export function PantallaHistorialAcademico({ matricula }: { matricula: number })
   return (
     <>
       <TableScreenHeader>
-        <TableScreenTitle ruta="Prevención" description={<BotonVolver texto="Volver al expediente" onClick={h.volverAlExpediente} />}>
+        <TableScreenTitle ruta="Expediente" onVolver={h.volverAlExpediente}>
           {op ? `Historial académico · ${nombre} · ${op.grado_grupo}` : "Historial académico"}
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />

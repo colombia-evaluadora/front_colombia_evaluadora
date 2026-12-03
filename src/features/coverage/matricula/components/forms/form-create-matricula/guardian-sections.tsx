@@ -1,7 +1,7 @@
 import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { isFieldRequired, isFieldVisible, type MatriculaFieldSettingsMap } from "@/features/coverage/matricula/utils/matricula-field-settings"
 import type { MatriculaGuardianEmploymentInfo, MatriculaGuardianInfo } from "@/features/coverage/matricula/api/types/matricula"
-import { aDocumentoAlfanumerico, aNombre, aTelefono, esTipoDocExtranjero } from "@/features/coverage/matricula/utils/matricula-formatos"
+import { esTipoDocExtranjero } from "@/features/coverage/matricula/utils/matricula-formatos"
 import { anySettingVisible, catalogLabelFor, catalogOptions } from "./catalog-utils"
 import { type DepartmentOption, DeptMunicipioFields, MatriculaFormSection, MatriculaSelectField, MatriculaTextField } from "./fields"
 
@@ -51,7 +51,7 @@ export function MatriculaGuardianSection({
           invalid={invalidFields.includes("guardian-first-name")}
           value={value.firstName}
           maxLength={50}
-          transform={aNombre}
+          kind="nombre"
           onChange={(firstName) => onChange({ ...value, firstName })}
         />
       )}
@@ -63,7 +63,7 @@ export function MatriculaGuardianSection({
           invalid={invalidFields.includes("guardian-second-name")}
           value={value.secondName}
           maxLength={50}
-          transform={aNombre}
+          kind="nombre"
           onChange={(secondName) => onChange({ ...value, secondName })}
         />
       )}
@@ -75,7 +75,7 @@ export function MatriculaGuardianSection({
           invalid={invalidFields.includes("guardian-last-name")}
           value={value.lastName}
           maxLength={50}
-          transform={aNombre}
+          kind="nombre"
           onChange={(lastName) => onChange({ ...value, lastName })}
         />
       )}
@@ -87,7 +87,7 @@ export function MatriculaGuardianSection({
           invalid={invalidFields.includes("guardian-second-last-name")}
           value={value.secondLastName}
           maxLength={50}
-          transform={aNombre}
+          kind="nombre"
           onChange={(secondLastName) => onChange({ ...value, secondLastName })}
         />
       )}
@@ -109,8 +109,7 @@ export function MatriculaGuardianSection({
           required={isFieldRequired(fieldSettings, "guardian-document-number")}
           invalid={invalidFields.includes("guardian-document-number")}
           value={value.documentNumber}
-          numeric={!extranjero}
-          transform={extranjero ? aDocumentoAlfanumerico : undefined}
+          kind={extranjero ? "documento-alfanumerico" : "documento"}
           maxLength={20}
           disabled={identityDisabled}
           description="Se busca al salir del campo; si ya existe, carga sus datos protegidos."
@@ -177,6 +176,7 @@ export function MatriculaGuardianEmploymentSection({
           invalid={invalidFields.includes("guardian-employment-profession")}
           value={value.profession}
           maxLength={100}
+          kind="texto"
           onChange={(profession) => onChange({ ...value, profession })}
         />
       )}
@@ -188,6 +188,7 @@ export function MatriculaGuardianEmploymentSection({
           invalid={invalidFields.includes("guardian-employment-entity-name")}
           value={value.entityName}
           maxLength={150}
+          kind="texto"
           onChange={(entityName) => onChange({ ...value, entityName })}
         />
       )}
@@ -199,6 +200,7 @@ export function MatriculaGuardianEmploymentSection({
           invalid={invalidFields.includes("guardian-employment-entity-address")}
           value={value.entityAddress}
           maxLength={150}
+          kind="direccion"
           onChange={(entityAddress) => onChange({ ...value, entityAddress })}
         />
       )}
@@ -211,7 +213,7 @@ export function MatriculaGuardianEmploymentSection({
           invalid={invalidFields.includes("guardian-employment-entity-phone")}
           value={value.entityPhone}
           maxLength={16}
-          transform={aTelefono}
+          kind="telefono"
           onChange={(entityPhone) => onChange({ ...value, entityPhone })}
         />
       )}
@@ -223,6 +225,7 @@ export function MatriculaGuardianEmploymentSection({
           invalid={invalidFields.includes("guardian-employment-entity-position")}
           value={value.entityPosition}
           maxLength={100}
+          kind="texto"
           onChange={(entityPosition) => onChange({ ...value, entityPosition })}
         />
       )}

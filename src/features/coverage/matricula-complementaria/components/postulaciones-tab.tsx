@@ -22,6 +22,7 @@ import {
   ProhibitIcon,
   PersonAddIcon,
 } from "@/components/ui/icons"
+import { itemsFiltro, useFiltrosComplementariaQuery } from "@/features/coverage/matricula-complementaria/api/filtros"
 import { Buscador } from "@/features/coverage/matricula-complementaria/components/buscador"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -39,7 +40,6 @@ import {
   DialogLiberarCupo,
 } from "@/features/coverage/matricula-complementaria/components/dialogs-postulacion"
 
-const GRADOS = ["Décimo", "Undécimo"]
 
 const columns: ColumnDef<Postulacion>[] = [
   {
@@ -153,6 +153,7 @@ function AccionesPostulacion({ postulacion: p }: { postulacion: Postulacion }) {
 /** Pestaña Postulaciones (Sección 2.16.2): las del origen y las que recibe el establecimiento. */
 export function PostulacionesTab({ encabezado, accion }: { encabezado: ReactNode; accion?: ReactNode }) {
   const search = coberturaComplementariaRoute.useSearch()
+  const { data: opciones } = useFiltrosComplementariaQuery()
   const navigate = coberturaComplementariaRoute.useNavigate()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = usePostulacionesQuery({
@@ -204,7 +205,7 @@ export function PostulacionesTab({ encabezado, accion }: { encabezado: ReactNode
                 ],
                 value: search.convocatoria != null ? String(search.convocatoria) : "",
               },
-              { key: "grado", label: "Grado", items: [{ value: "", label: "Todos" }, ...GRADOS.map((g) => ({ value: g, label: g }))], value: search.grado ?? "" },
+              { key: "grado", label: "Grado", items: itemsFiltro("Todos", opciones?.grados), value: search.grado ?? "" },
             ]}
             onBuscar={(v, q) =>
               setSearch({ q: q || undefined, grado: v.grado || undefined, convocatoria: v.convocatoria ? Number(v.convocatoria) : undefined })

@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -23,7 +25,7 @@ export async function guardarProveedor({
   establecimientoId,
   herramientaId,
   valores,
-}: GuardarProveedorInput): Promise<number> {
+}: GuardarProveedorInput, req?: AxiosRequestConfig): Promise<number> {
   const datos = {
     PROVEEDOR: valores.proveedor.trim(),
     DOMINIOS: valores.dominios.map(normalizarDominio),
@@ -31,24 +33,24 @@ export async function guardarProveedor({
     DECLARACION: valores.declaracion,
   }
   if (configuracionId != null) {
-    await evalCol.patchRow(`${HERRAMIENTAS_EXTERNAS_BASE}/${configuracionId}`, datos)
+    await evalCol.patchRow(`${HERRAMIENTAS_EXTERNAS_BASE}/${configuracionId}`, datos, req)
     return configuracionId
   }
   const row = await evalCol.postRow<{ id: number }>(HERRAMIENTAS_EXTERNAS_BASE, {
     ESTABLECIMIENTO: establecimientoId ?? null,
     FK_TLV_HERRAMIENTA: herramientaId,
     ...datos,
-  })
+  }, req)
   return row.id
 }
 
 export function useGuardarProveedor({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof guardarProveedor> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof guardarProveedorCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: guardarProveedor,
+    mutationFn: guardarProveedorCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: establishmentKeys.herramientas.all })
@@ -58,20 +60,19 @@ export function useGuardarProveedor({
 }
 
 /** Quitar: la herramienta pasa a Sin configurar; lo ya asociado se sigue abriendo (Regla 118). */
-export function quitarProveedor(configuracionId: number) {
+export function quitarProveedor(configuracionId: number, req?: AxiosRequestConfig) {
   return evalCol.patchRow<{ id: number }>(
     `${HERRAMIENTAS_EXTERNAS_BASE}/${configuracionId}/quitar`,
-    {},
-  )
+    {}, req)
 }
 
 export function useQuitarProveedor({
   mutationConfig,
-}: { mutationConfig?: MutationConfig<typeof quitarProveedor> } = {}) {
+}: { mutationConfig?: MutationConfig<typeof quitarProveedorCola> } = {}) {
   const queryClient = useQueryClient()
   const { onSuccess, ...rest } = mutationConfig ?? {}
   return useMutation({
-    mutationFn: quitarProveedor,
+    mutationFn: quitarProveedorCola,
     ...rest,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: establishmentKeys.herramientas.all })
@@ -79,3 +80,21 @@ export function useQuitarProveedor({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const guardarProveedorCola = encolable({
+  kind: "establecimiento.guardarProveedor",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Guardar proveedor", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [establishmentKeys.herramientas.all],
+  send: guardarProveedor,
+})
+
+const quitarProveedorCola = encolable({
+  kind: "establecimiento.quitarProveedor",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Quitar proveedor", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  invalidates: () => [establishmentKeys.herramientas.all],
+  send: quitarProveedor,
+})

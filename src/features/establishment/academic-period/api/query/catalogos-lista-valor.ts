@@ -2,7 +2,6 @@ import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query
 
 import type { AcademicPeriodStatus, AcademicPeriodStatusOption } from "@/features/establishment/academic-period/api/types/academic-period"
 import type { EvaluationCriteriaOptions } from "@/features/establishment/academic-period/api/types/evaluation-criteria"
-import type { EvaluationPeriodStatus, EvaluationPeriodStatusOption } from "@/features/establishment/academic-period/api/types/evaluation-period"
 import type { Jornada } from "@/features/establishment/academic-period/api/types/jornada"
 import type { MetodologiaOption } from "@/features/establishment/academic-period/api/types/metodologia"
 import type { RatingScaleType, RatingScaleTypeOption, RatingSymbol } from "@/features/establishment/academic-period/api/types/rating-scales"
@@ -39,12 +38,6 @@ export function useAcademicPeriodStatusesQuery() {
   return useQuery({ ...selectCategoryQueryOptions("ESTADOPERIODO"), select: toAcademicPeriodStatuses })
 }
 
-const toEvaluationPeriodStatuses = (rows: SelectCategoryRow[]): EvaluationPeriodStatusOption[] =>
-  rows.map((row) => ({ id: row.pk_lista_valor, key: row.valor as EvaluationPeriodStatus, label: row.nombre }))
-
-export function useEvaluationPeriodStatusesQuery() {
-  return useQuery({ ...selectCategoryQueryOptions("ESTADOPERIODOEVALUACION"), select: toEvaluationPeriodStatuses })
-}
 
 // `fn_grado_crear` valida el nombre del grado contra este catálogo.
 export interface GradoCatalogOption {

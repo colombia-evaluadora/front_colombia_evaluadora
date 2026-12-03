@@ -60,6 +60,10 @@ function emailFromRefreshCookie(value: string | undefined): string | undefined {
   return value.slice("mock-refresh-".length)
 }
 
+/** Intentos fallidos seguidos por correo y hasta cuándo queda bloqueada la cuenta (en memoria). */
+const INTENTOS_BLOQUEO = 5
+const bloqueos = new Map<string, { fallidos: number; hasta: number }>()
+
 export const authHandlers = [
   // Verificación en dos pasos (U.5.DOS) en Mi cuenta. El login del mock nunca
   // pide el segundo paso; esto solo deja usar la sección Seguridad.
@@ -100,11 +104,22 @@ export const authHandlers = [
     const documento = body.documento?.replace(/[^0-9A-Za-z]/g, "").toUpperCase()
     const email = body.email ?? authUsers.find((u) => u.document === documento)?.email ?? ""
     const rememberMe = request.headers.get("x-remember-me") === "true"
+    // Bloqueo por intentos fallidos (U.5.BLO.1), como auth-center: 5 seguidos bloquean la cuenta 15 minutos.
+    const bloqueo = bloqueos.get(email)
+    if (bloqueo && bloqueo.hasta > Date.now())
+      return HttpResponse.json({ error: "too_many_attempts", message: "Cuenta bloqueada." }, { status: 429 })
     const user = findUserByCredentials(email, password)
 
     if (!user) {
+      // Un bloqueo ya vencido vuelve a contar desde cero.
+      const vencido = Boolean(bloqueo && bloqueo.hasta > 0 && bloqueo.hasta <= Date.now())
+      const fallidos = (vencido ? 0 : (bloqueo?.fallidos ?? 0)) + 1
+      bloqueos.set(email, { fallidos, hasta: fallidos >= INTENTOS_BLOQUEO ? Date.now() + 15 * 60_000 : 0 })
+      if (fallidos >= INTENTOS_BLOQUEO)
+        return HttpResponse.json({ error: "too_many_attempts", message: "Cuenta bloqueada." }, { status: 429 })
       return HttpResponse.json({ message: "Email o contraseña incorrectos." }, { status: 401 })
     }
+    bloqueos.delete(email)
 
     // Sin "recordar", `Max-Age` corto: la cookie muere pronto y la sesión no
     // sobrevive de un día para otro.

@@ -50,7 +50,7 @@ export const FILE_LIMITS = {
   totalFiles: 60,
 } as const
 
-export const QUEUED_MESSAGE = "Guardado en este equipo. Se enviará cuando haya conexión."
+export { QUEUED_MESSAGE } from "@/lib/offline/outbox/aviso-cola"
 export const QUOTA_MESSAGE = "No hay espacio en este equipo para guardar el cambio sin conexión."
 export const WINDOW_EXPIRED_MESSAGE =
   `Llevas ${OFFLINE_MAX_DAYS} días sin conectarte. Conéctate para seguir registrando sin conexión; lo que ya guardaste está a salvo.`

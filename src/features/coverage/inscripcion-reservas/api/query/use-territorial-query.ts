@@ -19,6 +19,7 @@ import type {
   SeguimientoDetalle,
   SeguimientoEstablecimiento,
   SolicitudRetiro,
+  RedistribucionDetalle,
   UbicadoSinGrupo,
 } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 
@@ -38,6 +39,7 @@ export const territorialKeys = {
   redistribucion: [...all, "redistribucion"] as const,
   redistribucionLista: <P>(params: P) => [...all, "redistribucion", "lista", params] as const,
   opcionesUbicacion: (id: number | "none") => [...all, "redistribucion", id, "opciones"] as const,
+  redistribucionDetalle: (id: number | "none") => [...all, "redistribucion", id, "detalle"] as const,
   ubicados: [...all, "ubicados"] as const,
   cuposContratados: [...all, "cupos-contratados"] as const,
   cuposContratadosLista: <P>(params: P) => [...all, "cupos-contratados", "lista", params] as const,
@@ -193,6 +195,15 @@ export interface RedistribucionParams {
   q?: string
   /** "S" o "N": dentro del área de influencia. */
   area?: string
+  /** Código del grado (VALOR de GRADOS). */
+  codigoGrado?: string
+  modalidadId?: number
+  /** Jornada pedida. */
+  jornadaId?: number
+  /** Establecimiento de origen. */
+  establecimientoId?: number
+  /** VALOR de SITUACION_EDAD. */
+  situacionEdad?: string
   /** Una sola inscripción (Ver). */
   id?: number
   pageIndex?: number
@@ -203,9 +214,29 @@ export async function fetchRedistribucion(p: RedistribucionParams = {}) {
   return datos(
     await evalCol.postRow<{ datos: Paginado<EnRedistribucion> }>(
       `${TERRITORIAL_BASE}/consulta/redistribucion`,
-      cuerpoPagina({ SEARCH: p.q, AREA: p.area, ID: p.id }, p),
+      cuerpoPagina(
+        {
+          SEARCH: p.q,
+          AREA: p.area,
+          ID: p.id,
+          CODIGO_GRADO: p.codigoGrado,
+          FK_TLV_MODALIDAD: p.modalidadId,
+          FK_TLV_JORNADA: p.jornadaId,
+          FK_TESTABLECIMIENTO: p.establecimientoId,
+          SITUACION_EDAD: p.situacionEdad,
+        },
+        p,
+      ),
     ),
   )
+}
+
+/** Valores de una Lista de Valores para un filtro: [valor, nombre], con el pk o el código como valor. */
+export function useListaFiltroQuery(categoria: string, valor: "pk" | "codigo") {
+  return useQuery({
+    ...selectCategoryQueryOptions(categoria),
+    select: (rows) => rows.map((r): [string, string] => [valor === "pk" ? String(r.pk_lista_valor) : r.valor, r.nombre]),
+  })
 }
 
 export function useRedistribucionQuery(params: RedistribucionParams = {}) {
@@ -229,6 +260,20 @@ export function useOpcionesUbicacionQuery(inscripcionId: number | undefined) {
   })
 }
 
+/** Ver detalle de un aspirante (C.3.ET.RED.8): opciones, motivo de entrada, reserva vigente e historial. */
+export function useRedistribucionDetalleQuery(inscripcionId: number | undefined) {
+  return useQuery({
+    queryKey: territorialKeys.redistribucionDetalle(inscripcionId ?? "none"),
+    enabled: Boolean(inscripcionId),
+    queryFn: async () =>
+      datos(
+        await evalCol.getRow<{ datos: RedistribucionDetalle }>(
+          `${TERRITORIAL_BASE}/redistribucion/${inscripcionId}/detalle`,
+        ),
+      ),
+  })
+}
+
 export async function fetchUbicados() {
   return datos(await evalCol.getRow<{ datos: UbicadoSinGrupo[] }>(`${TERRITORIAL_BASE}/ubicados`))
 }
@@ -243,15 +288,29 @@ export function useUbicadosQuery() {
 export interface CuposContratadosParams {
   q?: string
   establecimientoId?: number
+  sedeId?: number
+  jornadaId?: number
+  /** Código del grado (VALOR de GRADOS). */
+  codigoGrado?: string
   pageIndex?: number
   pageSize?: number
 }
 
 export async function fetchCuposContratados(params: CuposContratadosParams = {}) {
   return datos(
-    await evalCol.postRow<{ datos: Paginado<CupoContratadoGrupo> }>(
+    // `sedes`: opciones del filtro Sede (las de los oferentes elegidos).
+    await evalCol.postRow<{ datos: Paginado<CupoContratadoGrupo> & { sedes: { id: number; nombre: string }[] } }>(
       `${TERRITORIAL_BASE}/consulta/cupos-contratados`,
-      cuerpoPagina({ SEARCH: params.q, FK_ESTABLECIMIENTO: params.establecimientoId }, params),
+      cuerpoPagina(
+        {
+          SEARCH: params.q,
+          FK_ESTABLECIMIENTO: params.establecimientoId,
+          FK_TSEDE: params.sedeId,
+          FK_TLV_JORNADA: params.jornadaId,
+          CODIGO_GRADO: params.codigoGrado,
+        },
+        params,
+      ),
     ),
   )
 }

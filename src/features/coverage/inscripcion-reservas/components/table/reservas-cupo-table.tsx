@@ -5,6 +5,9 @@ import { useState, type ReactNode } from "react"
 import { paths } from "@/config/paths"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
+import { ExportDialog } from "@/components/export-dialog"
+import { exportarReservasCupo } from "@/features/coverage/inscripcion-reservas/api/mutations/exportar-reservas-cupo"
+import { columnasVisiblesExport } from "@/lib/columnas-export"
 import { Pagination } from "@/components/pagination"
 import {
   TableScreen,
@@ -14,14 +17,18 @@ import {
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { Button } from "@/components/ui/button"
-import { PersonCheckIcon } from "@/components/ui/icons"
+import { PersonAddIcon, PersonCheckIcon, XIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { coberturaInscritosRoute } from "@/router"
 
-import { useReservasCupoQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
+import {
+  useEstablecimientoReservasQuery,
+  useReservasCupoCatalogosQuery,
+  useReservasCupoQuery,
+} from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
 import type {
   ReservaCupo,
   ReservasCupoContadores,
@@ -37,6 +44,7 @@ import {
   RechazarTrasladoDialog,
   RegistrarRetiroDialog,
 } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-motivo-reserva"
+import { AsignarGrupoLoteDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-asignar-grupo-lote"
 import { ReservarCuposDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-reservar-cupos"
 import { SolicitarTrasladoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-solicitar-traslado"
 import {
@@ -52,6 +60,15 @@ import {
 } from "@/features/coverage/inscripcion-reservas/components/table/columns-reservas-cupo"
 
 /** Los filtros que vacía "Limpiar" (todos menos la página y el orden). */
+// Columna de la tabla -> columnas del reporte `reservas-cupo` (application.yml); el resto sale solo en Excel.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  estudiante: ["estudiante", "documento"],
+  grado: ["grado"],
+  sede: ["sede"],
+  jornada: ["jornada"],
+  estado: ["estado", "confirmada"],
+}
+
 const SIN_FILTROS: Record<keyof ReservasCupoFilters, undefined> = {
   q: undefined,
   ciclo: undefined,
@@ -160,7 +177,13 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
   const cerrarModal = (open: boolean) => !open && setModal(null)
   const exito = (mensaje: string) => notify(mensaje, { variant: "success" })
 
+  const [loteAbierto, setLoteAbierto] = useState(false)
+  // La selección vive en useDataTable, que necesita las columnas: la primera marcada se guarda
+  // aparte para que las columnas bloqueen las filas de otro grado, sede o jornada (3.6).
+  const [baseLote, setBaseLote] = useState<ReservaCupo | undefined>(undefined)
+
   const columns = createColumns({
+    baseLote,
     onAction: (accion, r) => {
       switch (accion) {
         case "VER_DETALLE":
@@ -184,7 +207,10 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
     },
   })
 
-  const { table } = useDataTable({
+  const { data: ee } = useEstablecimientoReservasQuery()
+  const { data: catalogos } = useReservasCupoCatalogosQuery()
+
+  const { table, selectedRows, hasSelection, resetSelection } = useDataTable({
     columns,
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
@@ -192,6 +218,14 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
     ...pagination,
     columnVisibilityStorageKey: "reservas-cupo-table-column-visibility",
   })
+
+  // Al quitar todas las marcas se desbloquean las filas.
+  const primera = selectedRows[0]
+  if (primera?.id !== baseLote?.id) setBaseLote(primera)
+  const quitarSeleccion = () => {
+    resetSelection()
+    setBaseLote(undefined)
+  }
 
   const hasFilters = Object.values(filters).some((v) => v !== undefined && v !== "")
   const emptyMessage = filters.entrantes
@@ -206,6 +240,31 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
         {encabezado}
         <Contadores contadores={data?.contadores} filters={filters} onToggle={toggleContador} />
 
+        {hasSelection ? (
+          <TableScreenToolbar>
+            {/* La selección reemplaza la barra, como en Matrícula: la acción por lote queda sola a la vista. */}
+            <div className="flex w-full flex-wrap items-center gap-2 rounded-md bg-primary-22 p-3">
+              <span className="mr-2 text-sm font-medium tabular-nums">
+                {selectedRows.length === 1 ? "1 seleccionada" : `${selectedRows.length} seleccionadas`}
+              </span>
+              <Button type="button" variant="ghost" color="primary" size="sm" onClick={quitarSeleccion}>
+                <XIcon data-icon="inline-start" />
+                Quitar selección
+              </Button>
+              <Button
+                type="button"
+                variant="fill"
+                color="primary"
+                size="sm"
+                className="sm:ml-auto"
+                onClick={() => setLoteAbierto(true)}
+              >
+                <PersonAddIcon data-icon="inline-start" />
+                Asignar grupo
+              </Button>
+            </div>
+          </TableScreenToolbar>
+        ) : (
         <TableScreenToolbar>
           <SearchReservasCupo
             filters={filters}
@@ -223,9 +282,24 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
               <PersonCheckIcon data-icon="inline-start" />
               Por confirmar
             </Button>
+            <ExportDialog
+              label="Exportar"
+              description="las reservas con los filtros aplicados"
+              disabled={ee == null}
+              onExport={(format) =>
+                exportarReservasCupo(
+                  ee as number,
+                  { filters, sorting: pagination.sorting, pageIndex: 0, pageSize: 0 },
+                  catalogos?.periodos ?? [],
+                  format,
+                  columnasVisiblesExport(table, COLUMNAS_EXPORT),
+                )
+              }
+            />
             <ReservarCuposDialog />
           </TableScreenActions>
         </TableScreenToolbar>
+        )}
       </TableScreenHeader>
 
       <TableScreenBody>
@@ -252,6 +326,16 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
         )}
       </TableScreenBody>
 
+      {loteAbierto && selectedRows.length > 0 ? (
+        <AsignarGrupoLoteDialog
+          reservas={selectedRows}
+          onOpenChange={(open) => !open && setLoteAbierto(false)}
+          onDone={(mensaje) => {
+            quitarSeleccion()
+            exito(mensaje)
+          }}
+        />
+      ) : null}
       <CambiarJornadaSedeDialog
         reserva={reservaDe("CAMBIAR_JORNADA_SEDE")}
         onOpenChange={cerrarModal}

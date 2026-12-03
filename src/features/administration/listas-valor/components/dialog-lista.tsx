@@ -176,7 +176,7 @@ export function DialogLista({ categoria, categorias, onClose, onCreated, onBloqu
           </Field>
           <Field variant="outlined" data-invalid={errors.descripcion ? "true" : undefined}>
             <FieldLabel htmlFor="lista-descripcion">Descripción</FieldLabel>
-            <Textarea
+            <Textarea kind="texto-largo"
               className={TEXTAREA_OUTLINED}
               id="lista-descripcion"
               placeholder="Agregar"

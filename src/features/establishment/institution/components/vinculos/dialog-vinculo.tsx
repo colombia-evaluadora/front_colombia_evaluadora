@@ -435,7 +435,7 @@ function VinculoContent({
                   }}
                 >
                   {(f) => (
-                    <f.TextField label="Correo electrónico" type="email" maxLength={CORREO_MAX} />
+                    <f.TextField kind="correo" label="Correo electrónico" type="email" maxLength={CORREO_MAX} />
                   )}
                 </form.AppField>
                 <form.AppField name="telefono">
@@ -490,7 +490,7 @@ function VinculoContent({
             <div className="sm:col-span-2">
               <form.AppField name="condicion">
                 {(f) => (
-                  <f.TextareaField
+                  <f.TextareaField kind="texto-largo"
                     label={<TituloConAyuda titulo="Condición acreditada" ayuda={AYUDA_CONDICION} />}
                     required
                     rows={2}
@@ -520,7 +520,7 @@ function VinculoContent({
               <div className="sm:col-span-2">
                 <form.AppField name="motivo">
                   {(f) => (
-                    <f.TextareaField
+                    <f.TextareaField kind="texto-largo"
                       label="Motivo del rechazo"
                       rows={2}
                       maxLength={MOTIVO_MAX}

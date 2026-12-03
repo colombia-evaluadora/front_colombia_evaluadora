@@ -5,6 +5,8 @@ export type Dialogo =
   | { tipo: "cobertura"; fila: Cobertura }
   | { tipo: "ajuste"; ajuste?: Ajuste }
   | { tipo: "quitarAjuste"; ajuste: Ajuste }
+  /** AJU.6: modificar un ajuste de un PIAR Vigente (crea una versión). */
+  | { tipo: "versionAjuste"; ajuste: Ajuste }
   | { tipo: "asignar"; ajuste: Ajuste; indice: number }
   | { tipo: "seguimiento"; ajuste: Ajuste }
   | { tipo: "evidencia"; ajuste?: Ajuste }

@@ -144,7 +144,7 @@ function Motivo({ id, value, onChange, invalido }: { id: string; value: string; 
         Motivo<span data-required-mark="">*</span>
       </FieldLabel>
       <div className="relative">
-        <Textarea
+        <Textarea kind="texto-largo"
           id={id}
           rows={3}
           maxLength={MOTIVO_MAX}
@@ -598,6 +598,7 @@ export function DialogNuevoConvenio({ onOpenChange }: { onOpenChange: (o: boolea
               <div className="flex gap-2">
                 <Input
                   id="convenio-documento"
+                  kind="texto"
                   size="sm"
                   maxLength={80}
                   placeholder="Ej.: Formato de inscripción"

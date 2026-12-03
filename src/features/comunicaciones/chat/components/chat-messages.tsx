@@ -11,6 +11,7 @@ import {
   CheckIcon,
   ChecksIcon,
   DotsThreeVerticalIcon,
+  EyeSlashIcon,
   LockIcon,
   PushPinFillIcon,
   TrashIcon,
@@ -400,12 +401,27 @@ function MensajeItem({
 
   if (m.eliminado) return <MensajeEliminado mensaje={m} />
 
-  // Hilo con acudientes: el moderador lo ocultó (M.2.HIL.3).
+  // Hilo con acudientes: el moderador lo ocultó (M.2.HIL.3). M.2.HIL.1: va en su burbuja, del lado del
+  // autor, con el texto en cursiva y sin acciones.
   if (m.ocultoPorModerador) {
     return (
-      <p className="text-sm text-muted-foreground italic">
-        <span className="font-medium not-italic text-foreground/80">{m.autor.nombre}</span> · Mensaje oculto por el moderador
-      </p>
+      <div className={cn("w-fit max-w-[85%] md:max-w-[70%]", m.esPropio && "ml-auto")}>
+        <article
+          className={cn(
+            "rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground",
+            m.esPropio ? "bg-primary/5" : "bg-muted/40",
+          )}
+        >
+          <header className="mb-1 flex items-center gap-2 text-xs">
+            {!m.esPropio && <span className="font-medium text-foreground/80">{m.autor.nombre}</span>}
+            <time dateTime={m.fecha}>{horaMensaje(m.fecha)}</time>
+          </header>
+          <p className="flex items-center gap-1.5 italic">
+            <EyeSlashIcon aria-hidden className="size-4 shrink-0 not-italic" />
+            Mensaje oculto por el moderador
+          </p>
+        </article>
+      </div>
     )
   }
 

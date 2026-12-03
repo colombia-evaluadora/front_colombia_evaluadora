@@ -10,7 +10,7 @@ import { formatBeneficiarios, formatRangoFechas } from "@/features/gestion-estud
 export function FichaEstrategia({ estrategia: e }: { estrategia: EstrategiaDetalle }) {
   return (
     <section aria-label="Datos de la estrategia">
-      <FichaDatos
+      <FichaDatos pares={3} compacta
         datos={[
           { etiqueta: "Tipo de estrategia", valor: e.tipo_nombre },
           { etiqueta: "Período académico", valor: e.periodo_nombre },
