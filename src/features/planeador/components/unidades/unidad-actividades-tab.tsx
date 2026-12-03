@@ -41,8 +41,8 @@ import {
 import { UnidadActividadesSinAsignar } from "@/features/planeador/components/unidades/unidad-actividades-sin-asignar"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
-import { formatoDecimal } from "@/features/planeador/lib/formato-decimal"
-import { articuloDefinidoRotulo, pluralizarRotulo } from "@/features/planeador/lib/rotulo-gramatica"
+import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
+import { articuloDefinidoRotulo, pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { useRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
 
 /** Pestaña Actividades / Experiencias de la unidad (A.2.UNI.ACV.*): vinculadas, sin asignar y sus acciones. */

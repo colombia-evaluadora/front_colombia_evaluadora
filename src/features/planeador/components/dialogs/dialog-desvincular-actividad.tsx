@@ -16,8 +16,8 @@ import { useOnlineOnly } from "@/lib/offline/use-online-only"
 
 import { useUnlinkActividadUnidad } from "@/features/planeador/api/mutations/unlink-actividad-unidad"
 import type { UnidadActividad } from "@/features/planeador/api/types/unidad-tematica"
-import { formatoDecimal } from "@/features/planeador/lib/formato-decimal"
-import { articuloDefinidoRotulo, pluralizarRotulo, terminacionRotulo } from "@/features/planeador/lib/rotulo-gramatica"
+import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
+import { articuloDefinidoRotulo, pluralizarRotulo, terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 interface DialogDesvincularActividadProps {
   /** Actividad a desvincular; `null` mantiene el modal cerrado. */

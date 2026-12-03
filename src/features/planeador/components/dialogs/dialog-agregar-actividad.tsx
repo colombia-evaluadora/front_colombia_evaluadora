@@ -27,9 +27,9 @@ import { useUnidadActividadesDisponiblesQuery } from "@/features/planeador/api/q
 import { useLinkActividadUnidad } from "@/features/planeador/api/mutations/link-actividad-unidad"
 import { useUpdatePuntajeActividadUnidad } from "@/features/planeador/api/mutations/update-puntaje-actividad-unidad"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
-import { formatDate } from "@/features/planeador/lib/format-date"
-import { formatoDecimal } from "@/features/planeador/lib/formato-decimal"
-import { articuloDefinidoRotulo, pluralizarRotulo, terminacionRotulo } from "@/features/planeador/lib/rotulo-gramatica"
+import { formatDate } from "@/features/academic-management/commons/utils/fechas"
+import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
+import { articuloDefinidoRotulo, pluralizarRotulo, terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 interface DialogAgregarActividadProps {
   unidad: UnidadTematica

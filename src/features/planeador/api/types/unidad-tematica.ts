@@ -69,8 +69,8 @@ export interface CriterioUnidad {
   puedeGestionar?: boolean
   /** Nombre de quien creó el criterio (para explicar por qué no se edita). */
   autor?: string | null
-  /** `PK_TUSUARIO` del autor como texto (`created_by`): con él se decide «Creado por usted». */
-  createdBy?: string | null
+  /** El backend dice si el autor es quien consulta («Creado por usted», filtro «Solo los míos»). */
+  esPropio?: boolean
   /** Regla 106: actividades activas que lo usan y cuántas tienen resultados. */
   actividadesAsociadas?: number
   conResultados?: number
@@ -125,6 +125,8 @@ export interface UnidadActividad {
   tieneResultados?: boolean
   /** Reglas 39/41 (`puede_desvincular`): con resultados no se desvincula. `undefined` = el backend no lo dijo. */
   puedeDesvincular?: boolean
+  /** Motivo del backend (`motivo_no_desvincular`) cuando no se puede desvincular. */
+  motivoNoDesvincular?: string | null
   /** Regla 98: el Refuerzo lleva su badge y no tiene peso ni puntaje. */
   esRefuerzo?: boolean
   /** Regla 40 (`puede_eliminar`/`motivo_no_eliminar`): con resultados o siendo base de una recuperación no se elimina. */

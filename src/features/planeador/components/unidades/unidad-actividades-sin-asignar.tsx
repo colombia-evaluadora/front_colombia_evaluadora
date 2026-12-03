@@ -21,8 +21,8 @@ import { useLinkActividadUnidad } from "@/features/planeador/api/mutations/link-
 import { useUpdatePuntajeActividadUnidad } from "@/features/planeador/api/mutations/update-puntaje-actividad-unidad"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import type { ModoValorActividad } from "@/features/planeador/components/unidades/columns-actividades-unidad"
-import { formatDate } from "@/features/planeador/lib/format-date"
-import { pluralizarRotulo, terminacionRotulo } from "@/features/planeador/lib/rotulo-gramatica"
+import { formatDate } from "@/features/academic-management/commons/utils/fechas"
+import { pluralizarRotulo, terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 interface ValoresContext {
   valores: Record<number, string>

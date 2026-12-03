@@ -35,7 +35,7 @@ import { PendingCreations } from "@/features/planeador/components/pending-creati
 import { createUnidadColumns } from "@/features/planeador/components/unidades/columns-unidades"
 import { useUnidadesFilters } from "@/features/planeador/hooks/use-planeador-filters"
 import { useInstrumentoFiltroOptions } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
-import { pluralizarRotulo, terminacionRotulo } from "@/features/planeador/lib/rotulo-gramatica"
+import { pluralizarRotulo, terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 import { planeadorUnidadesRoute } from "@/router"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"

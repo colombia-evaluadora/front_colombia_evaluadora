@@ -16,7 +16,7 @@ import {
 } from "@/components/layout/table-screen"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
-import { formatPersonShort } from "@/features/academic-management/curricular-references/utils/format-person"
+import { formatPersonShort } from "@/features/academic-management/commons/utils/persona"
 
 import { UnidadActividadesTab } from "@/features/planeador/components/unidades/unidad-actividades-tab"
 import { UnidadRubricasTab } from "@/features/planeador/components/unidades/unidad-rubricas-tab"
@@ -24,7 +24,7 @@ import { UnidadReporteView } from "@/features/planeador/components/unidades/unid
 import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
 import { esAjena } from "@/features/planeador/lib/docente-dueno"
 import { metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
-import { deArticuloRotulo, pluralizarRotulo } from "@/features/planeador/lib/rotulo-gramatica"
+import { deArticuloRotulo, pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { useRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
 import { metodoDeOpcion } from "@/features/planeador/components/forms/form-unidad-info-general"
 import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-rotulo-actividad-query"

@@ -38,6 +38,7 @@ interface UnidadActividadRow {
   /** Reglas 38/39 (sso V553/V492.4): 'S' si tiene resultados; "Eliminar" llega deshabilitado. */
   tiene_resultados?: "S" | "N" | null
   puede_desvincular?: boolean | null
+  motivo_no_desvincular?: string | null
   es_refuerzo?: boolean | null
   puede_eliminar?: boolean | null
   motivo_no_eliminar?: string | null
@@ -61,6 +62,7 @@ function toUnidadActividad(row: UnidadActividadRow): UnidadActividad {
     motivoNoEditable: motivoNoEditableDeFila(row),
     tieneResultados: tieneResultadosDeFila(row),
     puedeDesvincular: row.puede_desvincular ?? undefined,
+    motivoNoDesvincular: row.motivo_no_desvincular ?? null,
     esRefuerzo: row.es_refuerzo ?? undefined,
     puedeEliminar: row.puede_eliminar ?? undefined,
     motivoNoEliminar: row.motivo_no_eliminar ?? null,

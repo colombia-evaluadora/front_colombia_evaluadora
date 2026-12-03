@@ -20,7 +20,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { useNotify } from "@/components/notice/notice-context"
 import { useDataTable } from "@/hooks/use-data-table"
-import { useUser } from "@/lib/auth"
 import { getErrorMessage } from "@/lib/api-client"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
@@ -47,6 +46,9 @@ type Filtro = "todos" | "mios"
 
 const SIN_ERRORES: ErroresCriterio = { indicadores: [] }
 
+/** El backend decide la autoría (`es_propio`). */
+const esMio = (criterio: CriterioUnidad) => criterio.esPropio === true
+
 function formatoNota(valor: number | null | undefined): string {
   return valor == null ? "" : valor.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
@@ -60,7 +62,6 @@ export function UnidadRubricasTab({ unidad, rotuloUnidad }: { unidad: UnidadTema
   const rotulo = useRotuloUnidad(unidad, rotuloUnidad)
   const { notify } = useNotify()
   const soloEnLinea = useOnlineOnly()
-  const { data: usuario } = useUser()
   const { puedeCrear, puedeEditar, puedeEliminar } = usePlaneadorSoloLectura()
   const { data: valoraciones = [], isSuccess: valoracionesCargadas } = useUnidadValoracionesQuery(unidad.id)
   const { data: criterios = [], isPending, isError, error, refetch } = useUnidadCriteriosQuery(unidad.id)
@@ -76,17 +77,7 @@ export function UnidadRubricasTab({ unidad, rotuloUnidad }: { unidad: UnidadTema
 
   const sinEscala = valoracionesCargadas && valoraciones.length === 0
 
-  // La autoría la decide el backend con `created_by` (PK del usuario); se compara con la sesión.
-  const esMio = useCallback(
-    (criterio: CriterioUnidad) => {
-      if (criterio.createdBy == null) return false
-      const mios = [usuario?.id, usuario && "userId" in usuario ? usuario.userId : undefined]
-      return mios.some((id) => id != null && String(id) === criterio.createdBy)
-    },
-    [usuario],
-  )
-
-  const filas = useMemo(() => (filtro === "mios" ? criterios.filter(esMio) : criterios), [criterios, filtro, esMio])
+  const filas = useMemo(() => (filtro === "mios" ? criterios.filter(esMio) : criterios), [criterios, filtro])
 
   // Niveles de la escala con su rango; sin escala, los de los criterios guardados.
   const niveles = useMemo(
@@ -113,7 +104,7 @@ export function UnidadRubricasTab({ unidad, rotuloUnidad }: { unidad: UnidadTema
         onModificar: iniciarEdicion,
         onEliminar: setEliminando,
       }),
-    [niveles, esMio, puedeEditar, puedeEliminar, iniciarEdicion],
+    [niveles, puedeEditar, puedeEliminar, iniciarEdicion],
   )
 
   const { table } = useDataTable({

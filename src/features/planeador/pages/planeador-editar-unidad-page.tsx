@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
+import { enfocarPrimerError } from "@/features/academic-management/commons/utils/errores-backend"
 import {
   TableScreen,
   TableScreenBody,
@@ -41,7 +42,6 @@ import { esAjena } from "@/features/planeador/lib/docente-dueno"
 import {
   UNIDAD_ERRORES_MENSAJE,
   campoDeErrorBackend,
-  enfocarPrimerError,
   validarUnidadDraft,
 } from "@/features/planeador/lib/unidad-validaciones"
 

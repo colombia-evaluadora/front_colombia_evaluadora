@@ -37,8 +37,8 @@ function AccionesActividad({ actividad, options }: { actividad: UnidadActividad;
       icon: <LinkBreakIcon />,
       destructiva: true,
       disabled: !options.puedeEditar || actividad.puedeDesvincular === false,
-      // Motivo del backend (R39/R37) cuando existe; la regla no se duplica aquí.
-      motivo: actividad.motivoNoEditable ?? null,
+      // Motivo del backend (R39) cuando existe; la regla no se duplica aquí.
+      motivo: actividad.motivoNoDesvincular ?? null,
       onSelect: () => options.onDesvincular(actividad),
     },
     {

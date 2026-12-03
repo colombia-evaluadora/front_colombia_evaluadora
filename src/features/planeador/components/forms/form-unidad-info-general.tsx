@@ -43,7 +43,7 @@ import {
   articuloIndefinidoRotulo,
   deArticuloRotulo,
   pluralizarRotulo,
-} from "@/features/planeador/lib/rotulo-gramatica"
+} from "@/features/academic-management/commons/utils/rotulos"
 import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
 import { metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
 import {

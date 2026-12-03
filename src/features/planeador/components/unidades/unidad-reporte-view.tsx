@@ -5,16 +5,17 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { PrinterIcon, XIcon } from "@/components/ui/icons"
 import { LoadingLabel } from "@/components/offline/loading-label"
-import { formatPersonShort } from "@/features/academic-management/curricular-references/utils/format-person"
+import { formatPersonShort } from "@/features/academic-management/commons/utils/persona"
+import { ArchivoImage } from "@/features/files/components/archivo-image"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
 
 import { useUnidadReporteQuery, type UnidadReporte } from "@/features/planeador/api/query/use-unidad-reporte-query"
 import { toUnidadTematica, type UnidadRealRow } from "@/features/planeador/api/query/use-unidades-query"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
-import { formatDate } from "@/features/planeador/lib/format-date"
-import { formatoDecimal } from "@/features/planeador/lib/formato-decimal"
-import { deArticuloRotulo } from "@/features/planeador/lib/rotulo-gramatica"
+import { formatDate } from "@/features/academic-management/commons/utils/fechas"
+import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
+import { deArticuloRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 /** Estados derivados de la actividad (`fn_actividad_estado`): son cuatro fijos del dominio, no una lista editable. */
 const ESTADOS: Record<string, string> = {
@@ -53,8 +54,48 @@ interface ReporteReferente {
   enunciados?: { pk: number; texto: string }[] | null
 }
 
+interface ReporteMembrete {
+  establecimiento?: string | null
+  establecimiento_dane?: string | null
+  establecimiento_nit?: string | null
+  sede?: string | null
+  municipio?: string | null
+  departamento?: string | null
+  escudo_archivo?: number | string | null
+}
+
+/** Membrete (IMP.1): escudo, nombre del establecimiento y «DANE · NIT · Sede · Municipio»; lo que viene null se omite. */
+function MembreteReporte({ membrete, generado, generadoPor }: { membrete: ReporteMembrete; generado: string; generadoPor: string }) {
+  const escudo = membrete.escudo_archivo == null ? null : Number(membrete.escudo_archivo)
+  const datos = [
+    membrete.establecimiento_dane && `DANE ${membrete.establecimiento_dane}`,
+    membrete.establecimiento_nit && `NIT ${membrete.establecimiento_nit}`,
+    membrete.sede && `Sede ${membrete.sede}`,
+    membrete.municipio,
+  ].filter(Boolean)
+  return (
+    <div className="flex items-center gap-4 border-b pb-3">
+      {escudo != null && Number.isFinite(escudo) && (
+        <ArchivoImage archivoId={escudo} alt="Escudo del establecimiento" className="size-16 shrink-0" fallback={null} />
+      )}
+      <div className="flex-1">
+        {membrete.establecimiento && <p className="text-base font-bold">{membrete.establecimiento}</p>}
+        {datos.length > 0 && <p className="text-xs">{datos.join(" · ")}</p>}
+      </div>
+      <p className="text-right text-xs">{`Generado el ${generado}${generadoPor ? ` por ${generadoPor}` : ""}`}</p>
+    </div>
+  )
+}
+
 function diaMes(fecha: string | null | undefined): string {
   return fecha ? formatDate(fecha).slice(0, 5) : ""
+}
+
+/** «dd/mm/aaaa · hh:mm» a partir de `generadoEn` del backend (o la hora local si no viene). */
+function formatoGenerado(valor: unknown, respaldo: Date): string {
+  const fecha = typeof valor === "string" && !Number.isNaN(new Date(valor).getTime()) ? new Date(valor) : respaldo
+  const dos = (n: number) => String(n).padStart(2, "0")
+  return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}/${fecha.getFullYear()} · ${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`
 }
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -93,7 +134,7 @@ interface UnidadReporteViewProps {
 export function UnidadReporteView({ unidadId, rotuloUnidad, rotuloEjecucionPlural, onClose }: UnidadReporteViewProps) {
   const { data: reporte, isPending, isError, error } = useUnidadReporteQuery(unidadId)
   const { data: usuario } = useUser()
-  const generado = useMemo(() => new Date().toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }), [])
+  const ahora = useMemo(() => new Date(), [])
 
   return createPortal(
     <div
@@ -138,8 +179,8 @@ export function UnidadReporteView({ unidadId, rotuloUnidad, rotuloEjecucionPlura
             reporte={reporte}
             rotuloUnidad={rotuloUnidad}
             rotuloEjecucionPlural={rotuloEjecucionPlural}
-            generadoPor={formatPersonShort(usuario?.name)}
-            generado={generado}
+            generadoPor={typeof reporte.generadoPor === "string" ? reporte.generadoPor : formatPersonShort(usuario?.name)}
+            generado={formatoGenerado(reporte.generadoEn, ahora)}
           />
         )}
       </div>
@@ -166,6 +207,7 @@ function Hoja({
   const criterios = (reporte.criterios ?? []) as ReporteCriterio[]
   const actividades = (reporte.actividades ?? []) as ReporteActividad[]
   const soloLoPropio = reporte.soloLoPropio === true
+  const membrete = (reporte.membrete ?? {}) as ReporteMembrete
   const inicio = reporte.inicioPlaneacion as string | null | undefined
   const cierre = reporte.cierrePlaneacion as string | null | undefined
   const esFormativo = unidad.calculoDefinitiva === "" || unidad.calculoDefinitiva == null
@@ -176,16 +218,10 @@ function Hoja({
 
   return (
     <article className="hoja mx-auto flex max-w-[210mm] flex-col gap-5 bg-white p-8 text-black shadow">
-      <header className="flex items-start justify-between gap-4 border-b pb-3">
-        <div>
-          <p className="text-xs tracking-wide uppercase">{rotuloUnidad}</p>
-          <h1 className="text-xl font-bold">{unidad.nombre}</h1>
-        </div>
-        <p className="text-right text-xs">
-          {`Generado el ${generado}`}
-          <br />
-          {`por ${generadoPor}`}
-        </p>
+      <MembreteReporte membrete={membrete} generado={generado} generadoPor={generadoPor} />
+      <header className="border-b pb-3">
+        <p className="text-xs tracking-wide uppercase">{rotuloUnidad}</p>
+        <h1 className="text-xl font-bold">{unidad.nombre}</h1>
       </header>
 
       {soloLoPropio && (

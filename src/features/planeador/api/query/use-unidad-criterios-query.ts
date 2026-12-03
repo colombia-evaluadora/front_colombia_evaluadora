@@ -36,7 +36,8 @@ interface UnidadCriterioRow {
   niveles: UnidadCriterioNivelRow[]
   active?: boolean
   /** PK_TUSUARIO del autor como texto (CREATED_BY). */
-  created_by?: string | null
+  /** El backend marca si el autor es quien consulta. */
+  es_propio?: boolean | null
   autor?: string | null
   /** QA 71: autor o no docente puro. Ausente en eval-col anteriores al fix. */
   puede_gestionar?: boolean | null
@@ -61,7 +62,7 @@ function toCriterioUnidad(row: UnidadCriterioRow): CriterioUnidad {
       })),
     puedeGestionar: row.puede_gestionar ?? undefined,
     autor: row.autor ?? null,
-    createdBy: row.created_by ?? null,
+    esPropio: row.es_propio ?? undefined,
     actividadesAsociadas: row.actividades_asociadas ?? undefined,
     conResultados: row.con_resultados ?? undefined,
     motivoNoGestionable: row.motivo_no_gestionable ?? null,
