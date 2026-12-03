@@ -17,27 +17,32 @@ import { OrientacionesTab } from "@/features/establishment/institution/component
 import { HerramientasTab } from "@/features/establishment/institution/components/herramientas/herramientas-tab"
 import { VinculosTab } from "@/features/establishment/institution/components/vinculos/vinculos-tab"
 import { EstablishmentsDataTable } from "@/features/establishment/institution/components/table/table-establishments"
-import { useAccesoGestion } from "@/features/establishment/institution/hooks/use-acceso-gestion"
+import { useAccesoPestana } from "@/features/establishment/institution/hooks/use-acceso-pestana"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
 /**
  * Vista Establecimientos con sus pestañas (informe, 2, 2.3, 2.4 y 2.5). Orientaciones, Vínculos de participación
- * y Herramientas externas solo para el Administrador y el Gestor administrativo del establecimiento y el Superadministrador.
+ * y Herramientas externas se ven según el menú de permisos de cada una (Configuración de roles y menús): de base,
+ * el Administrador y el Gestor administrativo del establecimiento, y el Superadministrador en consulta.
  */
 export function EstablishmentsPage() {
   const search = establishmentsRoute.useSearch()
   const navigate = establishmentsRoute.useNavigate()
-  const acceso = useAccesoGestion()
+  const orientaciones = useAccesoPestana("orientaciones")
+  const vinculos = useAccesoPestana("vinculos")
+  const herramientas = useAccesoPestana("herramientas")
+  const visible = { orientaciones: orientaciones.visible, vinculos: vinculos.visible, herramientas: herramientas.visible }
   // Un EE nace con su rector: crearlo es del Superadministrador o del nivel territorial con Eliminar.
   const { puedeEliminar } = useMenuPermission("ESTABLECIMIENTO", { onlineOnlyWrites: true })
   const { data: puedeGestionarDirectivos } = usePuedeGestionarEstablecimientosQuery()
 
-  const tab: PestanaEstablecimientos | undefined = acceso.visible ? search.tab : undefined
+  // Una pestaña sin permiso en la URL vuelve a la lista.
+  const tab: PestanaEstablecimientos | undefined = search.tab && visible[search.tab] ? search.tab : undefined
   // El Superadministrador ve el número del establecimiento que eligió.
-  const eligio = !acceso.esSuperAdmin || search.ee != null
+  const eligio = !orientaciones.esSuperAdmin || search.ee != null
   const { data: pendientes = 0 } = useOrientacionesPendientesQuery(
-    acceso.esSuperAdmin ? search.ee : undefined,
-    acceso.visible && eligio,
+    orientaciones.esSuperAdmin ? search.ee : undefined,
+    orientaciones.visible && eligio,
   )
 
   const cambiarPestana = (value: string) =>
@@ -64,15 +69,15 @@ export function EstablishmentsPage() {
         >
           <TabsList className="border-b-0">
             <TabsTrigger value="establecimientos">Establecimientos</TabsTrigger>
-            {acceso.visible ? (
+            {orientaciones.visible ? (
               <TabsTrigger value="orientaciones">
                 {pendientes > 0 ? `Orientaciones (${pendientes})` : "Orientaciones"}
               </TabsTrigger>
             ) : null}
-            {acceso.visible ? (
+            {vinculos.visible ? (
               <TabsTrigger value="vinculos">Vínculos de participación</TabsTrigger>
             ) : null}
-            {acceso.visible ? (
+            {herramientas.visible ? (
               <TabsTrigger value="herramientas">Herramientas externas</TabsTrigger>
             ) : null}
           </TabsList>
@@ -81,9 +86,9 @@ export function EstablishmentsPage() {
     </>
   )
 
-  if (tab === "orientaciones") return <OrientacionesTab encabezado={encabezado} acceso={acceso} />
-  if (tab === "vinculos") return <VinculosTab encabezado={encabezado} acceso={acceso} />
-  if (tab === "herramientas") return <HerramientasTab encabezado={encabezado} acceso={acceso} />
+  if (tab === "orientaciones") return <OrientacionesTab encabezado={encabezado} acceso={orientaciones} />
+  if (tab === "vinculos") return <VinculosTab encabezado={encabezado} acceso={vinculos} />
+  if (tab === "herramientas") return <HerramientasTab encabezado={encabezado} acceso={herramientas} />
 
   return (
     <EstablishmentsDataTable

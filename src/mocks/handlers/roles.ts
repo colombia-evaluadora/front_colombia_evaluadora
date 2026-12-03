@@ -404,6 +404,31 @@ export const rolesHandlers = [
       })
     }
 
+    // Menús ocultos de las pestañas de Establecimientos (SSO V571.4): el sembrado los da completos al Administrador y
+    // al Gestor administrativo del establecimiento; el Superadministrador ve todos los menús, pero sin escritura.
+    const gestionaEstablecimiento = user?.roles.some((rol) =>
+      ["CEVAL-RECTOR", "CEVAL-JEFE_SISTEMA_ESTABLECIMIENTO"].includes(rol),
+    )
+    if (user && (gestionaEstablecimiento || user.roles.includes("CEVAL-SUPER_ADMINISTRADOR"))) {
+      const escribe = Boolean(gestionaEstablecimiento)
+      for (const [i, [codigo, nombre]] of [
+        ["ORIENTACIONES_RECIBIDAS", "Orientaciones recibidas"],
+        ["VINCULOS_PARTICIPACION", "Vínculos de participación"],
+        ["HERRAMIENTAS_EXTERNAS", "Herramientas externas"],
+      ].entries()) {
+        permisos.push({
+          pk_tmenu: 9003 + i,
+          codigo,
+          nombre,
+          path: "/app/establecimiento-educativo/general",
+          puede_crear: escribe,
+          puede_editar: escribe,
+          puede_eliminar: escribe,
+          puede_ver: true,
+        })
+      }
+    }
+
     // El Coordinador recibe el Planeador con todos los permisos, igual que en
     // testv2 (`permisos-menu` le da editar). Aun así lo ve en solo lectura:
     // lo decide el rol, ver `usePlaneadorSoloLectura`.

@@ -22,13 +22,13 @@ import { DialogDetalleOrientacion } from "@/features/establishment/institution/c
 import { DialogResponderOrientacion } from "@/features/establishment/institution/components/orientaciones/dialog-responder-orientacion"
 import { SelectorEstablecimiento } from "@/features/establishment/institution/components/selector-establecimiento"
 import { SearchOrientaciones } from "@/features/establishment/institution/components/orientaciones/search-orientaciones"
-import type { AccesoGestion } from "@/features/establishment/institution/hooks/use-acceso-gestion"
+import type { AccesoPestana } from "@/features/establishment/institution/hooks/use-acceso-pestana"
 import { useOrientacionesFilters } from "@/features/establishment/institution/hooks/use-orientaciones-filters"
 
 interface OrientacionesTabProps {
   /** Título y pestañas de la vista: los pone la página. */
   encabezado: ReactNode
-  acceso: AccesoGestion
+  acceso: AccesoPestana
 }
 
 /**
@@ -66,7 +66,7 @@ export function OrientacionesTab({ encabezado, acceso }: OrientacionesTabProps) 
   const columns = createOrientacionesColumns({
     onVer: (o) => verDetalle(o.id),
     onResponder: setPorResponder,
-    puedeResponder: acceso.puedeGuardar,
+    puedeResponder: acceso.puedeEditar,
   })
 
   const { table } = useDataTable({
@@ -134,7 +134,7 @@ export function OrientacionesTab({ encabezado, acceso }: OrientacionesTabProps) 
       <DialogDetalleOrientacion
         id={search.orientacion}
         onClose={() => verDetalle(undefined)}
-        puedeResponder={acceso.puedeGuardar}
+        puedeResponder={acceso.puedeEditar}
         onResponder={(o) => {
           verDetalle(undefined)
           setPorResponder(o)
