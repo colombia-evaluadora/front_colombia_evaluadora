@@ -25,12 +25,12 @@ import {
 } from "@/features/establishment/institution/components/herramientas/columns-herramientas"
 import { DialogProveedor } from "@/features/establishment/institution/components/herramientas/dialog-proveedor"
 import { DialogQuitarProveedor } from "@/features/establishment/institution/components/herramientas/dialog-quitar-proveedor"
-import type { AccesoGestion } from "@/features/establishment/institution/hooks/use-acceso-gestion"
+import type { AccesoPestana } from "@/features/establishment/institution/hooks/use-acceso-pestana"
 
 interface HerramientasTabProps {
   /** Título y pestañas de la vista: los pone la página. */
   encabezado: ReactNode
-  acceso: AccesoGestion
+  acceso: AccesoPestana
 }
 
 const TEXTO_ORDEN: Record<string, (h: HerramientaExterna) => string> = {
@@ -74,7 +74,9 @@ export function HerramientasTab({ encabezado, acceso }: HerramientasTabProps) {
     onConfigurar: setConfigurando,
     onModificar: setConfigurando,
     onQuitar: setQuitando,
-    puedeGuardar: acceso.puedeGuardar,
+    puedeConfigurar: acceso.puedeCrear,
+    puedeModificar: acceso.puedeEditar,
+    puedeQuitar: acceso.puedeEliminar,
   })
 
   const { table } = useDataTable({

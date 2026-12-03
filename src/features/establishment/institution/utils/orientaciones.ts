@@ -23,9 +23,6 @@ export function fechaCorta(value: string | null | undefined): string {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : "—"
 }
 
-/** Roles del token que ven la pestaña (informe, 2.3). El backend lo vuelve a exigir. */
-export const ROLES_GESTION_ESTABLECIMIENTO = ["CEVAL-RECTOR", "CEVAL-JEFE_SISTEMA_ESTABLECIMIENTO"] as const
-
 /** «Enviada el 02/05/2027 por Supervisor territorial»: la bajada de los dos modales. */
 export function enviadaTexto(orientacion: Pick<OrientacionRecibida, "fechaEnvio" | "enviadaPor">) {
   return `Enviada el ${fechaCorta(orientacion.fechaEnvio)} por ${orientacion.enviadaPor}`
