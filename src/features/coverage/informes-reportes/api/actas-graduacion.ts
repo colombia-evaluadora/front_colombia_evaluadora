@@ -24,6 +24,8 @@ export interface ActaGraduacion {
   folio: number
   graduados: number
   emitida: boolean
+  /** Sin resolución de aprobación o sin Secretario(a): por qué no se puede generar (C.4.ACT.2). */
+  motivoSinGenerar: string | null
 }
 
 export interface GraduadoActa {
