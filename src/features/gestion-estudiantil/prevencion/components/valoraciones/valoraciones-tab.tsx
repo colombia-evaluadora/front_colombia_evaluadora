@@ -62,6 +62,8 @@ export function ValoracionesTab({ tabs }: Props) {
         else irValoracion(fila.id)
       } else if (accion === "gestionar") {
         if (fila.fk_gestion_alerta != null) irGestionAlerta(fila.fk_gestion_alerta)
+      } else if (accion === "iniciar-alternativa") {
+        dialogos.abrir({ dialogo: "iniciar-alternativa", valoracionId: fila.id, estudiante })
       } else if (accion === "anular-valoracion") {
         dialogos.abrir({ dialogo: "anular-valoracion", valoracionId: fila.id, estudiante })
       } else if (planId != null) {

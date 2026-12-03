@@ -90,7 +90,7 @@ export interface RetirarLoteInput {
 export function useRetirarLote() {
   return useMutacionLote(async (v: RetirarLoteInput) =>
     toResultados(
-      await evalCol.postRows<ResultadoRow>(`${BASE}/retirar`, {
+      await evalCol.postWriteRows<ResultadoRow>(`${BASE}/retirar`, {
         IDS: ids(v.matriculaIds),
         FECHA_RETIRO: v.fecha,
         FK_TLV_MOTIVO_RETIRO: v.motivoRetiroId,
@@ -186,7 +186,7 @@ export interface ReingresarLoteInput {
 export function useReingresarLote() {
   return useMutacionLote(async (v: ReingresarLoteInput) =>
     toResultados(
-      await evalCol.postRows<ResultadoRow>(`${BASE}/reingresar`, {
+      await evalCol.postWriteRows<ResultadoRow>(`${BASE}/reingresar`, {
         FECHA_REINGRESO: v.fecha,
         OBSERVACION: v.observacion || null,
         MATRICULAS: v.matriculas.map((m) => ({ ID: Number(m.matriculaId), FK_TGRUPO: m.grupoId })),
@@ -307,7 +307,7 @@ export interface CambiarGrupoLoteInput {
 export function useCambiarGrupoLote() {
   return useMutacionLote(async (v: CambiarGrupoLoteInput) =>
     toResultados(
-      await evalCol.postRows<ResultadoRow>(`${BASE}/cambiar-grupo`, {
+      await evalCol.postWriteRows<ResultadoRow>(`${BASE}/cambiar-grupo`, {
         IDS: ids(v.matriculaIds),
         FK_TGRUPO: v.grupoId,
         EMPAREJAMIENTO: toEmparejamientoBody(v.emparejamiento),
@@ -485,7 +485,7 @@ export function useGenerarCarnes() {
 
 export interface PreviaPaquete {
   documentoIdentidad: boolean
-  /** Qué boletín entra (o el certificado del año anterior en Preescolar); null si ninguno. */
+  /** Qué boletín entra (en Preescolar, el informe formativo); null si ningún período empezó. El certificado del año anterior no cuenta. */
   boletin: string | null
   hojaFirmada: boolean
 }
@@ -503,10 +503,14 @@ export function usePreviaPaqueteQuery(matriculaId: string) {
   })
 }
 
+/** A quién se entrega el paquete; sale en la hoja de contenido (C.1.DOC.6). */
+export type ParaPaquete = "SECRETARIA" | "AUDITORIA"
+
 export function useGenerarPaquete() {
   return useMutation({
-    mutationFn: (matriculaId: string) =>
-      // reporting-service (V724.3): un solo PDF con portada y los soportes anexados.
-      reporte("matricula-paquete-soporte", { IDS: [Number(matriculaId)] }),
+    mutationFn: (v: { matriculaId: string; para: ParaPaquete }) =>
+      // reporting-service (V282: /matricula/paquete-soporte): hoja de contenido y detrás
+      // el documento de identidad, el boletín del período (sin QR) y la hoja firmada.
+      reporte("matricula-paquete-soporte", { IDS: [Number(v.matriculaId)], PARA: v.para }),
   })
 }

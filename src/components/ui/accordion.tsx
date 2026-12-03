@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
 
 import { cn } from "@/lib/utils"
@@ -23,9 +24,20 @@ function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
   )
 }
 
-function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.Trigger.Props) {
+function AccordionTrigger({
+  className,
+  children,
+  accion,
+  ...props
+}: AccordionPrimitive.Trigger.Props & {
+  /**
+   * Acción de la cabecera, a la derecha y fuera del botón que pliega (p. ej. «Agregar planta física»,
+   * CLAUDE.md §13): un botón no puede ir dentro de otro.
+   */
+  accion?: ReactNode
+}) {
   return (
-    <AccordionPrimitive.Header className="flex">
+    <AccordionPrimitive.Header className="group/accordion-header flex">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
@@ -44,6 +56,12 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
           className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
         />
       </AccordionPrimitive.Trigger>
+      {accion ? (
+        // Misma línea inferior que el disparador cuando la sección está desplegada.
+        <div className="flex items-center border-b border-transparent bg-table-screen-title pr-4 group-has-aria-expanded/accordion-header:border-b-border">
+          {accion}
+        </div>
+      ) : null}
     </AccordionPrimitive.Header>
   )
 }

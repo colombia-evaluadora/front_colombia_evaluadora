@@ -1,3 +1,4 @@
+import { curricularReferenceKeys } from "@/features/academic-management/curricular-references/api/query-keys"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import type { MutationConfig } from "@/lib/react-query"
@@ -15,7 +16,7 @@ export function useCreate({ mutationConfig }: UseCreateOptions = {}) {
     mutationFn: create,
     ...mutationConfig,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: ["curricular-references"] })
+      queryClient.invalidateQueries({ queryKey: curricularReferenceKeys.lista })
       mutationConfig?.onSuccess?.(...args)
     },
   })

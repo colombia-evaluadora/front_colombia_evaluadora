@@ -10,11 +10,11 @@ import {
   type WriteResultResponse,
 } from "@/features/establishment/academic-period/api/utils/extract-write-result"
 import { resolveGradoSiguienteId } from "@/features/establishment/academic-period/api/mutations/resolve-grado-siguiente"
-import { invalidateGradeRelated } from "./invalidate"
+import { invalidateGradeRelated, relatedKeys } from "./invalidate"
 import { toRecesosBody } from "@/features/establishment/academic-period/utils/recesos"
 
 // `fn_grado_crear` (id_query 57); `gradoSiguiente` se resuelve a PK.
-async function createGrade(input: CreateGradeRequest, _req?: AxiosRequestConfig): Promise<{ id: number }> {
+async function createGrade(input: CreateGradeRequest, req?: AxiosRequestConfig): Promise<{ id: number }> {
   const fkGradoSiguiente = await resolveGradoSiguienteId(input.gradoSiguiente)
   const raw = await api.post<WriteResultResponse>("/eval-col/grados", {
     FK_PERIODO: input.academicPeriodId,
@@ -28,7 +28,7 @@ async function createGrade(input: CreateGradeRequest, _req?: AxiosRequestConfig)
     HORA_FIN: input.personalizarHorario ? input.horaFin : null,
     BLOQUES: input.personalizarHorario ? input.bloques : null,
     RECESOS: input.personalizarHorario ? toRecesosBody(input.recesos) : [],
-  })
+  }, req)
   return { id: extractWriteResultId(raw) }
 }
 
@@ -53,7 +53,7 @@ export function useCreateGrade({ mutationConfig }: UseCreateGradeOptions = {}) {
 const createGradeCola = encolable({
   kind: "establecimiento.createGrade",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Create grade", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Crear grado", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.grade,
   send: createGrade,
 })

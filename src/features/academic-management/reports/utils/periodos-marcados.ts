@@ -13,11 +13,13 @@ export function marcaKey(matriculaId: number, periodoId: number): string {
   return `${matriculaId}:${periodoId}`
 }
 
-/** Solo un período real admite marca: el Final se calcula al vuelo (no se
- *  consolida ni tiene boletín) y las filas "requerido" son períodos que
- *  todavía no tienen notas. */
-export function filaMarcable(fila: FilaInforme): boolean {
-  return fila.modoPeriodo === "real"
+/** Un período real admite marca; las filas "requerido" son períodos que
+ *  todavía no tienen notas. El Final se calcula al vuelo y no se consolida,
+ *  pero en preescolar SÍ tiene boletín (el informe narrativo final): con
+ *  `conFinalPreescolar` su fila cualitativa también cuenta. */
+export function filaMarcable(fila: FilaInforme, conFinalPreescolar = false): boolean {
+  if (fila.modoPeriodo === "real") return true
+  return conFinalPreescolar && fila.modoPeriodo === "final" && fila.formato === "cualitativo"
 }
 
 export interface ObjetivoPeriodo {
@@ -50,10 +52,12 @@ export function resolverObjetivos(
   seleccionados: Set<number>,
   marcas: MarcasPeriodo,
   porDefecto: PorDefecto,
+  /** El boletín cuenta el Final de preescolar como un período más; guardar no. */
+  conFinalPreescolar = false,
 ): ObjetivosResueltos {
   const realesPorMatricula = new Map<number, number[]>()
   for (const fila of filas) {
-    if (!seleccionados.has(fila.matriculaId) || !filaMarcable(fila)) continue
+    if (!seleccionados.has(fila.matriculaId) || !filaMarcable(fila, conFinalPreescolar)) continue
     const reales = realesPorMatricula.get(fila.matriculaId) ?? []
     if (!reales.includes(fila.periodoId)) reales.push(fila.periodoId)
     realesPorMatricula.set(fila.matriculaId, reales)

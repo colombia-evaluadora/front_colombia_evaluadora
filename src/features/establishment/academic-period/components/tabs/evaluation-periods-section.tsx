@@ -65,12 +65,12 @@ function TabFallback() {
 const TABS: { value: string; label: string }[] = [
   { value: "general", label: "General" },
   { value: "evaluacion", label: "Períodos de evaluación" },
-  { value: "calendario", label: "Calendario" },
   { value: "promocion", label: "Criterios de promoción" },
   { value: "criterios", label: "Criterios de evaluación" },
   { value: "escalas", label: "Escalas de valoración" },
   { value: "grados", label: "Grados" },
   { value: "asignaciones", label: "Asignaciones académicas" },
+  { value: "calendario", label: "Calendario académico" },
 ]
 
 const PANEL_BASE = "pt-5"

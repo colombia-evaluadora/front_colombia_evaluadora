@@ -9,6 +9,7 @@ import type {
   PromotionCriteria,
 } from "@/features/establishment/academic-period/api/types/promotion-criteria"
 import { academicPeriodKeys } from "@/features/establishment/academic-period/api/query-keys"
+import { NORM_REQUIREMENTS } from "@/features/establishment/academic-period/api/schema"
 
 interface UpdatePromotionCriteriaInput {
   academicPeriodId: number
@@ -43,8 +44,9 @@ function toPromotionCriteriaRequest(gradeId: number | undefined, values: Promoti
     // es JSONB (objetos con nombre/tipoId/...) y se stringifica.
     OBLIGATORIAS: values.requiredSubjects,
     REQUISITO_COMPLEMENTARIA: values.complementaryRequired ? "S" : "N",
-    REQUISITOS_NORMA: values.normRequirements,
+    REQUISITOS_NORMA: NORM_REQUIREMENTS.map((r) => r.code),
     REQUISITOS_PROPIOS: values.ownRequirements.map((r) => r.trim()),
+    EXIGIR_COMPLEMENTARIA_PROMOVER: values.complementaryForPromotion ? "S" : "N",
   }
 }
 
@@ -82,7 +84,28 @@ export function useUpdatePromotionCriteria({
 const updatePromotionCriteriaCola = encolable({
   kind: "establecimiento.updatePromotionCriteria",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update promotion criteria", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Modificar criterios de promoción", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.promotionCriteria.all],
   send: updatePromotionCriteria,
 })
+
+// Regla 105: cambiar el nombre de un requisito propio conserva lo marcado por estudiante
+// (`PUT /criterio-promocion/requisitos/:ID`). Se guarda al momento, fuera del formulario.
+async function renameGradeRequirement({ id, name }: { id: number; name: string }) {
+  return api.put(`/eval-col/criterio-promocion/requisitos/${id}`, { NOMBRE: name.trim() })
+}
+
+export function useRenameGradeRequirement({
+  mutationConfig,
+}: { mutationConfig?: MutationConfig<typeof renameGradeRequirement> } = {}) {
+  const queryClient = useQueryClient()
+  const { onSuccess, ...rest } = mutationConfig ?? {}
+  return useMutation({
+    mutationFn: renameGradeRequirement,
+    ...rest,
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: academicPeriodKeys.promotionCriteria.all })
+      onSuccess?.(...args)
+    },
+  })
+}

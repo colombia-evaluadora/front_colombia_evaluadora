@@ -9,7 +9,7 @@ import type {
   UpdateRatingScaleRequest,
 } from "@/features/establishment/academic-period/api/types/rating-scales"
 import { resolveRatingScaleRefs } from "@/features/establishment/academic-period/api/mutations/resolve-rating-scale-refs"
-import { invalidateRatingScaleRelated } from "./invalidate"
+import { invalidateRatingScaleRelated, relatedKeys } from "./invalidate"
 
 interface UpdateRatingScaleInput {
   codigo: number
@@ -23,8 +23,9 @@ async function updateRatingScale({
   academicPeriodId,
   values,
 }: UpdateRatingScaleInput, req?: AxiosRequestConfig): Promise<MutationResult> {
-  await api.put(`/eval-col/escalas/${codigo}`, undefined, req)
+  // Resolver antes de borrar: si falla, la escala no queda borrada sin recrear.
   const [refs] = await resolveRatingScaleRefs([values])
+  await api.put(`/eval-col/escalas/${codigo}`, undefined, req)
   return api.post("/eval-col/escalas", {
     ACADEMIC_PERIOD_ID: academicPeriodId,
     TEACHING_LEVEL_IDS: values.teachingLevelIds,
@@ -65,7 +66,7 @@ export function useUpdateRatingScale({ mutationConfig }: UseUpdateRatingScaleOpt
 const updateRatingScaleCola = encolable({
   kind: "establecimiento.updateRatingScale",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update rating scale", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Modificar escala de valoración", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.ratingScale,
   send: updateRatingScale,
 })

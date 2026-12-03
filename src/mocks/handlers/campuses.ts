@@ -14,6 +14,7 @@ import { ZONES } from "@/mocks/db/catalogs/establishment"
 
 import type { Campus, CampusStatus } from "@/features/establishment/campuses/api/types/campus"
 import type { InfluenceArea } from "@/features/establishment/campuses/lib/geo"
+import type { CampusConditionsRow } from "@/features/establishment/campuses/lib/conditions"
 import { env } from "@/config/env"
 import type { RealCampusRow } from "@/features/establishment/campuses/api/query/use-campuses"
 import type { RealCampusDetailRow } from "@/features/establishment/campuses/api/query/use-campus"
@@ -168,6 +169,36 @@ function applyBody(campus: Campus, body: CampusBody): Campus {
   }
 }
 
+/** TIC guardadas por sede, como el JSON del SSO (en memoria: recargar las borra). */
+const ticDb = new Map<number, Record<string, unknown>>()
+
+/** Condiciones guardadas por sede (en memoria: recargar las borra). */
+const condicionesDb = new Map<number, Omit<CampusConditionsRow, "no_oficial">>()
+
+const condicionesVacias = (): Omit<CampusConditionsRow, "no_oficial"> => ({
+  fk_tlv_estado_infraestructura: null,
+  rampas_accesibles: null,
+  acceso_seguro: null,
+  encerramiento: null,
+  espacios_recreativos: null,
+  bibliotecas_publicas: null,
+  biblioteca_escolar: null,
+  huerta_escolar: null,
+  bienestar_estudiantil: null,
+  bienestar_docente: null,
+  zonas_riesgo: [],
+  servicios: [],
+  laboratorios: [],
+  jornadas_complementarias: [],
+  plantas_fisicas: [],
+})
+
+/** Sector No oficial del establecimiento (el SSO lo deriva de la naturaleza jurídica). */
+const esNoOficial = (establishmentId: number | undefined) =>
+  (establishmentsRowsDb.find((e) => e.id === establishmentId)?.sector ?? "").toLowerCase() === "no oficial"
+
+const establecimientoDeSede = (campusId: number) => campusDetailsDb.get(campusId)?.establishmentId
+
 export const campusHandlers = [
   // Geocodificador (Nominatim): con mocks no se sale a internet. Una dirección con
   // "sin mapa" no se encuentra; el resto cae cerca de Valledupar.
@@ -181,7 +212,10 @@ export const campusHandlers = [
   // Antes de `/sedes/:id`: MSW usa la primera ruta que coincide. En el mock se puede crear en todos.
   http.get("*/api/eval-col/establecimientos/sedes/establecimientos-disponibles", async () => {
     await delay(150)
-    return HttpResponse.json({ rows: establishmentsRowsDb.map((e) => ({ id: e.id, name: e.name })) })
+    return HttpResponse.json({
+      // En el mock todos registraron su página web (TIC, pregunta 62).
+      rows: establishmentsRowsDb.map((e) => ({ id: e.id, name: e.name, no_oficial: esNoOficial(e.id), pagina_web: true })),
+    })
   }),
 
   http.get("*/api/establishments/campuses/options", async () => {
@@ -346,6 +380,66 @@ export const campusHandlers = [
       activities: body.activities,
     })
     return HttpResponse.json({ rows: [{ pk_sede_especialidad: id }] })
+  }),
+
+  // Condiciones de la sede y otras plantas físicas (sso V449): reemplazo total, como el SSO.
+  http.get("*/api/eval-col/establecimientos/sedes/:id/condiciones", async ({ params }) => {
+    await delay(150)
+    const id = Number(params.id)
+    const guardadas = condicionesDb.get(id)
+    return HttpResponse.json({ rows: [{ ...condicionesVacias(), ...guardadas, no_oficial: esNoOficial(establecimientoDeSede(id)) }] })
+  }),
+  http.put("*/api/eval-col/establecimientos/sedes/:id/condiciones", async ({ params, request }) => {
+    await delay(200)
+    const id = Number(params.id)
+    const body = (await request.json()) as Record<string, unknown>
+    const plantas = (body.PLANTAS_FISICAS as string[] | null) ?? []
+    if (plantas.length > 0 && !esNoOficial(establecimientoDeSede(id))) {
+      return HttpResponse.json(
+        { message: "Otras plantas físicas solo se registran en establecimientos del sector No oficial." },
+        { status: 400 },
+      )
+    }
+    condicionesDb.set(id, {
+      fk_tlv_estado_infraestructura: (body.ESTADO_INFRAESTRUCTURA as number | null) ?? null,
+      rampas_accesibles: (body.RAMPAS_ACCESIBLES as boolean | null) ?? null,
+      acceso_seguro: (body.ACCESO_SEGURO as boolean | null) ?? null,
+      encerramiento: (body.ENCERRAMIENTO as boolean | null) ?? null,
+      espacios_recreativos: (body.ESPACIOS_RECREATIVOS as boolean | null) ?? null,
+      bibliotecas_publicas: (body.BIBLIOTECAS_PUBLICAS as boolean | null) ?? null,
+      biblioteca_escolar: (body.BIBLIOTECA_ESCOLAR as boolean | null) ?? null,
+      huerta_escolar: (body.HUERTA_ESCOLAR as boolean | null) ?? null,
+      bienestar_estudiantil: (body.BIENESTAR_ESTUDIANTIL as boolean | null) ?? null,
+      bienestar_docente: (body.BIENESTAR_DOCENTE as boolean | null) ?? null,
+      zonas_riesgo: (body.ZONAS_RIESGO as number[] | null) ?? [],
+      servicios: (body.SERVICIOS as number[] | null) ?? [],
+      laboratorios: (body.LABORATORIOS as number[] | null) ?? [],
+      jornadas_complementarias: (body.JORNADAS_COMPLEMENTARIAS as number[] | null) ?? [],
+      plantas_fisicas: plantas,
+    })
+    return HttpResponse.json({ rows: [{ pk_sede: id }] })
+  }),
+
+  // TIC de la sede (sso V449): el JSON del formulario, con reemplazo total. Niveles de ejemplo: primaria y media.
+  http.get("*/api/eval-col/establecimientos/sedes/:id/tic", async ({ params }) => {
+    await delay(150)
+    const id = Number(params.id)
+    return HttpResponse.json({
+      rows: [
+        {
+          tic: ticDb.get(id) ?? {},
+          niveles_ofrecidos: [9441, 9443],
+          pagina_web: true,
+          no_oficial: esNoOficial(establecimientoDeSede(id)),
+        },
+      ],
+    })
+  }),
+  http.put("*/api/eval-col/establecimientos/sedes/:id/tic", async ({ params, request }) => {
+    await delay(200)
+    const body = (await request.json()) as { TIC: string }
+    ticDb.set(Number(params.id), JSON.parse(body.TIC) as Record<string, unknown>)
+    return HttpResponse.json({ rows: [{ pk_sede: Number(params.id) }] })
   }),
 
   http.put("*/api/eval-col/establecimientos/sedes/:id/estado", async ({ params, request }) => {

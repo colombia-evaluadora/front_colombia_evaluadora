@@ -9,6 +9,7 @@ import { paths } from "@/config/paths"
 import { FileTextIcon, InfoIcon, PencilIcon } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { FichaDatos, type DatoFicha } from "@/components/ficha-datos"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -26,100 +27,67 @@ import { useCurricularReferenceQuery } from "@/features/academic-management/curr
 import {
   curricularReferenceStatusBadge,
   curricularReferenceStatusLabel,
+  formatLastModifiedDate,
   toSentenceCase,
 } from "@/features/academic-management/curricular-references/api/ui-mappings"
 import { ManageCurricularReferenceDialog } from "@/features/academic-management/curricular-references/components/dialogs/dialog-manage"
 import { useEducationLevelsQuery } from "@/features/academic-management/curricular-references/api/query/use-education-levels"
 import { useEvaluationTypesQuery, usePedagogicalApproachesQuery } from "@/features/academic-management/curricular-references/api/query/catalogos-lista-valor"
+import { formatPersonShort } from "@/features/academic-management/curricular-references/utils/format-person"
 import { TabStatements } from "@/features/academic-management/curricular-references/components/statements/tab-statements"
 import type { CurricularReference } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
 
 const PANEL_CLASS =
   "rounded-lg border bg-background p-3"
 
-function InfoField({ label, children }: { label: string; children: React.ReactNode }) {
+function Chips({ items }: { items: { id: number; name: string }[] }) {
   return (
-    // `min-w-0`: sin esto un valor largo sin espacios desborda la columna del grid.
-    <div className="min-w-0">
-      <p className="text-sm font-bold">{label}</p>
-      <div className="text-sm break-words">{children}</div>
+    <div className="flex flex-wrap gap-1.5">
+      {items.map((item) => (
+        <Badge
+          key={item.id}
+          variant="soft"
+          color="muted"
+          className="rounded-full px-2.5 py-0.5 text-xs normal-case tracking-normal"
+        >
+          {item.name}
+        </Badge>
+      ))}
     </div>
   )
 }
 
+// A.1.GES.1: lectura de la configuración del referente, en la ficha de datos del proyecto.
 function GeneralInfoTab({ reference }: { reference: CurricularReference }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm font-bold">Estructura del referente</p>
-
-      <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
-        <InfoField label="Rótulo de nivel 1">{reference.level1 ? toSentenceCase(reference.level1) : "—"}</InfoField>
-        <InfoField label="Rótulo de nivel 2">{reference.level2 ? toSentenceCase(reference.level2) : "—"}</InfoField>
-
-        <InfoField label="Enfoque pedagógico">
-          {reference.pedagogicalApproach ? toSentenceCase(reference.pedagogicalApproach.name) : "—"}
-        </InfoField>
-        <InfoField label="Tipo de evaluación">
-          {reference.evaluationType ? toSentenceCase(reference.evaluationType.name) : "—"}
-        </InfoField>
-
-        <InfoField label="Áreas o dimensiones">
-          {reference.areas.length === 0 ? (
-            "—"
-          ) : (
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {reference.areas.map((area) => (
-                <Badge
-                  key={area.id}
-                  variant="soft"
-                  color="muted"
-                  className="rounded-full px-2.5 py-0.5 text-xs normal-case tracking-normal"
-                >
-                  {toSentenceCase(area.name)}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </InfoField>
-        <InfoField label="Rótulo de área">
-          {reference.subjectLabel ? toSentenceCase(reference.subjectLabel.name) : "—"}
-        </InfoField>
-        <InfoField label="Rótulo de secuencia de actividades">{reference.instrument ? toSentenceCase(reference.instrument) : "—"}</InfoField>
-        <InfoField label="Rótulo de ejecución">{reference.executionLabel || "—"}</InfoField>
-
-        {/* Solo lectura: agregado de los grados de los enunciados de Nivel 1. `[]` = Todos. */}
-        <InfoField label="Grados vinculados">
-          {reference.gradosVinculados.length === 0 ? (
-            "Todos"
-          ) : (
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {reference.gradosVinculados.map((grado) => (
-                <Badge
-                  key={grado.id}
-                  variant="soft"
-                  color="muted"
-                  className="rounded-full px-2.5 py-0.5 text-xs normal-case tracking-normal"
-                >
-                  {toSentenceCase(grado.name)}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </InfoField>
-
-        <InfoField label="Información adicional de la secuencia de actividades">
-          {reference.instrumentDescription || "—"}
-        </InfoField>
-        <InfoField label="Normatividad">
-          <div className="flex flex-col">
-            {reference.regulation
-              ? reference.regulation.split("\n").map((line, index) => <span key={index}>{line}</span>)
-              : "—"}
-          </div>
-        </InfoField>
-      </div>
-    </div>
-  )
+  const modifiedAt = formatLastModifiedDate(reference.lastModifiedAt)
+  const modified = [modifiedAt, formatPersonShort(reference.lastModifiedBy)].filter(Boolean).join(" · ")
+  const datos: DatoFicha[] = [
+    { etiqueta: "Enfoque pedagógico", valor: reference.pedagogicalApproach?.name || "—" },
+    { etiqueta: "Tipo de evaluación", valor: reference.evaluationType?.name || "—" },
+    {
+      etiqueta: "Áreas o dimensiones",
+      valor: reference.areas.length === 0 ? "—" : <Chips items={reference.areas} />,
+      ancho: true,
+    },
+    { etiqueta: "Rótulo de Nivel 1", valor: reference.level1 || "—" },
+    { etiqueta: "Rótulo de Nivel 2", valor: reference.level2 || "—" },
+    { etiqueta: "Rótulo de Área", valor: reference.areaLabel || "—" },
+    { etiqueta: "Rótulo de Secuencia de Actividades", valor: reference.instrument || "—" },
+    { etiqueta: "Rótulo de Ejecución", valor: reference.executionLabel || "—" },
+    {
+      // Derivado de los componentes de Nivel 1: vacío = aún sin contenido.
+      etiqueta: "Grados vinculados",
+      valor: reference.gradosVinculados.length === 0 ? "—" : <Chips items={reference.gradosVinculados} />,
+    },
+    {
+      etiqueta: "Información adicional de la Secuencia de Actividades",
+      valor: reference.instrumentDescription || "—",
+      ancho: true,
+    },
+    { etiqueta: "Normatividad", valor: reference.regulation || "—", ancho: true },
+    { etiqueta: "Última modificación", valor: modified || "—" },
+  ]
+  return <FichaDatos datos={datos} />
 }
 
 export function CurricularReferenceDetailPage() {
@@ -204,13 +172,13 @@ function CurricularReferenceDetailPageContent() {
                   <Button
                     type="button"
                     variant="outline"
-                    color="primary"
-                    size="icon-sm"
-                    aria-label="Editar referente curricular"
+                    color="neutral"
+                    size="sm"
                     disabled={soloEnLinea.disabled}
                     onClick={() => setEditorOpen(true)}
                   >
-                    <PencilIcon />
+                    <PencilIcon data-icon="inline-start" />
+                    Editar
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>{soloEnLinea.tooltip ?? "Editar referente curricular"}</TooltipContent>
@@ -230,8 +198,8 @@ function CurricularReferenceDetailPageContent() {
                   <TabsTrigger value="level1">
                     <span className="inline-flex max-w-48 items-center gap-1.5">
                       <FileTextIcon className="shrink-0" />
-                      <span className="truncate" title={toSentenceCase(reference.level1)}>
-                        {toSentenceCase(reference.level1)}
+                      <span className="truncate" title={reference.level1}>
+                        {reference.level1}
                       </span>
                     </span>
                   </TabsTrigger>

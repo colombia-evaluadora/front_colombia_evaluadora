@@ -12,6 +12,7 @@ import type {
 } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import { toPaginated } from "@/lib/pagination"
+import { curricularReferenceKeys } from "@/features/academic-management/curricular-references/api/query-keys"
 import { catalogoMeta } from "@/lib/offline/query-meta"
 
 interface UseCurricularReferencesQueryParams {
@@ -30,7 +31,7 @@ interface NivelRow {
 interface CurricularReferenceRow {
   pk_referente_curricular: number
   nombre: string
-  descripcion: string
+  descripcion: string | null
   niveles: NivelRow[] | string | null
   instrumento: string
   instrumento_info_adicional: string | null
@@ -38,7 +39,10 @@ interface CurricularReferenceRow {
   grados_vinculados: NivelRow[] | string | null
   enfoque_pedagogico: string | null
   tipo_evaluacion: string | null
-  nombre_asignatura: string | null
+  rotulo_area: string | null
+  enfoque_pedagogico_valor: string | null
+  tipo_evaluacion_valor: string | null
+  total_grados_vinculados: number | null
   estado: "A" | "I"
   anio_vigencia_desde: number
   anio_vigencia_hasta: number | null
@@ -48,8 +52,9 @@ interface CurricularReferenceRow {
   total_count: number
 }
 
-function displayOnlyCatalogItem(name: string | null): CatalogItem | null {
-  return name ? { id: -1, code: "", name } : null
+// El listado trae etiqueta (`name`) y código (`code`), sin pk: solo para mostrar.
+function displayOnlyCatalogItem(name: string | null, code: string | null): CatalogItem | null {
+  return name ? { id: -1, code: code ?? "", name } : null
 }
 
 function parseNiveles(niveles: CurricularReferenceRow["niveles"]): NivelRow[] {
@@ -67,12 +72,12 @@ function toCurricularReference(row: CurricularReferenceRow): CurricularReference
       code: nivel.codigo,
       name: nivel.nombre,
     })),
-    description: row.descripcion,
+    description: row.descripcion ?? "",
     level1: "",
     level2: "",
-    pedagogicalApproach: displayOnlyCatalogItem(row.enfoque_pedagogico),
-    evaluationType: displayOnlyCatalogItem(row.tipo_evaluacion),
-    subjectLabel: displayOnlyCatalogItem(row.nombre_asignatura),
+    pedagogicalApproach: displayOnlyCatalogItem(row.enfoque_pedagogico, row.enfoque_pedagogico_valor),
+    evaluationType: displayOnlyCatalogItem(row.tipo_evaluacion, row.tipo_evaluacion_valor),
+    areaLabel: row.rotulo_area ?? "",
     areas: [],
     instrument: row.instrumento,
     instrumentDescription: row.instrumento_info_adicional ?? "",
@@ -86,6 +91,7 @@ function toCurricularReference(row: CurricularReferenceRow): CurricularReference
       code: grado.codigo,
       name: grado.nombre,
     })),
+    totalGradosVinculados: row.total_grados_vinculados ?? 0,
     lastModifiedBy: row.modificado_por,
     lastModifiedAt: row.modificado_en,
   }
@@ -141,10 +147,8 @@ export async function fetchCurricularReferences(
   return toPaginated(rawRows, { pageSize: params.pageSize, map: toCurricularReference })
 }
 
-export const curricularReferencesQueryKey = (params: UseCurricularReferencesQueryParams) => [
-  "curricular-references",
-  params,
-]
+export const curricularReferencesQueryKey = (params: UseCurricularReferencesQueryParams) =>
+  curricularReferenceKeys.listaParams(params)
 
 export function useCurricularReferencesQuery(params: UseCurricularReferencesQueryParams) {
   return useQuery({

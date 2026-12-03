@@ -83,6 +83,8 @@ export interface ValoracionRow {
   /** Gestión abierta de la alerta (§9.11) y el usuario la ve. */
   fk_gestion_alerta: number | null
   puede_gestionar: boolean
+  /** G.8.VAL.9: alternativa Acordada y el usuario puede editar en PREVENCION_ALTERNATIVA (decide el backend). */
+  puede_iniciar_alternativa?: boolean
   total_count: number
 }
 

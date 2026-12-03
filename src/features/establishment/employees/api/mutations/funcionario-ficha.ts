@@ -53,7 +53,7 @@ export async function guardarFicha({ funcionarioId, establishmentId, contacto, c
   }
   const path = `/establecimientos/funcionarios/${funcionarioId}/ficha`
   const response = contacto?.photo
-    ? await postMultipart<unknown>(`/eval-col${path}`, body, { FOTO: contacto.photo })
+    ? await postMultipart<unknown>(`/eval-col${path}`, body, { FOTO: contacto.photo }, req)
     : await api.post(`/eval-col${path}`, body, req)
   return firstResult<GuardarFichaResult>(response, "ficha")
 }
@@ -138,11 +138,12 @@ export interface CrearAnexoInput {
   file: File
 }
 
-export async function crearAnexo(input: CrearAnexoInput, _req?: AxiosRequestConfig) {
+export async function crearAnexo(input: CrearAnexoInput, req?: AxiosRequestConfig) {
   return postMultipart<unknown>(
     `/eval-col/establecimientos/funcionarios/${input.funcionarioId}/archivos`,
     { ESTABLECIMIENTO: input.establishmentId, NOMBRE: input.name.trim(), DESCRIPCION: input.description.trim() },
     { ARCHIVO: input.file },
+    req,
   )
 }
 

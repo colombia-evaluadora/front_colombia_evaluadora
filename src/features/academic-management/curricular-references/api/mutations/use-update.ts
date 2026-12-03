@@ -1,3 +1,4 @@
+import { curricularReferenceKeys } from "@/features/academic-management/curricular-references/api/query-keys"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
@@ -15,8 +16,8 @@ function updateCurricularReference({
   id: number
   values: CurricularReferenceDraft
   previousActive?: boolean
-}, _req?: AxiosRequestConfig) {
-  return update(id, values, previousActive)
+}, req?: AxiosRequestConfig) {
+  return update(id, values, previousActive, req)
 }
 
 interface UseUpdateOptions {
@@ -30,8 +31,8 @@ export function useUpdate({ mutationConfig }: UseUpdateOptions = {}) {
     mutationFn: updateCurricularReferenceCola,
     ...mutationConfig,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: ["curricular-references"] })
-      queryClient.invalidateQueries({ queryKey: ["curricular-reference"] })
+      queryClient.invalidateQueries({ queryKey: curricularReferenceKeys.lista })
+      queryClient.invalidateQueries({ queryKey: curricularReferenceKeys.detalleAll })
       queryClient.invalidateQueries({ queryKey: ["curricular-reference-areas"] })
       mutationConfig?.onSuccess?.(...args)
     },

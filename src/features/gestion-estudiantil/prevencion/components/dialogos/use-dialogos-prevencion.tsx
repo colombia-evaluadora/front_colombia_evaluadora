@@ -15,7 +15,7 @@ export type DialogoPrevencion =
   | { dialogo: "marcar"; planId: number; estudiante: string; estado?: MarcarPlanInput["ESTADO"] }
   | { dialogo: "anular-plan"; planId: number; estudiante: string }
   | { dialogo: "anular-valoracion"; valoracionId: number; estudiante: string }
-  | { dialogo: "iniciar-alternativa"; valoracionId: number; estudiante: string; alternativa: string }
+  | { dialogo: "iniciar-alternativa"; valoracionId: number; estudiante: string; alternativa?: string }
   | { dialogo: "cancelar-alternativa"; valoracionId: number; estudiante: string; alternativa: string }
   | { dialogo: "acordar-alternativa"; valoracionId: number; estudiante: string }
 

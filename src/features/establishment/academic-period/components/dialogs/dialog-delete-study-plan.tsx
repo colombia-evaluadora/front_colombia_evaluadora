@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
-import { CheckIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, ProhibitIcon, RemoveCircleOutlineIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -21,204 +21,115 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { useDeleteStudyPlanItem } from "@/features/establishment/academic-period/api/mutations/delete-study-plan"
-import { useDeleteSubject } from "@/features/establishment/academic-period/api/mutations/delete-subject"
-import { checkPlanDeleteRestrictions } from "@/features/establishment/academic-period/api/mutations/check-plan-delete-restrictions"
+import { useStudyPlanRemovePreviewQuery } from "@/features/establishment/academic-period/api/query/use-study-plan-enrollment"
 import type { StudyPlanItem } from "@/features/establishment/academic-period/api/types/study-plan"
 
 interface DeleteStudyPlanDialogProps {
   item: StudyPlanItem
+  gradeName?: string
   subjectLabel?: string
 }
 
-type PendingAction = "eliminar" | "remover" | null
-
-export function DeleteStudyPlanDialog({ item, subjectLabel = "Asignatura" }: DeleteStudyPlanDialogProps) {
+// "Quitar del plan" (Reglas 98 y 105): con estudiantes que la tienen matriculada
+// no se quita; si no, la confirmación dice cuántas asignaciones académicas se
+// eliminan. La asignatura sigue en el catálogo del período.
+export function DeleteStudyPlanDialog({ item, gradeName, subjectLabel = "Asignatura" }: DeleteStudyPlanDialogProps) {
   const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState<PendingAction>(null)
-  const [isProcessing, setIsProcessing] = useState(false)
-  const [checkingBlock, setCheckingBlock] = useState(false)
-  const [canRemove, setCanRemove] = useState(true)
-  const [canDelete, setCanDelete] = useState(true)
-  const [blockedReason, setBlockedReason] = useState<string | null>(null)
   const { notify } = useNotify()
   const subjectWord = subjectLabel.toLowerCase()
-
-  const deleteStudyPlanItem = useDeleteStudyPlanItem()
-  const deleteSubject = useDeleteSubject()
-
-  useEffect(() => {
-    if (!open) {
-      setCanRemove(true)
-      setCanDelete(true)
-      setBlockedReason(null)
-      return
-    }
-    let cancelled = false
-    setCheckingBlock(true)
-    checkPlanDeleteRestrictions(item.codigo)
-      .then(({ puedeEliminar, puedeRemover, motivo }) => {
-        if (cancelled) return
-        setCanDelete(puedeEliminar)
-        setCanRemove(puedeRemover)
-        setBlockedReason(puedeEliminar ? null : motivo)
-      })
-      .finally(() => {
-        if (!cancelled) setCheckingBlock(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, item.codigo])
-
-  function resetAndClose() {
-    setOpen(false)
-    setPending(null)
-  }
-
-  async function handleEliminar() {
-    if (!canDelete) return
-    setIsProcessing(true)
-    try {
-      let planResult
-      try {
-        planResult = await deleteStudyPlanItem.mutateAsync(item.codigo)
-      } catch (error) {
-        notify(getErrorMessage(error), { variant: "error" })
-        return
-      }
-      if (planResult.status === "error") {
-        notify(planResult.message, { variant: "error" })
-        return
-      }
-
-      try {
-        await deleteSubject.mutateAsync(item.asignaturaId)
-        notify(`${item.asignatura} se quitó del plan y se eliminó permanentemente.`)
-      } catch (error) {
-        notify(
-          `Se quitó del plan de estudio. No se pudo eliminar por completo porque sigue en uso: ${getErrorMessage(error)}`,
-          { variant: "info" },
-        )
-      }
-      resetAndClose()
-    } finally {
-      setIsProcessing(false)
-    }
-  }
+  const preview = useStudyPlanRemovePreviewQuery(item.codigo, open)
+  const matriculados = preview.data?.matriculados ?? 0
+  const asignaciones = preview.data?.asignaciones ?? 0
+  const grado = preview.data?.grado || gradeName
+  const removeMutation = useDeleteStudyPlanItem()
 
   async function handleQuitar() {
-    if (!canRemove) return
-    setIsProcessing(true)
     try {
-      const planResult = await deleteStudyPlanItem.mutateAsync(item.codigo)
-      if (planResult.status === "error") {
-        notify(planResult.message, { variant: "error" })
-      } else {
-        notify(`${item.asignatura} se quitó de este plan de estudio.`)
-      }
+      const result = await removeMutation.mutateAsync(item.codigo)
+      if (result.status === "error") notify(result.message, { variant: "error" })
+      else notify(`${item.asignatura} se quitó del plan de estudio.`)
     } catch (error) {
       notify(getErrorMessage(error), { variant: "error" })
     } finally {
-      resetAndClose()
-      setIsProcessing(false)
+      setOpen(false)
     }
   }
 
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) resetAndClose()
-        else setOpen(true)
-      }}
-    >
+    <AlertDialog open={open} onOpenChange={setOpen}>
       <Tooltip>
         <TooltipTrigger
-          render={
-            <AlertDialogTrigger render={<Button variant="ghost" color="destructive" size="icon-sm" />} />
-          }
+          render={<AlertDialogTrigger render={<Button variant="ghost" color="destructive" size="icon-sm" />} />}
         >
-          <span className="sr-only">Eliminar {subjectWord}</span>
-          <TrashIcon />
+          <span className="sr-only">Quitar {item.asignatura} del plan</span>
+          <RemoveCircleOutlineIcon />
         </TooltipTrigger>
-        <TooltipContent>Eliminar {subjectWord}</TooltipContent>
+        <TooltipContent>Quitar del plan</TooltipContent>
       </Tooltip>
       <AlertDialogPortal>
         <AlertDialogOverlay forceRender className="bg-black/30" />
       </AlertDialogPortal>
       <AlertDialogContent>
-        {pending === null ? (
+        {preview.isPending ? (
+          <div className="flex justify-center py-8 text-muted-foreground">
+            <SpinnerIcon className="animate-spin" />
+            <span className="sr-only">Revisando la {subjectWord}</span>
+          </div>
+        ) : matriculados > 0 ? (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>{item.asignatura}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {!canRemove
-                  ? `No se puede remover ni eliminar: ${blockedReason}.`
-                  : blockedReason
-                    ? `No se puede eliminar por completo: ${blockedReason}. "Remover" solo la quita de este plan, conservándola para reutilizarla.`
-                    : `"Eliminar" la borra por completo. "Remover" solo la quita de este plan, conservándola para reutilizarla. Ninguna de las dos se puede deshacer.`}
+              <AlertDialogTitle className="flex items-start gap-2">
+                <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
+                No se puede quitar {item.asignatura} del plan de estudio
+              </AlertDialogTitle>
+              <AlertDialogDescription render={<div />}>
+                <p>
+                  La {subjectWord} <strong>{item.asignatura}</strong>
+                  {grado ? ` de ${grado}` : ""} tiene:
+                </p>
+                <ul className="list-disc pl-5">
+                  <li>
+                    {matriculados} {matriculados === 1 ? "estudiante que la tiene" : "estudiantes que la tienen"}{" "}
+                    matriculada, en Cobertura Educativa
+                  </li>
+                </ul>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel variant="outline" color="neutral">
-                <XIcon data-icon="inline-start" />
-                Cerrar
-              </AlertDialogCancel>
-              <Button
-                color="destructive"
-                disabled={checkingBlock || !canDelete}
-                title={!canDelete ? (blockedReason ?? undefined) : undefined}
-                onClick={() => setPending("eliminar")}
-              >
-                <TrashIcon data-icon="inline-start" />
-                Eliminar
-              </Button>
-              <Button
-                color="destructive"
-                className="opacity-70"
-                disabled={checkingBlock || !canRemove}
-                title={!canRemove ? (blockedReason ?? undefined) : undefined}
-                onClick={() => setPending("remover")}
-              >
+              <AlertDialogAction onClick={() => setOpen(false)}>
                 <CheckIcon data-icon="inline-start" />
-                Remover
-              </Button>
+                Entendido
+              </AlertDialogAction>
             </AlertDialogFooter>
           </>
         ) : (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+              <AlertDialogTitle>Quitar {item.asignatura} del plan de estudio</AlertDialogTitle>
               <AlertDialogDescription>
-                {pending === "eliminar"
-                  ? `Vas a eliminar ${item.asignatura} por completo. Esta acción no se puede deshacer.`
-                  : `Vas a remover ${item.asignatura} de este plan de estudio. Esta acción no se puede deshacer.`}
+                {asignaciones > 0
+                  ? `Se eliminarán ${asignaciones} ${asignaciones === 1 ? "asignación académica" : "asignaciones académicas"}. Lo registrado en Gestión Académica quedará sin propietario y los Responsables de enseñanza no podrán consultarlo hasta que se haga una nueva asignación.`
+                  : `Se quitará ${item.asignatura} del plan de estudio${grado ? ` de ${grado}` : ""}; seguirá en el catálogo del período.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
+              <AlertDialogCancel variant="outline" color="neutral">
+                <XIcon data-icon="inline-start" />
+                Cancelar
+              </AlertDialogCancel>
               <AlertDialogAction
                 color="destructive"
-                className={pending === "remover" ? "opacity-70" : undefined}
-                disabled={isProcessing}
-                aria-busy={isProcessing}
-                onClick={pending === "eliminar" ? handleEliminar : handleQuitar}
+                disabled={removeMutation.isPending}
+                aria-busy={removeMutation.isPending}
+                onClick={handleQuitar}
               >
-                {isProcessing ? (
+                {removeMutation.isPending ? (
                   <SpinnerIcon data-icon="inline-start" className="animate-spin" />
                 ) : (
-                  <CheckIcon data-icon="inline-start" />
+                  <RemoveCircleOutlineIcon data-icon="inline-start" />
                 )}
-                Sí, {pending === "eliminar" ? "eliminar" : "remover"}
+                Quitar del plan
               </AlertDialogAction>
-              <Button
-                variant="fill"
-                color="neutral"
-                disabled={isProcessing}
-                onClick={() => setPending(null)}
-              >
-                <XIcon data-icon="inline-start" />
-                Volver
-              </Button>
             </AlertDialogFooter>
           </>
         )}

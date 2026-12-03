@@ -34,23 +34,11 @@ export interface AreaSubjectsQueryRequest {
   academicPeriodId?: number
 }
 
-export interface AreaSubjectRecord extends AreaSubject {
-  academicPeriodId: number
-}
-
-export interface AreaSubjectsQueryResponse {
-  rows: AreaSubject[]
-  pageCount: number
-  totalCount: number
-}
-
 export type CreateAreaSubjectRequest = Omit<AreaSubject, "codigo"> & {
   academicPeriodId?: number
   // Color del área (Regla 67); pendiente en el backend.
   color?: string
 }
-
-export type UpdateAreaSubjectRequest = AreaSubject
 
 export interface MutationResult {
   status: "ok" | "error"
@@ -62,10 +50,4 @@ export type ExportFormat = "pdf" | "excel"
 export interface ExportResult {
   status: "ok" | "error"
   message: string
-}
-
-export interface AreaSubjectsExportRequest {
-  ids?: number[]
-  filters?: AreaSubjectsQueryFilters
-  format: ExportFormat
 }

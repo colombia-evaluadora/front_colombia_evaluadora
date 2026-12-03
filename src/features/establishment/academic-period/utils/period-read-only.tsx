@@ -6,7 +6,25 @@ import { cn } from "@/lib/utils"
 
 // Regla 16: un período Cerrado (o abierto con "Ver") se muestra en solo
 // lectura con todas sus pestañas. La página lo decide y cada pestaña lo lee.
-export type PeriodReadOnlyReason = "cerrado" | "ver" | null
+// Sección 8: también sin permiso de guardado, por rol territorial ("rol") o
+// porque la asignación no permite Guardar en esa Sede y Jornada ("sede_jornada").
+export type PeriodReadOnlyReason = "cerrado" | "ver" | "rol" | "sede_jornada" | null
+
+/** El motivo que ve la persona: primero el permiso, luego "Ver" y el estado. */
+export function resolvePeriodReadOnlyReason(
+  viewOnly: boolean,
+  status: string | undefined,
+  permiso: { puedeGuardar: boolean; motivo: "ROL" | "SEDE_JORNADA" | null } | undefined,
+): PeriodReadOnlyReason {
+  if (permiso && !permiso.puedeGuardar) return permiso.motivo === "ROL" ? "rol" : "sede_jornada"
+  if (viewOnly) return "ver"
+  if (status === "C") return "cerrado"
+  return null
+}
+
+// Textos fijos del informe (Sección 8): el motivo es el rol o la asignación.
+export const SOLO_CONSULTA_ROL = "Solo consulta: su rol no permite modificar este registro."
+export const SIN_PERMISO_SEDE_JORNADA = "No tiene permiso de guardado en esta Sede y Jornada."
 
 const PeriodReadOnlyContext = createContext<PeriodReadOnlyReason>(null)
 
@@ -52,9 +70,13 @@ export function PeriodReadOnlyNotice({
       )}
     >
       <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />
-      {reason === "cerrado"
-        ? `El período está cerrado: ${what} ${verb} de solo lectura.`
-        : `Vista de consulta: ${what} ${verb} de solo lectura.`}
+      {reason === "rol"
+        ? SOLO_CONSULTA_ROL
+        : reason === "sede_jornada"
+          ? SIN_PERMISO_SEDE_JORNADA
+          : reason === "cerrado"
+            ? `El período está cerrado: ${what} ${verb} de solo lectura.`
+            : `Vista de consulta: ${what} ${verb} de solo lectura.`}
     </p>
   )
 }

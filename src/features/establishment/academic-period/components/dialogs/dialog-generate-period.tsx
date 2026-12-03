@@ -194,7 +194,7 @@ export function GeneratePeriodDialog({
                         onCheckedChange={(checked) => toggle(ids, Boolean(checked))}
                       />
                       {grade.nombre}
-                      {!isHorarios && !grade.hasContent && " (sin plan)"}
+                      {!isHorarios && !grade.hasContent && " (sin plan de estudio)"}
                     </label>
                     {isHorarios &&
                       (grade.groups.length === 0 ? (

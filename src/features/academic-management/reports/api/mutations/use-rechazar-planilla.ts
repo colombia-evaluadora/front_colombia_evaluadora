@@ -31,7 +31,7 @@ export interface RechazarPlanillaInput {
  * `GET /aprobaciones/pendientes` filtra por grupo y acá por asignatura y
  * periodo; `POST /aprobaciones/rechazar-masivo` las resuelve en una llamada.
  */
-async function rechazarPlanilla(input: RechazarPlanillaInput, _req?: AxiosRequestConfig): Promise<{ rechazadas: number; fallidas: number }> {
+async function rechazarPlanilla(input: RechazarPlanillaInput, req?: AxiosRequestConfig): Promise<{ rechazadas: number; fallidas: number }> {
   // Notas y observaciones: las dos se resuelven desde la planilla.
   const porTipo = await Promise.all(
     ["CORRECCION_RESULTADO", "CORRECCION_OBSERVACION"].map((tipo) =>
@@ -44,10 +44,11 @@ async function rechazarPlanilla(input: RechazarPlanillaInput, _req?: AxiosReques
     .map((s) => s.pk_tsolicitud_aprobacion)
   if (ids.length === 0) return { rechazadas: 0, fallidas: 0 }
 
-  const [fila] = await evalCol.postRows<{ resultado: ResultadoMasivo }>("/aprobaciones/rechazar-masivo", {
+  // Es escritura: `postWriteRows` lleva la Idempotency-Key (`postRows` va como lectura).
+  const [fila] = await evalCol.postWriteRows<{ resultado: ResultadoMasivo }>("/aprobaciones/rechazar-masivo", {
     IDS: ids,
     MOTIVO: input.motivo.trim(),
-  })
+  }, req)
   const { resueltas, fallidas } = fila?.resultado ?? { resueltas: [], fallidas: [] }
   if (resueltas.length === 0 && fallidas.length > 0) throw new Error(fallidas[0].error)
   return { rechazadas: resueltas.length, fallidas: fallidas.length }

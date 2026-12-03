@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type SubmitEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react"
 import { z } from "zod"
 import { useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
-import { CheckIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, InfoIcon, XIcon } from "@/components/ui/icons"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Dialog,
@@ -37,19 +38,18 @@ import {
 import { HighImpactDialog } from "@/features/academic-management/curricular-references/components/dialogs/dialog-high-impact"
 import { LevelConflictDialog } from "@/features/academic-management/curricular-references/components/dialogs/dialog-level-conflict"
 import {
-  toLevelConflict,
-  type LevelConflict,
-} from "@/features/academic-management/curricular-references/utils/level-conflict"
-import { useSubjectLabelOptionsQuery } from "@/features/academic-management/curricular-references/api/query/use-subject-label-options"
+  fetchConflictoActivacion,
+  type ConflictoActivacion,
+} from "@/features/academic-management/curricular-references/api/query/use-conflicto-activacion"
+import { contarRotulo } from "@/features/academic-management/curricular-references/utils/plural-label"
 import type { CurricularReferenceDraft } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import { useNotify } from "@/components/notice/notice-context"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
+import { backendErrorField, focusFirstError } from "@/features/academic-management/curricular-references/utils/form-errors"
 import {
   esEnfoqueFormativo,
   esEvaluacionCualitativa,
-  REFERENTE_LONG_TEXT_PATTERN,
-  REFERENTE_TEXT_PATTERN,
 } from "@/features/academic-management/curricular-references/utils/catalogs"
 import { findPredeterminado } from "@/features/establishment/employees/api/query/use-catalogs"
 
@@ -69,13 +69,13 @@ function createInitialValues(): CurricularReferenceDraft {
     name: "",
     educationLevels: [],
     description: "",
-    level1: "",
-    level2: "",
+    level1: "DBA",
+    level2: "Evidencia",
     pedagogicalApproach: null,
     evaluationType: null,
-    subjectLabel: null,
+    areaLabel: "",
     areas: [],
-    instrument: "",
+    instrument: "Unidad temática",
     instrumentDescription: "",
     executionLabel: "Actividad",
     regulation: "",
@@ -83,40 +83,42 @@ function createInitialValues(): CurricularReferenceDraft {
   }
 }
 
-// Solo letras, espacio, guion y apóstrofo (ver REFERENTE_TEXT_PATTERN).
-const safeText = () =>
-  z.string().trim().regex(REFERENTE_TEXT_PATTERN, "No se permiten caracteres especiales.")
-const safeLongText = () =>
-  z.string().trim().regex(REFERENTE_LONG_TEXT_PATTERN, "No se permiten caracteres especiales.")
-// Opcional: vacío o con al menos 10 caracteres.
-const optionalLongText = () =>
-  safeLongText()
-    .max(400, "Máximo 400 caracteres.")
-    .refine((value) => value === "" || value.length >= 10, "Mínimo 10 caracteres.")
+const requiredText = (label: string, min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1, `Ingrese ${label}.`)
+    .min(min, `Mínimo ${min} caracteres.`)
+    .max(max, `Máximo ${max} caracteres.`)
+// Opcional: vacío o con al menos `min` caracteres.
+const optionalText = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Máximo ${max} caracteres.`)
+    .refine((value) => value === "" || value.length >= min, `Mínimo ${min} caracteres.`)
 
 const curricularReferenceSchema = z.object({
-  name: safeText().min(1, "Ingresa el nombre del referente.").min(4, "Mínimo 4 caracteres.").max(150, "Máximo 150 caracteres."),
+  name: requiredText("el nombre del referente", 4, 150),
   educationLevels: z
     .array(z.object({ id: z.number() }))
-    .min(1, "Selecciona al menos un nivel educativo."),
-  description: optionalLongText(),
-  level1: safeText().min(1, "Ingresa el rótulo de nivel 1.").min(2, "Mínimo 2 caracteres.").max(50, "Máximo 50 caracteres."),
-  level2: safeText().min(1, "Ingresa el rótulo de nivel 2.").min(2, "Mínimo 2 caracteres.").max(50, "Máximo 50 caracteres."),
+    .min(1, "Seleccione al menos un nivel educativo."),
+  description: optionalText(10, 400),
+  level1: requiredText("el rótulo de Nivel 1", 2, 50),
+  level2: requiredText("el rótulo de Nivel 2", 2, 50),
   pedagogicalApproach: z
     .object({ id: z.number().nullish(), code: z.string().nullish(), name: z.string().nullish() })
     .nullish()
-    .refine((item) => item?.id != null, { message: "Selecciona el enfoque pedagógico." }),
+    .refine((item) => item?.id != null, { message: "Seleccione el enfoque pedagógico." }),
   evaluationType: z
     .object({ id: z.number().nullish(), code: z.string().nullish(), name: z.string().nullish() })
     .nullish()
-    .refine((item) => item?.id != null, { message: "Selecciona el tipo de evaluación." }),
-  instrument: safeText().min(1, "Ingresa el rótulo de secuencia de actividades.").min(2, "Mínimo 2 caracteres.").max(50, "Máximo 50 caracteres."),
-  executionLabel: safeText().min(1, "Ingresa el rótulo de ejecución.").min(2, "Mínimo 2 caracteres.").max(50, "Máximo 50 caracteres."),
-  instrumentDescription: optionalLongText(),
-  // Opcional: vacío o con al menos 3 caracteres.
-  regulation: safeLongText()
-    .max(400, "Máximo 400 caracteres.")
-    .refine((value) => value === "" || value.length >= 3, "Mínimo 3 caracteres."),
+    .refine((item) => item?.id != null, { message: "Seleccione el tipo de evaluación." }),
+  areaLabel: requiredText("el rótulo de Área", 2, 50),
+  instrument: requiredText("el rótulo de Secuencia de Actividades", 2, 50),
+  executionLabel: requiredText("el rótulo de Ejecución", 2, 50),
+  instrumentDescription: optionalText(10, 400),
+  regulation: optionalText(3, 400),
 }).superRefine((values, ctx) => {
   if (
     esEnfoqueFormativo(values.pedagogicalApproach) &&
@@ -169,7 +171,7 @@ export function ManageCurricularReferenceDialog({
   // Modal de alto impacto (Reglas 4, 5, 8, 9, 13, 14, 15).
   const [impactAlerts, setImpactAlerts] = useState<HighImpactAlert[]>([])
   const [isCheckingImpact, setIsCheckingImpact] = useState(false)
-  const [levelConflict, setLevelConflict] = useState<LevelConflict | null>(null)
+  const [levelConflict, setLevelConflict] = useState<ConflictoActivacion | null>(null)
   const isSubDialogOpen = confirmDiscardOpen || impactAlerts.length > 0 || levelConflict != null
 
   function notifyInDialog(message: string, variant: NoticeVariant = "error") {
@@ -179,7 +181,6 @@ export function ManageCurricularReferenceDialog({
   const { data: referenceAreas = EMPTY_AREAS, isPending: isAreasPending } = useCurricularReferenceAreasQuery(
     curricularReferenceId ?? NaN,
   )
-  const { data: subjectLabelOptions } = useSubjectLabelOptionsQuery()
   const populatedRef = useRef(false)
 
   useEffect(() => {
@@ -199,6 +200,8 @@ export function ManageCurricularReferenceDialog({
         id: _id,
         createdYear: _createdYear,
         deactivatedYear: _deactivatedYear,
+        unitsInUse: _unitsInUse,
+        activitiesInUse: _activitiesInUse,
         ...rest
       } = curricularReference
       const resolvedAreas = referenceAreas.map((area) => ({
@@ -217,15 +220,6 @@ export function ManageCurricularReferenceDialog({
     setFieldErrors({})
     populatedRef.current = true
   }, [open, isEditMode, curricularReference, referenceAreas, isAreasPending])
-  useEffect(() => {
-    if (!open || isEditMode || !populatedRef.current) return
-    if (formValues.subjectLabel != null) return
-    const asignatura = subjectLabelOptions?.find((option) => option.name === "Asignatura")
-    if (!asignatura) return
-    const subjectLabel: CatalogItem = { id: asignatura.id, code: "", name: asignatura.name }
-    setFormValues((prev) => ({ ...prev, subjectLabel }))
-    initialValuesRef.current = { ...initialValuesRef.current, subjectLabel }
-  }, [open, isEditMode, subjectLabelOptions, formValues.subjectLabel])
 
   // Al agregar: enfoque y tipo de evaluación arrancan en el predeterminado de
   // Listas valor, una vez por apertura (si el usuario lo quita, no se repone).
@@ -261,15 +255,19 @@ export function ManageCurricularReferenceDialog({
     }
   }
 
-  // Regla 7 abre su modal; cualquier otro error va al banner.
-  async function handleSaveError(message: string, values: CurricularReferenceDraft) {
+  // Los errores del backend van al campo que nombran o al banner.
+  function handleSaveError(message: string) {
     setImpactAlerts([])
-    const conflict = values.active ? await toLevelConflict(message) : null
-    if (conflict) {
-      setLevelConflict(conflict)
+    setLevelConflict(null)
+    // 22023 / 23505 del backend: si nombra un campo, el error va en ese campo.
+    const field = backendErrorField(message)
+    if (field) {
+      const errors = { [field]: message }
+      setFieldErrors(errors)
+      focusFirstError(errors)
+      notifyInDialog("Revise el campo señalado antes de guardar.")
       return
     }
-    setLevelConflict(null)
     notifyInDialog(message || "No fue posible guardar el referente curricular.")
   }
 
@@ -286,13 +284,13 @@ export function ManageCurricularReferenceDialog({
           : await createMutation.mutateAsync(values)
 
       if (result.status === "error") {
-        await handleSaveError(result.message ?? "", values)
+        handleSaveError(result.message ?? "")
         return
       }
       if (!isEditMode) createdId = createdReferenceId(result)
     } catch (error) {
       // Se cierra el modal de impacto para que se vea el error del backend.
-      await handleSaveError(getErrorMessage(error), values)
+      handleSaveError(getErrorMessage(error))
       return
     }
 
@@ -313,8 +311,33 @@ export function ManageCurricularReferenceDialog({
     setFieldErrors(errors)
 
     if (Object.keys(errors).length > 0) {
-      notifyInDialog("Completa los campos obligatorios antes de guardar.")
+      notifyInDialog("Complete los campos obligatorios antes de guardar.")
+      focusFirstError(errors)
       return
+    }
+
+    if (isEditMode && !isDirty) {
+      onOpenChange(false)
+      return
+    }
+
+    // Regla 7: con Estado = Activo se pregunta si otro referente activo ya cubre sus niveles.
+    if (formValues.active) {
+      setIsCheckingImpact(true)
+      try {
+        const conflict = await fetchConflictoActivacion({
+          id: curricularReference?.id ?? null,
+          nivelesIds: formValues.educationLevels.map((level) => level.id),
+        })
+        if (conflict) {
+          setLevelConflict(conflict)
+          return
+        }
+      } catch {
+        // Sin la consulta (p. ej. sin red) el backend igual valida la Regla 7 al guardar.
+      } finally {
+        setIsCheckingImpact(false)
+      }
     }
 
     // Alto impacto: solo los campos con registros afectados abren modal.
@@ -328,6 +351,9 @@ export function ManageCurricularReferenceDialog({
             removedLevelIds: getRemovedItems(initial.educationLevels, formValues.educationLevels).map((l) => l.id),
             removedAreaIds: getRemovedItems(initial.areas, formValues.areas).map((a) => a.id),
           })
+          // Los conteos de los cuatro modales salen del detalle del referente, no se recalculan.
+          if (curricularReference.unitsInUse != null) impact.units = curricularReference.unitsInUse
+          if (curricularReference.activitiesInUse != null) impact.activities = curricularReference.activitiesInUse
           const alerts = buildHighImpactAlerts(fields, initial, formValues, impact)
           if (alerts.length > 0) {
             setImpactAlerts(getVisibleAlerts(alerts))
@@ -356,8 +382,17 @@ export function ManageCurricularReferenceDialog({
   const isLoadingDetail = isEditMode && (isDetailPending || isAreasPending)
 
   const isDirty = JSON.stringify(formValues) !== JSON.stringify(initialValuesRef.current)
-  const hasChanges = isEditMode ? isDirty : true
-  const canSave = !isLoadingDetail && hasChanges
+  const canSave = !isLoadingDetail
+  const usageNotice = useMemo(() => {
+    const units = curricularReference?.unitsInUse ?? 0
+    const activities = curricularReference?.activitiesInUse ?? 0
+    if (!isEditMode || !curricularReference || units + activities === 0) return null
+    return (
+      `Este Referente ya tiene ${contarRotulo(units, curricularReference.instrument)} y ` +
+      `${contarRotulo(activities, curricularReference.executionLabel)}. Si cambia el Enfoque o los rótulos de ` +
+      "Secuencia de Actividades, Ejecución o Área, se le pedirá confirmar el cambio."
+    )
+  }, [isEditMode, curricularReference])
 
   function requestClose() {
     if (isPending) return
@@ -376,7 +411,7 @@ export function ManageCurricularReferenceDialog({
       }}
     >
       <DialogContent
-        className="flex w-[min(95vw,48rem)] max-w-none sm:max-w-192 max-h-[85vh] flex-col overflow-hidden p-0"
+        className="flex w-[min(95vw,64rem)] max-w-none sm:max-w-5xl max-h-[85vh] flex-col overflow-hidden p-0"
         showCloseButton={false}
         inert={isSubDialogOpen}
       >
@@ -399,6 +434,12 @@ export function ManageCurricularReferenceDialog({
 
         <div className="scrollbar-slim min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-6">
 
+          {usageNotice ? (
+            <Alert variant="info" className="mb-4">
+              <InfoIcon />
+              <AlertDescription>{usageNotice}</AlertDescription>
+            </Alert>
+          ) : null}
           {isLoadingDetail ? (
             <Skeleton className="h-64 w-full" />
           ) : (
@@ -416,29 +457,27 @@ export function ManageCurricularReferenceDialog({
         </div>
 
         <DialogFooter className="m-0 shrink-0 justify-end gap-2 px-6 pb-6">
-          {canSave && (
-            <Button
-              size="sm"
-              type="submit"
-              form="curricular-reference-form"
-              variant="fill"
-              color="primary"
-              disabled={isPending}
-            >
-              <CheckIcon data-icon="inline-start" />
-              {isPending ? "Guardando..." : "Guardar"}
-            </Button>
-          )}
+          <Button
+            size="sm"
+            type="submit"
+            form="curricular-reference-form"
+            variant="fill"
+            color="primary"
+            disabled={isPending || !canSave}
+          >
+            <CheckIcon data-icon="inline-start" />
+            {isPending ? "Guardando..." : "Guardar"}
+          </Button>
           <Button
             size="sm"
             type="button"
-            variant="fill"
+            variant="outline"
             color="neutral"
             disabled={isPending}
             onClick={requestClose}
           >
             <XIcon data-icon="inline-start" />
-            Cerrar
+            Cancelar
           </Button>
         </DialogFooter>
       </DialogContent>

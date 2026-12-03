@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
-import { XIcon } from "@/components/ui/icons"
+import { WarningIcon, XIcon } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -105,7 +105,7 @@ function ParticipantesHiloDialog({ hilo, onClose }: { hilo: HiloAcudientes; onCl
         </ul>
       </DialogContent>
       {silenciando && (
-        <SilenciarDialog conversacionId={hilo.conversacionId} miembro={silenciando} onClose={() => setSilenciando(null)} />
+        <SilenciarDialog conversacionId={hilo.conversacionId} grupo={hilo.grupo || hilo.asunto} miembro={silenciando} onClose={() => setSilenciando(null)} />
       )}
     </Dialog>
   )
@@ -114,10 +114,12 @@ function ParticipantesHiloDialog({ hilo, onClose }: { hilo: HiloAcudientes; onCl
 /** Motivo obligatorio del silencio (M.2.HIL.3): el acudiente sigue viendo el hilo. */
 function SilenciarDialog({
   conversacionId,
+  grupo,
   miembro,
   onClose,
 }: {
   conversacionId: number
+  grupo: string
   miembro: Miembro
   onClose: () => void
 }) {
@@ -140,8 +142,15 @@ function SilenciarDialog({
     <Dialog open onOpenChange={(o) => !o && !silenciar.isPending && onClose()}>
       <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Silenciar a {miembro.nombre}</DialogTitle>
-          <DialogDescription>Podrá leer el hilo, pero no escribir hasta que le quite el silencio.</DialogDescription>
+          {/* M.2.HIL.3: ícono de advertencia junto al título y el hilo en negrita. */}
+          <DialogTitle className="flex items-center gap-2">
+            <WarningIcon aria-hidden className="size-5 shrink-0 text-orange" />
+            Silenciar a {miembro.nombre} en este hilo
+          </DialogTitle>
+          <DialogDescription>
+            {miembro.nombre} dejará de poder escribir en el hilo <strong className="text-foreground">{grupo}</strong>. Seguirá
+            viéndolo.
+          </DialogDescription>
         </DialogHeader>
         <ErrorNoticeBanner
           error={silenciar.isError ? silenciar.error : null}
@@ -156,7 +165,7 @@ function SilenciarDialog({
           }}
         >
           <form.AppField name="motivo">
-            {(f) => <f.TextareaField label="Motivo" required maxLength={MAX_MOTIVO_SILENCIO} rows={3} placeholder="Escriba el motivo" />}
+            {(f) => <f.TextareaField label="Motivo" required maxLength={MAX_MOTIVO_SILENCIO} rows={3} placeholder="Describa el motivo" />}
           </form.AppField>
         </form>
         <DialogFooter>
@@ -164,7 +173,7 @@ function SilenciarDialog({
             <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
-          <Button type="submit" form={id} color="primary" disabled={silenciar.isPending} aria-busy={silenciar.isPending}>
+          <Button type="submit" form={id} color="destructive" disabled={silenciar.isPending} aria-busy={silenciar.isPending}>
             Silenciar
           </Button>
         </DialogFooter>

@@ -18,13 +18,14 @@ export type AccionValoracion =
   | "marcar-superado"
   | "marcar-incumplido"
   | "aceptacion"
+  | "iniciar-alternativa"
   | "modificar"
   | "anular-plan"
   | "anular-valoracion"
   | "gestionar"
 
-/** Ver, Registrar avance, Marcar Superado, Marcar Incumplido, Aceptación presencial, Modificar, Anular plan, Anular valoración y Gestionar. */
-export const ACCIONES_VALORACION = 9
+/** Ver, Registrar avance, Marcar Superado, Marcar Incumplido, Aceptación presencial, Confirmar inicio de la alternativa, Modificar, Anular plan, Anular valoración y Gestionar. */
+export const ACCIONES_VALORACION = 10
 
 interface Props {
   fila: ValoracionRow
@@ -72,6 +73,14 @@ export function MenuAccionesValoracion({ fila: f, onAccion }: Props) {
           icon: <PencilIcon />,
           disabled: !f.puede_aceptar_presencial,
           onSelect: () => onAccion("aceptacion"),
+        },
+        {
+          // G.8.VAL.9: el diálogo abre sobre el listado, como en el prototipo.
+          id: "iniciar-alternativa",
+          label: "Confirmar inicio de la alternativa",
+          icon: <CheckCircleIcon />,
+          disabled: !f.puede_iniciar_alternativa,
+          onSelect: () => onAccion("iniciar-alternativa"),
         },
         {
           id: "modificar",

@@ -117,25 +117,33 @@ export function BotonExportar({ onClick, disabled }: { onClick: () => void; disa
 }
 
 /** Buscador por número o nombre, con un filtro de una sola lista. */
+/** Un filtro del panel: valor guardado → etiqueta. */
+export interface FiltroBuscador {
+  clave: string
+  etiqueta: string
+  opciones: [string, string][]
+}
+
 export function Buscador({
   id,
   texto,
   onTexto,
-  filtro,
-  onFiltro,
-  etiqueta,
-  opciones,
+  filtros,
+  valores,
+  onValores,
 }: {
   id: string
   texto: string
   onTexto: (v: string) => void
-  filtro: string
-  onFiltro: (v: string) => void
-  etiqueta: string
-  opciones: [string, string][]
+  filtros: FiltroBuscador[]
+  /** Valor elegido por clave; "" = Todos. */
+  valores: Record<string, string>
+  onValores: (v: Record<string, string>) => void
 }) {
   const [abierto, setAbierto] = useState(false)
-  const [borrador, setBorrador] = useState("")
+  const [borrador, setBorrador] = useState<Record<string, string>>({})
+  const vacio = Object.fromEntries(filtros.map((f) => [f.clave, ""]))
+  const n = filtros.filter((f) => valores[f.clave]).length
   return (
     <SearchQueryBar
       id={id}
@@ -144,32 +152,35 @@ export function Buscador({
       onValueChange={onTexto}
       onClearAll={() => {
         onTexto("")
-        onFiltro("")
+        onValores(vacio)
         setAbierto(false)
       }}
-      onClearFilters={() => setBorrador("")}
-      activeFilterCount={(filtro ? 1 : 0) + (texto ? 1 : 0)}
-      badgeCount={filtro ? 1 : 0}
+      onClearFilters={() => setBorrador(vacio)}
+      activeFilterCount={n + (texto ? 1 : 0)}
+      badgeCount={n}
       open={abierto}
       onOpenChange={(o) => {
-        if (o) setBorrador(filtro)
+        if (o) setBorrador(valores)
         setAbierto(o)
       }}
       onApply={() => {
-        onFiltro(borrador)
+        onValores({ ...vacio, ...borrador })
         setAbierto(false)
       }}
     >
-      <div className="px-4">
-        <MatriculaSelectField
-          id={`${id}-filtro`}
-          label={etiqueta}
-          placeholder="Todos"
-          value={borrador}
-          options={opciones.map(([v]) => v)}
-          labelFor={(v) => opciones.find(([x]) => x === v)?.[1] ?? v}
-          onChange={setBorrador}
-        />
+      <div className={cn("grid grid-cols-1 gap-4 px-4", filtros.length > 1 && "sm:grid-cols-2")}>
+        {filtros.map((f) => (
+          <MatriculaSelectField
+            key={f.clave}
+            id={`${id}-filtro-${f.clave}`}
+            label={f.etiqueta}
+            placeholder="Todos"
+            value={borrador[f.clave] ?? ""}
+            options={f.opciones.map(([v]) => v)}
+            labelFor={(v) => f.opciones.find(([x]) => x === v)?.[1] ?? v}
+            onChange={(v) => setBorrador((b) => ({ ...b, [f.clave]: v }))}
+          />
+        ))}
       </div>
     </SearchQueryBar>
   )

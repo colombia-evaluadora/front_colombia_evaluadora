@@ -5,7 +5,7 @@ import { encolable, porId } from "@/lib/offline/outbox/encolable"
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { BulkDeleteResult } from "@/features/establishment/academic-period/api/utils/bulk-delete-result"
-import { invalidateAcademicPeriodRelated } from "./invalidate"
+import { invalidateAcademicPeriodRelated, relatedKeys } from "./invalidate"
 
 // `fn_periodo_bulk_delete`, atómico, expuesto como PUT.
 function deleteAcademicPeriodsBulk(ids: number[], req?: AxiosRequestConfig): Promise<BulkDeleteResult> {
@@ -35,7 +35,7 @@ export function useDeleteAcademicPeriodsBulk({
 const deleteAcademicPeriodsBulkCola = encolable({
   kind: "establecimiento.deleteAcademicPeriodsBulk",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Delete academic periods bulk", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Eliminar períodos académicos", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.academicPeriod,
   send: deleteAcademicPeriodsBulk,
 })

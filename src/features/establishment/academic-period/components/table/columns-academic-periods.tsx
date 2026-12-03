@@ -1,5 +1,5 @@
 import { ENROLLMENT_MODALITIES } from "@/features/establishment/academic-period/api/schema"
-import type { ColumnDef, Table } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -11,14 +11,10 @@ import type {
   AcademicPeriodStatus,
 } from "@/features/establishment/academic-period/api/types/academic-period"
 import { useAcademicPeriodStatusesQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
-import { DeleteAcademicPeriodDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-delete-academic-period"
 import { EditAcademicPeriodButton } from "@/features/establishment/academic-period/components/table/edit-academic-period-button"
 import { ViewAcademicPeriodButton } from "@/features/establishment/academic-period/components/table/view-academic-period-button"
 import { PeriodStateAction } from "@/features/establishment/academic-period/components/period-state-action"
 import { toPeriodRowTitle } from "@/features/establishment/academic-period/utils/period-title"
-import { DeactivateReservationDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-deactivate-reservation"
-import { ActivateReservationDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-activate-reservation"
-import { Authorization } from "@/lib/authorization"
 
 function StatusCell({ status }: { status: AcademicPeriodStatus }) {
   const { data: statusOptions = [] } = useAcademicPeriodStatusesQuery()
@@ -149,8 +145,8 @@ export const columns: ColumnDef<AcademicPeriod>[] = [
   {
     id: "previousPeriodName",
     accessorKey: "previousPeriodName",
-    meta: { label: "Periodo anterior" },
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Periodo anterior" />,
+    meta: { label: "Período anterior" },
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Período anterior" />,
     cell: ({ row }) => <span>{row.original.previousPeriodName ?? "—"}</span>,
   },
   {
@@ -177,21 +173,13 @@ export const columns: ColumnDef<AcademicPeriod>[] = [
       <div className="flex items-center justify-end gap-1">
         <ViewAcademicPeriodButton period={row.original} />
         <EditAcademicPeriodButton period={row.original} />
-        {/* Regla 16: Reabrir un Cerrado o Cerrar uno reabierto. */}
+        {/* Menú del prototipo (E.4.PER.LIS.2): Ver detalle, Modificar y, según el estado, Reabrir o Cerrar (Regla 16). */}
         <PeriodStateAction
           periodId={row.original.id}
           periodTitle={toPeriodRowTitle(row.original)}
           status={row.original.status}
           reopenedUntil={row.original.reopenedUntil}
         />
-        <Authorization allowedRoles={["ADMIN"]}>
-          {row.original.reservationEnabled ? (
-            <DeactivateReservationDialog period={row.original} />
-          ) : (
-            <ActivateReservationDialog period={row.original} />
-          )}
-        </Authorization>
-        <DeleteAcademicPeriodDialog period={row.original} />
       </div>
     ),
     enableSorting: false,
@@ -211,5 +199,3 @@ export const defaultColumnVisibility: Record<string, boolean> = {
   schedule: false,
   defaultBlocksCount: false,
 }
-
-export type AcademicPeriodTable = Table<AcademicPeriod>

@@ -71,7 +71,7 @@ async function saveAdministrador({ id, ...datos }: SaveAdministradorVariables, r
     let enlaceFallido: string | null = null
     if (resultado.invitar && !env.ENABLE_API_MOCKING) {
       try {
-        await resendActivation(correo)
+        await resendActivation(correo, req)
       } catch (error) {
         enlaceFallido = getErrorMessage(error)
       }
@@ -92,7 +92,7 @@ async function saveAdministrador({ id, ...datos }: SaveAdministradorVariables, r
   if (resultado.correoAnterior && !env.ENABLE_API_MOCKING) {
     try {
       // Regla 30: la cuenta vuelve a pendiente y el enlace sale al correo nuevo.
-      await reactivarPorCambioDeCorreo({ correoAnterior: resultado.correoAnterior, correoNuevo: nuevo })
+      await reactivarPorCambioDeCorreo({ correoAnterior: resultado.correoAnterior, correoNuevo: nuevo }, req)
     } catch (error) {
       enlaceFallido = getErrorMessage(error)
     }

@@ -5,7 +5,7 @@ import { encolable, porId } from "@/lib/offline/outbox/encolable"
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { AcademicAssignmentStatus } from "@/features/establishment/academic-period/api/types/academic-assignment"
-import { academicPeriodKeys } from "@/features/establishment/academic-period/api/query-keys"
+import { invalidateAcademicAssignmentRelated, relatedKeys } from "./invalidate"
 
 interface SaveAcademicAssignmentInput {
   academicPeriodId: number
@@ -66,10 +66,7 @@ function useAssignmentMutation<TVars>(
     mutationFn,
     ...rest,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: academicPeriodKeys.academicAssignments.all })
-      // Gestión Académica y el pool anterior leen de estas.
-      queryClient.invalidateQueries({ queryKey: academicPeriodKeys.teacherAssignments.all })
-      queryClient.invalidateQueries({ queryKey: academicPeriodKeys.assignmentSubjects.all })
+      invalidateAcademicAssignmentRelated(queryClient)
       onSuccess?.(...args)
     },
   })
@@ -92,23 +89,23 @@ export const useDeleteAcademicAssignment = (
 const saveAcademicAssignmentCola = encolable({
   kind: "establecimiento.saveAcademicAssignment",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Save academic assignment", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [academicPeriodKeys.academicAssignments.all, academicPeriodKeys.teacherAssignments.all, academicPeriodKeys.assignmentSubjects.all],
+  describe: () => ({ titulo: "Guardar asignación académica", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.academicAssignment,
   send: saveAcademicAssignment,
 })
 
 const setAcademicAssignmentStatusCola = encolable({
   kind: "establecimiento.setAcademicAssignmentStatus",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Set academic assignment status", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [academicPeriodKeys.academicAssignments.all, academicPeriodKeys.teacherAssignments.all, academicPeriodKeys.assignmentSubjects.all],
+  describe: () => ({ titulo: "Cambiar estado de la asignación académica", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.academicAssignment,
   send: setAcademicAssignmentStatus,
 })
 
 const deleteAcademicAssignmentCola = encolable({
   kind: "establecimiento.deleteAcademicAssignment",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Delete academic assignment", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [academicPeriodKeys.academicAssignments.all, academicPeriodKeys.teacherAssignments.all, academicPeriodKeys.assignmentSubjects.all],
+  describe: () => ({ titulo: "Eliminar asignación académica", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.academicAssignment,
   send: deleteAcademicAssignment,
 })

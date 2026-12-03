@@ -15,8 +15,8 @@ interface CreateEstablishmentInput {
 
 // `create` toma dos argumentos y `mutationFn` solo pasa uno: se envuelve para
 // que las variables de la mutación sean un objeto, igual que en `useUpdate`.
-function createEstablishmentMutation({ values, logo }: CreateEstablishmentInput, _req?: AxiosRequestConfig) {
-  return create(values, logo)
+function createEstablishmentMutation({ values, logo }: CreateEstablishmentInput, req?: AxiosRequestConfig) {
+  return create(values, logo, req)
 }
 
 interface UseCreateOptions {

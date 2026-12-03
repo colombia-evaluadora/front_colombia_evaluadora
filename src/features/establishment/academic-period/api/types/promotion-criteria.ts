@@ -13,6 +13,10 @@ export interface PromotionCriteria {
   // Requisitos de la norma marcados (códigos de NORM_REQUIREMENTS).
   normRequirements: string[]
   ownRequirements: string[]
+  // Pk de cada requisito propio, en el mismo orden (para renombrarlo, Regla 105).
+  ownRequirementIds?: number[]
+  // Exigir aprobar la complementaria para promover (Parámetros de aprobación).
+  complementaryForPromotion: boolean
 }
 
 export interface MutationResult {

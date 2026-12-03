@@ -18,7 +18,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, FloppyDiskIcon, InfoIcon, ProhibitIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { isFieldInvalid, toFieldErrors } from "@/lib/forms"
 
 import { useSaveAcademicAssignment } from "@/features/establishment/academic-period/api/mutations/academic-assignments"
@@ -27,6 +36,7 @@ import { useAcademicAssignmentsQuery } from "@/features/establishment/academic-p
 import { useGradeGroupsQuery } from "@/features/establishment/academic-period/api/query/use-grade-groups"
 import { useGradesQuery } from "@/features/establishment/academic-period/api/query/use-grades"
 import { useStudyPlansQuery } from "@/features/establishment/academic-period/api/query/use-study-plans"
+import { useGradeSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 import type { AcademicAssignment } from "@/features/establishment/academic-period/api/types/academic-assignment"
 import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
 import { useGuardedDialog } from "@/features/establishment/academic-period/hooks/use-guarded-dialog"
@@ -86,6 +96,7 @@ export function AcademicAssignmentDialog({
     variant: NoticeVariant
   } | null>(null)
   const saveMutation = useSaveAcademicAssignment()
+  const [block, setBlock] = useState<"taken" | "exclusive" | null>(null)
   const isSaving = saveMutation.isPending
 
   const defaultValues: AssignmentValues = {
@@ -101,6 +112,15 @@ export function AcademicAssignmentDialog({
     validators: { onSubmit: makeAssignmentSchema(isEditing) },
     onSubmit: ({ value }) => {
       setNotice(null)
+      // Reglas 108 y 69: se explica en un bloqueo, sin guardar.
+      if (exclusiveGroups.length > 0) {
+        setBlock("exclusive")
+        return
+      }
+      if (taken.length > 0) {
+        setBlock("taken")
+        return
+      }
       const groupIds = isEditing ? [value.groupId] : value.groupIds
       saveMutation.mutate(
         {
@@ -179,7 +199,13 @@ export function AcademicAssignmentDialog({
   ].map(([value, label]) => ({ value, label }))
 
   const teacherName = teacherOptions.find((o) => o.value === values.funcionarioId)?.label
-  const gradeName = grades.find((g) => g.id === values.gradeId)?.nombre
+  const selectedGrade = grades.find((g) => g.id === values.gradeId)
+  const gradeName = selectedGrade?.nombre
+  // [Área]: el rótulo del Referente del grado elegido; sin él, Dimensión en Preescolar y Asignatura en los demás.
+  const subjectLabel = useGradeSubjectLabel(
+    hasGrade ? values.gradeId : undefined,
+    (selectedGrade?.teachingLevelName ?? "").toLowerCase().includes("preescolar"),
+  )
   const groupNames = values.groupIds
     .map((id) => groups.find((g) => g.id === id)?.codigo)
     .filter(Boolean) as string[]
@@ -192,14 +218,16 @@ export function AcademicAssignmentDialog({
       a.subjectId === values.subjectId &&
       selectedGroupIds.includes(a.groupId),
   )
-  const takenMessage =
-    taken.length === 0
-      ? null
-      : taken.length === 1
-        ? `${taken[0].asignatura} en ${taken[0].grupo} ya está asignada a ${taken[0].docente}. Elimine esa asignación para asignarla a otro.`
-        : `${taken[0].asignatura} ya está asignada en: ${taken.map((a) => `${a.grupo} (${a.docente})`).join(", ")}. Elimine esas asignaciones para asignarla a otro.`
+  // Regla 108: un grupo con "dicta todas" no admite asignaciones de otro docente.
+  const exclusiveGroups = groups.filter(
+    (g) =>
+      selectedGroupIds.includes(g.id) &&
+      g.dictaTodas &&
+      g.directorId != null &&
+      String(g.directorId) !== values.funcionarioId,
+  )
   const summaryReady =
-    !isEditing && !takenMessage && teacherName && gradeName && groupNames.length > 0 && subjectName
+    !isEditing && teacherName && gradeName && groupNames.length > 0 && subjectName
 
   function close() {
     onOpenChange(false)
@@ -242,10 +270,10 @@ export function AcademicAssignmentDialog({
             <form.AppField name="funcionarioId">
               {(field) => (
                 <field.SelectField
-                  label="Docente"
+                  label="Responsable de enseñanza"
                   required
                   placeholder="Seleccione"
-                  description={`Docentes con rol Docente activo en ${sedeJornada}.`}
+                  description={`Responsables de enseñanza con rol Responsable de enseñanza activo en ${sedeJornada}.`}
                   options={teacherOptions}
                 />
               )}
@@ -325,13 +353,13 @@ export function AcademicAssignmentDialog({
             <form.AppField name="subjectId">
               {(field) => (
                 <field.SelectField
-                  label="Asignatura"
+                  label={subjectLabel}
                   required
                   emptyValue={0}
                   placeholder="Seleccione"
                   disabled={!hasGrade}
                   description={
-                    gradeName ? `Asignaturas del plan de estudio de ${gradeName}.` : undefined
+                    gradeName ? `${subjectLabel === "Dimensión" ? "Dimensiones" : `${subjectLabel}s`} del plan de estudio de ${gradeName}.` : undefined
                   }
                   options={subjects}
                 />
@@ -340,15 +368,6 @@ export function AcademicAssignmentDialog({
           </div>
         </form>
 
-        {takenMessage && (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-md border border-red-stroke bg-red-22 px-3 py-2 text-sm"
-          >
-            <InfoIcon className="mt-0.5 size-4 shrink-0 text-red" aria-hidden />
-            <span>{takenMessage}</span>
-          </p>
-        )}
 
         {summaryReady && (
           <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
@@ -371,7 +390,7 @@ export function AcademicAssignmentDialog({
             type="submit"
             color="primary"
             form={FORM_ID}
-            disabled={isSaving || Boolean(takenMessage)}
+            disabled={isSaving}
             aria-busy={isSaving}
           >
             {isSaving ? (
@@ -384,6 +403,62 @@ export function AcademicAssignmentDialog({
         </DialogFooter>
       </DialogContent>
       <ConfirmDiscardDialog {...discardDialogProps} />
+
+      <AlertDialog open={block != null} onOpenChange={(o) => !o && setBlock(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-start gap-2">
+              <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
+              {block === "exclusive"
+                ? `No se puede asignar a ${teacherName ?? "este Responsable de enseñanza"}`
+                : `No se puede asignar ${subjectName ?? taken[0]?.asignatura ?? ""} a ${teacherName ?? "este Responsable de enseñanza"}`}
+            </AlertDialogTitle>
+            <AlertDialogDescription render={<div />}>
+              {block === "exclusive" ? (
+                <>
+                  {exclusiveGroups.map((g) => (
+                    <p key={g.id}>
+                      El grupo <strong>{g.codigo}</strong> tiene a <strong>{g.directorName}</strong> como Responsable
+                      de todas las asignaturas del plan.
+                    </p>
+                  ))}
+                  <ul className="list-disc pl-5">
+                    {exclusiveGroups.map((g) => (
+                      <li key={g.id}>
+                        Casilla El Responsable de grupo dicta todas las asignaturas del plan marcada en {g.codigo}
+                      </li>
+                    ))}
+                  </ul>
+                  <p>Para asignar a otro Responsable de enseñanza, desmarque la casilla del grupo.</p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    <strong>{taken[0]?.asignatura}</strong> ya está asignada en:
+                  </p>
+                  <ul className="list-disc pl-5">
+                    {taken.map((a) => (
+                      <li key={a.id}>
+                        {a.grupo} a {a.docente}
+                      </li>
+                    ))}
+                  </ul>
+                  <p>
+                    {taken.length === 1 ? "Elimine esa asignación" : "Elimine esas asignaciones"} para asignarla a otro
+                    Responsable de enseñanza.
+                  </p>
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setBlock(null)}>
+              <CheckIcon data-icon="inline-start" />
+              Entendido
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   )
 }

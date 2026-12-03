@@ -62,6 +62,7 @@ import {
 } from "@/features/comunicaciones/chat/api/query/use-disponibilidad-query"
 import { PuntoSuelto } from "@/features/comunicaciones/chat/components/disponibilidad"
 import type { EstadoDisponibilidad } from "@/features/comunicaciones/chat/api/types"
+import { useMiSuspensionQuery } from "@/features/comunicaciones/chat/api/use-moderacion"
 
 const CLAVE_RECIENTES = "chat-busquedas-recientes"
 
@@ -132,6 +133,10 @@ export function ChatSidebar({
   const totalBorradores = borradores.filter((b) => b.estado === "BORRADOR").length
   const { puedeGestionar, reglaDirectoCon, puedeIniciarConversaciones, puedeSuspender, puedeRevisarReportes } =
     useChatAccess()
+  // M.2.MOD.4: con la mensajería suspendida en todas sus sedes, «+ Nuevo mensaje» queda inactivo. Si solo
+  // cubre algunas sedes, sigue activo para escribir en las demás (el servidor rechaza las bloqueadas).
+  const miSuspension = useMiSuspensionQuery(undefined).data
+  const nuevoBloqueado = !!miSuspension?.vigente && miSuspension.todasLasSedes
   // PROVISIONAL: Supervisor de sede = coordinador, Administrador del establecimiento = rector.
   const roles = useAuth().user?.roles ?? []
   const esAdministrador = roles.includes("CEVAL-RECTOR")
@@ -360,7 +365,13 @@ export function ChatSidebar({
         {puedeIniciarConversaciones && (
           <div className="ml-auto flex flex-wrap justify-end gap-2">
             {/* W.17.EST.1: el estudiante menor sin permiso solo responde (no ve "Nuevo mensaje"). */}
-            <Button type="button" size="sm" onClick={() => setNuevoMensaje({ modo: "INDIVIDUAL", para: [] })}>
+            <Button
+              type="button"
+              size="sm"
+              disabled={nuevoBloqueado}
+              title={nuevoBloqueado ? "No puede enviar mensajes mientras dure la suspensión" : undefined}
+              onClick={() => setNuevoMensaje({ modo: "INDIVIDUAL", para: [] })}
+            >
               <PlusIcon data-icon="inline-start" />
               Nuevo mensaje
             </Button>

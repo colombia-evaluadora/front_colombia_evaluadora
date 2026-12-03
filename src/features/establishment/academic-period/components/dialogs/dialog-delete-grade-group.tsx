@@ -32,6 +32,9 @@ import type { GradeGroup } from "@/features/establishment/academic-period/api/ty
 interface DeleteGradeGroupDialogProps {
   gradeGroup: GradeGroup
   gradeName?: string
+  // "button" = botón Eliminar de la cabecera de la pantalla del grupo.
+  variant?: "icon" | "button"
+  onDeleted?: () => void
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -39,7 +42,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 // Qué tiene el grupo, en el orden del diálogo "No se puede eliminar".
 function dependencyLines(d: GradeGroupDependencies) {
   const lines: string[] = []
-  if (d.matriculas > 0) lines.push(`${plural(d.matriculas, "matrícula", "matrículas")} en Cobertura educativa`)
+  if (d.matriculas > 0) lines.push(`${plural(d.matriculas, "matrícula", "matrículas")} en Cobertura Educativa`)
   if (d.asignaciones > 0)
     lines.push(plural(d.asignaciones, "asignación académica", "asignaciones académicas"))
   if (d.horarios > 0) lines.push(`Horario con ${plural(d.horarios, "clase asignada", "clases asignadas")}`)
@@ -52,14 +55,19 @@ function dependencyLines(d: GradeGroupDependencies) {
   if (registros.length > 0) {
     const texto =
       registros.length === 1 ? registros[0] : `${registros.slice(0, -1).join(", ")} y ${registros.at(-1)}`
-    lines.push(`Registros en Gestión académica: ${texto}`)
+    lines.push(`Registros en Gestión Académica: ${texto}`)
   }
   return lines
 }
 
 // Antes de confirmar se consulta qué tiene el grupo: con matrículas,
 // asignaciones o registros académicos no se elimina y se explica por qué.
-export function DeleteGradeGroupDialog({ gradeGroup, gradeName }: DeleteGradeGroupDialogProps) {
+export function DeleteGradeGroupDialog({
+  gradeGroup,
+  gradeName,
+  variant = "icon",
+  onDeleted,
+}: DeleteGradeGroupDialogProps) {
   const [open, setOpen] = useState(false)
   const dependencies = useGradeGroupDependenciesQuery(gradeGroup.id, open)
   const blocked = dependencies.data != null && hasGradeGroupDependencies(dependencies.data)
@@ -74,6 +82,7 @@ export function DeleteGradeGroupDialog({ gradeGroup, gradeName }: DeleteGradeGro
         }
         notify(SUCCESS_MESSAGES.gradeGroup.deleted)
         setOpen(false)
+        onDeleted?.()
       },
       onError: (error) => {
         setOpen(false)
@@ -84,17 +93,24 @@ export function DeleteGradeGroupDialog({ gradeGroup, gradeName }: DeleteGradeGro
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <AlertDialogTrigger render={<Button variant="ghost" color="destructive" size="icon-sm" />} />
-          }
-        >
-          <span className="sr-only">Eliminar grupo</span>
-          <TrashIcon />
-        </TooltipTrigger>
-        <TooltipContent>Eliminar grupo</TooltipContent>
-      </Tooltip>
+      {variant === "button" ? (
+        <AlertDialogTrigger render={<Button size="sm" variant="outline" color="destructive" />}>
+          <TrashIcon data-icon="inline-start" />
+          Eliminar
+        </AlertDialogTrigger>
+      ) : (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <AlertDialogTrigger render={<Button variant="ghost" color="destructive" size="icon-sm" />} />
+            }
+          >
+            <span className="sr-only">Eliminar grupo</span>
+            <TrashIcon />
+          </TooltipTrigger>
+          <TooltipContent>Eliminar grupo</TooltipContent>
+        </Tooltip>
+      )}
       {/* `forceRender`: este AlertDialog se abre anidado dentro del Dialog de
           crear/editar grado (ya abierto) — sin forzar su propio overlay, no
           bloquea el fondo (mismo fix que dialog-select-general-area.tsx). */}
@@ -116,7 +132,7 @@ export function DeleteGradeGroupDialog({ gradeGroup, gradeName }: DeleteGradeGro
               </AlertDialogTitle>
               <AlertDialogDescription render={<div />}>
                 <p>
-                  El grupo {gradeGroup.codigo}
+                  El grupo <strong>{gradeGroup.codigo}</strong>
                   {gradeName ? ` de ${gradeName}` : ""} tiene:
                 </p>
                 <ul className="list-disc pl-5">
@@ -127,11 +143,10 @@ export function DeleteGradeGroupDialog({ gradeGroup, gradeName }: DeleteGradeGro
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel variant="outline" color="neutral">
-                <XIcon data-icon="inline-start" />
+              <AlertDialogAction onClick={() => setOpen(false)}>
                 <CheckIcon data-icon="inline-start" />
                 Entendido
-              </AlertDialogCancel>
+              </AlertDialogAction>
             </AlertDialogFooter>
           </>
         ) : (

@@ -10,9 +10,9 @@ import {
   type WriteResultResponse,
 } from "@/features/establishment/academic-period/api/utils/extract-write-result"
 import { resolveMetodologiaId } from "@/features/establishment/academic-period/api/mutations/resolve-metodologia-id"
-import { invalidateGradeGroupRelated } from "./invalidate"
+import { invalidateGradeGroupRelated, relatedKeys } from "./invalidate"
 
-async function createGradeGroup(input: CreateGradeGroupRequest, _req?: AxiosRequestConfig): Promise<{ id: number }> {
+async function createGradeGroup(input: CreateGradeGroupRequest, req?: AxiosRequestConfig): Promise<{ id: number }> {
   const fkModeloPedagogico = await resolveMetodologiaId(input.metodologia)
   const raw = await api.post<WriteResultResponse>(`/eval-col/grados/${input.gradeId}/grupos`, {
     FK_GRADO: input.gradeId,
@@ -22,7 +22,7 @@ async function createGradeGroup(input: CreateGradeGroupRequest, _req?: AxiosRequ
     FK_FUNCIONARIO: input.directorId,
     // Pendiente en el backend (Regla 108).
     DICTA_TODAS: input.directorId != null && input.dictaTodas ? "S" : "N",
-  })
+  }, req)
   return { id: extractWriteResultId(raw) }
 }
 
@@ -47,7 +47,7 @@ export function useCreateGradeGroup({ mutationConfig }: UseCreateGradeGroupOptio
 const createGradeGroupCola = encolable({
   kind: "establecimiento.createGradeGroup",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Create grade group", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Crear grupo", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.gradeGroup,
   send: createGradeGroup,
 })

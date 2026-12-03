@@ -74,7 +74,7 @@ export function useDeleteCalendarEntry({
 const saveCalendarEntryCola = encolable({
   kind: "establecimiento.saveCalendarEntry",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Save calendar entry", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Guardar evento del calendario académico", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.academicCalendar.all],
   send: saveCalendarEntry,
 })
@@ -82,7 +82,7 @@ const saveCalendarEntryCola = encolable({
 const deleteCalendarEntryCola = encolable({
   kind: "establecimiento.deleteCalendarEntry",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Delete calendar entry", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Eliminar evento del calendario académico", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.academicCalendar.all],
   send: deleteCalendarEntry,
 })

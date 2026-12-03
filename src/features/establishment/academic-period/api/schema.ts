@@ -2,18 +2,9 @@ import { z } from "zod"
 
 import { maxLength, required } from "@/lib/forms/messages"
 
-export const ACADEMIC_PERIOD_STATUSES = ["A", "C", "I", "P", "N"] as const
-
 export function timeToMinutes(value: string): number {
   const [h, m] = value.split(":").map(Number)
   return (h || 0) * 60 + (m || 0)
-}
-
-/** "HH:mm" un minuto después de `value`; null si ya es el último minuto del día. */
-export function addOneMinute(value: string): string | null {
-  const total = timeToMinutes(value) + 1
-  if (total >= 24 * 60) return null
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`
 }
 
 /** Ciclos por modalidad de matrícula (Regla 14). */
@@ -75,7 +66,7 @@ export function validateJornadaSchedule(
     if (blocks && Number.isInteger(after) && after > blocks) {
       ctx.addIssue({
         code: "custom",
-        message: `El receso ${nameOf(i)} va después del bloque ${after}, pero la jornada tiene ${blocks} bloques. Corrija su ubicación.`,
+        message: `Ubique el receso ${nameOf(i)} en un bloque que exista: la jornada tiene ${blocks} bloques y está después del ${after}.`,
         path: ["breaks", i, "location"],
       })
       return
@@ -106,7 +97,7 @@ export const academicPeriodFormSchema = z
     enrollmentDeadline: z.string().min(1, "La fecha límite de matrícula es obligatoria"),
     sedeId: z.string().min(1, "La sede es obligatoria"),
     previousPeriodId: z.number().int().positive().nullable(),
-    // Lo calcula el sistema con las fechas (Regla 15); se conserva para el body.
+    // Lo calcula el sistema con las fechas (Regla 15); solo se lee (aviso de la Regla 29), no se envía.
     statusId: z.number().int(),
     jornadaId: z.number().int().positive("La jornada es obligatoria"),
     enrollmentModality: z.enum(["ANUAL", "SEMESTRAL", "TRIMESTRAL", "BIMESTRAL"]),
@@ -115,6 +106,8 @@ export const academicPeriodFormSchema = z
     // Regla 96: solo al crear un ciclo > 1; por defecto No.
     generateNextGrades: z.boolean().default(false),
     copyScalesAndCriteria: z.boolean().default(false),
+    // Regla 114: solo al crear en una sede con adscripción y período del año anterior.
+    copyPreviousYear: z.boolean().default(false),
     defaultBlocksCount: z
       .number()
       .int()
@@ -186,29 +179,13 @@ export const academicPeriodsSearchSchema = z.object({
   // Pestaña abierta de la configuración del período (p. ej. "grados" al volver de un grado).
   tab: z.string().optional().catch(undefined),
 })
-export type AcademicPeriodsSearch = z.infer<typeof academicPeriodsSearchSchema>
-
-// Área / Asignaturas
-export const areaSubjectFormSchema = z.object({
-  areaGeneral: z.string().min(1, "El área general es obligatoria"),
-  nombreInterno: z
-    .string()
-    .min(1, "El nombre interno es obligatorio")
-    .max(130, "El nombre no puede superar los 130 caracteres"),
-  abreviacion: z
-    .string()
-    .min(1, "La abreviación es obligatoria")
-    .max(30, "La abreviación no puede superar los 30 caracteres"),
-  ordenReportes: z.number().int().nonnegative().max(9999, "No puede superar 9999"),
-})
-export type AreaSubjectFormValues = z.infer<typeof areaSubjectFormSchema>
 
 // Grupos (grade-group)
 // `codigo` viaja como NOMBRE del grupo (ver create/update-grade-group.ts) — el
 // límite se restringe a 2 caracteres por requerimiento de negocio.
 // Grupo del grado (Sección 5.3, Reglas 55, 56 y 108).
 export const gradeGroupFormSchema = z.object({
-  codigo: z.string().trim().min(1, required("El grupo")).max(20, maxLength(20, "El grupo")),
+  codigo: z.string().trim().min(1, required("El grupo")).max(10, maxLength(10, "El grupo")),
   directorId: z.number().nullable(),
   // Solo cuenta con un Responsable de grupo elegido.
   dictaTodas: z.boolean(),
@@ -243,11 +220,11 @@ export const studyPlanFormSchema = z
     criterioNota: z.string(),
   })
   .superRefine((data, ctx) => {
-    // Regla 66: sin Aprobación obligatoria no influye en el rendimiento.
+    // Regla 66: sin Cuenta para la promoción no influye en el rendimiento.
     if (data.influyeDesempeno && !data.aprobacionObligatoria) {
       ctx.addIssue({
         code: "custom",
-        message: "Con Aprobación obligatoria en No, Influye en el rendimiento académico queda en No.",
+        message: "Con Cuenta para la promoción en No, Influye en el rendimiento académico queda en No.",
         path: ["influyeDesempeno"],
       })
     }
@@ -386,6 +363,7 @@ export const promotionApprovalSchema = z.object({
   maxFailedForAverage: z.number(),
   requiredSubjects: z.array(z.number()),
   complementaryRequired: z.boolean(),
+  complementaryForPromotion: z.boolean(),
   normRequirements: z.array(z.string()),
   ownRequirements: z
     .array(z.string().trim().min(3, "Mínimo 3 caracteres").max(80, maxLength(80, "El requisito")))
@@ -463,5 +441,4 @@ export const gradeFormSchema = z
     }
     validateJornadaSchedule(data, ctx)
   })
-export type GradeFormValues = z.infer<typeof gradeFormSchema>
 export type GradeFormInput = z.input<typeof gradeFormSchema>

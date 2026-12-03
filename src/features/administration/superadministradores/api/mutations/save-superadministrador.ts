@@ -77,7 +77,7 @@ async function saveSuperadministrador({
     // Sin handler MSW para el auth-center: con mocks se da por enviado.
     if (resultado.invitar && !env.ENABLE_API_MOCKING) {
       try {
-        await resendActivation(correo)
+        await resendActivation(correo, req)
       } catch (error) {
         enlaceFallido = getErrorMessage(error)
       }
@@ -101,7 +101,7 @@ async function saveSuperadministrador({
       await reactivarPorCambioDeCorreo({
         correoAnterior: resultado.correoAnterior,
         correoNuevo: nuevo,
-      })
+      }, req)
     } catch (error) {
       enlaceFallido = getErrorMessage(error)
     }

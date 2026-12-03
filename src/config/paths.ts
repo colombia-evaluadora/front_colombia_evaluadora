@@ -329,6 +329,17 @@ export const paths = {
       getHref: (periodId: number | string, gradeId: number | string) =>
         `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}`,
     },
+    // Pantalla del grupo (Sección 5.3): datos del grupo y su pestaña Horario.
+    periodosGrupoAgregar: {
+      path: "establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/agregar",
+      getHref: (periodId: number | string, gradeId: number | string) =>
+        `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}/grupos/agregar`,
+    },
+    periodosGrupoEditar: {
+      path: "establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/editar/$groupId",
+      getHref: (periodId: number | string, gradeId: number | string, groupId: number | string) =>
+        `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}/grupos/editar/${groupId}`,
+    },
     establishments: {
       root: {
           path: "establecimiento-educativo",

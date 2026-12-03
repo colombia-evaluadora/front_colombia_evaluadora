@@ -9,7 +9,7 @@ import type {
   UpdateGradeGroupRequest,
 } from "@/features/establishment/academic-period/api/types/grade-group"
 import { resolveMetodologiaId } from "@/features/establishment/academic-period/api/mutations/resolve-metodologia-id"
-import { invalidateGradeGroupRelated } from "./invalidate"
+import { invalidateGradeGroupRelated, relatedKeys } from "./invalidate"
 
 interface UpdateGradeGroupInput {
   id: number
@@ -52,7 +52,7 @@ export function useUpdateGradeGroup({ mutationConfig }: UseUpdateGradeGroupOptio
 const updateGradeGroupCola = encolable({
   kind: "establecimiento.updateGradeGroup",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update grade group", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Modificar grupo", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.gradeGroup,
   send: updateGradeGroup,
 })
