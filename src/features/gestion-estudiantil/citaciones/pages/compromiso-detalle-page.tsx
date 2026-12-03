@@ -7,7 +7,7 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, CheckCircleIcon, FilePdfIcon, PaperclipIcon, PencilIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, FilePdfIcon, PaperclipIcon, PencilIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getErrorMessage } from "@/lib/api-client"
@@ -85,12 +85,8 @@ function CompromisoDetalleContent({ compromiso: c }: { compromiso: CompromisoDet
               </Button>
             </div>
           }
-          description={
-            <Button variant="ghost" color="neutral" size="sm" onClick={volver}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              Volver a Citaciones y compromisos
-            </Button>
-          }
+          ruta="Citaciones y compromisos"
+          onVolver={volver}
         >
           <span className="flex flex-wrap items-center gap-2">
             Compromiso de {c.estudiante_nombre}
@@ -105,7 +101,7 @@ function CompromisoDetalleContent({ compromiso: c }: { compromiso: CompromisoDet
       <TableScreenBody>
         <div className="flex flex-col gap-5 pb-6">
           <SeccionPlegable encuadrada comoSeccion titulo="Datos del compromiso" contentClassName="flex flex-col gap-4 px-4 py-4">
-            <FichaDatos
+            <FichaDatos pares={3} compacta
               datos={[
                 { etiqueta: "Estudiante", valor: c.estudiante_nombre },
                 { etiqueta: "Grado/Grupo", valor: c.grado_grupo },

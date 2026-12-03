@@ -7,7 +7,6 @@ import { CheckCircleIcon, GavelIcon, ControlPointIcon, PencilIcon, PencilSimpleI
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import type { PlanDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { ESTADO_PLAN_COLOR, ESTADO_PLAN_ETIQUETA } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import type { usePlanDetalle } from "@/features/gestion-estudiantil/prevencion/hooks/use-plan-detalle"
 
 interface Props {
@@ -81,7 +80,7 @@ export function EncabezadoPlan({ plan: p, d }: Props) {
             />
           </div>
         }
-        description={<BotonVolver onClick={d.volver} />}
+        onVolver={d.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           Plan de acompañamiento · {d.estudiante} · {p.grado_grupo}

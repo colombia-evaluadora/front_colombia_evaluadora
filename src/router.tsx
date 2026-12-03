@@ -1950,10 +1950,6 @@ const ActividadesPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/actividades-extracurriculares/pages/actividades-page"),
   "ActividadesPage",
 )
-const ActividadFormPage = lazyRouteComponent(
-  () => import("@/features/gestion-estudiantil/actividades-extracurriculares/pages/actividad-form-page"),
-  "ActividadFormPage",
-)
 const ActividadDetallePage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/actividades-extracurriculares/pages/actividad-detalle-page"),
   "ActividadDetallePage",
@@ -1966,8 +1962,14 @@ const ServicioSocialEstudiantePage = lazyRouteComponent(
 export const actividadesExtracurricularesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.actividadesExtracurriculares.path,
-  validateSearch: (search: Record<string, unknown>): { tab?: "servicio-social" } =>
-    search.tab === "servicio-social" ? { tab: "servicio-social" } : {},
+  // `nueva` / `modificar`: el modal de Nueva o Modificar actividad abierto sobre el listado.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: "servicio-social"; nueva?: true; modificar?: number } => ({
+    ...(search.tab === "servicio-social" ? { tab: "servicio-social" as const } : {}),
+    ...(search.nueva === true || search.nueva === "true" ? { nueva: true as const } : {}),
+    ...(Number(search.modificar) > 0 ? { modificar: Number(search.modificar) } : {}),
+  }),
   staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, { label: "Actividades extracurriculares" }] },
   component: ActividadesPage,
 })
@@ -1981,14 +1983,18 @@ export const actividadNuevaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.actividadNueva.path,
   staticData: { breadcrumb: [...ACTIVIDADES_CRUMBS, { label: "Nueva actividad" }] },
-  component: function ActividadNuevaRoute() {
-    return <ActividadFormPage />
+  // Nueva actividad es un modal sobre el listado: la ruta vieja lo abre ahí.
+  beforeLoad: () => {
+    throw redirect({ to: paths.app.actividadesExtracurriculares.getHref(), search: { nueva: true } } as never)
   },
 })
 
 export const actividadDetalleRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.actividadDetalle.path,
+  // `modificar`: el modal de Modificar actividad abierto sobre el detalle.
+  validateSearch: (search: Record<string, unknown>): { modificar?: number } =>
+    Number(search.modificar) > 0 ? { modificar: Number(search.modificar) } : {},
   staticData: { breadcrumb: [...ACTIVIDADES_CRUMBS, { label: "Actividad" }] },
   component: function ActividadDetalleRoute() {
     const { actividadId } = actividadDetalleRoute.useParams()
@@ -2000,9 +2006,12 @@ export const actividadEditarRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.actividadEditar.path,
   staticData: { breadcrumb: [...ACTIVIDADES_CRUMBS, { label: "Modificar actividad" }] },
-  component: function ActividadEditarRoute() {
-    const { actividadId } = actividadEditarRoute.useParams()
-    return <ActividadFormPage actividadId={Number(actividadId)} />
+  // Modificar actividad es un modal sobre el detalle: la ruta vieja lo abre ahí.
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.actividadDetalle.getHref(params.actividadId),
+      search: { modificar: Number(params.actividadId) },
+    } as never)
   },
 })
 

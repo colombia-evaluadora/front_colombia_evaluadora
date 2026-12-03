@@ -1,3 +1,4 @@
+import { FichaDatos } from "@/components/ficha-datos"
 import { useNotify } from "@/components/notice/notice-context"
 import { PersonRemoveIcon } from "@/components/ui/icons"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
@@ -33,13 +34,6 @@ export function DialogoRetirar({ actividadNombre, participante: p, onClose }: Pr
     <DialogoOperacionShell
       sinCampos
       titulo={`Retirar a ${p.estudiante_nombre}`}
-      resumen={
-        <div className="flex flex-col gap-1 text-sm">
-          <span>Actividad: {actividadNombre}</span>
-          <span>Grado/Grupo: {p.grado_grupo}</span>
-          <span>Fecha de inscripción: {formatFecha(p.fecha_inscripcion)}</span>
-        </div>
-      }
       onClose={onClose}
       error={s.error}
       pending={mut.isPending}
@@ -53,6 +47,13 @@ export function DialogoRetirar({ actividadNombre, participante: p, onClose }: Pr
         },
       }}
     >
+      <FichaDatos
+        datos={[
+          { etiqueta: "Actividad", valor: actividadNombre },
+          { etiqueta: "Grado/Grupo", valor: p.grado_grupo },
+          { etiqueta: "Fecha de inscripción", valor: formatFecha(p.fecha_inscripcion) },
+        ]}
+      />
       <p className="text-sm">
         Se retirará a {p.estudiante_nombre} de la actividad {actividadNombre} y quedará libre su lugar en el cupo.
       </p>

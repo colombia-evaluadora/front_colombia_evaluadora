@@ -7,7 +7,6 @@ import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/
 import { useAcompanamientoQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-acompanamientos-query"
 import type { AcompanamientoDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { TITULO_ACOMP } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
-import { BotonVolver } from "@/features/gestion-estudiantil/prevencion/components/boton-volver"
 import { accionesAcomp } from "@/features/gestion-estudiantil/prevencion/components/acompanamientos/acciones-acompanamiento"
 import { BadgeEstadoAcomp } from "@/features/gestion-estudiantil/prevencion/components/acompanamientos/badges-acompanamiento"
 import { DetalleAcompanamiento } from "@/features/gestion-estudiantil/prevencion/components/acompanamientos/detalle/detalle-acompanamiento"
@@ -29,7 +28,7 @@ function Encabezado({ d, abrir }: { d: AcompanamientoDetalle; abrir: (x: Dialogo
       <TableScreenTitle
         ruta="Prevención"
         action={<AccionesFila modo="menu" etiqueta="Acciones del acompañamiento" acciones={acciones} />}
-        description={<BotonVolver onClick={volver} />}
+        onVolver={volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           {TITULO_ACOMP[d.tipo]} · {d.contexto.estudiante_nombre} · {d.contexto.grado_grupo}

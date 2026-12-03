@@ -26,6 +26,11 @@ interface Props {
   confirmar: { label: string; icon: ReactNode; color?: "destructive"; onClick: () => void; disabled?: boolean }
   /** G.3.CIT.5 rotula el botón secundario «Volver». */
   cancelarLabel?: string
+  /**
+   * «Guardar sin cambios = deshabilitado» (CLAUDE.md §13): con cambios, el botón secundario es «Cancelar» y deshace
+   * en lugar de cerrar. Sin esta prop, el secundario cierra el modal.
+   */
+  onCancelar?: () => void
   /** Los modales de solo confirmación (sin campos) no llevan la nota de obligatorios. */
   sinCampos?: boolean
   className?: string
@@ -45,6 +50,7 @@ export function DialogoOperacionShell({
   pending,
   confirmar,
   cancelarLabel = "Cancelar",
+  onCancelar,
   sinCampos = false,
   className = "sm:max-w-xl",
   children,
@@ -61,10 +67,17 @@ export function DialogoOperacionShell({
         <DialogFooter className="sm:items-center">
           {/* Nota de obligatorios a la izquierda, en la misma línea que los botones. */}
           {!sinCampos && <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>}
-          <DialogClose render={<Button size="sm" type="button" variant="outline" color="neutral" disabled={pending} />}>
-            <XIcon data-icon="inline-start" />
-            {cancelarLabel}
-          </DialogClose>
+          {onCancelar ? (
+            <Button size="sm" type="button" variant="outline" color="neutral" disabled={pending} onClick={onCancelar}>
+              <XIcon data-icon="inline-start" />
+              {cancelarLabel}
+            </Button>
+          ) : (
+            <DialogClose render={<Button size="sm" type="button" variant="outline" color="neutral" disabled={pending} />}>
+              <XIcon data-icon="inline-start" />
+              {cancelarLabel}
+            </DialogClose>
+          )}
           <Button size="sm" type="button" color={confirmar.color} disabled={pending || confirmar.disabled} onClick={confirmar.onClick}>
             <IconoCarga cargando={pending}>{confirmar.icon}</IconoCarga>
             {confirmar.label}

@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
-import { Button } from "@/components/ui/button"
 
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
@@ -45,11 +44,9 @@ export function buildColumnsCaracterizaciones({
       accessorFn: (f) => `${f.estudiante_nombre} ${f.estudiante_documento ?? ""}`.trim(),
       cell: ({ row }) => (
         <div className="flex flex-col items-start">
-          <Button variant="link" size="sm" onClick={() => onAccion(row.original, "ver")}>
-            {row.original.estudiante_nombre}
-          </Button>
+          <span>{row.original.estudiante_nombre}</span>
           {row.original.estudiante_documento && (
-            <span className="px-3 text-xs text-muted-foreground">{row.original.estudiante_documento}</span>
+            <span className="text-xs text-muted-foreground">{row.original.estudiante_documento}</span>
           )}
         </div>
       ),

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { CheckIcon, FunnelIcon, FunnelXIcon, XIcon } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,29 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { FieldVariantContext } from "@/hooks/use-field-variant"
+
+/** Valores que equivalen a «sin elegir»: «Todos» (vacío) y el centinela de los Select del proyecto. */
+const VALORES_VACIOS = new Set(["", "__none__", "todos", "all"])
+
+/**
+ * ¿Algún campo del panel tiene un valor elegido? Se mira el DOM del panel y no el estado de cada buscador: así la
+ * regla vale para todos sin que cada uno la implemente. Cuenta los textos escritos, los combos y selects con una
+ * opción distinta de «Todos» (su input oculto), y las casillas o radios marcados con un valor real.
+ */
+function tieneValores(panel: HTMLElement): boolean {
+  for (const input of panel.querySelectorAll("input, textarea")) {
+    const el = input as HTMLInputElement
+    if (el.disabled && el.type !== "hidden") continue
+    const valor = el.value.trim().toLowerCase()
+    if (el.type === "checkbox" || el.type === "radio") {
+      if (el.checked && !VALORES_VACIOS.has(valor) && valor !== "on") return true
+      if (el.checked && el.type === "checkbox" && valor === "on") return true
+      continue
+    }
+    if (!VALORES_VACIOS.has(valor)) return true
+  }
+  return false
+}
 
 /**
  * El panel de "Filtros avanzados" que cuelga del embudo de cada buscador.
@@ -75,6 +98,34 @@ export function AdvancedFiltersPopover({
   children,
   className,
 }: AdvancedFiltersPopoverProps) {
+  // «Limpiar filtros» y «Aplicar filtros» van deshabilitados si no hay ningún filtro elegido en el panel ni aplicado
+  // (regla de UI del proyecto). Se recalcula con cada cambio del panel mientras está abierto.
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [hayValores, setHayValores] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    let observador: MutationObserver | null = null
+    let panel: HTMLElement | null = null
+    const calcular = () => panel && setHayValores(tieneValores(panel))
+    // El contenido del popover se monta en un portal un instante después de abrir.
+    const espera = window.setTimeout(() => {
+      panel = panelRef.current
+      if (!panel) return
+      calcular()
+      observador = new MutationObserver(calcular)
+      observador.observe(panel, { subtree: true, childList: true, attributes: true, characterData: true })
+      panel.addEventListener("input", calcular, true)
+      panel.addEventListener("change", calcular, true)
+    })
+    return () => {
+      window.clearTimeout(espera)
+      observador?.disconnect()
+      panel?.removeEventListener("input", calcular, true)
+      panel?.removeEventListener("change", calcular, true)
+    }
+  }, [open])
+  const sinFiltros = !hayValores && activeFilterCount === 0
+
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <Tooltip>
@@ -161,7 +212,7 @@ export function AdvancedFiltersPopover({
           altura 0. Los campos que sí quieren label flotante declaran su
           `variant` y vuelven a poner el contexto.
         */}
-        <div className="max-h-[60dvh] overflow-y-auto py-4">
+        <div ref={panelRef} className="max-h-[60dvh] overflow-y-auto py-4">
           <FieldVariantContext.Provider value="outlined">{children}</FieldVariantContext.Provider>
         </div>
 
@@ -171,7 +222,7 @@ export function AdvancedFiltersPopover({
         */}
         <div className="flex items-center justify-end gap-2 px-4 pb-4">
           {onClear && (
-            <Button type="button" variant="outline" color="neutral" size="sm" onClick={onClear}>
+            <Button type="button" variant="outline" color="neutral" size="sm" disabled={sinFiltros} onClick={onClear}>
               <FunnelXIcon data-icon="inline-start" />
               Limpiar filtros
             </Button>
@@ -181,7 +232,7 @@ export function AdvancedFiltersPopover({
             form={formId}
             color="primary"
             size="sm"
-            disabled={applyDisabled}
+            disabled={applyDisabled || sinFiltros}
             onClick={onApply}
           >
             <CheckIcon data-icon="inline-start" />

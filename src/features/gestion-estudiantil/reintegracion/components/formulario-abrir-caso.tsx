@@ -1,6 +1,7 @@
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
+import { LockIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
@@ -14,8 +15,9 @@ import { MarcoOpciones } from "@/components/marco-opciones"
 /** Campos de «Abrir caso» (G.9.ABR.1). Origen y Fecha de apertura son de solo lectura: los fija el sistema. */
 export function FormularioAbrirCaso({ f }: { f: ReturnType<typeof useAbrirCasoForm> }) {
   return (
-    <div className="grid grid-cols-1 gap-4 pb-6 sm:grid-cols-2">
-      <div className="sm:col-span-2">
+    // En pantallas anchas, Estudiante (mitad) + Origen + Fecha de apertura en una sola línea.
+    <div className="grid grid-cols-1 gap-4 pb-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="sm:col-span-2 lg:col-span-4">
         <ErrorNoticeBanner error={f.errorBackend} />
       </div>
       <div className="sm:col-span-2">
@@ -36,13 +38,19 @@ export function FormularioAbrirCaso({ f }: { f: ReturnType<typeof useAbrirCasoFo
       </div>
       <Field orientation="vertical" variant="outlined" className="gap-2">
         <FieldLabel htmlFor="reintegracion-abrir-origen">Origen</FieldLabel>
-        <Input id="reintegracion-abrir-origen" value={f.origenNombre} readOnly disabled />
+        <div className="relative">
+          <Input id="reintegracion-abrir-origen" value={f.origenNombre} readOnly disabled className="pr-9" />
+          <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        </div>
       </Field>
       <Field orientation="vertical" variant="outlined" className="gap-2">
         <FieldLabel htmlFor="reintegracion-abrir-fecha">Fecha de apertura</FieldLabel>
-        <Input id="reintegracion-abrir-fecha" value={f.fechaApertura} readOnly disabled />
+        <div className="relative">
+          <Input id="reintegracion-abrir-fecha" value={f.fechaApertura} readOnly disabled className="pr-9" />
+          <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        </div>
       </Field>
-      <div className="sm:col-span-2">
+      <div className="sm:col-span-2 lg:col-span-4">
         <TextoLargo
           id="reintegracion-abrir-motivo"
           label="Motivo de apertura"
@@ -54,7 +62,7 @@ export function FormularioAbrirCaso({ f }: { f: ReturnType<typeof useAbrirCasoFo
           onChange={f.setMotivo}
         />
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 lg:col-span-2">
         <ComboOpciones
           id="reintegracion-abrir-profesional"
           label="Profesional de trabajo social"
@@ -72,7 +80,7 @@ export function FormularioAbrirCaso({ f }: { f: ReturnType<typeof useAbrirCasoFo
       </div>
       <MarcoOpciones
         id="reintegracion-abrir-alta"
-        className="self-start"
+        className="self-start lg:col-span-2"
         descripcion="Marcado, el caso pide la validación del Administrador del establecimiento al terminar el Diagnóstico."
       >
         <label className="flex items-center gap-3">
@@ -80,7 +88,7 @@ export function FormularioAbrirCaso({ f }: { f: ReturnType<typeof useAbrirCasoFo
           Alta complejidad
         </label>
       </MarcoOpciones>
-      <div className="sm:col-span-2">
+      <div className="sm:col-span-2 lg:col-span-4">
         <SeccionPlegable titulo="Razones del abandono" subtitulo="Opcionales al abrir el caso; se piden al pasar a Diagnóstico" encuadrada comoSeccion contentClassName="p-4">
           <CamposRazones
             id="reintegracion-abrir"
@@ -91,7 +99,7 @@ export function FormularioAbrirCaso({ f }: { f: ReturnType<typeof useAbrirCasoFo
           />
         </SeccionPlegable>
       </div>
-      <p className="text-xs text-muted-foreground sm:col-span-2">Los campos marcados con * son obligatorios</p>
+      <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-4">Los campos marcados con * son obligatorios</p>
     </div>
   )
 }

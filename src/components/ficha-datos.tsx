@@ -10,24 +10,36 @@ export interface DatoFicha {
   ancho?: boolean
 }
 
-type Fila = { datos: [DatoFicha] | [DatoFicha, DatoFicha]; completa: boolean }
+type Fila = { datos: DatoFicha[]; completa: boolean }
 
-/** Agrupa de a dos; un dato `ancho`, o el último que queda solo, ocupa la fila entera (sin celdas vacías). */
-function aFilas(datos: DatoFicha[]): Fila[] {
+/**
+ * Agrupa de a `n` pares; un dato `ancho` va en su propia fila, y el último par de una fila incompleta se estira
+ * hasta el final (sin celdas vacías).
+ */
+function aFilas(datos: DatoFicha[], n: number): Fila[] {
   const filas: Fila[] = []
-  let pendiente: DatoFicha | null = null
+  let pendientes: DatoFicha[] = []
+  const cerrar = () => {
+    if (pendientes.length) filas.push({ datos: pendientes, completa: pendientes.length < n })
+    pendientes = []
+  }
   for (const d of datos) {
     if (d.ancho) {
-      if (pendiente) filas.push({ datos: [pendiente], completa: true })
-      pendiente = null
+      cerrar()
       filas.push({ datos: [d], completa: true })
-    } else if (pendiente) {
-      filas.push({ datos: [pendiente, d], completa: false })
-      pendiente = null
-    } else pendiente = d
+    } else {
+      pendientes.push(d)
+      if (pendientes.length === n) cerrar()
+    }
   }
-  if (pendiente) filas.push({ datos: [pendiente], completa: true })
+  cerrar()
   return filas
+}
+
+/** Columnas que ocupa el valor del último par de una fila incompleta: hasta el final de la fila (clases literales). */
+const ESTIRAR: Record<number, Record<number, string>> = {
+  2: { 1: "@2xl:col-span-3" },
+  3: { 1: "@5xl:col-span-5", 2: "@5xl:col-span-3" },
 }
 
 /**
@@ -37,7 +49,22 @@ function aFilas(datos: DatoFicha[]): Fila[] {
  * porque en un modal angosto dos pares por fila partían los valores letra a letra. Las líneas salen del `gap-px` sobre el fondo del borde, así que
  * las celdas van con fondos sólidos (un gris semitransparente dejaba ver el borde y se veía oscuro).
  */
-export function FichaDatos({ datos, className }: { datos: DatoFicha[]; className?: string }) {
+export function FichaDatos({
+  datos,
+  className,
+  pares = 2,
+  compacta = false,
+}: {
+  datos: DatoFicha[]
+  className?: string
+  /**
+   * Pares por fila con ancho de sobra. Con 3 (resúmenes de una pantalla de detalle, sobre la tabla) va un par por
+   * fila en angosto y tres desde `@5xl`.
+   */
+  pares?: 2 | 3
+  /** Celdas más bajas: para resúmenes que no deben quitarle alto a la tabla de abajo. */
+  compacta?: boolean
+}) {
   // Dentro de un detalle con buscador (`DetalleConBusqueda`): solo los pares que coinciden, resaltados.
   const busqueda = useBusquedaDetalle()
   const textoDe = (v: ReactNode) => (typeof v === "string" || typeof v === "number" ? String(v) : "")
@@ -49,17 +76,26 @@ export function FichaDatos({ datos, className }: { datos: DatoFicha[]; className
     <dl
       className={cn(
         "grid grid-cols-[minmax(7rem,12rem)_1fr] gap-px overflow-hidden rounded-lg border border-border bg-border text-sm",
-        "@2xl:grid-cols-[12rem_1fr_12rem_1fr]",
+        pares === 3 ? "@5xl:grid-cols-[auto_1fr_auto_1fr_auto_1fr]" : "@2xl:grid-cols-[12rem_1fr_12rem_1fr]",
       )}
     >
-      {aFilas(visibles).map((f, i) => (
+      {aFilas(visibles, pares).map((f, i) => (
         <Fragment key={i}>
-          {f.datos.map((d) => (
+          {f.datos.map((d, j) => (
             <Fragment key={d.etiqueta}>
-              <dt data-par-ficha="" className="flex items-center bg-table-screen-title px-4 py-2.5 text-muted-foreground">
+              <dt
+                data-par-ficha=""
+                className={cn("flex items-center bg-table-screen-title px-4 text-muted-foreground", compacta ? "py-1.5" : "py-2.5")}
+              >
                 <Resaltado texto={d.etiqueta} busqueda={busqueda} />
               </dt>
-              <dd className={cn("flex min-w-0 items-center bg-background px-4 py-2.5 [overflow-wrap:anywhere]", f.completa && "@2xl:col-span-3")}>
+              <dd
+                className={cn(
+                  "flex min-w-0 items-center bg-background px-4 [overflow-wrap:anywhere]",
+                  compacta ? "py-1.5" : "py-2.5",
+                  f.completa && j === f.datos.length - 1 && (d.ancho ? (pares === 3 ? "@5xl:col-span-5" : "@2xl:col-span-3") : ESTIRAR[pares][f.datos.length]),
+                )}
+              >
                 {textoDe(d.valor) ? <Resaltado texto={textoDe(d.valor)} busqueda={busqueda} /> : d.valor || "—"}
               </dd>
             </Fragment>

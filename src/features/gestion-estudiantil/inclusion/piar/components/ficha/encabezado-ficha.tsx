@@ -4,7 +4,7 @@ import { TableScreenHeader, TableScreenTitle } from "@/components/layout/table-s
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { ClipboardTextIcon, ClockCounterClockwiseIcon, DotsThreeVerticalIcon, FilePdfIcon, FileTextIcon, FileUploadOutlinedIcon, FloppyDiskIcon, LockIcon, PaperclipIcon, ProhibitIcon } from "@/components/ui/icons"
+import { ClipboardTextIcon, ClockCounterClockwiseIcon, DotsThreeVerticalIcon, FilePdfIcon, FileTextIcon, FileUploadOutlinedIcon, FloppyDiskIcon, LockIcon, PaperclipIcon, ProhibitIcon, XIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
@@ -23,6 +23,9 @@ export function EncabezadoFicha({ ficha }: { ficha: FichaPiar }) {
     <TableScreenHeader>
       <TableScreenTitle
         className="flex-wrap"
+        ruta="Inclusión y orientación"
+        // El regreso es la miga; «Cancelar» solo mientras se puede modificar.
+        onVolver={() => navigate({ to: paths.app.inclusionOrientacion.getHref() })}
         action={
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {estado === "REVISION_CONCLUIDA" && <Button size="sm" disabled={!piar.puede_nueva_version} onClick={() => setDialogo({ tipo: "nuevaVersion" })}>Iniciar nueva versión</Button>}
@@ -39,7 +42,12 @@ export function EncabezadoFicha({ ficha }: { ficha: FichaPiar }) {
                 Cerrar PIAR
               </Button>
             )}
-            {esEditable(estado) && <Button {...SECUNDARIO} onClick={() => navigate({ to: paths.app.inclusionOrientacion.getHref() })}>{piar.puede_modificar ? "Cancelar" : "Volver"}</Button>}
+            {esEditable(estado) && piar.puede_modificar && (
+              <Button {...SECUNDARIO} onClick={() => navigate({ to: paths.app.inclusionOrientacion.getHref() })}>
+                <XIcon data-icon="inline-start" />
+                Cancelar
+              </Button>
+            )}
             {borrador && sinAjustesTodas(piar) && <Button {...SECUNDARIO} disabled={!piar.puede_concluir_revision} onClick={() => setDialogo({ tipo: "concluir" })}>Concluir revisión sin ajustes</Button>}
             {esEditable(estado) && piar.ve_sensible && (
               <Button size="sm" disabled={!piar.puede_modificar || guardando || !hayCambios} onClick={() => form.handleSubmit()}>

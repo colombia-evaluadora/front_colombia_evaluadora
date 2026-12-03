@@ -2,6 +2,7 @@ import { CheckCircleIcon, EyeIcon, PencilIcon, PersonAddIcon, ProhibitIcon } fro
 
 import { AccionesFila, type AccionFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import type { ActividadRow } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
+import { motivoSinInscripcion } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/formatos-actividad"
 
 export type AccionActividad = "ver" | "inscribir" | "modificar" | "estado"
 
@@ -18,13 +19,15 @@ interface Props {
  * (`puede_inscribir`), Modificar (`puede_editar`) e Inactivar/Activar (`puede_cambiar_estado`).
  */
 export function MenuAccionesActividad({ fila: f, onAccion }: Props) {
+  // Cupo completo o actividad terminada: Inscribir deshabilitado y el motivo en su tooltip.
+  const sinInscripcion = f.esta_activa ? motivoSinInscripcion(f) : null
   const acciones: AccionFila[] = [
     { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => onAccion("ver") },
     {
       id: "inscribir",
-      label: "Inscribir",
+      label: sinInscripcion ? `Inscribir: ${sinInscripcion.corto.toLowerCase()}` : "Inscribir",
       icon: <PersonAddIcon />,
-      disabled: !f.puede_inscribir,
+      disabled: !f.puede_inscribir || sinInscripcion != null,
       onSelect: () => onAccion("inscribir"),
     },
     {
