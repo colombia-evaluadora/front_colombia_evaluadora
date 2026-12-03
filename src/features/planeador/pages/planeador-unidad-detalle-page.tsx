@@ -88,7 +88,8 @@ function PlaneadorUnidadDetalleContent() {
           description={
             unidad && (
               <Badge variant="soft" color="neutral">
-                {`Nivel: ${unidad.nivelEnsenanza ?? unidad.grado} · Enfoque: ${esFormativo ? "Formativo" : "Evaluativo"}`}
+                {/* Nodo y no string: el Badge pasa a sentence case los hijos string. */}
+                <span>{`Nivel: ${unidad.nivelEnsenanza ?? unidad.grado} · Enfoque: ${esFormativo ? "Formativo" : "Evaluativo"}`}</span>
               </Badge>
             )
           }

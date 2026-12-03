@@ -16,7 +16,7 @@ export function useUnidadReporteQuery(unidadId: number | undefined, { enabled = 
       const [row] = await evalCol.getRows<Record<string, unknown>>(`/planeador/unidades/${unidadId}/reporte`)
       if (!row) return null
       // El motor envuelve el JSONB en `{ fn_unidad_reporte: {...} }`; se desenvuelve si viene así.
-      const envuelto = row.fn_unidad_reporte
+      const envuelto = row.reporte ?? row.fn_unidad_reporte
       return (envuelto && typeof envuelto === "object" ? envuelto : row) as UnidadReporte
     },
     enabled: enabled && unidadId !== undefined,

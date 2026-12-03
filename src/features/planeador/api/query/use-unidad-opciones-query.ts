@@ -67,7 +67,7 @@ interface OpcionCalculoRow {
   pk_lista_valor: number
   valor: string
   nombre: string
-  modo: string
+  modo: string | null
 }
 
 export interface UnidadOpcionCalculo {
@@ -85,7 +85,10 @@ export function useUnidadOpcionesCalculoQuery(enabled = true) {
     queryKey: planeadorKeys.unidades.opcionesCalculo(),
     queryFn: async (): Promise<UnidadOpcionCalculo[]> => {
       const rows = await evalCol.getRows<OpcionCalculoRow>("/planeador/unidades/opciones-calculo")
-      return rows.map((r) => ({ id: r.pk_lista_valor, valor: r.valor, nombre: r.nombre, modo: r.modo }))
+      // Las opciones sin modo no tienen método de cálculo: no se muestran.
+      return rows
+        .filter((r): r is OpcionCalculoRow & { modo: string } => Boolean(r.modo))
+        .map((r) => ({ id: r.pk_lista_valor, valor: r.valor, nombre: r.nombre, modo: r.modo }))
     },
     enabled,
     staleTime: 1000 * 60 * 10,

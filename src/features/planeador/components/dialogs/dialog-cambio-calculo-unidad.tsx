@@ -81,16 +81,10 @@ export function DialogCambioCalculoUnidad({
                 <AlertDescription>{data.mensaje}</AlertDescription>
               </Alert>
             )}
-            {data.mensajeAjuste && (
-              <Alert variant="info">
-                <AlertDescription>{data.mensajeAjuste}</AlertDescription>
-              </Alert>
-            )}
-            {data.alertaNormalizacion && (
-              <Alert variant="warning">
-                <WarningIcon />
-                <AlertDescription>{data.alertaNormalizacion}</AlertDescription>
-              </Alert>
+            {data.actividadesARecalcular > 0 && (
+              <p className="text-sm">
+                {`Se recalcularán ${data.actividadesARecalcular} ${data.actividadesARecalcular === 1 ? "actividad" : "actividades"}${data.normaliza100 ? " y se normalizará a 100" : ""}.`}
+              </p>
             )}
             {colaboradores.length > 0 && (
               <p className="text-muted-foreground text-sm">Se avisará a: {colaboradores.join(", ")}.</p>

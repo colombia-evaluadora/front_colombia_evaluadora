@@ -90,7 +90,7 @@ const MODO_A_METODO: Record<string, MetodoCalculo> = {
 
 /** Método interno de una opción del catálogo (por su `modo`, no por el texto). */
 export function metodoDeOpcion(opcion: UnidadOpcionCalculo): MetodoCalculo | undefined {
-  return MODO_A_METODO[opcion.modo.toUpperCase()]
+  return MODO_A_METODO[(opcion.modo ?? "").toUpperCase()]
 }
 
 export const METODO_CALCULO_OPTIONS =Object.keys(METODO_CALCULO_INFO) as MetodoCalculo[]
