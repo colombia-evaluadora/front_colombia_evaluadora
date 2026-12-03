@@ -328,15 +328,14 @@ export function AsistenciaPorGrupoTab({
       </div>
 
       {!listo ? (
-        <Vacio>Elija el grado/grupo y la asignatura para ver la asistencia.</Vacio>
+        <Vacio>Elija el grado/grupo y la {rotuloAsignatura.toLocaleLowerCase("es")} para ver la asistencia.</Vacio>
       ) : isError ? (
         <Vacio className="text-red">{getErrorMessage(error)}</Vacio>
       ) : isPending ? (
         <Skeleton className="h-80 w-full" />
       ) : data.sesiones.length === 0 ? (
         <Vacio>
-          {nombreGrupo} todavía no tiene clases {todas ? "" : `de ${nombreAsignatura} `}en{" "}
-          {nombrePeriodo}.
+          Aún no hay clases de {todas ? nombreGrupo : nombreAsignatura} en {nombrePeriodo}.
         </Vacio>
       ) : estudiantes.length === 0 ? (
         <Vacio>Ningún estudiante coincide con «{texto.trim()}».</Vacio>
@@ -600,11 +599,7 @@ function MatrizSesiones({
                       {etiqueta}
                     </TooltipTrigger>
                     <TooltipContent>
-                      {planilla.diaria
-                        ? "Abrir la planilla diaria"
-                        : s.registrada
-                          ? "Abrir la planilla"
-                          : "Registrar esta sesión"}
+                      {planilla.diaria ? "Abrir la planilla diaria" : "Abrir la planilla de esta sesión"}
                     </TooltipContent>
                   </Tooltip>
                 ) : (

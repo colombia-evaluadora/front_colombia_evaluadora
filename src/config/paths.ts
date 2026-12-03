@@ -494,6 +494,10 @@ export const paths = {
       path: "asistencia/diaria",
       getHref: () => "/app/asistencia/diaria",
     },
+    asistenciaRevision: {
+      path: "asistencia/revisar",
+      getHref: () => "/app/asistencia/revisar",
+    },
     convivencia: {
       path: "gestion-estudiantil/convivencia",
       getHref: () => "/app/gestion-estudiantil/convivencia",

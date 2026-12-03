@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import * as React from "react"
 import { createPortal } from "react-dom"
 
-import { useNotify } from "@/components/notice/notice-context"
+import { queueNotice, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { pendingStatusOf, useOfflineWritable, useOutboxOps } from "@/lib/offline/outbox/hooks"
 import { PendingStatusBadge } from "@/features/offline/components/pending-badge"
@@ -446,6 +446,8 @@ export function AsistenciaSesionTabContent({
       return false
     }
     const encolados: number[] = []
+    // Sección 7: actividades que quedaron No asistido, unidas entre las llamadas de la sesión.
+    const actividadesMarcadas = new Set<number>()
     // CAS por estudiante (BE-5), solo con la outbox habilitada.
     const conVersiones = isOutboxEnabled()
     const versionDePk = (pk: number) =>
@@ -457,7 +459,7 @@ export function AsistenciaSesionTabContent({
         Promise.allSettled(
           [...nuevos.entries()].map(async ([bloque, registros]) => {
             // Captura tardía en período cerrado: también queda pendiente (Regla 75).
-            const { pendientes, queued } = await registrarAsistencia({
+            const { pendientes, actividades, queued } = await registrarAsistencia({
               GRUPO: sesion.fkGrupo,
               FECHA: fecha,
               REGISTROS: registros,
@@ -477,12 +479,13 @@ export function AsistenciaSesionTabContent({
                 : { ASIGNATURA: sesion.fkAsignatura, BLOQUE: bloque }),
             })
             if (queued) encolados.push(...registros.map((r) => r.fkMatricula))
+            for (const a of actividades) actividadesMarcadas.add(a)
             return pendientes.length > 0 ? registros.map((r) => r.fkMatricula) : []
           }),
         ),
         Promise.allSettled(
           correcciones.map(async ({ fkMatricula, pk, registro }) => {
-            const { pendientes, queued } = await editarAsistencia({
+            const { pendientes, actividades, queued } = await editarAsistencia({
               pks: [pk],
               ...(conVersiones && { versiones: { [pk]: versionDePk(pk) } }),
               body: {
@@ -493,6 +496,7 @@ export function AsistenciaSesionTabContent({
               },
             })
             if (queued) encolados.push(fkMatricula)
+            for (const a of actividades) actividadesMarcadas.add(a)
             return pendientes.length > 0 ? fkMatricula : null
           }),
         ),
@@ -554,6 +558,16 @@ export function AsistenciaSesionTabContent({
         return next
       })
       if (fallidos.size > 0) throw errorFallo
+      // Guardado directo (ni en la outbox ni a aprobación): el aviso de la Sección 7.
+      if (encolados.length === 0 && quedaronPendientes.length === 0) {
+        const avisar = avisarSiNada ? notify : queueNotice
+        avisar(
+          `Asistencia guardada. Se marcó No asistido en ${actividadesMarcadas.size} ${
+            actividadesMarcadas.size === 1 ? "actividad" : "actividades"
+          } del ${fechaCorta(fecha)}.`,
+          { variant: "success" },
+        )
+      }
       return true
     } catch (error) {
       // Sin espacio o fuera de la ventana de 14 días: el mensaje es del encolado.
@@ -635,7 +649,7 @@ export function AsistenciaSesionTabContent({
         isPending={isPending}
         isError={isError}
         onRetry={refetch}
-        emptyMessage="Este grupo no tiene estudiantes."
+        emptyMessage={`No hay estudiantes en estado Cursando en ${sesion.grado}${sesion.grupo} · ${nombreSesion(sesion)}.`}
         errorMessage={error ? getErrorMessage(error) : undefined}
         cellClassName="py-2"
       />

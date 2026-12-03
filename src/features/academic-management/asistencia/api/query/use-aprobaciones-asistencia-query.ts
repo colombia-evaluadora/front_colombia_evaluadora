@@ -27,6 +27,10 @@ export function useAprobacionesAsistenciaQuery(enabled: boolean) {
 export interface SesionSolicitudes {
   clave: string
   fkGrupo: number
+  fkAsignatura: number | null
+  fkActividad: number | null
+  /** Planilla diaria (TASISTENCIA_DIARIA): una por grupo y día. */
+  diaria: boolean
   grupo: string
   materia: string
   fecha: string | null
@@ -45,6 +49,9 @@ export function agruparPorSesion(solicitudes: SolicitudAprobacionAsistencia[]): 
     const sesion = porSesion.get(clave) ?? {
       clave,
       fkGrupo: s.fk_tgrupo,
+      fkAsignatura: diaria ? null : s.fk_tasignatura,
+      fkActividad: s.fk_tactividad,
+      diaria,
       grupo: s.grupo,
       materia: s.actividad ?? s.asignatura ?? (diaria ? "Asistencia diaria" : ""),
       fecha,

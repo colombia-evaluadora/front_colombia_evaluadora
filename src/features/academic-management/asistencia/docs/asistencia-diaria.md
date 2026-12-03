@@ -16,7 +16,7 @@ Grupos en modo **Diaria**: el Responsable de grupo registra una planilla por dí
 - `components/asistencia-por-grupo-tab.tsx`: grupos Diaria con vista de solo lectura para el docente y totales por día para el director (A.4.GRU.1a).
 - `components/table/columns-asistencia-manual.tsx`: prop `opcionesBloque` para el bloque de llegada del día.
 - `components/dialogs/dialog-justificar-ausencia.tsx`: prop `guardar` para el endpoint diario.
-- `api/query/use-aprobaciones-asistencia-query.ts` y `components/sheets/revision-cambios-asistencia-sheet.tsx`: solicitudes `TASISTENCIA_DIARIA` en la bandeja.
+- `api/query/use-aprobaciones-asistencia-query.ts` y `pages/revision-asistencia-page.tsx` (A.2.APR.3): solicitudes `TASISTENCIA_DIARIA` en la bandeja y su revisión.
 - `establishment/academic-period/api/query/use-grupo-modo-asistencia.ts`: GET y PATCH del modo del grupo.
 - `establishment/academic-period/components/dialogs/dialog-create-grade-group.tsx`: campo «Modo de registro de asistencia».
 - `mocks/db/asistencia/asistencia-diaria.ts` y `mocks/handlers/asistencia/asistencia.ts`: MSW con la forma exacta del contrato.

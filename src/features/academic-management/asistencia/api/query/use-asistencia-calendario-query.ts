@@ -31,7 +31,7 @@ function normalizarSesion(raw: RawSesionCalendario): SesionCalendario {
   return {
     ...raw,
     fecha: raw.fecha.slice(0, 10),
-    estado_sesion: raw.estado_sesion === "PENDIENTE" && raw.vencida ? "VENCIDA" : raw.estado_sesion,
+    estado_sesion: raw.estado_sesion,
     fk_grupo: raw.fk_grupo ?? raw.fk_tgrupo ?? 0,
     fk_asignatura: raw.fk_asignatura ?? raw.fk_tasignatura ?? 0,
     grado: raw.grado_valor ?? raw.grado ?? "",
