@@ -489,8 +489,10 @@ function TarjetaEncuesta({
       )}
       {gestiona && (
         <p className="text-sm text-muted-foreground">
-          {e.participantes} de {e.totalHabilitados} estudiantes respondieron · Resumen:{" "}
-          {e.resultados === "AL_CIERRE" ? "solo al cierre" : "al responder"}
+          {e.participantes} de {e.totalHabilitados} estudiantes respondieron ·{" "}
+          {e.cerradaPorDocente
+            ? "Cerrada por el docente antes de la fecha prevista"
+            : `Resumen: ${e.resultados === "AL_CIERRE" ? "solo al cierre" : "al responder"}`}
         </p>
       )}
       {dialogo === "modificar" && <NuevaEncuestaDialog detalle={detalle} editar={e} onClose={() => setDialogo(null)} />}
