@@ -3,6 +3,7 @@
 import { SITUACION_EDAD_UI } from "@/features/coverage/inscripcion-reservas/api/ui-mappings-inscripcion"
 import type { SituacionEdad } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
 
+import { DetalleRedistribucion } from "@/features/coverage/inscripcion-reservas/components/table/detalle-redistribucion"
 import { useState } from "react"
 import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table"
 import { toast } from "sonner"
@@ -487,6 +488,7 @@ function RedistribucionDetalle({ id, volver }: { id: number; volver: () => void 
           ["Estado", "En redistribución"],
         ]}
       />
+      <DetalleRedistribucion inscripcionId={r.id} />
       <UbicarDialog
         inscripciones={ubicar ? [ubicar] : []}
         onOpenChange={(o) => !o && setUbicar(null)}

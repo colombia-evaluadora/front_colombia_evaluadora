@@ -19,6 +19,7 @@ import type {
   SeguimientoDetalle,
   SeguimientoEstablecimiento,
   SolicitudRetiro,
+  RedistribucionDetalle,
   UbicadoSinGrupo,
 } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 
@@ -38,6 +39,7 @@ export const territorialKeys = {
   redistribucion: [...all, "redistribucion"] as const,
   redistribucionLista: <P>(params: P) => [...all, "redistribucion", "lista", params] as const,
   opcionesUbicacion: (id: number | "none") => [...all, "redistribucion", id, "opciones"] as const,
+  redistribucionDetalle: (id: number | "none") => [...all, "redistribucion", id, "detalle"] as const,
   ubicados: [...all, "ubicados"] as const,
   cuposContratados: [...all, "cupos-contratados"] as const,
   cuposContratadosLista: <P>(params: P) => [...all, "cupos-contratados", "lista", params] as const,
@@ -253,6 +255,20 @@ export function useOpcionesUbicacionQuery(inscripcionId: number | undefined) {
       datos(
         await evalCol.getRow<{ datos: OpcionUbicacion[] }>(
           `${TERRITORIAL_BASE}/redistribucion/${inscripcionId}/opciones`,
+        ),
+      ),
+  })
+}
+
+/** Ver detalle de un aspirante (C.3.ET.RED.8): opciones, motivo de entrada, reserva vigente e historial. */
+export function useRedistribucionDetalleQuery(inscripcionId: number | undefined) {
+  return useQuery({
+    queryKey: territorialKeys.redistribucionDetalle(inscripcionId ?? "none"),
+    enabled: Boolean(inscripcionId),
+    queryFn: async () =>
+      datos(
+        await evalCol.getRow<{ datos: RedistribucionDetalle }>(
+          `${TERRITORIAL_BASE}/redistribucion/${inscripcionId}/detalle`,
         ),
       ),
   })
