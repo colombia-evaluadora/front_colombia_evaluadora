@@ -17,6 +17,17 @@ import type { UnidadTematica } from "@/features/planeador/api/types/unidad-temat
 import { formatDate } from "@/features/academic-management/commons/utils/fechas"
 import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
 import { deArticuloRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import type {
+  ReporteEjecucion,
+  ReporteFicha,
+  ReporteProposito,
+  ReporteRotulos,
+} from "@/features/planeador/api/query/use-unidad-reporte-query"
+import {
+  capitalizar,
+  textoRegistrados,
+  unirRotulosPlurales,
+} from "@/features/planeador/components/unidades/unidad-reporte-utils"
 
 /** Estados derivados de la actividad (`fn_actividad_estado`): son cuatro fijos del dominio, no una lista editable. */
 const ESTADOS: Record<string, string> = {
@@ -48,6 +59,9 @@ interface ReporteActividad {
   fechaInicio?: string | null
   fechaCierre?: string | null
   estado?: string | null
+  registrados?: number | null
+  ficha?: ReporteFicha | null
+  ejecucion?: ReporteEjecucion | null
 }
 interface ReporteReferente {
   nombre?: string | null
@@ -108,6 +122,203 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
   )
 }
 
+/** Línea «Etiqueta: valor»; se omite si no hay dato. */
+function Linea({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }) {
+  if (valor == null || valor === "" || valor === false) return null
+  return (
+    <p className="text-sm">
+      <strong>{`${etiqueta}: `}</strong>
+      {valor}
+    </p>
+  )
+}
+
+function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1 border-t pt-2">
+      <h4 className="text-xs font-bold uppercase">{titulo}</h4>
+      {children}
+    </section>
+  )
+}
+
+function Propositos({ items, rotuloNivel1, rotuloNivel2 }: { items: ReporteProposito[]; rotuloNivel1: string; rotuloNivel2: string }) {
+  return (
+    <ul className="text-sm">
+      {items.map((p) => (
+        <li key={p.pk}>
+          <strong>{`${rotuloNivel1}: `}</strong>
+          {p.texto}
+          {(p.evidencias ?? []).map((e) => (
+            <p key={e.pk} className="pl-4">{`${rotuloNivel2}: ${e.texto}`}</p>
+          ))}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function PaginaActividad({
+  a,
+  rotulos,
+  esFormativo,
+}: {
+  a: ReporteActividad
+  rotulos: { ejecucion: string; nivel1: string; nivel2: string; area: string; unidad: string }
+  esFormativo: boolean
+}) {
+  const f = a.ficha ?? {}
+  const ctx = f.contexto ?? {}
+  const ident = f.identificacion ?? {}
+  const rec = f.recursos ?? {}
+  const prog = f.programacion ?? {}
+  const ev = f.evaluacion ?? {}
+  const adaptaciones = f.adaptaciones ?? []
+  const estudianteSingular = "estudiante"
+  const apoyo = rec.materialesApoyo ?? []
+  const rubrica = ev.rubrica ?? []
+  return (
+    <section className="flex flex-col gap-3 break-before-page" style={{ breakBefore: "page" }}>
+      <h2 className="text-lg font-bold">{`${rotulos.ejecucion} planeada: ${a.titulo}`}</h2>
+      <Bloque titulo="Bloque 0 y 1 · Tipo y contexto">
+        <Linea etiqueta="Tipo" valor={ident.tipo ?? a.tipo} />
+        <Linea etiqueta="Grupo" valor={ctx.grupo} />
+        <Linea etiqueta="Grado" valor={ctx.grado} />
+        <Linea etiqueta={rotulos.area} valor={ctx.area} />
+        <Linea etiqueta={rotulos.unidad} valor={ctx.unidad} />
+        <Linea etiqueta="Estudiantes del grupo" valor={ctx.estudiantesGrupo} />
+      </Bloque>
+      <Bloque titulo="Bloque 2 · Identificación">
+        <Linea etiqueta="Descripción" valor={ident.descripcion} />
+        {(ident.propositos ?? []).length > 0 && (
+          <Propositos items={ident.propositos ?? []} rotuloNivel1={rotulos.nivel1} rotuloNivel2={rotulos.nivel2} />
+        )}
+      </Bloque>
+      <Bloque titulo="Bloque 3 · Recursos y materiales">
+        <Linea etiqueta="Material requerido" valor={rec.materialRequerido} />
+        {apoyo.map((m, i) => (
+          <p key={`${i}-${m.descripcion ?? ""}`} className="text-sm">
+            {`· ${[m.tipo, m.descripcion, m.archivo, m.url].filter(Boolean).join(" · ")}`}
+          </p>
+        ))}
+      </Bloque>
+      <Bloque titulo="Bloque 4 · Programación">
+        <Linea etiqueta="Inicio" valor={formatDate(prog.fechaInicio)} />
+        <Linea etiqueta="Cierre" valor={formatDate(prog.fechaCierre)} />
+        <Linea etiqueta="Duración estimada" valor={prog.duracionEstimada} />
+        <Linea etiqueta="Semana" valor={prog.semana} />
+        <Linea etiqueta="Modalidad" valor={prog.modalidad} />
+      </Bloque>
+      {esFormativo ? (
+        <Bloque titulo="Bloque 5 · Registro narrativo">
+          <p className="text-sm">{`Por cada ${estudianteSingular}: observación pedagógica, momento del registro (Inicio, Proceso o Cierre) y evidencia asociada (archivo, enlace u observación directa).`}</p>
+          <Linea etiqueta="Descripción" valor={ev.observacionesDocente} />
+          <Linea etiqueta="Tipo de evidencia" valor={ev.tipoEvidencia} />
+          <Linea etiqueta="Requiere archivo" valor={ev.requiereArchivo ? "Sí" : null} />
+          <Linea etiqueta="Requiere texto" valor={ev.requiereTexto ? "Sí" : null} />
+        </Bloque>
+      ) : (
+        <Bloque titulo="Bloque 5 · Evaluación">
+          <Linea etiqueta="Instrumento" valor={ev.instrumento} />
+          <Linea etiqueta="Descripción del instrumento" valor={ev.descripcionInstrumento} />
+          <Linea etiqueta="Peso" valor={ev.peso != null ? `${formatoDecimal(ev.peso)} %` : null} />
+          <Linea etiqueta="Puntaje" valor={ev.puntaje != null ? formatoDecimal(ev.puntaje) : null} />
+          {rubrica.map((c, i) => (
+            <div key={`${i}-${c.nombre ?? ""}`} className="text-sm">
+              <strong>{c.nombre}</strong>
+              {c.descripcion ? `: ${c.descripcion}` : ""}
+              {(c.niveles ?? []).map((n, j) => (
+                <p key={`${j}-${n.etiqueta ?? ""}`} className="pl-4 text-xs">
+                  {`${n.etiqueta ?? ""}${n.ponderacion != null ? ` (${formatoDecimal(n.ponderacion)} %)` : ""}${n.descripcion ? `: ${n.descripcion}` : ""}`}
+                </p>
+              ))}
+            </div>
+          ))}
+        </Bloque>
+      )}
+      <Bloque titulo="Bloque 6 · Adaptaciones">
+        {adaptaciones.length === 0 ? (
+          <p className="text-sm">Sin adaptaciones.</p>
+        ) : (
+          adaptaciones.map((ad, i) => (
+            <p key={`${i}-${ad.tipo ?? ""}`} className="text-sm">
+              {`· ${[ad.tipo, ad.descripcion, ad.aplicaA && `Aplica a: ${ad.aplicaA}`, ad.nombrePlantilla, ad.url].filter(Boolean).join(" · ")}`}
+            </p>
+          ))
+        )}
+      </Bloque>
+    </section>
+  )
+}
+
+/** Nota homologada (con su formato) y, solo como respaldo, la nota en %. */
+function textoNota(e: { nota?: number | null; notaHomologada?: number | string | null; formato?: string | null }): string {
+  if (e.notaHomologada != null && e.notaHomologada !== "") {
+    const n = typeof e.notaHomologada === "number" ? formatoDecimal(e.notaHomologada) : e.notaHomologada
+    return String(n)
+  }
+  return e.nota != null ? `${formatoDecimal(e.nota)} %` : "—"
+}
+
+function PaginaEjecucion({ a, esFormativo, estudiantesRotulo }: { a: ReporteActividad; esFormativo: boolean; estudiantesRotulo: string }) {
+  const ej = a.ejecucion ?? {}
+  const estudiantes = ej.estudiantes ?? []
+  const estado = ej.estado ?? a.estado ?? ""
+  return (
+    <section className="flex flex-col gap-2 break-before-page" style={{ breakBefore: "page" }}>
+      <h2 className="text-lg font-bold">{`Ejecución · ${a.titulo}`}</h2>
+      <p className="text-sm">
+        {[
+          ESTADOS[estado] ?? estado,
+          textoRegistrados(ej.registrados ?? a.registrados, ej.totalGrupo),
+          a.fechaInicio && `Inicio: ${formatDate(a.fechaInicio)}`,
+          a.fechaCierre && `Cierre: ${formatDate(a.fechaCierre)}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      {estudiantes.length === 0 ? (
+        <p className="text-sm">{`Sin ${estudiantesRotulo} registrados.`}</p>
+      ) : esFormativo ? (
+        <ul className="flex flex-col gap-2 text-sm">
+          {estudiantes.map((e, i) => (
+            <li key={e.pkTmatricula ?? i}>
+              <strong>{e.estudiante}</strong>
+              {e.momento && <p>{`Momento: ${e.momento}`}</p>}
+              {e.observacion && <p>{e.observacion}</p>}
+              {(e.evidencias ?? []).length > 0 && (
+                <p>{`Evidencias: ${(e.evidencias ?? []).map((v) => v.nombre).filter(Boolean).join(", ")}`}</p>
+              )}
+              {e.enlace && <p>{`Enlace: ${e.enlace}`}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <table className="w-full border-collapse text-xs">
+          <thead>
+            <tr>
+              {[capitalizar(estudiantesRotulo), "Nota", "Valoración"].map((h) => (
+                <th key={h} className="border p-1 text-left">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {estudiantes.map((e, i) => (
+              <tr key={e.pkTmatricula ?? i}>
+                <td className="border p-1">{e.estudiante}</td>
+                <td className="border p-1">{textoNota(e)}</td>
+                <td className="border p-1">{e.valoracion ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
+}
+
 function Lista({ items }: { items: string[] }) {
   if (items.length === 0) return <p className="text-sm">—</p>
   return (
@@ -132,8 +343,10 @@ interface UnidadReporteViewProps {
  * A.2.UNI.IMP: vista previa de impresión con los datos de `GET /:ID/reporte`. Hoja A4 de solo lectura a pantalla
  * completa; «Imprimir» llama a `window.print()` y el CSS de impresión deja solo la hoja.
  */
-export function UnidadReporteView({ unidadId, rotuloUnidad, rotuloEjecucionPlural, onClose }: UnidadReporteViewProps) {
+export function UnidadReporteView({ unidadId, rotuloUnidad: rotuloProp, rotuloEjecucionPlural, onClose }: UnidadReporteViewProps) {
   const { data: reporte, isPending, isError, error } = useUnidadReporteQuery(unidadId)
+  const rotuloApi = (reporte?.rotulos as ReporteRotulos | undefined)?.unidad
+  const rotuloUnidad = rotuloApi || rotuloProp
   const { data: usuario } = useUser()
   const ahora = useMemo(() => new Date(), [])
 
@@ -216,7 +429,20 @@ function Hoja({
   const cierre = reporte.cierrePlaneacion as string | null | undefined
   // Misma fuente que el detalle y la ficha: el referente de la unidad.
   const { data: referenteUnidad } = useUnidadReferenteQuery(unidadId)
-  const esFormativo = referenteUnidad?.esFormativo ?? false
+  const enfoque = typeof reporte.enfoque === "string" ? reporte.enfoque : null
+  const esFormativo = enfoque ? enfoque === "Formativo" : (referenteUnidad?.esFormativo ?? false)
+  const rotulosApi = (reporte.rotulos ?? {}) as ReporteRotulos
+  const nivel1 = rotulosApi.nivel1 ?? referente.nivel_1_etiqueta ?? "Propósito"
+  const nivel2 = rotulosApi.nivel2 ?? "Evidencia"
+  const rotulosFicha = {
+    ejecucion: rotulosApi.ejecucion ?? rotuloEjecucionPlural.replace(/s$/, ""),
+    nivel1,
+    nivel2,
+    area: rotulosApi.area ?? unidad.rotuloArea ?? "Área",
+    unidad: rotulosApi.unidad ?? rotuloUnidad,
+  }
+  const propositos = (reporte.propositos ?? []) as ReporteProposito[]
+  const estudiantesRotulo = "estudiantes"
   const muestraPeso = !esFormativo && actividades.some((a) => a.peso != null || a.puntaje != null)
   const nombresNiveles = criterios[0]?.niveles ?? []
   const propietario = unidad.docenteNombre ? formatPersonShort(unidad.docenteNombre) : ""
@@ -244,13 +470,14 @@ function Hoja({
         <p className="text-sm">
           {[
             unidad.nivelEnsenanza && `Nivel: ${unidad.nivelEnsenanza}`,
+            enfoque && `Enfoque: ${enfoque}`,
             propietario && `Propietario: ${propietario}`,
           ]
             .filter(Boolean)
             .join(" · ")}
         </p>
         <p className="text-sm">
-          {`Grado: ${unidad.grado} · ${unidad.rotuloArea ?? "Asignatura"}: ${unidad.asignatura}`}
+          {`Grado: ${unidad.grado} · ${rotulosFicha.area}: ${unidad.asignatura}`}
         </p>
         <p className="text-sm">
           {`Inicio de la planeación: ${formatDate(inicio) || "—"} · Cierre de la planeación: ${formatDate(cierre) || "—"}`}
@@ -273,8 +500,12 @@ function Hoja({
             </ul>
           </Seccion>
         )}
-        <Seccion titulo={referente.nivel_1_etiqueta ?? referente.nombre ?? "DBA"}>
-          <Lista items={(referente.enunciados ?? []).map((e) => e.texto)} />
+        <Seccion titulo={unirRotulosPlurales(nivel1, nivel2)}>
+          {propositos.length > 0 ? (
+            <Propositos items={propositos} rotuloNivel1={nivel1} rotuloNivel2={nivel2} />
+          ) : (
+            <Lista items={(referente.enunciados ?? []).map((e) => e.texto)} />
+          )}
         </Seccion>
         {!esFormativo && (
           <Seccion titulo="Evaluación">
@@ -325,7 +556,7 @@ function Hoja({
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr>
-              {["Nombre", "Tipo", ...(esFormativo ? [] : ["Instrumento"]), "Grupo", ...(muestraPeso ? ["Peso"] : []), "Fechas planeadas", "Estado"].map(
+              {["Nombre", "Tipo", ...(esFormativo ? [] : ["Instrumento"]), "Grupo", ...(muestraPeso ? ["Peso"] : []), "Fechas planeadas", "Estado", "Registrados"].map(
                 (h) => (
                   <th key={h} className="border p-1 text-left">
                     {h}
@@ -348,6 +579,9 @@ function Hoja({
                 )}
                 <td className="border p-1">{`${diaMes(a.fechaInicio)} – ${diaMes(a.fechaCierre)}`}</td>
                 <td className="border p-1">{ESTADOS[a.estado ?? ""] ?? a.estado ?? ""}</td>
+                <td className="border p-1">
+                  {`${a.ejecucion?.registrados ?? a.registrados ?? 0}${a.ejecucion?.totalGrupo != null ? ` de ${a.ejecucion.totalGrupo}` : ""}`}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -356,6 +590,13 @@ function Hoja({
           {`Planeación ${deArticuloRotulo(rotuloUnidad)} ${rotuloLower}: del ${formatDate(inicio) || "—"} al ${formatDate(cierre) || "—"}.`}
         </p>
       </Seccion>
+
+      {actividades.map((a) => (
+        <PaginaActividad key={`f-${a.pk}`} a={a} rotulos={rotulosFicha} esFormativo={esFormativo} />
+      ))}
+      {actividades.map((a) => (
+        <PaginaEjecucion key={`e-${a.pk}`} a={a} esFormativo={esFormativo} estudiantesRotulo={estudiantesRotulo} />
+      ))}
     </article>
   )
 }
