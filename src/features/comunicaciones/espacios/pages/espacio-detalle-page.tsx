@@ -22,6 +22,7 @@ import { BuscarEspacio } from "@/features/comunicaciones/espacios/components/bus
 import { EquiposEspacio } from "@/features/comunicaciones/espacios/components/equipos-espacio"
 import { ForoEspacio } from "@/features/comunicaciones/espacios/components/foro-espacio"
 import { ChatEspacio } from "@/features/comunicaciones/espacios/components/chat-espacio"
+import { EncuestasEspacio } from "@/features/comunicaciones/espacios/components/encuestas-espacio"
 import { HerramientasDialog } from "@/features/comunicaciones/espacios/components/herramientas-dialog"
 import { MaterialesEspacio } from "@/features/comunicaciones/espacios/components/materiales-espacio"
 import { BadgeEstadoEspacio, EncabezadoHerramienta, fechaDiaMes } from "@/features/comunicaciones/espacios/components/ui-espacio"
@@ -181,17 +182,8 @@ function Contenido({ id }: { id: number }) {
           </TabsContent>
         )}
         {visibles.includes("ENCUESTAS") && (
-          <TabsContent value="ENCUESTAS" className="space-y-2 pt-3 text-sm">
-            <p>Las encuestas se crean y responden desde Comunicaciones.</p>
-            <Button
-              variant="outline"
-              color="neutral"
-              size="sm"
-              nativeButton={false}
-              render={<Link to={paths.app.comunicacionesChat.getHref()} />}
-            >
-              Ir a Comunicaciones
-            </Button>
+          <TabsContent value="ENCUESTAS" className="pt-3">
+            <EncuestasEspacio detalle={detalle} />
           </TabsContent>
         )}
         <TabsContent value="MATERIALES" className="pt-3">
