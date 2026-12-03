@@ -334,7 +334,7 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             <FieldLabel htmlFor="correo-nuevo">
               Correo nuevo<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input
+            <Input kind="correo"
               id="correo-nuevo"
               size="sm"
               type="email"

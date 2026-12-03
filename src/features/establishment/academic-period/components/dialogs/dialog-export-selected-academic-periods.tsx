@@ -14,7 +14,7 @@ export function ExportSelectedAcademicPeriodsDialog({
   return (
     <ExportDialog
       label={`Exportar ${count} seleccionados`}
-      description={`Elige un formato para exportar ${count} periodo(s) seleccionado(s).`}
+      description={`Elige un formato para exportar ${count} período(s) seleccionado(s).`}
       count={count}
       onExported={resetSelection}
       onExport={(format) => exportSelectedAcademicPeriods({ ids: selectedIds, format })}

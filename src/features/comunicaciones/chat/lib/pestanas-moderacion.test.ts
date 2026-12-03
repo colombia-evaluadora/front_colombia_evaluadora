@@ -12,11 +12,8 @@ describe("pestanasModeracion", () => {
     ])
   })
 
-  it("el supervisor de sede ve Reportes y Suspensiones", () => {
-    expect(ids({ esAdministrador: false, puedeSuspender: true, puedeRevisarReportes: true })).toEqual([
-      "reportes",
-      "suspensiones",
-    ])
+  it("el supervisor de sede ve solo Reportes: suspende desde la conversación reportada", () => {
+    expect(ids({ esAdministrador: false, puedeSuspender: true, puedeRevisarReportes: true })).toEqual(["reportes"])
   })
 
   it("sin permisos (o mientras carga la política) no hay pestañas", () => {

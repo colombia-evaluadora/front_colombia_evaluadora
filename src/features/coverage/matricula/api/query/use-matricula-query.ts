@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { igualA, registrarFiltrosLocales } from "@/lib/offline/derivar-lista"
 
 import { api } from "@/lib/api-client"
 import type {
@@ -240,3 +241,13 @@ export function useMatriculaQuery(params: UseMatriculaQueryParams) {
     placeholderData: (previous) => previous,
   })
 }
+
+// Sin red: sede, jornada, grado y grupo se filtran en el equipo sobre la lista guardada (los
+// mismos campos que muestra la tabla). Estado, período, tipo y los demás no: la fila guardada no
+// trae con qué compararlos con fidelidad.
+registrarFiltrosLocales(matriculaKeys.lista(undefined).slice(0, -1), {
+  campus: igualA("campus"),
+  shift: igualA("shift"),
+  grade: igualA("grade"),
+  group: igualA("group"),
+})

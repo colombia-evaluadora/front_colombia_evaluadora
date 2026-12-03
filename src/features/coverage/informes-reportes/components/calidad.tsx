@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
@@ -152,6 +153,15 @@ function columnas(rol: RolCalidad, onVer: (h: Hallazgo) => void, onAccion: (h: H
  * Calidad de la información de matrícula (C.4.CAL.1; Regla 77): una fila por
  * estudiante y control con el dato que falla y su estado de gestión. No bloquea nada.
  */
+// Columna de la tabla → columnas del reporte (reporting-service): se exportan solo las visibles, en su orden.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  control: ["control"],
+  estudiante: ["estudiante"],
+  establecimiento: ["establecimiento"],
+  dato: ["dato"],
+  estado: ["estado", "justificacion", "corte"],
+}
+
 export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
@@ -173,6 +183,7 @@ export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
     setSorting,
     columnVisibilityStorageKey: "table-informes-calidad",
   })
+  publicarColumnasExport("informes-calidad", table, COLUMNAS_EXPORT)
   const resumen = Object.entries(data?.porControl ?? {})
     .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)))
     .map(([k, n]) => `${k} ${n}`)
@@ -381,7 +392,7 @@ function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onC
             {t.campo}
             <span data-required-mark="">*</span>
           </FieldLabel>
-          <Textarea id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Textarea kind="texto-largo" id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
           <FieldDescription>{texto.length} / 500 · Mínimo 10 caracteres. No cambia el dato: para ajustarlo use la acción de su bloque.</FieldDescription>
         </Field>
         {errorEnvio ? <p className="text-sm text-red">{errorEnvio}</p> : null}

@@ -73,10 +73,6 @@ export const paths = {
       path: "cobertura/reserva-de-cupo",
       getHref: () => "/app/cobertura/reserva-de-cupo",
     },
-    coberturaPreMatricula: {
-      path: "cobertura/pre-matricula",
-      getHref: () => "/app/cobertura/pre-matricula",
-    },
     coberturaInscritos: {
       path: "cobertura/inscritos",
       getHref: () => "/app/cobertura/inscritos",
@@ -273,6 +269,10 @@ export const paths = {
       path: "administracion/parametros-edad",
       getHref: () => "/app/administracion/parametros-edad",
     },
+    parametrosInclusion: {
+      path: "administracion/parametros-inclusion",
+      getHref: () => "/app/administracion/parametros-inclusion",
+    },
     relacionesAlumnoGrupo: {
       path: "administracion/relaciones-alumno-grupo",
       getHref: () => "/app/administracion/relaciones-alumno-grupo",
@@ -328,6 +328,17 @@ export const paths = {
       path: "establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId",
       getHref: (periodId: number | string, gradeId: number | string) =>
         `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}`,
+    },
+    // Pantalla del grupo (Sección 5.3): datos del grupo y su pestaña Horario.
+    periodosGrupoAgregar: {
+      path: "establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/agregar",
+      getHref: (periodId: number | string, gradeId: number | string) =>
+        `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}/grupos/agregar`,
+    },
+    periodosGrupoEditar: {
+      path: "establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/editar/$groupId",
+      getHref: (periodId: number | string, gradeId: number | string, groupId: number | string) =>
+        `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}/grupos/editar/${groupId}`,
     },
     establishments: {
       root: {
@@ -548,9 +559,17 @@ export const paths = {
       path: "gestion-estudiantil/inclusion/piar/$piarId",
       getHref: (piarId: number | string) => `/app/gestion-estudiantil/inclusion/piar/${piarId}`,
     },
+    piarEscalamiento: {
+      path: "gestion-estudiantil/inclusion/piar/ajustes/$ajusteId/escalamiento",
+      getHref: (ajusteId: number | string) => `/app/gestion-estudiantil/inclusion/piar/ajustes/${ajusteId}/escalamiento`,
+    },
     piarHistorial: {
       path: "gestion-estudiantil/inclusion/piar/$piarId/historial",
       getHref: (piarId: number | string) => `/app/gestion-estudiantil/inclusion/piar/${piarId}/historial`,
+    },
+    historiaDetalle: {
+      path: "gestion-estudiantil/inclusion/historia/$historiaId",
+      getHref: (historiaId: number | string) => `/app/gestion-estudiantil/inclusion/historia/${historiaId}`,
     },
     observador: {
       path: "gestion-estudiantil/observador",
@@ -623,6 +642,10 @@ export const paths = {
     prevencionRetencion: {
       path: "gestion-estudiantil/prevencion-retencion",
       getHref: () => "/app/gestion-estudiantil/prevencion-retencion",
+    },
+    misReportesConsumo: {
+      path: "gestion-estudiantil/prevencion-retencion/consumo/mis-reportes",
+      getHref: () => "/app/gestion-estudiantil/prevencion-retencion/consumo/mis-reportes",
     },
     prevencionValorar: {
       path: "gestion-estudiantil/prevencion-retencion/valorar",

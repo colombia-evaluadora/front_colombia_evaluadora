@@ -149,7 +149,7 @@ export function useQuorumQuery(comite: number | null | undefined, fecha: string,
   const diferidos = useDiferido(estables, 400)
   return useQuery({
     queryKey: comiteKeys.quorum(comite ?? "none", fecha, diferidos),
-    queryFn: () => evalCol.postRow<QuorumVistaPrevia>(`${BASE}/${comite}/quorum`, { FECHA: fecha, ASISTENTES: diferidos }),
+    queryFn: () => evalCol.postRow<QuorumVistaPrevia>(`${BASE}/${comite}/quorum`, { FECHA: fecha, ASISTENTES: diferidos }, { readOnly: true }),
     enabled: comite != null && Boolean(fecha) && enabled,
     placeholderData: keepPreviousData,
   })

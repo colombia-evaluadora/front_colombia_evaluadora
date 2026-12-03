@@ -618,7 +618,7 @@ function AmpliarContenido({
           )}
           <form.AppField name="motivo">
             {(f) => (
-              <f.TextareaField
+              <f.TextareaField kind="texto-largo"
                 label="Motivo"
                 required
                 placeholder="Escriba el motivo de la ampliación"
@@ -809,7 +809,7 @@ function EnLineaContenido({
           </form.Field>
           <form.AppField name="motivo">
             {(f) => (
-              <f.TextareaField
+              <f.TextareaField kind="texto-largo"
                 label="Motivo"
                 required
                 placeholder="Escriba el motivo"

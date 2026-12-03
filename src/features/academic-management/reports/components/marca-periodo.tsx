@@ -21,7 +21,8 @@ interface EtiquetaPeriodoMarcableProps {
 
 /** La etiqueta de la columna "Pe" ("P1") con, si corresponde, el check que
  *  dice que la acción (boletín o guardar) aplica a ese período del estudiante.
- *  El Final y las filas "requerido" nunca llevan check. */
+ *  Las filas "requerido" nunca llevan check; el Final solo en preescolar,
+ *  donde tiene boletín (para guardar se ignora). */
 export function EtiquetaPeriodoMarcable({
   fila,
   className,
@@ -29,7 +30,7 @@ export function EtiquetaPeriodoMarcable({
   marcas,
   onToggleMarca,
 }: EtiquetaPeriodoMarcableProps) {
-  const conCheck = marcable && filaMarcable(fila)
+  const conCheck = marcable && filaMarcable(fila, true)
   return (
     <span
       className={cn("flex items-center justify-center gap-1.5", className)}

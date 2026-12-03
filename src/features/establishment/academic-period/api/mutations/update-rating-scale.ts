@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -7,7 +9,7 @@ import type {
   UpdateRatingScaleRequest,
 } from "@/features/establishment/academic-period/api/types/rating-scales"
 import { resolveRatingScaleRefs } from "@/features/establishment/academic-period/api/mutations/resolve-rating-scale-refs"
-import { invalidateRatingScaleRelated } from "./invalidate"
+import { invalidateRatingScaleRelated, relatedKeys } from "./invalidate"
 
 interface UpdateRatingScaleInput {
   codigo: number
@@ -20,9 +22,10 @@ async function updateRatingScale({
   codigo,
   academicPeriodId,
   values,
-}: UpdateRatingScaleInput): Promise<MutationResult> {
-  await api.put(`/eval-col/escalas/${codigo}`)
+}: UpdateRatingScaleInput, req?: AxiosRequestConfig): Promise<MutationResult> {
+  // Resolver antes de borrar: si falla, la escala no queda borrada sin recrear.
   const [refs] = await resolveRatingScaleRefs([values])
+  await api.put(`/eval-col/escalas/${codigo}`, undefined, req)
   return api.post("/eval-col/escalas", {
     ACADEMIC_PERIOD_ID: academicPeriodId,
     TEACHING_LEVEL_IDS: values.teachingLevelIds,
@@ -39,17 +42,17 @@ async function updateRatingScale({
         notaEquivalente: values.notaEquivalente,
       },
     ]),
-  })
+  }, req)
 }
 
 interface UseUpdateRatingScaleOptions {
-  mutationConfig?: MutationConfig<typeof updateRatingScale>
+  mutationConfig?: MutationConfig<typeof updateRatingScaleCola>
 }
 
 export function useUpdateRatingScale({ mutationConfig }: UseUpdateRatingScaleOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateRatingScale,
+    mutationFn: updateRatingScaleCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       invalidateRatingScaleRelated(queryClient)
@@ -57,3 +60,13 @@ export function useUpdateRatingScale({ mutationConfig }: UseUpdateRatingScaleOpt
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateRatingScaleCola = encolable({
+  kind: "establecimiento.updateRatingScale",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Modificar escala de valoración", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.ratingScale,
+  send: updateRatingScale,
+})

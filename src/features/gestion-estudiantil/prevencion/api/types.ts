@@ -15,6 +15,8 @@ export type SenalRiesgo =
   | "COMPROMISOS_INCUMPLIDOS"
   | "EXTRAEDAD"
   | "RIESGO_EXTRAEDAD"
+  | "EXTRAEDAD_REPITENCIA"
+  | "EXTRAEDAD_INASISTENCIA"
   | "FACTORES_VULNERABILIDAD"
   | "CONDICIONES_MATRICULA"
   | "SALUD_MENTAL"
@@ -81,6 +83,8 @@ export interface ValoracionRow {
   /** Gestión abierta de la alerta (§9.11) y el usuario la ve. */
   fk_gestion_alerta: number | null
   puede_gestionar: boolean
+  /** G.8.VAL.9: alternativa Acordada y el usuario puede editar en PREVENCION_ALTERNATIVA (decide el backend). */
+  puede_iniciar_alternativa?: boolean
   total_count: number
 }
 
@@ -101,6 +105,8 @@ export interface ValoracionDetalle {
   nivel_valor: NivelRiesgo
   nivel_nombre: string
   analisis: string
+  alternativa_educativa?: string | null
+  fecha_inicio_alternativa?: string | null
   /** Señales y condiciones vigentes al valorar (JSONB tal cual lo guardó el backend). */
   alertas_consideradas: unknown
   valorada_por: string
@@ -320,6 +326,7 @@ export interface AlertasEstudiante {
 export interface ParametrosRiesgo {
   fk_testablecimiento: number
   inasist_consec_alerta: number
+  inasist_consec_alerta_extraedad: number
   caida_ra_alerta: number | null
   caida_ra_referencia: number | null
   areas_reprobadas_alerta: number
@@ -509,6 +516,45 @@ export interface ValoracionesQueryFilters {
   ANULADAS: boolean
 }
 
+/** Fila de `GET /indicadores/extraedad`: un indicador por establecimiento (nivel y umbrales null sin umbrales o sin casos). */
+export interface IndicadorExtraedadRow {
+  indicador: string
+  fk_testablecimiento: number
+  total: number
+  numerador: number
+  a_tiempo: number
+  tarde: number
+  vencidos: number
+  pendientes: number
+  exigibles: number
+  en_curso_vencidos: number
+  excl_retirado: number
+  excl_cerrada: number
+  excl_sin_parametros: number
+  resultado_pct: number | null
+  resultado_a_tiempo_pct: number | null
+  plazo_dias: number | null
+  umbral_medio: number | null
+  umbral_alto: number | null
+  nivel: string | null
+}
+
+export interface IndicadoresExtraedadFilters {
+  ESTABLECIMIENTO: number
+  PERIODO_ACADEMICO: number | null
+  SEDE: number | null
+  JORNADA: number | null
+}
+
+/** Cuerpo de `PUT /indicadores/extraedad/parametros`. */
+export interface GuardarParametroIndicadorInput {
+  ESTABLECIMIENTO: number
+  INDICADOR: string
+  PLAZO_DIAS: number | null
+  UMBRAL_MEDIO: number | null
+  UMBRAL_ALTO: number | null
+}
+
 export interface IndicadoresFiltros {
   periodoAcademico: string
   periodo: string
@@ -545,6 +591,9 @@ export interface CrearValoracionInput {
   /** pk de `NIVEL_RIESGO`. */
   FK_NIVEL: number
   ANALISIS: string
+  ALTERNATIVA_EDUCATIVA?: string | null
+  /** `aaaa-mm-dd`; va junto con la alternativa. */
+  FECHA_INICIO_ALTERNATIVA?: string | null
 }
 
 export interface AnularInput {
@@ -603,6 +652,7 @@ export interface RegistrarAvanceInput {
 export interface GuardarParametrosInput {
   ESTABLECIMIENTO: number
   INASIST_CONSEC_ALERTA: number
+  INASIST_CONSEC_ALERTA_EXTRAEDAD: number
   CAIDA_RA_ALERTA: number | null
   AREAS_REPROBADAS_ALERTA: number
   INASIST_CONSEC_INTERVENCION: number
@@ -1494,6 +1544,32 @@ export interface ReporteConsumoRow {
   total_count: number
 }
 
+/**
+ * Fila de `GET /acompanamientos/consumo/reportes/mios` (Mis reportes de consumo): lo que reportó el usuario, sin
+ * valoración ni expediente. `total_count` en cada fila.
+ */
+export interface MiReporteConsumoRow {
+  id: number
+  fecha_conocimiento: string
+  fk_tmatricula: number
+  estudiante_nombre: string
+  grado_grupo: string
+  sede_nombre: string
+  jornada_nombre: string | null
+  fuente: string
+  descripcion: string
+  estado: EstadoReporteConsumo
+  estado_nombre: string
+  creado_en: string
+  total_count: number
+}
+
+export interface MisReportesConsumoQueryFilters {
+  ESTABLECIMIENTO: number
+  ESTADO: string | null
+  SEARCH: string | null
+}
+
 export interface ReportesConsumoFiltros {
   sede: string
   jornada: string
@@ -1640,6 +1716,8 @@ export interface GestionAlertaRow {
   vencida: boolean
   seguimiento_reforzado: boolean
   motivos_seguimiento: string[]
+  /** Marca informativa de extraedad (códigos de `SenalRiesgo`), sin factores sensibles. */
+  alertas_extraedad: SenalRiesgo[] | null
   /** Indicador al borde de la fila: Responsable con la gestión Pendiente o vencida, o Sin responsable de su sede. */
   resaltar: boolean
   puede_tomar: boolean
@@ -1880,3 +1958,48 @@ export type ResumenGestion = Pick<
   GestionAlertaRow,
   "id" | "estudiante_nombre" | "grado_grupo" | "umbral" | "umbral_nombre" | "estado" | "estado_nombre"
 >
+
+// --- Alternativa educativa de la valoración (G.8.VAL.3a, 9 y 10) ---
+
+export type EstadoAlternativa = "SIN_ALTERNATIVA" | "ACORDADA" | "INICIADA" | "CANCELADA"
+
+/** `GET /valoraciones/:ID/alternativa` → columna `datos`. Las banderas las decide el backend por menú y estado. */
+export interface AlternativaValoracion {
+  id: number
+  estado: EstadoAlternativa
+  alternativa_educativa: string | null
+  fecha_acordada: string | null
+  fecha_inicio: string | null
+  evidencia: string | null
+  inicio_confirmado_en: string | null
+  inicio_confirmado_por: string | null
+  inicio_a_tiempo: boolean | null
+  cancelada_en: string | null
+  motivo_cancelacion: string | null
+  cancelada_por: string | null
+  anteriores: {
+    alternativa_educativa: string
+    fecha_acordada: string | null
+    cancelada_en: string | null
+    motivo: string | null
+  }[]
+  puede_iniciar: boolean
+  puede_acordar: boolean
+}
+
+export interface IniciarAlternativaInput {
+  id: number
+  FECHA_INICIO: string
+  EVIDENCIA: string
+}
+
+export interface CancelarAlternativaInput {
+  id: number
+  MOTIVO: string
+}
+
+export interface AcordarAlternativaInput {
+  id: number
+  ALTERNATIVA_EDUCATIVA: string
+  FECHA_INICIO_ALTERNATIVA: string
+}

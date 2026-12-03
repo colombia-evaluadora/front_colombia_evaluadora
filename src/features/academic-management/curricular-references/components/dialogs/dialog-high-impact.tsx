@@ -37,7 +37,7 @@ export function HighImpactDialog({
   onConfirm,
   onCancel,
   title: fixedTitle,
-  confirmLabel = "Confirmar cambio",
+  confirmLabel: fixedConfirmLabel,
   description,
 }: HighImpactDialogProps) {
   const [understood, setUnderstood] = useState(false)
@@ -48,6 +48,7 @@ export function HighImpactDialog({
     if (open) setUnderstood(false)
   }, [open])
 
+  const confirmLabel = fixedConfirmLabel ?? (alerts.length === 1 ? alerts[0].confirmLabel : undefined) ?? "Confirmar cambio"
   const isBlocked = alerts.some((alert) => alert.kind === "block")
   // Sin alertas no hay impacto que aceptar: basta con confirmar.
   const needsAck = alerts.length > 0
@@ -108,7 +109,7 @@ export function HighImpactDialog({
               )}
               {confirmLabel}
             </Button>
-            <Button size="sm" variant="fill" color="neutral" disabled={isPending} onClick={onCancel}>
+            <Button size="sm" variant="outline" color="neutral" disabled={isPending} onClick={onCancel}>
               <XIcon data-icon="inline-start" />
               Cancelar
             </Button>

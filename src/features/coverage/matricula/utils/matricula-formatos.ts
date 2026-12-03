@@ -1,24 +1,17 @@
 import type { CreateMatriculaInput } from "@/features/coverage/matricula/api/types/matricula"
+import { ADDRESS_PATTERN, PERSON_NAME_PATTERN, SAFE_TEXT_PATTERN } from "@/lib/text-input"
 
 // Formatos de los bloques 2.1 a 2.15 (docs/Matricula.md, tablas de cada bloque).
 // La obligatoriedad va aparte (config del establecimiento); esto solo valida lo
 // que ya tiene valor.
 
-/** Letras (con tildes y ñ), espacios, apóstrofo y guion. */
-export const NOMBRE_PERMITIDO = /[^\p{L}\s'’-]/gu
 /** Teléfono: «+» opcional al inicio y 7 a 15 dígitos. */
 const TELEFONO_REGEX = /^\+?\d{7,15}$/
 export const EDAD_MAXIMA = 80
 
-/** Quita lo que no es letra, espacio, apóstrofo o guion. */
-export const aNombre = (valor: string) => valor.replace(NOMBRE_PERMITIDO, "")
-/** «+» solo al inicio y dígitos. */
-export const aTelefono = (valor: string) => {
-  const limpio = valor.replace(/[^\d+]/g, "")
-  return (limpio.startsWith("+") ? "+" : "") + limpio.replace(/\+/g, "")
-}
-/** Documento de extranjero (PPT, PEP, pasaporte, NES): letras y dígitos en mayúscula. */
-export const aDocumentoAlfanumerico = (valor: string) => valor.replace(/[^A-Za-z0-9]/g, "").toUpperCase()
+// Los filtros al escribir (nombre, teléfono, documento, dirección, texto) viven
+// en `@/lib/text-input`; acá quedan los patrones como validación para valores
+// que llegan de la base o de un borrador sin pasar por el filtro.
 
 /** Tipos de documento de extranjero, por nombre del catálogo TIPO_DOCUMENTO. */
 export const esTipoDocExtranjero = (nombre: string) =>
@@ -59,9 +52,11 @@ interface Regla {
 const largo = (min: number, max: number) => (valor: string) =>
   valor.length < min || valor.length > max ? `debe tener entre ${min} y ${max} caracteres` : null
 const nombre = (valor: string) =>
-  /[^\p{L}\s'’-]/u.test(valor)
-    ? "solo admite letras, espacios, apóstrofo y guion"
-    : largo(2, 50)(valor)
+  PERSON_NAME_PATTERN.test(valor) ? largo(2, 50)(valor) : "solo admite letras, espacios, apóstrofo y guion"
+const direccion = (min: number, max: number) => (valor: string) =>
+  ADDRESS_PATTERN.test(valor) ? largo(min, max)(valor) : "solo admite letras, números, espacios y . , # - / °"
+const texto = (min: number, max: number) => (valor: string) =>
+  SAFE_TEXT_PATTERN.test(valor) ? largo(min, max)(valor) : "solo admite letras, números, espacios y . , ' ( ) & # / -"
 const telefono = (valor: string) => (TELEFONO_REGEX.test(valor) ? null : "debe tener entre 7 y 15 dígitos (puede iniciar con +)")
 
 export const MATRICULA_FORMATOS: Record<string, Regla> = {
@@ -73,20 +68,20 @@ export const MATRICULA_FORMATOS: Record<string, Regla> = {
   "guardian-second-name": { get: (v) => v.guardian.secondName, check: nombre },
   "guardian-last-name": { get: (v) => v.guardian.lastName, check: nombre },
   "guardian-second-last-name": { get: (v) => v.guardian.secondLastName, check: nombre },
-  "student-residence-address": { get: (v) => v.studentAddress.address, check: largo(8, 150) },
-  "student-residence-neighborhood": { get: (v) => v.studentAddress.neighborhood ?? "", check: largo(5, 100) },
-  "guardian-residence-address": { get: (v) => v.guardianAddress.address, check: largo(8, 150) },
+  "student-residence-address": { get: (v) => v.studentAddress.address, check: direccion(8, 150) },
+  "student-residence-neighborhood": { get: (v) => v.studentAddress.neighborhood ?? "", check: texto(5, 100) },
+  "guardian-residence-address": { get: (v) => v.guardianAddress.address, check: direccion(8, 150) },
   "student-contact-phone": { get: (v) => v.studentContact.phone, check: telefono },
   "guardian-contact-phone": { get: (v) => v.guardianContact.phone, check: telefono },
-  "previous-institution": { get: (v) => v.previousYear.previousInstitution, check: largo(3, 150) },
-  "origin-which-municipality": { get: (v) => v.originSector.whichMunicipality, check: largo(3, 100) },
-  "complementary-eps": { get: (v) => v.complementary.eps, check: largo(2, 100) },
-  "complementary-ars": { get: (v) => v.complementary.ars, check: largo(2, 100) },
-  "complementary-ips": { get: (v) => v.complementary.ips ?? "", check: largo(2, 100) },
-  "guardian-employment-profession": { get: (v) => v.guardianEmployment.profession, check: largo(3, 100) },
-  "guardian-employment-entity-position": { get: (v) => v.guardianEmployment.entityPosition, check: largo(3, 100) },
-  "guardian-employment-entity-name": { get: (v) => v.guardianEmployment.entityName, check: largo(3, 150) },
-  "guardian-employment-entity-address": { get: (v) => v.guardianEmployment.entityAddress, check: largo(8, 150) },
+  "previous-institution": { get: (v) => v.previousYear.previousInstitution, check: texto(3, 150) },
+  "origin-which-municipality": { get: (v) => v.originSector.whichMunicipality, check: texto(3, 100) },
+  "complementary-eps": { get: (v) => v.complementary.eps, check: texto(2, 100) },
+  "complementary-ars": { get: (v) => v.complementary.ars, check: texto(2, 100) },
+  "complementary-ips": { get: (v) => v.complementary.ips ?? "", check: texto(2, 100) },
+  "guardian-employment-profession": { get: (v) => v.guardianEmployment.profession, check: texto(3, 100) },
+  "guardian-employment-entity-position": { get: (v) => v.guardianEmployment.entityPosition, check: texto(3, 100) },
+  "guardian-employment-entity-name": { get: (v) => v.guardianEmployment.entityName, check: texto(3, 150) },
+  "guardian-employment-entity-address": { get: (v) => v.guardianEmployment.entityAddress, check: direccion(8, 150) },
   "guardian-employment-entity-phone": { get: (v) => v.guardianEmployment.entityPhone, check: telefono },
   "complementary-srpa-start": {
     get: (v) => v.complementary.srpaInicio ?? "",

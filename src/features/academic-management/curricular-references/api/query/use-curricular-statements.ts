@@ -19,8 +19,10 @@ interface StatementRow {
   active: boolean
   fk_referente_curricular_area: number | null
   fk_tlv_grado: number | null
+  grado?: string | null
   total_evidencias: number
-  usado: boolean
+  usos_unidades: number
+  puede_eliminar: boolean
 }
 
 function toStatement(row: StatementRow, curricularReferenceId: number): CurricularStatement {
@@ -29,17 +31,24 @@ function toStatement(row: StatementRow, curricularReferenceId: number): Curricul
     curricularReferenceId,
     areaId: row.fk_referente_curricular_area,
     gradeId: row.fk_tlv_grado ?? null,
+    gradeName: row.grado ?? null,
     text: row.texto,
     active: row.estado === "A",
     evidenceCount: Number(row.total_evidencias ?? 0),
-    used: row.usado === true,
+    usosUnidades: Number(row.usos_unidades ?? 0),
+    canDelete: row.puede_eliminar === true,
   }
+}
+
+export interface StatementsFilters {
+  areaId: number | null
+  gradeId: number | null
+  search: string
 }
 
 export async function fetchStatements(
   curricularReferenceId: number,
-  areaId: number | null,
-  gradeId: number | null = null,
+  { areaId, gradeId, search }: StatementsFilters,
 ): Promise<CurricularStatement[]> {
   const url = apiPath(
     `/academic-management/curricular-references/${curricularReferenceId}/statements`,
@@ -53,29 +62,31 @@ export async function fetchStatements(
 
   const raw = await api.get<StatementRow[] | { rows: StatementRow[] }>(url, {
     params: {
-      ...(areaId != null ? { area: areaId } : {}),
-      ...(gradeId != null ? { grado: gradeId } : {}),
+      INCLUIR_INACTIVOS: true,
+      ...(areaId != null ? { AREA: areaId } : {}),
+      ...(gradeId != null ? { GRADO: gradeId } : {}),
+      ...(search ? { SEARCH: search } : {}),
     },
   })
   return unwrapRows(raw).map((row) => toStatement(row, curricularReferenceId))
 }
 
-export const curricularStatementsQueryKey = (
-  curricularReferenceId: number,
-  areaId: number | null,
-  gradeId: number | null = null,
-) => ["curricular-statements", curricularReferenceId, areaId, gradeId]
+export const curricularStatementsQueryKey = (curricularReferenceId: number, filters?: StatementsFilters) =>
+  filters
+    ? ["curricular-statements", curricularReferenceId, filters.areaId, filters.gradeId, filters.search]
+    : ["curricular-statements", curricularReferenceId]
 
-/** `undefined` en área o grado = filtro visible sin valor: no consulta. */
+/** `enabled` en falso mientras falte el grado o el área que el selector exige. */
 export function useCurricularStatementsQuery(
   curricularReferenceId: number,
-  areaId: number | null | undefined,
-  gradeId: number | null | undefined = null,
+  filters: StatementsFilters,
+  options: { enabled?: boolean } = {},
 ) {
   return useQuery({
     meta: catalogoMeta(),
-    queryKey: curricularStatementsQueryKey(curricularReferenceId, areaId ?? null, gradeId ?? null),
-    queryFn: () => fetchStatements(curricularReferenceId, areaId ?? null, gradeId ?? null),
-    enabled: areaId !== undefined && gradeId !== undefined,
+    queryKey: curricularStatementsQueryKey(curricularReferenceId, filters),
+    queryFn: () => fetchStatements(curricularReferenceId, filters),
+    enabled: options.enabled ?? true,
+    placeholderData: (previous) => previous,
   })
 }

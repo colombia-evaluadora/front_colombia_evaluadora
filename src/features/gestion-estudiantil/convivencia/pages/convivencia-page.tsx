@@ -21,12 +21,15 @@ import { getErrorMessage } from "@/lib/api-client"
 import { paths } from "@/config/paths"
 
 import { toConvivenciaFilters, useCasosQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-casos-query"
-import { usePeriodosComiteQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-comite-query"
+import { useComiteQuery, usePeriodosComiteQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-comite-query"
 import { useCitacionesAccess } from "@/features/gestion-estudiantil/citaciones/hooks/use-citaciones-access"
 import { useConvivenciaAccess } from "@/features/gestion-estudiantil/convivencia/api/use-convivencia-access"
 import { resumenDeFila } from "@/features/gestion-estudiantil/convivencia/api/types"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import { TabEnElTiempo } from "@/features/gestion-estudiantil/convivencia/tiempo/components/tab-en-el-tiempo"
 import {
   CabeceraConvivencia,
+  type AccionesTiempo,
   type PestanaConvivencia,
 } from "@/features/gestion-estudiantil/convivencia/components/cabecera-convivencia"
 import { toProcesosFilters, useProcesosQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-procesos-query"
@@ -45,7 +48,7 @@ import { useDialogosCaso } from "@/features/gestion-estudiantil/convivencia/comp
 import { periodoPorDefecto } from "@/features/gestion-estudiantil/convivencia/utils/comite"
 
 interface PestanaProps {
-  cabecera: (periodoComite?: number) => React.ReactNode
+  cabecera: (periodoComite?: number, convocatoria?: { onConvocar: () => void; puedeConvocar: boolean }) => React.ReactNode
 }
 
 function PestanaCasos({ cabecera }: PestanaProps) {
@@ -230,19 +233,27 @@ function PestanaComite({ cabecera, periodo, onPeriodoChange }: PestanaProps & { 
   // Los botones del encabezado apuntan al período que se está viendo (el elegido o el abierto).
   const lista = periodos.data ?? []
   const actual = lista.find((p) => p.fk_periodo === periodo) ?? periodoPorDefecto(lista)
+  const comite = useComiteQuery(actual?.fk_periodo ?? null)
+  const [convocando, setConvocando] = useState(false)
   return (
     <>
-      <TableScreenHeader>{cabecera(actual?.fk_periodo)}</TableScreenHeader>
+      <TableScreenHeader>
+        {cabecera(actual?.fk_periodo, { onConvocar: () => setConvocando(true), puedeConvocar: comite.data?.fk_comite != null })}
+      </TableScreenHeader>
       <TableScreenBody>
         <div className="px-(--screen-spacing) pt-4">
-          <TabComite periodo={periodo} onPeriodoChange={onPeriodoChange} />
+          <TabComite periodo={periodo} onPeriodoChange={onPeriodoChange} convocando={convocando} onConvocarCerrado={() => setConvocando(false)} />
         </div>
       </TableScreenBody>
     </>
   )
 }
 
-type Navegar = (opts: { to: string; search: Record<string, unknown>; replace?: boolean }) => void
+function PestanaTiempo({ cabecera }: { cabecera: (tiempo?: AccionesTiempo) => React.ReactNode }) {
+  return <TabEnElTiempo cabecera={cabecera} />
+}
+
+type Navegar =(opts: { to: string; search: Record<string, unknown>; replace?: boolean }) => void
 
 function ConvivenciaContent() {
   const access = useConvivenciaAccess()
@@ -251,18 +262,33 @@ function ConvivenciaContent() {
   const [exportarAbierto, setExportarAbierto] = useState(false)
 
   // Sin permiso para ver el Comité, la pestaña queda deshabilitada y se vuelve a Casos.
+  const puedeVerTiempo = useMenuPermission("CONVIVENCIA_TIEMPO").puedeVer
   const pestana: PestanaConvivencia =
-    search.tab === "comite" && access.puedeVerComite ? "comite" : search.tab === "procesos" ? "procesos" : "casos"
+    search.tab === "comite" && access.puedeVerComite
+      ? "comite"
+      : search.tab === "tiempo" && puedeVerTiempo
+        ? "tiempo"
+        : search.tab === "procesos"
+          ? "procesos"
+          : "casos"
   const irA = (tab: PestanaConvivencia, periodo?: number) =>
     navigate({ to: paths.app.convivencia.getHref(), search: { tab, ...(periodo != null && { periodo }) } })
 
-  const cabecera = (periodoComite?: number) => (
+  const cabecera = (
+    periodoComite?: number,
+    convocatoria?: { onConvocar: () => void; puedeConvocar: boolean },
+    tiempo?: AccionesTiempo,
+  ) => (
     <CabeceraConvivencia
+      tiempo={tiempo}
+      puedeVerTiempo={puedeVerTiempo}
       pestana={pestana}
       onPestana={(p) => irA(p, p === "comite" ? search.periodo : undefined)}
       access={access}
       periodo={periodoComite}
       onExportarSiuce={() => setExportarAbierto(true)}
+      onConvocar={convocatoria?.onConvocar}
+      puedeConvocar={convocatoria?.puedeConvocar}
     />
   )
 
@@ -270,6 +296,8 @@ function ConvivenciaContent() {
     <>
       {pestana === "comite" ? (
         <PestanaComite cabecera={cabecera} periodo={search.periodo} onPeriodoChange={(p) => irA("comite", p)} />
+      ) : pestana === "tiempo" ? (
+        <PestanaTiempo cabecera={(tiempo) => cabecera(undefined, undefined, tiempo)} />
       ) : pestana === "procesos" ? (
         <PestanaProcesos cabecera={cabecera} />
       ) : (

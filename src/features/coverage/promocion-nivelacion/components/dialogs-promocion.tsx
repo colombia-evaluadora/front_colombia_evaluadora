@@ -128,7 +128,7 @@ function Texto({
     <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>{requerido ? <Obligatorio>{label}</Obligatorio> : label}</FieldLabel>
       <div className="relative">
-        <Textarea
+        <Textarea kind="texto-largo"
           id={id}
           rows={3}
           maxLength={max}
@@ -280,7 +280,7 @@ export function DialogPromover({ reprobados, onClose, onHecho }: { reprobados: R
                 <FieldLabel htmlFor="promover-acta">
                   <Obligatorio>Acta de la Comisión de evaluación y promoción</Obligatorio>
                 </FieldLabel>
-                <Input id="promover-acta" maxLength={30} value={acta} aria-invalid={Boolean(intento && errores.acta) || undefined} onChange={(e) => setActa(e.target.value)} />
+                <Input id="promover-acta" kind="texto"maxLength={30} value={acta} aria-invalid={Boolean(intento && errores.acta) || undefined} onChange={(e) => setActa(e.target.value)} />
                 {intento && errores.acta ? <FieldError>{errores.acta}</FieldError> : <FieldDescription>Número del acta que decide la promoción.</FieldDescription>}
               </Field>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

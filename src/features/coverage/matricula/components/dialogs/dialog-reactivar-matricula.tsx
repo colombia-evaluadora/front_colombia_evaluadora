@@ -241,7 +241,7 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
                 Motivo<span data-required-mark="">*</span>
               </FieldLabel>
               <div className="relative">
-                <Textarea
+                <Textarea kind="texto-largo"
                   id="reactivar-motivo"
                   rows={2}
                   maxLength={MOTIVO_MAX}

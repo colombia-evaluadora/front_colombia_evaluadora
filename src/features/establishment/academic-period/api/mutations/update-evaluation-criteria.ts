@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -38,13 +40,13 @@ function toEvaluationCriteriaRequest(values: EvaluationCriteria) {
 function updateEvaluationCriteria({
   academicPeriodId,
   values,
-}: UpdateEvaluationCriteriaInput): Promise<MutationResult> {
+}: UpdateEvaluationCriteriaInput, req?: AxiosRequestConfig): Promise<MutationResult> {
   const body = toEvaluationCriteriaRequest(values)
-  return api.put(`/eval-col/periodos/${academicPeriodId}/criterio-evaluacion`, body)
+  return api.put(`/eval-col/periodos/${academicPeriodId}/criterio-evaluacion`, body, req)
 }
 
 interface UseUpdateEvaluationCriteriaOptions {
-  mutationConfig?: MutationConfig<typeof updateEvaluationCriteria>
+  mutationConfig?: MutationConfig<typeof updateEvaluationCriteriaCola>
 }
 
 export function useUpdateEvaluationCriteria({
@@ -52,7 +54,7 @@ export function useUpdateEvaluationCriteria({
 }: UseUpdateEvaluationCriteriaOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateEvaluationCriteria,
+    mutationFn: updateEvaluationCriteriaCola,
     ...mutationConfig,
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: academicPeriodKeys.evaluationCriteria.all })
@@ -62,3 +64,13 @@ export function useUpdateEvaluationCriteria({
     },
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const updateEvaluationCriteriaCola = encolable({
+  kind: "establecimiento.updateEvaluationCriteria",
+  entityKey: porId("establecimiento"),
+  describe: () => ({ titulo: "Modificar criterios de evaluación", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => [academicPeriodKeys.evaluationCriteria.all, academicPeriodKeys.ratingScales.all],
+  send: updateEvaluationCriteria,
+})

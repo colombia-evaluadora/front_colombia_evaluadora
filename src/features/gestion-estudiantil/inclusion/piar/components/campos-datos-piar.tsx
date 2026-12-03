@@ -20,7 +20,7 @@ type FormDatos = any
 /** Voz, caracterización y valoración: comunes a Nuevo PIAR y a la ficha (información sensible, Regla 1). */
 export function CamposDatosPiar({ form, abiertas = true }: { form: FormDatos; abiertas?: boolean }) {
   const area = (name: keyof CamposDatos, label: string, max: number, required = false) => (
-    <form.AppField name={name}>{(f: FormDatos) => <f.TextareaField label={label} maxLength={max} required={required} />}</form.AppField>
+    <form.AppField name={name}>{(f: FormDatos) => <f.TextareaField kind="texto-largo" label={label} maxLength={max} required={required} />}</form.AppField>
   )
   return (
     <>

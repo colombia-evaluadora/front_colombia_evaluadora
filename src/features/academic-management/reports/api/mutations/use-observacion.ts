@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
+import type { AxiosRequestConfig } from "axios"
+import { configDeOp } from "@/lib/offline/outbox/encolable"
 import { runOrQueue } from "@/lib/offline/outbox/engine"
 import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import type { MutationConfig } from "@/lib/react-query"
@@ -75,19 +77,19 @@ export interface GuardarObservacionInput {
 
 /** `POST /informes/observacion/guardar`. El estado sale de comparar el texto
  *  contra `OBSERVACION_IA`: iguales → `APROBADA`, distintos → `MODIFICADA`. */
-async function enviarGuardarObservacion(input: GuardarObservacionInput): Promise<void> {
+async function enviarGuardarObservacion(input: GuardarObservacionInput, req?: AxiosRequestConfig): Promise<void> {
   if (input.periodoId === null) {
-    await evalCol.postRows("/informes/observacion/final/guardar", {
+    await evalCol.postWriteRows("/informes/observacion/final/guardar", {
       FK_TMATRICULA: input.matriculaId,
       OBSERVACION: input.observacion,
       ...(input.observacionIa != null && { OBSERVACION_IA: input.observacionIa }),
       ...(input.observacionesOrigen != null && {
         PERIODOS_ORIGEN: input.observacionesOrigen,
       }),
-    })
+    }, req)
     return
   }
-  await evalCol.postRows("/informes/observacion/guardar", {
+  await evalCol.postWriteRows("/informes/observacion/guardar", {
     FK_TMATRICULA: input.matriculaId,
     FK_TPERIODO_EVALUACION: input.periodoId,
     OBSERVACION: input.observacion,
@@ -95,7 +97,7 @@ async function enviarGuardarObservacion(input: GuardarObservacionInput): Promise
     ...(input.observacionesOrigen != null && {
       OBSERVACIONES_ORIGEN: input.observacionesOrigen,
     }),
-  })
+  }, req)
 }
 
 export interface EliminarObservacionInput {
@@ -107,17 +109,17 @@ export interface EliminarObservacionInput {
 /** `POST /informes/observacion/eliminar`. Borrado físico: el índice único es
  *  total sobre (matrícula, período) y una fila inactiva impediría guardar
  *  una nueva. Llamarlo dos veces responde 404. */
-async function enviarEliminarObservacion(input: EliminarObservacionInput): Promise<void> {
+async function enviarEliminarObservacion(input: EliminarObservacionInput, req?: AxiosRequestConfig): Promise<void> {
   if (input.periodoId === null) {
-    await evalCol.postRows("/informes/observacion/final/eliminar", {
+    await evalCol.postWriteRows("/informes/observacion/final/eliminar", {
       FK_TMATRICULA: input.matriculaId,
-    })
+    }, req)
     return
   }
-  await evalCol.postRows("/informes/observacion/eliminar", {
+  await evalCol.postWriteRows("/informes/observacion/eliminar", {
     FK_TMATRICULA: input.matriculaId,
     FK_TPERIODO_EVALUACION: input.periodoId,
-  })
+  }, req)
 }
 
 /**
@@ -143,7 +145,8 @@ registerOutboxHandler<ObservacionPayload>({
   entityKey: (p) => observacionEntityKey(p.matriculaId, p.periodoId),
   // Solo cuenta la última intención del docente sobre esa observación.
   coalesce: (_prev, next) => next,
-  send: (p) => (p.accion === "guardar" ? enviarGuardarObservacion(p) : enviarEliminarObservacion(p)),
+  send: (p, ctx) =>
+    p.accion === "guardar" ? enviarGuardarObservacion(p, configDeOp(ctx)) : enviarEliminarObservacion(p, configDeOp(ctx)),
   invalidates: () => [informeGrupoQueryKeyPrefix()],
   describe: (p) => ({
     titulo: p.accion === "guardar" ? "Observación del informe" : "Eliminar observación del informe",

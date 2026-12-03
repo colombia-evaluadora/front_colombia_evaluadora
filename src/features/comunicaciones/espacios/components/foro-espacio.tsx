@@ -3,14 +3,11 @@ import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 import {
   useAccionesTema,
-  useCrearTema,
   useResponderTema,
   useTemaQuery,
   useTemasQuery,
@@ -19,6 +16,9 @@ import {
 import type { EspacioDetalle } from "@/features/comunicaciones/espacios/api/types"
 import { ComposerEspacio } from "@/features/comunicaciones/espacios/components/composer-espacio"
 import { ParticipacionItem } from "@/features/comunicaciones/espacios/components/participacion-item"
+import { NuevoTemaDialog } from "@/features/comunicaciones/espacios/components/nuevo-tema-dialog"
+import { ControlPointIcon } from "@/components/ui/icons"
+import { fechaCorta } from "@/features/comunicaciones/chat/lib/chat-format"
 
 function TemaAbierto({
   detalle,
@@ -44,6 +44,7 @@ function TemaAbierto({
     <div className="space-y-2 border-l-2 pl-3">
       {data.respuestas.map((r) => (
         <ParticipacionItem
+          columnas
           key={r.id}
           espacio={detalle}
           p={r}
@@ -99,9 +100,12 @@ function FilaTema({
           className="min-w-0 text-left font-medium hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
           onClick={() => setAbierto(!abierto)}
         >
+          {/* M.3.CHA.1: el número de respuestas solo con el tema cerrado; luego autor y fecha. */}
           {abierto ? "▾" : "▸"} Tema: {tema.titulo}
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            ({tema.respuestas} {tema.respuestas === 1 ? "respuesta" : "respuestas"})
+          {!abierto && ` (${tema.respuestas} ${tema.respuestas === 1 ? "respuesta" : "respuestas"})`}
+          <span className="text-sm font-normal text-muted-foreground">
+            {" "}
+            · {tema.apertura.autor} · {fechaCorta(tema.apertura.fecha)}
           </span>
         </button>
         <span className="flex items-center gap-2">
@@ -128,6 +132,7 @@ function FilaTema({
         </span>
       </div>
       <ParticipacionItem
+          columnas
         espacio={detalle}
         p={tema.apertura}
         esDocente={detalle.espacio.rol === "PROPIETARIO"}
@@ -148,11 +153,8 @@ export function ForoEspacio({
   puedeEscribir: boolean
 }) {
   const id = detalle.espacio.id
-  const { notify } = useNotify()
   const { data: temas = [], isPending, isError } = useTemasQuery(id, equipo)
-  const crear = useCrearTema(id, equipo)
   const [nuevo, setNuevo] = useState(false)
-  const [titulo, setTitulo] = useState("")
   const puedeAbrir = detalle.puedeAdministrar && puedeEscribir
 
   if (isPending) return <Skeleton className="h-40 w-full" />
@@ -175,53 +177,16 @@ export function ForoEspacio({
           ))}
         </section>
       )}
-      {puedeAbrir && !nuevo && (
+      {puedeAbrir && (
         <div className="flex justify-end">
-          <Button size="sm" onClick={() => setNuevo(true)}>
+          <Button onClick={() => setNuevo(true)}>
+            <ControlPointIcon data-icon="inline-start" />
             Nuevo tema
           </Button>
         </div>
       )}
-      {nuevo && (
-        <div className="space-y-2 rounded-md border p-3">
-          <Field variant="outlined">
-            <FieldLabel htmlFor={`foro-${id}-titulo`}>Título del tema</FieldLabel>
-            <Input
-              id={`foro-${id}-titulo`}
-              maxLength={200}
-              value={titulo}
-              onChange={(e) => setTitulo(e.target.value)}
-            />
-          </Field>
-          <ComposerEspacio
-            espacioId={id}
-            equipo={equipo}
-            etiqueta="Escriba el planteamiento del tema"
-            textoBoton="Publicar tema"
-            pendiente={crear.isPending}
-            onEnviar={(datos, listo) => {
-              if (!titulo.trim()) {
-                notify("El tema necesita un título.", { variant: "error" })
-                return
-              }
-              crear.mutate(
-                { titulo: titulo.trim(), ...datos },
-                {
-                  onSuccess: () => {
-                    listo()
-                    setTitulo("")
-                    setNuevo(false)
-                  },
-                  onError: (error) => notify(getErrorMessage(error), { variant: "error" }),
-                },
-              )
-            }}
-          />
-          <Button variant="ghost" color="neutral" size="sm" onClick={() => setNuevo(false)}>
-            Cancelar
-          </Button>
-        </div>
-      )}
+      {/* M.3.CHA.4: «Nuevo tema» en un modal con título, mensaje, adjuntos y Dirigido a. */}
+      {nuevo && <NuevoTemaDialog espacioId={id} equipo={equipo} onClose={() => setNuevo(false)} />}
       {temas.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay temas.</p>
       ) : (

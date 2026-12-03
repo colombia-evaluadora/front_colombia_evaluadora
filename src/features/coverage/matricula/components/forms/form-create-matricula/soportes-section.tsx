@@ -478,7 +478,7 @@ export function DialogRevisarSoporte({
             Observación{pideObservacion ? <span data-required-mark="">*</span> : null}
           </FieldLabel>
           <div className="relative">
-            <Textarea
+            <Textarea kind="texto-largo"
               id="observacion-soporte"
               rows={3}
               maxLength={OBS_MAX}

@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { GearIcon, InfoIcon, SpeakerHighIcon } from "@/components/ui/icons"
 import { getRouteApi, Link } from "@tanstack/react-router"
 
 import {
@@ -20,6 +22,7 @@ import { BuscarEspacio } from "@/features/comunicaciones/espacios/components/bus
 import { EquiposEspacio } from "@/features/comunicaciones/espacios/components/equipos-espacio"
 import { ForoEspacio } from "@/features/comunicaciones/espacios/components/foro-espacio"
 import { ChatEspacio } from "@/features/comunicaciones/espacios/components/chat-espacio"
+import { HerramientasDialog } from "@/features/comunicaciones/espacios/components/herramientas-dialog"
 import { MaterialesEspacio } from "@/features/comunicaciones/espacios/components/materiales-espacio"
 import { BadgeEstadoEspacio, EncabezadoHerramienta, fechaDiaMes } from "@/features/comunicaciones/espacios/components/ui-espacio"
 
@@ -39,12 +42,12 @@ function TiraSilenciados({ detalle }: { detalle: EspacioDetalle }) {
   const { reactivar } = useSilenciar(detalle.espacio.id)
   if (detalle.silenciados.length === 0) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-md border border-yellow-stroke bg-yellow-22 p-2 text-sm">
-      <span className="font-medium">Silenciados en este espacio:</span>
+    <div className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm">
+      <span className="text-muted-foreground">Silenciados en este espacio:</span>
       <ul aria-label="Silenciados en este espacio" className="flex flex-wrap gap-2">
       {detalle.silenciados.map((s) => (
         <li key={s.usuarioId} className="flex items-center gap-2">
-          {s.nombre}
+          <span className="font-semibold">{s.nombre}</span>
           <Badge variant="soft" color="warning">
             Silenciado
           </Badge>
@@ -58,6 +61,7 @@ function TiraSilenciados({ detalle }: { detalle: EspacioDetalle }) {
                 })
               }
             >
+              <SpeakerHighIcon data-icon="inline-start" aria-hidden />
               Reactivar
             </Button>
           )}
@@ -70,6 +74,7 @@ function TiraSilenciados({ detalle }: { detalle: EspacioDetalle }) {
 
 function Contenido({ id }: { id: number }) {
   const { data: detalle, isPending, isError } = useEspacioQuery(id)
+  const [verHerramientas, setVerHerramientas] = useState(false)
 
   if (isPending) return <Skeleton className="m-4 h-64" />
   if (isError || !detalle) {
@@ -91,17 +96,24 @@ function Contenido({ id }: { id: number }) {
   return (
     <TableScreen>
       <TableScreenHeader>
+        {/* M.3.HER.1: la cabecera es grupo · [Área] · docente · fechas con el estado; la [Ejecución] debajo. */}
         <TableScreenTitle
-          description={
-            <>
-              {[espacio.grupo, espacio.asignatura, espacio.docente].filter(Boolean).join(" · ")} ·{" "}
-              {fechaDiaMes(espacio.fechaInicio)} – {fechaDiaMes(espacio.fechaCierre)}
-            </>
+          description={espacio.actividad}
+          action={
+            espacio.rol === "PROPIETARIO" && (
+              <Button variant="outline" color="neutral" onClick={() => setVerHerramientas(true)}>
+                <GearIcon data-icon="inline-start" />
+                Herramientas
+              </Button>
+            )
           }
         >
           {/* Los estados van al lado del título, no empujados a la derecha. */}
           <span className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate">{espacio.actividad}</span>
+            <span className="min-w-0 truncate">
+              {[espacio.grupo, espacio.asignatura, espacio.docente].filter(Boolean).join(" · ")} ·{" "}
+              {fechaDiaMes(espacio.fechaInicio)} – {fechaDiaMes(espacio.fechaCierre)}
+            </span>
             <span className="flex shrink-0 gap-2 text-sm font-normal">
               {supervision && (
                 <Badge variant="soft" color="info">
@@ -116,13 +128,14 @@ function Contenido({ id }: { id: number }) {
       </TableScreenHeader>
       <TableScreenBody contentClassName="space-y-3">
       {supervision && (
-        <p className="text-sm text-muted-foreground">
+        <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-blue" />
           Consulta en solo lectura: un espacio académico es un aula supervisada. Moderan el Responsable de enseñanza
           y los estudiantes participan.
         </p>
       )}
       {detalle.silenciado && (
-        <p className="text-sm text-red">El docente lo silenció en este espacio: puede consultar, pero no escribir.</p>
+        <p className="text-sm text-red">Silenciado: no puede escribir en este espacio.</p>
       )}
       <TiraSilenciados detalle={detalle} />
       <BuscarEspacio espacioId={id} />
@@ -170,6 +183,9 @@ function Contenido({ id }: { id: number }) {
           <MaterialesEspacio espacioId={id} />
         </TabsContent>
       </Tabs>
+      {verHerramientas && (
+        <HerramientasDialog actividadId={espacio.actividadId} onClose={() => setVerHerramientas(false)} />
+      )}
       </TableScreenBody>
     </TableScreen>
   )

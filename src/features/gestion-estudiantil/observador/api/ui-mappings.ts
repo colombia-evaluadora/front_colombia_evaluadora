@@ -12,6 +12,6 @@ export function colorDeTipo(tipo: string | null | undefined): "success" | "destr
 
 export const MENSAJES = {
   creada: (n: number) => (n > 1 ? `Se guardaron ${n} anotaciones.` : "Anotación guardada."),
-  modificada: "Anotación modificada.",
+  modificada: "Anotación guardada.",
   anulada: "Anotación anulada.",
 } as const

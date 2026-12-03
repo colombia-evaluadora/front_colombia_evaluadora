@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { CaretDownIcon, CheckCircleIcon, FilePdfIcon, FileTextIcon, FileZipIcon, IdentificationCardIcon, LockIcon, SpinnerIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
 import { MarcoOpciones } from "@/components/marco-opciones"
@@ -21,6 +22,7 @@ import {
   useGenerarPaquete,
   usePreviaCarnesQuery,
   usePreviaPaqueteQuery,
+  type ParaPaquete,
 } from "@/features/coverage/matricula/api/acciones-lote"
 import type { Matricula } from "@/features/coverage/matricula/api/types/matricula"
 import {
@@ -89,6 +91,7 @@ export function DialogGenerarConstancias({
             </FieldLabel>
             <Input
               id="constancia-dirigida"
+              kind="texto"
               variant="outlined"
               maxLength={DIRIGIDA_MAX}
               value={dirigidaA}
@@ -234,10 +237,16 @@ export function DialogGenerarCarnes({
  * boletín de un período y la hoja de matrícula firmada. Lo que falte se indica
  * en el paquete y no lo bloquea.
  */
+const PARA_OPCIONES: { value: ParaPaquete; label: string }[] = [
+  { value: "SECRETARIA", label: "Secretaría" },
+  { value: "AUDITORIA", label: "Auditoría" },
+]
+
 export function DialogPaqueteSoporte({ matricula, onOpenChange }: { matricula: Matricula; onOpenChange: (open: boolean) => void }) {
   const { notify } = useNotify()
   const { data: previa, isPending } = usePreviaPaqueteQuery(matricula.id)
   const generar = useGenerarPaquete()
+  const [para, setPara] = useState<ParaPaquete>("SECRETARIA")
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
 
   const piezas = previa
@@ -285,6 +294,24 @@ export function DialogPaqueteSoporte({ matricula, onOpenChange }: { matricula: M
           <p className="text-xs text-muted-foreground">Lo que falta no impide generar el paquete.</p>
         ) : null}
 
+        {/* «Para» sale en la hoja de contenido (C.1.DOC.6). */}
+        <MarcoOpciones id="paquete-para-marco" label="Para" required>
+          <RadioGroup
+            aria-labelledby="paquete-para-marco-label"
+            value={para}
+            onValueChange={(v) => setPara(v as ParaPaquete)}
+            disabled={generar.isPending}
+            className="flex flex-wrap gap-x-5 gap-y-2"
+          >
+            {PARA_OPCIONES.map((o) => (
+              <label key={o.value} className="flex cursor-pointer items-center gap-2 text-sm">
+                <RadioGroupItem value={o.value} />
+                {o.label}
+              </label>
+            ))}
+          </RadioGroup>
+        </MarcoOpciones>
+
         <DialogFooter>
           <Button variant="outline" color="neutral" type="button" size="sm" onClick={() => onOpenChange(false)}>
             <XIcon data-icon="inline-start" />
@@ -297,7 +324,7 @@ export function DialogPaqueteSoporte({ matricula, onOpenChange }: { matricula: M
             size="sm"
             disabled={!previa || generar.isPending}
             onClick={() =>
-              generar.mutate(matricula.id, {
+              generar.mutate({ matriculaId: matricula.id, para }, {
                 onSuccess: () => {
                   notify(`Se generó el paquete de soporte de ${nombreDe(matricula)}.`)
                   onOpenChange(false)

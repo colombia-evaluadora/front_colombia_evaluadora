@@ -67,6 +67,7 @@ export function MatriculaPreviousYearSection({
           invalid={invalidFields.includes("previous-institution")}
           value={value.previousInstitution}
           maxLength={150}
+          kind="texto"
           onChange={(previousInstitution) => onChange({ ...value, previousInstitution })}
         />
       )}
@@ -154,6 +155,7 @@ export function MatriculaOriginSectorSection({
             value={value.whichMunicipality}
             maxLength={100}
             disabled={value.fromAnotherMunicipality !== "Sí"}
+            kind="texto"
             onChange={(whichMunicipality) => onChange({ ...value, whichMunicipality })}
           />
           {!lectura && !buscando && value.fromAnotherMunicipality !== "Sí" ? (

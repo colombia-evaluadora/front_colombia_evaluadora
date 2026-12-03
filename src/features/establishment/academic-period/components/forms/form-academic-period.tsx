@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react"
-import { addDays } from "date-fns"
+import { addDays, format } from "date-fns"
 import { useSelector } from "@tanstack/react-form"
 import { isFieldInvalid, useAppForm, FormDisabledProvider } from "@/lib/forms"
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { WarningIcon } from "@/components/ui/icons"
 import { FormSection } from "@/features/establishment/academic-period/components/fields/form-section"
 import {
   asScheduleForm,
@@ -28,6 +30,7 @@ import {
   useJornadasQuery,
 } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { usePreviousCycleQuery } from "@/features/establishment/academic-period/api/query/use-previous-cycle-query"
+import { usePeriodContextQuery } from "@/features/establishment/academic-period/api/query/use-period-context-query"
 import { usePredeterminadoQuery } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import {
   academicPeriodFormSchema,
@@ -37,6 +40,12 @@ import {
   type AcademicPeriodFormValues,
 } from "@/features/establishment/academic-period/api/schema"
 import { parseDateValue } from "@/lib/date-value"
+
+// yyyy-MM-dd → dd/MM/yyyy para los mensajes.
+const formatDate = (value: string) => {
+  const date = parseDateValue(value)
+  return date ? format(date, "dd/MM/yyyy") : value
+}
 import { aNumero, resolverOpcion } from "@/features/assistant/lib/campos-ui"
 import { useFormularioTanstackAsistente } from "@/features/assistant/lib/formulario-tanstack"
 
@@ -68,6 +77,7 @@ const EMPTY_VALUES: AcademicPeriodFormInput = {
   reservationEnabled: false,
   generateNextGrades: false,
   copyScalesAndCriteria: false,
+  copyPreviousYear: false,
   defaultBlocksCount: null,
   scheduleStartTime: "",
   scheduleEndTime: "",
@@ -79,7 +89,7 @@ const MODALITY_OPTIONS = ENROLLMENT_MODALITIES.map((m) => ({ value: m.value, lab
 interface SwitchRowProps {
   id: string
   label: string
-  description: string
+  description?: string
   checked: boolean
   disabled: boolean
   onChange: (checked: boolean) => void
@@ -98,7 +108,7 @@ function SwitchRow({ id, label, description, checked, disabled, onChange }: Swit
         />
         <span className="text-sm">{label}</span>
       </label>
-      <p className="text-xs text-muted-foreground">{description}</p>
+      {description && <p className="text-xs text-muted-foreground">{description}</p>}
     </div>
   )
 }
@@ -151,6 +161,43 @@ export function AcademicPeriodForm({
     isCreating,
   )
   const hasPreviousCycle = isCreating && cycle > 1 && previousCycle != null
+
+  // Reglas 29 y 114: fecha del calendario de cobertura y período del año anterior.
+  const { data: context } = usePeriodContextQuery({ sedeId, jornadaId, startDate, modality, cycle })
+  const coverageDeadline = context?.coverageDeadline ?? null
+  const hasPreviousYear = isCreating && context?.previousYearPeriodId != null
+  const copyPreviousYear = useSelector(form.store, (state) => state.values.copyPreviousYear)
+  const endDate = useSelector(form.store, (state) => state.values.endDate)
+
+  // Regla 114: la casilla nace en Sí cuando aparece y viaja en No si no aplica.
+  useEffect(() => {
+    if (!isCreating) return
+    if (form.state.values.copyPreviousYear !== hasPreviousYear) {
+      form.setFieldValue("copyPreviousYear", hasPreviousYear)
+      if (!hasPreviousYear && !form.state.values.generateNextGrades) {
+        form.setFieldValue("reservationEnabled", false)
+      }
+    }
+  }, [hasPreviousYear, isCreating, form])
+
+  // Regla 29: al crear, la Fecha límite por defecto es la del calendario publicado
+  // o el Fin del período, mientras el usuario no la haya cambiado a mano.
+  const defaultDeadline = coverageDeadline ?? endDate
+  useEffect(() => {
+    if (!isCreating || !defaultDeadline) return
+    if (form.getFieldMeta("enrollmentDeadline")?.isDirty) return
+    if (form.state.values.enrollmentDeadline === defaultDeadline) return
+    form.setFieldValue("enrollmentDeadline", defaultDeadline, { dontUpdateMeta: true })
+  }, [isCreating, defaultDeadline, form])
+
+  // Regla 29: aviso al abrir un período Inscripciones o Abierto con otra fecha.
+  const statusKey = statusOptions.find((o) => o.id === initialValues.statusId)?.key
+  const showCoverageWarning =
+    !isCreating &&
+    (statusKey === "I" || statusKey === "A") &&
+    coverageDeadline != null &&
+    !!initialValues.enrollmentDeadline &&
+    coverageDeadline !== initialValues.enrollmentDeadline
 
   // Sin ciclo anterior los switches se ocultan: no deben viajar en Sí.
   useEffect(() => {
@@ -238,14 +285,6 @@ export function AcademicPeriodForm({
     onDirtyChange?.(!isDefaultValue)
   }, [isDefaultValue, onDirtyChange])
 
-  // El estado lo calcula el sistema con las fechas (Regla 15); al crear se
-  // manda "Inscripciones" para que el backend actual lo acepte.
-  useEffect(() => {
-    if (!isCreating || form.state.values.statusId) return
-    const inscripciones = statusOptions.find((o) => o.key === "I")
-    if (inscripciones) form.setFieldValue("statusId", inscripciones.id)
-  }, [isCreating, statusOptions, form])
-
   // Al crear, jornada arranca en el predeterminado de Listas valor (si hay).
   const { data: jornadaPredeterminada } = usePredeterminadoQuery("JORNADA")
   useEffect(() => {
@@ -279,7 +318,15 @@ export function AcademicPeriodForm({
       }}
     >
       <FormDisabledProvider disabled={readOnly}>
-        <FormSection title="Datos generales">
+        <FormSection>
+          {showCoverageWarning && (
+            <Alert variant="warning" className="mb-5">
+              <WarningIcon />
+              <AlertDescription>
+                {`La entidad territorial publicó su calendario de cobertura para este Año, Modalidad y Ciclo con Fecha límite de matrícula ${formatDate(coverageDeadline)}; este período tiene ${formatDate(initialValues.enrollmentDeadline)}. El calendario no cambia fechas ya definidas: si quiere la de la entidad, corríjala aquí.`}
+              </AlertDescription>
+            </Alert>
+          )}
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
             <form.AppField name="startDate">
               {(field) => <field.DateField label="Inicio del período académico" required />}
@@ -312,6 +359,7 @@ export function AcademicPeriodForm({
                     <field.DateField
                       label="Fecha límite de matrícula"
                       required
+                      description="Por defecto es el Fin del período académico. Si la adelanta, no se podrá matricular después de esa fecha."
                       maxDate={parseDateValue(endDate)}
                     />
                   )}
@@ -449,25 +497,14 @@ export function AcademicPeriodForm({
               }}
             </form.Subscribe>
           </div>
-        </FormSection>
-
-        <FormSection title="Horario de la jornada">
-          <JornadaScheduleFields
-            form={asScheduleForm(form)}
-            blocksLabel="Número de bloques de la jornada"
-          />
-        </FormSection>
-
-        {/* Regla 96: solo al crear un período que tiene ciclo anterior. */}
-        {hasPreviousCycle && (
-          <FormSection title="Inicialización desde el ciclo anterior">
-            <div className="flex flex-col gap-4">
+          {/* Regla 96: solo al crear un período que tiene ciclo anterior. */}
+          {hasPreviousCycle && (
+            <div className="mt-5 flex flex-col gap-3">
               <form.Field name="generateNextGrades">
                 {(field) => (
                   <SwitchRow
                     id={field.name}
                     label="Generar los grados siguientes del ciclo anterior"
-                    description="Crea los grados siguientes con sus grupos y cupos."
                     checked={field.state.value ?? false}
                     disabled={readOnly}
                     onChange={(checked) => {
@@ -482,7 +519,7 @@ export function AcademicPeriodForm({
                   <SwitchRow
                     id={field.name}
                     label="Copiar escalas y criterios del ciclo anterior"
-                    description="Copia también el catálogo de asignaturas y áreas."
+                    description="Solo al crear un período de modalidad por ciclos con un ciclo anterior."
                     checked={field.state.value ?? false}
                     disabled={readOnly}
                     onChange={(checked) => field.handleChange(checked)}
@@ -490,19 +527,49 @@ export function AcademicPeriodForm({
                 )}
               </form.Field>
             </div>
-          </FormSection>
-        )}
+          )}
+          {/* Regla 114: solo al crear en una sede que recibió estudiantes por adscripción. */}
+          {hasPreviousYear && (
+            <div className="mt-5 flex flex-col gap-3">
+              <form.Field name="copyPreviousYear">
+                {(field) => (
+                  <SwitchRow
+                    id={field.name}
+                    label="Copiar grados, grupos y cupos del período del año anterior"
+                    description="Solo al crear un período de una sede que ha recibido estudiantes por adscripción. Los planes, horarios y asignaciones se configuran de nuevo."
+                    checked={field.state.value ?? false}
+                    disabled={readOnly}
+                    onChange={(checked) => {
+                      field.handleChange(checked)
+                      if (!checked && !generateNextGrades) form.setFieldValue("reservationEnabled", false)
+                    }}
+                  />
+                )}
+              </form.Field>
+            </div>
+          )}
+        </FormSection>
+
+        <FormSection title="Horario de la jornada">
+          <JornadaScheduleFields
+            form={asScheduleForm(form)}
+            blocksLabel="Número de bloques de la jornada"
+          />
+        </FormSection>
 
         <FormSection title="Reserva de cupos">
           <form.Field name="reservationEnabled">
             {(field) => (
-              // Regla 31: al crear no hay grados, salvo que se generen del ciclo anterior.
+              // Regla 31: al crear no hay grados, salvo que se generen del ciclo anterior o se copien del año anterior.
               <SwitchRow
                 id={field.name}
                 label="Habilitar reserva de cupos"
                 description="Se puede activar cuando el período tenga al menos un grado con grupos y cupos."
                 checked={field.state.value}
-                disabled={readOnly || (isCreating && !(hasPreviousCycle && generateNextGrades))}
+                disabled={
+                  readOnly ||
+                  (isCreating && !(hasPreviousCycle && generateNextGrades) && !(hasPreviousYear && copyPreviousYear))
+                }
                 onChange={(checked) => field.handleChange(checked)}
               />
             )}

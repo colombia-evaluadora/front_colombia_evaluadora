@@ -54,7 +54,7 @@ export function DeleteSelectedAcademicPeriodsDialog({
     setSubmitting(false)
 
     if (!result) {
-      notify("No se pudieron eliminar los periodos seleccionados.", {
+      notify("No se pudieron eliminar los períodos seleccionados.", {
         variant: "error",
       })
     } else {
@@ -66,7 +66,7 @@ export function DeleteSelectedAcademicPeriodsDialog({
         notify(
           formatBulkDeleteError(
             summary,
-            (n) => (n === 1 ? "el periodo académico seleccionado" : `${n} periodos académicos`),
+            (n) => (n === 1 ? "el período académico seleccionado" : `${n} períodos académicos`),
             (id) => namesById.get(id),
           ),
           { variant: "error" },
@@ -86,7 +86,7 @@ export function DeleteSelectedAcademicPeriodsDialog({
           <Button
             size="sm"
             color="destructive"
-            aria-label={`Eliminar ${count} periodo(s) seleccionado(s)`}
+            aria-label={`Eliminar ${count} período(s) seleccionado(s)`}
           />
         }
       >

@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { postMultipart } from "@/lib/files"
 
@@ -106,7 +108,7 @@ const camposComunes = (
 })
 
 // Multipart por la foto: file-service la guarda y pasa su `pk_tarchivo` en `FK_ARCHIVO_FOTO`.
-async function editarInscripcion(input: EditarInscripcionInput) {
+async function editarInscripcion(input: EditarInscripcionInput, _req?: AxiosRequestConfig) {
   const [opciones, acudiente] = await Promise.all([
     resolverOpciones(input),
     usuarioAcudiente(input),
@@ -121,13 +123,13 @@ async function editarInscripcion(input: EditarInscripcionInput) {
 export function useEditarInscripcion() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: editarInscripcion,
+    mutationFn: editarInscripcionCola,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: inscripcionesKeys.all }),
   })
 }
 
 // Nueva inscripción: el back asigna número y estado Inscrita.
-async function crearInscripcion(input: EditarInscripcionInput) {
+async function crearInscripcion(input: EditarInscripcionInput, _req?: AxiosRequestConfig) {
   const opciones = await resolverOpciones(input)
   const estudiante = await resolverUsuarioAspirante(input, opciones[0].grado)
   const acudiente = await usuarioAcudiente(input)
@@ -155,7 +157,25 @@ async function crearInscripcion(input: EditarInscripcionInput) {
 export function useCrearInscripcion() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: crearInscripcion,
+    mutationFn: crearInscripcionCola,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: inscripcionesKeys.all }),
   })
 }
+
+
+// Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
+const editarInscripcionCola = encolable({
+  kind: "cobertura.editarInscripcion",
+  entityKey: porId("cobertura"),
+  describe: () => ({ titulo: "Editar inscripcion", detalle: "", ruta: "/app/cobertura" }),
+  invalidates: () => [inscripcionesKeys.all],
+  send: editarInscripcion,
+})
+
+const crearInscripcionCola = encolable({
+  kind: "cobertura.crearInscripcion",
+  entityKey: porId("cobertura"),
+  describe: () => ({ titulo: "Crear inscripcion", detalle: "", ruta: "/app/cobertura" }),
+  invalidates: () => [inscripcionesKeys.all],
+  send: crearInscripcion,
+})

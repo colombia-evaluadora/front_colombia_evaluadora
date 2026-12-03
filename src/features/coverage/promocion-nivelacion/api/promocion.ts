@@ -1,4 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { AxiosRequestConfig } from "axios"
+import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
@@ -181,7 +183,7 @@ export interface PromoverInput {
 export const usePromover = () =>
   useMutacion(async (v: PromoverInput) =>
     camelizar<ResultadoPromover[]>(
-      await evalCol.postRows(`${BASE}/promover`, {
+      await evalCol.postWriteRows(`${BASE}/promover`, {
         IDS: v.ids,
         ACTA: v.acta,
         FECHA_ACTA: v.fechaActa,
@@ -192,14 +194,10 @@ export const usePromover = () =>
   )
 
 export const useAnularPromocion = () =>
-  useMutacion((v: { promocionId: number; motivo: string }) =>
-    evalCol.putRow(`${BASE}/pendientes/${v.promocionId}/anular`, { MOTIVO: v.motivo }),
-  )
+  useMutacion(anularPromocionCola)
 
 export const useAmpliarPlazo = () =>
-  useMutacion((v: { promocionId: number; plazo: string; motivo: string }) =>
-    evalCol.putRow(`${BASE}/pendientes/${v.promocionId}/plazo`, { PLAZO: v.plazo, MOTIVO: v.motivo }),
-  )
+  useMutacion(ampliarPlazoCola)
 
 export interface RegistrarNivelacionInput {
   promocionId: number
@@ -213,20 +211,54 @@ export interface RegistrarNivelacionInput {
 
 /** Al guardar, el back crea la [Ejecución] de Nivelación de área pendiente en Gestión Académica. */
 export const useRegistrarNivelacion = () =>
-  useMutacion((v: RegistrarNivelacionInput) =>
+  useMutacion(registrarNivelacionCola)
+
+/** Corrige el último intento del área: fecha y nota, con motivo. */
+export const useCorregirNivelacion = () =>
+  useMutacion(corregirNivelacionCola)
+
+// Fase 2 offline: estas escrituras se encolan sin red y se envían solas al reconectar (`encolable`).
+const anularPromocionCola = encolable({
+  kind: "promocion.anularPromocion",
+  entityKey: porId("promocion"),
+  describe: () => ({ titulo: "Anular promoción", detalle: "", ruta: "/app/cobertura/promocion-nivelacion" }),
+  invalidates: () => [promocionKeys.all],
+  send: (v: { promocionId: number; motivo: string }, req?: AxiosRequestConfig) =>
+    evalCol.putRow(`${BASE}/pendientes/${v.promocionId}/anular`, { MOTIVO: v.motivo }, req),
+})
+
+const ampliarPlazoCola = encolable({
+  kind: "promocion.ampliarPlazo",
+  entityKey: porId("promocion"),
+  describe: () => ({ titulo: "Ampliar plazo", detalle: "", ruta: "/app/cobertura/promocion-nivelacion" }),
+  invalidates: () => [promocionKeys.all],
+  send: (v: { promocionId: number; plazo: string; motivo: string }, req?: AxiosRequestConfig) =>
+    evalCol.putRow(`${BASE}/pendientes/${v.promocionId}/plazo`, { PLAZO: v.plazo, MOTIVO: v.motivo }, req),
+})
+
+const registrarNivelacionCola = encolable({
+  kind: "promocion.registrarNivelacion",
+  entityKey: porId("promocion"),
+  describe: () => ({ titulo: "Registrar nivelación", detalle: "", ruta: "/app/cobertura/promocion-nivelacion" }),
+  invalidates: () => [promocionKeys.all],
+  send: (v: RegistrarNivelacionInput, req?: AxiosRequestConfig) =>
     postMultipart(
       `/eval-col${BASE}/pendientes/${v.promocionId}/areas/${v.areaId}/nivelacion`,
       { FECHA: v.fecha, NOTA: v.nota, FK_TFUNCIONARIO: v.funcionarioId, OBSERVACION: v.observacion },
       { SOPORTE: v.soporte },
+      req,
     ),
-  )
+})
 
-/** Corrige el último intento del área: fecha y nota, con motivo. */
-export const useCorregirNivelacion = () =>
-  useMutacion((v: { promocionId: number; areaId: number; fecha: string; nota: number; motivo: string }) =>
+const corregirNivelacionCola = encolable({
+  kind: "promocion.corregirNivelacion",
+  entityKey: porId("promocion"),
+  describe: () => ({ titulo: "Corregir nivelación", detalle: "", ruta: "/app/cobertura/promocion-nivelacion" }),
+  invalidates: () => [promocionKeys.all],
+  send: (v: { promocionId: number; areaId: number; fecha: string; nota: number; motivo: string }, req?: AxiosRequestConfig) =>
     evalCol.putRow(`${BASE}/pendientes/${v.promocionId}/areas/${v.areaId}/nivelacion`, {
       FECHA: v.fecha,
       NOTA: v.nota,
       MOTIVO: v.motivo,
-    }),
-  )
+    }, req),
+})

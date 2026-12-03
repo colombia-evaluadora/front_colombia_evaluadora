@@ -109,8 +109,9 @@ export function ReopenAcademicPeriodDialog({
           <DialogTitle>Reabrir el período académico</DialogTitle>
           <DialogDescription>
             El período {periodTitle} volverá a Abierto
-            {cerrarEl ? ` hasta el ${formatCalendarRange(cerrarEl, cerrarEl)}` : ""}. Solo se reabre este período.
+            {cerrarEl ? ` hasta el ${formatCalendarRange(cerrarEl, cerrarEl)}` : ""}.
           </DialogDescription>
+          <DialogDescription>Solo se reabre este período.</DialogDescription>
         </DialogHeader>
 
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant={notice?.variant} />
@@ -125,7 +126,7 @@ export function ReopenAcademicPeriodDialog({
         >
           <form.AppField name="motivo">
             {(field) => (
-              <field.TextareaField
+              <field.TextareaField kind="texto-largo"
                 label="Motivo"
                 required
                 maxLength={500}

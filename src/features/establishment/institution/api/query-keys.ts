@@ -1,6 +1,7 @@
 const all = ["establishments"] as const
 const orientaciones = [...all, "orientaciones"] as const
 const vinculos = [...all, "vinculos"] as const
+const herramientas = [...all, "herramientas-externas"] as const
 
 export const establishmentKeys = {
   all,
@@ -20,5 +21,10 @@ export const establishmentKeys = {
     lista: <P>(params: P) => [...vinculos, "lista", params] as const,
     detalle: (id: number | "none") => [...vinculos, "detalle", id] as const,
     persona: <P>(params: P) => [...vinculos, "persona", params] as const,
+  },
+  /** Herramientas externas (informe, 2.5): las tres filas por establecimiento ("propio" = el único que gestiona). */
+  herramientas: {
+    all: herramientas,
+    lista: (establecimiento: number | "propio") => [...herramientas, "lista", establecimiento] as const,
   },
 } as const

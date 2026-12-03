@@ -1,4 +1,4 @@
-export type PestanaConfiguracion = "catalogo" | "proceso" | "riesgo" | "servicio-social" | "remisiones" | "niveles"
+export type PestanaConfiguracion = "catalogo" | "proceso" | "riesgo" | "servicio-social" | "remisiones" | "niveles" | "inclusion"
 
 /** Orden del prototipo (G.10) más Niveles de convivencia (§3.6), que la especificación pide aunque el prototipo no la tenga. */
 export const PESTANAS_CONFIGURACION: { value: PestanaConfiguracion; label: string }[] = [
@@ -8,6 +8,8 @@ export const PESTANAS_CONFIGURACION: { value: PestanaConfiguracion; label: strin
   { value: "servicio-social", label: "Servicio social" },
   { value: "remisiones", label: "Seguimiento de remisiones" },
   { value: "niveles", label: "Niveles de convivencia" },
+  // G.10.INC.1 / G.10.INC.2: solo se muestra con el menú PARAM_INCLUSION o PARAM_INCLUSION_TERR (ver la página).
+  { value: "inclusion", label: "Parámetros de inclusión" },
 ]
 
 const CLAVE_PESTANA = "configuracion-ge-pestana"

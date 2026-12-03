@@ -23,7 +23,6 @@ import {
   restorePasswordSearchSchema,
 } from "@/features/auth/api/schema"
 import {
-  preMatriculaSearchSchema,
   matriculaSearchSchema,
 } from "@/features/coverage/shared/api/schema"
 import { inscripcionReservasSearchSchema } from "@/features/coverage/inscripcion-reservas/api/schema"
@@ -51,7 +50,7 @@ import {
   planeadorUnidadesSearchSchema,
 } from "@/features/planeador/api/schema"
 import { establishmentsSearchSchema } from "@/features/establishment/institution/api/schema"
-import { campusesSearchSchema } from "@/features/establishment/campuses/api/schema"
+import { campusEditSearchSchema, campusesSearchSchema } from "@/features/establishment/campuses/api/schema"
 import { employeeFormSearchSchema, employeesSearchSchema } from "@/features/establishment/employees/api/schema"
 import { curricularReferencesSearchSchema } from "@/features/academic-management/curricular-references/api/schema"
 import {
@@ -66,7 +65,7 @@ import {
 import { listasValorSearchSchema } from "@/features/administration/listas-valor/api/schema"
 import { catalogoSearchSchema } from "@/features/gestion-estudiantil/catalogo-anotaciones/api/schema"
 import { guardarPestanaConfiguracion } from "@/features/gestion-estudiantil/configuracion/utils/pestana"
-import { comitePeriodoSearchSchema, convivenciaSearchSchema } from "@/features/gestion-estudiantil/convivencia/api/schema"
+import { comitePeriodoSearchSchema, convivenciaSearchSchema, sesionNuevaSearchSchema } from "@/features/gestion-estudiantil/convivencia/api/schema"
 import { citacionesSearchSchema, origenDeSearch, origenSearchSchema } from "@/features/gestion-estudiantil/citaciones/api/schema"
 import { observadorSearchSchema } from "@/features/gestion-estudiantil/observador/api/schema"
 import { areasOficialesSearchSchema } from "@/features/administration/areas-oficiales/api/schema"
@@ -252,6 +251,10 @@ const CriterioDetallePage = lazyRouteComponent(
 const ParametrosEdadPage = lazyRouteComponent(
   () => import("@/features/administration/parametros-edad/pages/parametros-edad-page"),
   "ParametrosEdadPage"
+)
+const ParametrosInclusionTerritorialPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/configuracion/components/inclusion/inclusion-tab"),
+  "ParametrosInclusionTerritorialPage"
 )
 const RelacionesAlumnoGrupoPage = lazyRouteComponent(
   () => import("@/features/administration/relaciones-alumno-grupo/pages/relaciones-alumno-grupo-page"),
@@ -696,19 +699,6 @@ export const coberturaReservaCupoRoute = createRoute({
   beforeLoad: () => {
     throw redirect({ to: paths.app.coberturaInscritos.getHref(), replace: true })
   },
-})
-
-const PreMatriculaPage = lazyRouteComponent(
-  () => import("@/features/coverage/pre-matricula/pages/pre-matricula-page"),
-  "PreMatriculaPage"
-)
-
-export const coberturaPreMatriculaRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.coberturaPreMatricula.path,
-  validateSearch: preMatriculaSearchSchema,
-  staticData: { breadcrumb: [COBERTURA_CRUMB, { label: "Pre-matrícula" }] },
-  component: PreMatriculaPage,
 })
 
 // Ítem de menú "Inscripciones": vista Inscripción y reservas (Cobertura, Sección 3).
@@ -1318,6 +1308,15 @@ export const parametrosEdadRoute = createRoute({
   component: ParametrosEdadPage,
 })
 
+export const parametrosInclusionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.parametrosInclusion.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Parámetros de inclusión" }],
+  },
+  component: ParametrosInclusionTerritorialPage,
+})
+
 export const relacionesAlumnoGrupoRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.relacionesAlumnoGrupo.path,
@@ -1429,6 +1428,7 @@ export const campusDetailRoute = createRoute({
 export const campusEditRoute = createRoute({
   getParentRoute: () => establishmentLayoutRoute,
   path: paths.app.establishments.campusEdit.path,
+  validateSearch: campusEditSearchSchema,
   staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, SEDES_CRUMB, { label: "Modificar" }] },
   component: CampusFormPage,
 })
@@ -1609,6 +1609,39 @@ export const periodosGradoEditarRoute = createRoute({
     breadcrumb: (params) => gradeCrumbs(params.periodId, "Grado"),
   },
   component: GradePage,
+})
+
+const GroupPage = lazyRouteComponent(
+  () => import("@/features/establishment/academic-period/pages/group-page"),
+  "GroupPage",
+)
+
+const groupCrumbs = (periodId: string, gradeId: string, label: string) => [
+  ESTABLECIMIENTO_CRUMB,
+  PERIODOS_CRUMB,
+  { label: "Editar", to: paths.app.periodosAcademicosEditar.getHref(periodId) },
+  { label: "Grado", to: paths.app.periodosGradoEditar.getHref(periodId, gradeId) },
+  { label },
+]
+
+export const periodosGrupoAgregarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.periodosGrupoAgregar.path,
+  validateSearch: gradeSearchSchema,
+  staticData: {
+    breadcrumb: (params) => groupCrumbs(params.periodId, params.gradeId, "Nuevo grupo"),
+  },
+  component: GroupPage,
+})
+
+export const periodosGrupoEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.periodosGrupoEditar.path,
+  validateSearch: gradeSearchSchema,
+  staticData: {
+    breadcrumb: (params) => groupCrumbs(params.periodId, params.gradeId, "Grupo"),
+  },
+  component: GroupPage,
 })
 
 const ReportsPage = lazyRouteComponent(
@@ -2054,6 +2087,19 @@ export const prevencionRetencionRoute = createRoute({
   component: PrevencionPage,
 })
 
+const MisReportesConsumoPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/prevencion/pages/mis-reportes-consumo-page"),
+  "MisReportesConsumoPage",
+)
+
+/** Menú CONSUMO_MIS_REPORTES (G.8.CON.7b): el Gestor administrativo no tiene Prevención y retención. */
+export const misReportesConsumoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.misReportesConsumo.path,
+  staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, { label: "Prevención y retención" }, { label: "Mis reportes de consumo" }] },
+  component: MisReportesConsumoPage,
+})
+
 const PrevencionHistorialPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/prevencion/pages/historial-page"),
   "HistorialPage",
@@ -2461,11 +2507,11 @@ const SesionFormPage = lazyRouteComponent(
 export const convivenciaSesionNuevaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.convivenciaSesionNueva.path,
-  validateSearch: comitePeriodoSearchSchema,
+  validateSearch: sesionNuevaSearchSchema,
   staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, CONVIVENCIA_CRUMB, { label: "Nueva sesión" }] },
   component: function SesionNuevaRoute() {
-    const { periodo } = convivenciaSesionNuevaRoute.useSearch()
-    return <SesionFormPage periodo={periodo} />
+    const { periodo, convocatoria } = convivenciaSesionNuevaRoute.useSearch()
+    return <SesionFormPage periodo={periodo} convocatoriaId={convocatoria} />
   },
 })
 
@@ -2512,15 +2558,29 @@ const PiarFichaPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-ficha-page"),
   "PiarFichaPage",
 )
+const PiarEscalamientoPage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-escalamiento-page"),
+  "PiarEscalamientoPage",
+)
 const PiarHistorialPage = lazyRouteComponent(
   () => import("@/features/gestion-estudiantil/inclusion/piar/pages/piar-historial-page"),
   "PiarHistorialPage",
 )
+const HistoriaDetallePage = lazyRouteComponent(
+  () => import("@/features/gestion-estudiantil/inclusion/historia/pages/historia-detalle-page"),
+  "HistoriaDetallePage",
+)
+export const historiaDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.historiaDetalle.path,
+  staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, INCLUSION_CRUMB, { label: "Historia escolar" }] },
+  component: HistoriaDetallePage,
+})
 export const inclusionOrientacionRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.inclusionOrientacion.path,
-  validateSearch: (s: Record<string, unknown>): { tab?: "orientacion" | "informe" } =>
-    s.tab === "orientacion" || s.tab === "informe" ? { tab: s.tab } : {},
+  validateSearch: (s: Record<string, unknown>): { tab?: "orientacion" | "informe" | "historia" } =>
+    s.tab === "orientacion" || s.tab === "informe" || s.tab === "historia" ? { tab: s.tab } : {},
   staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, { label: "Inclusión y orientación" }] },
   component: PiarListaPage,
 })
@@ -2563,6 +2623,12 @@ export const piarFichaRoute = createRoute({
     s.accion === "acta" || s.accion === "cerrar" ? { accion: s.accion } : {},
   staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, INCLUSION_CRUMB, { label: "PIAR" }] },
   component: PiarFichaPage,
+})
+export const piarEscalamientoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.piarEscalamiento.path,
+  staticData: { breadcrumb: [GESTION_ESTUDIANTIL_CRUMB, INCLUSION_CRUMB, { label: "Ajuste escalado" }] },
+  component: PiarEscalamientoPage,
 })
 export const piarHistorialRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
@@ -2925,7 +2991,6 @@ const routeTree = rootRoute.addChildren([
     appIndexRoute,
     sinAccesoRoute,
     coberturaReservaCupoRoute,
-    coberturaPreMatriculaRoute,
     coberturaInscritosRoute,
     coberturaInscritoDetalleRoute,
     coberturaReservaDetalleRoute,
@@ -2974,6 +3039,7 @@ const routeTree = rootRoute.addChildren([
     supervisoresTerritorialesRoute,
     administradoresTerritorialesRoute,
     parametrosEdadRoute,
+    parametrosInclusionRoute,
     relacionesAlumnoGrupoRoute,
     festivosRoute,
     conservacionDatosRoute,
@@ -2986,6 +3052,8 @@ const routeTree = rootRoute.addChildren([
     periodosAcademicosVerRoute,
     periodosGradoAgregarRoute,
     periodosGradoEditarRoute,
+    periodosGrupoAgregarRoute,
+    periodosGrupoEditarRoute,
     gestionAcademicaInformesRoute,
     planillaInformeRoute,
     gestionAcademicaReferentesCurricularesRoute,
@@ -3022,7 +3090,9 @@ const routeTree = rootRoute.addChildren([
     atencionFichaRoute,
     piarNuevoRoute,
     piarFichaRoute,
+    piarEscalamientoRoute,
     piarHistorialRoute,
+    historiaDetalleRoute,
     observadorRoute,
     observadorNuevaRoute,
     observadorEditarRoute,
@@ -3054,6 +3124,7 @@ const routeTree = rootRoute.addChildren([
     reintegracionCasoRoute,
     reintegracionConvivenciaRoute,
     prevencionRetencionRoute,
+    misReportesConsumoRoute,
     prevencionHistorialRoute,
     prevencionValorarRoute,
     prevencionPlanNuevoRoute,

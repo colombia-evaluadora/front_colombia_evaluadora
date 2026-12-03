@@ -14,6 +14,28 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query"
  * que no es la búsqueda, no hay derivación y el aviso de dato faltante sigue saliendo.
  */
 
+/**
+ * Filtros que una lista sabe aplicar en el equipo (sede, estado, grado…): clave del filtro en los
+ * parámetros → predicado sobre la fila. Los registra cada lista con SUS reglas explícitas (el
+ * mecanismo genérico solo sabe de búsqueda de texto). Un filtro no registrado que cambie respecto
+ * de lo guardado deja la lista sin derivar.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Predicado = (fila: any, valor: unknown) => boolean
+const reglas = new Map<string, Record<string, Predicado>>()
+
+export function registrarFiltrosLocales(prefijo: QueryKey, campos: Record<string, Predicado>): void {
+  reglas.set(JSON.stringify(prefijo), campos)
+}
+
+/** Predicado de igualdad entre el valor del filtro y un campo de la fila (números y textos). */
+export const igualA =
+  (campo: string): Predicado =>
+  (fila, valor) =>
+    fila?.[campo] != null && String(fila[campo]).toLowerCase() === String(valor).toLowerCase()
+
+const vacio = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0)
+
 /** Claves de búsqueda de texto libre (en el objeto de parámetros o en sus filtros anidados). */
 const CLAVES_BUSQUEDA = new Set(["search", "q", "buscar", "SEARCH", "BUSCAR", "texto", "busqueda"])
 const CLAVES_PAGINA = new Set(["pageIndex", "page", "PAGEINDEX", "PAGE_INDEX", "pagina"])
@@ -33,7 +55,11 @@ const normalizar = (s: string) =>
     .toLowerCase()
 
 /** Copia de los parámetros sin búsqueda ni página (para comparar listados) y el texto buscado. */
-function separar(params: unknown): { resto: unknown; texto: string; pagina: number; tamano: number | null } {
+function separar(
+  params: unknown,
+  locales: Record<string, Predicado> = {},
+): { resto: unknown; texto: string; pagina: number; tamano: number | null; filtros: Record<string, unknown> } {
+  const filtros: Record<string, unknown> = {}
   let texto = ""
   let pagina = 0
   let tamano: number | null = null
@@ -42,6 +68,10 @@ function separar(params: unknown): { resto: unknown; texto: string; pagina: numb
     if (!v || typeof v !== "object") return v
     const salida: Record<string, unknown> = {}
     for (const [k, x] of Object.entries(v)) {
+      if (k in locales) {
+        if (!vacio(x)) filtros[k] = x
+        continue
+      }
       if (CLAVES_BUSQUEDA.has(k)) {
         if (typeof x === "string" && x.trim()) texto = x.trim()
         continue
@@ -59,7 +89,7 @@ function separar(params: unknown): { resto: unknown; texto: string; pagina: numb
     }
     return salida
   }
-  return { resto: recorrer(params, 0), texto, pagina, tamano }
+  return { resto: recorrer(params, 0), texto, pagina, tamano, filtros }
 }
 
 function textoDe(fila: unknown): string {
@@ -82,8 +112,9 @@ const claveFila = (fila: unknown) => {
 export function derivarLista(client: QueryClient, queryKey: QueryKey): Pagina | undefined {
   const params = queryKey[queryKey.length - 1]
   if (!params || typeof params !== "object" || Array.isArray(params)) return undefined
-  const pedido = separar(params)
   const prefijo = JSON.stringify(queryKey.slice(0, -1))
+  const locales = reglas.get(prefijo) ?? {}
+  const pedido = separar(params, locales)
   const base = JSON.stringify(pedido.resto)
 
   const filas = new Map<string, unknown>()
@@ -95,9 +126,9 @@ export function derivarLista(client: QueryClient, queryKey: QueryKey): Pagina | 
     const data = q.state.data as Pagina
     const c = campoFilas(data)
     if (!c || (campo && c !== campo)) continue
-    const otro = separar(k[k.length - 1])
-    // Solo las páginas del listado SIN búsqueda con los mismos demás filtros.
-    if (otro.texto || JSON.stringify(otro.resto) !== base) continue
+    const otro = separar(k[k.length - 1], locales)
+    // Solo las páginas del listado SIN búsqueda ni filtros locales, con los mismos demás filtros.
+    if (otro.texto || Object.keys(otro.filtros).length > 0 || JSON.stringify(otro.resto) !== base) continue
     alguna ??= data
     campo ??= c
     for (const fila of data[c] as unknown[]) filas.set(claveFila(fila), fila)
@@ -106,7 +137,10 @@ export function derivarLista(client: QueryClient, queryKey: QueryKey): Pagina | 
 
   const buscado = normalizar(pedido.texto)
   const todas = [...filas.values()]
-  const coinciden = buscado ? todas.filter((f) => normalizar(textoDe(f)).includes(buscado)) : todas
+  const conFiltros = Object.entries(pedido.filtros)
+  const coinciden = todas.filter(
+    (f) => (!buscado || normalizar(textoDe(f)).includes(buscado)) && conFiltros.every(([k, v]) => locales[k](f, v)),
+  )
   const tamano = pedido.tamano ?? ((alguna[campo] as unknown[]).length || 10)
   const desde = pedido.pagina * tamano
   return {

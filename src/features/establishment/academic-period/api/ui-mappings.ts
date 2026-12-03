@@ -25,19 +25,6 @@ export const ACADEMIC_PERIOD_STATUS_BADGE: Record<AcademicPeriodStatus, BadgePro
   C: { variant: "soft", color: "muted" },
 }
 
-export const RESERVATION_STATUS_BADGE: Record<
-  "active" | "inactive",
-  BadgeProps
-> = {
-  active: { variant: "soft", color: "success" },
-  inactive: { variant: "soft", color: "muted" },
-}
-
-export const EVALUATION_PERIOD_STATUSES: EvaluationPeriodStatus[] = [
-  "1",
-  "2",
-]
-
 export const EVALUATION_PERIOD_STATUS_BADGE: Record<
   EvaluationPeriodStatus,
   BadgeProps

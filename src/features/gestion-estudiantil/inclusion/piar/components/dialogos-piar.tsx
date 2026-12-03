@@ -9,7 +9,7 @@ const GRUPOS = {
   acta: lazy(() => import("@/features/gestion-estudiantil/inclusion/piar/components/dialogos/dialogos-acta").then((m) => ({ default: m.DialogosActa }))),
   ciclo: lazy(() => import("@/features/gestion-estudiantil/inclusion/piar/components/dialogos/dialogos-ciclo").then((m) => ({ default: m.DialogosCiclo }))),
 }
-const GRUPO_DE: Record<Dialogo["tipo"], keyof typeof GRUPOS> = { cobertura: "ajustes", ajuste: "ajustes", quitarAjuste: "ajustes", asignar: "ajustes", seguimiento: "ajustes", evidencia: "ajustes", actividad: "expediente", resultado: "expediente", red: "expediente", informes: "expediente", antecedente: "expediente", externo: "expediente", participante: "acta", acta: "acta", bloqueos: "acta", copia: "acta", actualizar: "acta", cerrar: "ciclo", anular: "ciclo", concluir: "ciclo", nuevaVersion: "ciclo", emitir: "ciclo" }
+const GRUPO_DE: Record<Dialogo["tipo"], keyof typeof GRUPOS> = { cobertura: "ajustes", ajuste: "ajustes", quitarAjuste: "ajustes", versionAjuste: "ajustes", asignar: "ajustes", seguimiento: "ajustes", evidencia: "ajustes", actividad: "expediente", resultado: "expediente", red: "expediente", informes: "expediente", antecedente: "expediente", externo: "expediente", participante: "acta", acta: "acta", bloqueos: "acta", copia: "acta", actualizar: "acta", cerrar: "ciclo", anular: "ciclo", concluir: "ciclo", nuevaVersion: "ciclo", emitir: "ciclo" }
 
 /** Monta solo el grupo del modal abierto (AJU, CIC y ENT). */
 export function DialogosPiar({ piar, dialogo, onClose }: Omit<DialogoProps, "dialogo"> & { dialogo: Dialogo | null }) {

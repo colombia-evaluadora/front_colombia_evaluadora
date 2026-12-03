@@ -86,8 +86,6 @@ export const reservationsSearchSchema = z.object({
 export type ReservationsSearch = z.infer<typeof reservationsSearchSchema>
 
 // Pre-matrícula: mismos filtros que reservaciones (misma lógica de búsqueda).
-export const preMatriculaSearchSchema = reservationsSearchSchema
-export type PreMatriculaSearch = ReservationsSearch
 
 // Inscripciones: misma forma que reservaciones, pero con su propio catálogo
 // de estados -- el "estado" de una inscripción es el del estudiante (sin

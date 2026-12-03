@@ -16,9 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { FloppyDiskIcon, InfoIcon, LockIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
-import { Input } from "@/components/ui/input"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getErrorMessage } from "@/lib/api-client"
 import { FormDisabledProvider, useAppForm } from "@/lib/forms"
@@ -43,6 +41,7 @@ import type {
   SoporteVinculo,
   VinculoDetalle,
 } from "@/features/establishment/institution/api/types/vinculo"
+import { CampoBloqueado } from "@/features/establishment/institution/components/campo-bloqueado"
 import { SoportesVinculo } from "@/features/establishment/institution/components/vinculos/soportes-vinculo"
 import {
   ALCANCE_MAX,
@@ -436,7 +435,7 @@ function VinculoContent({
                   }}
                 >
                   {(f) => (
-                    <f.TextField label="Correo electrónico" type="email" maxLength={CORREO_MAX} />
+                    <f.TextField kind="correo" label="Correo electrónico" type="email" maxLength={CORREO_MAX} />
                   )}
                 </form.AppField>
                 <form.AppField name="telefono">
@@ -491,7 +490,7 @@ function VinculoContent({
             <div className="sm:col-span-2">
               <form.AppField name="condicion">
                 {(f) => (
-                  <f.TextareaField
+                  <f.TextareaField kind="texto-largo"
                     label={<TituloConAyuda titulo="Condición acreditada" ayuda={AYUDA_CONDICION} />}
                     required
                     rows={2}
@@ -521,7 +520,7 @@ function VinculoContent({
               <div className="sm:col-span-2">
                 <form.AppField name="motivo">
                   {(f) => (
-                    <f.TextareaField
+                    <f.TextareaField kind="texto-largo"
                       label="Motivo del rechazo"
                       rows={2}
                       maxLength={MOTIVO_MAX}
@@ -599,35 +598,5 @@ function VinculoContent({
       </DialogContent>
       <ConfirmDiscardDialog {...discardDialogProps} />
     </Dialog>
-  )
-}
-
-/** Campo de solo lectura con candado (CLAUDE.md §13). */
-function CampoBloqueado({
-  id,
-  label,
-  valor,
-  ayuda,
-  className,
-}: {
-  id: string
-  label: string
-  valor: string
-  ayuda?: string
-  className?: string
-}) {
-  return (
-    <Field orientation="vertical" variant="outlined" className={className}>
-      <FieldLabel htmlFor={id}>
-        {ayuda ? <TituloConAyuda titulo={label} ayuda={ayuda} /> : label}
-      </FieldLabel>
-      <div className="relative">
-        <Input id={id} readOnly disabled value={valor} />
-        <LockIcon
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-      </div>
-    </Field>
   )
 }

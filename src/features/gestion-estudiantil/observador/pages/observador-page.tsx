@@ -29,6 +29,7 @@ import { useResponsablesObservadorQuery } from "@/features/gestion-estudiantil/o
 import { useCodigosAnotacionQuery } from "@/features/gestion-estudiantil/observador/api/query/use-codigos-anotacion-query"
 import { useOpcionesCascada } from "@/features/gestion-estudiantil/commons/hooks/use-opciones-cascada"
 import { type Opcion } from "@/features/gestion-estudiantil/commons/utils/opcion"
+import { useConsumoAccess } from "@/features/gestion-estudiantil/prevencion/api/use-consumo-access"
 import { useObservadorAccess } from "@/features/gestion-estudiantil/observador/api/use-observador-access"
 import { FILTROS_VACIOS, type AnotacionRow, type ObservadorFiltros } from "@/features/gestion-estudiantil/observador/api/types"
 import { buildColumnsAnotaciones, ORDEN_ANOTACIONES } from "@/features/gestion-estudiantil/observador/components/table/columns-anotaciones"
@@ -73,7 +74,8 @@ function ObservadorContent() {
   const [verDetalle, setVerDetalle] = useState<AnotacionRow | null>(null)
   const [anular, setAnular] = useState<AnotacionRow | null>(null)
   const [remitir, setRemitir] = useState<AnotacionRow | "nuevo" | null>(null)
-  const [reportarConsumo, setReportarConsumo] = useState<AnotacionRow | null>(null)
+  const [reportarConsumo, setReportarConsumo] = useState<AnotacionRow | "nuevo" | null>(null)
+  const consumo = useConsumoAccess(opcionesAplicadas.establecimientoId)
   const [pestana, setPestana] = useState("anotaciones")
   const { notify } = useNotify()
 
@@ -115,6 +117,7 @@ function ObservadorContent() {
     puedeAnular: access.puedeAnular,
     puedeRemitir: access.puedeRemitir,
     puedeReportarSaludMental: access.puedeReportarSaludMental,
+    puedeReportarConsumo: consumo.puedeReportar,
     onRemitir: setRemitir,
     onAbrirProceso: (a) =>
       a.fk_tproceso_disciplinario != null
@@ -202,7 +205,7 @@ function ObservadorContent() {
       {pestana === "mis" ? (
         <TableScreenBody>
           <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-            <TabMisRemisiones />
+            <TabMisRemisiones puedeReportarConsumo={consumo.puedeReportar} onReportarConsumo={() => setReportarConsumo("nuevo")} />
           </Suspense>
         </TableScreenBody>
       ) : (
@@ -253,8 +256,10 @@ function ObservadorContent() {
       {reportarConsumo && (
         <Suspense fallback={null}>
           <DialogReportarConsumo
-            matricula={reportarConsumo.fk_tmatricula}
-            estudiante={`${reportarConsumo.estudiante_nombre} · ${reportarConsumo.grado_grupo}`}
+            matricula={reportarConsumo === "nuevo" ? undefined : reportarConsumo.fk_tmatricula}
+            estudiante={
+              reportarConsumo === "nuevo" ? undefined : `${reportarConsumo.estudiante_nombre} · ${reportarConsumo.grado_grupo}`
+            }
             onClose={() => setReportarConsumo(null)}
           />
         </Suspense>

@@ -100,7 +100,7 @@ export function SearchAcademicAssignments({
   }
 
   const selects: { key: keyof TextFilters; label: string; options: QueryOption[] }[] = [
-    { key: "funcionarioId", label: "Docente", options: teachers },
+    { key: "funcionarioId", label: "Responsable de enseñanza", options: teachers },
     { key: "gradeId", label: "Grado", options: grades },
     { key: "subjectId", label: "Asignatura", options: subjects },
     { key: "status", label: "Estado", options: STATUS_OPTIONS },
@@ -111,7 +111,7 @@ export function SearchAcademicAssignments({
       <SearchQueryBar
         id="academic-assignments-search"
         label="Buscar"
-        placeholder="Buscar por docente o asignatura"
+        placeholder="Buscar por Responsable de enseñanza o asignatura"
         value={search}
         onValueChange={setSearch}
         onClearAll={handleClearAll}

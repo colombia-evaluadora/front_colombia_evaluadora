@@ -335,7 +335,7 @@ function SupervisorForm({
             <FormDisabledProvider disabled={Boolean(persona?.correo)}>
               <form.AppField name="correo">
                 {(f) => (
-                  <f.TextField
+                  <f.TextField kind="correo"
                     label="Correo electrónico"
                     required
                     type="email"

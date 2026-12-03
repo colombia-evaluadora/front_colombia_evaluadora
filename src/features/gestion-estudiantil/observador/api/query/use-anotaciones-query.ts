@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { igualA, registrarFiltrosLocales } from "@/lib/offline/derivar-lista"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { toPageCount } from "@/lib/pagination"
@@ -67,3 +68,16 @@ export function useAnotacionQuery(anotacionId: number | undefined) {
     enabled: anotacionId != null,
   })
 }
+
+// Sin red: los filtros del Observador se aplican en el equipo sobre las anotaciones guardadas
+// (mismas columnas que filtra `fn_observador_listar`). El establecimiento no: define qué se preparó.
+registrarFiltrosLocales([...observadorKeys.all, "lista"], {
+  FK_SEDE: igualA("fk_tsede"),
+  FK_JORNADA: igualA("fk_tlv_jornada"),
+  FK_GRUPO: igualA("fk_tgrupo"),
+  FK_PERIODO_EVALUACION: igualA("fk_tperiodo_evaluacion"),
+  FK_TLV_TIPO: igualA("fk_tlv_tipo"),
+  FK_TLV_SITUACION: igualA("fk_tlv_situacion"),
+  FK_RESPONSABLE: igualA("fk_tfuncionario"),
+  FK_MATRICULA: igualA("fk_tmatricula"),
+})

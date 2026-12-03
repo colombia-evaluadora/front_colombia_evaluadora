@@ -23,6 +23,8 @@ export interface AccionFila {
   disabled?: boolean
   /** En el menú ⋮, separador antes de esta acción (p. ej. los documentos). */
   separada?: boolean
+  /** Borra o apaga el registro (Eliminar, Quitar…): icono en rojo, también en el hover (CLAUDE.md §13). */
+  destructiva?: boolean
 }
 
 interface Props {
@@ -59,7 +61,7 @@ export function AccionesFila({ etiqueta, acciones, modo = "fila", extra }: Props
               <Button
                 type="button"
                 variant="ghost"
-                color="neutral"
+                color={a.destructiva ? "destructive" : "neutral"}
                 size="icon-sm"
                 aria-label={a.label}
                 disabled={a.disabled}
@@ -88,7 +90,12 @@ function MenuAcciones({ etiqueta, acciones, extra }: { etiqueta: string; accione
           {acciones.map((a, i) => (
             <Fragment key={a.id}>
               {a.separada && i > 0 && <DropdownMenuSeparator />}
-              <DropdownMenuItem disabled={a.disabled} onClick={a.onSelect}>
+              <DropdownMenuItem
+                className="px-2.5 py-1.5 [&_svg:not([class*='size-'])]:size-[15px]"
+                disabled={a.disabled}
+                onClick={a.onSelect}
+                variant={a.destructiva ? "destructive" : undefined}
+              >
                 {a.icon}
                 {a.label}
               </DropdownMenuItem>

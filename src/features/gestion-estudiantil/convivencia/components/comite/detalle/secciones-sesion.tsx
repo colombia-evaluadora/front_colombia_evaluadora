@@ -14,31 +14,41 @@ import { Seccion } from "@/features/gestion-estudiantil/commons/components/dato"
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { BadgeQuorum } from "@/features/gestion-estudiantil/convivencia/components/comite/badge-quorum"
 import { ChipArchivo } from "@/features/gestion-estudiantil/convivencia/components/procesos/detalle/chip-archivo"
-import { dia, nombreActa, textoAsistentes, textoMotivoQuorum } from "@/features/gestion-estudiantil/convivencia/utils/comite"
+import { BadgeEstadoSesion } from "@/features/gestion-estudiantil/convivencia/components/comite/badge-estado-sesion"
+import { dia, esRealizada, nombreActa, textoAsistentes, textoMotivoQuorum } from "@/features/gestion-estudiantil/convivencia/utils/comite"
 
 /** Datos de la sesión: período, tipo y fecha. */
 export function DatosSesion({ sesion, periodo }: { sesion: SesionDetalle; periodo: string }) {
   const motivo = sesion.con_quorum ? null : textoMotivoQuorum(sesion.motivo_quorum)
+  const realizada = esRealizada(sesion)
   return (
     <FichaDatos
       datos={[
         { etiqueta: "Período académico", valor: periodo },
         { etiqueta: "Tipo de sesión", valor: sesion.tipo_nombre },
+        { etiqueta: "Estado", valor: <BadgeEstadoSesion estado={sesion.estado} nombre={sesion.estado_nombre} /> },
         { etiqueta: "Fecha", valor: formatFecha(dia(sesion.fecha)) },
         { etiqueta: "Hora", valor: formatHora(sesion.hora) },
         { etiqueta: "Lugar", valor: sesion.lugar },
-        { etiqueta: "Elabora el acta", valor: sesion.elabora ? `${sesion.elabora.cargo_nombre} · ${sesion.elabora.nombre}` : "" },
-        {
-          etiqueta: "Quórum",
-          ancho: true,
-          valor: (
-            <span className="flex flex-wrap items-center gap-2">
-              <BadgeQuorum conQuorum={sesion.con_quorum} />
-              {sesion.criterio_quorum && <span className="text-muted-foreground">Criterio de quórum: {sesion.criterio_quorum}</span>}
-              {motivo && <span className="text-muted-foreground">{motivo}</span>}
-            </span>
-          ),
-        },
+        ...(sesion.estado === "CANCELADA" && sesion.motivo_cancelacion
+          ? [{ etiqueta: "Motivo de la cancelación", ancho: true, valor: <span className="whitespace-pre-wrap">{sesion.motivo_cancelacion}</span> }]
+          : []),
+        ...(realizada
+          ? [
+              { etiqueta: "Elabora el acta", valor: sesion.elabora ? `${sesion.elabora.cargo_nombre} · ${sesion.elabora.nombre}` : "" },
+              {
+                etiqueta: "Quórum",
+                ancho: true,
+                valor: (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <BadgeQuorum conQuorum={sesion.con_quorum} />
+                    {sesion.criterio_quorum && <span className="text-muted-foreground">Criterio de quórum: {sesion.criterio_quorum}</span>}
+                    {motivo && <span className="text-muted-foreground">{motivo}</span>}
+                  </span>
+                ),
+              },
+            ]
+          : []),
         ...(sesion.objetivo
           ? [{ etiqueta: "Objetivo", ancho: true, valor: <span className="whitespace-pre-wrap">{sesion.objetivo}</span> }]
           : []),
@@ -150,16 +160,20 @@ export function CasosSesion({ sesion }: { sesion: SesionDetalle }) {
                 {c.estado_nombre}
               </Badge>
             </div>
-            <p className="whitespace-pre-wrap">
-              <span className="text-muted-foreground">Decisión: </span>
-              {c.decision}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Seguimiento: </span>
-              {c.fk_funcionario_responsable != null && c.fecha_seguimiento
-                ? `${c.responsable_nombre ?? ""} · ${formatFecha(dia(c.fecha_seguimiento))}`
-                : "no se programó"}
-            </p>
+            {c.decision != null && (
+              <>
+                <p className="whitespace-pre-wrap">
+                  <span className="text-muted-foreground">Decisión: </span>
+                  {c.decision}
+                </p>
+                <p>
+                  <span className="text-muted-foreground">Seguimiento: </span>
+                  {c.fk_funcionario_responsable != null && c.fecha_seguimiento
+                    ? `${c.responsable_nombre ?? ""} · ${formatFecha(dia(c.fecha_seguimiento))}`
+                    : "no se programó"}
+                </p>
+              </>
+            )}
           </li>
         ))}
       </ul>

@@ -46,7 +46,7 @@ export function DialogAbrirProceso({ caso, onClose }: Props) {
       onClose={onClose}
       error={estudiantes.error}
       pending={false}
-      confirmar={{ label: "Abrir proceso disciplinario", icon: <GavelIcon data-icon="inline-start" />, onClick: continuar, disabled: estudiantes.isPending }}
+      confirmar={{ label: "Continuar", icon: <GavelIcon data-icon="inline-start" />, onClick: continuar, disabled: estudiantes.isPending }}
     >
       {estudiantes.isPending ? (
         <Skeleton className="h-20" />

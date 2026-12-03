@@ -1,6 +1,6 @@
 import { contextoBandeja, tituloConversacion } from "@/features/comunicaciones/chat/lib/asunto"
 import { CHAT_FUNCIONES, PROXIMAMENTE } from "@/features/comunicaciones/chat/lib/funciones-disponibles"
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 
 import { BookOpenIcon } from "@/components/ui/icons"
@@ -16,7 +16,9 @@ import { ConversacionAcciones } from "@/features/comunicaciones/chat/components/
 import { AgregarCanal } from "@/features/comunicaciones/chat/components/agregar-canal"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useChatAccess } from "@/features/comunicaciones/chat/api/use-chat-access"
-import { ConfiguracionMensajeriaDialog, ModeracionDialog } from "@/features/comunicaciones/chat/components/moderacion-dialog"
+import { ModeracionDialog } from "@/features/comunicaciones/chat/components/moderacion-dialog"
+import { useReportesQuery, type ReporteConversacion } from "@/features/comunicaciones/chat/api/use-moderacion"
+import { lineaReporte, reportesEnBandeja } from "@/features/comunicaciones/chat/lib/reportes-bandeja"
 import { GearIcon } from "@/components/ui/icons"
 import { NuevoMensajeDialog } from "@/features/comunicaciones/chat/components/nuevo-mensaje-dialog"
 import { NuevoHiloAcudientesDialog } from "@/features/comunicaciones/chat/components/nuevo-hilo-acudientes-dialog"
@@ -27,7 +29,6 @@ import {
 import { contextoBandejaHilo } from "@/features/comunicaciones/chat/lib/hilo-acudientes"
 import type { ModoNuevoMensaje } from "@/features/comunicaciones/chat/lib/nuevo-mensaje"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { coincidePersona, usePersonasQuery } from "@/features/comunicaciones/chat/api/query/use-personas-query"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -61,6 +62,7 @@ import {
 } from "@/features/comunicaciones/chat/api/query/use-disponibilidad-query"
 import { PuntoSuelto } from "@/features/comunicaciones/chat/components/disponibilidad"
 import type { EstadoDisponibilidad } from "@/features/comunicaciones/chat/api/types"
+import { useMiSuspensionQuery } from "@/features/comunicaciones/chat/api/use-moderacion"
 
 const CLAVE_RECIENTES = "chat-busquedas-recientes"
 
@@ -131,17 +133,34 @@ export function ChatSidebar({
   const totalBorradores = borradores.filter((b) => b.estado === "BORRADOR").length
   const { puedeGestionar, reglaDirectoCon, puedeIniciarConversaciones, puedeSuspender, puedeRevisarReportes } =
     useChatAccess()
+  // M.2.MOD.4: con la mensajería suspendida en todas sus sedes, «+ Nuevo mensaje» queda inactivo. Si solo
+  // cubre algunas sedes, sigue activo para escribir en las demás (el servidor rechaza las bloqueadas).
+  const miSuspension = useMiSuspensionQuery(undefined).data
+  const nuevoBloqueado = !!miSuspension?.vigente && miSuspension.todasLasSedes
   // PROVISIONAL: Supervisor de sede = coordinador, Administrador del establecimiento = rector.
   const roles = useAuth().user?.roles ?? []
   const esAdministrador = roles.includes("CEVAL-RECTOR")
   const puedeModerar = esAdministrador || roles.includes("CEVAL-COORDINADOR")
   const [moderacion, setModeracion] = useState(false)
-  const [configuracion, setConfiguracion] = useState(false)
   // Historial y filtros (lib/filtros-chat.ts): en la URL para compartirlos o guardarlos como
   // marcador. El texto del buscador vive también en estado local para no perder el cursor.
   const filtrosUrl = chatRoute.useSearch()
-  const reporteEnlazado = filtrosUrl.moderacion
   const navigate = chatRoute.useNavigate()
+  // Conversaciones reportadas en la bandeja del Supervisor de sede (M.2.BAN.2a): sin hacerlo participante.
+  const reportesQuery = useReportesQuery(puedeRevisarReportes)
+  const reportados = puedeRevisarReportes ? reportesEnBandeja(reportesQuery.data ?? []) : []
+  const abrirReporte = (id: number) =>
+    navigate({ search: (prev) => ({ ...prev, reporte: id, canal: undefined, vista: undefined, mensaje: undefined }) })
+  // El aviso de la campana (CHAT_REPORTE, `?moderacion=`) abre la conversación reportada en la bandeja.
+  const enlaceReporte = filtrosUrl.moderacion
+  useEffect(() => {
+    if (enlaceReporte == null || !puedeRevisarReportes) return
+    void navigate({
+      search: (prev) => ({ ...prev, moderacion: undefined, reporte: enlaceReporte, canal: undefined, vista: undefined }),
+      replace: true,
+    })
+  }, [enlaceReporte, puedeRevisarReportes, navigate])
+  const reporteEnlazado = puedeRevisarReportes ? undefined : enlaceReporte
   const [texto, setTextoLocal] = useState(filtrosUrl.q ?? "")
   const setTexto = (v: string) => {
     setTextoLocal(v)
@@ -241,41 +260,19 @@ export function ChatSidebar({
   return (
     <aside className={cn("flex min-h-0 flex-col border-r bg-chat-panel", className)}>
       <div className="relative flex h-16 shrink-0 items-center gap-2 border-b px-3">
-        {/* Administrador del establecimiento: menú con Moderación y "Configuración de la mensajería"
-            (M.2.CFG.1); coordinación solo modera. */}
-        {puedeModerar && esAdministrador ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label="Opciones de la mensajería"
-              title="Opciones de la mensajería"
-              className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none data-popup-open:bg-muted/60"
-            >
-              <GearIcon className="size-5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64">
-              <DropdownMenuItem className="py-2.5 text-sm font-normal tracking-normal normal-case" onClick={() => setModeracion(true)}>
-                Moderación de la mensajería
-              </DropdownMenuItem>
-              <DropdownMenuItem className="py-2.5 text-sm font-normal tracking-normal normal-case" onClick={() => setConfiguracion(true)}>
-                Configuración de la mensajería
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          puedeModerar && (
-            <button
-              type="button"
-              aria-label="Moderación de la mensajería"
-              title="Moderación de la mensajería"
-              onClick={() => setModeracion(true)}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-            >
-              <GearIcon className="size-5" />
-            </button>
-          )
-        )}
-        {esAdministrador && configuracion && (
-          <ConfiguracionMensajeriaDialog open onClose={() => setConfiguracion(false)} />
+        {/* Supervisor de sede: Moderación con la lista de reportes (también los ve en su bandeja). El
+            Administrador del establecimiento entra por «Suspensiones» y «Configuración» del encabezado
+            (M.2.MOD.2 y M.2.MOD.3). */}
+        {puedeRevisarReportes && !esAdministrador && (
+          <button
+            type="button"
+            aria-label="Moderación de la mensajería"
+            title="Moderación de la mensajería"
+            onClick={() => setModeracion(true)}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          >
+            <GearIcon className="size-5" />
+          </button>
         )}
         {puedeModerar && (moderacion || reporteEnlazado != null) && (
           <ModeracionDialog
@@ -368,7 +365,13 @@ export function ChatSidebar({
         {puedeIniciarConversaciones && (
           <div className="ml-auto flex flex-wrap justify-end gap-2">
             {/* W.17.EST.1: el estudiante menor sin permiso solo responde (no ve "Nuevo mensaje"). */}
-            <Button type="button" size="sm" onClick={() => setNuevoMensaje({ modo: "INDIVIDUAL", para: [] })}>
+            <Button
+              type="button"
+              size="sm"
+              disabled={nuevoBloqueado}
+              title={nuevoBloqueado ? "No puede enviar mensajes mientras dure la suspensión" : undefined}
+              onClick={() => setNuevoMensaje({ modo: "INDIVIDUAL", para: [] })}
+            >
               <PlusIcon data-icon="inline-start" />
               Nuevo mensaje
             </Button>
@@ -509,6 +512,20 @@ export function ChatSidebar({
                     </button>
                   </li>
                 ))}
+              </Seccion>
+            )}
+            {reportados.length > 0 && (
+              <Seccion titulo="Conversaciones reportadas">
+                {reportados
+                  .filter((r) => !t || r.conversacion.toLowerCase().includes(t))
+                  .map((r) => (
+                    <ItemReporte
+                      key={r.id}
+                      reporte={r}
+                      activo={filtrosUrl.reporte === r.id}
+                      onClick={() => abrirReporte(r.id)}
+                    />
+                  ))}
               </Seccion>
             )}
             <Seccion
@@ -663,6 +680,54 @@ function Seccion({
         </ul>
       )}
     </section>
+  )
+}
+
+/**
+ * Conversación reportada en la bandeja del Supervisor de sede (M.2.BAN.2a): asunto, "P. Gil · 09:15" y el
+ * punto de no leído hasta que la abre (o hasta el siguiente mensaje).
+ */
+function ItemReporte({
+  reporte: r,
+  activo,
+  onClick,
+}: {
+  reporte: ReporteConversacion
+  activo: boolean
+  onClick: () => void
+}) {
+  const pendiente = !!r.noLeido && !activo
+  return (
+    <li
+      className={cn(
+        "relative flex items-center rounded-lg transition-colors",
+        activo ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted/50",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onClick}
+        aria-current={activo ? "page" : undefined}
+        className={cn(
+          "flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none",
+          pendiente && "font-semibold",
+        )}
+      >
+        <span aria-hidden className={cn("size-2 shrink-0 rounded-full", pendiente ? "bg-primary" : "bg-transparent")} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate">{r.conversacion}</span>
+          <span
+            className={cn(
+              "truncate text-xs font-normal",
+              activo ? "text-primary-foreground/80" : "text-muted-foreground",
+            )}
+          >
+            {lineaReporte(r)}
+          </span>
+        </span>
+        {pendiente && <span className="sr-only">Sin leer</span>}
+      </button>
+    </li>
   )
 }
 

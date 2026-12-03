@@ -1,6 +1,6 @@
 export { toSentenceCase } from "@/lib/utils"
 
-type BadgeColor = "success" | "destructive"
+type BadgeColor = "success" | "neutral"
 
 interface BadgeProps {
   variant: "soft"
@@ -8,7 +8,7 @@ interface BadgeProps {
 }
 
 export function curricularReferenceStatusBadge(active: boolean): BadgeProps {
-  return { variant: "soft", color: active ? "success" : "destructive" }
+  return { variant: "soft", color: active ? "success" : "neutral" }
 }
 
 export function curricularReferenceStatusLabel(active: boolean): string {
@@ -37,5 +37,5 @@ export function formatLastModifiedDate(value: string | null | undefined): string
   if (!value) return ""
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ""
-  return date.toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })
+  return date.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" })
 }

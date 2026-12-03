@@ -33,6 +33,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
@@ -191,6 +192,18 @@ function columnas(onAccion: (g: Graduando, a: Accion) => void, esAdministrador: 
  * requisitos, acta, diploma y entrega. Acciones por fila y en lote (Marcar requisito, Registrar
  * grado, Generar diplomas).
  */
+// Columna de la tabla → columnas del reporte (reporting-service): se exportan solo las visibles, en su orden.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  documento: ["documento"],
+  estudiante: ["estudiante"],
+  grupo: ["grupo"],
+  estado: ["estado", "leyenda"],
+  cumplidos: ["cumplidos", "requisitos", "faltan"],
+  acta: ["acta", "fecha_grado"],
+  diploma: ["diploma"],
+  entrega: ["entrega"],
+}
+
 export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { notify } = useNotify()
@@ -212,6 +225,7 @@ export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
     setSorting,
     columnVisibilityStorageKey: "table-informes-graduacion",
   })
+  publicarColumnasExport("informes-graduacion", table, COLUMNAS_EXPORT)
 
   function generarDiplomas(sel: Graduando[]) {
     diplomas.mutate(
@@ -342,7 +356,7 @@ function Texto({ id, label, value, onChange, max, min = 0, required = false }: {
         {label}
         {required ? <span data-required-mark="">*</span> : null}
       </FieldLabel>
-      <Textarea id={id} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} rows={3} />
+      <Textarea kind="texto-largo" id={id} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} rows={3} />
       <div className="flex justify-between gap-2">
         <FieldDescription className={cn(invalido && "text-red")}>{min > 0 ? `Entre ${min} y ${max} caracteres.` : ""}</FieldDescription>
         <span className="text-xs text-muted-foreground tabular-nums">
@@ -540,7 +554,7 @@ function DialogRegistrarGrado({ sel, onClose, onDone }: { sel: Graduando[]; onCl
             <FieldLabel htmlFor="gra-acta">
               Número de acta<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input id="gra-acta" variant="outlined" maxLength={30} value={acta} onChange={(e) => setActa(e.target.value)} />
+            <Input id="gra-acta" kind="texto"variant="outlined" maxLength={30} value={acta} onChange={(e) => setActa(e.target.value)} />
             <span className="self-end text-xs text-muted-foreground tabular-nums">{acta.length} / 30</span>
           </Field>
         </div>
@@ -669,13 +683,13 @@ function DialogEntrega({ g, onClose }: { g: Graduando; onClose: () => void }) {
               <FieldLabel htmlFor="gra-aut-nombre">
                 Nombre del autorizado<span data-required-mark="">*</span>
               </FieldLabel>
-              <Input id="gra-aut-nombre" variant="outlined" maxLength={150} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+              <Input id="gra-aut-nombre" kind="nombre"variant="outlined" maxLength={150} value={nombre} onChange={(e) => setNombre(e.target.value)} />
             </Field>
             <Field variant="outlined" className="gap-1.5">
               <FieldLabel htmlFor="gra-aut-doc">
                 Documento<span data-required-mark="">*</span>
               </FieldLabel>
-              <Input id="gra-aut-doc" variant="outlined" maxLength={30} value={documento} onChange={(e) => setDocumento(e.target.value)} />
+              <Input id="gra-aut-doc" kind="documento-alfanumerico"variant="outlined" maxLength={30} value={documento} onChange={(e) => setDocumento(e.target.value)} />
             </Field>
           </div>
         ) : null}

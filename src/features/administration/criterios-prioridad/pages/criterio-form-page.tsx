@@ -283,7 +283,7 @@ function CriterioForm({
               <div className="md:col-span-7">
                 <form.AppField name="descripcion">
                   {(f) => (
-                    <f.TextareaField
+                    <f.TextareaField kind="texto-largo"
                       label="Descripción"
                       maxLength={300}
                       transform={(v) => toSafeTextInput(v, 300)}

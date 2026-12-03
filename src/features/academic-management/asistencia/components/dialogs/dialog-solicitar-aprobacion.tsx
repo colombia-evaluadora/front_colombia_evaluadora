@@ -90,7 +90,7 @@ export function DialogSolicitarAprobacion({ solicitud, enviando, onCancelar, onE
         >
           <form.AppField name="motivo">
             {(f) => (
-              <f.TextareaField
+              <f.TextareaField kind="texto-largo"
                 label="Motivo de la corrección"
                 required
                 maxLength={MAX_MOTIVO}

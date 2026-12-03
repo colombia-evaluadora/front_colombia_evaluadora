@@ -62,8 +62,8 @@ export function createAcademicAssignmentColumns({
     {
       id: "docente",
       accessorKey: "docente",
-      meta: { label: "Docente" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Docente" />,
+      meta: { label: "Responsable de enseñanza" },
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Responsable de enseñanza" />,
       cell: ({ row }) => (
         <span className="flex flex-wrap items-center gap-2">
           {row.original.docente}
@@ -148,8 +148,8 @@ export function createAcademicAssignmentColumns({
             ) : (
               <ConfirmRemoveButton
                 label={`Eliminar ${name}`}
-                title={`Eliminar la asignación de ${name}`}
-                description="Esta información quedará sin propietario y los Responsables de enseñanza no podrán consultarla hasta que se haga una nueva asignación."
+                title={`Eliminar la asignación de ${a.docente}`}
+                description={`Se eliminará la asignación ${a.asignatura} · ${a.grupo}. Esta información quedará sin propietario y los Responsables de enseñanza no podrán consultarla hasta que se haga una nueva asignación de esta asignatura en este grupo.`}
                 onConfirm={() => onDelete(a)}
               />
             )}

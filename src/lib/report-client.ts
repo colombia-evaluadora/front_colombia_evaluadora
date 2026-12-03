@@ -17,6 +17,7 @@ reportApi.interceptors.request.use(authRequestInterceptor)
 /** Claves de `reporting.reports.*` del `reporting-service`. */
 export type ReportKey =
   | "funcionarios"
+  | "convivencia-en-el-tiempo"
   | "establecimientos"
   | "vinculos-participacion"
   | "sedes"
@@ -92,6 +93,7 @@ export type ReportKey =
   | "inscripcion-lista-sorteo"
   | "prevencion-indicadores"
   | "prevencion-indicadores"
+  | "prevencion-indicadores-extraedad"
   | "prevencion-simpade"
   | "prevencion-embarazo-siuce"
   | "prevencion-consumo-siuce"

@@ -45,9 +45,9 @@ export function ChatEspacio({
       {mensajes.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay mensajes.</p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3 rounded-md border p-3">
           {mensajes.map((m) => (
-            <ParticipacionItem key={m.id} espacio={detalle} p={m} esDocente={esDocente} />
+            <ParticipacionItem key={m.id} burbuja espacio={detalle} p={m} esDocente={esDocente} />
           ))}
         </div>
       )}

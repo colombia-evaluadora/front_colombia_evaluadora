@@ -9,6 +9,7 @@ import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { SpinnerIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
+import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
@@ -22,6 +23,16 @@ const CONTEOS = ["principales", "complementarias", "adscritos", "total", "extrae
  * Informe de matrícula (C.4.MAT.1; Sección 3.9): matriculados por grupo, grado,
  * jornada y sede, separados por tipo, con subtotal por grado. Solo consulta.
  */
+// Columna de la tabla → columnas del reporte (reporting-service): se exportan solo las visibles, en su orden.
+const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
+  estudiante: ["estudiante"],
+  grupo: ["grupo"],
+  asignatura: ["asignatura"],
+  responsable: ["responsable"],
+  periodos: ["periodos"],
+  motivo: ["motivo"],
+}
+
 export function InformeMatricula({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { data, isPending, isError, error } = useInformeMatriculaQuery(search)
@@ -167,6 +178,7 @@ export function InformeNivelaciones({ encabezado }: { encabezado: ReactNode }) {
     setSorting,
     columnVisibilityStorageKey: "table-informes-nivelaciones",
   })
+  publicarColumnasExport("informes-nivelaciones", table, COLUMNAS_EXPORT)
 
   return (
     <TableScreen>

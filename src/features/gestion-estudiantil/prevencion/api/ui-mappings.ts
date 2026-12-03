@@ -11,6 +11,8 @@ export const SENAL_ETIQUETA: Record<SenalRiesgo, string> = {
   COMPROMISOS_INCUMPLIDOS: "Compromisos incumplidos",
   EXTRAEDAD: "Extraedad",
   RIESGO_EXTRAEDAD: "Riesgo de extraedad",
+  EXTRAEDAD_REPITENCIA: "Extraedad con repitencia",
+  EXTRAEDAD_INASISTENCIA: "Extraedad con inasistencias",
   FACTORES_VULNERABILIDAD: "Factores de vulnerabilidad",
   CONDICIONES_MATRICULA: "Condiciones de la matrícula",
   SALUD_MENTAL: "Salud mental",

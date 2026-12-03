@@ -13,6 +13,13 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 import { BotonQuitar } from "@/features/gestion-estudiantil/commons/components/boton-quitar"
 
+/** `ayuda` (solo en radios) se escribe bajo la opción: la consecuencia de elegirla. */
+export interface OpcionPiar {
+  value: string
+  label: string
+  ayuda?: string
+}
+
 export interface CampoPiar {
   name: string
   label: string
@@ -22,7 +29,7 @@ export interface CampoPiar {
   min?: number
   max?: number
   /** Con función, dependen de lo elegido en otros campos. */
-  options?: { value: string; label: string }[] | ((valores: Record<string, string>) => { value: string; label: string }[])
+  options?: OpcionPiar[] | ((valores: Record<string, string>) => OpcionPiar[])
   placeholder?: string
   /** Ocupa las dos columnas del formulario. */
   ancho?: boolean
@@ -70,6 +77,8 @@ interface FormDialogPiarProps {
   archivos?: ArchivosPiar
   confirmar: string
   confirmarColor?: "destructive"
+  /** Guardar inactivo mientras devuelva `true` (p. ej. sin elegir una opción obligatoria). */
+  deshabilitarGuardar?: (valores: Record<string, string>) => boolean
   onClose: () => void
   /** Recibe los valores recortados y los `pk_tarchivo` ya subidos. */
   /** `archivos` va tal cual en el cuerpo: la operación del PIAR los sube antes de enviarse. */
@@ -91,6 +100,7 @@ export function FormDialogPiar({
   archivos,
   confirmar,
   confirmarColor,
+  deshabilitarGuardar,
   onClose,
   onSubmit,
   children,
@@ -176,15 +186,18 @@ export function FormDialogPiar({
                           <MarcoOpciones id={`piar-${c.name}`} label={c.label} required={c.required}>
                             <RadioGroup aria-labelledby={`piar-${c.name}-label`} value={field.state.value} onValueChange={(v) => field.handleChange(v as string)}>
                               {(typeof c.options === "function" ? c.options(valores) : (c.options ?? [])).map((o) => (
-                                <label key={o.value} className="flex items-center gap-2 text-sm">
-                                  <RadioGroupItem value={o.value} />
-                                  {o.label}
+                                <label key={o.value} className="flex items-start gap-2 text-sm">
+                                  <RadioGroupItem value={o.value} className="mt-0.5" />
+                                  <span className="grid gap-0.5">
+                                    {o.label}
+                                    {o.ayuda && <span className="text-xs text-muted-foreground">{o.ayuda}</span>}
+                                  </span>
                                 </label>
                               ))}
                             </RadioGroup>
                           </MarcoOpciones>
                         ) : c.kind === "area" ? (
-                          <field.TextareaField label={c.label} required={c.required} maxLength={c.max} placeholder={c.placeholder} />
+                          <field.TextareaField kind="texto-largo" label={c.label} required={c.required} maxLength={c.max} placeholder={c.placeholder} />
                         ) : c.kind === "fecha" ? (
                           <field.DateField label={c.label} required={c.required} />
                         ) : c.kind === "select" ? (
@@ -239,10 +252,14 @@ export function FormDialogPiar({
           {/* Nota de obligatorios a la izquierda, en la misma línea que los botones. */}
           <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
           <DialogClose render={<Button variant="outline" color="neutral" size="sm" type="button" />}><XIcon data-icon="inline-start" />Cancelar</DialogClose>
-          <Button size="sm" type="submit" form="form-piar" color={confirmarColor} disabled={pending}>
-            <IconoCarga cargando={pending} />
-            {confirmar}
-          </Button>
+          <form.Subscribe selector={(s) => s.values}>
+            {(valores) => (
+              <Button size="sm" type="submit" form="form-piar" color={confirmarColor} disabled={pending || Boolean(deshabilitarGuardar?.(valores))}>
+                <IconoCarga cargando={pending} />
+                {confirmar}
+              </Button>
+            )}
+          </form.Subscribe>
         </DialogFooter>
       </DialogContent>
     </Dialog>

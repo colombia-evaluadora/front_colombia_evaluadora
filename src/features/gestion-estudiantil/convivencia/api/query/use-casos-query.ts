@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { igualA, registrarFiltrosLocales } from "@/lib/offline/derivar-lista"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { toPageCount } from "@/lib/pagination"
@@ -136,3 +137,11 @@ export function useGestorPrevistoQuery(tipoId: number | null, matriculas: number
     enabled: tipoId != null && matriculas.length > 0,
   })
 }
+
+// Sin red: tipo y gestor se filtran en el equipo sobre los casos guardados. Sede, jornada y estado
+// no: la fila no trae la sede ni el id del estado (solo su código), y no se adivina.
+registrarFiltrosLocales([...convivenciaKeys.all, "lista"], {
+  FK_TLV_TIPO: igualA("fk_tlv_tipo"),
+  FK_GESTOR: igualA("fk_tfuncionario_gestor"),
+  SIN_GESTOR: (fila: { fk_tfuncionario_gestor?: number | null }) => fila.fk_tfuncionario_gestor == null,
+})

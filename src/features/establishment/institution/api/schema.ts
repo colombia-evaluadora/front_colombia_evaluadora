@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-export const PESTANAS_ESTABLECIMIENTOS = ["orientaciones", "vinculos"] as const
+export const PESTANAS_ESTABLECIMIENTOS = ["orientaciones", "vinculos", "herramientas"] as const
 export type PestanaEstablecimientos = (typeof PESTANAS_ESTABLECIMIENTOS)[number]
 
 export const ESTADOS_ORIENTACION = ["ENVIADA", "ATENDIDA"] as const
@@ -58,13 +58,10 @@ export const establishmentsSearchSchema = z.object({
   /** `VALOR` de la lista SECTOR. */
   sectors: z.array(z.string()).optional().catch(undefined),
 
-  /**
-   * Pestaña de la vista (informe, 2.3 y 2.4). Sin valor = Establecimientos. Herramientas externas todavía
-   * no tiene pantalla: su pestaña se ve deshabilitada.
-   */
+  /** Pestaña de la vista (informe, 2.3, 2.4 y 2.5). Sin valor = Establecimientos. */
   tab: z.enum(PESTANAS_ESTABLECIMIENTOS).optional().catch(undefined),
 
-  /** Establecimiento elegido por el Superadministrador, que consulta Orientaciones y Vínculos eligiéndolo. */
+  /** Establecimiento elegido por el Superadministrador, que consulta Orientaciones, Vínculos y Herramientas eligiéndolo. */
   ee: z.coerce.number().int().positive().optional().catch(undefined),
 
   /** Vínculos: búsqueda por nombre o documento. */
