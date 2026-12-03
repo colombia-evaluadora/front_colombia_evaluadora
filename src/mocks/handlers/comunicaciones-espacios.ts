@@ -6,6 +6,7 @@ import type {
   HerramientaEspacio,
   Participacion,
 } from "@/features/comunicaciones/espacios/api/types"
+import type { AccesoExterno, RecursoExterno } from "@/features/comunicaciones/espacios/api/query/use-externos-espacio"
 import type { Equipo, Tema } from "@/features/comunicaciones/espacios/api/query/use-foro-equipos-query"
 
 /**
@@ -106,7 +107,68 @@ function miembrosDe(ids: number[]) {
   }))
 }
 
+const manana = new Date(Date.now() + 86_400_000)
+manana.setHours(10, 0, 0, 0)
+const recursosExternos: (RecursoExterno & { activo: boolean })[] = [
+  { id: 1, tipo: "DOCUMENTOS", titulo: "Informe del río", proposito: "Redactar el informe de campo", enlace: "https://docs.google.com/document/d/1", equipoId: null, equipo: null, inicio: null, fin: null, estado: "ACTIVO", estudiantesEditan: false, invitados: 0, conProveedor: true, activo: true },
+  { id: 2, tipo: "SESIONES", titulo: "Asesoría del proyecto", proposito: null, enlace: "https://meet.google.com/abc-defg-hij", equipoId: null, equipo: null, inicio: manana.toISOString(), fin: new Date(manana.getTime() + 45 * 60_000).toISOString(), estado: "PROGRAMADA", estudiantesEditan: false, invitados: 3, conProveedor: true, activo: true },
+  { id: 3, tipo: "PIZARRA", titulo: "Mapa conceptual", proposito: null, enlace: "https://miro.com/app/board/x", equipoId: null, equipo: null, inicio: null, fin: null, estado: "ACTIVO", estudiantesEditan: true, invitados: 0, conProveedor: false, activo: true },
+]
+const accesosExternos: AccesoExterno[] = [
+  { recursoId: 1, recurso: "Informe del río", tipo: "DOCUMENTOS", enlace: "https://docs.google.com/document/d/1", motivo: "SALIDA", clave: "SALIDA:1", detalle: "Sara Gómez", fecha: new Date().toISOString(), dominio: "docs.google.com", revisado: false },
+]
+
 export const comunicacionesEspaciosHandlers = [
+  // Documentos · Sesiones · Pizarra (5.6): proveedores de documentos y sesiones; pizarra sin proveedor (Regla 57).
+  http.get(URL("/:id/externos/proveedores"), () =>
+    filas([
+      { herramienta: "DOCUMENTOS", proveedor: "Google Docs", dominios: ["docs.google.com"], urlCrear: "https://docs.google.com/create" },
+      { herramienta: "SESIONES", proveedor: "Google Meet", dominios: ["meet.google.com"], urlCrear: "https://meet.google.com/new" },
+    ]),
+  ),
+  http.get(URL("/:id/externos/accesos-revision"), () => filas(accesosExternos)),
+  http.patch(URL("/:id/externos/accesos-revision/revisado"), async ({ request }) => {
+    const b = (await request.json()) as { FK_RECURSO: number; CLAVE: string }
+    const a = accesosExternos.find((x) => x.recursoId === b.FK_RECURSO && x.clave === b.CLAVE)
+    if (a) a.revisado = true
+    return filas(a ? [a] : [])
+  }),
+  http.get(URL("/:id/externos"), () => filas(recursosExternos.filter((r) => r.activo))),
+  http.post(URL("/:id/externos"), async ({ request }) => {
+    const b = (await request.json()) as Record<string, unknown>
+    recursosExternos.push({
+      id: Math.max(0, ...recursosExternos.map((r) => r.id)) + 1,
+      tipo: b.TIPO as "DOCUMENTOS",
+      titulo: String(b.TITULO),
+      proposito: (b.PROPOSITO as string) ?? null,
+      enlace: String(b.ENLACE),
+      equipoId: (b.FK_EQUIPO as number) ?? null,
+      equipo: b.FK_EQUIPO ? "Equipo" : null,
+      inicio: (b.INICIO as string) ?? null,
+      fin: (b.FIN as string) ?? null,
+      estado: b.TIPO === "SESIONES" ? "PROGRAMADA" : "ACTIVO",
+      estudiantesEditan: Boolean(b.ESTUDIANTES_EDITAN),
+      invitados: 3,
+      conProveedor: b.TIPO !== "PIZARRA",
+      activo: true,
+    })
+    await delay(150)
+    return filas(recursosExternos.filter((r) => r.activo))
+  }),
+  http.patch(URL("/:id/externos/:recurso/:accion"), ({ params }) => {
+    const r = recursosExternos.find((x) => x.id === Number(params.recurso))
+    if (!r) return HttpResponse.json({ message: "No existe" }, { status: 404 })
+    if (params.accion === "cancelar") r.estado = "CANCELADA"
+    if (params.accion === "reprogramar") r.estado = "REPROGRAMADA"
+    if (params.accion === "quitar") r.activo = false
+    return filas([r])
+  }),
+  http.patch(URL("/:id/externos/:recurso"), async ({ params, request }) => {
+    const r = recursosExternos.find((x) => x.id === Number(params.recurso))
+    const b = (await request.json()) as Record<string, unknown>
+    if (r) Object.assign(r, { titulo: b.TITULO, proposito: b.PROPOSITO ?? null, enlace: b.ENLACE, estudiantesEditan: Boolean(b.ESTUDIANTES_EDITAN) })
+    return filas(r ? [r] : [])
+  }),
   http.get(URL(""), async () => {
     await delay(150)
     return filas([detalle().espacio])
