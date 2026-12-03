@@ -76,7 +76,7 @@ function DialogoEquipo({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !guardar.isPending && onCerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{equipo ? `Editar ${equipo.nombre}` : "Nuevo equipo"}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -102,29 +102,33 @@ function DialogoEquipo({
           <legend className="mb-1 text-sm">
             Estudiantes <span className="text-red">*</span>
           </legend>
-          <div className="relative">
+          <div className="rounded-md border">
+          <div className="relative border-b">
             <MagnifyingGlassIcon
               aria-hidden
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
-              className="pl-8"
-              aria-label="Buscar por estudiante"
-              placeholder="Buscar por estudiante"
+              className="rounded-b-none border-0 pl-8 shadow-none focus-visible:ring-0"
+              aria-label="Buscar estudiante"
+              placeholder="Buscar estudiante"
               value={buscar}
               onChange={(e) => setBuscar(e.target.value)}
             />
           </div>
-          <ul className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-2">
+          <ul className="grid max-h-64 gap-x-4 gap-y-2 overflow-y-auto p-3 sm:grid-cols-3">
             {visibles.length === 0 && <li className="text-sm text-muted-foreground">Sin estudiantes.</li>}
             {visibles.map((s) => {
               const otro = equipoDe(s.usuarioId)
               if (otro) {
-                // Ya tiene equipo: sin casilla, con el nombre de su equipo debajo.
+                // Ya tiene equipo: casilla deshabilitada (M.3.HER.8) y el nombre de su equipo debajo.
                 return (
-                  <li key={s.usuarioId} className="pl-6 text-sm text-muted-foreground">
-                    <span className="block">{s.nombre}</span>
-                    <span className="block text-xs">{otro.nombre}</span>
+                  <li key={s.usuarioId} className="text-sm text-muted-foreground">
+                    <span className="flex items-center gap-2">
+                      <Checkbox disabled checked={false} aria-label={`${s.nombre} (ya está en ${otro.nombre})`} />
+                      {s.nombre}
+                    </span>
+                    <span className="block pl-6 text-xs">{otro.nombre}</span>
                   </li>
                 )
               }
@@ -143,6 +147,7 @@ function DialogoEquipo({
               )
             })}
           </ul>
+          </div>
           <p className={miembrosInvalido ? "text-xs text-red" : "text-xs text-muted-foreground"}>
             {miembrosInvalido
               ? "Seleccione al menos un estudiante."
