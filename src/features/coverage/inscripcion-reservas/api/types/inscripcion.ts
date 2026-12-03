@@ -62,6 +62,8 @@ export interface OpcionInscripcion {
    * Aspirante, documento, documentos faltantes y situación de edad llegan vacíos.
    */
   sinAutorizacion: boolean
+  /** Admitida al liberarse un cupo (C.3.INS.1a; Regla 28): marca «Desde lista de espera». */
+  desdeListaEspera?: boolean
 }
 
 export interface InscripcionesFilters {

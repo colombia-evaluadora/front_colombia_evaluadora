@@ -181,6 +181,9 @@ export interface SolicitarTrasladoInput {
   documentoHermano: string | null
   compartirSoportes: boolean
   soporte: File | null
+  /** Solo roles territoriales (3.2.1): Motivo de la gestión (10 a 500) y su Soporte, obligatorios. */
+  motivoGestion?: string | null
+  soporteGestion?: File | null
   observacion: string | null
   autorizaDatos: boolean
 }

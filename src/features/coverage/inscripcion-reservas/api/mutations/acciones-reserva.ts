@@ -83,7 +83,7 @@ export const useRegistrarRetiro = () =>
  * JSONB `TRASLADO` viaja como texto JSON; lo vacío se omite.
  */
 export const useSolicitarTraslado = () =>
-  useAccionReserva(({ id, soporte, ...t }: SolicitarTrasladoInput) => {
+  useAccionReserva(({ id, soporte, motivoGestion, soporteGestion, ...t }: SolicitarTrasladoInput) => {
     const traslado = {
       FK_TESTABLECIMIENTO_DESTINO: t.destinoId ?? undefined,
       NOMBRE_ESTABLECIMIENTO_DESTINO: t.destinoId == null ? t.nombreDestino : undefined,
@@ -98,7 +98,7 @@ export const useSolicitarTraslado = () =>
     }
     return postMultipart(
       `/eval-col${RESERVAS_BASE}/${id}/traslado/solicitar`,
-      { TRASLADO: JSON.stringify(traslado) },
-      { SOPORTE_TRASLADO: soporte },
+      { TRASLADO: JSON.stringify(traslado), MOTIVO_GESTION: motivoGestion || undefined },
+      { SOPORTE_TRASLADO: soporte, SOPORTE_GESTION: soporteGestion ?? null },
     )
   })

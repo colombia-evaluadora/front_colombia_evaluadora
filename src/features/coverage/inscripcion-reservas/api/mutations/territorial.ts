@@ -123,6 +123,7 @@ export function useOrientar() {
               : "TRASLADOS_PENDIENTES",
         FK_TLV_TEMA: o.temaId,
         ORIENTACION: o.orientacion,
+        FK_TINSCRIPCION: o.inscripcionId ?? undefined,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.all }),
   })
@@ -177,6 +178,16 @@ export function useRegistrarRetiro() {
   return useMutation({
     mutationFn: (id: number) =>
       evalCol.postRow(`${TERRITORIAL_BASE}/solicitudes-retiro/${id}/registrar-retiro`, {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.all }),
+  })
+}
+
+/** Anular matrícula del destino (C.3.ET.SOL.1d): con el plazo del destino vencido, la anula la entidad territorial. */
+export function useAnularMatriculaDestino() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) =>
+      evalCol.postRow(`${TERRITORIAL_BASE}/solicitudes-retiro/${id}/anular-destino`, {}),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.all }),
   })
 }

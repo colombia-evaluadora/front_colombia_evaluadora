@@ -9,7 +9,7 @@ import { DataTable } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { CopyIcon, GearIcon } from "@/components/ui/icons"
+import { CopyIcon, GearIcon, ListChecksIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
@@ -29,6 +29,7 @@ import type {
   PeriodoInscripcionConfig,
 } from "@/features/coverage/inscripcion-reservas/api/types/configuracion"
 import { CopiarConfigPeriodoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-copiar-config-periodo"
+import { ResultadoAdmisionDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-resultado-admision"
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
 
 const fecha = (iso: string | null) => (iso ? format(parseISO(iso), "dd/MM/yyyy") : "—")
@@ -74,13 +75,36 @@ function Acciones({
   etiqueta,
   onModificar,
   onCopiar = () => toast.info("Copiar configuración: próximamente."),
+  resultado,
 }: {
   etiqueta: string
   onModificar: () => void
   onCopiar?: () => void
+  /** Ver resultado (C.3.CFG.1a): `inactiva` dice por qué no se ofrece todavía. */
+  resultado?: { onClick: () => void; inactiva?: string }
 }) {
   return (
     <>
+      {resultado ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                color="muted"
+                size="icon-sm"
+                aria-label={`Ver resultado — ${etiqueta}`}
+                aria-disabled={resultado.inactiva ? true : undefined}
+                className={resultado.inactiva ? "cursor-not-allowed opacity-50" : undefined}
+                onClick={resultado.inactiva ? undefined : resultado.onClick}
+              >
+                <ListChecksIcon />
+              </Button>
+            }
+          />
+          <TooltipContent>{resultado.inactiva ?? "Ver resultado"}</TooltipContent>
+        </Tooltip>
+      ) : null}
       <Tooltip>
         <TooltipTrigger
           render={
@@ -126,6 +150,8 @@ const ACTIONS = {
 
 function GruposTable() {
   const navigate = coberturaInscritosRoute.useNavigate()
+  const [resultado, setResultado] = useState<{ id: string; nombre: string } | null>(null)
+  const hoy = new Date().toISOString().slice(0, 10)
   const { data = [], isPending, isError, error, refetch } = useGruposAdmisionConfigQuery()
 
   const columns: ColumnDef<GrupoAdmisionConfig>[] = [
@@ -171,6 +197,7 @@ function GruposTable() {
     },
     {
       ...ACTIONS,
+      size: 3 * 32 + 8 + 16,
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
         <Acciones
@@ -178,6 +205,15 @@ function GruposTable() {
           onModificar={() =>
             navigate({ to: paths.app.coberturaConfigGrupo.getHref(row.original.id) })
           }
+          resultado={{
+            onClick: () => setResultado({ id: row.original.id, nombre: nombreGrupo(row.original) }),
+            inactiva:
+              row.original.modoAdmision !== "AUTOMATICA"
+                ? "Solo con Modo de admisión Automática"
+                : !row.original.fechaCierre || row.original.fechaCierre.slice(0, 10) > hoy
+                  ? "Disponible después de la Fecha de cierre de inscripción"
+                  : undefined,
+          }}
         />
       ),
     },
@@ -193,14 +229,17 @@ function GruposTable() {
     getRowId: (r) => r.id,
   })
   return (
-    <DataTable
-      table={table}
-      isPending={isPending}
-      isError={isError}
-      onRetry={refetch}
-      emptyMessage="Aún no hay grupos de admisión. Se crean solos al habilitar Inscripciones en un período académico."
-      errorMessage={error ? getErrorMessage(error) : undefined}
-    />
+    <>
+      <DataTable
+        table={table}
+        isPending={isPending}
+        isError={isError}
+        onRetry={refetch}
+        emptyMessage="Aún no hay grupos de admisión. Se crean solos al habilitar Inscripciones en un período académico."
+        errorMessage={error ? getErrorMessage(error) : undefined}
+      />
+      <ResultadoAdmisionDialog grupo={resultado} onOpenChange={(o) => !o && setResultado(null)} />
+    </>
   )
 }
 

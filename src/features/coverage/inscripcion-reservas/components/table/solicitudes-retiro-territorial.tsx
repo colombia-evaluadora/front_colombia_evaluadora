@@ -27,6 +27,7 @@ import {
   ArrowLeftIcon,
   EyeIcon,
   PersonRemoveIcon,
+  ProhibitIcon,
   RemoveCircleOutlineIcon,
   XIcon,
 } from "@/components/ui/icons"
@@ -42,6 +43,7 @@ import { coberturaInscritosRoute } from "@/router"
 import { MatriculaSelectField } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import {
   useCerrarSinRetiro,
+  useAnularMatriculaDestino,
   useRegistrarRetiro,
 } from "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
 import {
@@ -99,6 +101,16 @@ function motivoSinDecidir(s: SolicitudRetiro, puedeDecidir: boolean) {
   return "La solicitud ya fue decidida"
 }
 
+/** Por qué Anular matrícula del destino está inactiva (C.3.ET.SOL.1c/1d); undefined si se puede usar. */
+function motivoSinAnular(s: SolicitudRetiro, puedeDecidir: boolean) {
+  if (!puedeDecidir) return "Solo el Administrador territorial decide"
+  if (s.estado !== "POR_ANULAR_DESTINO") return "Solo con la solicitud Por anular en el destino"
+  const hoy = new Date().toISOString().slice(0, 10)
+  if (!s.anularDestinoVenceEl || s.anularDestinoVenceEl.slice(0, 10) >= hoy)
+    return "El destino todavía está dentro del plazo para anular"
+  return undefined
+}
+
 // --- Lista ------------------------------------------------------------------------
 
 type Filtros = { origen: string; solicitante: string; estado: string }
@@ -115,6 +127,7 @@ export function SolicitudesRetiroSeccion() {
   const ver = (id: number) => navigate({ search: (prev) => ({ ...prev, terrId: id }) })
   const puedeDecidir = usePuedeDecidir()
   const [registrar, setRegistrar] = useState<SolicitudRetiro | null>(null)
+  const [anular, setAnular] = useState<SolicitudRetiro | null>(null)
   const [cerrar, setCerrar] = useState<SolicitudRetiro | null>(null)
 
   const q = texto.trim().toLowerCase()
@@ -180,7 +193,7 @@ export function SolicitudesRetiroSeccion() {
     {
       id: "actions",
       enableHiding: false,
-      size: 3 * 32 + 8 + 16,
+      size: 4 * 32 + 12 + 16,
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => {
         const s = row.original
@@ -202,6 +215,12 @@ export function SolicitudesRetiroSeccion() {
               icono={<RemoveCircleOutlineIcon />}
               inactiva={motivoSinDecidir(s, puedeDecidir)}
               onClick={() => setCerrar(s)}
+            />
+            <AccionFila
+              etiqueta={`Anular matrícula del destino — ${s.estudiante}`}
+              icono={<ProhibitIcon />}
+              inactiva={motivoSinAnular(s, puedeDecidir)}
+              onClick={() => setAnular(s)}
             />
           </>
         )
@@ -293,6 +312,7 @@ export function SolicitudesRetiroSeccion() {
       <Paginas p={paginado} viewOptions={<DataTableViewOptions table={table} />} />
       <RegistrarRetiroDialog solicitud={registrar} onOpenChange={(o) => !o && setRegistrar(null)} />
       <CerrarSinRetiroDialog solicitud={cerrar} onOpenChange={(o) => !o && setCerrar(null)} />
+      <AnularDestinoDialog solicitud={anular} onOpenChange={(o) => !o && setAnular(null)} />
     </div>
   )
 }
@@ -439,6 +459,65 @@ export function SolicitudRetiroVista({ id }: { id: number }) {
         )}
       </TableScreenBody>
     </TableScreen>
+  )
+}
+
+/** Anular matrícula del destino (C.3.ET.SOL.1d): confirmación con el motivo Matrícula duplicada por solicitud de retiro. */
+function AnularDestinoDialog({
+  solicitud,
+  onOpenChange,
+}: {
+  solicitud: SolicitudRetiro | null
+  onOpenChange: (open: boolean) => void
+}) {
+  const anular = useAnularMatriculaDestino()
+  return (
+    <Dialog open={solicitud != null} onOpenChange={(o) => !anular.isPending && onOpenChange(o)}>
+      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Anular matrícula — {solicitud?.estudiante}</DialogTitle>
+          <DialogDescription className="sr-only">Anula la matrícula duplicada del destino.</DialogDescription>
+        </DialogHeader>
+        {solicitud && (
+          <>
+            <Ficha
+              columnas={1}
+              datos={[
+                ["Destino", solicitud.solicitanteDetalle],
+                ["Origen", solicitud.origenDetalle],
+                ["Motivo de anulación", "Matrícula duplicada por solicitud de retiro"],
+              ]}
+            />
+            <p className="text-sm">
+              El destino no anuló su matrícula dentro del plazo. La matrícula en {solicitud.solicitante} quedará
+              Anulada con sus registros, y la solicitud, Cerrada sin retiro. Ambos establecimientos serán avisados.
+            </p>
+          </>
+        )}
+        {anular.isError ? <p className="text-sm text-red">{getErrorMessage(anular.error)}</p> : null}
+        <DialogFooter>
+          <Button variant="outline" color="neutral" disabled={anular.isPending} onClick={() => onOpenChange(false)}>
+            <XIcon data-icon="inline-start" />
+            Cancelar
+          </Button>
+          <Button
+            color="destructive"
+            disabled={anular.isPending || !solicitud}
+            onClick={() =>
+              anular.mutate(solicitud?.id ?? 0, {
+                onSuccess: () => {
+                  toast.success(`Se anuló la matrícula de ${solicitud!.estudiante} en ${solicitud!.solicitante}.`)
+                  onOpenChange(false)
+                },
+              })
+            }
+          >
+            <ProhibitIcon data-icon="inline-start" />
+            Anular
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

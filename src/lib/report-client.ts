@@ -64,6 +64,7 @@ export type ReportKey =
   | "informes-actas-graduacion"
   | "informes-libro-actas"
   | "informes-certificados-culminacion"
+  | "reservas-cupo"
   | "informes-culminacion"
   | "informes-graduacion"
   | "informes"
