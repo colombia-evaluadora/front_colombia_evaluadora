@@ -31,10 +31,11 @@ import {
 import { usuarioDe } from "@/mocks/handlers/comunicaciones-elecciones"
 import type { DiariaRegistrarRequest } from "@/features/academic-management/asistencia/api/types/asistencia-diaria"
 
-// Registra la planilla diaria quien no es solo docente (Responsable de grupo, coordinación, administración).
+// Regla 115 (SSO fn_asistencia_diaria_puede_registrar): la registran el Responsable de grupo, el Supervisor
+// de sede y el Administrador del establecimiento; el Gestor, el docente y el Superadministrador solo consultan.
 function registraDiaria(request: Request): boolean {
   const roles = usuarioDe(request)?.roles ?? []
-  return !(roles.includes("CEVAL-DOCENTE") && !roles.includes("CEVAL-DIRECTOR_GRUPO"))
+  return ["CEVAL-DIRECTOR_GRUPO", "CEVAL-COORDINADOR", "CEVAL-RECTOR"].some((rol) => roles.includes(rol))
 }
 
 const error22023 =(message: string, status = 400) => HttpResponse.json({ status: "error", message }, { status })
