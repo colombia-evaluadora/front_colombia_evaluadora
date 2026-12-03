@@ -20,6 +20,11 @@ export interface FuncionarioListItem {
    * datos. El SSO manda documento, contacto, nacimiento, género, foto y dirección en `null`.
    */
   dataRestricted: boolean
+  /**
+   * E.3.FAC.1: el rol del usuario concede Restablecer segundo factor (menú FUNCIONARIOS_SEGUNDO_FACTOR), el
+   * funcionario lo tiene activo y no es uno mismo. Lo calcula `fn_fun_listar`.
+   */
+  canResetSecondFactor: boolean
 }
 
 export interface FuncionariosFilters {

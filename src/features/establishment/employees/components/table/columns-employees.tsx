@@ -1,17 +1,18 @@
 "use no memo"
 
-import type { ComponentProps, ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Link } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { EyeIcon, KeyIcon, PencilIcon, ShieldIcon } from "@/components/ui/icons"
 import { DataTableColumnHeader } from "@/components/data-table"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 
-import { ESTADO_FUNCIONARIO_BADGE, ESTADO_FUNCIONARIO_LABELS } from "@/features/establishment/employees/api/ui-mappings"
+import {
+  ESTADO_FUNCIONARIO_BADGE,
+  ESTADO_FUNCIONARIO_LABELS,
+} from "@/features/establishment/employees/api/ui-mappings"
 import type { FuncionarioListItem } from "@/features/establishment/employees/api/types/funcionario"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { SinAutorizacionBadge } from "@/features/establishment/employees/components/sin-autorizacion"
@@ -22,61 +23,58 @@ interface EmployeeColumnsOptions {
   onRestablecerSegundoFactor?: (employee: FuncionarioListItem) => void
 }
 
-function ActionButton({ label, children, ...rest }: { label: string; children: ReactNode } & ComponentProps<typeof Button>) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<Button variant="ghost" color="neutral" size="icon-sm" aria-label={label} {...rest} />}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  )
-}
+const ACCIONES_FUNCIONARIO = 4
 
+/**
+ * Acciones de la fila (E.3.LIS.2), con el componente común: Ver detalle primero y las que no aplican deshabilitadas,
+ * no ocultas (CLAUDE.md §13). «Restablecer segundo factor» (E.3.FAC.1) solo se habilita si el backend lo marca: rol
+ * con el permiso, segundo factor activo y no es uno mismo.
+ */
 function ActionsCell({
   employee,
   establishmentId,
   onRestablecerSegundoFactor,
 }: { employee: FuncionarioListItem } & EmployeeColumnsOptions) {
   const { puedeEditar } = useMenuPermission("FUNCIONARIOS")
+  const navigate = useNavigate()
   const search = { establecimiento: establishmentId ?? undefined }
 
   return (
-    <div className="flex items-center justify-end gap-1">
-      <ActionButton
-        label="Ver detalle"
-        render={<Link to={paths.app.establishments.officialDetail.getHref(employee.id)} search={search} />}
-        nativeButton={false}
-      >
-        <EyeIcon />
-      </ActionButton>
-      {puedeEditar ? (
-        <>
-          <ActionButton
-            label="Modificar"
-            render={<Link to={paths.app.establishments.officialEdit.getHref(employee.id)} search={search} />}
-            nativeButton={false}
-          >
-            <PencilIcon />
-          </ActionButton>
-          <ActionButton
-            label="Roles y permisos"
-            render={<Link to={paths.app.establishments.officialRoles.getHref(employee.id)} search={search} />}
-            nativeButton={false}
-          >
-            <ShieldIcon />
-          </ActionButton>
-          {/* E.3.FAC.1: solo a un funcionario activo (el inactivo no entra). */}
-          {employee.status === "A" && onRestablecerSegundoFactor ? (
-            <ActionButton label="Restablecer segundo factor" onClick={() => onRestablecerSegundoFactor(employee)}>
-              <KeyIcon />
-            </ActionButton>
-          ) : null}
-        </>
-      ) : null}
-    </div>
+    <AccionesFila
+      etiqueta={`Acciones del funcionario ${employee.name}`}
+      acciones={[
+        {
+          id: "ver",
+          label: "Ver detalle",
+          icon: <EyeIcon />,
+          onSelect: () =>
+            navigate({ to: paths.app.establishments.officialDetail.getHref(employee.id), search }),
+        },
+        {
+          id: "modificar",
+          label: "Modificar",
+          icon: <PencilIcon />,
+          onSelect: () =>
+            navigate({ to: paths.app.establishments.officialEdit.getHref(employee.id), search }),
+          disabled: !puedeEditar,
+        },
+        {
+          id: "roles",
+          label: "Roles y permisos",
+          icon: <ShieldIcon />,
+          onSelect: () =>
+            navigate({ to: paths.app.establishments.officialRoles.getHref(employee.id), search }),
+          disabled: !puedeEditar,
+        },
+        {
+          id: "segundo-factor",
+          label: "Restablecer segundo factor",
+          icon: <KeyIcon />,
+          onSelect: () => onRestablecerSegundoFactor?.(employee),
+          disabled: !employee.canResetSecondFactor || !onRestablecerSegundoFactor,
+        },
+      ]}
+    />
   )
 }
 
@@ -127,7 +125,9 @@ export function createColumns(options: EmployeeColumnsOptions): ColumnDef<Funcio
       meta: { label: "Designaciones" },
       enableSorting: false,
       header: ({ column }) => <DataTableColumnHeader column={column} title="Designaciones" />,
-      cell: ({ row }) => <div className="max-w-xs">{row.original.designations.join(", ") || "—"}</div>,
+      cell: ({ row }) => (
+        <div className="max-w-xs">{row.original.designations.join(", ") || "—"}</div>
+      ),
     },
     {
       accessorKey: "status",
@@ -135,15 +135,16 @@ export function createColumns(options: EmployeeColumnsOptions): ColumnDef<Funcio
       meta: { label: "Estado" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
       cell: ({ row }) => (
-        <Badge {...ESTADO_FUNCIONARIO_BADGE[row.original.status]}>{ESTADO_FUNCIONARIO_LABELS[row.original.status]}</Badge>
+        <Badge {...ESTADO_FUNCIONARIO_BADGE[row.original.status]}>
+          {ESTADO_FUNCIONARIO_LABELS[row.original.status]}
+        </Badge>
       ),
     },
     {
       id: "actions",
       enableHiding: false,
       enableSorting: false,
-      // Hasta 4 íconos de 36 px.
-      size: 4 * 36 + 16,
+      size: anchoAccionesFila(ACCIONES_FUNCIONARIO),
       cell: ({ row }) => <ActionsCell employee={row.original} {...options} />,
     },
   ]
