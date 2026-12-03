@@ -4,16 +4,6 @@ import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { Button } from "@/components/ui/button"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import {
   TableScreen,
   TableScreenBody,
   TableScreenFooter,
@@ -21,18 +11,17 @@ import {
   TableScreenTitle,
 } from "@/components/layout/table-screen"
 import { NotFoundPage } from "@/components/layout/not-found-page"
-import { CheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon } from "@/components/ui/icons"
 import { LoadingLabel } from "@/components/offline/loading-label"
 import { paths } from "@/config/paths"
 import { getErrorMessage, isNotFoundError } from "@/lib/api-client"
 
 import { useUnidadDetalleQuery } from "@/features/planeador/api/query/use-unidades-query"
 import { useUnidadReferenteQuery } from "@/features/planeador/api/query/use-unidad-referente-query"
-import { useUnidadActividadesQuery } from "@/features/planeador/api/query/use-unidad-actividades-query"
 import { useEditarUnidadSaga } from "@/features/planeador/offline/use-unidad-saga"
 import { SAGA_QUEUED_MESSAGE } from "@/features/planeador/offline/saga-messages"
 import { useOfflineWritable } from "@/lib/offline/outbox/hooks"
-import type { UnidadActividad } from "@/features/planeador/api/types/unidad-tematica"
+import { DialogCambioCalculoUnidad } from "@/features/planeador/components/dialogs/dialog-cambio-calculo-unidad"
 import {
   UnidadInfoGeneralFields,
   draftFromUnidad,
@@ -45,33 +34,16 @@ import {
   mensajeUnidadGuardada,
   useRotuloUnidad,
 } from "@/features/planeador/lib/unidad-instrumento-label"
-import {
-  ROTULO_ACTIVIDAD_FALLBACK,
-  rotuloEnMinuscula,
-} from "@/features/planeador/api/query/use-rotulo-actividad-query"
-import {
-  articuloIndefinidoRotulo,
-  pluralizarRotulo,
-  terminacionRotulo,
-} from "@/features/planeador/lib/rotulo-gramatica"
+import { rotuloEnMinuscula } from "@/features/planeador/api/query/use-rotulo-actividad-query"
 import { planeadorUnidadEditarRoute } from "@/router"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { esAjena } from "@/features/planeador/lib/docente-dueno"
 import {
   UNIDAD_ERRORES_MENSAJE,
+  campoDeErrorBackend,
   enfocarPrimerError,
   validarUnidadDraft,
 } from "@/features/planeador/lib/unidad-validaciones"
-
-/** Actividades sin peso para el método destino (Ponderado→ponderacion, Suma→notaMaxima; 0/null = sin capturar). */
-function actividadesSinPeso(
-  actividades: UnidadActividad[],
-  metodoDestino: UnidadDraft["metodoCalculo"],
-): UnidadActividad[] {
-  if (metodoDestino === "Ponderado") return actividades.filter((a) => !a.ponderacion)
-  if (metodoDestino === "Suma de puntos") return actividades.filter((a) => !a.notaMaxima)
-  return []
-}
 
 const FORM_ID = "editar-unidad-form"
 
@@ -123,36 +95,28 @@ function EditarUnidadPageContent({
   const [intentosEnvio, setIntentosEnvio] = useState(0)
   // Foto inicial del borrador para "dirty": draftFromUnidad deja enunciadosDba vacío y daría falso dirty.
   const [initialDraft, setInitialDraft] = useState<UnidadDraft | null>(null)
+  // Error del backend atribuido a un campo (R26 duplicado → Nombre); se limpia al editar.
+  const [errorServidor, setErrorServidor] = useState<{ id: string; mensaje: string } | null>(null)
+  // Forma de cálculo destino mientras el modal INF.4 espera la confirmación.
+  const [calculoPendiente, setCalculoPendiente] = useState<number | undefined>(undefined)
   const { notify } = useNotify()
   // ?instrumento= = pestaña de origen; sin él se resuelve por el referente de la unidad.
   const search = useSearch({ from: planeadorUnidadEditarRoute.id })
   const instrumento = useRotuloUnidad(unidad, search.instrumento)
   const instrumentoLower = rotuloEnMinuscula(instrumento)
-  // Rótulo de la actividad (Regla 13) para el aviso de cambio de método.
-  const rotuloActividad = unidad?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK
-  const rotuloActividadLower = rotuloEnMinuscula(rotuloActividad)
-  const rotuloActividadGenero = terminacionRotulo(rotuloActividad)
 
   // Sin "editar" en Planeador redirige al listado.
   const navigate = useNavigate()
   const { puedeEditar, isLoading: isLoadingPermiso } = usePlaneadorSoloLectura()
   useEffect(() => {
-    // Una unidad compartida de un colega no se edita (Regla 25).
-    if ((!isLoadingPermiso && !puedeEditar) || esAjena(unidad)) {
+    // Sin bandera `puede_modificar` del backend (o una unidad ajena) no se edita (Regla 25).
+    if ((!isLoadingPermiso && !puedeEditar) || esAjena(unidad) || unidad?.puedeModificar === false) {
       navigate({ to: paths.app.planeadorUnidades.getHref(), replace: true })
     }
   }, [isLoadingPermiso, puedeEditar, unidad, navigate])
 
   // unidad.enunciadosDba llega vacío (endpoint aparte); se precargan desde acá.
   const { data: referente, isPending: referentePending } = useUnidadReferenteQuery(unidad?.id)
-
-  // Avisar antes de guardar si al pasar de Promedio simple a Ponderado/Suma hay actividades sin peso.
-  const { data: actividadesVinculadas = [], isPending: actividadesPending } = useUnidadActividadesQuery(unidad?.id)
-  const [confirmacionCambioMetodo, setConfirmacionCambioMetodo] = useState<{
-    unidadId: number
-    data: ReturnType<typeof draftToPayload>
-    sinPeso: UnidadActividad[]
-  } | null>(null)
 
   // Saga de un paso (Fase 3 offline): al sincronizar verifica que la unidad no cambió (D-F3-4).
   const escritura = useOfflineWritable("Necesitas conexión para editar unidades en este equipo.")
@@ -162,6 +126,7 @@ function EditarUnidadPageContent({
       onClose(instrumento)
     },
     onSuccess: (result) => {
+      setCalculoPendiente(undefined)
       if (result.status === "error") {
         notify(result.message ?? `No se pudo actualizar ${articuloDefinido(instrumento)} ${instrumentoLower}.`, {
           variant: "error",
@@ -173,11 +138,22 @@ function EditarUnidadPageContent({
         result.actividadesAfectadas.length > 0
           ? ` Se convirtió el peso/puntaje de: ${result.actividadesAfectadas.map((a) => a.titulo).join(", ")}.`
           : ""
-      queueNotice(`${mensajeUnidadGuardada("actualizado", instrumento)}${avisoConversion}`)
+      // R18: textos del recálculo (ajuste y normalización) que devuelve el PUT.
+      const avisoCalculo = [result.mensajeAjuste, result.alertaNormalizacion]
+        .filter((texto): texto is string => Boolean(texto))
+        .map((texto) => ` ${texto}`)
+        .join("")
+      queueNotice(`${mensajeUnidadGuardada("actualizado", instrumento)}${avisoConversion}${avisoCalculo}`)
       onClose(instrumento)
     },
     // Usar el error real de la mutación, no un texto quemado.
     onError: (mensaje: string) => {
+      setCalculoPendiente(undefined)
+      const id = campoDeErrorBackend(mensaje)
+      if (id) {
+        setErrorServidor({ id, mensaje })
+        enfocarPrimerError({ [id]: mensaje })
+      }
       notify(mensaje, { variant: "error" })
     },
   })
@@ -196,6 +172,8 @@ function EditarUnidadPageContent({
   }, [initialDraft, unidad, referente, referentePending])
 
   const isDirty = current != null && initialDraft != null && JSON.stringify(current) !== JSON.stringify(initialDraft)
+  const erroresLocales = current ? validarUnidadDraft(current) : {}
+  const erroresVista = errorServidor ? { ...erroresLocales, [errorServidor.id]: errorServidor.mensaje } : erroresLocales
 
   return (
     <TableScreen>
@@ -206,11 +184,11 @@ function EditarUnidadPageContent({
             <Button
               color="neutral"
               size="sm"
-              variant="fill"
+              variant="outline"
               nativeButton={false}
               render={<Link to={paths.app.planeadorUnidades.getHref()} search={{ instrumento }} />}
             >
-              Cerrar
+              Cancelar
             </Button>
           }
         >
@@ -237,28 +215,18 @@ function EditarUnidadPageContent({
             onSubmit={(e) => {
               e.preventDefault()
               setIntentosEnvio((n) => n + 1)
-              const errores = validarUnidadDraft(current)
-              if (Object.keys(errores).length > 0) {
+              if (Object.keys(erroresLocales).length > 0) {
                 notify(UNIDAD_ERRORES_MENSAJE, { variant: "error" })
-                enfocarPrimerError(errores)
+                enfocarPrimerError(erroresLocales)
                 return
               }
-              const data = draftToPayload(current)
-              // Método anterior = el guardado en unidad; nuevo = el del form.
-              const metodoAnterior = unidad.metodoCalculo
-              const metodoNuevo = current.metodoCalculo
-              const cambiaDesdePromedioSimple =
-                metodoAnterior === "Promedio simple" && metodoNuevo !== "Promedio simple"
-
-              if (cambiaDesdePromedioSimple) {
-                const sinPeso = actividadesSinPeso(actividadesVinculadas, metodoNuevo)
-                if (sinPeso.length > 0) {
-                  setConfirmacionCambioMetodo({ unidadId: unidad.id, data, sinPeso })
-                  return
-                }
+              // R18: si cambia la forma de cálculo, el modal bloqueante muestra el efecto antes del PUT.
+              if (current.calculoId != null && unidad.calculoId != null && current.calculoId !== unidad.calculoId) {
+                setCalculoPendiente(current.calculoId)
+                return
               }
               // ENUNCIADOS en el PUT (sso V492) reemplaza la lista completa; no hace falta desvincular aparte.
-              updateMutation.mutate({ unidadId: unidad.id, data })
+              updateMutation.mutate({ unidadId: unidad.id, data: draftToPayload(current) })
             }}
           >
             <UnidadFormTabs
@@ -268,10 +236,13 @@ function EditarUnidadPageContent({
               infoGeneralContent={
                 <UnidadInfoGeneralFields
                   draft={current}
-                  onChange={(patch) => setDraft({ ...current, ...patch })}
+                  onChange={(patch) => {
+                    setErrorServidor(null)
+                    setDraft({ ...current, ...patch })
+                  }}
                   unidadId={unidad.id}
                   rotuloUnidad={instrumento}
-                  errores={validarUnidadDraft(current)}
+                  errores={erroresVista}
                   intentosEnvio={intentosEnvio}
                 />
               }
@@ -290,7 +261,7 @@ function EditarUnidadPageContent({
               color="primary"
               variant="fill"
               size="sm"
-              disabled={updateMutation.isPending || actividadesPending || escritura.disabled}
+              disabled={updateMutation.isPending || escritura.disabled}
               title={escritura.tooltip ?? undefined}
             >
               {updateMutation.isPending ? (
@@ -306,56 +277,15 @@ function EditarUnidadPageContent({
         )}
       </TableScreenFooter>
 
-      {/* Diálogo controlado: se abre desde el submit, sin AlertDialogTrigger. */}
-      <AlertDialog
-        open={confirmacionCambioMetodo != null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmacionCambioMetodo(null)
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{pluralizarRotulo(rotuloActividad)} sin peso capturado</AlertDialogTitle>
-            <AlertDialogDescription>
-              Al cambiar de &ldquo;Promedio simple&rdquo; a &ldquo;{confirmacionCambioMetodo?.data.metodoCalculo}
-              &rdquo;,{" "}
-              {confirmacionCambioMetodo && confirmacionCambioMetodo.sinPeso.length === 1
-                ? `${articuloDefinido(rotuloActividad)} siguiente ${rotuloActividadLower} vinculad${rotuloActividadGenero} no tiene`
-                : `${rotuloActividadGenero === "o" ? "los" : "las"} siguientes ${pluralizarRotulo(rotuloActividadLower)} vinculad${rotuloActividadGenero}s no tienen`}{" "}
-              {confirmacionCambioMetodo?.data.metodoCalculo === "Suma de puntos" ? "puntaje" : "ponderación"} capturado
-              y quedarán en 0 hasta que se edite cada {articuloIndefinidoRotulo(rotuloActividad) === "un" ? "uno" : "una"}:{" "}
-              <strong>{confirmacionCambioMetodo?.sinPeso.map((a) => a.nombre).join(", ")}</strong>. ¿Guardar de todas
-              formas?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="outline" color="neutral" disabled={updateMutation.isPending}>
-              <XIcon data-icon="inline-start" />
-              Volver a revisar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              color="primary"
-              disabled={updateMutation.isPending}
-              aria-busy={updateMutation.isPending}
-              onClick={() => {
-                if (!confirmacionCambioMetodo) return
-                updateMutation.mutate({
-                  unidadId: confirmacionCambioMetodo.unidadId,
-                  data: confirmacionCambioMetodo.data,
-                })
-                setConfirmacionCambioMetodo(null)
-              }}
-            >
-              {updateMutation.isPending ? (
-                <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-              ) : (
-                <CheckIcon data-icon="inline-start" />
-              )}
-              Guardar de todas formas
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {unidad && (
+        <DialogCambioCalculoUnidad
+          unidadId={unidad.id}
+          calculoId={calculoPendiente}
+          pending={updateMutation.isPending}
+          onCancel={() => setCalculoPendiente(undefined)}
+          onConfirm={() => current && updateMutation.mutate({ unidadId: unidad.id, data: draftToPayload(current) })}
+        />
+      )}
     </TableScreen>
   )
 }
