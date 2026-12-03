@@ -341,6 +341,14 @@ export function ParticipantesDialog({
                   }
                 />
                 {p.nombre}
+                {/* M.2.MOD.3: rol y quién reportó junto al nombre. */}
+                {(p.perfil || p.reporto) && (
+                  <span className="text-xs text-muted-foreground">
+                    ({[p.perfil ? p.perfil.charAt(0) + p.perfil.slice(1).toLowerCase() : null, p.reporto ? "reportó" : null]
+                      .filter(Boolean)
+                      .join(" · ")})
+                  </span>
+                )}
                 {yaSuspendido && <span className="text-xs text-muted-foreground">(ya suspendido)</span>}
                 {!suspendiendo && (
                   <Badge variant="soft" color="warning">

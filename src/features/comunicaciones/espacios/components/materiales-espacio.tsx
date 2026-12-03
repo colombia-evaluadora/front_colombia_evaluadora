@@ -2,7 +2,7 @@ import { FileTextIcon, ImageIcon, LinkIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
-import { descargarAdjunto } from "@/features/comunicaciones/chat/lib/archivo-adjunto"
+import { descargarAdjunto, pesoLegible } from "@/features/comunicaciones/chat/lib/archivo-adjunto"
 import { useMaterialesQuery } from "@/features/comunicaciones/espacios/api/query/use-espacios-query"
 import type { MaterialEspacio } from "@/features/comunicaciones/espacios/api/types"
 
@@ -31,7 +31,11 @@ export function MaterialesEspacio({ espacioId }: { espacioId: number }) {
           {materiales.map((m) => {
             const nombre = m.archivoNombre || m.descripcion || m.url || "Material"
             const Icono = m.url && !m.archivoId ? LinkIcon : IMAGEN.test(nombre) ? ImageIcon : FileTextIcon
-            const detalle = [m.url && !m.archivoId ? "Enlace" : formato(m), "desde Gestión Académica"]
+            const detalle = [
+              m.url && !m.archivoId ? "Enlace" : formato(m),
+              m.peso ? pesoLegible(m.peso) : null,
+              "desde Gestión Académica",
+            ]
               .filter(Boolean)
               .join(" · ")
             return (

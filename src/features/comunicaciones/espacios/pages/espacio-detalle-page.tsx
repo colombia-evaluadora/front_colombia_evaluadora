@@ -75,6 +75,7 @@ function TiraSilenciados({ detalle }: { detalle: EspacioDetalle }) {
 function Contenido({ id }: { id: number }) {
   const { data: detalle, isPending, isError } = useEspacioQuery(id)
   const [verHerramientas, setVerHerramientas] = useState(false)
+  const [pestana, setPestana] = useState<string | null>(null)
 
   if (isPending) return <Skeleton className="m-4 h-64" />
   if (isError || !detalle) {
@@ -138,8 +139,9 @@ function Contenido({ id }: { id: number }) {
         <p className="text-sm text-red">Silenciado: no puede escribir en este espacio.</p>
       )}
       <TiraSilenciados detalle={detalle} />
-      <BuscarEspacio espacioId={id} />
-      <Tabs defaultValue={visibles[0] ?? "MATERIALES"}>
+      <Tabs value={pestana ?? visibles[0] ?? "MATERIALES"} onValueChange={(v) => setPestana(String(v))}>
+        {/* M.3.CHA.3: la búsqueda va en la fila de las pestañas, a la derecha. */}
+        <div className="flex flex-wrap items-end justify-between gap-2">
         <TabsList>
           {visibles.map((h) => (
             <TabsTrigger key={h} value={h}>
@@ -148,6 +150,19 @@ function Contenido({ id }: { id: number }) {
           ))}
           <TabsTrigger value="MATERIALES">Materiales</TabsTrigger>
         </TabsList>
+        <BuscarEspacio
+          espacioId={id}
+          onIr={(h) => {
+            // Un resultado de equipo vive en la pestaña Equipos; los demás, en Chat o Foro.
+            setPestana(h.equipoId && visibles.includes("EQUIPOS") ? "EQUIPOS" : h.donde)
+            setTimeout(() => {
+              document
+                .getElementById(`participacion-${h.participacion.id}`)
+                ?.scrollIntoView({ behavior: "smooth", block: "center" })
+            }, 150)
+          }}
+        />
+        </div>
         {visibles.includes("CHAT") && (
           <TabsContent value="CHAT" className="space-y-3 pt-3">
             <EncabezadoHerramienta herramienta="Chat" detalle={detalle} />
