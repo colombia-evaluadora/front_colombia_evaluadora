@@ -130,7 +130,7 @@ function PlaneadorUnidadesPageContent() {
     filtered.find((u) => u.rotuloEjecucion)?.rotuloEjecucion ?? rotuloActividad,
   )
   // Sin forma de cálculo (Preescolar) la columna no se ofrece.
-  const conCalculo = filtered.some((u) => u.calculoDefinitiva)
+  const conCalculo = filtered.some((u) => u.calculoDefinitiva && u.enfoquePedagogico !== "Formativo")
 
   const [eliminando, setEliminando] = useState<UnidadTematica | null>(null)
 

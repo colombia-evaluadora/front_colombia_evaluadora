@@ -9,6 +9,7 @@ import type { UnidadTematica } from "@/features/planeador/api/types/unidad-temat
 import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-rotulo-actividad-query"
 import { usePestanasAsistente } from "@/features/assistant/lib/registro-ui"
 import { plegarTexto } from "@/features/assistant/lib/campos-ui"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 type UnidadFormTab = "general" | "rubricas" | "actividades"
 
@@ -115,12 +116,9 @@ export function UnidadFormTabs({
         <TabsTrigger value="actividades" disabled={!puedeEditarListas}>
           <span className="inline-flex items-center gap-1.5">
             <ClipboardCheckIcon data-icon="inline-start" />
-            {/* Rótulo real (Regla 13) — sin unidad todavía (alta) cae al
-                genérico, igual que `puedeEditarListas`. Siempre en
-                singular: el texto no es un dato controlado, concatenar "s"
-                a mano rompe con cualquiera que no termine en consonante
-                simple (ver "Actividads"). */}
-            {unidad?.rotuloEjecucion ?? rotuloActividad ?? ROTULO_ACTIVIDAD_FALLBACK}
+            {/* Rótulo real (Regla 13) en plural, como en el detalle; sin unidad
+                todavía (alta) cae al del borrador o al genérico. */}
+            {pluralizarRotulo(rotuloActividadVisible)}
           </span>
         </TabsTrigger>
       </TabsList>
