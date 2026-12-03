@@ -309,6 +309,7 @@ const UNIDAD_CREATE_URL = "/api/eval-col/planeador/unidades"
 const UNIDAD_UPDATE_URL = "/api/eval-col/planeador/unidades/:id"
 const UNIDAD_DELETE_URL = "/api/eval-col/planeador/unidades/:id"
 const UNIDAD_COLEGAS_URL = "/api/eval-col/planeador/unidades/:id/colegas"
+const UNIDAD_PROPIETARIO_URL = "/api/eval-col/planeador/unidades/:id/propietario"
 const SEDES_OPCIONES_URL = "/api/eval-col/planeador/sedes/opciones"
 const ROTULO_ACTIVIDAD_URL = "/api/eval-col/planeador/rotulo-actividad"
 
@@ -1926,6 +1927,24 @@ export const planeadorHandlers = [
       )
     }
     return HttpResponse.json({ status: "ok", unidad: updated })
+  }),
+
+  // Regla 27: `PUT /:id/propietario` (`fn_unidad_ceder`); el nuevo dueño debe ser un colega que la usa.
+  http.put(UNIDAD_PROPIETARIO_URL, async ({ params, request }) => {
+    await delay(250)
+    const id = Number(params.id)
+    const previa = unidadesTematicasDb.find((row) => row.id === id)
+    const { FK_TFUNCIONARIO } = (await request.json()) as { FK_TFUNCIONARIO?: number }
+    if (!previa || FK_TFUNCIONARIO == null || !cederUnidadMock(id, Number(FK_TFUNCIONARIO))) {
+      return HttpResponse.json(
+        { message: "No se puede ceder la unidad temática a ese docente: no la está usando" },
+        { status: 422 },
+      )
+    }
+    subirVersion("unidad", id)
+    return HttpResponse.json({
+      rows: [{ pk_tunidad: id, fk_tfuncionario: Number(FK_TFUNCIONARIO), propietario: "" }],
+    })
   }),
 
   // Regla 27: colegas a quienes ceder la unidad (`fn_unidad_colegas_listar`).

@@ -13,10 +13,8 @@ interface CederUnidadInput {
  * Regla 27: ceder una unidad a OTRO docente, para resolver el 409 que tira
  * `fn_unidad_validar_eliminable` cuando se intenta borrar una unidad con
  * actividades/criterios de otros docentes vinculados ("Ceda la unidad a uno
- * de ellos en lugar de eliminarla"). Es el mismo
- * `PUT /planeador/unidades/:id` parcial que edita la unidad (campo ausente
- * preserva lo existente — ver `update-unidad.ts`), mandando solo
- * `FK_TFUNCIONARIO`: `fn_unidad_validar_cesion` exige que el nuevo dueño ya
+ * de ellos en lugar de eliminarla"). Usa `PUT /planeador/unidades/:id/propietario`
+ * (`fn_unidad_ceder`) con `FK_TFUNCIONARIO`: la validación de la cesión exige que el nuevo dueño ya
  * tenga actividades/criterios propios en la unidad o dicte su
  * grado+asignatura, y tira 22023 (`isConflictError`/`getErrorMessage` lo
  * muestran tal cual) si no corresponde. El nuevo dueño sale de
@@ -24,7 +22,7 @@ interface CederUnidadInput {
  * buscador general. El mock modela el mismo contrato (`mocks/db/unidades-tematicas.ts`).
  */
 async function cederUnidad({ unidadId, nuevoFuncionarioId }: CederUnidadInput): Promise<void> {
-  await api.put(`/eval-col/planeador/unidades/${unidadId}`, { FK_TFUNCIONARIO: nuevoFuncionarioId })
+  await api.put(`/eval-col/planeador/unidades/${unidadId}/propietario`, { FK_TFUNCIONARIO: nuevoFuncionarioId })
 }
 
 interface UseCederUnidadOptions {

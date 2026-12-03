@@ -55,6 +55,16 @@ interface UnidadRealRow extends DocenteDuenoRow {
   instrumento_evaluacion?: string | null
   /** sso V488/V511 — Regla 13, ver `UnidadTematica.rotuloEjecucion`. */
   rotulo_ejecucion?: string
+  rotulo_area?: string
+  puede_modificar?: boolean
+  puede_eliminar?: boolean
+  puede_ceder?: boolean
+  puede_imprimir?: boolean
+  total_actividades_propias?: number
+  fecha_modificacion?: string
+  nota_maxima_pct?: number | null
+  nota_maxima?: number | null
+  formato_maximo?: number | null
   objetivos?: { pk: number; orden: number; descripcion: string }[]
   /** `titulo` (sso V492, `TUNIDAD_CONTENIDO.TITULO`) — `null`/ausente en
    *  secciones sin título (antes de V492, o guardadas sin uno). */
@@ -138,6 +148,17 @@ function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     instrumento: row.instrumento_evaluacion ?? undefined,
     instrumentoId: row.fk_tlv_instrumento_evaluacion ?? undefined,
     rotuloEjecucion: row.rotulo_ejecucion,
+    calculoDefinitiva: row.calculo_definitiva,
+    rotuloArea: row.rotulo_area,
+    puedeModificar: row.puede_modificar,
+    puedeEliminar: row.puede_eliminar,
+    puedeCeder: row.puede_ceder,
+    puedeImprimir: row.puede_imprimir,
+    totalActividadesPropias: row.total_actividades_propias,
+    fechaModificacion: row.fecha_modificacion,
+    notaMaximaPct: row.nota_maxima_pct,
+    notaMaxima: row.nota_maxima,
+    formatoMaximo: row.formato_maximo,
     ...toDocenteDueno({
       ...row,
       fk_tfuncionario_docente: row.fk_tfuncionario_docente ?? row.fk_tfuncionario,
