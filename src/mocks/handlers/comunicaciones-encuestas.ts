@@ -77,7 +77,10 @@ export const comunicacionesEncuestasHandlers = [
       usuarioId: i + 1,
       nombre: correo,
       opciones: opciones.filter((o) => ids.includes(o.id)).map((o) => o.texto),
+      fecha: new Date().toISOString() as string | null,
     }))
+    // Como comms-service: también quien todavía no responde (opciones vacías, sin fecha).
+    rows.push({ usuarioId: rows.length + 1, nombre: "Estudiante sin responder", opciones: [], fecha: null })
     return HttpResponse.json({ rows })
   }),
 
