@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
+import { esEnfoqueFormativo } from "@/features/planeador/lib/enfoque-formativo"
 import type { UnidadReferente } from "@/features/planeador/api/query/use-unidad-referente-query"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import { catalogoMeta } from "@/lib/offline/query-meta"
@@ -96,8 +97,7 @@ const SIN_REFERENTE: ReferenteCurricular = {
 
 function toReferente(row: ReferenteCurricularRow | undefined): ReferenteCurricular {
   if (!row) return SIN_REFERENTE
-  const esFormativo =
-    typeof row.es_evaluativo === "boolean" ? !row.es_evaluativo : row.enfoque_valor === "FORMATIVO"
+  const esFormativo = esEnfoqueFormativo(row)
   return {
     tieneReferente: true,
     esFormativo,

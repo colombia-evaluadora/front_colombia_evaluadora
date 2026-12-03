@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/features/planeador/components/forms/textarea-planeador"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 import { useReferenteCurricularQuery } from "@/features/planeador/api/query/use-referente-curricular-query"
@@ -266,7 +267,7 @@ export function CrearUnidadPopover({
               title={referenteNombre ?? "Derechos Básicos de Aprendizaje"}
               description={referenteDescripcion ?? "Selecciona los enunciados asociados."}
               // Nunca "Enunciados" fijo: en Preescolar el nivel 1 es "Propósito".
-              columnLabel={`${nivel1Etiqueta}s`}
+              columnLabel={pluralizarRotulo(nivel1Etiqueta)}
               items={enunciadosDba}
               options={enunciadosDisponibles}
               onChange={setEnunciadosDba}

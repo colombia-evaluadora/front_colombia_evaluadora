@@ -79,10 +79,13 @@ export async function updateUnidad(
     DESCRIPCION: data.descripcion,
     OBJETIVOS: data.objetivos,
     ...contenidosABody(data.contenidos),
-    FK_TLV_CALCULO_DEFINITIVA: data.calculoId ?? (await resolveCalculoDefinitivaId(data.metodoCalculo)),
   }
-  const ponderacion = notaMaximaAPct(data)
-  if (ponderacion != null) body.PONDERACION = ponderacion
+  // Formativo (Preescolar) no tiene forma de cálculo ni nota máxima: no se envían.
+  if (data.enfoquePedagogico !== "Formativo") {
+    body.FK_TLV_CALCULO_DEFINITIVA = data.calculoId ?? (await resolveCalculoDefinitivaId(data.metodoCalculo))
+    const ponderacion = notaMaximaAPct(data)
+    if (ponderacion != null) body.PONDERACION = ponderacion
+  }
   if (data.gradoId != null) body.FK_TGRADO = data.gradoId
   if (data.asignaturaId != null) body.FK_TASIGNATURA = data.asignaturaId
   // Sin `FK_TLV_INSTRUMENTO_EVALUACION`: el instrumento se deriva de las actividades.

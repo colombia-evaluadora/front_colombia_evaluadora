@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
+import { esEnfoqueFormativo } from "@/features/planeador/lib/enfoque-formativo"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import { TTL_OFFLINE, offlineMeta } from "@/lib/offline/query-meta"
 
@@ -137,8 +138,7 @@ function toUnidadReferente(row: UnidadReferenteRow | undefined): UnidadReferente
   // `es_evaluativo` — quedarse solo con `enfoque_valor` dejaba `esFormativo`
   // en `false` para esas respuestas y el "¿Es evaluación sumativa?" nunca
   // se bloqueaba ni se autocorregía.
-  const esFormativo =
-    typeof row!.es_evaluativo === "boolean" ? !row!.es_evaluativo : row!.enfoque_valor === "FORMATIVO"
+  const esFormativo = esEnfoqueFormativo(row!)
   return {
     tieneReferente: true,
     esFormativo,

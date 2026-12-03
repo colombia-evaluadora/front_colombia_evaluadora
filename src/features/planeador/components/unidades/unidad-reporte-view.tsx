@@ -11,6 +11,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
 
 import { useUnidadReporteQuery, type UnidadReporte } from "@/features/planeador/api/query/use-unidad-reporte-query"
+import { useUnidadReferenteQuery } from "@/features/planeador/api/query/use-unidad-referente-query"
 import { toUnidadTematica, type UnidadRealRow } from "@/features/planeador/api/query/use-unidades-query"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import { formatDate } from "@/features/academic-management/commons/utils/fechas"
@@ -176,6 +177,7 @@ export function UnidadReporteView({ unidadId, rotuloUnidad, rotuloEjecucionPlura
         {isError && <p className="text-red py-12 text-center text-sm">{getErrorMessage(error)}</p>}
         {reporte && (
           <Hoja
+            unidadId={unidadId}
             reporte={reporte}
             rotuloUnidad={rotuloUnidad}
             rotuloEjecucionPlural={rotuloEjecucionPlural}
@@ -190,12 +192,14 @@ export function UnidadReporteView({ unidadId, rotuloUnidad, rotuloEjecucionPlura
 }
 
 function Hoja({
+  unidadId,
   reporte,
   rotuloUnidad,
   rotuloEjecucionPlural,
   generadoPor,
   generado,
 }: {
+  unidadId: number
   reporte: UnidadReporte
   rotuloUnidad: string
   rotuloEjecucionPlural: string
@@ -210,7 +214,9 @@ function Hoja({
   const membrete = (reporte.membrete ?? {}) as ReporteMembrete
   const inicio = reporte.inicioPlaneacion as string | null | undefined
   const cierre = reporte.cierrePlaneacion as string | null | undefined
-  const esFormativo = unidad.calculoDefinitiva === "" || unidad.calculoDefinitiva == null
+  // Misma fuente que el detalle y la ficha: el referente de la unidad.
+  const { data: referenteUnidad } = useUnidadReferenteQuery(unidadId)
+  const esFormativo = referenteUnidad?.esFormativo ?? false
   const muestraPeso = !esFormativo && actividades.some((a) => a.peso != null || a.puntaje != null)
   const nombresNiveles = criterios[0]?.niveles ?? []
   const propietario = unidad.docenteNombre ? formatPersonShort(unidad.docenteNombre) : ""

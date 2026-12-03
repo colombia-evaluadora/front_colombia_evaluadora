@@ -22,6 +22,7 @@ import { InfoIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 
 import { useReferenteCurricularQuery } from "@/features/planeador/api/query/use-referente-curricular-query"
+import { useUnidadReferenteQuery } from "@/features/planeador/api/query/use-unidad-referente-query"
 import {
   useUnidadOpcionesCalculoQuery,
   useUnidadOpcionesCrearQuery,
@@ -169,9 +170,14 @@ export function draftToPayload(draft: UnidadDraft): UnidadInfoGeneral {
 function useEnfoquePedagogicoDerivado(
   gradoId: number | undefined,
   asignaturaId: number | undefined,
+  unidadId?: number,
 ): EnfoquePedagogico {
   const { data: referente } = useReferenteCurricularQuery(gradoId, asignaturaId)
-  return referente?.esFormativo ? "Formativo" : "Evaluativo"
+  // Editando, mientras el par Grado+Asignatura no resuelve, manda el referente de la unidad guardada
+  // (misma fuente que el detalle), para no pintar Nota máxima/Forma de cálculo/Rúbricas un instante.
+  const { data: referenteUnidad } = useUnidadReferenteQuery(unidadId)
+  const esFormativo = referente?.tieneReferente ? referente.esFormativo : (referenteUnidad?.esFormativo ?? false)
+  return esFormativo ? "Formativo" : "Evaluativo"
 }
 
 /**
@@ -249,7 +255,7 @@ export function UnidadInfoGeneralFields({
     draft.formatoMaximo ??
     null
   const gradoBase = draft.gradoId ?? grados[0]?.id
-  const enfoqueDerivado = useEnfoquePedagogicoDerivado(gradoBase, draft.asignaturaId)
+  const enfoqueDerivado = useEnfoquePedagogicoDerivado(gradoBase, draft.asignaturaId, unidadId)
   // Rótulo real (Regla 13) — mismo criterio que `enfoqueDerivado`/
   // `subjectLabel`: con `tab`, cualquiera de `tab.grados` ya resuelve el
   // mismo referente mientras no haya un grado puntual elegido.
@@ -527,7 +533,7 @@ export function UnidadInfoGeneralFields({
         // Nunca el literal fijo "Enunciados": este mismo picker se usa para
         // Preescolar, donde el nivel 1 real es "Propósito", no "Enunciado"
         // (ver el comentario de `nivel1Etiqueta` en `use-enunciados-dba.ts`).
-        columnLabel={`${nivel1Etiqueta}s`}
+        columnLabel={pluralizarRotulo(nivel1Etiqueta)}
         items={draft.enunciadosDba}
         options={enunciadosDisponibles}
         onChange={(enunciadosDba) => onChange({ enunciadosDba })}
