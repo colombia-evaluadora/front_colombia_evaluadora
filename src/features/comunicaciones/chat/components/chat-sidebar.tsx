@@ -800,6 +800,7 @@ function ItemConversacion({
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-baseline gap-2">
               <span className="min-w-0 flex-1 truncate">{tituloConversacion(c)}</span>
+              {!hilo && (
               <time
                 dateTime={c.ultimoMensaje.enviadoEn}
                 className={cn(
@@ -809,17 +810,25 @@ function ItemConversacion({
               >
                 {horaVistaPrevia(c.ultimoMensaje.enviadoEn)}
               </time>
+              )}
             </span>
             <span
               className={cn(
-                "truncate text-xs",
+                "flex min-w-0 items-baseline gap-2 text-xs",
                 activa ? "text-primary-foreground/80" : conPendientes ? "text-foreground" : "text-muted-foreground",
                 !conPendientes && "font-normal",
               )}
             >
               {/* Con asunto (M.2.BAN.1): "N. Silva · 10:42" / "Grupo · 3 · Ayer" y luego la vista previa. */}
-              {/* Hilo con acudientes (4.5): "Grupo · N acudientes"; la hora va arriba. */}
-              {contexto ? `${contexto} · ${lineaVistaPrevia(c)}` : lineaVistaPrevia(c)}
+              <span className="min-w-0 flex-1 truncate">
+                {contexto ? `${contexto} · ${lineaVistaPrevia(c)}` : lineaVistaPrevia(c)}
+              </span>
+              {/* Hilo con acudientes (M.2.HIL.1): la hora va al final de esta línea, no arriba. */}
+              {hilo && (
+                <time dateTime={c.ultimoMensaje.enviadoEn} className="shrink-0 text-[11px]">
+                  {horaVistaPrevia(c.ultimoMensaje.enviadoEn)}
+                </time>
+              )}
             </span>
           </span>
         ) : (
