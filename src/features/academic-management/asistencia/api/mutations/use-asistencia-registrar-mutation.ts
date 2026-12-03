@@ -37,6 +37,8 @@ interface RegistrarResponse {
   registros_afectados: number
   /** Regla 75: en período no calificable no se escribe; vienen las solicitudes abiertas. */
   solicitudes_pendientes?: number[]
+  /** Sección 7: PKs de las actividades que la sincronización (Regla 75) dejó en No asistido. */
+  actividades_no_asistido?: number[]
 }
 
 export interface RegistrarResultado {
@@ -44,6 +46,8 @@ export interface RegistrarResultado {
   afectados: number
   /** Solicitudes abiertas; vacío = se guardó directo. */
   pendientes: number[]
+  /** Actividades marcadas No asistido (PKs, para unir las de varias llamadas). */
+  actividades: number[]
   /** `true` = quedó en la outbox (sin conexión); se enviará al reconectar. */
   queued?: boolean
 }
@@ -83,9 +87,13 @@ async function sendRegistrar(payload: RegistrarPayload, ctx: SendCtx): Promise<R
     { ...payload, REGISTROS },
     { headers: outboxHeaders(ctx), background: ctx.background },
   )
-  if (typeof raw === "number") return { afectados: raw, pendientes: [] }
+  if (typeof raw === "number") return { afectados: raw, pendientes: [], actividades: [] }
   const fila = Array.isArray(raw) ? raw[0] : raw
-  return { afectados: Number(fila?.registros_afectados ?? 0), pendientes: fila?.solicitudes_pendientes ?? [] }
+  return {
+    afectados: Number(fila?.registros_afectados ?? 0),
+    pendientes: fila?.solicitudes_pendientes ?? [],
+    actividades: (fila?.actividades_no_asistido ?? []).map(Number),
+  }
 }
 
 const ASISTENCIA_KEYS = [["asistencia"], planeadorKeys.planilla.calificaciones.all, ["planeador", "actividad"]] as const
@@ -164,7 +172,7 @@ export async function registrarAsistencia({ versiones, ...body }: RegistrarInput
   // "Marcar todos" depende del estado del servidor al sincronizar (P17): sin optimista.
   const kind = body.MARCAR_TODOS && !REGISTROS?.length ? "asistencia.marcar-todos" : "asistencia.registrar"
   const outcome = await runOrQueue<RegistrarPayload, RegistrarResultado>(kind, { ...body, REGISTROS }, { files })
-  return outcome.queued ? { afectados: 0, pendientes: [], queued: true } : outcome.result
+  return outcome.queued ? { afectados: 0, pendientes: [], actividades: [], queued: true } : outcome.result
 }
 
 /** Una sola recarga de asistencia y planeador; para lotes que llaman las funciones directas. */

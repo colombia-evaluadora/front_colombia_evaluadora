@@ -33,8 +33,16 @@ interface EditarAsistenciaInput {
 export interface EditarResultado {
   /** Solicitudes abiertas (Regla 75); vacío = se aplicó directo. */
   pendientes: number[]
+  /** Actividades marcadas No asistido (PKs). */
+  actividades: number[]
   /** Alguna edición quedó en la outbox. */
   queued: boolean
+}
+
+/** Lo que devuelve el envío de una corrección. */
+interface EditarSalida {
+  pendientes: number[]
+  actividades: number[]
 }
 
 /** Una op por registro (pk): nunca un `Promise.all` del que no se sabe qué entró (B11). */
@@ -65,10 +73,11 @@ registerOutboxHandler<EditarPayload>({
       },
       { headers: outboxHeaders(ctx), background: ctx.background },
     )
-    return (Array.isArray(raw) ? raw[0] : raw)?.solicitudes_pendientes ?? []
+    const fila = Array.isArray(raw) ? raw[0] : raw
+    return { pendientes: fila?.solicitudes_pendientes ?? [], actividades: (fila?.actividades_no_asistido ?? []).map(Number) }
   },
   upload: (file, background) => subirSoporte(file, background),
-  noteOf: (r) => ((r as number[])?.length ? PERIODO_SOLICITUD_NOTE : null),
+  noteOf: (r) => ((r as EditarSalida)?.pendientes?.length ? PERIODO_SOLICITUD_NOTE : null),
   invalidates: () => [["asistencia"], planeadorKeys.planilla.calificaciones.all, ["planeador", "actividad"]],
   rebase: (p, conflict) => ({ ...p, baseVersion: conflict.serverVersion ?? p.baseVersion }),
   describe: (p) => ({
@@ -82,17 +91,21 @@ export async function editarAsistencia({ pks, body, versiones }: EditarAsistenci
   const file = body.SOPORTE_ARCHIVO instanceof File ? body.SOPORTE_ARCHIVO : null
   const soporte = file ? "soporte" : (body.SOPORTE_ARCHIVO as number | undefined)
   const pendientes: number[] = []
+  const actividades: number[] = []
   let queued = false
   for (const pk of pks) {
-    const outcome = await runOrQueue<EditarPayload, number[]>(
+    const outcome = await runOrQueue<EditarPayload, EditarSalida>(
       "asistencia.editar",
       { pk, body: { ...body, SOPORTE_ARCHIVO: soporte }, baseVersion: versiones?.[pk] ?? null },
       { files: file ? { soporte: file } : {} },
     )
     if (outcome.queued) queued = true
-    else pendientes.push(...outcome.result)
+    else {
+      pendientes.push(...outcome.result.pendientes)
+      actividades.push(...outcome.result.actividades)
+    }
   }
-  return { pendientes, queued }
+  return { pendientes, actividades, queued }
 }
 
 export function useAsistenciaEditarMutation({

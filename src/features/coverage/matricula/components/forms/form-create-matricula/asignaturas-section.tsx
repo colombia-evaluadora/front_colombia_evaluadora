@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@/lib/api-client"
 import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -36,6 +37,11 @@ interface AsignaturasSectionProps {
   isLoading?: boolean
   estudiante?: string
   disabled?: boolean
+  /**
+   * Editar matrícula (C.1.EDI.1e): Matricular y Desmatricular se guardan en el momento, sin esperar
+   * a Guardar. Sin esta prop (Agregar) los cambios viajan con la matrícula.
+   */
+  onGuardarFila?: (asignatura: MatriculaAsignatura, matriculada: boolean) => Promise<void>
 }
 
 function Bloqueado({ motivo }: { motivo: string }) {
@@ -53,7 +59,7 @@ function Bloqueado({ motivo }: { motivo: string }) {
  * Bloque 15 (informe 2.15): asignaturas del plan de estudio del grado. Las
  * obligatorias no se desmatriculan (Regla 22) ni las que ya tienen notas; con
  * media técnica externa se marca cuáles se cursan afuera (Regla 41). Los
- * cambios se guardan junto con la matrícula, no fila por fila.
+ * cambios se guardan junto con la matrícula al agregarla; al editarla, fila por fila.
  */
 export function MatriculaAsignaturasSection({
   asignaturas,
@@ -65,7 +71,26 @@ export function MatriculaAsignaturasSection({
   isLoading = false,
   estudiante,
   disabled = false,
+  onGuardarFila,
 }: AsignaturasSectionProps) {
+  const [guardando, setGuardando] = useState<number | string | null>(null)
+
+  async function guardarFila(asignatura: MatriculaAsignatura, matriculada: boolean) {
+    if (!onGuardarFila) {
+      cambiar(asignatura, matriculada ? { matriculada } : { matriculada, externa: false })
+      if (matriculada) notify(`${asignatura.nombre} matriculada.`)
+      return
+    }
+    setGuardando(asignatura.id)
+    try {
+      await onGuardarFila(asignatura, matriculada)
+      notify(matriculada ? `Se matriculó ${asignatura.nombre}.` : `Se desmatriculó ${asignatura.nombre}.`)
+    } catch (err) {
+      notify(getErrorMessage(err), { variant: "error" })
+    } finally {
+      setGuardando(null)
+    }
+  }
   const [porDesmatricular, setPorDesmatricular] = useState<MatriculaAsignatura | null>(null)
   const [conRegistros, setConRegistros] = useState<MatriculaAsignatura | null>(null)
   const { notify } = useNotify()
@@ -179,7 +204,7 @@ export function MatriculaAsignaturasSection({
                                   color="neutral"
                                   size="icon-sm"
                                   aria-label={`Desmatricular ${fila.nombre}`}
-                                  disabled={disabled || !puedeDesmatricular}
+                                  disabled={disabled || !puedeDesmatricular || guardando != null}
                                   onClick={() =>
                                     fila.tieneRegistros ? setConRegistros(original) : setPorDesmatricular(original)
                                   }
@@ -202,11 +227,8 @@ export function MatriculaAsignaturasSection({
                                   color="neutral"
                                   size="icon-sm"
                                   aria-label={`Matricular ${fila.nombre}`}
-                                  disabled={disabled}
-                                  onClick={() => {
-                                    cambiar(original, { matriculada: true })
-                                    notify(`${fila.nombre} matriculada.`)
-                                  }}
+                                  disabled={disabled || guardando != null}
+                                  onClick={() => void guardarFila(original, true)}
                                 />
                               }
                             >
@@ -238,7 +260,7 @@ export function MatriculaAsignaturasSection({
             <AlertDialogAction
               color="destructive"
               onClick={() => {
-                if (porDesmatricular) cambiar(porDesmatricular, { matriculada: false, externa: false })
+                if (porDesmatricular) void guardarFila(porDesmatricular, false)
                 setPorDesmatricular(null)
               }}
             >

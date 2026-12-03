@@ -49,6 +49,8 @@ export type ReportKey =
   | "informes-cupos"
   | "informes-reservas-confirmar"
   | "informes-traslados"
+  | "territorial-seguimiento-reservas"
+  | "territorial-seguimiento-traslados"
   | "informes-inscripciones"
   | "informes-demanda"
   | "informes-edades"

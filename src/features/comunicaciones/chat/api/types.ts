@@ -425,6 +425,8 @@ export interface Encuesta {
   yaRespondi: boolean
   // Puede responder: el creador solo si se eligió como participante (QA 78). Opcional: el mock no lo manda.
   habilitado?: boolean
+  // El docente la cerró antes de su fecha (M.3.HER.5). Opcional: backend anterior.
+  cerradaPorDocente?: boolean
 }
 
 // Persona del colegio que se puede añadir a un canal.

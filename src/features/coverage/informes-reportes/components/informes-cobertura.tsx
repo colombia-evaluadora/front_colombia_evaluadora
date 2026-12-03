@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
 
 import {
+  useDemandaContextoQuery,
   useGruposAdmisionQuery,
   useListaCoberturaQuery,
   useListaSorteoQuery,
@@ -182,11 +183,16 @@ export function InformeInscripciones({ encabezado }: { encabezado: ReactNode }) 
 
 /** Demanda no atendida (C.4.COB.6; Regla 50). */
 export function InformeDemanda({ encabezado }: { encabezado: ReactNode }) {
+  const { data: contexto } = useDemandaContextoQuery()
   return (
     <Resumen
       encabezado={encabezado}
       informe="demanda"
-      vacio="No hay demanda no atendida con estos filtros: la redistribución es solo del circuito oficial."
+      vacio={
+        contexto?.soloNoOficial
+          ? "Su establecimiento es del circuito no oficial: la redistribución es solo del circuito oficial, así que no tiene demanda no atendida."
+          : "No hay demanda no atendida con estos filtros."
+      }
       columnas={[
         { key: "grado", label: "Grado" },
         { key: "modalidad", label: "Modalidad" },

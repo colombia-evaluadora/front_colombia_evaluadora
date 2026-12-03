@@ -799,6 +799,15 @@ function MatriculaEditPageContent() {
                 isLoading={asignaturasQuery.isPending}
                 estudiante={`${values.student.firstName} ${values.student.lastName}`}
                 disabled={data.matricula.status !== "Cursando"}
+                onGuardarFila={async (asignatura, matriculada) => {
+                  // Solo esa fila, con la media técnica guardada (no la que se esté editando).
+                  const academic = inicial?.academic ?? values.academic
+                  await saveAsignaturas.mutateAsync({
+                    matriculaId,
+                    academic,
+                    cambios: { [asignatura.id]: { matriculada, externa: matriculada && asignatura.externa } },
+                  })
+                }}
               />
               {corrigiendo ? (
                 <DialogCorregirIdentidadEstudiante
