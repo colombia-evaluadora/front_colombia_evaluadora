@@ -126,6 +126,8 @@ export interface RosterEstudiante {
 export interface AsistenciaEditarResponse {
   pk_tasistencia: number
   solicitudes_pendientes: number[]
+  /** Sección 7: PKs de las actividades que la corrección dejó en No asistido (Regla 75). */
+  actividades_no_asistido?: number[]
 }
 
 /** JSON de `valor_anterior` / `valor_propuesto` (fn_asistencia_correccion_solicitar_interno, V496.19). */

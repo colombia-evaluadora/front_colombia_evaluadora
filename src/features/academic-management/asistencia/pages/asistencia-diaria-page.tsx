@@ -399,7 +399,7 @@ function PlanillaDiaria({
               isPending={planilla.isPending && params != null}
               isError={planilla.isError}
               onRetry={planilla.refetch}
-              emptyMessage="Este grupo no tiene estudiantes."
+              emptyMessage={`No hay estudiantes en estado Cursando en ${etiqueta}.`}
               errorMessage={planilla.error ? getErrorMessage(planilla.error) : undefined}
               cellClassName="py-2"
             />
