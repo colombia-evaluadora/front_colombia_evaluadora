@@ -456,6 +456,18 @@ export function useGenerarConstancias() {
 /* Carné estudiantil (Sección 2.18, Regla 61): solo Cursando; individual o en lote. */
 
 /** Cuántas de la selección no tienen foto: su carné sale con una silueta. */
+/** Si el establecimiento numera la constancia de estudio (Configuración de Reportes): solo entonces hay borrador (C.1.DOC.2a). */
+export function useConstanciaConfiguracionQuery() {
+  return useQuery({
+    queryKey: [...matriculaKeys.all, "constancias-configuracion"],
+    queryFn: async () => {
+      const [row] = await evalCol.getRows<{ numeracion: boolean }>(`${BASE}/constancias/configuracion`)
+      return { numeracion: Boolean(row?.numeracion) }
+    },
+    staleTime: 5 * 60_000,
+  })
+}
+
 export function usePreviaCarnesQuery(matriculaIds: string[]) {
   return useQuery({
     queryKey: [...matriculaKeys.all, "carnes-previa", matriculaIds],
