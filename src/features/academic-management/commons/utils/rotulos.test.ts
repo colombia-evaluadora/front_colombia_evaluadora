@@ -8,7 +8,7 @@ import {
   generoRotulo,
   pluralizarRotulo,
   terminacionRotulo,
-} from "@/features/planeador/lib/rotulo-gramatica"
+} from "@/features/academic-management/commons/utils/rotulos"
 
 /**
  * Los rótulos salen del referente curricular (texto libre). Los casos de

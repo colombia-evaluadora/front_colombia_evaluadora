@@ -83,7 +83,7 @@ Verificados por sus exportaciones y por las llamadas HTTP con grep. No se leyó 
 - `hooks/use-toggle-reference.tsx`: activar/inactivar con confirmación y, al activar, consulta de conflicto.
 - `utils/catalogs.ts`: catálogos y `esEnfoqueFormativo` (fuerza Cualitativa).
 - `utils/form-errors.ts`: ids de campo, foco al primer error y mapeo de 22023/23505 a campo.
-- `utils/format-person.ts`: formateador «C. Gonzalez» (ver decisiones pendientes).
+- `commons/utils/persona.ts`: formateador «C. Gonzalez» (ver decisiones pendientes).
 - `utils/high-impact-alerts.ts`: qué cambios disparan el modal de impacto.
 - `utils/plural-label.ts`: pluralización de rótulos personalizados.
 
@@ -111,7 +111,7 @@ Entorno: Vite con `VITE_APP_ENABLE_API_MOCKING=inactive` (contra `sso-postgres` 
 
 1. **Filtro de Área (GES.2) sin probar en pantalla:** local no tiene áreas oficiales. Suposición: el filtro aparece solo si el referente tiene áreas.
 2. **Colores de Badge de Enfoque:** elegidos sin guía de la spec (`columns.tsx`, `enfoqueBadgeColor`). Suposición: provisional hasta validar con diseño.
-3. **Formateador de personas (`utils/format-person.ts`):** asume «nombres apellidos» desde un solo texto (4 o más palabras: dos nombres y dos apellidos). Nombres con tres palabras o partículas pueden salir mal. Suposición: el backend manda el nombre completo en un texto.
+3. **Formateador de personas (`commons/utils/persona.ts`):** asume «nombres apellidos» desde un solo texto (4 o más palabras: dos nombres y dos apellidos). Nombres con tres palabras o partículas pueden salir mal. Suposición: el backend manda el nombre completo en un texto.
 
 ## Bitácora
 

@@ -24,7 +24,8 @@ import {
 import { PlusCircleIcon, SpinnerIcon } from "@/components/ui/icons"
 import type { MetodoCalculo } from "@/features/planeador/api/types/unidad-tematica"
 import { TEXTAREA_OUTLINED } from "@/features/planeador/components/forms/form-editar-actividad/constants"
-import { UNIDAD_LIMITES, validarTexto } from "@/features/planeador/lib/unidad-validaciones"
+import { validarTexto } from "@/features/academic-management/commons/utils/errores-backend"
+import { UNIDAD_LIMITES } from "@/features/planeador/lib/unidad-validaciones"
 
 /**
  * Mismas reglas que el form completo de la unidad (`validarUnidadDraft`):

@@ -50,7 +50,7 @@ import type {
   FilaInformeImportacion,
 } from "@/features/planeador/api/types/actividad-intercambio"
 import { statusToEstadoDerivado } from "@/features/planeador/lib/estado-derivado"
-import { parseLocalDate, toDateOnly } from "@/features/planeador/lib/format-date"
+import { parseLocalDate, toDateOnly } from "@/features/academic-management/commons/utils/fechas"
 import { hashString } from "@/mocks/handlers/planeador/docentes"
 import { editableFila, rechazoNoEditable } from "@/mocks/handlers/_planeador-regla37"
 import { grupoIdDe } from "@/mocks/db/planilla"

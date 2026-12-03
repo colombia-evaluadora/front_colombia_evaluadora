@@ -38,7 +38,7 @@ import { useCalificacionesQuery } from "@/features/planeador/api/query/use-calif
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 import type { CalificacionEstudiante, EstadoAsistencia } from "@/features/planeador/api/types/calificacion"
 import { bloqueoCalificar, itemsPonderables, porcentajeFinal, tieneResultadoReal } from "@/features/planeador/api/types/calificacion"
-import { formatDate, todayDateOnly } from "@/features/planeador/lib/format-date"
+import { formatDate, todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
 import { DialogCalificarActividad } from "@/features/planeador/components/dialogs/dialog-calificar-actividad"
 import { CeldaObservacionTrigger } from "@/features/planeador/components/planilla/celda-observacion-trigger"
 import { esActividadFormativa } from "@/features/planeador/lib/actividad-formativa"

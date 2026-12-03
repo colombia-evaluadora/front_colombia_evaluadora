@@ -1,4 +1,4 @@
-import { plainTextInvalidChars } from "@/lib/text-input"
+import { validarTexto } from "@/features/academic-management/commons/utils/errores-backend"
 import type { UnidadInfoGeneral } from "@/features/planeador/api/mutations/update-unidad"
 
 /**
@@ -39,40 +39,6 @@ export const unidadCampoId = {
 } as const
 
 export type UnidadErrores = Record<string, string>
-
-function mensajeCaracteres(campo: string, invalidos: string[], puntuacion: boolean): string {
-  const lista = invalidos.map((c) => (c.trim() ? `"${c}"` : "salto o tabulación")).join(" ")
-  const extra = puntuacion ? ", además de . , : ; ¿ ? ¡ ! ( )" : ""
-  return `${campo} solo admite letras (con tilde, diéresis o ñ), números, espacios, guiones y apóstrofos${extra}. Quita: ${lista}`
-}
-
-/**
- * Valida un texto: vacío (si es obligatorio), largo máximo y caracteres
- * permitidos. `puntuacion` (por defecto sí) admite además . , : ; ¿ ? ¡ ! ( );
- * solo el nombre va sin ella (mismo criterio que `fn_unidad_validar_caracteres`).
- * Exportada: la reusa `CrearUnidadPopover` (alta rápida desde la actividad).
- */
-export function validarTexto(
-  valor: string | undefined,
-  {
-    campo,
-    max,
-    obligatorio,
-    mensajeVacio,
-    puntuacion = true,
-    min,
-  }: { campo: string; max: number; obligatorio: boolean; mensajeVacio?: string; puntuacion?: boolean; min?: number },
-): string | undefined {
-  const texto = (valor ?? "").trim()
-  if (!texto) return obligatorio ? (mensajeVacio ?? `${campo} es obligatorio`) : undefined
-  if (min != null && texto.length < min) return `${campo} admite entre ${min} y ${max} caracteres (tiene ${texto.length})`
-  if (texto.length > max) return `${campo} admite máximo ${max} caracteres (tiene ${texto.length})`
-  // Los saltos de línea se permiten (descripciones en textarea); el resto de
-  // "espacios" raros (tabulación) también, mismo `\s` que el back.
-  const invalidos = plainTextInvalidChars(texto, { puntuacion })
-  if (invalidos.length > 0) return mensajeCaracteres(campo, invalidos, puntuacion)
-  return undefined
-}
 
 /**
  * Validación de "Información general" de la unidad (alta y edición). Devuelve
@@ -159,19 +125,6 @@ export function campoDeErrorBackend(mensaje: string): string | undefined {
   if (m.includes("grado")) return unidadCampoId.grado
   if (m.includes("asignatura")) return unidadCampoId.asignatura
   return undefined
-}
-
-/** Lleva el foco (y el scroll) al primer control con error. */
-export function enfocarPrimerError(errores: UnidadErrores) {
-  const primero = Object.keys(errores)[0]
-  if (!primero) return
-  // Tras el re-render que pinta los errores.
-  requestAnimationFrame(() => {
-    const el = document.getElementById(primero)
-    if (!el) return
-    el.scrollIntoView({ block: "center", behavior: "smooth" })
-    el.focus({ preventScroll: true })
-  })
 }
 
 /** Aviso de página al intentar guardar con errores (el detalle va en cada campo). */
