@@ -85,6 +85,16 @@ export const authUsers: (User & {
     roles: ["USER", "CEVAL-ESTUDIANTE"],
     document: "1055667788",
   },
+  {
+    // Administrador del establecimiento: edita los Parámetros del ausentismo crónico (A.4.PAR.2).
+    id: "9",
+    email: "administrador@example.com",
+    password: "password",
+    name: "Administrador Demo",
+    role: "USER",
+    roles: ["USER", "CEVAL-RECTOR"],
+    document: "1066778899",
+  },
 ]
 
 /** El usuario con el que se ingresa es el correo. */

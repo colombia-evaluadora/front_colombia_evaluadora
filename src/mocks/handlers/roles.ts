@@ -429,6 +429,22 @@ export const rolesHandlers = [
       }
     }
 
+    // Menú oculto PARAM_AUSENTISMO (SSO V791, A.4.PAR): lo edita el Administrador del establecimiento;
+    // el Supervisor de sede y el Superadministrador solo lo consultan.
+    const editaAusentismo = Boolean(user?.roles.includes("CEVAL-RECTOR"))
+    if (user && (editaAusentismo || user.roles.some((rol) => ["CEVAL-COORDINADOR", "CEVAL-SUPER_ADMINISTRADOR"].includes(rol)))) {
+      permisos.push({
+        pk_tmenu: 9010,
+        codigo: "PARAM_AUSENTISMO",
+        nombre: "Parámetros del ausentismo crónico",
+        path: "/app/asistencia/parametros",
+        puede_crear: editaAusentismo,
+        puede_editar: editaAusentismo,
+        puede_eliminar: false,
+        puede_ver: true,
+      })
+    }
+
     // El Coordinador recibe el Planeador con todos los permisos, igual que en
     // testv2 (`permisos-menu` le da editar). Aun así lo ve en solo lectura:
     // lo decide el rol, ver `usePlaneadorSoloLectura`.
