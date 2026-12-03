@@ -1,8 +1,8 @@
 import Axios from "axios"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useNavigate, useSearch } from "@tanstack/react-router"
-import { ArrowRightIcon, ShieldLockIcon, ShieldIcon } from "@/components/ui/icons"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
+import { ArrowLeftIcon, ArrowRightIcon, KeyIcon, LockIcon, ShieldLockIcon, ShieldIcon } from "@/components/ui/icons"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -46,6 +46,12 @@ export function LoginPage() {
   // verifica en el equipo y no llega al backend.
   const captcha = useCaptcha()
   const [unlockError, setUnlockError] = useState<string | null>(null)
+  // U.5.BLO.2: el captcha va invisible y se muestra como desafío después de INTENTOS_PARA_DESAFIO intentos
+  // fallidos (la cuenta se bloquea a los 5, U.5.BLO.1). Se cuentan en la pestaña: sobreviven a recargar.
+  const [fallidos, setFallidos] = useState(leerFallidos)
+  const conDesafio = fallidos >= INTENTOS_PARA_DESAFIO
+  // U.5.BLO.1: «Cuenta bloqueada» con su propia pantalla, no un mensaje bajo el formulario.
+  const [bloqueada, setBloqueada] = useState(false)
 
   // "Continuar sin conexión como {nombre}": solo con red caída, equipo
   // personal y una `session` vigente (lo decide `getOfflineContinueInfo`).
@@ -118,7 +124,20 @@ export function LoginPage() {
     const personal = !sharedDevice && canUsePersonalDevice(values.email)
     await setDeviceMode(personal ? "personal" : "compartido").catch(() => undefined)
     loginMutation.mutate({ ...values, captchaToken }, {
+      onError: (error) => {
+        if (esBloqueo(error)) {
+          setBloqueada(true)
+          guardarFallidos(0)
+          setFallidos(0)
+        } else if (esCredencialIncorrecta(error)) {
+          const n = fallidos + 1
+          guardarFallidos(n)
+          setFallidos(n)
+        }
+      },
       onSuccess: async (data) => {
+        guardarFallidos(0)
+        setFallidos(0)
         // Con segundo paso todavía no hay token (U.5.DOS): se completa en /verificacion.
         if (!data.token) return
         const user = toAuthUserFromToken(data.token)
@@ -147,6 +166,16 @@ export function LoginPage() {
     else offlineCopy = "Necesitas conexión para iniciar sesión."
   }
 
+  if (bloqueada)
+    return (
+      <CuentaBloqueada
+        onVolver={() => {
+          setBloqueada(false)
+          loginMutation.reset()
+        }}
+      />
+    )
+
   return (
     <>
       <CardHeader className="text-center">
@@ -159,7 +188,13 @@ export function LoginPage() {
 
       <CardContent>
         <LoginForm id={LOGIN_FORM_ID} onSubmit={handleSubmit} />
-        {!isOffline && <Turnstile {...captcha.widget} action="login" className="mt-4" />}
+        {!isOffline && conDesafio ? (
+          // U.5.BLO.2: después de varios intentos fallidos, la verificación se ve y se explica.
+          <p role="status" className="mt-4 rounded-md border border-yellow-stroke bg-yellow-22 px-3 py-2 text-sm">
+            Por seguridad, después de varios intentos fallidos confirme que no es un robot antes de volver a intentar.
+          </p>
+        ) : null}
+        {!isOffline && <Turnstile {...captcha.widget} action="login" visible={conDesafio} className={conDesafio ? "mt-3" : "mt-0"} />}
       </CardContent>
 
       <CardFooter className="flex flex-col gap-2">
@@ -228,13 +263,70 @@ export function LoginPage() {
  */
 function mensajeLogin(error: unknown): string {
   const r = Axios.isAxiosError(error) ? error.response : undefined
-  const codigo = (r?.data as { error?: string } | undefined)?.error
-  if (r?.status === 429 && codigo === "too_many_attempts") {
-    return "Por seguridad, la cuenta quedó bloqueada 15 minutos. Puede esperar o usar ¿Olvidó su contraseña?"
-  }
   if (r?.status === 429) return "Hay mucha demanda. Intente de nuevo en unos minutos."
   if (r?.status === 401 || r?.status === 400) {
     return "El número de documento o la contraseña no son correctos."
   }
   return getErrorMessage(error)
+}
+
+/** Intentos fallidos a partir de los cuales el captcha se muestra como desafío (U.5.BLO.2). */
+const INTENTOS_PARA_DESAFIO = 3
+const CLAVE_FALLIDOS = "login:intentos-fallidos"
+
+function leerFallidos(): number {
+  try {
+    return Number(sessionStorage.getItem(CLAVE_FALLIDOS) ?? 0) || 0
+  } catch {
+    return 0
+  }
+}
+function guardarFallidos(n: number) {
+  try {
+    if (n > 0) sessionStorage.setItem(CLAVE_FALLIDOS, String(n))
+    else sessionStorage.removeItem(CLAVE_FALLIDOS)
+  } catch {
+    // Sin almacenamiento: cuenta solo mientras la página siga abierta.
+  }
+}
+
+/** 429 `too_many_attempts` de auth-center: la cuenta quedó bloqueada 15 minutos. */
+function esBloqueo(error: unknown) {
+  const r = Axios.isAxiosError(error) ? error.response : undefined
+  return r?.status === 429 && (r.data as { error?: string } | undefined)?.error === "too_many_attempts"
+}
+function esCredencialIncorrecta(error: unknown) {
+  const r = Axios.isAxiosError(error) ? error.response : undefined
+  return r?.status === 401 || r?.status === 400
+}
+
+/**
+ * U.5.BLO.1 · Iniciar sesión — cuenta bloqueada (Administración del Sistema §13.2): tras varios intentos fallidos, la
+ * cuenta se bloquea 15 minutos y se avisa por correo (S.8.COR.1b). Se puede esperar o recuperar la contraseña.
+ */
+function CuentaBloqueada({ onVolver }: { onVolver: () => void }) {
+  return (
+    <>
+      <CardHeader className="text-center">
+        <div className="bg-red/10 mx-auto flex size-14 items-center justify-center rounded-full">
+          <LockIcon className="text-red size-7" aria-hidden="true" />
+        </div>
+        <CardTitle role="alert">Cuenta bloqueada</CardTitle>
+        <CardDescription>
+          Por seguridad, después de varios intentos fallidos la cuenta quedó bloqueada 15 minutos. Le enviamos un correo con
+          el aviso. Puede esperar o recuperar su contraseña.
+        </CardDescription>
+      </CardHeader>
+      <CardFooter className="flex flex-col gap-2">
+        <Button render={<Link to={paths.auth.forgotPassword.path} />} nativeButton={false} color="primary" className="w-full">
+          <KeyIcon data-icon="inline-start" />
+          ¿Olvidó su contraseña?
+        </Button>
+        <Button type="button" variant="ghost" color="primary" className="w-full" onClick={onVolver}>
+          <ArrowLeftIcon data-icon="inline-start" />
+          Volver a intentar
+        </Button>
+      </CardFooter>
+    </>
+  )
 }
