@@ -540,6 +540,8 @@ const ubicadosDb: UbicadoSinGrupo[] = (
   ] as const
 ).map(([numero, aspirante, establecimiento, sede, jornada, tipoCupo, confirmada], i) => ({
   id: 100 + i,
+  inscripcion: 300 + i,
+  fkTestablecimiento: establecimiento === "IE Central" ? 1 : 2,
   numero,
   aspirante,
   grado: "1°",
@@ -882,6 +884,35 @@ export const entidadTerritorialHandlers = [
     )
   }),
 
+  // Ver detalle de un aspirante (C.3.ET.RED.8): opciones, motivo de entrada, reserva vigente e historial.
+  http.get(`${BASE}/redistribucion/:id/detalle`, async ({ params }) => {
+    await delay(200)
+    const id = Number(params.id)
+    const ubicado = ubicadosDb.find((u) => u.inscripcion === id)
+    return HttpResponse.json({
+      rows: [
+        {
+          datos: {
+            motivoEntrada: "Sus opciones no fueron admitidas por falta de cupo.",
+            opciones: [
+              { preferencia: 1, origen: "Inscripción", establecimiento: "IE Central", sede: "Sede Principal", jornada: "Mañana", grado: "1°", estado: "NO_ADMITIDA", estadoNombre: "No admitida", motivo: "Sin cupo" },
+              ...(ubicado
+                ? [{ preferencia: null, origen: "Redistribución", establecimiento: ubicado.establecimiento, sede: ubicado.sede, jornada: ubicado.jornada, grado: ubicado.grado, estado: "ADMITIDA", estadoNombre: "Admitida", motivo: null }]
+                : []),
+            ],
+            reserva: ubicado
+              ? { establecimiento: ubicado.establecimiento, sede: ubicado.sede, jornada: ubicado.jornada, tipoCupo: ubicado.tipoCupo, quienUbico: "Administrador territorial", requiereConfirmacion: ubicado.confirmadaAcudiente != null, confirmadaAt: ubicado.confirmadaAcudiente ? `${ubicado.fechaReserva}T10:00:00` : null, diasParaLimite: ubicado.diasParaLimite }
+              : null,
+            historial: [
+              { fecha: "2026-11-02T09:00:00", evento: "Inscripción registrada", detalle: null },
+              { fecha: "2026-12-10T16:00:00", evento: "Opción 1 no admitida", detalle: "IE Central: Sin cupo" },
+              ...(ubicado ? [{ fecha: `${ubicado.fechaReserva}T08:30:00`, evento: "Ubicado: salió de la lista de redistribución", detalle: ubicado.establecimiento }] : []),
+            ],
+          },
+        },
+      ],
+    })
+  }),
   http.get(`${BASE}/redistribucion/:id/opciones`, async ({ params }) => {
     await delay(200)
     const r = redistribucionDb.find((x) => x.id === Number(params.id))
@@ -926,6 +957,8 @@ export const entidadTerritorialHandlers = [
       ).split(" · ")
       ubicadosDb.unshift({
         id: Math.max(0, ...ubicadosDb.map((u) => u.id)) + 1,
+        inscripcion: f.id,
+        fkTestablecimiento: 1,
         numero: f.numero,
         aspirante: f.aspirante,
         grado: f.grado,

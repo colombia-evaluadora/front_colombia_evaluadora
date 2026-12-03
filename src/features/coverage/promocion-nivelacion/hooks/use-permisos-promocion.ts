@@ -17,7 +17,7 @@ export function usePermisosPromocion() {
   const roles = usuario?.roles ?? []
   return {
     puedeNivelar: puedeEditar,
-    puedeGestionar: puedeEditar && tieneRol(roles, ["RECTOR", "AUXILIAR_ADMINISTRATIVO"]),
+    puedeGestionar: puedeEditar && tieneRol(roles, ["RECTOR", "JEFE_SISTEMA_ESTABLECIMIENTO"]),
     puedeAnular: puedeEliminar && tieneRol(roles, ["RECTOR"]),
   }
 }

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react"
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
 import { MarcaPendientes } from "@/components/marca-pendientes"
 import { MarcoOpciones } from "@/components/marco-opciones"
@@ -186,6 +187,10 @@ function Formulario({
   const navigate = useNavigate()
   const guardar = useGuardarConvocatoria()
   const [v, setV] = useState<Valores>(() => iniciales(convocatoria))
+  // Opciones de las listas FORMA_POSTULACION, MODO_PROCESO y DESEMPATE (el valor es el código que guarda el back).
+  const { data: formas = [] } = useListaValores("FORMA_POSTULACION")
+  const { data: modos = [] } = useListaValores("MODO_PROCESO")
+  const { data: desempates = [] } = useListaValores("DESEMPATE")
   // Se compara sin la clave interna de cada cupo (cupoVacio() genera una nueva en cada llamada; no es un dato).
   const sinClaves = (x: Valores) => JSON.stringify({ ...x, cupos: x.cupos.map(({ key: _k, ...resto }) => resto) })
   const hayCambios = sinClaves(v) !== sinClaves(iniciales(convocatoria))
@@ -503,8 +508,9 @@ function Formulario({
                       set({ forma, continuidad: forma === "ORIGEN", listaEspera: false })
                     }}
                   >
-                    <Opcion valor="ABIERTA">Abierta</Opcion>
-                    <Opcion valor="ORIGEN">Por el establecimiento de origen</Opcion>
+                    {formas.map((o) => (
+                      <Opcion key={o.value} valor={o.value}>{o.label}</Opcion>
+                    ))}
                   </RadioGroup>
                 </MarcoOpciones>
                 <MarcoOpciones
@@ -547,8 +553,9 @@ function Formulario({
                       disabled={cerro}
                       onValueChange={(m) => set({ modo: m as ModoSeleccion })}
                     >
-                      <Opcion valor="MANUAL">Manual</Opcion>
-                      <Opcion valor="AUTOMATICA">Automática</Opcion>
+                      {modos.map((o) => (
+                        <Opcion key={o.value} valor={o.value}>{o.label}</Opcion>
+                      ))}
                     </RadioGroup>
                   </MarcoOpciones>
                   <MarcoOpciones
@@ -563,8 +570,9 @@ function Formulario({
                       disabled={cerro}
                       onValueChange={(d) => set({ desempate: d as Desempate })}
                     >
-                      <Opcion valor="SORTEO">Sorteo</Opcion>
-                      <Opcion valor="ORDEN">Orden de inscripción</Opcion>
+                      {desempates.map((o) => (
+                        <Opcion key={o.value} valor={o.value}>{o.label}</Opcion>
+                      ))}
                     </RadioGroup>
                   </MarcoOpciones>
                   </>

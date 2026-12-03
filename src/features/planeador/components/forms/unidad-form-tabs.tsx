@@ -3,11 +3,13 @@ import { useState } from "react"
 import { ClipboardCheckIcon, ClipboardTextIcon, FolderOpenIcon } from "@/components/ui/icons"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
-import { Rubricas, Actividades } from "@/features/planeador/components/unidad-detalle-panel"
+import { UnidadRubricasTab } from "@/features/planeador/components/unidades/unidad-rubricas-tab"
+import { UnidadActividadesTab } from "@/features/planeador/components/unidades/unidad-actividades-tab"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-rotulo-actividad-query"
 import { usePestanasAsistente } from "@/features/assistant/lib/registro-ui"
 import { plegarTexto } from "@/features/assistant/lib/campos-ui"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 type UnidadFormTab = "general" | "rubricas" | "actividades"
 
@@ -114,12 +116,9 @@ export function UnidadFormTabs({
         <TabsTrigger value="actividades" disabled={!puedeEditarListas}>
           <span className="inline-flex items-center gap-1.5">
             <ClipboardCheckIcon data-icon="inline-start" />
-            {/* Rótulo real (Regla 13) — sin unidad todavía (alta) cae al
-                genérico, igual que `puedeEditarListas`. Siempre en
-                singular: el texto no es un dato controlado, concatenar "s"
-                a mano rompe con cualquiera que no termine en consonante
-                simple (ver "Actividads"). */}
-            {unidad?.rotuloEjecucion ?? rotuloActividad ?? ROTULO_ACTIVIDAD_FALLBACK}
+            {/* Rótulo real (Regla 13) en plural, como en el detalle; sin unidad
+                todavía (alta) cae al del borrador o al genérico. */}
+            {pluralizarRotulo(rotuloActividadVisible)}
           </span>
         </TabsTrigger>
       </TabsList>
@@ -129,12 +128,12 @@ export function UnidadFormTabs({
       </TabsContent>
       {unidad && !esFormativo && (
         <TabsContent value="rubricas" className={PANEL}>
-          <Rubricas unidad={unidad} rotuloUnidad={rotuloUnidad} />
+          <UnidadRubricasTab unidad={unidad} rotuloUnidad={rotuloUnidad} />
         </TabsContent>
       )}
       {unidad && (
         <TabsContent value="actividades" className={PANEL}>
-          <Actividades unidad={unidad} rotuloUnidad={rotuloUnidad} />
+          <UnidadActividadesTab unidad={unidad} rotuloUnidad={rotuloUnidad} />
         </TabsContent>
       )}
     </Tabs>

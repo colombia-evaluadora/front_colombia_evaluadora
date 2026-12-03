@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils"
 import { usePreviaRetiroQuery, useRetirarLote } from "@/features/coverage/matricula/api/acciones-lote"
 import { useResponderSolicitudRetiro } from "@/features/coverage/matricula/api/solicitud-retiro"
 import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { selectCategoryQueryOptions } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import type { Matricula } from "@/features/coverage/matricula/api/types/matricula"
 import {
   Aviso,
@@ -40,14 +42,8 @@ export const NOVEDAD_INASISTENCIA = "Inasistencia continua de más de 30 días c
 const DESTINO_MIN = 3
 const DESTINO_MAX = 150
 
-/** Quién originó el retiro: sale en el acta de retiro para el SIMPADE. */
-const MOTIVOS_NOVEDAD = [
-  NOVEDAD_INICIAL,
-  "Decisión del establecimiento",
-  NOVEDAD_REQUERIMIENTO,
-  "Fallecimiento",
-  NOVEDAD_INASISTENCIA,
-].map((m) => ({ value: m, label: m }))
+/** Quién originó el retiro (lista MOTIVO_NOVEDAD_RETIRO; el back valida por nombre). El del sistema no se elige. */
+const SOLO_SISTEMA = "SISTEMA_CAMBIO_GRADO"
 
 /** Retiro pedido por otro establecimiento (SOL.6): motivos fijos y sin destino. */
 export interface RetiroPorSolicitud {
@@ -74,6 +70,10 @@ export function DialogRetirar({
   const ids = matriculas.map((m) => m.id)
   const { data: previa } = usePreviaRetiroQuery(ids)
   const { data: motivos = [] } = useMatriculaCatalogQuery("motivoRetiro")
+  const { data: motivosNovedad = [] } = useQuery({
+    ...selectCategoryQueryOptions("MOTIVO_NOVEDAD_RETIRO"),
+    select: (rows) => rows.filter((r) => r.valor !== SOLO_SISTEMA).map((r) => ({ value: r.nombre, label: r.nombre })),
+  })
   const retirar = useRetirarLote()
   const responder = useResponderSolicitudRetiro()
   const pendiente = retirar.isPending || responder.isPending
@@ -227,7 +227,7 @@ export function DialogRetirar({
           disabled={Boolean(porSolicitud)}
           value={motivoNovedad}
           onChange={setMotivoNovedad}
-          opciones={MOTIVOS_NOVEDAD}
+          opciones={motivosNovedad}
           invalido={intentado && !motivoNovedad}
           descripcion={porSolicitud ? undefined : "Quién originó el retiro. Sale en el acta de retiro para el SIMPADE."}
         />

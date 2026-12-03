@@ -9,7 +9,7 @@ import { useDocenteGruposQuery } from "@/features/planeador/api/query/use-docent
 import { useDocenteGradoAsignaturaQuery } from "@/features/planeador/api/query/use-docente-grado-asignatura-query"
 import { usePlaneadorPeriodosEvaluacionQuery } from "@/features/planeador/api/query/use-planeador-periodos-evaluacion-query"
 import type { EvaluationPeriod } from "@/features/establishment/academic-period/api/types/evaluation-period"
-import { formatDate } from "@/features/planeador/lib/format-date"
+import { formatDate } from "@/features/academic-management/commons/utils/fechas"
 import { periodosDelGrupo } from "@/features/planeador/lib/periodos-del-grupo"
 import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
 

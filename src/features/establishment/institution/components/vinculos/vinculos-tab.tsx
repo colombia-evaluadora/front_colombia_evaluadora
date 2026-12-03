@@ -33,13 +33,13 @@ import {
   type ModoVinculo,
 } from "@/features/establishment/institution/components/vinculos/dialog-vinculo"
 import { SearchVinculos } from "@/features/establishment/institution/components/vinculos/search-vinculos"
-import type { AccesoGestion } from "@/features/establishment/institution/hooks/use-acceso-gestion"
+import type { AccesoPestana } from "@/features/establishment/institution/hooks/use-acceso-pestana"
 import { useVinculosFilters } from "@/features/establishment/institution/hooks/use-vinculos-filters"
 
 interface VinculosTabProps {
   /** Título y pestañas de la vista: los pone la página. */
   encabezado: ReactNode
-  acceso: AccesoGestion
+  acceso: AccesoPestana
 }
 
 /**
@@ -80,7 +80,7 @@ export function VinculosTab({ encabezado, acceso }: VinculosTabProps) {
     onModificar: (v) => setFormulario({ modo: "modificar", id: v.id }),
     onVerificar: (v) => setDecision({ vinculo: v, decision: "verificar" }),
     onRechazar: (v) => setDecision({ vinculo: v, decision: "rechazar" }),
-    puedeGuardar: acceso.puedeGuardar,
+    puedeGuardar: acceso.puedeEditar,
   })
 
   const { table } = useDataTable({
@@ -117,7 +117,7 @@ export function VinculosTab({ encabezado, acceso }: VinculosTabProps) {
               disabled={falteElegir}
               onExport={(format) => exportVinculos({ format, filters: filtros })}
             />
-            {acceso.puedeGuardar ? (
+            {acceso.puedeCrear ? (
               <Button
                 variant="fill"
                 color="primary"
@@ -143,7 +143,7 @@ export function VinculosTab({ encabezado, acceso }: VinculosTabProps) {
               ? "Elija un establecimiento para consultar sus vínculos de participación."
               : activeFilterCount > 0
                 ? "Ningún vínculo coincide con la búsqueda y los filtros aplicados."
-                : acceso.puedeGuardar
+                : acceso.puedeCrear
                   ? "Aún no hay vínculos de participación. Use Nuevo vínculo para registrar el primero."
                   : "Aún no hay vínculos de participación."
           }
@@ -168,7 +168,7 @@ export function VinculosTab({ encabezado, acceso }: VinculosTabProps) {
       <DialogDetalleVinculo
         id={search.vinculo}
         onClose={() => verDetalle(undefined)}
-        puedeGuardar={acceso.puedeGuardar}
+        puedeGuardar={acceso.puedeEditar}
         onModificar={(id) => {
           verDetalle(undefined)
           setFormulario({ modo: "modificar", id })

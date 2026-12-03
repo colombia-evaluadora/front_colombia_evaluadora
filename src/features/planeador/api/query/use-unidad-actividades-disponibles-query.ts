@@ -29,6 +29,11 @@ interface ActividadDisponibleRow {
   instrumento_evaluacion?: string | null
   grupo?: string | null
   porcentaje_disponible?: number | null
+  fecha_inicio?: string | null
+  no_cuenta_en_nota?: boolean | null
+  es_refuerzo?: boolean | null
+  puede_vincular?: boolean | null
+  motivo_no_vincular?: string | null
 }
 
 export interface ActividadDisponible {
@@ -38,6 +43,14 @@ export interface ActividadDisponible {
   instrumento: string
   grupo: string
   porcentajeDisponible: number | null
+  /** `yyyy-MM-dd`. */
+  fechaInicio: string
+  /** Reglas 98/99: no cuenta en la nota (badge «No cuenta en la nota»). */
+  noCuentaEnNota: boolean
+  esRefuerzo: boolean
+  /** Bandera del backend: si es false, «Vincular» queda deshabilitado con `motivoNoVincular`. */
+  puedeVincular: boolean
+  motivoNoVincular: string | null
 }
 
 function toActividadDisponible(row: ActividadDisponibleRow): ActividadDisponible {
@@ -48,6 +61,11 @@ function toActividadDisponible(row: ActividadDisponibleRow): ActividadDisponible
     instrumento: row.instrumento_evaluacion ?? "",
     grupo: row.grupo ?? "",
     porcentajeDisponible: row.porcentaje_disponible ?? null,
+    fechaInicio: row.fecha_inicio ?? "",
+    noCuentaEnNota: row.no_cuenta_en_nota ?? false,
+    esRefuerzo: row.es_refuerzo ?? false,
+    puedeVincular: row.puede_vincular ?? true,
+    motivoNoVincular: row.motivo_no_vincular ?? null,
   }
 }
 

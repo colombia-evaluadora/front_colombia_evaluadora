@@ -8,11 +8,6 @@ import { informesKeys } from "@/features/coverage/informes-reportes/api/informes
 
 export type ModoLibro = "GRUPO" | "ESTUDIANTE"
 
-export const MODOS_LIBRO: { value: ModoLibro; label: string }[] = [
-  { value: "GRUPO", label: "Por grupo" },
-  { value: "ESTUDIANTE", label: "Por estudiante" },
-]
-
 /** Libro que se asignaría al grado en esa forma (el que ya tiene o el siguiente; no lo reserva) y cuántos folios. */
 export function usePreviaLibroQuery(periodo: number | undefined, grado: number | undefined, modo: ModoLibro) {
   return useQuery({

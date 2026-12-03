@@ -181,7 +181,7 @@ function Exportar({ informe }: { informe: InformeId }) {
 
 /** Parámetros de cada informe de resumen, en la fila del selector (C.4.MAT). */
 const CAMPOS: Partial<Record<InformeId, Parameters<typeof FiltrosInforme>[0]["campos"]>> = {
-  "informe-matricula": ["sede", "jornada", "periodo", "grado", "tipo", "edad"],
+  "informe-matricula": ["sede", "jornada", "periodo", "grado", "tipo", "edad", "metodologia", "nuevo"],
   nivelaciones: ["sede", "jornada", "periodo", "grado"],
   "cupos-reservas": ["sede", "jornada", "periodo", "grado"],
   "reservas-confirmar": ["sede", "jornada", "periodo", "grado"],

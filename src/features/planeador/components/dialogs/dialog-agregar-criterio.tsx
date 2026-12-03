@@ -27,8 +27,9 @@ import {
   type UnidadValoracion,
 } from "@/features/planeador/api/query/use-unidad-valoraciones-query"
 import {
-  CRITERIO_UNIDAD_MAX,
-  validarCriterioUnidad,
+  CRITERIO_NOMBRE_MAX,
+  validarIndicador,
+  validarNombreCriterio,
 } from "@/features/planeador/lib/criterio-unidad-validaciones"
 import type { CriterioUnidad } from "@/features/planeador/api/types/unidad-tematica"
 
@@ -63,9 +64,9 @@ const TEXTAREA_OUTLINED =
 
 function isDraftCompleto(draft: CriterioDraft): boolean {
   return (
-    validarCriterioUnidad(draft.nombre) == null &&
+    validarNombreCriterio(draft.nombre) == null &&
     draft.niveles.length > 0 &&
-    draft.niveles.every((nivel) => nivel.descripcion.trim().length > 0)
+    draft.niveles.every((nivel) => validarIndicador(nivel.descripcion) == null)
   )
 }
 
@@ -195,7 +196,7 @@ export function DialogAgregarCriterio({ unidadId, open, onOpenChange, criterio }
   }
 
   const completo = isDraftCompleto(draft)
-  const errorNombre = nombreTocado ? validarCriterioUnidad(draft.nombre) : undefined
+  const errorNombre = nombreTocado ? validarNombreCriterio(draft.nombre) : undefined
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -218,7 +219,7 @@ export function DialogAgregarCriterio({ unidadId, open, onOpenChange, criterio }
               className={TEXTAREA_OUTLINED}
               rows={2}
               placeholder="Agregar"
-              maxLength={CRITERIO_UNIDAD_MAX}
+              maxLength={CRITERIO_NOMBRE_MAX}
               disabled={sinNiveles && !editando}
               aria-invalid={Boolean(errorNombre) || undefined}
               value={draft.nombre}
@@ -230,7 +231,7 @@ export function DialogAgregarCriterio({ unidadId, open, onOpenChange, criterio }
             />
             <div className="flex items-start gap-2">
               <FieldError>{errorNombre}</FieldError>
-              <CharacterCounter className="ml-auto shrink-0" value={draft.nombre} max={CRITERIO_UNIDAD_MAX} />
+              <CharacterCounter className="ml-auto shrink-0" value={draft.nombre} max={CRITERIO_NOMBRE_MAX} />
             </div>
           </Field>
 

@@ -1,5 +1,6 @@
 "use no memo"
 
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { useState, type ReactNode } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
@@ -43,28 +44,11 @@ import {
   rangoEdades,
   SITUACIONES,
   type ConteoEdad,
-  type ModoColumnas,
   type NodoEdad,
 } from "@/features/coverage/informes-reportes/lib/edades-tabla"
 
 // Estadística de edades (C.4.EDA; Sección 3.9, Regla 79).
 
-const AGRUPAR = [
-  { value: "GRADO", label: "Grado" },
-  { value: "GRUPO", label: "Grupo" },
-  { value: "SEDE", label: "Sede" },
-  { value: "JORNADA", label: "Jornada" },
-  { value: "NIVEL", label: "Nivel de enseñanza" },
-  { value: "METODOLOGIA", label: "Metodología" },
-  { value: "ESTADO", label: "Estado de la matrícula" },
-  { value: "ESTABLECIMIENTO", label: "Establecimiento" },
-]
-const COLUMNAS: { value: ModoColumnas; label: string }[] = [
-  { value: "AUTOMATICO", label: "Automático" },
-  { value: "EDAD", label: "Edad por año" },
-  { value: "RANGO", label: "Rango de edad" },
-  { value: "SITUACION", label: "Situación de edad" },
-]
 const TIPOS = [
   { value: "PRINCIPAL", label: "Principal" },
   { value: "COMPLEMENTARIA", label: "Complementaria" },
@@ -94,6 +78,9 @@ function useConteos(search: InformesSearch) {
 
 export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
+  // Listas AGRUPACION_ESTADISTICA_EDADES y COLUMNAS_ESTADISTICA_EDADES (el valor es el código que usa el cálculo).
+  const { data: agrupaciones = [] } = useListaValores("AGRUPACION_ESTADISTICA_EDADES")
+  const { data: modosColumnas = [] } = useListaValores("COLUMNAS_ESTADISTICA_EDADES")
   const navigate = coberturaInformesReportesRoute.useNavigate()
   const { data: periodos = [] } = usePeriodosInformeQuery()
   const [incluir, setIncluir] = useState(false)
@@ -161,12 +148,12 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
               size="sm"
               todos={false}
               value={agrupar}
-              options={AGRUPAR.filter((a) => a.value !== "ESTABLECIMIENTO" || variosEstablecimientos)}
+              options={agrupaciones.filter((a) => a.value !== "ESTABLECIMIENTO" || variosEstablecimientos)}
               onChange={(v) => set("agrupar", v)}
             />
           </div>
           <div className="w-48">
-            <ComboOpciones id="eda-columnas" label="Columnas" size="sm" todos={false} value={modo} options={COLUMNAS} onChange={(v) => set("columnas", v)} />
+            <ComboOpciones id="eda-columnas" label="Columnas" size="sm" todos={false} value={modo} options={modosColumnas} onChange={(v) => set("columnas", v)} />
           </div>
           {/* Como el prototipo: interruptores en línea y Niveles de detalle «[n] de N» junto a Desglosar. */}
           <div className="flex h-9 flex-wrap items-center gap-x-6 gap-y-2">
@@ -221,7 +208,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
           <div className="flex flex-col gap-6">
             <Tabla
               cabecera={[
-                AGRUPAR.find((a) => a.value === agrupar)?.label ?? "Grado",
+                agrupaciones.find((a) => a.value === agrupar)?.label ?? "Grado",
                 ...cols.map((c) => c.label),
                 ...(genero ? generos : []),
                 <TituloConAyuda
@@ -253,7 +240,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
             />
             <Tabla
               cabecera={[
-                AGRUPAR.find((a) => a.value === agrupar)?.label ?? "Grado",
+                agrupaciones.find((a) => a.value === agrupar)?.label ?? "Grado",
                 <Tooltip key="recomendada">
                   <TooltipTrigger render={<span className="cursor-help underline decoration-dotted underline-offset-4" />}>
                     Edad recomendada

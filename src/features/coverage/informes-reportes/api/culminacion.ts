@@ -29,6 +29,10 @@ export interface Culminante {
   numero: string | null
   generado: boolean
   generadoEn: string | null
+  /** Aviso de Quinto (C.4.CUL.4): sin certificado en todo el filtro, repetido en cada fila. */
+  quintoPendientes?: number
+  /** Fin del período + 10 días (Decreto 180 de 1981, art. 15), yyyy-MM-dd. */
+  quintoPlazo?: string | null
 }
 
 export const CERTIFICADO_POR_NIVEL: Record<NivelCulminacion, string> = {
@@ -84,6 +88,19 @@ export function useGenerarCulminacion() {
       if (r.status !== "ok") throw new Error(r.message)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: culminacionKeys.all }),
+  })
+}
+
+/** Descargar (C.4.CUL.2): el certificado ya emitido, con su fecha y su código de verificación vigentes. */
+export function useDescargarCulminacion() {
+  return useMutation({
+    mutationFn: async (v: { ids: string[] }) => {
+      const r = await downloadReport("informes-certificados-culminacion", {
+        format: "pdf",
+        filters: { IDS: v.ids.map(Number), REEMITIR: false },
+      })
+      if (r.status !== "ok") throw new Error(r.message)
+    },
   })
 }
 

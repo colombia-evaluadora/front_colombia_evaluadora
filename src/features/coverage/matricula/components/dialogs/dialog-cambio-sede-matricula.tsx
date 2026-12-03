@@ -164,6 +164,7 @@ export function CambioSedeMatriculaDialog({
                   id={reasonId}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
+                  maxLength={500}
                   placeholder="Ej: Traslado por cambio de domicilio..."
                   rows={2}
                   className={cn(inputVariants({ variant: "outlined" }), "min-h-16 resize-none")}

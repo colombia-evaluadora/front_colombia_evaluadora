@@ -33,7 +33,7 @@ import {
 import { ManageCurricularReferenceDialog } from "@/features/academic-management/curricular-references/components/dialogs/dialog-manage"
 import { useEducationLevelsQuery } from "@/features/academic-management/curricular-references/api/query/use-education-levels"
 import { useEvaluationTypesQuery, usePedagogicalApproachesQuery } from "@/features/academic-management/curricular-references/api/query/catalogos-lista-valor"
-import { formatPersonShort } from "@/features/academic-management/curricular-references/utils/format-person"
+import { formatPersonShort } from "@/features/academic-management/commons/utils/persona"
 import { TabStatements } from "@/features/academic-management/curricular-references/components/statements/tab-statements"
 import type { CurricularReference } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
 

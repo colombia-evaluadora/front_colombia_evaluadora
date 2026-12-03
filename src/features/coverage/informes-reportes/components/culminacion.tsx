@@ -8,10 +8,11 @@ import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/compon
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { FilePdfIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { FileDownloadOutlinedIcon, FilePdfIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
 import { publicarColumnasExport } from "@/lib/columnas-export"
@@ -27,6 +28,7 @@ import {
   CERTIFICADO_POR_NIVEL,
   invalidarCulminacion,
   useCulminacionQuery,
+  useDescargarCulminacion,
   useGenerarCulminacion,
   useGradosFinNivelQuery,
   type Culminante,
@@ -52,7 +54,7 @@ function Icono({ label, disabled, onClick, children }: { label: string; disabled
   )
 }
 
-function columnas(pendiente: boolean, onGenerar: (c: Culminante) => void): ColumnDef<Culminante>[] {
+function columnas(pendiente: boolean, onGenerar: (c: Culminante) => void, onDescargar: (c: Culminante) => void): ColumnDef<Culminante>[] {
   const c = (key: keyof Culminante, label: string, cell?: (x: Culminante) => ReactNode, centro = false): ColumnDef<Culminante> => ({
     id: key,
     accessorFn: (x) => x[key],
@@ -103,6 +105,12 @@ function columnas(pendiente: boolean, onGenerar: (c: Culminante) => void): Colum
             <Icono label={x.generado ? "Volver a generar" : "Generar certificado"} disabled={pendiente} onClick={() => onGenerar(x)}>
               <FilePdfIcon />
             </Icono>
+            {/* Descargar el ya emitido (C.4.CUL.2); Quinto lo descarga desde su certificado de calificaciones. */}
+            {x.generado && x.nivel !== "PRIMARIA" ? (
+              <Icono label="Descargar" disabled={pendiente} onClick={() => onDescargar(x)}>
+                <FileDownloadOutlinedIcon />
+              </Icono>
+            ) : null}
           </div>
         )
       },
@@ -130,10 +138,11 @@ export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = useCulminacionQuery(search, { pageIndex, pageSize })
   const generar = useGenerarCulminacion()
+  const descargar = useDescargarCulminacion()
   const calificaciones = useGenerarCertificado()
   const [quinto, setQuinto] = useState<Culminante | null>(null)
   const [lote, setLote] = useState(false)
-  const pendiente = generar.isPending || lote
+  const pendiente = generar.isPending || descargar.isPending || lote
 
   function generarPropios(sel: Culminante[]) {
     generar.mutate(
@@ -162,7 +171,11 @@ export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
   }
 
   const { table, selectedRows, hasSelection, resetSelection } = useDataTable({
-    columns: columnas(pendiente, (x) => (x.nivel === "PRIMARIA" ? setQuinto(x) : generarPropios([x]))),
+    columns: columnas(
+      pendiente,
+      (x) => (x.nivel === "PRIMARIA" ? setQuinto(x) : generarPropios([x])),
+      (x) => descargar.mutate({ ids: [x.matriculaId] }, { onError: (err) => notify(getErrorMessage(err), { variant: "error" }) }),
+    ),
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
     getRowId: (x) => x.matriculaId,
@@ -175,6 +188,16 @@ export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
     columnVisibilityStorageKey: "table-informes-culminacion",
   })
   publicarColumnasExport("informes-culminacion", table, COLUMNAS_EXPORT)
+
+  const primeraFila = data?.rows[0]
+  const avisoQuinto =
+    primeraFila && (primeraFila.quintoPendientes ?? 0) > 0 && primeraFila.quintoPlazo
+      ? {
+          pendientes: Number(primeraFila.quintoPendientes),
+          plazo: primeraFila.quintoPlazo,
+          vencido: primeraFila.quintoPlazo.slice(0, 10) < new Date().toISOString().slice(0, 10),
+        }
+      : null
 
   const todosQuinto = selectedRows.length > 0 && selectedRows.every((x) => x.nivel === "PRIMARIA")
   const ningunQuinto = selectedRows.length > 0 && selectedRows.every((x) => x.nivel !== "PRIMARIA")
@@ -206,6 +229,16 @@ export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
               Quitar selección
             </Button>
           </div>
+        ) : null}
+        {avisoQuinto ? (
+          // C.4.CUL.4: el certificado de Quinto se expide de oficio dentro de los 10 días siguientes al fin del período.
+          <Alert variant={avisoQuinto.vencido ? "warning" : "default"} className="mb-3">
+            <AlertDescription>
+              {avisoQuinto.pendientes === 1 ? "Falta 1 certificado" : `Faltan ${avisoQuinto.pendientes} certificados`} de
+              calificaciones de Quinto. {avisoQuinto.vencido ? "El plazo venció el" : "El plazo vence el"}{" "}
+              {fecha(avisoQuinto.plazo)} (10 días después del fin del período, Decreto 180 de 1981).
+            </AlertDescription>
+          </Alert>
         ) : null}
         <DataTable
           table={table}

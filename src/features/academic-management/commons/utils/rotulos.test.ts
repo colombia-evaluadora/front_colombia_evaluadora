@@ -8,7 +8,7 @@ import {
   generoRotulo,
   pluralizarRotulo,
   terminacionRotulo,
-} from "@/features/planeador/lib/rotulo-gramatica"
+} from "@/features/academic-management/commons/utils/rotulos"
 
 /**
  * Los rótulos salen del referente curricular (texto libre). Los casos de
@@ -62,6 +62,12 @@ describe("pluralizarRotulo", () => {
     ["actividad", "actividades"],
     ["Experiencia de aprendizaje", "Experiencias de aprendizaje"],
     ["Sesión de clase", "Sesiones de clase"],
+    ["Dimensión", "Dimensiones"],
+    ["DIMENSIÓN", "DIMENSIONES"],
+    ["Área", "Áreas"],
+    ["Asignatura", "Asignaturas"],
+    ["Experiencia", "Experiencias"],
+    ["Propósito", "Propósitos"],
     ["Taller", "Talleres"],
     ["Luz", "Luces"],
     ["Crisis", "Crisis"],

@@ -195,7 +195,14 @@ export function createInscripcionesColumns({
       enableSorting: false,
       cell: ({ row }) => {
         const ui = ESTADO_OPCION_UI[row.original.estadoOpcion]
-        return <Marca {...ui} label={`${row.original.preferencia} · ${ui.label}`} />
+        return (
+          <div className="flex flex-wrap items-center gap-1">
+            <Marca {...ui} label={`${row.original.preferencia} · ${ui.label}`} />
+            {row.original.desdeListaEspera ? (
+              <Badge variant="soft" color="info" className="text-xs">Desde lista de espera</Badge>
+            ) : null}
+          </div>
+        )
       },
     },
     {

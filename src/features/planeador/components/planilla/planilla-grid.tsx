@@ -20,7 +20,7 @@ import {
 } from "@/features/planeador/components/planilla/celda-nota-popover"
 import { CeldaObservacionTrigger } from "@/features/planeador/components/planilla/celda-observacion-trigger"
 import { esColumnaFormativa } from "@/features/planeador/lib/actividad-formativa"
-import { todayDateOnly } from "@/features/planeador/lib/format-date"
+import { todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
 import { useStudyPlanSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import { NotaRefuerzo } from "@/features/academic-management/reports/components/table/nota-recuperada"

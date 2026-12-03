@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
+import { enfocarPrimerError } from "@/features/academic-management/commons/utils/errores-backend"
 import {
   TableScreen,
   TableScreenBody,
@@ -34,7 +35,7 @@ import {
 } from "@/features/planeador/lib/unidad-instrumento-label"
 import {
   UNIDAD_ERRORES_MENSAJE,
-  enfocarPrimerError,
+  campoDeErrorBackend,
   validarUnidadDraft,
 } from "@/features/planeador/lib/unidad-validaciones"
 import { planeadorUnidadCrearRoute } from "@/router"
@@ -57,6 +58,9 @@ function PlaneadorCrearUnidadPageContent() {
   // Validación en front (los mensajes del back quedan de respaldo).
   const [intentosEnvio, setIntentosEnvio] = useState(0)
   const errores = validarUnidadDraft(draft)
+  // Error del backend atribuido a un campo (R26 duplicado → Nombre); se limpia al editar.
+  const [errorServidor, setErrorServidor] = useState<{ id: string; mensaje: string } | null>(null)
+  const erroresVista = errorServidor ? { ...errores, [errorServidor.id]: errorServidor.mensaje } : errores
 
   // El router solo gatea por sesión: sin "crear" se redirige al listado.
   const { puedeCrear, isLoading: isLoadingPermiso } = usePlaneadorSoloLectura()
@@ -98,6 +102,11 @@ function PlaneadorCrearUnidadPageContent() {
     },
     // Mensaje real del backend (409 duplicado, 400 validación), no un texto genérico.
     onError: (mensaje: string) => {
+      const id = campoDeErrorBackend(mensaje)
+      if (id) {
+        setErrorServidor({ id, mensaje })
+        enfocarPrimerError({ [id]: mensaje })
+      }
       notify(mensaje, { variant: "error" })
     },
   })
@@ -111,11 +120,11 @@ function PlaneadorCrearUnidadPageContent() {
             <Button
               color="neutral"
               size="sm"
-              variant="fill"
+              variant="outline"
               nativeButton={false}
               render={<Link to={paths.app.planeadorUnidades.getHref()} search={{ instrumento }} />}
             >
-              Cerrar
+              Cancelar
             </Button>
           }
         >
@@ -149,10 +158,12 @@ function PlaneadorCrearUnidadPageContent() {
               infoGeneralContent={
                 <UnidadInfoGeneralFields
                   draft={draft}
-                  onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-                  tab={tabDesdeAgregar}
+                  onChange={(patch) => {
+                    setErrorServidor(null)
+                    setDraft((prev) => ({ ...prev, ...patch }))
+                  }}
                   rotuloUnidad={instrumento}
-                  errores={errores}
+                  errores={erroresVista}
                   intentosEnvio={intentosEnvio}
                 />
               }
