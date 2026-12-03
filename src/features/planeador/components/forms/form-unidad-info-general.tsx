@@ -243,6 +243,11 @@ export function UnidadInfoGeneralFields({
     return [...porId.values()]
   }, [opcionesCrear, draft.gradoId])
   const { data: opcionesCalculo = [] } = useUnidadOpcionesCalculoQuery()
+  // Máximo de la escala del par Grado+Área elegido (también al crear); sin él, el de la unidad guardada.
+  const formatoMaximo =
+    opcionesCrear?.find((o) => o.gradoId === draft.gradoId && o.asignaturaId === draft.asignaturaId)?.formatoMaximo ??
+    draft.formatoMaximo ??
+    null
   const gradoBase = draft.gradoId ?? grados[0]?.id
   const enfoqueDerivado = useEnfoquePedagogicoDerivado(gradoBase, draft.asignaturaId)
   // Rótulo real (Regla 13) — mismo criterio que `enfoqueDerivado`/
@@ -582,7 +587,7 @@ export function UnidadInfoGeneralFields({
           </RadioGroup>
           <FieldError>{errorDe(unidadCampoId.calculo)}</FieldError>
 
-          {draft.formatoMaximo != null && (
+          {formatoMaximo != null && (
             <Field variant="outlined" className="sm:max-w-64" data-invalid={Boolean(errorDe(unidadCampoId.notaMaxima)) || undefined}>
               <FieldLabel htmlFor={unidadCampoId.notaMaxima}>Nota máxima</FieldLabel>
               <Input
@@ -590,15 +595,17 @@ export function UnidadInfoGeneralFields({
                 type="number"
                 inputMode="decimal"
                 min={0}
-                max={draft.formatoMaximo}
+                max={formatoMaximo}
                 step="any"
-                value={draft.notaMaxima ?? ""}
-                onChange={(e) => onChange({ notaMaxima: e.target.value === "" ? null : Number(e.target.value) })}
+                value={draft.notaMaxima ?? formatoMaximo}
+                onChange={(e) =>
+                  onChange({ notaMaxima: e.target.value === "" ? null : Number(e.target.value), formatoMaximo })
+                }
                 onBlur={() => tocar(unidadCampoId.notaMaxima)}
                 aria-invalid={Boolean(errorDe(unidadCampoId.notaMaxima)) || undefined}
                 disabled={disabled}
               />
-              <FieldDescription>{`Máximo de la escala: ${draft.formatoMaximo}`}</FieldDescription>
+              <FieldDescription>{`Máximo de la escala: ${formatoMaximo}`}</FieldDescription>
               <FieldError>{errorDe(unidadCampoId.notaMaxima)}</FieldError>
             </Field>
           )}

@@ -16,9 +16,11 @@ import {
 } from "@/components/layout/table-screen"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
-import { abreviarNombre } from "@/features/comunicaciones/chat/lib/asunto"
+import { formatPersonShort } from "@/features/academic-management/curricular-references/utils/format-person"
 
-import { Actividades, Rubricas } from "@/features/planeador/components/unidad-detalle-panel"
+import { UnidadActividadesTab } from "@/features/planeador/components/unidades/unidad-actividades-tab"
+import { UnidadRubricasTab } from "@/features/planeador/components/unidades/unidad-rubricas-tab"
+import { UnidadReporteView } from "@/features/planeador/components/unidades/unidad-reporte-view"
 import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
 import { esAjena } from "@/features/planeador/lib/docente-dueno"
 import { metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
@@ -56,6 +58,7 @@ function PlaneadorUnidadDetalleContent() {
   const { instrumento } = useSearch({ strict: false }) as { instrumento?: string }
   const scope = usePlaneadorDocenteScope()
   const [tab, setTab] = useState<DetalleTab>("general")
+  const [imprimiendo, setImprimiendo] = useState(false)
   const { data: unidad, isPending, isError, error } = useUnidadDetalleQuery(unidadId ? Number(unidadId) : undefined)
   const { data: referente } = useUnidadReferenteQuery(unidad?.id)
   const rotulo = useRotuloUnidad(unidad, instrumento) || UNIDAD_TAB_FALLBACK
@@ -73,8 +76,8 @@ function PlaneadorUnidadDetalleContent() {
       search: instrumento ? { instrumento } : undefined,
     })
 
-  // TODO(fase 3): abrir la vista previa de impresión (IMP, `GET /:ID/reporte`).
-  const imprimir = () => {}
+  // Vista previa de impresión (IMP, `GET /:ID/reporte`).
+  const imprimir = () => setImprimiendo(true)
 
   return (
     <TableScreen>
@@ -85,7 +88,7 @@ function PlaneadorUnidadDetalleContent() {
           description={
             unidad && (
               <Badge variant="soft" color="neutral">
-                {`Nivel: ${unidad.grado} · Enfoque: ${esFormativo ? "Formativo" : "Evaluativo"}`}
+                {`Nivel: ${unidad.nivelEnsenanza ?? unidad.grado} · Enfoque: ${esFormativo ? "Formativo" : "Evaluativo"}`}
               </Badge>
             )
           }
@@ -140,7 +143,7 @@ function PlaneadorUnidadDetalleContent() {
               {colaborador && (
                 <Alert variant="info">
                   <AlertDescription>
-                    {`Creada por ${abreviarNombre(unidad.docenteNombre ?? "")}. Usted puede ver la información general${
+                    {`Creada por ${formatPersonShort(unidad.docenteNombre ?? "")}. Usted puede ver la información general${
                       esFormativo ? " y" : ", usar y agregar criterios en Rúbricas, y"
                     } gestionar sus propias ${actividadesPlural}.`}
                   </AlertDescription>
@@ -157,17 +160,25 @@ function PlaneadorUnidadDetalleContent() {
                 </TabsContent>
                 {!esFormativo && (
                   <TabsContent value="rubricas" className={PANEL}>
-                    <Rubricas unidad={unidad} instrumentoLabel={unidad.instrumento || undefined} rotuloUnidad={rotulo} />
+                    <UnidadRubricasTab unidad={unidad} rotuloUnidad={rotulo} />
                   </TabsContent>
                 )}
                 <TabsContent value="actividades" className={PANEL}>
-                  <Actividades unidad={unidad} rotuloUnidad={rotulo} />
+                  <UnidadActividadesTab unidad={unidad} rotuloUnidad={rotulo} />
                 </TabsContent>
               </Tabs>
             </div>
           </PlaneadorSoloLecturaScope>
         )}
       </TableScreenBody>
+      {imprimiendo && unidad && (
+        <UnidadReporteView
+          unidadId={unidad.id}
+          rotuloUnidad={rotulo}
+          rotuloEjecucionPlural={capitalizar(actividadesPlural)}
+          onClose={() => setImprimiendo(false)}
+        />
+      )}
     </TableScreen>
   )
 }

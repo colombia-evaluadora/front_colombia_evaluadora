@@ -4,8 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTableColumnHeader } from "@/components/data-table"
 import { EyeIcon, PencilIcon, TrashIcon } from "@/components/ui/icons"
-import { AccionesFila, type AccionFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
-import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
+import { AccionesFila, anchoAccionesFila, type AccionFila } from "@/components/acciones-fila"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 
 interface UnidadColumnsOptions {
