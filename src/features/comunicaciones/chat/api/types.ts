@@ -398,6 +398,8 @@ export interface RespuestaIndividual {
   usuarioId: number
   nombre: string
   opciones: string[]
+  // Fecha de la última respuesta; null (o ausente en backends previos) si no ha respondido.
+  fecha?: string | null
 }
 
 export interface Encuesta {
