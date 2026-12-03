@@ -23,6 +23,8 @@ import { EquiposEspacio } from "@/features/comunicaciones/espacios/components/eq
 import { ForoEspacio } from "@/features/comunicaciones/espacios/components/foro-espacio"
 import { ChatEspacio } from "@/features/comunicaciones/espacios/components/chat-espacio"
 import { EncuestasEspacio } from "@/features/comunicaciones/espacios/components/encuestas-espacio"
+import { ExternosEspacio } from "@/features/comunicaciones/espacios/components/externos-espacio"
+import { useExternosQuery, useProveedoresExternosQuery } from "@/features/comunicaciones/espacios/api/query/use-externos-espacio"
 import { HerramientasDialog } from "@/features/comunicaciones/espacios/components/herramientas-dialog"
 import { MaterialesEspacio } from "@/features/comunicaciones/espacios/components/materiales-espacio"
 import { BadgeEstadoEspacio, EncabezadoHerramienta, fechaDiaMes } from "@/features/comunicaciones/espacios/components/ui-espacio"
@@ -77,6 +79,10 @@ function Contenido({ id }: { id: number }) {
   const { data: detalle, isPending, isError } = useEspacioQuery(id)
   const [verHerramientas, setVerHerramientas] = useState(false)
   const [pestana, setPestana] = useState<string | null>(null)
+  // Documentos · Sesiones · Pizarra (5.6): con proveedor del establecimiento o con recursos ya asociados.
+  const externos = useExternosQuery(id)
+  const proveedores = useProveedoresExternosQuery(id)
+  const verExternos = (proveedores.data?.length ?? 0) > 0 || (externos.data?.length ?? 0) > 0
 
   if (isPending) return <Skeleton className="m-4 h-64" />
   if (isError || !detalle) {
@@ -149,6 +155,7 @@ function Contenido({ id }: { id: number }) {
               {ETIQUETA[h]}
             </TabsTrigger>
           ))}
+          {verExternos && <TabsTrigger value="EXTERNOS">Documentos · Sesiones · Pizarra</TabsTrigger>}
           <TabsTrigger value="MATERIALES">Materiales</TabsTrigger>
         </TabsList>
         <BuscarEspacio
@@ -184,6 +191,11 @@ function Contenido({ id }: { id: number }) {
         {visibles.includes("ENCUESTAS") && (
           <TabsContent value="ENCUESTAS" className="pt-3">
             <EncuestasEspacio detalle={detalle} />
+          </TabsContent>
+        )}
+        {verExternos && (
+          <TabsContent value="EXTERNOS" className="pt-3">
+            <ExternosEspacio detalle={detalle} />
           </TabsContent>
         )}
         <TabsContent value="MATERIALES" className="pt-3">
