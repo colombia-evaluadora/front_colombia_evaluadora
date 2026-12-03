@@ -16,7 +16,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { ControlPointIcon, LinkIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { ControlPointIcon, LinkIcon, TrashIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { useNotify } from "@/components/notice/notice-context"
@@ -43,6 +44,7 @@ import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeado
 import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
 import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
 import { articuloDefinidoRotulo, pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { avisoRecalculo } from "@/features/planeador/lib/unidad-recalculo"
 import { useRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
 
 /** Pestaña Actividades / Experiencias de la unidad (A.2.UNI.ACV.*): vinculadas, sin asignar y sus acciones. */
@@ -54,7 +56,12 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const soloEnLinea = useOnlineOnly()
-  const { puedeCrear, puedeEditar, puedeEliminar } = usePlaneadorSoloLectura()
+  const permisos = usePlaneadorSoloLectura()
+  // Regla 28: mientras se recalculan los pesos la pestaña no escribe nada.
+  const recalculando = unidad.recalculando === true
+  const puedeCrear = permisos.puedeCrear
+  const puedeEditar = permisos.puedeEditar && !recalculando
+  const puedeEliminar = permisos.puedeEliminar && !recalculando
   const { sedeId, anio, jornadaId, funcionario } = usePlaneadorDocenteScope()
   const { data: referente } = useUnidadReferenteQuery(unidad.id)
   const esFormativa = referente?.esFormativo ?? false
@@ -104,6 +111,7 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
         totalPeso,
         puedeEditar,
         puedeEliminar,
+        soloLectura: recalculando,
         onVer: (a) =>
           void navigate({
             to: planeadorRoute.id,
@@ -112,7 +120,7 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
         onDesvincular: setDesvinculando,
         onEliminar: setEliminando,
       }),
-    [rotulo, modo, esFormativa, totalPeso, puedeEditar, puedeEliminar, navigate, sedeId, anio, jornadaId, funcionario],
+    [rotulo, modo, esFormativa, totalPeso, puedeEditar, puedeEliminar, recalculando, navigate, sedeId, anio, jornadaId, funcionario],
   )
 
   const { table } = useDataTable({
@@ -133,6 +141,12 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
 
   return (
     <div className="flex flex-col gap-6">
+      {recalculando && (
+        <Alert variant="warning" role="status">
+          <WarningIcon aria-hidden="true" />
+          <AlertDescription>{avisoRecalculo(rotulo, unidad.calculoDefinitiva || unidad.metodoCalculo)}</AlertDescription>
+        </Alert>
+      )}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-4">
@@ -170,8 +184,13 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
                 variant="outline"
                 color="neutral"
                 size="sm"
-                nativeButton={false}
-                render={<Link to={paths.app.planeadorActividadCrear.getHref()} search={{ unidadId: String(unidad.id) }} />}
+                disabled={recalculando}
+                nativeButton={recalculando}
+                render={
+                  recalculando ? undefined : (
+                    <Link to={paths.app.planeadorActividadCrear.getHref()} search={{ unidadId: String(unidad.id) }} />
+                  )
+                }
               >
                 <ControlPointIcon data-icon="inline-start" />
                 {`Agregar ${rotulo.toLowerCase()}`}
@@ -180,7 +199,7 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
                 type="button"
                 color="primary"
                 size="sm"
-                disabled={soloEnLinea.disabled}
+                disabled={soloEnLinea.disabled || recalculando}
                 title={soloEnLinea.tooltip ?? undefined}
                 onClick={() => setVinculando(true)}
               >
@@ -203,7 +222,7 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
         </div>
       </div>
 
-      <UnidadActividadesSinAsignar unidad={unidad} rotulo={rotulo} modo={modo} />
+      <UnidadActividadesSinAsignar unidad={unidad} rotulo={rotulo} modo={modo} soloLectura={recalculando} />
 
       <DialogAgregarActividad
         unidad={unidad}
