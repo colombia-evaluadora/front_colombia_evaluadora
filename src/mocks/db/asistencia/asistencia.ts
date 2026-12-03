@@ -43,7 +43,7 @@ const HORAS_BLOQUE = 1.5
 function estadoDeSesion(fecha: Date, hoy: Date): EstadoSesion {
   if (fecha > hoy) return "SIN_ESTADO"
   const day = fecha.getDate()
-  return day % 6 === 0 ? "VENCIDA" : "REGISTRADA"
+  return day % 6 === 0 ? "PENDIENTE" : "REGISTRADA"
 }
 
 function claveSesion(fkGrupo: number, fkAsignatura: number, fecha: string, bloque: number): string {
@@ -205,8 +205,8 @@ export function generarResumenHoras(sedeId: number, fecha: Date, mias = false): 
     horas_anio: Math.round(horasAnio * 10) / 10,
     horas_efectivas_mes: Math.round(horasEfectivasMes * 10) / 10,
     registradas_mes: sesionesMes.filter((s) => s.estado_sesion === "REGISTRADA").length,
-    pendientes_mes: sesionesMes.filter((s) => s.estado_sesion === "PENDIENTE" || s.estado_sesion === "VENCIDA").length,
-    vencidas_mes: sesionesMes.filter((s) => s.estado_sesion === "VENCIDA").length,
+    pendientes_mes: sesionesMes.filter((s) => s.estado_sesion === "PENDIENTE").length,
+    vencidas_mes: 0,
   }
 }
 
