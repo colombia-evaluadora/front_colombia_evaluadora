@@ -29,7 +29,7 @@ const PAGE_SIZE = 500
  * en el detalle, como se creía antes). `toUnidadTematica` igual tolera que
  * cualquiera venga ausente, por si el detalle no las repite todas.
  */
-interface UnidadRealRow extends DocenteDuenoRow {
+export interface UnidadRealRow extends DocenteDuenoRow {
   pk_tunidad: number
   /** Creador de la unidad (Regla 25): nombre e id. */
   docente?: string | null
@@ -48,6 +48,7 @@ interface UnidadRealRow extends DocenteDuenoRow {
   fk_tgrado?: number
   descripcion?: string
   calculo_definitiva?: string
+  fk_tlv_calculo_definitiva?: number | null
   /** sso V488 — instrumento de evaluación FIJADO en la unidad (catálogo
    *  `INSTRUMENTO_EVALUACION`, mismo que usa cada actividad). `undefined`/
    *  `null` en unidades que no lo fijaron (todas las anteriores a V488). */
@@ -55,6 +56,17 @@ interface UnidadRealRow extends DocenteDuenoRow {
   instrumento_evaluacion?: string | null
   /** sso V488/V511 — Regla 13, ver `UnidadTematica.rotuloEjecucion`. */
   rotulo_ejecucion?: string
+  rotulo_area?: string
+  puede_modificar?: boolean
+  puede_eliminar?: boolean
+  puede_ceder?: boolean
+  puede_imprimir?: boolean
+  total_actividades_propias?: number
+  fecha_modificacion?: string
+  nota_maxima_pct?: number | null
+  nota_maxima?: number | null
+  formato_maximo?: number | null
+  nivel_ensenanza?: string | null
   objetivos?: { pk: number; orden: number; descripcion: string }[]
   /** `titulo` (sso V492, `TUNIDAD_CONTENIDO.TITULO`) — `null`/ausente en
    *  secciones sin título (antes de V492, o guardadas sin uno). */
@@ -96,7 +108,7 @@ function metodoCalculoFromLabel(label: string | undefined): MetodoCalculo {
   return "Ponderado"
 }
 
-function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
+export function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
   return {
     id: row.pk_tunidad,
     version: row.version ?? null,
@@ -121,6 +133,7 @@ function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     contenidos: (row.contenidos ?? []).map((c) => ({ titulo: c.titulo ?? undefined, descripcion: c.descripcion })),
     metodoCalculo: metodoCalculoFromLabel(row.calculo_definitiva),
     grado: row.grado,
+    nivelEnsenanza: row.nivel_ensenanza ?? undefined,
     asignatura: row.asignatura,
     gradoId: row.fk_tgrado,
     asignaturaId: row.fk_tasignatura,
@@ -138,6 +151,18 @@ function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     instrumento: row.instrumento_evaluacion ?? undefined,
     instrumentoId: row.fk_tlv_instrumento_evaluacion ?? undefined,
     rotuloEjecucion: row.rotulo_ejecucion,
+    calculoDefinitiva: row.calculo_definitiva,
+    calculoId: row.fk_tlv_calculo_definitiva ?? undefined,
+    rotuloArea: row.rotulo_area,
+    puedeModificar: row.puede_modificar,
+    puedeEliminar: row.puede_eliminar,
+    puedeCeder: row.puede_ceder,
+    puedeImprimir: row.puede_imprimir,
+    totalActividadesPropias: row.total_actividades_propias,
+    fechaModificacion: row.fecha_modificacion,
+    notaMaximaPct: row.nota_maxima_pct,
+    notaMaxima: row.nota_maxima,
+    formatoMaximo: row.formato_maximo,
     ...toDocenteDueno({
       ...row,
       fk_tfuncionario_docente: row.fk_tfuncionario_docente ?? row.fk_tfuncionario,

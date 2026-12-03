@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router"
 
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 
-import { formatDate } from "@/features/planeador/lib/format-date"
+import { formatDate } from "@/features/academic-management/commons/utils/fechas"
 import { FichaDatos } from "@/components/ficha-datos"
 import { paths } from "@/config/paths"
 import { useNotify } from "@/components/notice/notice-context"

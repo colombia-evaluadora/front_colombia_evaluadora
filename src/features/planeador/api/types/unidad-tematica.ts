@@ -44,6 +44,9 @@ export interface NivelDesempenoCriterio {
    *  `NIVELES[].fkTescalaValoracion`. `undefined` en datos de mock viejos
    *  que todavía no pasaron por ese endpoint. */
   valoracionId?: number
+  /** Rango de la banda en la escala (`rangoMin`/`rangoMax` del backend), para el encabezado «Superior · 9,0 – 10,0». */
+  rangoMin?: number | null
+  rangoMax?: number | null
 }
 
 /**
@@ -66,6 +69,13 @@ export interface CriterioUnidad {
   puedeGestionar?: boolean
   /** Nombre de quien creó el criterio (para explicar por qué no se edita). */
   autor?: string | null
+  /** El backend dice si el autor es quien consulta («Creado por usted», filtro «Solo los míos»). */
+  esPropio?: boolean
+  /** Regla 106: actividades activas que lo usan y cuántas tienen resultados. */
+  actividadesAsociadas?: number
+  conResultados?: number
+  /** Motivo del backend cuando `puedeGestionar` es false (autoría o criterio en uso); se muestra tal cual. */
+  motivoNoGestionable?: string | null
 }
 
 /**
@@ -113,6 +123,15 @@ export interface UnidadActividad {
   /** Reglas 38/39: tiene resultados registrados (sso `tiene_resultados`); no
    *  se elimina. `undefined` = el backend no lo dijo. Ver `lib/actividad-editable.ts`. */
   tieneResultados?: boolean
+  /** Reglas 39/41 (`puede_desvincular`): con resultados no se desvincula. `undefined` = el backend no lo dijo. */
+  puedeDesvincular?: boolean
+  /** Motivo del backend (`motivo_no_desvincular`) cuando no se puede desvincular. */
+  motivoNoDesvincular?: string | null
+  /** Regla 98: el Refuerzo lleva su badge y no tiene peso ni puntaje. */
+  esRefuerzo?: boolean
+  /** Regla 40 (`puede_eliminar`/`motivo_no_eliminar`): con resultados o siendo base de una recuperación no se elimina. */
+  puedeEliminar?: boolean
+  motivoNoEliminar?: string | null
 }
 
 export interface UnidadTematica {
@@ -141,6 +160,8 @@ export interface UnidadTematica {
   contenidos: { titulo?: string; descripcion: string }[]
   metodoCalculo: MetodoCalculo
   grado: string
+  /** Nivel de enseñanza (texto del backend) para el badge «Nivel: …» del detalle. */
+  nivelEnsenanza?: string
   asignatura: string
   /** `PK_TGRADO`/`PK_TASIGNATURA` reales. El listado/detalle real (sso
    *  V488) ya los manda (`fk_tgrado`/`fk_tasignatura`, ver `toUnidadTematica`
@@ -157,6 +178,28 @@ export interface UnidadTematica {
    *  nunca hardcodear el literal "Actividad" en pantallas que ya tienen la
    *  unidad cargada. `undefined` solo contra el mock viejo. */
   rotuloEjecucion?: string
+  /** Nombre de la forma de cálculo tal como la entrega el catálogo (vacío en Preescolar, sin cálculo). */
+  calculoDefinitiva?: string
+  /** `pk_lista_valor` de la forma de cálculo (catálogo `/opciones-calculo`); el borrador lo cambia al elegir. */
+  calculoId?: number
+  /** Rótulo del área ("Asignatura"/"Dimensión"…) — columna del listado. */
+  rotuloArea?: string
+  /** Banderas del backend (`fn_unidad_listar`/`_buscar_por_pk`): deciden qué
+   *  acciones de fila se habilitan. `undefined` = el backend no las informa. */
+  puedeModificar?: boolean
+  puedeEliminar?: boolean
+  /** La usan otros: no se elimina, se cede (Regla 27). */
+  puedeCeder?: boolean
+  puedeImprimir?: boolean
+  /** Actividades del propio usuario vinculadas a la unidad. */
+  totalActividadesPropias?: number
+  /** ISO con hora. */
+  fechaModificacion?: string
+  /** Nota máxima en la asignatura: porcentaje 0-100, valor en el formato de la
+   *  escala y el formato (máximo numérico de la escala) — Regla 34. */
+  notaMaximaPct?: number | null
+  notaMaxima?: number | null
+  formatoMaximo?: number | null
   /** Docente dueño de la unidad — mismo criterio que `Actividad.docenteId`/
    *  `docenteNombre`/`esPropia` (columnas opcionales del listado). */
   docenteId?: number

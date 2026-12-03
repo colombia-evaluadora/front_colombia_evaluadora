@@ -309,6 +309,10 @@ const PlaneadorCrearUnidadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-crear-unidad-page"),
   "PlaneadorCrearUnidadPage"
 )
+const PlaneadorUnidadDetallePage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-unidad-detalle-page"),
+  "PlaneadorUnidadDetallePage"
+)
 const PlaneadorEditarUnidadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-editar-unidad-page"),
   "PlaneadorEditarUnidadPage"
@@ -1739,6 +1743,17 @@ export const planeadorUnidadesRoute = createRoute({
   component: PlaneadorUnidadesPage,
 })
 
+// El detalle no tiene schema propio: `instrumento` solo alimenta la miga (como en Editar).
+export const planeadorUnidadDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorUnidadDetalle.path,
+  validateSearch: planeadorUnidadEditarSearchSchema,
+  staticData: {
+    breadcrumb: (_params, search) => [PLANEADOR_CRUMB, unidadesCrumb(search), { label: "Detalle" }],
+  },
+  component: PlaneadorUnidadDetallePage,
+})
+
 export const planeadorUnidadCrearRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.planeadorUnidadCrear.path,
@@ -3088,6 +3103,7 @@ const routeTree = rootRoute.addChildren([
     planeadorUnidadesRoute,
     planeadorUnidadCrearRoute,
     planeadorUnidadEditarRoute,
+    planeadorUnidadDetalleRoute,
     planeadorActividadEditarRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,

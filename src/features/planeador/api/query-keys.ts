@@ -98,6 +98,9 @@ export const planeadorKeys = {
       alcance && Object.values(alcance).some((v) => v != null)
         ? ([...all, "unidades-tabs", alcance] as const)
         : ([...all, "unidades-tabs"] as const),
+    opcionesCrear: () => [...unidadesAll, "opciones-crear"] as const,
+    opcionesCalculo: () => [...unidadesAll, "opciones-calculo"] as const,
+    opcionesJornadas: (sedeId?: number) => [...unidadesAll, "opciones-jornadas", sedeId ?? null] as const,
   },
 
   unidad: {
@@ -112,6 +115,9 @@ export const planeadorKeys = {
     referente: (id: number | "none") => [...unidadDetalle(id), "referente"] as const,
     /** Regla 27: docentes que usan la unidad, a quienes cederla. */
     colegas: (id: number | "none") => [...unidadDetalle(id), "colegas"] as const,
+    cambioCalculo: (id: number | "none", calculo: number | "none") =>
+      [...unidadDetalle(id), "cambio-calculo", calculo] as const,
+    reporte: (id: number | "none") => [...unidadDetalle(id), "reporte"] as const,
     configuracionActividad: (id: number | "none", esEvaluativa: boolean) =>
       [...unidadDetalle(id), "configuracion-actividad", esEvaluativa] as const,
   },

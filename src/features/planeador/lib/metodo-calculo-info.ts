@@ -1,5 +1,5 @@
 import type { MetodoCalculo } from "@/features/planeador/api/types/unidad-tematica"
-import { articuloDefinidoRotulo, pluralizarRotulo } from "@/features/planeador/lib/rotulo-gramatica"
+import { articuloDefinidoRotulo, pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 /**
  * `METODO_CALCULO_INFO` con el rótulo real de la actividad (Regla 13) en vez

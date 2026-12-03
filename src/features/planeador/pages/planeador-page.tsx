@@ -75,7 +75,7 @@ import {
   parseLocalDate,
   toDateOnly,
   todayDateOnly,
-} from "@/features/planeador/lib/format-date"
+} from "@/features/academic-management/commons/utils/fechas"
 import { getErrorMessage } from "@/lib/api-client"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { DatosDelBadge } from "@/components/offline/datos-del-badge"
