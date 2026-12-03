@@ -32,13 +32,25 @@ export const filtrosCobertura = {
   demanda: (s: InformesSearch) => ({
     PERIODO: s.periodo ?? null,
     GRADO: s.grado ?? null,
-    MODALIDAD: null,
-    MUNICIPIO: null,
-    ORIGEN: null,
+    MODALIDAD: s.modalidad ?? null,
+    MUNICIPIO: s.municipio ?? null,
+    ORIGEN: s.establecimiento ?? null,
   }),
 } as const
 
 export type InformeCobertura = keyof typeof filtrosCobertura
+
+/** Demanda no atendida (C.4.COB.6b): el funcionario de un establecimiento no oficial la ve vacía, con su aviso. */
+export function useDemandaContextoQuery() {
+  return useQuery({
+    queryKey: [...informesKeys.all, "demanda-contexto"] as const,
+    queryFn: async () => {
+      const [fila] = await evalCol.getRows<{ solo_no_oficial: boolean }>(`${BASE}/demanda/contexto`)
+      return { soloNoOficial: Boolean(fila?.solo_no_oficial) }
+    },
+    staleTime: 5 * 60_000,
+  })
+}
 
 /** Informes de resumen: todas las filas, sin paginar. */
 export function useResumenCoberturaQuery(informe: "cupos" | "inscripciones" | "demanda", s: InformesSearch) {
