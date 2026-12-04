@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { FunnelXIcon, XIcon } from "@/components/ui/icons"
+import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 
 import {
   TableScreen,
@@ -56,18 +57,16 @@ function Contenido() {
   const { id } = procesoDetalleRoute.useParams()
   const q = useProcesoQuery(Number(id))
   const { notify } = useNotify()
-  const accion = useAccionProceso()
   const [editar, setEditar] = useState(false)
   const [agregar, setAgregar] = useState(false)
   const [eliminar, setEliminar] = useState(false)
+  const [publicar, setPublicar] = useState(false)
   const navigate = procesoDetalleRoute.useNavigate()
   const hecho = (m: string) => notify(m)
   if (q.isPending) return <Spinner className="m-6" />
   if (q.isError || !q.data) return <p className="p-6 text-sm text-red">{q.isError ? getErrorMessage(q.error) : "El proceso no existe."}</p>
   const p = q.data
   const admin = p.misFunciones.includes("ADMINISTRADOR")
-  const ejecutar = (ruta: string, mensaje: string, metodo?: "patch") =>
-    accion.mutate({ ruta, metodo }, { onSuccess: () => notify(mensaje), onError: (e) => notify(getErrorMessage(e), { variant: "error" }) })
   return (
     <TableScreen>
       <TableScreenHeader>
@@ -79,7 +78,7 @@ function Contenido() {
                 <Button variant="outline" color="neutral" onClick={() => setEditar(true)}>Modificar</Button>
                 {!p.publicadoEn && <Button variant="outline" color="destructive" onClick={() => setEliminar(true)}>Eliminar</Button>}
                 {!p.publicadoEn && <Button variant="outline" color="neutral" onClick={() => setAgregar(true)}>Agregar elección</Button>}
-                {!p.publicadoEn && <Button onClick={() => ejecutar(`/${p.id}/publicar`, "Convocatoria publicada.")}>Publicar convocatoria</Button>}
+                {!p.publicadoEn && <Button onClick={() => setPublicar(true)}>Publicar convocatoria</Button>}
               </div>
             ) : undefined
           }
@@ -87,6 +86,7 @@ function Contenido() {
           {p.nombre}
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
+        {publicar && <DialogoPublicar id={p.id} onCerrar={() => setPublicar(false)} onHecho={(m) => { setPublicar(false); notify(m) }} />}
       </TableScreenHeader>
       <TableScreenBody contentClassName="flex flex-col gap-4">
       <p className="text-xs text-muted-foreground">Convocatoria versión {p.version}{p.publicadoEn ? ` · publicada ${fechaCorta(p.publicadoEn)}` : " · sin publicar"}</p>

@@ -64,7 +64,7 @@ export function createFestivosColumns({
       accessorKey: "fechaAnioEnCurso",
       meta: { label: "Fecha del año en curso" },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={`Fecha en ${new Date().getFullYear()}`} />
+        <DataTableColumnHeader column={column} title="Fecha del año en curso" />
       ),
       cell: ({ row }) => (
         <span className="first-letter:uppercase tabular-nums">
