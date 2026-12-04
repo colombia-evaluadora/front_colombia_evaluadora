@@ -14,11 +14,14 @@ import { academicPeriodKeys } from "@/features/establishment/academic-period/api
 export interface PlazosCalendario {
   aviso: number
   ausencia: number
+  /** Plazo para registrar la asistencia de la entidad territorial (Cobertura 3.10); solo se lee. */
+  territorial?: number | null
 }
 
 interface PlazosRow {
   plazo_aviso_asistencia: number
   plazo_ausencia_acudiente: number | null
+  plazo_territorial?: number | null
 }
 
 export async function fetchPlazoAvisoAsistencia(academicPeriodId: number): Promise<PlazosCalendario> {
@@ -26,7 +29,11 @@ export async function fetchPlazoAvisoAsistencia(academicPeriodId: number): Promi
     `/eval-col/calendario/${academicPeriodId}/plazo-aviso-asistencia`,
   )
   const row = unwrapRow<PlazosRow>(raw)
-  return { aviso: Number(row.plazo_aviso_asistencia), ausencia: Number(row.plazo_ausencia_acudiente ?? 3) }
+  return {
+    aviso: Number(row.plazo_aviso_asistencia),
+    ausencia: Number(row.plazo_ausencia_acudiente ?? 3),
+    territorial: row.plazo_territorial != null ? Number(row.plazo_territorial) : null,
+  }
 }
 
 export function usePlazoAvisoAsistenciaQuery(academicPeriodId: number) {
@@ -46,7 +53,10 @@ export function useSavePlazoAvisoAsistencia(academicPeriodId: number) {
       }),
     onSuccess: (_data, plazos) => {
       // Sin esto los campos muestran el valor viejo hasta que vuelve el refetch.
-      queryClient.setQueryData(academicPeriodKeys.academicCalendar.plazoAviso(academicPeriodId), plazos)
+      queryClient.setQueryData<PlazosCalendario>(
+        academicPeriodKeys.academicCalendar.plazoAviso(academicPeriodId),
+        (prev) => ({ ...plazos, territorial: prev?.territorial }),
+      )
       queryClient.invalidateQueries({ queryKey: academicPeriodKeys.academicCalendar.byPeriod(academicPeriodId) })
     },
   })

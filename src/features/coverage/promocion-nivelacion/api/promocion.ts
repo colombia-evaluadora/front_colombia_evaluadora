@@ -183,7 +183,7 @@ export interface PromoverInput {
 export const usePromover = () =>
   useMutacion(async (v: PromoverInput) =>
     camelizar<ResultadoPromover[]>(
-      await evalCol.postRows(`${BASE}/promover`, {
+      await evalCol.postWriteRows(`${BASE}/promover`, {
         IDS: v.ids,
         ACTA: v.acta,
         FECHA_ACTA: v.fechaActa,
@@ -241,11 +241,12 @@ const registrarNivelacionCola = encolable({
   entityKey: porId("promocion"),
   describe: () => ({ titulo: "Registrar nivelación", detalle: "", ruta: "/app/cobertura/promocion-nivelacion" }),
   invalidates: () => [promocionKeys.all],
-  send: (v: RegistrarNivelacionInput, _req?: AxiosRequestConfig) =>
+  send: (v: RegistrarNivelacionInput, req?: AxiosRequestConfig) =>
     postMultipart(
       `/eval-col${BASE}/pendientes/${v.promocionId}/areas/${v.areaId}/nivelacion`,
       { FECHA: v.fecha, NOTA: v.nota, FK_TFUNCIONARIO: v.funcionarioId, OBSERVACION: v.observacion },
       { SOPORTE: v.soporte },
+      req,
     ),
 })
 

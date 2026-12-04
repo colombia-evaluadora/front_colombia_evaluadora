@@ -6,7 +6,6 @@ import {
   CheckIcon,
   ControlPointIcon,
   FloppyDiskIcon,
-  InfoIcon,
   PencilIcon,
   PlusIcon,
   QuestionIcon,
@@ -153,7 +152,7 @@ export function CreateStudyPlanDialog({
   const { data: subjectDetails = [] } = useSubjectDetailsQuery(academicPeriodId)
 
   // Regla 106: si la asignatura (o su área, con Nodo Área) es obligatoria para
-  // la aprobación, Aprobación obligatoria queda en Sí y bloqueada.
+  // la aprobación, Cuenta para la promoción queda en Sí y bloqueada.
   const { data: periodPromotion } = usePromotionCriteriaQuery(academicPeriodId)
   const { data: gradePromotion } = usePromotionCriteriaQuery(academicPeriodId, gradeId)
   const promotion = gradePromotion ?? periodPromotion
@@ -279,7 +278,7 @@ export function CreateStudyPlanDialog({
         inert={confirmDiscardOpen || createSubjectOpen}
       >
         <DialogHeader className="shrink-0 px-6 pt-6">
-          <DialogTitle>{isEditing ? "Modificar plan de estudio" : `Agregar ${subjectWord}`}</DialogTitle>
+          <DialogTitle>{isEditing ? `Modificar ${subjectWord}` : `Agregar ${subjectWord}`}</DialogTitle>
         </DialogHeader>
 
         <div className="scrollbar-slim flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-1">
@@ -289,13 +288,6 @@ export function CreateStudyPlanDialog({
             variant={notice?.variant}
             autoCloseMs={12000}
           />
-          {!isFormativo && (
-            <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
-              <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />
-              Con Personalizar en No, la {subjectWord} usa el Formato y el Criterio del período (Criterios de
-              evaluación).
-            </p>
-          )}
 
           <form
             id={FORM_ID}
@@ -385,7 +377,7 @@ export function CreateStudyPlanDialog({
                       onChange={(v) => field.handleChange(v)}
                       disabled={!values.aprobacionObligatoria}
                       description={
-                        values.aprobacionObligatoria ? undefined : "Con Aprobación obligatoria en No, queda en No."
+                        values.aprobacionObligatoria ? undefined : "Con Cuenta para la promoción en No, queda en No."
                       }
                     />
                   )}
@@ -412,7 +404,7 @@ export function CreateStudyPlanDialog({
                 >
                   {(field) => (
                     <YesNo
-                      label="Aprobación obligatoria"
+                      label="Cuenta para la promoción"
                       value={field.state.value}
                       onChange={(v) => field.handleChange(v)}
                       disabled={isMandatoryForApproval}
@@ -437,7 +429,6 @@ export function CreateStudyPlanDialog({
                     maxDigits={2}
                     suffix="bloques/semana"
                     placeholder=""
-                    description="Cada hora es un bloque de la jornada."
                   />
                 )}
               </form.AppField>
@@ -450,7 +441,7 @@ export function CreateStudyPlanDialog({
                       label="Porcentaje"
                       suffix="%"
                       required
-                      description="Peso de la asignatura dentro de su área."
+                      description={selected?.areaNombre ? `Peso relativo dentro de ${selected.areaNombre}.` : undefined}
                     />
                   )}
                 </form.Field>
@@ -495,6 +486,11 @@ export function CreateStudyPlanDialog({
                       label="Formato de calificación"
                       required
                       disabled={!personalizar}
+                      description={
+                        personalizar
+                          ? undefined
+                          : `Con Personalizar en No, la ${subjectWord} usa el Formato de calificación del período (Criterios de evaluación).`
+                      }
                       options={formatoOptions}
                     />
                   )}

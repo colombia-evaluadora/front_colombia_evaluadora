@@ -8,7 +8,7 @@ import type { MutationConfig } from "@/lib/react-query"
 import type { AcademicPeriodFormValues } from "@/features/establishment/academic-period/api/schema"
 import type { MutationResult } from "@/features/establishment/academic-period/api/types/academic-period"
 import { toCreateAcademicPeriodRequest } from "@/features/establishment/academic-period/api/mutations/create-academic-period"
-import { invalidateAcademicPeriodRelated } from "./invalidate"
+import { invalidateAcademicPeriodRelated, relatedKeys } from "./invalidate"
 
 interface UpdateAcademicPeriodInput {
   id: number
@@ -45,7 +45,7 @@ export function useUpdateAcademicPeriod({ mutationConfig }: UseUpdateAcademicPer
 const updateAcademicPeriodCola = encolable({
   kind: "establecimiento.updateAcademicPeriod",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Update academic period", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Modificar período académico", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.academicPeriod,
   send: updateAcademicPeriod,
 })

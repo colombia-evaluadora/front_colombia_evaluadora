@@ -5,7 +5,7 @@ import { encolable, porId } from "@/lib/offline/outbox/encolable"
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { MutationResult } from "@/features/establishment/academic-period/api/types/grade"
-import { invalidateGradeRelated } from "./invalidate"
+import { invalidateGradeRelated, relatedKeys } from "./invalidate"
 
 // `fn_grado_soft_delete` (id_query 59, PUT desde V67).
 function deleteGrade(id: number, req?: AxiosRequestConfig): Promise<MutationResult> {
@@ -33,7 +33,7 @@ export function useDeleteGrade({ mutationConfig }: UseDeleteGradeOptions = {}) {
 const deleteGradeCola = encolable({
   kind: "establecimiento.deleteGrade",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Delete grade", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Eliminar grado", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.grade,
   send: deleteGrade,
 })

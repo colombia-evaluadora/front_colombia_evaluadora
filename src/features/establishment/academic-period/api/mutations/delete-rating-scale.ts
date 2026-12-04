@@ -5,7 +5,7 @@ import { encolable, porId } from "@/lib/offline/outbox/encolable"
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { MutationResult } from "@/features/establishment/academic-period/api/types/rating-scales"
-import { invalidateRatingScaleRelated } from "./invalidate"
+import { invalidateRatingScaleRelated, relatedKeys } from "./invalidate"
 
 // `fn_escala_eliminar` (id_query 54); el SSO no admite DELETE.
 function deleteRatingScale(codigo: number, req?: AxiosRequestConfig): Promise<MutationResult> {
@@ -33,7 +33,7 @@ export function useDeleteRatingScale({ mutationConfig }: UseDeleteRatingScaleOpt
 const deleteRatingScaleCola = encolable({
   kind: "establecimiento.deleteRatingScale",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Delete rating scale", detalle: "", ruta: "/app/establecimiento-educativo" }),
-  invalidates: () => [["academic-periods"]],
+  describe: () => ({ titulo: "Eliminar escala de valoración", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
+  invalidates: () => relatedKeys.ratingScale,
   send: deleteRatingScale,
 })

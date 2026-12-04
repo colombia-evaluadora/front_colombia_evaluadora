@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -52,13 +53,15 @@ const MOTIVO_MAX = 500
 const SOPORTE_EXTENSIONES = ["pdf", "jpg", "jpeg", "png"]
 const SOPORTE_MAX_MB = 10
 
-const TIPOS: { value: TipoCambioGrado; label: string }[] = [
-  { value: "PROMOCION", label: "Promoción anticipada" },
-  { value: "REUBICACION", label: "Reubicación" },
-  { value: "CORRECCION", label: "Corrección" },
-]
 
 type Registros = "HOMOLOGAR" | "DESCARTAR"
+
+/** Explicación de cada decisión; el nombre sale de la lista DECISION_REGISTROS_EXISTENTES. */
+const AYUDA_REGISTROS: Record<string, string> = {
+  HOMOLOGAR: "se toma el snapshot y se aplica el emparejamiento, como en la promoción anticipada.",
+  DESCARTAR:
+    "se anulan: dejan de contar y quedan en la Bitácora, sin borrado físico; la anulación es final, no se restauran.",
+}
 
 /**
  * Cambiar de grado (C.1.LOT.5): promoción anticipada (solo al grado siguiente),
@@ -92,6 +95,9 @@ export function DialogCambiarGrado({
   const [motivo, setMotivo] = useState("")
   const [acta, setActa] = useState<File | null>(null)
   const [registros, setRegistros] = useState<Registros>("DESCARTAR")
+  // Listas TIPO_CAMBIO_GRADO y DECISION_REGISTROS_EXISTENTES (el valor es el código que recibe el back).
+  const { data: tipos = [] } = useListaValores("TIPO_CAMBIO_GRADO")
+  const { data: decisiones = [] } = useListaValores("DECISION_REGISTROS_EXISTENTES")
   const [elegido, setElegido] = useState<EmparejamientoElegido | null>(null)
   const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
@@ -231,7 +237,7 @@ export function DialogCambiarGrado({
                 onValueChange={(v) => v && cambiarTipo(v as TipoCambioGrado)}
                 className="flex flex-wrap gap-x-6 gap-y-2 pt-1"
               >
-                {TIPOS.map((t) => (
+                {tipos.map((t) => (
                   <label key={t.value} className="flex cursor-pointer items-center gap-2 text-sm">
                     <RadioGroupItem value={t.value} />
                     {t.label}
@@ -376,27 +382,17 @@ export function DialogCambiarGrado({
                     onValueChange={(v) => v && setRegistros(v as Registros)}
                     className="flex flex-col gap-3 pt-1"
                   >
-                    <label className="flex cursor-pointer items-start gap-3 text-sm">
-                      <RadioGroupItem value="HOMOLOGAR" className="mt-0.5" />
-                      <span>
-                        <span className="font-semibold">Homologar</span>
-                        <span className="text-muted-foreground">
-                          {" "}
-                          — se toma el snapshot y se aplica el emparejamiento, como en la promoción anticipada.
+                    {decisiones.map((d) => (
+                      <label key={d.value} className="flex cursor-pointer items-start gap-3 text-sm">
+                        <RadioGroupItem value={d.value} className="mt-0.5" />
+                        <span>
+                          <span className="font-semibold">{d.label}</span>
+                          {AYUDA_REGISTROS[d.value] ? (
+                            <span className="text-muted-foreground"> — {AYUDA_REGISTROS[d.value]}</span>
+                          ) : null}
                         </span>
-                      </span>
-                    </label>
-                    <label className="flex cursor-pointer items-start gap-3 text-sm">
-                      <RadioGroupItem value="DESCARTAR" className="mt-0.5" />
-                      <span>
-                        <span className="font-semibold">Descartar</span>
-                        <span className="text-muted-foreground">
-                          {" "}
-                          — se anulan: dejan de contar y quedan en la Bitácora, sin borrado físico; la anulación es final, no
-                          se restauran.
-                        </span>
-                      </span>
-                    </label>
+                      </label>
+                    ))}
                   </RadioGroup>
                 </Field>
               </>

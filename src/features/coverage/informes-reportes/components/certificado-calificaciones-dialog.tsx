@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { DatePicker } from "@/components/date-picker"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { NoticeBanner } from "@/components/notice/notice-banner"
@@ -21,10 +22,6 @@ import {
 
 const DIRIGIDA_MIN = 3
 const DIRIGIDA_MAX = 150
-const PRESENTACIONES: { value: PresentacionCertificado; label: string }[] = [
-  { value: "ESCALA", label: "Escala de valoración" },
-  { value: "FORMATO", label: "Formato de calificación" },
-]
 
 /**
  * Generar certificado de calificaciones de una matrícula de cualquier año (C.4.CER.1/1a).
@@ -45,6 +42,8 @@ export function CertificadoCalificacionesDialog({
   const previa = usePreviaCertificadoQuery(matriculaId)
   const generar = useGenerarCertificado()
   const [presentacion, setPresentacion] = useState<PresentacionCertificado>("ESCALA")
+  // Lista PRESENTACION_CALIFICACIONES (el valor es el código que recibe el back).
+  const { data: presentaciones = [] } = useListaValores("PRESENTACION_CALIFICACIONES")
   const [dirigidaA, setDirigidaA] = useState("A quien interese")
   const [fecha, setFecha] = useState<Date | undefined>(new Date())
   const [borrador, setBorrador] = useState(true)
@@ -86,7 +85,7 @@ export function CertificadoCalificacionesDialog({
             onValueChange={(v) => setPresentacion(v as PresentacionCertificado)}
             className="flex flex-wrap gap-x-5 gap-y-2"
           >
-            {PRESENTACIONES.map((p) => (
+            {presentaciones.map((p) => (
               <label key={p.value} className="flex items-center gap-2 text-sm">
                 <RadioGroupItem value={p.value} />
                 {p.label}

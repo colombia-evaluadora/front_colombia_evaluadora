@@ -1,4 +1,5 @@
-import { InfoIcon, SpeakerHighIcon } from "@/components/ui/icons"
+import { useState } from "react"
+import { GearIcon, InfoIcon, SpeakerHighIcon } from "@/components/ui/icons"
 import { getRouteApi, Link } from "@tanstack/react-router"
 
 import {
@@ -21,6 +22,10 @@ import { BuscarEspacio } from "@/features/comunicaciones/espacios/components/bus
 import { EquiposEspacio } from "@/features/comunicaciones/espacios/components/equipos-espacio"
 import { ForoEspacio } from "@/features/comunicaciones/espacios/components/foro-espacio"
 import { ChatEspacio } from "@/features/comunicaciones/espacios/components/chat-espacio"
+import { EncuestasEspacio } from "@/features/comunicaciones/espacios/components/encuestas-espacio"
+import { ExternosEspacio } from "@/features/comunicaciones/espacios/components/externos-espacio"
+import { useExternosQuery, useProveedoresExternosQuery } from "@/features/comunicaciones/espacios/api/query/use-externos-espacio"
+import { HerramientasDialog } from "@/features/comunicaciones/espacios/components/herramientas-dialog"
 import { MaterialesEspacio } from "@/features/comunicaciones/espacios/components/materiales-espacio"
 import { BadgeEstadoEspacio, EncabezadoHerramienta, fechaDiaMes } from "@/features/comunicaciones/espacios/components/ui-espacio"
 
@@ -72,6 +77,12 @@ function TiraSilenciados({ detalle }: { detalle: EspacioDetalle }) {
 
 function Contenido({ id }: { id: number }) {
   const { data: detalle, isPending, isError } = useEspacioQuery(id)
+  const [verHerramientas, setVerHerramientas] = useState(false)
+  const [pestana, setPestana] = useState<string | null>(null)
+  // Documentos · Sesiones · Pizarra (5.6): con proveedor del establecimiento o con recursos ya asociados.
+  const externos = useExternosQuery(id)
+  const proveedores = useProveedoresExternosQuery(id)
+  const verExternos = (proveedores.data?.length ?? 0) > 0 || (externos.data?.length ?? 0) > 0
 
   if (isPending) return <Skeleton className="m-4 h-64" />
   if (isError || !detalle) {
@@ -93,17 +104,24 @@ function Contenido({ id }: { id: number }) {
   return (
     <TableScreen>
       <TableScreenHeader>
+        {/* M.3.HER.1: la cabecera es grupo · [Área] · docente · fechas con el estado; la [Ejecución] debajo. */}
         <TableScreenTitle
-          description={
-            <>
-              {[espacio.grupo, espacio.asignatura, espacio.docente].filter(Boolean).join(" · ")} ·{" "}
-              {fechaDiaMes(espacio.fechaInicio)} – {fechaDiaMes(espacio.fechaCierre)}
-            </>
+          description={espacio.actividad}
+          action={
+            espacio.rol === "PROPIETARIO" && (
+              <Button variant="outline" color="neutral" onClick={() => setVerHerramientas(true)}>
+                <GearIcon data-icon="inline-start" />
+                Herramientas
+              </Button>
+            )
           }
         >
           {/* Los estados van al lado del título, no empujados a la derecha. */}
           <span className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate">{espacio.actividad}</span>
+            <span className="min-w-0 truncate">
+              {[espacio.grupo, espacio.asignatura, espacio.docente].filter(Boolean).join(" · ")} ·{" "}
+              {fechaDiaMes(espacio.fechaInicio)} – {fechaDiaMes(espacio.fechaCierre)}
+            </span>
             <span className="flex shrink-0 gap-2 text-sm font-normal">
               {supervision && (
                 <Badge variant="soft" color="info">
@@ -128,16 +146,31 @@ function Contenido({ id }: { id: number }) {
         <p className="text-sm text-red">Silenciado: no puede escribir en este espacio.</p>
       )}
       <TiraSilenciados detalle={detalle} />
-      <BuscarEspacio espacioId={id} />
-      <Tabs defaultValue={visibles[0] ?? "MATERIALES"}>
+      <Tabs value={pestana ?? visibles[0] ?? "MATERIALES"} onValueChange={(v) => setPestana(String(v))}>
+        {/* M.3.CHA.3: la búsqueda va en la fila de las pestañas, a la derecha. */}
+        <div className="flex flex-wrap items-end justify-between gap-2">
         <TabsList>
           {visibles.map((h) => (
             <TabsTrigger key={h} value={h}>
               {ETIQUETA[h]}
             </TabsTrigger>
           ))}
+          {verExternos && <TabsTrigger value="EXTERNOS">Documentos · Sesiones · Pizarra</TabsTrigger>}
           <TabsTrigger value="MATERIALES">Materiales</TabsTrigger>
         </TabsList>
+        <BuscarEspacio
+          espacioId={id}
+          onIr={(h) => {
+            // Un resultado de equipo vive en la pestaña Equipos; los demás, en Chat o Foro.
+            setPestana(h.equipoId && visibles.includes("EQUIPOS") ? "EQUIPOS" : h.donde)
+            setTimeout(() => {
+              document
+                .getElementById(`participacion-${h.participacion.id}`)
+                ?.scrollIntoView({ behavior: "smooth", block: "center" })
+            }, 150)
+          }}
+        />
+        </div>
         {visibles.includes("CHAT") && (
           <TabsContent value="CHAT" className="space-y-3 pt-3">
             <EncabezadoHerramienta herramienta="Chat" detalle={detalle} />
@@ -156,23 +189,22 @@ function Contenido({ id }: { id: number }) {
           </TabsContent>
         )}
         {visibles.includes("ENCUESTAS") && (
-          <TabsContent value="ENCUESTAS" className="space-y-2 pt-3 text-sm">
-            <p>Las encuestas se crean y responden desde Comunicaciones.</p>
-            <Button
-              variant="outline"
-              color="neutral"
-              size="sm"
-              nativeButton={false}
-              render={<Link to={paths.app.comunicacionesChat.getHref()} />}
-            >
-              Ir a Comunicaciones
-            </Button>
+          <TabsContent value="ENCUESTAS" className="pt-3">
+            <EncuestasEspacio detalle={detalle} />
+          </TabsContent>
+        )}
+        {verExternos && (
+          <TabsContent value="EXTERNOS" className="pt-3">
+            <ExternosEspacio detalle={detalle} />
           </TabsContent>
         )}
         <TabsContent value="MATERIALES" className="pt-3">
           <MaterialesEspacio espacioId={id} />
         </TabsContent>
       </Tabs>
+      {verHerramientas && (
+        <HerramientasDialog actividadId={espacio.actividadId} onClose={() => setVerHerramientas(false)} />
+      )}
       </TableScreenBody>
     </TableScreen>
   )

@@ -65,10 +65,6 @@ export function shortAbbreviation(abreviacion: string): string {
   return letters.charAt(0) + (consonant ?? "")
 }
 
-export function isFailingScale(scale: RatingScale): boolean {
-  return (scale.tipoName ?? scale.tipo).toLowerCase().startsWith("debil")
-}
-
 // Color de cada valoración según su lugar en la escala: la más baja en rojo,
 // la más alta en verde y las del medio repartidas parejo entre ambos. Por
 // posición numérica un tramo largo como "Bajo" (0 a 5,9) quedaba ocre.
@@ -168,15 +164,15 @@ export function createRatingScaleColumns({
     {
       id: "notaMinima",
       accessorKey: "notaMinima",
-      meta: { label: "Nota mínima" },
-      header: () => <span className="block text-center">Nota mínima</span>,
+      meta: { label: "Nota mínimo" },
+      header: () => <span className="block text-center">Nota mínimo</span>,
       cell: ({ row }) => gradeCell(row.original.notaMinima),
     },
     {
       id: "notaMaxima",
       accessorKey: "notaMaxima",
-      meta: { label: "Nota máxima" },
-      header: () => <span className="block text-center">Nota máxima</span>,
+      meta: { label: "Nota máximo" },
+      header: () => <span className="block text-center">Nota máximo</span>,
       cell: ({ row }) => gradeCell(row.original.notaMaxima),
     },
     {

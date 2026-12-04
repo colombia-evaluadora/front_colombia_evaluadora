@@ -1,4 +1,4 @@
-import type { ColumnDef, Table } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -134,5 +134,3 @@ export function createEvaluationPeriodColumns({
   ]
   return usaPesos ? columns : columns.filter((column) => column.id !== "peso")
 }
-
-export type EvaluationPeriodTable = Table<EvaluationPeriod>

@@ -99,6 +99,8 @@ interface Disponible {
   filtros: (s: InformesSearch) => Record<string, unknown>
   /** Más de un archivo: cada uno con su nombre en el menú. */
   opciones?: { label: string; reporte: ReportKey }[]
+  /** La plantilla solo existe en PDF (Lista del sorteo: va a cartelera o al acta). */
+  soloPdf?: boolean
 }
 
 const DISPONIBLES: Partial<Record<InformeId, Disponible>> = {
@@ -110,6 +112,12 @@ const DISPONIBLES: Partial<Record<InformeId, Disponible>> = {
   traslados: { reporte: "informes-traslados", filtros: filtrosCobertura.traslados },
   inscripciones: { reporte: "informes-inscripciones", filtros: filtrosCobertura.inscripciones },
   "demanda-no-atendida": { reporte: "informes-demanda", filtros: filtrosCobertura.demanda },
+  // Lista publicable del sorteo (C.4.COB.5): la misma plantilla que Inscripciones › Generar lista del sorteo.
+  "lista-sorteo": {
+    reporte: "inscripcion-lista-sorteo",
+    soloPdf: true,
+    filtros: (s) => ({ FK_TGRUPO_ADMISION: s.grupoAdmision ?? null, GRADO: s.grado != null ? String(s.grado) : null, JORNADA: s.jornada || null }),
+  },
   edades: {
     reporte: "informes-edades-tabla",
     filtros: filtrosEdades,
@@ -133,6 +141,10 @@ function Exportar({ informe }: { informe: InformeId }) {
   if (!config) return null
 
   async function exportar(format: "excel" | "pdf", reporte: ReportKey = config!.reporte) {
+    if (informe === "lista-sorteo" && !(search.grupoAdmision && search.grado != null && search.jornada)) {
+      notify("Elija la jornada, el grado y el grupo de admisión para exportar la lista del sorteo.", { variant: "error" })
+      return
+    }
     setPendiente(true)
     const filters = config!.filtros(search)
     // Solo las columnas visibles de la tabla del informe, en su orden (las publica la tabla al pintarse).
@@ -170,7 +182,7 @@ function Exportar({ informe }: { informe: InformeId }) {
           ))
         ) : (
           <>
-            <DropdownMenuItem onClick={() => void exportar("excel")}>Excel</DropdownMenuItem>
+            {config.soloPdf ? null : <DropdownMenuItem onClick={() => void exportar("excel")}>Excel</DropdownMenuItem>}
             <DropdownMenuItem onClick={() => void exportar("pdf")}>PDF</DropdownMenuItem>
           </>
         )}
@@ -181,14 +193,14 @@ function Exportar({ informe }: { informe: InformeId }) {
 
 /** Parámetros de cada informe de resumen, en la fila del selector (C.4.MAT). */
 const CAMPOS: Partial<Record<InformeId, Parameters<typeof FiltrosInforme>[0]["campos"]>> = {
-  "informe-matricula": ["sede", "jornada", "periodo", "grado", "tipo", "edad"],
+  "informe-matricula": ["sede", "jornada", "periodo", "grado", "tipo", "edad", "metodologia", "nuevo"],
   nivelaciones: ["sede", "jornada", "periodo", "grado"],
   "cupos-reservas": ["sede", "jornada", "periodo", "grado"],
   "reservas-confirmar": ["sede", "jornada", "periodo", "grado"],
   traslados: ["periodo", "direccion", "estadoTraslado", "grado"],
   inscripciones: ["sede", "jornada", "grupoAdmision", "grado", "edad"],
   "lista-sorteo": ["jornada", "grado", "grupoAdmision"],
-  "demanda-no-atendida": ["periodo", "grado"],
+  "demanda-no-atendida": ["periodo", "grado", "modalidad", "municipio", "origen"],
   "fuera-matricula": ["grado"],
   calidad: ["sede", "jornada", "periodo", "grado"],
   "libro-calificaciones": ["sede", "jornada", "periodo", "grado"],

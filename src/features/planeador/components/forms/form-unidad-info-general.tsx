@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import {
   Field,
@@ -22,8 +22,12 @@ import { InfoIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 
 import { useReferenteCurricularQuery } from "@/features/planeador/api/query/use-referente-curricular-query"
-import { useDocenteGradoAsignaturaQuery } from "@/features/planeador/api/query/use-docente-grado-asignatura-query"
-import type { UnidadTab } from "@/features/planeador/api/query/use-unidades-tabs-query"
+import { useUnidadReferenteQuery } from "@/features/planeador/api/query/use-unidad-referente-query"
+import {
+  useUnidadOpcionesCalculoQuery,
+  useUnidadOpcionesCrearQuery,
+  type UnidadOpcionCalculo,
+} from "@/features/planeador/api/query/use-unidad-opciones-query"
 import { useStudyPlanSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 import {
   ContenidosCaja,
@@ -40,7 +44,7 @@ import {
   articuloIndefinidoRotulo,
   deArticuloRotulo,
   pluralizarRotulo,
-} from "@/features/planeador/lib/rotulo-gramatica"
+} from "@/features/academic-management/commons/utils/rotulos"
 import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
 import { metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
 import {
@@ -79,7 +83,18 @@ export const METODO_CALCULO_INFO: Record<MetodoCalculo, { label: string; descrip
     description: "Se suman los puntajes obtenidos en todas las actividades",
   },
 }
-export const METODO_CALCULO_OPTIONS = Object.keys(METODO_CALCULO_INFO) as MetodoCalculo[]
+const MODO_A_METODO: Record<string, MetodoCalculo> = {
+  PONDERAR: "Ponderado",
+  PROMEDIAR: "Promedio simple",
+  SUMATORIA: "Suma de puntos",
+}
+
+/** Método interno de una opción del catálogo (por su `modo`, no por el texto). */
+export function metodoDeOpcion(opcion: UnidadOpcionCalculo): MetodoCalculo | undefined {
+  return MODO_A_METODO[(opcion.modo ?? "").toUpperCase()]
+}
+
+export const METODO_CALCULO_OPTIONS =Object.keys(METODO_CALCULO_INFO) as MetodoCalculo[]
 
 /** Mismos campos que `UnidadInfoGeneral` — `objetivos`/`contenidos` ya
  *  vienen como array ahí, así que el borrador no necesita transformarlos
@@ -119,6 +134,10 @@ export function draftFromUnidad(unidad: UnidadTematica): UnidadDraft {
     asignatura: unidad.asignatura,
     gradoId: unidad.gradoId,
     asignaturaId: unidad.asignaturaId,
+    calculoId: unidad.calculoId,
+    notaMaxima: unidad.notaMaxima,
+    formatoMaximo: unidad.formatoMaximo,
+    notaMaximaPct: unidad.notaMaximaPct,
     // `instrumento`/`instrumentoId` de `UnidadTematica` NO se copian acá:
     // desde el backend real (sso V488) son un valor DERIVADO de las
     // actividades ya vinculadas a la unidad (solo lectura, ver
@@ -151,9 +170,14 @@ export function draftToPayload(draft: UnidadDraft): UnidadInfoGeneral {
 function useEnfoquePedagogicoDerivado(
   gradoId: number | undefined,
   asignaturaId: number | undefined,
+  unidadId?: number,
 ): EnfoquePedagogico {
   const { data: referente } = useReferenteCurricularQuery(gradoId, asignaturaId)
-  return referente?.esFormativo ? "Formativo" : "Evaluativo"
+  // Editando, mientras el par Grado+Asignatura no resuelve, manda el referente de la unidad guardada
+  // (misma fuente que el detalle), para no pintar Nota máxima/Forma de cálculo/Rúbricas un instante.
+  const { data: referenteUnidad } = useUnidadReferenteQuery(unidadId)
+  const esFormativo = referente?.tieneReferente ? referente.esFormativo : (referenteUnidad?.esFormativo ?? false)
+  return esFormativo ? "Formativo" : "Evaluativo"
 }
 
 /**
@@ -178,7 +202,6 @@ function useEnfoquePedagogicoDerivado(
 export function UnidadInfoGeneralFields({
   draft,
   onChange,
-  tab,
   rotuloUnidad = UNIDAD_TAB_FALLBACK,
   unidadId,
   errores = {},
@@ -194,7 +217,6 @@ export function UnidadInfoGeneralFields({
   unidadId?: number
   draft: UnidadDraft
   onChange: (patch: Partial<UnidadDraft>) => void
-  tab?: UnidadTab
   /** Rótulo de la unidad ("Unidad temática"/"Proyecto pedagógico"/…) que ya
    *  resolvió la página de alta/edición. */
   rotuloUnidad?: string
@@ -210,14 +232,34 @@ export function UnidadInfoGeneralFields({
   // `esFormativo`. Se usa CUALQUIERA de `tab.grados` como base de la
   // consulta mientras no haya uno elegido — mismo criterio que ya aplica
   // `subjectLabel` un poco más abajo.
-  const enfoqueDerivado = useEnfoquePedagogicoDerivado(draft.gradoId ?? tab?.grados[0]?.id, draft.asignaturaId)
+  // Grado y Asignatura/Dimensión salen de la carga del docente (`/opciones-crear`), nunca de listas fijas.
+  const { data: opcionesCrear } = useUnidadOpcionesCrearQuery()
+  const grados = useMemo(() => {
+    const porId = new Map<number, { id: number; nombre: string }>()
+    for (const o of opcionesCrear ?? []) if (!porId.has(o.gradoId)) porId.set(o.gradoId, { id: o.gradoId, nombre: o.grado })
+    return [...porId.values()]
+  }, [opcionesCrear])
+  const asignaturas = useMemo(() => {
+    const porId = new Map<number, { asignaturaId: number; asignaturaNombre: string }>()
+    for (const o of opcionesCrear ?? []) {
+      if (o.gradoId === draft.gradoId && !porId.has(o.asignaturaId)) {
+        porId.set(o.asignaturaId, { asignaturaId: o.asignaturaId, asignaturaNombre: o.asignatura })
+      }
+    }
+    return [...porId.values()]
+  }, [opcionesCrear, draft.gradoId])
+  const { data: opcionesCalculo = [] } = useUnidadOpcionesCalculoQuery()
+  // Máximo de la escala del par Grado+Área elegido (también al crear); sin él, el de la unidad guardada.
+  const formatoMaximo =
+    opcionesCrear?.find((o) => o.gradoId === draft.gradoId && o.asignaturaId === draft.asignaturaId)?.formatoMaximo ??
+    draft.formatoMaximo ??
+    null
+  const gradoBase = draft.gradoId ?? grados[0]?.id
+  const enfoqueDerivado = useEnfoquePedagogicoDerivado(gradoBase, draft.asignaturaId, unidadId)
   // Rótulo real (Regla 13) — mismo criterio que `enfoqueDerivado`/
   // `subjectLabel`: con `tab`, cualquiera de `tab.grados` ya resuelve el
   // mismo referente mientras no haya un grado puntual elegido.
-  const { data: rotuloActividad } = useRotuloActividadQuery(
-    draft.gradoId ?? tab?.grados[0]?.id,
-    draft.asignaturaId,
-  )
+  const { data: rotuloActividad } = useRotuloActividadQuery(gradoBase, draft.asignaturaId)
   // Siempre en singular: el rótulo no es un dato controlado, concatenar "s"
   // a mano rompe con cualquiera que no termine en consonante simple (ver el
   // bug de "Actividad2s").
@@ -228,6 +270,9 @@ export function UnidadInfoGeneralFields({
   const rotuloActividadPluralLower = pluralizarRotulo(rotuloActividadLower)
   const todasLas = rotuloActividadGenero === "o" ? "todos los" : "todas las"
   const metodoInfo = metodoCalculoInfo(rotuloActividadLabel)
+  // Forma elegida; sin elección explícita, la que corresponde al método del borrador.
+  const calculoSeleccionado =
+    draft.calculoId ?? opcionesCalculo.find((o) => metodoDeOpcion(o) === draft.metodoCalculo)?.id
   useEffect(() => {
     if (draft.enfoquePedagogico !== enfoqueDerivado) {
       onChange({ enfoquePedagogico: enfoqueDerivado })
@@ -244,7 +289,7 @@ export function UnidadInfoGeneralFields({
     descripcion: referenteDescripcion,
     nivel1Etiqueta,
     isPending: isPendingEnunciados,
-  } = useEnunciadosDbaQuery(draft.gradoId ?? tab?.grados[0]?.id, draft.asignaturaId)
+  } = useEnunciadosDbaQuery(gradoBase, draft.asignaturaId)
 
   // Grado/Asignatura salen de `GET /planeador/docentes/grado-asignatura`
   // (mismo endpoint real que ya usa el filtro de la Planilla): son los
@@ -264,24 +309,6 @@ export function UnidadInfoGeneralFields({
   // Asignatura queda con la lista vacía existente ("No tienes asignaturas
   // en este grado"), que sigue siendo el fallback correcto: no hay de
   // dónde sacar una.
-  const { data: docenteGradoAsignatura = [] } = useDocenteGradoAsignaturaQuery()
-  const grados = (() => {
-    if (tab && tab.grados.length > 0) return tab.grados
-    const porId = new Map<number, { id: number; nombre: string }>()
-    for (const par of docenteGradoAsignatura) {
-      if (!porId.has(par.gradoId)) {
-        porId.set(par.gradoId, { id: par.gradoId, nombre: par.gradoNombre })
-      }
-    }
-    return [...porId.values()]
-  })()
-
-  const asignaturas = (() => {
-    if (tab && tab.grados.length > 0) {
-      return tab.asignaturas.map((a) => ({ asignaturaId: a.id, asignaturaNombre: a.nombre }))
-    }
-    return docenteGradoAsignatura.filter((par) => par.gradoId === draft.gradoId)
-  })()
 
   // Mismo rótulo dinámico que ya usa Plan de Estudio ("Dimensión", "Área", …
   // según lo que el referente curricular del grado tenga personalizado).
@@ -293,7 +320,7 @@ export function UnidadInfoGeneralFields({
   // `draft.gradoId` (sin elegir, `undefined`) y el campo se quedaba en el
   // rótulo genérico ("Asignatura") hasta que se elegía un grado, aunque la
   // pestaña ya dejara clarísimo qué referente aplicaba.
-  const subjectLabel = useStudyPlanSubjectLabel(draft.gradoId ?? tab?.grados[0]?.id, false)
+  const subjectLabel = useStudyPlanSubjectLabel(gradoBase, false)
 
   // Grado + Asignatura son el punto de partida de la unidad: el resto de
   // los campos (nombre, descripción, objetivos, contenidos, DBA, método de
@@ -506,7 +533,7 @@ export function UnidadInfoGeneralFields({
         // Nunca el literal fijo "Enunciados": este mismo picker se usa para
         // Preescolar, donde el nivel 1 real es "Propósito", no "Enunciado"
         // (ver el comentario de `nivel1Etiqueta` en `use-enunciados-dba.ts`).
-        columnLabel={`${nivel1Etiqueta}s`}
+        columnLabel={pluralizarRotulo(nivel1Etiqueta)}
         items={draft.enunciadosDba}
         options={enunciadosDisponibles}
         onChange={(enunciadosDba) => onChange({ enunciadosDba })}
@@ -534,32 +561,60 @@ export function UnidadInfoGeneralFields({
           </FieldDescription>
 
           <RadioGroup
-            id="unidad-metodo-calculo"
-            value={draft.metodoCalculo}
-            onValueChange={(v) => v && onChange({ metodoCalculo: v as MetodoCalculo })}
+            id={unidadCampoId.calculo}
+            value={calculoSeleccionado != null ? String(calculoSeleccionado) : ""}
+            onValueChange={(v) => {
+              const opcion = opcionesCalculo.find((o) => String(o.id) === v)
+              if (opcion) onChange({ calculoId: opcion.id, metodoCalculo: metodoDeOpcion(opcion) ?? draft.metodoCalculo })
+            }}
             className="grid gap-3 sm:grid-cols-3"
             disabled={disabled}
+            aria-invalid={Boolean(errorDe(unidadCampoId.calculo)) || undefined}
           >
-            {METODO_CALCULO_OPTIONS.map((option) => {
-              const info = metodoInfo[option]
-              const checked = draft.metodoCalculo === option
+            {opcionesCalculo.map((opcion) => {
+              const metodo = metodoDeOpcion(opcion)
+              const checked = calculoSeleccionado === opcion.id
               return (
                 <label
-                  key={option}
+                  key={opcion.id}
                   className={cn(
                     "flex cursor-pointer flex-col gap-1.5 rounded-md border p-3",
                     checked ? "border-primary bg-primary-22" : "hover:bg-muted-22",
                   )}
                 >
                   <span className="flex items-center gap-2 text-sm font-semibold">
-                    <RadioGroupItem value={option} />
-                    {info.label}
+                    <RadioGroupItem value={String(opcion.id)} />
+                    {opcion.nombre}
                   </span>
-                  <span className="text-muted-foreground text-sm">{info.description}</span>
+                  {metodo && <span className="text-muted-foreground text-sm">{metodoInfo[metodo].description}</span>}
                 </label>
               )
             })}
           </RadioGroup>
+          <FieldError>{errorDe(unidadCampoId.calculo)}</FieldError>
+
+          {formatoMaximo != null && (
+            <Field variant="outlined" className="sm:max-w-64" data-invalid={Boolean(errorDe(unidadCampoId.notaMaxima)) || undefined}>
+              <FieldLabel htmlFor={unidadCampoId.notaMaxima}>Nota máxima</FieldLabel>
+              <Input
+                id={unidadCampoId.notaMaxima}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={formatoMaximo}
+                step="any"
+                value={draft.notaMaxima ?? formatoMaximo}
+                onChange={(e) =>
+                  onChange({ notaMaxima: e.target.value === "" ? null : Number(e.target.value), formatoMaximo })
+                }
+                onBlur={() => tocar(unidadCampoId.notaMaxima)}
+                aria-invalid={Boolean(errorDe(unidadCampoId.notaMaxima)) || undefined}
+                disabled={disabled}
+              />
+              <FieldDescription>{`Máximo de la escala: ${formatoMaximo}`}</FieldDescription>
+              <FieldError>{errorDe(unidadCampoId.notaMaxima)}</FieldError>
+            </Field>
+          )}
 
           {/* Un aviso por método, mismo estilo — cada uno aclara qué le va a
               pedir (o no) el diálogo de "Agregar actividad" al vincular. */}

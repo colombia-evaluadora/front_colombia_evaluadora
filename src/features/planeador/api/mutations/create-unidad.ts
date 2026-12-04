@@ -6,7 +6,7 @@ import { evalCol } from "@/lib/eval-col-client"
 import { env } from "@/config/env"
 import type { MutationConfig } from "@/lib/react-query"
 import { resolveCalculoDefinitivaId } from "@/features/planeador/api/query/catalogos-lista-valor"
-import { contenidosABody, type UnidadInfoGeneral } from "@/features/planeador/api/mutations/update-unidad"
+import { contenidosABody, notaMaximaAPct, type UnidadInfoGeneral } from "@/features/planeador/api/mutations/update-unidad"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import { invalidarUnidad } from "@/features/planeador/api/query/invalidar-listados-actividades"
 
@@ -27,15 +27,20 @@ export async function createUnidad(data: UnidadInfoGeneral, req?: WriteRequest):
   if (data.gradoId == null || data.asignaturaId == null) {
     throw new Error("Elegí un grado y una asignatura antes de guardar.")
   }
-  const calculoDefinitivaId = await resolveCalculoDefinitivaId(data.metodoCalculo)
   const body: Record<string, unknown> = {
     NOMBRE: data.nombre,
     DESCRIPCION: data.descripcion,
     FK_TASIGNATURA: data.asignaturaId,
     FK_TGRADO: data.gradoId,
-    FK_TLV_CALCULO_DEFINITIVA: calculoDefinitivaId,
     OBJETIVOS: data.objetivos,
     ...contenidosABody(data.contenidos),
+  }
+  // Formativo (Preescolar): sin forma de cálculo ni nota máxima (el backend no las exige).
+  if (data.enfoquePedagogico !== "Formativo") {
+    body.FK_TLV_CALCULO_DEFINITIVA = data.calculoId ?? (await resolveCalculoDefinitivaId(data.metodoCalculo))
+    // Nota máxima (R34): solo si el docente la tocó; sin ella el backend deja el máximo de la escala.
+    const ponderacion = notaMaximaAPct(data)
+    if (ponderacion != null) body.PONDERACION = ponderacion
   }
   // Sin `FK_TLV_INSTRUMENTO_EVALUACION`: el instrumento se deriva de las actividades.
   if (data.enunciadosDba.length > 0) {

@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ArrowLeftIcon, EyeIcon, LockIcon, XIcon } from "@/components/ui/icons"
+import { ArrowLeftIcon, ChatCircleTextIcon, EyeIcon, LockIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
 import { columnasCsv } from "@/lib/columnas-export"
@@ -27,6 +27,10 @@ import { cn } from "@/lib/utils"
 
 import { useLiberarUbicacion } from "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
 import { useUbicadosQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
+import {
+  DetalleRedistribucion,
+  PedirExplicacionDialog,
+} from "@/features/coverage/inscripcion-reservas/components/table/detalle-redistribucion"
 import type {
   EstadoUbicacion,
   TipoCupo,
@@ -79,6 +83,7 @@ const coincide = (x: { numero: string; aspirante: string }, q: string) =>
 
 export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
   const { data = [], isPending, isError, error, refetch } = useUbicadosQuery()
+  const [explicar, setExplicar] = useState<UbicadoSinGrupo | null>(null)
   const { texto, setTexto, q } = useBusquedaTerritorial()
   const [valores, setValores] = useState<Record<string, string>>({})
   const { tipo, establecimiento } = valores
@@ -164,6 +169,11 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
             onClick={() => ver(row.original.id)}
           />
           <Accion
+            etiqueta={`Pedir explicación al establecimiento — ${row.original.aspirante}`}
+            icono={<ChatCircleTextIcon />}
+            onClick={() => setExplicar(row.original)}
+          />
+          <Accion
             etiqueta={`Liberar ubicación — ${row.original.aspirante}`}
             icono={<LockIcon />}
             onClick={() => setLiberar(row.original)}
@@ -234,6 +244,7 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
         onOpenChange={(o) => !o && setLiberar(null)}
         onLiberado={() => undefined}
       />
+      <PedirExplicacionDialog ubicado={explicar} onOpenChange={(o) => !o && setExplicar(null)} />
     </>
   )
 }
@@ -241,6 +252,7 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
 export function UbicadoDetalle({ id, volver }: { id: number; volver: () => void }) {
   const { data, isPending } = useUbicadosQuery()
   const [liberar, setLiberar] = useState<UbicadoSinGrupo | null>(null)
+  const [explicar, setExplicar] = useState<UbicadoSinGrupo | null>(null)
   const u = data?.find((x) => x.id === id)
   if (isPending) return <Cargando volver={volver} />
   if (!u)
@@ -262,10 +274,16 @@ export function UbicadoDetalle({ id, volver }: { id: number; volver: () => void 
             Reserva de {u.aspirante} · Inscripción {u.numero}
           </span>
         </div>
-        <Button variant="outline" color="neutral" onClick={() => setLiberar(u)}>
-          <LockIcon data-icon="inline-start" />
-          Liberar ubicación
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" color="neutral" onClick={() => setExplicar(u)}>
+            <ChatCircleTextIcon data-icon="inline-start" />
+            Pedir explicación
+          </Button>
+          <Button variant="outline" color="neutral" onClick={() => setLiberar(u)}>
+            <LockIcon data-icon="inline-start" />
+            Liberar ubicación
+          </Button>
+        </div>
       </div>
       <Ficha
         datos={[
@@ -282,11 +300,13 @@ export function UbicadoDetalle({ id, volver }: { id: number; volver: () => void 
           ["Estado de la reserva", ESTADO_UBICACION[u.estado]],
         ]}
       />
+      <DetalleRedistribucion inscripcionId={u.inscripcion} />
       <LiberarDialog
         ubicado={liberar}
         onOpenChange={(o) => !o && setLiberar(null)}
         onLiberado={volver}
       />
+      <PedirExplicacionDialog ubicado={explicar} onOpenChange={(o) => !o && setExplicar(null)} />
     </div>
   )
 }

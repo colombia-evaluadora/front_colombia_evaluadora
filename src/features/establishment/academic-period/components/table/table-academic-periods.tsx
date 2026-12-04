@@ -35,9 +35,11 @@ interface AcademicPeriodsDataTableProps {
   // Acción principal de la página (ej. "Agregar"). Va en la barra de
   // herramientas, junto al buscador, no en el encabezado.
   action?: ReactNode
+  // Aviso fijo sobre el listado (p. ej. solo consulta por rol, Sección 8).
+  notice?: ReactNode
 }
 
-export function AcademicPeriodsDataTable({ title, action }: AcademicPeriodsDataTableProps) {
+export function AcademicPeriodsDataTable({ title, action, notice }: AcademicPeriodsDataTableProps) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
 
   const { filters, queryFilters, applyFilters, clearAllFilters, activeFilterCount } =
@@ -118,6 +120,7 @@ export function AcademicPeriodsDataTable({ title, action }: AcademicPeriodsDataT
       </TableScreenHeader>
 
       <TableScreenBody>
+        {notice}
         <DataTable
           table={table}
           isPending={isPending}

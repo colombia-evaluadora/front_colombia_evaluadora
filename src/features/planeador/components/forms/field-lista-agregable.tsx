@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { PlusCircleIcon, PlusIcon, TrashIcon } from "@/components/ui/icons"
+import { ControlPointIcon, PlusIcon, TrashIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 
 /**
@@ -364,7 +364,7 @@ export function ListaAgregableCaja({
             onClick={agregar}
             disabled={disabled}
           >
-            <PlusCircleIcon data-icon="inline-start" />
+            <ControlPointIcon data-icon="inline-start" />
             Agregar {columnLabel.toLowerCase()}
           </Button>
         )}
@@ -455,7 +455,7 @@ export function ContenidosCaja({
                   variant="outlined"
                   className="flex-1"
                   id={`unidad-seccion-${index}-titulo`}
-                  placeholder="Título de la sección (opcional)"
+                  placeholder="Título de la sección"
                   maxLength={SECCION_TITULO_MAX}
                   value={item.titulo ?? ""}
                   onChange={(e) => editar(index, { titulo: e.target.value || undefined })}
@@ -508,7 +508,7 @@ export function ContenidosCaja({
       <div className="flex flex-col gap-1.5 rounded-md border border-dashed p-3">
         <Input
           variant="outlined"
-          placeholder="Título de la sección (opcional)"
+          placeholder="Título de la sección"
           maxLength={SECCION_TITULO_MAX}
           value={draftTitulo}
           onChange={(e) => setDraftTitulo(e.target.value)}
@@ -535,7 +535,7 @@ export function ContenidosCaja({
           />
           {draftDescripcion.trim() && (
             <Button type="button" variant="fill" color="primary" size="default" onClick={agregar} disabled={disabled}>
-              <PlusCircleIcon data-icon="inline-start" />
+              <ControlPointIcon data-icon="inline-start" />
               Agregar sección
             </Button>
           )}

@@ -140,6 +140,7 @@ export interface OpcionInscripcionRow {
   situacion_edad: SituacionEdad | null
   /** El acudiente no autorizó el tratamiento de datos al establecimiento del body (Regla 81). */
   sin_autorizacion?: boolean | null
+  desde_lista_espera?: boolean | null
   cupos_disponibles: number
   total_count: number
 }
@@ -183,6 +184,7 @@ export async function fetchInscripciones(
       situacionEdad: r.situacion_edad ?? "SIN_CALCULAR",
       totalOpciones: Number(r.total_opciones),
       sinAutorizacion: r.sin_autorizacion === true,
+      desdeListaEspera: r.desde_lista_espera === true,
     })),
     pageCount: pageSize > 0 ? Math.ceil(total / pageSize) : 0,
     totalCount: total,

@@ -1,7 +1,7 @@
 "use no memo"
 
 import { useState, type ReactNode } from "react"
-import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import { useRouter } from "@tanstack/react-router"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -22,6 +22,7 @@ import {
   CaretRightIcon,
   EyeIcon,
   FileDownloadOutlinedIcon,
+  SpinnerIcon,
   NavigationArrowIcon,
   PaperPlaneTiltIcon,
   XIcon,
@@ -39,11 +40,11 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
-import { columnasCsv } from "@/lib/columnas-export"
+import { downloadReport } from "@/lib/report-client"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Paginas, usePaginado } from "./paginado-territorial"
 import { AccionFila as Accion, useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 import { getErrorMessage } from "@/lib/api-client"
-import { exportarCsv } from "@/lib/csv"
 import { useAppForm } from "@/lib/forms"
 import { coberturaInscritosRoute } from "@/router"
 
@@ -124,25 +125,32 @@ function useIrA() {
     navigate({ search: (prev) => ({ ...prev, terrEE, terrOrientar }) })
 }
 
-// Cada columna de la tabla con su valor: el id de la columna es el campo de la fila.
-const CSV_SEGUIMIENTO = Object.fromEntries(
-  (
-    [
-      ["establecimiento", "Establecimiento"],
-      ["cursando", "Cursando"],
-      ["reservadas", "Reservadas"],
-      ["sinContinuidad", "Sin continuidad"],
-      ["omitidos", "Omitidos"],
-      ["trasladosPendientes", "Traslados pendientes"],
-      ["diasMasAntiguo", "Días del más antiguo"],
-    ] as const
-  ).map(([id, titulo]) => [id, [[titulo, (f: SeguimientoEstablecimiento) => f[id] ?? ""] as const]]),
-)
-
-/** Exporta la lista con las columnas visibles, en su orden (CSV con BOM para que Excel lea las tildes). */
-function exportar(table: TanstackTable<SeguimientoEstablecimiento>, filas: SeguimientoEstablecimiento[]) {
-  const { cabecera, fila } = columnasCsv(table, CSV_SEGUIMIENTO)
-  exportarCsv("seguimiento-reservas-traslados.csv", cabecera, filas.map(fila))
+/**
+ * Exportar reservas y traslados (C.3.ET.SEG.1): las listas del alcance en Excel para el sistema nacional, cada una
+ * en su archivo (reporting-service: territorial-seguimiento-reservas y -traslados).
+ */
+function ExportarSeguimiento() {
+  const [pendiente, setPendiente] = useState(false)
+  async function bajar(reporte: "territorial-seguimiento-reservas" | "territorial-seguimiento-traslados") {
+    setPendiente(true)
+    const r = await downloadReport(reporte, { format: "excel", filters: {} })
+    setPendiente(false)
+    if (r.status === "error") toast.error(r.message)
+    else toast.success(r.message)
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" color="neutral" disabled={pendiente} />}>
+        {pendiente ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FileDownloadOutlinedIcon data-icon="inline-start" />}
+        Exportar reservas y traslados
+        <CaretDownIcon data-icon="inline-end" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => void bajar("territorial-seguimiento-reservas")}>Reservas de cupo (Excel)</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void bajar("territorial-seguimiento-traslados")}>Traslados (Excel)</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 // --- Lista ----------------------------------------------------------------------
@@ -276,15 +284,7 @@ export function SeguimientoSeccion() {
           </SearchQueryBar>
         </div>
         <div className="ml-auto">
-          <Button
-            variant="outline"
-            color="neutral"
-            disabled={!filas.length}
-            onClick={() => exportar(table, filas)}
-          >
-            <FileDownloadOutlinedIcon data-icon="inline-start" />
-            Exportar reservas y traslados
-          </Button>
+          <ExportarSeguimiento />
         </div>
       </div>
       <DataTable

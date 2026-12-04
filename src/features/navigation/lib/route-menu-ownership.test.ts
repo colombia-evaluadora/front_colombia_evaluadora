@@ -151,6 +151,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/establecimiento-educativo/periodos/$periodId/ver": MENU.periodos,
   "/app/establecimiento-educativo/periodos/$periodId/grados/agregar": MENU.periodos,
   "/app/establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId": MENU.periodos,
+  "/app/establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/agregar": MENU.periodos,
+  "/app/establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/editar/$groupId": MENU.periodos,
 
   "/app/gestion-academica/informes": MENU.informes,
   "/app/gestion-academica/informes/planilla/$grupoId/$asignaturaId/$periodoId": MENU.informes,
@@ -163,12 +165,14 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/planeador/unidades": MENU.planeador,
   "/app/planeador/unidades/agregar": MENU.planeador,
   "/app/planeador/unidades/editar/$unidadId": MENU.planeador,
+  "/app/planeador/unidades/$unidadId": MENU.planeador,
   "/app/planeador/planilla": MENU.planeador,
   "/app/planeador/recursos/vista-previa": MENU.planeador,
 
   "/app/asistencia": MENU.asistencia,
   "/app/asistencia/manual": MENU.asistencia,
   "/app/asistencia/diaria": MENU.asistencia,
+  "/app/asistencia/revisar": MENU.asistencia,
 
   "/app/gestion-estudiantil/convivencia": MENU.convivencia,
   "/app/gestion-estudiantil/convivencia/nuevo": MENU.convivencia,

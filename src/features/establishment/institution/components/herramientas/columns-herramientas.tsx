@@ -13,7 +13,10 @@ interface ColumnsOptions {
   onConfigurar: (h: HerramientaExterna) => void
   onModificar: (h: HerramientaExterna) => void
   onQuitar: (h: HerramientaExterna) => void
-  puedeGuardar: boolean
+  /** Crear, Editar y Eliminar en el menú HERRAMIENTAS_EXTERNAS. */
+  puedeConfigurar: boolean
+  puedeModificar: boolean
+  puedeQuitar: boolean
 }
 
 const textoLargo = "whitespace-normal [overflow-wrap:anywhere]"
@@ -33,7 +36,9 @@ export function createHerramientasColumns({
   onConfigurar,
   onModificar,
   onQuitar,
-  puedeGuardar,
+  puedeConfigurar,
+  puedeModificar,
+  puedeQuitar,
 }: ColumnsOptions) {
   const columns: ColumnDef<HerramientaExterna>[] = [
     {
@@ -106,21 +111,21 @@ export function createHerramientasColumns({
                 label: "Configurar proveedor",
                 icon: <GearIcon />,
                 onSelect: () => onConfigurar(h),
-                disabled: !puedeGuardar || configurada,
+                disabled: !puedeConfigurar || configurada,
               },
               {
                 id: "modificar",
                 label: "Modificar proveedor",
                 icon: <PencilIcon />,
                 onSelect: () => onModificar(h),
-                disabled: !puedeGuardar || !configurada,
+                disabled: !puedeModificar || !configurada,
               },
               {
                 id: "quitar",
                 label: "Quitar proveedor",
                 icon: <RemoveCircleOutlineIcon />,
                 onSelect: () => onQuitar(h),
-                disabled: !puedeGuardar || !configurada,
+                disabled: !puedeQuitar || !configurada,
                 destructiva: true,
               },
             ]}

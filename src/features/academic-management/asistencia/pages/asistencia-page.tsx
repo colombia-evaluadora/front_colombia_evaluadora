@@ -5,6 +5,7 @@ import { AccionBarra, AccionesSecundarias } from "@/components/layout/acciones-s
 import { ExportDialog } from "@/components/export-dialog"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   CheckCircleFillIcon,
   ClockCountdownIcon,
@@ -26,11 +27,10 @@ import { useAsistenciaDiasInhabilesQuery, type DiaInhabil } from "@/features/aca
 import { useAsistenciaResumenHorasQuery } from "@/features/academic-management/asistencia/api/query/use-asistencia-resumen-horas-query"
 import { AsistenciaCambiosPendientesBanner } from "@/features/academic-management/asistencia/components/asistencia-cambios-pendientes-banner"
 import { DialogRegistrarSesion } from "@/features/academic-management/asistencia/components/dialogs/dialog-registrar-sesion"
+import { BotonParametrosAsistencia } from "@/features/academic-management/asistencia/components/dialogs/dialog-parametros-asistencia"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { AsistenciaSedeSelector } from "@/features/academic-management/asistencia/components/asistencia-sede-selector"
 import { AsistenciaMonthDayPicker } from "@/features/academic-management/asistencia/components/asistencia-month-day-picker"
-import { AsistenciaSummaryCards } from "@/features/academic-management/asistencia/components/asistencia-summary-cards"
-import { AsistenciaHoursCards } from "@/features/academic-management/asistencia/components/asistencia-hours-cards"
-import { AsistenciaRegistroMensualCard } from "@/features/academic-management/asistencia/components/asistencia-registro-mensual-card"
 import {
   AsistenciaMonthGrid,
   type AsistenciaDayEntry,
@@ -67,6 +67,8 @@ export function AsistenciaPage() {
 function AsistenciaPageContent() {
   const { isDocente, isDirectorGrupo, esAdminEstablecimiento, puedeRegistrar, puedeAprobar } = useAsistenciaAccess()
   const { data: sedes } = useSedesOpcionesQuery()
+  // A.4.PAR.1: Parámetros (Regla 122) con el menú oculto PARAM_AUSENTISMO; editar lo decide el back.
+  const verParametros = useMenuPermission("PARAM_AUSENTISMO").puedeVer
   const navigate = asistenciaRoute.useNavigate()
   const search = asistenciaRoute.useSearch()
   const [sedeId, setSedeIdState] = React.useState<number | null>(search.sede ?? null)
@@ -275,6 +277,7 @@ function AsistenciaPageContent() {
               />
             </div>
             <TableScreenActions>
+              {verParametros && sedeId != null && <BotonParametrosAsistencia sede={sedeId} />}
               {vista === "grupo" && (
                 <AccionesSecundarias>
                   <AccionBarra
@@ -316,9 +319,21 @@ function AsistenciaPageContent() {
             />
           </TabsContent>
           <TabsContent value="calendario">
-        <div className="mb-4 flex items-center justify-between gap-4">
+        {/* A.4.CAL.1: Hoy, el mes y el contador de pendientes, con la ayuda debajo (sin tarjetas de resumen). */}
+        <div className="mb-2 flex flex-wrap items-center gap-3">
+          <Button variant="outline" color="neutral" size="sm" onClick={() => setSelectedDay(new Date())}>
+            Hoy
+          </Button>
           <AsistenciaMonthDayPicker selected={selectedDay} onSelect={setSelectedDay} />
+          {/* Regla 108: los días inhábiles no generan Pendiente. El back lo cuenta por mes (pendientes_mes). */}
+          <Badge variant="soft" color={resumen?.pendientes_mes ? "warning" : "neutral"} className="ml-auto">
+            Asistencias pendientes: {resumen?.pendientes_mes ?? 0}
+          </Badge>
         </div>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Elija un día con clases, hasta hoy, para registrar o corregir su asistencia. En un período No calificable, la
+          corrección y el registro de una sesión pendiente se envían a aprobación.
+        </p>
 
         {puedeAprobar && <AsistenciaCambiosPendientesBanner />}
 
@@ -336,44 +351,31 @@ function AsistenciaPageContent() {
           </div>
         )}
 
-        <div className="mb-4">
-          <AsistenciaSummaryCards resumen={resumen} />
-        </div>
-
-        {/* El calendario necesita ~840 px para sus 7 días: con los paneles de horas a la izquierda solo cabía desde
-            pantallas muy anchas y se cortaba de jueves en adelante. Hasta 2xl va primero y a todo el ancho, con los dos
-            paneles debajo, lado a lado; desde 2xl vuelven a su columna izquierda. */}
-        <div className="grid gap-6 2xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
-          <div className="relative order-last min-h-0 2xl:order-none">
-            <div className="grid gap-3 md:grid-cols-2 2xl:absolute 2xl:inset-0 2xl:flex 2xl:flex-col 2xl:overflow-y-auto 2xl:pr-1">
-              <AsistenciaHoursCards resumen={resumen} />
-              <AsistenciaRegistroMensualCard resumen={resumen} />
-            </div>
-          </div>
-
-          <AsistenciaMonthGrid
-            month={new Date(selectedDay.getFullYear(), selectedDay.getMonth(), 1)}
-            events={events}
-            inhabiles={inhabiles}
-            manualSede={sedeId ?? 0}
-            restrictedView={!puedeRegistrar}
-            diarias={diarias}
-          />
-        </div>
-        {gruposDiarios.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+        <AsistenciaMonthGrid
+          month={new Date(selectedDay.getFullYear(), selectedDay.getMonth(), 1)}
+          events={events}
+          inhabiles={inhabiles}
+          manualSede={sedeId ?? 0}
+          restrictedView={!puedeRegistrar}
+          diarias={diarias}
+        />
+        {/* Leyenda de A.4.CAL.1 (y la de la planilla diaria, A.4.CAL.1a, si hay grupos en modo Diaria). */}
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
             <li className="flex items-center gap-1.5">
-              <CheckCircleFillIcon className="size-3 text-green" /> <b className="text-foreground">Registrada</b> planilla del día guardada
+              <CheckCircleFillIcon className="size-3 text-green" /> <b className="text-foreground">Registrada</b>{" "}
+              {gruposDiarios.length > 0 ? "sesión o planilla del día guardada" : "sesión guardada"}
             </li>
             <li className="flex items-center gap-1.5">
-              <ClockCountdownIcon className="size-3 text-yellow" /> <b className="text-foreground">Pendiente</b> día hábil sin planilla
+              <ClockCountdownIcon className="size-3 text-yellow" /> <b className="text-foreground">Pendiente</b>{" "}
+              {gruposDiarios.length > 0
+                ? "clase dictada sin sesión de asistencia o día hábil sin planilla"
+                : "clase dictada sin sesión de asistencia"}
             </li>
             <li className="flex items-center gap-1.5">
               <span className="inline-block h-3 w-4 rounded-sm bg-muted ring-1 ring-border" /> Día inhábil, sin clases o
               futuro: no se puede elegir
             </li>
-          </ul>
-        )}
+        </ul>
           </TabsContent>
         </Tabs>
       </TableScreenBody>

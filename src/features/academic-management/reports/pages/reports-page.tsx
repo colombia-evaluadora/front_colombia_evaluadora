@@ -501,7 +501,7 @@ function ReportsPageContent() {
     .filter((lote) => lote.matriculas.length > 0)
 
   // Boletín: un estudiante en un período; con varios hay que marcarlo.
-  const paraBoletin = resolverObjetivos(datosActivos, seleccionActiva, marcasActivas, "unico")
+  const paraBoletin = resolverObjetivos(datosActivos, seleccionActiva, marcasActivas, "unico", true)
   const estudiantesBoletin: EstudianteBoletin[] = paraBoletin.objetivos.flatMap((o) => {
     const fila = filaDe(o.matriculaId, o.periodoId)
     if (!fila) return []

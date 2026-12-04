@@ -56,7 +56,7 @@ describe("totalesPorDia", () => {
 })
 
 describe("toEntradaDiaria", () => {
-  it("una pendiente vencida se pinta VENCIDA", () => {
+  it("una pendiente vencida sigue Pendiente (Sección 10.4)", () => {
     const e = toEntradaDiaria({
       fecha: "2027-03-02T00:00:00",
       fk_tgrupo: 9,
@@ -70,7 +70,7 @@ describe("toEntradaDiaria", () => {
       estado_sesion: "PENDIENTE",
       vencida: true,
     })
-    expect(e).toMatchObject({ fecha: "2027-03-02", estado: "VENCIDA", fkGrupo: 9 })
+    expect(e).toMatchObject({ fecha: "2027-03-02", estado: "PENDIENTE", fkGrupo: 9 })
   })
 })
 

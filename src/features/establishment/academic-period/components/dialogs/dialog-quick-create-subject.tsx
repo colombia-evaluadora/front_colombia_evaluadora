@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { z } from "zod"
 import { useSelector } from "@tanstack/react-form"
 
@@ -30,14 +30,18 @@ import {
   ComboboxGroup,
   ComboboxSeparator,
 } from "@/components/ui/combobox"
-import { CheckIcon, PlusIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, FloppyDiskIcon, PlusIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { CreateAreaDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-create-area"
 
 import { ColorPickerPopover } from "@/features/establishment/academic-period/components/fields/color-picker"
 import { useGeneralAreasQuery } from "@/features/establishment/academic-period/api/query/use-general-areas"
 import { useEspecialidadesQuery } from "@/features/establishment/academic-period/api/query/use-especialidades"
 import { usePeriodAreasQuery } from "@/features/establishment/academic-period/api/query/use-period-areas"
-import { useSubjectDetailsQuery } from "@/features/establishment/academic-period/api/query/use-subject-details-query"
+import {
+  useSubjectDetailsQuery,
+  type SubjectDetail,
+} from "@/features/establishment/academic-period/api/query/use-subject-details-query"
+import { useUpdateSubject } from "@/features/establishment/academic-period/api/mutations/update-subject"
 import { useCreateAreaSubject } from "@/features/establishment/academic-period/api/mutations/create-area-subject"
 import { useCreateSubject } from "@/features/establishment/academic-period/api/mutations/create-subject"
 import { DEFAULT_SUBJECT_COLOR } from "@/features/establishment/academic-period/utils/schedule-data"
@@ -51,6 +55,8 @@ interface QuickCreateSubjectDialogProps {
   onSaved: (subject: { id: number; nombreInterno: string }) => void
   isPreescolar?: boolean
   subjectLabel?: string
+  // Con ella, "Modificar del catálogo": los mismos campos ya llenos y Guardar.
+  subject?: SubjectDetail
 }
 
 const FORM_ID = "quick-create-subject-form"
@@ -95,7 +101,9 @@ export function QuickCreateSubjectDialog({
   onSaved,
   isPreescolar = false,
   subjectLabel = "Asignatura",
+  subject,
 }: QuickCreateSubjectDialogProps) {
+  const isEditing = subject != null
   const subjectWord = subjectLabel.toLowerCase()
   const [notice, setNotice] = useState<{ message: string; variant: NoticeVariant } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -107,18 +115,30 @@ export function QuickCreateSubjectDialog({
   const { data: subjectDetails = [] } = useSubjectDetailsQuery(academicPeriodId)
   const createAreaSubject = useCreateAreaSubject()
   const createSubject = useCreateSubject()
+  const updateSubject = useUpdateSubject()
 
-  const defaultValues = {
-    asignaturaGeneral: "",
-    nombre: "",
-    abreviacion: "",
-    orden: Number.NaN,
-    color: DEFAULT_SUBJECT_COLOR,
-    especialidad: "",
-    // Preescolar: cada dimensión crea su propia área (Regla 60).
-    crearArea: isPreescolar,
-    areaId: 0,
-  }
+  const defaultValues = subject
+    ? {
+        asignaturaGeneral: generalAreas.find((a) => a.id === subject.asignaturaGeneralId)?.nombre ?? "",
+        nombre: subject.nombreInterno,
+        abreviacion: subject.abreviacion,
+        orden: subject.ordenReportes ?? Number.NaN,
+        color: subject.color || DEFAULT_SUBJECT_COLOR,
+        especialidad: subject.especialidad ?? "",
+        crearArea: false,
+        areaId: subject.areaId,
+      }
+    : {
+        asignaturaGeneral: "",
+        nombre: "",
+        abreviacion: "",
+        orden: Number.NaN,
+        color: DEFAULT_SUBJECT_COLOR,
+        especialidad: "",
+        // Preescolar: cada dimensión crea su propia área (Regla 60).
+        crearArea: isPreescolar,
+        areaId: 0,
+      }
 
   const form = useAppForm({
     defaultValues,
@@ -128,11 +148,12 @@ export function QuickCreateSubjectDialog({
       const abreviacion = value.abreviacion.trim()
       const same = (a: string, b: string) => a.trim().toUpperCase() === b.toUpperCase()
       // Nombre y Abreviación únicos dentro del período (Regla 62).
-      if (subjectDetails.some((s) => same(s.nombreInterno, nombre))) {
+      const others = subjectDetails.filter((s) => s.id !== subject?.id)
+      if (others.some((s) => same(s.nombreInterno, nombre))) {
         setNotice({ message: `Ya existe una ${subjectWord} llamada ${nombre} en el período.`, variant: "error" })
         return
       }
-      if (subjectDetails.some((s) => same(s.abreviacion, abreviacion))) {
+      if (others.some((s) => same(s.abreviacion, abreviacion))) {
         setNotice({ message: `Ya existe una ${subjectWord} con la abreviación ${abreviacion} en el período.`, variant: "error" })
         return
       }
@@ -157,6 +178,21 @@ export function QuickCreateSubjectDialog({
           })
           areaId = area.codigo
         }
+        if (subject) {
+          await updateSubject.mutateAsync({
+            subjectId: subject.id,
+            areaId,
+            areaGeneralId: generalId,
+            nombreInterno: nombre,
+            abreviacion,
+            ordenReportes: value.orden,
+            color: value.color,
+            enfasisId: especialidades.find((e) => e.label === value.especialidad)?.id,
+          })
+          onSaved({ id: subject.id, nombreInterno: nombre })
+          close()
+          return
+        }
         // El hook espera el refetch, así `onSaved` puede autoseleccionarla.
         const subjectId = await createSubject.mutateAsync({
           areaId,
@@ -180,6 +216,14 @@ export function QuickCreateSubjectDialog({
 
   const crearArea = useSelector(form.store, (s) => s.values.crearArea)
 
+  // Al abrir para modificar, los campos se llenan con la asignatura (los catálogos
+  // pueden llegar después de montar el diálogo).
+  const generalLoaded = generalAreas.length > 0
+  useEffect(() => {
+    if (open && subject) form.reset(defaultValues)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, subject?.id, generalLoaded])
+
   function close() {
     onOpenChange(false)
     setNotice(null)
@@ -201,7 +245,7 @@ export function QuickCreateSubjectDialog({
       </DialogPortal>
       <DialogContent showCloseButton={false} className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Crear {subjectWord}</DialogTitle>
+          <DialogTitle>{isEditing ? `Modificar ${subjectWord} del catálogo` : `Crear ${subjectWord}`}</DialogTitle>
         </DialogHeader>
 
         <NoticeBanner
@@ -238,7 +282,7 @@ export function QuickCreateSubjectDialog({
                       {invalid ? (
                         <FieldError errors={toFieldErrors(field.state.meta.errors)} />
                       ) : (
-                        <FieldDescription>Catálogo de áreas oficiales.</FieldDescription>
+                        <FieldDescription>Catálogo de Áreas oficiales.</FieldDescription>
                       )}
                     </Field>
                   )
@@ -382,10 +426,12 @@ export function QuickCreateSubjectDialog({
           <Button size="sm" type="submit" form={FORM_ID} color="primary" disabled={isSaving} aria-busy={isSaving}>
             {isSaving ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+            ) : isEditing ? (
+              <FloppyDiskIcon data-icon="inline-start" />
             ) : (
               <CheckIcon data-icon="inline-start" />
             )}
-            Crear y seleccionar
+            {isEditing ? "Guardar" : "Crear y seleccionar"}
           </Button>
         </DialogFooter>
       </DialogContent>

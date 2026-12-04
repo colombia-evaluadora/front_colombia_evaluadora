@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api-client"
 import { apiPath } from "@/lib/api-routes"
 import { env } from "@/config/env"
+import type { AxiosRequestConfig } from "axios"
+import { configDeOp } from "@/lib/offline/outbox/encolable"
 import { runOrQueue } from "@/lib/offline/outbox/engine"
 import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import type { MutationConfig } from "@/lib/react-query"
@@ -64,7 +66,7 @@ registerOutboxHandler<CreateStatementInput>({
   version: 1,
   // Cada creación es su propia entidad (no se fusionan dos enunciados nuevos).
   entityKey: (p) => `referente:${p.curricularReferenceId}:nuevo:${p.text}`,
-  send: (p) => sendCreateStatement(p),
+  send: (p, ctx) => sendCreateStatement(p, configDeOp(ctx)),
   invalidates: () => [["curricular-statements"], ["curricular-reference-grades"], ["curricular-reference"], ["curricular-references"]],
   describe: (p) => ({ titulo: "Nuevo enunciado", detalle: p.text.slice(0, 80), ruta: RUTA_REFERENTES }),
 })
@@ -76,7 +78,7 @@ registerOutboxHandler<UpdateEnunciadoPayload>({
   version: 1,
   entityKey: (p) => `referente:enunciado:${p.id}`,
   coalesce: (prev, next) => ({ ...next, values: { ...prev.values, ...next.values } }),
-  send: (p) => (p.evidence ? sendUpdateEvidence(p) : sendUpdateStatement(p)),
+  send: (p, ctx) => (p.evidence ? sendUpdateEvidence(p, configDeOp(ctx)) : sendUpdateStatement(p, configDeOp(ctx))),
   invalidates: (p) => (p.evidence ? [["curricular-evidences"]] : [["curricular-statements"]]),
   describe: (p) => ({
     titulo: p.evidence ? "Edición de evidencia" : "Edición de enunciado",
@@ -91,7 +93,7 @@ registerOutboxHandler<DeleteEnunciadoPayload>({
   kind: "referente.enunciado.eliminar",
   version: 1,
   entityKey: (p) => `referente:enunciado:${p.id}`,
-  send: (p) => (p.evidence ? sendDeleteEvidence(p.id) : sendDeleteStatement(p.id)),
+  send: (p, ctx) => (p.evidence ? sendDeleteEvidence(p.id, configDeOp(ctx)) : sendDeleteStatement(p.id, configDeOp(ctx))),
   invalidates: () => [["curricular-statements"], ["curricular-evidences"], ["curricular-reference-grades"], ["curricular-reference"], ["curricular-references"]],
   describe: (p) => ({ titulo: p.evidence ? "Eliminar evidencia" : "Eliminar enunciado", detalle: `#${p.id}`, ruta: RUTA_REFERENTES }),
 })
@@ -102,7 +104,7 @@ registerOutboxHandler<CreateEvidencePayload>({
   kind: "referente.evidencia.crear",
   version: 1,
   entityKey: (p) => `referente:enunciado:${p.statementId}:evidencia-nueva:${p.text}`,
-  send: (p) => sendCreateEvidences({ ...p, texts: [p.text] }),
+  send: (p, ctx) => sendCreateEvidences({ ...p, texts: [p.text] }, configDeOp(ctx)),
   invalidates: () => [["curricular-evidences"]],
   describe: (p) => ({ titulo: "Nueva evidencia", detalle: p.text.slice(0, 80), ruta: RUTA_REFERENTES }),
 })
@@ -178,7 +180,7 @@ async function sendCreateStatement(input: {
   gradeId: number | null
   text: string
   active: boolean
-}): Promise<StatementResult> {
+}, req?: AxiosRequestConfig): Promise<StatementResult> {
   const url = statementsUrl(input.curricularReferenceId)
   if (env.ENABLE_API_MOCKING) {
     return api.post<StatementResult>(url, {
@@ -186,14 +188,14 @@ async function sendCreateStatement(input: {
       gradeId: input.gradeId,
       text: input.text,
       active: input.active,
-    })
+    }, req)
   }
   const raw = await api.post<CreateStatementResponse>(url, {
     TEXTO: input.text,
     AREA_ID: input.areaId,
     ...(input.gradeId != null ? { GRADO_ID: input.gradeId } : {}),
     ESTADO: input.active ? "A" : "I",
-  })
+  }, req)
   return {
     status: raw.status,
     message: raw.message,
@@ -216,16 +218,16 @@ export function useCreateStatement(options: { mutationConfig?: MutationConfig<ty
   })
 }
 
-function sendUpdateStatement({ id, values }: { id: number; values: Partial<CurricularStatementDraft> }) {
+function sendUpdateStatement({ id, values }: { id: number; values: Partial<CurricularStatementDraft> }, req?: AxiosRequestConfig) {
   const url = enunciadoUrl(id)
   if (env.ENABLE_API_MOCKING) {
-    return api.put<StatementResult>(url, values)
+    return api.put<StatementResult>(url, values, req)
   }
   return api.patch<StatementResult>(url, {
     ...(values.text != null ? { TEXTO: values.text } : {}),
     ...(values.active != null ? { ESTADO: values.active ? "A" : "I" } : {}),
     ...(values.areaId === undefined ? {} : values.areaId === null ? { LIMPIAR_AREA: true } : { AREA_ID: values.areaId }),
-  })
+  }, req)
 }
 
 export function useUpdateStatement(options: { mutationConfig?: MutationConfig<typeof updateStatement> } = {}) {
@@ -243,14 +245,17 @@ export function useUpdateStatement(options: { mutationConfig?: MutationConfig<ty
   })
 }
 
-function sendDeleteStatement(id: number) {
+function sendDeleteStatement(id: number, req?: AxiosRequestConfig) {
   if (env.ENABLE_API_MOCKING) {
     return api.delete<{ status: "ok" | "error"; message: string }>(
       `/academic-management/curricular-statements/${id}`,
+      req,
     )
   }
   return api.patch<{ status?: "ok" | "error"; message?: string }>(
     `/eval-col/referentes-curriculares/enunciados/${id}/eliminar`,
+    undefined,
+    req,
   )
 }
 
@@ -280,10 +285,10 @@ async function sendCreateEvidences(input: {
   statementId: number
   texts: string[]
   active: boolean
-}): Promise<EvidencesResult> {
+}, req?: AxiosRequestConfig): Promise<EvidencesResult> {
   if (env.ENABLE_API_MOCKING) {
     const url = apiPath(`/academic-management/curricular-statements/${input.statementId}/evidences`, "")
-    return api.post<EvidencesResult>(url, { texts: input.texts, active: input.active })
+    return api.post<EvidencesResult>(url, { texts: input.texts, active: input.active }, req)
   }
 
   const url = statementsUrl(input.curricularReferenceId)
@@ -293,7 +298,7 @@ async function sendCreateEvidences(input: {
       TEXTO: text,
       ENUNCIADO_PADRE: input.statementId,
       ESTADO: input.active ? "A" : "I",
-    })
+    }, req)
     if (response.statement) created.push(response.statement as unknown as CurricularEvidence)
   }
   return { status: "ok", evidences: created } satisfies EvidencesResult
@@ -313,15 +318,15 @@ export function useCreateEvidences(options: { mutationConfig?: MutationConfig<ty
   })
 }
 
-function sendUpdateEvidence({ id, values }: { id: number; values: Partial<CurricularEvidenceDraft> }) {
+function sendUpdateEvidence({ id, values }: { id: number; values: Partial<CurricularEvidenceDraft> }, req?: AxiosRequestConfig) {
   const url = enunciadoUrl(id)
   if (env.ENABLE_API_MOCKING) {
-    return api.put<{ status: "ok" | "error"; message?: string; evidence: CurricularEvidence }>(url, values)
+    return api.put<{ status: "ok" | "error"; message?: string; evidence: CurricularEvidence }>(url, values, req)
   }
   return api.patch<{ status?: "ok" | "error"; message?: string; evidence?: CurricularEvidence }>(url, {
     ...(values.text != null ? { TEXTO: values.text } : {}),
     ...(values.active != null ? { ESTADO: values.active ? "A" : "I" } : {}),
-  })
+  }, req)
 }
 
 export function useUpdateEvidence(options: { mutationConfig?: MutationConfig<typeof updateEvidence> } = {}) {
@@ -338,14 +343,17 @@ export function useUpdateEvidence(options: { mutationConfig?: MutationConfig<typ
   })
 }
 
-function sendDeleteEvidence(id: number) {
+function sendDeleteEvidence(id: number, req?: AxiosRequestConfig) {
   if (env.ENABLE_API_MOCKING) {
     return api.delete<{ status: "ok" | "error"; message: string }>(
       `/academic-management/curricular-evidences/${id}`,
+      req,
     )
   }
   return api.patch<{ status?: "ok" | "error"; message?: string }>(
     `/eval-col/referentes-curriculares/enunciados/${id}/eliminar`,
+    undefined,
+    req,
   )
 }
 

@@ -75,12 +75,19 @@ function columnas(generando: string | null, onGenerar: (a: ActaGraduacion) => vo
       cell: ({ row }) => {
         const a = row.original
         const sinGraduados = a.graduados === 0
+        // Sin resolución o sin Secretario(a) se inactivan las dos acciones, con el motivo (C.4.ACT.2; Regla 66).
+        const sinDatos = a.motivoSinGenerar || undefined
         return (
           <div className="flex items-center justify-end gap-1">
-            <Icono label="Generar acta" disabled={sinGraduados || generando !== null} motivo={sinGraduados ? "el acta no tiene graduados vigentes" : undefined} onClick={() => onGenerar(a)}>
+            <Icono
+              label="Generar acta"
+              disabled={sinGraduados || Boolean(sinDatos) || generando !== null}
+              motivo={sinDatos ?? (sinGraduados ? "el acta no tiene graduados vigentes" : undefined)}
+              onClick={() => onGenerar(a)}
+            >
               {generando === a.actaId ? <SpinnerIcon className="animate-spin" /> : <FilePdfIcon />}
             </Icono>
-            <Icono label="Ver graduados" onClick={() => onVer(a)}>
+            <Icono label="Ver graduados" disabled={Boolean(sinDatos)} motivo={sinDatos} onClick={() => onVer(a)}>
               <UsersIcon />
             </Icono>
           </div>

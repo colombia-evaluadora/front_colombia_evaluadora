@@ -22,6 +22,8 @@ interface UnidadCriterioNivelRow {
   indicador: string
   recomendacion?: string | null
   tarea?: string | null
+  rangoMin?: number | null
+  rangoMax?: number | null
 }
 
 interface UnidadCriterioRow {
@@ -34,10 +36,14 @@ interface UnidadCriterioRow {
   niveles: UnidadCriterioNivelRow[]
   active?: boolean
   /** PK_TUSUARIO del autor como texto (CREATED_BY). */
-  created_by?: string | null
+  /** El backend marca si el autor es quien consulta. */
+  es_propio?: boolean | null
   autor?: string | null
   /** QA 71: autor o no docente puro. Ausente en eval-col anteriores al fix. */
   puede_gestionar?: boolean | null
+  motivo_no_gestionable?: string | null
+  actividades_asociadas?: number | null
+  con_resultados?: number | null
 }
 
 function toCriterioUnidad(row: UnidadCriterioRow): CriterioUnidad {
@@ -51,9 +57,15 @@ function toCriterioUnidad(row: UnidadCriterioRow): CriterioUnidad {
         nombre: nivel.valoracion,
         descripcion: nivel.indicador,
         valoracionId: nivel.fkTescalaValoracion,
+        rangoMin: nivel.rangoMin ?? null,
+        rangoMax: nivel.rangoMax ?? null,
       })),
     puedeGestionar: row.puede_gestionar ?? undefined,
     autor: row.autor ?? null,
+    esPropio: row.es_propio ?? undefined,
+    actividadesAsociadas: row.actividades_asociadas ?? undefined,
+    conResultados: row.con_resultados ?? undefined,
+    motivoNoGestionable: row.motivo_no_gestionable ?? null,
   }
 }
 

@@ -59,6 +59,7 @@ import {
 } from "@/features/academic-management/reports/api/schema"
 import {
   asistenciaDiariaSearchSchema,
+  asistenciaRevisionSearchSchema,
   asistenciaManualSearchSchema,
   asistenciaSearchSchema,
 } from "@/features/academic-management/asistencia/api/schema"
@@ -308,6 +309,10 @@ const PlaneadorUnidadesPage = lazyRouteComponent(
 const PlaneadorCrearUnidadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-crear-unidad-page"),
   "PlaneadorCrearUnidadPage"
+)
+const PlaneadorUnidadDetallePage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-unidad-detalle-page"),
+  "PlaneadorUnidadDetallePage"
 )
 const PlaneadorEditarUnidadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-editar-unidad-page"),
@@ -1611,6 +1616,39 @@ export const periodosGradoEditarRoute = createRoute({
   component: GradePage,
 })
 
+const GroupPage = lazyRouteComponent(
+  () => import("@/features/establishment/academic-period/pages/group-page"),
+  "GroupPage",
+)
+
+const groupCrumbs = (periodId: string, gradeId: string, label: string) => [
+  ESTABLECIMIENTO_CRUMB,
+  PERIODOS_CRUMB,
+  { label: "Editar", to: paths.app.periodosAcademicosEditar.getHref(periodId) },
+  { label: "Grado", to: paths.app.periodosGradoEditar.getHref(periodId, gradeId) },
+  { label },
+]
+
+export const periodosGrupoAgregarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.periodosGrupoAgregar.path,
+  validateSearch: gradeSearchSchema,
+  staticData: {
+    breadcrumb: (params) => groupCrumbs(params.periodId, params.gradeId, "Nuevo grupo"),
+  },
+  component: GroupPage,
+})
+
+export const periodosGrupoEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.periodosGrupoEditar.path,
+  validateSearch: gradeSearchSchema,
+  staticData: {
+    breadcrumb: (params) => groupCrumbs(params.periodId, params.gradeId, "Grupo"),
+  },
+  component: GroupPage,
+})
+
 const ReportsPage = lazyRouteComponent(
   () => import("@/features/academic-management/reports/pages/reports-page"),
   "ReportsPage",
@@ -1704,6 +1742,17 @@ export const planeadorUnidadesRoute = createRoute({
   validateSearch: planeadorUnidadesSearchSchema,
   staticData: { breadcrumb: (_params, search) => [PLANEADOR_CRUMB, unidadesCrumb(search)] },
   component: PlaneadorUnidadesPage,
+})
+
+// El detalle no tiene schema propio: `instrumento` solo alimenta la miga (como en Editar).
+export const planeadorUnidadDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorUnidadDetalle.path,
+  validateSearch: planeadorUnidadEditarSearchSchema,
+  staticData: {
+    breadcrumb: (_params, search) => [PLANEADOR_CRUMB, unidadesCrumb(search), { label: "Detalle" }],
+  },
+  component: PlaneadorUnidadDetallePage,
 })
 
 export const planeadorUnidadCrearRoute = createRoute({
@@ -2695,6 +2744,26 @@ export const asistenciaDiariaRoute = createRoute({
   component: AsistenciaDiariaPage,
 })
 
+const RevisionAsistenciaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/asistencia/pages/revision-asistencia-page"),
+  "RevisionAsistenciaPage",
+)
+
+// A.2.APR.3: la sesión con una corrección por aprobar, en solo lectura.
+export const asistenciaRevisionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.asistenciaRevision.path,
+  validateSearch: asistenciaRevisionSearchSchema,
+  staticData: {
+    breadcrumb: [
+      GESTION_ACADEMICA_CRUMB,
+      { label: "Asistencia", to: paths.app.asistencia.getHref() },
+      { label: "Aprobación de cambios", to: paths.app.asistenciaRevision.getHref() },
+    ],
+  },
+  component: RevisionAsistenciaPage,
+})
+
 const EspaciosPage = lazyRouteComponent(
   () => import("@/features/comunicaciones/espacios/pages/espacios-page"),
   "EspaciosPage",
@@ -3028,6 +3097,8 @@ const routeTree = rootRoute.addChildren([
     periodosAcademicosVerRoute,
     periodosGradoAgregarRoute,
     periodosGradoEditarRoute,
+    periodosGrupoAgregarRoute,
+    periodosGrupoEditarRoute,
     gestionAcademicaInformesRoute,
     planillaInformeRoute,
     gestionAcademicaReferentesCurricularesRoute,
@@ -3053,6 +3124,7 @@ const routeTree = rootRoute.addChildren([
     planeadorUnidadesRoute,
     planeadorUnidadCrearRoute,
     planeadorUnidadEditarRoute,
+    planeadorUnidadDetalleRoute,
     planeadorActividadEditarRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,
@@ -3072,6 +3144,7 @@ const routeTree = rootRoute.addChildren([
     observadorEditarRoute,
     asistenciaManualRoute,
     asistenciaDiariaRoute,
+    asistenciaRevisionRoute,
     convivenciaRoute,
     convivenciaNuevoRoute,
     convivenciaCasoRoute,

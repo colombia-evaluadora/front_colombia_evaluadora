@@ -46,6 +46,8 @@ interface EditarUnidadResult {
   status: "ok" | "error"
   message?: string
   actividadesAfectadas: { pk: number; titulo: string }[]
+  mensajeAjuste?: string | null
+  alertaNormalizacion?: string | null
 }
 
 /** Editar unidad: la edición encolada verifica al sincronizar que la unidad no cambió (D-F3-4). */

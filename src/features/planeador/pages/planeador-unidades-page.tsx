@@ -1,7 +1,12 @@
-import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { PendingCreations } from "@/features/planeador/components/pending-creations"
+"use no memo"
 
+import { useCallback, useMemo, useState } from "react"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
+
+import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { Pagination } from "@/components/pagination"
 import { PlanillasAuxiliaresButton } from "@/features/planeador/components/dialogs/dialog-planillas-auxiliares"
+import { Badge } from "@/components/ui/badge"
 import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { Button } from "@/components/ui/button"
 import { NoticeProvider } from "@/components/notice/notice-context"
@@ -13,49 +18,42 @@ import {
   TableScreenTitle,
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
-import { PlusCircleIcon } from "@/components/ui/icons"
-import { LoadingLabel } from "@/components/offline/loading-label"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
+import { useDataTable } from "@/hooks/use-data-table"
+import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 
 import { useUnidadesQuery } from "@/features/planeador/api/query/use-unidades-query"
 import { useUnidadesTabsQuery } from "@/features/planeador/api/query/use-unidades-tabs-query"
 import { useActividadesTabsQuery } from "@/features/planeador/api/query/use-actividades-tabs-query"
 import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { DialogEliminarUnidad } from "@/features/planeador/components/dialogs/dialog-eliminar-unidad"
 import { DialogExportUnidades } from "@/features/planeador/components/dialogs/dialog-export-unidades"
 import { SearchPlaneador } from "@/features/planeador/components/search/search-planeador"
-import { PlaneadorTabs } from "@/features/planeador/components/planeador-tabs"
-import { UnidadCard } from "@/features/planeador/components/unidad-card"
-import { UnidadDetallePanel } from "@/features/planeador/components/unidad-detalle-panel"
+import { PlaneadorTabs, UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
+import { PendingCreations } from "@/features/planeador/components/pending-creations"
+import { createUnidadColumns } from "@/features/planeador/components/unidades/columns-unidades"
 import { useUnidadesFilters } from "@/features/planeador/hooks/use-planeador-filters"
 import { useInstrumentoFiltroOptions } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
-import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
-import {
-  articuloIndefinidoRotulo,
-  deArticuloRotulo,
-  pluralizarRotulo,
-  terminacionRotulo,
-} from "@/features/planeador/lib/rotulo-gramatica"
+import { pluralizarRotulo, terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 import { planeadorUnidadesRoute } from "@/router"
-import {
-  PlaneadorSoloLecturaScope,
-  usePlaneadorSoloLectura,
-} from "@/features/planeador/hooks/use-planeador-solo-lectura"
+import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
 import { useNotificarErrores } from "@/features/planeador/hooks/use-notificar-errores"
-import {
-  PlaneadorLecturaBanner,
-} from "@/features/planeador/components/planeador-docente-selector"
-import { esAjena } from "@/features/planeador/lib/docente-dueno"
+import { PlaneadorLecturaBanner } from "@/features/planeador/components/planeador-docente-selector"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import { getErrorMessage } from "@/lib/api-client"
 import { useOfflineWritable } from "@/lib/offline/outbox/hooks"
 
-/** Sin calendario: la unidad no es evento de un día. NoticeProvider debe ser ancestro de useNotify. */
+/** Listado de unidades temáticas / proyectos pedagógicos (A.2.UNI.LIS.1-5). NoticeProvider debe ser ancestro de useNotify. */
 export function PlaneadorUnidadesPage() {
   return (
     <NoticeProvider>
-      <PlaneadorUnidadesPageContent />
+      {/* Paginación en estado local: el listado llega completo (hasta 500) y se corta aquí. */}
+      <TablePaginationProvider>
+        <PlaneadorUnidadesPageContent />
+      </TablePaginationProvider>
     </NoticeProvider>
   )
 }
@@ -63,33 +61,29 @@ export function PlaneadorUnidadesPage() {
 function PlaneadorUnidadesPageContent() {
   const navigate = useNavigate()
   const search = useSearch({ from: planeadorUnidadesRoute.id })
-  const { puedeCrear } = usePlaneadorSoloLectura()
-  // Fase 3: con outbox, crear/editar unidades funciona sin red.
+  const { puedeCrear, soloLectura } = usePlaneadorSoloLectura()
+  // Con outbox, crear/editar unidades funciona sin red.
   const soloEnLinea = useOfflineWritable()
   // Los hooks de consulta leen el alcance (sede/año/jornada/docente) de la URL.
   const scope = usePlaneadorDocenteScope()
-  const mostrarDocente = scope.puedeElegirDocente && scope.funcionario == null
+  const paginacion = useTablePagination()
 
   const buscar = search.buscar ?? ""
-  // Cambiar sede/año/jornada/docente borra la pestaña y la unidad abierta.
-  const { filters, applyFilters, clearAllFilters, activeFilterCount } =
-    useUnidadesFilters()
+  const { filters, applyFilters, clearAllFilters, activeFilterCount } = useUnidadesFilters()
 
-  // Sin `?dia=`: filtrar por día ocultaba unidades enteras (Postman `planeador-delta-cambios`, punto g).
   const { data: instrumentoOptions = [] } = useInstrumentoFiltroOptions()
   const { data: unidadesResult, isPending, isError, error, refetch } = useUnidadesQuery()
-  const unidades = unidadesResult?.rows ?? []
+  const unidades = unidadesResult?.rows
 
   // Con más de una pestaña (una por referente), se acota a los grados de la activa (`?instrumento=`).
   const { data: unidadTabs = [], error: errorTabs } = useUnidadesTabsQuery()
-  // Errores de pestañas (p. ej. 42501) van al aviso; el rail pinta los suyos.
   useNotificarErrores([errorTabs])
   const tabActiva =
     unidadTabs.length > 1
       ? (unidadTabs.find((t) => t.instrumento === search.instrumento) ?? unidadTabs[0])
       : undefined
 
-  // El rótulo varía por referente ("Unidad temática"/"Proyecto pedagógico"); `tabLabel` es la versión en minúscula.
+  // El rótulo varía por referente ("Unidad temática"/"Proyecto pedagógico").
   const rotuloUnidad = tabActiva?.instrumento ?? unidadTabs[0]?.instrumento ?? UNIDAD_TAB_FALLBACK
   const tabLabel = rotuloUnidad.toLowerCase()
   const tabLabelPlural = pluralizarRotulo(tabLabel)
@@ -97,12 +91,13 @@ function PlaneadorUnidadesPageContent() {
   // Viaja al crear para acotar Grado/Asignatura desde el primer render.
   const instrumentoActivo = tabActiva?.instrumento ?? unidadTabs[0]?.instrumento
 
-  const filtered = (() => {
+  const filtered = useMemo(() => {
+    const todas = unidades ?? []
     const porInstrumento =
       tabActiva && tabActiva.gradoIds.length > 0
-        ? unidades.filter((u) => u.gradoId != null && tabActiva.gradoIds.includes(u.gradoId))
-        : unidades
-    // Estado/Instrumento no los recibe el backend; el listado llega completo (hasta 500, sso V488).
+        ? todas.filter((u) => u.gradoId != null && tabActiva.gradoIds.includes(u.gradoId))
+        : todas
+    // Estado/Instrumento no los recibe el backend; el listado llega completo (hasta 500).
     const porFiltros = porInstrumento.filter(
       (u) =>
         (!filters.estado || u.status === filters.estado) &&
@@ -113,7 +108,7 @@ function PlaneadorUnidadesPageContent() {
     return porFiltros.filter((u) =>
       [u.nombre, u.area, u.asignatura, u.grado].join(" ").toLowerCase().includes(term),
     )
-  })()
+  }, [unidades, tabActiva, filters.estado, filters.filtro, buscar])
 
   // La lista se filtra en front, así que el export viaja como `IDS`.
   const exportFilters = {
@@ -129,33 +124,90 @@ function PlaneadorUnidadesPageContent() {
     (actividadTabs.length === 1 ? actividadTabs[0].rotulo : ROTULO_ACTIVIDAD_FALLBACK)
   const rotulosExport = { unidad: rotuloUnidad, actividades: pluralizarRotulo(rotuloActividad) }
 
+  // Rótulos de columna: los del backend (Dimensión/Experiencias en Preescolar).
+  const rotuloArea = filtered.find((u) => u.rotuloArea)?.rotuloArea ?? "Asignatura"
+  const rotuloEjecucionPlural = pluralizarRotulo(
+    filtered.find((u) => u.rotuloEjecucion)?.rotuloEjecucion ?? rotuloActividad,
+  )
+  // Sin forma de cálculo (Preescolar) la columna no se ofrece.
+  const conCalculo = filtered.some((u) => u.calculoDefinitiva && u.enfoquePedagogico !== "Formativo")
 
-  // Sin unidad válida en la URL se cae a la primera para no dejar el panel vacío.
-  const unidadIdNum = filtered.find((u) => String(u.id) === search.unidad)?.id ?? filtered[0]?.id
-  const unidadId = unidadIdNum !== undefined ? String(unidadIdNum) : undefined
-  // Unidad de otro docente vista por Coordinador/Rector/Super Admin: solo lectura.
-  // Para el docente es compartida (Regla 25): la usa, pero no la edita.
-  const soloLecturaAjena = (unidad: UnidadTematica | undefined) => scope.puedeElegirDocente && esAjena(unidad)
-  const unidadAbiertaAjena = soloLecturaAjena(filtered.find((u) => String(u.id) === unidadId))
+  const [eliminando, setEliminando] = useState<UnidadTematica | null>(null)
 
-  const setUnidadId = (next: string) =>
-    navigate({
-      to: planeadorUnidadesRoute.id,
-      search: (prev) => ({ ...prev, unidad: next }),
-      replace: true,
-    })
+  const handleVer = useCallback(
+    (unidad: UnidadTematica) =>
+      void navigate({
+        to: paths.app.planeadorUnidadDetalle.getHref(String(unidad.id)),
+        search: { instrumento: rotuloUnidad },
+      }),
+    [navigate, rotuloUnidad],
+  )
+  const handleModificar = useCallback(
+    (unidad: UnidadTematica) =>
+      void navigate({
+        to: paths.app.planeadorUnidadEditar.getHref(String(unidad.id)),
+        // Para la miga de pan de la edición, que no tiene otra fuente del rótulo.
+        search: { instrumento: rotuloUnidad },
+      }),
+    [navigate, rotuloUnidad],
+  )
+  const handleEliminar = useCallback((unidad: UnidadTematica) => setEliminando(unidad), [])
+  const handleEliminarOpenChange = useCallback((open: boolean) => {
+    if (!open) setEliminando(null)
+  }, [])
+
+  const columns = useMemo(
+    () =>
+      createUnidadColumns({
+        rotuloArea,
+        rotuloEjecucionPlural,
+        onVer: handleVer,
+        onModificar: handleModificar,
+        onEliminar: handleEliminar,
+        soloLectura,
+      }).filter((c) => c.id !== "calculo" || conCalculo),
+    [rotuloArea, rotuloEjecucionPlural, handleVer, handleModificar, handleEliminar, soloLectura, conCalculo],
+  )
+
+  const totalCount = filtered.length
+  const pageCount = Math.max(1, Math.ceil(totalCount / paginacion.pageSize))
+  // Un filtro puede dejar la página actual fuera de rango.
+  const pageIndex = Math.min(paginacion.pageIndex, pageCount - 1)
+  const pagina = useMemo(
+    () => filtered.slice(pageIndex * paginacion.pageSize, (pageIndex + 1) * paginacion.pageSize),
+    [filtered, pageIndex, paginacion.pageSize],
+  )
+
+  const { table } = useDataTable({
+    ...paginacion,
+    pageIndex,
+    columns,
+    data: pagina,
+    pageCount,
+    getRowId: (u) => String(u.id),
+    columnVisibilityStorageKey: "planeador-unidades-column-visibility",
+  })
 
   return (
     // Alto completo desde `md`: ver el comentario en `planeador-page.tsx`.
     <TableScreen className="md:h-[calc(100dvh-4.5rem)] md:min-h-[40rem] md:flex-none">
       <TableScreenHeader>
-        {/* Planillas auxiliares y Preparar sin conexión van en la barra de acciones, no en el título (CLAUDE.md §13). */}
-        <TableScreenTitle>Planeador</TableScreenTitle>
+        {/* Planillas auxiliares va en la barra de acciones, no en el título (CLAUDE.md §13); la etiqueta de estado sí
+            acompaña al título. */}
+        <TableScreenTitle>
+          <span className="flex items-center gap-2">
+            Planeador
+            {soloLectura && (
+              <Badge variant="soft" color="neutral">
+                Solo lectura
+              </Badge>
+            )}
+          </span>
+        </TableScreenTitle>
 
         <PlaneadorTabs />
 
         <TableScreenToolbar>
-
           <SearchPlaneador
             activeFilterCount={activeFilterCount}
             filters={filters}
@@ -188,13 +240,15 @@ function PlaneadorUnidadesPageContent() {
                 disabled={soloEnLinea.disabled}
                 nativeButton={soloEnLinea.disabled}
                 render={
-                  soloEnLinea.disabled ? undefined : <Link
-                    to={paths.app.planeadorUnidadCrear.getHref()}
-                    search={instrumentoActivo ? { instrumento: instrumentoActivo } : undefined}
-                  />
+                  soloEnLinea.disabled ? undefined : (
+                    <Link
+                      to={paths.app.planeadorUnidadCrear.getHref()}
+                      search={instrumentoActivo ? { instrumento: instrumentoActivo } : undefined}
+                    />
+                  )
                 }
               >
-                <PlusCircleIcon data-icon="inline-start" />
+                <ControlPointIcon data-icon="inline-start" />
                 <span className="truncate">Agregar {tabLabel}</span>
               </Button>
             )}
@@ -203,111 +257,38 @@ function PlaneadorUnidadesPageContent() {
       </TableScreenHeader>
 
       <PendingCreations tipo="unidad" />
-      <TableScreenBody
-        className="md:flex md:min-h-0 md:flex-1 md:flex-col"
-        contentClassName="md:flex md:min-h-0 md:flex-1 md:flex-col"
-      >
-          <>
-            <PlaneadorLecturaBanner className="mb-4" />
-            {/* `minmax(0,1fr)` y no `1fr`: `1fr` no baja del ancho mínimo y una tabla ancha desborda. */}
-            <div className="grid gap-6 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,210px)_minmax(0,1fr)]">
-              {/* Fuera del flujo desde `md`: la altura la fija la columna derecha y el rail scrollea por dentro. */}
-              <section aria-label={`Listado de ${tabLabelPlural}`} className="relative min-h-0">
-                <div className="flex flex-col gap-3 md:absolute md:inset-0">
-                  <div className="scrollbar-slim min-h-0 flex-1 overflow-y-auto">
-                    {isPending && (
-                      <div className="text-muted-foreground flex items-center justify-center gap-2 px-6 py-8 text-sm">
-                        <LoadingLabel>Cargando…</LoadingLabel>
-                      </div>
-                    )}
-
-                    {isError && (
-                      <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-                        <p className="text-red text-sm">{getErrorMessage(error)}</p>
-                        <Button
-                          variant="outline"
-                          color="neutral"
-                          size="sm"
-                          onClick={() => refetch()}
-                        >
-                          Reintentar
-                        </Button>
-                      </div>
-                    )}
-
-                    {!isPending && !isError && filtered.length === 0 && (
-                      <div className="text-muted-foreground px-6 py-8 text-center text-sm">
-                        {buscar ? `Sin registros que coincidan con "${buscar}".` : "Sin registros."}
-                      </div>
-                    )}
-
-                    {!isPending && !isError && filtered.length > 0 && (
-                      <ul className="flex flex-col gap-2">
-                        {filtered.map((unidad) => (
-                          <li key={unidad.id}>
-                            <PlaneadorSoloLecturaScope activo={soloLecturaAjena(unidad)}>
-                              <UnidadCard
-                                unidad={unidad}
-                                mostrarDocente={mostrarDocente}
-                                rotuloUnidad={rotuloUnidad}
-                                selected={String(unidad.id) === unidadId}
-                                onSelect={() => setUnidadId(String(unidad.id))}
-                                onEdit={() =>
-                                  navigate({
-                                    to: paths.app.planeadorUnidadEditar.getHref(String(unidad.id)),
-                                    // Para la miga de pan de la edición, que no tiene otra fuente del rótulo.
-                                    search: { instrumento: rotuloUnidad },
-                                  })
-                                }
-                                // Si se borró la abierta, limpiar `?unidad=` (cae a la primera).
-                                onDeleted={() => {
-                                  if (unidadId === String(unidad.id)) {
-                                    navigate({
-                                      to: planeadorUnidadesRoute.id,
-                                      search: (prev) => ({ ...prev, unidad: undefined }),
-                                      replace: true,
-                                    })
-                                  }
-                                }}
-                              />
-                            </PlaneadorSoloLecturaScope>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              </section>
-
-              {/* Scroll interno: la fila mide lo que deja la cadena `flex-1 min-h-0`, no su contenido. */}
-              <section
-                aria-label={`Detalle ${deArticuloRotulo(rotuloUnidad)} ${tabLabel}`}
-                className="min-w-0 md:h-full md:min-h-0"
-              >
-                {unidadId ? (
-                  <PlaneadorSoloLecturaScope activo={unidadAbiertaAjena}>
-                    <UnidadDetallePanel
-                      unidadId={unidadId}
-                      rotuloUnidad={rotuloUnidad}
-                      onDeleted={() =>
-                        navigate({
-                          to: planeadorUnidadesRoute.id,
-                          search: (prev) => ({ ...prev, unidad: undefined }),
-                          replace: true,
-                        })
-                      }
-                    />
-                  </PlaneadorSoloLecturaScope>
-                ) : (
-                  <div className="text-muted-foreground flex h-full items-center justify-center rounded-md border p-6 text-sm">
-                    Seleccioná {articuloIndefinidoRotulo(rotuloUnidad)} {tabLabel} para ver su
-                    detalle.
-                  </div>
-                )}
-              </section>
-            </div>
-          </>
+      <TableScreenBody>
+        <PlaneadorLecturaBanner className="mb-4" />
+        <DataTable
+          table={table}
+          isPending={isPending}
+          isError={isError}
+          onRetry={() => void refetch()}
+          errorMessage={error ? getErrorMessage(error) : undefined}
+          emptyMessage={buscar ? `Sin registros que coincidan con "${buscar}".` : "Sin registros."}
+          growColumnId="nombre"
+        />
+        <Pagination
+          viewOptions={<DataTableViewOptions table={table} />}
+          pageIndex={pageIndex}
+          pageCount={pageCount}
+          canPrev={pageIndex > 0}
+          canNext={pageIndex + 1 < pageCount}
+          onPageChange={paginacion.goToPage}
+          totalCount={totalCount}
+          pageSize={paginacion.pageSize}
+          onPageSizeChange={paginacion.setPageSize}
+        />
       </TableScreenBody>
+
+      {eliminando && (
+        <DialogEliminarUnidad
+          unidad={eliminando}
+          rotuloUnidad={rotuloUnidad}
+          open
+          onOpenChange={handleEliminarOpenChange}
+        />
+      )}
     </TableScreen>
   )
 }

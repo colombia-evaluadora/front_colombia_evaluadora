@@ -11,7 +11,28 @@ import { GRADE_NAMES } from "../../db/academic-period/grades"
 import { EVALUATION_CRITERIA_CATALOGS } from "../../db/academic-period/evaluation-criteria"
 import { GRADES } from "../../db/reservations"
 import { formatGrade } from "@/features/coverage/shared/api/ui-mappings"
-import { MATRICULA_STATUSES } from "@/features/coverage/matricula/api/ui-mappings"
+import type { MatriculaStatus } from "@/features/coverage/matricula/api/types/matricula"
+
+// Estados de la matrícula (lista ESTADO_MATRICULA); el `nombre` es el valor que usa el front.
+const MATRICULA_STATUSES: MatriculaStatus[] = [
+  "Cursando",
+  "Aprobado",
+  "Reprobado",
+  "Retirado",
+  "Graduado",
+  "Promovido",
+  "Promovido Anticipadamente",
+  "Reubicado",
+  "Trasladado",
+  "Sin definir",
+  "Desertor",
+  "Esperando Aprobación",
+  "Rechazado",
+]
+
+/** Lista de valores con código (VALOR) y nombre, como TLISTA_VALOR. */
+const listaCodigos = (filas: [string, string][], base: number) =>
+  filas.map(([valor, nombre], i) => ({ pk_lista_valor: base + i, nombre, valor, accion: null }))
 import { iconosDb } from "@/mocks/db/listas-valor"
 import {
   ESTADOS_CITACION_MOCK,
@@ -210,6 +231,66 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
       valor: nombre,
       accion: null,
     })),
+  ESTADO_RESERVA: () =>
+    listaCodigos([["RESERVADA", "Reservada"], ["SIN_CONTINUIDAD", "Sin continuidad"], ["LIBERADA", "Liberada"], ["MATRICULADA", "Matriculada"]], 9100),
+  ESTADO_TRASLADO_RESERVA: () =>
+    listaCodigos([["PENDIENTE", "Pendiente"], ["ACEPTADO", "Aceptado"], ["RECHAZADO", "Rechazado"], ["CANCELADO", "Cancelado"]], 9110),
+  ESTADO_OPCION_INSCRIPCION: () =>
+    listaCodigos(
+      [["PENDIENTE", "Pendiente"], ["EN_LISTA_ESPERA", "En lista de espera"], ["ADMITIDA", "Admitida"], ["NO_ADMITIDA", "No admitida"], ["DESCARTADA", "Descartada"]],
+      9120,
+    ),
+  SITUACION_EDAD: () =>
+    listaCodigos(
+      [["EN_EDAD", "En edad"], ["PREEXTRAEDAD", "Preextraedad"], ["EXTRAEDAD", "Extraedad"], ["BAJA_EDAD", "Baja edad"], ["SIN_CALCULAR", "Sin calcular"]],
+      9130,
+    ),
+  MODALIDAD_MATRICULA: () =>
+    listaCodigos([["ANUAL", "Anual"], ["SEMESTRAL", "Semestral"], ["TRIMESTRAL", "Trimestral"], ["BIMESTRAL", "Bimestral"]], 9140),
+  MOTIVO_NOVEDAD_RETIRO: () =>
+    listaCodigos(
+      [
+        ["SOLICITUD_ACUDIENTE", "Solicitud del acudiente o del estudiante mayor de edad"],
+        ["DECISION_ESTABLECIMIENTO", "Decisión del establecimiento"],
+        ["REQUERIMIENTO_OTRA_ENTIDAD", "Requerimiento de otra entidad territorial o establecimiento"],
+        ["FALLECIMIENTO", "Fallecimiento"],
+        ["INASISTENCIA_CONTINUA", "Inasistencia continua de más de 30 días calendario sin justificación válida"],
+        ["SISTEMA_CAMBIO_GRADO", "Cambio de grado sin la especialidad en jornada contraria"],
+      ],
+      9150,
+    ),
+  FORMA_POSTULACION: () => listaCodigos([["ABIERTA", "Abierta"], ["ORIGEN", "Por el establecimiento de origen"]], 9200),
+  MODO_PROCESO: () => listaCodigos([["MANUAL", "Manual"], ["AUTOMATICA", "Automática"]], 9210),
+  DESEMPATE: () => listaCodigos([["SORTEO", "Sorteo"], ["ORDEN", "Orden de inscripción"]], 9220),
+  ESTADO_CONVOCATORIA: () =>
+    listaCodigos(
+      [["PROGRAMADA", "Programada"], ["EN_POSTULACION", "En postulación"], ["EN_SELECCION", "En selección"], ["PUBLICADA", "Publicada"], ["CERRADA", "Cerrada"]],
+      9230,
+    ),
+  ESTADO_CONTINUIDAD: () =>
+    listaCodigos([["PREVISTA", "Prevista"], ["PENDIENTE_GRUPO", "Pendiente de grupo"], ["CREADA", "Creada"], ["SIN_CONTINUIDAD", "Sin continuidad"]], 9240),
+  TIPO_CAMBIO_GRADO: () =>
+    listaCodigos([["PROMOCION", "Promoción anticipada"], ["REUBICACION", "Reubicación"], ["CORRECCION", "Corrección"]], 9250),
+  DECISION_REGISTROS_EXISTENTES: () => listaCodigos([["HOMOLOGAR", "Homologar"], ["DESCARTAR", "Descartar"]], 9260),
+  DECISION_REGISTROS_NUEVA: () => listaCodigos([["HOMOLOGAR", "Homologar de vuelta"], ["DESCARTAR", "Descartar"]], 9270),
+  PRESENTACION_CALIFICACIONES: () => listaCodigos([["ESCALA", "Escala de valoración"], ["FORMATO", "Formato de calificación"]], 9280),
+  FORMA_LIBRO: () => listaCodigos([["GRUPO", "Por grupo"], ["ESTUDIANTE", "Por estudiante"]], 9290),
+  AGRUPACION_ESTADISTICA_EDADES: () =>
+    listaCodigos(
+      [
+        ["GRADO", "Grado"],
+        ["GRUPO", "Grupo"],
+        ["SEDE", "Sede"],
+        ["JORNADA", "Jornada"],
+        ["NIVEL", "Nivel de enseñanza"],
+        ["METODOLOGIA", "Metodología"],
+        ["ESTADO", "Estado de la matrícula"],
+        ["ESTABLECIMIENTO", "Establecimiento"],
+      ],
+      9300,
+    ),
+  COLUMNAS_ESTADISTICA_EDADES: () =>
+    listaCodigos([["AUTOMATICO", "Automático"], ["EDAD", "Edad por año"], ["RANGO", "Rango de edad"], ["SITUACION", "Situación de edad"]], 9310),
   ESTADO_MATRICULA: () =>
     MATRICULA_STATUSES.map((nombre, i) => ({
       pk_lista_valor: i + 1,

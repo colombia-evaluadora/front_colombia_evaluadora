@@ -42,7 +42,7 @@ export function useResetPromotionCriteria({ mutationConfig }: UseResetPromotionC
 const resetPromotionCriteriaCola = encolable({
   kind: "establecimiento.resetPromotionCriteria",
   entityKey: porId("establecimiento"),
-  describe: () => ({ titulo: "Reset promotion criteria", detalle: "", ruta: "/app/establecimiento-educativo" }),
+  describe: () => ({ titulo: "Restablecer criterios de promoción", detalle: "", ruta: "/app/establecimiento-educativo/periodos" }),
   invalidates: () => [academicPeriodKeys.promotionCriteria.all],
   send: resetPromotionCriteria,
 })

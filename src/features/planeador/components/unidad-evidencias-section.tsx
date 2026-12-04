@@ -4,6 +4,7 @@ import { InfoIcon, PencilIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
 import type { ReferenteEnunciado } from "@/features/planeador/api/query/use-referente-curricular-query"
 import type { CriterioUnidad } from "@/features/planeador/api/types/unidad-tematica"
@@ -333,14 +334,8 @@ export function CriteriosUnidadChecklist({
   )
 }
 
-/** Pluralización simple: alcanza para los cuatro rótulos reales que
- *  documenta la colección Postman ("Enunciado"/"Evidencia"/"Propósito"/
- *  "Imprescindible") — todos terminan en consonante o vocal simple, "+s"
- *  funciona para los cuatro. Se separa en su propia función (en vez de un
- *  `+"s"` inline) para que quede claro que es una aproximación, no una
- *  regla general de plural en español. */
 function pluralizar(etiqueta: string): string {
-  return `${etiqueta.toLowerCase()}s`
+  return pluralizarRotulo(etiqueta.toLowerCase())
 }
 
 /** Mayúscula inicial para un título armado a partir de rótulos ya en

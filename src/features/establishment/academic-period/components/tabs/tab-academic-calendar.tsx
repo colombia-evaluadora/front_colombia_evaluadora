@@ -157,6 +157,8 @@ export function TabAcademicCalendar({
         />
       )}
 
+      <h4 className="text-base font-medium">Entradas del calendario</h4>
+
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
         <SearchAcademicCalendar
           filters={filters}

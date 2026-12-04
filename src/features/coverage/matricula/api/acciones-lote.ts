@@ -90,7 +90,7 @@ export interface RetirarLoteInput {
 export function useRetirarLote() {
   return useMutacionLote(async (v: RetirarLoteInput) =>
     toResultados(
-      await evalCol.postRows<ResultadoRow>(`${BASE}/retirar`, {
+      await evalCol.postWriteRows<ResultadoRow>(`${BASE}/retirar`, {
         IDS: ids(v.matriculaIds),
         FECHA_RETIRO: v.fecha,
         FK_TLV_MOTIVO_RETIRO: v.motivoRetiroId,
@@ -186,7 +186,7 @@ export interface ReingresarLoteInput {
 export function useReingresarLote() {
   return useMutacionLote(async (v: ReingresarLoteInput) =>
     toResultados(
-      await evalCol.postRows<ResultadoRow>(`${BASE}/reingresar`, {
+      await evalCol.postWriteRows<ResultadoRow>(`${BASE}/reingresar`, {
         FECHA_REINGRESO: v.fecha,
         OBSERVACION: v.observacion || null,
         MATRICULAS: v.matriculas.map((m) => ({ ID: Number(m.matriculaId), FK_TGRUPO: m.grupoId })),
@@ -307,7 +307,7 @@ export interface CambiarGrupoLoteInput {
 export function useCambiarGrupoLote() {
   return useMutacionLote(async (v: CambiarGrupoLoteInput) =>
     toResultados(
-      await evalCol.postRows<ResultadoRow>(`${BASE}/cambiar-grupo`, {
+      await evalCol.postWriteRows<ResultadoRow>(`${BASE}/cambiar-grupo`, {
         IDS: ids(v.matriculaIds),
         FK_TGRUPO: v.grupoId,
         EMPAREJAMIENTO: toEmparejamientoBody(v.emparejamiento),
@@ -456,6 +456,18 @@ export function useGenerarConstancias() {
 /* Carné estudiantil (Sección 2.18, Regla 61): solo Cursando; individual o en lote. */
 
 /** Cuántas de la selección no tienen foto: su carné sale con una silueta. */
+/** Si el establecimiento numera la constancia de estudio (Configuración de Reportes): solo entonces hay borrador (C.1.DOC.2a). */
+export function useConstanciaConfiguracionQuery() {
+  return useQuery({
+    queryKey: [...matriculaKeys.all, "constancias-configuracion"],
+    queryFn: async () => {
+      const [row] = await evalCol.getRows<{ numeracion: boolean }>(`${BASE}/constancias/configuracion`)
+      return { numeracion: Boolean(row?.numeracion) }
+    },
+    staleTime: 5 * 60_000,
+  })
+}
+
 export function usePreviaCarnesQuery(matriculaIds: string[]) {
   return useQuery({
     queryKey: [...matriculaKeys.all, "carnes-previa", matriculaIds],

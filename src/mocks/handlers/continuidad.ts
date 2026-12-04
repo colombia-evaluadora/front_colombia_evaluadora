@@ -5,6 +5,18 @@ import { asignarGrupo, gruposContinuidad, listarContinuidad } from "@/mocks/db/c
 const BASE = "*/api/eval-col/cobertura-academica/matricula-complementaria/continuidad"
 
 export const continuidadHandlers = [
+  // Opciones de los filtros de las cuatro pestañas (GET .../matricula-complementaria/filtros).
+  http.get("*/api/eval-col/cobertura-academica/matricula-complementaria/filtros", () =>
+    HttpResponse.json({
+      rows: [
+        {
+          anios: ["2028", "2027", "2026", "2025"],
+          grados: ["Décimo", "Undécimo"],
+          especialidades: ["Contabilidad", "Electricidad", "Sistemas"],
+        },
+      ],
+    }),
+  ),
   http.post(`${BASE}/query`, async ({ request }) => {
     await delay(250)
     const b = (await request.json()) as {

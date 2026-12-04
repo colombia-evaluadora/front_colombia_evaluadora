@@ -53,6 +53,10 @@ export interface ParticipanteReportado {
   id: number
   nombre: string
   suspendido: boolean
+  /** Perfil de mensajería (DOCENTE, ESTUDIANTE, ACUDIENTE…); null con un backend anterior. */
+  perfil?: string | null
+  /** Es quien hizo el reporte. */
+  reporto?: boolean
 }
 
 /** La suspensión propia, para el aviso fijo: sin motivo ni quién la aplicó. */

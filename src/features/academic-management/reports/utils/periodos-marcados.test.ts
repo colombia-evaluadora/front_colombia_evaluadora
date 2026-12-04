@@ -75,6 +75,25 @@ describe("resolverObjetivos", () => {
       { matriculaId: 1, periodoId: 20 },
     ])
   })
+
+  it("boletín con solo el Final a la vista: preescolar lo usa, los numéricos no", () => {
+    const filas = [
+      { ...fila(1, PERIODO_FINAL_ID, "final"), formato: "cualitativo" } as FilaInforme,
+      { ...fila(2, PERIODO_FINAL_ID, "final"), formato: "numerico" } as FilaInforme,
+    ]
+    const r = resolverObjetivos(filas, new Set([1, 2]), new Set(), "unico", true)
+    expect(r.objetivos).toEqual([{ matriculaId: 1, periodoId: PERIODO_FINAL_ID }])
+    expect(r.sinPeriodo).toEqual([])
+  })
+
+  it("guardar sigue ignorando el Final de preescolar aunque esté marcado", () => {
+    const filas = [
+      fila(1, 10),
+      { ...fila(1, PERIODO_FINAL_ID, "final"), formato: "cualitativo" } as FilaInforme,
+    ]
+    const r = resolverObjetivos(filas, new Set([1]), new Set([marcaKey(1, PERIODO_FINAL_ID)]), "todos")
+    expect(r.objetivos).toEqual([{ matriculaId: 1, periodoId: 10 }])
+  })
 })
 
 describe("sinMarcasDe", () => {

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
 
 import {
   useGenerarCarnes,
+  useConstanciaConfiguracionQuery,
   useGenerarConstancias,
   useGenerarHojas,
   useGenerarPaquete,
@@ -56,6 +57,9 @@ export function DialogGenerarConstancias({
   const generar = useGenerarConstancias()
   const [dirigidaA, setDirigidaA] = useState(DIRIGIDA_DEFAULT)
   const [borrador, setBorrador] = useState(true)
+  // Sin numeración no hay número que reservar: el interruptor no aparece y nunca es borrador (C.1.DOC.2a).
+  const { data: config } = useConstanciaConfiguracionQuery()
+  const numera = config?.numeracion ?? false
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
   const largo = dirigidaA.trim().length
   const valido = largo >= DIRIGIDA_MIN && largo <= DIRIGIDA_MAX
@@ -65,7 +69,7 @@ export function DialogGenerarConstancias({
   function confirmar() {
     if (!valido) return
     generar.mutate(
-      { matriculaIds: matriculas.map((m) => m.id), dirigidaA: dirigidaA.trim(), borrador },
+      { matriculaIds: matriculas.map((m) => m.id), dirigidaA: dirigidaA.trim(), borrador: numera && borrador },
       {
         onSuccess: () => {
           notify(uno ? `Se generó la constancia de estudio de ${nombreDe(matriculas[0])}.` : `Se generaron ${matriculas.length} constancias de estudio.`)
@@ -121,6 +125,7 @@ export function DialogGenerarConstancias({
         </div>
 
         {/* Interruptor dentro de su recuadro con label flotante (`MarcoOpciones`, §13). */}
+        {numera ? (
         <MarcoOpciones
           id="constancia-borrador-marco"
           label="Generar como borrador"
@@ -131,6 +136,7 @@ export function DialogGenerarConstancias({
             {borrador ? "Sí" : "No"}
           </label>
         </MarcoOpciones>
+        ) : null}
 
         <DialogFooter>
           <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>

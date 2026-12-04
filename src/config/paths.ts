@@ -329,6 +329,17 @@ export const paths = {
       getHref: (periodId: number | string, gradeId: number | string) =>
         `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}`,
     },
+    // Pantalla del grupo (Sección 5.3): datos del grupo y su pestaña Horario.
+    periodosGrupoAgregar: {
+      path: "establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/agregar",
+      getHref: (periodId: number | string, gradeId: number | string) =>
+        `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}/grupos/agregar`,
+    },
+    periodosGrupoEditar: {
+      path: "establecimiento-educativo/periodos/$periodId/grados/editar/$gradeId/grupos/editar/$groupId",
+      getHref: (periodId: number | string, gradeId: number | string, groupId: number | string) =>
+        `/app/establecimiento-educativo/periodos/${periodId}/grados/editar/${gradeId}/grupos/editar/${groupId}`,
+    },
     establishments: {
       root: {
           path: "establecimiento-educativo",
@@ -431,7 +442,10 @@ export const paths = {
       path: "planeador/unidades",
       getHref: () => "/app/planeador/unidades",
     },
-    // El detalle de la unidad vive en `?unidad=`, sin ruta propia.
+    planeadorUnidadDetalle: {
+      path: "planeador/unidades/$unidadId",
+      getHref: (unidadId: string) => `/app/planeador/unidades/${unidadId}`,
+    },
     planeadorUnidadCrear: {
       path: "planeador/unidades/agregar",
       getHref: () => "/app/planeador/unidades/agregar",
@@ -479,6 +493,10 @@ export const paths = {
     asistenciaDiaria: {
       path: "asistencia/diaria",
       getHref: () => "/app/asistencia/diaria",
+    },
+    asistenciaRevision: {
+      path: "asistencia/revisar",
+      getHref: () => "/app/asistencia/revisar",
     },
     convivencia: {
       path: "gestion-estudiantil/convivencia",

@@ -8,7 +8,7 @@ import { DataTableColumnHeader } from "@/components/data-table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useTruncated } from "@/hooks/use-truncated"
 import { paths } from "@/config/paths"
-import { formatPersonShort } from "@/features/academic-management/curricular-references/utils/format-person"
+import { formatPersonShort } from "@/features/academic-management/commons/utils/persona"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"

@@ -65,6 +65,7 @@ export const comunicacionesEncuestasHandlers = [
     if (!e) return HttpResponse.json({ message: "Esta conversación no tiene una encuesta." }, { status: 404 })
     if (e.modalidad !== "ACADEMICA") return HttpResponse.json({ message: "Esta encuesta no se puede cerrar antes de su fecha." }, { status: 400 })
     e.fechaCierre = new Date().toISOString()
+    e.cerradaPorDocente = true
     return HttpResponse.json({ rows: [vistaDe(e, request)] })
   }),
 
@@ -77,7 +78,10 @@ export const comunicacionesEncuestasHandlers = [
       usuarioId: i + 1,
       nombre: correo,
       opciones: opciones.filter((o) => ids.includes(o.id)).map((o) => o.texto),
+      fecha: new Date().toISOString() as string | null,
     }))
+    // Como comms-service: también quien todavía no responde (opciones vacías, sin fecha).
+    rows.push({ usuarioId: rows.length + 1, nombre: "Estudiante sin responder", opciones: [], fecha: null })
     return HttpResponse.json({ rows })
   }),
 

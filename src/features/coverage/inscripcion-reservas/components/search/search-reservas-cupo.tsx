@@ -7,15 +7,8 @@ import {
   ciclosDe,
   useReservasCupoCatalogosQuery,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
-import {
-  ESTADO_RESERVA_UI,
-  ESTADO_TRASLADO_LABELS,
-} from "@/features/coverage/inscripcion-reservas/api/ui-mappings"
-import {
-  ESTADOS_RESERVA,
-  ESTADOS_TRASLADO,
-  type ReservasCupoFilters,
-} from "@/features/coverage/inscripcion-reservas/api/types/reserva-cupo"
+import { useListaFiltroQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
+import type { ReservasCupoFilters } from "@/features/coverage/inscripcion-reservas/api/types/reserva-cupo"
 
 const CAMPOS = ["ciclo", "sede", "jornada", "grado", "estado", "estadoTraslado"] as const
 type Avanzados = Pick<ReservasCupoFilters, (typeof CAMPOS)[number]>
@@ -45,6 +38,9 @@ export function SearchReservasCupo({
   const [texto, setTexto] = useState(filters.q ?? "")
   const [draft, setDraft] = useState<Avanzados>({})
   const { data: catalogos } = useReservasCupoCatalogosQuery()
+  // Estados: listas ESTADO_RESERVA y ESTADO_TRASLADO_RESERVA (el valor es el código que filtra el back).
+  const { data: estadosReserva = [] } = useListaFiltroQuery("ESTADO_RESERVA", "codigo")
+  const { data: estadosTraslado = [] } = useListaFiltroQuery("ESTADO_TRASLADO_RESERVA", "codigo")
 
   // Debounce corto para no consultar por cada tecla.
   useEffect(() => {
@@ -83,11 +79,11 @@ export function SearchReservasCupo({
     },
     estado: {
       label: "Estado",
-      items: ESTADOS_RESERVA.map((v) => ({ value: v, label: ESTADO_RESERVA_UI[v].label })),
+      items: estadosReserva.map(([value, label]) => ({ value, label })),
     },
     estadoTraslado: {
       label: "Estado del traslado",
-      items: ESTADOS_TRASLADO.map((v) => ({ value: v, label: ESTADO_TRASLADO_LABELS[v] })),
+      items: estadosTraslado.map(([value, label]) => ({ value, label })),
     },
   }
 

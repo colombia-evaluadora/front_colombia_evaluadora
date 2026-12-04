@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { Badge } from "@/components/ui/badge"
 import { FichaDatos } from "@/components/ficha-datos"
 import { Button } from "@/components/ui/button"
@@ -68,6 +69,8 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
   const [motivo, setMotivo] = useState("")
   const [soporte, setSoporte] = useState<File | null>(null)
   const [decision, setDecision] = useState<DecisionRegistros>("HOMOLOGAR")
+  // Lista DECISION_REGISTROS_NUEVA (el valor es el código que recibe el back).
+  const { data: decisiones = [] } = useListaValores("DECISION_REGISTROS_NUEVA")
   const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
   const nombre = `${matricula.firstName} ${matricula.lastName}`
@@ -209,28 +212,20 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
                     onValueChange={(v) => v && setDecision(v as DecisionRegistros)}
                     className="flex flex-col gap-3 pt-1"
                   >
-                    <label className="flex cursor-pointer items-start gap-3 text-sm">
-                      <RadioGroupItem value="HOMOLOGAR" className="mt-0.5" />
-                      <span>
-                        <span className="font-semibold">Homologar de vuelta</span>
-                        <span className="text-muted-foreground">
-                          {" "}
-                          — sus definitivas pasan a la matrícula de {gradeLabel(matricula.grade)}, con el emparejamiento
-                          confirmado.
+                    {decisiones.map((d) => (
+                      <label key={d.value} className="flex cursor-pointer items-start gap-3 text-sm">
+                        <RadioGroupItem value={d.value} className="mt-0.5" />
+                        <span>
+                          <span className="font-semibold">{d.label}</span>
+                          <span className="text-muted-foreground">
+                            {" — "}
+                            {d.value === "HOMOLOGAR"
+                              ? `sus definitivas pasan a la matrícula de ${gradeLabel(matricula.grade)}, con el emparejamiento confirmado.`
+                              : "sus registros quedan Anulados por reactivación, en la Bitácora y sin borrado físico; no se restauran."}
+                          </span>
                         </span>
-                      </span>
-                    </label>
-                    <label className="flex cursor-pointer items-start gap-3 text-sm">
-                      <RadioGroupItem value="DESCARTAR" className="mt-0.5" />
-                      <span>
-                        <span className="font-semibold">Descartar</span>
-                        <span className="text-muted-foreground">
-                          {" "}
-                          — sus registros quedan Anulados por reactivación, en la Bitácora y sin borrado físico; no se
-                          restauran.
-                        </span>
-                      </span>
-                    </label>
+                      </label>
+                    ))}
                   </RadioGroup>
                 </Field>
               </>

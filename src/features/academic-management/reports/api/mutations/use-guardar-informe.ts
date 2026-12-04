@@ -53,7 +53,7 @@ export interface GuardarInformeInput {
 async function guardarInforme(
   input: GuardarInformeInput,
 ): Promise<ConsolidacionEstudiante[]> {
-  const rows = await evalCol.postRows<DetalleRow>("/informes/guardar", {
+  const rows = await evalCol.postWriteRows<DetalleRow>("/informes/guardar", {
     FK_TGRUPO: input.grupoId,
     FK_TPERIODO_EVALUACION: input.periodoId,
     MATRICULAS: input.matriculas?.length ? input.matriculas : null,
