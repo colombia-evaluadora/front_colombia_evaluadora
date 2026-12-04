@@ -86,7 +86,7 @@ function Contenido() {
           {p.nombre}
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
-        {publicar && <DialogoPublicar id={p.id} onCerrar={() => setPublicar(false)} onHecho={(m) => { setPublicar(false); notify(m) }} />}
+        {publicar && <DialogoPublicar id={p.id} onCerrar={() => setPublicar(false)} onHecho={() => setPublicar(false)} />}
       </TableScreenHeader>
       <TableScreenBody contentClassName="flex flex-col gap-4">
       <p className="text-xs text-muted-foreground">Convocatoria versión {p.version}{p.publicadoEn ? ` · publicada ${fechaCorta(p.publicadoEn)}` : " · sin publicar"}</p>
