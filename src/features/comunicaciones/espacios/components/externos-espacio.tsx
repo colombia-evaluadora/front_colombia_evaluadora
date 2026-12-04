@@ -63,9 +63,9 @@ const TODO_EL_ESPACIO = "0"
 
 /** Nombre de la herramienta en los avisos de Regla 57 («Su establecimiento no ha habilitado …»). */
 const NOMBRE: Record<TipoExterno, string> = {
-  DOCUMENTOS: "los documentos colaborativos",
-  SESIONES: "las sesiones de audio y video",
-  PIZARRA: "la pizarra",
+  DOCUMENTOS: "documentos colaborativos",
+  SESIONES: "sesiones de audio y video",
+  PIZARRA: "pizarra",
 }
 const ACCION: Record<TipoExterno, string> = {
   DOCUMENTOS: "Asociar documento",
@@ -187,11 +187,11 @@ export function ExternosEspacio({ detalle }: { detalle: EspacioDetalle }) {
         </p>
       )}
       {esDocente && proveedores.length > 0 && sinProveedor.length > 0 && (
-        <ul className="space-y-1 text-sm text-muted-foreground">
-          {sinProveedor.map((t) => (
-            <li key={t}>Su establecimiento no ha habilitado {NOMBRE[t]}.</li>
-          ))}
-        </ul>
+        <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-blue" />
+          {/* M.3.HER.9a: un solo aviso que junta los tipos sin proveedor («documentos colaborativos ni pizarra»). */}
+          Su establecimiento no ha habilitado {sinProveedor.map((t) => NOMBRE[t]).join(", ").replace(/, ([^,]*)$/, " ni $1")}.
+        </p>
       )}
 
       {recursos.isPending ? (
