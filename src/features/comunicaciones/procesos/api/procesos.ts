@@ -64,6 +64,8 @@ export interface EleccionProceso {
   listaPublicadaEn: string | null
   canal: number | null
   eleccionAnterior: number | null
+  /** Personas del padrón que ya votaron; nunca por quién (Regla 5). */
+  votosRecibidos: number
 }
 
 export interface VerificacionEleccion {
@@ -295,6 +297,19 @@ export function useAdjuntarDocumento() {
   return useMutation({
     mutationFn: documentoCola,
     networkMode: "always",
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/**
+ * M.4.LIS.3: suspender exige soporte. Va por file-service como los documentos de la postulación: guarda el
+ * archivo y reenvía `SOPORTE = pk_tarchivo` junto al motivo a comms-service.
+ */
+export function useSuspenderEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, motivo, soporte }: { eleccion: number; motivo: string; soporte: File }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/suspender`, { MOTIVO: motivo }, { SOPORTE: soporte }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
   })
 }
