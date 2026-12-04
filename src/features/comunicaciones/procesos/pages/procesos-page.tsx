@@ -10,7 +10,21 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon, DotsThreeVerticalIcon, FunnelXIcon, XIcon } from "@/components/ui/icons"
+import type { ComponentType } from "react"
+import {
+  ControlPointIcon,
+  DotsThreeVerticalIcon,
+  EyeIcon,
+  FileTextIcon,
+  FunnelXIcon,
+  PaperPlaneTiltIcon,
+  PauseCircleIcon,
+  PencilIcon,
+  PlayCircleIcon,
+  ProhibitIcon,
+  TrashIcon,
+  XIcon,
+} from "@/components/ui/icons"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { usePaginaLocal } from "@/features/comunicaciones/procesos/components/paginar"
 import { Spinner } from "@/components/ui/spinner"
@@ -92,8 +106,8 @@ const ESTADO_LABEL: Record<ProcesoFila["estado"], string> = { BORRADOR: "Borrado
 const ETAPAS = Object.keys(ETAPA_LABEL) as Etapa[]
 
 /**
- * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. El menú ⁞ muestra solo lo que
- * corresponde a la etapa. Suspender y anular son por elección en el backend
+ * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. El menú ⁞ (M.4.LIS.1a) deshabilita,
+ * con el motivo al lado, lo que no corresponde a la etapa. Suspender y anular son por elección en el backend
  * (`/elecciones/:id/suspender|anular`), así que desde la fila llevan al detalle, donde se elige cuál.
  */
 function ListaProcesos() {
@@ -195,7 +209,8 @@ function ListaProcesos() {
           {filas.length === 0 && <TableRow><TableCell colSpan={5}>{hayFiltros ? "Ningún proceso coincide con los filtros." : "Aún no hay procesos."}</TableCell></TableRow>}
           {filas.map((p) => {
             const preparacion = p.gestiona && !p.publicado
-            const formalizado = p.etapa === "FORMALIZACION" || p.etapa === "CERRADA"
+            // Ver acta existe desde el acta inicial (Resultados provisionales) en adelante.
+            const conActa = ["RESULTADOS", "RECLAMACIONES", "FORMALIZACION", "CERRADA"].includes(p.etapa)
             const enCurso = p.gestiona && p.publicado && p.estado !== "CERRADO"
             return (
               <TableRow key={p.id}>
@@ -210,14 +225,15 @@ function ListaProcesos() {
                     <DropdownMenuTrigger render={<Button variant="ghost" color="muted" size="icon" aria-label={`Acciones de ${p.nombre}`} />}>
                       <DotsThreeVerticalIcon />
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
-                      <MenuItem onClick={() => detalle(p.id)}>Ver detalle</MenuItem>
-                      {preparacion && <MenuItem onClick={() => setModificar(p.id)}>Modificar</MenuItem>}
-                      {preparacion && <MenuItem destructivo onClick={() => setEliminar(p)}>Eliminar</MenuItem>}
-                      {preparacion && <MenuItem disabled={accion.isPending} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>}
-                      {enCurso && <MenuItem onClick={() => detalle(p.id)}>Suspender</MenuItem>}
-                      {enCurso && <MenuItem destructivo onClick={() => detalle(p.id)}>Anular</MenuItem>}
-                      {formalizado && <MenuItem onClick={() => detalle(p.id)}>Ver acta</MenuItem>}
+                    <DropdownMenuContent align="end" className="w-72">
+                      <MenuItem icono={EyeIcon} onClick={() => detalle(p.id)}>Ver detalle</MenuItem>
+                      <MenuItem icono={PencilIcon} disabled={!preparacion} nota="Solo en Preparación" onClick={() => setModificar(p.id)}>Modificar</MenuItem>
+                      <MenuItem icono={TrashIcon} destructivo disabled={!preparacion} nota="Solo en Preparación" onClick={() => setEliminar(p)}>Eliminar</MenuItem>
+                      <MenuItem icono={PaperPlaneTiltIcon} disabled={!preparacion || accion.isPending} nota={p.publicado ? "Ya publicada" : undefined} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>
+                      <MenuItem icono={PauseCircleIcon} disabled={!enCurso} onClick={() => detalle(p.id)}>Suspender</MenuItem>
+                      <MenuItem icono={PlayCircleIcon} disabled={!(p.gestiona && p.suspendida)} nota="Solo si está suspendida" onClick={() => detalle(p.id)}>Reanudar</MenuItem>
+                      <MenuItem icono={ProhibitIcon} destructivo disabled={!enCurso} onClick={() => detalle(p.id)}>Anular</MenuItem>
+                      <MenuItem icono={FileTextIcon} disabled={!conActa} nota="Hasta formalizar" onClick={() => detalle(p.id)}>Ver acta</MenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -237,10 +253,20 @@ function ListaProcesos() {
   )
 }
 
-function MenuItem({ disabled, destructivo, onClick, children }: { disabled?: boolean; destructivo?: boolean; onClick: () => void; children: string }) {
+/** Una sola medida para el menú ⁞ (Guía, Sección 6): íconos de 15 px y el motivo a la derecha si está deshabilitada. */
+function MenuItem({ icono: Icono, disabled, destructivo, nota, onClick, children }: {
+  icono: ComponentType<{ className?: string }>
+  disabled?: boolean
+  destructivo?: boolean
+  nota?: string
+  onClick: () => void
+  children: string
+}) {
   return (
     <DropdownMenuItem disabled={disabled} variant={destructivo ? "destructive" : undefined} onClick={onClick}>
-      {children}
+      <Icono className="size-[15px]" />
+      <span className="flex-1">{children}</span>
+      {disabled && nota && <span className="ml-4 text-xs text-muted-foreground">{nota}</span>}
     </DropdownMenuItem>
   )
 }
