@@ -55,6 +55,7 @@ function aEleccion(b: Record<string, never>, id: number): EleccionProceso {
     listaPublicadaEn: null,
     canal: null,
     eleccionAnterior: null,
+    votosRecibidos: 0,
   }
 }
 
@@ -166,6 +167,7 @@ export const comunicacionesProcesosHandlers = [
     p.elecciones = p.elecciones.filter((e) => e.id !== id)
     return filas([p])
   }),
+  http.post("*/api/files/eval-col/comunicaciones/procesos/elecciones/:e/suspender", ({ params }) => avanzar(aplicarId(params), { condicion: "SUSPENDIDA" })),
   http.post(`${BASE}/elecciones/:e/suspender`, ({ params }) => avanzar(aplicarId(params), { condicion: "SUSPENDIDA" })),
   http.post(`${BASE}/elecciones/:e/reanudar`, ({ params }) => avanzar(aplicarId(params), { condicion: "NORMAL" })),
   http.post(`${BASE}/elecciones/:e/anular`, ({ params }) => avanzar(aplicarId(params), { condicion: "ANULADA" })),
