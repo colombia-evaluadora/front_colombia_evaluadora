@@ -285,6 +285,20 @@ const VencidoDetallePage = lazyRouteComponent(
   "VencidoDetallePage"
 )
 
+const TarjetasInicioPage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjetas-inicio-page"),
+  "TarjetasInicioPage"
+)
+
+const TarjetaFormPage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjeta-form-page"),
+  "TarjetaFormPage"
+)
+
+const TarjetaDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjeta-form-page"),
+  "TarjetaDetallePage"
+)
 const TextosPublicosPage = lazyRouteComponent(
   () => import("@/features/administration/textos-publicos/pages/textos-publicos-page"),
   "TextosPublicosPage"
@@ -1360,6 +1374,43 @@ export const festivosRoute = createRoute({
   component: FestivosPage,
 })
 
+const TARJETAS_INICIO_CRUMB = { label: "Tarjetas del Inicio", to: paths.app.tarjetasInicio.getHref() }
+
+export const tarjetasInicioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicio.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Tarjetas del Inicio" }],
+  },
+  component: TarjetasInicioPage,
+})
+
+export const tarjetasInicioNuevaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioNueva.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Nueva tarjeta" }],
+  },
+  component: TarjetaFormPage,
+})
+
+export const tarjetasInicioEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Modificar tarjeta" }],
+  },
+  component: TarjetaFormPage,
+})
+
+export const tarjetasInicioDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Detalle de la tarjeta" }],
+  },
+  component: TarjetaDetallePage,
+})
 const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
 
 export const textosPublicosRoute = createRoute({
@@ -3150,6 +3201,10 @@ const routeTree = rootRoute.addChildren([
     conservacionPoliticaNuevaRoute,
     conservacionPoliticaEditarRoute,
     conservacionVencidoDetalleRoute,
+    tarjetasInicioRoute,
+    tarjetasInicioNuevaRoute,
+    tarjetasInicioEditarRoute,
+    tarjetasInicioDetalleRoute,
     textosPublicosRoute,
     textosPublicosNuevaRoute,
     textosPublicosEditarRoute,
