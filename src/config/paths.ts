@@ -315,6 +315,24 @@ export const paths = {
       path: "administracion/tarjetas-inicio/detalle/$tarjetaId",
       getHref: (tarjetaId: number | string) => `/app/administracion/tarjetas-inicio/detalle/${tarjetaId}`,
     },
+    textosPublicos: {
+      path: "administracion/textos-publicos",
+      getHref: () => "/app/administracion/textos-publicos",
+    },
+    textosPublicosNueva: {
+      path: "administracion/textos-publicos/$texto/nueva",
+      getHref: (texto: string) => `/app/administracion/textos-publicos/${texto}/nueva`,
+    },
+    textosPublicosEditar: {
+      path: "administracion/textos-publicos/$texto/editar/$versionId",
+      getHref: (texto: string, versionId: number | string) =>
+        `/app/administracion/textos-publicos/${texto}/editar/${versionId}`,
+    },
+    textosPublicosDetalle: {
+      path: "administracion/textos-publicos/$texto/detalle/$versionId",
+      getHref: (texto: string, versionId: number | string) =>
+        `/app/administracion/textos-publicos/${texto}/detalle/${versionId}`,
+    },
     periodosAcademicos: {
       path: "establecimiento-educativo/periodos",
       getHref: () => "/app/establecimiento-educativo/periodos",

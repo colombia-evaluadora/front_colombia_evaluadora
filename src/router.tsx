@@ -72,6 +72,10 @@ import { observadorSearchSchema } from "@/features/gestion-estudiantil/observado
 import { areasOficialesSearchSchema } from "@/features/administration/areas-oficiales/api/schema"
 import { festivosSearchSchema } from "@/features/administration/festivos/api/schema"
 import {
+  nuevaVersionSearchSchema,
+  textosPublicosSearchSchema,
+} from "@/features/administration/textos-publicos/api/schema"
+import {
   conservacionSearchSchema,
   vencidoDetalleSearchSchema,
 } from "@/features/administration/conservacion-datos/api/schema"
@@ -294,6 +298,20 @@ const TarjetaFormPage = lazyRouteComponent(
 const TarjetaDetallePage = lazyRouteComponent(
   () => import("@/features/administration/tarjetas-inicio/pages/tarjeta-form-page"),
   "TarjetaDetallePage"
+)
+const TextosPublicosPage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/textos-publicos-page"),
+  "TextosPublicosPage"
+)
+
+const VersionFormPage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/version-form-page"),
+  "VersionFormPage"
+)
+
+const VersionDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/version-form-page"),
+  "VersionDetallePage"
 )
 
 const EstablishmentDetailPage = lazyRouteComponent(
@@ -1392,6 +1410,45 @@ export const tarjetasInicioDetalleRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Detalle de la tarjeta" }],
   },
   component: TarjetaDetallePage,
+})
+const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
+
+export const textosPublicosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicos.path,
+  validateSearch: textosPublicosSearchSchema,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Textos públicos" }],
+  },
+  component: TextosPublicosPage,
+})
+
+export const textosPublicosNuevaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosNueva.path,
+  validateSearch: nuevaVersionSearchSchema,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Nueva versión" }],
+  },
+  component: VersionFormPage,
+})
+
+export const textosPublicosEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Modificar versión" }],
+  },
+  component: VersionFormPage,
+})
+
+export const textosPublicosDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Ver versión" }],
+  },
+  component: VersionDetallePage,
 })
 
 const CONSERVACION_CRUMB = { label: "Conservación de datos", to: paths.app.conservacionDatos.getHref() }
@@ -3148,6 +3205,10 @@ const routeTree = rootRoute.addChildren([
     tarjetasInicioNuevaRoute,
     tarjetasInicioEditarRoute,
     tarjetasInicioDetalleRoute,
+    textosPublicosRoute,
+    textosPublicosNuevaRoute,
+    textosPublicosEditarRoute,
+    textosPublicosDetalleRoute,
     periodosAcademicosRoute,
     periodosAcademicosAgregarRoute,
     periodosAcademicosEditarRoute,

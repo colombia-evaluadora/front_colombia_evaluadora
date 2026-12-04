@@ -105,14 +105,6 @@ function arbol(asignacionId: number) {
 const fechaValida = (v: unknown) => v == null || v === "" || String(v) > hoy()
 
 export const funcionariosRolesHandlers = [
-  // E.3.FAC.1: restablecer el segundo factor de un funcionario (pendiente en el back). Solo valida el motivo.
-  http.post("*/api/eval-col/establecimientos/funcionarios/:id/restablecer-segundo-factor", async ({ request }) => {
-    await delay(400)
-    const { MOTIVO } = (await request.json()) as { MOTIVO?: string }
-    const largo = (MOTIVO ?? "").trim().length
-    if (largo < 10 || largo > 500) return HttpResponse.json({ message: "El motivo debe tener entre 10 y 500 caracteres." }, { status: 400 })
-    return HttpResponse.json({ rows: [{ ok: true }] })
-  }),
   http.get("*/api/eval-col/establecimientos/funcionarios/roles/sedes-asignables", async () => {
     await delay(150)
     const jornadas = WORK_SCHEDULES.slice(0, 2)
