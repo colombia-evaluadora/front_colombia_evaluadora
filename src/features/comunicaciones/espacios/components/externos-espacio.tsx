@@ -600,7 +600,7 @@ function ReprogramarDialog({
     <Dialog open onOpenChange={(o) => !o && !reprogramar.isPending && onClose()}>
       <DialogContent showCloseButton={false} className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Reprogramar sesión</DialogTitle>
+          <DialogTitle>Reprogramar sesión · {r.titulo}</DialogTitle>
           <DialogDescription>{r.titulo}</DialogDescription>
         </DialogHeader>
         <ErrorNoticeBanner error={reprogramar.isError ? reprogramar.error : null} />
