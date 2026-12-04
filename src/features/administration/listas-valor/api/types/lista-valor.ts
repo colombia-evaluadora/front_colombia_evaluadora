@@ -4,6 +4,8 @@ export interface Categoria {
   /** Nombre visible, único entre listas. Sin él el back lo deriva del código. */
   nombre: string
   descripcion: string | null
+  /** Fuente de los códigos oficiales (DIVIPOLA, SIMAT…). Con ella, cada valor pide su código oficial. */
+  fuenteCodigoOficial: string | null
   /** Código de la lista de la que cuelgan sus valores (autorreferencia), o null. */
   categoriaPadre: string | null
   esOrdinal: boolean
@@ -61,6 +63,8 @@ export interface ListaValor {
   nombre: string
   valor: string
   etiqueta: string | null
+  /** Código del valor en la fuente oficial de su lista. */
+  codigoOficial: string | null
   accion: string | null
   orden: number
   predeterminado: boolean
@@ -86,12 +90,16 @@ export interface ValorDraft {
   etiqueta?: string | null
   padre?: number | null
   predeterminado?: boolean
+  codigoOficial?: string | null
 }
 
 /** Cada SQL del backend es `SELECT fn_...(...) AS resultado`. */
 export interface Resultado<T> {
   resultado: T
 }
+
+/** Valor que no exige código oficial aunque la lista tenga fuente (Anexo A). */
+export const CODIGO_SIN_INFORMACION = "SIN_INFORMACION"
 
 /** Código de un valor nuevo (V101): de 2 a 20 mayúsculas sin tildes, números o `_`. */
 export const CODIGO_VALOR = /^[A-Z0-9_]{2,20}$/
