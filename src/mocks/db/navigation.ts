@@ -259,6 +259,17 @@ export const navigationMenu: MockMenu[] = [
     idParent: 9,
     roleIds: [1],
   },
+  // Sección 13.9: solo el Superadministrador. Código TEXTOS_PUBLICOS (mapeado en roles.ts). Sin back aún.
+  {
+    id: 96,
+    name: "Textos públicos",
+    icon: "",
+    path: "/app/administracion/textos-publicos",
+    menuOrder: 11,
+    type: "ITEM",
+    idParent: 9,
+    roleIds: [1],
+  },
   // V325: solo el Superadministrador. Código SUPERADMINISTRADORES, derivado del nombre.
   {
     id: 46,

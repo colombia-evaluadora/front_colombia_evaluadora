@@ -299,6 +299,24 @@ export const paths = {
       getHref: (politica: number | string, establecimiento: number | string) =>
         `/app/administracion/conservacion-datos/vencidos/detalle/${politica}/${establecimiento}`,
     },
+    textosPublicos: {
+      path: "administracion/textos-publicos",
+      getHref: () => "/app/administracion/textos-publicos",
+    },
+    textosPublicosNueva: {
+      path: "administracion/textos-publicos/$texto/nueva",
+      getHref: (texto: string) => `/app/administracion/textos-publicos/${texto}/nueva`,
+    },
+    textosPublicosEditar: {
+      path: "administracion/textos-publicos/$texto/editar/$versionId",
+      getHref: (texto: string, versionId: number | string) =>
+        `/app/administracion/textos-publicos/${texto}/editar/${versionId}`,
+    },
+    textosPublicosDetalle: {
+      path: "administracion/textos-publicos/$texto/detalle/$versionId",
+      getHref: (texto: string, versionId: number | string) =>
+        `/app/administracion/textos-publicos/${texto}/detalle/${versionId}`,
+    },
     periodosAcademicos: {
       path: "establecimiento-educativo/periodos",
       getHref: () => "/app/establecimiento-educativo/periodos",
