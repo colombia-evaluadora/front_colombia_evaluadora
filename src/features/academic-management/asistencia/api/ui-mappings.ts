@@ -1,6 +1,6 @@
 import type { ComponentType } from "react"
 
-import { CheckCircleFillIcon, CircleDashedIcon, ClockCountdownIcon, XCircleIcon } from "@/components/ui/icons"
+import { CheckCircleFillIcon, CircleDashedIcon, ClockCountdownIcon } from "@/components/ui/icons"
 
 import type {
   EstadoSesion,
@@ -34,34 +34,30 @@ export function esFechaFutura(fecha: string): boolean {
 export const ESTADO_SESION_ICON: Record<EstadoSesion, ComponentType<{ className?: string }>> = {
   REGISTRADA: CheckCircleFillIcon,
   PENDIENTE: ClockCountdownIcon,
-  VENCIDA: XCircleIcon,
   SIN_ESTADO: CircleDashedIcon,
 }
 
 export const ESTADO_SESION_COLOR: Record<EstadoSesion, string> = {
   REGISTRADA: "text-green",
   PENDIENTE: "text-yellow",
-  VENCIDA: "text-red",
   SIN_ESTADO: "text-muted-foreground",
 }
 
 export const ESTADO_SESION_LABELS: Record<EstadoSesion, { title: string; description: string }> = {
   REGISTRADA: { title: "Registrada", description: "Registro completo" },
   PENDIENTE: { title: "Pendiente", description: "Clase dictada sin registrar" },
-  VENCIDA: { title: "Pendiente fuera de plazo", description: "Pasó el plazo del aviso" },
   SIN_ESTADO: { title: "Sin estado", description: "Clase futura" },
 }
 
-// VENCIDA gana sobre PENDIENTE, y ambas sobre SIN_ESTADO y REGISTRADA -- el resumen de
+// PENDIENTE gana sobre SIN_ESTADO y REGISTRADA -- el resumen de
 // un conjunto de sesiones (un grado, un grupo, un día) tiene que avisar
 // primero lo que falta, no lo que ya quedó en orden. Usado por la celda del
 // calendario en modo Rector y por su popover de drill-down (grados → grupos
 // → asignaturas).
 const PRIORIDAD_ESTADO: Record<EstadoSesion, number> = {
-  VENCIDA: 0,
-  PENDIENTE: 1,
-  SIN_ESTADO: 2,
-  REGISTRADA: 3,
+  PENDIENTE: 0,
+  SIN_ESTADO: 1,
+  REGISTRADA: 2,
 }
 
 export function peorEstado(estados: EstadoSesion[]): EstadoSesion {

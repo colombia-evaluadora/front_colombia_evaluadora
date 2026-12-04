@@ -84,6 +84,8 @@ export const informesReportesSearchSchema = z.object({
   columnas: z.enum(["AUTOMATICO", "EDAD", "RANGO", "SITUACION"]).optional().catch(undefined),
   grupoEdad: texto,
   municipio: z.coerce.number().optional().catch(undefined),
+  // Demanda no atendida (C.4.COB.6): pk de MODALIDAD_MATRICULA.
+  modalidad: z.coerce.number().optional().catch(undefined),
   establecimiento: z.coerce.number().optional().catch(undefined),
   control: z.enum(["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11"]).optional().catch(undefined),
   estadoHallazgo: z.enum(["PENDIENTE", "AJUSTADO", "JUSTIFICADO"]).optional().catch(undefined),

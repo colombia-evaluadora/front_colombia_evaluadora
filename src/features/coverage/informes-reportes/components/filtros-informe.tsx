@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 
+import { evalCol } from "@/lib/eval-col-client"
+
 import { coberturaInformesReportesRoute } from "@/router"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { fetchGrados } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
@@ -10,7 +12,7 @@ import { useGruposAdmisionQuery } from "@/features/coverage/informes-reportes/ap
 import { useGradosCatalogQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 
-type Campo = "sede" | "jornada" | "periodo" | "grado" | "tipo" | "edad" | "metodologia" | "nuevo" | "grupoAdmision" | "direccion" | "estadoTraslado"
+type Campo = "sede" | "jornada" | "periodo" | "grado" | "tipo" | "edad" | "metodologia" | "nuevo" | "grupoAdmision" | "direccion" | "estadoTraslado" | "modalidad" | "municipio" | "origen"
 const CASCADA = ["sede", "jornada", "periodo", "grado"] as const
 
 const TIPOS = [
@@ -51,6 +53,20 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
   const aOpciones = (filas: [string, string][]) => filas.map(([value, label]) => ({ value, label }))
   const { data: estadosTraslado = [] } = useListaFiltroQuery("ESTADO_TRASLADO_RESERVA", "codigo")
   const { data: edades = [] } = useListaFiltroQuery("SITUACION_EDAD", "codigo")
+  const { data: modalidades = [] } = useListaFiltroQuery("MODALIDAD_MATRICULA", "pk")
+  // Municipios y establecimientos del alcance: los mismos que ofrece Estudiantes fuera de matrícula.
+  const conAlcance = campos.includes("municipio") || campos.includes("origen")
+  const { data: alcance } = useQuery({
+    queryKey: [...informesKeys.all, "fuera-matricula-opciones"] as const,
+    queryFn: async () => {
+      const [fila] = await evalCol.getRows<{ opciones: { establecimientos: { value: string; label: string }[]; municipios: { value: string; label: string }[] } }>(
+        "/informes-reportes/fuera-matricula/opciones",
+      )
+      return fila?.opciones
+    },
+    staleTime: 5 * 60_000,
+    enabled: conAlcance,
+  })
   const opcionesGrado = conPeriodo
     ? grados.map((g) => ({ value: String(g.valor), label: g.nombre }))
     : catalogoGrados.map((g) => ({ value: String(g.valor), label: g.nombre }))
@@ -60,11 +76,12 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
   const enJornada = enSede.filter((p) => !search.jornada || p.jornada === search.jornada)
 
   function set(campo: Campo, valor: string) {
-    const numerico = campo === "periodo" || campo === "grado" || campo === "grupoAdmision" || campo === "metodologia"
+    const numerico = ["periodo", "grado", "grupoAdmision", "metodologia", "modalidad", "municipio", "origen"].includes(campo)
+    const clave = campo === "origen" ? "establecimiento" : campo
     const i = CASCADA.indexOf(campo as (typeof CASCADA)[number])
     const limpiar = i >= 0 ? Object.fromEntries(CASCADA.slice(i + 1).map((k) => [k, undefined])) : {}
     navigate({
-      search: (prev: InformesSearch) => ({ ...prev, ...limpiar, [campo]: valor === "" ? undefined : numerico ? Number(valor) : valor, page: 0 }),
+      search: (prev: InformesSearch) => ({ ...prev, ...limpiar, [clave]: valor === "" ? undefined : numerico ? Number(valor) : valor, page: 0 }),
       replace: true,
     })
   }
@@ -117,6 +134,23 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
       )}
       {campos.includes("estadoTraslado") && (
         <ComboOpciones id="inf-f-estado-traslado" label="Estado del traslado" size="sm" value={search.estadoTraslado ?? ""} options={aOpciones(estadosTraslado)} onChange={(v) => set("estadoTraslado", v)} />
+      )}
+      {campos.includes("modalidad") && (
+        <ComboOpciones id="inf-f-modalidad" label="Modalidad" todos="Todas" size="sm" value={search.modalidad != null ? String(search.modalidad) : ""} options={aOpciones(modalidades)} onChange={(v) => set("modalidad", v)} />
+      )}
+      {campos.includes("municipio") && (
+        <ComboOpciones id="inf-f-municipio" label="Municipio" todos="Todos" size="sm" value={search.municipio ? String(search.municipio) : ""} options={alcance?.municipios ?? []} onChange={(v) => set("municipio", v)} />
+      )}
+      {campos.includes("origen") && (
+        <ComboOpciones
+          id="inf-f-origen"
+          label="Establecimiento de origen"
+          todos="Todos"
+          size="sm"
+          value={search.establecimiento ? String(search.establecimiento) : ""}
+          options={alcance?.establecimientos ?? []}
+          onChange={(v) => set("origen", v)}
+        />
       )}
       {campos.includes("tipo") && (
         <ComboOpciones id="inf-f-tipo" label="Tipo de matrícula" todos="Todas" size="sm" value={search.tipo ?? ""} options={TIPOS} onChange={(v) => set("tipo", v)} />

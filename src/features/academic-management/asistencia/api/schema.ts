@@ -38,3 +38,14 @@ export const asistenciaDiariaSearchSchema = z.object({
   periodo: z.coerce.number().optional().catch(undefined),
 })
 export type AsistenciaDiariaSearch = z.infer<typeof asistenciaDiariaSearchSchema>
+
+// A.2.APR.3: la sesión con cambios por aprobar se identifica como en agruparPorSesion.
+export const asistenciaRevisionSearchSchema = z.object({
+  grupo: z.coerce.number().optional().catch(undefined),
+  asignatura: z.coerce.number().optional().catch(undefined),
+  // Actividad de la sesión formativa (preescolar); no se llama `actividad` para no chocar con la del Planeador (texto).
+  formativa: z.coerce.number().optional().catch(undefined),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+  registro: z.enum(["clase", "diaria"]).optional().catch(undefined),
+})
+export type AsistenciaRevisionSearch = z.infer<typeof asistenciaRevisionSearchSchema>

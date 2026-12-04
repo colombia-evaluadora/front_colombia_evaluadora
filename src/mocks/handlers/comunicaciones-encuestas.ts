@@ -65,6 +65,7 @@ export const comunicacionesEncuestasHandlers = [
     if (!e) return HttpResponse.json({ message: "Esta conversación no tiene una encuesta." }, { status: 404 })
     if (e.modalidad !== "ACADEMICA") return HttpResponse.json({ message: "Esta encuesta no se puede cerrar antes de su fecha." }, { status: 400 })
     e.fechaCierre = new Date().toISOString()
+    e.cerradaPorDocente = true
     return HttpResponse.json({ rows: [vistaDe(e, request)] })
   }),
 

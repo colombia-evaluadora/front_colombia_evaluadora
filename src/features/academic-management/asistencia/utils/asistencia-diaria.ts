@@ -33,7 +33,7 @@ export function toEntradaDiaria(row: DiariaCalendarioRow): EntradaDiaria {
     grupo: row.grupo ?? "",
     jornada: row.jornada ?? "",
     etiqueta: etiquetaGrupo(row),
-    estado: row.estado_sesion === "PENDIENTE" && row.vencida ? "VENCIDA" : row.estado_sesion,
+    estado: row.estado_sesion,
   }
 }
 

@@ -31,10 +31,11 @@ import {
 import { usuarioDe } from "@/mocks/handlers/comunicaciones-elecciones"
 import type { DiariaRegistrarRequest } from "@/features/academic-management/asistencia/api/types/asistencia-diaria"
 
-// Registra la planilla diaria quien no es solo docente (Responsable de grupo, coordinación, administración).
+// Regla 115 (SSO fn_asistencia_diaria_puede_registrar): la registran el Responsable de grupo, el Supervisor
+// de sede y el Administrador del establecimiento; el Gestor, el docente y el Superadministrador solo consultan.
 function registraDiaria(request: Request): boolean {
   const roles = usuarioDe(request)?.roles ?? []
-  return !(roles.includes("CEVAL-DOCENTE") && !roles.includes("CEVAL-DIRECTOR_GRUPO"))
+  return ["CEVAL-DIRECTOR_GRUPO", "CEVAL-COORDINADOR", "CEVAL-RECTOR"].some((rol) => roles.includes(rol))
 }
 
 const error22023 =(message: string, status = 400) => HttpResponse.json({ status: "error", message }, { status })
@@ -121,8 +122,39 @@ import type {
   SesionCalendario,
 } from "@/features/academic-management/asistencia/api/types/asistencia"
 
+// Regla 122 (SSO V793): umbral de ausentismo crónico por establecimiento; aquí, por sede. Lo edita el Administrador.
+const umbralPorSede = new Map<number, number>()
+const editaParametros = (request: Request) => Boolean(usuarioDe(request)?.roles.includes("CEVAL-RECTOR"))
+const parametrosDe = (sede: number, puedeEditar: boolean) => ({
+  rows: [{ datos: { establecimiento: 1, umbralAusentismoCronico: umbralPorSede.get(sede) ?? 10, predeterminado: 10, puedeEditar } }],
+})
+
+const asistenciaParametrosHandlers = [
+  http.get("*/api/eval-col/asistencias/parametros", async ({ request }) => {
+    await delay(150)
+    const sede = Number(new URL(request.url).searchParams.get("SEDE"))
+    if (!sede) return error22023("La sede es obligatoria")
+    return HttpResponse.json(parametrosDe(sede, editaParametros(request)))
+  }),
+
+  http.put("*/api/eval-col/asistencias/parametros", async ({ request }) => {
+    await delay(200)
+    const body = (await request.json()) as { SEDE: number; UMBRAL_AUSENTISMO_CRONICO: number }
+    const umbral = Number(body.UMBRAL_AUSENTISMO_CRONICO)
+    if (!Number.isInteger(umbral) || umbral < 1 || umbral > 100) {
+      return error22023("El umbral de ausentismo crónico va de 1 a 100 %")
+    }
+    if (!editaParametros(request)) {
+      return error22023("Solo el Administrador del establecimiento modifica estos parámetros.", 403)
+    }
+    umbralPorSede.set(Number(body.SEDE), umbral)
+    return HttpResponse.json(parametrosDe(Number(body.SEDE), true))
+  }),
+]
+
 export const asistenciaHandlers = [
   ...asistenciaDiariaHandlers,
+  ...asistenciaParametrosHandlers,
 
   http.post("*/api/files/eval-col/tmp-icono-simbolo", async ({ request }) => {
     await delay(200)

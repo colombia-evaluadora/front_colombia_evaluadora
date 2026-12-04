@@ -1,10 +1,9 @@
 /** Estado de la clase que devuelve el backend (fn_asistencia_estado_clase). */
 export type EstadoClaseBackend = "REGISTRADA" | "PENDIENTE" | "SIN_ESTADO"
 
-/** Estado con el que se pinta la clase: VENCIDA es una PENDIENTE que pasó el
- *  Plazo del aviso de asistencia sin registrar del período (Regla 109.3, flag
- *  `vencida` del calendario); SIN_ESTADO es una clase futura. */
-export type EstadoSesion = "REGISTRADA" | "PENDIENTE" | "VENCIDA" | "SIN_ESTADO"
+/** Estado con el que se pinta la clase (Sección 10.4): Registrada, Pendiente o, si es futura, sin estado.
+ *  Pasar el plazo del aviso no crea otro estado: solo dispara el aviso (Regla 109.3). */
+export type EstadoSesion = "REGISTRADA" | "PENDIENTE" | "SIN_ESTADO"
 
 
 export type TipoAsistencia = 1 | 2 | 3 | 5 | 6
@@ -126,6 +125,8 @@ export interface RosterEstudiante {
 export interface AsistenciaEditarResponse {
   pk_tasistencia: number
   solicitudes_pendientes: number[]
+  /** Sección 7: PKs de las actividades que la corrección dejó en No asistido (Regla 75). */
+  actividades_no_asistido?: number[]
 }
 
 /** JSON de `valor_anterior` / `valor_propuesto` (fn_asistencia_correccion_solicitar_interno, V496.19). */

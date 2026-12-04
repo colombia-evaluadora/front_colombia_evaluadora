@@ -1,4 +1,4 @@
-import * as React from "react"
+import { useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverTrigger } from "@/components/ui/popover"
@@ -8,7 +8,7 @@ import {
   agruparPorSesion,
   useAprobacionesAsistenciaQuery,
 } from "@/features/academic-management/asistencia/api/query/use-aprobaciones-asistencia-query"
-import { RevisionCambiosAsistenciaSheet } from "@/features/academic-management/asistencia/components/sheets/revision-cambios-asistencia-sheet"
+import { paths } from "@/config/paths"
 
 function formatFechaCorta(fecha: string | null): string {
   if (!fecha) return "Sin fecha"
@@ -20,9 +20,22 @@ function formatFechaCorta(fecha: string | null): string {
 export function AsistenciaCambiosPendientesBanner() {
   const { data: solicitudes = [] } = useAprobacionesAsistenciaQuery(true)
   const sesiones = agruparPorSesion(solicitudes)
-  // Se guarda la clave y no la sesión: al resolver, la lista se refresca y el panel la sigue.
-  const [clave, setClave] = React.useState<string | null>(null)
-  const sesion = sesiones.find((s) => s.clave === clave) ?? null
+  const navigate = useNavigate()
+  // A.2.APR.3: Revisar abre la sesión en solo lectura, con Aprobar y Rechazar.
+  function revisar(clave: string) {
+    const s = sesiones.find((x) => x.clave === clave)
+    if (!s) return
+    navigate({
+      to: paths.app.asistenciaRevision.getHref(),
+      search: {
+        grupo: s.fkGrupo,
+        fecha: s.fecha ?? undefined,
+        registro: s.diaria ? "diaria" : "clase",
+        asignatura: s.fkAsignatura ?? undefined,
+        formativa: s.fkActividad ?? undefined,
+      },
+    })
+  }
 
   if (sesiones.length === 0) return null
 
@@ -63,12 +76,11 @@ export function AsistenciaCambiosPendientesBanner() {
                   destino: s.clave,
                 }
               })}
-              onIr={setClave}
+              onIr={revisar}
             />
           </Popover>
         </Banner>
       </div>
-      <RevisionCambiosAsistenciaSheet sesion={sesion} onOpenChange={(open) => !open && setClave(null)} />
     </>
   )
 }

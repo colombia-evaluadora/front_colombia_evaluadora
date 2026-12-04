@@ -86,6 +86,15 @@ function useEsAdministrador() {
   return Boolean(user?.isSuperAdmin || user?.roles?.includes("CEVAL-RECTOR"))
 }
 
+/** Marcar requisito y Registrar grado por lote: Administrador o Gestor administrativo del establecimiento (Regla 62). */
+function useEsGestorGraduacion() {
+  const user = useAuth().user
+  return Boolean(
+    user?.isSuperAdmin ||
+      user?.roles?.some((r) => r === "CEVAL-RECTOR" || r === "CEVAL-JEFE_SISTEMA_ESTABLECIMIENTO"),
+  )
+}
+
 function columnas(onAccion: (g: Graduando, a: Accion) => void, esAdministrador: boolean): ColumnDef<Graduando>[] {
   const c = (key: keyof Graduando, label: string, cell?: (g: Graduando) => ReactNode, centro = false): ColumnDef<Graduando> => ({
     id: key,
@@ -212,6 +221,7 @@ export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
   const [accion, setAccion] = useState<{ sel: Graduando[]; a: Accion | "marcar" } | null>(null)
   const diplomas = useGenerarDiplomas()
   const esAdministrador = useEsAdministrador()
+  const esGestor = useEsGestorGraduacion()
   const { table, selectedRows, hasSelection, resetSelection } = useDataTable({
     columns: columnas((g, a) => (a === "diploma" ? generarDiplomas([g]) : setAccion({ sel: [g], a })), esAdministrador),
     data: data?.rows ?? [],
@@ -247,11 +257,13 @@ export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
         {hasSelection ? (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
             <span className="mr-auto font-medium">{selectedRows.length} marcadas</span>
-            <Button type="button" size="sm" variant="outline" color="neutral" onClick={() => setAccion({ sel: selectedRows, a: "marcar" })}>
-              <ListChecksIcon data-icon="inline-start" />
-              Marcar requisito
-            </Button>
-            {todosAprobado ? (
+            {esGestor ? (
+              <Button type="button" size="sm" variant="outline" color="neutral" onClick={() => setAccion({ sel: selectedRows, a: "marcar" })}>
+                <ListChecksIcon data-icon="inline-start" />
+                Marcar requisito
+              </Button>
+            ) : null}
+            {esGestor && todosAprobado ? (
               <Button type="button" size="sm" variant="outline" color="neutral" onClick={() => setAccion({ sel: selectedRows, a: "registrar" })}>
                 <GraduationCapIcon data-icon="inline-start" />
                 Registrar grado
