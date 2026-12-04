@@ -780,8 +780,8 @@ function AccesosDialog({ espacioId, onClose }: { espacioId: number; onClose: () 
         {accesos.isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : pendientes.length === 0 ? (
-          <p className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-            <CheckCircleIcon aria-hidden className="size-5 text-green" />
+          <p className="flex flex-col items-center justify-center gap-3 py-6 text-sm text-muted-foreground">
+            <CheckCircleIcon aria-hidden className="size-8 text-green" />
             No hay accesos externos por revisar
           </p>
         ) : null}
