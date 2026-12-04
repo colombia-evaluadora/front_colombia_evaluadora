@@ -25,6 +25,7 @@ import {
   CalendarIcon,
   ChalkboardTeacherIcon,
   ControlPointIcon,
+  CheckCircleIcon,
   DotsThreeVerticalIcon,
   FileTextIcon,
   InfoIcon,
@@ -59,6 +60,8 @@ import {
 import type { EspacioDetalle } from "@/features/comunicaciones/espacios/api/types"
 
 const TIPOS: TipoExterno[] = ["DOCUMENTOS", "SESIONES", "PIZARRA"]
+/** Insignia del tipo bajo el nombre del recurso (M.3.HER.16). */
+const TIPO_INSIGNIA: Record<TipoExterno, string> = { DOCUMENTOS: "Documento", SESIONES: "Sesión", PIZARRA: "Pizarra" }
 const TODO_EL_ESPACIO = "0"
 
 /** Nombre de la herramienta en los avisos de Regla 57 («Su establecimiento no ha habilitado …»). */
@@ -777,9 +780,13 @@ function AccesosDialog({ espacioId, onClose }: { espacioId: number; onClose: () 
         {accesos.isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : pendientes.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">No hay accesos externos por revisar</p>
+          <p className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+            <CheckCircleIcon aria-hidden className="size-5 text-green" />
+            No hay accesos externos por revisar
+          </p>
         ) : null}
-        {lista.length > 0 && (
+        {/* M.3.HER.16a: con todo revisado la ventana solo muestra el estado vacío. */}
+        {pendientes.length > 0 && (
           <Table>
             <TableHeader>
               <TableRow>
@@ -793,7 +800,12 @@ function AccesosDialog({ espacioId, onClose }: { espacioId: number; onClose: () 
             <TableBody>
               {lista.map((a) => (
                 <TableRow key={`${a.recursoId}-${a.clave}`}>
-                  <TableCell className="font-medium">{a.recurso}</TableCell>
+                  <TableCell>
+                    <span className="block font-medium">{a.recurso}</span>
+                    <Badge variant="soft" color="neutral" className="mt-1">
+                      {TIPO_INSIGNIA[a.tipo]}
+                    </Badge>
+                  </TableCell>
                   <TableCell>{motivo(a)}</TableCell>
                   <TableCell>{a.dominio ?? "—"}</TableCell>
                   <TableCell>
