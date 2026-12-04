@@ -66,6 +66,16 @@ export interface EleccionProceso {
   eleccionAnterior: number | null
 }
 
+export interface VerificacionEleccion {
+  id: number
+  nombre: string
+  metodo: string
+  completas: boolean
+  compatibles: boolean
+  responsables: boolean
+  falta: string | null
+}
+
 export interface Proceso {
   id: number
   nombre: string
@@ -77,6 +87,8 @@ export interface Proceso {
   puedeAnular: boolean
   funciones: { usuario: number; nombre: string; funcion: Funcion }[]
   elecciones: EleccionProceso[]
+  /** M.4.LIS.2: comprobación por elección antes de publicar (vacía si ya está publicada o no la administra). */
+  verificacion?: VerificacionEleccion[]
 }
 
 export interface Postulacion {

@@ -40,6 +40,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
 import { paths } from "@/config/paths"
+import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos/components/dialogos"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import {
@@ -139,8 +140,8 @@ function ListaProcesos() {
   ].filter(Boolean) as { clave: string; texto: string; quitar: () => void }[]
   const limpiar = () => filtrar(() => { setTexto(""); setEstado(""); setEtapa("") })
   const detalle = (id: number) => navigate({ to: paths.app.comunicacionesProcesoDetalle.getHref(id) })
-  const publicar = (p: ProcesoFila) =>
-    accion.mutate({ ruta: `/${p.id}/publicar` }, { onSuccess: () => notify("Convocatoria publicada."), onError: (e) => notify(getErrorMessage(e), { variant: "error" }) })
+  const [publicando, setPublicando] = useState<number | null>(null)
+  const publicar = (p: ProcesoFila) => setPublicando(p.id)
   if (lista.isPending) return <Spinner />
   if (lista.isError) return <p className="text-sm text-red">{getErrorMessage(lista.error)}</p>
   return (
@@ -243,6 +244,7 @@ function ListaProcesos() {
         </TableBody>
       </Table>
       {paginacion}
+      {publicando && <DialogoPublicar id={publicando} onCerrar={() => setPublicando(null)} onHecho={(m) => { setPublicando(null); notify(m) }} />}
       {modificar && <ModificarProceso id={modificar} onCerrar={() => setModificar(null)} onHecho={(m) => { setModificar(null); notify(m) }} />}
       {eliminar && (
         <DialogoTexto titulo="Eliminar proceso" descripcion="Se elimina con sus elecciones en preparación y queda en la Bitácora."
