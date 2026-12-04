@@ -191,8 +191,10 @@ export function ExternosEspacio({ detalle }: { detalle: EspacioDetalle }) {
       {esDocente && proveedores.length === 0 && !recursos.isPending && (
         <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
           <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-blue" />
-          Su establecimiento no ha habilitado herramientas externas. Pida al administrador de su establecimiento que las
-          configure.{lista.length > 0 ? " Los recursos ya asociados se abren, pero no se modifican." : ""}
+          {/* M.3.HER.17 sin recursos; M.3.HER.17a con recursos ya asociados. */}
+          {lista.length > 0
+            ? "Su establecimiento no ha habilitado herramientas externas. Lo ya asociado se abre, pero no se puede modificar; solo se pueden quitar los recursos y cancelar las sesiones."
+            : "Su establecimiento no ha habilitado herramientas externas. Pida al administrador de su establecimiento que las configure."}
         </p>
       )}
       {esDocente && proveedores.length > 0 && sinProveedor.length > 0 && (
@@ -327,7 +329,6 @@ function MenuRecurso({
   recurso: RecursoExterno
   onAccion: (tipo: "modificar" | "reprogramar" | "cancelar" | "quitar") => void
 }) {
-  const nota = r.conProveedor ? undefined : "Sin proveedor"
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -340,11 +341,13 @@ function MenuRecurso({
       <DropdownMenuContent align="end" className="min-w-56">
         {r.tipo === "SESIONES" ? (
           <>
-            <DropdownMenuItem disabled={!r.conProveedor} onClick={() => onAccion("reprogramar")}>
-              <ArrowCounterClockwiseIcon />
-              Reprogramar sesión
-              {nota && <span className="ml-auto text-xs text-muted-foreground">{nota}</span>}
-            </DropdownMenuItem>
+            {/* Sin proveedor (Regla 57, M.3.HER.17a) no se reprograma: solo queda Cancelar sesión. */}
+            {r.conProveedor && (
+              <DropdownMenuItem onClick={() => onAccion("reprogramar")}>
+                <ArrowCounterClockwiseIcon />
+                Reprogramar sesión
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem variant="destructive" onClick={() => onAccion("cancelar")}>
               <XIcon />
               Cancelar sesión
@@ -352,11 +355,12 @@ function MenuRecurso({
           </>
         ) : (
           <>
-            <DropdownMenuItem disabled={!r.conProveedor} onClick={() => onAccion("modificar")}>
-              <PencilIcon />
-              Modificar
-              {nota && <span className="ml-auto text-xs text-muted-foreground">{nota}</span>}
-            </DropdownMenuItem>
+            {r.conProveedor && (
+              <DropdownMenuItem onClick={() => onAccion("modificar")}>
+                <PencilIcon />
+                Modificar
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem variant="destructive" onClick={() => onAccion("quitar")}>
               <TrashIcon />
               Quitar
