@@ -26,6 +26,8 @@ interface SaveValorVariables {
   nombre: string
   valor: string
   etiqueta: string | null
+  /** null en la edición = quitarlo (va como ""); el back lo exige si la lista tiene fuente. */
+  codigoOficial: string | null
   accion: string | null
   padre: number | null
   /** Solo al crear; después el orden se cambia arrastrando (`/orden`). */
@@ -49,6 +51,7 @@ async function saveValor({
   nombre,
   valor,
   etiqueta,
+  codigoOficial,
   accion,
   padre,
   orden,
@@ -61,6 +64,7 @@ async function saveValor({
           NOMBRE: nombre,
           VALOR: valor,
           ETIQUETA: etiqueta,
+          CODIGO_OFICIAL: codigoOficial,
           ACCION: accion,
           PADRE: padre,
           ORDEN: orden,
@@ -69,6 +73,7 @@ async function saveValor({
       : await evalCol.putRow<Resultado<ListaValor>>(`/listas-valor/${id}`, {
           NOMBRE: nombre,
           ETIQUETA: etiqueta,
+          CODIGO_OFICIAL: codigoOficial ?? "",
           ACCION: accion,
           PADRE: padre,
           ...marcasBody(marcas),

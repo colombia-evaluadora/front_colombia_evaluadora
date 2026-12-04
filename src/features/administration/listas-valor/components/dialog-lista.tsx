@@ -24,10 +24,12 @@ import { CategoriaPadreSelect, NONE } from "@/features/administration/listas-val
 
 const NOMBRE_MAX = 80
 const DESCRIPCION_MAX = 300
+const FUENTE_MAX = 80
 
 interface Draft {
   nombre: string
   descripcion: string
+  fuente: string
   padre: string
   ordinal: boolean
   habilitada: boolean
@@ -36,6 +38,7 @@ interface Draft {
 const toDraft = (categoria?: Categoria): Draft => ({
   nombre: categoria?.nombre ?? "",
   descripcion: categoria?.descripcion ?? "",
+  fuente: categoria?.fuenteCodigoOficial ?? "",
   padre: categoria?.categoriaPadre ?? NONE,
   ordinal: categoria?.esOrdinal ?? false,
   habilitada: categoria?.habilitada ?? true,
@@ -88,6 +91,8 @@ export function DialogLista({ categoria, categorias, onClose, onCreated, onBloqu
     // V101: la descripción es opcional, pero si va tiene de 10 a 300 caracteres.
     const largo = draft.descripcion.trim().length
     if (largo > 0 && (largo < 10 || largo > DESCRIPCION_MAX)) e.descripcion = `Entre 10 y ${DESCRIPCION_MAX} caracteres`
+    const largoFuente = draft.fuente.trim().length
+    if (largoFuente > 0 && (largoFuente < 3 || largoFuente > FUENTE_MAX)) e.fuente = `Entre 3 y ${FUENTE_MAX} caracteres`
     return e
   }
   const errors = submitted ? validate() : {}
@@ -106,6 +111,7 @@ export function DialogLista({ categoria, categorias, onClose, onCreated, onBloqu
     const datos = {
       nombre: draft.nombre.trim(),
       descripcion: draft.descripcion.trim() || null,
+      fuenteCodigoOficial: draft.fuente.trim() || null,
       padre: draft.padre === NONE ? null : draft.padre,
       ordinal: draft.ordinal,
     }
@@ -190,6 +196,31 @@ export function DialogLista({ categoria, categorias, onClose, onCreated, onBloqu
               <FieldError>{errors.descripcion}</FieldError>
             ) : (
               <CharacterCounter value={draft.descripcion} max={DESCRIPCION_MAX} />
+            )}
+          </Field>
+          <Field variant="outlined" data-invalid={errors.fuente ? "true" : undefined}>
+            <FieldLabel htmlFor="lista-fuente">Fuente del código oficial</FieldLabel>
+            <div className="relative">
+              <Input
+                id="lista-fuente"
+                placeholder="Agregar"
+                maxLength={FUENTE_MAX}
+                className="pr-16"
+                value={draft.fuente}
+                aria-invalid={Boolean(errors.fuente)}
+                onChange={(e) => set("fuente", e.target.value)}
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground tabular-nums">
+                {draft.fuente.length} / {FUENTE_MAX}
+              </span>
+            </div>
+            {errors.fuente ? (
+              <FieldError>{errors.fuente}</FieldError>
+            ) : (
+              <FieldDescription>
+                El sistema u organismo del que salen los códigos oficiales de los valores (p. ej. DIVIPOLA del DANE,
+                SIMAT). Solo se llena si los valores tienen código oficial.
+              </FieldDescription>
             )}
           </Field>
           <div className="grid items-start gap-4 sm:grid-cols-[2fr_1fr_1fr]">

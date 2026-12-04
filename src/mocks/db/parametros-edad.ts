@@ -10,6 +10,7 @@ const valor = (pk: number, categoria: string, nombre: string, orden: number): Li
   nombre,
   valor: nombre.toUpperCase().replace(/\s+/g, "_"),
   etiqueta: null,
+  codigoOficial: null,
   accion: null,
   orden,
   predeterminado: false,

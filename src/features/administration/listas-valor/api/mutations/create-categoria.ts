@@ -19,6 +19,7 @@ interface CreateCategoriaVariables {
   /** null = el back lo deriva del código. */
   nombre: string | null
   descripcion: string | null
+  fuenteCodigoOficial: string | null
   /** Código de la lista padre: cada valor debe llevar un `padre` de esa lista. */
   padre: string | null
   ordinal: boolean
@@ -30,6 +31,7 @@ async function createCategoria({
   categoria,
   nombre,
   descripcion,
+  fuenteCodigoOficial,
   padre,
   ordinal,
   valores,
@@ -40,6 +42,7 @@ async function createCategoria({
       CATEGORIA: categoria,
       NOMBRE: nombre,
       DESCRIPCION: descripcion,
+      FUENTE: fuenteCodigoOficial,
       PADRE: padre,
       ORDINAL: ordinal,
       VALORES: JSON.stringify(valores),
