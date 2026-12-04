@@ -460,5 +460,8 @@ Cuando se haga el front de cada una con mock, se anota aquí su ruta y su contra
   Motivo de la novedad). El mock deja de usar `acciones` (el back no las manda).
 
 ### Restablecer segundo factor de un funcionario (E.3.FAC.1; Administración del Sistema §13.3)
-- Front listo en Establecimiento › Funcionarios (ícono de llave en la fila de un funcionario activo, con motivo). Mock en `mocks/handlers/funcionarios-roles.ts`.
-- Pendiente: `POST /eval-col/establecimientos/funcionarios/:ID/restablecer-segundo-factor` `{ MOTIVO (10–500) }`. Igual que `/auth/segundo-factor/restablecer` de Superadministradores (que pide el correo, y el listado de funcionarios no lo trae): borra el segundo factor, cierra las sesiones, envía el correo S.8.COR.1e y deja la Bitácora. Lo puede hacer quien tenga Editar en Funcionarios del establecimiento; el funcionario lo configura de nuevo en su siguiente ingreso (U.5.DOS.3).
+- Hecho. `POST /auth/segundo-factor/funcionarios/:ID/restablecer` `{ establecimiento, motivo (10–500) }` en auth-center
+  (cierra sesiones y olvida equipos recordados); el gate, el borrado y la Bitácora con el aviso por correo los hace
+  `fn_fun_segundo_factor_restablecer` (V579.5). Permiso: EDITAR en el menú FUNCIONARIOS_SEGUNDO_FACTOR (sembrado al
+  Administrador del establecimiento y al Superadministrador), con rango y nunca sobre uno mismo. El listado trae
+  `puede_restablecer_segundo_factor` (solo si lo tiene activo). Queda inactivo; lo activa de nuevo en Mi cuenta.

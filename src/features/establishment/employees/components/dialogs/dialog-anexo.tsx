@@ -10,10 +10,12 @@ import { getErrorMessage } from "@/lib/api-client"
 import {
   ANEXO_EXTENSIONES,
   ANEXO_MAX_MB,
+  ANEXO_TIPOS,
   anexoFormSchema,
   type AnexoFormValues,
 } from "@/features/establishment/employees/api/schema"
 import { ArchivoField } from "@/features/establishment/employees/components/forms/archivo-field"
+import { problemaArchivo } from "@/features/establishment/employees/utils/archivo"
 
 const FORM_ID = "documento-anexo-form"
 
@@ -79,7 +81,7 @@ export function DialogAnexo({ open, onOpenChange, onAdd }: DialogAnexoProps) {
               <ArchivoField
                 label="Archivo"
                 required
-                hint={`PDF, Word, Excel, JPG o PNG; máximo ${ANEXO_MAX_MB} MB.`}
+                hint={`${ANEXO_TIPOS}; máximo ${ANEXO_MAX_MB} MB.`}
                 extensions={ANEXO_EXTENSIONES}
                 maxMb={ANEXO_MAX_MB}
               />
@@ -91,9 +93,23 @@ export function DialogAnexo({ open, onOpenChange, onAdd }: DialogAnexoProps) {
             <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
-          <form.Subscribe selector={(s) => s.isSubmitting}>
-            {(submitting) => (
-              <Button type="submit" form={FORM_ID} variant="fill" color="primary" size="sm" disabled={submitting}>
+          <form.Subscribe
+            selector={(s) => ({
+              submitting: s.isSubmitting,
+              // E.3.DOC.2a: Agregar queda inactivo mientras el archivo elegido tenga el error.
+              archivoInvalido:
+                problemaArchivo(s.values.file, { extensions: ANEXO_EXTENSIONES, maxMb: ANEXO_MAX_MB, tipos: ANEXO_TIPOS }) != null,
+            })}
+          >
+            {({ submitting, archivoInvalido }) => (
+              <Button
+                type="submit"
+                form={FORM_ID}
+                variant="fill"
+                color="primary"
+                size="sm"
+                disabled={submitting || archivoInvalido}
+              >
                 {submitting ? (
                   <SpinnerIcon data-icon="inline-start" className="animate-spin" />
                 ) : (

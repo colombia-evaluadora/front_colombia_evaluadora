@@ -25,6 +25,7 @@ interface FuncionarioRow {
   estado: EstadoFuncionario
   datos_restringidos?: boolean | null
   total_count: number
+  puede_restablecer_segundo_factor?: boolean | null
 }
 
 export const toFuncionario = (row: FuncionarioRow): FuncionarioListItem => ({
@@ -37,6 +38,7 @@ export const toFuncionario = (row: FuncionarioRow): FuncionarioListItem => ({
   designations: row.designaciones ?? [],
   status: row.estado,
   dataRestricted: row.datos_restringidos === true,
+  canResetSecondFactor: row.puede_restablecer_segundo_factor === true,
 })
 
 /** Exportado: la exportación manda los mismos filtros que el listado. Roles y jornadas viajan por código. */

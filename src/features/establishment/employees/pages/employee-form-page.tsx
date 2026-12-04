@@ -347,7 +347,13 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
       funcionarioId: ficha.id,
       establishmentId,
       contacto: conContacto
-        ? { email: toEmailInput(value.email), phone: value.phone, photo, removePhoto: photoRemoved && !photo }
+        ? {
+            email: toEmailInput(value.email),
+            phone: value.phone,
+            genderId: value.genderId,
+            photo,
+            removePhoto: photoRemoved && !photo,
+          }
         : undefined,
       complementaria: complementariaDe(value),
     })
@@ -407,7 +413,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
       { nombre: "correo", etiqueta: "Correo electrónico", tipo: "email", obligatorio: true, soloLectura: contactLocked, elemento: "email" },
       { nombre: "telefono", etiqueta: "Teléfono", tipo: "tel", soloLectura: contactLocked, elemento: "phone" },
       { nombre: "fechaNacimiento", etiqueta: "Fecha de nacimiento", tipo: "date", soloLectura: identityLocked, elemento: "birthDate" },
-      { nombre: "genero", etiqueta: "Género", tipo: "select", obligatorio: true, soloLectura: identityLocked, ...opcion(genders), elemento: "genderId" },
+      { nombre: "genero", etiqueta: "Género", tipo: "select", obligatorio: true, soloLectura: mode === "create" ? identityLocked : contactLocked, ...opcion(genders), elemento: "genderId" },
       ...(complementaryEditable
         ? [
             { nombre: "claseFuncionario", etiqueta: "Clase de funcionario", tipo: "select" as const, ...opcion(employeeClasses), elemento: "employeeClassId" },
@@ -599,8 +605,15 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                       {identityLocked ? (
                         mode === "create" ? null : (
                           <>
-                            {lockedValue("genderId", "Género", genderName)}
+                            {/* E.3.AGR.3: los datos de identidad van juntos y con candado; se corrigen solo con
+                                «Corregir identidad» (Regla 93). El nombre se ve aun sin autorización (Regla 116). */}
+                            <ReadOnlyValue id="firstName" label="Primer nombre" value={ficha?.firstName ?? ""} locked required />
+                            <ReadOnlyValue id="middleName" label="Segundo nombre" value={ficha?.middleName ?? ""} locked />
+                            <ReadOnlyValue id="lastName" label="Primer apellido" value={ficha?.lastName ?? ""} locked required />
+                            <ReadOnlyValue id="secondLastName" label="Segundo apellido" value={ficha?.secondLastName ?? ""} locked />
                             {lockedValue("birthDate", "Fecha de nacimiento", formatFecha(ficha?.birthDate ?? ""))}
+                            {/* Con el contacto editable, el Género va con él (abajo). */}
+                            {contactLocked ? lockedValue("genderId", "Género", genderName) : null}
                           </>
                         )
                       ) : (
@@ -639,11 +652,10 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                               />
                             )}
                           </form.AppField>
-                          {identityLocked ? null : (
-                            <form.AppField name="genderId">
-                              {(f) => <f.SelectField label="Género" required options={catalogOptions(genders)} emptyValue={null} />}
-                            </form.AppField>
-                          )}
+                          {/* Regla 93: el Género se actualiza como el contacto, no con la corrección de identidad. */}
+                          <form.AppField name="genderId">
+                            {(f) => <f.SelectField label="Género" required options={catalogOptions(genders)} emptyValue={null} />}
+                          </form.AppField>
                           {identityLocked ? null : (
                             <form.AppField name="birthDate">
                               {(f) => (
