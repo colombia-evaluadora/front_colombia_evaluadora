@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { InfoIcon, PaperPlaneTiltIcon, XIcon } from "@/components/ui/icons"
+import { InfoIcon, PaperPlaneTiltIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { NoticeBanner } from "@/components/notice/notice-banner"
@@ -31,13 +31,15 @@ export function DialogoPublicar({ id, onCerrar, onHecho }: { id: number; onCerra
   const filas = q.data?.verificacion ?? []
   const pendientes = filas.filter((f) => f.falta)
   const listo = filas.length > 0 && pendientes.length === 0
+  // M.4.LIS.2a: con algo en No el diálogo cambia de título e ícono y el pie ofrece Cerrar.
+  const falla = q.isSuccess && !listo
   return (
     <Dialog open onOpenChange={(o) => !o && !accion.isPending && onCerrar()}>
       <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <InfoIcon className="size-5 text-primary" />
-            Publicar convocatoria: {q.data?.nombre ?? ""}
+            {falla ? <XCircleIcon className="size-5 text-red" /> : <InfoIcon className="size-5 text-primary" />}
+            {falla ? "No se puede publicar la convocatoria" : `Publicar convocatoria: ${q.data?.nombre ?? ""}`}
           </DialogTitle>
         </DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
@@ -72,17 +74,14 @@ export function DialogoPublicar({ id, onCerrar, onHecho }: { id: number; onCerra
                 Se publicará la versión 1 de la convocatoria y se avisará a las personas habilitadas por la campana y por correo.
               </p>
             ) : filas.length > 0 && (
-              <div className="rounded-md border border-red-stroke bg-red-22 p-3 text-sm">
-                <p className="font-medium">Antes de publicar corrija:</p>
-                <ul className="list-disc pl-5">
-                  {pendientes.map((f) => <li key={f.id}><span className="font-medium">{f.nombre}</span>: {f.falta}.</li>)}
-                </ul>
-              </div>
+              <ul className="list-disc pl-5 text-sm">
+                {pendientes.map((f) => <li key={f.id}>{f.nombre}: {f.falta}.</li>)}
+              </ul>
             )}
           </>
         )}
         <DialogFooter>
-          <Button variant="outline" color="neutral" disabled={accion.isPending} onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
+          <Button variant="outline" color="neutral" disabled={accion.isPending} onClick={onCerrar}>{!falla && <XIcon data-icon="inline-start" />}{falla ? "Cerrar" : "Cancelar"}</Button>
           <Button
             disabled={!listo || accion.isPending}
             onClick={() => accion.mutate({ ruta: `/${id}/publicar` }, {
