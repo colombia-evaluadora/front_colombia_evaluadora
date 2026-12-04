@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { SelectOpciones } from "@/components/select-opciones"
+import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
@@ -91,8 +92,8 @@ const ESTADO_LABEL: Record<ProcesoFila["estado"], string> = { BORRADOR: "Borrado
 const ETAPAS = Object.keys(ETAPA_LABEL) as Etapa[]
 
 /**
- * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. El menú ⁞ deshabilita (no
- * oculta) lo que no corresponde a la etapa. Suspender y anular son por elección en el backend
+ * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. El menú ⁞ muestra solo lo que
+ * corresponde a la etapa. Suspender y anular son por elección en el backend
  * (`/elecciones/:id/suspender|anular`), así que desde la fila llevan al detalle, donde se elige cuál.
  */
 function ListaProcesos() {
@@ -103,6 +104,9 @@ function ListaProcesos() {
   const [texto, setTexto] = useState("")
   const [estado, setEstado] = useState("")
   const [etapa, setEtapa] = useState("")
+  const [abierto, setAbierto] = useState(false)
+  const [borradorEstado, setBorradorEstado] = useState("")
+  const [borradorEtapa, setBorradorEtapa] = useState("")
   const [modificar, setModificar] = useState<number | null>(null)
   const [eliminar, setEliminar] = useState<ProcesoFila | null>(null)
   const termino = texto.trim().toLowerCase()
@@ -115,6 +119,11 @@ function ListaProcesos() {
     reiniciar()
   }
   const hayFiltros = Boolean(texto || estado || etapa)
+  const chips = [
+    estado && { clave: "estado", texto: `Estado: ${ESTADO_LABEL[estado as ProcesoFila["estado"]]}`, quitar: () => setEstado("") },
+    etapa && { clave: "etapa", texto: `Etapa: ${ETAPA_LABEL[etapa as Etapa]}`, quitar: () => setEtapa("") },
+  ].filter(Boolean) as { clave: string; texto: string; quitar: () => void }[]
+  const limpiar = () => filtrar(() => { setTexto(""); setEstado(""); setEtapa("") })
   const detalle = (id: number) => navigate({ to: paths.app.comunicacionesProcesoDetalle.getHref(id) })
   const publicar = (p: ProcesoFila) =>
     accion.mutate({ ruta: `/${p.id}/publicar` }, { onSuccess: () => notify("Convocatoria publicada."), onError: (e) => notify(getErrorMessage(e), { variant: "error" }) })
@@ -122,31 +131,64 @@ function ListaProcesos() {
   if (lista.isError) return <p className="text-sm text-red">{getErrorMessage(lista.error)}</p>
   return (
     <div className="flex flex-col gap-3 pt-2">
-      <div className="flex flex-wrap items-end gap-2">
-        <Input className="w-64" placeholder="Buscar por nombre" value={texto} onChange={(e) => filtrar(() => setTexto(e.target.value))} />
-        <SelectOpciones
-          aria-label="Estado"
-          className="w-48"
-          value={estado}
-          onValueChange={(x) => filtrar(() => setEstado(x))}
-          opciones={[
-            { value: "", label: "Estado: Todos" },
-            ...(Object.keys(ESTADO_LABEL) as ProcesoFila["estado"][]).map((k) => ({ value: k, label: ESTADO_LABEL[k] })),
-          ]}
-        />
-        <SelectOpciones
-          aria-label="Etapa"
-          className="w-48"
-          value={etapa}
-          onValueChange={(x) => filtrar(() => setEtapa(x))}
-          opciones={[{ value: "", label: "Etapa: Todas" }, ...ETAPAS.map((k) => ({ value: k, label: ETAPA_LABEL[k] }))]}
-        />
-        {hayFiltros && <Button variant="ghost" color="neutral" onClick={() => filtrar(() => { setTexto(""); setEstado(""); setEtapa("") })}><FunnelXIcon data-icon="inline-start" />Limpiar filtros</Button>}
+      {/* M.4.LIS.1: buscador con embudo (Estado y Etapa) y los filtros aplicados como chips debajo. */}
+      <div className="flex flex-col gap-2">
+        <SearchQueryBar
+          id="procesos-q"
+          label="Buscar por nombre"
+          placeholder="Buscar por nombre"
+          value={texto}
+          onValueChange={(v) => filtrar(() => setTexto(v))}
+          onClearAll={() => { limpiar(); setAbierto(false) }}
+          activeFilterCount={chips.length + (texto ? 1 : 0)}
+          badgeCount={chips.length}
+          open={abierto}
+          onOpenChange={(o) => { if (o) { setBorradorEstado(estado); setBorradorEtapa(etapa) } setAbierto(o) }}
+          onApply={() => { filtrar(() => { setEstado(borradorEstado); setEtapa(borradorEtapa) }); setAbierto(false) }}
+          size="sm"
+        >
+          <div className="flex flex-col gap-3 px-4">
+            <Field variant="outlined">
+              <FieldLabel htmlFor="procesos-estado">Estado</FieldLabel>
+              <SelectOpciones
+                id="procesos-estado"
+                value={borradorEstado}
+                onValueChange={setBorradorEstado}
+                opciones={[{ value: "", label: "Todos" }, ...(Object.keys(ESTADO_LABEL) as ProcesoFila["estado"][]).map((k) => ({ value: k, label: ESTADO_LABEL[k] }))]}
+              />
+            </Field>
+            <Field variant="outlined">
+              <FieldLabel htmlFor="procesos-etapa">Etapa</FieldLabel>
+              <SelectOpciones
+                id="procesos-etapa"
+                value={borradorEtapa}
+                onValueChange={setBorradorEtapa}
+                opciones={[{ value: "", label: "Todas" }, ...ETAPAS.map((k) => ({ value: k, label: ETAPA_LABEL[k] }))]}
+              />
+            </Field>
+          </div>
+        </SearchQueryBar>
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {chips.map((c) => (
+              <span key={c.clave} className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5">
+                <span className="truncate">{c.texto}</span>
+                <button type="button" aria-label={`Quitar filtro ${c.texto}`} onClick={() => filtrar(c.quitar)} className="grid size-4 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+                  <XIcon aria-hidden className="size-3.5" />
+                </button>
+              </span>
+            ))}
+            <button type="button" onClick={limpiar} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+              <FunnelXIcon aria-hidden className="size-3.5" />
+              Limpiar filtros
+            </button>
+          </div>
+        )}
       </div>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Nombre</TableHead><TableHead>Elecciones</TableHead><TableHead>Etapa</TableHead><TableHead>Estado</TableHead><TableHead className="w-12" />
+            <TableHead>Nombre</TableHead><TableHead className="text-center">Elecciones</TableHead><TableHead>Etapa</TableHead><TableHead>Estado</TableHead><TableHead className="w-12" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -160,7 +202,7 @@ function ListaProcesos() {
                 <TableCell>
                   <Link className="text-primary underline-offset-2 hover:underline" to={paths.app.comunicacionesProcesoDetalle.getHref(p.id)}>{p.nombre}</Link>
                 </TableCell>
-                <TableCell>{p.elecciones}</TableCell>
+                <TableCell className="text-center tabular-nums">{p.elecciones}</TableCell>
                 <TableCell>{ETAPA_LABEL[p.etapa]}</TableCell>
                 <TableCell><Badge variant="soft" color={p.estado === "ABIERTO" ? "success" : "neutral"}>{ESTADO_LABEL[p.estado]}</Badge></TableCell>
                 <TableCell>
@@ -170,12 +212,12 @@ function ListaProcesos() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
                       <MenuItem onClick={() => detalle(p.id)}>Ver detalle</MenuItem>
-                      <MenuItem disabled={!preparacion} nota="Solo en Preparación" onClick={() => setModificar(p.id)}>Modificar</MenuItem>
-                      <MenuItem disabled={!preparacion} nota="Solo en Preparación" onClick={() => setEliminar(p)}>Eliminar</MenuItem>
-                      <MenuItem disabled={!preparacion || accion.isPending} nota={p.publicado ? "Ya publicada" : undefined} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>
-                      <MenuItem disabled={!enCurso} onClick={() => detalle(p.id)}>Suspender</MenuItem>
-                      <MenuItem disabled={!enCurso} onClick={() => detalle(p.id)}>Anular</MenuItem>
-                      <MenuItem disabled={!formalizado} nota="Hasta formalizar" onClick={() => detalle(p.id)}>Ver acta</MenuItem>
+                      {preparacion && <MenuItem onClick={() => setModificar(p.id)}>Modificar</MenuItem>}
+                      {preparacion && <MenuItem destructivo onClick={() => setEliminar(p)}>Eliminar</MenuItem>}
+                      {preparacion && <MenuItem disabled={accion.isPending} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>}
+                      {enCurso && <MenuItem onClick={() => detalle(p.id)}>Suspender</MenuItem>}
+                      {enCurso && <MenuItem destructivo onClick={() => detalle(p.id)}>Anular</MenuItem>}
+                      {formalizado && <MenuItem onClick={() => detalle(p.id)}>Ver acta</MenuItem>}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -195,13 +237,10 @@ function ListaProcesos() {
   )
 }
 
-function MenuItem({ disabled, nota, onClick, children }: { disabled?: boolean; nota?: string; onClick: () => void; children: string }) {
+function MenuItem({ disabled, destructivo, onClick, children }: { disabled?: boolean; destructivo?: boolean; onClick: () => void; children: string }) {
   return (
-    <DropdownMenuItem disabled={disabled} onClick={onClick}>
-      <span className="flex flex-col">
-        {children}
-        {disabled && nota && <span className="text-xs text-muted-foreground">{nota}</span>}
-      </span>
+    <DropdownMenuItem disabled={disabled} variant={destructivo ? "destructive" : undefined} onClick={onClick}>
+      {children}
     </DropdownMenuItem>
   )
 }
