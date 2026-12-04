@@ -259,6 +259,17 @@ export const navigationMenu: MockMenu[] = [
     idParent: 9,
     roleIds: [1],
   },
+  // Sección 4.5 (Regla 52): solo el Superadministrador. Código TARJETAS_INICIO (mapeado en roles.ts). Sin back aún.
+  {
+    id: 95,
+    name: "Tarjetas del Inicio",
+    icon: "",
+    path: "/app/administracion/tarjetas-inicio",
+    menuOrder: 3,
+    type: "ITEM",
+    idParent: 9,
+    roleIds: [1],
+  },
   // V325: solo el Superadministrador. Código SUPERADMINISTRADORES, derivado del nombre.
   {
     id: 46,

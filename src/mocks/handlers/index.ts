@@ -31,6 +31,7 @@ import { listasValorHandlers } from "@/mocks/handlers/listas-valor"
 import { festivosHandlers } from "@/mocks/handlers/festivos"
 import { relacionesAlumnoGrupoHandlers } from "@/mocks/handlers/relaciones-alumno-grupo"
 import { conservacionDatosHandlers } from "@/mocks/handlers/conservacion-datos"
+import { tarjetasInicioHandlers } from "@/mocks/handlers/tarjetas-inicio"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
 import { reconocimientosHandlers } from "@/mocks/handlers/reconocimientos"
@@ -152,6 +153,7 @@ export const handlers = [
   ...relacionesAlumnoGrupoHandlers,
   // Antes de `planeadorHandlers`: atiende el view-token de las actas de Disponer.
   ...conservacionDatosHandlers,
+  ...tarjetasInicioHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,
   // Antes que Reconocimientos: los dos leen GET /gestion-estudiantil/actividades.

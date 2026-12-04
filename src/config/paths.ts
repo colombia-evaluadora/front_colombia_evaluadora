@@ -299,6 +299,22 @@ export const paths = {
       getHref: (politica: number | string, establecimiento: number | string) =>
         `/app/administracion/conservacion-datos/vencidos/detalle/${politica}/${establecimiento}`,
     },
+    tarjetasInicio: {
+      path: "administracion/tarjetas-inicio",
+      getHref: () => "/app/administracion/tarjetas-inicio",
+    },
+    tarjetasInicioNueva: {
+      path: "administracion/tarjetas-inicio/nueva",
+      getHref: () => "/app/administracion/tarjetas-inicio/nueva",
+    },
+    tarjetasInicioEditar: {
+      path: "administracion/tarjetas-inicio/editar/$tarjetaId",
+      getHref: (tarjetaId: number | string) => `/app/administracion/tarjetas-inicio/editar/${tarjetaId}`,
+    },
+    tarjetasInicioDetalle: {
+      path: "administracion/tarjetas-inicio/detalle/$tarjetaId",
+      getHref: (tarjetaId: number | string) => `/app/administracion/tarjetas-inicio/detalle/${tarjetaId}`,
+    },
     periodosAcademicos: {
       path: "establecimiento-educativo/periodos",
       getHref: () => "/app/establecimiento-educativo/periodos",
