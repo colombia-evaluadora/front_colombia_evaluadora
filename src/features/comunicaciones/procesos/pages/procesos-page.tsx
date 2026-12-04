@@ -244,7 +244,7 @@ function ListaProcesos() {
         </TableBody>
       </Table>
       {paginacion}
-      {publicando && <DialogoPublicar id={publicando} onCerrar={() => setPublicando(null)} onHecho={(m) => { setPublicando(null); notify(m) }} />}
+      {publicando && <DialogoPublicar id={publicando} onCerrar={() => setPublicando(null)} onHecho={() => setPublicando(null)} />}
       {modificar && <ModificarProceso id={modificar} onCerrar={() => setModificar(null)} onHecho={(m) => { setModificar(null); notify(m) }} />}
       {eliminar && (
         <DialogoTexto titulo="Eliminar proceso" descripcion="Se elimina con sus elecciones en preparación y queda en la Bitácora."

@@ -89,6 +89,8 @@ export interface Proceso {
   elecciones: EleccionProceso[]
   /** M.4.LIS.2: comprobación por elección antes de publicar (vacía si ya está publicada o no la administra). */
   verificacion?: VerificacionEleccion[]
+  /** Solo en la respuesta de publicar (M.4.LIS.2b): a cuántas personas se avisó. */
+  avisados?: number | null
 }
 
 export interface Postulacion {
