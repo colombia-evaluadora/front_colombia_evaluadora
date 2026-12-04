@@ -53,8 +53,8 @@ export function VencidosTab() {
     {
       id: "cantidad",
       accessorKey: "cantidad",
-      meta: { label: "Registros" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Registros" />,
+      meta: { label: "Registros vencidos" },
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Registros vencidos" />,
       cell: ({ row }) => <span className="tabular-nums">{row.original.cantidad.toLocaleString("es-CO")}</span>,
       size: 120,
     },
