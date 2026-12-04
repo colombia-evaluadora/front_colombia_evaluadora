@@ -56,7 +56,7 @@ interface CreateColumnsOptions {
 const siNo = (si: boolean) => <span className="block text-center">{si ? "Sí" : "No"}</span>
 
 /**
- * Valores de una lista (S.1.VAL.LST.1): Orden · Valor · Código · (Valor padre) · Etiqueta · Predet. ·
+ * Valores de una lista (S.1.VAL.LST.1): Orden · Valor · Código · (Código oficial) · (Valor padre) · Etiqueta · Predet. ·
  * Usado por el sistema · (marca de la lista) · Estado · menú ⁞ (LST.2 / LST.2a).
  */
 export function createValoresColumns({
@@ -144,6 +144,22 @@ export function createValoresColumns({
       cell: ({ row }) => <span className="font-mono text-[0.8125rem]">{row.original.valor}</span>,
     },
   ]
+
+  // Solo en las listas con fuente del código oficial (S.1.VAL.LST.5).
+  const fuente = categoria.fuenteCodigoOficial?.trim()
+  if (fuente) {
+    columns.push({
+      id: "codigoOficial",
+      accessorKey: "codigoOficial",
+      meta: { label: "Código oficial" },
+      header: ({ column }) => (
+        <TituloConAyuda titulo="Código oficial" ayuda={`Código del valor en ${fuente}; lo usan los reportes externos.`}>
+          <DataTableColumnHeader column={column} title="Código oficial" />
+        </TituloConAyuda>
+      ),
+      cell: ({ row }) => <span className="font-mono text-[0.8125rem]">{row.original.codigoOficial ?? "—"}</span>,
+    })
+  }
 
   if (categoria.categoriaPadre) {
     columns.push({
