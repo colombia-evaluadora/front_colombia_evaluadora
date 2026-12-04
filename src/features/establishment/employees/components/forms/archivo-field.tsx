@@ -6,7 +6,9 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { FileTextIcon, PaperclipIcon, XIcon } from "@/components/ui/icons"
 import { formatBytes } from "@/lib/image-file"
 import { isFieldInvalid, toFieldErrors, useFieldContext, useFormDisabled } from "@/lib/forms"
-import { fileTooLarge, invalidFileType } from "@/lib/forms/messages"
+import { cn } from "@/lib/utils"
+
+import { pesoEnMb, problemaArchivo } from "@/features/establishment/employees/utils/archivo"
 
 interface ArchivoFieldProps {
   label: string
@@ -17,7 +19,14 @@ interface ArchivoFieldProps {
   required?: boolean
 }
 
-/** Un solo archivo, con su tipo y peso validados al elegirlo (el back los vuelve a validar). */
+/** Los tipos que se nombran en el mensaje de formato: lo que va antes del ";" en la ayuda. */
+const tiposDeAyuda = (hint: string) => hint.split(";")[0]
+
+/**
+ * Un solo archivo, con su tipo, su peso y que no esté vacío validados al elegirlo (el back los vuelve a validar).
+ * Un archivo que no sirve se queda a la vista en rojo, con el error junto al campo (E.3.DOC.2a); el formulario no
+ * se envía mientras tanto (el schema usa `problemaArchivo`) y el botón principal lo deshabilita quien lo monta.
+ */
 export function ArchivoField({ label, hint, extensions, maxMb, required }: ArchivoFieldProps) {
   const field = useFieldContext<File | null>()
   const state = useStore(field.store, (s) => s)
@@ -25,24 +34,20 @@ export function ArchivoField({ label, hint, extensions, maxMb, required }: Archi
   const disabled = useFormDisabled()
   const input = useRef<HTMLInputElement>(null)
   const file = state.value
-  const invalid = isFieldInvalid({ state }, submissionAttempts)
+  const problema = problemaArchivo(file, { extensions, maxMb, tipos: tiposDeAyuda(hint) })
+  const invalid = problema != null || isFieldInvalid({ state }, submissionAttempts)
 
   function choose(next: File) {
-    const extension = next.name.split(".").pop()?.toLowerCase() ?? ""
-    if (!extensions.includes(extension)) {
-      field.setMeta((meta) => ({ ...meta, isTouched: true, errorMap: { ...meta.errorMap, onChange: invalidFileType(hint.split(";")[0]) } }))
-      return
-    }
-    if (next.size > maxMb * 1024 * 1024) {
-      field.setMeta((meta) => ({ ...meta, isTouched: true, errorMap: { ...meta.errorMap, onChange: fileTooLarge(maxMb) } }))
-      return
-    }
     field.handleChange(next)
     field.handleBlur()
   }
 
   return (
-    <Field orientation="vertical" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
+    <Field
+      orientation="vertical"
+      data-invalid={invalid || undefined}
+      data-disabled={disabled || undefined}
+    >
       <FieldLabel htmlFor={`${field.name}-input`}>
         {label}
         {required && " *"}
@@ -61,10 +66,21 @@ export function ArchivoField({ label, hint, extensions, maxMb, required }: Archi
         }}
       />
       {file ? (
-        <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
-          <FileTextIcon className="size-4 shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-primary">
-            {file.name} · {formatBytes(file.size)}
+        <div
+          className={cn(
+            "flex items-center gap-2 rounded-md border px-3 py-2 text-sm",
+            problema
+              ? "border-red-stroke bg-red-22 text-red"
+              : "border-border bg-muted/40 text-primary",
+          )}
+        >
+          <FileTextIcon className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            {/* Con el peso pasado, el mismo formato del mensaje ("12,4 MB"). */}
+            {file.name} ·{" "}
+            {problema && file.size > maxMb * 1024 * 1024
+              ? pesoEnMb(file.size)
+              : formatBytes(file.size)}
           </span>
           {disabled ? null : (
             <Button
@@ -93,7 +109,11 @@ export function ArchivoField({ label, hint, extensions, maxMb, required }: Archi
           Elegir archivo
         </Button>
       )}
-      {invalid ? <FieldError errors={toFieldErrors(state.meta.errors)} /> : null}
+      {problema ? (
+        <FieldError>{problema}</FieldError>
+      ) : invalid ? (
+        <FieldError errors={toFieldErrors(state.meta.errors)} />
+      ) : null}
     </Field>
   )
 }

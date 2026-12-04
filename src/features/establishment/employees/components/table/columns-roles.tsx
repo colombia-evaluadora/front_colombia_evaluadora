@@ -1,18 +1,25 @@
 "use no memo"
 
-import type { ComponentProps, ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Link } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { CalendarIcon, PauseCircleIcon, PlayCircleIcon, ShieldIcon, TrashIcon } from "@/components/ui/icons"
+import {
+  CalendarIcon,
+  PauseCircleIcon,
+  PlayCircleIcon,
+  ShieldIcon,
+  TrashIcon,
+} from "@/components/ui/icons"
 import { DataTableColumnHeader } from "@/components/data-table"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 
 import type { RolAsignado } from "@/features/establishment/employees/api/types/rol-asignado"
-import { DIAS_AVISO_VENCIMIENTO, fechaCorta } from "@/features/establishment/employees/utils/rol-asignado"
+import {
+  DIAS_AVISO_VENCIMIENTO,
+  fechaCorta,
+} from "@/features/establishment/employees/utils/rol-asignado"
 
 export type AccionRol = "inactivar" | "activar" | "prorrogar" | "eliminar"
 
@@ -22,54 +29,66 @@ interface RolesColumnsOptions {
   onAction: (accion: AccionRol, rol: RolAsignado) => void
 }
 
-function ActionButton({ label, children, ...rest }: { label: string; children: ReactNode } & ComponentProps<typeof Button>) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<Button variant="ghost" color="neutral" size="icon-sm" aria-label={label} {...rest} />}>
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  )
-}
+const ACCIONES_ROL = 4
 
-function ActionsCell({ rol, funcionarioId, establishmentId, onAction }: { rol: RolAsignado } & RolesColumnsOptions) {
-  if (!rol.canManage) return null
+/**
+ * Acciones de un rol asignado (E.3.ROL.1) con el componente común: siempre las mismas cuatro, y la que no aplica va
+ * deshabilitada, no oculta (CLAUDE.md §13). Los del panel del Establecimiento no se gestionan aquí (Regla 83).
+ */
+function ActionsCell({
+  rol,
+  funcionarioId,
+  establishmentId,
+  onAction,
+}: { rol: RolAsignado } & RolesColumnsOptions) {
+  const navigate = useNavigate()
   const activo = rol.status === "ACTIVO"
+  const motivo = rol.principalDe ? "Se gestiona desde el Establecimiento." : null
+  const bloqueado = !rol.canManage
   return (
-    <div className="flex items-center justify-end gap-1">
-      {activo ? (
-        <ActionButton label="Inactivar" type="button" onClick={() => onAction("inactivar", rol)}>
-          <PauseCircleIcon />
-        </ActionButton>
-      ) : (
-        <ActionButton label="Activar" type="button" onClick={() => onAction("activar", rol)}>
-          <PlayCircleIcon />
-        </ActionButton>
-      )}
-      {rol.canRestrict ? (
-        <ActionButton
-          label="Permisos"
-          render={
-            <Link
-              to={paths.app.establishments.officialRolePermissions.getHref(funcionarioId, rol.id)}
-              search={{ establecimiento: establishmentId }}
-            />
-          }
-          nativeButton={false}
-        >
-          <ShieldIcon />
-        </ActionButton>
-      ) : null}
-      {rol.validUntil ? (
-        <ActionButton label="Prorrogar" type="button" onClick={() => onAction("prorrogar", rol)}>
-          <CalendarIcon />
-        </ActionButton>
-      ) : null}
-      <ActionButton label="Eliminar" type="button" onClick={() => onAction("eliminar", rol)}>
-        <TrashIcon />
-      </ActionButton>
-    </div>
+    <AccionesFila
+      etiqueta={`Acciones del rol ${rol.roleName}`}
+      acciones={[
+        {
+          id: "estado",
+          label: activo ? "Inactivar" : "Activar",
+          icon: activo ? <PauseCircleIcon /> : <PlayCircleIcon />,
+          onSelect: () => onAction(activo ? "inactivar" : "activar", rol),
+          disabled: bloqueado,
+          motivo,
+        },
+        {
+          id: "permisos",
+          label: "Permisos",
+          icon: <ShieldIcon />,
+          onSelect: () =>
+            navigate({
+              to: paths.app.establishments.officialRolePermissions.getHref(funcionarioId, rol.id),
+              search: { establecimiento: establishmentId },
+            }),
+          disabled: bloqueado || !rol.canRestrict,
+          motivo,
+        },
+        {
+          id: "prorrogar",
+          label: "Prorrogar",
+          icon: <CalendarIcon />,
+          onSelect: () => onAction("prorrogar", rol),
+          // Solo se prorroga un rol con Vigente hasta (Regla 94).
+          disabled: bloqueado || !rol.validUntil,
+          motivo: motivo ?? (rol.validUntil ? null : "El rol no tiene vencimiento."),
+        },
+        {
+          id: "eliminar",
+          label: "Eliminar",
+          icon: <TrashIcon />,
+          onSelect: () => onAction("eliminar", rol),
+          disabled: bloqueado,
+          motivo,
+          destructiva: true,
+        },
+      ]}
+    />
   )
 }
 
@@ -92,7 +111,11 @@ function Marca({ rol }: { rol: RolAsignado }) {
   if (rol.daysToExpire != null && rol.daysToExpire <= DIAS_AVISO_VENCIMIENTO) {
     return (
       <Badge variant="soft" color="warning">
-        {rol.daysToExpire === 0 ? "Vence hoy" : rol.daysToExpire === 1 ? "Vence en 1 día" : `Vence en ${rol.daysToExpire} días`}
+        {rol.daysToExpire === 0
+          ? "Vence hoy"
+          : rol.daysToExpire === 1
+            ? "Vence en 1 día"
+            : `Vence en ${rol.daysToExpire} días`}
       </Badge>
     )
   }
@@ -116,7 +139,9 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
       meta: { label: "Sede educativa" },
       enableSorting: false,
       header: ({ column }) => <DataTableColumnHeader column={column} title="Sede educativa" />,
-      cell: ({ row }) => <div className="max-w-64 whitespace-normal">{row.original.campusName}</div>,
+      cell: ({ row }) => (
+        <div className="max-w-64 whitespace-normal">{row.original.campusName}</div>
+      ),
     },
     {
       accessorKey: "workScheduleName",
@@ -150,12 +175,14 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
             Activo
           </Badge>
         ) : (
-          <Badge variant="soft" color="muted">
+          <Badge variant="soft" color="neutral">
             Inactivo
           </Badge>
         ),
     },
     {
+      // Con accessorFn para que salga en «Columnas visibles».
+      accessorFn: (rol) => rol.principalDe ?? (rol.expired ? "Vencido" : ""),
       id: "mark",
       meta: { label: "Marca" },
       enableSorting: false,
@@ -166,7 +193,7 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
       id: "actions",
       enableHiding: false,
       enableSorting: false,
-      size: 144,
+      size: anchoAccionesFila(ACCIONES_ROL),
       cell: ({ row }) => <ActionsCell rol={row.original} {...options} />,
     },
   ]
