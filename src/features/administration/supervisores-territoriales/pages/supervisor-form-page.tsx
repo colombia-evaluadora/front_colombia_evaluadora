@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react"
 import { useStore } from "@tanstack/react-form"
+import { useNavigate } from "@tanstack/react-router"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { ChipsSeleccion } from "@/components/chips-seleccion"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
-import { useNotify } from "@/components/notice/notice-context"
+import { NoticeProvider, queueNotice } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,18 +17,20 @@ import {
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  TableScreen,
+  TableScreenBody,
+  TableScreenFooter,
+  TableScreenHeader,
+  TableScreenTitle,
+} from "@/components/layout/table-screen"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { FloppyDiskIcon, InfoIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
+import { supervisorDetalleRoute, supervisorEditarRoute } from "@/router"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { FormDisabledProvider, isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 import { supervisorSaveNotice } from "@/lib/success-messages"
 import { toDigitsOnly, toEmailInput } from "@/lib/text-input"
@@ -65,50 +68,71 @@ interface DialogSupervisorProps {
   onModificar: (pkSupervisor: number) => void
 }
 
+/** S.7.EDI.1: pantalla propia «Supervisores territoriales › Nuevo…». */
+export function SupervisorNuevoPage() {
+  return <SupervisorPantalla modo="nuevo" pk={null} />
+}
+
+/** S.7.EDI.2: pantalla propia para modificar. */
+export function SupervisorEditarPage() {
+  const { id } = supervisorEditarRoute.useParams()
+  return <SupervisorPantalla modo="modificar" pk={Number(id)} />
+}
+
+/** Ver detalle: la misma pantalla en solo lectura, con Modificar al pie. */
+export function SupervisorDetallePage() {
+  const { id } = supervisorDetalleRoute.useParams()
+  return <SupervisorPantalla modo="ver" pk={Number(id)} />
+}
+
 /**
- * S.7.EDI.1 (nuevo), S.7.EDI.2 (modificar) y Ver detalle en un modal, como Superadministradores (decisión
- * del equipo; el md los pone en pantalla propia). Carga el supervisor y los catálogos y monta el formulario
- * con los datos listos (los `defaultValues` se leen una sola vez).
+ * Carga la persona y los catálogos y monta el formulario con los datos listos (los `defaultValues` se leen una
+ * sola vez). Antes era un modal; el informe los pone en pantalla propia.
  */
-export function DialogSupervisor(props: DialogSupervisorProps) {
-  const supervisor = useSupervisorQuery(props.pkSupervisor)
+function SupervisorPantalla({ modo, pk }: { modo: ModoSupervisor; pk: number | null }) {
+  const navigate = useNavigate()
+  const permisos = useMenuPermission("SUPERVISORES_TERRITORIALES")
+  const persona = useSupervisorQuery(pk)
   const catalogos = useCatalogosSupervisorQuery()
-  const error = supervisor.error ?? catalogos.error
-  const cargando = (props.pkSupervisor != null && supervisor.isPending) || catalogos.isPending
+  const error = persona.error ?? catalogos.error
+  const cargando = (pk != null && persona.isPending) || catalogos.isPending
+  const volver = () => navigate({ to: paths.app.supervisoresTerritoriales.getHref() })
 
   if (!error && !cargando) {
     return (
-      <SupervisorForm
-        key={`${props.modo}-${props.pkSupervisor ?? "nuevo"}`}
-        {...props}
-        actual={props.pkSupervisor != null ? (supervisor.data ?? null) : null}
-        catalogos={catalogos.data ?? { tiposDocumento: [], establecimientos: [] }}
-      />
+      <NoticeProvider>
+        <SupervisorForm
+          key={`${modo}-${pk ?? "nuevo"}`}
+          modo={modo}
+          pkSupervisor={pk}
+          puedeEditar={permisos.puedeEditar}
+          onClose={volver}
+          onModificar={(id) => navigate({ to: paths.app.supervisorEditar.getHref(id) })}
+          actual={pk != null ? (persona.data ?? null) : null}
+          catalogos={catalogos.data ?? { tiposDocumento: [], establecimientos: [] }}
+        />
+      </NoticeProvider>
     )
   }
   return (
-    <Dialog open onOpenChange={(open) => !open && props.onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{props.modo === "nuevo" ? "Nuevo supervisor territorial" : "Supervisor territorial"}</DialogTitle>
-        </DialogHeader>
+    <TableScreen>
+      <TableScreenHeader>
+        <TableScreenTitle ruta="Supervisores territoriales" onVolver={volver}>
+          {modo === "nuevo" ? "Nuevo supervisor territorial" : "Supervisor territorial"}
+        </TableScreenTitle>
+      </TableScreenHeader>
+      <TableScreenBody contentClassName="flex flex-col gap-3">
         {error ? (
-          <NoticeBanner notice={{ id: 0, message: getErrorMessage(error) }} onClose={props.onClose} variant="error" />
+          <NoticeBanner notice={{ id: 0, message: getErrorMessage(error) }} onClose={volver} variant="error" />
         ) : (
-          <div className="flex flex-col gap-3">
+          <>
             <Skeleton className="h-10" />
             <Skeleton className="h-24" />
             <Skeleton className="h-10" />
-          </div>
+          </>
         )}
-        <DialogFooter>
-          <Button size="sm" type="button" variant="outline" color="neutral" onClick={props.onClose}>
-            <XIcon data-icon="inline-start" />
-            Cerrar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </TableScreenBody>
+    </TableScreen>
   )
 }
 
@@ -137,7 +161,6 @@ function SupervisorForm({
   onClose,
   onModificar,
 }: DialogSupervisorProps & { actual: SupervisorTerritorial | null; catalogos: CatalogosSupervisor }) {
-  const { notify } = useNotify()
   const [notice, setNotice] = useState<Notice | null>(null)
   const save = useSaveSupervisor()
 
@@ -174,8 +197,9 @@ function SupervisorForm({
           activo: value.activo,
         })
         const aviso = supervisorSaveNotice(result, actual == null)
+        // Vuelve al listado, que muestra el aviso al montar.
+        queueNotice(aviso.message, { variant: aviso.variant })
         onClose()
-        notify(aviso.message, { variant: aviso.variant })
       } catch (err) {
         // Documento o correo repetidos (409) llegan con el texto de la Sección 7.2.
         setNotice({ id: Date.now(), message: getErrorMessage(err) })
@@ -218,13 +242,14 @@ function SupervisorForm({
     }
   }, [persona, aplicada, form])
 
-  const { confirmDiscardOpen, requestClose, onOpenChange, discardDialogProps } = useGuardedDialog({
+  const { requestClose, discardDialogProps } = useGuardedDialog({
     isSaving: save.isPending,
     isDirty: () => !soloLectura && JSON.stringify(form.state.values) !== JSON.stringify(defaultValues),
     onOpen: () => {},
     onClose,
   })
 
+  const sucio = useStore(form.store, (st) => JSON.stringify(st.values) !== JSON.stringify(defaultValues))
   const tipoOptions = tipos.map((t) => ({ value: t.pk, label: `${t.sigla} · ${t.nombre}` }))
   const numerico = esNumerico(tipo)
   const titulo =
@@ -235,20 +260,20 @@ function SupervisorForm({
         : (actual?.nombre ?? "Supervisor territorial")
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      {/* Sin X: el pie ya tiene Cancelar/Cerrar (CLAUDE.md §13). */}
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl" inert={confirmDiscardOpen}>
-        <DialogHeader>
-          <DialogTitle className="flex flex-wrap items-center gap-2">
+    <TableScreen>
+      <TableScreenHeader>
+        <TableScreenTitle ruta="Supervisores territoriales" onVolver={requestClose} description="Usuario de la entidad territorial y los establecimientos que tiene a cargo.">
+          <span className="flex flex-wrap items-center gap-2">
             {titulo}
             {actual?.activo && actual.pendienteActivacion && (
               <Badge variant="soft" color="warning">
                 Pendiente de activación
               </Badge>
             )}
-          </DialogTitle>
-          <DialogDescription>Usuario de la entidad territorial y los establecimientos que tiene a cargo.</DialogDescription>
-        </DialogHeader>
+          </span>
+        </TableScreenTitle>
+      </TableScreenHeader>
+      <TableScreenBody className="rounded-b-none border-b-0" contentClassName="flex flex-col gap-4">
 
         {modo === "nuevo" && (
           <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm text-blue">
@@ -277,7 +302,7 @@ function SupervisorForm({
             e.preventDefault()
             form.handleSubmit()
           }}
-          className="grid max-h-[65vh] gap-x-4 gap-y-5 overflow-y-auto px-0.5 pt-2 pb-1 sm:grid-cols-2"
+          className="grid gap-x-4 gap-y-5 px-0.5 pt-2 pb-1 sm:grid-cols-2"
         >
           <FormDisabledProvider disabled={soloLectura}>
             <form.AppField
@@ -449,13 +474,16 @@ function SupervisorForm({
             </form.Subscribe>
           </FormDisabledProvider>
         </form>
+      </TableScreenBody>
 
-        {/* Cancelar/Cerrar primero; el primario al final (CLAUDE.md §13). */}
-        <DialogFooter className="sm:items-center">
-          {!soloLectura && <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>}
+      {/* Cancelar/Cerrar primero; el primario al final (CLAUDE.md §13). */}
+      <TableScreenFooter>
+        {soloLectura ? <span /> : <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>}
+        <div className="flex gap-2">
+          {/* Sin cambios: Cerrar y Guardar deshabilitado (reglas de UI). */}
           <Button size="sm" type="button" variant="outline" color="neutral" onClick={requestClose}>
             <XIcon data-icon="inline-start" />
-            {soloLectura ? "Cerrar" : "Cancelar"}
+            {soloLectura || !sucio ? "Cerrar" : "Cancelar"}
           </Button>
           {soloLectura && actual != null && puedeEditar && (
             <Button size="sm" type="button" variant="outline" color="neutral" onClick={() => onModificar(actual.pkSupervisor)}>
@@ -464,7 +492,7 @@ function SupervisorForm({
             </Button>
           )}
           {!soloLectura && (
-            <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={save.isPending} aria-busy={save.isPending}>
+            <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={save.isPending || !sucio} aria-busy={save.isPending}>
               {save.isPending ? (
                 <SpinnerIcon data-icon="inline-start" className="animate-spin" />
               ) : (
@@ -473,10 +501,10 @@ function SupervisorForm({
               Guardar
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
+        </div>
+      </TableScreenFooter>
       <ConfirmDiscardDialog {...discardDialogProps} />
-    </Dialog>
+    </TableScreen>
   )
 }
 

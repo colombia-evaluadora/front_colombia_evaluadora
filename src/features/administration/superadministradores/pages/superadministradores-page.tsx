@@ -1,6 +1,7 @@
 "use no memo"
 
 import { useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import {
@@ -26,6 +27,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { CheckIcon, ControlPointIcon, ProhibitIcon, SpinnerIcon, WarningIcon, XIcon, FunnelXIcon } from "@/components/ui/icons"
+import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage, isConflictError } from "@/lib/api-client"
@@ -45,10 +47,6 @@ import {
   type SuperadministradoresFilters,
 } from "@/features/administration/superadministradores/hooks/use-superadministradores-filters"
 import { createSuperadministradoresColumns } from "@/features/administration/superadministradores/components/columns-superadministradores"
-import {
-  DialogSuperadministrador,
-  type ModoSuperadministrador,
-} from "@/features/administration/superadministradores/components/dialog-superadministrador"
 import { DialogRestablecerSegundoFactor } from "@/features/administration/superadministradores/components/dialog-restablecer-segundo-factor"
 
 /** El `NoticeProvider` va afuera: `useNotify` lee el contexto de sus ancestros. */
@@ -111,10 +109,7 @@ function SuperadministradoresPageContent() {
     (pageIndex + 1) * paginacion.pageSize,
   )
 
-  const [dialogo, setDialogo] = useState<{
-    modo: ModoSuperadministrador
-    superadministrador: Superadministrador | null
-  } | null>(null)
+  const navigate = useNavigate()
   const [aInactivar, setAInactivar] = useState<Superadministrador | null>(null)
   /** Mensaje del bloqueo «último activo» (409), con su botón Entendido. */
   const [bloqueo, setBloqueo] = useState<{ nombre: string; mensaje: string } | null>(null)
@@ -152,8 +147,8 @@ function SuperadministradoresPageContent() {
   const columns = createSuperadministradoresColumns({
     puedeEditar: permisos.puedeEditar,
     pendiente,
-    onVer: (s) => setDialogo({ modo: "ver", superadministrador: s }),
-    onModificar: (s) => setDialogo({ modo: "modificar", superadministrador: s }),
+    onVer: (s) => navigate({ to: paths.app.superadministradorDetalle.getHref(s.pkSuperadministrador) }),
+    onModificar: (s) => navigate({ to: paths.app.superadministradorEditar.getHref(s.pkSuperadministrador) }),
     // Activar va directo; inactivar corta el acceso de alguien: se confirma.
     onEstado: (s) => (s.activo ? setAInactivar(s) : cambiarEstado(s, true)),
     onRestablecer: (s) => setARestablecer(s),
@@ -187,7 +182,7 @@ function SuperadministradoresPageContent() {
               <Button
                 color="primary"
                 size="sm"
-                onClick={() => setDialogo({ modo: "nuevo", superadministrador: null })}
+                onClick={() => navigate({ to: paths.app.superadministradorNuevo.getHref() })}
               >
                 <ControlPointIcon data-icon="inline-start" />
                 Nuevo superadministrador
@@ -238,15 +233,6 @@ function SuperadministradoresPageContent() {
           onPageSizeChange={paginacion.setPageSize}
         />
       </TableScreenBody>
-
-      <DialogSuperadministrador
-        modo={dialogo?.modo ?? null}
-        superadministrador={dialogo?.superadministrador ?? null}
-        puedeEditar={permisos.puedeEditar}
-        existentes={lista}
-        onClose={() => setDialogo(null)}
-        onModificar={(s) => setDialogo({ modo: "modificar", superadministrador: s })}
-      />
 
       <AlertDialog
         open={aInactivar != null}

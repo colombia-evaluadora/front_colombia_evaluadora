@@ -130,6 +130,7 @@ function DialogSegundoFactor({ accion, onClose }: { accion: Accion; onClose: () 
   const [password, setPassword] = useState("")
   const [codigo, setCodigo] = useState("")
   const [intento, setIntento] = useState(false)
+  const [guardados, setGuardados] = useState(false)
 
   const d = DIALOGO[accion]
   const codigos = confirmar.data?.codigosRespaldo ?? regenerar.data?.codigosRespaldo
@@ -202,12 +203,12 @@ function DialogSegundoFactor({ accion, onClose }: { accion: Accion; onClose: () 
             </Field>
           </div>
         ) : codigos ? (
-          <CodigosRespaldo codigos={codigos} />
+          <CodigosRespaldo codigos={codigos} guardados={guardados} onGuardadosChange={setGuardados} />
         ) : null}
 
         <DialogFooter>
           {paso === "codigos" ? (
-            <Button type="button" size="sm" onClick={terminar}>
+            <Button type="button" size="sm" disabled={!guardados} onClick={terminar}>
               <CheckIcon data-icon="inline-start" />
               Listo
             </Button>

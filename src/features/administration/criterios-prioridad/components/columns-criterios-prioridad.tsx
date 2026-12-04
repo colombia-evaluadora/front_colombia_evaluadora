@@ -135,8 +135,7 @@ export function createCriteriosPrioridadColumns({
                 title="Eliminar criterio de prioridad"
                 description={
                   <>
-                    Se eliminará «{criterio.nombre}» de los criterios de prioridad. Esta acción no
-                    se puede deshacer.
+                    Se eliminará «{criterio.nombre}». Como nunca se usó, no afecta ningún registro.
                   </>
                 }
                 disabled={ocupado}

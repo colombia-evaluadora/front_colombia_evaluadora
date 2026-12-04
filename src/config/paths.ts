@@ -241,13 +241,49 @@ export const paths = {
       path: "administracion/superadministradores",
       getHref: () => "/app/administracion/superadministradores",
     },
+    superadministradorNuevo: {
+      path: "administracion/superadministradores/nuevo",
+      getHref: () => "/app/administracion/superadministradores/nuevo",
+    },
+    superadministradorEditar: {
+      path: "administracion/superadministradores/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/superadministradores/editar/${id}`,
+    },
+    superadministradorDetalle: {
+      path: "administracion/superadministradores/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/superadministradores/detalle/${id}`,
+    },
     supervisoresTerritoriales: {
       path: "administracion/supervisores-territoriales",
       getHref: () => "/app/administracion/supervisores-territoriales",
     },
+    supervisorNuevo: {
+      path: "administracion/supervisores-territoriales/nuevo",
+      getHref: () => "/app/administracion/supervisores-territoriales/nuevo",
+    },
+    supervisorEditar: {
+      path: "administracion/supervisores-territoriales/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/supervisores-territoriales/editar/${id}`,
+    },
+    supervisorDetalle: {
+      path: "administracion/supervisores-territoriales/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/supervisores-territoriales/detalle/${id}`,
+    },
     administradoresTerritoriales: {
       path: "administracion/administradores-territoriales",
       getHref: () => "/app/administracion/administradores-territoriales",
+    },
+    administradorNuevo: {
+      path: "administracion/administradores-territoriales/nuevo",
+      getHref: () => "/app/administracion/administradores-territoriales/nuevo",
+    },
+    administradorEditar: {
+      path: "administracion/administradores-territoriales/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/administradores-territoriales/editar/${id}`,
+    },
+    administradorDetalle: {
+      path: "administracion/administradores-territoriales/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/administradores-territoriales/detalle/${id}`,
     },
     criteriosPrioridad: {
       path: "administracion/criterios-prioridad",
