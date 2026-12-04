@@ -94,6 +94,9 @@ const configuracion = (): ConfiguracionEspacio => ({
     { codigo: "FORO", nombre: "Foro" },
     { codigo: "ENCUESTAS", nombre: "Encuestas" },
     { codigo: "EQUIPOS", nombre: "Equipos" },
+    // Externas con proveedor (Regla 57), como /externos/proveedores: pizarra no tiene y no sale.
+    { codigo: "DOCUMENTOS", nombre: "Documentos colaborativos" },
+    { codigo: "SESIONES", nombre: "Sesiones de audio y video" },
   ],
 })
 

@@ -1,10 +1,11 @@
 import type { AdjuntoMensaje, Mencion } from "@/features/comunicaciones/chat/api/types"
 
 /**
- * Bloque 4 del Planeador: códigos de la Lista de Valores HERRAMIENTA_ESPACIO (sso V571.3) que se ofrecen hoy.
- * Documentos, sesiones y pizarra son externas: esperan el proveedor del establecimiento (Regla 118).
+ * Bloque 4 del Planeador: códigos de la Lista de Valores HERRAMIENTA_ESPACIO (sso V571.3). Documentos,
+ * sesiones y pizarra son externas: solo se ofrecen si el establecimiento de la actividad les configuró
+ * proveedor (Regla 57, `fn_espacio_herramientas_disponibles(actividad)`).
  */
-export type HerramientaEspacio = "CHAT" | "FORO" | "ENCUESTAS" | "EQUIPOS"
+export type HerramientaEspacio = "CHAT" | "FORO" | "ENCUESTAS" | "EQUIPOS" | "DOCUMENTOS" | "SESIONES" | "PIZARRA"
 
 /** Herramienta que el docente puede habilitar, con su nombre de la Lista de Valores. */
 export interface HerramientaDisponible {
@@ -50,7 +51,7 @@ export interface ConfiguracionEspacio {
   herramientas: HerramientaEspacio[]
   tieneContenido: boolean
   puedeEditar: boolean
-  /** Las que se pueden habilitar (HERRAMIENTA_ESPACIO sin las externas), en el orden de la lista. */
+  /** Las que se pueden habilitar (internas + externas con proveedor del establecimiento), en el orden de la lista. */
   disponibles: HerramientaDisponible[]
 }
 
