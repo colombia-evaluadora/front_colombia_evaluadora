@@ -31,6 +31,8 @@ export interface ProcesoFila {
   estado: "BORRADOR" | "ABIERTO" | "CERRADO"
   publicado: boolean
   gestiona: boolean
+  /** Alguna elección está Suspendida: habilita Reanudar en el menú ⁞. */
+  suspendida?: boolean
 }
 
 export interface EleccionProceso {
