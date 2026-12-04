@@ -11,6 +11,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { useGuardarHerramientas } from "@/features/comunicaciones/espacios/api/mutations/use-acciones-espacio"
 import { useConfiguracionEspacioQuery } from "@/features/comunicaciones/espacios/api/query/use-espacios-query"
 import type { ConfiguracionEspacio, HerramientaEspacio } from "@/features/comunicaciones/espacios/api/types"
+import { herramientasParaGuardar } from "@/features/comunicaciones/espacios/lib/herramientas-espacio"
 
 /**
  * [⚙ Herramientas] del espacio (M.3.HER.1): solo el Responsable de enseñanza propietario. Añade
@@ -58,6 +59,7 @@ function Formulario({
   const guardar = useGuardarHerramientas(actividadId)
   const [elegidas, setElegidas] = useState<HerramientaEspacio[]>(config.herramientas)
   const bloqueado = !config.puedeEditar || guardar.isPending
+  const aGuardar = herramientasParaGuardar(elegidas, config.disponibles)
 
   return (
     <>
@@ -85,10 +87,10 @@ function Formulario({
           Cancelar
         </Button>
         <Button
-          disabled={bloqueado || elegidas.length === 0}
+          disabled={bloqueado || aGuardar.length === 0}
           aria-busy={guardar.isPending}
           onClick={() =>
-            guardar.mutate(elegidas, {
+            guardar.mutate(aGuardar, {
               onSuccess: () => {
                 notify("Herramientas del espacio actualizadas.")
                 onClose()

@@ -15,6 +15,7 @@ import {
 } from "@/features/comunicaciones/espacios/api/mutations/use-acciones-espacio"
 import { useConfiguracionEspacioQuery } from "@/features/comunicaciones/espacios/api/query/use-espacios-query"
 import type { ConfiguracionEspacio, HerramientaEspacio } from "@/features/comunicaciones/espacios/api/types"
+import { herramientasParaGuardar } from "@/features/comunicaciones/espacios/lib/herramientas-espacio"
 
 const OPCIONES = { SIN: "Sin espacio", INTERNO: "Espacio interno" }
 
@@ -25,12 +26,13 @@ function Formulario({ actividadId, config }: { actividadId: number; config: Conf
   const [tipo, setTipo] = useState<"SIN" | "INTERNO">(config.espacioId ? "INTERNO" : "SIN")
   const [elegidas, setElegidas] = useState<HerramientaEspacio[]>(config.herramientas)
   const bloqueado = !config.puedeEditar
+  const aGuardar = herramientasParaGuardar(elegidas, config.disponibles)
   const fallar = (error: unknown) => notify(getErrorMessage(error), { variant: "error" })
 
   const onGuardar = () => {
     const listo = { onSuccess: () => notify("Espacio actualizado."), onError: fallar }
     if (tipo === "SIN") quitar.mutate(undefined, listo)
-    else guardar.mutate(elegidas, listo)
+    else guardar.mutate(aGuardar, listo)
   }
 
   return (
@@ -58,7 +60,8 @@ function Formulario({ actividadId, config }: { actividadId: number; config: Conf
       {tipo === "INTERNO" && (
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Herramientas del espacio</legend>
-          {/* Las herramientas y sus nombres salen de la Lista de Valores (comms, fn_espacio_herramientas_disponibles). */}
+          {/* Las herramientas y sus nombres salen de la Lista de Valores (comms, fn_espacio_herramientas_disponibles):
+              documentos, sesiones y pizarra solo si el establecimiento les configuró proveedor (Regla 57). */}
           {(config.disponibles ?? []).map((h) => (
             <label key={h.codigo} className="flex items-center gap-2 text-sm">
               <Checkbox
@@ -81,7 +84,7 @@ function Formulario({ actividadId, config }: { actividadId: number; config: Conf
           <Button
             type="button"
             size="sm"
-            disabled={guardar.isPending || quitar.isPending || (tipo === "INTERNO" && elegidas.length === 0)}
+            disabled={guardar.isPending || quitar.isPending || (tipo === "INTERNO" && aGuardar.length === 0)}
             onClick={onGuardar}
           >
             Guardar espacio
