@@ -28,6 +28,7 @@ import {
   CheckCircleIcon,
   DotsThreeVerticalIcon,
   FileTextIcon,
+  InboxIcon,
   InfoIcon,
   PencilIcon,
   TrashIcon,
@@ -113,23 +114,28 @@ function errorHorario(detalle: EspacioDetalle, inicio: string, fin: string) {
   return errores
 }
 
-/** Una línea de detalle como la del prototipo: «· Equipo Suratá · Propósito: …». */
-function detalleRecurso(r: RecursoExterno, esDocente: boolean) {
-  const dirigido = r.equipoId == null ? "Todo el espacio" : esDocente ? (r.equipo ?? "Equipo") : "Mi equipo"
-  if (r.tipo === "SESIONES") {
-    return [`${diaMes(r.inicio)} ${hora(r.inicio)}–${hora(r.fin)}`, dirigido]
-  }
-  if (r.tipo === "PIZARRA") {
-    return [dirigido, esDocente ? `Estudiantes: ${r.estudiantesEditan ? "editan" : "solo consultan"}` : r.estudiantesEditan ? "Puede editar" : "Solo consulta"]
-  }
-  return [dirigido, r.proposito ? `Propósito: ${r.proposito}` : null]
+
+/** Columna Dirigido a: el estudiante ve «Mi equipo» (Sección 5.6). */
+function dirigidoA(r: RecursoExterno, esDocente: boolean) {
+  return r.equipoId == null ? "Todo el espacio" : esDocente ? (r.equipo ?? "Equipo") : "Mi equipo"
 }
 
-function BadgeSesion({ estado }: { estado: RecursoExterno["estado"] }) {
-  if (estado === "REPROGRAMADA") return <Badge variant="soft" color="warning">Reprogramada</Badge>
-  if (estado === "CANCELADA") return <Badge variant="soft" color="neutral">Cancelada</Badge>
-  if (estado === "PROGRAMADA") return <Badge variant="soft" color="info">Programada</Badge>
-  return null
+/** Columna Detalle: horario de la sesión, propósito del documento o permiso de la pizarra. */
+function detalleColumna(r: RecursoExterno, esDocente: boolean) {
+  if (r.tipo === "SESIONES") return `${diaMes(r.inicio)} ${hora(r.inicio)}–${hora(r.fin)}`
+  if (r.tipo === "PIZARRA") {
+    return esDocente ? `Estudiantes: ${r.estudiantesEditan ? "editan" : "solo consultan"}` : r.estudiantesEditan ? "Puede editar" : "Solo consulta"
+  }
+  return r.proposito ? `Propósito: ${r.proposito}` : "—"
+}
+
+/** Estados de la Sección 5.6: Activo (documento), Programada/Reprogramada/Cancelada (sesión), Activa (pizarra). */
+function BadgeEstadoRecurso({ recurso: r }: { recurso: RecursoExterno }) {
+  if (r.tipo === "DOCUMENTOS") return <Badge variant="soft" color="success">Activo</Badge>
+  if (r.tipo === "PIZARRA") return <Badge variant="soft" color="success">Activa</Badge>
+  if (r.estado === "REPROGRAMADA") return <Badge variant="soft" color="warning">Reprogramada</Badge>
+  if (r.estado === "CANCELADA") return <Badge variant="soft" color="neutral">Cancelada</Badge>
+  return <Badge variant="soft" color="neutral">Programada</Badge>
 }
 
 /**
@@ -197,62 +203,8 @@ export function ExternosEspacio({ detalle }: { detalle: EspacioDetalle }) {
         </p>
       )}
 
-      {recursos.isPending ? (
-        <Skeleton className="h-32 w-full" />
-      ) : recursos.isError ? (
-        <p className="text-sm text-red">No se pudieron cargar los documentos, sesiones y pizarras.</p>
-      ) : lista.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">
-          {esDocente ? "Todavía no hay documentos, sesiones ni pizarras en este espacio." : "Todavía no hay documentos, sesiones ni pizarras para usted."}
-        </p>
-      ) : (
-        <ul className="divide-y rounded-md border">
-          {lista.map((r) => {
-            const Icono = ICONO[r.tipo]
-            const cancelada = r.estado === "CANCELADA"
-            const titulo = r.tipo === "DOCUMENTOS" ? `${r.titulo} (documento)` : r.tipo === "PIZARRA" ? `Pizarra: ${r.titulo}` : r.titulo
-            return (
-              <li key={r.id} className={cancelada ? "flex flex-wrap items-center gap-2 px-3 py-2.5 opacity-50" : "flex flex-wrap items-center gap-2 px-3 py-2.5"}>
-                <Icono aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="font-semibold">{titulo}</span>
-                  {detalleRecurso(r, esDocente)
-                    .filter(Boolean)
-                    .map((d) => (
-                      <span key={d} className="text-muted-foreground">
-                        {" · "}
-                        {d}
-                      </span>
-                    ))}
-                </span>
-                {r.tipo === "SESIONES" && <BadgeSesion estado={r.estado} />}
-                {cancelada ? (
-                  <Button variant="outline" color="neutral" size="sm" disabled>
-                    <ArrowSquareOutIcon data-icon="inline-start" />
-                    Abrir
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    color="neutral"
-                    size="sm"
-                    nativeButton={false}
-                    render={<a href={r.enlace} target="_blank" rel="noopener noreferrer" />}
-                  >
-                    <ArrowSquareOutIcon data-icon="inline-start" />
-                    Abrir
-                  </Button>
-                )}
-                {esDocente && abierto && !cancelada && (
-                  <MenuRecurso recurso={r} onAccion={(tipo) => setDialogo({ tipo, recurso: r })} />
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      {esDocente && (
+      {/* Regla 18: aviso permanente sobre la tabla mientras haya recursos (M.3.HER.4). */}
+      {esDocente && lista.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-yellow-stroke bg-yellow-22 px-3 py-2 text-sm">
           <WarningCircleIcon aria-hidden className="size-4 shrink-0 text-orange" />
           <span className="flex-1">Los accesos externos no se cierran solos al terminar el espacio.</span>
@@ -260,6 +212,80 @@ export function ExternosEspacio({ detalle }: { detalle: EspacioDetalle }) {
             Revisar accesos externos
           </Button>
         </div>
+      )}
+
+      {recursos.isPending ? (
+        <Skeleton className="h-32 w-full" />
+      ) : recursos.isError ? (
+        <p className="text-sm text-red">No se pudieron cargar los documentos, sesiones y pizarras.</p>
+      ) : lista.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
+          <InboxIcon aria-hidden className="size-10 text-muted-foreground/50" />
+          {esDocente ? "No hay documentos, sesiones ni pizarras en este espacio." : "No hay documentos, sesiones ni pizarras para usted."}
+        </div>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Recurso</TableHead>
+              <TableHead>Dirigido a</TableHead>
+              <TableHead>Detalle</TableHead>
+              <TableHead>Estado</TableHead>
+              <TableHead>
+                <span className="sr-only">Enlace</span>
+              </TableHead>
+              {esDocente && abierto && (
+                <TableHead>
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
+              )}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {lista.map((r) => {
+              const cancelada = r.estado === "CANCELADA"
+              return (
+                <TableRow key={r.id} className={cancelada ? "opacity-50" : undefined}>
+                  <TableCell>
+                    <span className="block font-medium">{r.titulo}</span>
+                    <Badge variant="soft" color="neutral" className="mt-1">
+                      {TIPO_INSIGNIA[r.tipo]}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{dirigidoA(r, esDocente)}</TableCell>
+                  <TableCell className="whitespace-normal">{detalleColumna(r, esDocente)}</TableCell>
+                  <TableCell>
+                    <BadgeEstadoRecurso recurso={r} />
+                  </TableCell>
+                  <TableCell>
+                    {cancelada ? (
+                      <Button variant="outline" color="neutral" size="sm" disabled>
+                        <ArrowSquareOutIcon data-icon="inline-start" />
+                        Abrir
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        color="neutral"
+                        size="sm"
+                        nativeButton={false}
+                        render={<a href={r.enlace} target="_blank" rel="noopener noreferrer" />}
+                      >
+                        <ArrowSquareOutIcon data-icon="inline-start" />
+                        Abrir
+                      </Button>
+                    )}
+                  </TableCell>
+                  {esDocente && abierto && (
+                    <TableCell className="w-12">
+                      {!cancelada && <MenuRecurso recurso={r} onAccion={(tipo) => setDialogo({ tipo, recurso: r })} />}
+                    </TableCell>
+                  )}
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
       )}
 
       {dialogo?.tipo === "nuevo" && (
