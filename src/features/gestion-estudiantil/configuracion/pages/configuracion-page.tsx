@@ -1,9 +1,13 @@
 import { useCallback, useState } from "react"
+import { Link } from "@tanstack/react-router"
 
 import { TableScreen, TableScreenBody } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeProvider } from "@/components/notice/notice-context"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { InfoIcon } from "@/components/ui/icons"
+import { paths } from "@/config/paths"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 
@@ -30,6 +34,8 @@ function ConfiguracionContent() {
   const { establecimiento: ee, acceso, cargando, sinEstablecimiento, error } = useConfiguracionAcceso()
 
   const verInclusion = useMenuPermission("PARAM_INCLUSION").puedeVer
+  // Quien administra establecimientos (superadministrador) no tiene a quién pedirle uno: se le ofrece crearlo.
+  const gestionaEstablecimientos = useMenuPermission("ESTABLECIMIENTO").puedeVer
   const pestanas = PESTANAS_CONFIGURACION.filter((p) => p.value !== "inclusion" || verInclusion)
 
   const [guardada, setPestanaEstado] = useState<PestanaConfiguracion>(pestanaConfiguracionGuardada)
@@ -87,10 +93,20 @@ function ConfiguracionContent() {
       <>
         <EncabezadoConfiguracion tabs={tabs} />
         <TableScreenBody>
-          <Alert className="m-4 w-auto">
+          <Alert variant="info" role="status">
+            <InfoIcon />
             <AlertDescription>
-              No tiene establecimientos asignados para configurar. Solicite al administrador que le asigne una sede.
+              {gestionaEstablecimientos
+                ? "Todavía no hay establecimientos educativos para configurar. Cree uno en Establecimiento educativo."
+                : "No tiene establecimientos asignados para configurar. Solicite al administrador que le asigne uno."}
             </AlertDescription>
+            {gestionaEstablecimientos && (
+              <AlertAction>
+                <Button size="sm" nativeButton={false} render={<Link to={paths.app.establishments.root.getHref()} />}>
+                  Ir a Establecimiento educativo
+                </Button>
+              </AlertAction>
+            )}
           </Alert>
         </TableScreenBody>
       </>

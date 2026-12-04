@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useNotify } from "@/components/notice/notice-context"
+import { useEnMenuAcciones } from "@/components/layout/acciones-secundarias"
 import { getErrorMessage } from "@/lib/api-client"
 import type { ExportFormat, ExportResult } from "@/features/establishment/institution/api/types/export"
 
@@ -68,7 +69,26 @@ export function ExportDialog({
     },
   })
 
+  const enMenu = useEnMenuAcciones()
   const seleccion = count != null
+
+  // Dentro del ⋮ «Más acciones» del celular (`AccionesSecundarias`): dos ítems directos, sin submenú.
+  if (enMenu) {
+    const cantidad = seleccion ? ` (${count})` : ""
+    const inactivo = disabled || exportar.isPending
+    return (
+      <>
+        <DropdownMenuItem disabled={inactivo} onClick={() => exportar.mutate("excel")}>
+          <FileXlsIcon />
+          Exportar a Excel{cantidad}
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={inactivo} onClick={() => exportar.mutate("pdf")}>
+          <FilePdfIcon />
+          Exportar a PDF{cantidad}
+        </DropdownMenuItem>
+      </>
+    )
+  }
   const icono = exportar.isPending ? (
     <SpinnerIcon data-icon="inline-start" className="animate-spin" aria-hidden="true" />
   ) : (

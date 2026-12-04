@@ -69,7 +69,7 @@ export function createSuperadministradoresColumns({
       meta: { label: "Correo" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Correo" />,
       cell: ({ row }) => (
-        <span className="break-all text-muted-foreground">{row.original.correo}</span>
+        <span className="break-all">{row.original.correo}</span>
       ),
     },
     {

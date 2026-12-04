@@ -244,7 +244,7 @@ export function PlaneadorMonthGrid({
                     // el día no tenga actividades. `min-w-0` deja que las
                     // filas trunquen en vez de ensanchar la columna.
                     "flex h-full min-h-(--cell-size) w-full min-w-0 flex-col gap-1 px-2 py-1.5",
-                    isOutside && "text-muted-foreground/50",
+                    isOutside && "text-muted-foreground",
                     clickable && "cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                   )}
                 >

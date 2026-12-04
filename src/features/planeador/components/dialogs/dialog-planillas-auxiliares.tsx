@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { FileDownloadOutlinedIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
+import { BotonAccionBarra } from "@/components/layout/acciones-secundarias"
 import { useAppForm } from "@/lib/forms"
 import { range, required } from "@/lib/forms/messages"
 
@@ -268,7 +269,8 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
 }
 
 /**
- * Botón «Planillas auxiliares» de la cabecera del Planeador; abre el modal.
+ * Botón «Planillas auxiliares» de la barra de acciones del Planeador (secundario; en celular, ítem del ⋮
+ * «Más acciones»); abre el modal.
  * Mismo gate que el back (`fn_asistencia_assert_puede_ver`): VER en ASISTENCIAS.
  */
 export function PlanillasAuxiliaresButton() {
@@ -277,10 +279,10 @@ export function PlanillasAuxiliaresButton() {
   if (!puedeVer) return null
   return (
     <>
-      <Button size="sm" variant="outline" color="primary" onClick={() => setOpen(true)}>
+      <BotonAccionBarra onClick={() => setOpen(true)}>
         <FileDownloadOutlinedIcon data-icon="inline-start" />
         Planillas auxiliares
-      </Button>
+      </BotonAccionBarra>
       {open && <DialogPlanillasAuxiliares open={open} onOpenChange={setOpen} />}
     </>
   )

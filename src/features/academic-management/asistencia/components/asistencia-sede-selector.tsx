@@ -80,7 +80,8 @@ export function AsistenciaSedeSelector({ sedeId, onChange }: AsistenciaSedeSelec
   }
 
   return (
-    <div className="flex min-w-0 max-w-96 items-center gap-1">
+    // Ocupa todo el ancho libre de su línea (bajo las pestañas, hasta los botones): se ven más sedes antes de las flechas.
+    <div className="flex w-full min-w-0 items-center gap-1">
       {canScrollLeft && (
         <Tooltip>
           <TooltipTrigger

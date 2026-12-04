@@ -15,8 +15,6 @@ import {
 } from "@/components/layout/table-screen"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
-import { Button } from "@/components/ui/button"
-import { FilePdfIcon, FileXlsIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -28,6 +26,7 @@ import { AuditViewTabs } from "@/features/administration/audits/components/audit
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
 import { exportarBitacora } from "@/features/bitacora/api/mutations/exportar-bitacora"
+import { ExportDialog } from "@/components/export-dialog"
 import { useBitacoraEstadoQuery } from "@/features/bitacora/api/query/use-bitacora-estado-query"
 import { useBitacoraSedesQuery } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
@@ -62,7 +61,6 @@ function BitacoraPageContent() {
   const { data: user } = useUser()
   const esSuperAdmin = Boolean(user?.isSuperAdmin)
   const { filters: filtrosUrl, vista, setVista, applyFilters, clearAllFilters, activeFilterCount } = useBitacoraFilters()
-  const [exportando, setExportando] = useState<"pdf" | "excel" | null>(null)
   const paginacion = useTablePagination()
   const [expandidoId, setExpandidoId] = useState<string | null>(null)
   const [restaurando, setRestaurando] = useState<BitacoraEvento | null>(null)
@@ -136,36 +134,6 @@ function BitacoraPageContent() {
             .filter(Boolean)
             .join(", ")
 
-  // B.1.LIS.1: dos botones, en la línea del buscador. La descarga respeta la búsqueda y los filtros activos.
-  async function exportar(formato: "pdf" | "excel") {
-    setExportando(formato)
-    try {
-      const r = await exportarBitacora(formato, params)
-      notify(r.message, { variant: r.status === "ok" ? "success" : "error" })
-    } finally {
-      setExportando(null)
-    }
-  }
-  const botonExportar = (formato: "pdf" | "excel") => (
-    <Button
-      size="sm"
-      variant="outline"
-      color="neutral"
-      // En el Resumen no se exporta: descargaría los registros y el resumen aún no tiene reporte en el backend.
-      disabled={exportando !== null || vistaActual === "resumen" || eventos.length === 0}
-      onClick={() => exportar(formato)}
-    >
-      {exportando === formato ? (
-        <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-      ) : formato === "pdf" ? (
-        <FilePdfIcon data-icon="inline-start" />
-      ) : (
-        <FileXlsIcon data-icon="inline-start" />
-      )}
-      {formato === "pdf" ? "Exportar PDF" : "Exportar Excel"}
-    </Button>
-  )
-
   return (
     <TableScreen>
       <TableScreenHeader>
@@ -192,10 +160,17 @@ function BitacoraPageContent() {
             activeFilterCount={activeFilterCount}
             esSuperAdmin={esSuperAdmin}
           />
-          {/* Exportar en la línea del buscador, a la derecha. */}
+          {/* Exportar en la línea del buscador, a la derecha: el menú Excel / PDF común (CLAUDE.md §13), antes dos
+              botones (B.1.LIS.1). Respeta la búsqueda y los filtros activos. En el Resumen no se exporta: el
+              resumen aún no tiene reporte en el backend. */}
           <TableScreenActions>
-            {botonExportar("pdf")}
-            {botonExportar("excel")}
+            <ExportDialog
+              label="Exportar registros"
+              description="Exporta los registros de la bitácora que coinciden con la búsqueda y los filtros."
+              texto="Exportar"
+              disabled={vistaActual === "resumen" || eventos.length === 0}
+              onExport={(formato) => exportarBitacora(formato, params)}
+            />
           </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>

@@ -1,7 +1,8 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useEnMenuAcciones } from "@/components/layout/acciones-secundarias"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -12,6 +13,7 @@ import { MarcoOpciones } from "@/components/marco-opciones"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { OnlineOnlyAction } from "@/components/offline/online-only-action"
+import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
@@ -348,6 +350,8 @@ export function DialogPaqueteSoporte({ matricula, onOpenChange }: { matricula: M
 
 /** Documentos de una matrícula Cursando: hoja de matrícula, constancia, carné y paquete de soporte (fila y detalle). */
 export function AccionesDocumentos({ matricula, modo = "icon" }: { matricula: Matricula; modo?: "icon" | "button" | "menu" }) {
+  const enMenu = useEnMenuAcciones()
+  const sinConexion = useOnlineOnly().disabled
   const { notify } = useNotify()
   const hojas = useGenerarHojas()
   const [abierto, setAbierto] = useState<"constancia" | "carne" | "paquete" | null>(null)
@@ -366,6 +370,34 @@ export function AccionesDocumentos({ matricula, modo = "icon" }: { matricula: Ma
       {abierto === "paquete" ? <DialogPaqueteSoporte matricula={matricula} onOpenChange={cerrar} /> : null}
     </>
   )
+
+  // Dentro del ⋮ «Más acciones» del celular (`AccionesSecundarias`): los cuatro documentos como ítems, bajo
+  // su rótulo, sin un segundo desplegable.
+  if (modo === "menu" && enMenu)
+    return (
+      <>
+        <DropdownMenuGroup>
+        <DropdownMenuLabel>Generar documento</DropdownMenuLabel>
+        <DropdownMenuItem onClick={generarHoja} disabled={hojas.isPending || sinConexion}>
+          <FileTextIcon />
+          Hoja de matrícula
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setAbierto("constancia")} disabled={sinConexion}>
+          <FilePdfIcon />
+          Constancia de estudio
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setAbierto("carne")} disabled={sinConexion}>
+          <IdentificationCardIcon />
+          Carné estudiantil
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setAbierto("paquete")} disabled={sinConexion}>
+          <FileZipIcon />
+          Paquete de soporte
+        </DropdownMenuItem>
+        </DropdownMenuGroup>
+        {dialogos}
+      </>
+    )
 
   // Encabezado del detalle: los cuatro documentos en un solo botón desplegable, para que buscador y
   // acciones quepan en la misma línea (CLAUDE.md §13).

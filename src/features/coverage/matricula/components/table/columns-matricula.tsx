@@ -164,7 +164,7 @@ export const columnsMatricula: ColumnDef<Matricula>[] = [
     id: "student",
     // Ordena por nombres: el backend no tiene un orden por nombre completo.
     accessorKey: "firstName",
-    meta: { label: "Estudiante" },
+    meta: { label: "Estudiante", tarjeta: "titulo" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Estudiante" />,
     cell: ({ row }) => (
       <div className="grid justify-items-start gap-1">

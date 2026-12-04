@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 import { useFilasResaltadas } from "@/components/use-filas-resaltadas"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 declare module "@tanstack/react-table" {
   // El `header` de cada columna es JSX, así que no sirve como etiqueta
@@ -45,6 +46,11 @@ declare module "@tanstack/react-table" {
     label?: string
     /** Clases extra para el th y los td de la columna (p. ej. fijarla con `sticky`). */
     className?: string
+    /**
+     * Vista en tarjetas del celular (`TarjetasTabla`): `"titulo"` es el dato principal, arriba en negrita (si
+     * ninguna columna lo es, la primera); `"oculta"` no se muestra en la tarjeta. El resto va como etiqueta → valor.
+     */
+    tarjeta?: "titulo" | "oculta"
   }
 }
 
@@ -118,6 +124,8 @@ interface DataTableProps {
   containerClassName?: string
 }
 
+const MENSAJE_VISIBLE = "sticky left-0 px-4 py-2 whitespace-normal"
+
 export function DataTable({
   table,
   isPending,
@@ -159,6 +167,9 @@ export function DataTable({
   const [anchoContenedor, setAnchoContenedor] = useState(0)
   const [modoAjuste, setModoAjuste] = useState<"una-linea" | "partir">("una-linea")
   const datosTabla = table.options.data
+  // Mensajes de vacío, error y sin conexión: del ancho visible del contenedor y fijos a la izquierda. Si la
+  // tabla es más ancha que la pantalla (celular), centrados sobre todo su ancho quedaban cortados.
+  const estiloMensaje = anchoContenedor ? { width: anchoContenedor } : undefined
   useLayoutEffect(() => {
     const contenedor = tablaRef.current?.parentElement
     if (!ajustarAlContenido || !contenedor) return
@@ -272,6 +283,64 @@ export function DataTable({
   }
   const spacerCell = <td aria-hidden className="p-0" style={spacerStyle} />
 
+  // Celular: una tarjeta por fila en vez de la tabla con scroll lateral, que dejaba fuera el estado y las acciones.
+  // Solo con filas y sin piezas propias de la grilla (alta en línea, sub-tablas); cargando, vacío o con error se
+  // sigue usando la tabla, que ya tiene esos estados.
+  const movil = useIsMobile()
+  if (movil && hayFilas && !isPending && !isError && !showOfflineMessage && !footerRow && !insideSubRow)
+    return (
+      <div data-slot="tarjetas-tabla" className="flex flex-col gap-3">
+        {table.getRowModel().rows.map((row) => {
+          const celdas = row.getVisibleCells()
+          const seleccion = celdas.find((c) => c.column.id === "select")
+          const acciones = celdas.find((c) => isActionsColumn(c.column.id))
+          const datos = celdas.filter(
+            (c) => c !== seleccion && c !== acciones && c.column.columnDef.meta?.tarjeta !== "oculta",
+          )
+          const titulo = datos.find((c) => c.column.columnDef.meta?.tarjeta === "titulo") ?? datos[0]
+          const resto = datos.filter((c) => c !== titulo)
+          const muted = isRowMuted?.(row) ?? false
+          const subRow = renderSubRow?.(row)
+          return (
+            <article
+              key={row.id}
+              data-state={row.getIsSelected() ? "selected" : undefined}
+              className={cn(
+                "rounded-lg border border-border bg-card p-3 text-sm data-[state=selected]:border-primary-stroke data-[state=selected]:bg-primary-22",
+                isRowHighlighted?.(row) && "border-blue-stroke bg-blue-22",
+                muted && "text-muted-foreground [&_*]:text-muted-foreground!",
+              )}
+            >
+              <div className="flex items-start gap-3">
+                {seleccion ? <div className="pt-0.5">{flexRender(seleccion.column.columnDef.cell, seleccion.getContext())}</div> : null}
+                {titulo ? (
+                  <div className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
+                    {flexRender(titulo.column.columnDef.cell, titulo.getContext())}
+                  </div>
+                ) : null}
+              </div>
+              {resto.length > 0 ? (
+                <dl className="mt-2 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-3 gap-y-1.5">
+                  {resto.map((c) => (
+                    <Fragment key={c.id}>
+                      <dt className="text-muted-foreground">{c.column.columnDef.meta?.label ?? c.column.id}</dt>
+                      <dd className="min-w-0 text-left [overflow-wrap:anywhere] [&_*]:justify-start [&_*]:text-left">{flexRender(c.column.columnDef.cell, c.getContext())}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              ) : null}
+              {subRow ? <div className="mt-2">{subRow}</div> : null}
+              {acciones ? (
+                <div className={cn("mt-3 flex flex-wrap justify-end gap-1 border-t border-border pt-2", ACTIONS_BUTTON_HOVER_CLASS)}>
+                  {flexRender(acciones.column.columnDef.cell, acciones.getContext())}
+                </div>
+              ) : null}
+            </article>
+          )
+        })}
+      </div>
+    )
+
   return (
     // El borde, el radio y el scroll horizontal los pone el contenedor propio
     // de `Table`; acá no se envuelve en otro scroller para no anidar dos.
@@ -334,8 +403,10 @@ export function DataTable({
         <TableBody>
           {showOfflineMessage ? (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columnCount} className="whitespace-normal">
-                <OfflineDataMessage />
+              <TableCell colSpan={columnCount} className="p-0 whitespace-normal">
+                <div className={MENSAJE_VISIBLE} style={estiloMensaje}>
+                  <OfflineDataMessage />
+                </div>
               </TableCell>
             </TableRow>
           ) : isPending ? (
@@ -357,11 +428,13 @@ export function DataTable({
             ))
           ) : isError ? (
             <TableRow>
-              <TableCell colSpan={columnCount} className="h-24 text-center">
-                {errorMessage}{" "}
-                <Button size="sm" variant="link" onClick={onRetry}>
-                  Reintentar
-                </Button>
+              <TableCell colSpan={columnCount} className="h-24 p-0 text-center">
+                <div className={MENSAJE_VISIBLE} style={estiloMensaje}>
+                  {errorMessage}{" "}
+                  <Button size="sm" variant="link" onClick={onRetry}>
+                    Reintentar
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ) : table.getRowModel().rows.length ? (
@@ -405,7 +478,15 @@ export function DataTable({
                             )}
                             style={growCellStyle(cell.column.id)}
                           >
-                            <div className={cn(isActions ? overlayClass(active) : muted && "opacity-50")}>
+                            <div
+                              className={cn(
+                                isActions
+                                  ? overlayClass(active)
+                                  : // Inactiva: todo el texto en el gris secundario (6,4:1), sin opacidad. Al 50 % el
+                                    // texto quedaba en 2,7:1 y los datos grises en 2,2:1, bajo el mínimo (WCAG AA 4,5:1).
+                                    muted && "text-muted-foreground [&_*]:text-muted-foreground!",
+                              )}
+                            >
                               {flexRender(cell.column.columnDef.cell, cell.getContext())}
                             </div>
                           </TableCell>
@@ -436,8 +517,10 @@ export function DataTable({
             })
           ) : (
             <TableRow>
-              <TableCell colSpan={columnCount} className="h-24 text-center">
-                {emptyMessage}
+              <TableCell colSpan={columnCount} className="h-24 p-0 text-center">
+                <div className={MENSAJE_VISIBLE} style={estiloMensaje}>
+                  {emptyMessage}
+                </div>
               </TableCell>
             </TableRow>
           )}

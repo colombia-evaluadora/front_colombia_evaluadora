@@ -1,8 +1,8 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { PendingCreations } from "@/features/planeador/components/pending-creations"
 
-import { PrepareOfflineButton } from "@/components/offline/prepare-offline-dialog"
 import { PlanillasAuxiliaresButton } from "@/features/planeador/components/dialogs/dialog-planillas-auxiliares"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { Button } from "@/components/ui/button"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import {
@@ -149,16 +149,8 @@ function PlaneadorUnidadesPageContent() {
     // Alto completo desde `md`: ver el comentario en `planeador-page.tsx`.
     <TableScreen className="md:h-[calc(100dvh-4.5rem)] md:min-h-[40rem] md:flex-none">
       <TableScreenHeader>
-        <TableScreenTitle
-          action={
-            <div className="flex items-center gap-2">
-              <PlanillasAuxiliaresButton />
-              <PrepareOfflineButton />
-            </div>
-          }
-        >
-          Planeador
-        </TableScreenTitle>
+        {/* Planillas auxiliares y Preparar sin conexión van en la barra de acciones, no en el título (CLAUDE.md §13). */}
+        <TableScreenTitle>Planeador</TableScreenTitle>
 
         <PlaneadorTabs />
 
@@ -173,6 +165,17 @@ function PlaneadorUnidadesPageContent() {
             rotuloUnidad={rotuloUnidad}
           />
           <TableScreenActions>
+            {/* Secundarias primero (en celular, en el ⋮ «Más acciones») y el primario al final. */}
+            <AccionesSecundarias>
+              <PlanillasAuxiliaresButton />
+              <DialogExportUnidades
+                label={exportarLabel}
+                rotuloPlural={tabLabelPlural}
+                filters={exportFilters}
+                rotulos={rotulosExport}
+                disabled={filtered.length === 0}
+              />
+            </AccionesSecundarias>
             {/* Rótulo de hasta 400 caracteres: sin `min-w-0` + tope estiraba la barra fuera de pantalla. */}
             {puedeCrear && (
               <Button
@@ -195,13 +198,6 @@ function PlaneadorUnidadesPageContent() {
                 <span className="truncate">Agregar {tabLabel}</span>
               </Button>
             )}
-            <DialogExportUnidades
-              label={exportarLabel}
-              rotuloPlural={tabLabelPlural}
-              filters={exportFilters}
-              rotulos={rotulosExport}
-              disabled={filtered.length === 0}
-            />
           </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>

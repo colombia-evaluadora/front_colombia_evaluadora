@@ -1,18 +1,11 @@
 import { useRef, useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 
-import { PrepareOfflineButton } from "@/components/offline/prepare-offline-dialog"
 import { Button } from "@/components/ui/button"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { LoadingLabel } from "@/components/offline/loading-label"
 import {
   Select,
@@ -23,16 +16,16 @@ import {
 } from "@/components/ui/select"
 import {
   TableScreen,
+  TableScreenActions,
   TableScreenBody,
   TableScreenHeader,
   TableScreenTitle,
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import {
-  DotsThreeIcon,
+  CheckIcon,
   InboxIcon,
   WarningCircleIcon,
-  MagnifyingGlassIcon,
   PlusCircleIcon,
   SpinnerIcon,
 } from "@/components/ui/icons"
@@ -95,6 +88,7 @@ type VerPorOption = AgrupacionPlanillaKey
  */
 export function PlaneadorPlanillaPage() {
   const { puedeCrear, puedeEditar } = usePlaneadorSoloLectura()
+  const navigate = useNavigate()
   const [verPor, setVerPor] = useState<VerPorOption>("actividad")
   const [buscar, setBuscar] = useState("")
   const [filtro, setFiltro] = useState<FiltroPlanillaValue | null>(null)
@@ -194,81 +188,10 @@ export function PlaneadorPlanillaPage() {
     <NoticeProvider>
       <TableScreen>
         <TableScreenHeader>
+          {/* «← Planeador» es la miga del título (regla de UI: el regreso no va como botón en la barra). */}
           <TableScreenTitle
-            action={
-              columnaEnBulk ? (
-                puedeEditar &&
-                estadoGuardarBulk && (
-                  <Button
-                    color="primary"
-                    size="sm"
-                    variant="fill"
-                    disabled={estadoGuardarBulk.disabled || estadoGuardarBulk.guardando || soloEnLinea.disabled}
-                    title={soloEnLinea.tooltip ?? undefined}
-                    onClick={() => guardarBulkRef.current?.()}
-                  >
-                    {estadoGuardarBulk.guardando && (
-                      <SpinnerIcon className="animate-spin" data-icon="inline-start" />
-                    )}
-                    Guardar
-                  </Button>
-                )
-              ) : (
-              <div className="flex gap-2">
-                <PrepareOfflineButton />
-                {puedeEditar && cambios.size > 0 && (
-                  <Button
-                    color="primary"
-                    size="sm"
-                    variant="fill"
-                    disabled={soloEnLinea.disabled}
-                    title={soloEnLinea.tooltip ?? undefined}
-                    onClick={solicitud.pedirConfirmacion}
-                  >
-                    Guardar
-                  </Button>
-                )}
-              <div className="flex gap-0">
-                {puedeCrear && (
-                  <Button
-                    color="primary"
-                    size="sm"
-                    variant="fill"
-                    aria-label={`Nueva ${rotuloEnMinuscula(rotulo)}`}
-                    nativeButton={false}
-                    className="rounded-r-none border-r-0"
-                    render={<Link to={paths.app.planeadorActividadCrear.getHref()} />}
-                  >
-                    <PlusCircleIcon data-icon="inline-start" />
-                    Nueva {rotuloEnMinuscula(rotulo)}
-                  </Button>
-                )}
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        color="primary"
-                        size="sm"
-                        variant="fill"
-                        aria-label="Más opciones"
-                        className={puedeCrear ? "rounded-l-none" : undefined}
-                      />
-                    }
-                  >
-                    <DotsThreeIcon />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem render={<Link to={paths.app.planeadorActividades.getHref()} />}>
-                      Planeador
-                    </DropdownMenuItem>
-                    <DropdownMenuItem disabled>Exportar todo</DropdownMenuItem>
-                    <DropdownMenuItem disabled>Importar</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-              </div>
-              )
-            }
+            ruta="Planeador"
+            onVolver={() => navigate({ to: paths.app.planeadorActividades.getHref() })}
           >
             Planilla de calificación
           </TableScreenTitle>
@@ -289,45 +212,89 @@ export function PlaneadorPlanillaPage() {
             className="mx-(--screen-spacing) mt-4"
           />
 
+          {/* Contexto de la planilla (como Sede/Año/Jornada en Informes): sin él no hay nada que mostrar. */}
+          <div className="flex flex-wrap items-end gap-4 px-(--screen-spacing) pt-4">
+            <Field variant="outlined" className="w-full sm:w-48">
+              <FieldLabel>Ver por</FieldLabel>
+              <Select value={verPor} onValueChange={(v) => v && setVerPor(v as VerPorOption)}>
+                <SelectTrigger>
+                  <SelectValue>
+                    {(v) => opcionesVerPor.find((o) => o.key === v)?.label ?? rotulo}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {opcionesVerPor.map((option) => (
+                    <SelectItem key={option.key} value={option.key}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field variant="outlined" className="w-full sm:w-[28rem]">
+              <FieldLabel>Filtro</FieldLabel>
+              <FiltroPlanillaCascada value={filtro} onChange={cambiarFiltro} />
+            </Field>
+          </div>
+
+          {/* Buscador común a la izquierda y acciones al final (CLAUDE.md §13): Guardar (solo con cambios) con
+              borde y «Nueva actividad», el primario, al final. Con una columna en edición masiva, Guardar es la
+              única acción y va como primario. */}
           <TableScreenToolbar>
-            <div className="grid flex-1 gap-4 sm:grid-cols-3">
-              <Field variant="outlined">
-                <FieldLabel>Ver por</FieldLabel>
-                <Select value={verPor} onValueChange={(v) => v && setVerPor(v as VerPorOption)}>
-                  <SelectTrigger>
-                    <SelectValue>
-                      {(v) => opcionesVerPor.find((o) => o.key === v)?.label ?? rotulo}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {opcionesVerPor.map((option) => (
-                      <SelectItem key={option.key} value={option.key}>
-                        {option.label}
-                      </SelectItem>
+            <SearchQueryBar
+              id="buscar-planilla"
+              label={verPor === "unidad" ? "Buscar por unidad" : `Buscar por ${rotuloEnMinuscula(rotulo)}`}
+              placeholder={verPor === "unidad" ? "Buscar unidad" : `Buscar ${rotuloEnMinuscula(rotulo)}`}
+              value={buscar}
+              onValueChange={setBuscar}
+              onClearAll={() => setBuscar("")}
+              activeFilterCount={0}
+            />
+            <TableScreenActions>
+              {puedeEditar &&
+                (columnaEnBulk
+                  ? estadoGuardarBulk && (
+                    <Button
+                      color="primary"
+                      size="sm"
+                      variant="fill"
+                      disabled={estadoGuardarBulk.disabled || estadoGuardarBulk.guardando || soloEnLinea.disabled}
+                      title={soloEnLinea.tooltip ?? undefined}
+                      onClick={() => guardarBulkRef.current?.()}
+                    >
+                      {estadoGuardarBulk.guardando && (
+                        <SpinnerIcon className="animate-spin" data-icon="inline-start" />
+                      )}
+                      Guardar
+                    </Button>
+                    )
+                  : cambios.size > 0 && (
+                    <Button
+                      color="neutral"
+                      size="sm"
+                      variant="outline"
+                      disabled={soloEnLinea.disabled}
+                      title={soloEnLinea.tooltip ?? undefined}
+                      onClick={solicitud.pedirConfirmacion}
+                    >
+                      <CheckIcon data-icon="inline-start" />
+                      Guardar
+                    </Button>
                     ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field variant="outlined">
-                <FieldLabel htmlFor="buscar-planilla">Buscar</FieldLabel>
-                <div className="relative">
-                  <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="buscar-planilla"
-                    placeholder={verPor === "unidad" ? "Buscar unidad" : `Buscar ${rotuloEnMinuscula(rotulo)}`}
-                    value={buscar}
-                    onChange={(e) => setBuscar(e.target.value)}
-                    className="pl-9"
-                  />
-                </div>
-              </Field>
-
-              <Field variant="outlined">
-                <FieldLabel>Filtro</FieldLabel>
-                <FiltroPlanillaCascada value={filtro} onChange={cambiarFiltro} />
-              </Field>
-            </div>
+              {!columnaEnBulk && puedeCrear && (
+                <Button
+                  color="primary"
+                  size="sm"
+                  variant="fill"
+                  nativeButton={false}
+                  render={<Link to={paths.app.planeadorActividadCrear.getHref()} />}
+                >
+                  <PlusCircleIcon data-icon="inline-start" />
+                  Nueva {rotuloEnMinuscula(rotulo)}
+                </Button>
+              )}
+            </TableScreenActions>
           </TableScreenToolbar>
         </TableScreenHeader>
 

@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 
-import { CheckIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 
 import { useNotify } from "@/components/notice/notice-context"
 import {
@@ -90,7 +90,7 @@ export function DeleteSelectedAcademicPeriodsDialog({
           />
         }
       >
-        <CheckIcon data-icon="inline-start" />
+        <TrashIcon data-icon="inline-start" />
         <span aria-hidden="true" className="md:hidden">
           ({count})
         </span>
