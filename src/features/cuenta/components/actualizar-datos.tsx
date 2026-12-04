@@ -365,6 +365,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
             </FieldLabel>
             <div className="relative">
               <Textarea
+                kind="texto-largo"
                 id="correccion-motivo"
                 rows={3}
                 maxLength={MOTIVO_MAX}

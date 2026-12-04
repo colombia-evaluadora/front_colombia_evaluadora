@@ -348,14 +348,14 @@ export function GradesTable({
               key={estudiante.matriculaId}
               className={cn(seleccionados.has(estudiante.matriculaId) && "bg-primary/5")}
             >
-              <td className="px-4 py-3 align-top">
+              <td className="px-4 py-3 align-middle">
                 <Checkbox
                   aria-label={`Seleccionar ${estudiante.nombreCompleto}`}
                   checked={seleccionados.has(estudiante.matriculaId)}
                   onCheckedChange={() => onToggleEstudiante(estudiante.matriculaId)}
                 />
               </td>
-              <td className="px-4 py-3 align-top font-medium whitespace-nowrap">
+              <td className="px-4 py-3 align-middle font-medium whitespace-nowrap">
                 {estudiante.nombreCompleto}
               </td>
               <td className="border-l border-border p-0 text-center align-top text-muted-foreground">

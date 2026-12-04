@@ -3,8 +3,8 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { PendingCreations } from "@/features/planeador/components/pending-creations"
 
-import { PrepareOfflineButton } from "@/components/offline/prepare-offline-dialog"
 import { PlanillasAuxiliaresButton } from "@/features/planeador/components/dialogs/dialog-planillas-auxiliares"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
@@ -332,16 +332,8 @@ function PlaneadorPageContent() {
     // `min-h` es el piso para pantallas bajas (ahí sí scrollea la página). Bajo `md` todo vuelve al flujo normal.
     <TableScreen className="md:h-[calc(100dvh-4.5rem)] md:min-h-[40rem] md:flex-none">
       <TableScreenHeader>
-        <TableScreenTitle
-          action={
-            <div className="flex items-center gap-2">
-              <PlanillasAuxiliaresButton />
-              <PrepareOfflineButton />
-            </div>
-          }
-        >
-          Planeador
-        </TableScreenTitle>
+        {/* Planillas auxiliares y Preparar sin conexión van en la barra de acciones, no en el título (CLAUDE.md §13). */}
+        <TableScreenTitle>Planeador</TableScreenTitle>
         <DatosDelBadge updatedAt={miasUpdatedAt} ttl={TTL_OFFLINE.grupo} className="mx-(--screen-spacing) mt-2" />
         <PlaneadorTabs />
 
@@ -358,6 +350,14 @@ function PlaneadorPageContent() {
 
           {/* Acciones junto al buscador; "Nueva" y "…" forman un control partido (`gap-0` anula el gap de `TableScreenActions`). */}
             <TableScreenActions>
+              {/* Secundarias primero (en celular, en el ⋮ «Más acciones») y el primario al final. */}
+              <AccionesSecundarias>
+                <PlanillasAuxiliaresButton />
+                {/* El reporte filtra por el usuario del token y aún no recibe el docente: se oculta al ver a otro. */}
+                {scope.funcionario == null && (
+                  <DialogExportActividades rows={filtered} filters={exportFilters} rotulos={rotulosExport} />
+                )}
+              </AccionesSecundarias>
               <div className="flex gap-0">
                 {puedeCrear && (
                   <Button
@@ -417,15 +417,6 @@ function PlaneadorPageContent() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-              {/* Mismo diálogo que Cobertura: los filtros del rail viajan al reporte real. */}
-              {/* El reporte filtra por el usuario del token y aún no recibe el docente: se oculta al ver a otro. */}
-              {scope.funcionario == null && (
-                <DialogExportActividades
-                  rows={filtered}
-                  filters={exportFilters}
-                  rotulos={rotulosExport}
-                />
-              )}
               {/* Controlado acá: un diálogo anidado en el menú se desmonta al cerrarse el menú. */}
               <DialogImportarActividadesJson open={importarOpen} onOpenChange={setImportarOpen} />
             </TableScreenActions>

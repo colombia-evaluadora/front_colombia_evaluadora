@@ -408,20 +408,19 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 reopenedUntil={detail.reopenedUntil}
               />
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              color="neutral"
-              render={<Link to={paths.app.periodosAcademicos.getHref()} search={(prev) => prev} />}
-              nativeButton={false}
-            >
-              {readOnly ? (
-                <ArrowLeftIcon data-icon="inline-start" />
-              ) : (
+            {/* En solo lectura no hay «Volver»: el regreso es la miga «← Períodos académicos». */}
+            {!readOnly && (
+              <Button
+                size="sm"
+                variant="outline"
+                color="neutral"
+                render={<Link to={paths.app.periodosAcademicos.getHref()} search={(prev) => prev} />}
+                nativeButton={false}
+              >
                 <XIcon data-icon="inline-start" />
-              )}
-              {readOnly ? "Volver" : "Cancelar"}
-            </Button>
+                Cancelar
+              </Button>
+            )}
             {/* Reabrir solo por estado o "Ver", no sin permiso de guardado (Sección 8). */}
             {(readOnlyReason === "cerrado" || readOnlyReason === "ver") && detail && academicPeriodId != null && (
               <PeriodStateAction

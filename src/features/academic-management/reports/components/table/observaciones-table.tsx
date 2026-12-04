@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { EyeIcon, ImageIcon, PlusIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { cn } from "@/lib/utils"
 
 import type { FilaInforme } from "@/features/academic-management/reports/api/types"
@@ -69,11 +70,13 @@ export function ObservacionesTable({
             <th className="px-4 py-3 text-left align-bottom font-semibold uppercase">
               Apellidos y nombres
             </th>
-            <th className="border-l border-border px-2 py-3 text-center align-bottom font-semibold uppercase">
+            {/* Anchos fijos en PE, Actualizado y la columna de la observación: con ancho automático, al marcar un
+                período con observaciones largas la columna crecía y corría las demás. El nombre toma el resto. */}
+            <th className="w-16 border-l border-border px-2 py-3 text-center align-bottom font-semibold uppercase">
               Pe
             </th>
-            <EncabezadoUltimaActualizacion className="align-bottom" />
-            <th className="border-l border-border px-3 py-3 text-left font-semibold uppercase">
+            <EncabezadoUltimaActualizacion className="w-40 align-bottom" />
+            <th className="w-[28rem] border-l border-border px-3 py-3 text-left font-semibold uppercase">
               {columnaLabel}
             </th>
           </tr>
@@ -81,14 +84,14 @@ export function ObservacionesTable({
         <tbody className="divide-y divide-border">
           {estudiantes.map((estudiante) => (
             <tr key={estudiante.matriculaId}>
-              <td className="px-4 py-3 align-top">
+              <td className="px-4 py-3 align-middle">
                 <Checkbox
                   aria-label={`Seleccionar ${estudiante.nombreCompleto}`}
                   checked={seleccionados.has(estudiante.matriculaId)}
                   onCheckedChange={() => onToggleEstudiante(estudiante.matriculaId)}
                 />
               </td>
-              <td className="px-4 py-3 align-top font-medium whitespace-nowrap">
+              <td className="px-4 py-3 align-middle font-medium whitespace-nowrap">
                 {estudiante.nombreCompleto}
               </td>
               <td className="border-l border-border p-0 text-center align-top text-muted-foreground">
@@ -124,33 +127,10 @@ export function ObservacionesTable({
               <td className="border-l border-border p-0 align-top">
                 <div className="flex flex-col divide-y divide-border">
                   {estudiante.filas.map((fila) => (
-                    <div key={fila.periodoId} className={cn(SUBFILA_CLASS, "max-w-md gap-1.5 px-3")}>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              color={fila.observacion ? "primary" : "neutral"}
-                              size="icon-xs"
-                              className="shrink-0"
-                              aria-label={
-                                fila.observacion
-                                  ? `Ver observación de ${estudiante.nombreCompleto}`
-                                  : `Agregar observación de ${estudiante.nombreCompleto}`
-                              }
-                              onClick={() => onAbrirObservacion(fila)}
-                            />
-                          }
-                        >
-                          {fila.observacion ? <EyeIcon /> : <PlusIcon />}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {fila.observacion ? "Ver observación" : "Sin observación"}
-                        </TooltipContent>
-                      </Tooltip>
+                    <div key={fila.periodoId} className={cn(SUBFILA_CLASS, "gap-1.5 px-3")}>
                       <button
                         type="button"
-                        className="min-w-0 flex-1 truncate text-left hover:underline"
+                        className="min-w-0 max-w-[17rem] flex-1 truncate text-left hover:underline"
                         onClick={() => onAbrirObservacion(fila)}
                         title={fila.observacion ?? undefined}
                       >
@@ -207,6 +187,31 @@ export function ObservacionesTable({
                           </TooltipContent>
                         </Tooltip>
                       )}
+                      {/* Ver o agregar observación: al final de la fila, tamaño estándar de botón de solo ícono (CLAUDE.md §13). */}
+                      <span className={cn("ml-auto shrink-0", ACTIONS_BUTTON_HOVER_CLASS)}>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                color="neutral"
+                                size="icon-sm"
+                                aria-label={
+                                  fila.observacion
+                                    ? `Ver observación de ${estudiante.nombreCompleto}`
+                                    : `Agregar observación de ${estudiante.nombreCompleto}`
+                                }
+                                onClick={() => onAbrirObservacion(fila)}
+                              />
+                            }
+                          >
+                            {fila.observacion ? <EyeIcon /> : <PlusIcon />}
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {fila.observacion ? "Ver observación" : "Sin observación"}
+                          </TooltipContent>
+                        </Tooltip>
+                      </span>
                     </div>
                   ))}
                 </div>

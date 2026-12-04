@@ -30,7 +30,6 @@ import {
   type PrepareFreshness,
   uniqueAsignaturas,
 } from "@/components/offline/prepare-offline-plan"
-import { OnlineOnlyTooltip } from "@/components/offline/online-only-tooltip"
 import { StorageStatusCard } from "@/components/offline/storage-status-card"
 import { vaultStore } from "@/lib/offline/vault"
 import { PinSetupCard } from "@/components/offline/pin-setup-card"
@@ -590,33 +589,5 @@ export function PrepareOfflineDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/**
- * "Preparar sin conexión" en el header de Planeador y Asistencia (mismo
- * diálogo que el menú de la cuenta). Sin red queda deshabilitado con el
- * tooltip estándar.
- */
-export function PrepareOfflineButton() {
-  const [open, setOpen] = useState(false)
-  const onlineOnly = useOnlineOnly()
-  return (
-    <>
-      <OnlineOnlyTooltip tooltip={onlineOnly.tooltip}>
-        <Button
-          variant="outline"
-          color="primary"
-          size="sm"
-          className="shrink-0"
-          disabled={onlineOnly.disabled}
-          onClick={() => setOpen(true)}
-        >
-          <CloudOffIcon data-icon="inline-start" />
-          Preparar sin conexión
-        </Button>
-      </OnlineOnlyTooltip>
-      <PrepareOfflineDialog open={open} onOpenChange={setOpen} />
-    </>
   )
 }

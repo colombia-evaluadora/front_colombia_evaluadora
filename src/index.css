@@ -84,12 +84,12 @@
   --accent: #99b928;
   --accent-foreground: #192400;
   --muted: #d6dbe5;
-  --muted-foreground: #666e7a;
+  --muted-foreground: #595f6a;
 
   /* ---------- COLORES ------------------------------ */
-  --red: #cd4b57;
+  --red: #c4434f;
   --red-foreground: #fff8f7;
-  --green: #1F9254;
+  --green: #187f47;
   --green-foreground: #ffffff;
   --yellow: #EABE4A;
   --yellow-foreground: #1e1400;
@@ -134,9 +134,9 @@
   --secondary-stroke: #6182004d;
   --muted-stroke: #d6dbe54d;
   --blue-stroke: #0079b54d;
-  --red-stroke: #cd4b574d;
+  --red-stroke: #c4434f4d;
   --yellow-stroke: #EABE4A4d;
-  --green-stroke: #1F92544d;
+  --green-stroke: #187f474d;
   --purple-stroke: #7a3ec84d;
   --orange-stroke: #e2620e4d;
   --navy-stroke: #0b38794d;
@@ -147,9 +147,9 @@
   --secondary-22: #61820014;
   --muted-22: #d6dbe547;
   --blue-22: #0079b514;
-  --red-22: #cd4b571a;
+  --red-22: #c4434f1a;
   --yellow-22: #EABE4A47;
-  --green-22: #1f92541a;
+  --green-22: #187f471a;
   --purple-22: #7a3ec814;
   --orange-22: #e2620e1a;
   --navy-22: #0b387914;
@@ -172,7 +172,7 @@
   --accent: #a8c64e;
   --accent-foreground: #111a00;
   --muted: #424752;
-  --muted-foreground: #99a3b2;
+  --muted-foreground: #afb7c3;
 
   /* ---------- COLORES ------------------------------ */
   --red: #ff6568;
@@ -263,12 +263,12 @@
   --accent: #f19f93;
   --accent-foreground: #4c110d;
   --muted: #dbd1d1;
-  --muted-foreground: #756161;
+  --muted-foreground: #685656;
 
   /* ---------- COLORES ------------------------------ */
   --red: #A30D11;
   --red-foreground: #ffffff;
-  --green: #1F9254;
+  --green: #187f47;
   --green-foreground: #ffffff;
   --yellow: #EABE4A;
   --yellow-foreground: #1e1400;
@@ -312,7 +312,7 @@
   --blue-stroke: #0079b54d;
   --red-stroke: #A30D114d;
   --yellow-stroke: #EABE4A4d;
-  --green-stroke: #1F92544d;
+  --green-stroke: #187f474d;
   --purple-stroke: #7a3ec84d;
   --orange-stroke: #CD62004d;
   --navy-stroke: #650b144d;
@@ -325,7 +325,7 @@
   --blue-22: #0079b514;
   --red-22: #A30D1114;
   --yellow-22: #EABE4A47;
-  --green-22: #1F925414;
+  --green-22: #187f4714;
   --purple-22: #7a3ec814;
   --orange-22: #CD620014;
   --navy-22: #650b1414;
@@ -348,7 +348,7 @@
   --accent: #eb8376;
   --accent-foreground: #1e0403;
   --muted: #473d3d;
-  --muted-foreground: #a89494;
+  --muted-foreground: #b9a9a9;
 
   /* ---------- COLORES ------------------------------ */
   --red: #ff6568;

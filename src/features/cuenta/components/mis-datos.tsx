@@ -248,6 +248,7 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
             <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(intento && errorTelefono) || undefined}>
               <FieldLabel htmlFor="contacto-telefono">Teléfono</FieldLabel>
               <Input
+                kind="telefono"
                 id="contacto-telefono"
                 size="sm"
                 inputMode="numeric"
@@ -259,7 +260,7 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
             </Field>
             <Field variant="outlined" className="gap-1.5">
               <FieldLabel htmlFor="contacto-direccion">Dirección</FieldLabel>
-              <Input id="contacto-direccion" size="sm" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+              <Input kind="direccion" id="contacto-direccion" size="sm" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
               <CharacterCounter value={direccion} max={DIRECCION_MAX} className="self-end" />
             </Field>
           </div>
@@ -334,7 +335,8 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             <FieldLabel htmlFor="correo-nuevo">
               Correo nuevo<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input kind="correo"
+            <Input
+              kind="correo"
               id="correo-nuevo"
               size="sm"
               type="email"

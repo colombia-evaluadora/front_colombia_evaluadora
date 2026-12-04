@@ -62,7 +62,7 @@ export function createAdministradoresColumns({
       accessorKey: "correo",
       meta: { label: "Correo" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Correo" />,
-      cell: ({ row }) => <span className="break-all text-muted-foreground">{row.original.correo}</span>,
+      cell: ({ row }) => <span className="break-all">{row.original.correo}</span>,
     },
     {
       id: "dependencia",
