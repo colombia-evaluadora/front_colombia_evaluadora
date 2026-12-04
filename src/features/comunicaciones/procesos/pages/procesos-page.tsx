@@ -42,6 +42,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { paths } from "@/config/paths"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos/components/dialogos"
+import { DialogoSuspender } from "@/features/comunicaciones/procesos/components/dialogo-suspender"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import {
   ESTADO_POSTULACION_LABEL,
@@ -108,8 +109,8 @@ const ETAPAS = Object.keys(ETAPA_LABEL) as Etapa[]
 
 /**
  * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. El menú ⁞ (M.4.LIS.1a) deshabilita,
- * con el motivo al lado, lo que no corresponde a la etapa. Suspender y anular son por elección en el backend
- * (`/elecciones/:id/suspender|anular`), así que desde la fila llevan al detalle, donde se elige cuál.
+ * con el motivo al lado, lo que no corresponde a la etapa. Suspender abre su diálogo (M.4.LIS.3), que elige la
+ * elección; reanudar y anular, por elección en el backend, todavía llevan al detalle.
  */
 function ListaProcesos() {
   const lista = useProcesosQuery()
@@ -141,6 +142,7 @@ function ListaProcesos() {
   const limpiar = () => filtrar(() => { setTexto(""); setEstado(""); setEtapa("") })
   const detalle = (id: number) => navigate({ to: paths.app.comunicacionesProcesoDetalle.getHref(id) })
   const [publicando, setPublicando] = useState<number | null>(null)
+  const [suspendiendo, setSuspendiendo] = useState<number | null>(null)
   const publicar = (p: ProcesoFila) => setPublicando(p.id)
   if (lista.isPending) return <Spinner />
   if (lista.isError) return <p className="text-sm text-red">{getErrorMessage(lista.error)}</p>
@@ -231,7 +233,7 @@ function ListaProcesos() {
                       <MenuItem icono={PencilIcon} disabled={!preparacion} nota="Solo en Preparación" onClick={() => setModificar(p.id)}>Modificar</MenuItem>
                       <MenuItem icono={TrashIcon} destructivo disabled={!preparacion} nota="Solo en Preparación" onClick={() => setEliminar(p)}>Eliminar</MenuItem>
                       <MenuItem icono={PaperPlaneTiltIcon} disabled={!preparacion || accion.isPending} nota={p.publicado ? "Ya publicada" : undefined} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>
-                      <MenuItem icono={PauseCircleIcon} disabled={!enCurso} onClick={() => detalle(p.id)}>Suspender</MenuItem>
+                      <MenuItem icono={PauseCircleIcon} disabled={!enCurso} onClick={() => setSuspendiendo(p.id)}>Suspender</MenuItem>
                       <MenuItem icono={PlayCircleIcon} disabled={!(p.gestiona && p.suspendida)} nota="Solo si está suspendida" onClick={() => detalle(p.id)}>Reanudar</MenuItem>
                       <MenuItem icono={ProhibitIcon} destructivo disabled={!enCurso} onClick={() => detalle(p.id)}>Anular</MenuItem>
                       <MenuItem icono={FileTextIcon} disabled={!conActa} nota="Hasta formalizar" onClick={() => detalle(p.id)}>Ver acta</MenuItem>
@@ -244,6 +246,7 @@ function ListaProcesos() {
         </TableBody>
       </Table>
       {paginacion}
+      {suspendiendo && <DialogoSuspender procesoId={suspendiendo} onCerrar={() => setSuspendiendo(null)} onHecho={() => { setSuspendiendo(null); notify("Elección suspendida.") }} />}
       {publicando && <DialogoPublicar id={publicando} onCerrar={() => setPublicando(null)} onHecho={() => setPublicando(null)} />}
       {modificar && <ModificarProceso id={modificar} onCerrar={() => setModificar(null)} onHecho={(m) => { setModificar(null); notify(m) }} />}
       {eliminar && (
