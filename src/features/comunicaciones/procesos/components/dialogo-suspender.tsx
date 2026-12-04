@@ -22,10 +22,10 @@ const esSuspendible = (e: EleccionProceso) => e.condicion === "NORMAL" && (e.eta
 
 const schema = z.object({
   eleccion: z.number().min(1, required("La elección", { femenino: true })),
-  motivo: z.string().trim().min(1, required("El motivo")).max(500, maxLength(500, "El motivo")),
+  motivo: z.string().trim().min(1, "Escriba el motivo de la suspensión.").max(500, maxLength(500, "El motivo")),
   soporte: z
     .custom<File | null>()
-    .refine((f) => f != null, required("El soporte"))
+    .refine((f) => f != null, "Adjunte el soporte de la suspensión.")
     .refine((f) => f == null || EXTENSIONES.includes(f.name.split(".").pop()?.toLowerCase() ?? ""), invalidFileType("PDF, DOC, DOCX, JPG o PNG"))
     .refine((f) => f == null || f.size <= MAX_MB * 1024 * 1024, fileTooLarge(MAX_MB)),
 })
