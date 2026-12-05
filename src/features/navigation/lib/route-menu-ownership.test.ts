@@ -8,6 +8,8 @@ import { canAccessPath } from "@/features/navigation/lib/route-access"
  * nueva sin dueño hace fallar este test (y el guard la bloquearía).
  */
 const MENU = {
+  // Inicio: un ítem de menú como cualquier vista (Administración, Regla 40); lo normal es que todos los roles lo tengan.
+  inicio: "/app/inicio",
   inscritos: "/app/cobertura/inscritos",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
@@ -73,6 +75,10 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/sincronizar": ALWAYS,
   "/app/mis-dispositivos": ALWAYS,
   "/app/mi-cuenta": ALWAYS,
+  "/app/inicio": MENU.inicio,
+  "/app/inicio/desglose/$codigo": MENU.inicio,
+  "/app/inicio/desglose/$codigo/estudiantes": MENU.inicio,
+  "/app/inicio/consulta-acudientes": MENU.inicio,
 
   // Sin ítem de menú: bloqueada para todos.
   "/app/cobertura/reserva-de-cupo": NONE,

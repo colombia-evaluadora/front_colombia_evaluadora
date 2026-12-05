@@ -1,0 +1,286 @@
+# Inicio — contrato propuesto para el back
+
+Propuesta del front para la vista **Inicio** (módulo H, 150 pantallas). El front se construye contra mocks de MSW (`src/mocks/db/inicio`, `src/mocks/handlers/inicio.ts`), que ya cumplen este contrato. El back puede cambiar nombres y formas: si lo hace, se ajusta el archivo de query del front (`src/features/inicio/api/query`) y su mock.
+
+Fuentes:
+- Administración del Sistema, Sección 4.5 «Vista Inicio» y Reglas 40 a 52.
+- Guía de Diseño UX, Sección 23 «Pantallas del Inicio» y Sección 24 (desgloses `H.1.IND.*` y configuración `H.1.IND.CNF.*` / `H.1.CMP.*`).
+- Secciones «Tarjetas del Inicio» de cada informe: Cobertura 5.7, Establecimiento 6.7, Comunicaciones 7.2, Gestión Académica 9.1, Gestión Estudiantil 11.1 y Evaluación del Desempeño 13.1.
+
+## Idea general
+
+El Inicio **no calcula nada propio**: cada tarjeta resume una vista que ya existe y lleva a ella con el filtro aplicado (Regla 40). El catálogo de tarjetas de cada rol lo compone el Superadministrador en *Tarjetas del Inicio* (S.14, Regla 52). Por eso el front no programa 150 pantallas: dibuja **tarjetas genéricas** a partir de lo que manda el back.
+
+- Cada tarjeta trae su **patrón** (cómo se dibuja) y sus **datos**.
+- Hay seis patrones (Guía, Sección 23):
+
+  | Patrón | Contenido |
+  |---|---|
+  | 0 | Cifra con mensaje |
+  | 1 | Cifra con línea de cantidad, con anillo opcional |
+  | 2 | Cifra con tendencia y Ampliar |
+  | 3 | Cifra con barras y Ampliar |
+  | 4 | Cifra con lista y Ampliar |
+  | 5 | Cifra con mapa de calor y Ampliar |
+
+- Los permisos los resuelve el back. Una tarjeta sale solo si el rol tiene Acceso a su vista de origen y el indicador no está apagado. Con lo sensible de la Regla 1, la tarjeta no sale o trae solo conteos.
+- El alcance (sedes, jornadas, grupos, establecimientos a cargo) también lo resuelve el back, con la sesión y el perfil elegido.
+- Las cifras se calculan al abrir y con **Actualizar**. No hay sondeo (Regla 42).
+
+Convenciones (CLAUDE.md §7):
+- Prefijo `/eval-col/inicio`.
+- Respuestas en `{ rows: [...] }` con campos en snake_case.
+- Cuerpos en UPPER_SNAKE.
+- Los valores de lista salen de `GET /eval-col/select/:CATEGORIA`.
+
+## Listas de valores nuevas (TLISTA_VALOR)
+
+| Categoría | Valores (`VALOR` → nombre) | Uso |
+|---|---|---|
+| `PERIODO_INICIO` | `VIGENTE` Vigente · `ACUMULADO` Acumulado · `PE1` Primer período · `PE2` Segundo período · `PE3` Tercer período · `PE4` Cuarto período | Selector *Período del Inicio* (Regla 45) |
+| `ORDEN_AMPLIAR` | `VALOR` Valor · `NOMBRE` Nombre · `URGENCIA` Urgencia | *Ordenar por* del panel Ampliar |
+| `AGRUPACION_DESGLOSE` | `ESTABLECIMIENTO` · `OFERENTE` · `SEDE_JORNADA` · `JORNADA` · `NIVEL_ENSENANZA` · `GRADO` · `GRUPO` | *Agrupar por* del desglose |
+| `MOSTRAR_DESGLOSE` | `RESULTADO` Resultado · `EXCLUIDOS` Excluidos y sus motivos | *Mostrar* del desglose con excluidos |
+| `COMPARAR_CON` | `PE_ANTERIOR` Período de Evaluación anterior · `PA_ANTERIOR` Período Académico anterior · `MES_ANTERIOR` Mes anterior · `ANIO_ANTERIOR` Año anterior | Modal *Configurar la comparación* |
+
+Mock: `src/mocks/db/inicio/listas.ts`, servidas por el handler de `select` existente.
+
+---
+
+## 1. Contexto del Inicio (cabecera)
+
+`GET /eval-col/inicio/contexto`
+
+Saludo, rol y filtros que la persona puede usar. Cada filtro trae solo las opciones de su alcance; si no aplica al rol, va en `null` y el front no lo dibuja (tabla *Filtros de la cabecera*, Sección 4.5).
+
+```jsonc
+{ "rows": [{
+  "nombre": "Camila",
+  "rol": "Administrador del establecimiento",
+  "designaciones": ["rector evaluador"],          // funciones de Evaluación del Desempeño y Responsable de grupo «7°A»
+  "ambito": "IE Central",                          // «Secretaría de Educación», «Toda la instalación», «Sede Principal · Mañana»
+  "entorno_prueba": false,                         // H.1.ADM.1k
+  "filtros": {
+    "establecimiento": null,                       // [{ id, nombre }] solo con más de uno; valor inicial «Todos» / «Todos a cargo»
+    "sede": [{ "id": 1, "nombre": "Sede Principal" }],
+    "jornada": [{ "id": 1, "nombre": "Mañana" }],
+    "nivel_educativo": [{ "id": 3, "nombre": "Básica secundaria" }],
+    "grado_grupo": null,                           // [{ id, nombre }]
+    "periodo": true                                 // siempre; opciones de PERIODO_INICIO
+  },
+  "puede_personalizar": true,
+  "configuracion_inicio": null                     // ATE/STE: { indicadores_apagados: "EDITAR" | "CONSULTAR", corte: "EDITAR" | "CONSULTAR" }
+}] }
+```
+
+## 2. Tarjetas del Inicio
+
+`POST /eval-col/inicio/tarjetas`
+
+```jsonc
+// cuerpo: los filtros de la cabecera (null = Todos/Todas)
+{ "ESTABLECIMIENTO": null, "SEDE": null, "JORNADA": null, "NIVEL_EDUCATIVO": null, "GRADO_GRUPO": null, "PERIODO": "VIGENTE" }
+```
+
+```jsonc
+{ "rows": [{
+  "calculado_en": "2026-12-04T08:15:00-05:00",    // tooltip de Actualizar
+  "sin_resultados_filtros": false,                // H.1.ADM.1h: «No hay datos para los filtros aplicados.»
+  "atencion": [ /* Tarjeta, en el orden de la persona; vacío = «Todo al día» (H.1.ADM.1g) */ ],
+  "indicadores": [ /* Tarjeta, solo las visibles, en el orden de la persona */ ],
+  "accesos_directos": null,                       // H.1.GES.1b: [{ vista, ruta, permiso: "Acceso" }] para un rol sin tarjetas
+  "hay_tarjetas_nuevas": true                     // punto del botón Personalizar (Regla 50)
+}] }
+```
+
+### Tarjeta
+
+```jsonc
+{
+  "codigo": "GE_RIESGO_EXTRAEDAD",                // estable: lo usan Personalizar, Ampliar, desglose y configuración
+  "titulo": "Riesgo de extraedad intervenido antes de materializarse",
+  "patron": "CIFRA_LINEA",                         // CIFRA | CIFRA_LINEA | CIFRA_TENDENCIA | CIFRA_BARRAS | CIFRA_LISTA | CIFRA_MAPA_CALOR
+  "ficha": { "que_mide": "…", "como_se_lee": "…", "como_se_calcula": "…" },   // ⓘ; null en las de pendientes
+  "ver": { "ruta": "/app/inicio/desglose/GE_RIESGO_EXTRAEDAD", "destino": "Desglose del indicador", "filtros": { } }, // null si no lleva (Horas efectivas)
+  "ampliar": false,
+  "engranaje": null,                              // { tipo: "INDICADOR" | "COMPARACION", modo: "EDITAR" | "CONSULTAR" }
+  "linea_grupo": null,                            // «Grupo 7°A» (Responsable de grupo)
+  "estado": "CON_DATOS",                          // CON_DATOS | SIN_DATOS_PERIODO | SIN_CASOS | FALTA_INSUMO
+  "estado_mensaje": null,                         // «Falta cargar la matrícula contratada del SIMAT» (H.1.ATE.1f)
+  "estado_accion": null,                          // { texto: "Cargar matrícula del SIMAT", ruta } solo para quien puede
+  "aviso_periodo": null,                          // «1 período académico no tiene un Segundo período y no se incluye.» (⚠, H.1.ADM.1j)
+  "aviso_escalas": false,                         // «Escalas distintas: agrupado por tipo» (H.1.ADM.1c)
+  "marca": null,                                  // «Plazo distinto del de la entidad territorial»
+  "cifras": [{                                    // una; dos en «Establecimientos y funcionarios activos»
+    "valor": 88.6, "unidad": "PORCENTAJE",        // PORCENTAJE | CANTIDAD | RANGO | DIAS
+    "texto": null,                                // para RANGO: «5 a 29»
+    "estilo": "GRANDE",                           // GRANDE | ANILLO
+    "mensaje": "intervenidos con plan 62 de 70 estudiantes con riesgo exigible"
+  }],
+  "variacion": null,                              // { valor: -12, porcentaje: null, mostrar_como: "CANTIDAD", lectura: "MAYOR_PEOR", base: "PA_ANTERIOR", texto: "12 menos que en el período académico anterior" }
+  "nivel": {                                      // null sin umbrales (Regla 47)
+    "rotulo": "Nivel de intervención", "valor": "MEDIO",   // BAJO | MEDIO | ALTO
+    "lectura": "MAYOR_MEJOR",                     // MAYOR_MEJOR | MAYOR_PEOR | SIN_JUICIO
+    "texto_lectura": "Alto = mejor intervención oportuna",
+    "umbral_medio": 70, "umbral_alto": 90
+  },
+  "grafica": null,                                // ver abajo
+  "lista": null                                   // ver abajo
+}
+```
+
+### Gráfica
+
+```jsonc
+{
+  "tipo": "BARRAS",                               // BARRAS | BARRAS_APILADAS | LINEA | AREA | MAPA_CALOR
+  "titulo": "Estudiantes sin profesional a cargo",// opcional, sobre las barras
+  "series": [{ "id": "matriculados", "nombre": "Matriculados", "tono": 1, "tipo": null }],  // tono: posición; el color lo pone el front (Sección 17). tipo: "APROBATORIA" | "NO_APROBATORIA" en series de valoraciones (Regla 46: fríos y cálidos)
+  "categorias": ["Transición", "1°"],             // filas (barras) o puntos (línea) o filas del mapa
+  "columnas": null,                               // solo MAPA_CALOR: ["Preesc.", "Primaria", "Básica", "Media"]
+  "valores": [[130, 13], [127, 13]],              // [categoria][serie]; en MAPA_CALOR [fila][columna]
+  "escala_mapa": null                             // MAPA_CALOR: "RANGO" | "ASISTENCIA" (cinco tonos fijos, Sección 23) | "DESFAVORABLE" (más es peor: ausentismo, escala naranja)
+  "niveles": null                                 // opcional: nivel de cada categoría ("BAJO" | "MEDIO" | "ALTO" | null), alineado con categorias; solo si la barra es el mismo porcentaje que mide el nivel de la tarjeta (p. ej. eficiencia por sede) y hay umbrales. Cada barra toma el color de su nivel según la lectura de la tarjeta
+}
+```
+
+### Lista (patrón 4 y pendientes)
+
+```jsonc
+{ "total": 6, "items": [{ "texto": "Ana Ruiz Gómez · 6°A", "detalle": "Hace 1 día", "fecha": "2026-12-03", "ruta": null }] }
+```
+Trae a lo sumo 5 ítems; si `total > 5`, el front muestra «Mostrando 5 de M» y Ampliar.
+
+## 3. Panel Ampliar
+
+`POST /eval-col/inicio/tarjetas/:CODIGO/ampliar`. Cuerpo: los filtros de la cabecera más `ORDEN` (`VALOR` | `NOMBRE` | `URGENCIA`) y `DESC`.
+
+```jsonc
+{ "rows": [{
+  "tarjeta": { /* la misma Tarjeta, con la gráfica completa */ },
+  "tabla": {
+    "columnas": [{ "id": "sede", "rotulo": "Sede", "tipo": "TEXTO" }, { "id": "matriculados", "rotulo": "Matriculados", "tipo": "CANTIDAD", "serie": "matriculados" }, { "id": "pct", "rotulo": "%", "tipo": "PORCENTAJE" }],
+    "filas": [{ "sede": "Sede Principal", "matriculados": 1050, "pct": 36.6 }],
+    "total": { "sede": "Total", "matriculados": 2870, "pct": 100 }    // null si no se puede sumar
+  }
+}] }
+```
+
+## 4. Personalizar (Reglas 49 y 50)
+
+Preferencia por persona y por rol, guardada en la base de datos y no en la Bitácora.
+
+`GET /eval-col/inicio/personalizacion`
+
+```jsonc
+{ "rows": [
+  { "codigo": "CO_INSCRIPCIONES_PENDIENTES", "titulo": "Inscripciones Pendientes por admitir", "zona": "ATENCION", "fija": true, "visible": true, "posicion": 1, "nueva": false },
+  { "codigo": "GE_MAPEO_BAP", "titulo": "Mapeo de población con BAP", "zona": "INDICADORES", "fija": false, "visible": false, "posicion": 14, "nueva": false },
+  { "codigo": "GE_CONVIVENCIA", "titulo": "Convivencia por tipo de situación", "zona": "INDICADORES", "fija": false, "visible": false, "posicion": null, "nueva": true }
+] }
+```
+
+`PUT /eval-col/inicio/personalizacion`. Cuerpo: `{ "TARJETAS": [{ "CODIGO", "VISIBLE": "S" | "N", "POSICION" }], "DESCARTADAS": ["CODIGO"] }`.
+- Las fijas solo cambian de posición.
+- Al quitar una tarjeta, el back recuerda su posición para devolverla ahí al agregarla de nuevo.
+
+`POST /eval-col/inicio/personalizacion/restablecer` → **Restablecer**: vuelve el catálogo del rol a su orden de origen, con todo visible.
+
+## 5. Configurar indicador y comparación
+
+`GET /eval-col/inicio/indicadores/:CODIGO/configuracion`
+
+```jsonc
+{ "rows": [{
+  "titulo": "Alertas de extraedad valoradas con plan de acción",
+  "modo": "EDITAR",                              // EDITAR | CONSULTAR (Ver configuración)
+  "texto_lectura": "Alto = mejor valoración oportuna",
+  "plazo": { "rotulo": "Plazo para valorar la alerta (días hábiles)", "valor": 10, "min": 1, "max": 180, "editable": true, "nota": null }, // null si no tiene plazo; nota «Lo fija la entidad territorial»
+  "umbrales": true,                               // false: el indicador no tiene nivel
+  "umbral_medio": 70, "umbral_alto": 90           // null = sin umbrales
+}] }
+```
+
+`PUT /eval-col/inicio/indicadores/:CODIGO/configuracion`. Cuerpo: `{ "PLAZO": 10, "UMBRAL_MEDIO": 70, "UMBRAL_ALTO": 90 }`.
+- El back valida que el Medio sea menor que el Alto, y que los dos umbrales vayan juntos o ninguno.
+- Registra el cambio en la Bitácora. El nuevo valor rige para lo que se calcule desde ese momento.
+
+`GET` y `PUT /eval-col/inicio/tarjetas/:CODIGO/comparacion` → `{ "comparar_con": "PA_ANTERIOR", "modo": "EDITAR" | "CONSULTAR" }`, con cuerpo `{ "COMPARAR_CON": "MES_ANTERIOR" }` (H.1.CMP.1 a H.1.CMP.3).
+
+## 6. Configuración del Inicio (columna derecha, ATE y STE)
+
+- `GET` y `PUT /eval-col/inicio/indicadores-apagados` → `{ "horas_efectivas": "N" }`, con cuerpo `{ "HORAS_EFECTIVAS": "S" | "N" }` (Regla 43).
+- `GET` y `PUT /eval-col/inicio/corte` → `{ "meses_entre_cortes": 1, "dia_corte": 1 }`. Los meses van de 1 a 12 y el día de 1 a 28.
+
+Los dos cambios quedan en la Bitácora.
+
+### Ampliar con columnas de texto propias (H.1.SUP.1b y H.1.ATE.1n)
+
+La tabla de Ampliar puede traer columnas `TEXTO` además de la primera: van a la izquierda y respetan los saltos de línea (`\n`). *Información pendiente de los establecimientos* manda «Establecimiento · Pendientes · Qué falta» con una causa por línea; *Avance de la evaluación de desempeño* (territorial) manda «Reservado» como texto en *Avance* y *Evaluaciones en firme* de los establecimientos con menos de 5 evaluaciones, que van siempre al final.
+
+## 7. Desglose de un indicador (H.1.IND.*)
+
+`GET /eval-col/inicio/indicadores/:CODIGO/desglose/opciones`
+
+Devuelve el título, el corte, los filtros (selección múltiple, solo los del alcance), las opciones de *Agrupar por* con su valor inicial y si el indicador tiene *Mostrar*.
+
+```jsonc
+{ "rows": [{
+  "titulo": "Riesgo de extraedad intervenido antes de materializarse",
+  "corte": "2027-04-30",
+  "nivel": "TERRITORIAL",                          // TERRITORIAL | ESTABLECIMIENTO
+  "descripcion": null,                             // opcional: línea bajo el título («14 estudiantes · hoy» en IND.4)
+  "filtros": [{ "id": "ESTABLECIMIENTO", "rotulo": "Establecimiento", "opciones": [{ "id": 1, "nombre": "IE Central" }] }],
+  "agrupar_por": ["ESTABLECIMIENTO", "JORNADA", "NIVEL_ENSENANZA", "GRADO", "GRUPO"],  // [] en IND.12, 14, 20 y 22
+  "agrupar_inicial": "ESTABLECIMIENTO",
+  "mostrar": false                                 // true en Cupo contratado, Alternativas educativas, PIAR elaborados y Apoyos y ajustes
+}] }
+```
+
+`POST /eval-col/inicio/indicadores/:CODIGO/desglose`. Cuerpo: `{ "FILTROS": { "ESTABLECIMIENTO": [1, 2] }, "AGRUPAR_POR": "ESTABLECIMIENTO", "MOSTRAR": "RESULTADO", "PAGE_INDEX": 0, "PAGE_SIZE": 50 }`.
+
+```jsonc
+{ "rows": [{
+  "columnas": [{ "id": "grupo", "rotulo": "Establecimiento", "ayuda": null, "tipo": "TEXTO" }, { "id": "total", "rotulo": "Total", "tipo": "CANTIDAD" }, { "id": "resultado", "rotulo": "Resultado", "ayuda": "Intervenidos entre las exigibles", "tipo": "PORCENTAJE" }, { "id": "faltan", "rotulo": "Faltan", "tipo": "CANTIDAD", "enlace": "ESTUDIANTES" }],
+  "filas": [{ "clave": 1, "grupo": "IE Central", "total": 60, "resultado": 79.9, "faltan": 3 }],
+  "total": { "grupo": "Total", "total": 185, "resultado": 79.9 },
+  "total_count": 15
+}] }
+```
+
+- **Exportar** va por el `reporting-service`, como los demás exports: `POST /reportes/inicio-desglose`, con `filters: { CODIGO, FILTROS, AGRUPAR_POR, MOSTRAR }`. El front ofrece Excel y PDF, porque la regla de UI del proyecto es el menú común de Exportar; la guía pide solo Excel.
+- La primera columna lleva como rótulo el nombre de la agrupación elegida («Sede y Jornada», «Grado»…).
+- **Columnas propias de cada indicador**: el back manda las de su pantalla (p. ej. IND.1: Oferente, Cumplen, Deben cumplir, Resultado, Faltan por matricular; IND.18a: Sede y Jornada, Estudiante retirado, Condición especial retirada, Total excluidos). El front no conoce ninguna: pinta lo que llega.
+- **Listas sin agrupación** (IND.4 Matrícula duplicada, IND.14 y 22 Estudiantes por profesional, IND.32 Avance de los rectores): `agrupar_por: []`, `agrupar_inicial: null` y filas con varias columnas de texto.
+- **Estudiantes de una celda** (H.1.IND.3): la columna con `"enlace": "ESTUDIANTES"` habilita en cada fila el ícono *Ver estudiantes* (la celda no es un enlace, regla de UI del proyecto), deshabilitado si la cifra es 0. Abre `/app/inicio/desglose/:CODIGO/estudiantes?clave=` con la miga «← Desglose», que vuelve a la misma agrupación y filtros.
+
+`POST /eval-col/inicio/indicadores/:CODIGO/desglose/estudiantes`. Cuerpo: `{ "CLAVE": 2, "PAGE_INDEX": 0, "PAGE_SIZE": 50 }` (`CLAVE` = `clave` de la fila del desglose).
+
+```jsonc
+{ "rows": [{
+  "titulo": "Faltan por matricular · Fundación Educativa del Caribe",   // columna · fila de origen
+  "descripcion": "58 estudiantes · corte 30/04/2027",
+  "columnas": [{ "id": "documento", "rotulo": "Documento", "tipo": "TEXTO" }, { "id": "estudiante", "rotulo": "Estudiante", "tipo": "TEXTO" }, { "id": "sede_grado", "rotulo": "Sede y grado", "tipo": "TEXTO" }, { "id": "estado", "rotulo": "Estado de la reserva", "tipo": "TEXTO" }, { "id": "dias", "rotulo": "Días desde la asignación", "tipo": "CANTIDAD" }],
+  "filas": [{ "clave": 1, "documento": "1098765432", "estudiante": "Ana Sofía Pérez Gómez", "sede_grado": "Sede 2 · 6°", "estado": "Reservada", "dias": 34 }],
+  "total": null,
+  "total_count": 58
+}] }
+```
+
+Solo datos no sensibles, y solo para los roles con acceso a la vista de origen (Regla 1).
+
+## 8. Consulta de los acudientes del grupo (H.1.RGR.1b)
+
+`GET /eval-col/inicio/consulta-acudientes` → `{ "grupo": "7°A", "filas": [{ "estudiante", "acudiente", "semanas": 0-4, "ultima_consulta": "2026-11-12" | null, "situacion": "3_4" | "1_2" | "SIN" }] }`. Solo el Responsable de grupo (403 para los demás). Cuenta consultas efectivas en el portal, no el inicio de sesión.
+
+## Solo en los mocks
+
+`GET /eval-col/inicio/mock/roles` alimenta el selector «Ver como» de la página; no es parte del contrato y el back no debe implementarlo.
+
+## Preguntas abiertas para el back
+
+1. ¿El catálogo de tarjetas (S.14) ya existe en base de datos, o el back arranca con las tarjetas base fijas por rol y el constructor llega después?
+2. ¿Los cálculos se hacen en vivo o salen de una tabla de cortes (la *Corte de los indicadores* hace pensar en lo segundo para los 15 indicadores territoriales)?
+3. El menú: hace falta un ítem **Inicio** (`/app/inicio`, primero en todos los roles) en `/eval-col/my-menus` para que el guard lo deje pasar y `/app` aterrice ahí.
+4. ¿Los avisos de la columna derecha salen del endpoint de notificaciones que ya existe (los 5 más recientes)? El front lo da por hecho.
+5. ¿Qué devuelve el back con varios roles en la misma Sede y Jornada: la unión ya armada (Regla de unión sin duplicar) o una lista por rol?

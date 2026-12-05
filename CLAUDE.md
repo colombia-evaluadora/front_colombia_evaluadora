@@ -108,7 +108,7 @@ Los features reales se desvían (ver §6). **Al editar, seguí la convención de
 - `/` → siempre redirige a `/login` (no hay landing).
 - `_auth` (pathless, `AuthLayout`): `/login` (si ya hay sesión redirige a `redirectTo || /app`), `/forgot-password`, `/forgot-username`, `/check-email?token`, `/restore-password?token`, `/activate?token`.
 - `/app` (`ProtectedLayout`): `beforeLoad` → `hasSession(queryClient)`; sin sesión → `redirect({ to: "/login", search: { redirectTo } })`.
-  - `/app/` (index): carga el menú del usuario y redirige al **primer ítem del sidebar** (`getLandingNavUrl`); sin red y sin menú, fallback `/app/planeador/actividades`; sin ningún ítem, `/app/sin-acceso`. (`/app/cobertura/reserva-de-cupo` solo redirige a `/app/cobertura/inscritos`, para no romper enlaces viejos.)
+  - `/app/` (index): carga el menú del usuario y redirige al **primer ítem del sidebar** (`getLandingNavUrl`), que es **Inicio** (`/app/inicio`) cuando el rol lo tiene en su menú; sin red y sin menú, fallback `/app/planeador/actividades`; sin ningún ítem, `/app/sin-acceso`. (`/app/cobertura/reserva-de-cupo` solo redirige a `/app/cobertura/inscritos`, para no romper enlaces viejos.)
   - `cobertura/*` → `features/coverage`
   - `_audits` (pathless + `NoticeProvider`) → `registro-de-actividad/*` → `features/administration/audits`
   - `administracion/roles-menus` → `features/administration/roles-menus`
@@ -263,6 +263,14 @@ Un sub-feature por subdominio: `matricula/`, `reservations/`, `pre-matricula/`, 
 
 ### `auth`
 Login email/contraseña contra el SSO (**no hay login Microsoft ni selección de rol**). Recuperación de contraseña (`forgotPassword` → `check-email` → `restorePassword`; compatible con dos versiones del backend, ambas terminan en `EmailNotRegisteredError`), recuperar usuario por documento, activación de cuenta (reusa el form de restore). `passwordRules` en `api/schema.ts` es la fuente única de reglas y del checklist visual.
+
+### `inicio` — Inicio (módulo H)
+Primera vista del menú de todos los roles (Administración del Sistema, Sección 4.5; Guía, Secciones 23 y 24). Contrato con el back en `docs/inicio/contrato-back.md`; plan e inventario en `docs/inicio/PLAN-inicio.md`.
+- **Tarjetas genéricas**: el back manda cada tarjeta con su `patron` (0 a 5: cifra, cifra con línea, tendencia, barras, lista, mapa de calor) y sus datos; el front no programa una pantalla por código H. Lo que se ve por rol lo decide el back (Acceso a la vista de origen, Regla 1, indicadores apagados).
+- **Piezas**: `InicioPage` (cabecera con filtros en la URL, *Requiere su atención*, *Indicadores y gráficas* en mampostería con `CeldaMamposteria`, columna derecha con Avisos y Configuración del Inicio), `TarjetaInicio`, `PanelPersonalizar` (lógica pura en `lib/personalizar.ts`), `PanelAmpliar`, `DesglosePage` (`/app/inicio/desglose/$codigo`), `ConsultaAcudientesPage`, `ModalConfigurarIndicador`, `ModalComparacion` y `ConfiguracionInicio`.
+- **Solo consulta**: guarda únicamente Personalizar (por persona y rol), plazo y umbrales (engranaje), la comparación, Indicadores apagados y el Corte. Las cifras se calculan al abrir y con *Actualizar* (Regla 42): las queries van con `staleTime: Infinity` y sin recarga al enfocar. Sin conexión muestra `OfflineEmptyState`.
+- **Mocks por rol**: `src/mocks/db/inicio/tarjetas-<rol>.ts` (cifras del prototipo) exportan un `RolInicioMock`; se registran en `roles.ts`. El selector **«Ver como»** de la página (solo con mocks; lista servida por `GET /inicio/mock/roles`) elige el rol y lo guarda en `localStorage` (`inicio-mock-rol`). `roles.test.ts` comprueba que cada rol cargue, que sus Ver lleven a rutas existentes y que engranajes y Ampliar respondan: un rol nuevo entra ahí solo.
+- **Con el back real**, `/app/inicio` necesita el ítem de menú **Inicio** en `/eval-col/my-menus`; sin él, el guard lo bloquea y `/app` aterriza como antes.
 
 ### Otros
 - `assistant`: chat con el agente de ai-control-service (`/api/ai/agente/**`, SSE). Cada mensaje manda `contextoUi` (ruta, filtros, parámetros y formularios abiertos con valor/error/opciones); el agente responde acciones de UI (`lib/acciones-ui.ts`) que el front revalida y aplica. **Nunca envía un formulario**: rellena y la persona guarda.
