@@ -261,13 +261,49 @@ export const paths = {
       path: "administracion/superadministradores",
       getHref: () => "/app/administracion/superadministradores",
     },
+    superadministradorNuevo: {
+      path: "administracion/superadministradores/nuevo",
+      getHref: () => "/app/administracion/superadministradores/nuevo",
+    },
+    superadministradorEditar: {
+      path: "administracion/superadministradores/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/superadministradores/editar/${id}`,
+    },
+    superadministradorDetalle: {
+      path: "administracion/superadministradores/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/superadministradores/detalle/${id}`,
+    },
     supervisoresTerritoriales: {
       path: "administracion/supervisores-territoriales",
       getHref: () => "/app/administracion/supervisores-territoriales",
     },
+    supervisorNuevo: {
+      path: "administracion/supervisores-territoriales/nuevo",
+      getHref: () => "/app/administracion/supervisores-territoriales/nuevo",
+    },
+    supervisorEditar: {
+      path: "administracion/supervisores-territoriales/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/supervisores-territoriales/editar/${id}`,
+    },
+    supervisorDetalle: {
+      path: "administracion/supervisores-territoriales/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/supervisores-territoriales/detalle/${id}`,
+    },
     administradoresTerritoriales: {
       path: "administracion/administradores-territoriales",
       getHref: () => "/app/administracion/administradores-territoriales",
+    },
+    administradorNuevo: {
+      path: "administracion/administradores-territoriales/nuevo",
+      getHref: () => "/app/administracion/administradores-territoriales/nuevo",
+    },
+    administradorEditar: {
+      path: "administracion/administradores-territoriales/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/administradores-territoriales/editar/${id}`,
+    },
+    administradorDetalle: {
+      path: "administracion/administradores-territoriales/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/administradores-territoriales/detalle/${id}`,
     },
     criteriosPrioridad: {
       path: "administracion/criterios-prioridad",
@@ -318,6 +354,40 @@ export const paths = {
       path: "administracion/conservacion-datos/vencidos/detalle/$politica/$establecimiento",
       getHref: (politica: number | string, establecimiento: number | string) =>
         `/app/administracion/conservacion-datos/vencidos/detalle/${politica}/${establecimiento}`,
+    },
+    tarjetasInicio: {
+      path: "administracion/tarjetas-inicio",
+      getHref: () => "/app/administracion/tarjetas-inicio",
+    },
+    tarjetasInicioNueva: {
+      path: "administracion/tarjetas-inicio/nueva",
+      getHref: () => "/app/administracion/tarjetas-inicio/nueva",
+    },
+    tarjetasInicioEditar: {
+      path: "administracion/tarjetas-inicio/editar/$tarjetaId",
+      getHref: (tarjetaId: number | string) => `/app/administracion/tarjetas-inicio/editar/${tarjetaId}`,
+    },
+    tarjetasInicioDetalle: {
+      path: "administracion/tarjetas-inicio/detalle/$tarjetaId",
+      getHref: (tarjetaId: number | string) => `/app/administracion/tarjetas-inicio/detalle/${tarjetaId}`,
+    },
+    textosPublicos: {
+      path: "administracion/textos-publicos",
+      getHref: () => "/app/administracion/textos-publicos",
+    },
+    textosPublicosNueva: {
+      path: "administracion/textos-publicos/$texto/nueva",
+      getHref: (texto: string) => `/app/administracion/textos-publicos/${texto}/nueva`,
+    },
+    textosPublicosEditar: {
+      path: "administracion/textos-publicos/$texto/editar/$versionId",
+      getHref: (texto: string, versionId: number | string) =>
+        `/app/administracion/textos-publicos/${texto}/editar/${versionId}`,
+    },
+    textosPublicosDetalle: {
+      path: "administracion/textos-publicos/$texto/detalle/$versionId",
+      getHref: (texto: string, versionId: number | string) =>
+        `/app/administracion/textos-publicos/${texto}/detalle/${versionId}`,
     },
     periodosAcademicos: {
       path: "establecimiento-educativo/periodos",

@@ -60,13 +60,6 @@ export function createSupervisoresColumns({
       },
     },
     {
-      id: "correo",
-      accessorKey: "correo",
-      meta: { label: "Correo" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Correo" />,
-      cell: ({ row }) => <span className="break-all text-muted-foreground">{row.original.correo}</span>,
-    },
-    {
       id: "dependencia",
       accessorFn: (row) => row.dependencia ?? "",
       // Texto largo: puede partirse en dos líneas para que Estado y las acciones quepan sin scroll (como Lista de valores).

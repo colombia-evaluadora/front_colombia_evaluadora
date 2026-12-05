@@ -1,24 +1,36 @@
 import { useEffect, useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
 import { useStore } from "@tanstack/react-form"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
-import { useNotify } from "@/components/notice/notice-context"
+import { NoticeProvider, queueNotice } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { FloppyDiskIcon, InfoIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+  TableScreen,
+  TableScreenBody,
+  TableScreenFooter,
+  TableScreenHeader,
+  TableScreenTitle,
+} from "@/components/layout/table-screen"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { CheckIcon, FloppyDiskIcon, InfoIcon, PencilIcon, ProhibitIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
-import { getErrorMessage } from "@/lib/api-client"
+import { paths } from "@/config/paths"
+import { getErrorMessage, isConflictError } from "@/lib/api-client"
+import { superadministradorDetalleRoute, superadministradorEditarRoute } from "@/router"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { FormDisabledProvider, useAppForm, useFieldContext } from "@/lib/forms"
 import { SUCCESS_MESSAGES, superadministradorSaveNotice } from "@/lib/success-messages"
 import { toDigitsOnly, toEmailInput } from "@/lib/text-input"
@@ -28,7 +40,10 @@ import { cn } from "@/lib/utils"
 import { useEstadoSuperadministrador } from "@/features/administration/superadministradores/api/mutations/estado-superadministrador"
 import { useSaveSuperadministrador } from "@/features/administration/superadministradores/api/mutations/save-superadministrador"
 import { usePersonaPorDocumentoQuery } from "@/features/administration/superadministradores/api/query/use-persona-por-documento"
-import { useTiposDocumentoXlQuery } from "@/features/administration/superadministradores/api/query/use-superadministradores-query"
+import {
+  useSuperadministradoresQuery,
+  useTiposDocumentoXlQuery,
+} from "@/features/administration/superadministradores/api/query/use-superadministradores-query"
 import {
   superadministradorFormSchema,
   type SuperadministradorFormValues,
@@ -44,8 +59,25 @@ const FORM_ID = "superadministrador-form"
 /** nuevo · modificar · ver (solo lectura, con Modificar al pie). */
 export type ModoSuperadministrador = "nuevo" | "modificar" | "ver"
 
-interface DialogSuperadministradorProps {
-  modo: ModoSuperadministrador | null
+/** S.6.EDI.1: pantalla propia «Superadministradores › Nuevo superadministrador». */
+export function SuperadministradorNuevoPage() {
+  return <SuperadministradorPantalla modo="nuevo" id={null} />
+}
+
+/** S.6.EDI.2: pantalla propia para modificar. */
+export function SuperadministradorEditarPage() {
+  const { id } = superadministradorEditarRoute.useParams()
+  return <SuperadministradorPantalla modo="modificar" id={Number(id)} />
+}
+
+/** Ver detalle: la misma pantalla en solo lectura, con Modificar al pie. */
+export function SuperadministradorDetallePage() {
+  const { id } = superadministradorDetalleRoute.useParams()
+  return <SuperadministradorPantalla modo="ver" id={Number(id)} />
+}
+
+interface ContentProps {
+  modo: ModoSuperadministrador
   superadministrador: Superadministrador | null
   puedeEditar: boolean
   /** El listado: para avisar en el alta si el documento ya es de un Superadministrador. */
@@ -54,53 +86,55 @@ interface DialogSuperadministradorProps {
   onModificar: (s: Superadministrador) => void
 }
 
-/** Lo abre la página; el form se monta en cada apertura y arranca de los datos. */
-export function DialogSuperadministrador({ modo, ...props }: DialogSuperadministradorProps) {
-  if (!modo) return null
-  return (
-    <SuperadministradorContent
-      key={`${modo}-${props.superadministrador?.pkSuperadministrador ?? "nuevo"}`}
-      modo={modo}
-      {...props}
-    />
-  )
-}
+/** No hay endpoint de detalle: la persona sale del listado (son pocos). */
+function SuperadministradorPantalla({ modo, id }: { modo: ModoSuperadministrador; id: number | null }) {
+  const navigate = useNavigate()
+  const permisos = useMenuPermission("SUPERADMINISTRADORES")
+  const lista = useSuperadministradoresQuery()
+  const tipos = useTiposDocumentoXlQuery()
+  const volver = () => navigate({ to: paths.app.superadministradores.getHref() })
+  const actual = id == null ? null : (lista.data?.find((s) => s.pkSuperadministrador === id) ?? null)
+  const noExiste = id != null && lista.data != null && actual == null
+  const error = lista.error ?? tipos.error
 
-type ContentProps = Omit<DialogSuperadministradorProps, "modo"> & { modo: ModoSuperadministrador }
-
-// El schema necesita saber qué tipos son numéricos: el form se monta con el catálogo cargado.
-function SuperadministradorContent(props: ContentProps) {
-  const { data: tipos, isError, error } = useTiposDocumentoXlQuery()
-  if (tipos) return <SuperadministradorForm {...props} tipos={tipos} />
+  if (lista.data && tipos.data && !noExiste)
+    return (
+      <NoticeProvider>
+        <SuperadministradorForm
+          key={`${modo}-${id ?? "nuevo"}`}
+          modo={modo}
+          superadministrador={actual}
+          puedeEditar={permisos.puedeEditar}
+          existentes={lista.data}
+          tipos={tipos.data}
+          onClose={volver}
+          onModificar={(s) => navigate({ to: paths.app.superadministradorEditar.getHref(s.pkSuperadministrador) })}
+        />
+      </NoticeProvider>
+    )
   return (
-    <Dialog open onOpenChange={(next) => !next && props.onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>
-            {props.modo === "nuevo" ? "Nuevo superadministrador" : "Superadministrador"}
-          </DialogTitle>
-        </DialogHeader>
-        {isError ? (
+    <TableScreen>
+      <TableScreenHeader>
+        <TableScreenTitle ruta="Superadministradores" onVolver={volver}>
+          {modo === "nuevo" ? "Nuevo superadministrador" : "Superadministrador"}
+        </TableScreenTitle>
+      </TableScreenHeader>
+      <TableScreenBody contentClassName="flex flex-col gap-3">
+        {error || noExiste ? (
           <NoticeBanner
-            notice={{ id: 0, message: getErrorMessage(error) }}
-            onClose={props.onClose}
+            notice={{ id: 0, message: noExiste ? "El superadministrador no existe." : getErrorMessage(error) }}
+            onClose={volver}
             variant="error"
           />
         ) : (
-          <div className="flex flex-col gap-3">
+          <>
             <Skeleton className="h-10" />
             <Skeleton className="h-24" />
             <Skeleton className="h-10" />
-          </div>
+          </>
         )}
-        <DialogFooter>
-          <Button size="sm" type="button" variant="outline" color="neutral" onClick={props.onClose}>
-            <XIcon data-icon="inline-start" />
-            Cerrar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </TableScreenBody>
+    </TableScreen>
   )
 }
 
@@ -127,9 +161,9 @@ function SuperadministradorForm({
   onModificar,
   tipos,
 }: ContentProps & { tipos: TipoDocumentoXl[] }) {
-  const { notify } = useNotify()
   const [notice, setNotice] = useState<Notice | null>(null)
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false)
+  const [bloqueo, setBloqueo] = useState<string | null>(null)
 
   const soloLectura = modo === "ver"
   const esNumerico = (pk: number) => tipos.find((t) => t.pk === pk)?.numerico ?? false
@@ -219,7 +253,16 @@ function SuperadministradorForm({
         if (actual == null && !value.activo) creadoId = result.superadministrador.pkSuperadministrador
       }
       if (cambiaEstado || creadoId != null) {
-        await estado.mutateAsync({ id: creadoId ?? actual!.pkSuperadministrador, activo: value.activo })
+        try {
+          await estado.mutateAsync({ id: creadoId ?? actual!.pkSuperadministrador, activo: value.activo })
+        } catch (err) {
+          // Último activo (409, S.6.BLO.1): el mismo aviso de bloqueo que en el listado, con «Entendido».
+          if (cambiaEstado && isConflictError(err)) {
+            setBloqueo(getErrorMessage(err))
+            return
+          }
+          throw err
+        }
         aviso ??= {
           message: value.activo
             ? SUCCESS_MESSAGES.superadministrador.activated
@@ -227,17 +270,20 @@ function SuperadministradorForm({
           variant: "success",
         }
       }
+      // Vuelve al listado, que muestra el aviso al montar.
+      if (aviso) queueNotice(aviso.message, { variant: aviso.variant })
       onClose()
-      if (aviso) notify(aviso.message, { variant: aviso.variant })
     } catch (err) {
       // Documento o correo repetidos (409) llegan con el texto del requerimiento.
       setNotice({ id: Date.now(), message: getErrorMessage(err) })
     }
   }
 
+  const sucio = useStore(form.store, (s) => JSON.stringify(s.values) !== JSON.stringify(defaultValues))
+
   function requestClose() {
     if (busy) return
-    if (JSON.stringify(form.state.values) !== JSON.stringify(defaultValues)) {
+    if (sucio) {
       setConfirmDiscardOpen(true)
       return
     }
@@ -254,11 +300,14 @@ function SuperadministradorForm({
   const numerico = esNumerico(tipo)
 
   return (
-    <Dialog open onOpenChange={(next) => !next && requestClose()}>
-      {/* Sin X: el pie ya tiene Cancelar/Cerrar (CLAUDE.md §13). */}
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl" inert={confirmDiscardOpen}>
-        <DialogHeader>
-          <DialogTitle className="flex flex-wrap items-center gap-2">
+    <TableScreen>
+      <TableScreenHeader>
+        <TableScreenTitle
+          ruta="Superadministradores"
+          onVolver={requestClose}
+          description="Administra la plataforma: siempre hay al menos uno activo."
+        >
+          <span className="flex flex-wrap items-center gap-2">
             {titulo}
             {actual?.esUsted && (
               <span className="text-base font-normal text-muted-foreground">(usted)</span>
@@ -268,11 +317,10 @@ function SuperadministradorForm({
                 Pendiente de activación
               </Badge>
             )}
-          </DialogTitle>
-          <DialogDescription>
-            Administra la plataforma: siempre hay al menos uno activo.
-          </DialogDescription>
-        </DialogHeader>
+          </span>
+        </TableScreenTitle>
+      </TableScreenHeader>
+      <TableScreenBody className="rounded-b-none border-b-0" contentClassName="flex flex-col gap-4">
         {modo === "nuevo" && (
           <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm text-blue">
             <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -301,7 +349,7 @@ function SuperadministradorForm({
             e.preventDefault()
             form.handleSubmit()
           }}
-          className="grid max-h-[65vh] gap-4 overflow-y-auto px-0.5 py-1 sm:grid-cols-2"
+          className="grid gap-4 px-0.5 py-1 sm:grid-cols-2"
         >
           <FormDisabledProvider disabled={soloLectura}>
             <form.AppField
@@ -419,15 +467,20 @@ function SuperadministradorForm({
             )}
           </form.AppField>
         </form>
+      </TableScreenBody>
 
-        {/* Cancelar/Cerrar primero; el primario al final (CLAUDE.md §13). */}
-        <DialogFooter className="sm:items-center">
-          {!soloLectura && (
-            <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
-          )}
+      {/* Cancelar/Cerrar primero; el primario al final (CLAUDE.md §13). */}
+      <TableScreenFooter>
+        {soloLectura ? (
+          <span />
+        ) : (
+          <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+        )}
+        <div className="flex gap-2">
+          {/* Sin cambios: Cerrar y Guardar deshabilitado (reglas de UI). */}
           <Button size="sm" type="button" variant="outline" color="neutral" onClick={requestClose}>
             <XIcon data-icon="inline-start" />
-            {soloLectura ? "Cerrar" : "Cancelar"}
+            {soloLectura || !sucio ? "Cerrar" : "Cancelar"}
           </Button>
           {soloLectura && actual != null && puedeEditar && (
             <Button
@@ -447,7 +500,7 @@ function SuperadministradorForm({
               type="submit"
               color="primary"
               form={FORM_ID}
-              disabled={busy}
+              disabled={busy || !sucio}
               aria-busy={busy}
             >
               {busy ? (
@@ -458,8 +511,8 @@ function SuperadministradorForm({
               Guardar
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
+        </div>
+      </TableScreenFooter>
       <ConfirmDiscardDialog
         open={confirmDiscardOpen}
         onOpenChange={setConfirmDiscardOpen}
@@ -468,7 +521,25 @@ function SuperadministradorForm({
           onClose()
         }}
       />
-    </Dialog>
+      <AlertDialog open={bloqueo != null} onOpenChange={(open) => !open && setBloqueo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            {/* Aviso de bloqueo (CLAUDE.md §13): ícono rojo junto al título y un solo «Entendido». */}
+            <AlertDialogTitle className="flex items-center gap-2.5">
+              <ProhibitIcon aria-hidden className="size-6 shrink-0 text-red" />
+              No se puede inactivar a {actual?.nombre}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{bloqueo}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction color="primary" onClick={() => setBloqueo(null)}>
+              <CheckIcon data-icon="inline-start" />
+              Entendido
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </TableScreen>
   )
 }
 

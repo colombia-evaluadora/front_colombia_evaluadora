@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useStore } from "@tanstack/react-form"
 
 import { Button } from "@/components/ui/button"
@@ -17,9 +17,16 @@ import { getErrorMessage } from "@/lib/api-client"
 import { CATALOGS } from "@/lib/catalogs"
 import { parseDateValue } from "@/lib/date-value"
 
-import { correccionIdentidadSchema, SOPORTE_EXTENSIONES } from "@/features/establishment/employees/api/schema"
+import {
+  correccionIdentidadSchema,
+  SOPORTE_EXTENSIONES,
+  SOPORTE_MAX_MB,
+  SOPORTE_TIPOS,
+} from "@/features/establishment/employees/api/schema"
 import { useCorregirIdentidad } from "@/features/establishment/employees/api/mutations/funcionario-ficha"
 import { useCatalogQuery } from "@/features/establishment/employees/api/query/use-catalogs"
+import { usePersonaPorDocumentoQuery } from "@/features/establishment/employees/api/query/use-persona-por-documento"
+import { problemaArchivo } from "@/features/establishment/employees/utils/archivo"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import type { FuncionarioFicha } from "@/features/establishment/employees/api/types/funcionario"
 import { ArchivoField } from "@/features/establishment/employees/components/forms/archivo-field"
@@ -47,11 +54,19 @@ interface DialogCorregirIdentidadProps {
  * Corregir datos de identidad (Regla 93): lo hacen el Administrador del establecimiento o el Gestor administrativo del establecimiento, con motivo
  * y soporte, y actualiza la ficha única en todos los establecimientos.
  */
-export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishmentId, onCorrected }: DialogCorregirIdentidadProps) {
+export function DialogCorregirIdentidad({
+  open,
+  onOpenChange,
+  ficha,
+  establishmentId,
+  onCorrected,
+}: DialogCorregirIdentidadProps) {
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
   const corregir = useCorregirIdentidad()
   const { data: documentTypes = [] } = useCatalogQuery<CatalogItem>(CATALOGS.DOCUMENT_TYPES)
-  const nombre = [ficha.firstName, ficha.middleName, ficha.lastName, ficha.secondLastName].filter(Boolean).join(" ")
+  const nombre = [ficha.firstName, ficha.middleName, ficha.lastName, ficha.secondLastName]
+    .filter(Boolean)
+    .join(" ")
 
   const form = useAppForm({
     defaultValues: {
@@ -89,6 +104,31 @@ export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishme
     },
   })
   const documentTypeCode = useStore(form.store, (s) => s.values.documentTypeCode)
+  const documentTypeId = useStore(form.store, (s) => s.values.documentTypeId)
+  const identification = useStore(form.store, (s) => s.values.identification)
+
+  // E.3.DOC.1: si el documento corregido ya es de otra persona, el error sale en el campo mientras se escribe y no
+  // se puede confirmar; no se unen fichas (Regla 107). El back lo vuelve a validar (fn_fun_validar_documento_disponible).
+  const numero = identification.trim()
+  const cambiado = documentTypeId !== ficha.documentTypeId || numero !== ficha.identification
+  const [buscado, setBuscado] = useState("")
+  useEffect(() => {
+    const timer = setTimeout(() => setBuscado(cambiado ? numero : ""), 500)
+    return () => clearTimeout(timer)
+  }, [numero, cambiado])
+  const vigente = cambiado && buscado === numero
+  const otraPersona = usePersonaPorDocumentoQuery(establishmentId, documentTypeId, buscado, vigente)
+  const duplicado =
+    vigente && otraPersona.data != null && otraPersona.data.funcionarioId !== ficha.id
+      ? `El documento ${[documentTypeCode, numero].filter(Boolean).join(" ")} ya está registrado para otra persona. Verifique el número.`
+      : null
+  useEffect(() => {
+    form.setFieldMeta("identification", (meta) => ({
+      ...meta,
+      isTouched: meta.isTouched || duplicado != null,
+      errorMap: { ...meta.errorMap, onServer: duplicado ?? undefined },
+    }))
+  }, [duplicado, form])
 
   return (
     <Dialog
@@ -102,7 +142,8 @@ export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishme
         <DialogHeader>
           <DialogTitle>Corregir datos de identidad de {nombre}</DialogTitle>
           <DialogDescription>
-            El cambio actualiza la ficha del funcionario en todos los establecimientos y queda en la bitácora.
+            El cambio actualiza la ficha del funcionario en todos los establecimientos y queda en la
+            bitácora.
           </DialogDescription>
         </DialogHeader>
         <NoticeBanner notice={error} onClose={() => setError(null)} variant="error" />
@@ -120,7 +161,10 @@ export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishme
             name="documentTypeId"
             listeners={{
               onChange: ({ value }) =>
-                form.setFieldValue("documentTypeCode", documentTypes.find((t) => t.id === value)?.code ?? ""),
+                form.setFieldValue(
+                  "documentTypeCode",
+                  documentTypes.find((t) => t.id === value)?.code ?? "",
+                ),
             }}
           >
             {(f) => (
@@ -144,16 +188,46 @@ export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishme
             )}
           </form.AppField>
           <form.AppField name="firstName">
-            {(f) => <f.TextField kind="nombre" label="Primer nombre" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+            {(f) => (
+              <f.TextField
+                kind="nombre"
+                label="Primer nombre"
+                required
+                maxLength={NOMBRE_MAX}
+                transform={toNombreInput}
+              />
+            )}
           </form.AppField>
           <form.AppField name="middleName">
-            {(f) => <f.TextField kind="nombre" label="Segundo nombre" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+            {(f) => (
+              <f.TextField
+                kind="nombre"
+                label="Segundo nombre"
+                maxLength={NOMBRE_MAX}
+                transform={toNombreInput}
+              />
+            )}
           </form.AppField>
           <form.AppField name="lastName">
-            {(f) => <f.TextField kind="nombre" label="Primer apellido" required maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+            {(f) => (
+              <f.TextField
+                kind="nombre"
+                label="Primer apellido"
+                required
+                maxLength={NOMBRE_MAX}
+                transform={toNombreInput}
+              />
+            )}
           </form.AppField>
           <form.AppField name="secondLastName">
-            {(f) => <f.TextField kind="nombre" label="Segundo apellido" maxLength={NOMBRE_MAX} transform={toNombreInput} />}
+            {(f) => (
+              <f.TextField
+                kind="nombre"
+                label="Segundo apellido"
+                maxLength={NOMBRE_MAX}
+                transform={toNombreInput}
+              />
+            )}
           </form.AppField>
           <form.AppField name="birthDate">
             {(f) => (
@@ -166,7 +240,16 @@ export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishme
           </form.AppField>
           <div className="md:col-span-2">
             <form.AppField name="reason">
-              {(f) => <f.TextareaField kind="texto-largo" label="Motivo" required maxLength={500} rows={3} placeholder="Por qué se corrigen los datos" />}
+              {(f) => (
+                <f.TextareaField
+                  kind="texto-largo"
+                  label="Motivo"
+                  required
+                  maxLength={500}
+                  rows={3}
+                  placeholder="Por qué se corrigen los datos"
+                />
+              )}
             </form.AppField>
           </div>
           <div className="md:col-span-2">
@@ -175,27 +258,52 @@ export function DialogCorregirIdentidad({ open, onOpenChange, ficha, establishme
                 <ArchivoField
                   label="Soporte"
                   required
-                  hint="PDF, JPG o PNG (p. ej. el documento de identidad); máximo 10 MB."
+                  hint={`${SOPORTE_TIPOS} (p. ej. el documento de identidad); máximo ${SOPORTE_MAX_MB} MB.`}
                   extensions={SOPORTE_EXTENSIONES}
-                  maxMb={10}
+                  maxMb={SOPORTE_MAX_MB}
                 />
               )}
             </form.AppField>
           </div>
         </form>
         <DialogFooter>
-          <Button variant="outline" color="neutral" type="button" size="sm" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            color="neutral"
+            type="button"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+          >
             <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
-          <Button type="submit" form={FORM_ID} variant="fill" color="primary" size="sm" disabled={corregir.isPending}>
-            {corregir.isPending ? (
-              <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <CheckIcon data-icon="inline-start" />
+          <form.Subscribe
+            selector={(s) =>
+              problemaArchivo(s.values.support, {
+                extensions: SOPORTE_EXTENSIONES,
+                maxMb: SOPORTE_MAX_MB,
+                tipos: SOPORTE_TIPOS,
+              }) != null
+            }
+          >
+            {(archivoInvalido) => (
+              <Button
+                type="submit"
+                form={FORM_ID}
+                variant="fill"
+                color="primary"
+                size="sm"
+                disabled={corregir.isPending || duplicado != null || archivoInvalido}
+              >
+                {corregir.isPending ? (
+                  <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <CheckIcon data-icon="inline-start" />
+                )}
+                Confirmar cambio
+              </Button>
             )}
-            Confirmar cambio
-          </Button>
+          </form.Subscribe>
         </DialogFooter>
       </DialogContent>
     </Dialog>

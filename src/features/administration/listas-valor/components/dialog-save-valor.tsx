@@ -28,6 +28,7 @@ import { useOrdenarValores } from "@/features/administration/listas-valor/api/mu
 import { usePredeterminadoValor } from "@/features/administration/listas-valor/api/mutations/predeterminado-valor"
 import { useSaveValor, type MarcasValor } from "@/features/administration/listas-valor/api/mutations/save-valor"
 import {
+  CODIGO_SIN_INFORMACION,
   CODIGO_VALOR,
   ESTAMENTOS,
   MARCAS_LISTA,
@@ -44,6 +45,7 @@ export const AVISO_VALOR_SISTEMA =
 interface Draft {
   nombre: string
   valor: string
+  codigoOficial: string
   etiqueta: string
   padre: string
   orden: string
@@ -58,6 +60,7 @@ function toDraft(valor: ListaValor | undefined, total: number): Draft {
   return {
     nombre: valor?.nombre ?? "",
     valor: valor?.valor ?? "",
+    codigoOficial: valor?.codigoOficial ?? "",
     etiqueta: valor?.etiqueta ?? "",
     padre: valor?.padre ? String(valor.padre.pkListaValor) : NONE,
     orden: String(valor?.orden ?? total + 1),
@@ -90,6 +93,8 @@ export function DialogSaveValor({ categoria, valor, valores, nombreListaPadre, o
   const isEditing = valor != null
   const conPadre = categoria.categoriaPadre != null
   const marca = categoria.marca ?? null
+  // Con fuente, el código oficial es obligatorio salvo en «Sin información» (Anexo A).
+  const fuente = categoria.fuenteCodigoOficial?.trim() || null
   const esSistema = valor?.esSistema ?? false
   const maxOrden = valores.length + (isEditing ? 0 : 1)
   const inicial = toDraft(valor, valores.length)
@@ -109,6 +114,7 @@ export function DialogSaveValor({ categoria, valor, valores, nombreListaPadre, o
   const busy = save.isPending || ordenar.isPending || predeterminado.isPending || estado.isPending
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(inicial)
+  const codigoOficialObligatorio = fuente != null && draft.valor !== CODIGO_SIN_INFORMACION
   const errors = submitted ? validate() : {}
 
   function validate() {
@@ -119,6 +125,14 @@ export function DialogSaveValor({ categoria, valor, valores, nombreListaPadre, o
     if (!isEditing && !CODIGO_VALOR.test(draft.valor))
       e.valor = draft.valor ? "Use de 2 a 20 mayúsculas, números o guion bajo" : required("El código")
     if (draft.etiqueta.length > 10) e.etiqueta = maxLength(10, "La etiqueta")
+    const codigoOficial = draft.codigoOficial.trim()
+    if (codigoOficial.length > 20) e.codigoOficial = maxLength(20, "El código oficial")
+    else if (!codigoOficial && codigoOficialObligatorio) e.codigoOficial = required("El código oficial")
+    else if (
+      codigoOficial &&
+      valores.some((v) => v.pkListaValor !== valor?.pkListaValor && v.codigoOficial === codigoOficial)
+    )
+      e.codigoOficial = "Ya existe un valor con ese código oficial en esta lista"
     const orden = Number(draft.orden)
     if (!draft.orden) e.orden = required("El orden")
     else if (orden < 1 || orden > maxOrden) e.orden = `Entre 1 y ${maxOrden}`
@@ -153,6 +167,7 @@ export function DialogSaveValor({ categoria, valor, valores, nombreListaPadre, o
         nombre: draft.nombre.trim(),
         valor: draft.valor,
         etiqueta: draft.etiqueta.trim() || null,
+        codigoOficial: draft.codigoOficial.trim() || null,
         // Acción no está en el md: se conserva la que tenga.
         accion: valor?.accion ?? null,
         padre: draft.padre === NONE ? null : Number(draft.padre),
@@ -288,6 +303,29 @@ export function DialogSaveValor({ categoria, valor, valores, nombreListaPadre, o
             <FieldError>{errors.nombre}</FieldError>
           </Field>
           {conPadre && campoCodigo}
+          {fuente && (
+            <Field variant="outlined" data-invalid={errors.codigoOficial ? "true" : undefined}>
+              <FieldLabel htmlFor={`${formId}-codigo-oficial`}>
+                Código oficial{codigoOficialObligatorio ? "*" : ""}
+              </FieldLabel>
+              <ConContador valor={draft.codigoOficial} max={20}>
+                <Input
+                  id={`${formId}-codigo-oficial`}
+                  placeholder="Agregar"
+                  maxLength={20}
+                  className="pr-16 font-mono"
+                  value={draft.codigoOficial}
+                  aria-invalid={Boolean(errors.codigoOficial)}
+                  onChange={(e) => set("codigoOficial", e.target.value)}
+                />
+              </ConContador>
+              {errors.codigoOficial ? (
+                <FieldError>{errors.codigoOficial}</FieldError>
+              ) : (
+                <FieldDescription>Código del valor en {fuente}, tal como la fuente lo escribe.</FieldDescription>
+              )}
+            </Field>
+          )}
           {/* Etiqueta y Orden comparten la columna, como en el prototipo. */}
           <div className="grid grid-cols-2 items-start gap-3">
             <Field variant="outlined" data-invalid={errors.etiqueta ? "true" : undefined}>

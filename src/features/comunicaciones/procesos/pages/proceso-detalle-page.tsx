@@ -1,5 +1,8 @@
 import { useState } from "react"
 import { FunnelXIcon, XIcon } from "@/components/ui/icons"
+import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
+import { DialogoReanudar } from "@/features/comunicaciones/procesos/components/dialogo-reanudar"
+import { DialogoSuspender } from "@/features/comunicaciones/procesos/components/dialogo-suspender"
 
 import {
   TableScreen,
@@ -56,18 +59,16 @@ function Contenido() {
   const { id } = procesoDetalleRoute.useParams()
   const q = useProcesoQuery(Number(id))
   const { notify } = useNotify()
-  const accion = useAccionProceso()
   const [editar, setEditar] = useState(false)
   const [agregar, setAgregar] = useState(false)
   const [eliminar, setEliminar] = useState(false)
+  const [publicar, setPublicar] = useState(false)
   const navigate = procesoDetalleRoute.useNavigate()
   const hecho = (m: string) => notify(m)
   if (q.isPending) return <Spinner className="m-6" />
   if (q.isError || !q.data) return <p className="p-6 text-sm text-red">{q.isError ? getErrorMessage(q.error) : "El proceso no existe."}</p>
   const p = q.data
   const admin = p.misFunciones.includes("ADMINISTRADOR")
-  const ejecutar = (ruta: string, mensaje: string, metodo?: "patch") =>
-    accion.mutate({ ruta, metodo }, { onSuccess: () => notify(mensaje), onError: (e) => notify(getErrorMessage(e), { variant: "error" }) })
   return (
     <TableScreen>
       <TableScreenHeader>
@@ -79,7 +80,7 @@ function Contenido() {
                 <Button variant="outline" color="neutral" onClick={() => setEditar(true)}>Modificar</Button>
                 {!p.publicadoEn && <Button variant="outline" color="destructive" onClick={() => setEliminar(true)}>Eliminar</Button>}
                 {!p.publicadoEn && <Button variant="outline" color="neutral" onClick={() => setAgregar(true)}>Agregar elección</Button>}
-                {!p.publicadoEn && <Button onClick={() => ejecutar(`/${p.id}/publicar`, "Convocatoria publicada.")}>Publicar convocatoria</Button>}
+                {!p.publicadoEn && <Button onClick={() => setPublicar(true)}>Publicar convocatoria</Button>}
               </div>
             ) : undefined
           }
@@ -87,6 +88,7 @@ function Contenido() {
           {p.nombre}
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
+        {publicar && <DialogoPublicar id={p.id} onCerrar={() => setPublicar(false)} onHecho={() => setPublicar(false)} />}
       </TableScreenHeader>
       <TableScreenBody contentClassName="flex flex-col gap-4">
       <p className="text-xs text-muted-foreground">Convocatoria versión {p.version}{p.publicadoEn ? ` · publicada ${fechaCorta(p.publicadoEn)}` : " · sin publicar"}</p>
@@ -135,6 +137,8 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
   const [editar, setEditar] = useState(false)
   const [texto, setTexto] = useState<Texto | null>(null)
   const [decidir, setDecidir] = useState<"seleccion" | "decision" | null>(null)
+  const [suspender, setSuspender] = useState(false)
+  const [reanudar, setReanudar] = useState(false)
   const admin = mias("ADMINISTRADOR")
   const m = useAccionProceso()
   const { notify } = useNotify()
@@ -161,8 +165,8 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
         {(mias("ESCRUTINIO") || mias("SELECTOR")) && e.etapa === "RESULTADOS" && <Button size="sm" onClick={() => ejecutar(`${base}/publicar-resultados`, "Resultados provisionales publicados.")}>Publicar resultados</Button>}
         {(mias("ESCRUTINIO") || mias("SELECTOR") || mias("RECLAMACIONES")) && ["RESULTADOS", "RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" variant="outline" color="neutral" onClick={() => setDecidir("decision")}>Decisión documentada</Button>}
         {mias("FORMALIZACION") && ["RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" onClick={() => ejecutar(`${base}/formalizar`, "Acta definitiva generada.")}>Formalizar</Button>}
-        {admin && e.condicion === "NORMAL" && e.etapa !== "CERRADA" && e.etapa !== "PREPARACION" && <Button size="sm" variant="outline" color="neutral" onClick={() => setTexto({ titulo: "Suspender elección", etiqueta: "* Motivo", accion: `${base}/suspender` })}>Suspender</Button>}
-        {admin && e.condicion === "SUSPENDIDA" && <Button size="sm" variant="outline" color="neutral" onClick={() => setTexto({ titulo: "Reanudar elección", etiqueta: "* Motivo", accion: `${base}/reanudar` })}>Reanudar</Button>}
+        {admin && e.condicion === "NORMAL" && e.etapa !== "CERRADA" && e.etapa !== "PREPARACION" && <Button size="sm" variant="outline" color="neutral" onClick={() => setSuspender(true)}>Suspender</Button>}
+        {admin && e.condicion === "SUSPENDIDA" && <Button size="sm" variant="outline" color="neutral" onClick={() => setReanudar(true)}>Reanudar</Button>}
         {proceso.puedeAnular && e.condicion !== "ANULADA" && e.etapa !== "PREPARACION" && <Button size="sm" variant="outline" color="destructive" onClick={() => setTexto({ titulo: "Anular elección", etiqueta: "* Motivo", accion: `${base}/anular` })}>Anular</Button>}
         {admin && (cerrada || e.condicion === "ANULADA") && <Button size="sm" variant="outline" color="neutral" onClick={() => ejecutar(`${base}/vinculada`, "Elección vinculada creada, sin trasladar votos.")}>Crear elección vinculada</Button>}
       </div>
@@ -184,6 +188,8 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
       </Tabs>
       {editar && <DialogoEleccion proceso={proceso} eleccion={e} onCerrar={() => setEditar(false)} onHecho={(x) => { setEditar(false); onHecho(x) }} />}
       {texto && <DialogoTexto {...texto} onCerrar={() => setTexto(null)} onHecho={(x) => { setTexto(null); onHecho(x) }} />}
+      {reanudar && <DialogoReanudar procesoId={proceso.id} eleccionId={e.id} onCerrar={() => setReanudar(false)} onHecho={() => { setReanudar(false); onHecho("Elección reanudada.") }} />}
+      {suspender && <DialogoSuspender procesoId={proceso.id} eleccionId={e.id} onCerrar={() => setSuspender(false)} onHecho={() => { setSuspender(false); onHecho("Elección suspendida.") }} />}
       {decidir && <DialogoDecision e={e} tipo={decidir} onCerrar={() => setDecidir(null)} onHecho={(x) => { setDecidir(null); onHecho(x) }} />}
     </div>
   )

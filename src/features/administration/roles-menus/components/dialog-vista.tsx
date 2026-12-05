@@ -134,7 +134,7 @@ export function DialogVista({ menus, menu, onClose }: DialogVistaProps) {
         (it.idParent ?? null) === idPadre &&
         it.name.trim().toLowerCase() === nombre.trim().toLowerCase(),
     )
-    if (repetido) next.nombre = "Ya existe una vista con ese nombre en el mismo lugar."
+    if (repetido) next.nombre = "El nombre ya existe en este módulo."
     setErrores(next)
     return Object.keys(next).length === 0
   }

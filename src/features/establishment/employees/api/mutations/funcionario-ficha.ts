@@ -22,8 +22,11 @@ function firstResult<T>(body: unknown, alias: string): T {
 export interface GuardarFichaInput {
   funcionarioId: number
   establishmentId: number
-  /** Correo, teléfono y foto; ausente, no se tocan (persona que ya existe, Regla 11). */
-  contacto?: { email: string; phone: string; photo: File | null; removePhoto: boolean }
+  /**
+   * Correo, teléfono, género y foto; ausente, no se tocan (persona que ya existe, Regla 11). El género viaja con el
+   * contacto (Regla 93); sin él, el back conserva el que tiene.
+   */
+  contacto?: { email: string; phone: string; genderId?: number | null; photo: File | null; removePhoto: boolean }
   /** Solo en un establecimiento del sector Oficial (Regla 90). */
   complementaria?: Complementaria
 }
@@ -40,6 +43,7 @@ export async function guardarFicha({ funcionarioId, establishmentId, contacto, c
     CON_CONTACTO: contacto != null,
     CORREO: contacto?.email.trim() ?? null,
     TELEFONO: contacto?.phone.trim() ?? null,
+    GENERO: contacto?.genderId ?? null,
     LIMPIAR_FOTO: contacto?.removePhoto ?? false,
     CON_COMPLEMENTARIA: complementaria != null,
     CLASE_FUNCIONARIO: complementaria?.employeeClassId ?? null,
