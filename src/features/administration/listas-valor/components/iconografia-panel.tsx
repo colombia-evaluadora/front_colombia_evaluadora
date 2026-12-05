@@ -271,7 +271,7 @@ export function IconografiaPanel({
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminar ícono</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Eliminar el ícono «{eliminando?.nombre}»? Esta acción no se puede deshacer.
+              Se eliminará «{eliminando?.nombre}». Como nunca se usó, no afecta ningún registro.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

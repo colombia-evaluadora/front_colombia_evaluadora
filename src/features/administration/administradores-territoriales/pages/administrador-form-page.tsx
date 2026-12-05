@@ -1,24 +1,27 @@
 import { useEffect, useState } from "react"
 import { useStore } from "@tanstack/react-form"
+import { useNavigate } from "@tanstack/react-router"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
-import { useNotify } from "@/components/notice/notice-context"
+import { NoticeProvider, queueNotice } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  TableScreen,
+  TableScreenBody,
+  TableScreenFooter,
+  TableScreenHeader,
+  TableScreenTitle,
+} from "@/components/layout/table-screen"
 import { FloppyDiskIcon, InfoIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
+import { administradorDetalleRoute, administradorEditarRoute } from "@/router"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { FormDisabledProvider, useAppForm } from "@/lib/forms"
 import { administradorSaveNotice } from "@/lib/success-messages"
 import { toDigitsOnly, toEmailInput } from "@/lib/text-input"
@@ -55,50 +58,71 @@ interface DialogAdministradorProps {
   onModificar: (pkAdministrador: number) => void
 }
 
+/** S.11.EDI.1: pantalla propia «Administradores territoriales › Nuevo…». */
+export function AdministradorNuevoPage() {
+  return <AdministradorPantalla modo="nuevo" pk={null} />
+}
+
+/** S.11.EDI.2: pantalla propia para modificar. */
+export function AdministradorEditarPage() {
+  const { id } = administradorEditarRoute.useParams()
+  return <AdministradorPantalla modo="modificar" pk={Number(id)} />
+}
+
+/** Ver detalle: la misma pantalla en solo lectura, con Modificar al pie. */
+export function AdministradorDetallePage() {
+  const { id } = administradorDetalleRoute.useParams()
+  return <AdministradorPantalla modo="ver" pk={Number(id)} />
+}
+
 /**
- * S.11.EDI.1 (nuevo), S.11.EDI.2 (modificar) y Ver detalle en un modal, como Superadministradores y
- * Supervisores territoriales (decisión del equipo; el md los pone en pantalla propia). Mismo formulario que
- * el de Supervisores, sin Establecimientos a cargo: su alcance son todos los establecimientos (Regla 32).
+ * Carga la persona y los catálogos y monta el formulario con los datos listos (los `defaultValues` se leen una
+ * sola vez). Antes era un modal; el informe los pone en pantalla propia.
  */
-export function DialogAdministrador(props: DialogAdministradorProps) {
-  const administrador = useAdministradorQuery(props.pkAdministrador)
+function AdministradorPantalla({ modo, pk }: { modo: ModoAdministrador; pk: number | null }) {
+  const navigate = useNavigate()
+  const permisos = useMenuPermission("ADMINISTRADORES_TERRITORIALES")
+  const persona = useAdministradorQuery(pk)
   const catalogos = useCatalogosAdministradorQuery()
-  const error = administrador.error ?? catalogos.error
-  const cargando = (props.pkAdministrador != null && administrador.isPending) || catalogos.isPending
+  const error = persona.error ?? catalogos.error
+  const cargando = (pk != null && persona.isPending) || catalogos.isPending
+  const volver = () => navigate({ to: paths.app.administradoresTerritoriales.getHref() })
 
   if (!error && !cargando) {
     return (
-      <AdministradorForm
-        key={`${props.modo}-${props.pkAdministrador ?? "nuevo"}`}
-        {...props}
-        actual={props.pkAdministrador != null ? (administrador.data ?? null) : null}
-        catalogos={catalogos.data ?? { tiposDocumento: [] }}
-      />
+      <NoticeProvider>
+        <AdministradorForm
+          key={`${modo}-${pk ?? "nuevo"}`}
+          modo={modo}
+          pkAdministrador={pk}
+          puedeEditar={permisos.puedeEditar}
+          onClose={volver}
+          onModificar={(id) => navigate({ to: paths.app.administradorEditar.getHref(id) })}
+          actual={pk != null ? (persona.data ?? null) : null}
+          catalogos={catalogos.data ?? { tiposDocumento: [] }}
+        />
+      </NoticeProvider>
     )
   }
   return (
-    <Dialog open onOpenChange={(open) => !open && props.onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{props.modo === "nuevo" ? "Nuevo administrador territorial" : "Administrador territorial"}</DialogTitle>
-        </DialogHeader>
+    <TableScreen>
+      <TableScreenHeader>
+        <TableScreenTitle ruta="Administradores territoriales" onVolver={volver}>
+          {modo === "nuevo" ? "Nuevo administrador territorial" : "Administrador territorial"}
+        </TableScreenTitle>
+      </TableScreenHeader>
+      <TableScreenBody contentClassName="flex flex-col gap-3">
         {error ? (
-          <NoticeBanner notice={{ id: 0, message: getErrorMessage(error) }} onClose={props.onClose} variant="error" />
+          <NoticeBanner notice={{ id: 0, message: getErrorMessage(error) }} onClose={volver} variant="error" />
         ) : (
-          <div className="flex flex-col gap-3">
+          <>
             <Skeleton className="h-10" />
             <Skeleton className="h-24" />
             <Skeleton className="h-10" />
-          </div>
+          </>
         )}
-        <DialogFooter>
-          <Button size="sm" type="button" variant="outline" color="neutral" onClick={props.onClose}>
-            <XIcon data-icon="inline-start" />
-            Cerrar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </TableScreenBody>
+    </TableScreen>
   )
 }
 
@@ -125,7 +149,6 @@ function AdministradorForm({
   onClose,
   onModificar,
 }: DialogAdministradorProps & { actual: AdministradorTerritorial | null; catalogos: CatalogosAdministrador }) {
-  const { notify } = useNotify()
   const [notice, setNotice] = useState<Notice | null>(null)
   const save = useSaveAdministrador()
 
@@ -153,8 +176,9 @@ function AdministradorForm({
           activo: value.activo,
         })
         const aviso = administradorSaveNotice(result, actual == null)
+        // Vuelve al listado, que muestra el aviso al montar.
+        queueNotice(aviso.message, { variant: aviso.variant })
         onClose()
-        notify(aviso.message, { variant: aviso.variant })
       } catch (err) {
         // Documento o correo repetidos (409) llegan con el texto de la Sección 7.3.
         setNotice({ id: Date.now(), message: getErrorMessage(err) })
@@ -197,13 +221,14 @@ function AdministradorForm({
     }
   }, [persona, aplicada, form])
 
-  const { confirmDiscardOpen, requestClose, onOpenChange, discardDialogProps } = useGuardedDialog({
+  const { requestClose, discardDialogProps } = useGuardedDialog({
     isSaving: save.isPending,
     isDirty: () => !soloLectura && JSON.stringify(form.state.values) !== JSON.stringify(defaultValues),
     onOpen: () => {},
     onClose,
   })
 
+  const sucio = useStore(form.store, (st) => JSON.stringify(st.values) !== JSON.stringify(defaultValues))
   const tipoOptions = tipos.map((t) => ({ value: t.pk, label: `${t.sigla} · ${t.nombre}` }))
   const numerico = esNumerico(tipo)
   const titulo =
@@ -214,20 +239,20 @@ function AdministradorForm({
         : (actual?.nombre ?? "Administrador territorial")
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      {/* Sin X: el pie ya tiene Cancelar/Cerrar (CLAUDE.md §13). */}
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl" inert={confirmDiscardOpen}>
-        <DialogHeader>
-          <DialogTitle className="flex flex-wrap items-center gap-2">
+    <TableScreen>
+      <TableScreenHeader>
+        <TableScreenTitle ruta="Administradores territoriales" onVolver={requestClose} description="Administra la parte de la entidad territorial: su alcance son todos los establecimientos de la instalación.">
+          <span className="flex flex-wrap items-center gap-2">
             {titulo}
             {actual?.activo && actual.pendienteActivacion && (
               <Badge variant="soft" color="warning">
                 Pendiente de activación
               </Badge>
             )}
-          </DialogTitle>
-          <DialogDescription>Administra la parte de la entidad territorial: su alcance son todos los establecimientos de la instalación.</DialogDescription>
-        </DialogHeader>
+          </span>
+        </TableScreenTitle>
+      </TableScreenHeader>
+      <TableScreenBody className="rounded-b-none border-b-0" contentClassName="flex flex-col gap-4">
 
         {modo === "nuevo" && (
           <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm text-blue">
@@ -256,7 +281,7 @@ function AdministradorForm({
             e.preventDefault()
             form.handleSubmit()
           }}
-          className="grid max-h-[65vh] gap-x-4 gap-y-5 overflow-y-auto px-0.5 pt-2 pb-1 sm:grid-cols-2"
+          className="grid gap-x-4 gap-y-5 px-0.5 pt-2 pb-1 sm:grid-cols-2"
         >
           <FormDisabledProvider disabled={soloLectura}>
             <form.AppField
@@ -371,13 +396,16 @@ function AdministradorForm({
 
           </FormDisabledProvider>
         </form>
+      </TableScreenBody>
 
-        {/* Cancelar/Cerrar primero; el primario al final (CLAUDE.md §13). */}
-        <DialogFooter className="sm:items-center">
-          {!soloLectura && <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>}
+      {/* Cancelar/Cerrar primero; el primario al final (CLAUDE.md §13). */}
+      <TableScreenFooter>
+        {soloLectura ? <span /> : <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>}
+        <div className="flex gap-2">
+          {/* Sin cambios: Cerrar y Guardar deshabilitado (reglas de UI). */}
           <Button size="sm" type="button" variant="outline" color="neutral" onClick={requestClose}>
             <XIcon data-icon="inline-start" />
-            {soloLectura ? "Cerrar" : "Cancelar"}
+            {soloLectura || !sucio ? "Cerrar" : "Cancelar"}
           </Button>
           {soloLectura && actual != null && puedeEditar && (
             <Button size="sm" type="button" variant="outline" color="neutral" onClick={() => onModificar(actual.pkAdministrador)}>
@@ -386,7 +414,7 @@ function AdministradorForm({
             </Button>
           )}
           {!soloLectura && (
-            <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={save.isPending} aria-busy={save.isPending}>
+            <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={save.isPending || !sucio} aria-busy={save.isPending}>
               {save.isPending ? (
                 <SpinnerIcon data-icon="inline-start" className="animate-spin" />
               ) : (
@@ -395,10 +423,10 @@ function AdministradorForm({
               Guardar
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
+        </div>
+      </TableScreenFooter>
       <ConfirmDiscardDialog {...discardDialogProps} />
-    </Dialog>
+    </TableScreen>
   )
 }
 

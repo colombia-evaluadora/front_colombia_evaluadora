@@ -132,8 +132,7 @@ export function createAreasOficialesColumns({
                   title="Eliminar área oficial"
                   description={
                     <>
-                      Se eliminará «{area.nombre}» del catálogo de áreas oficiales. Esta acción no
-                      se puede deshacer.
+                      Se eliminará «{area.nombre}». Como nunca se usó, no afecta ningún registro.
                     </>
                   }
                   disabled={ocupada}
