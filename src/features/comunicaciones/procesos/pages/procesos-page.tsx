@@ -42,6 +42,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { paths } from "@/config/paths"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos/components/dialogos"
+import { DialogoEliminarProceso } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
 import { DialogoAnular } from "@/features/comunicaciones/procesos/components/dialogo-anular"
 import { DialogoReanudar } from "@/features/comunicaciones/procesos/components/dialogo-reanudar"
 import { DialogoSuspender } from "@/features/comunicaciones/procesos/components/dialogo-suspender"
@@ -255,11 +256,7 @@ function ListaProcesos() {
       {suspendiendo && <DialogoSuspender procesoId={suspendiendo} onCerrar={() => setSuspendiendo(null)} onHecho={() => { setSuspendiendo(null); notify("Elección suspendida.") }} />}
       {publicando && <DialogoPublicar id={publicando} onCerrar={() => setPublicando(null)} onHecho={() => setPublicando(null)} />}
       {modificar && <ModificarProceso id={modificar} onCerrar={() => setModificar(null)} onHecho={(m) => { setModificar(null); notify(m) }} />}
-      {eliminar && (
-        <DialogoTexto titulo="Eliminar proceso" descripcion="Se elimina con sus elecciones en preparación y queda en la Bitácora."
-          accion={`/${eliminar.id}/eliminar`} metodo="patch" onCerrar={() => setEliminar(null)}
-          onHecho={() => { setEliminar(null); notify("Proceso eliminado.") }} />
-      )}
+      {eliminar && <DialogoEliminarProceso proceso={eliminar} onCerrar={() => setEliminar(null)} onHecho={() => { setEliminar(null); notify("Proceso eliminado.") }} />}
     </div>
   )
 }
