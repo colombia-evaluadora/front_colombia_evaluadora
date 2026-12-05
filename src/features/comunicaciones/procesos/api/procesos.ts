@@ -324,6 +324,16 @@ export function useReanudarEleccion() {
   })
 }
 
+/** M.4.LIS.5: ORIGEN = pk_lista_valor de ORIGEN_ANULACION_ELECCION; soporte obligatorio por file-service. */
+export function useAnularEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, motivo, origen, soporte }: { eleccion: number; motivo: string; origen: number; soporte: File }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/anular`, { MOTIVO: motivo, ORIGEN: origen }, { SOPORTE: soporte }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
 const pdfApi = Axios.create({ baseURL: env.API_URL, responseType: "blob" })
 pdfApi.interceptors.request.use(authRequestInterceptor)
 
