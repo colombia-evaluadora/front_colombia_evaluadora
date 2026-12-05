@@ -74,6 +74,7 @@ const NOMBRE_POR_CLAVE: Record<string, string> = {
   matricula: "matricula",
   informes: "informes",
   "informes-tabla": "informe-tabla",
+  "inicio-desglose": "desglose-indicador",
   "referentes-curriculares": "referentes-curriculares",
 }
 

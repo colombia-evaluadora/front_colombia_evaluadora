@@ -35,6 +35,7 @@ import { tarjetasInicioHandlers } from "@/mocks/handlers/tarjetas-inicio"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
+import { inicioHandlers } from "@/mocks/handlers/inicio"
 import { reconocimientosHandlers } from "@/mocks/handlers/reconocimientos"
 import { observacionesSugerenciasHandlers } from "@/mocks/handlers/observaciones-sugerencias"
 import { configuracionGeHandlers } from "@/mocks/handlers/configuracion-ge"
@@ -160,6 +161,8 @@ export const handlers = [
   ...citacionesCompromisosHandlers,
   // Antes que Reconocimientos: los dos leen GET /gestion-estudiantil/actividades.
   ...actividadesExtracurricularesHandlers,
+  // Inicio (docs/inicio/contrato-back.md): sus listas de valores van antes que el genérico de /select.
+  ...inicioHandlers,
   ...reconocimientosHandlers,
   ...observacionesSugerenciasHandlers,
   ...configuracionGeHandlers,
