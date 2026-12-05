@@ -236,7 +236,7 @@ function ListaProcesos() {
                     <DropdownMenuContent align="end" className="w-72">
                       <MenuItem icono={EyeIcon} onClick={() => detalle(p.id)}>Ver detalle</MenuItem>
                       <MenuItem icono={PencilIcon} disabled={!preparacion} nota="Solo en Preparación" onClick={() => setModificar(p.id)}>Modificar</MenuItem>
-                      <MenuItem icono={TrashIcon} destructivo disabled={!preparacion} nota="Solo en Preparación" onClick={() => setEliminar(p)}>Eliminar</MenuItem>
+                      <MenuItem icono={TrashIcon} destructivo disabled={!p.gestiona} onClick={() => setEliminar(p)}>Eliminar</MenuItem>
                       <MenuItem icono={PaperPlaneTiltIcon} disabled={!preparacion || accion.isPending} nota={p.publicado ? "Ya publicada" : undefined} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>
                       <MenuItem icono={PauseCircleIcon} disabled={!enCurso} onClick={() => setSuspendiendo(p.id)}>Suspender</MenuItem>
                       <MenuItem icono={PlayCircleIcon} disabled={!(p.gestiona && p.suspendida)} nota="Solo si está suspendida" onClick={() => setReanudando(p.id)}>Reanudar</MenuItem>
