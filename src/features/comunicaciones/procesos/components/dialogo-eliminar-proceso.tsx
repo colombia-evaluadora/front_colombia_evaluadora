@@ -93,3 +93,41 @@ function Confirmar({ proceso, onCerrar, onHecho }: {
     </Dialog>
   )
 }
+
+/** M.4.LIS.7: eliminar una elección del proceso en Preparación; el backend valida la etapa y deja la Bitácora. */
+export function DialogoEliminarEleccion({ eleccion, proceso, onCerrar, onHecho }: {
+  eleccion: { id: number; nombre: string }
+  proceso: string
+  onCerrar: () => void
+  onHecho: () => void
+}) {
+  const m = useAccionProceso()
+  const [error, setError] = useState<string | null>(null)
+  const cerrar = () => !m.isPending && onCerrar()
+  const eliminar = () => {
+    setError(null)
+    m.mutate({ ruta: `/elecciones/${eleccion.id}/eliminar`, metodo: "patch", cuerpo: {} }, { onSuccess: onHecho, onError: (e) => setError(getErrorMessage(e)) })
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && cerrar()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-start gap-2">
+            <TrashIcon className="mt-0.5 size-5 shrink-0 text-red" />
+            ¿Eliminar la elección «{eleccion.nombre}»?
+          </DialogTitle>
+        </DialogHeader>
+        {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
+        <p className="text-sm">
+          Se eliminará la elección con su configuración, de «{proceso}». La eliminación queda registrada en la Bitácora.
+        </p>
+        <DialogFooter>
+          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={cerrar}>Cancelar</Button>
+          <Button color="destructive" disabled={m.isPending} onClick={eliminar}>
+            <TrashIcon data-icon="inline-start" />Eliminar elección
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
