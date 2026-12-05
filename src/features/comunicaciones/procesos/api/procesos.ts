@@ -314,6 +314,16 @@ export function useSuspenderEleccion() {
   })
 }
 
+/** M.4.LIS.4: soporte opcional por file-service; NUEVO_CIERRE (ISO) solo si hay prórroga. */
+export function useReanudarEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, motivo, soporte, nuevoCierre }: { eleccion: number; motivo: string; soporte: File | null; nuevoCierre: string | null }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/reanudar`, { MOTIVO: motivo, NUEVO_CIERRE: nuevoCierre }, { SOPORTE: soporte }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
 const pdfApi = Axios.create({ baseURL: env.API_URL, responseType: "blob" })
 pdfApi.interceptors.request.use(authRequestInterceptor)
 
