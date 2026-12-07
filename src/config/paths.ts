@@ -882,6 +882,19 @@ export const paths = {
       path: "mi-cuenta",
       getHref: () => "/app/mi-cuenta",
     },
+    // Centro de ayuda (S.8.AYU.1): de toda persona con sesión, sin depender de permisos.
+    ayuda: {
+      path: "ayuda",
+      getHref: () => "/app/ayuda",
+    },
+    ayudaModulo: {
+      path: "ayuda/$modulo",
+      getHref: (modulo: string) => `/app/ayuda/${modulo}`,
+    },
+    ayudaArticulo: {
+      path: "ayuda/$modulo/$articulo",
+      getHref: (modulo: string, articulo: string) => `/app/ayuda/${modulo}/${articulo}`,
+    },
     misDispositivos: {
       path: "mis-dispositivos",
       getHref: () => "/app/mis-dispositivos",

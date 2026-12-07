@@ -16,17 +16,24 @@ const rowReal = {
 
 describe("adaptacionFromRaw", () => {
   it("lee los estudiantes (pk_tmatricula) de la adaptación", () => {
-    const adaptacion = adaptacionFromRaw(
-      rowReal,
-      [{ id: 10, tipo: "Acceso" }],
-      [{ id: 20, valor: "Estudiantes específicos" }],
-    )
+    const adaptacion = adaptacionFromRaw({ ...rowReal, pk: 7 }, [{ id: 10, tipo: "Acceso", nombre: "Acceso" }])
+    expect(adaptacion.pk).toBe(7)
     expect(adaptacion.aplicaA).toBe("Estudiantes específicos")
     expect(adaptacion.estudiantesIds).toEqual([101, 205])
   })
 
-  it("sin estudiantes (A todo el grupo) queda vacío", () => {
-    const adaptacion = adaptacionFromRaw({ ...rowReal, estudiantes: [] }, [], [])
+  it("sin estudiantes queda vacío", () => {
+    const adaptacion = adaptacionFromRaw({ ...rowReal, estudiantes: [] }, [])
     expect(adaptacion.estudiantesIds).toEqual([])
+  })
+
+  it("lee los registros de aplicación", () => {
+    const adaptacion = adaptacionFromRaw(
+      { ...rowReal, registrosAplicacion: [{ fkTmatricula: 101, estadoNombre: "Aplicada", fecha: "2027-03-12", observacion: null }] },
+      [],
+    )
+    expect(adaptacion.registrosAplicacion).toEqual([
+      { matriculaId: 101, estado: "Aplicada", fecha: "2027-03-12", observacion: null },
+    ])
   })
 })
