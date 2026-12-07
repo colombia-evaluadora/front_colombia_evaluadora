@@ -3,6 +3,7 @@ import type {
   Criterio,
   EscalaValoracion,
   ListaCotejo,
+  Nivel,
   Rubrica,
 } from "@/features/planeador/api/types/actividad"
 
@@ -17,55 +18,37 @@ import type {
  * … → instrumento) y la definición del instrumento viaja en un PUT APARTE,
  * DESPUÉS de crear/actualizar la actividad. Si el front dejaba pasar un
  * instrumento incompleto, la actividad quedaba guardada y recién ahí el
- * backend rechazaba el instrumento — al crear, ese error se perdía con la
- * navegación de vuelta al Planeador y el docente veía "Actividad creada
- * correctamente" (bug de QA: "no sale mensaje de error"). Peor: con una
- * escala de valoración vacía, o "Otro" con el método elegido pero sin
- * definir, `tieneDefinicionInstrumento` daba `false` y el PUT ni se
- * mandaba — la actividad quedaba sin instrumento sin ningún aviso. Con esta
- * validación el guardado no arranca hasta que el instrumento esté completo.
+ * backend rechazaba el instrumento. Con esta validación el guardado no
+ * arranca hasta que el instrumento esté completo.
  *
- * Los mensajes van en el mismo orden que el validador real (el primero que
- * falla es el que el backend devolvería), uno por regla rota, sin repetir.
+ * Todo instrumento de una actividad evaluativa lleva puntaje por nivel o elemento (Regla 99): el
+ * puntaje es obligatorio, sin tope (>= 0 en niveles; > 0 en los elementos de la lista de cotejo).
  *
  * Función pura (sin hooks): la usan el `onSubmit` del form (para frenar el
  * guardado y armar el aviso) y sus tests.
  */
-export interface FaltantesInstrumentoOptions {
-  /**
-   * `true` si la Unidad vinculada calcula su definitiva por Ponderado o Suma
-   * de puntos — ahí el puntaje de cada nivel de rúbrica / elemento de lista
-   * de cotejo es obligatorio (sso: `p_requiere_puntaje`). Con Promedio
-   * simple, o sin unidad, un nivel/elemento sin puntaje pesa 1. Mismo
-   * criterio que `puntajeObligatorio` de `RubricasSection`/
-   * `ListaCotejoSection`.
-   */
-  puntajeObligatorio: boolean
+
+/** Longitudes de la spec (Bloque 5): criterio 4-150, nivel 1-50, descripción de nivel 10-500, elemento 10-200. */
+export const CRITERIO_NOMBRE_MIN = 4
+export const CRITERIO_NOMBRE_MAX = 150
+export const NIVEL_NOMBRE_MAX = 50
+export const DESCRIPCION_NIVEL_MIN = 10
+export const DESCRIPCION_NIVEL_MAX = 500
+export const ELEMENTO_DESCRIPCION_MIN = 10
+export const ELEMENTO_DESCRIPCION_MAX = 200
+
+/** Un decimal y coma, como el prototipo («30,0»). */
+export function formatoPuntaje(valor: number): string {
+  return valor.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
 
-const PUNTAJE_MAXIMO = 100
-
-function puntajeFueraDeRango(valor: number | undefined): boolean {
-  return valor != null && (!Number.isFinite(valor) || valor < 0 || valor > PUNTAJE_MAXIMO)
+/** Al menos un nivel con puntaje mayor que 0 (si todos son 0, el criterio no puntúa). */
+export function hayNivelConPuntaje(niveles: { ponderacion?: number }[]): boolean {
+  return niveles.some((n) => (n.ponderacion ?? 0) > 0)
 }
 
-function hayRepetidos<T>(valores: T[]): boolean {
-  return new Set(valores).size !== valores.length
-}
-
-/**
- * Marca inline de las reglas de puntaje "entre niveles" (repetidos / todos en 0):
- * mismas condiciones que `faltantesRubrica`/`faltantesEscala`, pero por posición
- * para pintar en rojo el puntaje concreto. Solo aplica con todos los puntajes
- * cargados (si falta alguno, el error es "obligatorio" y se marca ese).
- */
-export function conflictosPuntaje(puntajes: (number | undefined)[]): { repetidos: Set<number>; todosCero: boolean } {
-  const repetidos = new Set<number>()
-  if (puntajes.length === 0 || puntajes.some((p) => p == null)) return { repetidos, todosCero: false }
-  puntajes.forEach((p, i) => {
-    if (puntajes.indexOf(p) !== i || puntajes.lastIndexOf(p) !== i) repetidos.add(i)
-  })
-  return { repetidos, todosCero: repetidos.size === 0 && Math.max(...(puntajes as number[])) === 0 }
+function puntajeInvalido(valor: number | undefined): boolean {
+  return valor != null && (!Number.isFinite(valor) || valor < 0)
 }
 
 /** Posiciones de criterios de la escala con nombre repetido (sin distinguir mayúsculas). */
@@ -78,71 +61,68 @@ export function nombresRepetidos(nombres: string[]): Set<number> {
   return repetidos
 }
 
-/** Mensajes inline del puntaje de un nivel con conflicto entre niveles. */
-export const MENSAJE_PUNTAJE_REPETIDO = "Otro nivel de este criterio ya tiene este puntaje."
-export const MENSAJE_PUNTAJE_TODOS_CERO = "Al menos un nivel debe tener puntaje mayor que 0."
+function hayRepetidos<T>(valores: T[]): boolean {
+  return new Set(valores).size !== valores.length
+}
 
 /** Niveles tal como viajan al backend: "Excelente" (si tiene contenido) +
  *  los intermedios — mismo armado que `criterioABody` en
  *  `update-instrumento-actividad.ts`. */
-function nivelesDeCriterio(criterio: Criterio): { descripcion: string; ponderacion?: number }[] {
-  const niveles: { descripcion: string; ponderacion?: number }[] = []
+function nivelesDeCriterio(criterio: Criterio): Pick<Nivel, "nombre" | "descripcion" | "ponderacion">[] {
+  const niveles: Pick<Nivel, "nombre" | "descripcion" | "ponderacion">[] = []
   if (criterio.excelente.trim() || criterio.excelentePonderacion != null) {
-    niveles.push({ descripcion: criterio.excelente, ponderacion: criterio.excelentePonderacion })
+    niveles.push({ nombre: "Excelente", descripcion: criterio.excelente, ponderacion: criterio.excelentePonderacion })
   }
   niveles.push(...criterio.niveles)
   return niveles
 }
 
-export function faltantesRubrica(rubrica: Rubrica, { puntajeObligatorio }: FaltantesInstrumentoOptions): string[] {
+export function faltantesRubrica(rubrica: Rubrica): string[] {
   if (rubrica.criterios.length === 0) return ["La rúbrica necesita al menos un criterio."]
   const faltantes = new Set<string>()
   rubrica.criterios.forEach((criterio, index) => {
     const etiqueta = criterio.nombre.trim() ? `"${criterio.nombre.trim()}"` : `${index + 1}`
     if (!criterio.nombre.trim()) faltantes.add(`El criterio ${index + 1} de la rúbrica no tiene nombre.`)
+    else if (criterio.nombre.trim().length < CRITERIO_NOMBRE_MIN) {
+      faltantes.add(`El nombre del criterio ${etiqueta} debe tener al menos ${CRITERIO_NOMBRE_MIN} caracteres.`)
+    }
     const niveles = nivelesDeCriterio(criterio)
     if (niveles.length === 0) {
       faltantes.add(`El criterio ${etiqueta} de la rúbrica necesita al menos un nivel de desempeño.`)
       return
     }
+    if (niveles.some((n) => !n.nombre.trim())) {
+      faltantes.add(`Cada nivel del criterio ${etiqueta} necesita su nombre.`)
+    }
     if (niveles.some((n) => !n.descripcion.trim())) {
       faltantes.add(`Cada nivel del criterio ${etiqueta} necesita su descripción o juicio de valor.`)
+    } else if (niveles.some((n) => n.descripcion.trim().length < DESCRIPCION_NIVEL_MIN)) {
+      faltantes.add(`La descripción de cada nivel del criterio ${etiqueta} debe tener al menos ${DESCRIPCION_NIVEL_MIN} caracteres.`)
     }
-    if (puntajeObligatorio && niveles.some((n) => n.ponderacion == null)) {
+    if (niveles.some((n) => n.ponderacion == null)) {
       faltantes.add(`Cada nivel del criterio ${etiqueta} necesita su puntaje.`)
-    }
-    if (niveles.some((n) => puntajeFueraDeRango(n.ponderacion))) {
-      faltantes.add(`Cada nivel del criterio ${etiqueta} necesita un puntaje entre 0 y ${PUNTAJE_MAXIMO}.`)
-    }
-    const puntajes = niveles.map((n) => n.ponderacion).filter((p): p is number => p != null)
-    if (puntajeObligatorio && puntajes.length === niveles.length) {
-      if (hayRepetidos(puntajes)) faltantes.add(`El criterio ${etiqueta} tiene dos niveles con el mismo puntaje.`)
-      else if (Math.max(...puntajes) === 0) {
-        faltantes.add(`El criterio ${etiqueta} necesita al menos un nivel con puntaje mayor que 0.`)
-      }
+    } else if (niveles.some((n) => puntajeInvalido(n.ponderacion))) {
+      faltantes.add(`El puntaje de cada nivel del criterio ${etiqueta} no puede ser negativo.`)
+    } else if (!hayNivelConPuntaje(niveles)) {
+      faltantes.add(`El criterio ${etiqueta} necesita al menos un nivel con puntaje mayor que 0.`)
     }
   })
   return [...faltantes]
 }
 
-export function faltantesListaCotejo(
-  listaCotejo: ListaCotejo,
-  { puntajeObligatorio }: FaltantesInstrumentoOptions,
-): string[] {
+export function faltantesListaCotejo(listaCotejo: ListaCotejo): string[] {
   const { items } = listaCotejo
-  if (items.length === 0) return ["La lista de cotejo necesita al menos un ítem."]
+  if (items.length === 0) return ["La lista de cotejo necesita al menos un elemento."]
   const faltantes: string[] = []
   if (items.some((item) => !item.descripcion.trim())) {
-    faltantes.push("Cada ítem de la lista de cotejo necesita su descripción.")
+    faltantes.push("Cada elemento de la lista de cotejo necesita su descripción.")
+  } else if (items.some((item) => item.descripcion.trim().length < ELEMENTO_DESCRIPCION_MIN)) {
+    faltantes.push(`La descripción de cada elemento debe tener al menos ${ELEMENTO_DESCRIPCION_MIN} caracteres.`)
   }
-  if (puntajeObligatorio && items.some((item) => item.ponderacion == null)) {
-    faltantes.push("Cada ítem de la lista de cotejo necesita su puntaje.")
-  }
-  if (items.some((item) => puntajeFueraDeRango(item.ponderacion))) {
-    faltantes.push(`El puntaje de cada ítem de la lista de cotejo debe estar entre 0 y ${PUNTAJE_MAXIMO}.`)
-  } else if (items.reduce((total, item) => total + (item.ponderacion ?? 1), 0) === 0) {
-    // Un ítem sin puntaje pesa 1: solo falla si todos traen 0 explícito.
-    faltantes.push("Todos los ítems de la lista de cotejo tienen puntaje 0: el total posible no puede ser 0.")
+  if (items.some((item) => item.ponderacion == null)) {
+    faltantes.push("Cada elemento de la lista de cotejo necesita su puntaje.")
+  } else if (items.some((item) => !Number.isFinite(item.ponderacion) || (item.ponderacion as number) <= 0)) {
+    faltantes.push("El puntaje de cada elemento de la lista de cotejo debe ser un número positivo.")
   }
   return faltantes
 }
@@ -182,17 +162,15 @@ export function faltantesEscala(escala: EscalaValoracion): string[] {
       faltantes.push(`${mayuscula(quien)} necesita al menos un nivel.`)
       return
     }
-    // El puntaje de cada nivel de la escala es SIEMPRE obligatorio en el backend.
-    if (niveles.some((n) => n.ponderacion == null || puntajeFueraDeRango(n.ponderacion))) {
-      faltantes.push(`Cada nivel de ${quien} necesita un puntaje entre 0 y ${PUNTAJE_MAXIMO}.`)
+    // El puntaje de cada nivel de la escala es SIEMPRE obligatorio en el backend, sin tope.
+    if (niveles.some((n) => n.ponderacion == null || puntajeInvalido(n.ponderacion))) {
+      faltantes.push(`Cada nivel de ${quien} necesita un puntaje (0 o más).`)
     }
     if (niveles.some((n) => !n.descripcion.trim())) {
       faltantes.push(`Cada nivel de ${quien} necesita su descriptor.`)
     }
-    const puntajes = niveles.map((n) => n.ponderacion).filter((p): p is number => p != null)
-    if (puntajes.length === niveles.length) {
-      if (hayRepetidos(puntajes)) faltantes.push(`${mayuscula(quien)} tiene dos niveles con el mismo puntaje.`)
-      else if (Math.max(...puntajes) === 0) faltantes.push(`${mayuscula(quien)} necesita al menos un nivel con puntaje mayor que 0.`)
+    if (niveles.every((n) => n.ponderacion != null) && !hayNivelConPuntaje(niveles)) {
+      faltantes.push(`${mayuscula(quien)} necesita al menos un nivel con puntaje mayor que 0.`)
     }
   })
   return faltantes
@@ -202,10 +180,10 @@ function mayuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
-function faltantesPorMetodo(metodo: string, actividad: Actividad, options: FaltantesInstrumentoOptions): string[] {
-  if (metodo === "Lista de cotejo") return faltantesListaCotejo(actividad.listaCotejo, options)
+function faltantesPorMetodo(metodo: string, actividad: Actividad): string[] {
+  if (metodo === "Lista de cotejo") return faltantesListaCotejo(actividad.listaCotejo)
   if (metodo === "Escala de valoración") return faltantesEscala(actividad.escalaValoracion)
-  return faltantesRubrica(actividad.rubrica, options)
+  return faltantesRubrica(actividad.rubrica)
 }
 
 /**
@@ -213,19 +191,26 @@ function faltantesPorMetodo(metodo: string, actividad: Actividad, options: Falta
  * sumativa o todavía no tiene instrumento (eso lo avisa
  * `camposObligatoriosFaltantes` del form, si el referente lo exige).
  */
-export function faltantesInstrumento(actividad: Actividad, options: FaltantesInstrumentoOptions): string[] {
+export function faltantesInstrumento(actividad: Actividad): string[] {
   if (!actividad.esEvaluativa || !actividad.instrumento) return []
-  if (actividad.instrumento === "Lista de cotejo") return faltantesListaCotejo(actividad.listaCotejo, options)
+  if (actividad.instrumento === "Lista de cotejo") return faltantesListaCotejo(actividad.listaCotejo)
   if (actividad.instrumento === "Escala de valoración") return faltantesEscala(actividad.escalaValoracion)
   if (actividad.instrumento === "Otro") {
-    const { tipoEvidenciaEsperada, metodoValoracion } = actividad.instrumentoPersonalizado
+    const { tipoEvidenciaEsperada, metodoValoracion, descripcion } = actividad.instrumentoPersonalizado
     const faltantes: string[] = []
+    if (!descripcion.trim()) faltantes.push("Describa el instrumento personalizado.")
+    else if (descripcion.trim().length < ELEMENTO_DESCRIPCION_MIN) {
+      faltantes.push(`La descripción del instrumento debe tener al menos ${ELEMENTO_DESCRIPCION_MIN} caracteres.`)
+    }
     if (!tipoEvidenciaEsperada) faltantes.push("Indique el tipo de evidencia esperada del instrumento personalizado.")
+    if (!actividad.instrumentoPersonalizado.requiereArchivo && !actividad.instrumentoPersonalizado.requiereRespuestaTexto) {
+      faltantes.push("Marque al menos una opción de entrega.")
+    }
     if (!metodoValoracion) {
       faltantes.push("Indique el método de valoración del instrumento personalizado.")
       return faltantes
     }
-    return [...faltantes, ...faltantesPorMetodo(metodoValoracion, actividad, options)]
+    return [...faltantes, ...faltantesPorMetodo(metodoValoracion, actividad)]
   }
-  return faltantesRubrica(actividad.rubrica, options)
+  return faltantesRubrica(actividad.rubrica)
 }
