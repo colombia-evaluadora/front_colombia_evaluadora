@@ -3238,6 +3238,14 @@ export const miCuentaRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/cuenta/pages/mi-cuenta-page"), "MiCuentaPage"),
 })
 
+// Portal del acudiente › Matrícula › Prematrícula (W.5). Llega por el menú del perfil Acudiente (PORTAL_PREMATRICULA).
+export const portalPrematriculaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalPrematricula.path,
+  staticData: { breadcrumb: [{ label: "Prematrícula", to: paths.app.portalPrematricula.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/prematricula/pages/prematricula-page"), "PrematriculaPage"),
+})
+
 export const misDispositivosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.misDispositivos.path,
@@ -3490,6 +3498,7 @@ const routeTree = rootRoute.addChildren([
     pendientesRoute,
     sincronizarRoute,
     miCuentaRoute,
+    portalPrematriculaRoute,
     ayudaRoute,
     ayudaModuloRoute,
     ayudaArticuloRoute,

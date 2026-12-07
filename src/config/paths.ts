@@ -899,6 +899,11 @@ export const paths = {
       path: "mis-dispositivos",
       getHref: () => "/app/mis-dispositivos",
     },
+    // Portal del acudiente (W.*): sus pantallas cuelgan de /app/portal; el estudiante lo elige la cabecera.
+    portalPrematricula: {
+      path: "portal/prematricula",
+      getHref: () => "/app/portal/prematricula",
+    },
     // Destino del guard de `/app`; lleva `?desde=<ruta pedida>`.
     sinAcceso: {
       path: "sin-acceso",
