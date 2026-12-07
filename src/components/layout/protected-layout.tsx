@@ -21,6 +21,7 @@ import { OnlineOnlyRouteGate } from "@/components/offline/online-only-route-gate
 import { ColorThemeToggle } from "@/components/color-theme-toggle"
 import { ModeToggle } from "@/components/mode-toggle"
 import { AvisoInactividad } from "@/components/layout/aviso-inactividad"
+import { SelectorEstudiantePortal } from "@/features/portal/components/selector-estudiante-portal"
 
 export function ProtectedLayout() {
   return (
@@ -37,6 +38,9 @@ export function ProtectedLayout() {
             <SidebarTrigger />
             <Separator orientation="vertical" className="my-auto h-4" />
           </div>
+
+          {/* Portal del acudiente: el estudiante de sus pantallas (W.5). No se muestra en los demás perfiles. */}
+          <SelectorEstudiantePortal />
 
           <div className="flex min-w-0 flex-1 justify-center">
             <AppBreadcrumb />

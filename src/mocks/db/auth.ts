@@ -95,6 +95,16 @@ export const authUsers: (User & {
     roles: ["USER", "CEVAL-RECTOR"],
     document: "1066778899",
   },
+  {
+    // Acudiente: portal del acudiente, Prematrícula (W.5).
+    id: "10",
+    email: "acudiente@example.com",
+    password: "password",
+    name: "Carolina Pérez",
+    role: "USER",
+    roles: ["USER", "CEVAL-ACUDIENTE"],
+    document: "1077889900",
+  },
 ]
 
 /** El usuario con el que se ingresa es el correo. */

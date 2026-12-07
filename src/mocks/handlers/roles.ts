@@ -328,6 +328,14 @@ export const rolesHandlers = [
       )
     }
 
+    // Perfil Acudiente (sso V502): su portal, por ahora solo Matrícula › Prematrícula (W.5).
+    if (user?.roles.includes("CEVAL-ACUDIENTE")) {
+      return rows<MenuNode>([
+        { id: 9001, name: "Matrícula", icon: "user", path: "/app/portal/prematricula", menuOrder: 30, type: "GROUP", idParent: null },
+        { id: 9002, name: "Prematrícula", icon: "", path: "/app/portal/prematricula", menuOrder: 1, type: "ITEM", idParent: 9001 },
+      ] as MenuNode[])
+    }
+
     const ids = new Set<number>()
     for (const menu of navigationMenu) {
       if (!menu.roleIds.includes(roleId)) continue
