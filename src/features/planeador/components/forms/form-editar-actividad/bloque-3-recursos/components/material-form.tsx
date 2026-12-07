@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { CampoArchivo } from "@/components/campo-archivo"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -42,7 +43,7 @@ export function MaterialForm({
   const [intento, setIntento] = useState(false)
   // Rechazado en el picker (formato/tamaño): no llega al `draft`.
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null)
-  const [archivo, setArchivo] = useState<{ nombre: string; size: number } | null>(null)
+  const [archivo, setArchivo] = useState<File | null>(null)
 
   const cambiar = (patch: Partial<RecursoDraft>) => setDraft((prev) => ({ ...prev, ...patch }))
   const esArchivo = draft.tipo === "Archivo"
@@ -50,7 +51,7 @@ export function MaterialForm({
   const errorNombre = errorNombreMaterial(draft.descripcion)
   const errorFuente = errorFuenteMaterial(esArchivo, draft.url, errorArchivo, dominiosDe(draft.tipo), esDominioPermitido)
 
-  function elegirArchivo(file: File | undefined, input: HTMLInputElement) {
+  function elegirArchivo(file: File | null) {
     // Se libera el blob anterior antes de pisarlo.
     if (draft.url.startsWith("blob:")) URL.revokeObjectURL(draft.url)
     if (!file) {
@@ -64,11 +65,10 @@ export function MaterialForm({
       setErrorArchivo(rechazo)
       setArchivo(null)
       cambiar({ url: "", fuente: "" })
-      input.value = ""
       return
     }
     setErrorArchivo(null)
-    setArchivo({ nombre: file.name, size: file.size })
+    setArchivo(file)
     // `fuente` guarda el nombre: el resolver lo usa para la extensión (los blob URLs no la tienen).
     cambiar({ url: URL.createObjectURL(file), fuente: file.name })
   }
@@ -127,22 +127,35 @@ export function MaterialForm({
           </Select>
         </Field>
 
-        <Field variant="outlined" data-invalid={intento && Boolean(errorFuente)}>
-          <FieldLabel htmlFor="material-fuente">{esArchivo ? "Archivo *" : "URL *"}</FieldLabel>
-          <Input
-            id="material-fuente"
-            type={esArchivo ? "file" : "url"}
-            {...(esArchivo ? { accept: RECURSO_ARCHIVO_ACCEPT_VALIDADO } : { maxLength: URL_HTTPS_MAX, placeholder: "https://" })}
-            // `<input type="file">` no acepta `value` programático (tira `InvalidStateError`).
-            {...(esArchivo ? {} : { value: draft.url })}
-            onChange={(e) => (esArchivo ? elegirArchivo(e.target.files?.[0], e.target) : cambiar({ url: e.target.value }))}
-            aria-invalid={intento && Boolean(errorFuente)}
-            disabled={disabled}
-          />
+        {/* `CampoArchivo` ya es un campo con borde y etiqueta: el `Field` exterior solo lo lleva la URL. */}
+        <Field variant={esArchivo ? undefined : "outlined"} data-invalid={intento && Boolean(errorFuente)}>
+          {esArchivo ? (
+            <CampoArchivo
+              id="material-fuente"
+              label="Archivo"
+              required
+              archivo={archivo}
+              onChange={elegirArchivo}
+              accept={RECURSO_ARCHIVO_ACCEPT_VALIDADO}
+              disabled={disabled}
+            />
+          ) : (
+            <>
+              <FieldLabel htmlFor="material-fuente">URL *</FieldLabel>
+              <Input
+                id="material-fuente"
+                type="url"
+                maxLength={URL_HTTPS_MAX}
+                placeholder="https://"
+                value={draft.url}
+                onChange={(e) => cambiar({ url: e.target.value })}
+                aria-invalid={intento && Boolean(errorFuente)}
+                disabled={disabled}
+              />
+            </>
+          )}
           {esArchivo && archivo && !errorArchivo && (
-            <p className="text-muted-foreground text-xs">
-              {archivo.nombre} · {formatBytes(archivo.size)}
-            </p>
+            <p className="text-muted-foreground text-xs">{formatBytes(archivo.size)}</p>
           )}
           {(intento || errorArchivo) && errorFuente && <FieldError errors={[{ message: errorFuente }]} />}
         </Field>

@@ -21,6 +21,7 @@ export interface UseEscalaValoracionResult {
   precargaDe: (tipo: EscalaValoracionTipo) => EscalaPrecarga | undefined
   permiteNumerica: boolean
   permiteCualitativa: boolean
+  nombreTipoEscala: string | null
   restaurando: boolean
   confirmarRestaurar: boolean
   setConfirmarRestaurar: (open: boolean) => void
@@ -70,6 +71,7 @@ export function useEscalaValoracion({
   // Numérica, CUALITATIVA solo Cualitativa y mixto o sin dato, ambas.
   const permiteNumerica = config ? config.permitidas.includes("Numérica") : tipoEvaluacion !== "CUALITATIVA"
   const permiteCualitativa = config ? config.permitidas.includes("Cualitativa") : tipoEvaluacion !== "CUANTITATIVA"
+  const nombreTipoEscala = variantes?.length === 1 ? variantes[0]!.nombre : null
 
   // Si el modo elegido dejó de estar permitido se corrige al único admitido (los
   // criterios se rehacen conservando el nombre: rango y niveles no se traducen).
@@ -141,6 +143,7 @@ export function useEscalaValoracion({
     precargaDe,
     permiteNumerica,
     permiteCualitativa,
+    nombreTipoEscala,
     restaurando,
     confirmarRestaurar,
     setConfirmarRestaurar,
