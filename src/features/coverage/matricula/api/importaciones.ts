@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
+import { crearXlsx } from "@/features/coverage/matricula/lib/xlsx-simple"
 
 /** Importaciones de la vista Matrícula (C.1.IMP). Contratos en docs/matricula/pendientes-back.md (tarea 31). */
 export type TipoImportacion = "MATRICULAS" | "BARRERAS" | "SIMAT"
@@ -177,11 +178,48 @@ function descargarCsv(nombre: string, filas: unknown[][]) {
   URL.revokeObjectURL(href)
 }
 
+const normalizarEncabezado = (t: string) =>
+  t.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[\s_]+/g, " ").trim()
+
+/** Valores del renglón de ejemplo, en el formato del Anexo 6A del SIMAT. */
+const EJEMPLO_PLANTILLA: Record<string, string> = {
+  "ANO DE REPORTE INFORMACION": "2026",
+  "CODIGO MUNICIPIO O DISTRITO": "13001",
+  "CODIGO DANE INSTITUCION EDUCATIVA": "113001000001",
+  "CODIGO SEDE": "11300100000101",
+  "CONSECUTIVO DE LA SEDE": "01",
+  "TIPO DE DOCUMENTO": "TI",
+  // No es un documento válido: si el renglón se sube sin borrarlo, sale «Con error» y no se importa.
+  "NUMERO DE DOCUMENTO": "EJEMPLO-BORRAR",
+  "APELLIDO 1": "PEREZ",
+  "APELLIDO 2": "GOMEZ",
+  "NOMBRE 1": "ANA",
+  "NOMBRE 2": "MARIA",
+  "DIRECCION RESIDENCIA": "CALLE 10 # 5-20",
+  "TELEFONO DE UBICACION": "3001234567",
+  "ESTRATO SOCIOECONOMICO DEL ALUMNO": "1",
+  "FECHA DE NACIMIENTO": "2012-03-15",
+  GENERO: "F",
+  JORNADA: "MAÑANA",
+  GRADO: "8",
+  "GRUPO/CURSO": "801",
+  GRUPO: "801",
+  METODOLOGIA: "TRADICIONAL",
+  REPITENTE: "N",
+  "NUEVO EN LA INSTITUCION EDUCATIVA": "N",
+}
+
 export async function descargarPlantilla(tipo: TipoImportacion) {
   const { archivo, columnas } = datos(
     await evalCol.getRow<{ datos: { archivo: string; columnas: string[] } }>(`${BASE}/plantilla/${tipo}`),
   )
-  descargarCsv(archivo, [columnas])
+  const ejemplo = columnas.map((c) => EJEMPLO_PLANTILLA[normalizarEncabezado(c)] ?? "")
+  const href = URL.createObjectURL(crearXlsx([columnas, ejemplo]))
+  const a = document.createElement("a")
+  a.href = href
+  a.download = archivo.replace(/\.csv$/i, "") + ".xlsx"
+  a.click()
+  URL.revokeObjectURL(href)
 }
 
 export interface FilaError {
