@@ -71,18 +71,14 @@ export interface FuncionarioFormValues {
 /**
  * `identityLocked`: los datos de identidad no se validan porque no se guardan desde
  * aquí (Modificar, o una persona que ya existe: Reglas 11 y 93). `contactLocked`:
- * tampoco el contacto (persona que ya existe).
+ * tampoco el contacto (persona que ya existe). Se leen al validar, no al crear el esquema: en el
+ * alta cambian al encontrar a una persona que ya existe.
  */
-export function buildFuncionarioFormSchema({
-  identityLocked,
-  contactLocked,
-}: {
-  identityLocked: boolean
-  contactLocked: boolean
-}) {
+export function buildFuncionarioFormSchema(locks: { identityLocked: boolean; contactLocked: boolean }) {
   return z
     .custom<FuncionarioFormValues>()
     .superRefine((values, ctx) => {
+      const { identityLocked, contactLocked } = locks
       const requerido = (path: keyof FuncionarioFormValues, vacio: boolean, message: string) => {
         if (vacio) ctx.addIssue({ code: "custom", path: [path], message })
       }
