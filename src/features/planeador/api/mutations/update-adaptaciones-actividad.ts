@@ -5,7 +5,7 @@ import { api } from "@/lib/api-client"
 import { postMultipart } from "@/lib/files"
 import { unwrapRow, type RowsEnvelope } from "@/lib/response-envelope"
 import type { MutationConfig } from "@/lib/react-query"
-import { resolveAplicaAId, resolveFormatoAdaptacionId, resolveTipoAdaptacionId } from "@/features/planeador/api/query/catalogos-lista-valor"
+import { TIPO_ADAPTACION_OTRO, resolveFormatoAdaptacionId, resolveTipoAdaptacionId } from "@/features/planeador/api/query/catalogos-lista-valor"
 import type { Adaptacion } from "@/features/planeador/api/types/actividad"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 
@@ -42,20 +42,20 @@ export async function updateAdaptacionesActividad(
   const cuerpo = await Promise.all(
     adaptaciones.map(async (adaptacion) => {
       const usaVersionModificada = adaptacion.versionModificada && adaptacion.versionModificada !== "no" ? "S" : "N"
-      const [tipoAdaptacion, aplicaA, formatoAdaptacion] = await Promise.all([
+      const [tipoAdaptacion, formatoAdaptacion] = await Promise.all([
         resolveTipoAdaptacionId(adaptacion.tipo),
-        resolveAplicaAId(adaptacion.aplicaA),
         usaVersionModificada === "S" ? resolveFormatoAdaptacionId(adaptacion.versionModificada) : undefined,
       ])
       const base = {
+        // `pk` de la ya guardada: el PUT guarda por diferencias y da de baja la que no vuelve (un `pk` repetido da 400).
+        ...(adaptacion.pk !== undefined ? { pk: adaptacion.pk } : {}),
         tipoAdaptacion,
         // Solo "Otro" lo exige. La clave es `especificacionTipo`: el validador rechaza claves no declaradas.
-        ...(adaptacion.tipo === "Otro" ? { especificacionTipo: adaptacion.especificacionTipo } : {}),
+        ...(adaptacion.tipo === TIPO_ADAPTACION_OTRO ? { especificacionTipo: adaptacion.especificacionTipo } : {}),
         descripcion: adaptacion.descripcion,
         usaVersionModificada,
-        aplicaA,
-        // Regla 47: con "A todo el grupo" el backend rechaza `estudiantes`.
-        ...(adaptacion.aplicaA === "Estudiantes específicos" ? { estudiantes: adaptacion.estudiantesIds } : {}),
+        // Marcados uno a uno (mínimo 1): el back deriva `aplicaA` (todos marcados = todo el grupo).
+        estudiantes: adaptacion.estudiantesIds,
       }
       // Con "N" el backend rechaza formato/archivo/url: hay que omitirlos, no mandar `null`.
       if (usaVersionModificada !== "S") return base
@@ -101,8 +101,11 @@ export async function updateAdaptacionesActividad(
   await api.put(`/eval-col/planeador/actividades/${actividadId}/adaptaciones`, {
     ADAPTACIONES: JSON.stringify(cuerpo),
   }, writeConfig(req))
-  // El PUT reemplaza las filas: el vínculo al ajuste del PIAR se registra otra vez, por posición (sso V607).
-  const vinculos = adaptaciones.flatMap((a, indice) => (a.piarAjusteId ? [{ indice, ajuste: a.piarAjusteId }] : []))
+  // Vínculo al ajuste del PIAR: por `pk` si la adaptación ya existía; la nueva, por posición (el back las ordena
+  // por pk y la lista llega con las guardadas primero). Repetir uno ya ligado no hace nada.
+  const vinculos = adaptaciones.flatMap((a, indice) =>
+    a.piarAjusteId ? [a.pk !== undefined ? { pk: a.pk, ajuste: a.piarAjusteId } : { indice, ajuste: a.piarAjusteId }] : [],
+  )
   if (vinculos.length) {
     await api.post(`/eval-col/planeador/actividades/${actividadId}/piar-vinculos`, { VINCULOS: JSON.stringify(vinculos) }, writeConfig(req))
   }

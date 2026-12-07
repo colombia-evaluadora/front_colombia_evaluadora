@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query"
+import { useEffect, useRef } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { env } from "@/config/env"
 
 import { estadoDerivadoToStatus } from "@/features/planeador/lib/estado-derivado"
 import type { MetodoCalculo, UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
+import { intervaloRecalculo } from "@/features/planeador/lib/unidad-recalculo"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import { toDocenteDueno, type DocenteDuenoRow } from "@/features/planeador/lib/docente-dueno"
 import {
@@ -82,6 +84,8 @@ export interface UnidadRealRow extends DocenteDuenoRow {
    *  en listado y detalle (colección Postman `planeador-delta-cambios`,
    *  punto 6). */
   referente_vigente?: boolean
+  /** Regla 28: pesos en recálculo (solo el detalle). */
+  recalculando?: boolean
   total_actividades?: number
   /** ISO con hora (`"2026-09-01T00:00:00.000Z"`). `formatDate`/
    *  `parseLocalDate` ya toleran el sufijo de hora (`.slice(0, 10)`), así
@@ -151,6 +155,7 @@ export function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     instrumento: row.instrumento_evaluacion ?? undefined,
     instrumentoId: row.fk_tlv_instrumento_evaluacion ?? undefined,
     rotuloEjecucion: row.rotulo_ejecucion,
+    recalculando: row.recalculando,
     calculoDefinitiva: row.calculo_definitiva,
     calculoId: row.fk_tlv_calculo_definitiva ?? undefined,
     rotuloArea: row.rotulo_area,
@@ -269,11 +274,27 @@ export async function fetchUnidadDetalle(id: number): Promise<UnidadTematica> {
 }
 
 export function useUnidadDetalleQuery(id: number | undefined) {
-  return useQuery({
+  const queryClient = useQueryClient()
+  const query = useQuery({
     meta: offlineMeta(TTL_OFFLINE.grupo),
     queryKey: id !== undefined ? planeadorKeys.unidad.detalle(id) : planeadorKeys.unidad.detalle("none"),
     queryFn: () => fetchUnidadDetalle(id!),
     enabled: id !== undefined,
     staleTime: 1000 * 60,
+    // Regla 28: mientras se recalculan los pesos se vuelve a leer cada 3 s.
+    refetchInterval: (q) => intervaloRecalculo(q.state.data?.recalculando),
   })
+
+  // Al terminar el recálculo se recargan las actividades de la unidad para mostrar los pesos nuevos.
+  const recalculando = query.data?.recalculando
+  const anterior = useRef(recalculando)
+  useEffect(() => {
+    if (anterior.current && !recalculando && id !== undefined) {
+      void queryClient.invalidateQueries({ queryKey: planeadorKeys.unidad.actividades(id) })
+      void queryClient.invalidateQueries({ queryKey: planeadorKeys.unidad.actividadesDisponibles(id, "") })
+    }
+    anterior.current = recalculando
+  }, [recalculando, id, queryClient])
+
+  return query
 }
