@@ -7,7 +7,7 @@ import { PrepareOfflineButton } from "@/components/offline/prepare-offline-dialo
 import { PlanillasAuxiliaresButton } from "@/features/planeador/components/dialogs/dialog-planillas-auxiliares"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
+import { NoticeProvider } from "@/components/notice/notice-context"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,27 +28,28 @@ import { LoadingLabel } from "@/components/offline/loading-label"
 import { useActividadesStatsQuery } from "@/features/planeador/api/query/use-actividades-stats-query"
 import { useActividadesCalendarioQuery } from "@/features/planeador/api/query/use-actividades-calendario-query"
 import {
-  fetchTodasLasActividadesMias,
   useActividadesMiasQuery,
 } from "@/features/planeador/api/query/use-actividades-mias-query"
 import { parToString, useActividadesTabsQuery } from "@/features/planeador/api/query/use-actividades-tabs-query"
 import { useUnidadesTabsQuery } from "@/features/planeador/api/query/use-unidades-tabs-query"
 import { resolverRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
 import { useInstrumentoFiltroOptions } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
-import { useExportarActividadesJson } from "@/features/planeador/api/mutations/exportar-actividades-json"
 import { ActividadCard } from "@/features/planeador/components/actividad-card"
 import { ActividadDetallePanel } from "@/features/planeador/components/actividad-detalle-panel"
 import { prefetchActividadDetalle } from "@/features/planeador/api/query/use-actividad-detalle-query"
 import { DialogExportActividades } from "@/features/planeador/components/dialogs/dialog-export-actividades"
 import { DialogImportarActividadesJson } from "@/features/planeador/components/dialogs/dialog-importar-actividades-json"
-import { downloadJson } from "@/features/planeador/lib/download-json"
 import { PlaneadorSummaryCards } from "@/features/planeador/components/planeador-summary-cards"
 import {
   PlaneadorMonthGrid,
-  type DayEvent,
+
 } from "@/features/planeador/components/planeador-month-grid"
 import { PlaneadorTabs } from "@/features/planeador/components/planeador-tabs"
 import { SearchPlaneador } from "@/features/planeador/components/search/search-planeador"
+import { eventosDelMes, conteosVisibles } from "@/features/planeador/lib/calendario-eventos"
+import { usePlaneadorExportarJson } from "@/features/planeador/hooks/use-planeador-exportar-json"
+import { usePlaneadorNavegacion } from "@/features/planeador/hooks/use-planeador-navegacion"
+import { usePlaneadorSaltoDia } from "@/features/planeador/hooks/use-planeador-salto-dia"
 import { usePlaneadorFilters } from "@/features/planeador/hooks/use-planeador-filters"
 import {
   ROTULO_ACTIVIDAD_FALLBACK,
@@ -95,7 +96,6 @@ function PlaneadorPageContent() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const search = useSearch({ from: planeadorRoute.id })
-  const { notify } = useNotify()
   const { puedeCrear, viendoOtroDocente } = usePlaneadorSoloLectura()
   // Alcance del filtro avanzado; los hooks ya lo leen de la URL (`usePlaneadorDocenteScope`).
   const scope = usePlaneadorDocenteScope()
@@ -111,39 +111,11 @@ function PlaneadorPageContent() {
   const instrumento = filters.filtro && Number.isFinite(Number(filters.filtro)) ? Number(filters.filtro) : undefined
   const estadosQuery = estado ? statusToEstadoDerivado(estado as ActividadStatus) : undefined
   // `undefined` => se muestra el calendario.
-  const actividadId = search.actividad ?? undefined
-  // Cambiar de actividad resetea `modo` (vive suelto en la URL); `setMode` lo pisa en el mismo navigate.
-  const setActividadId = (next: string | undefined) =>
-    navigate({
-      to: planeadorRoute.id,
-      search: (prev) => ({ ...prev, actividad: next, modo: undefined }),
-      replace: true,
-    })
-
-  // Día activo del rail (`?dia=`, paginado de `/actividades/mias`); ausente == hoy.
-  const dia = search.dia ?? todayDateOnly()
-  const setDia = (next: string) =>
-    navigate({
-      to: planeadorRoute.id,
-      search: (prev) => ({ ...prev, dia: next }),
-      replace: true,
-    })
+  const { actividadId, setActividadId, dia, setDia, panelMode, setMode } = usePlaneadorNavegacion()
 
   const [displayMonth, setDisplayMonth] = React.useState<Date>(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   )
-
-  // `?modo=` en la URL: enlazable y sobrevive al refresh; ausente == "info".
-  const panelMode: "info" | "grades" | "approval" = search.modo ?? "info"
-
-  // Mismo comportamiento desde la card y desde el header del panel.
-  function setMode(actividadId: string, mode: "grades" | "approval") {
-    navigate({
-      to: planeadorRoute.id,
-      search: (prev) => ({ ...prev, actividad: actividadId, modo: mode }),
-      replace: true,
-    })
-  }
 
   // Catálogo `INSTRUMENTO_EVALUACION` para el filtro "Instrumento".
   const { data: instrumentoOptions = [] } = useInstrumentoFiltroOptions()
@@ -162,13 +134,10 @@ function PlaneadorPageContent() {
     gradoAsignaturaPares: tabActiva?.pares,
   })
 
-  // Con un "Estado" elegido las demás tarjetas van en 0 (no se manda `estados` a `/stats`).
-  const conteosBase = statsCounts ?? { pending: 0, "in-progress": 0, completed: 0, cancelled: 0 }
-  const conteosVisibles = estado
-    ? (Object.fromEntries(
-        Object.entries(conteosBase).map(([k, v]) => [k, k === estado ? v : 0]),
-      ) as typeof conteosBase)
-    : conteosBase
+  const conteosVisiblesActuales = conteosVisibles(
+    statsCounts ?? { pending: 0, "in-progress": 0, completed: 0, cancelled: 0 },
+    estado,
+  )
 
   const { data: calendarioActividades = [], error: errorCalendario } =
     useActividadesCalendarioQuery({
@@ -214,7 +183,6 @@ function PlaneadorPageContent() {
   const diaAnterior = miasResult?.diaAnterior ?? null
   const diaSiguiente = miasResult?.diaSiguiente ?? null
 
-  // Si tras cambiar filtros el día activo llega vacío, salta una vez al día ocupado más cercano que informa la respuesta.
   const firmaFiltros = JSON.stringify([
     buscar,
     estadosQuery,
@@ -225,13 +193,7 @@ function PlaneadorPageContent() {
     search.jornada,
     search.docente,
   ])
-  const [firmaResuelta, setFirmaResuelta] = React.useState<string | null>(null)
-  React.useEffect(() => {
-    if (!miasResult || isPlaceholderData || firmaResuelta === firmaFiltros) return
-    setFirmaResuelta(firmaFiltros)
-    const destino = miasResult.rows.length === 0 ? (diaSiguiente ?? diaAnterior) : null
-    if (destino && destino !== dia) setDia(destino)
-  })
+  usePlaneadorSaltoDia({ resultado: miasResult, esPlaceholder: isPlaceholderData, firmaFiltros, dia, setDia })
 
   // Filtros del reporte `planeador-actividades` sin `dia`, con alcance e instrumento (sin ellos traía actividades no visibles).
   const exportFilters = {
@@ -252,77 +214,9 @@ function PlaneadorPageContent() {
       }
     : undefined
 
-  // "Exportar todo" (JSON): TODAS las actividades del docente, no `filtered` (acotado por día/búsqueda/estado y paginado).
-  // El endpoint exige filtro: se mandan `IDS` de una consulta aparte sin filtros.
-  const [importarOpen, setImportarOpen] = React.useState(false)
-  const [exportandoTodo, setExportandoTodo] = React.useState(false)
-  const exportarJson = useExportarActividadesJson({
-    mutationConfig: {
-      onSuccess: (actividadesExportadas) => {
-        downloadJson(`actividades-planeador-${toDateOnly(new Date())}.json`, actividadesExportadas)
-        notify(`${actividadesExportadas.length} actividad(es) exportada(s).`)
-      },
-      onError: () => notify("No se pudo exportar el JSON de actividades.", { variant: "error" }),
-    },
-  })
+  const { importarOpen, setImportarOpen, exportando, handleExportarJson } = usePlaneadorExportarJson(scope, viendoOtroDocente)
 
-  async function handleExportarJson() {
-    setExportandoTodo(true)
-    try {
-      const todas = await fetchTodasLasActividadesMias({
-        funcionario: scope.funcionario,
-        sede: scope.sedeId,
-        periodo: scope.periodoId,
-      })
-      if (todas.length === 0) {
-        notify(
-          viendoOtroDocente
-            ? "El docente no tiene actividades para exportar."
-            : "No tienes actividades para exportar.",
-          { variant: "error" },
-        )
-        return
-      }
-      exportarJson.mutate({ ids: todas.map((actividad) => actividad.id) })
-    } catch (error) {
-      notify(getErrorMessage(error), { variant: "error" })
-    } finally {
-      setExportandoTodo(false)
-    }
-  }
-
-  // Cada actividad va en su celda de inicio y de cierre, validadas por separado contra el mes visible:
-  // el endpoint devuelve por solapamiento y anclar por `fecha` la duplicaba en dos meses.
-  const events = (() => {
-    const map = new Map<number, DayEvent[]>()
-    function plantar(day: number, a: (typeof calendarioActividades)[number]) {
-      const list = map.get(day) ?? []
-      // `gradoGrupo` ("601"); se cae al id solo si el backend aún no manda `grado_grupo`.
-      list.push({
-        id: a.id,
-        code: a.gradoGrupo ?? String(a.id).slice(-3),
-        label: mostrarDocente && a.docenteNombre ? `${a.titulo} · ${a.docenteNombre}` : a.titulo,
-        status: a.status,
-      })
-      map.set(day, list)
-    }
-    for (const a of calendarioActividades) {
-      if (a.fechaInicio >= mesDesde && a.fechaInicio <= mesHasta) {
-        const inicio = parseLocalDate(a.fechaInicio)
-        if (inicio) plantar(inicio.getDate(), a)
-      }
-      // Un solo día: no se duplica en la misma celda.
-      if (
-        a.fechaCierre !== a.fechaInicio &&
-        a.fechaCierre >= mesDesde &&
-        a.fechaCierre <= mesHasta
-      ) {
-        const cierre = parseLocalDate(a.fechaCierre)
-        if (cierre) plantar(cierre.getDate(), a)
-      }
-    }
-    return map
-  })()
+  const events = eventosDelMes(calendarioActividades, mesDesde, mesHasta, mostrarDocente)
 
   return (
     // Desde `md` la pantalla ocupa exactamente el alto restante del viewport (header `h-14` + `pb-4` del layout =
@@ -404,7 +298,7 @@ function PlaneadorPageContent() {
                     )}
                     <DropdownMenuItem onClick={() => refetch()}>Recargar</DropdownMenuItem>
                     <DropdownMenuItem
-                      disabled={exportandoTodo || exportarJson.isPending || soloEnLinea.disabled}
+                      disabled={exportando || soloEnLinea.disabled}
                       onClick={handleExportarJson}
                     >
                       Exportar todo
@@ -442,7 +336,7 @@ function PlaneadorPageContent() {
             {/* Resumen de `/actividades/stats` con los filtros del buscador (ver `conteosVisibles`). */}
             <div className="mb-6">
               <PlaneadorSummaryCards
-                counts={conteosVisibles}
+                counts={conteosVisiblesActuales}
               />
             </div>
 
