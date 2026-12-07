@@ -72,6 +72,10 @@ import { observadorSearchSchema } from "@/features/gestion-estudiantil/observado
 import { areasOficialesSearchSchema } from "@/features/administration/areas-oficiales/api/schema"
 import { festivosSearchSchema } from "@/features/administration/festivos/api/schema"
 import {
+  nuevaVersionSearchSchema,
+  textosPublicosSearchSchema,
+} from "@/features/administration/textos-publicos/api/schema"
+import {
   conservacionSearchSchema,
   vencidoDetalleSearchSchema,
 } from "@/features/administration/conservacion-datos/api/schema"
@@ -225,13 +229,49 @@ const SuperadministradoresPage = lazyRouteComponent(
   () => import("@/features/administration/superadministradores/pages/superadministradores-page"),
   "SuperadministradoresPage"
 )
+const SuperadministradorNuevoPage = lazyRouteComponent(
+  () => import("@/features/administration/superadministradores/pages/superadministrador-form-page"),
+  "SuperadministradorNuevoPage"
+)
+const SuperadministradorEditarPage = lazyRouteComponent(
+  () => import("@/features/administration/superadministradores/pages/superadministrador-form-page"),
+  "SuperadministradorEditarPage"
+)
+const SuperadministradorDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/superadministradores/pages/superadministrador-form-page"),
+  "SuperadministradorDetallePage"
+)
 const SupervisoresTerritorialesPage = lazyRouteComponent(
   () => import("@/features/administration/supervisores-territoriales/pages/supervisores-territoriales-page"),
   "SupervisoresTerritorialesPage"
 )
+const SupervisorNuevoPage = lazyRouteComponent(
+  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
+  "SupervisorNuevoPage"
+)
+const SupervisorEditarPage = lazyRouteComponent(
+  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
+  "SupervisorEditarPage"
+)
+const SupervisorDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
+  "SupervisorDetallePage"
+)
 const AdministradoresTerritorialesPage = lazyRouteComponent(
   () => import("@/features/administration/administradores-territoriales/pages/administradores-territoriales-page"),
   "AdministradoresTerritorialesPage"
+)
+const AdministradorNuevoPage = lazyRouteComponent(
+  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
+  "AdministradorNuevoPage"
+)
+const AdministradorEditarPage = lazyRouteComponent(
+  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
+  "AdministradorEditarPage"
+)
+const AdministradorDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
+  "AdministradorDetallePage"
 )
 const CriteriosPrioridadPage = lazyRouteComponent(
   () => import("@/features/administration/criterios-prioridad/pages/criterios-prioridad-page"),
@@ -279,6 +319,35 @@ const PoliticaFormPage = lazyRouteComponent(
 const VencidoDetallePage = lazyRouteComponent(
   () => import("@/features/administration/conservacion-datos/pages/vencido-detalle-page"),
   "VencidoDetallePage"
+)
+
+const TarjetasInicioPage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjetas-inicio-page"),
+  "TarjetasInicioPage"
+)
+
+const TarjetaFormPage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjeta-form-page"),
+  "TarjetaFormPage"
+)
+
+const TarjetaDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjeta-form-page"),
+  "TarjetaDetallePage"
+)
+const TextosPublicosPage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/textos-publicos-page"),
+  "TextosPublicosPage"
+)
+
+const VersionFormPage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/version-form-page"),
+  "VersionFormPage"
+)
+
+const VersionDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/version-form-page"),
+  "VersionDetallePage"
 )
 
 const EstablishmentDetailPage = lazyRouteComponent(
@@ -1245,6 +1314,33 @@ export const superadministradoresRoute = createRoute({
   component: SuperadministradoresPage,
 })
 
+export const superadministradorNuevoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.superadministradorNuevo.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Nuevo superadministrador" }],
+  },
+  component: SuperadministradorNuevoPage,
+})
+
+export const superadministradorEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.superadministradorEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Modificar superadministrador" }],
+  },
+  component: SuperadministradorEditarPage,
+})
+
+export const superadministradorDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.superadministradorDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Superadministrador" }],
+  },
+  component: SuperadministradorDetallePage,
+})
+
 export const supervisoresTerritorialesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.supervisoresTerritoriales.path,
@@ -1255,6 +1351,33 @@ export const supervisoresTerritorialesRoute = createRoute({
   component: SupervisoresTerritorialesPage,
 })
 
+export const supervisorNuevoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.supervisorNuevo.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Nuevo supervisor territorial" }],
+  },
+  component: SupervisorNuevoPage,
+})
+
+export const supervisorEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.supervisorEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Modificar supervisor territorial" }],
+  },
+  component: SupervisorEditarPage,
+})
+
+export const supervisorDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.supervisorDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Supervisor territorial" }],
+  },
+  component: SupervisorDetallePage,
+})
+
 export const administradoresTerritorialesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.administradoresTerritoriales.path,
@@ -1263,6 +1386,33 @@ export const administradoresTerritorialesRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales" }],
   },
   component: AdministradoresTerritorialesPage,
+})
+
+export const administradorNuevoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.administradorNuevo.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Nuevo administrador territorial" }],
+  },
+  component: AdministradorNuevoPage,
+})
+
+export const administradorEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.administradorEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Modificar administrador territorial" }],
+  },
+  component: AdministradorEditarPage,
+})
+
+export const administradorDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.administradorDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Administrador territorial" }],
+  },
+  component: AdministradorDetallePage,
 })
 
 export const criteriosPrioridadRoute = createRoute({
@@ -1339,6 +1489,83 @@ export const festivosRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, { label: "Festivos" }],
   },
   component: FestivosPage,
+})
+
+const TARJETAS_INICIO_CRUMB = { label: "Tarjetas del Inicio", to: paths.app.tarjetasInicio.getHref() }
+
+export const tarjetasInicioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicio.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Tarjetas del Inicio" }],
+  },
+  component: TarjetasInicioPage,
+})
+
+export const tarjetasInicioNuevaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioNueva.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Nueva tarjeta" }],
+  },
+  component: TarjetaFormPage,
+})
+
+export const tarjetasInicioEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Modificar tarjeta" }],
+  },
+  component: TarjetaFormPage,
+})
+
+export const tarjetasInicioDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Detalle de la tarjeta" }],
+  },
+  component: TarjetaDetallePage,
+})
+const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
+
+export const textosPublicosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicos.path,
+  validateSearch: textosPublicosSearchSchema,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Textos públicos" }],
+  },
+  component: TextosPublicosPage,
+})
+
+export const textosPublicosNuevaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosNueva.path,
+  validateSearch: nuevaVersionSearchSchema,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Nueva versión" }],
+  },
+  component: VersionFormPage,
+})
+
+export const textosPublicosEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Modificar versión" }],
+  },
+  component: VersionFormPage,
+})
+
+export const textosPublicosDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Ver versión" }],
+  },
+  component: VersionDetallePage,
 })
 
 const CONSERVACION_CRUMB = { label: "Conservación de datos", to: paths.app.conservacionDatos.getHref() }
@@ -3089,8 +3316,17 @@ const routeTree = rootRoute.addChildren([
     criterioPrioridadDetalleRoute,
     criterioPrioridadModificarRoute,
     superadministradoresRoute,
+    superadministradorNuevoRoute,
+    superadministradorEditarRoute,
+    superadministradorDetalleRoute,
     supervisoresTerritorialesRoute,
+    supervisorNuevoRoute,
+    supervisorEditarRoute,
+    supervisorDetalleRoute,
     administradoresTerritorialesRoute,
+    administradorNuevoRoute,
+    administradorEditarRoute,
+    administradorDetalleRoute,
     parametrosEdadRoute,
     parametrosInclusionRoute,
     relacionesAlumnoGrupoRoute,
@@ -3099,6 +3335,14 @@ const routeTree = rootRoute.addChildren([
     conservacionPoliticaNuevaRoute,
     conservacionPoliticaEditarRoute,
     conservacionVencidoDetalleRoute,
+    tarjetasInicioRoute,
+    tarjetasInicioNuevaRoute,
+    tarjetasInicioEditarRoute,
+    tarjetasInicioDetalleRoute,
+    textosPublicosRoute,
+    textosPublicosNuevaRoute,
+    textosPublicosEditarRoute,
+    textosPublicosDetalleRoute,
     periodosAcademicosRoute,
     periodosAcademicosAgregarRoute,
     periodosAcademicosEditarRoute,

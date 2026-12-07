@@ -158,6 +158,7 @@ export function ConfigurarVerificacionPage() {
   const confirmar = useConfirmarConfiguracionInicial()
   const completar = useCompletarLogin()
   const [codigo, setCodigo] = useState("")
+  const [guardados, setGuardados] = useState(false)
 
   if (!guardado || guardado.modo !== "CONFIGURAR") return <SinDesafio />
   const { desafio, redirectTo } = guardado
@@ -210,7 +211,7 @@ export function ConfigurarVerificacionPage() {
         {codigos && (
           <>
             <p className="font-semibold">3. Códigos de respaldo</p>
-            <CodigosRespaldo codigos={codigos} />
+            <CodigosRespaldo codigos={codigos} guardados={guardados} onGuardadosChange={setGuardados} />
             {completar.isError && <AvisoError error={completar.error} />}
           </>
         )}
@@ -220,13 +221,14 @@ export function ConfigurarVerificacionPage() {
           <Button
             className="w-full"
             color="primary"
-            disabled={completar.isPending}
+            // La configuración no termina hasta declarar que guardó los códigos (13.3).
+            disabled={completar.isPending || !guardados}
             onClick={() =>
               completar.mutate({ desafio }, { onSuccess: (data) => data.token && navigate({ to: destino(redirectTo) }) })
             }
           >
             {completar.isPending && <Spinner data-icon="inline-start" />}
-            Ya los guardé, entrar
+            Listo
           </Button>
         </CardFooter>
       )}

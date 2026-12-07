@@ -64,6 +64,8 @@ export interface EleccionProceso {
   listaPublicadaEn: string | null
   canal: number | null
   eleccionAnterior: number | null
+  /** Personas del padrón que ya votaron; nunca por quién (Regla 5). */
+  votosRecibidos: number
 }
 
 export interface VerificacionEleccion {
@@ -89,6 +91,8 @@ export interface Proceso {
   elecciones: EleccionProceso[]
   /** M.4.LIS.2: comprobación por elección antes de publicar (vacía si ya está publicada o no la administra). */
   verificacion?: VerificacionEleccion[]
+  /** Solo en la respuesta de publicar (M.4.LIS.2b): a cuántas personas se avisó. */
+  avisados?: number | null
 }
 
 export interface Postulacion {
@@ -293,6 +297,39 @@ export function useAdjuntarDocumento() {
   return useMutation({
     mutationFn: documentoCola,
     networkMode: "always",
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/**
+ * M.4.LIS.3: suspender exige soporte. Va por file-service como los documentos de la postulación: guarda el
+ * archivo y reenvía `SOPORTE = pk_tarchivo` junto al motivo a comms-service.
+ */
+export function useSuspenderEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, motivo, soporte }: { eleccion: number; motivo: string; soporte: File }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/suspender`, { MOTIVO: motivo }, { SOPORTE: soporte }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/** M.4.LIS.4: soporte opcional por file-service; NUEVO_CIERRE (ISO) solo si hay prórroga. */
+export function useReanudarEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, motivo, soporte, nuevoCierre }: { eleccion: number; motivo: string; soporte: File | null; nuevoCierre: string | null }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/reanudar`, { MOTIVO: motivo, NUEVO_CIERRE: nuevoCierre }, { SOPORTE: soporte }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/** M.4.LIS.5: ORIGEN = pk_lista_valor de ORIGEN_ANULACION_ELECCION; soporte obligatorio por file-service. */
+export function useAnularEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, motivo, origen, soporte }: { eleccion: number; motivo: string; origen: number; soporte: File }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/anular`, { MOTIVO: motivo, ORIGEN: origen }, { SOPORTE: soporte }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
   })
 }

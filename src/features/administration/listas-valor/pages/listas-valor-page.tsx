@@ -802,7 +802,7 @@ function ListasValorPageContent() {
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminar valor</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Eliminar «{eliminandoValor?.nombre}» de la lista? Esta acción no se puede deshacer.
+              Se eliminará «{eliminandoValor?.nombre}». Como nunca se usó, no afecta ningún registro.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

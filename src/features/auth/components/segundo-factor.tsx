@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import QRCode from "qrcode"
 
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { FileDownloadOutlinedIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { ConfiguracionApp } from "@/features/auth/api/segundo-factor"
@@ -40,8 +41,15 @@ export function QrApp({ config }: { config: ConfiguracionApp }) {
   )
 }
 
+interface CodigosRespaldoProps {
+  codigos: string[]
+  /** Casilla «Ya guardé mis códigos» (13.3): parte sin marcar y habilita el botón Listo de quien la usa. */
+  guardados: boolean
+  onGuardadosChange: (guardados: boolean) => void
+}
+
 /** Los 10 códigos de respaldo, que solo se muestran esta vez. */
-export function CodigosRespaldo({ codigos }: { codigos: string[] }) {
+export function CodigosRespaldo({ codigos, guardados, onGuardadosChange }: CodigosRespaldoProps) {
   function descargar() {
     const texto = [
       "Colombia Evaluadora — códigos de respaldo de la verificación en dos pasos",
@@ -85,6 +93,14 @@ export function CodigosRespaldo({ codigos }: { codigos: string[] }) {
         </Button>
       </div>
       <p className="text-muted-foreground text-sm">Cada código sirve una sola vez. Guárdelos en un lugar seguro.</p>
+      <label htmlFor="codigos-guardados" className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+        <Checkbox
+          id="codigos-guardados"
+          checked={guardados}
+          onCheckedChange={(checked) => onGuardadosChange(checked === true)}
+        />
+        Ya guardé mis códigos
+      </label>
     </div>
   )
 }
