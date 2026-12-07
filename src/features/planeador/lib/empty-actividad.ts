@@ -45,7 +45,7 @@ export function crearActividadVacia(): Actividad {
     asignarTodoElGrupo: true,
     fechaInicio: "",
     fechaCierre: "",
-    status: "pending",
+    status: "programada",
     evaluados: 0,
     totalEstudiantes: 0,
     materiales: "",
