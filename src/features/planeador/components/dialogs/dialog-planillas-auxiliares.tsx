@@ -2,12 +2,15 @@ import { useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { z } from "zod"
 
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FileDownloadOutlinedIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
-import { useAppForm } from "@/lib/forms"
+import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 import { range, required } from "@/lib/forms/messages"
 
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
@@ -22,11 +25,13 @@ const FORM_ID = "form-planillas-auxiliares"
 /** Valor del selector de [Área] que significa «Todas» (una hoja por [Área]). */
 const TODAS = -1
 /**
- * Regla 96: el back ya genera Listado y Asistencia. Calificaciones y Rúbricas
- * siguen en la Lista de valores pero no se ofrecen (el `SelectField` del repo no
- * admite opciones deshabilitadas, así que no se muestran «Próximamente»).
+ * Regla 96: el back genera Listado y Asistencia. Calificaciones y Rúbricas se
+ * muestran deshabilitadas: en grados Formativos no aplican (A.2.PLA.7) y en los
+ * Evaluativos su PDF aún no existe.
  */
 const TIPOS_DISPONIBLES: TipoPlanillaAuxiliar[] = ["LISTADO", "ASISTENCIA"]
+const MOTIVO_FORMATIVO = "Calificaciones y Rúbricas solo en grados de enfoque Evaluativo."
+const MOTIVO_PENDIENTE = "Disponible próximamente."
 
 const schema = z
   .object({
@@ -117,9 +122,11 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
     },
   })
 
-  const opcionesTipo = tipos
-    .filter((t) => TIPOS_DISPONIBLES.includes(t.valor as TipoPlanillaAuxiliar))
-    .map((t) => ({ value: t.valor, label: t.nombre }))
+  const opcionesTipo = tipos.map((t) => ({
+    value: t.valor,
+    label: t.nombre,
+    disponible: TIPOS_DISPONIBLES.includes(t.valor as TipoPlanillaAuxiliar),
+  }))
   const opcionesGrupo = grupos.map((g) => ({
     value: g.pk_tgrupo,
     label: [g.grado_grupo, g.jornada].filter(Boolean).join(" · "),
@@ -128,7 +135,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
 
   return (
     <Dialog open={open} onOpenChange={(next) => !descargar.isPending && onOpenChange(next)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Planillas auxiliares</DialogTitle>
         </DialogHeader>
@@ -148,9 +155,52 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
           }}
           className="grid gap-5"
         >
-          <form.AppField name="tipo">
-            {(f) => <f.SelectField label="Tipo de planilla" required options={opcionesTipo} />}
-          </form.AppField>
+          <form.Subscribe selector={(s) => s.values.grupo}>
+            {(grupoId) => {
+              const formativo = grupos.find((g) => g.pk_tgrupo === grupoId)?.es_formativo ?? false
+              return (
+                <form.Field name="tipo">
+                  {(field) => (
+                    <MarcoOpciones
+                      id="planilla-tipo"
+                      label="Tipo de planilla"
+                      required
+                      error={
+                        isFieldInvalid(field, form.state.submissionAttempts)
+                          ? toFieldErrors(field.state.meta.errors)[0]?.message
+                          : undefined
+                      }
+                    >
+                      <RadioGroup
+                        aria-labelledby="planilla-tipo-label"
+                        value={field.state.value}
+                        onValueChange={(v) => field.handleChange(String(v))}
+                      >
+                        {opcionesTipo.map((t) =>
+                          t.disponible ? (
+                            <label key={t.value} className="flex cursor-pointer items-center gap-2">
+                              <RadioGroupItem value={t.value} />
+                              {t.label}
+                            </label>
+                          ) : (
+                            <Tooltip key={t.value}>
+                              <TooltipTrigger
+                                render={<label className="flex cursor-not-allowed items-center gap-2 text-muted-foreground" />}
+                              >
+                                <RadioGroupItem value={t.value} disabled />
+                                {t.label}
+                              </TooltipTrigger>
+                              <TooltipContent>{formativo ? MOTIVO_FORMATIVO : MOTIVO_PENDIENTE}</TooltipContent>
+                            </Tooltip>
+                          ),
+                        )}
+                      </RadioGroup>
+                    </MarcoOpciones>
+                  )}
+                </form.Field>
+              )
+            }}
+          </form.Subscribe>
 
           <form.AppField
             name="grupo"
@@ -225,9 +275,34 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
                       <f.SelectField label="Período de evaluación" required options={opcionesPeriodo} emptyValue={0} />
                     )}
                   </form.AppField>
-                  <form.AppField name="contenido">
-                    {(f) => <f.SelectField label="Contenido" required options={opcionesContenido} />}
-                  </form.AppField>
+                  <form.Field name="contenido">
+                    {(field) => (
+                      <MarcoOpciones
+                        id="planilla-contenido"
+                        label="Contenido"
+                        required
+                        error={
+                          isFieldInvalid(field, form.state.submissionAttempts)
+                            ? toFieldErrors(field.state.meta.errors)[0]?.message
+                            : undefined
+                        }
+                      >
+                        <RadioGroup
+                          aria-labelledby="planilla-contenido-label"
+                          // Sin elección aún, se marca el predeterminado (el submit usa el mismo).
+                          value={field.state.value || contenidoInicial}
+                          onValueChange={(v) => field.handleChange(String(v))}
+                        >
+                          {opcionesContenido.map((c) => (
+                            <label key={c.value} className="flex cursor-pointer items-center gap-2">
+                              <RadioGroupItem value={c.value} />
+                              {c.label}
+                            </label>
+                          ))}
+                        </RadioGroup>
+                      </MarcoOpciones>
+                    )}
+                  </form.Field>
                 </>
               )
             }}
@@ -259,7 +334,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
             ) : (
               <FileDownloadOutlinedIcon data-icon="inline-start" />
             )}
-            Generar
+            Generar planillas
           </Button>
         </DialogFooter>
       </DialogContent>
