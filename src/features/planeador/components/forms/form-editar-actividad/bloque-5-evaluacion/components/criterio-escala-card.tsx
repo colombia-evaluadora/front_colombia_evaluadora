@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/features/planeador/components/forms/textarea-planeador"
 import { TrashIcon } from "@/components/ui/icons"
@@ -137,6 +137,15 @@ export function CriterioEscalaCard({
             />
           )}
         </Field>
+        {tipo === "Numérica" && (
+          <ValorMaximoCriterio
+            criterio={criterio}
+            idBase={idBase}
+            intentoGuardar={intentoGuardar}
+            disabled={disabled}
+            onChange={onChange}
+          />
+        )}
         <SoloEdicion>
           <Button
             variant="ghost"
@@ -203,6 +212,53 @@ export function CriterioEscalaCard({
   )
 }
 
+// El backend acepta hasta tres cifras enteras (`valorEscalaValido` de instrumento-faltantes).
+const fueraDeTresCifras = (v: number | undefined) => v != null && !(Number.isFinite(v) && Math.abs(v) < 1000)
+const ERROR_TRES_CIFRAS = [{ message: "Debe ser un número de hasta tres cifras." }]
+
+/** «Valor Máximo» del criterio (BL5.5): arranca con el del formato de calificación y se edita por criterio. */
+function ValorMaximoCriterio({
+  criterio,
+  idBase,
+  intentoGuardar,
+  disabled,
+  onChange,
+}: {
+  criterio: EscalaCriterio
+  idBase: string
+  intentoGuardar: boolean
+  disabled: boolean
+  onChange: (patch: Partial<EscalaCriterio>) => void
+}) {
+  const maximoAusente = intentoGuardar && criterio.valorMaximo == null
+  const maximoLargo = intentoGuardar && fueraDeTresCifras(criterio.valorMaximo)
+  const rangoInvertido =
+    intentoGuardar &&
+    !maximoLargo &&
+    !fueraDeTresCifras(criterio.valorMinimo) &&
+    criterio.valorMinimo != null &&
+    criterio.valorMaximo != null &&
+    criterio.valorMinimo >= criterio.valorMaximo
+  return (
+    <Field variant="outlined" className="w-52 shrink-0" data-invalid={maximoAusente || maximoLargo || rangoInvertido}>
+      <FieldLabel htmlFor={`${idBase}-maximo`}>Valor máximo del criterio *</FieldLabel>
+      <Input
+        id={`${idBase}-maximo`}
+        type="number"
+        step="any"
+        value={criterio.valorMaximo ?? ""}
+        onChange={(e) => onChange({ valorMaximo: numeroDesdeInput(e.target.value) })}
+        aria-invalid={maximoAusente || maximoLargo || rangoInvertido}
+        disabled={disabled}
+      />
+      {maximoAusente && <FieldError errors={ERROR_OBLIGATORIO} />}
+      {maximoLargo && <FieldError errors={ERROR_TRES_CIFRAS} />}
+      {rangoInvertido && <FieldError errors={[{ message: "Debe ser mayor que el valor mínimo." }]} />}
+      {!(maximoAusente || maximoLargo || rangoInvertido) && <FieldDescription>Del formato de calificación; editable.</FieldDescription>}
+    </Field>
+  )
+}
+
 function ValorAsignado({
   criterio,
   idBase,
@@ -217,23 +273,11 @@ function ValorAsignado({
   onChange: (patch: Partial<EscalaCriterio>) => void
 }) {
   const minimoAusente = intentoGuardar && criterio.valorMinimo == null
-  const maximoAusente = intentoGuardar && criterio.valorMaximo == null
-  // El backend acepta hasta tres cifras enteras (`valorEscalaValido` de instrumento-faltantes).
-  const fueraDeTresCifras = (v: number | undefined) => v != null && !(Number.isFinite(v) && Math.abs(v) < 1000)
   const minimoLargo = intentoGuardar && fueraDeTresCifras(criterio.valorMinimo)
-  const maximoLargo = intentoGuardar && fueraDeTresCifras(criterio.valorMaximo)
-  const ERROR_TRES_CIFRAS = [{ message: "Debe ser un número de hasta tres cifras." }]
-  const rangoInvertido =
-    intentoGuardar &&
-    !minimoLargo &&
-    !maximoLargo &&
-    criterio.valorMinimo != null &&
-    criterio.valorMaximo != null &&
-    criterio.valorMinimo >= criterio.valorMaximo
   return (
     <div className="flex flex-col gap-3">
       <h4 className="text-sm font-semibold">Valor asignado (escala)</h4>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Field variant="outlined" data-invalid={minimoAusente || minimoLargo}>
           <FieldLabel htmlFor={`${idBase}-minimo`}>Valor mínimo *</FieldLabel>
           <Input
@@ -248,23 +292,7 @@ function ValorAsignado({
           {minimoAusente && <FieldError errors={ERROR_OBLIGATORIO} />}
           {minimoLargo && <FieldError errors={ERROR_TRES_CIFRAS} />}
         </Field>
-        <Field variant="outlined" data-invalid={maximoAusente || maximoLargo || rangoInvertido}>
-          <FieldLabel htmlFor={`${idBase}-maximo`}>Valor máximo *</FieldLabel>
-          <Input
-            id={`${idBase}-maximo`}
-            type="number"
-            step="any"
-            value={criterio.valorMaximo ?? ""}
-            onChange={(e) => onChange({ valorMaximo: numeroDesdeInput(e.target.value) })}
-            aria-invalid={maximoAusente || maximoLargo || rangoInvertido}
-            disabled={disabled}
-          />
-          {maximoAusente && <FieldError errors={ERROR_OBLIGATORIO} />}
-          {maximoLargo && <FieldError errors={ERROR_TRES_CIFRAS} />}
-          {rangoInvertido && <FieldError errors={[{ message: "Debe ser mayor que el valor mínimo." }]} />}
-        </Field>
-      </div>
-      <Field variant="outlined">
+        <Field variant="outlined">
         <FieldLabel htmlFor={`${idBase}-interpretacion`}>Interpretación</FieldLabel>
         <Textarea
           id={`${idBase}-interpretacion`}
@@ -277,7 +305,8 @@ function ValorAsignado({
           disabled={disabled}
         />
         <CharacterCounter value={criterio.interpretacion} max={250} />
-      </Field>
+        </Field>
+      </div>
     </div>
   )
 }

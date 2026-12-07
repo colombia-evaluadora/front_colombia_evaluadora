@@ -294,7 +294,7 @@ export function EditarActividadForm({
         <div className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 px-4 py-3">
           <form.Field name="aplicarReplicas">
             {(field) => (
-              <Label className="flex items-center gap-2 text-sm font-normal">
+              <Label className="flex items-center gap-2 text-sm font-normal normal-case">
                 <Checkbox
                   checked={field.state.value === true}
                   disabled={replicasSinResultados.length === 0}
@@ -313,7 +313,7 @@ export function EditarActividadForm({
             {(aplicar) => (
               <form.Field name="incluirFechas">
                 {(field) => (
-                  <Label className="ml-6 flex items-center gap-2 text-sm font-normal">
+                  <Label className="ml-6 flex items-center gap-2 text-sm font-normal normal-case">
                     <Checkbox
                       checked={field.state.value === true}
                       disabled={!aplicar}

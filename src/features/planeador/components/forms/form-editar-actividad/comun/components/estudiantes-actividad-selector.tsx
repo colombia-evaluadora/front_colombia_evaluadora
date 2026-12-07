@@ -160,7 +160,11 @@ export function EstudiantesActividadSelector({
             <ChipsSeleccion
               elementos={[...elegidos]
                 .slice(0, 200)
-                .map((x) => ({ id: x, label: porId.get(x) ? etiquetaDe(porId.get(x)!) : `Matrícula ${x}` }))}
+                .map((x) => ({
+                  id: x,
+                  label: porId.get(x) ? etiquetaDe(porId.get(x)!) : `Matrícula ${x}`,
+                  etiqueta: porId.get(x)?.etiquetas?.[0],
+                }))}
               deshabilitado={disabled}
               onQuitar={(x) => alternar(porId.get(x) ?? { id: x, nombre: "" })}
               className="max-w-full"

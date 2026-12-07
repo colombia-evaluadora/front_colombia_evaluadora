@@ -23,7 +23,8 @@ export function CeldaTexto({
   disabled,
   mostrarErrores,
 }: {
-  value: string
+  /** El back puede mandar `null` (p. ej. descripción de nivel vacía): se trata como texto vacío. */
+  value: string | null | undefined
   onChange: (value: string) => void
   /** Nombre accesible (la celda no lleva label flotante). */
   etiqueta: string
@@ -35,7 +36,8 @@ export function CeldaTexto({
   mostrarErrores: boolean
 }) {
   const [toco, setToco] = useState(false)
-  const largo = value.trim().length
+  const texto = value ?? ""
+  const largo = texto.trim().length
   const mensaje =
     largo === 0
       ? "Este campo es obligatorio."
@@ -51,7 +53,7 @@ export function CeldaTexto({
           rows={2}
           maxLength={maxLength}
           placeholder={placeholder}
-          value={value}
+          value={texto}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => setToco(true)}
           aria-invalid={invalida}
@@ -62,7 +64,7 @@ export function CeldaTexto({
           aria-label={etiqueta}
           maxLength={maxLength}
           placeholder={placeholder}
-          value={value}
+          value={texto}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => setToco(true)}
           aria-invalid={invalida}
