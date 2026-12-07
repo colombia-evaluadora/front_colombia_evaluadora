@@ -204,6 +204,28 @@ export const asistenciaHandlers = [
   }),
 
   // Antes que cualquier /asistencias/:id.
+  // Sección 7: grupos del alcance para el filtro, sin depender de las clases de un mes.
+  http.get("*/api/eval-col/asistencias/por-grupo/grupos", async ({ request }) => {
+    await delay(120)
+    const sede = Number(new URL(request.url).searchParams.get("SEDE"))
+    const hoy = new Date()
+    const grupos = new Map<number, { fk_tgrupo: number; grado_grupo: string; modo_asistencia: string; asignaturas: Map<number, string> }>()
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1)
+      for (const c of generarSesionesMes(sede, d.getFullYear(), d.getMonth() + 1)) {
+        const g = grupos.get(c.fk_grupo) ?? { fk_tgrupo: c.fk_grupo, grado_grupo: `${c.grado}${c.grupo}`, modo_asistencia: "POR_CLASE", asignaturas: new Map() }
+        if (!c.es_formativa) g.asignaturas.set(c.fk_asignatura, c.asignatura)
+        grupos.set(c.fk_grupo, g)
+      }
+    }
+    return HttpResponse.json({
+      rows: [...grupos.values()].map((g) => ({
+        ...g,
+        asignaturas: [...g.asignaturas].map(([fk_tasignatura, asignatura]) => ({ fk_tasignatura, asignatura })),
+      })),
+    })
+  }),
+
   http.get("*/api/eval-col/asistencias/por-grupo/periodos", async () => {
     await delay(150)
     return HttpResponse.json({ rows: periodosEvaluacionGrupo() })

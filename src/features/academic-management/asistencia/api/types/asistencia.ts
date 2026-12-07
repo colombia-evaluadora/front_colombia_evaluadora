@@ -111,7 +111,7 @@ export interface RosterEstudiante {
   cambio_tipo_asistencia_valor?: TipoAsistencia | null
   /** Versión del registro (`fn_asistencia_version`, sso V137) para el CAS de la escritura offline. */
   version_registro?: string | null
-  /** Regla 109: justificación sin archivo (sso V542.5). */
+  /** Regla 109: justificación sin archivo (sso V139 y V542.7). */
   justificacion?: string | null
   fk_tlv_fuente_justificacion?: number | null
   fuente_justificacion?: string | null
