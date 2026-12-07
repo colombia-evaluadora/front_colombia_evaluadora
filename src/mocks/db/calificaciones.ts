@@ -215,6 +215,10 @@ function buildCalificaciones(
         ...estudiante,
         asistencia: buildAsistencia(index),
         notas: actividad.esEvaluativa ? buildNotas(index, actividad.rubrica.criterios) : [],
+        cursando: index !== 3,
+        estadoMatricula: index === 3 ? "Retirado" : "Matriculado",
+        esOrigenRefuerzo: index === 4,
+        estadoAprobacion: actividad.esRecuperacion ? (index % 2 === 0 ? "SIN_ENVIAR" : "PENDIENTE") : null,
       }),
     )
   }
@@ -234,7 +238,63 @@ function conEstado(c: CalificacionEstudiante): CalificacionEstudiante {
           ? "NO_ASISTIO_JUSTIFICADA"
           : "NO_ASISTIO_NO_JUSTIFICADA"
         : "PENDIENTE"
-  return { ...c, estadoResultado, asistenciaEditable: !conNota }
+  const registrado = conNota || c.noPresento === true || Boolean(c.observacion)
+  return {
+    ...c,
+    estadoResultado,
+    asistenciaEditable: !conNota,
+    registrado,
+    puedeEliminar: registrado && c.cursando !== false && !c.esOrigenRefuerzo,
+  }
+}
+
+/** Mock: los resultados de actividades de id par caen en un periodo No calificable. */
+export function periodoCalificableMock(actividadId: number): boolean {
+  return actividadId % 2 !== 0
+}
+
+export function registroResumenMock(actividadId: number, actividades: Actividad[]) {
+  const filas = getCalificacionesByActividad(actividadId, actividades)
+  const cursando = filas.filter((f) => f.cursando !== false)
+  const registrados = cursando.filter((f) => f.registrado).length
+  const esRecuperacion = actividades.find((a) => a.id === actividadId)?.esRecuperacion === true
+  const calificable = periodoCalificableMock(actividadId)
+  return {
+    registrados,
+    total: cursando.length,
+    sinRegistro: cursando.length - registrados,
+    completada: false,
+    puedeMarcarCompletada: registrados === cursando.length,
+    periodoCalificable: calificable,
+    periodoNombre: calificable ? "Periodo 1" : "Periodo 1 (cerrado)",
+    esRecuperacion,
+    notaMaximaRecuperacion: esRecuperacion ? 80 : null,
+    requiereAprobacion: esRecuperacion,
+    sinEnviar: cursando.filter((f) => f.estadoAprobacion === "SIN_ENVIAR").length,
+    conResultado: cursando.filter((f) => f.puedeEliminar).length,
+    noCursando: filas.length - cursando.length,
+    pendientesAprobacion: cursando.filter((f) => f.estadoAprobacion === "PENDIENTE").length,
+  }
+}
+
+/** Los ids del mock se repiten entre actividades: gana la primera que lo tenga. */
+export function buscarCalificacionMock(id: number, actividades: Actividad[]) {
+  for (const [actividadId, filas] of Object.entries(getCache(actividades))) {
+    const fila = filas.find((c) => c.id === id)
+    if (fila) return { fila, actividadId: Number(actividadId) }
+  }
+  return undefined
+}
+
+export function validarMotivoMock(motivo: string | undefined): string | null {
+  const largo = motivo?.trim().length ?? 0
+  if (largo === 0) return "El motivo de la corrección es obligatorio."
+  if (largo < 10 || largo > 500) return "El motivo debe tener entre 10 y 500 caracteres."
+  return null
+}
+
+export function limpiarResultadoMock(c: CalificacionEstudiante): CalificacionEstudiante {
+  return { ...c, notas: [], calificacion: null, observacion: null, noPresento: false, estadoAprobacion: null }
 }
 
 /** Mock: aplica un cambio a la fila de ese `PK_TACTIVIDAD_ESTUDIANTE`. Los ids

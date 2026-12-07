@@ -101,7 +101,28 @@ export type CalificacionEstudiante = Estudiante & {
   notaPropuestaHomologada?: number | null
   /** Body de calificar de esa corrección, para precargar el diálogo. */
   calificacionPropuesta?: unknown
+  /** Matriculado y activo en el grupo; `false` = fila de solo lectura. */
+  cursando?: boolean
+  estadoMatricula?: string | null
+  /** Tiene algún resultado registrado (nota, observación o No presentó). */
+  registrado?: boolean
+  tieneAdaptacion?: boolean
+  /** Instrumento adaptado del estudiante (JSONB), solo lectura. */
+  adaptacionInstrumento?: unknown
+  homologada?: boolean
+  pendienteNivelacion?: boolean
+  /** Recuperación: nota previa al intento, en porcentaje. */
+  notaOriginal?: number | null
+  /** La nota de recuperación quedó topada por la Nota Máxima. */
+  topeRecuperacion?: boolean
+  estadoAprobacion?: EstadoAprobacion | null
+  motivoRechazo?: string | null
+  /** Origen de un Refuerzo vigente: su resultado no se puede eliminar. */
+  esOrigenRefuerzo?: boolean
+  puedeEliminar?: boolean
 }
+
+export type EstadoAprobacion = "SIN_ENVIAR" | "PENDIENTE" | "APROBADO" | "RECHAZADO"
 
 /** Motivo por el que no se puede calificar ni observar, o `null` si se puede. */
 /** Calificado con contenido: un Calificado vacío no exime del bloqueo por asistencia. */
