@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/card"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Input } from "@/components/ui/input"
+import { CampoArchivo } from "@/components/campo-archivo"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/features/planeador/components/forms/textarea-planeador"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -44,7 +45,6 @@ import { selectCategoryQueryOptions, usePredeterminadoQuery } from "@/features/e
 import {
   ControlPointIcon,
   EyeIcon,
-  FileUploadOutlinedIcon,
   RemoveCircleOutlineIcon,
   TrashIcon,
 } from "@/components/ui/icons"
@@ -497,8 +497,9 @@ function AdaptacionItem({
 
       {adaptacion.versionModificada === "archivo" && (
         <>
-          <Field variant="outlined" className="mt-4" data-invalid={Boolean(errorArchivo)}>
-            <FieldLabel>Archivos de plantilla (hasta 3) *</FieldLabel>
+          {/* `CampoArchivo` ya es un campo con etiqueta flotante: aquí solo se agrupa la lista y el error. */}
+          <Field className="mt-4" data-invalid={Boolean(errorArchivo)}>
+            {adaptacion.archivos.length >= 3 && <FieldLabel>Archivos de plantilla (hasta 3) *</FieldLabel>}
             {adaptacion.archivos.length > 0 && (
               <ul className="mb-2 flex flex-col gap-1">
                 {adaptacion.archivos.map((archivo, archivoIndex) => (
@@ -544,31 +545,25 @@ function AdaptacionItem({
               </ul>
             )}
             {adaptacion.archivos.length < 3 && (
-              <div className="relative">
-                <FileUploadOutlinedIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-                <Input
-                  type="file"
-                  // `<input type="file">` no acepta `value` programático. Se valida tipo/tamaño y se limpia
-                  // el input tras cada elección para poder repetir archivo y sumar items.
-                  accept={ADAPTACION_ARCHIVO_ACCEPT}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (!file) return
-                    const rechazo = errorArchivoAdaptacion(file)
-                    if (rechazo) {
-                      setErrorArchivo(rechazo)
-                      e.target.value = ""
-                      return
-                    }
-                    setErrorArchivo(null)
-                    const nuevo: AdaptacionArchivo = { nombre: file.name, blobUrl: URL.createObjectURL(file) }
-                    onChange({ ...adaptacion, archivos: [...adaptacion.archivos, nuevo] })
-                    e.target.value = ""
-                  }}
-                  className="pl-9"
-                  disabled={disabled}
-                />
-              </div>
+              // Sin archivo propio: cada elección se suma a la lista y el campo vuelve a quedar vacío.
+              <CampoArchivo
+                id={`adaptacion-archivo-${index}`}
+                label="Archivos de plantilla (hasta 3) *"
+                archivo={null}
+                accept={ADAPTACION_ARCHIVO_ACCEPT}
+                disabled={disabled}
+                onChange={(file) => {
+                  if (!file) return
+                  const rechazo = errorArchivoAdaptacion(file)
+                  if (rechazo) {
+                    setErrorArchivo(rechazo)
+                    return
+                  }
+                  setErrorArchivo(null)
+                  const nuevo: AdaptacionArchivo = { nombre: file.name, blobUrl: URL.createObjectURL(file) }
+                  onChange({ ...adaptacion, archivos: [...adaptacion.archivos, nuevo] })
+                }}
+              />
             )}
             {errorArchivo && <FieldError errors={[{ message: errorArchivo }]} />}
             {adaptacion.archivos.length === 0 && !errorArchivo && (

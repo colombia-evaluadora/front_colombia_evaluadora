@@ -1,4 +1,7 @@
-import { type ReactNode, useMemo } from "react"
+import { type ReactNode, useMemo, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { mensajeQuitarEstudianteConRegistro } from "@/features/planeador/lib/actividad-guardado"
+import { DialogoAviso } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/dialogo-aviso"
 import { useSelector } from "@tanstack/react-form"
 import { useQueries } from "@tanstack/react-query"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -196,7 +199,19 @@ export function AsignaturaGradoSection({
   const idsPrincipal = useMemo(() => (padronPrincipal ?? []).map((m) => m.id), [padronPrincipal])
   const seleccionados = esRecuperacion ? matriculasIds : asignarTodoElGrupo ? idsPrincipal : matriculasIds
 
-  function cambiarEstudiantes(ids: number[]) {
+  const conRegistroAplicacion = useSelector(form.store, (state) => state.values.matriculasConRegistroAplicacion)
+  const [avisoRegistro, setAvisoRegistro] = useState<string | null>(null)
+
+  function cambiarEstudiantes(pedidos: number[]) {
+    const protegidos = (conRegistroAplicacion ?? []).filter(
+      (e) => seleccionados.includes(e.matriculaId) && !pedidos.includes(e.matriculaId),
+    )
+    const ids = [...pedidos, ...protegidos.map((e) => e.matriculaId)]
+    if (protegidos.length > 0) {
+      setAvisoRegistro(
+        mensajeQuitarEstudianteConRegistro({ matriculasIds: pedidos, asignarTodoElGrupo: false }, protegidos, rotulos.actividad),
+      )
+    }
     const { matriculasIds: nuevos, asignarTodoElGrupo: todo } = seleccionEstudiantes(ids, esRecuperacion, idsPrincipal)
     form.setFieldValue("matriculasIds", nuevos)
     form.setFieldValue("asignarTodoElGrupo", todo)
@@ -371,6 +386,25 @@ export function AsignaturaGradoSection({
         )}
         {estudiantesInvalido && <FieldError errors={ERROR_OBLIGATORIO} />}
       </div>
+
+      <DialogoAviso
+        abierto={avisoRegistro != null}
+        titulo="No se puede quitar al estudiante"
+        onCerrar={() => setAvisoRegistro(null)}
+        acciones={
+          <Button
+            type="button"
+            variant="outline"
+            color="neutral"
+            disabled
+            title="Disponible cuando exista la vista de Seguimiento de adaptaciones"
+          >
+            Ver Seguimiento de adaptaciones
+          </Button>
+        }
+      >
+        {avisoRegistro}
+      </DialogoAviso>
 
       {estudiantesPiarFuera.length > 0 && (
         <AvisoCerrable variante="info">
