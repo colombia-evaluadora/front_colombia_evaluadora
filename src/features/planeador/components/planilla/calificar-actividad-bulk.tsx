@@ -24,10 +24,8 @@ import {
 } from "@/features/planeador/components/planilla/instrumento-grading-fields"
 import { bloqueoCalificar, type NotaCriterio } from "@/features/planeador/api/types/calificacion"
 import type { InstrumentoActividad } from "@/features/planeador/api/types/planilla"
-import {
-  DialogEnviarSolicitud,
-  DialogSolicitudEnviada,
-} from "@/features/planeador/components/planilla/dialogs-solicitud-periodo-cerrado"
+import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
+import { DialogSolicitudEnviada } from "@/features/planeador/components/planilla/dialogs-solicitud-periodo-cerrado"
 
 interface FilaEstudiante {
   id: number
@@ -205,13 +203,13 @@ export function CalificarActividadBulk({
   const efectivoBulk = resolverInstrumentoEfectivo(instrumento)
   const escalaSinBulk = instrumentoSinBulk(efectivoBulk)
 
-  async function guardar() {
+  async function guardar(motivo?: string) {
     if (!instrumento || efectivos.length === 0) return
     const inputs = buildBulkInputs(instrumento, nota, actividadId, efectivos, fecha)
     if (inputs.length === 0) return
     setGuardando(true)
     try {
-      await Promise.all(inputs.map((input) => bulkMutation.mutateAsync(input)))
+      await Promise.all(inputs.map((input) => bulkMutation.mutateAsync({ ...input, motivo })))
       // Regla 55: quien ya tenía nota queda en solicitud; la primera se aplica.
       const matriculas = new Set(
         estudiantes.filter((e) => seleccionados.has(e.id) && !bloqueados.has(e.id)).map((e) => e.matriculaId),
@@ -337,7 +335,8 @@ export function CalificarActividadBulk({
         })}
       </ul>
 
-      <DialogEnviarSolicitud
+      <DialogCorregirResultado
+        descripcion={<p>El periodo ya está No calificable. Las correcciones necesitan la aprobación del Supervisor de sede. Mientras tanto, siguen vigentes los valores anteriores.</p>}
         open={confirmando}
         enviando={guardando}
         onEnviar={guardar}

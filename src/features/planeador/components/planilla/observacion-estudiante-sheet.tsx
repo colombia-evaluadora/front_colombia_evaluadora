@@ -12,14 +12,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {
   Select,
   SelectContent,
@@ -35,12 +28,8 @@ import {
   BrushIcon,
   CheckIcon,
   CopyIcon,
-  FileTextIcon,
-  FileUploadOutlinedIcon,
-  ImageIcon,
   HourglassIcon,
   InfoIcon,
-  InsertLinkOutlinedIcon,
   SpinnerIcon,
   WarningCircleIcon,
   XIcon,
@@ -48,47 +37,12 @@ import {
 } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 
-import { ArchivoImage } from "@/features/files/components/archivo-image"
-import { useArchivoViewUrl } from "@/features/files/api/query/use-archivo-view-url"
-import {
-  DialogEnlaceEvidencia,
-  DialogSubirEvidencia,
-  ENLACE_VALIDO,
-  EnlaceImagen,
-} from "@/features/planeador/components/planilla/dialogs-agregar-evidencia"
-import { EvidenciaFavoritoButton } from "@/features/planeador/components/planilla/evidencia-favorito-button"
-import {
-  OBSERVACION_EVIDENCIAS_MAX,
-  OBSERVACION_EVIDENCIA_MAX_MB,
-  OBSERVACION_EVIDENCIA_TIPOS_LABEL,
-  OBSERVACION_MAX_CARACTERES as MAX_CARACTERES,
-  esEvidenciaImagen,
-  extensionEvidencia,
-} from "@/features/planeador/lib/observacion"
+import { ENLACE_VALIDO } from "@/features/planeador/components/planilla/dialogs-agregar-evidencia"
+import { ObservacionEvidenciasSeccion } from "@/features/planeador/components/planilla/observacion-evidencias-seccion"
+import { OBSERVACION_MAX_CARACTERES as MAX_CARACTERES } from "@/features/planeador/lib/observacion"
 import { useMomentoRegistroCatalog } from "@/features/planeador/api/query/catalogos-lista-valor"
 import type { CeldaEvidencia } from "@/features/planeador/api/types/planilla"
 
-
-/** Evidencia que no es imagen (PDF, DOC…): tarjeta con ícono que la abre en otra pestaña. */
-function EvidenciaDocumento({ evidencia }: { evidencia: CeldaEvidencia }) {
-  const { data: url, isPending } = useArchivoViewUrl(evidencia.fkTarchivo)
-  const nombre = evidencia.nombre ?? "Documento"
-
-  return (
-    <button
-      type="button"
-      title={nombre}
-      aria-label={`Abrir ${nombre}`}
-      disabled={!url || isPending}
-      onClick={() => url && window.open(url, "_blank", "noopener,noreferrer")}
-      className="flex size-20 flex-col items-center justify-center gap-1 rounded-md border bg-muted/40 px-1 text-xs text-muted-foreground hover:bg-muted disabled:opacity-60"
-    >
-      <FileTextIcon className="size-6" />
-      <span className="font-semibold">{extensionEvidencia(evidencia.nombre)}</span>
-      <span className="w-full truncate text-[10px]">{nombre}</span>
-    </button>
-  )
-}
 
 function iniciales(nombreCompleto: string): string {
   const partes = nombreCompleto.trim().split(/\s+/)
@@ -126,6 +80,8 @@ interface ObservacionEstudianteSheetProps {
   /** Error del backend al guardar: dentro del sheet, no detrás de su overlay. */
   errorGuardar?: string | null
   actividadSinComenzar?: boolean
+  /** «Duplicar en…»: copia el texto guardado a los estudiantes Pendientes de calificar. */
+  onDuplicar?: () => void
 }
 
 export function ObservacionEstudianteSheet({
@@ -142,6 +98,7 @@ export function ObservacionEstudianteSheet({
   errorEvidencia,
   errorGuardar,
   actividadSinComenzar,
+  onDuplicar,
 }: ObservacionEstudianteSheetProps) {
   const [texto, setTexto] = useState("")
   // "Momento": id de TLISTA_VALOR (MOMENTO_REGISTRO), borrador local sin persistir.
@@ -170,11 +127,7 @@ export function ObservacionEstudianteSheet({
       setErrorPortapapeles("No se pudo pegar: el navegador no permitió leer el portapapeles. Usa Ctrl+V.")
     }
   }
-  const [evidenciaAmpliada, setEvidenciaAmpliada] = useState<CeldaEvidencia | null>(null)
-  const [evidenciaAEliminar, setEvidenciaAEliminar] = useState<CeldaEvidencia | null>(null)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
-  const [errorLocal, setErrorLocal] = useState<string | null>(null)
-  const [dialogo, setDialogo] = useState<"archivo" | "enlace" | null>(null)
   const textoGuardadoRef = useRef("")
   const [enlace, setEnlace] = useState("")
   const enlaceGuardadoRef = useRef("")
@@ -188,7 +141,6 @@ export function ObservacionEstudianteSheet({
       setEnlace(enlaceGuardadoRef.current)
       setMomento("")
       momentoGuardadoRef.current = ""
-      setErrorLocal(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estudiante?.id])
@@ -216,7 +168,6 @@ export function ObservacionEstudianteSheet({
   const tieneArchivos = evidencias.length > 0
   const puedeGuardar =
     (Boolean(texto.trim()) || tieneArchivos || tieneEnlace) && !enlaceInvalido && !sinAsistencia && !guardando
-  const limiteEvidenciasAlcanzado = evidencias.length >= OBSERVACION_EVIDENCIAS_MAX
 
   function handleOpenChange(open: boolean) {
     if (!open && (texto !== textoGuardadoRef.current || enlace !== enlaceGuardadoRef.current || momento !== momentoGuardadoRef.current)) {
@@ -225,14 +176,6 @@ export function ObservacionEstudianteSheet({
     }
     onOpenChange(open)
   }
-
-  function subirArchivo(archivo: File) {
-    setErrorLocal(null)
-    setDialogo(null)
-    onAgregarEvidencia?.(archivo)
-  }
-
-  const mensajeErrorEvidencia = errorLocal ?? errorEvidencia ?? null
 
   return (
     <Sheet open={estudiante != null} onOpenChange={handleOpenChange}>
@@ -274,7 +217,27 @@ export function ObservacionEstudianteSheet({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <div className="flex justify-end gap-1">
+            <div className="flex items-center justify-end gap-1">
+              {onDuplicar && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  color="neutral"
+                  size="sm"
+                  disabled={!estudiante?.observacion?.trim() || texto !== textoGuardadoRef.current}
+                  title={
+                    !estudiante?.observacion?.trim()
+                      ? "Guarda la observación para poder duplicarla."
+                      : texto !== textoGuardadoRef.current
+                        ? "Guarda los cambios para duplicar el texto guardado."
+                        : undefined
+                  }
+                  onClick={onDuplicar}
+                >
+                  <CopyIcon data-icon="inline-start" />
+                  Duplicar en…
+                </Button>
+              )}
               {/* Copiar/pegar para repetir la observación en otro estudiante. */}
               <Tooltip>
                 <TooltipTrigger render={<span className="inline-flex" />}>
@@ -365,153 +328,22 @@ export function ObservacionEstudianteSheet({
             </Field>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <p className="text-xs font-semibold uppercase">Evidencias</p>
-            <div className="flex flex-wrap items-start gap-2">
-              {evidencias.map((evidencia) => (
-                <div key={evidencia.pk} className="group relative">
-                  {esEvidenciaImagen(evidencia.nombre) ? (
-                    <button
-                      type="button"
-                      className="block cursor-zoom-in rounded-md"
-                      aria-label="Ver evidencia en grande"
-                      onClick={() => setEvidenciaAmpliada(evidencia)}
-                    >
-                      <ArchivoImage
-                        archivoId={evidencia.fkTarchivo}
-                        alt={evidencia.nombre ?? `Evidencia de ${estudiante?.nombreCompleto ?? ""}`}
-                        className="size-20"
-                      />
-                    </button>
-                  ) : (
-                    <EvidenciaDocumento evidencia={evidencia} />
-                  )}
-                  {estudiante && esEvidenciaImagen(evidencia.nombre) && (
-                    <EvidenciaFavoritoButton
-                      pkTactividadEstudiante={estudiante.id}
-                      pkTactividadSoporte={evidencia.pk}
-                    />
-                  )}
-                  {onQuitarEvidencia && (
-                    <Button
-                      type="button"
-                      variant="fill"
-                      color="destructive"
-                      size="icon-xs"
-                      className="absolute -top-1.5 -right-1.5 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
-                      aria-label="Quitar esta evidencia"
-                      disabled={quitandoEvidenciaPk === evidencia.pk}
-                      onClick={() => setEvidenciaAEliminar(evidencia)}
-                    >
-                      {quitandoEvidenciaPk === evidencia.pk ? (
-                        <SpinnerIcon className="animate-spin" />
-                      ) : (
-                        <XIcon />
-                      )}
-                    </Button>
-                  )}
-                </div>
-              ))}
-              {tieneEnlace && !enlaceInvalido && (
-                <div className="group relative">
-                  <EnlaceImagen key={enlaceLimpio} url={enlaceLimpio} className="size-20 object-cover" />
-                  <Button
-                    type="button"
-                    variant="fill"
-                    color="destructive"
-                    size="icon-xs"
-                    className="absolute -top-1.5 -right-1.5 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
-                    aria-label="Quitar el enlace"
-                    onClick={() => setEnlace("")}
-                  >
-                    <XIcon />
-                  </Button>
-                </div>
-              )}
-              <Tooltip>
-                {/* El trigger va en un `span`: un <button disabled> nativo no dispara el hover del Tooltip. */}
-                <TooltipTrigger render={<span className="inline-flex" />}>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="outline"
-                          color="neutral"
-                          size="icon"
-                          className="size-20 flex-col gap-1 text-xs"
-                          disabled={sinAsistencia || agregandoEvidencia || limiteEvidenciasAlcanzado}
-                        />
-                      }
-                    >
-                      {agregandoEvidencia ? (
-                        <SpinnerIcon className="size-5 animate-spin" />
-                      ) : (
-                        <ImageIcon className="size-5" />
-                      )}
-                      Agregar
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="min-w-48">
-                      {/* Regla 61: archivos o enlace, no los dos. */}
-                      <DropdownMenuItem
-                        disabled={!onAgregarEvidencia || tieneEnlace || limiteEvidenciasAlcanzado}
-                        onClick={() => setDialogo("archivo")}
-                      >
-                        <FileUploadOutlinedIcon />
-                        Subir imagen o archivo
-                      </DropdownMenuItem>
-                      <DropdownMenuItem disabled={tieneArchivos} onClick={() => setDialogo("enlace")}>
-                        <InsertLinkOutlinedIcon />
-                        {tieneEnlace ? "Cambiar enlace" : "Imagen por enlace"}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {sinAsistencia
-                    ? actividadSinComenzar
-                      ? "La actividad todavía no comienza: no se puede adjuntar evidencia todavía."
-                      : "Sin asistencia registrada todavía no se puede adjuntar evidencia."
-                    : tieneArchivos
-                      ? "Archivos adjuntos: quítalos para usar un enlace."
-                      : tieneEnlace
-                        ? "Hay un enlace: quítalo para adjuntar archivos."
-                        : limiteEvidenciasAlcanzado
-                          ? `Máximo ${OBSERVACION_EVIDENCIAS_MAX} evidencias por estudiante.`
-                          : "Subir un archivo o pegar el enlace de una imagen."}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {OBSERVACION_EVIDENCIA_TIPOS_LABEL} · máx. {OBSERVACION_EVIDENCIA_MAX_MB} MB por archivo · hasta{" "}
-              {OBSERVACION_EVIDENCIAS_MAX} archivos, o un enlace a una imagen
-            </p>
-            {tieneEnlace && enlace !== enlaceGuardadoRef.current && (
-              <p className="text-xs text-muted-foreground">El enlace se guarda al pulsar Guardar.</p>
-            )}
-            <DialogSubirEvidencia
-              open={dialogo === "archivo"}
-              onOpenChange={(open) => !open && setDialogo(null)}
-              cantidadActual={evidencias.length}
-              subiendo={agregandoEvidencia}
-              onSubir={subirArchivo}
-            />
-            <DialogEnlaceEvidencia
-              open={dialogo === "enlace"}
-              onOpenChange={(open) => !open && setDialogo(null)}
-              inicial={enlaceLimpio}
-              onConfirmar={(url) => {
-                setEnlace(url)
-                setDialogo(null)
-              }}
-            />
-            {mensajeErrorEvidencia && (
-              <p role="alert" className="flex items-start gap-1.5 text-xs text-red">
-                <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
-                {mensajeErrorEvidencia}
-              </p>
-            )}
-          </div>
+          <ObservacionEvidenciasSeccion
+            estudianteId={estudiante?.id}
+            estudianteNombre={estudiante?.nombreCompleto ?? ""}
+            evidencias={evidencias}
+            sinAsistencia={sinAsistencia}
+            actividadSinComenzar={actividadSinComenzar}
+            enlace={enlaceLimpio}
+            enlaceInvalido={enlaceInvalido}
+            enlaceSinGuardar={enlace !== enlaceGuardadoRef.current}
+            onEnlace={setEnlace}
+            onAgregarEvidencia={onAgregarEvidencia}
+            agregandoEvidencia={agregandoEvidencia}
+            onQuitarEvidencia={onQuitarEvidencia}
+            quitandoEvidenciaPk={quitandoEvidenciaPk}
+            error={errorEvidencia ?? null}
+          />
         </div>
 
         <SheetFooter className="flex-row flex-wrap items-center justify-end gap-2">
@@ -544,51 +376,6 @@ export function ObservacionEstudianteSheet({
           </Button>
         </SheetFooter>
       </SheetContent>
-
-      <Dialog open={evidenciaAmpliada != null} onOpenChange={(open) => !open && setEvidenciaAmpliada(null)}>
-        <DialogContent className="max-w-2xl p-2 sm:max-w-2xl">
-          <DialogTitle className="sr-only">
-            {evidenciaAmpliada?.nombre ?? "Evidencia ampliada"}
-          </DialogTitle>
-          {evidenciaAmpliada && (
-            <ArchivoImage
-              archivoId={evidenciaAmpliada.fkTarchivo}
-              alt={evidenciaAmpliada.nombre ?? "Evidencia"}
-              className="max-h-[80vh] w-full"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog
-        open={evidenciaAEliminar != null}
-        onOpenChange={(open) => !open && setEvidenciaAEliminar(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Quitar esta evidencia?</AlertDialogTitle>
-            <AlertDialogDescription>
-              La evidencia se quita de la observación de este estudiante. No se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="outline" color="neutral">
-              <XIcon data-icon="inline-start" />
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              color="destructive"
-              onClick={() => {
-                if (evidenciaAEliminar) onQuitarEvidencia?.(evidenciaAEliminar)
-                setEvidenciaAEliminar(null)
-              }}
-            >
-              <XIcon data-icon="inline-start" />
-              Quitar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog open={confirmarSalida} onOpenChange={(open) => !open && setConfirmarSalida(false)}>
         <AlertDialogContent>

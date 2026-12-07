@@ -12,7 +12,7 @@ import { CaretDownIcon, XIcon } from "@/components/ui/icons"
 import { inputTriggerVariants, inputVariants } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { CampoValorNumerico } from "@/features/planeador/components/planilla/campo-valor-numerico"
 import { LoadingLabel } from "@/components/offline/loading-label"
 import {
   Select,
@@ -40,7 +40,7 @@ interface InstrumentoGradingFieldsProps {
   onChange: (next: NotaCriterio[]) => void
 }
 
-function setNota(
+export function setNota(
   value: NotaCriterio[],
   criterioId: number,
   valor: number,
@@ -49,7 +49,7 @@ function setNota(
   return [...value.filter((n) => n.criterioId !== criterioId), { criterioId, valor, nivelId }]
 }
 
-function quitarNota(value: NotaCriterio[], criterioId: number): NotaCriterio[] {
+export function quitarNota(value: NotaCriterio[], criterioId: number): NotaCriterio[] {
   return value.filter((n) => n.criterioId !== criterioId)
 }
 
@@ -97,7 +97,7 @@ export function criteriosDeEscala(escala: InstrumentoEscala): CriterioEscalaCali
   const nombres = splitCriteriosGenerales(escala.criteriosGenerales)
   return (nombres.length > 0 ? nombres : [""]).map((nombre) => ({
     nombre: nombre.trim(),
-    niveles: escala.niveles,
+    niveles: escala.niveles ?? [],
     valorMin: escala.valorMin ?? null,
     valorMax: escala.valorMax ?? null,
   }))
@@ -148,13 +148,16 @@ export function resolverInstrumentoEfectivo(
   instrumento: InstrumentoActividad | undefined,
 ): InstrumentoEfectivo {
   if (!instrumento || !instrumento.instrumento) return { tipo: null }
+  const sinDefinicion: InstrumentoEfectivo = { tipo: "VALOR_NUMERICO" }
   if (instrumento.instrumento === "OTRO") {
     const d = instrumento.definicion
+    if (!d?.definicion) return sinDefinicion
     if (d.metodoValoracionValor === "RUBRICA") return { tipo: "RUBRICA", definicion: d.definicion }
     if (d.metodoValoracionValor === "LISTA_COTEJO") return { tipo: "LISTA_COTEJO", definicion: d.definicion }
     if (d.metodoValoracionValor === "ESCALA_VALORACION") return { tipo: "ESCALA_VALORACION", definicion: d.definicion }
-    return { tipo: "VALOR_NUMERICO" }
+    return sinDefinicion
   }
+  if (!instrumento.definicion) return sinDefinicion
   if (instrumento.instrumento === "RUBRICA") return { tipo: "RUBRICA", definicion: instrumento.definicion }
   if (instrumento.instrumento === "LISTA_COTEJO") return { tipo: "LISTA_COTEJO", definicion: instrumento.definicion }
   if (instrumento.instrumento === "ESCALA_VALORACION") return { tipo: "ESCALA_VALORACION", definicion: instrumento.definicion }
@@ -336,28 +339,14 @@ function ValorNumericoField({
   criterioId?: number
   label?: string
 }) {
-  const id = useId()
-  const actual = notaDe(value, criterioId)?.valor
   return (
-    <Field variant="outlined">
-      <FieldLabel htmlFor={id}>{label ?? `Nota (${min}-${max})`}</FieldLabel>
-      <Input
-        id={id}
-        type="number"
-        min={min}
-        max={max}
-        placeholder="Agregar"
-        value={actual ?? ""}
-        onChange={(e) => {
-          const raw = Number(e.target.value)
-          if (e.target.value === "" || Number.isNaN(raw)) {
-            onChange(quitarNota(value, criterioId))
-            return
-          }
-          onChange(setNota(value, criterioId, Math.min(max, Math.max(min, raw))))
-        }}
-      />
-    </Field>
+    <CampoValorNumerico
+      label={label ?? `Nota (${min}-${max})`}
+      min={min}
+      max={max}
+      valor={notaDe(value, criterioId)?.valor}
+      onValor={(valor) => onChange(valor === null ? quitarNota(value, criterioId) : setNota(value, criterioId, valor))}
+    />
   )
 }
 
