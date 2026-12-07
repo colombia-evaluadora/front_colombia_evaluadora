@@ -6,6 +6,7 @@ import { Outlet } from "@tanstack/react-router"
 import { AppSidebar } from "@/features/navigation/components/app-sidebar"
 import { NavUser } from "@/features/navigation/components/nav-user"
 import { AssistantSheet } from "@/features/assistant/components/assistant-sheet"
+import { AyudaPantallaSheet } from "@/features/ayuda/components/ayuda-pantalla-sheet"
 import { getInitialSidebarOpen } from "@/features/navigation/lib/sidebar-cookie"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -56,6 +57,7 @@ export function ProtectedLayout() {
               <ModeToggle />
               <ColorThemeToggle />
             </div>
+            <AyudaPantallaSheet />
             <AssistantSheet />
             <Separator orientation="vertical" className="my-auto h-4" />
             <OfflineDataStatus />

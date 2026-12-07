@@ -24,19 +24,34 @@ import { TTL_OFFLINE, offlineMeta } from "@/lib/offline/query-meta"
  * `planeador-pantalla-principal`) — contadores del docente autenticado
  * (resuelto del token; `?funcionario=` opcional cuando un Super Admin o
  * Coordinador mira el planeador de otro docente) para las 4 cards de
- * resumen. Se usan los alias que ya trae la fila para el front
- * (`pending`/`in_progress`/`completed`/`cancelled`) en vez de la
- * nomenclatura de dominio (`pendientes_por_evaluar`/…) que la misma fila
- * también trae — no hace falta mapear nada.
+ * resumen. Se usan los alias de siempre de la fila (`pending`=por calificar,
+ * `in_progress`=en curso, `cancelled`=retrasadas, `completed`) más
+ * `programadas` y `asistencias_pendientes`.
  */
-interface ActividadesStatsRow {
+export interface ActividadesStatsRow {
+  programadas?: number
   pending: number
   in_progress: number
   completed: number
   cancelled: number
+  asistencias_pendientes?: number
 }
 
-export type ActividadesStatsCounts = Record<ActividadStatus, number>
+export type ActividadesStatsCounts = Record<ActividadStatus, number> & {
+  /** `null` sin red: las clases pendientes de asistencia no se derivan del listado guardado. */
+  asistenciasPendientes: number | null
+}
+
+export function toActividadesStatsCounts(row: ActividadesStatsRow | undefined): ActividadesStatsCounts {
+  return {
+    programada: row?.programadas ?? 0,
+    "en-curso": row?.in_progress ?? 0,
+    "por-calificar": row?.pending ?? 0,
+    retrasada: row?.cancelled ?? 0,
+    completada: row?.completed ?? 0,
+    asistenciasPendientes: row?.asistencias_pendientes ?? 0,
+  }
+}
 
 export interface UseActividadesStatsParams extends PlaneadorAlcanceParams {
   /** Texto libre e instrumento (`pk_lista_valor`) del buscador: las 4 tarjetas
@@ -66,13 +81,7 @@ export async function fetchActividadesStats(
   const rows = await evalCol.getRows<ActividadesStatsRow>(
     `/planeador/actividades/stats${qs ? `?${qs}` : ""}`,
   )
-  const row = rows[0]
-  return {
-    pending: row?.pending ?? 0,
-    "in-progress": row?.in_progress ?? 0,
-    completed: row?.completed ?? 0,
-    cancelled: row?.cancelled ?? 0,
-  }
+  return toActividadesStatsCounts(rows[0])
 }
 
 export function useActividadesStatsQuery(params: UseActividadesStatsParams = {}) {

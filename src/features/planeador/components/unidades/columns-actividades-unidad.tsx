@@ -23,6 +23,8 @@ interface ColumnasActividadesOptions {
   /** Permisos efectivos del menú; las banderas por fila vienen del backend. */
   puedeEditar: boolean
   puedeEliminar: boolean
+  /** Regla 28: pesos en recálculo; peso y puntaje no se editan. */
+  soloLectura?: boolean
   onVer: (actividad: UnidadActividad) => void
   onDesvincular: (actividad: UnidadActividad) => void
   onEliminar: (actividad: UnidadActividad) => void
@@ -69,6 +71,7 @@ export function createActividadesUnidadColumns(options: ColumnasActividadesOptio
               ) : (
                 <CeldaPonderacion
                   actividad={row.original}
+                  soloLectura={options.soloLectura}
                   maxDisponible={Math.max(0, 100 - options.totalPeso + row.original.ponderacion)}
                 />
               ),
@@ -82,7 +85,7 @@ export function createActividadesUnidadColumns(options: ColumnasActividadesOptio
               meta: { label: "Puntaje" },
               header: ({ column }) => <DataTableColumnHeader column={column} title="Puntaje" />,
               cell: ({ row }) =>
-                row.original.esRefuerzo ? <span className="text-muted-foreground">—</span> : <CeldaPuntaje actividad={row.original} />,
+                row.original.esRefuerzo ? <span className="text-muted-foreground">—</span> : <CeldaPuntaje actividad={row.original} soloLectura={options.soloLectura} />,
             },
           ]
         : []

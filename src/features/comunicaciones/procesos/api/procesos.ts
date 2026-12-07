@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { env } from "@/config/env"
 import { authRequestInterceptor } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
-import { postMultipart } from "@/lib/files"
+import { MULTIPART_TIMEOUT_MS, postMultipart, toMultipart } from "@/lib/files"
 import { api } from "@/lib/api-client"
 
 /**
@@ -93,6 +93,43 @@ export interface Proceso {
   verificacion?: VerificacionEleccion[]
   /** Solo en la respuesta de publicar (M.4.LIS.2b): a cuántas personas se avisó. */
   avisados?: number | null
+  /** M.4.PRO.1: establecimiento organizador (lo fija el servidor: el del usuario que crea). */
+  establecimiento?: number
+  establecimientoNombre?: string | null
+  /** Reglamento como archivo de file-service; null en procesos creados antes (reglamento en texto). */
+  reglamentoArchivo?: ArchivoProceso | null
+  soportes?: ArchivoProceso[]
+  cronograma?: Cronograma | null
+}
+
+export interface ArchivoProceso {
+  id: number
+  nombre: string | null
+}
+
+/** Etapas del cronograma de la convocatoria (Guía 9.2), en orden. */
+export const ETAPAS_CRONOGRAMA = [
+  "convocatoria",
+  "postulacion",
+  "subsanacion",
+  "revision",
+  "decision",
+  "publicacion",
+  "reclamacion",
+  "cierre",
+] as const
+export type EtapaCronograma = (typeof ETAPAS_CRONOGRAMA)[number]
+export type Cronograma = Record<EtapaCronograma, string | null>
+
+export const ETAPA_CRONOGRAMA_LABEL: Record<EtapaCronograma, string> = {
+  convocatoria: "Convocatoria",
+  postulacion: "Postulación",
+  subsanacion: "Subsanación",
+  revision: "Revisión",
+  decision: "Decisión",
+  publicacion: "Publicación",
+  reclamacion: "Reclamación",
+  cierre: "Cierre",
 }
 
 export interface Postulacion {
@@ -330,6 +367,51 @@ export function useAnularEleccion() {
   return useMutation({
     mutationFn: ({ eleccion, motivo, origen, soporte }: { eleccion: number; motivo: string; origen: number; soporte: File }) =>
       postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/anular`, { MOTIVO: motivo, ORIGEN: origen }, { SOPORTE: soporte }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+export interface GuardarProcesoInput {
+  /** Sin id se crea (POST); con id se modifica (PUT). */
+  id?: number
+  nombre: string
+  objeto: string
+  motivo: string
+  funciones: { USUARIO: number; FUNCION: Funcion }[]
+  /** Archivo nuevo del reglamento; null conserva el guardado (al modificar). */
+  reglamento: File | null
+  soportesNuevos: File[]
+  soportesConservados: number[]
+  fechas: Record<EtapaCronograma, string>
+}
+
+/**
+ * M.4.PRO.1: crear o modificar la convocatoria por file-service (`/files/eval-col/...`), que sube el
+ * reglamento y los soportes, los reemplaza por su `pk_tarchivo` y reenvía el resto a comms-service con el
+ * mismo verbo (POST o PUT). En el multipart todo campo viaja como texto y con un solo valor: por eso las
+ * funciones van serializadas (`FUNCIONES_JSON`) y los soportes que se conservan, separados por coma.
+ */
+export function useGuardarProceso() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: GuardarProcesoInput) => {
+      const datos: Record<string, string> = {
+        NOMBRE: v.nombre.trim(),
+        OBJETO: v.objeto.trim(),
+        FUNCIONES_JSON: JSON.stringify(v.funciones),
+        SOPORTES_CONSERVAR: v.soportesConservados.join(","),
+      }
+      if (v.id && v.motivo.trim()) datos.MOTIVO = v.motivo.trim()
+      for (const etapa of ETAPAS_CRONOGRAMA) {
+        if (v.fechas[etapa]) datos[`FECHA_${etapa.toUpperCase()}`] = v.fechas[etapa]
+      }
+      const archivos = { REGLAMENTO_ARCHIVO: v.reglamento, SOPORTES: v.soportesNuevos }
+      const ruta = `/eval-col${BASE}${v.id ? `/${v.id}` : ""}`
+      const r = v.id
+        ? await api.put<{ rows: Proceso[] }>(`/files${ruta}`, toMultipart(datos, archivos), { timeout: MULTIPART_TIMEOUT_MS })
+        : await postMultipart<{ rows: Proceso[] }>(ruta, datos, archivos)
+      return r.rows[0]
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
   })
 }

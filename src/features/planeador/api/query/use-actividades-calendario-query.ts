@@ -36,7 +36,7 @@ import { TTL_OFFLINE, offlineMeta } from "@/lib/offline/query-meta"
  * `QUERY.FECHADESDE` (no declarado) y el filtro se ignora en silencio. Acá
  * van en snake_case exacto (`fecha_desde`/`fecha_hasta`).
  */
-interface ActividadCalendarioRow extends DocenteDuenoRow {
+export interface ActividadCalendarioRow extends DocenteDuenoRow {
   fecha: string
   fecha_inicio: string
   fecha_cierre: string
@@ -51,6 +51,9 @@ interface ActividadCalendarioRow extends DocenteDuenoRow {
    *  mostraba antes por error donde debía ir el grado+grupo (`"34 | MATEMA…"`
    *  en vez de `"601 | MATEMA…"`). Ver el comentario de `Actividad.gradoGrupo`. */
   grado_grupo: string | null
+  fk_treferente_curricular?: number | null
+  rotulo_ejecucion?: string | null
+  nivel?: string | null
 }
 
 export interface ActividadCalendario {
@@ -66,6 +69,12 @@ export interface ActividadCalendario {
   /** Ver `ActividadCalendarioRow.grado_grupo` — `undefined` solo si el
    *  backend real todavía no lo manda para esta fila. */
   gradoGrupo?: string
+  /** Referente curricular de la actividad, su rótulo de ejecución y su nivel de enseñanza. */
+  referenteId?: number
+  rotulo?: string
+  nivel?: string
+  asignatura?: string
+  area?: string
   /** Docente dueño (ver `Actividad.docenteId`/`docenteNombre`/`esPropia`). */
   docenteId?: number
   docenteNombre?: string
@@ -80,7 +89,7 @@ function toDateOnly(value: string): string {
   return value.slice(0, 10)
 }
 
-function toActividadCalendario(row: ActividadCalendarioRow): ActividadCalendario {
+export function toActividadCalendario(row: ActividadCalendarioRow): ActividadCalendario {
   return {
     fecha: toDateOnly(row.fecha),
     fechaInicio: toDateOnly(row.fecha_inicio),
@@ -89,6 +98,11 @@ function toActividadCalendario(row: ActividadCalendarioRow): ActividadCalendario
     titulo: row.titulo,
     status: estadoDerivadoToStatus(row.estado),
     gradoGrupo: row.grado_grupo ?? undefined,
+    referenteId: row.fk_treferente_curricular ?? undefined,
+    rotulo: row.rotulo_ejecucion ?? undefined,
+    nivel: row.nivel ?? undefined,
+    asignatura: row.asignatura ?? undefined,
+    area: row.area ?? undefined,
     ...toDocenteDueno(row),
   }
 }

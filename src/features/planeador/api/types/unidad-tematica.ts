@@ -178,6 +178,8 @@ export interface UnidadTematica {
    *  nunca hardcodear el literal "Actividad" en pantallas que ya tienen la
    *  unidad cargada. `undefined` solo contra el mock viejo. */
   rotuloEjecucion?: string
+  /** Regla 28: el backend recalcula los pesos tras cambiar la forma de cálculo; la pestaña de ejecuciones queda en solo lectura. */
+  recalculando?: boolean
   /** Nombre de la forma de cálculo tal como la entrega el catálogo (vacío en Preescolar, sin cálculo). */
   calculoDefinitiva?: string
   /** `pk_lista_valor` de la forma de cálculo (catálogo `/opciones-calculo`); el borrador lo cambia al elegir. */

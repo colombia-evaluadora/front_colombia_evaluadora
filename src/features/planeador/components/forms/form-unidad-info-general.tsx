@@ -45,7 +45,7 @@ import {
   deArticuloRotulo,
   pluralizarRotulo,
 } from "@/features/academic-management/commons/utils/rotulos"
-import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
+import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
 import { metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
 import {
   UNIDAD_LIMITES,
@@ -106,7 +106,7 @@ export const UNIDAD_DRAFT_VACIO: UnidadDraft = {
   nombre: "",
   area: "",
   enfoquePedagogico: "Evaluativo",
-  status: "pending",
+  status: "programada",
   fechaInicio: "",
   fechaFin: "",
   descripcion: "",
@@ -202,7 +202,7 @@ function useEnfoquePedagogicoDerivado(
 export function UnidadInfoGeneralFields({
   draft,
   onChange,
-  rotuloUnidad = UNIDAD_TAB_FALLBACK,
+  rotuloUnidad = ROTULO_UNIDAD_FALLBACK,
   unidadId,
   errores = {},
   intentosEnvio = 0,

@@ -2,25 +2,23 @@ import { describe, expect, it } from "vitest"
 
 import type { Actividad, Criterio, EscalaCriterio, EscalaValoracion } from "@/features/planeador/api/types/actividad"
 import {
-  conflictosPuntaje,
   faltantesEscala,
   faltantesInstrumento,
   faltantesListaCotejo,
   faltantesRubrica,
+  formatoPuntaje,
+  hayNivelConPuntaje,
   nombresRepetidos,
 } from "@/features/planeador/lib/instrumento-faltantes"
-
-const conPuntaje = { puntajeObligatorio: true }
-const sinPuntaje = { puntajeObligatorio: false }
 
 function criterio(patch: Partial<Criterio> = {}): Criterio {
   return {
     id: 1,
     nombre: "Comprensión",
     descripcion: "",
-    excelente: "Comprende todo",
+    excelente: "Comprende todo el texto",
     excelentePonderacion: 5,
-    niveles: [{ id: 2, nombre: "Básico", descripcion: "Comprende algo", ponderacion: 2 }],
+    niveles: [{ id: 2, nombre: "Básico", descripcion: "Comprende algo del texto", ponderacion: 2 }],
     ponderacion: 0,
     ...patch,
   }
@@ -40,64 +38,92 @@ function escala(
 
 describe("faltantesRubrica", () => {
   it("acepta una rúbrica completa", () => {
-    expect(faltantesRubrica({ id: 1, criterios: [criterio()] }, conPuntaje)).toEqual([])
+    expect(faltantesRubrica({ id: 1, criterios: [criterio()] })).toEqual([])
   })
 
   it("exige al menos un criterio", () => {
-    expect(faltantesRubrica({ id: 1, criterios: [] }, conPuntaje)).toEqual(["La rúbrica necesita al menos un criterio."])
+    expect(faltantesRubrica({ id: 1, criterios: [] })).toEqual(["La rúbrica necesita al menos un criterio."])
   })
 
   it("avisa criterio sin nombre y niveles sin descripción", () => {
-    const faltantes = faltantesRubrica(
-      { id: 1, criterios: [criterio({ nombre: "", excelente: "", excelentePonderacion: undefined, niveles: [{ id: 2, nombre: "Básico", descripcion: "", ponderacion: 1 }] })] },
-      sinPuntaje,
-    )
+    const faltantes = faltantesRubrica({
+      id: 1,
+      criterios: [
+        criterio({
+          nombre: "",
+          excelente: "",
+          excelentePonderacion: undefined,
+          niveles: [{ id: 2, nombre: "Básico", descripcion: "", ponderacion: 1 }],
+        }),
+      ],
+    })
     expect(faltantes).toEqual([
       "El criterio 1 de la rúbrica no tiene nombre.",
       "Cada nivel del criterio 1 necesita su descripción o juicio de valor.",
     ])
   })
 
+  it("aplica los mínimos de la spec: criterio 4, descripción de nivel 10", () => {
+    const corto = criterio({
+      nombre: "Ab",
+      excelente: "",
+      excelentePonderacion: undefined,
+      niveles: [{ id: 2, nombre: "Alto", descripcion: "corta", ponderacion: 3 }],
+    })
+    expect(faltantesRubrica({ id: 1, criterios: [corto] })).toEqual([
+      'El nombre del criterio "Ab" debe tener al menos 4 caracteres.',
+      'La descripción de cada nivel del criterio "Ab" debe tener al menos 10 caracteres.',
+    ])
+  })
+
   it("exige al menos un nivel por criterio (Excelente cuenta si tiene contenido)", () => {
     const sinNiveles = criterio({ excelente: "", excelentePonderacion: undefined, niveles: [] })
-    expect(faltantesRubrica({ id: 1, criterios: [sinNiveles] }, sinPuntaje)).toEqual([
+    expect(faltantesRubrica({ id: 1, criterios: [sinNiveles] })).toEqual([
       'El criterio "Comprensión" de la rúbrica necesita al menos un nivel de desempeño.',
     ])
-    const soloExcelente = criterio({ niveles: [] })
-    expect(faltantesRubrica({ id: 1, criterios: [soloExcelente] }, conPuntaje)).toEqual([])
+    expect(faltantesRubrica({ id: 1, criterios: [criterio({ niveles: [] })] })).toEqual([])
   })
 
-  it("el puntaje solo es obligatorio si la unidad pondera o suma", () => {
-    const sinPuntajes = criterio({ excelentePonderacion: undefined, niveles: [{ id: 2, nombre: "Básico", descripcion: "x" }] })
-    expect(faltantesRubrica({ id: 1, criterios: [sinPuntajes] }, sinPuntaje)).toEqual([])
-    expect(faltantesRubrica({ id: 1, criterios: [sinPuntajes] }, conPuntaje)).toEqual([
+  it("el puntaje es obligatorio en todo nivel (Regla 99), sin tope y sin regla de repetidos", () => {
+    const sinPuntajes = criterio({
+      excelentePonderacion: undefined,
+      niveles: [{ id: 2, nombre: "Básico", descripcion: "Comprende algo del texto" }],
+    })
+    expect(faltantesRubrica({ id: 1, criterios: [sinPuntajes] })).toEqual([
       'Cada nivel del criterio "Comprensión" necesita su puntaje.',
     ])
+    // Dos niveles con el mismo puntaje y un puntaje mayor que 100 son válidos.
+    expect(faltantesRubrica({ id: 1, criterios: [criterio({ excelentePonderacion: 2 })] })).toEqual([])
+    expect(faltantesRubrica({ id: 1, criterios: [criterio({ excelentePonderacion: 150 })] })).toEqual([])
+    expect(faltantesRubrica({ id: 1, criterios: [criterio({ excelentePonderacion: -1 })] })).toEqual([
+      'El puntaje de cada nivel del criterio "Comprensión" no puede ser negativo.',
+    ])
   })
 
-  it("rechaza puntajes repetidos o fuera de rango", () => {
-    expect(faltantesRubrica({ id: 1, criterios: [criterio({ excelentePonderacion: 2 })] }, conPuntaje)).toEqual([
-      'El criterio "Comprensión" tiene dos niveles con el mismo puntaje.',
-    ])
-    expect(faltantesRubrica({ id: 1, criterios: [criterio({ excelentePonderacion: 150 })] }, sinPuntaje)).toEqual([
-      'Cada nivel del criterio "Comprensión" necesita un puntaje entre 0 y 100.',
+  it("necesita al menos un nivel con puntaje mayor que 0", () => {
+    const todosCero = criterio({ excelentePonderacion: 0, niveles: [{ id: 2, nombre: "Básico", descripcion: "Comprende algo del texto", ponderacion: 0 }] })
+    expect(faltantesRubrica({ id: 1, criterios: [todosCero] })).toEqual([
+      'El criterio "Comprensión" necesita al menos un nivel con puntaje mayor que 0.',
     ])
   })
 })
 
 describe("faltantesListaCotejo", () => {
-  it("exige ítems con descripción y, si la unidad lo pide, puntaje", () => {
-    expect(faltantesListaCotejo({ id: 1, items: [] }, sinPuntaje)).toEqual(["La lista de cotejo necesita al menos un ítem."])
-    expect(faltantesListaCotejo({ id: 1, items: [{ id: 1, descripcion: " " }] }, conPuntaje)).toEqual([
-      "Cada ítem de la lista de cotejo necesita su descripción.",
-      "Cada ítem de la lista de cotejo necesita su puntaje.",
+  it("exige elementos con descripción de 10 a 200 y puntaje", () => {
+    expect(faltantesListaCotejo({ id: 1, items: [] })).toEqual(["La lista de cotejo necesita al menos un elemento."])
+    expect(faltantesListaCotejo({ id: 1, items: [{ id: 1, descripcion: " " }] })).toEqual([
+      "Cada elemento de la lista de cotejo necesita su descripción.",
+      "Cada elemento de la lista de cotejo necesita su puntaje.",
     ])
-    expect(faltantesListaCotejo({ id: 1, items: [{ id: 1, descripcion: "Trae el material" }] }, sinPuntaje)).toEqual([])
+    expect(faltantesListaCotejo({ id: 1, items: [{ id: 1, descripcion: "Trae el material", ponderacion: 2 }] })).toEqual([])
+    expect(faltantesListaCotejo({ id: 1, items: [{ id: 1, descripcion: "corta", ponderacion: 2 }] })).toEqual([
+      "La descripción de cada elemento debe tener al menos 10 caracteres.",
+    ])
   })
 
-  it("rechaza un total posible de 0", () => {
-    expect(faltantesListaCotejo({ id: 1, items: [{ id: 1, descripcion: "a", ponderacion: 0 }] }, conPuntaje)).toEqual([
-      "Todos los ítems de la lista de cotejo tienen puntaje 0: el total posible no puede ser 0.",
+  it("el puntaje de cada elemento es un número positivo", () => {
+    expect(faltantesListaCotejo({ id: 1, items: [{ id: 1, descripcion: "Incluye portada", ponderacion: 0 }] })).toEqual([
+      "El puntaje de cada elemento de la lista de cotejo debe ser un número positivo.",
     ])
   })
 })
@@ -134,10 +160,10 @@ describe("faltantesEscala", () => {
     expect(
       faltantesEscala(escala({ niveles: [{ id: 1, nombre: "Bajo", descripcion: "" }] }, { tipo: "Cualitativa" })),
     ).toEqual([
-      'Cada nivel de el criterio "Exactitud" necesita un puntaje entre 0 y 100.',
+      'Cada nivel de el criterio "Exactitud" necesita un puntaje (0 o más).',
       'Cada nivel de el criterio "Exactitud" necesita su descriptor.',
     ])
-    // Dos criterios pueden repetir puntajes entre sí (cada uno es independiente).
+    // Puntajes repetidos son válidos, también dentro de un criterio.
     const nivel = { id: 1, nombre: "Alto", descripcion: "d", ponderacion: 4 }
     expect(
       faltantesEscala({
@@ -145,7 +171,7 @@ describe("faltantesEscala", () => {
         tipo: "Cualitativa",
         criterios: [
           { id: 1, nombre: "A", interpretacion: "", niveles: [nivel] },
-          { id: 2, nombre: "B", interpretacion: "", niveles: [nivel, { ...nivel, id: 2, nombre: "En proceso", ponderacion: 2 }] },
+          { id: 2, nombre: "B", interpretacion: "", niveles: [nivel, { ...nivel, id: 2, nombre: "En proceso", ponderacion: 4 }] },
         ],
       }),
     ).toEqual([])
@@ -159,45 +185,49 @@ describe("faltantesInstrumento", () => {
     rubrica: { id: 1, criterios: [] },
     listaCotejo: { id: 1, items: [] },
     escalaValoracion: escala({ valorMinimo: undefined, valorMaximo: undefined }),
-    instrumentoPersonalizado: { tipoEvidenciaEsperada: "", metodoValoracion: "" },
+    instrumentoPersonalizado: {
+      descripcion: "",
+      tipoEvidenciaEsperada: "",
+      metodoValoracion: "",
+      requiereArchivo: false,
+      requiereRespuestaTexto: false,
+    },
   } as unknown as Actividad
 
   it("no valida nada si la actividad no es sumativa o no tiene instrumento", () => {
-    expect(faltantesInstrumento({ ...base, esEvaluativa: false }, conPuntaje)).toEqual([])
-    expect(faltantesInstrumento({ ...base, instrumento: "" }, conPuntaje)).toEqual([])
+    expect(faltantesInstrumento({ ...base, esEvaluativa: false })).toEqual([])
+    expect(faltantesInstrumento({ ...base, instrumento: "" })).toEqual([])
   })
 
-  it("Otro: exige tipo de evidencia, método y la definición del método", () => {
-    expect(faltantesInstrumento(base, conPuntaje)).toEqual([
+  it("Otro: exige descripción, tipo de evidencia, opción de entrega, método y la definición del método", () => {
+    expect(faltantesInstrumento(base)).toEqual([
+      "Describa el instrumento personalizado.",
       "Indique el tipo de evidencia esperada del instrumento personalizado.",
+      "Marque al menos una opción de entrega.",
       "Indique el método de valoración del instrumento personalizado.",
     ])
     const conMetodo = {
       ...base,
-      instrumentoPersonalizado: { ...base.instrumentoPersonalizado, tipoEvidenciaEsperada: "Documento", metodoValoracion: "Escala de valoración" as const },
+      instrumentoPersonalizado: {
+        descripcion: "Presentación oral con apoyo visual",
+        tipoEvidenciaEsperada: "Documento",
+        metodoValoracion: "Escala de valoración" as const,
+        requiereArchivo: true,
+        requiereRespuestaTexto: false,
+      },
     }
-    expect(faltantesInstrumento(conMetodo, conPuntaje)).toEqual([
-      'En el criterio "Exactitud" falta el valor mínimo o el valor máximo.',
-    ])
+    expect(faltantesInstrumento(conMetodo)).toEqual(['En el criterio "Exactitud" falta el valor mínimo o el valor máximo.'])
   })
 })
 
-describe("conflictosPuntaje (marca inline para ir al error)", () => {
-  it("marca las posiciones con puntaje repetido", () => {
-    const r = conflictosPuntaje([4, 3, 4, 1])
-    expect([...r.repetidos]).toEqual([0, 2])
-    expect(r.todosCero).toBe(false)
+describe("puntaje de los niveles", () => {
+  it("hayNivelConPuntaje exige alguno mayor que 0", () => {
+    expect(hayNivelConPuntaje([{ ponderacion: 0 }, { ponderacion: 2 }])).toBe(true)
+    expect(hayNivelConPuntaje([{ ponderacion: 0 }, {}])).toBe(false)
   })
-  it("todos en 0 sin repetidos solo con un nivel", () => {
-    expect(conflictosPuntaje([0]).todosCero).toBe(true)
-  })
-  it("con algún puntaje vacío no marca (el error es 'obligatorio')", () => {
-    const r = conflictosPuntaje([2, undefined, 2])
-    expect(r.repetidos.size).toBe(0)
-    expect(r.todosCero).toBe(false)
-  })
-  it("sin niveles no marca", () => {
-    expect(conflictosPuntaje([]).todosCero).toBe(false)
+
+  it("formatoPuntaje usa un decimal y coma", () => {
+    expect(formatoPuntaje(30)).toBe("30,0")
   })
 })
 

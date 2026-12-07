@@ -128,7 +128,7 @@ export function useUnidadesTabsQuery() {
  *  en `form-editar-actividad.tsx`, `UnidadFichaYEvidenciasDetalle` en
  *  `detail-sections.tsx`), para que un docente de Preescolar vea "Proyecto
  *  pedagógico" en vez del literal fijo de Primaria. `fallback` es
- *  `UNIDAD_TAB_FALLBACK` (`planeador-tabs.tsx`) — se recibe como parámetro
+ *  `ROTULO_UNIDAD_FALLBACK` (`unidad-instrumento-label.ts`) — se recibe como parámetro
  *  en vez de importarlo acá para no hacer depender esta capa de query de un
  *  componente de UI. Sin Grado (o sin match en `unidadTabs`) cae a ese
  *  fallback. */

@@ -25,7 +25,7 @@ import { useGuardarPlanillaMutation } from "@/features/academic-management/repor
 import { useRechazarPlanillaMutation } from "@/features/academic-management/reports/api/mutations/use-rechazar-planilla"
 import type { AprobacionBot, EstadoSolicitudAprobacion } from "@/features/comunicaciones/chat/api/types"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
-import { TEXTAREA_OUTLINED } from "@/features/planeador/components/forms/form-editar-actividad/constants"
+import { TEXTAREA_OUTLINED } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/constants"
 
 const MOTIVO_MAX = 1000
 const MEDIA_ALERTA = "size-12 rounded-full bg-orange-22 text-orange *:[svg:not([class*='size-'])]:size-7"

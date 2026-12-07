@@ -82,6 +82,23 @@ export const planeadorKeys = {
     ) => [...actividadAll, "configuracion-contexto", grupoId, asignaturaId, esEvaluativa] as const,
     recuperables: (grupoId: number | "none", asignaturaId?: number) =>
       [...actividadAll, "actividades-recuperables", grupoId, asignaturaId] as const,
+    /** Bloque 0: `RECUPERAR=S` con período a nivelar y/o actividad original opcionales. */
+    recuperacionConfig: (
+      grupoId: number | "none",
+      asignaturaId: number | undefined,
+      periodoNivelarId: number | undefined,
+      actividadRecuperarId: number | undefined,
+      recuperar: boolean,
+    ) =>
+      [
+        ...actividadAll,
+        "recuperacion-config",
+        grupoId,
+        asignaturaId,
+        periodoNivelarId,
+        actividadRecuperarId,
+        recuperar,
+      ] as const,
   },
 
   actividadEstudiante: {

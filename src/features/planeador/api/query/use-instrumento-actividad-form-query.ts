@@ -44,7 +44,7 @@ interface RawCriterio {
 
 interface RawCotejoItem {
   pk?: number
-  descripcion: string
+  descripcion?: string | null
   ponderacion?: number | null
 }
 
@@ -182,7 +182,7 @@ function listaCotejoDesdeRaw(items: RawCotejoItem[], syntheticId: SyntheticId): 
     id: 0,
     items: items.map((item) => ({
       id: syntheticId(item.pk),
-      descripcion: item.descripcion,
+      descripcion: item.descripcion ?? "",
       ponderacion: item.ponderacion ?? undefined,
     })),
   }
