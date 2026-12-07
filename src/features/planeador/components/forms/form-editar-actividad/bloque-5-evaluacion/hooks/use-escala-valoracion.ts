@@ -115,9 +115,8 @@ export function useEscalaValoracion({
       setConfirmarRestaurar(false)
     } catch (error) {
       notify(getErrorMessage(error), { variant: "error" })
-    } finally {
-      setRestaurando(false)
     }
+    setRestaurando(false)
   }
   const nombreEscala = origenRestaurado ?? respaldo.data?.escala ?? null
 

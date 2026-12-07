@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useForm, useSelector } from "@tanstack/react-form"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -204,13 +204,16 @@ export function EditarActividadForm({
   const gradoIdActual = useSelector(form.store, (state) => state.values.gradoId)
   const subjectLabel = useStudyPlanSubjectLabel(gradoIdActual ?? undefined, false)
   const { data: matriculas = [] } = useActividadMatriculasGrupoQuery(disabled ? undefined : grupoIdActual)
-  camposEfectivosRef.current = {
-    camposEfectivos,
-    esFormativa,
-    grupoTieneEstudiantes: matriculas.length > 0,
-    subjectLabel,
-    rotulos,
-  }
+  // El ref se actualiza tras el commit (no en el render, que React puede repetir o descartar).
+  useLayoutEffect(() => {
+    camposEfectivosRef.current = {
+      camposEfectivos,
+      esFormativa,
+      grupoTieneEstudiantes: matriculas.length > 0,
+      subjectLabel,
+      rotulos,
+    }
+  })
 
   useAsistenteFormulario({
     form,

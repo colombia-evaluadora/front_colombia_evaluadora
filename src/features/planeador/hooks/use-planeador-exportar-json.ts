@@ -50,14 +50,14 @@ export function usePlaneadorExportarJson(
           viendoOtroDocente ? "El docente no tiene actividades para exportar." : "No tienes actividades para exportar.",
           { variant: "error" },
         )
+        setExportandoTodo(false)
         return
       }
       exportarJson.mutate({ ids: todas.map((actividad) => actividad.id) })
     } catch (error) {
       notify(getErrorMessage(error), { variant: "error" })
-    } finally {
-      setExportandoTodo(false)
     }
+    setExportandoTodo(false)
   }
 
   return {
