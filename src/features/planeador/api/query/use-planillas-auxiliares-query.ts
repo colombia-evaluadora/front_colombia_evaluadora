@@ -11,6 +11,8 @@ export interface PlanillaAuxiliarGrupo {
   jornada: string | null
   /** Rótulo del [Área] del referente del nivel (p. ej. «Dimensión»). */
   rotulo_area: string
+  /** Referente del grado no Evaluativo: sin Calificaciones ni Rúbricas (A.2.PLA.7). */
+  es_formativo: boolean
   modo_asistencia: "POR_CLASE" | "DIARIA" | null
   /** Solo las que el usuario puede ver (docente: su carga en el grupo). */
   areas: { pk_tasignatura: number; nombre: string }[]
