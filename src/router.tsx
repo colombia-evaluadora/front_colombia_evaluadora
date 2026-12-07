@@ -100,6 +100,8 @@ import { connectivityStore } from "@/lib/offline/connectivity"
 import { debeElegirPerfil } from "@/features/navigation/lib/perfil"
 import { tokenSearchSchema } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
+import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
+import { MODULOS_AYUDA, buscarArticulo } from "@/features/ayuda/lib/contenido"
 import { menuPermissionsQueryOptions } from "@/features/navigation/api/query/use-menu-permissions-query"
 import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
 import {
@@ -3073,6 +3075,44 @@ const MisDispositivosPage = lazyRouteComponent(
 
 // "Mis dispositivos" (credencial del equipo). Fuera del menú, como pendientes:
 // se llega desde el menú de la cuenta. Solo en línea.
+const AYUDA_CRUMB = { label: "Ayuda", to: paths.app.ayuda.getHref() }
+
+export const ayudaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayuda.path,
+  validateSearch: ayudaSearchSchema,
+  staticData: { breadcrumb: [AYUDA_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaInicioPage"),
+})
+
+export const ayudaModuloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayudaModulo.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => {
+      const modulo = MODULOS_AYUDA.find((m) => m.slug === params.modulo)
+      return [AYUDA_CRUMB, { label: modulo?.nombre ?? "Módulo", to: paths.app.ayudaModulo.getHref(params.modulo) }]
+    },
+  },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaModuloPage"),
+})
+
+export const ayudaArticuloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayudaArticulo.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => {
+      const { modulo, articulo } = buscarArticulo(params.modulo, params.articulo)
+      return [
+        AYUDA_CRUMB,
+        { label: modulo?.nombre ?? "Módulo", to: paths.app.ayudaModulo.getHref(params.modulo) },
+        { label: articulo?.titulo ?? "Artículo", to: paths.app.ayudaArticulo.getHref(params.modulo, params.articulo) },
+      ]
+    },
+  },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaArticuloPage"),
+})
+
 export const miCuentaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.miCuenta.path,
@@ -3324,6 +3364,9 @@ const routeTree = rootRoute.addChildren([
     pendientesRoute,
     sincronizarRoute,
     miCuentaRoute,
+    ayudaRoute,
+    ayudaModuloRoute,
+    ayudaArticuloRoute,
     misDispositivosRoute,
     notificacionesPreferenciasRoute,
   ]),

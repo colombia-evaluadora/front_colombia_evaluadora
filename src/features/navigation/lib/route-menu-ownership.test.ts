@@ -75,6 +75,10 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/sincronizar": ALWAYS,
   "/app/mis-dispositivos": ALWAYS,
   "/app/mi-cuenta": ALWAYS,
+  // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
+  "/app/ayuda": ALWAYS,
+  "/app/ayuda/$modulo": ALWAYS,
+  "/app/ayuda/$modulo/$articulo": ALWAYS,
 
   // Sin ítem de menú: bloqueada para todos.
   "/app/cobertura/reserva-de-cupo": NONE,
