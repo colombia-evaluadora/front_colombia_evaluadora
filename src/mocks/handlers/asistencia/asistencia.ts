@@ -84,7 +84,7 @@ const asistenciaDiariaHandlers = [
 
   http.patch("*/api/eval-col/asistencias/diaria/:id/justificar", async ({ request, params }) => {
     await delay(200)
-    const fallo = justificarDiaria(Number(params.id), (await request.json()) as { JUSTIFICACION?: string; FUENTE?: number })
+    const fallo = justificarDiaria(Number(params.id), (await request.json()) as { JUSTIFICACION?: string | null; FUENTE?: number | null })
     if (fallo) return error22023(fallo.message, fallo.status)
     return HttpResponse.json({ rows: [{ pk_tasistencia_diaria: Number(params.id) }] })
   }),

@@ -330,15 +330,16 @@ export function subirSoporteDiario(nombre: string): number {
 }
 
 /** PATCH /asistencias/diaria/:ID/justificar */
-export function justificarDiaria(pk: number, body: { JUSTIFICACION?: string; FUENTE?: number }): Fallo | null {
+export function justificarDiaria(pk: number, body: { JUSTIFICACION?: string | null; FUENTE?: number | null }): Fallo | null {
   const texto = body.JUSTIFICACION?.trim() ?? ""
-  if (texto.length < 5 || texto.length > 200) return { status: 400, message: "La justificación debe tener entre 5 y 200 caracteres." }
-  if (!body.FUENTE) return { status: 400, message: "La fuente de la justificación es obligatoria." }
+  const quitar = texto === "" && !body.FUENTE
+  if (!quitar && (texto.length < 5 || texto.length > 200)) return { status: 400, message: "La justificación debe tener entre 5 y 200 caracteres." }
+  if (!quitar && !body.FUENTE) return { status: 400, message: "La fuente de la justificación es obligatoria." }
   const r = [...registros.values()].find((x) => x.pk === pk && x.activo)
   if (!r) return { status: 404, message: "El registro de asistencia diaria no existe." }
   if (r.tipo === 1) return { status: 400, message: "Solo se justifica un No asistió o un Llegó tarde." }
-  r.justificacion = texto
-  r.fuente = body.FUENTE
+  r.justificacion = quitar ? null : texto
+  r.fuente = quitar ? null : (body.FUENTE ?? null)
   r.bloque = null
   return null
 }
