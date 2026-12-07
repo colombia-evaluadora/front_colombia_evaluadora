@@ -1,12 +1,11 @@
 import type { ReactNode } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { toSelectItemsMap } from "@/lib/catalog-options"
 
 import type { NotaCriterio } from "@/features/planeador/api/types/calificacion"
 import type { InstrumentoActividad, InstrumentoNivel } from "@/features/planeador/api/types/planilla"
 import { CampoValorNumerico } from "@/features/planeador/components/planilla/campo-valor-numerico"
+import { SelectorNivel } from "@/features/planeador/components/planilla/selector-nivel"
 import {
   criteriosDeEscala,
   escalaEsCualitativa,
@@ -14,7 +13,7 @@ import {
   quitarNota,
   resolverInstrumentoEfectivo,
   setNota,
-} from "@/features/planeador/components/planilla/instrumento-grading-fields"
+} from "@/features/planeador/components/planilla/instrumento-grading"
 
 /** Una columna de la planilla: un criterio, ítem o valor del instrumento de la actividad. */
 export interface ColumnaCriterio {
@@ -26,46 +25,6 @@ export interface ColumnaCriterio {
 
 function formatoMax(valor: number): string {
   return valor.toFixed(1).replace(".", ",")
-}
-
-function SelectorNivel({
-  niveles,
-  nivelId,
-  disabled,
-  onSelect,
-}: {
-  niveles: InstrumentoNivel[]
-  nivelId: number | undefined
-  disabled: boolean
-  onSelect: (nivel: InstrumentoNivel) => void
-}) {
-  const etiqueta = (n: InstrumentoNivel) => `${n.etiqueta || n.descripcion} · ${n.ponderacion}`
-  const items = toSelectItemsMap(niveles.map((n) => ({ value: n.pk, label: etiqueta(n) })))
-  return (
-    <Select
-      items={items}
-      value={nivelId != null ? String(nivelId) : null}
-      disabled={disabled}
-      onValueChange={(v) => {
-        const nivel = niveles.find((n) => String(n.pk) === v)
-        if (nivel) onSelect(nivel)
-      }}
-    >
-      <SelectTrigger className="min-w-32" aria-label="Nivel">
-        <SelectValue placeholder="Elegir" />
-      </SelectTrigger>
-      <SelectContent>
-        {niveles.map((n) => (
-          <SelectItem key={n.pk} value={String(n.pk)}>
-            <span className="flex flex-col">
-              <span className="font-semibold">{etiqueta(n)}</span>
-              {n.etiqueta && n.descripcion && <span className="text-muted-foreground text-xs">{n.descripcion}</span>}
-            </span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
 }
 
 function maximoNiveles(niveles: InstrumentoNivel[] | null | undefined): string | null {

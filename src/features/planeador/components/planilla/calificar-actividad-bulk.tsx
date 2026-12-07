@@ -13,15 +13,15 @@ import { ArrowLeftIcon, MagnifyingGlassIcon } from "@/components/ui/icons"
 import { useCalificacionesQuery } from "@/features/planeador/api/query/use-calificaciones-query"
 import { useInstrumentoActividadQuery } from "@/features/planeador/api/query/use-instrumento-actividad-query"
 import { useCalificarBulkMutation } from "@/features/planeador/api/mutations/use-calificar-bulk"
+import { InstrumentoGradingFields } from "@/features/planeador/components/planilla/instrumento-grading-fields"
 import {
-  InstrumentoGradingFields,
   instrumentoCompletitud,
   instrumentoSinBulk,
   notaDe,
   resolverInstrumentoEfectivo,
   criteriosDeEscala,
   escalaEsCualitativa,
-} from "@/features/planeador/components/planilla/instrumento-grading-fields"
+} from "@/features/planeador/components/planilla/instrumento-grading"
 import { bloqueoCalificar, type NotaCriterio } from "@/features/planeador/api/types/calificacion"
 import type { InstrumentoActividad } from "@/features/planeador/api/types/planilla"
 import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"

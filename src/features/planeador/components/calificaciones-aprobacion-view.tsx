@@ -20,12 +20,12 @@ import { useCalificacionesQuery } from "@/features/planeador/api/query/use-calif
 import { useInstrumentoActividadQuery } from "@/features/planeador/api/query/use-instrumento-actividad-query";
 import { useCalificarBulkMutation } from "@/features/planeador/api/mutations/use-calificar-bulk";
 import { buildBulkInputs } from "@/features/planeador/components/planilla/calificar-actividad-bulk";
+import { InstrumentoGradingFields } from "@/features/planeador/components/planilla/instrumento-grading-fields";
 import {
-  InstrumentoGradingFields,
   instrumentoCompletitud,
   instrumentoSinBulk,
   resolverInstrumentoEfectivo,
-} from "@/features/planeador/components/planilla/instrumento-grading-fields";
+} from "@/features/planeador/components/planilla/instrumento-grading";
 import type { Actividad } from "@/features/planeador/api/types/actividad";
 import { bloqueoCalificar, type NotaCriterio } from "@/features/planeador/api/types/calificacion";
 import { planeadorKeys } from "@/features/planeador/api/query-keys";

@@ -25,7 +25,7 @@ import { APROBACION, valorActualEstudiante } from "@/features/planeador/componen
 import { CeldaEstadoResultado, type EstadoEscribible } from "@/features/planeador/components/planilla/celda-estado-resultado"
 import { columnasDeInstrumento } from "@/features/planeador/components/planilla/celdas-criterio"
 import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
-import { instrumentoCompletitud, resolverInstrumentoEfectivo } from "@/features/planeador/components/planilla/instrumento-grading-fields"
+import { instrumentoCompletitud, resolverInstrumentoEfectivo } from "@/features/planeador/components/planilla/instrumento-grading"
 
 interface PlanillaCriteriosProps {
   actividad: Actividad
