@@ -179,7 +179,10 @@ import {
   MdOutlineSmartDisplay,
   MdOutlineStop,
   MdOutlineStrikethroughS,
+  MdOutlineSupport,
   MdOutlineSupportAgent,
+  MdOutlineThumbDown,
+  MdOutlineThumbUp,
   MdOutlineSwapHoriz,
   MdOutlineSwapVert,
   MdOutlineSwitchAccount,
@@ -316,6 +319,9 @@ export const GenderIntersexIcon = makeIcon(MdOutlineTransgender)
 export const GlobeIcon = makeIcon(MdOutlinePublic)
 export const GraduationCapIcon = makeIcon(MdOutlineSchool)
 export const HeadsetIcon = makeIcon(MdOutlineSupportAgent)
+export const LifebuoyIcon = makeIcon(MdOutlineSupport)
+export const ThumbsUpIcon = makeIcon(MdOutlineThumbUp)
+export const ThumbsDownIcon = makeIcon(MdOutlineThumbDown)
 export const UserSwitchIcon = makeIcon(MdOutlineSwitchAccount)
 export const HouseIcon = makeIcon(MdOutlineHome)
 export const HouseLineIcon = makeIcon(MdOutlineHomeWork)
