@@ -10,7 +10,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { ArrowCounterClockwiseIcon, CheckIcon, PlusCircleIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { useRotulos } from "@/features/planeador/components/forms/form-editar-actividad/comun/hooks/use-rotulos-referente"
@@ -147,8 +148,15 @@ export function EscalaValoracionSection({
 
           return (
             <>
+              {permiteNumerica !== permiteCualitativa ? (
+                <Field variant="outlined" className="sm:max-w-xs">
+                  <FieldLabel htmlFor="escala-tipo">Tipo de escala</FieldLabel>
+                  <Input id="escala-tipo" value={permiteNumerica ? "Numérica" : "Cualitativa"} readOnly disabled />
+                  <FieldDescription>Por el Tipo de evaluación del Referente.</FieldDescription>
+                </Field>
+              ) : (
               <Field variant="outlined" className="sm:max-w-md">
-                <FieldLabel>Modo de la escala</FieldLabel>
+                <FieldLabel>Tipo de escala</FieldLabel>
                 <RadioGroup
                   className="flex min-h-10 items-center gap-6 rounded-sm border border-input px-3"
                   value={escala.tipo}
@@ -183,6 +191,7 @@ export function EscalaValoracionSection({
                   )}
                 </RadioGroup>
               </Field>
+              )}
 
               {sinEscala ? (
                 <SinEscalaAviso />
@@ -224,6 +233,14 @@ export function EscalaValoracionSection({
                   </li>
                 ))}
               </ul>
+
+              {escala.tipo === "Numérica" && escala.criterios.length > 0 && (
+                <p className="text-muted-foreground text-sm">
+                  {`Nota del instrumento = suma de los valores ÷ suma de los Valores Máximos (${escala.criterios
+                    .reduce((suma, c) => suma + (c.valorMaximo ?? 0), 0)
+                    .toLocaleString("es-CO", { maximumFractionDigits: 1 })}).`}
+                </p>
+              )}
 
               <SoloEdicion>
                 <div>

@@ -17,7 +17,7 @@ import {
   plural,
 } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/rotulos-texto"
 import { useRecuperacionConfigQuery } from "@/features/planeador/api/query/use-configuracion-actividad-query"
-import { ActividadRecuperarCascada } from "@/features/planeador/components/forms/actividad-recuperar-cascada"
+import { ActividadOriginalSelect } from "@/features/planeador/components/forms/form-editar-actividad/bloque-0-recuperacion/components/actividad-original-select"
 import type { FormActividad } from "@/features/planeador/components/forms/form-editar-actividad/comun/types"
 import {
   useErrorRecuperacion,
@@ -98,8 +98,13 @@ export function RecuperacionSection({
     return delContexto.length > 0 ? delContexto : destinosCategoria
   }, [camposEfectivos, destinosCategoria])
 
-  const periodos = config?.periodosNivelables ?? []
-  const porcentaje = config?.modoCalculo?.modo === "PONDERAR" ? config.modoCalculo.porcentajeRecuperacion : null
+  // Los períodos salen de la consulta sin período elegido: al elegir uno, la consulta cambia y la lista no puede vaciarse.
+  const { data: configBase } = useRecuperacionConfigQuery(
+    { grupoId, asignaturaId },
+    pideConfig && destino === "PERIODO",
+  )
+  const periodos = configBase?.periodosNivelables ?? config?.periodosNivelables ?? []
+  const porcentaje = config?.modoCalculo?.porcentajeRecuperacion ?? null
   const bloqueado = disabled || recuperacionFijada
 
   /** Cambiar la modalidad o el período invalida los estudiantes: ninguno sale preseleccionado. */
@@ -109,7 +114,7 @@ export function RecuperacionSection({
   }
 
   return (
-    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[20rem_repeat(3,minmax(0,1fr))]">
+    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[20rem_minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
       <form.Field name="esRecuperacion">
         {(field) => (
           <Field variant="outlined">
@@ -198,8 +203,10 @@ export function RecuperacionSection({
         <form.Field name="recuperacionActividadId">
           {(field) => (
             <Field variant="outlined" data-invalid={!!errorActividad}>
-              <FieldLabel>{`${rotulos.actividad} sumativ${concordancia(rotulos.actividad)} original *`}</FieldLabel>
-              <ActividadRecuperarCascada
+              <FieldLabel htmlFor={field.name}>{`${rotulos.actividad} sumativ${concordancia(rotulos.actividad)} original *`}</FieldLabel>
+              <ActividadOriginalSelect
+                id={field.name}
+                invalid={!!errorActividad}
                 value={field.state.value}
                 onChange={(v) => {
                   field.handleChange(v)
@@ -219,7 +226,7 @@ export function RecuperacionSection({
         <form.Field name="recuperacionPeriodoNivelarId">
           {(field) => (
             <Field variant="outlined" data-invalid={!!errorPeriodo}>
-              <FieldLabel htmlFor={field.name}>Período de Evaluación a nivelar *</FieldLabel>
+              <FieldLabel htmlFor={field.name} className="whitespace-nowrap">Período de Evaluación a nivelar *</FieldLabel>
               <Select
                 value={field.state.value != null ? String(field.state.value) : "__none__"}
                 onValueChange={(v) => {
@@ -263,10 +270,10 @@ export function RecuperacionSection({
           <Skeleton className="h-10 w-full rounded-md" />
         </div>
       )}
-      {esRecuperacion && destino !== "" && porcentaje != null && (
+      {esRecuperacion && destino !== "" && (
         <Field variant="outlined">
           <FieldLabel htmlFor="recuperacion-porcentaje">% de recuperación</FieldLabel>
-          <Input id="recuperacion-porcentaje" value={formatoPorcentaje(porcentaje)} readOnly disabled />
+          <Input id="recuperacion-porcentaje" value={porcentaje != null ? formatoPorcentaje(porcentaje) : "—"} readOnly disabled />
           <FieldDescription>De los criterios de evaluación; solo lectura.</FieldDescription>
         </Field>
       )}

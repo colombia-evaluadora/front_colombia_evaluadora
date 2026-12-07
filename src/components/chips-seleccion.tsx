@@ -9,6 +9,8 @@ export interface ChipSeleccion<T extends string | number> {
   label: string
   /** Fijo: siempre elegido y no se puede quitar, así que su chip va sin «×» (p. ej. las causas predeterminadas). */
   fijo?: boolean
+  /** Etiqueta de estado a la derecha del texto (p. ej. «Aprobatoria»). */
+  etiqueta?: { texto: string; tono: "warning" | "muted" | "info" | "success" | "destructive" }
 }
 
 /**
@@ -78,6 +80,11 @@ export function ChipsSeleccion<T extends string | number>({ elementos, onQuitar,
         <Badge key={e.id} variant="soft" color="muted" className="text-xs" title={e.label}>
           {/* En un `<span>`: el Badge soft pinta un punto de estado cuando solo lleva texto (chip fijo, sin «×»). */}
           <span>{e.label}</span>
+          {e.etiqueta && (
+            <Badge variant="soft" color={e.etiqueta.tono} className="text-xs">
+              <span>{e.etiqueta.texto}</span>
+            </Badge>
+          )}
           {conQuitar && !e.fijo && (
             <button
               type="button"
