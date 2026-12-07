@@ -20,7 +20,7 @@ describe("unidad-info-general", () => {
       asignatura: "as",
     } as unknown as DatosUnidadRapida)
     expect(info.contenidos).toEqual([{ descripcion: "a" }, { descripcion: "b" }])
-    expect(info.status).toBe("pending")
+    expect(info.status).toBe("programada")
   })
 
   it("descarta las creadas que el query ya trae", () => {

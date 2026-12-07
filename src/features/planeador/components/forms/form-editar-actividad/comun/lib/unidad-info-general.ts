@@ -19,7 +19,7 @@ export function infoGeneralUnidad(data: DatosUnidadRapida) {
     nombre: data.nombre,
     area: "",
     enfoquePedagogico: "Evaluativo" as const,
-    status: "pending" as const,
+    status: "programada" as const,
     fechaInicio: "",
     fechaFin: "",
     descripcion: data.descripcion,
