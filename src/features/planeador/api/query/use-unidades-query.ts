@@ -129,7 +129,7 @@ export function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     // cualquier actividad vencida, etc. — ver el comentario de
     // `UnidadRealRow.estado`); `active` queda solo de respaldo por si algún
     // endpoint viejo todavía no lo manda.
-    status: row.estado ? estadoDerivadoToStatus(row.estado) : row.active === false ? "cancelled" : "in-progress",
+    status: row.estado ? estadoDerivadoToStatus(row.estado) : row.active === false ? "retrasada" : "en-curso",
     fechaInicio: row.fecha_inicio ?? "",
     fechaFin: row.fecha_fin ?? "",
     descripcion: row.descripcion ?? "",

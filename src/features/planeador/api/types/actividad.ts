@@ -10,7 +10,7 @@
  * (los nombres de campo también —no se traducen— porque vienen del backend).
  */
 
-export type ActividadStatus = "pending" | "in-progress" | "completed" | "cancelled"
+export type ActividadStatus = "programada" | "en-curso" | "por-calificar" | "retrasada" | "completada"
 
 /**
  * Tipo de actividad pedagógica — el `<Select>` del formulario
