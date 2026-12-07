@@ -75,7 +75,7 @@ Capturas de la sesión en el scratchpad (`asistencia-diaria/capturas/`, 01 a 12)
 ## Decisiones pendientes
 
 - **Bloque de llegada 1-based.** Se muestra `NUMERO_BLOQUE + 1`, como en la planilla por clase. Falta confirmarlo con negocio.
-- **Justificación sin archivo.** No se puede quitar desde la planilla diaria, porque el endpoint exige FUENTE. Falta decidir si el back acepta `null`.
+- **Justificación sin archivo.** Se quita desde la planilla diaria mandando JUSTIFICACION y FUENTE en null (sso V753, 2026-12-07).
 - **Título del modal de motivo.** Es «Corregir…» si el día tiene algún registro activo y «Registrar una sesión pendiente» si no. Falta confirmar el criterio (algún registro o planilla completa).
 - **Pruebas contra el back.** Todo se probó solo con MSW; las respuestas reales están pendientes de probar contra el back de la rama `feature/CU-1dfvn9h8j43-BACK-Asistencia-Diaria`.
 

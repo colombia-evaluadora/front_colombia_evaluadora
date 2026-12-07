@@ -194,3 +194,30 @@ export function totalesEstudiante(estudiante: EstudianteGrupo, sesiones: SesionG
   }
   return { fallas, justificadas, retrasos, porcentaje: registradas > 0 ? (presentes / registradas) * 100 : null }
 }
+
+/** Fila de `GET /asistencias/por-grupo/grupos` (sso V542.4): grupo del alcance y las [Áreas] que el usuario ve. */
+export interface GrupoAlcance {
+  fk_tgrupo: number
+  grado_grupo: string
+  modo_asistencia: "POR_CLASE" | "DIARIA" | null
+  asignaturas: { fk_tasignatura: number; asignatura: string }[]
+}
+
+/** Filtro de Asistencia por grupo: no depende de que haya clases en el mes. */
+export function useGruposAlcanceQuery(sede: number | null) {
+  return useQuery({
+    queryKey: asistenciaKeys.porGrupoGrupos(sede ?? "none"),
+    queryFn: async () => {
+      const raw = await api.get<{ rows: GrupoAlcance[] } | GrupoAlcance[]>("/eval-col/asistencias/por-grupo/grupos", {
+        params: { SEDE: sede },
+      })
+      const rows = Array.isArray(raw) ? raw : (raw.rows ?? [])
+      return rows.map((r) => ({
+        ...r,
+        asignaturas: typeof r.asignaturas === "string" ? JSON.parse(r.asignaturas) : (r.asignaturas ?? []),
+      }))
+    },
+    enabled: sede != null,
+    staleTime: 5 * 60_000,
+  })
+}
