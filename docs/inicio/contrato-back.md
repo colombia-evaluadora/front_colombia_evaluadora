@@ -273,6 +273,13 @@ Solo datos no sensibles, y solo para los roles con acceso a la vista de origen (
 
 `GET /eval-col/inicio/consulta-acudientes` → `{ "grupo": "7°A", "filas": [{ "estudiante", "acudiente", "semanas": 0-4, "ultima_consulta": "2026-11-12" | null, "situacion": "3_4" | "1_2" | "SIN" }] }`. Solo el Responsable de grupo (403 para los demás). Cuenta consultas efectivas en el portal, no el inicio de sesión.
 
+## Estado del back (SSO, CU-1dfvn9hag95)
+
+- 2026-12-09: implementados las secciones 1 a 6 y las listas `PERIODO_INICIO`, `ORDEN_AMPLIAR` y `COMPARAR_CON`, con el catálogo del Superadministrador (`AS_*` y `ES_INFORMACION_PENDIENTE`). Los filtros de la cabecera solo aplican Establecimiento por ahora; Licencia y Solicitudes de ampliación del cupo esperan el modelo de la licencia.
+- Las tres tarjetas de la Bitácora (`AS_BITACORA_INSTALACION`, `AS_RESTAURACIONES`, `AS_DESCARGAS_INSTALACION`) llegan sin cifra ni gráfica porque eval-col no lee ClickHouse: las completa `api/bitacora.ts` con `GET /audit-cval/inicio/bitacora/{actividad,restauraciones,exportaciones}`, también en Ampliar.
+- En Requiere su atención, una tarjeta sin pendientes no llega (vacía = «Todo al día»).
+- Pendientes: desgloses (sección 7), Consulta de los acudientes (sección 8) y los demás roles.
+
 ## Solo en los mocks
 
 `GET /eval-col/inicio/mock/roles` alimenta el selector «Ver como» de la página; no es parte del contrato y el back no debe implementarlo.

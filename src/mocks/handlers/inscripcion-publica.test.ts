@@ -17,7 +17,16 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 const { inscripcionPublicaHandlers } = await import("@/mocks/handlers/inscripcion-publica")
 const { fetchContextoInscripcion, pedirCodigoRegistro, registrarInscripcion } =
   await import("@/features/publico/inscribir/api/inscripcion-publica")
-const { anularInscripcionPublica, consultarInscripcion, elegirOpcionPublica, responderUbicacion } =
+const {
+  acusarUbicacion,
+  ampliarInscripcionPublica,
+  anularInscripcionPublica,
+  consultarInscripcion,
+  editarOpcionesPublica,
+  elegirOpcionPublica,
+  responderUbicacion,
+  toInscripcionConsulta,
+} =
   await import("@/features/publico/consultar/api/consulta-publica")
 const { createInitialMatriculaValues } = await import("@/features/coverage/matricula/utils/matricula-form-defaults")
 
@@ -75,6 +84,39 @@ describe("acciones de Consultar inscripción (mock)", () => {
     expect(r.encontrada && r.inscripcion.estado).toBe("UBICACION_PROPUESTA")
     const { inscripcion } = await responderUbicacion(c, true)
     expect(inscripcion.estado).toBe("UBICADO")
+  })
+
+  it("antes del sorteo amplía con una opción y luego la reordena y quita (U.3.EST.1a)", async () => {
+    const c = { numero: "0302", documento: "1098555777", codigo: "123456" }
+    const r = await consultarInscripcion(c)
+    if (!r.encontrada) throw new Error("no encontrada")
+    expect(r.inscripcion).toMatchObject({ estado: "INSCRITA", puedeEditar: true, puedeAmpliar: true })
+    expect(r.inscripcion.sorteo).toEqual({ establecimiento: "IE Central", fecha: "06/12/2027" })
+
+    const ampliada = await ampliarInscripcionPublica(c, 107, 10706)
+    expect(ampliada.opciones.map((o) => o.numero)).toEqual([1, 2, 3])
+    expect(ampliada.puedeAmpliar).toBe(false)
+
+    const [a, b, nueva] = ampliada.opciones
+    const editada = await editarOpcionesPublica(c, [nueva, a].map((o) => ({ periodo: o.periodoId!, grado: o.gradoId! })))
+    const vigentes = editada.opciones.filter((o) => o.estado !== "DESCARTADA")
+    expect(vigentes.map((o) => o.establecimiento)).toEqual([nueva.establecimiento, a.establecimiento])
+    expect(editada.opciones.find((o) => o.id === b.id)?.estado).toBe("DESCARTADA")
+  })
+
+  it("tras rechazar la ubicación la familia ve En redistribución, salvo si está anulada (U.3.UBI.4)", () => {
+    const d = { encontrada: true, estado: "NO_ADMITIDA", estadoRedistribucion: "EN_REDISTRIBUCION", opciones: [] }
+    expect(toInscripcionConsulta(d, "1").estado).toBe("EN_REDISTRIBUCION")
+    expect(toInscripcionConsulta({ ...d, estado: "ANULADA" }, "1").estado).toBe("ANULADA")
+  })
+
+  it("la ubicación directa pide el acuse una sola vez (U.3.UBI.3)", async () => {
+    const c = { numero: "0256", documento: "1096789012", codigo: "123456" }
+    const r = await consultarInscripcion(c)
+    expect(r.encontrada && r.inscripcion).toMatchObject({ estado: "UBICADO", ubicacionPorAcusar: true })
+    expect(await acusarUbicacion(c)).toMatchObject({ requiereConfirmacion: false, confirmada: true })
+    const otra = await consultarInscripcion(c)
+    expect(otra.encontrada && otra.inscripcion.ubicacionPorAcusar).toBe(false)
   })
 
   it("anula con motivo: todas las opciones Descartadas", async () => {

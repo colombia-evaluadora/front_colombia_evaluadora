@@ -61,7 +61,14 @@ export function calendarioLocal(actividades: Actividad[], desde: string, hasta: 
 }
 
 export function statsLocales(actividades: Actividad[]): ActividadesStatsCounts {
-  const c: ActividadesStatsCounts = { pending: 0, "in-progress": 0, completed: 0, cancelled: 0 }
+  const c: ActividadesStatsCounts = {
+    programada: 0,
+    "en-curso": 0,
+    "por-calificar": 0,
+    retrasada: 0,
+    completada: 0,
+    asistenciasPendientes: null,
+  }
   for (const a of actividades) c[a.status] += 1
   return c
 }

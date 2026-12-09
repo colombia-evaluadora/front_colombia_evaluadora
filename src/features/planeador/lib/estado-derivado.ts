@@ -1,47 +1,55 @@
 import type { ActividadStatus } from "@/features/planeador/api/types/actividad"
 
 /**
- * El backend deriva 6 estados para `/actividades`, `/actividades/mias` y
- * `/actividades/calendario` (`PENDIENTE_POR_EVALUAR`, `EN_EVALUACION`,
- * `FINALIZADA`, `VENCIDA`, `PROGRAMADA`, `SIN_PROGRAMAR` — ver colección
- * Postman `planeador-pantalla-principal`), pero el front solo distingue 4
- * (`ActividadStatus`, una por card de resumen). `PROGRAMADA`/
- * `SIN_PROGRAMAR` no tienen card propia — caen a "pending" (todavía no
- * llegó el momento de evaluarlas), mismo criterio que "Pendientes por
- * evaluar".
+ * Los 5 estados de la Regla 93 que deriva el backend para `/actividades`,
+ * `/actividades/mias` y `/actividades/calendario`. `SIN_PROGRAMAR` (y cualquier
+ * valor desconocido) cae en "programada".
  */
 export function estadoDerivadoToStatus(estado: string): ActividadStatus {
   switch (estado) {
     case "PENDIENTE_POR_EVALUAR":
-      return "pending"
+      return "por-calificar"
     case "EN_EVALUACION":
-      return "in-progress"
+      return "en-curso"
     case "FINALIZADA":
-      return "completed"
+      return "completada"
     case "VENCIDA":
-      return "cancelled"
+      return "retrasada"
     case "PROGRAMADA":
     case "SIN_PROGRAMAR":
     default:
-      return "pending"
+      return "programada"
   }
 }
 
-/**
- * Inverso — para armar el `estados` que se manda al filtrar por una card de
- * resumen (`?estado=pending` en la URL → `PENDIENTE_POR_EVALUAR` en la
- * query). Sin equivalente 1:1 para `PROGRAMADA`/`SIN_PROGRAMAR`: no hay
- * ninguna card que los pida.
- */
+/** Inverso — arma el `estados` de la query desde la clave de la URL o del contador. */
 export function statusToEstadoDerivado(status: ActividadStatus): string {
   switch (status) {
-    case "pending":
-      return "PENDIENTE_POR_EVALUAR"
-    case "in-progress":
+    case "programada":
+      return "PROGRAMADA"
+    case "en-curso":
       return "EN_EVALUACION"
-    case "completed":
-      return "FINALIZADA"
-    case "cancelled":
+    case "por-calificar":
+      return "PENDIENTE_POR_EVALUAR"
+    case "retrasada":
       return "VENCIDA"
+    case "completada":
+      return "FINALIZADA"
   }
+}
+
+const CLAVES_NUEVAS: readonly string[] = ["programada", "en-curso", "por-calificar", "retrasada", "completada"]
+
+const ALIAS_URL_VIEJA: Record<string, ActividadStatus> = {
+  pending: "por-calificar",
+  "in-progress": "en-curso",
+  completed: "completada",
+  cancelled: "retrasada",
+}
+
+/** `?estado=` de una URL guardada: las claves viejas pasan a su equivalente nueva; lo desconocido se descarta. */
+export function normalizarEstadoUrl(valor: string | undefined): ActividadStatus | undefined {
+  if (!valor) return undefined
+  if (CLAVES_NUEVAS.includes(valor)) return valor as ActividadStatus
+  return ALIAS_URL_VIEJA[valor]
 }

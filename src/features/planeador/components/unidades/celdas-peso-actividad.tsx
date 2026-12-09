@@ -36,7 +36,10 @@ function ValorBloqueado({ valor, motivo }: { valor: ReactNode; motivo: string })
 export function CeldaPonderacion({
   actividad,
   maxDisponible,
+  soloLectura = false,
 }: {
+  /** Regla 28: pesos en recálculo; se ve el valor sin editarlo. */
+  soloLectura?: boolean
   actividad: UnidadActividad
   /** Tope optimista (100 - resto de la unidad); el real lo topa el backend por (unidad, grupo), sso V223. */
   maxDisponible: number
@@ -58,6 +61,8 @@ export function CeldaPonderacion({
         notify(`No se pudo actualizar la ponderación. ${getErrorMessage(error)}`, { variant: "error" }),
     },
   })
+
+  if (soloLectura) return <span>{actividad.ponderacion}</span>
 
   if (actividad.motivoNoEditable) {
     return <ValorBloqueado valor={actividad.ponderacion} motivo={actividad.motivoNoEditable} />
@@ -147,7 +152,7 @@ export function CeldaPonderacion({
 }
 
 /** Celda "Puntaje" para "Suma de puntos": sin tope, el backend deriva el %. */
-export function CeldaPuntaje({ actividad }: { actividad: UnidadActividad }) {
+export function CeldaPuntaje({ actividad, soloLectura = false }: { actividad: UnidadActividad; soloLectura?: boolean }) {
   const [editando, setEditando] = useState(false)
   // Sin red no se cambian ponderaciones/puntajes (plan offline §7.5).
   const soloEnLinea = useOnlineOnly()
@@ -164,6 +169,8 @@ export function CeldaPuntaje({ actividad }: { actividad: UnidadActividad }) {
         notify(`No se pudo actualizar el puntaje. ${getErrorMessage(error)}`, { variant: "error" }),
     },
   })
+
+  if (soloLectura) return <span>{actividad.notaMaxima ?? "—"}</span>
 
   if (actividad.motivoNoEditable) {
     return <ValorBloqueado valor={actividad.notaMaxima ?? "—"} motivo={actividad.motivoNoEditable} />

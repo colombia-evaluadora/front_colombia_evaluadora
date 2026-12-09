@@ -106,7 +106,7 @@ describe("VERSION del servidor (BE-3B)", () => {
 describe("huella de versión", () => {
   it("cambia con un campo editable y no con el estado derivado", () => {
     const a = actividad()
-    expect(fingerprintActividad({ ...a, status: "completed" })).toBe(fingerprintActividad(a))
+    expect(fingerprintActividad({ ...a, status: "completada" })).toBe(fingerprintActividad(a))
     expect(fingerprintActividad({ ...a, nombre: "Otra" })).not.toBe(fingerprintActividad(a))
   })
 })

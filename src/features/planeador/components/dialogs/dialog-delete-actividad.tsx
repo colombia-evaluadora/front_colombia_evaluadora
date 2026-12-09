@@ -21,6 +21,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useDeleteActividad } from "@/features/planeador/api/mutations/delete-actividad"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
+import { terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { primeraMayuscula } from "@/features/planeador/lib/calendario-niveles"
 import { motivoNoEliminable } from "@/features/planeador/lib/actividad-editable"
 import {
   ROTULO_ACTIVIDAD_FALLBACK,
@@ -32,6 +34,9 @@ interface DialogDeleteActividadProps {
   /** Además del toast, la página puede querer reaccionar (limpiar la URL,
    * cerrar el panel, etc.) cuando el delete termina OK. */
   onDeleted?: () => void
+  /** Controlado (desde el ⋮ de la tabla): sin trigger propio. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 /**
@@ -47,13 +52,21 @@ interface DialogDeleteActividadProps {
 export function DialogDeleteActividad({
   actividad,
   onDeleted,
+  open: openControlado,
+  onOpenChange,
   triggerProps,
 }: DialogDeleteActividadProps & {
   /** Se aplica al `Button` del trigger — la card le pasa su variante
    * ghost/neutral/icon-sm para que viva dentro del overlay de acciones. */
   triggerProps?: React.ComponentProps<typeof Button>
 }) {
-  const [open, setOpen] = useState(false)
+  const [openInterno, setOpenInterno] = useState(false)
+  const controlado = openControlado !== undefined
+  const open = controlado ? openControlado : openInterno
+  const setOpen = (next: boolean) => {
+    setOpenInterno(next)
+    onOpenChange?.(next)
+  }
   const { notify } = useNotify()
   // Rótulo real (Regla 13) — nunca "actividad" fijo.
   const rotuloLabelLower = rotuloEnMinuscula(actividad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)
@@ -65,7 +78,9 @@ export function DialogDeleteActividad({
           notify(result.message, { variant: "error" })
           return
         }
-        notify("Actividad eliminada correctamente.")
+        notify(
+          `${primeraMayuscula(rotuloLabelLower)} eliminad${terminacionRotulo(actividad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)} correctamente.`,
+        )
         setOpen(false)
         onDeleted?.()
       },
@@ -90,28 +105,30 @@ export function DialogDeleteActividad({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <AlertDialogTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  color="destructive"
-                  size="icon-sm"
-                  aria-label={bloqueoEliminar ? `Eliminar ${actividad.nombre}: ${bloqueoEliminar}` : `Eliminar ${actividad.nombre}`}
-                  {...triggerProps}
-                  disabled={soloEnLinea.disabled || Boolean(bloqueoEliminar) || triggerProps?.disabled}
-                />
-              }
-            />
-          }
-        >
-          <TrashIcon />
-        </TooltipTrigger>
-        <TooltipContent>{soloEnLinea.tooltip ?? bloqueoEliminar ?? `Eliminar ${actividad.nombre}`}</TooltipContent>
-      </Tooltip>
+      {!controlado && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <AlertDialogTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    color="destructive"
+                    size="icon-sm"
+                    aria-label={bloqueoEliminar ? `Eliminar ${actividad.nombre}: ${bloqueoEliminar}` : `Eliminar ${actividad.nombre}`}
+                    {...triggerProps}
+                    disabled={soloEnLinea.disabled || Boolean(bloqueoEliminar) || triggerProps?.disabled}
+                  />
+                }
+              />
+            }
+          >
+            <TrashIcon />
+          </TooltipTrigger>
+          <TooltipContent>{soloEnLinea.tooltip ?? bloqueoEliminar ?? `Eliminar ${actividad.nombre}`}</TooltipContent>
+        </Tooltip>
+      )}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Eliminar {rotuloLabelLower}</AlertDialogTitle>

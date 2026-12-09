@@ -14,6 +14,12 @@ import {
   resolverSolicitud,
   soloMisClases,
 } from "@/mocks/db/asistencia/asistencia"
+import {
+  detalleSolicitudPlaneador,
+  esSolicitudPlaneador,
+  pendientesPlaneador,
+  resolverSolicitudPlaneador,
+} from "@/mocks/db/asistencia/aprobaciones-planeador"
 import { correccionesNotaPendientes, resolverCorreccionesNota } from "@/mocks/db/comunicaciones"
 import {
   bloquesDelDia,
@@ -84,7 +90,7 @@ const asistenciaDiariaHandlers = [
 
   http.patch("*/api/eval-col/asistencias/diaria/:id/justificar", async ({ request, params }) => {
     await delay(200)
-    const fallo = justificarDiaria(Number(params.id), (await request.json()) as { JUSTIFICACION?: string; FUENTE?: number })
+    const fallo = justificarDiaria(Number(params.id), (await request.json()) as { JUSTIFICACION?: string | null; FUENTE?: number | null })
     if (fallo) return error22023(fallo.message, fallo.status)
     return HttpResponse.json({ rows: [{ pk_tasistencia_diaria: Number(params.id) }] })
   }),
@@ -204,6 +210,28 @@ export const asistenciaHandlers = [
   }),
 
   // Antes que cualquier /asistencias/:id.
+  // Sección 7: grupos del alcance para el filtro, sin depender de las clases de un mes.
+  http.get("*/api/eval-col/asistencias/por-grupo/grupos", async ({ request }) => {
+    await delay(120)
+    const sede = Number(new URL(request.url).searchParams.get("SEDE"))
+    const hoy = new Date()
+    const grupos = new Map<number, { fk_tgrupo: number; grado_grupo: string; modo_asistencia: string; asignaturas: Map<number, string> }>()
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1)
+      for (const c of generarSesionesMes(sede, d.getFullYear(), d.getMonth() + 1)) {
+        const g = grupos.get(c.fk_grupo) ?? { fk_tgrupo: c.fk_grupo, grado_grupo: `${c.grado}${c.grupo}`, modo_asistencia: "POR_CLASE", asignaturas: new Map() }
+        if (!c.es_formativa) g.asignaturas.set(c.fk_asignatura, c.asignatura)
+        grupos.set(c.fk_grupo, g)
+      }
+    }
+    return HttpResponse.json({
+      rows: [...grupos.values()].map((g) => ({
+        ...g,
+        asignaturas: [...g.asignaturas].map(([fk_tasignatura, asignatura]) => ({ fk_tasignatura, asignatura })),
+      })),
+    })
+  }),
+
   http.get("*/api/eval-col/asistencias/por-grupo/periodos", async () => {
     await delay(150)
     return HttpResponse.json({ rows: periodosEvaluacionGrupo() })
@@ -303,7 +331,20 @@ export const asistenciaHandlers = [
     await delay(200)
     const tipo = new URL(request.url).searchParams.get("tipo")
     if (tipo === "CORRECCION_RESULTADO") return HttpResponse.json([...correccionesNotaPendientes])
-    return HttpResponse.json(listarSolicitudes(tipo))
+    if (tipo) return HttpResponse.json(listarSolicitudes(tipo))
+    return HttpResponse.json([
+      ...listarSolicitudes(null).map((s) => ({ ...s, puede_resolver: true })),
+      ...pendientesPlaneador(),
+    ])
+  }),
+
+  http.get("*/api/eval-col/aprobaciones/:id", async ({ params }) => {
+    await delay(200)
+    const solicitud = detalleSolicitudPlaneador(Number(params.id))
+    if (!solicitud) {
+      return HttpResponse.json({ status: "error", message: "La solicitud no existe." }, { status: 404 })
+    }
+    return HttpResponse.json({ rows: [{ solicitud }] })
   }),
 
   http.post("*/api/eval-col/aprobaciones/:accion", async ({ request, params }) => {
@@ -316,7 +357,10 @@ export const asistenciaHandlers = [
     const resueltas: number[] = []
     const fallidas: { id: number; codigo: string; error: string }[] = []
     for (const id of IDS) {
-      if (correccionesNotaPendientes.some((c) => c.pk_tsolicitud_aprobacion === id)) {
+      if (esSolicitudPlaneador(id)) {
+        if (resolverSolicitudPlaneador(id, aprobar, MOTIVO)) resueltas.push(id)
+        else fallidas.push({ id, codigo: "22023", error: "La solicitud ya fue resuelta." })
+      } else if (correccionesNotaPendientes.some((c) => c.pk_tsolicitud_aprobacion === id)) {
         resolverCorreccionesNota((c) => c.pk_tsolicitud_aprobacion === id)
         resueltas.push(id)
       } else if (resolverSolicitud(id, aprobar)) resueltas.push(id)

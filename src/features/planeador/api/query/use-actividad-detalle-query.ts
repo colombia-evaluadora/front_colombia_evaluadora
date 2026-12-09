@@ -5,7 +5,7 @@ import { fetchSelectCategory, selectCategoryQueryOptions } from "@/features/esta
 import { recuperacionValorDesdePk } from "@/features/planeador/api/mutations/recuperacion-body"
 import { env } from "@/config/env"
 import { estadoDerivadoToStatus } from "@/features/planeador/lib/estado-derivado"
-import { type AplicaAOption, type TipoAdaptacionOption, type TipoRecursoOption, toAplicaAOptions, toTipoAdaptacionOptions, toTipoRecursoOptions } from "@/features/planeador/api/query/catalogos-lista-valor"
+import { type TipoAdaptacionOption, type TipoRecursoOption, toTipoAdaptacionOptions, toTipoRecursoOptions } from "@/features/planeador/api/query/catalogos-lista-valor"
 import { normalizeInstrumentosPermitidos } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
 import {
   defaultRecuperacionCampoDisponible,
@@ -13,9 +13,12 @@ import {
   type ActividadRecuperable,
   type Adaptacion,
   type AdaptacionArchivo,
+  type RegistroAplicacion,
   type ListaValorOption,
   type Recurso,
   type RecursoTipo,
+  type ReferenteAviso,
+  type ReplicaActividad,
 } from "@/features/planeador/api/types/actividad"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import { estudiantesMeta } from "@/lib/offline/query-meta"
@@ -44,6 +47,11 @@ interface ActividadDetalleRow {
   jerarquia: string | null
   fk_tlv_modalidad: number | null
   modalidad: string | null
+  fk_tlv_unidad_duracion?: number | null
+  fk_tlv_espacio_interaccion?: number | null
+  url_espacio_externo?: string | null
+  herramientas_espacio?: string[] | null
+  espacio_tiene_contenido?: boolean | null
   fk_tlv_instrumento_evaluacion: number | null
   instrumento_evaluacion: string | null
   descripcion_instrumento: string | null
@@ -95,6 +103,9 @@ interface ActividadDetalleRow {
   /** Regla 37: `editable` 'S'/'N' y el motivo cuando es 'N'. */
   editable?: "S" | "N" | null
   motivo_no_editable?: string | null
+  refuerzo?: { pk_tactividad: number; titulo: string } | null
+  fecha_cierre_prevista?: string | null
+  adaptaciones_pendientes_cierre?: { estudiante: string; tipo: string; estado: string }[] | null
   /** Reglas 38/39 (sso V553/V492.4): 'S' si tiene resultados; "Eliminar" llega deshabilitado. */
   tiene_resultados?: "S" | "N" | null
   /** Versión de la fila para concurrencia optimista. */
@@ -119,6 +130,8 @@ interface CriterioRelacionadoRow {
 
 /** Solo hace falta `pkTmatricula`; el resto lo usa la planilla. */
 interface EstudianteAsignadoRow {
+  /** FRM.7: tiene registro de aplicación de una adaptación. */
+  tieneRegistroAplicacion?: boolean
   pkTactividadEstudiante: number
   pkTmatricula: number
   fkTestudiante: number
@@ -140,6 +153,8 @@ interface RecuperacionGuardadaRow {
   tipoCalculo?: number | string | null
   tipoCalculoValor?: string | null
   valorPonderacion: number | null
+  /** Nivelación de período: el período a nivelar. */
+  fkTperiodoEvaluacion?: number | null
 }
 
 /** El backend ya decide `visible` con las reglas completas (huérfana, referente formativo…). */
@@ -173,8 +188,11 @@ interface CamposDisponiblesRow {
   evaluacion: CampoDisponibleRow & {
     instrumentosPermitidos: Parameters<typeof normalizeInstrumentosPermitidos>[0]
   }
-  ponderacion: CampoDisponibleRow & { modo: string | null }
+  ponderacion: CampoDisponibleRow & { modo: string | null; pesoDisponible?: number | null }
   recuperacion?: RecuperacionCampoDisponibleRow
+  referente?: ReferenteAviso | null
+  origenReplica?: Actividad["origenReplica"]
+  replicas?: ReplicaActividad[]
 }
 
 function toDateOnly(value: string | null): string {
@@ -265,7 +283,6 @@ function nombreConExtension(row: MaterialArchivoRow): string {
 export function adaptacionFromRaw(
   raw: unknown,
   tipoAdaptacionOptions: TipoAdaptacionOption[],
-  aplicaAOptions: AplicaAOption[],
 ): Adaptacion {
   const item = (raw ?? {}) as Record<string, unknown>
   const tipoRaw = item.tipoAdaptacion ?? item.tipo_adaptacion
@@ -276,13 +293,6 @@ export function adaptacionFromRaw(
         ? tipoRaw
         : ""
   const descripcionRaw = item.descripcion ?? item.DESCRIPCION
-  const aplicaRaw = item.aplicaA ?? item.aplica_a
-  const aplicaA =
-    typeof aplicaRaw === "number"
-      ? (aplicaAOptions.find((option) => option.id === aplicaRaw)?.valor ?? "")
-      : typeof aplicaRaw === "string"
-        ? aplicaRaw
-        : ""
   // Se empareja por `formatoAdaptacionNombre`: no hay catálogo a mano.
   const usaVersionModificadaRaw = item.usaVersionModificada ?? item.usa_version_modificada
   const formatoNombreRaw = item.formatoAdaptacionNombre ?? item.formato_adaptacion_nombre
@@ -310,14 +320,29 @@ export function adaptacionFromRaw(
         })
         .filter((a): a is { fkTarchivo: number; nombre: string } => a !== null)
     : []
+  const registrosRaw = item.registrosAplicacion
+  const registrosAplicacion: RegistroAplicacion[] = Array.isArray(registrosRaw)
+    ? registrosRaw.map((r) => {
+        const x = (r ?? {}) as Record<string, unknown>
+        return {
+          matriculaId: Number(x.fkTmatricula),
+          estado: typeof x.estadoNombre === "string" ? x.estadoNombre : "",
+          fecha: typeof x.fecha === "string" ? x.fecha.slice(0, 10) : null,
+          observacion: typeof x.observacion === "string" ? x.observacion : null,
+        }
+      })
+    : []
   return {
+    ...(typeof item.pk === "number" ? { pk: item.pk } : {}),
+    ...(registrosAplicacion.length > 0 ? { registrosAplicacion } : {}),
     tipo,
     especificacionTipo: typeof especificacionTipoRaw === "string" ? especificacionTipoRaw : "",
     descripcion: typeof descripcionRaw === "string" ? descripcionRaw : "",
     versionModificada,
     versionModificadaRef,
     nombrePlantilla: typeof nombrePlantillaRaw === "string" ? nombrePlantillaRaw : "",
-    aplicaA,
+    // El alcance es siempre la lista marcada uno a uno; el back deriva `aplicaA` (todos marcados = grupo).
+    aplicaA: "Estudiantes específicos",
     estudiantesIds: Array.isArray(estudiantesRaw)
       ? estudiantesRaw.map((id) => Number(id)).filter((id) => Number.isFinite(id))
       : [],
@@ -333,7 +358,6 @@ function toActividadDetalle(
   row: ActividadDetalleRow,
   tipoRecursoOptions: TipoRecursoOption[],
   tipoAdaptacionOptions: TipoAdaptacionOption[],
-  aplicaAOptions: AplicaAOption[],
 ): Actividad {
   return {
     id: row.pk_tactividad,
@@ -349,6 +373,10 @@ function toActividadDetalle(
     recuperacionTipoAplicacion: "",
     recuperacionTipoCalculo: "",
     recuperacionValorPonderacion: row.recuperacion?.valorPonderacion ?? undefined,
+    recuperacionPeriodoNivelarId: row.recuperacion?.fkTperiodoEvaluacion ?? undefined,
+    origenReplica: row.campos_disponibles?.origenReplica ?? null,
+    replicas: row.campos_disponibles?.replicas ?? [],
+    referenteAviso: row.campos_disponibles?.referente?.inactivo ? row.campos_disponibles.referente : null,
     // `unidad` viene null si es huérfana; `{id: 0, nombre: ""}` es el sentinel de "sin unidad".
     unidad:
       row.fk_tunidad != null
@@ -372,6 +400,11 @@ function toActividadDetalle(
     duracionEstimada: row.duracion_estimada != null ? String(row.duracion_estimada) : "",
     semana: row.semana_cronograma ?? "",
     modalidad: (row.modalidad ?? "Presencial") as Actividad["modalidad"],
+    unidadDuracionId: row.fk_tlv_unidad_duracion ?? undefined,
+    espacioInteraccionId: row.fk_tlv_espacio_interaccion ?? undefined,
+    urlEspacioExterno: row.url_espacio_externo ?? "",
+    herramientasEspacio: row.herramientas_espacio ?? [],
+    espacioTieneContenido: row.espacio_tiene_contenido === true,
     esEvaluativa: row.es_evaluativa === "S",
     esFormativa: row.es_formativa === true,
     // El form compara `instrumento === "Otro"`, no el nombre completo del backend.
@@ -399,11 +432,14 @@ function toActividadDetalle(
       requiereArchivo: row.requiere_archivo === "S",
       requiereRespuestaTexto: row.requiere_texto === "S",
     },
-    adaptaciones: row.adaptaciones.map((raw) => adaptacionFromRaw(raw, tipoAdaptacionOptions, aplicaAOptions)),
+    adaptaciones: row.adaptaciones.map((raw) => adaptacionFromRaw(raw, tipoAdaptacionOptions)),
     asignaturaId: row.fk_tasignatura ?? undefined,
     grupoId: row.fk_tgrupo ?? undefined,
     // No hay bandera "todo el grupo": se usa la lista explícita (los nuevos del grupo no se auto-incluyen).
     matriculasIds: (row.estudiantes ?? []).map((e) => e.pkTmatricula),
+    matriculasConRegistroAplicacion: (row.estudiantes ?? [])
+      .filter((e) => e.tieneRegistroAplicacion)
+      .map((e) => ({ matriculaId: e.pkTmatricula, nombre: e.estudiante ?? "El estudiante" })),
     asignarTodoElGrupo: false,
     camposDisponibles: toCamposDisponibles(row.campos_disponibles),
     // `es_propia` no se mapea a propósito: la solo lectura la decide `usePlaneadorSoloLectura`.
@@ -411,6 +447,9 @@ function toActividadDetalle(
     docenteNombre: row.docente_nombre?.trim() || undefined,
     motivoNoEditable: motivoNoEditableDeFila(row),
     tieneResultados: tieneResultadosDeFila(row),
+    refuerzo: row.refuerzo ? { id: row.refuerzo.pk_tactividad, titulo: row.refuerzo.titulo } : undefined,
+    fechaCierrePrevista: row.fecha_cierre_prevista ? toDateOnly(row.fecha_cierre_prevista) : undefined,
+    adaptacionesPendientesCierre: row.adaptaciones_pendientes_cierre ?? [],
   }
 }
 
@@ -424,7 +463,6 @@ function fetchCatalogosDetalle(queryClient: QueryClient) {
   return Promise.all([
     rows("TIPO_RECURSO").then(toTipoRecursoOptions),
     rows("TIPO_ADAPTACION").then(toTipoAdaptacionOptions),
-    rows("APLICA_A").then(toAplicaAOptions),
   ])
 }
 
@@ -478,7 +516,7 @@ export async function fetchActividadDetalle(id: number, queryClient: QueryClient
       esFormativa: Boolean(mock.unidad?.id) && !mock.esEvaluativa,
     }
   }
-  const [[tipoRecursoOptions, tipoAdaptacionOptions, aplicaAOptions], nombresArchivo, recuperacion] = await Promise.all([
+  const [[tipoRecursoOptions, tipoAdaptacionOptions], nombresArchivo, recuperacion] = await Promise.all([
     catalogosPromise!,
     archivosPromise!,
     resolverRecuperacionValores(first as ActividadDetalleRow),
@@ -487,7 +525,6 @@ export async function fetchActividadDetalle(id: number, queryClient: QueryClient
     first as ActividadDetalleRow,
     tipoRecursoOptions,
     tipoAdaptacionOptions,
-    aplicaAOptions,
   )
   Object.assign(actividad, recuperacion)
   // Sin el nombre, un material guardado se ve como fila en blanco.

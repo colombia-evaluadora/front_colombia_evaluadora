@@ -32,7 +32,12 @@ import { nextId } from "@/mocks/db/next-id"
 import {
   actualizarCalificacionEstudiante,
   buildEstudiantes,
+  buscarCalificacionMock,
   getCalificacionesByActividad,
+  limpiarResultadoMock,
+  periodoCalificableMock,
+  registroResumenMock,
+  validarMotivoMock,
 } from "@/mocks/db/calificaciones"
 import { campusesDb } from "@/mocks/db/campuses"
 import { establishmentsRowsDb } from "@/mocks/db/establishments"
@@ -154,7 +159,17 @@ const ACTIVIDAD_CALIFICACIONES_URL =
   "/api/eval-col/planeador/actividades/:id/calificaciones"
 const ESTUDIANTE_ASISTENCIA_URL = "/api/eval-col/planeador/actividades/estudiantes/:id/asistencia"
 const ESTUDIANTE_ESTADO_RESULTADO_URL = "/api/eval-col/planeador/actividades/estudiantes/:id/estado-resultado"
-const ACTIVIDAD_EVIDENCIAS_URL = "/api/eval-col/planeador/actividades/:id/evidencias"
+function mensajeError(message: string, status = 400) {
+  return HttpResponse.json({ status: "error", message }, { status })
+}
+
+const ACTIVIDAD_REGISTRO_RESUMEN_URL ="/api/eval-col/planeador/actividades/:id/registro-resumen"
+const ESTUDIANTE_RESULTADO_ELIMINAR_URL = "/api/eval-col/planeador/actividades/estudiantes/:id/resultado/eliminar"
+const ACTIVIDAD_RESULTADOS_ELIMINAR_URL = "/api/eval-col/planeador/actividades/:id/resultados/eliminar"
+const ACTIVIDAD_COMPLETAR_URL = "/api/eval-col/planeador/actividades/:id/completar"
+const ESTUDIANTE_DUPLICAR_OBSERVACION_URL = "/api/eval-col/planeador/actividades/estudiantes/:id/duplicar-observacion"
+const ACTIVIDAD_ENVIAR_APROBACION_URL = "/api/eval-col/planeador/actividades/:id/recuperacion/enviar-aprobacion"
+const ACTIVIDAD_EVIDENCIAS_URL ="/api/eval-col/planeador/actividades/:id/evidencias"
 const ACTIVIDAD_CRITERIOS_URL = "/api/eval-col/planeador/actividades/:id/criterios"
 const ACTIVIDAD_MATERIALES_URL = "/api/eval-col/planeador/actividades/:id/materiales"
 // Paso 1 de la subida de un material tipo Archivo (V451). Va por /files
@@ -513,7 +528,7 @@ function actividadFromImportRow(raw: Record<string, unknown>, id: number): Activ
     grupo: String(raw.grupo ?? ""),
     fechaInicio: String(raw.fecha_inicio ?? ""),
     fechaCierre: String(raw.fecha_entrega ?? ""),
-    status: "pending",
+    status: "programada",
     evaluados: 0,
     totalEstudiantes: 0,
     materiales: String(raw.materiales ?? ""),
@@ -573,7 +588,7 @@ export const planeadorHandlers = [
           return { grado: Number(gradoStr), asignatura: asignaturaStr ? Number(asignaturaStr) : null }
         })
       : null
-    const counts = { pending: 0, in_progress: 0, completed: 0, cancelled: 0 }
+    const counts = { programadas: 0, pending: 0, in_progress: 0, completed: 0, cancelled: 0, asistencias_pendientes: 0 }
     for (const row of planeadorDb) {
       if (
         pares &&
@@ -585,10 +600,11 @@ export const planeadorHandlers = [
       ) {
         continue
       }
-      if (row.status === "pending") counts.pending++
-      else if (row.status === "in-progress") counts.in_progress++
-      else if (row.status === "completed") counts.completed++
-      else if (row.status === "cancelled") counts.cancelled++
+      if (row.status === "programada") counts.programadas++
+      else if (row.status === "por-calificar") counts.pending++
+      else if (row.status === "en-curso") counts.in_progress++
+      else if (row.status === "completada") counts.completed++
+      else if (row.status === "retrasada") counts.cancelled++
     }
     return HttpResponse.json({ rows: [counts] })
   }),
@@ -1331,6 +1347,123 @@ export const planeadorHandlers = [
     }))
     if (!fila) return HttpResponse.json({ message: "Asignación no encontrada." }, { status: 404 })
     return HttpResponse.json({ rows: [{ estado_resultado: fila.estadoResultado }] })
+  }),
+
+  http.get(ACTIVIDAD_REGISTRO_RESUMEN_URL, async ({ params }) => {
+    await delay(80)
+    const id = Number(params.id)
+    if (!planeadorDb.some((row) => row.id === id)) return mensajeError("Actividad no encontrada.", 404)
+    return HttpResponse.json({ rows: [registroResumenMock(id, planeadorDb)] })
+  }),
+
+  // Con el periodo No calificable no borra: abre solicitud y exige MOTIVO (22023).
+  http.patch(ESTUDIANTE_RESULTADO_ELIMINAR_URL, async ({ params, request }) => {
+    await delay(120)
+    const body = ((await request.json().catch(() => ({}))) ?? {}) as { MOTIVO?: string }
+    const id = Number(params.id)
+    const encontrada = buscarCalificacionMock(id, planeadorDb)
+    if (!encontrada) return mensajeError("Asignación no encontrada.", 404)
+    const { fila, actividadId } = encontrada
+    if (fila.cursando === false) return mensajeError("El estudiante no está Cursando.")
+    if (!fila.registrado) return mensajeError("El estudiante no tiene resultado para eliminar.")
+    if (fila.esOrigenRefuerzo) {
+      return mensajeError(
+        "No se puede eliminar: el resultado es el origen de un Refuerzo vigente.",
+        409,
+      )
+    }
+    if (!periodoCalificableMock(actividadId)) {
+      const error = validarMotivoMock(body.MOTIVO)
+      if (error) return mensajeError(error)
+      return HttpResponse.json({
+        rows: [{ resultado: { eliminado: false, pendiente_aprobacion: true, pk_solicitud: 9001 } }],
+      })
+    }
+    actualizarCalificacionEstudiante(id, limpiarResultadoMock)
+    return HttpResponse.json({
+      rows: [{ resultado: { eliminado: true, pendiente_aprobacion: false, pk_solicitud: null } }],
+    })
+  }),
+
+  http.patch(ACTIVIDAD_RESULTADOS_ELIMINAR_URL, async ({ params, request }) => {
+    await delay(150)
+    const body = ((await request.json().catch(() => ({}))) ?? {}) as { MOTIVO?: string }
+    const id = Number(params.id)
+    if (!planeadorDb.some((row) => row.id === id)) return mensajeError("Actividad no encontrada.", 404)
+    const filas = getCalificacionesByActividad(id, planeadorDb)
+    const excluidosNoCursando = filas.filter((f) => f.cursando === false).length
+    const origen = filas.filter((f) => f.esOrigenRefuerzo && f.registrado)
+    if (origen.length > 0) {
+      return mensajeError(
+        `No se puede eliminar: son origen de un Refuerzo vigente: ${origen.map((f) => f.nombres).join(", ")}.`,
+        409,
+      )
+    }
+    const eliminables = filas.filter((f) => f.puedeEliminar)
+    if (eliminables.length === 0) return mensajeError("No hay resultados para eliminar.")
+    if (!periodoCalificableMock(id)) {
+      const error = validarMotivoMock(body.MOTIVO)
+      if (error) return mensajeError(error)
+      return HttpResponse.json({
+        rows: [
+          {
+            resultado: {
+              eliminados: 0,
+              solicitudes: eliminables.length,
+              excluidos_no_cursando: excluidosNoCursando,
+              excluidos_pendientes: 0,
+            },
+          },
+        ],
+      })
+    }
+    eliminables.forEach((f) => actualizarCalificacionEstudiante(f.id, limpiarResultadoMock))
+    return HttpResponse.json({
+      rows: [
+        {
+          resultado: {
+            eliminados: eliminables.length,
+            solicitudes: 0,
+            excluidos_no_cursando: excluidosNoCursando,
+            excluidos_pendientes: 0,
+          },
+        },
+      ],
+    })
+  }),
+
+  http.post(ACTIVIDAD_COMPLETAR_URL, async ({ params }) => {
+    await delay(120)
+    const id = Number(params.id)
+    if (!planeadorDb.some((row) => row.id === id)) return mensajeError("Actividad no encontrada.", 404)
+    const { sinRegistro } = registroResumenMock(id, planeadorDb)
+    if (sinRegistro > 0) return mensajeError(`${sinRegistro} estudiantes sin registro`)
+    return HttpResponse.json({
+      rows: [{ resultado: { completada: true, fecha_calificado: new Date().toISOString().slice(0, 10) } }],
+    })
+  }),
+
+  http.post(ESTUDIANTE_DUPLICAR_OBSERVACION_URL, async ({ params, request }) => {
+    await delay(120)
+    const body = (await request.json()) as { ESTUDIANTES?: number[] }
+    const origen = buscarCalificacionMock(Number(params.id), planeadorDb)?.fila
+    if (!origen) return mensajeError("Asignación no encontrada.", 404)
+    if (!origen.observacion) return mensajeError("El estudiante de origen no tiene observación.")
+    const destinos = body.ESTUDIANTES ?? []
+    const copiados = destinos.filter((d) =>
+      actualizarCalificacionEstudiante(d, (c) => ({ ...c, observacion: origen.observacion })),
+    ).length
+    return HttpResponse.json({ rows: [{ resultado: { copiados } }] })
+  }),
+
+  http.post(ACTIVIDAD_ENVIAR_APROBACION_URL, async ({ params }) => {
+    await delay(150)
+    const id = Number(params.id)
+    if (!planeadorDb.some((row) => row.id === id)) return mensajeError("Actividad no encontrada.", 404)
+    const sinEnviar = getCalificacionesByActividad(id, planeadorDb).filter((f) => f.estadoAprobacion === "SIN_ENVIAR")
+    if (sinEnviar.length === 0) return mensajeError("No hay notas sin enviar.")
+    sinEnviar.forEach((f) => actualizarCalificacionEstudiante(f.id, (c) => ({ ...c, estadoAprobacion: "PENDIENTE" })))
+    return HttpResponse.json({ rows: [{ resultado: { enviadas: sinEnviar.length } }] })
   }),
 
   // Unidades temáticas: mismo par listado/detalle y el mismo sobre, para que

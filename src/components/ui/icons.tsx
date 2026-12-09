@@ -172,6 +172,7 @@ import {
   MdOutlineSave,
   MdOutlineSchool,
   MdOutlineSearch,
+  MdAccessible,
   MdOutlineSend,
   MdOutlineSettings,
   MdOutlineShield,
@@ -179,7 +180,10 @@ import {
   MdOutlineSmartDisplay,
   MdOutlineStop,
   MdOutlineStrikethroughS,
+  MdOutlineSupport,
   MdOutlineSupportAgent,
+  MdOutlineThumbDown,
+  MdOutlineThumbUp,
   MdOutlineSwapHoriz,
   MdOutlineSwapVert,
   MdOutlineSwitchAccount,
@@ -318,6 +322,9 @@ export const GenderIntersexIcon = makeIcon(MdOutlineTransgender)
 export const GlobeIcon = makeIcon(MdOutlinePublic)
 export const GraduationCapIcon = makeIcon(MdOutlineSchool)
 export const HeadsetIcon = makeIcon(MdOutlineSupportAgent)
+export const LifebuoyIcon = makeIcon(MdOutlineSupport)
+export const ThumbsUpIcon = makeIcon(MdOutlineThumbUp)
+export const ThumbsDownIcon = makeIcon(MdOutlineThumbDown)
 export const UserSwitchIcon = makeIcon(MdOutlineSwitchAccount)
 export const HouseIcon = makeIcon(MdOutlineHome)
 export const HouseLineIcon = makeIcon(MdOutlineHomeWork)
@@ -371,6 +378,7 @@ export const TextBIcon = makeIcon(MdOutlineFormatBold)
 export const TextItalicIcon = makeIcon(MdOutlineFormatItalic)
 export const TextUnderlineIcon = makeIcon(MdOutlineFormatUnderlined)
 export const TrashIcon = makeIcon(MdOutlineDelete)
+export const AccessibilityIcon = makeIcon(MdAccessible)
 export const TreeIcon = makeIcon(MdOutlinePark)
 export const TrophyIcon = makeIcon(MdOutlineEmojiEvents)
 export const VideoIcon = makeIcon(MdOutlineSmartDisplay)
@@ -380,6 +388,7 @@ export const PersonAddIcon = makeIcon(MdOutlinePersonAddAlt)
 export const PersonCheckIcon = makeIcon(MdOutlineHowToReg)
 export const ListPlusIcon = makeIcon(MdPlaylistAdd)
 export const PersonRemoveIcon = makeIcon(MdOutlinePersonRemove)
+export const UserMinusIcon = makeIcon(MdOutlinePersonRemove)
 export const PersonWalkIcon = makeIcon(MdOutlineDirectionsWalk)
 export const ArmchairIcon = makeIcon(MdOutlineEventSeat)
 export const ShuffleIcon = makeIcon(MdOutlineShuffle)

@@ -4,8 +4,14 @@ import { InfoIcon, PencilIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
-import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
+import {
+  articuloIndefinidoRotulo,
+  demostrativoRotulo,
+  pluralizarRotulo,
+  terminacionRotulo,
+} from "@/features/academic-management/commons/utils/rotulos"
+import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
 import type { ReferenteEnunciado } from "@/features/planeador/api/query/use-referente-curricular-query"
 import type { CriterioUnidad } from "@/features/planeador/api/types/unidad-tematica"
 
@@ -50,7 +56,7 @@ interface UnidadFichaProps {
   /** Rótulo real del instrumento ("Proyecto pedagógico" en Preescolar,
    *  "Unidad temática" en el resto) — mismo dato que ya resuelve el resto
    *  del form/detalle (`resolveInstrumentoLabel`/`instrumentoLabelFromReferente`).
-   *  Default `UNIDAD_TAB_FALLBACK`: antes el título decía "Unidad temática
+   *  Default `ROTULO_UNIDAD_FALLBACK`: antes el título decía "Unidad temática
    *  seleccionada" siempre, aunque la unidad fuera un Proyecto pedagógico. */
   instrumentoLabel?: string
   /** Si se pasa, muestra el lápiz de "editar" arriba a la derecha. */
@@ -76,7 +82,7 @@ export function UnidadFicha({
   descripcion,
   objetivos,
   contenidos,
-  instrumentoLabel = UNIDAD_TAB_FALLBACK,
+  instrumentoLabel = ROTULO_UNIDAD_FALLBACK,
   onEditar,
   className,
 }: UnidadFichaProps) {
@@ -139,6 +145,8 @@ interface EnunciadosEvidenciasChecklistProps {
   instrumentoLabel: string
   nivel1Etiqueta: string
   nivel2Etiqueta: string
+  /** `ROTULO_EJECUCION` ("Actividad", "Experiencia"…) para los avisos; sin él, el genérico. */
+  actividadLabel?: string
   enunciados: ReferenteEnunciado[]
   /** Ids de evidencias tildadas para esta actividad. */
   seleccionadas: number[]
@@ -185,6 +193,7 @@ export function EnunciadosEvidenciasChecklist({
   instrumentoLabel,
   nivel1Etiqueta,
   nivel2Etiqueta,
+  actividadLabel = ROTULO_ACTIVIDAD_FALLBACK,
   enunciados,
   seleccionadas,
   onToggle,
@@ -206,7 +215,7 @@ export function EnunciadosEvidenciasChecklist({
       <div className={cn("flex flex-col gap-3", className)}>
         <h4 className="text-sm font-semibold">{titulo}</h4>
         <p className="text-muted-foreground text-sm">
-          Esta unidad todavía no tiene {pluralizar(nivel1Etiqueta)} relacionados.
+          {`${capitalizar(demostrativoRotulo(instrumentoLabel))} ${instrumentoLabel.toLowerCase()} todavía no tiene ${pluralizar(nivel1Etiqueta)} relacionados.`}
         </p>
       </div>
     )
@@ -258,13 +267,13 @@ export function EnunciadosEvidenciasChecklist({
 
       {invalid && (
         <p role="alert" className="text-red text-sm">
-          Marque al menos una opción de esta lista ({pluralizar(nivel2Etiqueta)}) para guardar la actividad.
+          {`Debe quedar marcad${terminacionRotulo(nivel2Etiqueta)} al menos ${articuloIndefinidoRotulo(nivel2Etiqueta)} ${nivel2Etiqueta.trim().toLowerCase()}.`}
         </p>
       )}
 
       <div className="border-blue-stroke bg-blue-22 text-blue flex items-start gap-2 rounded-md border p-3 text-sm">
         <InfoIcon className="mt-0.5 size-4 shrink-0" />
-        Seleccione los {pluralizar(nivel2Etiqueta)} que trabajarán en esta actividad.
+        {`Seleccione ${pluralizar(nivel2Etiqueta).toLowerCase()} para trabajar en ${demostrativoRotulo(actividadLabel)} ${actividadLabel.toLowerCase()}.`}
       </div>
     </div>
   )

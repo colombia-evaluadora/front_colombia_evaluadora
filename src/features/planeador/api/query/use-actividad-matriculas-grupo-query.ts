@@ -33,19 +33,32 @@ export interface MatriculaGrupo {
   id: number
   estudianteId: number
   nombre: string
+  /** Grupo del que sale el padrón. */
+  grupoId: number
 }
 
-function toMatriculaGrupo(row: EstudianteGrupoRow): MatriculaGrupo {
+function toMatriculaGrupo(row: EstudianteGrupoRow, grupoId: number): MatriculaGrupo {
   return {
     id: row.pk_tmatricula,
     estudianteId: row.fk_testudiante,
     nombre: row.estudiante,
+    grupoId,
   }
 }
 
 export async function fetchMatriculasGrupo(grupoId: number): Promise<MatriculaGrupo[]> {
   const rows = await evalCol.getRows<EstudianteGrupoRow>(`/planeador/estudiantes?GRUPO=${grupoId}`)
-  return rows.map(toMatriculaGrupo)
+  return rows.map((row) => toMatriculaGrupo(row, grupoId))
+}
+
+/** Para pedir el padrón de varios grupos a la vez con `useQueries` (Regla 112). */
+export function matriculasGrupoQueryOptions(grupoId: number) {
+  return {
+    meta: estudiantesMeta(),
+    queryKey: planeadorKeys.matriculasGrupo(grupoId),
+    queryFn: () => fetchMatriculasGrupo(grupoId),
+    staleTime: 1000 * 60,
+  }
 }
 
 /**

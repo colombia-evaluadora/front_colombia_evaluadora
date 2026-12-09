@@ -1,6 +1,15 @@
 import { useState } from "react"
 
-import { ArrowsLeftRightIcon, CloudOffIcon, CloudSyncIcon, DevicesIcon, SignOutIcon, TrashIcon, UserCircleIcon } from "@/components/ui/icons"
+import {
+  ArrowsLeftRightIcon,
+  CloudOffIcon,
+  CloudSyncIcon,
+  DevicesIcon,
+  LifebuoyIcon,
+  SignOutIcon,
+  TrashIcon,
+  UserCircleIcon,
+} from "@/components/ui/icons"
 import { PrepareOfflineDialog } from "@/components/offline/prepare-offline-dialog"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
@@ -115,6 +124,11 @@ export function NavUser() {
           <DropdownMenuItem render={<Link to={paths.app.miCuenta.getHref()} />}>
             <UserCircleIcon data-icon="inline-start" />
             Mi cuenta
+          </DropdownMenuItem>
+          {/* S.8.AYU.1: después de Mi cuenta, para todo usuario con sesión. */}
+          <DropdownMenuItem render={<Link to={paths.app.ayuda.getHref()} />}>
+            <LifebuoyIcon data-icon="inline-start" />
+            Ayuda
           </DropdownMenuItem>
           {perfilesDeRoles(user.roles).length > 1 && (
             <DropdownMenuItem render={<Link to={paths.auth.elegirPerfil.getHref()} />}>

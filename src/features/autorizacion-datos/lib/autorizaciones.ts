@@ -24,10 +24,29 @@ export const tienePendientes = (autorizaciones: AutorizacionEstablecimiento[] | 
   pendientesDe(autorizaciones).length > 0
 
 /** "IE Central, IE Norte y IE Sur": para "Quedaron autorizados: …". */
+// «IE Central e IE Norte»: la «y» pasa a «e» ante el sonido /i/ (i-, hi-, la sigla IE), salvo «hie-» y «hia-».
+const conjuncion = (siguiente: string) => (/^IE\b/.test(siguiente) || /^h?i(?![aeé])/i.test(siguiente) ? "e" : "y")
+
 export function listarNombres(nombres: string[]): string {
   const limpios = nombres.map((n) => n.trim()).filter(Boolean)
   if (limpios.length <= 1) return limpios[0] ?? ""
-  return `${limpios.slice(0, -1).join(", ")} y ${limpios.at(-1)}`
+  const ultimo = limpios.at(-1)!
+  return `${limpios.slice(0, -1).join(", ")} ${conjuncion(ultimo)} ${ultimo}`
+}
+
+/** Los establecimientos que acaban de quedar autorizados (o, si ya lo estaban, los pedidos). */
+export function nombresAutorizados(
+  antes: AutorizacionEstablecimiento[],
+  despues: AutorizacionEstablecimiento[],
+  pedidos: number[],
+): string[] {
+  const yaEstaban = new Set(antes.filter((a) => a.autorizado).map((a) => a.establecimientoId))
+  const nuevos = despues.filter(
+    (a) => a.autorizado && pedidos.includes(a.establecimientoId) && !yaEstaban.has(a.establecimientoId),
+  )
+  return (nuevos.length ? nuevos : despues.filter((a) => pedidos.includes(a.establecimientoId))).map(
+    (a) => a.establecimiento,
+  )
 }
 
 /** Mensaje de U.3.EST.1d con los establecimientos que acaban de quedar autorizados. */
@@ -36,14 +55,7 @@ export function mensajeAutorizados(
   despues: AutorizacionEstablecimiento[],
   pedidos: number[],
 ): string {
-  const yaEstaban = new Set(antes.filter((a) => a.autorizado).map((a) => a.establecimientoId))
-  const nuevos = despues.filter(
-    (a) => a.autorizado && pedidos.includes(a.establecimientoId) && !yaEstaban.has(a.establecimientoId),
-  )
-  const nombres = (nuevos.length ? nuevos : despues.filter((a) => pedidos.includes(a.establecimientoId))).map(
-    (a) => a.establecimiento,
-  )
-  return `Quedaron autorizados: ${listarNombres(nombres)}.`
+  return `Quedaron autorizados: ${listarNombres(nombresAutorizados(antes, despues, pedidos))}.`
 }
 
 /** Fila de autorizaciones-pendientes: tolera `inscripcion_id` por si el back cambia de convención. */

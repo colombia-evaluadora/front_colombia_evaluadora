@@ -528,6 +528,14 @@ export const paths = {
       path: "planeador/actividades/$actividadId/editar",
       getHref: (actividadId: string) => `/app/planeador/actividades/${actividadId}/editar`,
     },
+    planeadorSeguimientoAdaptaciones: {
+      path: "planeador/actividades/$actividadId/seguimiento-adaptaciones",
+      getHref: (actividadId: string) => `/app/planeador/actividades/${actividadId}/seguimiento-adaptaciones`,
+    },
+    planeadorAprobacion: {
+      path: "planeador/aprobaciones/$solicitudId",
+      getHref: (solicitudId: string) => `/app/planeador/aprobaciones/${solicitudId}`,
+    },
     planeadorUnidades: {
       path: "planeador/unidades",
       getHref: () => "/app/planeador/unidades",
@@ -902,9 +910,27 @@ export const paths = {
       path: "mi-cuenta",
       getHref: () => "/app/mi-cuenta",
     },
+    // Centro de ayuda (S.8.AYU.1): de toda persona con sesión, sin depender de permisos.
+    ayuda: {
+      path: "ayuda",
+      getHref: () => "/app/ayuda",
+    },
+    ayudaModulo: {
+      path: "ayuda/$modulo",
+      getHref: (modulo: string) => `/app/ayuda/${modulo}`,
+    },
+    ayudaArticulo: {
+      path: "ayuda/$modulo/$articulo",
+      getHref: (modulo: string, articulo: string) => `/app/ayuda/${modulo}/${articulo}`,
+    },
     misDispositivos: {
       path: "mis-dispositivos",
       getHref: () => "/app/mis-dispositivos",
+    },
+    // Portal del acudiente (W.*): sus pantallas cuelgan de /app/portal; el estudiante lo elige la cabecera.
+    portalPrematricula: {
+      path: "portal/prematricula",
+      getHref: () => "/app/portal/prematricula",
     },
     // Destino del guard de `/app`; lleva `?desde=<ruta pedida>`.
     sinAcceso: {

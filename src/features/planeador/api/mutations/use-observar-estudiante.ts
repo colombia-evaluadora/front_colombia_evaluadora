@@ -25,6 +25,8 @@ export interface ObservarEstudianteInput {
   enlace?: string
   /** Nombre del momento (Inicio/Proceso/Cierre); omitido no lo toca. */
   momento?: string
+  /** Motivo de la corrección (10-500); obligatorio con el periodo no calificable. */
+  motivo?: string
 }
 
 function buildObservarBody(input: {
@@ -33,6 +35,7 @@ function buildObservarBody(input: {
   evidencias?: number[]
   enlace?: string
   momento?: string
+  motivo?: string
 }): Record<string, unknown> {
   const body: Record<string, unknown> = {
     OBSERVACION: input.observacion,
@@ -41,6 +44,7 @@ function buildObservarBody(input: {
   if (input.evidencias) body.EVIDENCIAS = input.evidencias
   if (input.enlace !== undefined) body.ENLACE = input.enlace
   if (input.momento) body.MOMENTO = input.momento
+  if (input.motivo) body.MOTIVO = input.motivo
   return body
 }
 

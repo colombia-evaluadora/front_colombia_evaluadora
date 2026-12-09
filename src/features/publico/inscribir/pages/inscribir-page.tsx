@@ -1,18 +1,15 @@
 import { useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
 
 import { PublicBand } from "@/components/public/public-page"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, ClipboardTextIcon, FloppyDiskIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
-import { paths } from "@/config/paths"
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ClipboardTextIcon, FloppyDiskIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { CatalogosFijosContext, type CatalogosFijos } from "@/features/coverage/matricula/api/query/catalogos-fijos"
 import type { PeriodoOpcionCupo } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
-import { AvisoAutorizacionPendiente } from "@/features/autorizacion-datos/components/aviso-autorizacion-pendiente"
 import {
   MatriculaBenefitsSection,
   MatriculaComplementarySection,
@@ -40,6 +37,7 @@ import {
   useContextoInscripcionQuery,
 } from "@/features/publico/inscribir/api/inscripcion-publica"
 
+import { InscripcionRegistrada } from "@/features/publico/inscribir/components/inscripcion-registrada"
 import { InscripcionesCerradas } from "@/features/publico/inscribir/components/inscripciones-cerradas"
 import { PasoConfirmacion, type FilaResumen } from "@/features/publico/inscribir/components/paso-confirmacion"
 import { PasoOpciones } from "@/features/publico/inscribir/components/paso-opciones"
@@ -135,7 +133,6 @@ function AsistenteInscripcion({
   catalogos: CatalogosFijos
   departamentos: DepartmentOption[]
 }) {
-  const navigate = useNavigate()
   const [paso, setPaso] = useState(0)
   const [intentados, setIntentados] = useState<number[]>([])
   const intentado = intentados.includes(paso)
@@ -310,11 +307,24 @@ function AsistenteInscripcion({
   )
 
   const nota = <p className="text-muted-foreground text-xs">Los campos marcados con * son obligatorios</p>
+  const titulo = `Inscripción ${periodos[0]?.grupoAdmision.split(" · ")[0] ?? ""}`.trim()
+
+  if (registrada) {
+    return (
+      <InscripcionRegistrada
+        titulo={titulo}
+        breadcrumb={BREADCRUMB}
+        numero={registrada.numero}
+        correo={contacto.email}
+        autorizacionPendiente={registrada.autorizacionPendiente}
+      />
+    )
+  }
 
   return (
     <PublicBand
       icon={ClipboardTextIcon}
-      title={`Inscripción ${periodos[0]?.grupoAdmision.split(" · ")[0] ?? ""}`.trim()}
+      title={titulo}
       subtitle={`Paso ${paso + 1} de ${PASOS.length} · ${SUBTITULOS[paso]}`}
       breadcrumb={BREADCRUMB}
       width="xl"
@@ -496,30 +506,8 @@ function AsistenteInscripcion({
           </DialogHeader>
           <DialogFooter>
             <Button type="button" onClick={() => setBloqueo(false)}>
+              <CheckIcon data-icon="inline-start" />
               Entendido
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={registrada != null}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CheckCircleIcon className="text-green size-5" aria-hidden />
-              Inscripción {registrada?.numero} registrada.
-            </DialogTitle>
-            <DialogDescription>
-              Enviamos el comprobante con el número al correo del acudiente. Con ese número y el documento del
-              aspirante puede consultarla en Consultar inscripción.
-            </DialogDescription>
-          </DialogHeader>
-          {registrada?.autorizacionPendiente && (
-            <AvisoAutorizacionPendiente onAutorizar={() => navigate({ to: paths.publico.consultarInscripcion.getHref() })} />
-          )}
-          <DialogFooter>
-            <Button type="button" onClick={() => navigate({ to: paths.publico.consultarInscripcion.getHref() })}>
-              Consultar inscripción
             </Button>
           </DialogFooter>
         </DialogContent>

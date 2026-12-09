@@ -22,6 +22,7 @@ export const planillasAuxiliaresGruposDb: PlanillaAuxiliarGrupo[] = [
     sede_nombre: "Sede principal",
     jornada: "Mañana",
     rotulo_area: "Área",
+    es_formativo: false,
     modo_asistencia: "POR_CLASE",
     areas: [
       { pk_tasignatura: 11, nombre: "Matemáticas" },
@@ -35,6 +36,7 @@ export const planillasAuxiliaresGruposDb: PlanillaAuxiliarGrupo[] = [
     sede_nombre: "Sede principal",
     jornada: "Mañana",
     rotulo_area: "Dimensión",
+    es_formativo: true,
     modo_asistencia: "POR_CLASE",
     areas: [{ pk_tasignatura: 21, nombre: "Dimensión comunicativa" }],
     periodos: PERIODOS,
@@ -45,6 +47,7 @@ export const planillasAuxiliaresGruposDb: PlanillaAuxiliarGrupo[] = [
     sede_nombre: "Sede principal",
     jornada: "Tarde",
     rotulo_area: "Área",
+    es_formativo: false,
     modo_asistencia: "DIARIA",
     areas: [{ pk_tasignatura: 31, nombre: "Lenguaje" }],
     periodos: PERIODOS,

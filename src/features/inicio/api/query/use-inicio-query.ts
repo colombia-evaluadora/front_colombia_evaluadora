@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 
+import { completarAmpliarBitacora, completarBitacora } from "@/features/inicio/api/bitacora"
 import { inicioKeys } from "@/features/inicio/api/query-keys"
 import {
   toAmpliar,
@@ -39,10 +40,17 @@ export function useContextoInicioQuery() {
   return useQuery({ queryKey: inicioKeys.contexto, queryFn: fetchContextoInicio, staleTime: Infinity })
 }
 
-export const fetchTarjetasInicio = (filtros: FiltrosInicio) =>
-  evalCol
-    .postRows<TarjetasRow>(`${BASE_INICIO}/tarjetas`, toFiltrosBody(filtros))
-    .then((r) => toTarjetas(primera(r, "tarjetas")))
+export const fetchTarjetasInicio = async (filtros: FiltrosInicio) => {
+  const row = primera(
+    await evalCol.postRows<TarjetasRow>(`${BASE_INICIO}/tarjetas`, toFiltrosBody(filtros)),
+    "tarjetas",
+  )
+  const [atencion, indicadores] = await Promise.all([
+    completarBitacora(row.atencion, filtros.establecimiento),
+    completarBitacora(row.indicadores, filtros.establecimiento),
+  ])
+  return toTarjetas({ ...row, atencion, indicadores })
+}
 
 /**
  * `POST /inicio/tarjetas`: las dos zonas con las tarjetas visibles en el orden de la persona.
@@ -65,7 +73,10 @@ export const fetchAmpliarTarjeta = (codigo: string, filtros: FiltrosInicio, orde
       ORDEN: orden,
       DESC: desc,
     })
-    .then((r) => toAmpliar(primera(r, "ampliar")))
+    .then((r) =>
+      completarAmpliarBitacora(primera(r, "ampliar"), filtros.establecimiento, orden, desc),
+    )
+    .then(toAmpliar)
 
 /** `POST /inicio/tarjetas/:codigo/ampliar`: gráfica completa y tabla del panel Ampliar (Regla 48). */
 export function useAmpliarTarjetaQuery(

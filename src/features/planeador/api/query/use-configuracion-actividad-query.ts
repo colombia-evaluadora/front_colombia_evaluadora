@@ -203,6 +203,69 @@ export function actividadesRecuperablesQueryOptions(grupoId: number, asignaturaI
   })
 }
 
+interface ParamsRecuperacionConfig {
+  grupoId: number
+  asignaturaId: number
+  /** Nivelación de período: con él salen `candidatosNivelacion`. */
+  periodoNivelarId?: number
+  /** Refuerzo: con él sale `origen` (contexto heredado y roster). */
+  actividadRecuperarId?: number
+  /**
+   * `false` = solo lo del grupo (p. ej. `estudiantesPiar` de la Regla 50) sin calcular los
+   * candidatos de recuperación. Por defecto `true` (`RECUPERAR=S`).
+   */
+  recuperar?: boolean
+}
+
+/**
+ * Bloque 0 (recuperación) de `GET /planeador/actividades/configuracion?RECUPERAR=S`: períodos
+ * nivelables, candidatos de cada modalidad, modo de cálculo y estudiantes con PIAR. Ninguno
+ * de los candidatos llega seleccionado salvo el roster del Refuerzo (`origen.estudiantes`).
+ */
+export async function fetchRecuperacionConfig({
+  grupoId,
+  asignaturaId,
+  periodoNivelarId,
+  actividadRecuperarId,
+  recuperar = true,
+}: ParamsRecuperacionConfig): Promise<NonNullable<CamposDisponibles["recuperacion"]> | undefined> {
+  const params = new URLSearchParams({
+    GRUPO: String(grupoId),
+    ASIGNATURA: String(asignaturaId),
+    ES_SUMATIVO: "S",
+    RECUPERAR: recuperar ? "S" : "N",
+  })
+  if (periodoNivelarId != null) params.set("PERIODO_NIVELAR", String(periodoNivelarId))
+  if (actividadRecuperarId != null) params.set("ACTIVIDAD_RECUPERAR", String(actividadRecuperarId))
+  const body = await api.get(`/eval-col/planeador/actividades/configuracion?${params}`)
+  return firstRowContexto(body)?.configuracion?.campos_disponibles?.recuperacion
+}
+
+export function useRecuperacionConfigQuery(params: Partial<ParamsRecuperacionConfig>, enabled: boolean) {
+  const { grupoId, asignaturaId, periodoNivelarId, actividadRecuperarId, recuperar = true } = params
+  const listo = enabled && grupoId != null && asignaturaId != null
+  return useQuery({
+    meta: offlineMeta(TTL_OFFLINE.detalle),
+    queryKey: planeadorKeys.actividad.recuperacionConfig(
+      listo ? grupoId : "none",
+      asignaturaId,
+      periodoNivelarId,
+      actividadRecuperarId,
+      recuperar,
+    ),
+    queryFn: () =>
+      fetchRecuperacionConfig({
+        grupoId: grupoId!,
+        asignaturaId: asignaturaId!,
+        periodoNivelarId,
+        actividadRecuperarId,
+        recuperar,
+      }),
+    enabled: listo,
+    staleTime: 1000 * 30,
+  })
+}
+
 export function useActividadesRecuperablesQuery(grupoId: number | undefined, asignaturaId: number | undefined) {
   const enabled = grupoId != null && asignaturaId != null
   return useQuery({

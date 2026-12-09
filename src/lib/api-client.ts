@@ -371,6 +371,12 @@ const UNAUTHENTICATED_ENDPOINTS = [
   "/eval-col/public/service",
   "/auth/device/refresh",
   "/auth/device/wipe-ack",
+  // Segundo paso del login (QA 117): se identifica con el `desafio` del body, todavía sin sesión.
+  // Si una sesión anterior de la pestaña terminó, el bloqueo de `sessionRequestInterceptor` los
+  // cancelaba sin salir a la red («La sesión terminó»). `configurar` cubre también `/confirmar`.
+  // activar / desactivar / codigos NO van: son de la sesión abierta.
+  "/auth/segundo-factor/codigo-correo",
+  "/auth/segundo-factor/configurar",
 ]
 
 /**
@@ -422,6 +428,9 @@ const PUBLIC_ENDPOINTS = [
   "/sso-admin/activationTokenStatus",
   // Consultar inscripción pública: un 401/403 ahí no es "sesión vencida" (no hay sesión).
   "/eval-col/public/service",
+  // Segundo paso del login: un 401 es desafío vencido, no sesión vencida.
+  "/auth/segundo-factor/codigo-correo",
+  "/auth/segundo-factor/configurar",
 ]
 
 // Sondas: se llaman para *averiguar* un estado y una respuesta de error es

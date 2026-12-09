@@ -16,11 +16,16 @@ export type EstadoInscripcionPublica =
   | "UBICADO"
   | "ADMITIDA"
   | "SIN_CUPO"
+  | "EN_REDISTRIBUCION"
   | "ANULADA"
 
 export interface OpcionConsulta {
   /** pk de TINSCRIPCION_OPCION (lo usa Quedarme con esta opción). */
   id?: number
+  /** Período y grado de la opción: Editar los reenvía en el nuevo orden. */
+  periodoId?: number
+  gradoId?: number
+  establecimientoId?: number
   /** null = opción de redistribución (la propone el establecimiento, no la familia). */
   numero: number | null
   establecimiento: string
@@ -52,6 +57,11 @@ export interface InscripcionConsulta {
   opciones: OpcionConsulta[]
   /** Motivos de anulación (lista MOTIVO_ANULACION_INSCRIPCION) para Anular inscripción. */
   motivosAnulacion?: { id: number; nombre: string }[]
+  /** U.3.EST.1a: Inscrita o En lista de espera y antes del sorteo (ampliar, además, con menos de 3 opciones). */
+  puedeEditar?: boolean
+  puedeAmpliar?: boolean
+  /** U.3.UBI.3: ubicación directa que la familia aún no confirmó haber recibido. */
+  ubicacionPorAcusar?: boolean
 }
 
 /** Lista MOTIVO_ANULACION_INSCRIPCION de ejemplo (el backend la manda en la consulta). */
