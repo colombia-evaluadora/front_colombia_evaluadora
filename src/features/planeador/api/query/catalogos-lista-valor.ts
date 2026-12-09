@@ -55,6 +55,23 @@ export function useTipoAdaptacionCatalogQuery() {
   return useQuery({ ...selectCategoryQueryOptions("TIPO_ADAPTACION"), select: toTipoAdaptacionOptions })
 }
 
+// ---- APLICACION_ADAPTACION (seguimiento de adaptaciones; el back espera el pk) ----
+
+export interface AplicacionAdaptacionOption {
+  id: number
+  /** `VALOR`: coincide con `aplicacion_codigo` del seguimiento. */
+  codigo: string
+  nombre: string
+}
+
+export function toAplicacionAdaptacionOptions(rows: SelectCategoryRow[]): AplicacionAdaptacionOption[] {
+  return rows.map((row) => ({ id: row.pk_lista_valor, codigo: row.valor, nombre: row.nombre }))
+}
+
+export function useAplicacionAdaptacionCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("APLICACION_ADAPTACION"), select: toAplicacionAdaptacionOptions })
+}
+
 // ---- APLICA_A ----
 
 const APLICA_A_VALORES = ["A todo el grupo", "Estudiantes específicos"] as const

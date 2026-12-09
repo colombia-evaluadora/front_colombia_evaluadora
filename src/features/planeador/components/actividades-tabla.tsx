@@ -1,0 +1,149 @@
+"use no memo"
+
+import { useMemo, useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
+
+import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { useNotify } from "@/components/notice/notice-context"
+import { Pagination } from "@/components/pagination"
+import { paths } from "@/config/paths"
+import { useDataTable } from "@/hooks/use-data-table"
+import { useTablePagination } from "@/hooks/use-table-pagination"
+import { getErrorMessage } from "@/lib/api-client"
+
+import { useExportarActividadesJson } from "@/features/planeador/api/mutations/exportar-actividades-json"
+import {
+  ROTULO_ACTIVIDAD_FALLBACK,
+  rotuloEnMinuscula,
+} from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { primeraMayuscula } from "@/features/planeador/lib/calendario-niveles"
+import { useUnidadesTabsQuery } from "@/features/planeador/api/query/use-unidades-tabs-query"
+import type { Actividad } from "@/features/planeador/api/types/actividad"
+import { DialogDeleteActividad } from "@/features/planeador/components/dialogs/dialog-delete-actividad"
+import { DialogReplicarActividad } from "@/features/planeador/components/dialogs/dialog-replicar-actividad"
+import {
+  createActividadColumns,
+  esActividadPreescolar,
+} from "@/features/planeador/components/table/columns-actividades"
+import type { usePlaneadorActividadesTabla } from "@/features/planeador/hooks/use-planeador-actividades-tabla"
+import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
+import { downloadJson } from "@/features/planeador/lib/download-json"
+import { resolverRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
+
+interface ActividadesTablaProps {
+  tabla: ReturnType<typeof usePlaneadorActividadesTabla>
+  buscar: string | undefined
+  /** Rótulo plural de la ejecución en minúscula ("actividades"/"experiencias"). */
+  rotuloPlural: string
+  onVer: (actividad: Actividad) => void
+  onRegistrar: (actividad: Actividad) => void
+  onCalificarMultiple: (actividad: Actividad) => void
+}
+
+/** Listado de la pestaña Actividades/Experiencias (A.2.ACT.1): tabla con ⋮ por fila. */
+export function ActividadesTabla({
+  tabla,
+  buscar,
+  rotuloPlural,
+  onVer,
+  onRegistrar,
+  onCalificarMultiple,
+}: ActividadesTablaProps) {
+  const navigate = useNavigate()
+  const { notify } = useNotify()
+  const { soloLectura } = usePlaneadorSoloLectura()
+  const paginacion = useTablePagination()
+  const { data: unidadTabs } = useUnidadesTabsQuery()
+  const [replicando, setReplicando] = useState<Actividad | null>(null)
+  const [eliminando, setEliminando] = useState<Actividad | null>(null)
+
+  const exportarJson = useExportarActividadesJson({
+    mutationConfig: {
+      onSuccess: (exportadas, variables) => {
+        downloadJson(`actividad-${variables.ids?.[0]}.json`, exportadas)
+        const rotuloEjecucion = actividades.find((a) => a.id === variables.ids?.[0])?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK
+        notify(`${primeraMayuscula(rotuloEnMinuscula(rotuloEjecucion))} exportad${terminacionRotulo(rotuloEjecucion)}.`)
+      },
+      onError: (error) => notify(getErrorMessage(error), { variant: "error" }),
+    },
+  })
+
+  const { actividades } = tabla
+  const todasPreescolar = actividades.length > 0 && actividades.every(esActividadPreescolar)
+  const rotuloUnidadDe = (actividad: Actividad) => resolverRotuloUnidad(undefined, actividad.gradoId, unidadTabs)
+  const rotuloUnidad = actividades[0] ? rotuloUnidadDe(actividades[0]) : resolverRotuloUnidad(undefined, undefined, unidadTabs)
+  const anio = actividades[0]?.fechaInicio.slice(0, 4)
+
+  const columns = useMemo(
+    () =>
+      createActividadColumns({
+        rotuloArea: todasPreescolar ? "Dimensión" : "Asignatura",
+        rotuloUnidad,
+        conTipo: !todasPreescolar,
+        rotuloEjecucion: rotuloEnMinuscula(actividades[0]?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK),
+        soloLectura,
+        rotuloUnidadDe: (actividad) => `Sin ${resolverRotuloUnidad(undefined, actividad.gradoId, unidadTabs).toLowerCase()}`,
+        anioEncabezado: anio ? ` (${anio})` : "",
+        onVer,
+        onModificar: (actividad) => void navigate({ to: paths.app.planeadorActividadEditar.getHref(String(actividad.id)) }),
+        onReplicar: setReplicando,
+        onRegistrar,
+        onCalificarMultiple,
+        onExportar: (actividad) => exportarJson.mutate({ ids: [actividad.id] }),
+        onEliminar: setEliminando,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `exportarJson.mutate` es estable
+    [todasPreescolar, actividades, rotuloUnidad, soloLectura, unidadTabs, anio, onVer, onRegistrar, onCalificarMultiple, navigate],
+  )
+
+  const pageCount = Math.max(1, Math.ceil(tabla.totalCount / paginacion.pageSize))
+  const { table } = useDataTable({
+    ...paginacion,
+    columns,
+    data: actividades,
+    pageCount,
+    getRowId: (a) => String(a.id),
+    columnVisibilityStorageKey: "planeador-actividades-column-visibility",
+    initialColumnVisibility: { tipo: false, recuperacion: false, area: !soloLectura },
+  })
+
+  return (
+    <div className="flex flex-col">
+      <p className="text-muted-foreground pb-3 text-sm">
+        {tabla.totalCount} {rotuloPlural}
+      </p>
+      <DataTable
+        table={table}
+        isPending={tabla.isPending}
+        isError={tabla.isError}
+        onRetry={() => void tabla.refetch()}
+        errorMessage={tabla.error ? getErrorMessage(tabla.error) : undefined}
+        emptyMessage={buscar ? `Sin registros que coincidan con "${buscar}".` : `Aún no hay ${rotuloPlural}.`}
+        growColumnId="nombre"
+      />
+      <Pagination
+        viewOptions={<DataTableViewOptions table={table} />}
+        pageIndex={paginacion.pageIndex}
+        pageCount={pageCount}
+        canPrev={paginacion.pageIndex > 0}
+        canNext={paginacion.pageIndex + 1 < pageCount}
+        onPageChange={paginacion.goToPage}
+        totalCount={tabla.totalCount}
+        pageSize={paginacion.pageSize}
+        onPageSizeChange={paginacion.setPageSize}
+      />
+
+      {replicando && (
+        <DialogReplicarActividad actividad={replicando} open onOpenChange={(open) => !open && setReplicando(null)} />
+      )}
+      {eliminando && (
+        <DialogDeleteActividad
+          actividad={eliminando}
+          open
+          onOpenChange={(open) => !open && setEliminando(null)}
+        />
+      )}
+    </div>
+  )
+}

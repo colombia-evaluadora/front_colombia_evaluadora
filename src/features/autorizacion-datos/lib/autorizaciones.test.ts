@@ -32,9 +32,15 @@ describe("autorizaciones de datos", () => {
     expect(listarNombres(["A", "B", "C"])).toBe("A, B y C")
   })
 
+  it("usa «e» ante el sonido /i/ (U.3.EST.1d: «IE Central e IE Norte»)", () => {
+    expect(listarNombres(["IE Central", "IE Norte"])).toBe("IE Central e IE Norte")
+    expect(listarNombres(["Colegio A", "Hispano"])).toBe("Colegio A e Hispano")
+    expect(listarNombres(["Colegio A", "Hierro"])).toBe("Colegio A y Hierro")
+  })
+
   it("arma el mensaje solo con los recién autorizados", () => {
     expect(mensajeAutorizados([a(1, true), a(2, false), a(3, false)], [a(1, true), a(2, true), a(3, true)], [2, 3])).toBe(
-      "Quedaron autorizados: IE 2 y IE 3.",
+      "Quedaron autorizados: IE 2 e IE 3.",
     )
   })
 

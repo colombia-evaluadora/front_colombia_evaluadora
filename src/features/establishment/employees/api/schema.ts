@@ -94,8 +94,8 @@ export function buildFuncionarioFormSchema(locks: { identityLocked: boolean; con
         if (values.email.trim() && values.email.trim().length < 8) {
           ctx.addIssue({ code: "custom", path: ["email"], message: minLength(8, "El correo electrónico") })
         }
-        if (values.email.trim().length > 200) {
-          ctx.addIssue({ code: "custom", path: ["email"], message: maxLength(200, "El correo electrónico") })
+        if (values.email.trim().length > 254) {
+          ctx.addIssue({ code: "custom", path: ["email"], message: maxLength(254, "El correo electrónico") })
         }
       }
       validarFormatoPersona(

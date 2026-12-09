@@ -14,11 +14,9 @@ export interface Categoria {
   esSistema: boolean
   /** pk del valor predeterminado, o null. */
   predeterminado: number | null
-  // --- Pendientes de backend (S.1.VAL.LST.1, S.1.LIS.LST.1/3): hoy solo los trae el mock.
-  // Sin ellos la vista no muestra «Usada en», no bloquea el menú de la lista y no agrega
-  // la columna de la marca; el back sigue validando inactivar/eliminar con su 409.
-  /** Módulos y secciones que consumen la lista, para el «Usada en: …». */
+  /** Dónde se usa la lista (Anexo A), para el «Usada en: …». Vacío si no está en el anexo. */
   usadaEn?: string[]
+  // Pendientes de backend: hoy solo los trae el mock; el back valida inactivar/eliminar con su 409.
   /** Campos del sistema que la usan: con alguno, la lista no se inactiva ni se elimina. */
   camposQueUsan?: string[]
   /** Marca propia de algunas listas: agrega una columna y un campo al valor. */

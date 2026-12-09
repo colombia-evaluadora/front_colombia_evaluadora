@@ -92,7 +92,7 @@ Detalle (api-client, evalCol, apiPath, envelope, auth, helpers, variables de ent
 
 ## 6. Features (dominio y particularidades)
 
-Una regla por feature, que se carga al tocar sus ficheros: `.claude/rules/feature-{coverage,establishment,academic-management,planeador,administration,auth,otros,gestion-estudiantil}.md`. Mapa estructural de cualquiera: `pnpm fe map <área/feature>`. `establishment/academic-period` es proveedor de casi todos los demás (sedes, grados, jornadas, catálogos); planeador ↔ asistencia se invocan en ambos sentidos.
+Una regla por feature, que se carga al tocar sus ficheros: `.claude/rules/feature-{coverage,establishment,academic-management,planeador,administration,auth,otros,gestion-estudiantil,inicio}.md`. Mapa estructural de cualquiera: `pnpm fe map <área/feature>`. `establishment/academic-period` es proveedor de casi todos los demás (sedes, grados, jornadas, catálogos); planeador ↔ asistencia se invocan en ambos sentidos.
 
 ---
 
