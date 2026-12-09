@@ -20,11 +20,22 @@ export interface ColumnaCriterio {
   id: string
   titulo: string
   maximo: string | null
+  /** Clave de su nota dentro de `NotaCriterio[]`. */
+  criterioId: number
+  /** Texto del valor capturado, para decir qué cambia en una corrección. */
+  etiquetaValor: (nota: NotaCriterio | undefined) => string
   render: (notas: NotaCriterio[], onChange: (next: NotaCriterio[]) => void, disabled: boolean) => ReactNode
 }
 
 function formatoMax(valor: number): string {
   return valor.toFixed(1).replace(".", ",")
+}
+
+function etiquetaNivelNota(niveles: InstrumentoNivel[], nota: NotaCriterio | undefined): string {
+  if (!nota) return "Sin valor"
+  const nivel = niveles.find((n) => n.pk === nota.nivelId)
+  if (nivel) return `${nivel.etiqueta || nivel.descripcion} · ${nivel.ponderacion}`
+  return nota.valor != null ? String(nota.valor) : "Sin valor"
 }
 
 function maximoNiveles(niveles: InstrumentoNivel[] | null | undefined): string | null {
@@ -41,6 +52,8 @@ export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefi
       id: `rubrica-${c.pk}`,
       titulo: c.nombre,
       maximo: maximoNiveles(c.niveles),
+      criterioId: c.pk,
+      etiquetaValor: (nota) => etiquetaNivelNota(c.niveles, nota),
       render: (notas, onChange, disabled) => (
         <SelectorNivel
           niveles={c.niveles}
@@ -57,6 +70,8 @@ export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefi
       id: `cotejo-${item.pk}`,
       titulo: item.descripcion,
       maximo: null,
+      criterioId: item.pk,
+      etiquetaValor: (nota) => (nota ? "Cumple" : "No cumple"),
       render: (notas, onChange, disabled) => (
         <label className="flex items-center justify-center gap-1.5 text-xs">
           <Checkbox
@@ -77,6 +92,9 @@ export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefi
       id: `escala-${index}`,
       titulo: c.nombre || "Valoración",
       maximo: cualitativa ? maximoNiveles(c.niveles) : c.valorMax != null ? formatoMax(c.valorMax) : null,
+      criterioId: index,
+      etiquetaValor: (nota) =>
+        cualitativa ? etiquetaNivelNota(c.niveles, nota) : nota?.valor != null ? String(nota.valor) : "Sin valor",
       render: (notas, onChange, disabled) =>
         cualitativa ? (
           <SelectorNivel
@@ -104,6 +122,8 @@ export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefi
       id: "otro",
       titulo: "Valoración",
       maximo: "100",
+      criterioId: 0,
+      etiquetaValor: (nota) => (nota?.valor != null ? `${nota.valor} %` : "Sin valor"),
       render: (notas, onChange, disabled) => (
         <CampoValorNumerico
           label="Porcentaje"

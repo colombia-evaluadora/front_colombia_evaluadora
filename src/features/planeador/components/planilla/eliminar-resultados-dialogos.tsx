@@ -17,16 +17,18 @@ interface EliminarResultadosDialogosProps {
   periodoCerrado: boolean
   /** «% · nota» actual del estudiante a eliminar. */
   valorActual: (estudianteId: number) => string
+  /** «Criterio (valor), …, % · nota» de lo que se borra. */
+  detalleActual: (estudianteId: number) => string
 }
 
 /** ELI.1 a ELI.5: el modal depende de si el periodo es calificable y de lo que responda el backend. */
-export function EliminarResultadosDialogos({ eliminar, actividad, resumen, cantidad, periodoCerrado, valorActual }: EliminarResultadosDialogosProps) {
+export function EliminarResultadosDialogos({ eliminar, actividad, resumen, cantidad, periodoCerrado, valorActual, detalleActual }: EliminarResultadosDialogosProps) {
   const { objetivo, bloqueo, pendiente } = eliminar
   const uno = objetivo?.tipo === "uno" ? objetivo.estudiante : null
   const todos = objetivo?.tipo === "todos"
   const nombre = uno ? `${uno.nombres} ${uno.apellidos}`.trim() : ""
   const valor = uno ? valorActual(uno.id) : ""
-  const periodo = resumen?.periodoNombre ?? "El periodo"
+  const periodo = `El ${resumen?.periodoNombre ?? "periodo"}`
 
   return (
     <>
@@ -35,7 +37,7 @@ export function EliminarResultadosDialogos({ eliminar, actividad, resumen, canti
         pendiente={pendiente}
         estudiante={nombre}
         ejecucion={actividad.nombre}
-        valores={valor}
+        valores={uno ? detalleActual(uno.id) : ""}
         onConfirmar={() => eliminar.confirmar()}
         onCancelar={eliminar.cancelar}
       />
@@ -57,7 +59,7 @@ export function EliminarResultadosDialogos({ eliminar, actividad, resumen, canti
             {periodo} ya está No calificable.{" "}
             {uno
               ? `La eliminación del resultado de ${nombre} (${valor} → Sin resultado) necesita`
-              : `La eliminación de los resultados de ${cantidad} ${cantidad === 1 ? "estudiante" : "estudiantes"} (valores actuales → Sin resultado) necesita`}{" "}
+              : `La eliminación de los resultados de ${cantidad} ${cantidad === 1 ? "estudiante" : "estudiantes"} en ${actividad.nombre} (valores actuales → Sin resultado) necesita`}{" "}
             la aprobación del Supervisor de sede. Mientras tanto, {uno ? "sigue vigente el valor anterior" : "siguen vigentes los valores anteriores"}.
           </p>
         }

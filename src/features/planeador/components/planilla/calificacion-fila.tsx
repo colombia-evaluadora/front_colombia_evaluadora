@@ -1,12 +1,11 @@
 import { Badge } from "@/components/ui/badge"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { AccessibilityIcon, ArrowSquareOutIcon, LockIcon, TrashIcon } from "@/components/ui/icons"
-import { Button } from "@/components/ui/button"
+import { ChatTextIcon, LockIcon, TrashIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { useOfflineWritable } from "@/lib/offline/outbox/hooks"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
-import { useArchivoViewUrl } from "@/features/files/api/query/use-archivo-view-url"
+import { BotonAdaptacion } from "@/features/planeador/components/planilla/dialog-adaptacion-estudiante"
+import { abreviarEstadoMatricula } from "@/features/planeador/lib/estado-matricula"
 
 import type { AsistenciaActividadInput } from "@/features/planeador/api/mutations/use-asistencia-actividad"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
@@ -30,6 +29,9 @@ interface CalificacionFilaProps {
   actividadSinComenzar: boolean
   periodoCerrado: boolean
   onEliminar: (estudiante: CalificacionEstudiante) => void
+  tieneEspacio: boolean
+  onVerAdaptacion: (estudiante: CalificacionEstudiante) => void
+  onVerParticipaciones: (estudiante: CalificacionEstudiante) => void
   /** Pendientes de calificar de la actividad: destinos de «Duplicar en…». */
   destinosDuplicar: DestinoDuplicado[]
 }
@@ -44,6 +46,9 @@ export function CalificacionFila({
   actividadSinComenzar,
   periodoCerrado,
   onEliminar,
+  tieneEspacio,
+  onVerAdaptacion,
+  onVerParticipaciones,
   destinosDuplicar,
 }: CalificacionFilaProps) {
   const soloEnLinea = useOfflineWritable()
@@ -66,7 +71,7 @@ export function CalificacionFila({
       ? { etiqueta: "No asistido", color: "neutral" as const }
       : estudiante.registrado || tieneResultado
         ? { etiqueta: "Registrado", color: "success" as const }
-        : { etiqueta: "Pendiente de calificar", color: "warning" as const }
+        : { etiqueta: "Pendiente de registro", color: "warning" as const }
   const eliminable = estudiante.puedeEliminar === true || estudiante.esOrigenRefuerzo === true
   const puedeEliminar = cursando && eliminable
   const motivoEliminar = !cursando
@@ -81,24 +86,18 @@ export function CalificacionFila({
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className={cn("truncate", !cursando && "text-muted-foreground")}>{nombreCompleto}</span>
           {estudiante.tieneAdaptacion && (
-            <Tooltip>
-              <TooltipTrigger render={<span className="text-primary inline-flex" />}>
-                <AccessibilityIcon className="size-4" aria-label="Adaptación activa" />
-              </TooltipTrigger>
-              <TooltipContent>Adaptación activa</TooltipContent>
-            </Tooltip>
-          )}
-          {estudiante.tieneAdaptacion && estudiante.adaptacionInstrumento != null && (
-            <VersionModificadaButton instrumento={estudiante.adaptacionInstrumento} />
+            <BotonAdaptacion estudiante={nombreCompleto} actividad={actividad.nombre} onClick={() => onVerAdaptacion(estudiante)} />
           )}
           {!cursando && (
             <>
               {estudiante.estadoMatricula && (
-                <Badge variant="soft" color="neutral">
-                  {estudiante.estadoMatricula}
+                <Badge variant="soft" color="neutral" title={estudiante.estadoMatricula} aria-label={estudiante.estadoMatricula}>
+                  {abreviarEstadoMatricula(estudiante.estadoMatricula)}
                 </Badge>
               )}
-              <LockIcon className="text-muted-foreground size-4" aria-label="Solo lectura" />
+              <span title="Solo lectura" className="inline-flex">
+                <LockIcon className="text-muted-foreground size-4" aria-label="Solo lectura" />
+              </span>
             </>
           )}
         </div>
@@ -178,11 +177,21 @@ export function CalificacionFila({
         </div>
       </td>
       <td className="w-12 px-2 py-1.5 align-middle">
-        {cursando && (
+        {(cursando || tieneEspacio) && (
           <AccionesFila
             modo="menu"
             etiqueta={`Más acciones de ${nombreCompleto}`}
             acciones={[
+              ...(tieneEspacio
+                ? [
+                    {
+                      id: "participaciones",
+                      label: "Ver participaciones",
+                      icon: <ChatTextIcon />,
+                      onSelect: () => onVerParticipaciones(estudiante),
+                    },
+                  ]
+                : []),
               {
                 id: "eliminar",
                 label: "Eliminar resultado",
@@ -197,33 +206,5 @@ export function CalificacionFila({
         )}
       </td>
     </tr>
-  )
-}
-
-/** Abre la versión modificada del instrumento (enlace o archivo) de la adaptación del estudiante. */
-function VersionModificadaButton({ instrumento }: { instrumento: unknown }) {
-  const { url, fkTarchivo, archivos } = instrumento as { url?: string | null; fkTarchivo?: number | null; archivos?: number[] }
-  const archivoId = fkTarchivo ?? archivos?.[0] ?? null
-  const { data: archivoUrl } = useArchivoViewUrl(url ? null : archivoId)
-  const destino = url || archivoUrl
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            color="neutral"
-            size="icon-sm"
-            aria-label="Ver versión modificada del instrumento"
-            disabled={!destino}
-            onClick={() => destino && window.open(destino, "_blank", "noopener,noreferrer")}
-          />
-        }
-      >
-        <ArrowSquareOutIcon />
-      </TooltipTrigger>
-      <TooltipContent>Ver versión modificada del instrumento</TooltipContent>
-    </Tooltip>
   )
 }

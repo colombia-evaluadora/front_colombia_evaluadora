@@ -6,7 +6,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
-import { AccessibilityIcon, CheckIcon, LockIcon, TrashIcon } from "@/components/ui/icons"
+import { AccessibilityIcon, ChatTextIcon, CheckIcon, LockIcon, TrashIcon } from "@/components/ui/icons"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -21,7 +21,15 @@ import type { Actividad } from "@/features/planeador/api/types/actividad"
 import type { CalificacionEstudiante, NotaCriterio } from "@/features/planeador/api/types/calificacion"
 import { bloqueoCalificar, tieneResultadoReal } from "@/features/planeador/api/types/calificacion"
 import { buildCalificarCeldaInput } from "@/features/planeador/components/planilla/celda-nota-popover"
-import { APROBACION, valorActualEstudiante } from "@/features/planeador/components/planilla/resultado-estudiante"
+import { BotonAdaptacion } from "@/features/planeador/components/planilla/dialog-adaptacion-estudiante"
+import {
+  APROBACION,
+  describirCambioCriterio,
+  etiquetaEstadoResultado,
+  valorActualEstudiante,
+} from "@/features/planeador/components/planilla/resultado-estudiante"
+import { abreviarEstadoMatricula } from "@/features/planeador/lib/estado-matricula"
+import { formatoNotaUnDecimal } from "@/features/planeador/lib/formato-resultados"
 import { CeldaEstadoResultado, type EstadoEscribible } from "@/features/planeador/components/planilla/celda-estado-resultado"
 import { columnasDeInstrumento } from "@/features/planeador/components/planilla/celdas-criterio"
 import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
@@ -32,7 +40,11 @@ interface PlanillaCriteriosProps {
   estudiantes: CalificacionEstudiante[]
   periodoCerrado: boolean
   esRecuperacion: boolean
+  periodoNombre: string | null
+  tieneEspacio: boolean
   onEliminar: (estudiante: CalificacionEstudiante) => void
+  onVerAdaptacion: (estudiante: CalificacionEstudiante) => void
+  onVerParticipaciones: (estudiante: CalificacionEstudiante) => void
   onGuardado: () => void
 }
 
@@ -41,7 +53,8 @@ type Correccion =
   | { tipo: "estado"; estudianteId: number; estado: EstadoEscribible }
 
 const MOTIVO_SIN_CONFIGURAR = "El instrumento de esta actividad no está configurado."
-const nombreDe =(e: CalificacionEstudiante) => `${e.nombres} ${e.apellidos}`.trim()
+const nombreDe = (e: CalificacionEstudiante) => `${e.nombres} ${e.apellidos}`.trim()
+const esSoloLectura = (e: CalificacionEstudiante) => e.cursando === false || e.homologada === true || e.pendienteNivelacion === true
 
 export function PlanillaCriterios(props: PlanillaCriteriosProps) {
   return (
@@ -51,7 +64,18 @@ export function PlanillaCriterios(props: PlanillaCriteriosProps) {
   )
 }
 
-function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEliminar, onGuardado }: PlanillaCriteriosProps) {
+function Planilla({
+  actividad,
+  estudiantes,
+  periodoCerrado,
+  esRecuperacion,
+  periodoNombre,
+  tieneEspacio,
+  onEliminar,
+  onVerAdaptacion,
+  onVerParticipaciones,
+  onGuardado,
+}: PlanillaCriteriosProps) {
   const { notify } = useNotify()
   const enLinea = useOnlineOnly()
   const filtros = useTablePagination()
@@ -136,14 +160,16 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
       accessorFn: nombreDe,
       header: "Estudiante",
       meta: { label: "Estudiante" },
-      cell: ({ row }) => <CeldaNombre estudiante={row.original} recuperacion={esRecuperacion} />,
+      cell: ({ row }) => (
+        <CeldaNombre estudiante={row.original} actividad={actividad.nombre} onVerAdaptacion={onVerAdaptacion} />
+      ),
     },
     ...(esRecuperacion
       ? [
           {
             id: "nota-original",
             accessorFn: (e: CalificacionEstudiante) => e.notaOriginal ?? "",
-            header: "Nota original",
+            header: "N. orig.",
             meta: { label: "Nota original" },
             cell: ({ row }: { row: { original: CalificacionEstudiante } }) => (
               <span className="block text-center tabular-nums">
@@ -154,7 +180,7 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
         ]
       : []),
     ...columnasInstrumento.map(
-      (c): ColumnDef<CalificacionEstudiante> => ({
+      (c, indice): ColumnDef<CalificacionEstudiante> => ({
         id: c.id,
         accessorFn: () => "",
         meta: { label: c.titulo },
@@ -166,6 +192,9 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
         ),
         cell: ({ row }) => {
           const e = row.original
+          if (e.homologada || e.pendienteNivelacion) {
+            return indice === 0 ? <ResultadoNoCapturable estudiante={e} /> : null
+          }
           const motivo = sinConfigurar
             ? MOTIVO_SIN_CONFIGURAR
             : e.cursando === false
@@ -191,10 +220,11 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
       meta: { label: "Total" },
       cell: ({ row }) => {
         const e = row.original
+        if (e.homologada || e.pendienteNivelacion) return null
         const texto = valorActualEstudiante(e, actividad)
         return (
           <span className="flex items-center justify-end gap-1.5">
-            {texto ? <span className="font-semibold">{texto}</span> : e.estadoResultado === "PENDIENTE" || !e.registrado ? (
+            {texto ? <span className="font-semibold whitespace-nowrap">{texto}</span> : e.estadoResultado === "PENDIENTE" || !e.registrado ? (
               <Badge variant="soft" color="warning">
                 Pendiente de calificar
               </Badge>
@@ -206,7 +236,7 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
                 Tope de recuperación
               </Badge>
             )}
-            {(e.puedeEliminar || e.esOrigenRefuerzo) && e.cursando !== false && (
+            {(e.puedeEliminar || e.esOrigenRefuerzo) && !esSoloLectura(e) && (
               <AccionesFila
                 etiqueta={`Eliminar resultado de ${nombreDe(e)}`}
                 acciones={[
@@ -233,6 +263,7 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
       meta: { label: "Estado del resultado" },
       cell: ({ row }) => {
         const e = row.original
+        if (e.homologada || e.pendienteNivelacion) return null
         const conNota = tieneResultadoReal(e)
         return (
           <CeldaEstadoResultado
@@ -244,16 +275,37 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
         )
       },
     },
+    ...(esRecuperacion
+      ? [
+          {
+            id: "aprobacion",
+            accessorFn: (e: CalificacionEstudiante) => e.estadoAprobacion ?? "",
+            header: "Aprobación",
+            meta: { label: "Aprobación" },
+            cell: ({ row }: { row: { original: CalificacionEstudiante } }) => <CeldaAprobacion estudiante={row.original} />,
+          } satisfies ColumnDef<CalificacionEstudiante>,
+        ]
+      : []),
     {
       id: "actions",
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => {
         const e = row.original
-        const habilitada = (e.puedeEliminar === true || e.esOrigenRefuerzo === true) && e.cursando !== false
+        const habilitada = (e.puedeEliminar === true || e.esOrigenRefuerzo === true) && !esSoloLectura(e)
         return (
           <AccionesFila
             etiqueta={`Acciones de ${nombreDe(e)}`}
             acciones={[
+              ...(tieneEspacio
+                ? [
+                    {
+                      id: "participaciones",
+                      label: "Ver participaciones",
+                      icon: <ChatTextIcon />,
+                      onSelect: () => onVerParticipaciones(e),
+                    },
+                  ]
+                : []),
               {
                 id: "eliminar",
                 label: "Eliminar resultado",
@@ -280,6 +332,15 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
 
   const objetivo = correccion ? porId(correccion.estudianteId) : undefined
   const hayAdaptaciones = estudiantes.some((e) => e.tieneAdaptacion)
+
+  function descripcionCorreccion(): string {
+    if (!correccion || !objetivo) return ""
+    if (correccion.tipo === "estado") {
+      return `en el estado del resultado (${etiquetaEstadoResultado(objetivo.estadoResultado)} → ${etiquetaEstadoResultado(correccion.estado)})`
+    }
+    const cambio = describirCambioCriterio(columnasInstrumento, objetivo.notas, correccion.notas)
+    return cambio ? `en ${cambio.criterio} (${cambio.anterior} → ${cambio.nuevo})` : ""
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -326,8 +387,9 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
         enviando={calificar.isPending || estado.isPending}
         descripcion={
           <p>
-            El periodo ya está No calificable. La corrección de {objetivo ? nombreDe(objetivo) : ""} necesita la
-            aprobación del Supervisor de sede. Mientras tanto, sigue vigente el valor anterior.
+            El {periodoNombre ?? "periodo"} ya está No calificable. La corrección de {objetivo ? nombreDe(objetivo) : ""}{" "}
+            {descripcionCorreccion()} necesita la aprobación del Supervisor de sede. Mientras tanto, sigue vigente el valor
+            anterior.
           </p>
         }
         onEnviar={(motivo) => {
@@ -354,42 +416,80 @@ function valor(e: CalificacionEstudiante): number {
   return e.calificacion ?? -1
 }
 
-function CeldaNombre({ estudiante, recuperacion }: { estudiante: CalificacionEstudiante; recuperacion: boolean }) {
+interface CeldaNombreProps {
+  estudiante: CalificacionEstudiante
+  actividad: string
+  onVerAdaptacion: (estudiante: CalificacionEstudiante) => void
+}
+
+function CeldaNombre({ estudiante, actividad, onVerAdaptacion }: CeldaNombreProps) {
   const cursando = estudiante.cursando !== false
-  const aprobacion = recuperacion && estudiante.registrado && estudiante.estadoAprobacion ? APROBACION[estudiante.estadoAprobacion] : null
+  const abreviatura = abreviarEstadoMatricula(estudiante.estadoMatricula)
+  const textoEstado = estudiante.estadoMatricula ? `${estudiante.estadoMatricula}: solo lectura` : "Solo lectura"
   return (
-    <div className="flex flex-col items-start gap-1 whitespace-normal">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className={cursando ? "font-medium" : "text-muted-foreground font-medium"}>{nombreDe(estudiante)}</span>
-        {estudiante.tieneAdaptacion && <AccessibilityIcon className="text-primary size-4" aria-label="Adaptación activa" />}
-        {!cursando && (
+    <div className="flex flex-wrap items-center gap-1.5 whitespace-normal">
+      <span className={cursando ? "font-medium" : "text-muted-foreground font-medium"}>{nombreDe(estudiante)}</span>
+      {estudiante.tieneAdaptacion && (
+        <BotonAdaptacion estudiante={nombreDe(estudiante)} actividad={actividad} onClick={() => onVerAdaptacion(estudiante)} />
+      )}
+      {!cursando && (
+        <>
+          {abreviatura && (
+            <Badge variant="soft" color="neutral" title={estudiante.estadoMatricula ?? undefined} aria-label={estudiante.estadoMatricula ?? undefined}>
+              {abreviatura}
+            </Badge>
+          )}
+          <span title={textoEstado} className="inline-flex">
+            <LockIcon className="text-muted-foreground size-4" aria-label={textoEstado} />
+          </span>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** REG.10: la fila no se captura; ocupa las celdas de criterio con la marca y el dato que explica por qué. */
+function ResultadoNoCapturable({ estudiante }: { estudiante: CalificacionEstudiante }) {
+  const detalle = estudiante.homologadaDetalle
+  return (
+    <div className="relative h-6">
+      <div className="absolute inset-y-0 left-0 flex items-center gap-2 whitespace-nowrap">
+        {estudiante.homologada ? (
           <>
-            {estudiante.estadoMatricula && (
-              <Badge variant="soft" color="neutral">
-                {estudiante.estadoMatricula}
-              </Badge>
+            <Badge variant="soft" color="info">
+              Homologada
+            </Badge>
+            {detalle && (
+              <span className="text-muted-foreground text-sm">
+                grupo {detalle.grupo ?? "—"} · definitiva del {detalle.periodo ?? "periodo"}:{" "}
+                {detalle.nota != null ? formatoNotaUnDecimal(detalle.nota) : "—"}
+              </span>
             )}
             <LockIcon className="text-muted-foreground size-4" aria-label="Solo lectura" />
           </>
-        )}
-        {estudiante.homologada && (
-          <Badge variant="soft" color="info">
-            Homologada
-          </Badge>
-        )}
-        {estudiante.pendienteNivelacion && (
+        ) : (
           <Badge variant="soft" color="warning">
-            Pendiente por nivelación
+            Pendiente por nivelación{estudiante.periodoNombre ? ` — ${estudiante.periodoNombre}` : ""}
           </Badge>
         )}
       </div>
-      {aprobacion && (
-        <Badge variant="soft" color={aprobacion.color}>
-          {aprobacion.etiqueta}
-        </Badge>
-      )}
-      {estudiante.estadoAprobacion === "RECHAZADO" && estudiante.motivoRechazo && (
-        <span className="text-muted-foreground text-xs">Motivo: {estudiante.motivoRechazo}</span>
+    </div>
+  )
+}
+
+/** Estado de la nota de recuperación; — mientras no haya nota que enviar. */
+function CeldaAprobacion({ estudiante }: { estudiante: CalificacionEstudiante }) {
+  const estado = estudiante.estadoAprobacion
+  const conNota = estudiante.estadoResultado === "CALIFICADO" && estudiante.registrado === true
+  if (!estado || !conNota) return <span className="text-muted-foreground">—</span>
+  const aprobacion = APROBACION[estado]
+  return (
+    <div className="flex flex-col items-start gap-1 whitespace-normal">
+      <Badge variant="soft" color={aprobacion.color}>
+        {aprobacion.etiqueta}
+      </Badge>
+      {estado === "RECHAZADO" && estudiante.motivoRechazo && (
+        <span className="text-muted-foreground text-xs [overflow-wrap:anywhere]">Motivo: {estudiante.motivoRechazo}</span>
       )}
     </div>
   )

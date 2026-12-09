@@ -49,7 +49,7 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
       onSuccess: (result) => {
         setEnviando(false)
         notify(
-          `${result.enviadas} ${result.enviadas === 1 ? "nota enviada" : "notas enviadas"} a aprobación del Supervisor de sede.`,
+          `${result.enviadas} ${result.enviadas === 1 ? "nota enviada" : "notas enviadas"} a aprobación.`,
         )
       },
       onError: (error) => {
@@ -82,8 +82,8 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
       )}
       {resumen?.esRecuperacion && resumen.requiereAprobacion && (
         <Aviso icono={<InfoIcon className="size-5 shrink-0" />}>
-          Esta recuperación necesita la aprobación del Supervisor de sede porque {periodo} ya está No calificable. Las
-          notas no se aplican a la unidad temática ni a la nota final hasta que se aprueben.
+          Esta recuperación necesita la aprobación del Supervisor de sede. Las notas no se aplican a la unidad temática
+          ni a la nota final hasta que se aprueben.
         </Aviso>
       )}
       {resumen && (
@@ -164,7 +164,7 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
         open={enviando}
         enviando={enviar.isPending}
         cantidad={resumen?.sinEnviar ?? 0}
-        ejecucion={actividad.nombre}
+        ejecucion={`Refuerzo: ${actividad.nombre}`}
         onEnviar={() => enviar.mutate(actividad.id)}
         onCancelar={() => setEnviando(false)}
       />

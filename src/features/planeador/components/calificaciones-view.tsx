@@ -19,7 +19,16 @@ import { CalificacionFila } from "@/features/planeador/components/planilla/calif
 import { PlanillaCriterios } from "@/features/planeador/components/planilla/planilla-criterios"
 import { CalificacionesCabecera } from "@/features/planeador/components/planilla/calificaciones-cabecera"
 import { EliminarResultadosDialogos } from "@/features/planeador/components/planilla/eliminar-resultados-dialogos"
-import { valorActualEstudiante } from "@/features/planeador/components/planilla/resultado-estudiante"
+import { columnasDeInstrumento } from "@/features/planeador/components/planilla/celdas-criterio"
+import { DialogAdaptacionEstudiante } from "@/features/planeador/components/planilla/dialog-adaptacion-estudiante"
+import { SheetParticipacionesEstudiante } from "@/features/planeador/components/planilla/sheet-participaciones-estudiante"
+import {
+  detalleCapturado,
+  etiquetaEstadoResultado,
+  valorActualEstudiante,
+} from "@/features/planeador/components/planilla/resultado-estudiante"
+import { useInstrumentoActividadQuery } from "@/features/planeador/api/query/use-instrumento-actividad-query"
+import type { CalificacionEstudiante } from "@/features/planeador/api/types/calificacion"
 import { esActividadFormativa } from "@/features/planeador/lib/actividad-formativa"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import { useEliminarResultados } from "@/features/planeador/hooks/use-eliminar-resultados"
@@ -38,6 +47,9 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
   const formativa = esActividadFormativa(actividad)
   const actividadSinComenzar = actividad.fechaInicio > todayDateOnly()
   const [guardandoId, setGuardandoId] = useState<number | null>(null)
+  const [adaptacionDe, setAdaptacionDe] = useState<CalificacionEstudiante | null>(null)
+  const [participacionesDe, setParticipacionesDe] = useState<CalificacionEstudiante | null>(null)
+  const { data: instrumento } = useInstrumentoActividadQuery(formativa ? undefined : actividad.id)
   const marcarAsistencia = useAsistenciaActividadMutation()
   const invalidarCalificaciones = () =>
     queryClient.invalidateQueries({ queryKey: planeadorKeys.actividad.calificaciones(actividad.id) })
@@ -46,6 +58,7 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
   const noCalificablePorFecha = usePeriodoCerrado(actividad.fechaCierre || actividad.fechaInicio)
   const periodoCerrado = resumen ? !resumen.periodoCalificable : noCalificablePorFecha
   const esRecuperacion = resumen?.esRecuperacion === true
+  const tieneEspacio = resumen?.tieneEspacio === true
   const eliminar = useEliminarResultados(actividad.id)
   const hayAdaptaciones = calificaciones.some((c) => c.tieneAdaptacion)
   const conResultado = calificaciones.filter((c) => c.registrado === true && c.cursando !== false)
@@ -112,7 +125,11 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
           estudiantes={calificaciones}
           periodoCerrado={periodoCerrado}
           esRecuperacion={esRecuperacion}
+          periodoNombre={resumen?.periodoNombre ?? null}
+          tieneEspacio={tieneEspacio}
           onEliminar={(e) => eliminar.pedir({ tipo: "uno", estudiante: e })}
+          onVerAdaptacion={setAdaptacionDe}
+          onVerParticipaciones={setParticipacionesDe}
           onGuardado={invalidarCalificaciones}
         />
       ) : (
@@ -146,6 +163,9 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
                   periodoCerrado={periodoCerrado}
                   destinosDuplicar={destinosDuplicar}
                   onEliminar={(e) => eliminar.pedir({ tipo: "uno", estudiante: e })}
+                  tieneEspacio={tieneEspacio}
+                  onVerAdaptacion={setAdaptacionDe}
+                  onVerParticipaciones={setParticipacionesDe}
                 />
               ))}
             </tbody>
@@ -166,8 +186,29 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
         periodoCerrado={periodoCerrado}
         valorActual={(id) => {
           const e = calificaciones.find((c) => c.id === id)
-          return e ? valorActualEstudiante(e, actividad) : ""
+          return e ? valorActualEstudiante(e, actividad) || etiquetaEstadoResultado(e.estadoResultado) : ""
         }}
+        detalleActual={(id) => {
+          const e = calificaciones.find((c) => c.id === id)
+          if (!e) return ""
+          const total = valorActualEstudiante(e, actividad) || etiquetaEstadoResultado(e.estadoResultado)
+          return [detalleCapturado(columnasDeInstrumento(instrumento), e.notas), total].filter(Boolean).join(", ")
+        }}
+      />
+      <DialogAdaptacionEstudiante
+        open={adaptacionDe != null}
+        estudiante={adaptacionDe ? `${adaptacionDe.nombres} ${adaptacionDe.apellidos}`.trim() : ""}
+        actividad={actividad.nombre}
+        adaptaciones={adaptacionDe?.adaptaciones ?? []}
+        onCerrar={() => setAdaptacionDe(null)}
+      />
+      <SheetParticipacionesEstudiante
+        estudiante={
+          participacionesDe
+            ? { id: participacionesDe.id, nombre: `${participacionesDe.nombres} ${participacionesDe.apellidos}`.trim() }
+            : null
+        }
+        onCerrar={() => setParticipacionesDe(null)}
       />
     </div>
   )
