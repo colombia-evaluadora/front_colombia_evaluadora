@@ -26,6 +26,14 @@ import {
 import { paths } from "@/config/paths"
 import { FormDisabledProvider, isFieldInvalid, useAppForm } from "@/lib/forms"
 import { fileTooLarge, maxLength, required } from "@/lib/forms/messages"
+import { DialogoNuevaVersion } from "@/features/comunicaciones/procesos/components/dialogo-nueva-version"
+import {
+  compararEleccion,
+  compararProceso,
+  cuerpoDesdeEleccion,
+  eleccionesEnDecision,
+} from "@/features/comunicaciones/procesos/lib/comparar-version"
+import type { CambioVersion, CuerpoEleccion } from "@/features/comunicaciones/procesos/lib/comparar-version"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoEliminarEleccion } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -43,6 +51,7 @@ import {
   fetchProceso,
   procesosKeys,
   useGuardarProceso,
+  useNuevaVersionEleccion,
   POBLACION_LABEL,
   aIso,
   aLocal,
@@ -146,16 +155,13 @@ const fechasSchema = z.record(z.enum(ETAPAS_CRONOGRAMA), z.string()).superRefine
   }
 })
 
-function procesoSchema({ publicado, conReglamento, nuevo }: { publicado: boolean; conReglamento: boolean; nuevo: boolean }) {
+function procesoSchema({ conReglamento, nuevo }: { conReglamento: boolean; nuevo: boolean }) {
   return z.object({
     nombre: z.string().trim().min(1, required("El nombre")).max(150, maxLength(150, "El nombre")),
     objeto: z.string().trim().min(1, required("El objeto")).max(500, maxLength(500, "El objeto")),
     establecimiento: z.string(),
     // Al crear se elige (0 = sin elegir); al modificar no cambia y se muestra en solo lectura.
     establecimientoId: nuevo ? z.number().int().positive(required("El establecimiento")) : z.number(),
-    motivo: publicado
-      ? z.string().trim().min(1, required("El motivo del cambio")).max(500, maxLength(500, "El motivo"))
-      : z.string(),
     reglamento: z
       .instanceof(File)
       .nullable()
@@ -165,11 +171,14 @@ function procesoSchema({ publicado, conReglamento, nuevo }: { publicado: boolean
   })
 }
 
+type ValoresProceso = z.infer<ReturnType<typeof procesoSchema>>
+
 /**
  * M.4.PRO.1 (Guía 9.2). Establecimiento (al crear, entre los que administra), reglamento (archivo,
  * obligatorio), soportes (hasta 5), cronograma por etapa y las elecciones del proceso. Publicado, la
- * convocatoria queda en solo lectura hasta «Crear nueva versión de la convocatoria»: ese modo pide motivo
- * y el servidor guarda la versión anterior.
+ * convocatoria queda en solo lectura hasta «Crear nueva versión de la convocatoria»; al guardar se abre
+ * `DialogoNuevaVersion` (M.4.PRO.3: comparación, motivo y reglamento actualizado) y el servidor guarda la
+ * versión anterior.
  *
  * Las elecciones cuelgan de un proceso ya guardado: en uno nuevo se agregan después de guardar el borrador
  * (el diálogo lo indica). «Publicar convocatoria» guarda primero y luego abre la verificación de
@@ -202,29 +211,53 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
   const fechasIniciales = { ...FECHAS_VACIAS }
   for (const etapa of ETAPAS_CRONOGRAMA) fechasIniciales[etapa] = proceso?.cronograma?.[etapa] ?? ""
 
-  const schema = procesoSchema({ publicado: publicado && nuevaVersion, conReglamento: reglamentoActual !== null, nuevo: !proceso })
+  const schema = procesoSchema({ conReglamento: reglamentoActual !== null, nuevo: !proceso })
+  // M.4.PRO.3: con la convocatoria publicada, lo validado espera en el diálogo de nueva versión.
+  const [version, setVersion] = useState<{ valores: ValoresProceso; cambios: CambioVersion[] } | null>(null)
   const form = useAppForm({
     defaultValues: {
       nombre: proceso?.nombre ?? "",
       objeto: proceso?.objeto ?? "",
       establecimiento: proceso?.establecimientoNombre ?? "",
       establecimientoId: 0,
-      motivo: "",
       reglamento: null as File | null,
       fechas: fechasIniciales,
     },
     validators: { onSubmit: schema },
     onSubmit: ({ value }) => {
       setError(null)
-      guardar.mutate(
+      if (proceso && publicado) {
+        const cambios = compararProceso(proceso, {
+          nombre: value.nombre,
+          objeto: value.objeto,
+          fechas: value.fechas,
+          funciones,
+          soportes: [...soportesConservados.map((s) => s.nombre ?? `Archivo ${s.id}`), ...soportesNuevos.map((a) => a.name)],
+          nombres: new Map((personas.data ?? []).map((p) => [p.id, p.nombre])),
+        })
+        if (cambios.length === 0) {
+          setError("No hay cambios para publicar en una nueva versión.")
+          return
+        }
+        setVersion({ valores: value, cambios })
+        return
+      }
+      enviarProceso(value, null)
+    },
+  })
+
+  const enviarProceso = (value: ValoresProceso, nueva: { motivo: string; reglamento: File } | null) => {
+    setError(null)
+    setErrorVersion(null)
+    guardar.mutate(
         {
           id: proceso?.id,
           nombre: value.nombre,
           objeto: value.objeto,
-          motivo: value.motivo,
+          motivo: nueva?.motivo ?? "",
           establecimiento: proceso ? null : value.establecimientoId,
           funciones,
-          reglamento: value.reglamento,
+          reglamento: nueva?.reglamento ?? value.reglamento,
           soportesNuevos,
           soportesConservados: soportesConservados.map((s) => s.id),
           fechas: value.fechas,
@@ -234,11 +267,11 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
             if (publicarAlGuardar.current && guardado) setPublicarId(guardado.id)
             else onHecho(proceso ? "Proceso actualizado." : "Proceso creado.")
           },
-          onError: (e) => setError(getErrorMessage(e)),
+          onError: (e) => (nueva ? setErrorVersion(getErrorMessage(e)) : setError(getErrorMessage(e))),
         },
       )
-    },
-  })
+  }
+  const [errorVersion, setErrorVersion] = useState<string | null>(null)
 
   // Con un solo establecimiento administrable se preselecciona (las opciones llegan después de montar).
   const unicoEstablecimiento = !proceso && opcionesEstablecimiento.length === 1 ? opcionesEstablecimiento[0].value : null
@@ -320,7 +353,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                   required
                   accept=".pdf,.doc,.docx"
                   archivo={f.state.value}
-                  disabled={bloqueado}
+                  disabled={publicado}
                   onChange={(archivo) => f.handleChange(archivo)}
                   error={isFieldInvalid(f, form.state.submissionAttempts) ? f.state.meta.errors.map((e) => (typeof e === "string" ? e : e?.message)).join(" ") : undefined}
                   descripcion={descripcionReglamento(proceso)}
@@ -375,20 +408,6 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
               </div>
             </fieldset>
             </FormDisabledProvider>
-            {publicado && nuevaVersion && proceso && (
-              <div className="sm:col-span-2">
-                <form.AppField name="motivo">
-                  {(f) => (
-                    <f.TextareaField
-                      label={`Motivo del cambio (crea la versión ${proceso.version + 1})`}
-                      required
-                      maxLength={500}
-                      description="La convocatoria publicada conserva su versión anterior y se avisa del cambio."
-                    />
-                  )}
-                </form.AppField>
-              </div>
-            )}
           </form>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">Funciones del proceso</p>
@@ -443,6 +462,21 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {proceso && version && (
+        <DialogoNuevaVersion
+          proceso={proceso}
+          cambios={version.cambios}
+          enDecision={eleccionesEnDecision(proceso.elecciones).map((e) => e.nombre)}
+          pendiente={guardar.isPending}
+          error={errorVersion}
+          onCerrarError={() => setErrorVersion(null)}
+          onCancelar={() => {
+            setErrorVersion(null)
+            setVersion(null)
+          }}
+          onPublicar={(nueva) => enviarProceso(version.valores, nueva)}
+        />
+      )}
       {proceso && eleccion && (
         <DialogoEleccion
           proceso={proceso}
@@ -453,6 +487,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
       )}
       {proceso && valorar && (
         <DialogoValoracion
+          proceso={proceso}
           // El proceso se recarga al guardar: se lee la elección vigente por id.
           eleccion={proceso.elecciones.find((e) => e.id === valorar.id) ?? valorar}
           onCerrar={() => setValorar(null)}
@@ -623,34 +658,6 @@ function AccionFila({ label, disabled, destructivo, onClick, children }: {
   )
 }
 
-/** Cuerpo completo de una elección guardada (PUT /elecciones/{id} reemplaza todos sus campos). */
-function cuerpoDesdeEleccion(e: EleccionProceso) {
-  const votacion = e.metodo === "VOTACION"
-  return {
-    NOMBRE: e.nombre,
-    TITULARES: e.titulares,
-    SUPLENTES: e.suplentes,
-    EJERCICIO_DESDE: e.ejercicioDesde,
-    EJERCICIO_HASTA: e.ejercicioHasta,
-    METODO: e.metodo,
-    POBLACION_POSTULA: e.poblacionPostula,
-    POBLACION_VOTA: votacion ? e.poblacionVota : [],
-    CURSOS: e.cursos,
-    REQUISITOS: e.requisitos,
-    AUTOPOSTULACION: e.autopostulacion ? "S" : "N",
-    POR_TERCEROS: e.porTerceros ? "S" : "N",
-    UMBRAL_PCT: votacion ? e.umbralPct : null,
-    PARTICIPACION_MINIMA_PCT: votacion ? e.participacionMinimaPct : null,
-    MECANISMO_EMPATE: e.mecanismoEmpate,
-    FK_JORNADA: votacion ? e.jornada : null,
-    POSTULACION_DESDE: e.postulacionDesde,
-    POSTULACION_HASTA: e.postulacionHasta,
-    VOTACION_INICIO: votacion ? e.votacionInicio : null,
-    VOTACION_CIERRE: votacion ? e.votacionCierre : null,
-    RECLAMACION_DIAS: e.reclamacionDias,
-  }
-}
-
 const MAX_CRITERIOS = 20
 
 /** Suma de pesos redondeada a centésimas (evita 99.99999 por coma flotante). */
@@ -664,13 +671,13 @@ function totalPesos(criterios: { peso: string | number }[]) {
  * publicar la convocatoria los pesos deben sumar 100 % (Regla 36, lo valida el servidor al publicar).
  * Con la convocatoria publicada el cambio crea versión y pide motivo, como el formulario de la elección.
  */
-function DialogoValoracion({ eleccion, onCerrar, onHecho }: { eleccion: EleccionProceso; onCerrar: () => void; onHecho: () => void }) {
+function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: Proceso; eleccion: EleccionProceso; onCerrar: () => void; onHecho: () => void }) {
   const m = useAccionProceso()
   const [error, setError] = useState<string | null>(null)
   const [criterios, setCriterios] = useState<{ nombre: string; peso: string }[]>(
     (eleccion.criteriosValoracion ?? []).map((c: CriterioValoracion) => ({ nombre: c.nombre, peso: String(c.peso) })),
   )
-  const [motivo, setMotivo] = useState("")
+  const [version, setVersion] = useState<{ cuerpo: CuerpoEleccion; cambios: CambioVersion[] } | null>(null)
   const publicada = eleccion.etapa !== "PREPARACION"
   const total = totalPesos(criterios)
   const cambiar = (i: number, campo: "nombre" | "peso", valor: string) =>
@@ -683,9 +690,15 @@ function DialogoValoracion({ eleccion, onCerrar, onHecho }: { eleccion: Eleccion
       ...cuerpoDesdeEleccion(eleccion),
       CRITERIOS_VALORACION: criterios.map((c) => ({ NOMBRE: c.nombre.trim(), PESO: Number(c.peso) })),
     }
-    const sufijo = publicada ? `?motivo=${encodeURIComponent(motivo.trim())}` : ""
+    if (publicada) {
+      const antes = { ...cuerpoDesdeEleccion(eleccion), CRITERIOS_VALORACION: criteriosCuerpo(eleccion) }
+      const cambios = compararEleccion(eleccion.nombre, antes, cuerpo)
+      if (cambios.length === 0) setError("No hay cambios para publicar en una nueva versión.")
+      else setVersion({ cuerpo, cambios })
+      return
+    }
     m.mutate(
-      { ruta: `/elecciones/${eleccion.id}${sufijo}`, metodo: "put", cuerpo },
+      { ruta: `/elecciones/${eleccion.id}`, metodo: "put", cuerpo },
       { onSuccess: onHecho, onError: (e) => setError(getErrorMessage(e)) },
     )
   }
@@ -697,7 +710,7 @@ function DialogoValoracion({ eleccion, onCerrar, onHecho }: { eleccion: Eleccion
           <XIcon data-icon="inline-start" />
           Cancelar
         </Button>
-        <Button disabled={m.isPending || incompletos || (publicada && !motivo.trim())} onClick={guardar}>Guardar</Button>
+        <Button disabled={m.isPending || incompletos} onClick={guardar}>Guardar</Button>
       </>
     }>
       <p className="text-sm text-muted-foreground">
@@ -755,13 +768,50 @@ function DialogoValoracion({ eleccion, onCerrar, onHecho }: { eleccion: Eleccion
           Los pesos suman {total} %. Deben sumar 100 % para poder publicar la convocatoria.
         </p>
       )}
-      {publicada && (
-        <Field variant="outlined">
-          <FieldLabel>Motivo del cambio (crea una nueva versión de la convocatoria) <span className="text-red">*</span></FieldLabel>
-          <Input value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} />
-        </Field>
+      {version && (
+        <DialogoVersionEleccion
+          proceso={proceso}
+          eleccion={eleccion}
+          cuerpo={version.cuerpo}
+          cambios={version.cambios}
+          onCancelar={() => setVersion(null)}
+          onHecho={onHecho}
+        />
       )}
     </Marco>
+  )
+}
+
+const criteriosCuerpo = (e: EleccionProceso) => (e.criteriosValoracion ?? []).map((c) => ({ NOMBRE: c.nombre, PESO: c.peso }))
+
+/**
+ * M.4.PRO.3 desde una elección publicada: `DialogoNuevaVersion` y el PUT versionado con motivo y reglamento
+ * actualizado (`useNuevaVersionEleccion`, por file-service).
+ */
+function DialogoVersionEleccion({ proceso, eleccion, cuerpo, cambios, onCancelar, onHecho }: {
+  proceso: Proceso
+  eleccion: EleccionProceso
+  cuerpo: CuerpoEleccion
+  cambios: CambioVersion[]
+  onCancelar: () => void
+  onHecho: () => void
+}) {
+  const nueva = useNuevaVersionEleccion()
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <DialogoNuevaVersion
+      proceso={proceso}
+      cambios={cambios}
+      enDecision={eleccionesEnDecision([eleccion]).map((e) => e.nombre)}
+      pendiente={nueva.isPending}
+      error={error}
+      onCerrarError={() => setError(null)}
+      onCancelar={onCancelar}
+      onPublicar={({ motivo, reglamento }) => {
+        setError(null)
+        nueva.mutate({ eleccion: eleccion.id, cuerpo, motivo, reglamento }, { onSuccess: onHecho, onError: (e) => setError(getErrorMessage(e)) })
+      }}
+    />
   )
 }
 
@@ -873,8 +923,8 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
     VOTACION_INICIO: aLocal(eleccion?.votacionInicio),
     VOTACION_CIERRE: aLocal(eleccion?.votacionCierre),
     RECLAMACION_DIAS: eleccion?.reclamacionDias == null ? "" : String(eleccion.reclamacionDias),
-    MOTIVO: "",
   })
+  const [version, setVersion] = useState<{ cuerpo: CuerpoEleccion; cambios: CambioVersion[] } | null>(null)
   const set = <K extends keyof typeof v>(k: K, valor: (typeof v)[K]) => setV((p) => ({ ...p, [k]: valor }))
   // El servidor pide motivo (y versiona) cuando la elección ya salió de Preparación.
   const publicada = Boolean(actual && actual.etapa !== "PREPARACION")
@@ -894,7 +944,6 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
     if (votacion && (!v.VOTACION_INICIO || !v.VOTACION_CIERRE)) f.push("las fechas de la votación")
     if (!v.AUTOPOSTULACION && !v.POR_TERCEROS) f.push("autopostulación o postulación por terceros")
     if (v.EJERCICIO_DESDE && v.EJERCICIO_HASTA && v.EJERCICIO_HASTA < v.EJERCICIO_DESDE) f.push("un ejercicio que no termine antes de empezar")
-    if (publicada && !v.MOTIVO.trim()) f.push("el motivo del cambio")
     return f
   }
 
@@ -930,38 +979,45 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
       VOTACION_CIERRE: votacion ? aIso(v.VOTACION_CIERRE) : null,
       RECLAMACION_DIAS: num(v.RECLAMACION_DIAS),
     }
-    const motivo = publicada ? `?motivo=${encodeURIComponent(v.MOTIVO.trim())}` : ""
+    if (actual && publicada) {
+      const cambios = compararEleccion(actual.nombre, cuerpoDesdeEleccion(actual), cuerpo, new Map((jornadas.data ?? []).map((j) => [j.id, j.nombre])))
+      if (cambios.length === 0) setError("No hay cambios para publicar en una nueva versión.")
+      else setVersion({ cuerpo, cambios })
+      return
+    }
     m.mutate(
-      { ruta: actual ? `/elecciones/${actual.id}${motivo}` : `/${proceso.id}/elecciones`, metodo: actual ? "put" : "post", cuerpo },
+      { ruta: actual ? `/elecciones/${actual.id}` : `/${proceso.id}/elecciones`, metodo: actual ? "put" : "post", cuerpo },
       {
-        onSuccess: async () => {
-          // Comprobación de publicar (M.4.LIS.2) sobre el proceso recién guardado.
-          let fresco: Proceso | null = null
-          try {
-            fresco = await queryClient.fetchQuery({ queryKey: procesosKeys.detalle(proceso.id), queryFn: () => fetchProceso(proceso.id), staleTime: 0 })
-          } catch {
-            // Sin la relectura se cierra como antes: lo guardado ya quedó.
-          }
-          const previas = new Set(proceso.elecciones.map((e) => e.id))
-          const guardada = fresco?.elecciones.find((e) => (actual ? e.id === actual.id : !previas.has(e.id))) ?? actual
-          if (publicar) {
-            setActual(guardada)
-            setDialogo("publicar")
-            return
-          }
-          const falta = fresco?.verificacion?.find((x) => x.id === guardada?.id)?.falta
-          if (falta && guardada) {
-            setActual(guardada)
-            setNuevaVersion(false)
-            set("MOTIVO", "")
-            setAviso(`Elección guardada. Para publicar la convocatoria falta: ${falta}.`)
-            return
-          }
-          onHecho("Elección guardada.")
-        },
+        onSuccess: () => despuesDeGuardar(publicar),
         onError: (e) => setError(getErrorMessage(e)),
       },
     )
+  }
+
+  /** Relee el proceso y aplica la comprobación de publicar (M.4.LIS.2) sobre lo guardado. */
+  const despuesDeGuardar = async (publicar: boolean) => {
+    // Comprobación de publicar (M.4.LIS.2) sobre el proceso recién guardado.
+    let fresco: Proceso | null = null
+    try {
+      fresco = await queryClient.fetchQuery({ queryKey: procesosKeys.detalle(proceso.id), queryFn: () => fetchProceso(proceso.id), staleTime: 0 })
+    } catch {
+      // Sin la relectura se cierra como antes: lo guardado ya quedó.
+    }
+    const previas = new Set(proceso.elecciones.map((e) => e.id))
+    const guardada = fresco?.elecciones.find((e) => (actual ? e.id === actual.id : !previas.has(e.id))) ?? actual
+    if (publicar) {
+      setActual(guardada)
+      setDialogo("publicar")
+      return
+    }
+    const falta = fresco?.verificacion?.find((x) => x.id === guardada?.id)?.falta
+    if (falta && guardada) {
+      setActual(guardada)
+      setNuevaVersion(false)
+      setAviso(`Elección guardada. Para publicar la convocatoria falta: ${falta}.`)
+      return
+    }
+    onHecho("Elección guardada.")
   }
 
   if (dialogo === "publicar") {
@@ -980,6 +1036,7 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
   if (dialogo === "valorar" && actual) {
     return (
       <DialogoValoracion
+        proceso={proceso}
         eleccion={queryClient.getQueryData<Proceso>(procesosKeys.detalle(proceso.id))?.elecciones.find((e) => e.id === actual.id) ?? actual}
         onCerrar={() => setDialogo(null)}
         onHecho={() => setDialogo(null)}
@@ -1211,11 +1268,18 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
         </div>
       </Seccion>
 
-      {publicada && nuevaVersion && (
-        <Field variant="outlined">
-          <FieldLabel htmlFor="eleccion-motivo"><Requerido>{`Motivo del cambio (crea la versión ${proceso.version + 1} de la convocatoria)`}</Requerido></FieldLabel>
-          <Input id="eleccion-motivo" maxLength={500} value={v.MOTIVO} onChange={(e) => set("MOTIVO", e.target.value)} />
-        </Field>
+      {version && actual && (
+        <DialogoVersionEleccion
+          proceso={proceso}
+          eleccion={actual}
+          cuerpo={version.cuerpo}
+          cambios={version.cambios}
+          onCancelar={() => setVersion(null)}
+          onHecho={() => {
+            setVersion(null)
+            void despuesDeGuardar(false)
+          }}
+        />
       )}
     </Marco>
   )
