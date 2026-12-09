@@ -33,7 +33,7 @@ interface Fila {
 /**
  * M.4.COM.3 Selección motivada por el responsable (Informe 9.7): casillas sobre las candidaturas, solo las
  * habilitadas se pueden marcar (las demás se ven deshabilitadas con su estado). «n de N cupos» arriba; con
- * más marcadas que cupos el exceso va en rojo y no se registra (M.4.COM.3a). Motivación (1-500) y soporte
+ * más marcadas que cupos la insignia pasa a rojo con el aviso «Deje N.» y no se registra (M.4.COM.3a). Motivación (1-500) y soporte
  * obligatorios; el soporte va por file-service (`useSeleccionMotivada`).
  *
  * El servidor pide la condición de cada persona: las primeras marcadas ocupan los cupos de titular y las
@@ -115,21 +115,18 @@ export function DialogoSeleccionMotivada({ e, onCerrar, onHecho }: { e: Eleccion
                 ) : filas.map((f) => {
                   const habilitada = f.estado === "HABILITADA"
                   const marcada = marcadas.includes(f.id)
-                  // M.4.COM.3a: las marcadas después del último cupo son el exceso.
-                  const sobra = marcada && marcadas.indexOf(f.id) >= cupos
                   return (
-                    <tr key={f.id} className={cn("border-b", marcada && "bg-blue-22", sobra && "bg-red-22")}>
+                    <tr key={f.id} className={cn("border-b", marcada && "bg-blue-22")}>
                       <td className="px-2 py-2">
                         <Checkbox
                           aria-label={`Seleccionar a ${f.nombre}`}
                           checked={marcada}
                           disabled={!habilitada || seleccion.isPending}
-                          aria-invalid={sobra || undefined}
                           onCheckedChange={(si) => alternar(f.id, !!si)}
                         />
                       </td>
                       <td className={cn("px-2 py-2", !habilitada && "opacity-50")}>
-                        <p className={cn(sobra && "text-red")}>{f.nombre}</p>
+                        <p>{f.nombre}</p>
                         {f.detalle && <p className="text-xs text-muted-foreground">{f.detalle}</p>}
                       </td>
                       <td className="px-2 py-2">
