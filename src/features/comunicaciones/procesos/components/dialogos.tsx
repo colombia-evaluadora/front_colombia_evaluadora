@@ -13,11 +13,12 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ControlPointIcon, FloppyDiskIcon, LockIcon, PaperclipIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { ControlPointIcon, FloppyDiskIcon, InfoIcon, LockIcon, PaperclipIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SelectorChips } from "@/features/comunicaciones/chat/components/selector-chips"
 import { Badge } from "@/components/ui/badge"
+import { ChipsSeleccion } from "@/components/chips-seleccion"
 import { sortBySortKey, TableSortableHeader } from "@/components/table-sort-header"
 import type { TableSort } from "@/components/table-sort-header"
 import {
@@ -750,11 +751,15 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
   return (
     <Marco titulo={`Valoración por comité: ${eleccion.nombre}`} abierto onCerrar={onCerrar} error={error} ancho="sm:max-w-4xl" pie={
       <div className="flex w-full flex-wrap items-center justify-end gap-2">
-        {!congelada && <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con <span className="text-red">*</span> son obligatorios.</p>}
-        <Button variant="outline" color="neutral" disabled={m.isPending} onClick={onCerrar}>
-          <XIcon data-icon="inline-start" />
-          {congelada ? "Cerrar" : "Cancelar"}
-        </Button>
+        <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con <span className="text-red">*</span> son obligatorios.</p>
+        {congelada ? (
+          <Button onClick={onCerrar}>Cerrar</Button>
+        ) : (
+          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
+            Cancelar
+          </Button>
+        )}
         {!congelada && (
           <Button disabled={m.isPending || sumaInvalida || (intento && (incompletos || sinEvaluadores))} onClick={guardar}>
             <FloppyDiskIcon data-icon="inline-start" />
@@ -764,9 +769,9 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
       </div>
     }>
       {congelada && (
-        <p role="status" className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
-          <LockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          Criterios, pesos y regla de cálculo congelados desde {diaCorto(congelada)}: la valoración ya inició.
+        <p role="status" className="flex items-center gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+          <InfoIcon className="size-4 shrink-0 text-blue" aria-hidden />
+          Criterios, pesos y regla de cálculo congelados desde el {diaCorto(congelada)}, al iniciar la valoración.
         </p>
       )}
       <div className="flex items-center justify-between gap-2">
@@ -791,7 +796,6 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
               {(["Criterio", "Descriptor", "Puntaje máximo", "Peso (%)"] as const).map((t, i) => (
                 <th key={t} scope="col" className={cn("px-2 py-2 font-medium", i >= 2 && "text-center")}>
                   <span className="text-red">*</span> {t}
-                  {congelada && <LockIcon className="ml-1 inline size-3.5 text-muted-foreground" aria-hidden />}
                 </th>
               ))}
               {!congelada && <th scope="col" className="w-10"><span className="sr-only">Acciones</span></th>}
@@ -852,8 +856,13 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
       <div className="flex flex-col gap-1">
         <p id="evaluadores-valoracion" className="text-sm">
           <span className="text-red">*</span> Evaluadores autorizados
-          {congelada && <LockIcon className="ml-1 inline size-3.5 text-muted-foreground" aria-hidden />}
         </p>
+        {congelada ? (
+          <div aria-labelledby="evaluadores-valoracion" className="flex min-h-9 items-center gap-2 rounded-md border bg-muted px-2 py-1">
+            <ChipsSeleccion elementos={(eleccion.evaluadores ?? []).map((e) => ({ id: e.id, label: e.nombre }))} className="flex-1" />
+            <LockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </div>
+        ) : (
         <SelectorChips
           items={opcionesEvaluadores}
           value={opcionesEvaluadores.filter((o) => evaluadores.includes(o.id))}
@@ -864,9 +873,9 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
           placeholder={evaluadores.length === 0 ? "Seleccione" : undefined}
           vacio="No hay personas con la función Evaluador o selector en el proceso."
           invalido={intento && sinEvaluadores}
-          deshabilitado={congelada ? () => true : undefined}
           conFlecha
         />
+        )}
         {!congelada && intento && sinEvaluadores && <p className="text-xs text-red">Seleccione al menos un evaluador.</p>}
         {!congelada && opcionesEvaluadores.length === 0 && (
           <p className="text-xs text-muted-foreground">Asigne la función «Evaluador o selector» en el proceso para poder elegir evaluadores.</p>
@@ -897,10 +906,15 @@ function CampoCriterio({ label, valor, max, numerico, congelado, invalido, onCha
   onChange: (v: string) => void
 }) {
   return (
-    <Input
+    congelado ? (
+      <div className="relative">
+        <Input aria-label={label} value={valor} readOnly
+          className={cn("bg-muted text-muted-foreground", numerico ? "text-center tabular-nums" : "pr-8")} />
+        {!numerico && <LockIcon className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />}
+      </div>
+    ) : <Input
       aria-label={label}
       value={valor}
-      readOnly={congelado}
       maxLength={max}
       inputMode={numerico ? "numeric" : undefined}
       aria-invalid={invalido || undefined}
