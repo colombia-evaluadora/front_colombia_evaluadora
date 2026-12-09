@@ -110,8 +110,11 @@ import { comunicacionesDisponibilidadHandlers } from "@/mocks/handlers/comunicac
 import { pushHandlers } from "@/mocks/handlers/notificaciones/push"
 import { realtimeHandlers } from "@/mocks/handlers/realtime"
 import { agenteHandlers } from "@/mocks/handlers/agente"
+import { portalPrematriculaHandlers } from "@/mocks/handlers/portal-prematricula"
 
 export const handlers = [
+  // Portal del acudiente: sus catálogos van antes que el genérico de /select/:categoria.
+  ...portalPrematriculaHandlers,
   // Antes que las rutas de matrícula con :id: «lote» no es un id.
   ...accionesLoteHandlers,
   ...convocatoriasHandlers,

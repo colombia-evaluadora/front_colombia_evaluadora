@@ -1,5 +1,7 @@
 import * as z from "zod"
 
+import { normalizarEstadoUrl } from "@/features/planeador/lib/estado-derivado"
+
 /**
  * Search schema del alta de Unidad. `instrumento` llega cuando se abre desde
  * el botón "Agregar {instrumento}" de una pestaña de `planeador-tabs.tsx`
@@ -53,8 +55,8 @@ export const planeadorSearchSchema = z.object({
    *  `INSTRUMENTO_EVALUACION` (lo que filtran `?instrumento=` de mias/
    *  calendario/stats y `UnidadTematica.instrumentoId`), no el nombre. */
   filtro: z.string().optional().catch(undefined),
-  /** Estado de la actividad: `pending` | `in-progress` | … */
-  estado: z.string().optional().catch(undefined),
+  /** Clave de estado de la Regla 93 (`en-curso`, …); las claves viejas de una URL guardada se traducen. */
+  estado: z.string().optional().transform(normalizarEstadoUrl).catch(undefined),
   // Actividad abierta en el panel de la derecha. Va en la URL —y no en
   // estado local— para que el detalle sea enlazable y sobreviva al refresh,
   // igual que el resto de los filtros del listado.
@@ -66,12 +68,14 @@ export const planeadorSearchSchema = z.object({
    *  (botón "Marcar") | approval (botón "Aprobar"). Va en la URL por el
    *  mismo motivo que `actividad` — enlazable y sobrevive al refresh. */
   modo: z.enum(["info", "grades", "approval"]).optional().catch(undefined),
-  /** Pestaña de "Actividades" activa cuando el docente tiene más de un
-   *  Rótulo de Ejecución (`GET /planeador/actividades/tabs` trae más de una
-   *  fila) — el `rotulo` (singular) de esa fila, usado para filtrar "Mis
-   *  actividades" a sus pares grado+asignatura. Ver `planeador-tabs.tsx`,
-   *  mismo criterio que `instrumento` en `planeadorUnidadesSearchSchema`. */
+  /** Solo URLs viejas: resuelve al nivel de enseñanza de esa pestaña de rótulo (el selector de nivel lo reemplazó). */
   rotulo: z.string().optional().catch(undefined),
+  /** Pestaña de la página; ausente = calendario. */
+  pestana: z.string().optional().catch(undefined),
+  /** Nivel de enseñanza elegido (`referenteId`); ausente = todos. Viaja también a Unidades. */
+  nivelEnsenanza: z.coerce.number().optional().catch(undefined),
+  /** Referente de la pestaña de Ejecuciones abierta desde «Todos los niveles»; acota los registros sin fijar el nivel. */
+  referente: z.coerce.number().optional().catch(undefined),
   ...planeadorDocenteSearchShape,
 })
 export type PlaneadorSearch = z.infer<typeof planeadorSearchSchema>
@@ -104,6 +108,10 @@ export const planeadorUnidadesSearchSchema = z.object({
    *  fila) — el `instrumento` de esa fila, usado para filtrar el listado
    *  a sus grados/asignaturas. Ver `planeador-tabs.tsx`. */
   instrumento: z.string().optional().catch(undefined),
+  /** Nivel de enseñanza elegido (`referenteId`); ausente = el de `instrumento`, o todos. */
+  nivelEnsenanza: z.coerce.number().optional().catch(undefined),
+  /** Referente de la pestaña de Secuencias abierta desde «Todos los niveles»; acota el listado sin fijar el nivel. */
+  referente: z.coerce.number().optional().catch(undefined),
   ...planeadorDocenteSearchShape,
 })
 export type PlaneadorUnidadesSearch = z.infer<typeof planeadorUnidadesSearchSchema>

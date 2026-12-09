@@ -33,6 +33,7 @@ import {
   ESTADO_POSTULACION_LABEL,
   ETAPA_LABEL,
   FUNCION_LABEL,
+  METODO_LABEL,
   aIso,
   fechaCorta,
   useAccionProceso,
@@ -155,7 +156,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant="soft" color="info">{ETAPA_LABEL[e.etapa]}</Badge>
         {e.condicion !== "NORMAL" && <Badge variant="soft" color="warning">{e.condicion === "SUSPENDIDA" ? "Suspendida" : "Anulada"}</Badge>}
-        <span>{e.metodo === "VOTACION" ? "Votación secreta" : "Selección motivada"} · {e.titulares} titular(es), {e.suplentes} suplente(s)</span>
+        <span>{e.metodo === "VOTACION" ? "Votación secreta" : METODO_LABEL[e.metodo]} · {e.titulares} titular(es), {e.suplentes} suplente(s)</span>
         <span className="text-muted-foreground">Postulaciones {fechaCorta(e.postulacionDesde)} – {fechaCorta(e.postulacionHasta)}</span>
         {e.reclamacionHasta && <span className="text-muted-foreground">Reclamaciones hasta {fechaCorta(e.reclamacionHasta)}</span>}
       </div>
@@ -165,7 +166,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
         {(admin || mias("REVISOR")) && e.etapa === "POSTULACIONES" && <Button size="sm" onClick={() => ejecutar(`${base}/lista-definitiva`, "Lista definitiva publicada.")}>Publicar lista definitiva</Button>}
         {admin && e.etapa === "DECISION" && e.metodo === "VOTACION" && !e.canal && <Button size="sm" onClick={() => ejecutar(`${base}/abrir-votacion`, "Votación abierta.")}>Abrir votación</Button>}
         {mias("ESCRUTINIO") && e.etapa === "DECISION" && e.canal && <Button size="sm" onClick={() => ejecutar(`${base}/cerrar-votacion`, "Votación cerrada y escrutinio generado.")}>Cerrar y escrutar</Button>}
-        {mias("SELECTOR") && e.etapa === "DECISION" && e.metodo === "SELECCION_MOTIVADA" && <Button size="sm" onClick={() => setDecidir("seleccion")}>Registrar selección</Button>}
+        {mias("SELECTOR") && e.etapa === "DECISION" && e.metodo !== "VOTACION" && <Button size="sm" onClick={() => setDecidir("seleccion")}>Registrar selección</Button>}
         {(mias("ESCRUTINIO") || mias("SELECTOR")) && e.etapa === "RESULTADOS" && <Button size="sm" onClick={() => ejecutar(`${base}/publicar-resultados`, "Resultados provisionales publicados.")}>Publicar resultados</Button>}
         {(mias("ESCRUTINIO") || mias("SELECTOR") || mias("RECLAMACIONES")) && ["RESULTADOS", "RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" variant="outline" color="neutral" onClick={() => setDecidir("decision")}>Decisión documentada</Button>}
         {mias("FORMALIZACION") && ["RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" onClick={() => ejecutar(`${base}/formalizar`, "Acta definitiva generada.")}>Formalizar</Button>}

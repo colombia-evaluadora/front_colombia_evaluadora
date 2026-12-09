@@ -513,7 +513,7 @@ function actividadFromImportRow(raw: Record<string, unknown>, id: number): Activ
     grupo: String(raw.grupo ?? ""),
     fechaInicio: String(raw.fecha_inicio ?? ""),
     fechaCierre: String(raw.fecha_entrega ?? ""),
-    status: "pending",
+    status: "programada",
     evaluados: 0,
     totalEstudiantes: 0,
     materiales: String(raw.materiales ?? ""),
@@ -573,7 +573,7 @@ export const planeadorHandlers = [
           return { grado: Number(gradoStr), asignatura: asignaturaStr ? Number(asignaturaStr) : null }
         })
       : null
-    const counts = { pending: 0, in_progress: 0, completed: 0, cancelled: 0 }
+    const counts = { programadas: 0, pending: 0, in_progress: 0, completed: 0, cancelled: 0, asistencias_pendientes: 0 }
     for (const row of planeadorDb) {
       if (
         pares &&
@@ -585,10 +585,11 @@ export const planeadorHandlers = [
       ) {
         continue
       }
-      if (row.status === "pending") counts.pending++
-      else if (row.status === "in-progress") counts.in_progress++
-      else if (row.status === "completed") counts.completed++
-      else if (row.status === "cancelled") counts.cancelled++
+      if (row.status === "programada") counts.programadas++
+      else if (row.status === "por-calificar") counts.pending++
+      else if (row.status === "en-curso") counts.in_progress++
+      else if (row.status === "completada") counts.completed++
+      else if (row.status === "retrasada") counts.cancelled++
     }
     return HttpResponse.json({ rows: [counts] })
   }),

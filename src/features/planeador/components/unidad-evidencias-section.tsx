@@ -11,7 +11,7 @@ import {
   terminacionRotulo,
 } from "@/features/academic-management/commons/utils/rotulos"
 import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-rotulo-actividad-query"
-import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
+import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
 import type { ReferenteEnunciado } from "@/features/planeador/api/query/use-referente-curricular-query"
 import type { CriterioUnidad } from "@/features/planeador/api/types/unidad-tematica"
 
@@ -56,7 +56,7 @@ interface UnidadFichaProps {
   /** Rótulo real del instrumento ("Proyecto pedagógico" en Preescolar,
    *  "Unidad temática" en el resto) — mismo dato que ya resuelve el resto
    *  del form/detalle (`resolveInstrumentoLabel`/`instrumentoLabelFromReferente`).
-   *  Default `UNIDAD_TAB_FALLBACK`: antes el título decía "Unidad temática
+   *  Default `ROTULO_UNIDAD_FALLBACK`: antes el título decía "Unidad temática
    *  seleccionada" siempre, aunque la unidad fuera un Proyecto pedagógico. */
   instrumentoLabel?: string
   /** Si se pasa, muestra el lápiz de "editar" arriba a la derecha. */
@@ -82,7 +82,7 @@ export function UnidadFicha({
   descripcion,
   objetivos,
   contenidos,
-  instrumentoLabel = UNIDAD_TAB_FALLBACK,
+  instrumentoLabel = ROTULO_UNIDAD_FALLBACK,
   onEditar,
   className,
 }: UnidadFichaProps) {

@@ -8,6 +8,8 @@ import { canAccessPath } from "@/features/navigation/lib/route-access"
  * nueva sin dueño hace fallar este test (y el guard la bloquearía).
  */
 const MENU = {
+  // Portal del acudiente (sso V502, menú PORTAL_PREMATRICULA).
+  portalPrematricula: "/app/portal/prematricula",
   inscritos: "/app/cobertura/inscritos",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
@@ -75,6 +77,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/sincronizar": ALWAYS,
   "/app/mis-dispositivos": ALWAYS,
   "/app/mi-cuenta": ALWAYS,
+  "/app/portal/prematricula": MENU.portalPrematricula,
   // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
   "/app/ayuda": ALWAYS,
   "/app/ayuda/$modulo": ALWAYS,

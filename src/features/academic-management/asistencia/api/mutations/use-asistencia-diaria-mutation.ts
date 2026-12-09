@@ -62,8 +62,11 @@ export function useAsistenciaDiariaRegistrarMutation() {
   })
 }
 
-/** Regla 109: `PATCH /asistencias/diaria/:ID/justificar`; FUENTE es obligatoria (no se quita por aquí). */
-async function justificarAsistenciaDiaria({ pk, justificacion, fuente }: { pk: number; justificacion: string; fuente: number }, req?: AxiosRequestConfig) {
+/** Regla 109: `PATCH /asistencias/diaria/:ID/justificar`; los dos en null la quitan. */
+async function justificarAsistenciaDiaria(
+  { pk, justificacion, fuente }: { pk: number; justificacion: string | null; fuente: number | null },
+  req?: AxiosRequestConfig,
+) {
   await api.patch(`/eval-col/asistencias/diaria/${pk}/justificar`, { JUSTIFICACION: justificacion, FUENTE: fuente }, req)
 }
 

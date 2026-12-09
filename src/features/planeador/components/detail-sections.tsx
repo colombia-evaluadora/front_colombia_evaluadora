@@ -19,7 +19,7 @@ import { useStudyPlanSubjectLabel } from "@/features/establishment/academic-peri
 import { useAgregarEvidenciaActividad } from "@/features/planeador/api/mutations/agregar-evidencia-actividad"
 import { useInstrumentoActividadFormQuery } from "@/features/planeador/api/query/use-instrumento-actividad-form-query"
 import { esActividadFormativa } from "@/features/planeador/lib/actividad-formativa"
-import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
+import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
 import {
   ROTULO_ACTIVIDAD_FALLBACK,
   rotuloEnMinuscula,
@@ -104,7 +104,7 @@ export function DetailSections({ actividad }: DetailSectionsProps) {
   // "Dimensión" para un grado de Preescolar (`UnidadAsociadaSection`/
   // `AsignaturaGradoSection` en `form-editar-actividad.tsx`).
   const { data: unidadTabs } = useUnidadesTabsQuery()
-  const unidadLabel = resolveInstrumentoLabel(actividad.gradoId, unidadTabs, UNIDAD_TAB_FALLBACK)
+  const unidadLabel = resolveInstrumentoLabel(actividad.gradoId, unidadTabs, ROTULO_UNIDAD_FALLBACK)
   const subjectLabel = useStudyPlanSubjectLabel(actividad.gradoId, false)
   // Rótulo real (Regla 13, sso V452/V511) — nunca "actividad" fijo.
   const rotuloLabelLower = rotuloEnMinuscula(actividad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)
@@ -492,7 +492,7 @@ function UnidadFichaYEvidenciasDetalle({
   // Por `referente.id` (`pk_referente_curricular`), no por `gradoId` a
   // secas — ver el comentario de `instrumentoLabelFromReferente` en
   // `use-unidades-tabs-query.ts`.
-  const instrumentoLabel = instrumentoLabelFromReferente(referente?.id ?? undefined, unidadTabs, UNIDAD_TAB_FALLBACK)
+  const instrumentoLabel = instrumentoLabelFromReferente(referente?.id ?? undefined, unidadTabs, ROTULO_UNIDAD_FALLBACK)
   const [pendingId, setPendingId] = useState<number | null>(null)
   // `actividad.evidenciasIds` ya trae lo guardado de verdad (`fn_actividad_
   // buscar_por_pk`, V224/V440, ver `use-actividad-detalle-query.ts`). Este

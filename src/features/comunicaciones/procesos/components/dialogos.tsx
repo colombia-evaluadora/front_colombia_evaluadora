@@ -1,5 +1,6 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
+import { Link } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { CampoArchivo } from "@/components/campo-archivo"
@@ -7,9 +8,19 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { ControlPointIcon, DotsThreeVerticalIcon, PaperclipIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
-import { isFieldInvalid, useAppForm } from "@/lib/forms"
+import { ControlPointIcon, PaperclipIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { sortBySortKey, TableSortableHeader } from "@/components/table-sort-header"
+import type { TableSort } from "@/components/table-sort-header"
+import {
+  ACTIONS_CELL_CLASS,
+  actionsOverlayClass,
+  actionsSpacerCell,
+  actionsSpacerHeadCell,
+} from "@/components/table-row-actions"
+import { paths } from "@/config/paths"
+import { FormDisabledProvider, isFieldInvalid, useAppForm } from "@/lib/forms"
 import { fileTooLarge, maxLength, required } from "@/lib/forms/messages"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoEliminarEleccion } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
@@ -18,10 +29,12 @@ import { Input } from "@/components/ui/input"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
+import { cn } from "@/lib/utils"
 import {
   ETAPAS_CRONOGRAMA,
   ETAPA_CRONOGRAMA_LABEL,
   FUNCION_LABEL,
+  METODO_LABEL,
   fechaCorta,
   useGuardarProceso,
   POBLACION_LABEL,
@@ -29,10 +42,11 @@ import {
   aLocal,
   useAccionProceso,
   useCursosQuery,
+  useEstablecimientosProcesoQuery,
   useJornadasQuery,
   usePersonasQuery,
 } from "@/features/comunicaciones/procesos/api/procesos"
-import type { ArchivoProceso, EleccionProceso, EtapaCronograma, Funcion, Proceso } from "@/features/comunicaciones/procesos/api/procesos"
+import type { ArchivoProceso, CriterioValoracion, EleccionProceso, EtapaCronograma, Funcion, Proceso } from "@/features/comunicaciones/procesos/api/procesos"
 
 /** Marco común: error en banner local mientras está abierto; el éxito lo muestra la página. */
 function Marco({ titulo, abierto, onCerrar, error, pie, children }: {
@@ -125,11 +139,13 @@ const fechasSchema = z.record(z.enum(ETAPAS_CRONOGRAMA), z.string()).superRefine
   }
 })
 
-function procesoSchema({ publicado, conReglamento }: { publicado: boolean; conReglamento: boolean }) {
+function procesoSchema({ publicado, conReglamento, nuevo }: { publicado: boolean; conReglamento: boolean; nuevo: boolean }) {
   return z.object({
     nombre: z.string().trim().min(1, required("El nombre")).max(150, maxLength(150, "El nombre")),
     objeto: z.string().trim().min(1, required("El objeto")).max(500, maxLength(500, "El objeto")),
     establecimiento: z.string(),
+    // Al crear se elige (0 = sin elegir); al modificar no cambia y se muestra en solo lectura.
+    establecimientoId: nuevo ? z.number().int().positive(required("El establecimiento")) : z.number(),
     motivo: publicado
       ? z.string().trim().min(1, required("El motivo del cambio")).max(500, maxLength(500, "El motivo"))
       : z.string(),
@@ -143,8 +159,10 @@ function procesoSchema({ publicado, conReglamento }: { publicado: boolean; conRe
 }
 
 /**
- * M.4.PRO.1 (Guía 9.2). Reglamento (archivo, obligatorio), soportes (hasta 5), cronograma por etapa y las
- * elecciones del proceso. Publicado, un cambio crea versión de la convocatoria y exige motivo.
+ * M.4.PRO.1 (Guía 9.2). Establecimiento (al crear, entre los que administra), reglamento (archivo,
+ * obligatorio), soportes (hasta 5), cronograma por etapa y las elecciones del proceso. Publicado, la
+ * convocatoria queda en solo lectura hasta «Crear nueva versión de la convocatoria»: ese modo pide motivo
+ * y el servidor guarda la versión anterior.
  *
  * Las elecciones cuelgan de un proceso ya guardado: en uno nuevo se agregan después de guardar el borrador
  * (el diálogo lo indica). «Publicar convocatoria» guarda primero y luego abre la verificación de
@@ -165,19 +183,25 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
   const [errorSoportes, setErrorSoportes] = useState<string | null>(null)
   const [eleccion, setEleccion] = useState<EleccionProceso | "nueva" | null>(null)
   const [borrarEleccion, setBorrarEleccion] = useState<EleccionProceso | null>(null)
+  const [valorar, setValorar] = useState<EleccionProceso | null>(null)
 
   const publicado = Boolean(proceso?.publicadoEn)
+  const [nuevaVersion, setNuevaVersion] = useState(false)
+  const bloqueado = publicado && !nuevaVersion
+  const establecimientos = useEstablecimientosProcesoQuery(!proceso)
+  const opcionesEstablecimiento = (establecimientos.data ?? []).map((e) => ({ value: e.id, label: e.nombre }))
   const reglamentoActual = proceso?.reglamentoArchivo ?? null
   const totalSoportes = soportesConservados.length + soportesNuevos.length
   const fechasIniciales = { ...FECHAS_VACIAS }
   for (const etapa of ETAPAS_CRONOGRAMA) fechasIniciales[etapa] = proceso?.cronograma?.[etapa] ?? ""
 
-  const schema = procesoSchema({ publicado, conReglamento: reglamentoActual !== null })
+  const schema = procesoSchema({ publicado: publicado && nuevaVersion, conReglamento: reglamentoActual !== null, nuevo: !proceso })
   const form = useAppForm({
     defaultValues: {
       nombre: proceso?.nombre ?? "",
       objeto: proceso?.objeto ?? "",
-      establecimiento: proceso?.establecimientoNombre ?? "Su establecimiento educativo",
+      establecimiento: proceso?.establecimientoNombre ?? "",
+      establecimientoId: 0,
       motivo: "",
       reglamento: null as File | null,
       fechas: fechasIniciales,
@@ -191,6 +215,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
           nombre: value.nombre,
           objeto: value.objeto,
           motivo: value.motivo,
+          establecimiento: proceso ? null : value.establecimientoId,
           funciones,
           reglamento: value.reglamento,
           soportesNuevos,
@@ -207,6 +232,12 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
       )
     },
   })
+
+  // Con un solo establecimiento administrable se preselecciona (las opciones llegan después de montar).
+  const unicoEstablecimiento = !proceso && opcionesEstablecimiento.length === 1 ? opcionesEstablecimiento[0].value : null
+  useEffect(() => {
+    if (unicoEstablecimiento && !form.getFieldValue("establecimientoId")) form.setFieldValue("establecimientoId", unicoEstablecimiento)
+  }, [unicoEstablecimiento, form])
 
   const enviar = (publicar: boolean) => {
     publicarAlGuardar.current = publicar
@@ -251,18 +282,26 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
               enviar(false)
             }}
           >
+            <FormDisabledProvider disabled={bloqueado}>
             <form.AppField name="nombre">{(f) => <f.TextField label="Nombre" required maxLength={150} />}</form.AppField>
-            <form.AppField name="establecimiento">
-              {(f) => (
-                <f.TextField
-                  label="Establecimiento"
-                  required
-                  readOnly
-                  disabled
-                  description={proceso ? undefined : "Se asigna el establecimiento de su sesión."}
-                />
-              )}
-            </form.AppField>
+            {proceso ? (
+              <form.AppField name="establecimiento">
+                {(f) => <f.TextField label="Establecimiento" required readOnly disabled />}
+              </form.AppField>
+            ) : (
+              <form.AppField name="establecimientoId">
+                {(f) => (
+                  <f.SelectField
+                    label="Establecimiento"
+                    required
+                    options={opcionesEstablecimiento}
+                    emptyValue={0}
+                    disabled={establecimientos.isPending}
+                    description={establecimientos.isSuccess && opcionesEstablecimiento.length === 0 ? "No administra ningún establecimiento educativo." : undefined}
+                  />
+                )}
+              </form.AppField>
+            )}
             <div className="sm:col-span-2">
               <form.AppField name="objeto">{(f) => <f.TextareaField label="Objeto" required maxLength={500} />}</form.AppField>
             </div>
@@ -274,6 +313,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                   required
                   accept=".pdf,.doc,.docx"
                   archivo={f.state.value}
+                  disabled={bloqueado}
                   onChange={(archivo) => f.handleChange(archivo)}
                   error={isFieldInvalid(f, form.state.submissionAttempts) ? f.state.meta.errors.map((e) => (typeof e === "string" ? e : e?.message)).join(" ") : undefined}
                   descripcion={descripcionReglamento(proceso)}
@@ -286,7 +326,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                 label="Soportes de la convocatoria"
                 archivo={null}
                 onChange={agregarSoporte}
-                disabled={totalSoportes >= MAX_SOPORTES}
+                disabled={bloqueado || totalSoportes >= MAX_SOPORTES}
                 error={errorSoportes ?? undefined}
                 descripcion={`Hasta ${MAX_SOPORTES} archivos de ${MAX_ARCHIVO_MB} MB cada uno (${totalSoportes} de ${MAX_SOPORTES}).`}
               />
@@ -296,6 +336,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                     <ArchivoItem
                       key={`g-${s.id}`}
                       nombre={s.nombre ?? `Archivo ${s.id}`}
+                      disabled={bloqueado}
                       onQuitar={() => setSoportesConservados((prev) => prev.filter((x) => x.id !== s.id))}
                     />
                   ))}
@@ -303,6 +344,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                     <ArchivoItem
                       key={`n-${i}-${archivo.name}`}
                       nombre={archivo.name}
+                      disabled={bloqueado}
                       onQuitar={() => setSoportesNuevos((prev) => prev.filter((_, j) => j !== i))}
                     />
                   ))}
@@ -311,6 +353,11 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
             </div>
             <fieldset className="flex flex-col gap-3 sm:col-span-2">
               <legend className="mb-1 text-sm font-medium">Cronograma</legend>
+              {publicado && !nuevaVersion && (
+                <Button type="button" variant="link" color="primary" className="h-auto self-start p-0" onClick={() => setNuevaVersion(true)}>
+                  Crear nueva versión de la convocatoria
+                </Button>
+              )}
               <p className="text-xs text-muted-foreground">Indique solo las fechas de las etapas que use el proceso.</p>
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-4">
                 {ETAPAS_CRONOGRAMA.map((etapa) => (
@@ -320,7 +367,8 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                 ))}
               </div>
             </fieldset>
-            {publicado && proceso && (
+            </FormDisabledProvider>
+            {publicado && nuevaVersion && proceso && (
               <div className="sm:col-span-2">
                 <form.AppField name="motivo">
                   {(f) => (
@@ -346,6 +394,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                     <FieldLabel>{FUNCION_LABEL[funcion]}</FieldLabel>
                     <SelectOpciones
                       multiple
+                      disabled={bloqueado}
                       value={asignados.map(String)}
                       onValueChange={(valores) => {
                         const ids = valores.map(Number)
@@ -363,6 +412,8 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
             onAgregar={() => setEleccion("nueva")}
             onModificar={setEleccion}
             onEliminar={setBorrarEleccion}
+            onValorar={setValorar}
+            onIrAlDetalle={onCerrar}
           />
           <DialogFooter className="items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">Los campos marcados con <span className="text-red">*</span> son obligatorios</p>
@@ -372,7 +423,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                 Cancelar
               </Button>
               {publicado ? (
-                <Button type="submit" form={FORM_PROCESO} disabled={guardar.isPending}>Guardar cambios</Button>
+                <Button type="submit" form={FORM_PROCESO} disabled={guardar.isPending || bloqueado}>Guardar cambios</Button>
               ) : (
                 <>
                   <Button variant="outline" color="primary" disabled={guardar.isPending} onClick={() => enviar(false)}>
@@ -393,6 +444,14 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
           onHecho={() => setEleccion(null)}
         />
       )}
+      {proceso && valorar && (
+        <DialogoValoracion
+          // El proceso se recarga al guardar: se lee la elección vigente por id.
+          eleccion={proceso.elecciones.find((e) => e.id === valorar.id) ?? valorar}
+          onCerrar={() => setValorar(null)}
+          onHecho={() => setValorar(null)}
+        />
+      )}
       {proceso && borrarEleccion && (
         <DialogoEliminarEleccion
           eleccion={borrarEleccion}
@@ -409,38 +468,51 @@ const FORM_PROCESO = "form-proceso"
 
 /** Versión del reglamento (la fija el sistema: 1 al publicar y +1 por cada cambio posterior). */
 function descripcionReglamento(proceso?: Proceso) {
-  if (!proceso) return "Versión 1 al publicar la convocatoria."
-  const actual = proceso.reglamentoArchivo ? `Actual: ${proceso.reglamentoArchivo.nombre ?? "reglamento"} · ` : ""
-  const version = proceso.publicadoEn
-    ? `versión ${proceso.version}, publicada el ${fechaCorta(proceso.publicadoEn)}`
-    : "versión 1 al publicar"
-  const texto = `${actual}${version}.`
-  return texto.charAt(0).toUpperCase() + texto.slice(1)
+  const version = `Versión ${proceso?.version ?? 1}`
+  const estado = proceso?.publicadoEn ? `, publicada el ${fechaCorta(proceso.publicadoEn)}` : " (se fija al publicar)"
+  const actual = proceso?.reglamentoArchivo ? ` · Actual: ${proceso.reglamentoArchivo.nombre ?? "reglamento"}` : ""
+  return `${version}${estado}${actual}.`
 }
 
-function ArchivoItem({ nombre, onQuitar }: { nombre: string; onQuitar: () => void }) {
+function ArchivoItem({ nombre, onQuitar, disabled }: { nombre: string; onQuitar: () => void; disabled?: boolean }) {
   return (
     <li className="flex items-center gap-2">
       <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-1 truncate" title={nombre}>{nombre}</span>
-      <Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={`Quitar ${nombre}`} onClick={onQuitar}>
+      <Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={`Quitar ${nombre}`} disabled={disabled} onClick={onQuitar}>
         <XIcon />
       </Button>
     </li>
   )
 }
 
+type ClaveOrden = "nombre" | "metodo" | "cupos"
+
 /**
- * Elecciones o selecciones del proceso (M.4.PRO.1): nombre · método · titulares y suplentes, con ⁞ para
- * modificar o eliminar (los diálogos de siempre). En un proceso nuevo se agregan tras guardar el borrador.
+ * Elecciones o selecciones del proceso (M.4.PRO.1): tabla con Nombre, Método y Titulares y suplentes
+ * ordenables (estado local) y acciones de fila al hover. El método enlaza su paso propio: la valoración
+ * por comité abre la configuración de criterios y pesos; la selección motivada lleva al detalle del
+ * proceso, donde el selector la registra. En un proceso nuevo se agregan tras guardar el borrador.
  */
-function EleccionesDelProceso({ proceso, onAgregar, onModificar, onEliminar }: {
+function EleccionesDelProceso({ proceso, onAgregar, onModificar, onEliminar, onValorar, onIrAlDetalle }: {
   proceso?: Proceso
   onAgregar: () => void
   onModificar: (e: EleccionProceso) => void
   onEliminar: (e: EleccionProceso) => void
+  onValorar: (e: EleccionProceso) => void
+  onIrAlDetalle: () => void
 }) {
-  const elecciones = proceso?.elecciones ?? []
+  const [orden, setOrden] = useState<TableSort<ClaveOrden>>(null)
+  const filas = sortBySortKey(
+    (proceso?.elecciones ?? []).map((e) => ({
+      e,
+      nombre: e.nombre,
+      metodo: METODO_LABEL[e.metodo] ?? e.metodo,
+      // Titulares primero y, a igual número, suplentes.
+      cupos: e.titulares * 1000 + e.suplentes,
+    })),
+    orden,
+  )
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -452,41 +524,237 @@ function EleccionesDelProceso({ proceso, onAgregar, onModificar, onEliminar }: {
       </div>
       {!proceso ? (
         <p className="text-xs text-muted-foreground">Las elecciones o selecciones se agregan después de guardar el borrador.</p>
-      ) : elecciones.length === 0 ? (
+      ) : filas.length === 0 ? (
         <p className="text-xs text-muted-foreground">Aún no hay elecciones ni selecciones.</p>
       ) : (
-        <ul className="divide-y rounded-md border text-sm">
-          {elecciones.map((e) => (
-            <li key={e.id} className="flex items-center gap-2 px-3 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="font-medium">{e.nombre}</span>
-                <span className="text-muted-foreground">
-                  {" · "}
-                  {e.metodo === "VOTACION" ? "Votación" : "Selección motivada"}
-                  {" · "}
-                  {e.titulares} {e.titulares === 1 ? "titular" : "titulares"}, {e.suplentes} {e.suplentes === 1 ? "suplente" : "suplentes"}
-                </span>
-              </span>
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" color="muted" size="icon-sm" aria-label={`Acciones de ${e.nombre}`} />}>
-                  <DotsThreeVerticalIcon />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem disabled={!["PREPARACION", "POSTULACIONES"].includes(e.etapa)} onClick={() => onModificar(e)}>
-                    <PencilIcon className="size-[15px]" />
-                    Modificar
-                  </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" disabled={e.etapa !== "PREPARACION"} onClick={() => onEliminar(e)}>
-                    <TrashIcon className="size-[15px]" />
-                    Eliminar
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">
+                <TableHead><TableSortableHeader title="Nombre" sortKey="nombre" sort={orden} onSortChange={setOrden} /></TableHead>
+                <TableHead><TableSortableHeader title="Método" sortKey="metodo" sort={orden} onSortChange={setOrden} /></TableHead>
+                <TableHead><TableSortableHeader title="Titulares y suplentes" sortKey="cupos" sort={orden} onSortChange={setOrden} /></TableHead>
+                {actionsSpacerHeadCell}
+                <TableHead className="w-px"><span className="sr-only">Acciones</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filas.map(({ e, metodo }) => (
+                <TableRow key={e.id} className="group/row">
+                  <TableCell className="font-medium">{e.nombre}</TableCell>
+                  <TableCell>
+                    {metodo}
+                    {e.metodo === "VALORACION_COMITE" && (
+                      <>
+                        {" · "}
+                        <Button type="button" variant="link" color="primary" className="h-auto p-0" onClick={() => onValorar(e)}>
+                          Configurar valoración
+                        </Button>
+                      </>
+                    )}
+                    {e.metodo === "SELECCION_MOTIVADA" && (
+                      <>
+                        {" · "}
+                        <Link
+                          to={paths.app.comunicacionesProcesoDetalle.getHref(proceso.id)}
+                          className="text-primary underline-offset-4 hover:underline"
+                          onClick={onIrAlDetalle}
+                        >
+                          Registrar selección
+                        </Link>
+                      </>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {e.titulares} {e.titulares === 1 ? "titular" : "titulares"}, {e.suplentes} {e.suplentes === 1 ? "suplente" : "suplentes"}
+                  </TableCell>
+                  {actionsSpacerCell}
+                  <TableCell className={ACTIONS_CELL_CLASS}>
+                    <div className={cn(actionsOverlayClass(), "pointer-coarse:opacity-100")}>
+                      <AccionFila label="Modificar" disabled={!["PREPARACION", "POSTULACIONES"].includes(e.etapa)} onClick={() => onModificar(e)}>
+                        <PencilIcon />
+                      </AccionFila>
+                      <AccionFila label="Eliminar" destructivo disabled={e.etapa !== "PREPARACION"} onClick={() => onEliminar(e)}>
+                        <TrashIcon />
+                      </AccionFila>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AccionFila({ label, disabled, destructivo, onClick, children }: {
+  label: string
+  disabled?: boolean
+  destructivo?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="inline-flex" />}>
+        <Button
+          type="button"
+          variant="ghost"
+          color={destructivo ? "destructive" : "neutral"}
+          size="icon-sm"
+          aria-label={label}
+          disabled={disabled}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** Cuerpo completo de una elección guardada (PUT /elecciones/{id} reemplaza todos sus campos). */
+function cuerpoDesdeEleccion(e: EleccionProceso) {
+  const votacion = e.metodo === "VOTACION"
+  return {
+    NOMBRE: e.nombre,
+    TITULARES: e.titulares,
+    SUPLENTES: e.suplentes,
+    EJERCICIO_DESDE: e.ejercicioDesde,
+    EJERCICIO_HASTA: e.ejercicioHasta,
+    METODO: e.metodo,
+    POBLACION_POSTULA: e.poblacionPostula,
+    POBLACION_VOTA: votacion ? e.poblacionVota : [],
+    CURSOS: e.cursos,
+    REQUISITOS: e.requisitos,
+    AUTOPOSTULACION: e.autopostulacion ? "S" : "N",
+    POR_TERCEROS: e.porTerceros ? "S" : "N",
+    UMBRAL_PCT: votacion ? e.umbralPct : null,
+    PARTICIPACION_MINIMA_PCT: votacion ? e.participacionMinimaPct : null,
+    MECANISMO_EMPATE: e.mecanismoEmpate,
+    FK_JORNADA: votacion ? e.jornada : null,
+    POSTULACION_DESDE: e.postulacionDesde,
+    POSTULACION_HASTA: e.postulacionHasta,
+    VOTACION_INICIO: votacion ? e.votacionInicio : null,
+    VOTACION_CIERRE: votacion ? e.votacionCierre : null,
+    RECLAMACION_DIAS: e.reclamacionDias,
+  }
+}
+
+const MAX_CRITERIOS = 20
+
+/** Suma de pesos redondeada a centésimas (evita 99.99999 por coma flotante). */
+function totalPesos(criterios: { peso: string | number }[]) {
+  const suma = criterios.reduce((t, c) => t + (Number(c.peso) || 0), 0)
+  return Math.round(suma * 100) / 100
+}
+
+/**
+ * Valoración por comité (Informe 9.2): criterios con su peso en %. Se puede guardar incompleta; para
+ * publicar la convocatoria los pesos deben sumar 100 % (Regla 36, lo valida el servidor al publicar).
+ * Con la convocatoria publicada el cambio crea versión y pide motivo, como el formulario de la elección.
+ */
+function DialogoValoracion({ eleccion, onCerrar, onHecho }: { eleccion: EleccionProceso; onCerrar: () => void; onHecho: () => void }) {
+  const m = useAccionProceso()
+  const [error, setError] = useState<string | null>(null)
+  const [criterios, setCriterios] = useState<{ nombre: string; peso: string }[]>(
+    (eleccion.criteriosValoracion ?? []).map((c: CriterioValoracion) => ({ nombre: c.nombre, peso: String(c.peso) })),
+  )
+  const [motivo, setMotivo] = useState("")
+  const publicada = eleccion.etapa !== "PREPARACION"
+  const total = totalPesos(criterios)
+  const cambiar = (i: number, campo: "nombre" | "peso", valor: string) =>
+    setCriterios((prev) => prev.map((c, j) => (j === i ? { ...c, [campo]: valor } : c)))
+  const incompletos = criterios.some((c) => !c.nombre.trim() || !(Number(c.peso) > 0) || Number(c.peso) > 100)
+
+  const guardar = () => {
+    setError(null)
+    const cuerpo = {
+      ...cuerpoDesdeEleccion(eleccion),
+      CRITERIOS_VALORACION: criterios.map((c) => ({ NOMBRE: c.nombre.trim(), PESO: Number(c.peso) })),
+    }
+    const sufijo = publicada ? `?motivo=${encodeURIComponent(motivo.trim())}` : ""
+    m.mutate(
+      { ruta: `/elecciones/${eleccion.id}${sufijo}`, metodo: "put", cuerpo },
+      { onSuccess: onHecho, onError: (e) => setError(getErrorMessage(e)) },
+    )
+  }
+
+  return (
+    <Marco titulo={`Configurar valoración: ${eleccion.nombre}`} abierto onCerrar={onCerrar} error={error} pie={
+      <>
+        <Button variant="outline" color="neutral" disabled={m.isPending} onClick={onCerrar}>
+          <XIcon data-icon="inline-start" />
+          Cancelar
+        </Button>
+        <Button disabled={m.isPending || incompletos || (publicada && !motivo.trim())} onClick={guardar}>Guardar</Button>
+      </>
+    }>
+      <p className="text-sm text-muted-foreground">
+        Defina los criterios con los que el comité valora a cada postulante y su peso. Para publicar la convocatoria los pesos deben sumar 100 %.
+      </p>
+      {criterios.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Aún no hay criterios.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {criterios.map((c, i) => (
+            <li key={i} className="flex items-end gap-2">
+              <Field variant="outlined" className="flex-1">
+                <FieldLabel htmlFor={`criterio-nombre-${i}`}>Criterio <span className="text-red">*</span></FieldLabel>
+                <Input id={`criterio-nombre-${i}`} value={c.nombre} maxLength={100} onChange={(e) => cambiar(i, "nombre", e.target.value)} />
+              </Field>
+              <Field variant="outlined" className="w-28">
+                <FieldLabel htmlFor={`criterio-peso-${i}`}>Peso (%) <span className="text-red">*</span></FieldLabel>
+                <Input
+                  id={`criterio-peso-${i}`}
+                  inputMode="decimal"
+                  value={c.peso}
+                  onChange={(e) => cambiar(i, "peso", e.target.value.replace(/[^\d.]/g, "").slice(0, 6))}
+                />
+              </Field>
+              <Button
+                type="button"
+                variant="ghost"
+                color="destructive"
+                size="icon-sm"
+                aria-label={`Quitar criterio ${c.nombre || i + 1}`}
+                onClick={() => setCriterios((prev) => prev.filter((_, j) => j !== i))}
+              >
+                <TrashIcon />
+              </Button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          color="primary"
+          disabled={criterios.length >= MAX_CRITERIOS}
+          onClick={() => setCriterios((prev) => [...prev, { nombre: "", peso: "" }])}
+        >
+          <ControlPointIcon data-icon="inline-start" />
+          Agregar criterio
+        </Button>
+        <p className={cn("text-sm font-medium tabular-nums", total === 100 ? "text-green" : "text-red")}>Total: {total} %</p>
+      </div>
+      {criterios.length > 0 && total !== 100 && (
+        <p role="status" className="rounded-md bg-yellow-22 px-3 py-2 text-sm">
+          Los pesos suman {total} %. Deben sumar 100 % para poder publicar la convocatoria.
+        </p>
+      )}
+      {publicada && (
+        <Field variant="outlined">
+          <FieldLabel>Motivo del cambio (crea una nueva versión de la convocatoria) <span className="text-red">*</span></FieldLabel>
+          <Input value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} />
+        </Field>
+      )}
+    </Marco>
   )
 }
 
@@ -507,8 +775,10 @@ function Poblaciones({ valor, onCambio }: { valor: string[]; onCambio: (v: strin
 }
 
 /**
- * M.4.PRO.2. Solo se ofrece lo implementado: candidaturas individuales, voto secreto de una opción y
- * sin puesto de votación. Valoración por comité y voto nominal no aparecen porque aún no existen.
+ * M.4.PRO.2. Candidaturas individuales, voto secreto de una opción y sin puesto de votación; voto
+ * nominal no aparece porque aún no existe. En valoración por comité los criterios y pesos se configuran
+ * aparte («Configurar valoración» en la tabla de elecciones): este formulario no los manda y el servidor
+ * los conserva.
  */
 export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
   proceso: Proceso
@@ -614,6 +884,7 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
           opciones={[
             { value: "VOTACION", label: "Votación (secreta, una opción, con voto en blanco)" },
             { value: "SELECCION_MOTIVADA", label: "Selección motivada por responsable" },
+            { value: "VALORACION_COMITE", label: "Valoración por comité (criterios ponderados)" },
           ]}
         />
       </Field>
