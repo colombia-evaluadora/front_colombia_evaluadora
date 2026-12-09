@@ -15,6 +15,7 @@ import {
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowLeftIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
@@ -22,8 +23,10 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { getErrorMessage, isNotFoundError } from "@/lib/api-client"
 import { planeadorSeguimientoAdaptacionesRoute } from "@/router"
 
+import { useDocenteGruposQuery } from "@/features/planeador/api/query/use-docente-grupos-query"
 import { useActividadDetalleQuery } from "@/features/planeador/api/query/use-actividad-detalle-query"
 import { useSeguimientoAdaptacionesQuery } from "@/features/planeador/api/query/use-seguimiento-adaptaciones-query"
+import { ORDEN_SEGUIMIENTO } from "@/features/planeador/api/schema"
 import type { SeguimientoAdaptacion } from "@/features/planeador/api/types/seguimiento-adaptaciones"
 import { createSeguimientoColumns } from "@/features/planeador/components/seguimiento-adaptaciones/columns-seguimiento-adaptaciones"
 import {
@@ -38,20 +41,24 @@ export function PlaneadorSeguimientoAdaptacionesPage() {
   const { actividadId } = useParams({ strict: false }) as { actividadId?: string }
   const id = actividadId ? Number(actividadId) : undefined
   const { data: actividad, error } = useActividadDetalleQuery(id)
+  const { data: grupos } = useDocenteGruposQuery()
 
   if (id === undefined || Number.isNaN(id) || isNotFoundError(error)) return <NotFoundPage />
 
   const titulo = actividad
     ? `${actividad.nombre}${actividad.gradoGrupo ? ` · ${actividad.gradoGrupo}` : ""}`
     : ""
+  // Mismo chip que el formulario de la actividad.
+  const nivel = grupos?.find((g) => g.grupoId === actividad?.grupoId)?.nivelEnsenanzaNombre
+  const chip = actividad && nivel ? `Nivel: ${nivel} · Enfoque: ${actividad.esFormativa ? "Formativo" : "Evaluativo"}` : ""
   return (
     <NoticeProvider>
-      <SeguimientoContent actividadId={id} titulo={titulo} />
+      <SeguimientoContent actividadId={id} titulo={titulo} chip={chip} />
     </NoticeProvider>
   )
 }
 
-function SeguimientoContent({ actividadId, titulo }: { actividadId: number; titulo: string }) {
+function SeguimientoContent({ actividadId, titulo, chip }: { actividadId: number; titulo: string; chip: string }) {
   const navigate = useNavigate()
   const search = planeadorSeguimientoAdaptacionesRoute.useSearch()
   const { soloLectura } = usePlaneadorSoloLectura()
@@ -67,6 +74,8 @@ function SeguimientoContent({ actividadId, titulo }: { actividadId: number; titu
     buscar,
     size: pageSize,
     offset: pageIndex * pageSize,
+    ordenPor: search.sortBy,
+    ordenAsc: search.sortDir !== "desc",
   })
   const rows = data?.rows ?? []
   const totalCount = data?.totalCount ?? 0
@@ -83,7 +92,7 @@ function SeguimientoContent({ actividadId, titulo }: { actividadId: number; titu
     [soloLectura],
   )
 
-  const irA = (patch: { buscar?: string; page?: number; pageSize?: number }) =>
+  const irA = (patch: Partial<typeof search>) =>
     void navigate({
       to: paths.app.planeadorSeguimientoAdaptaciones.getHref(String(actividadId)),
       search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }),
@@ -95,8 +104,13 @@ function SeguimientoContent({ actividadId, titulo }: { actividadId: number; titu
     pageSize,
     goToPage: (page) => irA({ page }),
     setPageSize: (size) => irA({ pageSize: size, page: 0 }),
-    sorting: [],
-    setSorting: () => {},
+    sorting: search.sortBy ? [{ id: search.sortBy, desc: search.sortDir === "desc" }] : [],
+    setSorting: ([orden]) =>
+      irA({
+        sortBy: ORDEN_SEGUIMIENTO.find((columna) => columna === orden?.id),
+        sortDir: orden && (orden.desc ? "desc" : "asc"),
+        page: 0,
+      }),
     columns,
     data: rows,
     pageCount,
@@ -128,6 +142,13 @@ function SeguimientoContent({ actividadId, titulo }: { actividadId: number; titu
         >
           Seguimiento de adaptaciones{titulo ? ` › ${titulo}` : ""}
         </TableScreenTitle>
+        {chip && (
+          <div className="px-(--screen-spacing) pt-4">
+            <Badge variant="soft" color="info" className="text-xs normal-case tracking-normal">
+              <span>{chip}</span>
+            </Badge>
+          </div>
+        )}
         <TableScreenToolbar>
           <SearchQueryBar
             id="seguimiento-adaptaciones-search"

@@ -17,6 +17,10 @@ export async function fetchSeguimientoAdaptaciones(
 ): Promise<SeguimientoAdaptacionesResult> {
   const query = new URLSearchParams({ size: String(params.size), offset: String(params.offset) })
   if (params.buscar?.trim()) query.set("search", params.buscar.trim())
+  if (params.ordenPor) {
+    query.set("orden_por", params.ordenPor)
+    query.set("orden_asc", String(params.ordenAsc ?? true))
+  }
   const rows = await evalCol.getRows<SeguimientoAdaptacionRow>(
     `/planeador/actividades/${params.actividadId}/adaptaciones/seguimiento?${query}`,
   )
@@ -30,6 +34,8 @@ export function useSeguimientoAdaptacionesQuery(params: SeguimientoAdaptacionesP
           buscar: params.buscar ?? "",
           size: params.size,
           offset: params.offset,
+          ordenPor: params.ordenPor ?? "",
+          ordenAsc: params.ordenAsc ?? true,
         })
       : planeadorKeys.actividad.seguimientoAdaptacionesLista("none", null),
     queryFn: () => fetchSeguimientoAdaptaciones(params!),

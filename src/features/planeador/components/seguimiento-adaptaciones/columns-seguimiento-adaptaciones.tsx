@@ -35,7 +35,6 @@ export function createSeguimientoColumns({
     {
       id: "adaptacion",
       accessorFn: (f) => f.tipo,
-      enableSorting: false,
       meta: { label: "Adaptación" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Adaptación" />,
       cell: ({ row }) => (
@@ -50,7 +49,6 @@ export function createSeguimientoColumns({
     {
       id: "estudiante",
       accessorFn: (f) => f.estudiante,
-      enableSorting: false,
       meta: { label: "Estudiante" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Estudiante" />,
       cell: ({ row }) => <span className="font-medium whitespace-normal">{row.original.estudiante}</span>,
@@ -58,7 +56,6 @@ export function createSeguimientoColumns({
     {
       id: "aplicacion",
       accessorFn: (f) => textoAplicacion(f),
-      enableSorting: false,
       meta: { label: "Aplicación" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Aplicación" />,
       cell: ({ row }) => (
@@ -70,7 +67,6 @@ export function createSeguimientoColumns({
     {
       id: "fecha",
       accessorFn: (f) => formatDate(f.fechaAplicacion) || SIN_DATO,
-      enableSorting: false,
       meta: { label: "Fecha del registro" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha del registro" />,
     },

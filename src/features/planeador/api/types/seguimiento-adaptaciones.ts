@@ -74,4 +74,7 @@ export interface SeguimientoAdaptacionesParams {
   buscar?: string
   size: number
   offset: number
+  /** Columna de `ORDEN_SEGUIMIENTO`; sin ella, el orden de captura. */
+  ordenPor?: string
+  ordenAsc?: boolean
 }

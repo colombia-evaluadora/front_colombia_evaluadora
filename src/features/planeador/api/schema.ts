@@ -162,9 +162,14 @@ export const planeadorRecursoPreviewSearchSchema = z.object({
 })
 export type PlaneadorRecursoPreviewSearch = z.infer<typeof planeadorRecursoPreviewSearchSchema>
 
-/** Seguimiento de adaptaciones de una actividad: búsqueda y paginación en la URL. */
+/** Columnas por las que ordena el back el seguimiento de adaptaciones (`ORDEN_POR`). */
+export const ORDEN_SEGUIMIENTO = ["adaptacion", "estudiante", "aplicacion", "fecha"] as const
+
+/** Seguimiento de adaptaciones de una actividad: búsqueda, orden y paginación en la URL. */
 export const planeadorSeguimientoAdaptacionesSearchSchema = z.object({
   buscar: z.string().optional().catch(undefined),
+  sortBy: z.enum(ORDEN_SEGUIMIENTO).optional().catch(undefined),
+  sortDir: z.enum(["asc", "desc"]).optional().catch(undefined),
   page: z.coerce.number().catch(0).default(0),
   pageSize: z.coerce.number().catch(10).default(10),
 })
