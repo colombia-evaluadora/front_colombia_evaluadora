@@ -1,0 +1,20 @@
+import type { PersonaPadron } from "@/features/comunicaciones/procesos/api/procesos"
+
+/** El padrón guarda la población de origen (ESTUDIANTES, ACUDIENTES, FUNCIONARIOS). */
+const VINCULO_LABEL: Record<string, string> = {
+  ESTUDIANTES: "Estudiante",
+  ACUDIENTES: "Acudiente",
+  FUNCIONARIOS: "Funcionario",
+}
+
+export const vinculoPadron = (v: string) => VINCULO_LABEL[v] ?? v
+
+/**
+ * Regla aplicada (9.3) derivada de las columnas existentes: sin motivo = Elegible por la regla del padrón;
+ * con motivo y habilitada = Inclusión excepcional; excluida = Excluida con su motivo. «Votación asistida»
+ * no tiene dato en el esquema actual.
+ */
+export function reglaPadron(p: PersonaPadron) {
+  if (p.condicion !== "HABILITADA") return p.motivo ? `Excluida · ${p.motivo}` : "Excluida"
+  return p.motivo ? "Inclusión excepcional" : "Elegible"
+}
