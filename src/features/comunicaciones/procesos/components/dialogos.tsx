@@ -14,10 +14,10 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ControlPointIcon, FloppyDiskIcon, LockIcon, PaperclipIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
-import { CharacterCounter } from "@/components/ui/character-counter"
-import { SelectItemsDialog } from "@/components/select-items-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { SelectorChips } from "@/features/comunicaciones/chat/components/selector-chips"
+import { Badge } from "@/components/ui/badge"
 import { sortBySortKey, TableSortableHeader } from "@/components/table-sort-header"
 import type { TableSort } from "@/components/table-sort-header"
 import {
@@ -748,7 +748,7 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
 
   const invalido = (vacio: boolean) => intento && vacio
   return (
-    <Marco titulo={`Configurar valoración: ${eleccion.nombre}`} abierto onCerrar={onCerrar} error={error} ancho="sm:max-w-4xl" pie={
+    <Marco titulo={`Valoración por comité: ${eleccion.nombre}`} abierto onCerrar={onCerrar} error={error} ancho="sm:max-w-4xl" pie={
       <div className="flex w-full flex-wrap items-center justify-end gap-2">
         {!congelada && <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con <span className="text-red">*</span> son obligatorios.</p>}
         <Button variant="outline" color="neutral" disabled={m.isPending} onClick={onCerrar}>
@@ -763,97 +763,115 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
         )}
       </div>
     }>
-      {congelada ? (
+      {congelada && (
         <p role="status" className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
           <LockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          La valoración ya inició: criterios, pesos y evaluadores quedan en solo lectura. Congelado desde {diaCorto(congelada)}.
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Defina los criterios con los que el comité valora a cada postulante, su puntaje máximo y su peso, y quiénes valoran.
+          Criterios, pesos y regla de cálculo congelados desde {diaCorto(congelada)}: la valoración ya inició.
         </p>
       )}
-      {criterios.length === 0 ? (
-        <p className={cn("text-sm", intento ? "text-red" : "text-muted-foreground")}>Aún no hay criterios.</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {criterios.map((c, i) => (
-            <li key={i} className="grid grid-cols-1 items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_7rem_6rem_auto]">
-              <CampoCriterio id={`criterio-nombre-${i}`} label="Criterio" valor={c.nombre} max={100} congelado={!!congelada}
-                invalido={invalido(!c.nombre.trim())} onChange={(v) => cambiar(i, "nombre", v)} />
-              <CampoCriterio id={`criterio-descriptor-${i}`} label="Descriptor" valor={c.descriptor} max={300} congelado={!!congelada}
-                invalido={invalido(!c.descriptor.trim())} onChange={(v) => cambiar(i, "descriptor", v)} />
-              <CampoCriterio id={`criterio-maximo-${i}`} label="Puntaje máximo" valor={c.maximo} numerico congelado={!!congelada}
-                invalido={invalido(!(Number(c.maximo) >= 1))} onChange={(v) => cambiar(i, "maximo", toDigitsOnly(v, 4))} />
-              <CampoCriterio id={`criterio-peso-${i}`} label="Peso (%)" valor={c.peso} numerico congelado={!!congelada}
-                invalido={invalido(c.peso.trim() === "" || Number(c.peso) > 100)}
-                onChange={(v) => cambiar(i, "peso", v.replace(/[^\d.]/g, "").slice(0, 6))} />
-              {!congelada && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  color="destructive"
-                  size="icon-sm"
-                  className="mt-2"
-                  aria-label={`Quitar criterio ${c.nombre || i + 1}`}
-                  onClick={() => setCriterios((prev) => prev.filter((_, j) => j !== i))}
-                >
-                  <TrashIcon />
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        {!congelada ? (
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">Criterios</h3>
+        {!congelada && (
           <Button
             type="button"
-            size="sm"
             variant="outline"
-            color="primary"
+            color="neutral"
             disabled={criterios.length >= MAX_CRITERIOS}
             onClick={() => setCriterios((prev) => [...prev, { nombre: "", descriptor: "", maximo: "", peso: "" }])}
           >
             <ControlPointIcon data-icon="inline-start" />
             Agregar criterio
           </Button>
-        ) : <span />}
-        <Field variant="outlined" className="w-44">
-          <FieldLabel htmlFor="suma-pesos">Suma de pesos</FieldLabel>
-          <div className="relative">
-            <Input id="suma-pesos" readOnly value={`${total} %`} aria-invalid={sumaInvalida || undefined}
-              className={cn("pr-8 text-center tabular-nums", sumaInvalida && "text-red")} />
-            <LockIcon className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          </div>
-        </Field>
-      </div>
-      {sumaInvalida && <p role="alert" className="text-right text-sm text-red">Los pesos deben sumar 100 %.</p>}
-      <Field variant="outlined">
-        <FieldLabel htmlFor="evaluadores-valoracion">
-          Evaluadores autorizados <span className="text-red">*</span>
-          {congelada && <LockIcon className="ml-1 inline size-3.5 text-muted-foreground" aria-hidden />}
-        </FieldLabel>
-        {congelada ? (
-          <Input id="evaluadores-valoracion" readOnly value={(eleccion.evaluadores ?? []).map((e) => e.nombre).join(", ")} />
-        ) : (
-          <SelectItemsDialog
-            id="evaluadores-valoracion"
-            items={opcionesEvaluadores}
-            value={evaluadores}
-            onChange={setEvaluadores}
-            invalid={intento && sinEvaluadores}
-            dialogTitle="Seleccionar evaluadores"
-            searchPlaceholder="Buscar funcionario..."
-            emptyMessage="No hay personas con la función Evaluador o selector en el proceso."
-            selectedCountLabel={(n) => (n === 1 ? "1 evaluador seleccionado" : `${n} evaluadores seleccionados`)}
-          />
         )}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/50 text-left">
+            <tr>
+              {(["Criterio", "Descriptor", "Puntaje máximo", "Peso (%)"] as const).map((t, i) => (
+                <th key={t} scope="col" className={cn("px-2 py-2 font-medium", i >= 2 && "text-center")}>
+                  <span className="text-red">*</span> {t}
+                  {congelada && <LockIcon className="ml-1 inline size-3.5 text-muted-foreground" aria-hidden />}
+                </th>
+              ))}
+              {!congelada && <th scope="col" className="w-10"><span className="sr-only">Acciones</span></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {criterios.length === 0 ? (
+              <tr>
+                <td colSpan={5} className={cn("px-2 py-3", intento ? "text-red" : "text-muted-foreground")}>Aún no hay criterios.</td>
+              </tr>
+            ) : criterios.map((c, i) => (
+              <tr key={i} className="border-b">
+                <td className="w-[22%] px-2 py-2">
+                  <CampoCriterio label={`Criterio ${i + 1}`} valor={c.nombre} max={100} congelado={!!congelada}
+                    invalido={invalido(!c.nombre.trim())} onChange={(v) => cambiar(i, "nombre", v)} />
+                </td>
+                <td className="px-2 py-2">
+                  <CampoCriterio label={`Descriptor del criterio ${i + 1}`} valor={c.descriptor} max={300} congelado={!!congelada}
+                    invalido={invalido(!c.descriptor.trim())} onChange={(v) => cambiar(i, "descriptor", v)} />
+                </td>
+                <td className="w-32 px-2 py-2">
+                  <CampoCriterio label={`Puntaje máximo del criterio ${i + 1}`} valor={c.maximo} numerico congelado={!!congelada}
+                    invalido={invalido(!(Number(c.maximo) >= 1))} onChange={(v) => cambiar(i, "maximo", toDigitsOnly(v, 4))} />
+                </td>
+                <td className="w-28 px-2 py-2">
+                  <CampoCriterio label={`Peso del criterio ${i + 1}`} valor={c.peso} numerico congelado={!!congelada}
+                    invalido={invalido(c.peso.trim() === "" || Number(c.peso) > 100)}
+                    onChange={(v) => cambiar(i, "peso", v.replace(/[^\d.]/g, "").slice(0, 6))} />
+                </td>
+                {!congelada && (
+                  <td className="px-1 py-2 text-center">
+                    <Tooltip>
+                      <TooltipTrigger render={
+                        <Button type="button" variant="ghost" color="destructive" size="icon-sm"
+                          aria-label={`Quitar criterio ${c.nombre || i + 1}`}
+                          onClick={() => setCriterios((prev) => prev.filter((_, j) => j !== i))} />
+                      }>
+                        <TrashIcon />
+                      </TooltipTrigger>
+                      <TooltipContent>Quitar criterio</TooltipContent>
+                    </Tooltip>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-col items-end gap-1">
+        <p className="flex items-center gap-2 text-sm">
+          Suma de pesos
+          <Badge variant="soft" color={sumaInvalida ? "destructive" : "success"} className="tabular-nums" aria-invalid={sumaInvalida || undefined}>
+            {total} %
+          </Badge>
+        </p>
+        {sumaInvalida && <p role="alert" className="text-sm text-red">Los pesos deben sumar 100 %.</p>}
+      </div>
+      <div className="flex flex-col gap-1">
+        <p id="evaluadores-valoracion" className="text-sm">
+          <span className="text-red">*</span> Evaluadores autorizados
+          {congelada && <LockIcon className="ml-1 inline size-3.5 text-muted-foreground" aria-hidden />}
+        </p>
+        <SelectorChips
+          items={opcionesEvaluadores}
+          value={opcionesEvaluadores.filter((o) => evaluadores.includes(o.id))}
+          onChange={(v) => setEvaluadores(v.map((o) => o.id))}
+          getId={(o) => o.id}
+          getLabel={(o) => o.label}
+          ariaLabel="Evaluadores autorizados"
+          placeholder={evaluadores.length === 0 ? "Seleccione" : undefined}
+          vacio="No hay personas con la función Evaluador o selector en el proceso."
+          invalido={intento && sinEvaluadores}
+          deshabilitado={congelada ? () => true : undefined}
+          conFlecha
+        />
         {!congelada && intento && sinEvaluadores && <p className="text-xs text-red">Seleccione al menos un evaluador.</p>}
         {!congelada && opcionesEvaluadores.length === 0 && (
           <p className="text-xs text-muted-foreground">Asigne la función «Evaluador o selector» en el proceso para poder elegir evaluadores.</p>
         )}
-      </Field>
+      </div>
       {version && (
         <DialogoVersionEleccion
           proceso={proceso}
@@ -868,9 +886,8 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
   )
 }
 
-/** Campo de una fila de criterio; congelado muestra el candado (solo lectura). */
-function CampoCriterio({ id, label, valor, max, numerico, congelado, invalido, onChange }: {
-  id: string
+/** Celda editable de un criterio; el encabezado de la columna hace de etiqueta. Congelado: solo lectura. */
+function CampoCriterio({ label, valor, max, numerico, congelado, invalido, onChange }: {
   label: string
   valor: string
   max?: number
@@ -880,23 +897,16 @@ function CampoCriterio({ id, label, valor, max, numerico, congelado, invalido, o
   onChange: (v: string) => void
 }) {
   return (
-    <Field variant="outlined" data-invalid={invalido || undefined}>
-      <FieldLabel htmlFor={id}>
-        {label} <span className="text-red">*</span>
-        {congelado && <LockIcon className="ml-1 inline size-3.5 text-muted-foreground" aria-hidden />}
-      </FieldLabel>
-      <Input
-        id={id}
-        value={valor}
-        readOnly={congelado}
-        maxLength={max}
-        inputMode={numerico ? "numeric" : undefined}
-        aria-invalid={invalido || undefined}
-        className={cn(numerico && "text-center tabular-nums")}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      {max && !congelado && <CharacterCounter value={valor} max={max} />}
-    </Field>
+    <Input
+      aria-label={label}
+      value={valor}
+      readOnly={congelado}
+      maxLength={max}
+      inputMode={numerico ? "numeric" : undefined}
+      aria-invalid={invalido || undefined}
+      className={cn(numerico && "text-center tabular-nums")}
+      onChange={(e) => onChange(e.target.value)}
+    />
   )
 }
 
