@@ -1,16 +1,16 @@
 import { useState } from "react"
-import { startOfDay } from "date-fns"
+import { format, startOfDay } from "date-fns"
 
 import { DatePicker } from "@/components/date-picker"
-import { MarcoOpciones } from "@/components/marco-opciones"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { LockIcon, PencilIcon, XIcon } from "@/components/ui/icons"
+import { LockIcon, PaperPlaneTiltIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
 import { parseDateValue } from "@/lib/date-value"
@@ -76,7 +76,7 @@ export function DialogoSubsanacion({
       : plazo && limite > plazo
         ? "La fecha límite no puede superar el plazo de subsanación del proceso."
         : null
-  const errMarcados = marcados.length === 0 ? "Marca al menos un requisito pendiente de subsanar." : null
+  const errMarcados = marcados.length === 0 ? "Marque al menos un requisito pendiente de subsanar." : null
   const faltaCorreccion = (r: string) => !correccion[r]?.trim()
 
   const enviar = () => {
@@ -108,52 +108,64 @@ export function DialogoSubsanacion({
       <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Pedir subsanación: {p.nombre}</DialogTitle>
-          <DialogDescription>La postulación pasa a En subsanación y se avisa al candidato.</DialogDescription>
         </DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
         {e.requisitos.length === 0 ? (
           <p className="text-sm text-muted-foreground">La convocatoria de esta elección no tiene requisitos que subsanar.</p>
         ) : (
           <div className="flex flex-col gap-4">
-            {!fijos && (
-              <MarcoOpciones
-                id="subsanar-requisitos"
-                label="Requisitos pendientes de subsanar"
-                required
-                error={intentado ? (errMarcados ?? undefined) : undefined}
-                contentClassName="flex-col items-start"
-              >
-                {pendientes.map((r) => (
-                  <label key={r} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={marcados.includes(r)}
-                      onCheckedChange={(c) => setMarcados((v) => (c ? [...v, r] : v.filter((x) => x !== r)))}
-                    />
-                    {r}
-                  </label>
-                ))}
-              </MarcoOpciones>
-            )}
-            {marcados.map((r, i) => {
-              const invalido = intentado && faltaCorreccion(r)
-              return (
-                <Field key={r} variant="outlined" data-invalid={invalido || undefined}>
-                  <FieldLabel htmlFor={`subsanar-${i}`}>
-                    Qué debe corregir · {r} <span className="text-red">*</span>
-                  </FieldLabel>
-                  <Textarea
-                    id={`subsanar-${i}`}
-                    className={TEXTAREA_OUTLINED}
-                    maxLength={OBS_MAX}
-                    placeholder="Agregar"
-                    value={correccion[r] ?? ""}
-                    aria-invalid={invalido || undefined}
-                    onChange={(x) => setCorreccion((v) => ({ ...v, [r]: x.target.value }))}
-                  />
-                  {invalido && <FieldError>Indica qué debe corregir.</FieldError>}
-                </Field>
-              )
-            })}
+            {/* M.4.POS.4: tabla Requisito · Qué debe corregir. Desde la fila (sin revisión previa) cada requisito lleva
+                casilla para marcarlo pendiente; desde «Revisar» llegan fijos los marcados Pendiente de subsanar. */}
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm">
+                <span className="text-red">* </span>Requisitos que se deben subsanar
+              </p>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {!fijos && <TableHead className="w-10"><span className="sr-only">Pendiente</span></TableHead>}
+                    <TableHead>Requisito</TableHead>
+                    <TableHead>
+                      <span className="text-red">* </span>Qué debe corregir
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(fijos ? marcados : pendientes).map((r, i) => {
+                    const activo = marcados.includes(r)
+                    const invalido = intentado && activo && faltaCorreccion(r)
+                    return (
+                      <TableRow key={r}>
+                        {!fijos && (
+                          <TableCell>
+                            <Checkbox
+                              aria-label={`Pedir subsanar ${r}`}
+                              checked={activo}
+                              onCheckedChange={(c) => setMarcados((v) => (c ? [...v, r] : v.filter((x) => x !== r)))}
+                            />
+                          </TableCell>
+                        )}
+                        <TableCell className="align-top whitespace-normal">{r}</TableCell>
+                        <TableCell className="align-top">
+                          <Input
+                            id={`subsanar-${i}`}
+                            aria-label={`Qué debe corregir: ${r}`}
+                            maxLength={OBS_MAX}
+                            placeholder="Agregar"
+                            disabled={!activo}
+                            value={correccion[r] ?? ""}
+                            aria-invalid={invalido || undefined}
+                            onChange={(x) => setCorreccion((v) => ({ ...v, [r]: x.target.value }))}
+                          />
+                          {invalido && <p className="mt-1 text-xs text-red">Indique qué debe corregir.</p>}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+              {intentado && errMarcados && <p className="text-xs text-red">{errMarcados}</p>}
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field variant="outlined" data-invalid={(intentado && !!errLimite) || undefined}>
                 <FieldLabel htmlFor="subsanar-limite">
@@ -165,7 +177,7 @@ export function DialogoSubsanacion({
               <Field variant="outlined">
                 <FieldLabel htmlFor="subsanar-plazo">Plazo de subsanación del proceso</FieldLabel>
                 <div className="relative">
-                  <Input id="subsanar-plazo" readOnly disabled value={plazo ? plazo.toLocaleDateString("es-CO") : "Sin fijar"} />
+                  <Input id="subsanar-plazo" readOnly disabled value={plazo ? `hasta ${format(plazo, "dd/MM/yyyy")}` : "Sin fijar"} />
                   <LockIcon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 </div>
               </Field>
@@ -191,7 +203,7 @@ export function DialogoSubsanacion({
               <XIcon data-icon="inline-start" />Cancelar
             </Button>
             <Button disabled={accion.isPending || e.requisitos.length === 0} onClick={enviar}>
-              <PencilIcon data-icon="inline-start" />Pedir subsanación
+              <PaperPlaneTiltIcon data-icon="inline-start" />Pedir subsanación
             </Button>
           </div>
         </DialogFooter>
