@@ -381,6 +381,20 @@ export interface Actividad {
   /** Reglas 38/39: tiene resultados registrados (sso `tiene_resultados`); no
    *  se elimina. `undefined` = el backend no lo dijo. Ver `lib/actividad-editable.ts`. */
   tieneResultados?: boolean
+  /** Refuerzo que depende de esta actividad (A.2.ACT.6); solo en el detalle. */
+  refuerzo?: { id: number; titulo: string }
+  /** `yyyy-MM-dd`: solo si el cierre ya pasó (A.2.ACT.7). */
+  fechaCierrePrevista?: string
+  adaptacionesPendientesCierre?: { estudiante: string; tipo: string; estado: string }[]
+  /** Tipo de actividad del listado ("Taller", "Tarea"…); `undefined` fuera de él. */
+  tipoActividadNombre?: string
+  /** Grupos con réplica activa ("6°B y 6°C"); `null`/`undefined` si no tiene. */
+  replicadaEn?: string
+  /** Menú de la fila: lo que decide el backend ('S'); `undefined` = no lo dijo. */
+  puedeModificar?: boolean
+  puedeEliminar?: boolean
+  puedeReplicar?: boolean
+  puedeRegistrar?: boolean
   /**
    * `PK_TMATRICULA` (no `Estudiante.id`/`PK_TESTUDIANTE`) de los
    * estudiantes elegidos a mano en "Estudiantes" — mutuamente excluyente

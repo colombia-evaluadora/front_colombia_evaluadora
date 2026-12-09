@@ -50,6 +50,8 @@ export const planeadorKeys = {
     calendario: <P>(params: P) => [...actividadesAll, "calendario", params] as const,
     /** Cards de resumen (`/actividades/stats`). */
     stats: <P>(params: P) => [...actividadesAll, "stats", params] as const,
+    /** Grupos a los que se puede replicar una actividad. */
+    gruposReplicables: (id: number | "none") => [...actividadesAll, "grupos-replicables", id] as const,
     programacion: (
       grupoId: number | "none",
       asignaturaId?: number,
