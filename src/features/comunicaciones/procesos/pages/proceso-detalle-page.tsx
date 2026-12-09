@@ -2,7 +2,7 @@ import { DialogoSeleccionMotivada } from "@/features/comunicaciones/procesos/com
 import { DialogoDecisionIniciada } from "@/features/comunicaciones/procesos/components/dialogo-decision-iniciada"
 import { eleccionesEnDecision } from "@/features/comunicaciones/procesos/lib/comparar-version"
 import { useState } from "react"
-import { XIcon } from "@/components/ui/icons"
+import { FileTextIcon, PaperPlaneTiltIcon, XIcon } from "@/components/ui/icons"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoEliminarEleccion } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
 import { DialogoAnular } from "@/features/comunicaciones/procesos/components/dialogo-anular"
@@ -190,7 +190,15 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
         <TabsContent value="postulaciones"><PostulacionesPanel proceso={proceso} e={e} revisor={mias("REVISOR")} admin={admin} /></TabsContent>
         <TabsContent value="padron"><PadronPanel e={e} admin={admin} /></TabsContent>
         <TabsContent value="valoracion"><ValoracionPanel proceso={proceso} e={e} /></TabsContent>
-        <TabsContent value="resultados"><Resultados e={e} /></TabsContent>
+        <TabsContent value="resultados">
+          <Resultados
+            e={e}
+            admin={admin && (cerrada || e.condicion === "ANULADA")}
+            puedePublicar={(mias("ESCRUTINIO") || mias("SELECTOR")) && e.etapa === "RESULTADOS"}
+            onPublicar={() => ejecutar(`${base}/publicar-resultados`, "Resultados provisionales publicados.")}
+            onVinculada={() => ejecutar(`${base}/vinculada`, "Elección vinculada creada, sin trasladar votos.")}
+          />
+        </TabsContent>
         <TabsContent value="reclamaciones"><Reclamaciones e={e} responsable={mias("RECLAMACIONES")} /></TabsContent>
         <TabsContent value="formalizacion"><Formalizacion e={e} responsable={mias("FORMALIZACION")} /></TabsContent>
       </Tabs>
@@ -219,8 +227,23 @@ function Candidaturas({ e }: { e: EleccionProceso }) {
   )
 }
 
-/** M.4.ESC.1: solo conteos. Las incidencias no se resuelven solas: el mecanismo publicado decide. */
-function Resultados({ e }: { e: EleccionProceso }) {
+const MECANISMO_LABEL: Record<string, string> = { DECISION: "decisión documentada", SEGUNDA_VUELTA: "segunda vuelta", NUEVA_VOTACION: "nueva votación" }
+
+/**
+ * M.4.ESC.1 Escrutinio y resultados provisionales (Informe 9.8): tarjeta «Escrutinio · {elección}» con la
+ * insignia del estado, «Generar acta» (PDF de la última versión) y «Publicar acta» (publica los resultados
+ * provisionales; solo escrutinio o selector en la etapa Resultados). Conteos en cuatro columnas, barras por
+ * candidatura con el voto en blanco en gris (porcentaje sobre votos aceptados, como el acta) y las
+ * incidencias con el mecanismo publicado: no se resuelven solas (Regla 14). Quien administra crea la
+ * elección vinculada desde la incidencia cuando el mecanismo es repetir la votación.
+ */
+function Resultados({ e, puedePublicar, admin, onPublicar, onVinculada }: {
+  e: EleccionProceso
+  puedePublicar: boolean
+  admin: boolean
+  onPublicar: () => void
+  onVinculada: () => void
+}) {
   const q = useActasQuery(e.id)
   const descargar = useDescargarActa()
   const { notify } = useNotify()
@@ -228,37 +251,86 @@ function Resultados({ e }: { e: EleccionProceso }) {
   if (!q.data?.length) return <p className="py-4 text-sm text-muted-foreground">Aún no hay resultados publicados.</p>
   const [ultima] = q.data
   const c = ultima.contenido
+  const definitiva = ultima.tipo === "DEFINITIVA"
+  const generar = (acta: number) =>
+    descargar.mutate({ eleccion: e.id, acta }, { onError: (x) => notify(getErrorMessage(x), { variant: "error" }) })
+  const barras = [
+    ...(c.candidaturas ?? []).map((k) => ({ ...k, blanco: false })),
+    ...(c.blancos != null ? [{ nombre: "Voto en blanco", votos: c.blancos, blanco: true }] : []),
+  ]
+  const mecanismo = MECANISMO_LABEL[e.mecanismoEmpate ?? ""] ?? "nueva votación"
+  const repetir = e.mecanismoEmpate !== "DECISION"
   return (
-    <div className="flex flex-col gap-3 py-2 text-sm">
-      <p><Badge variant="soft" color={ultima.tipo === "DEFINITIVA" ? "success" : "warning"}>{ultima.tipo === "DEFINITIVA" ? "Definitivos" : "Provisionales"}</Badge></p>
-      {c.votos != null && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Tarjeta valor={c.habilitados} etiqueta="Habilitados" />
-          <Tarjeta valor={c.votos} etiqueta="Votos aceptados" />
-          <Tarjeta valor={c.participacionPct != null ? `${pct(c.participacionPct)} %` : "—"} etiqueta="Participación" />
-          <Tarjeta valor={c.abstencion} etiqueta="Abstención" />
-        </div>
-      )}
-      {c.votos != null && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {/* M.4.ESC.1: el porcentaje es sobre votos aceptados (blancos incluidos), como en el acta. */}
-          {[...(c.candidaturas ?? []), ...(c.blancos != null ? [{ nombre: "Voto en blanco", votos: c.blancos }] : [])].map((k) => (
-            <Tarjeta key={k.nombre} etiqueta={k.nombre} valor={`${k.votos}${c.votos ? ` (${pct((k.votos * 100) / c.votos)} %)` : ""}`} />
+    <div className="flex flex-col gap-4 py-2 text-sm">
+      <section className="rounded-lg border bg-card">
+        <header className="flex flex-wrap items-center gap-2 border-b px-5 py-3">
+          <h3 className="text-base font-semibold">Escrutinio · {e.nombre}</h3>
+          <Badge variant="soft" color={definitiva ? "success" : "warning"}>{definitiva ? "Definitivos" : "Provisionales"}</Badge>
+          <div className="ml-auto flex gap-2">
+            <Button variant="outline" color="neutral" disabled={descargar.isPending} onClick={() => generar(ultima.id)}>
+              <FileTextIcon data-icon="inline-start" />
+              Generar acta
+            </Button>
+            {puedePublicar && (
+              <Button onClick={onPublicar}>
+                <PaperPlaneTiltIcon data-icon="inline-start" />
+                Publicar acta
+              </Button>
+            )}
+          </div>
+        </header>
+        <div className="flex flex-col gap-4 px-5 py-4">
+          {c.votos != null && (
+            <dl className="grid grid-cols-2 gap-y-3 sm:grid-cols-4 sm:divide-x">
+              <Cifra valor={c.habilitados} etiqueta="Habilitados" />
+              <Cifra valor={c.votos} etiqueta="Votos aceptados" />
+              <Cifra valor={c.participacionPct != null ? `${pct(c.participacionPct)} %` : undefined} etiqueta="Participación" />
+              <Cifra valor={c.abstencion} etiqueta="Abstención" />
+            </dl>
+          )}
+          {c.votos != null && barras.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {barras.map((k) => {
+                const p = c.votos ? (k.votos * 100) / c.votos : 0
+                return (
+                  <li key={k.nombre} className="grid grid-cols-[8rem_minmax(0,26rem)_auto] items-center gap-4">
+                    <span className="truncate">{k.nombre}</span>
+                    <span className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                      <span className={cn("block h-full rounded-full", k.blanco ? "bg-muted-foreground" : "bg-primary")} style={{ width: `${p}%` }} />
+                    </span>
+                    <span className="tabular-nums">{k.votos} ({pct(p)} %)</span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          {c.votos == null && c.candidaturas?.map((k) => <p key={k.nombre}>{k.nombre}: {k.votos}</p>)}
+          {c.incidencias?.map((i) => (
+            <div key={i} role="alert" className="flex gap-3 rounded-lg border border-orange-stroke bg-orange-22 px-5 py-4">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-orange font-bold text-white" aria-hidden>!</span>
+              <div className="flex flex-col gap-2">
+                <p className="text-base">Incidencia: {i.replace(/\.?$/, ".")}</p>
+                <p>
+                  Mecanismo publicado: {mecanismo}.
+                  {admin && repetir && (
+                    <Button variant="link" color="primary" className="ml-1 h-auto p-0" onClick={onVinculada}>Crear elección vinculada</Button>
+                  )}
+                </p>
+              </div>
+            </div>
           ))}
+          {e.reclamacionHasta && !definitiva && <p className="text-muted-foreground">Plazo de reclamaciones hasta {fechaCorta(e.reclamacionHasta)}</p>}
         </div>
-      )}
-      {c.votos == null && c.candidaturas?.map((k) => <p key={k.nombre}>{k.nombre}: {k.votos}</p>)}
-      {e.reclamacionHasta && ultima.tipo !== "DEFINITIVA" && <p className="text-muted-foreground">Plazo de reclamaciones hasta {fechaCorta(e.reclamacionHasta)}</p>}
+      </section>
       {c.motivacion && <p className="whitespace-pre-wrap">Motivación: {c.motivacion}</p>}
       <p>Elegidos: {c.elegidos?.length ? c.elegidos.map((x) => `${x.nombre} (${x.condicion === "SUPLENTE" ? "suplente" : "titular"})`).join(", ") : "—"}</p>
-      {c.incidencias?.map((i) => <NoticeBanner key={i} onClose={() => {}} variant="warning" notice={{ id: 0, message: `Incidencia: ${i} Mecanismo publicado: ${e.mecanismoEmpate === "DECISION" ? "decisión documentada" : e.mecanismoEmpate === "SEGUNDA_VUELTA" ? "segunda vuelta" : "nueva votación"}.` }} />)}
       <div>
         <h3 className="text-base font-semibold">Actas</h3>
         <ul className="flex flex-col gap-1">
           {q.data.map((a) => (
             <li key={a.id} className="flex items-center gap-2">
               Versión {a.version} · {a.tipo === "DEFINITIVA" ? "Definitiva" : "Provisional"} · {fechaCorta(a.creadoEn)}
-              <Button size="sm" variant="link" onClick={() => descargar.mutate({ eleccion: e.id, acta: a.id }, { onError: (x) => notify(getErrorMessage(x), { variant: "error" }) })}>PDF</Button>
+              <Button size="sm" variant="link" onClick={() => generar(a.id)}>PDF</Button>
             </li>
           ))}
         </ul>
@@ -269,11 +341,11 @@ function Resultados({ e }: { e: EleccionProceso }) {
 
 const pct = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 1 })
 
-function Tarjeta({ valor, etiqueta }: { valor: number | string | undefined; etiqueta: string }) {
+function Cifra({ valor, etiqueta }: { valor: number | string | undefined; etiqueta: string }) {
   return (
-    <div className="rounded-lg border p-3">
-      <p className="text-lg font-semibold">{valor ?? "—"}</p>
-      <p className="text-xs text-muted-foreground">{etiqueta}</p>
+    <div className="flex flex-col-reverse px-4 first:pl-0">
+      <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
+      <dd className="text-2xl font-semibold tabular-nums">{valor ?? "—"}</dd>
     </div>
   )
 }
