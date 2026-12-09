@@ -1,3 +1,4 @@
+import { DialogoSeleccionMotivada } from "@/features/comunicaciones/procesos/components/dialogo-seleccion-motivada"
 import { DialogoDecisionIniciada } from "@/features/comunicaciones/procesos/components/dialogo-decision-iniciada"
 import { eleccionesEnDecision } from "@/features/comunicaciones/procesos/lib/comparar-version"
 import { useState } from "react"
@@ -200,7 +201,8 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
       {anular && <DialogoAnular procesoId={proceso.id} eleccionId={e.id} onCerrar={() => setAnular(false)} onHecho={() => { setAnular(false); onHecho("Elección anulada.") }} />}
       {reanudar && <DialogoReanudar procesoId={proceso.id} eleccionId={e.id} onCerrar={() => setReanudar(false)} onHecho={() => { setReanudar(false); onHecho("Elección reanudada.") }} />}
       {suspender && <DialogoSuspender procesoId={proceso.id} eleccionId={e.id} onCerrar={() => setSuspender(false)} onHecho={() => { setSuspender(false); onHecho("Elección suspendida.") }} />}
-      {decidir && <DialogoDecision e={e} tipo={decidir} onCerrar={() => setDecidir(null)} onHecho={(x) => { setDecidir(null); onHecho(x) }} />}
+      {decidir === "seleccion" && <DialogoSeleccionMotivada e={e} onCerrar={() => setDecidir(null)} onHecho={(x) => { setDecidir(null); onHecho(x) }} />}
+      {decidir === "decision" && <DialogoDecision e={e} tipo={decidir} onCerrar={() => setDecidir(null)} onHecho={(x) => { setDecidir(null); onHecho(x) }} />}
     </div>
   )
 }
