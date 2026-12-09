@@ -2,6 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
+  AccessibilityIcon,
   ArrowLeftIcon,
   ClipboardCheckIcon,
   EyeIcon,
@@ -81,6 +82,8 @@ export function ActividadDetallePanel({
   const bloqueoEdicion = motivoNoEditable(actividad)
   const rotuloEjecucion = actividad?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK
   const editable = puedeEditar && !bloqueoEdicion
+  // En solo lectura, `?modo=grades|approval` también muestra el detalle.
+  const enDetalle = mode === "info" || soloLectura
   // Solo si la actividad tiene espacio y el visor tiene acceso; si no, el backend responde "sin espacio".
   const { data: configEspacio } = useConfiguracionEspacioQuery(actividadId)
   // Bloqueada por una regla (ACT.3): sin Modificar; el aviso dice por qué.
@@ -135,6 +138,19 @@ export function ActividadDetallePanel({
               render={<Link to={paths.app.comunicacionesEspacio.getHref(String(configEspacio.espacioId))} />}
             >
               Abrir espacio
+            </Button>
+          )}
+          {/* Al registrar resultados el acceso está en la cabecera de la planilla. */}
+          {enDetalle && actividad && actividad.adaptaciones.length > 0 && (
+            <Button
+              variant="outline"
+              color="neutral"
+              size="sm"
+              nativeButton={false}
+              render={<Link to={paths.app.planeadorSeguimientoAdaptaciones.getHref(String(actividadId))} />}
+            >
+              <AccessibilityIcon data-icon="inline-start" />
+              Seguimiento de adaptaciones
             </Button>
           )}
           {/* Label con el nombre para distinguir la actividad; mientras carga queda "Editar". */}
@@ -255,6 +271,18 @@ export function ActividadDetallePanel({
                       ))}
                     </ul>
                     <p className="text-xs">No afecta el cálculo de las calificaciones.</p>
+                    <Button
+                      variant="outline"
+                      color="neutral"
+                      size="sm"
+                      className="mt-2"
+                      nativeButton={false}
+                      render={
+                        <Link to={paths.app.planeadorSeguimientoAdaptaciones.getHref(String(actividadId))} />
+                      }
+                    >
+                      Abrir Seguimiento de adaptaciones
+                    </Button>
                   </AlertDescription>
                 </Alert>
               )}
@@ -285,7 +313,7 @@ export function ActividadDetallePanel({
       </div>
 
       {/* Fuera del scroll: como sticky dejaba un hueco por el que asomaba el contenido. */}
-      {actividad && !((mode === "grades" || mode === "approval") && !soloLectura) && (
+      {actividad && enDetalle && (
         <ValidacionCoordinadorFooter
           className="static rounded-b-md"
           actividadId={actividad.id}
