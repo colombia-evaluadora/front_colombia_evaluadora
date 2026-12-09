@@ -2,19 +2,20 @@ import { useState } from "react"
 import { format } from "date-fns"
 import { z } from "zod"
 
-import { CampoArchivo } from "@/components/campo-archivo"
+import { DropzoneArchivo } from "@/components/dropzone-archivo"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Button } from "@/components/ui/button"
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { LockIcon, PersonAddIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { LockIcon, PersonAddIcon, UserMinusIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
 import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 import { fileTooLarge, invalidFileType, maxLength } from "@/lib/forms/messages"
 import { useExcepcionPadron, usePersonasQuery } from "@/features/comunicaciones/procesos/api/procesos"
+import { coincidePersona, nombreConCurso } from "@/features/comunicaciones/procesos/components/padron/padron-labels"
 import type { EleccionProceso, PersonaPadron } from "@/features/comunicaciones/procesos/api/procesos"
 
 const MAX_MB = 10
@@ -30,7 +31,7 @@ const esquema = (incluir: boolean) => z.object({
     .refine((f) => f == null || f.size <= MAX_MB * 1024 * 1024, fileTooLarge(MAX_MB)),
 })
 
-interface Opcion { value: number; label: string }
+interface Opcion { value: number; label: string; documento: string | null }
 
 /**
  * M.4.PAD.2 / PAD.2a (incluir) y exclusión del padrón preliminar: persona, motivo (500) y soporte (un
@@ -55,7 +56,7 @@ export function DialogoExcepcionPadron({ eleccion: e, accion, persona, enPadron,
   const vistos = new Set<number>()
   const opciones: Opcion[] = [...(estudiantes.data ?? []), ...(acudientes.data ?? []), ...(funcionarios.data ?? [])]
     .filter((p) => !enPadron.includes(p.id) && !vistos.has(p.id) && vistos.add(p.id))
-    .map((p) => ({ value: p.id, label: p.nombre }))
+    .map((p) => ({ value: p.id, label: nombreConCurso(p), documento: p.documento ?? null }))
     .sort((a, b) => a.label.localeCompare(b.label, "es"))
   const cargando = incluir && (estudiantes.isPending || acudientes.isPending || funcionarios.isPending)
 
@@ -91,7 +92,15 @@ export function DialogoExcepcionPadron({ eleccion: e, accion, persona, enPadron,
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
       <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{incluir ? "Incluir en el padrón" : "Excluir del padrón"}: {e.nombre}</DialogTitle>
+          {incluir ? (
+            <DialogTitle>Incluir en el padrón: {e.nombre}</DialogTitle>
+          ) : (
+            // M.4.PAD.4: el título nombra a la persona, con el aviso amarillo.
+            <DialogTitle className="flex items-center gap-2">
+              <WarningIcon aria-hidden className="size-5 shrink-0 text-yellow" />
+              Excluir del padrón: {persona ? nombreConCurso(persona) : ""}
+            </DialogTitle>
+          )}
         </DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
         <form
@@ -120,16 +129,20 @@ export function DialogoExcepcionPadron({ eleccion: e, accion, persona, enPadron,
                           value={elegida}
                           itemToStringLabel={(o: Opcion) => o.label}
                           isItemEqualToValue={(a: Opcion, b: Opcion) => a.value === b.value}
+                          filter={(o: Opcion, q: string) => coincidePersona({ nombre: o.label, documento: o.documento }, q)}
                           onValueChange={(o) => f.handleChange((o as Opcion | null)?.value ?? 0)}
                           disabled={mutacion.isPending}
                         >
-                          <ComboboxInput id="padron-persona" placeholder={cargando ? "Cargando…" : "Buscar por nombre"} aria-invalid={invalido || undefined} />
+                          <ComboboxInput id="padron-persona" placeholder={cargando ? "Cargando…" : "Buscar por nombre o documento"} aria-invalid={invalido || undefined} />
                           <ComboboxContent>
                             <ComboboxEmpty>Ninguna persona coincide.</ComboboxEmpty>
                             <ComboboxList>
                               {(o: Opcion) => (
                                 <ComboboxItem key={o.value} value={o}>
-                                  {o.label}
+                                  <span className="flex flex-col">
+                                    <span>{o.label}</span>
+                                    {o.documento && <span className="text-xs text-muted-foreground">{o.documento}</span>}
+                                  </span>
                                 </ComboboxItem>
                               )}
                             </ComboboxList>
@@ -143,7 +156,7 @@ export function DialogoExcepcionPadron({ eleccion: e, accion, persona, enPadron,
               )}
             </form.Field>
           ) : (
-            soloLectura("padron-persona", "Persona", persona?.nombre ?? "")
+            soloLectura("padron-persona", "Persona", persona ? nombreConCurso(persona) : "")
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             {soloLectura("padron-responsable", "Responsable", usuario.data?.name ?? "")}
@@ -156,15 +169,14 @@ export function DialogoExcepcionPadron({ eleccion: e, accion, persona, enPadron,
             {(f) => (
               <form.Subscribe selector={(s) => s.submissionAttempts}>
                 {(intentos) => (
-                  <CampoArchivo
+                  <DropzoneArchivo
                     id="padron-soporte"
                     label="Soporte"
                     required
                     archivo={f.state.value}
                     onChange={(a) => f.handleChange(a)}
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                    textoBoton="Adjuntar archivo"
-                    descripcion={`PDF, DOC, DOCX, JPG o PNG · un archivo · hasta ${MAX_MB} MB.`}
+                    descripcion={`PDF, DOC, DOCX, JPG o PNG · un archivo · ${MAX_MB} MB`}
                     error={isFieldInvalid(f, intentos) ? toFieldErrors(f.state.meta.errors)[0]?.message : undefined}
                     disabled={mutacion.isPending}
                   />
@@ -185,7 +197,7 @@ export function DialogoExcepcionPadron({ eleccion: e, accion, persona, enPadron,
               </Button>
             ) : (
               <Button type="submit" form={formId} color="destructive" disabled={mutacion.isPending}>
-                <TrashIcon data-icon="inline-start" />Excluir del padrón
+                <UserMinusIcon data-icon="inline-start" />Excluir del padrón
               </Button>
             )}
           </div>

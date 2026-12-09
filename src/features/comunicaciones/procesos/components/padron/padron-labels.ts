@@ -7,6 +7,16 @@ const VINCULO_LABEL: Record<string, string> = {
   FUNCIONARIOS: "Funcionario",
 }
 
+/** «Nombre · curso» (M.4.PAD.1): el curso solo lo tienen los estudiantes. */
+export const nombreConCurso = (p: { nombre: string; curso?: string | null }) => (p.curso ? `${p.nombre} · ${p.curso}` : p.nombre)
+
+/** Búsqueda por nombre, curso o número de documento (sin distinguir mayúsculas). */
+export function coincidePersona(p: { nombre: string; curso?: string | null; documento?: string | null }, texto: string) {
+  const t = texto.trim().toLocaleLowerCase("es")
+  if (!t) return true
+  return [p.nombre, p.curso, p.documento].some((v) => v?.toLocaleLowerCase("es").includes(t))
+}
+
 export const vinculoPadron = (v: string) => VINCULO_LABEL[v] ?? v
 
 /**

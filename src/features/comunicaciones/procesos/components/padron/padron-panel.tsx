@@ -21,7 +21,7 @@ import { fechaCorta, useAccionProceso, usePadronQuery } from "@/features/comunic
 import type { EleccionProceso, PersonaPadron } from "@/features/comunicaciones/procesos/api/procesos"
 import { DialogoDetallePadron } from "@/features/comunicaciones/procesos/components/padron/dialogo-detalle-padron"
 import { DialogoExcepcionPadron } from "@/features/comunicaciones/procesos/components/padron/dialogo-excepcion-padron"
-import { reglaPadron, vinculoPadron } from "@/features/comunicaciones/procesos/components/padron/padron-labels"
+import { coincidePersona, nombreConCurso, reglaPadron, vinculoPadron } from "@/features/comunicaciones/procesos/components/padron/padron-labels"
 
 type FiltroCondicion = "" | "HABILITADA" | "EXCLUIDA"
 const CONDICION_LABEL: Record<FiltroCondicion, string> = { "": "Todas", HABILITADA: "Habilitada", EXCLUIDA: "Excluida" }
@@ -35,7 +35,10 @@ function columnas(acciones: { onVer: (p: PersonaPadron) => void; onExcluir: ((p:
       accessorKey: "nombre",
       meta: { label: "Persona" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Persona" />,
-      cell: ({ row }) => <span className="font-semibold">{row.original.nombre}</span>,
+      cell: ({ row }) => <div className="flex flex-col">
+          <span className="font-semibold">{nombreConCurso(row.original)}</span>
+          {row.original.documento && <span className="text-xs text-muted-foreground">{row.original.documento}</span>}
+        </div>,
     },
     {
       id: "vinculo",
@@ -80,7 +83,7 @@ function columnas(acciones: { onVer: (p: PersonaPadron) => void; onExcluir: ((p:
 }
 
 const valor = (p: PersonaPadron, columna: string) =>
-  columna === "vinculo" ? vinculoPadron(p.vinculo) : columna === "regla" ? reglaPadron(p) : columna === "condicion" ? p.condicion : p.nombre
+  columna === "vinculo" ? vinculoPadron(p.vinculo) : columna === "regla" ? reglaPadron(p) : columna === "condicion" ? p.condicion : nombreConCurso(p)
 
 /**
  * Padrón electoral de una elección por votación (M.4.PAD.1, Informe 9.3, Reglas 1, 9 y 44): una fila por
@@ -117,7 +120,7 @@ function Contenido({ e, admin }: { e: EleccionProceso; admin: boolean }) {
 
   const texto = busqueda.trim().toLocaleLowerCase("es")
   const filas = personas.filter(
-    (p) => (!texto || p.nombre.toLocaleLowerCase("es").includes(texto)) && (!condicion || (condicion === "HABILITADA") === habilitada(p)),
+    (p) => coincidePersona(p, texto) && (!condicion || (condicion === "HABILITADA") === habilitada(p)),
   )
   const [orden] = paginacion.sorting
   const ordenadas = orden
@@ -164,7 +167,10 @@ function Contenido({ e, admin }: { e: EleccionProceso; admin: boolean }) {
         <h3 className="text-lg font-semibold">Padrón · {e.nombre}</h3>
         {padron &&
           (padron.aprobadoEn ? (
-            <Badge variant="soft" color="success">Versión definitiva · aprobada {fechaCorta(padron.aprobadoEn)}</Badge>
+            // M.4.PAD.5: la votación abre el canal del chat en la etapa de decisión.
+            <Badge variant="soft" color="success">
+              {e.canal && e.etapa === "DECISION" ? "Versión definitiva · votación abierta" : `Versión definitiva · aprobada ${fechaCorta(padron.aprobadoEn)}`}
+            </Badge>
           ) : (
             <Badge variant="soft" color="warning">Versión preliminar · corte {fechaCorta(padron.corte)}</Badge>
           ))}
