@@ -27,7 +27,7 @@ interface DialogDuplicarObservacionProps {
   actividadId: number
   origen: DestinoDuplicado
   texto: string
-  /** Estudiantes Pendientes de calificar (sin registro y Cursando). */
+  /** Estudiantes Pendientes de registro (sin registro y Cursando). */
   destinos: DestinoDuplicado[]
   onCerrar: () => void
   onDuplicado: () => void
@@ -82,9 +82,9 @@ export function DialogDuplicarObservacion({
           {texto}
         </p>
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold">Copiar en ({destinos.length} pendientes de calificar)</p>
+          <p className="text-sm font-semibold">Copiar en ({destinos.length} pendientes de registro)</p>
           {destinos.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No hay estudiantes pendientes de calificar.</p>
+            <p className="text-muted-foreground text-sm">No hay estudiantes pendientes de registro.</p>
           ) : (
             <ul className="grid max-h-56 grid-cols-1 gap-x-4 gap-y-2 overflow-y-auto sm:grid-cols-2">
               {destinos.map((d) => (

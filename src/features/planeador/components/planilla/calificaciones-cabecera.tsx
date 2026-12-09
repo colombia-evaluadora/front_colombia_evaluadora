@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   CheckCircleIcon,
+  CheckIcon,
   ChecksIcon,
   InfoIcon,
   PaperPlaneTiltIcon,
@@ -132,7 +133,12 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
                 Enviar a aprobación ({resumen.sinEnviar})
               </Button>
             )}
-            {formativa ? null : resumen.completada ? (
+            {formativa ? (
+              <span className="text-success flex items-center gap-1 text-sm">
+                <CheckIcon className="size-4" />
+                Guardado automático
+              </span>
+            ) : resumen.completada ? (
               <Badge variant="soft" color="success">
                 <CheckCircleIcon data-icon="inline-start" />
                 Completada

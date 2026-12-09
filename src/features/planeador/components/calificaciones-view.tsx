@@ -14,8 +14,8 @@ import {
 import { useCalificacionesQuery } from "@/features/planeador/api/query/use-calificaciones-query"
 import { useRegistroResumenQuery } from "@/features/planeador/api/query/use-registro-resumen-query"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
-import { formatDate, todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
-import { CalificacionFila } from "@/features/planeador/components/planilla/calificacion-fila"
+import { todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
+import { ListaTarjetasFormativas } from "@/features/planeador/components/planilla/lista-tarjetas-formativas"
 import { PlanillaCriterios } from "@/features/planeador/components/planilla/planilla-criterios"
 import { CalificacionesCabecera } from "@/features/planeador/components/planilla/calificaciones-cabecera"
 import { EliminarResultadosDialogos } from "@/features/planeador/components/planilla/eliminar-resultados-dialogos"
@@ -31,6 +31,7 @@ import { useInstrumentoActividadQuery } from "@/features/planeador/api/query/use
 import type { CalificacionEstudiante } from "@/features/planeador/api/types/calificacion"
 import { esActividadFormativa } from "@/features/planeador/lib/actividad-formativa"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
+import { invalidarRegistroResultados } from "@/features/planeador/api/mutations/invalidar-registro-resultados"
 import { useEliminarResultados } from "@/features/planeador/hooks/use-eliminar-resultados"
 import { usePeriodoCerrado } from "@/features/planeador/hooks/use-solicitud-periodo-cerrado"
 
@@ -51,8 +52,7 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
   const [participacionesDe, setParticipacionesDe] = useState<CalificacionEstudiante | null>(null)
   const { data: instrumento } = useInstrumentoActividadQuery(formativa ? undefined : actividad.id)
   const marcarAsistencia = useAsistenciaActividadMutation()
-  const invalidarCalificaciones = () =>
-    queryClient.invalidateQueries({ queryKey: planeadorKeys.actividad.calificaciones(actividad.id) })
+  const invalidarCalificaciones = () => invalidarRegistroResultados(queryClient, actividad.id)
 
   // El resumen del backend manda; mientras carga, la fecha de la actividad contra los periodos.
   const noCalificablePorFecha = usePeriodoCerrado(actividad.fechaCierre || actividad.fechaInicio)
@@ -63,9 +63,6 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
   const hayAdaptaciones = calificaciones.some((c) => c.tieneAdaptacion)
   const conResultado = calificaciones.filter((c) => c.registrado === true && c.cursando !== false)
   const origenesRefuerzo = conResultado.filter((c) => c.esOrigenRefuerzo).map((c) => `${c.nombres} ${c.apellidos}`.trim())
-  const destinosDuplicar = calificaciones
-    .filter((c) => c.registrado !== true && c.cursando !== false)
-    .map((c) => ({ id: c.id, nombre: `${c.nombres} ${c.apellidos}`.trim() }))
 
   /** Asistencia de UN estudiante en esta actividad (Regla 73): no toca la
    *  Vista Asistencias. La excusa se adjunta allá; acá solo se refleja. */
@@ -133,44 +130,19 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
           onGuardado={invalidarCalificaciones}
         />
       ) : (
-        <div className="border-input scrollbar-slim overflow-x-auto rounded-md border">
-          <table className="w-full min-w-[1100px] table-fixed text-sm">
-            <thead className="bg-muted/10 border-b">
-              <tr>
-                <th className="w-96 px-4 py-3 text-left font-semibold uppercase">Nombres</th>
-                <th className="w-96 px-4 py-3 text-left">
-                  <span className="block font-semibold uppercase">Asistencia</span>
-                  <span className="text-muted-foreground text-xs font-normal">
-                    Fecha: {formatDate(actividad.fechaInicio)}
-                  </span>
-                </th>
-                <th className="px-4 py-3 text-left font-semibold uppercase">Observación</th>
-                <th className="w-12 px-2 py-3">
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-border divide-y">
-              {calificaciones.map((estudiante) => (
-                <CalificacionFila
-                  key={estudiante.id}
-                  actividad={actividad}
-                  estudiante={estudiante}
-                  onGuardado={invalidarCalificaciones}
-                  onGuardarAsistencia={guardarAsistencia}
-                  guardandoAsistencia={guardandoId === estudiante.id}
-                  actividadSinComenzar={actividadSinComenzar}
-                  periodoCerrado={periodoCerrado}
-                  destinosDuplicar={destinosDuplicar}
-                  onEliminar={(e) => eliminar.pedir({ tipo: "uno", estudiante: e })}
-                  tieneEspacio={tieneEspacio}
-                  onVerAdaptacion={setAdaptacionDe}
-                  onVerParticipaciones={setParticipacionesDe}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ListaTarjetasFormativas
+          actividad={actividad}
+          estudiantes={calificaciones}
+          guardandoId={guardandoId}
+          actividadSinComenzar={actividadSinComenzar}
+          periodoCerrado={periodoCerrado}
+          tieneEspacio={tieneEspacio}
+          onGuardado={invalidarCalificaciones}
+          onGuardarAsistencia={guardarAsistencia}
+          onEliminar={(e) => eliminar.pedir({ tipo: "uno", estudiante: e })}
+          onVerAdaptacion={setAdaptacionDe}
+          onVerParticipaciones={setParticipacionesDe}
+        />
       )}
       {formativa && hayAdaptaciones && (
         <p className="text-muted-foreground flex items-center gap-1.5 text-xs">

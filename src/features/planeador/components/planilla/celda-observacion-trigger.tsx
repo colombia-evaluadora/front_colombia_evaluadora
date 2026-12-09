@@ -2,18 +2,12 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 import { useOfflineWritable } from "@/lib/offline/outbox/hooks"
-import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { EyeIcon, PlusIcon } from "@/components/ui/icons"
 
 import { useNotaEstudianteQuery } from "@/features/planeador/api/query/use-nota-estudiante-query"
-import { useObservarEstudianteMutation } from "@/features/planeador/api/mutations/use-observar-estudiante"
-import {
-  useAgregarObservacionSoporteMutation,
-  useQuitarObservacionSoporteMutation,
-} from "@/features/planeador/api/mutations/use-observacion-soporte"
+import { useObservacionEstudiante } from "@/features/planeador/hooks/use-observacion-estudiante"
 import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
 import {
   DialogDuplicarObservacion,
@@ -107,42 +101,14 @@ export function CeldaObservacionTrigger({
   // Fase 2: el texto de la observación se encola sin red; las evidencias
   // (archivos) siguen solo en línea (D-F2-12) y fallan visibles en el sheet.
   const soloEnLinea = useOfflineWritable()
-  const { notify } = useNotify()
 
   const { data: notaActual } = useNotaEstudianteQuery(abierto ? pkTactividadEstudiante : undefined)
 
-  const observar = useObservarEstudianteMutation({
-    mutationConfig: {
-      onSuccess: (result) => {
-        if (result.queued) notify(QUEUED_MESSAGE, { variant: "info" })
-        // Periodo cerrado: queda la vigente hasta que el coordinador apruebe.
-        else if (result.solicitudPendiente)
-          notify("Periodo cerrado: la corrección quedó como solicitud al coordinador.", { variant: "info" })
-        else notify("Observación guardada.")
-        setAbierto(false)
-        onGuardado?.()
-      },
-      // El error se muestra dentro del sheet (`errorGuardar`): un aviso de
-      // pantalla quedaría detrás de su overlay.
-    },
+  // Los errores se muestran dentro del sheet: un aviso de pantalla quedaría detrás de su overlay.
+  const { observar, agregarEvidencia, quitarEvidencia, errorEvidencia, resetear } = useObservacionEstudiante({
+    onObservado: () => setAbierto(false),
+    onGuardado,
   })
-
-  // Los errores de evidencias se muestran dentro de la sección Evidencias.
-  const agregarEvidencia = useAgregarObservacionSoporteMutation({
-    mutationConfig: {
-      onSuccess: (pk) => {
-        // `null` = quedó en la outbox: aparece al sincronizar.
-        if (pk == null) notify(QUEUED_MESSAGE, { variant: "info" })
-        onGuardado?.()
-      },
-    },
-  })
-  const quitarEvidencia = useQuitarObservacionSoporteMutation({
-    mutationConfig: {
-      onSuccess: () => onGuardado?.(),
-    },
-  })
-  const evidenciaError = agregarEvidencia.error ?? quitarEvidencia.error
 
   const tieneObservacion = Boolean(observacionActual?.trim())
   const Icono = tieneObservacion ? EyeIcon : PlusIcon
@@ -205,9 +171,7 @@ export function CeldaObservacionTrigger({
         onOpenChange={(open) => {
           if (!open) {
             setAbierto(false)
-            observar.reset()
-            agregarEvidencia.reset()
-            quitarEvidencia.reset()
+            resetear()
           }
         }}
         onDuplicar={destinosDuplicar ? () => setDuplicando(true) : undefined}
@@ -225,7 +189,7 @@ export function CeldaObservacionTrigger({
           agregarEvidencia.mutate({ pkTactividadEstudiante, archivo, fecha })
         }}
         agregandoEvidencia={agregarEvidencia.isPending}
-        errorEvidencia={evidenciaError ? getErrorMessage(evidenciaError) : null}
+        errorEvidencia={errorEvidencia}
         onQuitarEvidencia={(evidencia) => {
           if (!fecha) return
           quitarEvidencia.mutate({ pkTactividadSoporte: evidencia.pk, pkTactividadEstudiante, fecha })
