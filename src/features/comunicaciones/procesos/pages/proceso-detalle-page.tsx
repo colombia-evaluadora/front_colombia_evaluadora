@@ -8,6 +8,7 @@ import { DialogoEliminarEleccion } from "@/features/comunicaciones/procesos/comp
 import { DialogoAnular } from "@/features/comunicaciones/procesos/components/dialogo-anular"
 import { DialogoReanudar } from "@/features/comunicaciones/procesos/components/dialogo-reanudar"
 import { DialogoSuspender } from "@/features/comunicaciones/procesos/components/dialogo-suspender"
+import { DialogoEleccionVinculada } from "@/features/comunicaciones/procesos/components/dialogo-eleccion-vinculada"
 
 import {
   TableScreen,
@@ -146,6 +147,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
   const [reanudar, setReanudar] = useState(false)
   const [anular, setAnular] = useState(false)
   const [borrar, setBorrar] = useState(false)
+  const [vinculada, setVinculada] = useState(false)
   const admin = mias("ADMINISTRADOR")
   const m = useAccionProceso()
   const { notify } = useNotify()
@@ -174,7 +176,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
         {admin && e.condicion === "NORMAL" && e.etapa !== "CERRADA" && e.etapa !== "PREPARACION" && <Button size="sm" variant="outline" color="neutral" onClick={() => setSuspender(true)}>Suspender</Button>}
         {admin && e.condicion === "SUSPENDIDA" && <Button size="sm" variant="outline" color="neutral" onClick={() => setReanudar(true)}>Reanudar</Button>}
         {proceso.puedeAnular && e.condicion !== "ANULADA" && e.etapa !== "PREPARACION" && <Button size="sm" variant="outline" color="destructive" onClick={() => setAnular(true)}>Anular</Button>}
-        {admin && (cerrada || e.condicion === "ANULADA") && <Button size="sm" variant="outline" color="neutral" onClick={() => ejecutar(`${base}/vinculada`, "Elección vinculada creada, sin trasladar votos.")}>Crear elección vinculada</Button>}
+        {admin && (cerrada || e.condicion === "ANULADA") && <Button size="sm" variant="outline" color="neutral" onClick={() => setVinculada(true)}>Crear elección vinculada</Button>}
       </div>
       <Tabs defaultValue="candidaturas">
         <TabsList>
@@ -196,7 +198,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
             admin={admin && (cerrada || e.condicion === "ANULADA")}
             puedePublicar={(mias("ESCRUTINIO") || mias("SELECTOR")) && e.etapa === "RESULTADOS"}
             onPublicar={() => ejecutar(`${base}/publicar-resultados`, "Resultados provisionales publicados.")}
-            onVinculada={() => ejecutar(`${base}/vinculada`, "Elección vinculada creada, sin trasladar votos.")}
+            onVinculada={() => setVinculada(true)}
           />
         </TabsContent>
         <TabsContent value="reclamaciones"><Reclamaciones e={e} responsable={mias("RECLAMACIONES")} /></TabsContent>
@@ -205,6 +207,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
       {editar && eleccionesEnDecision([e]).length > 0 && <DialogoDecisionIniciada nombre={e.nombre} onCerrar={() => setEditar(false)} />}
       {editar && eleccionesEnDecision([e]).length === 0 && <DialogoEleccion proceso={proceso} eleccion={e} onCerrar={() => setEditar(false)} onHecho={(x) => { setEditar(false); onHecho(x) }} />}
       {texto && <DialogoTexto {...texto} onCerrar={() => setTexto(null)} onHecho={(x) => { setTexto(null); onHecho(x) }} />}
+      {vinculada && <DialogoEleccionVinculada e={e} onCerrar={() => setVinculada(false)} onHecho={() => { setVinculada(false); onHecho("Elección vinculada creada, sin trasladar votos.") }} />}
       {borrar && <DialogoEliminarEleccion eleccion={e} proceso={proceso.nombre} onCerrar={() => setBorrar(false)} onHecho={() => { setBorrar(false); onHecho("Elección eliminada.") }} />}
       {anular && <DialogoAnular procesoId={proceso.id} eleccionId={e.id} onCerrar={() => setAnular(false)} onHecho={() => { setAnular(false); onHecho("Elección anulada.") }} />}
       {reanudar && <DialogoReanudar procesoId={proceso.id} eleccionId={e.id} onCerrar={() => setReanudar(false)} onHecho={() => { setReanudar(false); onHecho("Elección reanudada.") }} />}
