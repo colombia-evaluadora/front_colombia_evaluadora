@@ -20,19 +20,17 @@ import { useCalificacionesQuery } from "@/features/planeador/api/query/use-calif
 import { useInstrumentoActividadQuery } from "@/features/planeador/api/query/use-instrumento-actividad-query";
 import { useCalificarBulkMutation } from "@/features/planeador/api/mutations/use-calificar-bulk";
 import { buildBulkInputs } from "@/features/planeador/components/planilla/calificar-actividad-bulk";
+import { InstrumentoGradingFields } from "@/features/planeador/components/planilla/instrumento-grading-fields";
 import {
-  InstrumentoGradingFields,
   instrumentoCompletitud,
   instrumentoSinBulk,
   resolverInstrumentoEfectivo,
-} from "@/features/planeador/components/planilla/instrumento-grading-fields";
+} from "@/features/planeador/components/planilla/instrumento-grading";
 import type { Actividad } from "@/features/planeador/api/types/actividad";
 import { bloqueoCalificar, type NotaCriterio } from "@/features/planeador/api/types/calificacion";
 import { planeadorKeys } from "@/features/planeador/api/query-keys";
-import {
-  DialogEnviarSolicitud,
-  DialogSolicitudEnviada,
-} from "@/features/planeador/components/planilla/dialogs-solicitud-periodo-cerrado";
+import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
+import { DialogSolicitudEnviada } from "@/features/planeador/components/planilla/dialogs-solicitud-periodo-cerrado";
 import { usePeriodoCerrado } from "@/features/planeador/hooks/use-solicitud-periodo-cerrado";
 
 interface CalificacionesAprobacionViewProps {
@@ -114,7 +112,7 @@ export function CalificacionesAprobacionView({
   const [confirmando, setConfirmando] = useState(false);
   const [enviada, setEnviada] = useState(false);
 
-  async function guardarCalificacionBulk() {
+  async function guardarCalificacionBulk(motivo?: string) {
     if (!instrumento) return;
     const inputs = buildBulkInputs(
       instrumento,
@@ -127,7 +125,7 @@ export function CalificacionesAprobacionView({
     setGuardando(true);
     try {
       await Promise.all(
-        inputs.map((input) => calificarBulk.mutateAsync(input)),
+        inputs.map((input) => calificarBulk.mutateAsync({ ...input, motivo })),
       );
       queryClient.invalidateQueries({
         queryKey: planeadorKeys.actividad.calificaciones(actividad.id),
@@ -296,7 +294,7 @@ export function CalificacionesAprobacionView({
               onClick={
                 periodoCerrado
                   ? () => setConfirmando(true)
-                  : guardarCalificacionBulk
+                  : () => guardarCalificacionBulk()
               }
             >
               {guardando ? (
@@ -313,7 +311,8 @@ export function CalificacionesAprobacionView({
         </footer>
       )}
 
-      <DialogEnviarSolicitud
+      <DialogCorregirResultado
+        descripcion={<p>El periodo ya está No calificable. Las correcciones necesitan la aprobación del Supervisor de sede. Mientras tanto, siguen vigentes los valores anteriores.</p>}
         open={confirmando}
         enviando={guardando}
         onEnviar={guardarCalificacionBulk}

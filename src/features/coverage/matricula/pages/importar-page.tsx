@@ -87,7 +87,8 @@ const RESUMEN: Record<"PLATAFORMA" | "SIMAT", ResultadoFila[]> = {
   SIMAT: ["CONCUERDA", "DISCORDANTE", "SOLO_SIMAT", "CON_ERROR", "SOLO_PLATAFORMA"],
 }
 
-const ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+// .txt: el SIMAT descarga la matrícula como texto separado por «;».
+const ACCEPT = ".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain"
 const MAX_MB = 20
 const kb = (b: number) => `${Math.max(1, Math.round(b / 1024)).toLocaleString("es-CO")} KB`
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`
@@ -237,7 +238,7 @@ function PasoArchivo({ tipo, onValidado }: { tipo: TipoImportacion; onValidado: 
         >
           {!archivo && (
             <FileUploadDropzone className="flex flex-col items-center gap-2 p-8 text-sm text-muted-foreground">
-              Arrastre aquí el archivo .xlsx o .csv
+              Arrastre aquí el archivo .xlsx, .csv o .txt
               <FileUploadTrigger render={<Button type="button" variant="outline" color="neutral" />}>
                 <FileUploadOutlinedIcon data-icon="inline-start" />
                 Seleccionar archivo

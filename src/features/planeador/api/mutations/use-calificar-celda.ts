@@ -33,6 +33,8 @@ export type CalificarCeldaInput = {
   actividadId?: number
   /** `yyyy-MM-dd` — la fecha de la actividad (`PlanillaColumna.fechaInicio`). */
   fecha: string
+  /** Motivo de la corrección (10-500); obligatorio con el periodo no calificable. */
+  motivo?: string
 } & (
   | { tipo: "RUBRICA"; niveles: { pkCriterio: number; pkNivel: number }[] }
   | { tipo: "LISTA_COTEJO"; itemsMarcados: number[] }
@@ -90,6 +92,7 @@ export interface CalificarPayload {
   actividadId?: number
   CALIFICACION: string
   FECHA: string
+  MOTIVO?: string
   /** `updated_at` de la celda que vio el docente (CAS, BE-2). */
   baseVersion?: string | null
   /** Para reabrir el popover con lo encolado. */
@@ -109,7 +112,12 @@ function sendCalificar(p: CalificarPayload, ctx: SendCtx): Promise<CalificarCeld
     // objeto lo aplana en "placeholders sin tipo declarado" (400). Mismo bug
     // de binder que `DEFINICION` en `PUT .../instrumento`.
     // `BASE_VERSION` solo si se conoce: sin él, el backend escribe como siempre.
-    { CALIFICACION: p.CALIFICACION, FECHA: p.FECHA, ...(p.baseVersion ? { BASE_VERSION: p.baseVersion } : {}) },
+    {
+      CALIFICACION: p.CALIFICACION,
+      FECHA: p.FECHA,
+      ...(p.MOTIVO ? { MOTIVO: p.MOTIVO } : {}),
+      ...(p.baseVersion ? { BASE_VERSION: p.baseVersion } : {}),
+    },
     { headers: outboxHeaders(ctx), background: ctx.background },
   )
 }
@@ -146,6 +154,7 @@ async function calificarCelda({ baseVersion, ...input }: CalificarCeldaVars): Pr
     actividadId: input.actividadId,
     CALIFICACION: JSON.stringify(buildCalificacion(input)),
     FECHA: input.fecha,
+    MOTIVO: input.motivo,
     baseVersion: baseVersion ?? null,
     input,
   })
@@ -174,6 +183,9 @@ export function useCalificarCeldaMutation({ mutationConfig }: UseCalificarCeldaO
           queryKey: planeadorKeys.actividadEstudiante.nota(variables.pkTactividadEstudiante),
         })
         invalidarCalificacionesActividad(queryClient, variables.actividadId)
+        if (variables.actividadId != null) {
+          queryClient.invalidateQueries({ queryKey: planeadorKeys.actividad.registroResumen(variables.actividadId) })
+        }
         // Regla 37: el primer resultado bloquea la edición (lápiz, panel, edición).
         refrescarBloqueoEdicion(queryClient, variables.actividadId)
       }

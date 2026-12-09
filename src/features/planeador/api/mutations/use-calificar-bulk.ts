@@ -33,6 +33,8 @@ export type CalificarBulkInput = {
   estudianteIds: number[]
   /** `yyyy-MM-dd` — la fecha de la actividad (`PlanillaColumna.fechaInicio`). */
   fecha: string
+  /** Motivo de la corrección (10-500); obligatorio con el periodo no calificable. */
+  motivo?: string
 } & (
   | { tipo: "RUBRICA"; pkCriterio: number; pkNivel: number }
   | { tipo: "LISTA_COTEJO"; pkItem: number; cumplido: boolean }
@@ -58,7 +60,11 @@ const BULK_PATH: Record<CalificarBulkInput["tipo"], string> = {
 }
 
 function buildBulkBody(input: CalificarBulkInput): Record<string, unknown> {
-  const base = { ESTUDIANTES: input.estudianteIds, FECHA: input.fecha }
+  const base = {
+    ESTUDIANTES: input.estudianteIds,
+    FECHA: input.fecha,
+    ...(input.motivo ? { MOTIVO: input.motivo } : {}),
+  }
   if (input.tipo === "RUBRICA") {
     return { ...base, PK_CRITERIO: input.pkCriterio, PK_NIVEL: input.pkNivel }
   }

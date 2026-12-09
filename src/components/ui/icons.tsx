@@ -172,6 +172,7 @@ import {
   MdOutlineSave,
   MdOutlineSchool,
   MdOutlineSearch,
+  MdAccessible,
   MdOutlineSend,
   MdOutlineSettings,
   MdOutlineShield,
@@ -375,6 +376,7 @@ export const TextBIcon = makeIcon(MdOutlineFormatBold)
 export const TextItalicIcon = makeIcon(MdOutlineFormatItalic)
 export const TextUnderlineIcon = makeIcon(MdOutlineFormatUnderlined)
 export const TrashIcon = makeIcon(MdOutlineDelete)
+export const AccessibilityIcon = makeIcon(MdAccessible)
 export const TreeIcon = makeIcon(MdOutlinePark)
 export const TrophyIcon = makeIcon(MdOutlineEmojiEvents)
 export const VideoIcon = makeIcon(MdOutlineSmartDisplay)
@@ -384,6 +386,7 @@ export const PersonAddIcon = makeIcon(MdOutlinePersonAddAlt)
 export const PersonCheckIcon = makeIcon(MdOutlineHowToReg)
 export const ListPlusIcon = makeIcon(MdPlaylistAdd)
 export const PersonRemoveIcon = makeIcon(MdOutlinePersonRemove)
+export const UserMinusIcon = makeIcon(MdOutlinePersonRemove)
 export const PersonWalkIcon = makeIcon(MdOutlineDirectionsWalk)
 export const ArmchairIcon = makeIcon(MdOutlineEventSeat)
 export const ShuffleIcon = makeIcon(MdOutlineShuffle)

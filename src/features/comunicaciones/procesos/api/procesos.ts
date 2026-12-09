@@ -19,7 +19,20 @@ const BASE = "/comunicaciones/procesos"
 
 export type Etapa = "PREPARACION" | "POSTULACIONES" | "DECISION" | "RESULTADOS" | "RECLAMACIONES" | "FORMALIZACION" | "CERRADA"
 export type Condicion = "NORMAL" | "SUSPENDIDA" | "ANULADA"
-export type Metodo = "VOTACION" | "SELECCION_MOTIVADA"
+export type Metodo = "VOTACION" | "SELECCION_MOTIVADA" | "VALORACION_COMITE"
+
+/** Nombre corto del método (tablas y paneles); el formulario de la elección usa uno más largo. */
+export const METODO_LABEL: Record<Metodo, string> = {
+  VOTACION: "Votación",
+  SELECCION_MOTIVADA: "Selección motivada por responsable",
+  VALORACION_COMITE: "Valoración por comité",
+}
+
+/** Valoración por comité (Informe 9.2): peso en %; para publicar los pesos deben sumar 100 (Regla 36). */
+export interface CriterioValoracion {
+  nombre: string
+  peso: number
+}
 export type Funcion = "ADMINISTRADOR" | "REVISOR" | "ESCRUTINIO" | "SELECTOR" | "RECLAMACIONES" | "FORMALIZACION"
 export type EstadoPostulacion = "BORRADOR" | "PENDIENTE" | "PRESENTADA" | "SUBSANACION" | "HABILITADA" | "NO_HABILITADA" | "RETIRADA"
 
@@ -66,6 +79,8 @@ export interface EleccionProceso {
   eleccionAnterior: number | null
   /** Personas del padrón que ya votaron; nunca por quién (Regla 5). */
   votosRecibidos: number
+  /** Solo en valoración por comité; vacío en los demás métodos. */
+  criteriosValoracion?: CriterioValoracion[]
 }
 
 export interface VerificacionEleccion {
@@ -93,7 +108,7 @@ export interface Proceso {
   verificacion?: VerificacionEleccion[]
   /** Solo en la respuesta de publicar (M.4.LIS.2b): a cuántas personas se avisó. */
   avisados?: number | null
-  /** M.4.PRO.1: establecimiento organizador (lo fija el servidor: el del usuario que crea). */
+  /** M.4.PRO.1: establecimiento organizador (se elige al crear entre los que administra; luego no cambia). */
   establecimiento?: number
   establecimientoNombre?: string | null
   /** Reglamento como archivo de file-service; null en procesos creados antes (reglamento en texto). */
@@ -173,7 +188,26 @@ export interface Padron {
   regla: string
   corte: string
   aprobadoEn: string | null
-  personas: { usuario: number; nombre: string; vinculo: string; condicion: string; motivo: string | null }[]
+  personas: PersonaPadron[]
+}
+
+/**
+ * Una fila por persona (Regla 1). `motivo` no nulo = excepción (inclusión o exclusión); en ese caso
+ * `responsable`, `fecha` y `soporte` (pk_tarchivo) salen del evento que la registró (M.4.PAD.1).
+ */
+export interface PersonaPadron {
+  usuario: number
+  nombre: string
+  /** Grado + grupo de la matrícula vigente (solo estudiantes); lo calcula comms-service en vivo. */
+  curso?: string | null
+  /** Número de documento, para buscar y distinguir homónimos. */
+  documento?: string | null
+  vinculo: string
+  condicion: string
+  motivo: string | null
+  responsable?: string | null
+  fecha?: string | null
+  soporte?: number | null
 }
 
 export interface ActaContenido {
@@ -224,6 +258,8 @@ export const procesosKeys = {
   eleccion: (id: number, parte: string) => ["procesos", "eleccion", id, parte] as const,
   cursos: () => ["procesos", "cursos"] as const,
   jornadas: () => ["procesos", "jornadas"] as const,
+  establecimientos: () => ["procesos", "establecimientos"] as const,
+  destinatariosVersion: (id: number) => ["procesos", "detalle", id, "destinatarios-version"] as const,
 }
 
 export const fetchProcesos = () => evalCol.getRows<ProcesoFila>(BASE)
@@ -269,10 +305,28 @@ export function useCursosQuery() {
   return useQuery({ queryKey: procesosKeys.cursos(), queryFn: fetchCursos, staleTime: Infinity })
 }
 
+/** Opción del selector «Incluir en el padrón»: curso solo para estudiantes. */
+export interface PersonaElegible {
+  id: number
+  nombre: string
+  curso?: string | null
+  documento?: string | null
+}
+
 export function usePersonasQuery(tipo: "ESTUDIANTES" | "ACUDIENTES" | "FUNCIONARIOS", enabled = true) {
   return useQuery({
     queryKey: ["procesos", "personas", tipo],
-    queryFn: () => evalCol.getRows<{ id: number; nombre: string }>(`${BASE}/personas?tipo=${tipo}`),
+    queryFn: () => evalCol.getRows<PersonaElegible>(`${BASE}/personas?tipo=${tipo}`),
+    enabled,
+  })
+}
+
+/** Establecimientos que el usuario administra: los que puede elegir al crear un proceso (el servidor valida lo mismo). */
+export function useEstablecimientosProcesoQuery(enabled = true) {
+  return useQuery({
+    queryKey: procesosKeys.establecimientos(),
+    queryFn: () => evalCol.getRows<{ id: number; nombre: string }>(`${BASE}/establecimientos`),
+    staleTime: Infinity,
     enabled,
   })
 }
@@ -351,6 +405,19 @@ export function useSuspenderEleccion() {
   })
 }
 
+/**
+ * M.4.PAD.2 / PAD.3: incluir o excluir a una persona del padrón preliminar con motivo y soporte obligatorio,
+ * por file-service (reenvía `SOPORTE = pk_tarchivo`). Responsable y fecha los fija el servidor.
+ */
+export function useExcepcionPadron() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, usuario, accion, motivo, soporte }: { eleccion: number; usuario: number; accion: "INCLUIR" | "EXCLUIR"; motivo: string; soporte: File }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/padron/excepcion`, { USUARIO: usuario, ACCION: accion, MOTIVO: motivo }, { SOPORTE: soporte }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
 /** M.4.LIS.4: soporte opcional por file-service; NUEVO_CIERRE (ISO) solo si hay prórroga. */
 export function useReanudarEleccion() {
   const queryClient = useQueryClient()
@@ -377,6 +444,8 @@ export interface GuardarProcesoInput {
   nombre: string
   objeto: string
   motivo: string
+  /** Solo al crear: pk del establecimiento elegido. */
+  establecimiento?: number | null
   funciones: { USUARIO: number; FUNCION: Funcion }[]
   /** Archivo nuevo del reglamento; null conserva el guardado (al modificar). */
   reglamento: File | null
@@ -402,6 +471,7 @@ export function useGuardarProceso() {
         SOPORTES_CONSERVAR: v.soportesConservados.join(","),
       }
       if (v.id && v.motivo.trim()) datos.MOTIVO = v.motivo.trim()
+      if (!v.id && v.establecimiento) datos.FK_ESTABLECIMIENTO = String(v.establecimiento)
       for (const etapa of ETAPAS_CRONOGRAMA) {
         if (v.fechas[etapa]) datos[`FECHA_${etapa.toUpperCase()}`] = v.fechas[etapa]
       }
@@ -410,6 +480,42 @@ export function useGuardarProceso() {
       const r = v.id
         ? await api.put<{ rows: Proceso[] }>(`/files${ruta}`, toMultipart(datos, archivos), { timeout: MULTIPART_TIMEOUT_MS })
         : await postMultipart<{ rows: Proceso[] }>(ruta, datos, archivos)
+      return r.rows[0]
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/** M.4.PRO.3: a quiénes avisa una nueva versión (habilitados sin contar candidatos, y candidatos). */
+export interface DestinatariosVersion {
+  habilitados: number
+  candidatos: number
+}
+
+export function useDestinatariosVersionQuery(proceso: number, enabled = true) {
+  return useQuery({
+    queryKey: procesosKeys.destinatariosVersion(proceso),
+    queryFn: async () => (await evalCol.getRows<DestinatariosVersion>(`${BASE}/${proceso}/version/destinatarios`))[0] ?? null,
+    staleTime: 0,
+    enabled,
+  })
+}
+
+/**
+ * M.4.PRO.3: nueva versión de la convocatoria desde una elección. Por file-service, que sube el reglamento
+ * actualizado y reenvía `REGLAMENTO_ARCHIVO = pk_tarchivo`; el cuerpo de la elección viaja serializado en
+ * `DATOS_JSON` porque en el multipart todo campo es texto.
+ */
+export function useNuevaVersionEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ eleccion, cuerpo, motivo, reglamento }: { eleccion: number; cuerpo: unknown; motivo: string; reglamento: File }) => {
+      const datos = { DATOS_JSON: JSON.stringify(cuerpo), MOTIVO: motivo.trim() }
+      const r = await api.put<{ rows: Proceso[] }>(
+        `/files/eval-col${BASE}/elecciones/${eleccion}/version`,
+        toMultipart(datos, { REGLAMENTO_ARCHIVO: reglamento }),
+        { timeout: MULTIPART_TIMEOUT_MS },
+      )
       return r.rows[0]
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),

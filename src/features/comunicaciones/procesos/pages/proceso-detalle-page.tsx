@@ -1,5 +1,7 @@
+import { DialogoDecisionIniciada } from "@/features/comunicaciones/procesos/components/dialogo-decision-iniciada"
+import { eleccionesEnDecision } from "@/features/comunicaciones/procesos/lib/comparar-version"
 import { useState } from "react"
-import { FunnelXIcon, XIcon } from "@/components/ui/icons"
+import { XIcon } from "@/components/ui/icons"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoEliminarEleccion } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
 import { DialogoAnular } from "@/features/comunicaciones/procesos/components/dialogo-anular"
@@ -18,36 +20,31 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
-import { fetchArchivoViewUrl } from "@/lib/files"
 import { DialogoEleccion, DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos/components/dialogos"
 import { paths } from "@/config/paths"
 import { procesoDetalleRoute } from "@/router"
 import {
-  ESTADO_POSTULACION_LABEL,
   ETAPA_LABEL,
   FUNCION_LABEL,
-  aIso,
+  METODO_LABEL,
   fechaCorta,
   useAccionProceso,
   useActasQuery,
   useCandidaturasQuery,
   useDescargarActa,
   useDesignacionesQuery,
-  usePadronQuery,
-  usePersonasQuery,
-  usePostulacionesQuery,
   useProcesoQuery,
   useReclamacionesQuery,
 } from "@/features/comunicaciones/procesos/api/procesos"
-import type { EleccionProceso, EstadoPostulacion, Funcion, Postulacion, Proceso } from "@/features/comunicaciones/procesos/api/procesos"
-import { usePaginaLocal } from "@/features/comunicaciones/procesos/components/paginar"
+import type { EleccionProceso, Funcion, Proceso } from "@/features/comunicaciones/procesos/api/procesos"
+import { PostulacionesPanel } from "@/features/comunicaciones/procesos/components/postulaciones/postulaciones-panel"
+import { PadronPanel } from "@/features/comunicaciones/procesos/components/padron/padron-panel"
 
 export function ProcesoDetallePage() {
   return (
@@ -155,17 +152,16 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant="soft" color="info">{ETAPA_LABEL[e.etapa]}</Badge>
         {e.condicion !== "NORMAL" && <Badge variant="soft" color="warning">{e.condicion === "SUSPENDIDA" ? "Suspendida" : "Anulada"}</Badge>}
-        <span>{e.metodo === "VOTACION" ? "Votación secreta" : "Selección motivada"} · {e.titulares} titular(es), {e.suplentes} suplente(s)</span>
+        <span>{e.metodo === "VOTACION" ? "Votación secreta" : METODO_LABEL[e.metodo]} · {e.titulares} titular(es), {e.suplentes} suplente(s)</span>
         <span className="text-muted-foreground">Postulaciones {fechaCorta(e.postulacionDesde)} – {fechaCorta(e.postulacionHasta)}</span>
         {e.reclamacionHasta && <span className="text-muted-foreground">Reclamaciones hasta {fechaCorta(e.reclamacionHasta)}</span>}
       </div>
       <div className="flex flex-wrap gap-2">
-        {admin && ["PREPARACION", "POSTULACIONES"].includes(e.etapa) && <Button size="sm" variant="outline" color="neutral" onClick={() => setEditar(true)}>Modificar</Button>}
+        {admin && e.condicion !== "ANULADA" && e.etapa !== "CERRADA" && <Button size="sm" variant="outline" color="neutral" onClick={() => setEditar(true)}>Modificar</Button>}
         {admin && e.etapa === "PREPARACION" && <Button size="sm" variant="outline" color="destructive" onClick={() => setBorrar(true)}>Eliminar</Button>}
-        {(admin || mias("REVISOR")) && e.etapa === "POSTULACIONES" && <Button size="sm" onClick={() => ejecutar(`${base}/lista-definitiva`, "Lista definitiva publicada.")}>Publicar lista definitiva</Button>}
         {admin && e.etapa === "DECISION" && e.metodo === "VOTACION" && !e.canal && <Button size="sm" onClick={() => ejecutar(`${base}/abrir-votacion`, "Votación abierta.")}>Abrir votación</Button>}
         {mias("ESCRUTINIO") && e.etapa === "DECISION" && e.canal && <Button size="sm" onClick={() => ejecutar(`${base}/cerrar-votacion`, "Votación cerrada y escrutinio generado.")}>Cerrar y escrutar</Button>}
-        {mias("SELECTOR") && e.etapa === "DECISION" && e.metodo === "SELECCION_MOTIVADA" && <Button size="sm" onClick={() => setDecidir("seleccion")}>Registrar selección</Button>}
+        {mias("SELECTOR") && e.etapa === "DECISION" && e.metodo !== "VOTACION" && <Button size="sm" onClick={() => setDecidir("seleccion")}>Registrar selección</Button>}
         {(mias("ESCRUTINIO") || mias("SELECTOR")) && e.etapa === "RESULTADOS" && <Button size="sm" onClick={() => ejecutar(`${base}/publicar-resultados`, "Resultados provisionales publicados.")}>Publicar resultados</Button>}
         {(mias("ESCRUTINIO") || mias("SELECTOR") || mias("RECLAMACIONES")) && ["RESULTADOS", "RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" variant="outline" color="neutral" onClick={() => setDecidir("decision")}>Decisión documentada</Button>}
         {mias("FORMALIZACION") && ["RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" onClick={() => ejecutar(`${base}/formalizar`, "Acta definitiva generada.")}>Formalizar</Button>}
@@ -184,13 +180,14 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
           <TabsTrigger value="formalizacion">Formalización</TabsTrigger>
         </TabsList>
         <TabsContent value="candidaturas"><Candidaturas e={e} /></TabsContent>
-        <TabsContent value="postulaciones"><Postulaciones e={e} revisor={mias("REVISOR")} /></TabsContent>
+        <TabsContent value="postulaciones"><PostulacionesPanel proceso={proceso} e={e} revisor={mias("REVISOR")} admin={admin} /></TabsContent>
         <TabsContent value="padron"><PadronPanel e={e} admin={admin} /></TabsContent>
         <TabsContent value="resultados"><Resultados e={e} /></TabsContent>
         <TabsContent value="reclamaciones"><Reclamaciones e={e} responsable={mias("RECLAMACIONES")} /></TabsContent>
         <TabsContent value="formalizacion"><Formalizacion e={e} responsable={mias("FORMALIZACION")} /></TabsContent>
       </Tabs>
-      {editar && <DialogoEleccion proceso={proceso} eleccion={e} onCerrar={() => setEditar(false)} onHecho={(x) => { setEditar(false); onHecho(x) }} />}
+      {editar && eleccionesEnDecision([e]).length > 0 && <DialogoDecisionIniciada nombre={e.nombre} onCerrar={() => setEditar(false)} />}
+      {editar && eleccionesEnDecision([e]).length === 0 && <DialogoEleccion proceso={proceso} eleccion={e} onCerrar={() => setEditar(false)} onHecho={(x) => { setEditar(false); onHecho(x) }} />}
       {texto && <DialogoTexto {...texto} onCerrar={() => setTexto(null)} onHecho={(x) => { setTexto(null); onHecho(x) }} />}
       {borrar && <DialogoEliminarEleccion eleccion={e} proceso={proceso.nombre} onCerrar={() => setBorrar(false)} onHecho={() => { setBorrar(false); onHecho("Elección eliminada.") }} />}
       {anular && <DialogoAnular procesoId={proceso.id} eleccionId={e.id} onCerrar={() => setAnular(false)} onHecho={() => { setAnular(false); onHecho("Elección anulada.") }} />}
@@ -210,227 +207,6 @@ function Candidaturas({ e }: { e: EleccionProceso }) {
     <ul className="flex flex-col gap-2 py-2">
       {q.data.map((c) => <li key={c.id} className="rounded border p-3 text-sm"><p className="font-medium">{c.nombre}</p><p className="whitespace-pre-wrap">{c.propuesta}</p></li>)}
     </ul>
-  )
-}
-
-function Postulaciones({ e, revisor }: { e: EleccionProceso; revisor: boolean }) {
-  const q = usePostulacionesQuery(e.id, true)
-  const [revisar, setRevisar] = useState<Postulacion | null>(null)
-  const { notify } = useNotify()
-  const [estado, setEstado] = useState("")
-  const filtradas = (q.data ?? []).filter((p) => !estado || p.estado === estado)
-  const { filas, paginacion, reiniciar } = usePaginaLocal(filtradas)
-  if (q.isPending) return <Spinner />
-  if (q.isError) return <p className="text-sm text-red">{getErrorMessage(q.error)}</p>
-  return (
-    <div className="flex flex-col gap-3 py-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <SelectOpciones
-          aria-label="Estado"
-          className="w-48"
-          value={estado}
-          onValueChange={(x) => { setEstado(x); reiniciar() }}
-          opciones={[
-            { value: "", label: "Estado: Todos" },
-            ...(Object.keys(ESTADO_POSTULACION_LABEL) as EstadoPostulacion[]).map((k) => ({ value: k, label: ESTADO_POSTULACION_LABEL[k] })),
-          ]}
-        />
-        {estado && <Button size="sm" variant="ghost" color="neutral" onClick={() => { setEstado(""); reiniciar() }}><FunnelXIcon data-icon="inline-start" />Limpiar filtros</Button>}
-      </div>
-      <Table>
-        <TableHeader><TableRow><TableHead>Candidato</TableHead><TableHead>Tipo</TableHead><TableHead>Estado</TableHead><TableHead>Presentada</TableHead><TableHead /></TableRow></TableHeader>
-        <TableBody>
-          {filas.length === 0 && <TableRow><TableCell colSpan={5}>{estado ? "Ninguna postulación en ese estado." : "Aún no hay postulaciones."}</TableCell></TableRow>}
-          {filas.map((p) => (
-            <TableRow key={p.id}>
-              <TableCell>{p.nombre}</TableCell>
-              <TableCell>{p.propuestoPor ? "Por tercero" : "Autopostulación"}</TableCell>
-              <TableCell>{ESTADO_POSTULACION_LABEL[p.estado]}{p.subsanarHasta ? ` · límite ${fechaCorta(p.subsanarHasta)}` : ""}</TableCell>
-              <TableCell>{fechaCorta(p.presentadaEn)}</TableCell>
-              <TableCell>{revisor && p.estado === "PRESENTADA" && e.etapa === "POSTULACIONES" && <Button size="sm" variant="outline" color="neutral" onClick={() => setRevisar(p)}>Revisar</Button>}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {paginacion}
-      {revisar && <DialogoRevisar e={e} p={revisar} onCerrar={() => setRevisar(null)} onHecho={(m) => { setRevisar(null); notify(m) }} />}
-    </div>
-  )
-}
-
-/** M.4.POS.1a. Cada requisito se marca; la decisión la valida también el backend. */
-function DialogoRevisar({ e, p, onCerrar, onHecho }: { e: EleccionProceso; p: Postulacion; onCerrar: () => void; onHecho: (m: string) => void }) {
-  const m = useAccionProceso()
-  const [error, setError] = useState<string | null>(null)
-  const [res, setRes] = useState<Record<string, { resultado: string; observacion: string }>>(
-    Object.fromEntries(e.requisitos.map((r) => [r, { resultado: "CUMPLE", observacion: "" }])),
-  )
-  const [motivo, setMotivo] = useState("")
-  const [limite, setLimite] = useState("")
-  const enviar = (decision: string) => m.mutate({
-    ruta: `/postulaciones/${p.id}/revisar`,
-    cuerpo: {
-      DECISION: decision,
-      MOTIVO: motivo || null,
-      LIMITE: aIso(limite),
-      REQUISITOS: Object.entries(res).map(([REQUISITO, r]) => ({ REQUISITO, RESULTADO: r.resultado, OBSERVACION: r.observacion })),
-    },
-  }, { onSuccess: () => onHecho("Revisión registrada."), onError: (x) => setError(getErrorMessage(x)) })
-  return (
-    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Revisar: {p.nombre}</DialogTitle></DialogHeader>
-        {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
-        <p className="whitespace-pre-wrap text-sm">{p.propuesta}</p>
-        {p.documentos.length > 0 && <ul className="list-disc pl-5 text-sm">{p.documentos.map((d) => (
-          <li key={d.id}>
-            {d.nombre} ({d.tipo === "AUTORIZACION" ? "autorización" : "soporte"}, reservado)
-            {/* Token de vista corto; file-service solo lo da al candidato y al revisor (ReglaDocumentoProceso). */}
-            <Button size="sm" variant="link" onClick={() => fetchArchivoViewUrl(d.archivo).then((t) => window.open(t.url, "_blank", "noopener")).catch((x) => setError(getErrorMessage(x)))}>Abrir</Button>
-          </li>
-        ))}</ul>}
-        {e.requisitos.map((r) => (
-          <Field variant="outlined" key={r}>
-            <FieldLabel>{r}</FieldLabel>
-            <SelectOpciones
-              value={res[r].resultado}
-              onValueChange={(x) => setRes((v) => ({ ...v, [r]: { ...v[r], resultado: x } }))}
-              opciones={[
-                { value: "CUMPLE", label: "Cumple" },
-                { value: "NO_CUMPLE", label: "No cumple" },
-                { value: "SUBSANAR", label: "Pendiente de subsanar" },
-              ]}
-            />
-            <Input placeholder="Observación" value={res[r].observacion} onChange={(x) => setRes((v) => ({ ...v, [r]: { ...v[r], observacion: x.target.value } }))} />
-          </Field>
-        ))}
-        <Field variant="outlined"><FieldLabel>Motivo y vía de reclamación (si no se habilita)</FieldLabel><Textarea className={TEXTAREA_OUTLINED} value={motivo} onChange={(x) => setMotivo(x.target.value)} /></Field>
-        <Field variant="outlined"><FieldLabel>Fecha límite de subsanación</FieldLabel><Input type="datetime-local" value={limite} onChange={(x) => setLimite(x.target.value)} /></Field>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
-          <Button variant="outline" color="destructive" disabled={m.isPending} onClick={() => enviar("NO_HABILITAR")}>No habilitar</Button>
-          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={() => enviar("SUBSANAR")}>Pedir subsanación</Button>
-          <Button disabled={m.isPending} onClick={() => enviar("HABILITAR")}>Habilitar</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-const VINCULOS = ["ESTUDIANTES", "ACUDIENTES", "FUNCIONARIOS"] as const
-
-function PadronPanel({ e, admin }: { e: EleccionProceso; admin: boolean }) {
-  const q = usePadronQuery(e.id, true)
-  const m = useAccionProceso()
-  const { notify } = useNotify()
-  const [excepcion, setExcepcion] = useState(false)
-  const padron = q.data?.[0]
-  const editable = admin && !padron?.aprobadoEn && ["POSTULACIONES", "DECISION"].includes(e.etapa)
-  const ejecutar = (ruta: string, mensaje: string) =>
-    m.mutate({ ruta }, { onSuccess: () => notify(mensaje), onError: (x) => notify(getErrorMessage(x), { variant: "error" }) })
-  const [condicion, setCondicion] = useState("")
-  const [texto, setTexto] = useState("")
-  const termino = texto.trim().toLowerCase()
-  const personas = (padron?.personas ?? []).filter(
-    (x) => (!condicion || (condicion === "HABILITADA" ? x.condicion === "HABILITADA" : x.condicion !== "HABILITADA")) && (!termino || x.nombre.toLowerCase().includes(termino)),
-  )
-  const { filas, paginacion, reiniciar } = usePaginaLocal(personas)
-  const filtrar = (f: () => void) => { f(); reiniciar() }
-  if (q.isPending) return <Spinner />
-  return (
-    <div className="flex flex-col gap-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm">{padron ? `${padron.aprobadoEn ? `Aprobado ${fechaCorta(padron.aprobadoEn)}` : "Versión preliminar"} · corte ${fechaCorta(padron.corte)} · ${padron.regla}` : "Aún no se ha generado el padrón."}</p>
-        {editable && (
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" color="neutral" onClick={() => ejecutar(`/elecciones/${e.id}/padron/generar`, "Padrón generado.")}>Generar</Button>
-            {padron && <Button size="sm" variant="outline" color="neutral" onClick={() => setExcepcion(true)}>Incluir</Button>}
-            {padron && <Button size="sm" onClick={() => ejecutar(`/elecciones/${e.id}/padron/aprobar`, "Padrón aprobado: ya no se recalcula.")}>Aprobar padrón</Button>}
-          </div>
-        )}
-      </div>
-      {padron && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input className="w-64" placeholder="Buscar persona" value={texto} onChange={(x) => filtrar(() => setTexto(x.target.value))} />
-          <SelectOpciones
-            aria-label="Condición"
-            className="w-48"
-            value={condicion}
-            onValueChange={(x) => filtrar(() => setCondicion(x))}
-            opciones={[
-              { value: "", label: "Condición: Todas" },
-              { value: "HABILITADA", label: "Habilitada" },
-              { value: "EXCLUIDA", label: "Excluida" },
-            ]}
-          />
-          {(texto || condicion) && <Button size="sm" variant="ghost" color="neutral" onClick={() => filtrar(() => { setTexto(""); setCondicion("") })}><FunnelXIcon data-icon="inline-start" />Limpiar filtros</Button>}
-        </div>
-      )}
-      {padron && (
-        <Table>
-          <TableHeader><TableRow><TableHead>Persona</TableHead><TableHead>Vínculo</TableHead><TableHead>Condición</TableHead><TableHead>Motivo</TableHead></TableRow></TableHeader>
-          <TableBody>
-            {filas.length === 0 && <TableRow><TableCell colSpan={4}>Ninguna persona coincide con los filtros.</TableCell></TableRow>}
-            {filas.map((x) => <TableRow key={x.usuario}><TableCell>{x.nombre}</TableCell><TableCell>{x.vinculo}</TableCell><TableCell>{x.condicion === "HABILITADA" ? "Habilitada" : "Excluida"}</TableCell><TableCell>{x.motivo ?? "—"}</TableCell></TableRow>)}
-          </TableBody>
-        </Table>
-      )}
-      {padron && paginacion}
-      {excepcion && <DialogoExcepcion e={e} onCerrar={() => setExcepcion(false)} onHecho={(t) => { setExcepcion(false); notify(t) }} />}
-    </div>
-  )
-}
-
-function DialogoExcepcion({ e, onCerrar, onHecho }: { e: EleccionProceso; onCerrar: () => void; onHecho: (m: string) => void }) {
-  const m = useAccionProceso()
-  const [tipo, setTipo] = useState<(typeof VINCULOS)[number]>("ESTUDIANTES")
-  const personas = usePersonasQuery(tipo)
-  const [usuario, setUsuario] = useState("")
-  const [accion, setAccion] = useState("EXCLUIR")
-  const [motivo, setMotivo] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  return (
-    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader><DialogTitle>Inclusión o exclusión excepcional</DialogTitle></DialogHeader>
-        {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
-        <Field variant="outlined">
-          <FieldLabel>Acción</FieldLabel>
-          <SelectOpciones
-            value={accion}
-            onValueChange={setAccion}
-            opciones={[{ value: "EXCLUIR", label: "Excluir" }, { value: "INCLUIR", label: "Incluir" }]}
-          />
-        </Field>
-        <Field variant="outlined">
-          <FieldLabel>Vínculo</FieldLabel>
-          <SelectOpciones
-            value={tipo}
-            onValueChange={(x) => { setTipo(x as typeof tipo); setUsuario("") }}
-            opciones={VINCULOS.map((v) => ({ value: v, label: v }))}
-          />
-        </Field>
-        <Field variant="outlined">
-          <FieldLabel>* Persona</FieldLabel>
-          <SelectOpciones
-            value={usuario}
-            onValueChange={setUsuario}
-            opciones={[
-              { value: "", label: "Elige la persona" },
-              ...(personas.data ?? []).map((p) => ({ value: String(p.id), label: p.nombre })),
-            ]}
-          />
-        </Field>
-        <Field variant="outlined"><FieldLabel>* Motivo</FieldLabel><Textarea className={TEXTAREA_OUTLINED} value={motivo} onChange={(x) => setMotivo(x.target.value)} /></Field>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
-          <Button disabled={!usuario || !motivo.trim() || m.isPending} onClick={() => m.mutate(
-            { ruta: `/elecciones/${e.id}/padron/excepcion`, cuerpo: { USUARIO: Number(usuario), ACCION: accion, MOTIVO: motivo } },
-            { onSuccess: () => onHecho("Excepción registrada."), onError: (x) => setError(getErrorMessage(x)) },
-          )}>Guardar</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
 
