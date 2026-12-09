@@ -131,7 +131,7 @@ interface DetalleResultado {
 }
 
 /** Rúbrica (`pkCriterio`), cotejo (`pkItem`, solo cumplidos) y escala (`criterioIndex`, nulo con un solo criterio). */
-function notasDeResultado(detalle: unknown): NotaCriterio[] {
+export function notasDeResultado(detalle: unknown): NotaCriterio[] {
   if (!Array.isArray(detalle)) return []
   return (detalle as DetalleResultado[]).flatMap((d): NotaCriterio[] => {
     if (d.pkCriterio != null) {

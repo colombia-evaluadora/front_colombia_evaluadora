@@ -37,6 +37,13 @@ export const planeadorKeys = {
   /** Opciones del modal Planillas auxiliares (Regla 96). */
   planillasAuxiliaresGrupos: [...all, "planillas-auxiliares", "grupos"] as const,
 
+  /** Solicitudes de aprobación de cambios (correcciones y recuperaciones). */
+  aprobaciones: {
+    all: [...all, "aprobaciones"] as const,
+    pendientes: () => [...all, "aprobaciones", "pendientes"] as const,
+    detalle: (id: number | "none") => [...all, "aprobaciones", "detalle", id] as const,
+  },
+
   actividades: {
     /** Prefijo de TODOS los listados de actividades. */
     all: actividadesAll,
