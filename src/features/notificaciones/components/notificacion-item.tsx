@@ -8,6 +8,7 @@ import {
   ETIQUETA_POR_TIPO,
 } from "@/features/notificaciones/api/ui-mappings"
 import { fechaCorta, horaDelDia } from "@/features/notificaciones/lib/agrupar-por-dia"
+import { lineasAviso } from "@/features/notificaciones/lib/lineas-aviso"
 import { TIPO_INVITACION_GRUPO, tituloNotificacion } from "@/features/notificaciones/lib/deep-link"
 import { InvitacionAcciones } from "@/features/notificaciones/components/invitacion-acciones"
 
@@ -64,7 +65,9 @@ export function NotificacionItem({
   onAccion,
 }: NotificacionItemProps) {
   const Icono = CATEGORIA_ICONS[n.categoria] ?? CATEGORIA_ICONS.SISTEMA
-  const titulo = tituloNotificacion(n)
+  const dosLineas = lineasAviso(n)
+  const titulo = dosLineas?.titulo ?? tituloNotificacion(n)
+  const cuerpo = dosLineas ? dosLineas.bajada : n.cuerpo
   const etiqueta = ETIQUETA_POR_TIPO[n.tipo]
   // AUTORIZACION_PENDIENTE: el cuerpo ("Abrir Mi cuenta · Autorizar ahora") es el enlace.
   const cuerpoEnlace = CUERPO_ES_ENLACE.has(n.tipo)
@@ -91,7 +94,7 @@ export function NotificacionItem({
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             {etiqueta && <span className="text-xs text-muted-foreground">{etiqueta}</span>}
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className={cn("min-w-0 text-sm text-foreground", !n.leida && "font-medium")}>{titulo}</span>
+              <span className={cn("min-w-0 text-sm text-foreground", dosLineas ? "font-semibold" : !n.leida && "font-medium")}>{titulo}</span>
               {n.leida ? (
                 <span className="sr-only">Leída</span>
               ) : (
@@ -105,14 +108,14 @@ export function NotificacionItem({
                 </Badge>
               )}
             </span>
-            {n.cuerpo && (
+            {cuerpo && (
               <span
                 className={cn(
                   "line-clamp-2 text-sm whitespace-normal",
                   cuerpoEnlace ? "font-medium text-primary" : "text-muted-foreground",
                 )}
               >
-                {n.cuerpo}
+                {cuerpo}
               </span>
             )}
             {ENLACE_POR_TIPO[n.tipo] && (
@@ -152,7 +155,11 @@ export function NotificacionItem({
         <span className="flex w-full min-w-0 items-center gap-1.5">
           <Icono aria-hidden className="size-4 shrink-0 text-orange" />
           <span
-            className={cn("min-w-0 flex-1 truncate text-xs text-foreground", etiqueta ? "font-semibold" : "font-medium")}
+            className={cn(
+              "min-w-0 flex-1 text-xs text-foreground",
+              dosLineas ? "line-clamp-2 font-semibold whitespace-normal" : "truncate",
+              !dosLineas && (etiqueta ? "font-semibold" : "font-medium"),
+            )}
           >
             {titulo}
           </span>
@@ -162,8 +169,15 @@ export function NotificacionItem({
             </time>
           )}
         </span>
-        {n.cuerpo && (
-          <span className={cn("line-clamp-2 text-xs", cuerpoEnlace ? "text-primary" : "text-foreground")}>{n.cuerpo}</span>
+        {cuerpo && (
+          <span
+            className={cn(
+              "line-clamp-2 text-xs",
+              cuerpoEnlace ? "text-primary" : dosLineas || etiqueta ? "text-muted-foreground" : "text-foreground",
+            )}
+          >
+            {cuerpo}
+          </span>
         )}
         {enlace && <span className="text-xs text-primary underline-offset-2 hover:underline">{enlace}</span>}
         <span className="sr-only">{n.leida ? "Leída" : "Sin leer"}</span>

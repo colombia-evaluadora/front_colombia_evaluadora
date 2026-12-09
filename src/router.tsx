@@ -375,6 +375,10 @@ const PlaneadorSeguimientoAdaptacionesPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-seguimiento-adaptaciones-page"),
   "PlaneadorSeguimientoAdaptacionesPage"
 )
+const PlaneadorAprobacionPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-aprobacion-page"),
+  "PlaneadorAprobacionPage"
+)
 const PlaneadorCrearActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-crear-actividad-page"),
   "PlaneadorCrearActividadPage"
@@ -2078,6 +2082,15 @@ export const planeadorSeguimientoAdaptacionesRoute = createRoute({
   component: PlaneadorSeguimientoAdaptacionesPage,
 })
 
+export const planeadorAprobacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorAprobacion.path,
+  staticData: {
+    breadcrumb: [PLANEADOR_CRUMB, { label: "Aprobación de cambios" }],
+  },
+  component: PlaneadorAprobacionPage,
+})
+
 export const planeadorRecursoPreviewRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.planeadorRecursoPreview.path,
@@ -3484,6 +3497,7 @@ const routeTree = rootRoute.addChildren([
     planeadorUnidadDetalleRoute,
     planeadorActividadEditarRoute,
     planeadorSeguimientoAdaptacionesRoute,
+    planeadorAprobacionRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,
     asistenciaRoute,

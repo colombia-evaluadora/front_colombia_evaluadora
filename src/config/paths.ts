@@ -532,6 +532,10 @@ export const paths = {
       path: "planeador/actividades/$actividadId/seguimiento-adaptaciones",
       getHref: (actividadId: string) => `/app/planeador/actividades/${actividadId}/seguimiento-adaptaciones`,
     },
+    planeadorAprobacion: {
+      path: "planeador/aprobaciones/$solicitudId",
+      getHref: (solicitudId: string) => `/app/planeador/aprobaciones/${solicitudId}`,
+    },
     planeadorUnidades: {
       path: "planeador/unidades",
       getHref: () => "/app/planeador/unidades",

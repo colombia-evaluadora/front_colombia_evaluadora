@@ -53,12 +53,13 @@ export function formatActores(actores: string[], conteo: number): string | null 
  * Tipos cuyo actor es siempre el propio dueño de la bandeja: `APP_ACCION` es la
  * confirmación de una escritura que hizo el usuario (sso V590 encola el aviso
  * para quien actuó, con `app.user_id` como actor). Anteponer su nombre
- * ("Laura Martínez: Áreas oficiales: …") no aporta nada.
+ * ("Laura Martínez: Áreas oficiales: …") no aporta nada. Los avisos del sistema
+ * (`INFORME_DESACTUALIZADO`, `CIERRE_ACADEMICO`) tampoco tienen un actor que nombrar.
  */
-const TIPOS_ACCION_PROPIA = new Set(["APP_ACCION"])
+const TIPOS_SIN_PREFIJO_DE_ACTOR = new Set(["APP_ACCION", "INFORME_DESACTUALIZADO", "CIERRE_ACADEMICO"])
 
 /** Título visible: con el prefijo de actores solo si los actores son otras personas. */
 export function tituloNotificacion(n: { tipo: string; titulo: string; actores: string[]; conteo: number }): string {
-  const actores = TIPOS_ACCION_PROPIA.has(n.tipo) ? null : formatActores(n.actores, n.conteo)
+  const actores = TIPOS_SIN_PREFIJO_DE_ACTOR.has(n.tipo) ? null : formatActores(n.actores, n.conteo)
   return actores ? `${actores}: ${n.titulo}` : n.titulo
 }
