@@ -63,9 +63,9 @@ export function superadministradorFormSchema(esNumerico: (pkTipo: number) => boo
         .string()
         .trim()
         .min(1, required("El correo electrónico"))
-        // 8 a 200: el largo de la cuenta (public.users.email), no los 254 de la Sección 7; V327 valida lo mismo.
+        // 8 a 254 (Sección 7); V327 valida lo mismo.
         .min(8, minLength(8, "El correo electrónico"))
-        .max(200, maxLength(200, "El correo electrónico"))
+        .max(254, maxLength(254, "El correo electrónico"))
         .email(invalidEmail()),
       activo: z.boolean(),
     })
