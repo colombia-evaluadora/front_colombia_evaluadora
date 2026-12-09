@@ -9,9 +9,12 @@ paths:
 
 Son decisiones del usuario; no se «mejoran» sin preguntar.
 
-- **Llegó tarde ⇒ Asistió** para el resultado. El docente puede pasarlo a No asistido desde el
-  Planeador; **nunca elige J/NJ**: lo decide la excusa (Justificada = tiene soporte). Marcar
-  a mano un Asistió como No asistido ⇒ siempre NJ. Solo se usan los tipos 1, 2 y 5.
+- **Llegó tarde ⇒ Asistió** para el resultado. Solo se usan los tipos 1, 2 y 5.
+- **Estado del resultado (Regla 64, decidido 2026-12-07, sustituye a «el docente nunca elige J/NJ»):**
+  en la planilla el docente marca No presentó o No asistido y, con No asistido, elige
+  Justificada / No justificada (`NO_ASISTIO_JUSTIFICADA` / `NO_ASISTIO_NO_JUSTIFICADA`), como
+  el prototipo A.2.REG. La sincronización desde Asistencias (Regla 75) sigue pre-llenando solo
+  los pendientes.
 - **Predomina la Vista Asistencias.** Lo del Planeador solo es oficial si ese día no se tomó
   asistencia en la Vista, y nada del Planeador la modifica. No se califica sin asistencia ni a
   quien está No asistió/No presentó. Con nota, la asistencia de la actividad queda congelada.

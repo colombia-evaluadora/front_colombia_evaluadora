@@ -15,7 +15,7 @@ export const OBSERVACION_EVIDENCIA_MAX_BYTES = OBSERVACION_EVIDENCIA_MAX_MB * 10
 /** Tipos de evidencia permitidos (criterio de aceptación: PDF, DOC, DOCX, JPG, PNG). */
 export const OBSERVACION_EVIDENCIA_EXTENSIONES = ["pdf", "doc", "docx", "jpg", "jpeg", "png"] as const
 export const OBSERVACION_EVIDENCIA_ACCEPT = ".pdf,.doc,.docx,.jpg,.jpeg,.png"
-export const OBSERVACION_EVIDENCIA_TIPOS_LABEL = "PDF, DOC, DOCX, JPG o PNG"
+export const OBSERVACION_EVIDENCIA_TIPOS_LABEL = "PDF, Word, JPG o PNG"
 
 function extension(nombre: string | null | undefined): string {
   const match = /\.([^.]+)$/.exec(nombre ?? "")

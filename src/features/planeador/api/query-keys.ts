@@ -71,6 +71,10 @@ export const planeadorKeys = {
       fecha
         ? ([...actividadDetalle(id), "calificaciones", fecha] as const)
         : ([...actividadDetalle(id), "calificaciones"] as const),
+    registroResumen: (id: number | "none") => [...actividadDetalle(id), "registro-resumen"] as const,
+    /** `id` es `pk_tactividad_estudiante`, no el de la actividad. */
+    participaciones: (estudianteId: number | "none") =>
+      [...all, "actividad-estudiante", estudianteId, "participaciones"] as const,
     instrumento: actividadInstrumento,
     /** Cuelga del detalle: invalidarlo la refresca. */
     validacionCoordinador: (id: number | "none") => [...actividadDetalle(id), "validacion-coordinador"] as const,
