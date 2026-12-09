@@ -6,6 +6,8 @@ import type {
   AplicacionCodigo,
   CorreccionAplicacion,
   CorreccionAplicacionRow,
+  EvidenciaAplicacion,
+  EvidenciaAplicacionRow,
   SeguimientoAdaptacion,
   SeguimientoAdaptacionRow,
 } from "@/features/planeador/api/types/seguimiento-adaptaciones"
@@ -15,6 +17,15 @@ export const RESULTADO_MAX = 2000
 export const MOTIVO_CORRECCION_MAX = 1000
 
 export const TEXTO_PENDIENTE = "Pendiente de registrar"
+
+export function toEvidenciaAplicacion(row: EvidenciaAplicacionRow): EvidenciaAplicacion {
+  return { id: row.id, tipo: row.tipo, nombre: row.nombre, url: row.url }
+}
+
+/** Solo http(s): el enlace lo escribe el docente y se pinta como `href`. */
+export function urlSegura(url: string | null): string | null {
+  return url && /^https?:\/\//i.test(url.trim()) ? url.trim() : null
+}
 
 export function toSeguimientoAdaptacion(row: SeguimientoAdaptacionRow): SeguimientoAdaptacion {
   return {
@@ -33,6 +44,7 @@ export function toSeguimientoAdaptacion(row: SeguimientoAdaptacionRow): Seguimie
     correcciones: row.correcciones,
     puedeRegistrar: row.puede_registrar,
     puedeCorregir: row.puede_corregir,
+    evidencias: (row.evidencias ?? []).map(toEvidenciaAplicacion),
   }
 }
 
@@ -108,6 +120,7 @@ export const registrarAplicacionSchema = z.object({
   aplicacion: z.number().int().positive("Seleccione la aplicación."),
   fecha: fechaSchema,
   resultado: resultadoSchema,
+  evidencias: z.array(z.string()),
 })
 export type RegistrarAplicacionValues = z.infer<typeof registrarAplicacionSchema>
 
