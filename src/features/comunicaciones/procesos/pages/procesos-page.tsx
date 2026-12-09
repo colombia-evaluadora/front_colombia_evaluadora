@@ -1,3 +1,5 @@
+import { DialogoDecisionIniciada } from "@/features/comunicaciones/procesos/components/dialogo-decision-iniciada"
+import { eleccionesEnDecision } from "@/features/comunicaciones/procesos/lib/comparar-version"
 import { useState } from "react"
 import {
   TableScreen,
@@ -235,7 +237,7 @@ function ListaProcesos() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-72">
                       <MenuItem icono={EyeIcon} onClick={() => detalle(p.id)}>Ver detalle</MenuItem>
-                      <MenuItem icono={PencilIcon} disabled={!preparacion} nota="Solo en Preparación" onClick={() => setModificar(p.id)}>Modificar</MenuItem>
+                      <MenuItem icono={PencilIcon} disabled={!p.gestiona || p.estado === "CERRADO"} onClick={() => setModificar(p.id)}>Modificar</MenuItem>
                       <MenuItem icono={TrashIcon} destructivo disabled={!p.gestiona} onClick={() => setEliminar(p)}>Eliminar</MenuItem>
                       <MenuItem icono={PaperPlaneTiltIcon} disabled={!preparacion || accion.isPending} nota={p.publicado ? "Ya publicada" : undefined} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>
                       <MenuItem icono={PauseCircleIcon} disabled={!enCurso} onClick={() => setSuspendiendo(p.id)}>Suspender</MenuItem>
@@ -283,6 +285,11 @@ function MenuItem({ icono: Icono, disabled, destructivo, nota, onClick, children
 function ModificarProceso({ id, onCerrar, onHecho }: { id: number; onCerrar: () => void; onHecho: (m: string) => void }) {
   const q = useProcesoQuery(id)
   if (!q.data) return null
+  // M.4.PRO.3a: si todas las elecciones vigentes ya iniciaron la decisión no queda nada modificable (Regla 37).
+  const vigentes = q.data.elecciones.filter((e) => e.condicion !== "ANULADA")
+  if (vigentes.length > 0 && eleccionesEnDecision(vigentes).length === vigentes.length) {
+    return <DialogoDecisionIniciada nombre={q.data.nombre} onCerrar={onCerrar} />
+  }
   return <DialogoProceso proceso={q.data} onCerrar={onCerrar} onHecho={onHecho} />
 }
 
