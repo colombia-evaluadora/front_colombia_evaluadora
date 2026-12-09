@@ -161,3 +161,10 @@ export const planeadorRecursoPreviewSearchSchema = z.object({
   archivoId: z.coerce.number().optional().catch(undefined),
 })
 export type PlaneadorRecursoPreviewSearch = z.infer<typeof planeadorRecursoPreviewSearchSchema>
+
+/** Seguimiento de adaptaciones de una actividad: búsqueda y paginación en la URL. */
+export const planeadorSeguimientoAdaptacionesSearchSchema = z.object({
+  buscar: z.string().optional().catch(undefined),
+  page: z.coerce.number().catch(0).default(0),
+  pageSize: z.coerce.number().catch(10).default(10),
+})

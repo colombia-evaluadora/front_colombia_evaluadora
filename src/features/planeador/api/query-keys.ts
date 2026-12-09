@@ -72,6 +72,13 @@ export const planeadorKeys = {
         ? ([...actividadDetalle(id), "calificaciones", fecha] as const)
         : ([...actividadDetalle(id), "calificaciones"] as const),
     registroResumen: (id: number | "none") => [...actividadDetalle(id), "registro-resumen"] as const,
+    /** Prefijo del listado de seguimiento de adaptaciones y de sus historiales. */
+    seguimientoAdaptaciones: (id: number | "none") => [...actividadDetalle(id), "seguimiento-adaptaciones"] as const,
+    seguimientoAdaptacionesLista: <P>(id: number | "none", params: P) =>
+      [...actividadDetalle(id), "seguimiento-adaptaciones", "lista", params] as const,
+    /** `pk` es `pk_tactividad_adaptacion_estudiante`. */
+    historialAplicacion: (id: number | "none", pk: number | "none") =>
+      [...actividadDetalle(id), "seguimiento-adaptaciones", "historial", pk] as const,
     /** `id` es `pk_tactividad_estudiante`, no el de la actividad. */
     participaciones: (estudianteId: number | "none") =>
       [...all, "actividad-estudiante", estudianteId, "participaciones"] as const,
