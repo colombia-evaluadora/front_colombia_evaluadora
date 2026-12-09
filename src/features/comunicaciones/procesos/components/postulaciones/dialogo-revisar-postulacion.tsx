@@ -24,7 +24,7 @@ type Resultado = RequisitoRevisado["RESULTADO"]
 const RESULTADOS: { value: Resultado; label: string }[] = [
   { value: "CUMPLE", label: "Cumple" },
   { value: "NO_CUMPLE", label: "No cumple" },
-  { value: "SUBSANAR", label: "Pendiente de subsanar" },
+  { value: "SUBSANAR", label: "Pend. de subsanar" },
 ]
 const MAX = 500
 type Decision = "HABILITAR" | "NO_HABILITAR" | "RETIRAR"
@@ -174,37 +174,46 @@ export function DialogoRevisarPostulacion({
 
         <div className="flex flex-col gap-4">
           {e.requisitos.length === 0 && <p className="text-sm text-muted-foreground">La convocatoria no fija requisitos.</p>}
-          {e.requisitos.map((r, i) => (
-            <div key={r} className="flex flex-col gap-2">
-              <MarcoOpciones id={`revisar-req-${i}`} label={r} required>
-                <RadioGroup
-                  aria-labelledby={`revisar-req-${i}-label`}
-                  className="flex flex-wrap gap-4"
-                  value={res[r].resultado}
-                  disabled={!puede}
-                  onValueChange={(x) => setRes((v) => ({ ...v, [r]: { ...v[r], resultado: x as Resultado } }))}
-                >
-                  {RESULTADOS.map((o) => (
-                    <label key={o.value} className="flex items-center gap-2 text-sm">
-                      <RadioGroupItem value={o.value} />
-                      {o.label}
-                    </label>
-                  ))}
-                </RadioGroup>
-              </MarcoOpciones>
-              <Field variant="outlined">
-                <FieldLabel htmlFor={`revisar-obs-${i}`}>Observación del requisito</FieldLabel>
-                <Input
-                  id={`revisar-obs-${i}`}
-                  placeholder="Agregar"
-                  maxLength={MAX}
-                  disabled={!puede}
-                  value={res[r].observacion}
-                  onChange={(x) => setRes((v) => ({ ...v, [r]: { ...v[r], observacion: x.target.value } }))}
-                />
-              </Field>
+          {e.requisitos.length > 0 && (
+            <MarcoOpciones id="revisar-requisitos" label="Requisitos" required contentClassName="flex-col items-stretch py-0">
+            <div className="flex flex-col divide-y">
+              {e.requisitos.map((r, i) => (
+                <div key={r} className="flex flex-col gap-2 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                    <span id={`revisar-req-${i}-label`} className="text-sm">{r}</span>
+                    <RadioGroup
+                      aria-labelledby={`revisar-req-${i}-label`}
+                      className="flex flex-wrap gap-4"
+                      value={res[r].resultado}
+                      disabled={!puede}
+                      onValueChange={(x) => setRes((v) => ({ ...v, [r]: { ...v[r], resultado: x as Resultado } }))}
+                    >
+                      {RESULTADOS.map((o) => (
+                        <label key={o.value} className="flex items-center gap-2 text-sm">
+                          <RadioGroupItem value={o.value} />
+                          {o.label}
+                        </label>
+                      ))}
+                    </RadioGroup>
+                  </div>
+                  {(res[r].resultado === "NO_CUMPLE" || res[r].resultado === "SUBSANAR" || (!puede && res[r].observacion)) && (
+                    <Field variant="outlined">
+                      <FieldLabel htmlFor={`revisar-obs-${i}`}>Observación del requisito</FieldLabel>
+                      <Input
+                        id={`revisar-obs-${i}`}
+                        placeholder="Agregar"
+                        maxLength={MAX}
+                        disabled={!puede}
+                        value={res[r].observacion}
+                        onChange={(x) => setRes((v) => ({ ...v, [r]: { ...v[r], observacion: x.target.value } }))}
+                      />
+                    </Field>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
+            </MarcoOpciones>
+          )}
           {p.motivo && !puede && (
             <p className="text-sm">
               <span className="font-semibold">Motivo registrado: </span>
@@ -218,7 +227,7 @@ export function DialogoRevisarPostulacion({
                 <Textarea id="revisar-observacion" className={TEXTAREA_OUTLINED} maxLength={MAX} placeholder="Agregar" value={observacion} onChange={(x) => setObservacion(x.target.value)} />
                 <CharacterCounter value={observacion} max={MAX} />
               </Field>
-              <Field variant="outlined" data-invalid={faltaMotivo && !motivo.trim() ? true : undefined}>
+              {(alguno || faltaMotivo || motivo) && <Field variant="outlined" data-invalid={faltaMotivo && !motivo.trim() ? true : undefined}>
                 <FieldLabel htmlFor="revisar-motivo">
                   Motivo de no habilitación o retiro{alguno && <span className="text-red"> *</span>}
                 </FieldLabel>
@@ -229,7 +238,7 @@ export function DialogoRevisarPostulacion({
                   <FieldDescription>Incluye la vía de reclamación. Obligatorio para excluir o retirar.</FieldDescription>
                 )}
                 <CharacterCounter value={motivo} max={MAX} />
-              </Field>
+              </Field>}
             </>
           )}
         </div>
