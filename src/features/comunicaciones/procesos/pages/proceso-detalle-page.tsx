@@ -43,13 +43,12 @@ import {
   useCandidaturasQuery,
   useDescargarActa,
   useDesignacionesQuery,
-  usePadronQuery,
-  usePersonasQuery,
   usePostulacionesQuery,
   useProcesoQuery,
   useReclamacionesQuery,
 } from "@/features/comunicaciones/procesos/api/procesos"
 import type { EleccionProceso, EstadoPostulacion, Funcion, Postulacion, Proceso } from "@/features/comunicaciones/procesos/api/procesos"
+import { PadronPanel } from "@/features/comunicaciones/procesos/components/padron/padron-panel"
 import { usePaginaLocal } from "@/features/comunicaciones/procesos/components/paginar"
 
 export function ProcesoDetallePage() {
@@ -315,123 +314,6 @@ function DialogoRevisar({ e, p, onCerrar, onHecho }: { e: EleccionProceso; p: Po
           <Button variant="outline" color="destructive" disabled={m.isPending} onClick={() => enviar("NO_HABILITAR")}>No habilitar</Button>
           <Button variant="outline" color="neutral" disabled={m.isPending} onClick={() => enviar("SUBSANAR")}>Pedir subsanación</Button>
           <Button disabled={m.isPending} onClick={() => enviar("HABILITAR")}>Habilitar</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-const VINCULOS = ["ESTUDIANTES", "ACUDIENTES", "FUNCIONARIOS"] as const
-
-function PadronPanel({ e, admin }: { e: EleccionProceso; admin: boolean }) {
-  const q = usePadronQuery(e.id, true)
-  const m = useAccionProceso()
-  const { notify } = useNotify()
-  const [excepcion, setExcepcion] = useState(false)
-  const padron = q.data?.[0]
-  const editable = admin && !padron?.aprobadoEn && ["POSTULACIONES", "DECISION"].includes(e.etapa)
-  const ejecutar = (ruta: string, mensaje: string) =>
-    m.mutate({ ruta }, { onSuccess: () => notify(mensaje), onError: (x) => notify(getErrorMessage(x), { variant: "error" }) })
-  const [condicion, setCondicion] = useState("")
-  const [texto, setTexto] = useState("")
-  const termino = texto.trim().toLowerCase()
-  const personas = (padron?.personas ?? []).filter(
-    (x) => (!condicion || (condicion === "HABILITADA" ? x.condicion === "HABILITADA" : x.condicion !== "HABILITADA")) && (!termino || x.nombre.toLowerCase().includes(termino)),
-  )
-  const { filas, paginacion, reiniciar } = usePaginaLocal(personas)
-  const filtrar = (f: () => void) => { f(); reiniciar() }
-  if (q.isPending) return <Spinner />
-  return (
-    <div className="flex flex-col gap-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm">{padron ? `${padron.aprobadoEn ? `Aprobado ${fechaCorta(padron.aprobadoEn)}` : "Versión preliminar"} · corte ${fechaCorta(padron.corte)} · ${padron.regla}` : "Aún no se ha generado el padrón."}</p>
-        {editable && (
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" color="neutral" onClick={() => ejecutar(`/elecciones/${e.id}/padron/generar`, "Padrón generado.")}>Generar</Button>
-            {padron && <Button size="sm" variant="outline" color="neutral" onClick={() => setExcepcion(true)}>Incluir</Button>}
-            {padron && <Button size="sm" onClick={() => ejecutar(`/elecciones/${e.id}/padron/aprobar`, "Padrón aprobado: ya no se recalcula.")}>Aprobar padrón</Button>}
-          </div>
-        )}
-      </div>
-      {padron && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input className="w-64" placeholder="Buscar persona" value={texto} onChange={(x) => filtrar(() => setTexto(x.target.value))} />
-          <SelectOpciones
-            aria-label="Condición"
-            className="w-48"
-            value={condicion}
-            onValueChange={(x) => filtrar(() => setCondicion(x))}
-            opciones={[
-              { value: "", label: "Condición: Todas" },
-              { value: "HABILITADA", label: "Habilitada" },
-              { value: "EXCLUIDA", label: "Excluida" },
-            ]}
-          />
-          {(texto || condicion) && <Button size="sm" variant="ghost" color="neutral" onClick={() => filtrar(() => { setTexto(""); setCondicion("") })}><FunnelXIcon data-icon="inline-start" />Limpiar filtros</Button>}
-        </div>
-      )}
-      {padron && (
-        <Table>
-          <TableHeader><TableRow><TableHead>Persona</TableHead><TableHead>Vínculo</TableHead><TableHead>Condición</TableHead><TableHead>Motivo</TableHead></TableRow></TableHeader>
-          <TableBody>
-            {filas.length === 0 && <TableRow><TableCell colSpan={4}>Ninguna persona coincide con los filtros.</TableCell></TableRow>}
-            {filas.map((x) => <TableRow key={x.usuario}><TableCell>{x.nombre}</TableCell><TableCell>{x.vinculo}</TableCell><TableCell>{x.condicion === "HABILITADA" ? "Habilitada" : "Excluida"}</TableCell><TableCell>{x.motivo ?? "—"}</TableCell></TableRow>)}
-          </TableBody>
-        </Table>
-      )}
-      {padron && paginacion}
-      {excepcion && <DialogoExcepcion e={e} onCerrar={() => setExcepcion(false)} onHecho={(t) => { setExcepcion(false); notify(t) }} />}
-    </div>
-  )
-}
-
-function DialogoExcepcion({ e, onCerrar, onHecho }: { e: EleccionProceso; onCerrar: () => void; onHecho: (m: string) => void }) {
-  const m = useAccionProceso()
-  const [tipo, setTipo] = useState<(typeof VINCULOS)[number]>("ESTUDIANTES")
-  const personas = usePersonasQuery(tipo)
-  const [usuario, setUsuario] = useState("")
-  const [accion, setAccion] = useState("EXCLUIR")
-  const [motivo, setMotivo] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  return (
-    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader><DialogTitle>Inclusión o exclusión excepcional</DialogTitle></DialogHeader>
-        {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
-        <Field variant="outlined">
-          <FieldLabel>Acción</FieldLabel>
-          <SelectOpciones
-            value={accion}
-            onValueChange={setAccion}
-            opciones={[{ value: "EXCLUIR", label: "Excluir" }, { value: "INCLUIR", label: "Incluir" }]}
-          />
-        </Field>
-        <Field variant="outlined">
-          <FieldLabel>Vínculo</FieldLabel>
-          <SelectOpciones
-            value={tipo}
-            onValueChange={(x) => { setTipo(x as typeof tipo); setUsuario("") }}
-            opciones={VINCULOS.map((v) => ({ value: v, label: v }))}
-          />
-        </Field>
-        <Field variant="outlined">
-          <FieldLabel>* Persona</FieldLabel>
-          <SelectOpciones
-            value={usuario}
-            onValueChange={setUsuario}
-            opciones={[
-              { value: "", label: "Elige la persona" },
-              ...(personas.data ?? []).map((p) => ({ value: String(p.id), label: p.nombre })),
-            ]}
-          />
-        </Field>
-        <Field variant="outlined"><FieldLabel>* Motivo</FieldLabel><Textarea className={TEXTAREA_OUTLINED} value={motivo} onChange={(x) => setMotivo(x.target.value)} /></Field>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
-          <Button disabled={!usuario || !motivo.trim() || m.isPending} onClick={() => m.mutate(
-            { ruta: `/elecciones/${e.id}/padron/excepcion`, cuerpo: { USUARIO: Number(usuario), ACCION: accion, MOTIVO: motivo } },
-            { onSuccess: () => onHecho("Excepción registrada."), onError: (x) => setError(getErrorMessage(x)) },
-          )}>Guardar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
