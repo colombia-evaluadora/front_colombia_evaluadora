@@ -157,7 +157,6 @@ export function DialogoSubsanacion({
                             aria-invalid={invalido || undefined}
                             onChange={(x) => setCorreccion((v) => ({ ...v, [r]: x.target.value }))}
                           />
-                          {invalido && <p className="mt-1 text-xs text-red">Indique qué debe corregir.</p>}
                         </TableCell>
                       </TableRow>
                     )
@@ -165,6 +164,7 @@ export function DialogoSubsanacion({
                 </TableBody>
               </Table>
               {intentado && errMarcados && <p className="text-xs text-red">{errMarcados}</p>}
+              {intentado && marcados.some(faltaCorreccion) && <p className="text-xs text-red">Indique qué debe corregir en cada requisito.</p>}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field variant="outlined" data-invalid={(intentado && !!errLimite) || undefined}>
