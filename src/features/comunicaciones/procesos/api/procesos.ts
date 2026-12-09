@@ -198,6 +198,10 @@ export interface Padron {
 export interface PersonaPadron {
   usuario: number
   nombre: string
+  /** Grado + grupo de la matrícula vigente (solo estudiantes); lo calcula comms-service en vivo. */
+  curso?: string | null
+  /** Número de documento, para buscar y distinguir homónimos. */
+  documento?: string | null
   vinculo: string
   condicion: string
   motivo: string | null
@@ -301,10 +305,18 @@ export function useCursosQuery() {
   return useQuery({ queryKey: procesosKeys.cursos(), queryFn: fetchCursos, staleTime: Infinity })
 }
 
+/** Opción del selector «Incluir en el padrón»: curso solo para estudiantes. */
+export interface PersonaElegible {
+  id: number
+  nombre: string
+  curso?: string | null
+  documento?: string | null
+}
+
 export function usePersonasQuery(tipo: "ESTUDIANTES" | "ACUDIENTES" | "FUNCIONARIOS", enabled = true) {
   return useQuery({
     queryKey: ["procesos", "personas", tipo],
-    queryFn: () => evalCol.getRows<{ id: number; nombre: string }>(`${BASE}/personas?tipo=${tipo}`),
+    queryFn: () => evalCol.getRows<PersonaElegible>(`${BASE}/personas?tipo=${tipo}`),
     enabled,
   })
 }
