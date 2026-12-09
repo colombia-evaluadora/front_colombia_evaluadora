@@ -26,6 +26,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
+import { cn } from "@/lib/utils"
+import { CampoArchivo } from "@/components/campo-archivo"
+import { CharacterCounter } from "@/components/ui/character-counter"
 import { DialogoEleccion, DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos/components/dialogos"
 import { paths } from "@/config/paths"
 import { procesoDetalleRoute } from "@/router"
@@ -41,10 +44,12 @@ import {
   useDesignacionesQuery,
   useProcesoQuery,
   useReclamacionesQuery,
+  useSeleccionMotivada,
 } from "@/features/comunicaciones/procesos/api/procesos"
 import type { EleccionProceso, Funcion, Proceso } from "@/features/comunicaciones/procesos/api/procesos"
 import { PostulacionesPanel } from "@/features/comunicaciones/procesos/components/postulaciones/postulaciones-panel"
 import { PadronPanel } from "@/features/comunicaciones/procesos/components/padron/padron-panel"
+import { ValoracionPanel } from "@/features/comunicaciones/procesos/components/valoracion/valoracion-panel"
 
 export function ProcesoDetallePage() {
   return (
@@ -175,6 +180,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
           <TabsTrigger value="candidaturas">Candidaturas</TabsTrigger>
           {(admin || mias("REVISOR")) && <TabsTrigger value="postulaciones">Postulaciones</TabsTrigger>}
           {e.metodo === "VOTACION" && (admin || mias("ESCRUTINIO")) && <TabsTrigger value="padron">Padrón</TabsTrigger>}
+          {e.metodo === "VALORACION_COMITE" && (admin || mias("SELECTOR")) && <TabsTrigger value="valoracion">Valoración</TabsTrigger>}
           <TabsTrigger value="resultados">Resultados y actas</TabsTrigger>
           <TabsTrigger value="reclamaciones">Reclamaciones</TabsTrigger>
           <TabsTrigger value="formalizacion">Formalización</TabsTrigger>
@@ -182,6 +188,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
         <TabsContent value="candidaturas"><Candidaturas e={e} /></TabsContent>
         <TabsContent value="postulaciones"><PostulacionesPanel proceso={proceso} e={e} revisor={mias("REVISOR")} admin={admin} /></TabsContent>
         <TabsContent value="padron"><PadronPanel e={e} admin={admin} /></TabsContent>
+        <TabsContent value="valoracion"><ValoracionPanel proceso={proceso} e={e} /></TabsContent>
         <TabsContent value="resultados"><Resultados e={e} /></TabsContent>
         <TabsContent value="reclamaciones"><Reclamaciones e={e} responsable={mias("RECLAMACIONES")} /></TabsContent>
         <TabsContent value="formalizacion"><Formalizacion e={e} responsable={mias("FORMALIZACION")} /></TabsContent>
@@ -398,20 +405,45 @@ function DialogoNovedad({ id, onCerrar, onHecho }: { id: number; onCerrar: () =>
   )
 }
 
-/** Selección motivada o decisión documentada: entre candidaturas habilitadas y dentro de los cupos. */
+/**
+ * Selección motivada o decisión documentada: entre candidaturas habilitadas y dentro de los cupos. La
+ * selección (Informe 9.7) muestra «n de N cupos», exige motivación (hasta 500) y soporte, que va por
+ * file-service (`useSeleccionMotivada`).
+ */
 function DialogoDecision({ e, tipo, onCerrar, onHecho }: { e: EleccionProceso; tipo: "seleccion" | "decision"; onCerrar: () => void; onHecho: (m: string) => void }) {
   const candidaturas = useCandidaturasQuery(e.id)
   const m = useAccionProceso()
+  const seleccion = useSeleccionMotivada()
   const [condicion, setCondicion] = useState<Record<number, string>>({})
   const [motivacion, setMotivacion] = useState("")
+  const [soporte, setSoporte] = useState<File | null>(null)
+  const [intento, setIntento] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const esSeleccion = tipo === "seleccion"
   const personas = Object.entries(condicion).filter(([, c]) => c).map(([id, c]) => ({ POSTULACION: Number(id), CONDICION: c }))
+  const cupos = e.titulares + e.suplentes
+  const excede = personas.length > cupos
+  const maxMotivacion = esSeleccion ? 500 : 2000
+  const pendiente = m.isPending || seleccion.isPending
+  const guardar = () => {
+    setIntento(true)
+    setError(null)
+    if (!personas.length || excede || !motivacion.trim() || (esSeleccion && !soporte)) return
+    const alTerminar = { onSuccess: () => onHecho("Decisión registrada; nueva versión del acta."), onError: (x: unknown) => setError(getErrorMessage(x)) }
+    if (esSeleccion) seleccion.mutate({ eleccion: e.id, personas, motivacion: motivacion.trim(), soporte: soporte as File }, alTerminar)
+    else m.mutate({ ruta: `/elecciones/${e.id}/decision`, cuerpo: { PERSONAS: personas, MOTIVACION: motivacion.trim() } }, alTerminar)
+  }
   return (
-    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader><DialogTitle>{tipo === "seleccion" ? "Registrar selección" : "Decisión documentada"}</DialogTitle></DialogHeader>
+    <Dialog open onOpenChange={(o) => !o && !pendiente && onCerrar()}>
+      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{esSeleccion ? "Registrar selección" : "Decisión documentada"}</DialogTitle></DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
-        <p className="text-sm text-muted-foreground">Cupos: {e.titulares} titular(es) y {e.suplentes} suplente(s).</p>
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="text-muted-foreground">Cupos: {e.titulares} titular(es) y {e.suplentes} suplente(s).</span>
+          <span className={cn("font-medium tabular-nums", excede && "text-red")}>{personas.length} de {cupos} cupos</span>
+        </div>
+        {excede && <p role="alert" className="text-sm text-red">Seleccionó más personas que cupos. Deje {cupos}.</p>}
+        {!candidaturas.isPending && !candidaturas.data?.length && <p className="text-sm text-muted-foreground">No hay candidaturas habilitadas.</p>}
         {(candidaturas.data ?? []).map((c) => (
           <Field variant="outlined" key={c.id}>
             <FieldLabel>{c.nombre}</FieldLabel>
@@ -426,13 +458,35 @@ function DialogoDecision({ e, tipo, onCerrar, onHecho }: { e: EleccionProceso; t
             />
           </Field>
         ))}
-        <Field variant="outlined"><FieldLabel>* Motivación</FieldLabel><Textarea className={TEXTAREA_OUTLINED} value={motivacion} onChange={(x) => setMotivacion(x.target.value)} /></Field>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
-          <Button disabled={!personas.length || !motivacion.trim() || m.isPending} onClick={() => m.mutate(
-            { ruta: `/elecciones/${e.id}/${tipo}`, cuerpo: { PERSONAS: personas, MOTIVACION: motivacion } },
-            { onSuccess: () => onHecho("Decisión registrada; nueva versión del acta."), onError: (x) => setError(getErrorMessage(x)) },
-          )}>Guardar</Button>
+        {intento && !personas.length && <p className="text-xs text-red">Seleccione al menos una persona.</p>}
+        <Field variant="outlined" data-invalid={(intento && !motivacion.trim()) || undefined}>
+          <FieldLabel htmlFor="decision-motivacion">Motivación <span className="text-red">*</span></FieldLabel>
+          <Textarea
+            id="decision-motivacion"
+            className={TEXTAREA_OUTLINED}
+            value={motivacion}
+            maxLength={maxMotivacion}
+            aria-invalid={(intento && !motivacion.trim()) || undefined}
+            onChange={(x) => setMotivacion(x.target.value)}
+          />
+          <CharacterCounter value={motivacion} max={maxMotivacion} />
+        </Field>
+        {esSeleccion && (
+          <CampoArchivo
+            id="decision-soporte"
+            label="Soporte"
+            required
+            archivo={soporte}
+            onChange={setSoporte}
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            error={intento && !soporte ? "Adjunte el soporte de la selección." : undefined}
+            disabled={pendiente}
+          />
+        )}
+        <DialogFooter className="items-center">
+          <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con <span className="text-red">*</span> son obligatorios.</p>
+          <Button variant="outline" color="neutral" disabled={pendiente} onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
+          <Button disabled={pendiente || excede} onClick={guardar}>Guardar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
