@@ -21,6 +21,7 @@ import type { SeguimientoAdaptacion } from "@/features/planeador/api/types/segui
 import {
   CampoAplicacion,
   CampoSoloLectura,
+  ListaEvidencias,
 } from "@/features/planeador/components/seguimiento-adaptaciones/campos-aplicacion"
 import { TablaHistorialAplicacion } from "@/features/planeador/components/seguimiento-adaptaciones/tabla-historial-aplicacion"
 import {
@@ -71,6 +72,7 @@ function HistorialContent({
         <DialogHeader>
           <DialogTitle>Historial de {resumenAdaptacion(fila)}</DialogTitle>
         </DialogHeader>
+        <ListaEvidencias evidencias={fila.evidencias} />
         <TablaHistorialAplicacion actividadId={actividadId} pkAdaptacionEstudiante={fila.id} />
         <DialogFooter>
           <Button type="button" variant="outline" color="neutral" onClick={onClose}>

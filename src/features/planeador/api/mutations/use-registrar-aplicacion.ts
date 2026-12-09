@@ -14,6 +14,8 @@ export interface RegistrarAplicacionInput {
   fecha: string
   /** 10-2000 caracteres. */
   resultado: string
+  /** Ids de `GET .../evidencias`; vacío = sin referencias. */
+  evidencias: string[]
 }
 
 /** `PUT /planeador/actividades/adaptaciones-estudiante/:ID/aplicacion`. 22023: validación; 42501: sin permiso. */
@@ -22,6 +24,7 @@ async function registrarAplicacion(input: RegistrarAplicacionInput): Promise<voi
     APLICACION: input.aplicacion,
     FECHA: input.fecha,
     RESULTADO: input.resultado.trim(),
+    EVIDENCIAS: input.evidencias,
   })
 }
 

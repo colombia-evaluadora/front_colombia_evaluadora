@@ -11,6 +11,7 @@ import {
   textoAplicacion,
   TEXTO_PENDIENTE,
   toSeguimientoAdaptacion,
+  urlSegura,
 } from "@/features/planeador/lib/seguimiento-adaptaciones"
 
 describe("seguimiento de adaptaciones", () => {
@@ -60,11 +61,17 @@ describe("seguimiento de adaptaciones", () => {
       puede_corregir: false,
       total_count: 3,
     })
-    expect(fila).toMatchObject({ id: 7, adaptacionId: 3, puedeRegistrar: true, puedeCorregir: false })
+    expect(fila).toMatchObject({ id: 7, adaptacionId: 3, puedeRegistrar: true, puedeCorregir: false, evidencias: [] })
+  })
+
+  it("solo enlaza http(s)", () => {
+    expect(urlSegura("https://ejemplo.org")).toBe("https://ejemplo.org")
+    expect(urlSegura("javascript:alert(1)")).toBeNull()
+    expect(urlSegura(null)).toBeNull()
   })
 
   it("valida el registro: resultado de 10 a 2000 y fecha no futura", () => {
-    const base = { aplicacion: 5, fecha: "2020-01-01", resultado: "Resultado observado ok" }
+    const base = { aplicacion: 5, fecha: "2020-01-01", resultado: "Resultado observado ok", evidencias: [] }
     expect(registrarAplicacionSchema.safeParse(base).success).toBe(true)
     expect(registrarAplicacionSchema.safeParse({ ...base, resultado: "corto" }).success).toBe(false)
     expect(registrarAplicacionSchema.safeParse({ ...base, resultado: "x".repeat(2001) }).success).toBe(false)

@@ -1,6 +1,22 @@
 /** Código de `APLICACION_ADAPTACION` que sirve el back; `null` = pendiente de registrar. */
 export type AplicacionCodigo = "APLICADA" | "PARCIAL" | "NO_APLICADA"
 
+/** Evidencia del resultado del estudiante, como la sirve el back; `id` es lo que recibe `EVIDENCIAS`. */
+export interface EvidenciaAplicacionRow {
+  id: string
+  tipo: "ARCHIVO" | "ENLACE"
+  nombre: string
+  fk_tarchivo: number | null
+  url: string | null
+}
+
+export interface EvidenciaAplicacion {
+  id: string
+  tipo: "ARCHIVO" | "ENLACE"
+  nombre: string
+  url: string | null
+}
+
 /** Fila de `GET /planeador/actividades/:ID/adaptaciones/seguimiento`. */
 export interface SeguimientoAdaptacionRow {
   pk_tactividad_adaptacion_estudiante: number
@@ -19,6 +35,8 @@ export interface SeguimientoAdaptacionRow {
   puede_registrar: boolean
   puede_corregir: boolean
   total_count: number
+  /** Evidencias de referencia del registro; vacío si está pendiente. */
+  evidencias?: EvidenciaAplicacionRow[] | null
 }
 
 export interface SeguimientoAdaptacion {
@@ -39,6 +57,7 @@ export interface SeguimientoAdaptacion {
   correcciones: number
   puedeRegistrar: boolean
   puedeCorregir: boolean
+  evidencias: EvidenciaAplicacion[]
 }
 
 /** Fila de `GET .../adaptaciones-estudiante/:ID/historial`. */

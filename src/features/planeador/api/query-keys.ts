@@ -81,6 +81,8 @@ export const planeadorKeys = {
     /** `pk` es `pk_tactividad_adaptacion_estudiante`. */
     historialAplicacion: (id: number | "none", pk: number | "none") =>
       [...actividadDetalle(id), "seguimiento-adaptaciones", "historial", pk] as const,
+    evidenciasAplicacion: (id: number | "none", pk: number | "none") =>
+      [...actividadDetalle(id), "seguimiento-adaptaciones", "evidencias", pk] as const,
     /** `id` es `pk_tactividad_estudiante`, no el de la actividad. */
     participaciones: (estudianteId: number | "none") =>
       [...all, "actividad-estudiante", estudianteId, "participaciones"] as const,
