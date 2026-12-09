@@ -1,4 +1,11 @@
 import { getErrorMessage } from "@/lib/api-client"
+import {
+  ROTULOS_POR_DEFECTO,
+  conArticulo,
+  concordancia,
+  deConArticulo,
+  type RotulosReferente,
+} from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/rotulos-texto"
 import { OutboxRejectedError } from "@/lib/offline/outbox/engine"
 
 import type { StepOutcome } from "@/features/planeador/offline/run-saga"
@@ -15,18 +22,23 @@ export function mensajeErrorSaga(error: unknown): string {
   return error instanceof OutboxRejectedError ? error.message : getErrorMessage(error)
 }
 
-const FRASE: Record<string, string> = {
-  [SAGA_KINDS.actividadMateriales]: "los materiales de apoyo",
-  [SAGA_KINDS.actividadInstrumento]: "la definición del instrumento de evaluación",
-  [SAGA_KINDS.actividadAdaptaciones]: "las adaptaciones curriculares",
-  [SAGA_KINDS.actividadEstudiantes]: "los estudiantes de la actividad",
-  [SAGA_KINDS.actividadCriterio]: "todos los criterios de la unidad",
-  [SAGA_KINDS.actividadEditar]: "los datos de la actividad",
-  [SAGA_KINDS.actividadUnidad]: "la unidad temática asociada",
+type RotulosSaga = Pick<RotulosReferente, "actividad" | "unidad">
+
+function fraseDePaso(kind: string, r: RotulosSaga): string | undefined {
+  const frases: Record<string, string> = {
+    [SAGA_KINDS.actividadMateriales]: "los materiales de apoyo",
+    [SAGA_KINDS.actividadInstrumento]: "la definición del instrumento de evaluación",
+    [SAGA_KINDS.actividadAdaptaciones]: "las adaptaciones curriculares",
+    [SAGA_KINDS.actividadEstudiantes]: `los estudiantes ${deConArticulo(r.actividad)}`,
+    [SAGA_KINDS.actividadCriterio]: `todos los criterios ${deConArticulo(r.unidad)}`,
+    [SAGA_KINDS.actividadEditar]: `los datos ${deConArticulo(r.actividad)}`,
+    [SAGA_KINDS.actividadUnidad]: `${conArticulo(r.unidad)} asociad${concordancia(r.unidad)}`,
+  }
+  return frases[kind]
 }
 
 /** "los materiales de apoyo (motivo)" por cada paso fallido; un solo renglón para los criterios. */
-export function fallosDeSaga(outcomes: StepOutcome[]): string[] {
+export function fallosDeSaga(outcomes: StepOutcome[], rotulos: RotulosSaga = ROTULOS_POR_DEFECTO): string[] {
   const fallos: string[] = []
   let criterioInformado = false
   for (const o of outcomes) {
@@ -35,7 +47,7 @@ export function fallosDeSaga(outcomes: StepOutcome[]): string[] {
       if (criterioInformado) continue
       criterioInformado = true
     }
-    fallos.push(`${FRASE[o.kind] ?? o.label} (${getErrorMessage(o.error)})`)
+    fallos.push(`${fraseDePaso(o.kind, rotulos) ?? o.label} (${getErrorMessage(o.error)})`)
   }
   return fallos
 }

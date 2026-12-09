@@ -1,0 +1,11 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "rules": {
+    "react-doctor/circular-dependency": "warn",
+    "react-doctor/no-many-boolean-props": "warn",
+    "react-doctor/no-multi-component-file": "warn",
+    "react-doctor/no-skipped-heading-level": "warn",
+    "react-doctor/empty-table-header": "warn",
+    "react-doctor/data-table-requires-accessible-name": "warn"
+  }
+}

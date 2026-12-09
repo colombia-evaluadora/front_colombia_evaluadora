@@ -10,6 +10,8 @@ import { canAccessPath } from "@/features/navigation/lib/route-access"
 const MENU = {
   // Inicio: un ítem de menú como cualquier vista (Administración, Regla 40); lo normal es que todos los roles lo tengan.
   inicio: "/app/inicio",
+  // Portal del acudiente (sso V502, menú PORTAL_PREMATRICULA).
+  portalPrematricula: "/app/portal/prematricula",
   inscritos: "/app/cobertura/inscritos",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
@@ -81,6 +83,11 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/inicio/desglose/$codigo": MENU.inicio,
   "/app/inicio/desglose/$codigo/estudiantes": MENU.inicio,
   "/app/inicio/consulta-acudientes": MENU.inicio,
+  "/app/portal/prematricula": MENU.portalPrematricula,
+  // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
+  "/app/ayuda": ALWAYS,
+  "/app/ayuda/$modulo": ALWAYS,
+  "/app/ayuda/$modulo/$articulo": ALWAYS,
 
   // Sin ítem de menú: bloqueada para todos.
   "/app/cobertura/reserva-de-cupo": NONE,
@@ -187,6 +194,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/planeador/actividades": MENU.planeador,
   "/app/planeador/actividades/agregar": MENU.planeador,
   "/app/planeador/actividades/$actividadId/editar": MENU.planeador,
+  "/app/planeador/actividades/$actividadId/seguimiento-adaptaciones": MENU.planeador,
   "/app/planeador/unidades": MENU.planeador,
   "/app/planeador/unidades/agregar": MENU.planeador,
   "/app/planeador/unidades/editar/$unidadId": MENU.planeador,

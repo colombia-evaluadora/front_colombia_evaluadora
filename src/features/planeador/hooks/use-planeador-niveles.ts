@@ -1,0 +1,68 @@
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { useActividadesTabsQuery } from "@/features/planeador/api/query/use-actividades-tabs-query"
+import { useDocenteGruposQuery } from "@/features/planeador/api/query/use-docente-grupos-query"
+import { rotuloEnMinuscula } from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { useUnidadesTabsQuery } from "@/features/planeador/api/query/use-unidades-tabs-query"
+import { nivelesDeTabs, paresDeTabs, primeraMayuscula, tabsDeNivel } from "@/features/planeador/lib/calendario-niveles"
+import type { ReferentePestanas } from "@/features/planeador/lib/planeador-pestana"
+import { resolverRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
+
+interface Params {
+  /** `?nivelEnsenanza=` (`referenteId`); `undefined` = todos los niveles. */
+  nivel: number | undefined
+  /** `?rotulo=` de una URL vieja: resuelve al nivel de esa pestaña. */
+  rotulo?: string
+  /** `?referente=`: con «Todos los niveles», acota los pares a ese referente. */
+  referente?: number
+}
+
+/** Niveles de enseñanza (un referente cada uno), el elegido y los rótulos plurales que rotulan las tres pestañas. */
+export function usePlaneadorNiveles({ nivel, rotulo, referente }: Params) {
+  const { data: tabs = [], error: errorTabs } = useActividadesTabsQuery()
+  const { data: unidadTabs } = useUnidadesTabsQuery()
+  const { data: grupos = [] } = useDocenteGruposQuery()
+
+  const nivelPorGrado = new Map(grupos.map((g) => [g.gradoId, g.nivelEnsenanzaNombre]))
+  const niveles = nivelesDeTabs(tabs, nivelPorGrado)
+  const hayVariosNiveles = niveles.length > 1
+  const tabPorRotulo = tabs.find((t) => t.rotulo === rotulo)
+  const nivelId = hayVariosNiveles ? (tabPorRotulo?.referenteId ?? nivel) : undefined
+  const tabsVisibles = hayVariosNiveles ? tabsDeNivel(tabs, nivelId) : [tabPorRotulo ?? tabs[0]].filter(Boolean)
+  const rotulos = [...new Set(tabsVisibles.map((t) => rotuloEnMinuscula(pluralizarRotulo(t.rotulo))))]
+  const rotulosUnidad = [
+    ...new Set(
+      tabsVisibles.map((t) =>
+        rotuloEnMinuscula(pluralizarRotulo(resolverRotuloUnidad(t.referenteId, t.gradoIds[0], unidadTabs))),
+      ),
+    ),
+  ]
+
+  const referentes: ReferentePestanas[] = niveles.map((n) => {
+    const tab = tabsDeNivel(tabs, n.id)[0]
+    return {
+      id: n.id,
+      nivel: n.nombre,
+      ejecuciones: primeraMayuscula(pluralizarRotulo(tab.rotulo)),
+      secuencias: primeraMayuscula(pluralizarRotulo(resolverRotuloUnidad(n.id, tab.gradoIds[0], unidadTabs))),
+    }
+  })
+  const tabsDeReferente = nivelId == null && referente != null ? tabsDeNivel(tabs, referente) : []
+  const tabsPares = tabsDeReferente.length ? tabsDeReferente : tabsVisibles
+
+  return {
+    referentes,
+    tabs,
+    unidadTabs,
+    grupos,
+    errorTabs,
+    niveles,
+    hayVariosNiveles,
+    nivelId,
+    tabsVisibles,
+    tabActiva: tabsVisibles[0],
+    pares: tabsPares.length ? paresDeTabs(tabsPares) : undefined,
+    /** En minúscula: «actividades y experiencias». */
+    rotulosPlural: rotulos.join(" y "),
+    rotulosUnidadPlural: rotulosUnidad.join(" y "),
+  }
+}

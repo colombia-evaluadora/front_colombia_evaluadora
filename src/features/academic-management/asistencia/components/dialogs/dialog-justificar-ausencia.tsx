@@ -36,8 +36,8 @@ interface DialogJustificarAusenciaProps {
   onJustificada: (mensaje: string) => void
   /** Sin registro guardado: no llama al servidor, la justificación viaja al guardar la sesión. */
   onLocal?: (valor: JustificacionLocal) => void
-  /** Planilla diaria: guarda con su propio endpoint (PATCH /asistencias/diaria/:ID/justificar), que no la quita. */
-  guardar?: (valor: { justificacion: string; fuente: number }) => Promise<unknown>
+  /** Planilla diaria: guarda y quita con su propio endpoint (PATCH /asistencias/diaria/:ID/justificar). */
+  guardar?: (valor: { justificacion: string | null; fuente: number | null }) => Promise<unknown>
 }
 
 /**
@@ -97,7 +97,8 @@ export function DialogJustificarAusencia({
       return
     }
     try {
-      await justificar.mutateAsync({ pks, justificacion: null, fuente: null })
+      if (guardar) await guardar({ justificacion: null, fuente: null })
+      else await justificar.mutateAsync({ pks, justificacion: null, fuente: null })
       onJustificada("Se quitó la justificación.")
       onOpenChange(false)
     } catch (error) {
@@ -144,7 +145,7 @@ export function DialogJustificarAusencia({
             <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
-          {justificacion && !guardar && (
+          {justificacion && (
             <Button size="sm" variant="ghost" color="destructive" disabled={justificar.isPending} onClick={quitar}>
               Quitar justificación
             </Button>

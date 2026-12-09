@@ -376,3 +376,21 @@ describe("fin de sesión: nada sale con el token viejo", () => {
     endSession("expired")
   })
 })
+
+describe("segundo paso del login con una sesión anterior terminada (QA 117)", () => {
+  it("el código al correo sale a la red aunque la pestaña tenga la sesión terminada", async () => {
+    setAuthToken(null)
+    endSession("expired")
+    let llamado = false
+    server.use(
+      http.post(`${BASE}/auth/segundo-factor/codigo-correo`, () => {
+        llamado = true
+        return HttpResponse.json({ maskedEmail: "j***@x.co", expiresIn: 600 })
+      }),
+    )
+    await expect(api.post("/auth/segundo-factor/codigo-correo", { desafio: "d" })).resolves.toMatchObject({ maskedEmail: "j***@x.co" })
+    expect(llamado).toBe(true)
+    // Lo que es de la sesión abierta sigue bloqueado.
+    await expect(api.post("/auth/segundo-factor/codigos", { password: "x" })).rejects.toMatchObject({ code: "ERR_CANCELED" })
+  })
+})

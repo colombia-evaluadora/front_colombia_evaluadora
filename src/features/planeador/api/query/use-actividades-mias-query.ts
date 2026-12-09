@@ -80,6 +80,12 @@ interface ActividadMiaRow extends DocenteDuenoRow {
   motivo_no_editable?: string | null
   /** Reglas 38/39 (sso V553/V492.4): 'S' si tiene resultados; "Eliminar" llega deshabilitado. */
   tiene_resultados?: "S" | "N" | null
+  tipo_actividad?: string | null
+  replicada_en?: string | null
+  puede_modificar?: "S" | "N" | null
+  puede_eliminar?: "S" | "N" | null
+  puede_replicar?: "S" | "N" | null
+  puede_registrar?: "S" | "N" | null
   total_count: number
   // Presentes (no NULL) solo cuando se manda `?dia=` — sin él, "nada cambia
   // del comportamiento anterior" y vienen NULL (colección Postman 4.1/8.3).
@@ -90,6 +96,10 @@ interface ActividadMiaRow extends DocenteDuenoRow {
 
 function toDateOnly(value: string): string {
   return value.slice(0, 10)
+}
+
+function sn(value: "S" | "N" | null | undefined): boolean | undefined {
+  return value == null ? undefined : value === "S"
 }
 
 function toActividadResumen(row: ActividadMiaRow & { pk_tactividad: number }): Actividad {
@@ -132,6 +142,12 @@ function toActividadResumen(row: ActividadMiaRow & { pk_tactividad: number }): A
     totalEstudiantes: row.estudiantes_asignados,
     motivoNoEditable: motivoNoEditableDeFila(row),
     tieneResultados: tieneResultadosDeFila(row),
+    tipoActividadNombre: row.tipo_actividad ?? undefined,
+    replicadaEn: row.replicada_en ?? undefined,
+    puedeModificar: sn(row.puede_modificar),
+    puedeEliminar: sn(row.puede_eliminar),
+    puedeReplicar: sn(row.puede_replicar),
+    puedeRegistrar: sn(row.puede_registrar),
     materiales: "",
     recursos: [],
     duracionEstimada: "",

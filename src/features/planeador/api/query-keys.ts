@@ -50,6 +50,8 @@ export const planeadorKeys = {
     calendario: <P>(params: P) => [...actividadesAll, "calendario", params] as const,
     /** Cards de resumen (`/actividades/stats`). */
     stats: <P>(params: P) => [...actividadesAll, "stats", params] as const,
+    /** Grupos a los que se puede replicar una actividad. */
+    gruposReplicables: (id: number | "none") => [...actividadesAll, "grupos-replicables", id] as const,
     programacion: (
       grupoId: number | "none",
       asignaturaId?: number,
@@ -71,6 +73,17 @@ export const planeadorKeys = {
       fecha
         ? ([...actividadDetalle(id), "calificaciones", fecha] as const)
         : ([...actividadDetalle(id), "calificaciones"] as const),
+    registroResumen: (id: number | "none") => [...actividadDetalle(id), "registro-resumen"] as const,
+    /** Prefijo del listado de seguimiento de adaptaciones y de sus historiales. */
+    seguimientoAdaptaciones: (id: number | "none") => [...actividadDetalle(id), "seguimiento-adaptaciones"] as const,
+    seguimientoAdaptacionesLista: <P>(id: number | "none", params: P) =>
+      [...actividadDetalle(id), "seguimiento-adaptaciones", "lista", params] as const,
+    /** `pk` es `pk_tactividad_adaptacion_estudiante`. */
+    historialAplicacion: (id: number | "none", pk: number | "none") =>
+      [...actividadDetalle(id), "seguimiento-adaptaciones", "historial", pk] as const,
+    /** `id` es `pk_tactividad_estudiante`, no el de la actividad. */
+    participaciones: (estudianteId: number | "none") =>
+      [...all, "actividad-estudiante", estudianteId, "participaciones"] as const,
     instrumento: actividadInstrumento,
     /** Cuelga del detalle: invalidarlo la refresca. */
     validacionCoordinador: (id: number | "none") => [...actividadDetalle(id), "validacion-coordinador"] as const,
@@ -82,6 +95,23 @@ export const planeadorKeys = {
     ) => [...actividadAll, "configuracion-contexto", grupoId, asignaturaId, esEvaluativa] as const,
     recuperables: (grupoId: number | "none", asignaturaId?: number) =>
       [...actividadAll, "actividades-recuperables", grupoId, asignaturaId] as const,
+    /** Bloque 0: `RECUPERAR=S` con período a nivelar y/o actividad original opcionales. */
+    recuperacionConfig: (
+      grupoId: number | "none",
+      asignaturaId: number | undefined,
+      periodoNivelarId: number | undefined,
+      actividadRecuperarId: number | undefined,
+      recuperar: boolean,
+    ) =>
+      [
+        ...actividadAll,
+        "recuperacion-config",
+        grupoId,
+        asignaturaId,
+        periodoNivelarId,
+        actividadRecuperarId,
+        recuperar,
+      ] as const,
   },
 
   actividadEstudiante: {

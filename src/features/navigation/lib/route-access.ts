@@ -25,6 +25,9 @@ export const ALWAYS_ALLOWED_PATHS: readonly string[] = [
   "/app/notificaciones/preferencias",
 ]
 
+/** Abiertas con todo lo que cuelga de ellas: el centro de ayuda es de toda persona con sesión (S.8.AYU.1). */
+export const ALWAYS_ALLOWED_PREFIXES: readonly string[] = ["/app/ayuda"]
+
 /**
  * Rutas que no cuelgan de la URL de su ítem del menú, con la URL de ese ítem.
  * Una ruta nueva en ese caso va acá, o el guard la bloquea (lo avisa el test).
@@ -78,7 +81,7 @@ export function getMenuUrls(items: readonly MenuUrlSource[]): string[] {
 
 export function isAlwaysAllowedPath(pathname: string): boolean {
   const path = normalizePath(pathname)
-  return ALWAYS_ALLOWED_PATHS.includes(path)
+  return ALWAYS_ALLOWED_PATHS.includes(path) || ALWAYS_ALLOWED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
 }
 
 /** Se prueba la ruta y su alias, por si el alias también es un ítem propio. */

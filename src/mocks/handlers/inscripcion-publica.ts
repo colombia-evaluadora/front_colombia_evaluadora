@@ -7,12 +7,15 @@ import {
   type InscripcionConsulta,
 } from "@/features/publico/consultar/datos-demo"
 import {
+  UUID_AMPLIAR,
   UUID_ANULAR,
   UUID_AUTORIZAR,
   UUID_CODIGO,
   UUID_CONSULTAR,
+  UUID_EDITAR,
   UUID_ELEGIR,
   UUID_UBICACION,
+  UUID_UBICACION_ACUSAR,
   UUID_UBICACION_RESPONDER,
 } from "@/features/publico/consultar/api/consulta-publica"
 import {
@@ -45,15 +48,37 @@ function inscripcionDe(params: Record<string, unknown>) {
   return inscripcionDemoOriginal(String(params["BODY.NUMERO"] ?? ""), String(params["BODY.DOCUMENTO"] ?? ""))
 }
 
+// "dd/MM/yyyy HH:mm" de los ejemplos → ISO, como lo manda el back.
+const aIso = (f: string | undefined) => {
+  const m = f?.match(/^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}:\d{2}))?$/)
+  return m ? `${m[3]}-${m[2]}-${m[1]}${m[4] ? `T${m[4]}` : ""}` : null
+}
+
+const vigentes = (i: InscripcionConsulta) => i.opciones.filter((o) => o.numero != null && o.estado !== "DESCARTADA")
+const editable = (i: InscripcionConsulta) =>
+  (i.estado === "INSCRITA" || i.estado === "EN_LISTA_ESPERA") && i.opciones.every((o) => o.sorteo == null)
+
+/** Período y grado de cada opción de ejemplo en la cascada de la vista previa. */
+function periodoDe(i: InscripcionConsulta, o: InscripcionConsulta["opciones"][number]) {
+  const p =
+    PERIODOS_DEMO.find((x) => x.periodoId === o.periodoId) ??
+    PERIODOS_DEMO.find((x) => x.establecimiento === o.establecimiento && x.jornada === o.jornada && x.grupoAdmision === i.grupoAdmision)
+  return { periodoId: p?.periodoId ?? 900 + (o.id ?? 0), gradoId: p?.grados.find((g) => g.nombre === i.grado)?.id ?? 0 }
+}
+
 /** La inscripción con la forma de `fn_inscripcion_consulta_publica_interno`. */
 const datosConsulta = (i: InscripcionConsulta) => ({
   encontrada: true,
   numeroInscripcion: i.numero,
-  estado: i.estado,
+  // En redistribución sale aparte (`estadoRedistribucion`): el estado deducido queda No admitida.
+  estado: i.estado === "EN_REDISTRIBUCION" ? "NO_ADMITIDA" : i.estado,
+  estadoRedistribucion: i.estado === "EN_REDISTRIBUCION" ? "EN_REDISTRIBUCION" : null,
   aspirante: i.aspirante,
   grupoAdmision: i.grupoAdmision,
   opciones: i.opciones.map((o) => ({
     id: o.id,
+    ...periodoDe(i, o),
+    establecimientoId: i.autorizaciones.find((a) => a.establecimiento === o.establecimiento)?.establecimientoId ?? null,
     preferencia: o.numero,
     redistribucion: o.numero == null,
     grado: i.grado,
@@ -62,16 +87,21 @@ const datosConsulta = (i: InscripcionConsulta) => ({
     jornada: o.jornada,
     numeroSorteo: o.sorteo,
     estado: o.estado,
-    // Solo la vista previa: el back real no los manda.
     posicion: o.posicion,
     reservada: o.reservada,
     elegida: o.elegida,
   })),
   autorizaciones: structuredClone(i.autorizaciones),
   motivosAnulacion: MOTIVOS_ANULACION,
-  plazo: i.plazo,
-  sorteo: i.sorteo,
+  plazoEleccion: i.estado === "POR_ELEGIR" ? aIso(i.plazo) : null,
+  sorteo: i.sorteo ? { establecimiento: i.sorteo.establecimiento, fecha: aIso(i.sorteo.fecha) } : null,
+  puedeEditar: editable(i),
+  puedeAmpliar: editable(i) && vigentes(i).length < 3,
 })
+
+// La 0256 es una ubicación directa (U.3.UBI.3): no pide confirmación, solo el acuse.
+const UBICACION_DIRECTA = "0256"
+const acusadas = new Set<string>()
 
 /** Ubicación de `fn_ubicacion_propuesta_interno`: la opción de redistribución de los ejemplos. */
 function ubicacionDe(i: InscripcionConsulta) {
@@ -84,9 +114,9 @@ function ubicacionDe(i: InscripcionConsulta) {
     sede: o.sede,
     jornada: o.jornada,
     grado: i.grado,
-    requiereConfirmacion: true,
-    confirmada: i.estado === "UBICADO",
-    confirmarHasta: null,
+    requiereConfirmacion: i.numero !== UBICACION_DIRECTA,
+    confirmada: i.numero === UBICACION_DIRECTA ? acusadas.has(i.numero) : i.estado === "UBICADO",
+    confirmarHasta: i.numero === UBICACION_DIRECTA ? null : aIso(i.plazo),
   }
 }
 
@@ -184,9 +214,52 @@ export const inscripcionPublicaHandlers = [
         i.estado = "UBICADO"
       } else {
         Object.assign(o, { estado: "DESCARTADA", reservada: false })
-        i.estado = "SIN_CUPO"
+        i.estado = "EN_REDISTRIBUCION"
       }
       return responder({ encontrada: true, ubicacion: ubicacionDe(i), inscripcion: datosConsulta(i) })
+    }
+
+    if (uuid === UUID_UBICACION_ACUSAR) {
+      if (!i) return responder(NO_COINCIDE)
+      const ub = ubicacionDe(i)
+      if (!ub || ub.requiereConfirmacion || ub.confirmada) return error400("La ubicación no tiene un acuse pendiente")
+      acusadas.add(i.numero)
+      return responder({ encontrada: true, ubicacion: ubicacionDe(i) })
+    }
+
+    if (uuid === UUID_AMPLIAR) {
+      if (!i) return responder(NO_COINCIDE)
+      if (!editable(i)) return error400("El sorteo ya se ejecutó: las opciones ya no se pueden cambiar")
+      if (vigentes(i).length >= 3) return error400("La inscripción ya tiene el máximo de 3 opciones")
+      const p = PERIODOS_DEMO.find((x) => x.periodoId === Number(params["BODY.PERIODO"]))
+      if (!p || p.grupoAdmision !== i.grupoAdmision) return error400("La opción no está abierta para este grado")
+      if (vigentes(i).some((o) => periodoDe(i, o).periodoId === p.periodoId)) return error400("La opción ya es parte de la inscripción")
+      i.opciones.push({
+        id: Math.max(...i.opciones.map((o) => o.id ?? 0)) + 1,
+        numero: vigentes(i).length + 1,
+        periodoId: p.periodoId,
+        establecimiento: p.establecimiento,
+        sede: p.sede,
+        jornada: p.jornada,
+        sorteo: null,
+        posicion: null,
+        estado: "PENDIENTE",
+      })
+      return responder(datosConsulta(i))
+    }
+
+    if (uuid === UUID_EDITAR) {
+      if (!i) return responder(NO_COINCIDE)
+      if (!editable(i)) return error400("El sorteo ya se ejecutó: las opciones ya no se pueden cambiar")
+      const pedidas = JSON.parse(String(params["BODY.OPCIONES"] ?? "[]")) as { periodo: number }[]
+      if (!pedidas.length) return error400("La inscripción debe tener al menos una opción")
+      const actuales = vigentes(i)
+      const orden = pedidas.map((x) => actuales.find((o) => periodoDe(i, o).periodoId === Number(x.periodo)))
+      if (orden.some((o) => !o)) return error400("Solo se pueden quitar o reordenar las opciones de la inscripción")
+      for (const o of actuales) if (!orden.includes(o)) o.estado = "DESCARTADA"
+      orden.forEach((o, n) => (o!.numero = n + 1))
+      i.opciones.sort((a, b) => (a.numero ?? 99) - (b.numero ?? 99))
+      return responder(datosConsulta(i))
     }
 
     return HttpResponse.json({ message: "Servicio público no encontrado." }, { status: 404 })

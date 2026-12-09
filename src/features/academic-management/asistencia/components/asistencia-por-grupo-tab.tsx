@@ -38,10 +38,10 @@ import { getErrorMessage } from "@/lib/api-client"
 import { toSelectItemsMap } from "@/lib/catalog-options"
 import { cn } from "@/lib/utils"
 
-import { useAsistenciaCalendarioQuery } from "@/features/academic-management/asistencia/api/query/use-asistencia-calendario-query"
 import {
   totalesEstudiante,
   useAsistenciaPorGrupoQuery,
+  useGruposAlcanceQuery,
   usePeriodosGrupoQuery,
   useRotuloAsignaturaGrupo,
   type CeldaAsistencia,
@@ -150,22 +150,13 @@ export function AsistenciaPorGrupoTab({
   const [porPagina, setPorPagina] = React.useState(10)
   const [ocultos, setOcultos] = React.useState<Set<Total>>(new Set())
 
-  // Grupos y asignaturas: los de las clases del mes en la sede, dentro del alcance.
-  const hoy = new Date()
-  const { data: clases = [] } = useAsistenciaCalendarioQuery(
-    {
-      SEDE: sede ?? 0,
-      ANIO: hoy.getFullYear(),
-      MES: hoy.getMonth() + 1,
-      MIAS: soloLasQueDicta || undefined,
-    },
-    sede != null,
-  )
+  // Sección 7: los grupos y las [Áreas] del alcance de quien consulta, aunque el mes no tenga clases.
+  const { data: gruposAlcance = [] } = useGruposAlcanceQuery(sede)
   // Regla 115: el calendario por clase deja fuera los grupos Diaria; salen de /asistencias/diaria/grupos
   // (docente: solo sus asignaturas y sin registrar; Responsable de grupo o nivel <= 2: todas).
   const { data: diarios = [] } = useAsistenciaDiariaGruposQuery(sede)
   const grupos = new Map<number, string>()
-  for (const c of clases) grupos.set(c.fk_grupo, `${c.grado}${c.grupo}`)
+  for (const g of gruposAlcance) grupos.set(g.fk_tgrupo, g.grado_grupo)
   for (const d of diarios) if (!grupos.has(d.fk_tgrupo)) grupos.set(d.fk_tgrupo, etiquetaGrupo(d))
   const grupoDiario = diarios.find((d) => d.fk_tgrupo === filtros.grupo)
   const esDiaria = grupoDiario != null
@@ -175,10 +166,8 @@ export function AsistenciaPorGrupoTab({
     .map(([value, label]) => ({ value: String(value), label }))
     .sort((a, b) => a.label.localeCompare(b.label, "es", { numeric: true }))
   const asignaturas = new Map<number, string>()
-  for (const c of clases) {
-    if (c.fk_grupo === filtros.grupo && !c.es_formativa)
-      asignaturas.set(c.fk_asignatura, c.asignatura)
-  }
+  for (const a of gruposAlcance.find((g) => g.fk_tgrupo === filtros.grupo)?.asignaturas ?? [])
+    asignaturas.set(a.fk_tasignatura, a.asignatura)
   for (const a of grupoDiario?.asignaturas ?? []) asignaturas.set(a.fk_tasignatura, a.asignatura)
   const rotuloAsignatura = useRotuloAsignaturaGrupo(filtros.grupo)
   const opcionesAsignatura = [

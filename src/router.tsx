@@ -45,6 +45,7 @@ import {
   planeadorActividadCrearSearchSchema,
   planeadorRecursoPreviewSearchSchema,
   planeadorSearchSchema,
+  planeadorSeguimientoAdaptacionesSearchSchema,
   planeadorUnidadCrearSearchSchema,
   planeadorUnidadEditarSearchSchema,
   planeadorUnidadesSearchSchema,
@@ -100,6 +101,8 @@ import { connectivityStore } from "@/lib/offline/connectivity"
 import { debeElegirPerfil } from "@/features/navigation/lib/perfil"
 import { tokenSearchSchema } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
+import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
+import { MODULOS_AYUDA, buscarArticulo } from "@/features/ayuda/lib/contenido"
 import { menuPermissionsQueryOptions } from "@/features/navigation/api/query/use-menu-permissions-query"
 import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
 import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
@@ -367,6 +370,10 @@ const PlaneadorPage = lazyRouteComponent(
 const PlaneadorEditarActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-editar-actividad-page"),
   "PlaneadorEditarActividadPage"
+)
+const PlaneadorSeguimientoAdaptacionesPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-seguimiento-adaptaciones-page"),
+  "PlaneadorSeguimientoAdaptacionesPage"
 )
 const PlaneadorCrearActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-crear-actividad-page"),
@@ -2061,6 +2068,16 @@ export const planeadorActividadEditarRoute = createRoute({
   component: PlaneadorEditarActividadPage,
 })
 
+export const planeadorSeguimientoAdaptacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorSeguimientoAdaptaciones.path,
+  validateSearch: planeadorSeguimientoAdaptacionesSearchSchema,
+  staticData: {
+    breadcrumb: [PLANEADOR_CRUMB, { label: "Seguimiento de adaptaciones" }],
+  },
+  component: PlaneadorSeguimientoAdaptacionesPage,
+})
+
 export const planeadorRecursoPreviewRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.planeadorRecursoPreview.path,
@@ -3236,12 +3253,58 @@ const MisDispositivosPage = lazyRouteComponent(
 
 // "Mis dispositivos" (credencial del equipo). Fuera del menú, como pendientes:
 // se llega desde el menú de la cuenta. Solo en línea.
+const AYUDA_CRUMB = { label: "Ayuda", to: paths.app.ayuda.getHref() }
+
+export const ayudaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayuda.path,
+  validateSearch: ayudaSearchSchema,
+  staticData: { breadcrumb: [AYUDA_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaInicioPage"),
+})
+
+export const ayudaModuloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayudaModulo.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => {
+      const modulo = MODULOS_AYUDA.find((m) => m.slug === params.modulo)
+      return [AYUDA_CRUMB, { label: modulo?.nombre ?? "Módulo", to: paths.app.ayudaModulo.getHref(params.modulo) }]
+    },
+  },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaModuloPage"),
+})
+
+export const ayudaArticuloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayudaArticulo.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => {
+      const { modulo, articulo } = buscarArticulo(params.modulo, params.articulo)
+      return [
+        AYUDA_CRUMB,
+        { label: modulo?.nombre ?? "Módulo", to: paths.app.ayudaModulo.getHref(params.modulo) },
+        { label: articulo?.titulo ?? "Artículo", to: paths.app.ayudaArticulo.getHref(params.modulo, params.articulo) },
+      ]
+    },
+  },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaArticuloPage"),
+})
+
 export const miCuentaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.miCuenta.path,
   validateSearch: miCuentaSearchSchema,
   staticData: { breadcrumb: [{ label: "Mi cuenta", to: paths.app.miCuenta.getHref() }] },
   component: lazyRouteComponent(() => import("@/features/cuenta/pages/mi-cuenta-page"), "MiCuentaPage"),
+})
+
+// Portal del acudiente › Matrícula › Prematrícula (W.5). Llega por el menú del perfil Acudiente (PORTAL_PREMATRICULA).
+export const portalPrematriculaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalPrematricula.path,
+  staticData: { breadcrumb: [{ label: "Prematrícula", to: paths.app.portalPrematricula.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/prematricula/pages/prematricula-page"), "PrematriculaPage"),
 })
 
 export const misDispositivosRoute = createRoute({
@@ -3420,6 +3483,7 @@ const routeTree = rootRoute.addChildren([
     planeadorUnidadEditarRoute,
     planeadorUnidadDetalleRoute,
     planeadorActividadEditarRoute,
+    planeadorSeguimientoAdaptacionesRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,
     asistenciaRoute,
@@ -3500,6 +3564,10 @@ const routeTree = rootRoute.addChildren([
     pendientesRoute,
     sincronizarRoute,
     miCuentaRoute,
+    portalPrematriculaRoute,
+    ayudaRoute,
+    ayudaModuloRoute,
+    ayudaArticuloRoute,
     misDispositivosRoute,
     notificacionesPreferenciasRoute,
   ]),

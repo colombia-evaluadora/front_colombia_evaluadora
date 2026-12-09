@@ -10,7 +10,7 @@
  * (los nombres de campo también —no se traducen— porque vienen del backend).
  */
 
-export type ActividadStatus = "pending" | "in-progress" | "completed" | "cancelled"
+export type ActividadStatus = "programada" | "en-curso" | "por-calificar" | "retrasada" | "completada"
 
 /**
  * Tipo de actividad pedagógica — el `<Select>` del formulario
@@ -230,7 +230,22 @@ export interface AdaptacionArchivo {
   blobUrl?: string
 }
 
+/** Registro de aplicación de una adaptación a un estudiante (Sección 6.1); solo lectura en el formulario. */
+export interface RegistroAplicacion {
+  /** `PK_TMATRICULA`. */
+  matriculaId: number
+  /** Nombre de `APLICACION_ADAPTACION` (Aplicada, Parcialmente aplicada, No aplicada). */
+  estado: string
+  /** `yyyy-MM-dd`. */
+  fecha: string | null
+  observacion: string | null
+}
+
 export interface Adaptacion {
+  /** `PK_TACTIVIDAD_ADAPTACION` de la ya guardada: el `PUT` lo exige para conservarla (sin él se crea otra). */
+  pk?: number
+  /** Con registro de aplicación no se puede quitar la adaptación ni al estudiante (BL6.4). */
+  registrosAplicacion?: RegistroAplicacion[]
   /** Ajuste del PIAR del que viene (Regla 29); la adaptación propia no lo lleva. */
   piarAjusteId?: number
   tipo: string
@@ -366,6 +381,20 @@ export interface Actividad {
   /** Reglas 38/39: tiene resultados registrados (sso `tiene_resultados`); no
    *  se elimina. `undefined` = el backend no lo dijo. Ver `lib/actividad-editable.ts`. */
   tieneResultados?: boolean
+  /** Refuerzo que depende de esta actividad (A.2.ACT.6); solo en el detalle. */
+  refuerzo?: { id: number; titulo: string }
+  /** `yyyy-MM-dd`: solo si el cierre ya pasó (A.2.ACT.7). */
+  fechaCierrePrevista?: string
+  adaptacionesPendientesCierre?: { estudiante: string; tipo: string; estado: string }[]
+  /** Tipo de actividad del listado ("Taller", "Tarea"…); `undefined` fuera de él. */
+  tipoActividadNombre?: string
+  /** Grupos con réplica activa ("6°B y 6°C"); `null`/`undefined` si no tiene. */
+  replicadaEn?: string
+  /** Menú de la fila: lo que decide el backend ('S'); `undefined` = no lo dijo. */
+  puedeModificar?: boolean
+  puedeEliminar?: boolean
+  puedeReplicar?: boolean
+  puedeRegistrar?: boolean
   /**
    * `PK_TMATRICULA` (no `Estudiante.id`/`PK_TESTUDIANTE`) de los
    * estudiantes elegidos a mano en "Estudiantes" — mutuamente excluyente
@@ -416,6 +445,18 @@ export interface Actividad {
    */
   semana: string
   modalidad: Modalidad
+  /** `FK_TLV_UNIDAD_DURACION` (lista `listas.unidadesDuracion`); sin elegir = la que dicta la configuración. */
+  unidadDuracionId?: number
+  /** `FK_TLV_ESPACIO_INTERACCION` (lista `listas.espaciosInteraccion`); sin elegir = Sin espacio. */
+  espacioInteraccionId?: number
+  /** `URL_ESPACIO_EXTERNO`: solo con Enlace externo. */
+  urlEspacioExterno?: string
+  /** `HERRAMIENTAS_ESPACIO` (valores de `listas.herramientasEspacio`): solo con Espacio interno. */
+  herramientasEspacio?: string[]
+  /** FRM.6a: el espacio de interacción ya tiene participaciones o contenido; el back no deja cambiarlo. */
+  espacioTieneContenido?: boolean
+  /** FRM.7: matrículas asignadas con registro de aplicación de una adaptación (no se pueden quitar). */
+  matriculasConRegistroAplicacion?: { matriculaId: number; nombre: string }[]
   /** Si la actividad es sumativa (pondera/suma a la nota final) o no. */
   esEvaluativa: boolean
   esFormativa?: boolean
@@ -486,7 +527,14 @@ export interface Actividad {
       motivo: string
       instrumentosPermitidos: InstrumentoPermitido[]
     }
-    ponderacion: { visible: boolean; requerido: boolean; motivo: string; modo: string | null }
+    ponderacion: {
+      visible: boolean
+      requerido: boolean
+      motivo: string
+      modo: string | null
+      /** Peso que dejan las demás actividades de la unidad; `null` sin unidad. */
+      pesoDisponible?: number | null
+    }
     /**
      * La sección "Es una recuperación" del formulario — depende de DOS
      * gates: referente EVALUATIVO y `ES_EVALUATIVA <> 'N'` (una actividad de
@@ -521,7 +569,11 @@ export interface Actividad {
        * se distingue "no se pidió" de "no hay ninguna recuperable".
        */
       actividadesRecuperables: ActividadRecuperable[] | null
-    }
+    } & Partial<RecuperacionEstudiantesConfig>
+    /** FRM.10: presente cuando el referente de la unidad quedó inactivo. */
+    referente?: ReferenteAviso | null
+    origenReplica?: Actividad["origenReplica"]
+    replicas?: ReplicaActividad[]
   }
   /**
    * Config de "Es una recuperación" — solo aplica con `esRecuperacion:
@@ -535,6 +587,50 @@ export interface Actividad {
   recuperacionTipoAplicacion: string
   recuperacionTipoCalculo: string
   recuperacionValorPonderacion: number | undefined
+  /** Nivelación de período: `PK_TPERIODO_EVALUACION` a nivelar (`periodosNivelables`). */
+  recuperacionPeriodoNivelarId?: number
+  /**
+   * Regla 112: grupos adicionales del mismo grado; cada uno se envía como réplica en
+   * `FK_TGRUPOS_REPLICAS` del POST. `grupoId` es el grupo principal. Solo en el alta.
+   */
+  gruposReplicasIds?: number[]
+  /** FRM.8: `APLICAR_REPLICAS` del PUT (réplicas sin resultados). */
+  aplicarReplicas?: boolean
+  /** FRM.8: `INCLUIR_FECHAS` del PUT; solo con `aplicarReplicas`. */
+  incluirFechas?: boolean
+  /** Regla 112: de dónde viene la actividad si es una réplica. */
+  origenReplica?: { pkTactividad: number; fkTgrupo: number; grupo: string } | null
+  /** Regla 112: familia de réplicas (sin la consultada). */
+  replicas?: ReplicaActividad[]
+  /** FRM.10: el referente de la unidad está inactivo. */
+  referenteAviso?: ReferenteAviso | null
+}
+
+/** Una réplica de la actividad en `GET .../:ID` (`campos_disponibles.replicas`). */
+export interface ReplicaActividad {
+  pkTactividad: number
+  fkTgrupo: number
+  grupo: string
+  esOrigen: boolean
+  conResultados: boolean
+}
+
+/** Resultado por réplica del `PUT` (`replicas[]`, FRM.9). */
+export interface ResultadoReplica {
+  pkTactividad: number
+  fkTgrupo: number
+  grupo: string
+  aplicada: boolean
+  motivo: string | null
+}
+
+/** FRM.10: `campos_disponibles.referente` cuando el referente quedó inactivo. */
+export interface ReferenteAviso {
+  inactivo: boolean
+  referente?: string
+  referenteVigente?: { pk: number; nombre: string } | null
+  aviso?: string
+  unidades?: { pk: number; nombre: string }[]
 }
 
 /** `{pk, valor, nombre}` — mismo shape que `instrumentosPermitidos`: se
@@ -651,6 +747,96 @@ export interface InstrumentoPermitido {
   etiqueta: string
   variantes: InstrumentoPermitidoVariante[]
   campos: InstrumentoPermitidoCampos | null
+}
+
+/** Período que se puede nivelar (`periodosNivelables`, Reglas 88 y 91). */
+export interface PeriodoNivelable {
+  pk: number
+  nombre: string
+  fechaInicio: string | null
+  fechaFin: string | null
+  conDefinitiva: boolean
+  sinCalificar: boolean
+  definitivasGuardadas: boolean
+  pendientes: boolean
+}
+
+/** Recuperación en curso que deshabilita a un estudiante (Regla 97). */
+export interface RecuperacionEnCurso {
+  pkActividad: number
+  etiqueta: string
+}
+
+/** Candidato de la Nivelación de período (`candidatosNivelacion`). Nunca viene seleccionado. */
+export interface CandidatoNivelacion {
+  pkTmatricula: number
+  estudiante: string
+  notaPeriodo: number | null
+  indicador: "Debe nivelar" | "No requiere"
+  debeNivelar: boolean
+  habilitado: boolean
+  enOtraRecuperacion: RecuperacionEnCurso | null
+  motivoDeshabilitado: string | null
+}
+
+/** Candidato de la Habilitación/Nivelación de nota final (`candidatosHabilitacion`). */
+export interface CandidatoHabilitacion {
+  pkTmatricula: number
+  estudiante: string
+  notaFinal: number | null
+  indicador: "Debe nivelar" | "No requiere"
+  debeNivelar: boolean
+  reprobadaPorInasistencia: boolean
+  habilitado: boolean
+  recuperacionEnCurso: RecuperacionEnCurso | null
+  motivoDeshabilitado: string | null
+}
+
+/** Estudiante de la actividad original de un Refuerzo (`origen.estudiantes`). */
+export interface EstudianteOrigenRefuerzo {
+  pkTmatricula: number
+  estudiante: string
+  resultado: "Aprobatoria" | "No aprobatoria" | null
+  asignadoEnOriginal: boolean
+  seleccionado: boolean
+  habilitado: boolean
+  recuperacionEnCurso: RecuperacionEnCurso | null
+  motivoDeshabilitado: string | null
+}
+
+/** Modo de cálculo de los Criterios de evaluación (Reglas 32 y 33). */
+export interface ModoCalculoRecuperacion {
+  modo: string | null
+  modoNombre: string | null
+  porcentajeRecuperacion: number | null
+  notaMaxima: number | null
+}
+
+/** Origen de un Refuerzo (`origen`): contexto heredado y roster. */
+export interface OrigenRefuerzo {
+  pkActividad: number
+  tituloBase: string
+  tituloSugerido: string
+  fkTgrado: number
+  grado: string
+  fkTgrupo: number | null
+  grupo: string | null
+  fkTasignatura: number
+  asignatura: string
+  fkTunidad: number | null
+  unidad: string | null
+  camposHeredados: string[]
+  estudiantes: EstudianteOrigenRefuerzo[]
+}
+
+/** Lo que el Bloque 0 trae de `GET /planeador/actividades/configuracion?RECUPERAR=S`. */
+export interface RecuperacionEstudiantesConfig {
+  periodosNivelables: PeriodoNivelable[]
+  candidatosNivelacion: CandidatoNivelacion[]
+  candidatosHabilitacion: CandidatoHabilitacion[]
+  modoCalculo: ModoCalculoRecuperacion | null
+  estudiantesPiar: { pkTmatricula: number; estudiante: string }[]
+  origen: OrigenRefuerzo | null
 }
 
 /** Una fila de `campos_disponibles.recuperacion.actividadesRecuperables`

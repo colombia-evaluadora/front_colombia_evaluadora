@@ -7,6 +7,7 @@ import { runOrQueue } from "@/lib/offline/outbox/engine"
 import { registerOutboxHandler } from "@/lib/offline/outbox/registry"
 import type { SendCtx } from "@/lib/offline/outbox/types"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
+import { invalidarRegistroResultados } from "@/features/planeador/api/mutations/invalidar-registro-resultados"
 import { refrescarBloqueoEdicion } from "@/features/planeador/api/mutations/invalidar-calificaciones"
 import { invalidarInformes } from "@/features/academic-management/reports/api/query/invalidar-informes"
 
@@ -19,7 +20,9 @@ export interface EstadoResultadoInput {
   actividadId: number
   /** `PK_TACTIVIDAD_ESTUDIANTE`. */
   pkTactividadEstudiante: number
-  estado: "NO_PRESENTO" | "PENDIENTE"
+  estado: "NO_PRESENTO" | "PENDIENTE" | "NO_ASISTIO_JUSTIFICADA" | "NO_ASISTIO_NO_JUSTIFICADA"
+  /** Motivo de la corrección (10-500); obligatorio con el periodo no calificable. */
+  motivo?: string
 }
 
 registerOutboxHandler<EstadoResultadoInput>({
@@ -30,7 +33,7 @@ registerOutboxHandler<EstadoResultadoInput>({
   send: (input: EstadoResultadoInput, ctx: SendCtx) =>
     evalCol.putRow(
       `/planeador/actividades/estudiantes/${input.pkTactividadEstudiante}/estado-resultado`,
-      { ESTADO: input.estado },
+      { ESTADO: input.estado, ...(input.motivo ? { MOTIVO: input.motivo } : {}) },
       { headers: outboxHeaders(ctx), background: ctx.background },
     ),
   // El detalle (y lo que cuelga) trae el bloqueo de la Regla 37 —"No
@@ -65,7 +68,7 @@ export function useEstadoResultadoMutation(
     ...options.mutationConfig,
     onSuccess: (...args) => {
       const [, input] = args
-      queryClient.invalidateQueries({ queryKey: planeadorKeys.actividad.calificaciones(input.actividadId) })
+      invalidarRegistroResultados(queryClient, input.actividadId)
       queryClient.invalidateQueries({ queryKey: planeadorKeys.planilla.calificaciones.all })
       // Regla 37: "No presentó" bloquea la edición como una nota.
       refrescarBloqueoEdicion(queryClient, input.actividadId)
