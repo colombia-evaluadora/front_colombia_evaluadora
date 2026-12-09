@@ -19,11 +19,14 @@ import { ESTADO_POSTULACION_COLOR, iniciales, resumenLista } from "@/features/co
  */
 export function DialogoListaDefinitiva({
   e,
+  version,
   postulaciones,
   onCerrar,
   onHecho,
 }: {
   e: EleccionProceso
+  /** Versión vigente de la convocatoria: la lista no tiene versión propia todavía. */
+  version: number
   postulaciones: Postulacion[]
   onCerrar: () => void
   onHecho: (m: string) => void
@@ -37,8 +40,7 @@ export function DialogoListaDefinitiva({
     accion.mutate(
       { ruta: `/elecciones/${e.id}/lista-definitiva` },
       {
-        onSuccess: () =>
-          onHecho(`Lista definitiva publicada el ${new Date().toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" })}.`),
+        onSuccess: () => onHecho(`Lista definitiva publicada · versión ${version}`),
         onError: (x) => setError(getErrorMessage(x)),
       },
     )
