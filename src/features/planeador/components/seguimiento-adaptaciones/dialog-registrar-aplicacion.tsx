@@ -17,6 +17,7 @@ import { useRegistrarAplicacionMutation } from "@/features/planeador/api/mutatio
 import type { SeguimientoAdaptacion } from "@/features/planeador/api/types/seguimiento-adaptaciones"
 import {
   CampoAplicacion,
+  CampoEvidencias,
   CampoSoloLectura,
 } from "@/features/planeador/components/seguimiento-adaptaciones/campos-aplicacion"
 import {
@@ -67,7 +68,7 @@ function RegistrarContent({
     },
   })
 
-  const defaultValues: RegistrarAplicacionValues = { aplicacion: 0, fecha: hoy, resultado: "" }
+  const defaultValues: RegistrarAplicacionValues = { aplicacion: 0, fecha: hoy, resultado: "", evidencias: [] }
   const form = useAppForm({
     defaultValues,
     validators: { onSubmit: registrarAplicacionSchema },
@@ -78,11 +79,12 @@ function RegistrarContent({
         aplicacion: value.aplicacion,
         fecha: value.fecha,
         resultado: value.resultado,
+        evidencias: value.evidencias,
       }),
   })
 
   const valores = useStore(form.store, (s) => s.values)
-  const sucio = valores.aplicacion !== 0 || valores.resultado !== "" || valores.fecha !== hoy
+  const sucio = valores.aplicacion !== 0 || valores.resultado !== "" || valores.fecha !== hoy || valores.evidencias.length > 0
   const guardando = registrar.isPending
 
   function pedirCierre() {
@@ -140,6 +142,10 @@ function RegistrarContent({
                 disabled={guardando}
               />
             )}
+          </form.AppField>
+
+          <form.AppField name="evidencias">
+            {() => <CampoEvidencias actividadId={actividadId} pkAdaptacionEstudiante={fila.id} disabled={guardando} />}
           </form.AppField>
 
           <CampoSoloLectura id="registrar-registrado-por" label="Registrado por y fecha de guardado" value="Se completa al guardar" />
