@@ -56,6 +56,13 @@ const BOTON_PRINCIPAL = cn(
   "not-data-active:data-open:hover:bg-primary-22 not-data-active:data-open:hover:text-primary",
 )
 
+/**
+ * Opción principal activa (con o sin submenú): fondo `primary`, texto invertido y sombra. Los `!` fuerzan las
+ * variantes de hover/active del cva para que el fondo no salte a `sidebar-accent` al pasar el cursor.
+ */
+const PRINCIPAL_ACTIVO =
+  "bg-primary text-primary-foreground font-medium shadow-md hover:!bg-primary/90 hover:!text-primary-foreground active:!bg-primary/80 active:!text-primary-foreground data-open:hover:!bg-primary/90 data-open:hover:!text-primary-foreground"
+
 function lineClamp(maxLines: NavMaxLines = 1) {
   return LINE_CLAMP[maxLines]
 }
@@ -119,14 +126,17 @@ export function NavMain() {
         {items?.map((item) => {
           const isActive = isUnder(pathname, item.url)
 
+          // Opción principal sin submenú (Inicio, Comunicados territoriales…): se comporta como las demás
+          // principales: activa en `primary` (no el gris genérico del menú) y, al elegirla, cierra el grupo que
+          // estuviera abierto, como el acordeón de las carpetas.
           if (!item.items?.length) {
             return (
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
-                  isActive={isActive}
                   tooltip={item.title}
-                  className={BOTON_PRINCIPAL}
-                  render={<Link to={item.url} />}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(BOTON_PRINCIPAL, isActive && PRINCIPAL_ACTIVO)}
+                  render={<Link to={item.url} onClick={() => setOpenTitle(null)} />}
                 >
                   <item.icon />
                   <span className={lineClamp(item.maxLines)}>{item.title}</span>
@@ -204,11 +214,7 @@ function NavCollapsibleItem({
              * hover/active del cva para que el fondo no salte a
              * `sidebar-accent` al pasar el cursor.
              */
-            className={cn(
-              BOTON_PRINCIPAL,
-              (isActive || hasActiveChild) &&
-                "bg-primary text-primary-foreground font-medium shadow-md hover:!bg-primary/90 hover:!text-primary-foreground active:!bg-primary/80 active:!text-primary-foreground data-open:hover:!bg-primary/90 data-open:hover:!text-primary-foreground",
-            )}
+            className={cn(BOTON_PRINCIPAL, (isActive || hasActiveChild) && PRINCIPAL_ACTIVO)}
           />
         }
       >

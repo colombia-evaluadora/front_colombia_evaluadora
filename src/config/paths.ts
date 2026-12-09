@@ -69,6 +69,26 @@ export const paths = {
       path: "/app",
       getHref: () => "/app",
     },
+    // Primera vista del menú de todos los roles (Administración del Sistema, Sección 4.5).
+    inicio: {
+      path: "inicio",
+      getHref: () => "/app/inicio",
+    },
+    // Detalle de la consulta de los acudientes del grupo (H.1.RGR.1b), desde la tarjeta del Responsable de grupo.
+    inicioConsultaAcudientes: {
+      path: "inicio/consulta-acudientes",
+      getHref: () => "/app/inicio/consulta-acudientes",
+    },
+    // Desglose de un indicador del Inicio (H.1.IND.*): vista aparte, no modal.
+    inicioDesglose: {
+      path: "inicio/desglose/$codigo",
+      getHref: (codigo: string) => `/app/inicio/desglose/${encodeURIComponent(codigo)}`,
+    },
+    // Estudiantes de una celda del desglose (H.1.IND.3: «Faltan por matricular»), con el regreso al desglose.
+    inicioDesgloseEstudiantes: {
+      path: "inicio/desglose/$codigo/estudiantes",
+      getHref: (codigo: string) => `/app/inicio/desglose/${encodeURIComponent(codigo)}/estudiantes`,
+    },
     coberturaReservaCupo: {
       path: "cobertura/reserva-de-cupo",
       getHref: () => "/app/cobertura/reserva-de-cupo",
