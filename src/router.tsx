@@ -45,6 +45,7 @@ import {
   planeadorActividadCrearSearchSchema,
   planeadorRecursoPreviewSearchSchema,
   planeadorSearchSchema,
+  planeadorSeguimientoAdaptacionesSearchSchema,
   planeadorUnidadCrearSearchSchema,
   planeadorUnidadEditarSearchSchema,
   planeadorUnidadesSearchSchema,
@@ -368,6 +369,10 @@ const PlaneadorPage = lazyRouteComponent(
 const PlaneadorEditarActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-editar-actividad-page"),
   "PlaneadorEditarActividadPage"
+)
+const PlaneadorSeguimientoAdaptacionesPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-seguimiento-adaptaciones-page"),
+  "PlaneadorSeguimientoAdaptacionesPage"
 )
 const PlaneadorCrearActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-crear-actividad-page"),
@@ -2017,6 +2022,16 @@ export const planeadorActividadEditarRoute = createRoute({
   component: PlaneadorEditarActividadPage,
 })
 
+export const planeadorSeguimientoAdaptacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorSeguimientoAdaptaciones.path,
+  validateSearch: planeadorSeguimientoAdaptacionesSearchSchema,
+  staticData: {
+    breadcrumb: [PLANEADOR_CRUMB, { label: "Seguimiento de adaptaciones" }],
+  },
+  component: PlaneadorSeguimientoAdaptacionesPage,
+})
+
 export const planeadorRecursoPreviewRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.planeadorRecursoPreview.path,
@@ -3418,6 +3433,7 @@ const routeTree = rootRoute.addChildren([
     planeadorUnidadEditarRoute,
     planeadorUnidadDetalleRoute,
     planeadorActividadEditarRoute,
+    planeadorSeguimientoAdaptacionesRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,
     asistenciaRoute,

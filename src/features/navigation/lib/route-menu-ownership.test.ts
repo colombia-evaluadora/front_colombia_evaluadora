@@ -188,6 +188,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/planeador/actividades": MENU.planeador,
   "/app/planeador/actividades/agregar": MENU.planeador,
   "/app/planeador/actividades/$actividadId/editar": MENU.planeador,
+  "/app/planeador/actividades/$actividadId/seguimiento-adaptaciones": MENU.planeador,
   "/app/planeador/unidades": MENU.planeador,
   "/app/planeador/unidades/agregar": MENU.planeador,
   "/app/planeador/unidades/editar/$unidadId": MENU.planeador,
