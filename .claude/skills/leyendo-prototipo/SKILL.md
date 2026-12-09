@@ -18,6 +18,12 @@ No se crea un HTML de prototipo ni se levanta la app.
    (`SSO/.claude/skills/implementando-seccion-front/modulos/<modulo>.md`), documento del feature
    (`src/features/<f>/docs/*.md`) y luego las capturas. Las listas de valores salen del anexo/endpoint,
    nunca del prototipo.
+   **Pantallas del sitio de Control Escolar:** no pidas `obtener_pantalla` (60-75 mil caracteres
+   cada una). Renderízalas una vez con
+   `node ../SSO/.claude/skills/consultando-control-escolar/capturar-prototipos.cjs <scratchpad>/proto <ID>...`:
+   deja `<ID>.png` (el HTML del prototipo como imagen) y `<ID>.md` (guía UX con el wireframe y sus
+   notas, informe y reglas). Lee **las dos**: las notas y la guía traen textos exactos y casos que la
+   imagen no muestra.
 2. **Una pasada por captura** con `Read` (imagen), todas las de la sección en el **mismo mensaje**.
    Si son más de 3 pantallas, delega en el agente `lector-prototipo` (devuelve la ficha) y no
    leas tú las imágenes otra vez: trabaja desde la ficha.
