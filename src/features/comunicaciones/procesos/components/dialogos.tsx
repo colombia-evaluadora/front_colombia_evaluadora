@@ -756,7 +756,7 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
           {congelada ? "Cerrar" : "Cancelar"}
         </Button>
         {!congelada && (
-          <Button disabled={m.isPending || (intento && (incompletos || sumaInvalida || sinEvaluadores))} onClick={guardar}>
+          <Button disabled={m.isPending || sumaInvalida || (intento && (incompletos || sinEvaluadores))} onClick={guardar}>
             <FloppyDiskIcon data-icon="inline-start" />
             Guardar
           </Button>
@@ -818,7 +818,7 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
                 </td>
                 <td className="w-28 px-2 py-2">
                   <CampoCriterio label={`Peso del criterio ${i + 1}`} valor={c.peso} numerico congelado={!!congelada}
-                    invalido={invalido(c.peso.trim() === "" || Number(c.peso) > 100)}
+                    invalido={sumaInvalida || invalido(c.peso.trim() === "" || Number(c.peso) > 100)}
                     onChange={(v) => cambiar(i, "peso", v.replace(/[^\d.]/g, "").slice(0, 6))} />
                 </td>
                 {!congelada && (
