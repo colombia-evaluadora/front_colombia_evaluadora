@@ -8,7 +8,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { fetchArchivoViewUrl } from "@/lib/files"
 import { fechaCorta } from "@/features/comunicaciones/procesos/api/procesos"
 import type { PersonaPadron } from "@/features/comunicaciones/procesos/api/procesos"
-import { reglaPadron, vinculoPadron } from "@/features/comunicaciones/procesos/components/padron/padron-labels"
+import { nombreConCurso, reglaPadron, vinculoPadron } from "@/features/comunicaciones/procesos/components/padron/padron-labels"
 
 /** Ver detalle de una persona del padrón (M.4.PAD.1): regla aplicada y, en excepciones, motivo, responsable, fecha y soporte. */
 export function DialogoDetallePadron({ persona: p, onCerrar }: { persona: PersonaPadron; onCerrar: () => void }) {
@@ -23,7 +23,7 @@ export function DialogoDetallePadron({ persona: p, onCerrar }: { persona: Person
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader><DialogTitle>{p.nombre}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{nombreConCurso(p)}</DialogTitle></DialogHeader>
         <dl className="grid gap-3 sm:grid-cols-2">
           {dato("Vínculo", vinculoPadron(p.vinculo))}
           {dato("Condición", p.condicion === "HABILITADA" ? <Badge variant="soft" color="success">Habilitada</Badge> : <Badge variant="soft" color="destructive">Excluida</Badge>)}
