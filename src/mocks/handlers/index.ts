@@ -32,6 +32,13 @@ import { festivosHandlers } from "@/mocks/handlers/festivos"
 import { relacionesAlumnoGrupoHandlers } from "@/mocks/handlers/relaciones-alumno-grupo"
 import { conservacionDatosHandlers } from "@/mocks/handlers/conservacion-datos"
 import { tarjetasInicioHandlers } from "@/mocks/handlers/tarjetas-inicio"
+import { evaluacionDesempenoHandlers } from "@/mocks/handlers/evaluacion-desempeno"
+import { evaluacionDesempenoCiclosHandlers } from "@/mocks/handlers/evaluacion-desempeno-ciclos"
+import { evaluacionDesempenoEvaluacionesHandlers } from "@/mocks/handlers/evaluacion-desempeno-evaluaciones"
+import { evaluacionDesempenoValoracionHandlers } from "@/mocks/handlers/evaluacion-desempeno-valoracion"
+import { evaluacionDesempenoMiEvaluacionHandlers } from "@/mocks/handlers/evaluacion-desempeno-mi-evaluacion"
+import { evaluacionDesempenoRecursosHandlers } from "@/mocks/handlers/evaluacion-desempeno-recursos"
+import { evaluacionDesempenoConsolidadoHandlers } from "@/mocks/handlers/evaluacion-desempeno-consolidado"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
@@ -158,6 +165,14 @@ export const handlers = [
   // Antes de `planeadorHandlers`: atiende el view-token de las actas de Disponer.
   ...conservacionDatosHandlers,
   ...tarjetasInicioHandlers,
+  // Evaluación del Desempeño: sus listas de valores van antes del genérico de /select/:categoria.
+  ...evaluacionDesempenoHandlers,
+  ...evaluacionDesempenoCiclosHandlers,
+  ...evaluacionDesempenoEvaluacionesHandlers,
+  ...evaluacionDesempenoValoracionHandlers,
+  ...evaluacionDesempenoMiEvaluacionHandlers,
+  ...evaluacionDesempenoRecursosHandlers,
+  ...evaluacionDesempenoConsolidadoHandlers,
   ...textosPublicosHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,

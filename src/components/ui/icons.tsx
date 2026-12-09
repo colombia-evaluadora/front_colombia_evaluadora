@@ -14,6 +14,7 @@ import {
   MdHelpOutline,
   MdInfoOutline,
   MdLockOutline,
+  MdLockOpen,
   MdOutlineAccessTime,
   MdOutlineAccountBalance,
   MdOutlineAccountCircle,
@@ -334,6 +335,7 @@ export const InsertLinkOutlinedIcon = makeIcon(MdOutlineInsertLink)
 export const KeyIcon = makeIcon(MdOutlineKey)
 export const LightningIcon = makeIcon(MdOutlineBolt)
 export const LockIcon = makeIcon(MdLockOutline)
+export const LockOpenIcon = makeIcon(MdLockOpen)
 export const LinkBreakIcon = makeIcon(MdOutlineLinkOff)
 export const ListMagnifyingGlassIcon = makeIcon(MdOutlineManageSearch)
 export const ListNumbersIcon = makeIcon(MdOutlineFormatListNumbered)

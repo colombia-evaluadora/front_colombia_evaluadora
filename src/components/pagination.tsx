@@ -153,7 +153,7 @@ export function Pagination({
               value={`${pageSize}`}
               onValueChange={(value) => onPageSizeChange(Number(value))}
             >
-              <SelectTrigger id="rows-per-page" variant="outlined" className="h-7 w-17 bg-muted/50">
+              <SelectTrigger id="rows-per-page" variant="outlined" className="h-7 w-auto min-w-17 bg-muted/50">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
