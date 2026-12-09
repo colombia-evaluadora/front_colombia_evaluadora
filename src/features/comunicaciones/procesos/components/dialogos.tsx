@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
+import { useQueryClient } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { CampoArchivo } from "@/components/campo-archivo"
+import { MarcoOpciones } from "@/components/marco-opciones"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { toDigitsOnly } from "@/lib/text-input"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -36,6 +40,8 @@ import {
   FUNCION_LABEL,
   METODO_LABEL,
   fechaCorta,
+  fetchProceso,
+  procesosKeys,
   useGuardarProceso,
   POBLACION_LABEL,
   aIso,
@@ -49,7 +55,8 @@ import {
 import type { ArchivoProceso, CriterioValoracion, EleccionProceso, EtapaCronograma, Funcion, Proceso } from "@/features/comunicaciones/procesos/api/procesos"
 
 /** Marco común: error en banner local mientras está abierto; el éxito lo muestra la página. */
-function Marco({ titulo, abierto, onCerrar, error, pie, children }: {
+function Marco({ titulo, abierto, onCerrar, error, pie, children, ancho = "sm:max-w-2xl" }: {
+  ancho?: string
   titulo: string
   abierto: boolean
   onCerrar: () => void
@@ -59,7 +66,7 @@ function Marco({ titulo, abierto, onCerrar, error, pie, children }: {
 }) {
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent showCloseButton={false} className={`max-h-[90vh] overflow-y-auto ${ancho}`}>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
         </DialogHeader>
@@ -758,27 +765,73 @@ function DialogoValoracion({ eleccion, onCerrar, onHecho }: { eleccion: Eleccion
   )
 }
 
-function Poblaciones({ valor, onCambio }: { valor: string[]; onCambio: (v: string[]) => void }) {
+
+/** Cargos habituales del gobierno escolar (Decreto 1075/2015). No es un catálogo del servidor: se guarda el nombre. */
+const CARGOS = [
+  "Personero estudiantil",
+  "Contralor estudiantil",
+  "Representante de los estudiantes ante el consejo directivo",
+  "Representante de los docentes ante el consejo directivo",
+  "Representante de los padres de familia ante el consejo directivo",
+  "Representante de los exalumnos ante el consejo directivo",
+  "Representante del sector productivo ante el consejo directivo",
+  "Representante de grupo",
+  "Consejo de padres de familia",
+  "Comité de convivencia",
+]
+const CARGO_OTRO = "__otro__"
+
+const EMPATE_OPCIONES = [
+  { value: "SEGUNDA_VUELTA", label: "Segunda vuelta" },
+  { value: "NUEVA_VOTACION", label: "Nueva votación" },
+  { value: "DECISION", label: "Decisión documentada" },
+]
+
+function Requerido({ children }: { children: ReactNode }) {
+  return <>{children} <span className="text-red">*</span></>
+}
+
+/** Radios Sí/No en `MarcoOpciones`; `soloSi` deja el No deshabilitado (la regla aún no admite otro valor). */
+function SiNoRadios({ id, label, valor, onCambio, disabled, soloSi }: {
+  id: string
+  label: string
+  valor: boolean
+  onCambio?: (v: boolean) => void
+  disabled?: boolean
+  soloSi?: boolean
+}) {
   return (
-    <div className="flex flex-wrap gap-4">
-      {Object.entries(POBLACION_LABEL).map(([clave, etiqueta]) => (
-        <label key={clave} className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={valor.includes(clave)}
-            onCheckedChange={(c) => onCambio(c ? [...valor, clave] : valor.filter((x) => x !== clave))}
-          />
-          {etiqueta}
-        </label>
-      ))}
-    </div>
+    <MarcoOpciones id={id} label={label}>
+      <RadioGroup aria-labelledby={`${id}-label`} value={valor ? "S" : "N"} disabled={disabled} onValueChange={(x) => onCambio?.(x === "S")}>
+        <label className="flex items-center gap-2"><RadioGroupItem value="S" /> Sí</label>
+        <label className="flex items-center gap-2"><RadioGroupItem value="N" disabled={soloSi} /> No</label>
+      </RadioGroup>
+    </MarcoOpciones>
+  )
+}
+
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-4">
+      <legend className="mb-3 text-sm font-medium">{titulo}</legend>
+      {children}
+    </fieldset>
   )
 }
 
 /**
- * M.4.PRO.2. Candidaturas individuales, voto secreto de una opción y sin puesto de votación; voto
- * nominal no aparece porque aún no existe. En valoración por comité los criterios y pesos se configuran
- * aparte («Configurar valoración» en la tabla de elecciones): este formulario no los manda y el servidor
- * los conserva.
+ * M.4.PRO.2. Cargo, cupos y ejercicio; alcance; quién se postula y quién vota; método; votación; reglas.
+ *
+ * Lo que el prototipo muestra y el modelo aún no guarda queda visible con su único valor posible y
+ * deshabilitado: voto secreto (no hay nominal), una opción por votante y siempre con voto en blanco, solo
+ * en línea (no hay puestos de votación). Sede y período académico no existen en la elección: el alcance
+ * se acota con la jornada (obligatoria en votación, porque abre la votación de esa jornada) y los grados y
+ * grupos (`CURSOS`). En valoración por comité los criterios y pesos se configuran aparte («Configurar
+ * valoración por comité»): este formulario no los manda y el servidor los conserva.
+ *
+ * Al guardar se relee el proceso y se muestra lo que la comprobación de publicar (`verificacion`) dice que
+ * le falta a esta elección; si falta algo el diálogo sigue abierto. Con la convocatoria publicada los campos
+ * quedan en solo lectura hasta «Crear nueva versión de la convocatoria», que pide motivo.
  */
 export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
   proceso: Proceso
@@ -787,25 +840,33 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
   onHecho: (m: string) => void
 }) {
   const m = useAccionProceso()
+  const queryClient = useQueryClient()
   const cursos = useCursosQuery()
   const jornadas = useJornadasQuery()
   const [error, setError] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  // Una elección nueva, ya guardada, se sigue editando por su id (otro Guardar no la duplica).
+  const [actual, setActual] = useState<EleccionProceso | undefined>(eleccion)
+  const [dialogo, setDialogo] = useState<"eliminar" | "publicar" | "valorar" | null>(null)
+  const [nuevaVersion, setNuevaVersion] = useState(false)
+  const nombreInicial = eleccion?.nombre ?? CARGOS[0]
   const [v, setV] = useState({
-    NOMBRE: eleccion?.nombre ?? "",
+    CARGO: CARGOS.includes(nombreInicial) ? nombreInicial : CARGO_OTRO,
+    NOMBRE: nombreInicial,
     TITULARES: String(eleccion?.titulares ?? 1),
     SUPLENTES: String(eleccion?.suplentes ?? 0),
     EJERCICIO_DESDE: eleccion?.ejercicioDesde ?? "",
     EJERCICIO_HASTA: eleccion?.ejercicioHasta ?? "",
-    METODO: eleccion?.metodo ?? "VOTACION",
+    METODO: eleccion?.metodo ?? ("VOTACION" as EleccionProceso["metodo"]),
     POBLACION_POSTULA: eleccion?.poblacionPostula ?? ["ESTUDIANTES"],
-    POBLACION_VOTA: eleccion?.poblacionVota ?? ["ESTUDIANTES"],
+    POBLACION_VOTA: eleccion?.poblacionVota?.length ? eleccion.poblacionVota : ["ESTUDIANTES"],
     CURSOS: eleccion?.cursos ?? [],
     REQUISITOS: (eleccion?.requisitos ?? []).join("\n"),
     AUTOPOSTULACION: eleccion?.autopostulacion ?? true,
     POR_TERCEROS: eleccion?.porTerceros ?? false,
     UMBRAL_PCT: eleccion?.umbralPct == null ? "" : String(eleccion.umbralPct),
     PARTICIPACION_MINIMA_PCT: eleccion?.participacionMinimaPct == null ? "" : String(eleccion.participacionMinimaPct),
-    MECANISMO_EMPATE: eleccion?.mecanismoEmpate ?? "DECISION",
+    MECANISMO_EMPATE: eleccion?.mecanismoEmpate ?? "SEGUNDA_VUELTA",
     FK_JORNADA: eleccion?.jornada == null ? "" : String(eleccion.jornada),
     POSTULACION_DESDE: aLocal(eleccion?.postulacionDesde),
     POSTULACION_HASTA: aLocal(eleccion?.postulacionHasta),
@@ -815,14 +876,39 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
     MOTIVO: "",
   })
   const set = <K extends keyof typeof v>(k: K, valor: (typeof v)[K]) => setV((p) => ({ ...p, [k]: valor }))
-  const publicada = Boolean(eleccion && eleccion.etapa !== "PREPARACION")
+  // El servidor pide motivo (y versiona) cuando la elección ya salió de Preparación.
+  const publicada = Boolean(actual && actual.etapa !== "PREPARACION")
+  const procesoPublicado = Boolean(proceso.publicadoEn)
+  const bloqueado = publicada && !nuevaVersion
   const votacion = v.METODO === "VOTACION"
   const num = (s: string) => (s === "" ? null : Number(s))
+  const pct = (s: string) => s.replace(/[^\d.]/g, "").slice(0, 6)
 
-  const guardar = () => {
+  const faltantes = () => {
+    const f: string[] = []
+    if (!v.NOMBRE.trim()) f.push("el cargo, representación o cupo")
+    if (!(Number(v.TITULARES) >= 1)) f.push("al menos un titular")
+    if (v.POBLACION_POSTULA.length === 0) f.push("quiénes pueden postularse")
+    if (votacion && v.POBLACION_VOTA.length === 0) f.push("quiénes votan")
+    if (votacion && !v.FK_JORNADA) f.push("la jornada")
+    if (votacion && (!v.VOTACION_INICIO || !v.VOTACION_CIERRE)) f.push("las fechas de la votación")
+    if (!v.AUTOPOSTULACION && !v.POR_TERCEROS) f.push("autopostulación o postulación por terceros")
+    if (v.EJERCICIO_DESDE && v.EJERCICIO_HASTA && v.EJERCICIO_HASTA < v.EJERCICIO_DESDE) f.push("un ejercicio que no termine antes de empezar")
+    if (publicada && !v.MOTIVO.trim()) f.push("el motivo del cambio")
+    return f
+  }
+
+  /** Guarda; con `publicar` abre después la verificación de publicar del proceso. */
+  const guardar = (publicar: boolean) => {
     setError(null)
+    setAviso(null)
+    const f = faltantes()
+    if (f.length > 0) {
+      setError(`Complete: ${f.join(", ")}.`)
+      return
+    }
     const cuerpo = {
-      NOMBRE: v.NOMBRE,
+      NOMBRE: v.NOMBRE.trim(),
       TITULARES: num(v.TITULARES),
       SUPLENTES: num(v.SUPLENTES) ?? 0,
       EJERCICIO_DESDE: v.EJERCICIO_DESDE || null,
@@ -844,114 +930,291 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
       VOTACION_CIERRE: votacion ? aIso(v.VOTACION_CIERRE) : null,
       RECLAMACION_DIAS: num(v.RECLAMACION_DIAS),
     }
-    const motivo = publicada ? `?motivo=${encodeURIComponent(v.MOTIVO)}` : ""
+    const motivo = publicada ? `?motivo=${encodeURIComponent(v.MOTIVO.trim())}` : ""
     m.mutate(
-      { ruta: eleccion ? `/elecciones/${eleccion.id}${motivo}` : `/${proceso.id}/elecciones`, metodo: eleccion ? "put" : "post", cuerpo },
-      { onSuccess: () => onHecho("Elección guardada."), onError: (e) => setError(getErrorMessage(e)) },
+      { ruta: actual ? `/elecciones/${actual.id}${motivo}` : `/${proceso.id}/elecciones`, metodo: actual ? "put" : "post", cuerpo },
+      {
+        onSuccess: async () => {
+          // Comprobación de publicar (M.4.LIS.2) sobre el proceso recién guardado.
+          let fresco: Proceso | null = null
+          try {
+            fresco = await queryClient.fetchQuery({ queryKey: procesosKeys.detalle(proceso.id), queryFn: () => fetchProceso(proceso.id), staleTime: 0 })
+          } catch {
+            // Sin la relectura se cierra como antes: lo guardado ya quedó.
+          }
+          const previas = new Set(proceso.elecciones.map((e) => e.id))
+          const guardada = fresco?.elecciones.find((e) => (actual ? e.id === actual.id : !previas.has(e.id))) ?? actual
+          if (publicar) {
+            setActual(guardada)
+            setDialogo("publicar")
+            return
+          }
+          const falta = fresco?.verificacion?.find((x) => x.id === guardada?.id)?.falta
+          if (falta && guardada) {
+            setActual(guardada)
+            setNuevaVersion(false)
+            set("MOTIVO", "")
+            setAviso(`Elección guardada. Para publicar la convocatoria falta: ${falta}.`)
+            return
+          }
+          onHecho("Elección guardada.")
+        },
+        onError: (e) => setError(getErrorMessage(e)),
+      },
     )
   }
 
-  const fecha = (k: "POSTULACION_DESDE" | "POSTULACION_HASTA" | "VOTACION_INICIO" | "VOTACION_CIERRE", etiqueta: string) => (
+  if (dialogo === "publicar") {
+    return <DialogoPublicar id={proceso.id} onCerrar={() => onHecho("Elección guardada.")} onHecho={() => onHecho("Convocatoria publicada.")} />
+  }
+  if (dialogo === "eliminar" && actual) {
+    return (
+      <DialogoEliminarEleccion
+        eleccion={actual}
+        proceso={proceso.nombre}
+        onCerrar={() => setDialogo(null)}
+        onHecho={() => onHecho("Elección eliminada.")}
+      />
+    )
+  }
+  if (dialogo === "valorar" && actual) {
+    return (
+      <DialogoValoracion
+        eleccion={queryClient.getQueryData<Proceso>(procesosKeys.detalle(proceso.id))?.elecciones.find((e) => e.id === actual.id) ?? actual}
+        onCerrar={() => setDialogo(null)}
+        onHecho={() => setDialogo(null)}
+      />
+    )
+  }
+
+  const fecha = (k: "POSTULACION_DESDE" | "POSTULACION_HASTA" | "VOTACION_INICIO" | "VOTACION_CIERRE", etiqueta: string, req?: boolean) => (
     <Field variant="outlined">
-      <FieldLabel>{etiqueta}</FieldLabel>
-      <Input type="datetime-local" value={v[k]} onChange={(e) => set(k, e.target.value)} />
+      <FieldLabel htmlFor={`eleccion-${k}`}>{req ? <Requerido>{etiqueta}</Requerido> : etiqueta}</FieldLabel>
+      <Input id={`eleccion-${k}`} type="datetime-local" disabled={bloqueado} value={v[k]} onChange={(e) => set(k, e.target.value)} />
     </Field>
   )
+  const opcionesPoblacion = Object.entries(POBLACION_LABEL).map(([value, label]) => ({ value, label }))
+  const enPreparacion = actual?.etapa === "PREPARACION"
 
   return (
-    <Marco titulo={eleccion ? `Elección: ${eleccion.nombre}` : "Agregar elección o selección"} abierto onCerrar={onCerrar} error={error} pie={
-      <>
-        <Button variant="outline" color="neutral" onClick={onCerrar}>Cancelar</Button>
-        <Button disabled={m.isPending} onClick={guardar}>Guardar</Button>
-      </>
+    <Marco ancho="sm:max-w-4xl" titulo={actual ? `Elección: ${actual.nombre}` : "Agregar elección o selección"} abierto onCerrar={() => !m.isPending && onCerrar()} error={error} pie={
+      <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          {actual && enPreparacion && (
+            <Button variant="outline" color="destructive" disabled={m.isPending} onClick={() => setDialogo("eliminar")}>
+              <TrashIcon data-icon="inline-start" />
+              Eliminar elección
+            </Button>
+          )}
+          <p className="text-xs text-muted-foreground">Los campos marcados con <span className="text-red">*</span> son obligatorios</p>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
+            Cancelar
+          </Button>
+          {!procesoPublicado && (
+            <Button variant="outline" color="primary" disabled={m.isPending} onClick={() => guardar(true)}>Publicar convocatoria</Button>
+          )}
+          <Button disabled={m.isPending || bloqueado} onClick={() => guardar(false)}>Guardar</Button>
+        </div>
+      </div>
     }>
-      <Field variant="outlined">
-        <FieldLabel>* Cargo, representación o cupo</FieldLabel>
-        <Input value={v.NOMBRE} maxLength={100} onChange={(e) => set("NOMBRE", e.target.value)} />
-      </Field>
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Field variant="outlined"><FieldLabel>Titulares</FieldLabel><Input inputMode="numeric" value={v.TITULARES} onChange={(e) => set("TITULARES", e.target.value.replace(/\D/g, ""))} /></Field>
-        <Field variant="outlined"><FieldLabel>Suplentes</FieldLabel><Input inputMode="numeric" value={v.SUPLENTES} onChange={(e) => set("SUPLENTES", e.target.value.replace(/\D/g, ""))} /></Field>
-        <Field variant="outlined"><FieldLabel>Ejercicio desde</FieldLabel><Input type="date" value={v.EJERCICIO_DESDE} onChange={(e) => set("EJERCICIO_DESDE", e.target.value)} /></Field>
-        <Field variant="outlined"><FieldLabel>Ejercicio hasta</FieldLabel><Input type="date" value={v.EJERCICIO_HASTA} onChange={(e) => set("EJERCICIO_HASTA", e.target.value)} /></Field>
+      {aviso && (
+        <p role="status" className="rounded-md bg-yellow-22 px-3 py-2 text-sm">{aviso}</p>
+      )}
+      <div className="grid gap-x-4 gap-y-5 sm:grid-cols-6">
+        <Field variant="outlined" className="sm:col-span-2">
+          <FieldLabel htmlFor="eleccion-cargo"><Requerido>Cargo, representación o cupo</Requerido></FieldLabel>
+          <SelectOpciones
+            id="eleccion-cargo"
+            disabled={bloqueado}
+            value={v.CARGO}
+            onValueChange={(x) => setV((p) => ({ ...p, CARGO: x, NOMBRE: x === CARGO_OTRO ? "" : x }))}
+            opciones={[...CARGOS.map((c) => ({ value: c, label: c })), { value: CARGO_OTRO, label: "Otro" }]}
+          />
+        </Field>
+        <Field variant="outlined">
+          <FieldLabel htmlFor="eleccion-titulares"><Requerido>Titulares</Requerido></FieldLabel>
+          <Input id="eleccion-titulares" inputMode="numeric" disabled={bloqueado} value={v.TITULARES} onChange={(e) => set("TITULARES", toDigitsOnly(e.target.value, 3))} />
+        </Field>
+        <Field variant="outlined">
+          <FieldLabel htmlFor="eleccion-suplentes">Suplentes</FieldLabel>
+          <Input id="eleccion-suplentes" inputMode="numeric" disabled={bloqueado} value={v.SUPLENTES} onChange={(e) => set("SUPLENTES", toDigitsOnly(e.target.value, 3))} />
+        </Field>
+        <Field variant="outlined">
+          <FieldLabel htmlFor="eleccion-ejercicio-desde">Ejercicio desde</FieldLabel>
+          <Input id="eleccion-ejercicio-desde" type="date" disabled={bloqueado} value={v.EJERCICIO_DESDE} onChange={(e) => set("EJERCICIO_DESDE", e.target.value)} />
+        </Field>
+        <Field variant="outlined">
+          <FieldLabel htmlFor="eleccion-ejercicio-hasta">Ejercicio hasta</FieldLabel>
+          <Input id="eleccion-ejercicio-hasta" type="date" disabled={bloqueado} value={v.EJERCICIO_HASTA} onChange={(e) => set("EJERCICIO_HASTA", e.target.value)} />
+        </Field>
+        {v.CARGO === CARGO_OTRO && (
+          <Field variant="outlined" className="sm:col-span-6">
+            <FieldLabel htmlFor="eleccion-nombre"><Requerido>Nombre del cargo, representación o cupo</Requerido></FieldLabel>
+            <Input id="eleccion-nombre" maxLength={100} disabled={bloqueado} value={v.NOMBRE} onChange={(e) => set("NOMBRE", e.target.value)} />
+          </Field>
+        )}
       </div>
-      <Field variant="outlined">
-        <FieldLabel>* Método</FieldLabel>
-        <SelectOpciones
-          disabled={publicada}
-          value={v.METODO}
-          onValueChange={(x) => set("METODO", x as typeof v.METODO)}
-          opciones={[
-            { value: "VOTACION", label: "Votación (secreta, una opción, con voto en blanco)" },
-            { value: "SELECCION_MOTIVADA", label: "Selección motivada por responsable" },
-            { value: "VALORACION_COMITE", label: "Valoración por comité (criterios ponderados)" },
-          ]}
-        />
-      </Field>
-      <Field><FieldLabel>* Pueden postularse</FieldLabel><Poblaciones valor={v.POBLACION_POSTULA} onCambio={(x) => set("POBLACION_POSTULA", x)} /></Field>
-      {votacion && <Field><FieldLabel>* Votan</FieldLabel><Poblaciones valor={v.POBLACION_VOTA} onCambio={(x) => set("POBLACION_VOTA", x)} /></Field>}
-      <Field variant="outlined">
-        <FieldLabel>Cursos (acotan a los estudiantes; sin marcar, todos)</FieldLabel>
-        <SelectOpciones
-          multiple
-          value={v.CURSOS}
-          onValueChange={(x) => set("CURSOS", x)}
-          opciones={(cursos.data ?? []).map((c) => ({ value: c, label: c }))}
-        />
-      </Field>
-      <Field variant="outlined">
-        <FieldLabel>Requisitos (uno por línea)</FieldLabel>
-        <Textarea className={TEXTAREA_OUTLINED} value={v.REQUISITOS} onChange={(e) => set("REQUISITOS", e.target.value)} />
-      </Field>
-      <div className="flex flex-wrap gap-4">
-        <label className="flex items-center gap-2 text-sm"><Checkbox checked={v.AUTOPOSTULACION} onCheckedChange={(c) => set("AUTOPOSTULACION", Boolean(c))} /> Autopostulación</label>
-        <label className="flex items-center gap-2 text-sm"><Checkbox checked={v.POR_TERCEROS} onCheckedChange={(c) => set("POR_TERCEROS", Boolean(c))} /> Postulación por terceros</label>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {fecha("POSTULACION_DESDE", "* Postulaciones desde")}
-        {fecha("POSTULACION_HASTA", "* Postulaciones hasta")}
-        {votacion && fecha("VOTACION_INICIO", "* Votación desde")}
-        {votacion && fecha("VOTACION_CIERRE", "* Votación hasta")}
-      </div>
-      {votacion && (
-        <div className="grid gap-4 sm:grid-cols-3">
+
+      <Seccion titulo="Alcance">
+        <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
           <Field variant="outlined">
-            <FieldLabel>* Jornada</FieldLabel>
+            <FieldLabel htmlFor="eleccion-jornada">{votacion ? <Requerido>Jornada</Requerido> : "Jornada"}</FieldLabel>
             <SelectOpciones
-              value={v.FK_JORNADA}
+              id="eleccion-jornada"
+              disabled={bloqueado || !votacion}
+              value={votacion ? v.FK_JORNADA : ""}
               onValueChange={(x) => set("FK_JORNADA", x)}
+              placeholder="Seleccione"
               opciones={[
-                { value: "", label: "Elige" },
+                ...(votacion ? [] : [{ value: "", label: "Todas" }]),
                 ...(jornadas.data ?? []).map((j) => ({ value: String(j.id), label: j.nombre })),
               ]}
             />
           </Field>
-          <Field variant="outlined"><FieldLabel>Umbral (%)</FieldLabel><Input inputMode="decimal" value={v.UMBRAL_PCT} onChange={(e) => set("UMBRAL_PCT", e.target.value)} /></Field>
-          <Field variant="outlined"><FieldLabel>Participación mínima (%)</FieldLabel><Input inputMode="decimal" value={v.PARTICIPACION_MINIMA_PCT} onChange={(e) => set("PARTICIPACION_MINIMA_PCT", e.target.value)} /></Field>
+          <Field variant="outlined">
+            <FieldLabel htmlFor="eleccion-cursos">Grados y grupos</FieldLabel>
+            <SelectOpciones
+              id="eleccion-cursos"
+              multiple
+              disabled={bloqueado}
+              placeholder="Todos"
+              value={v.CURSOS}
+              onValueChange={(x) => set("CURSOS", x)}
+              opciones={(cursos.data ?? []).map((c) => ({ value: c, label: c }))}
+            />
+          </Field>
         </div>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      </Seccion>
+
+      <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
         <Field variant="outlined">
-          <FieldLabel>Mecanismo ante empate o umbral</FieldLabel>
+          <FieldLabel htmlFor="eleccion-postulan"><Requerido>Pueden postularse</Requerido></FieldLabel>
+          <SelectOpciones id="eleccion-postulan" multiple disabled={bloqueado} value={v.POBLACION_POSTULA} onValueChange={(x) => set("POBLACION_POSTULA", x)} opciones={opcionesPoblacion} />
+        </Field>
+        <Field variant="outlined">
+          <FieldLabel htmlFor="eleccion-votan">{votacion ? <Requerido>Votan</Requerido> : "Votan"}</FieldLabel>
           <SelectOpciones
-            value={v.MECANISMO_EMPATE}
-            onValueChange={(x) => set("MECANISMO_EMPATE", x)}
-            opciones={[
-              { value: "DECISION", label: "Decisión documentada" },
-              { value: "NUEVA_VOTACION", label: "Nueva votación" },
-              { value: "SEGUNDA_VUELTA", label: "Segunda vuelta" },
-            ]}
+            id="eleccion-votan"
+            multiple
+            disabled={bloqueado || !votacion}
+            placeholder={votacion ? "Seleccione" : "No aplica sin votación"}
+            value={votacion ? v.POBLACION_VOTA : []}
+            onValueChange={(x) => set("POBLACION_VOTA", x)}
+            opciones={opcionesPoblacion}
           />
         </Field>
-        <Field variant="outlined">
-          <FieldLabel>Días para reclamar (vacío: sin reclamaciones)</FieldLabel>
-          <Input inputMode="numeric" value={v.RECLAMACION_DIAS} onChange={(e) => set("RECLAMACION_DIAS", e.target.value.replace(/\D/g, ""))} />
-        </Field>
+        <p className="text-xs text-muted-foreground sm:col-span-2">Estudiantes sin cuenta propia: el reglamento define si se excluyen o votan con ayuda.</p>
       </div>
-      {publicada && (
+
+      <div className="flex flex-col gap-2">
+        <MarcoOpciones id="eleccion-metodo" label="Método" required>
+          <RadioGroup
+            aria-labelledby="eleccion-metodo-label"
+            value={v.METODO}
+            // El servidor no deja cambiar el método de una elección ya guardada.
+            disabled={Boolean(actual) || bloqueado}
+            onValueChange={(x) => set("METODO", x as typeof v.METODO)}
+          >
+            {(["VOTACION", "VALORACION_COMITE", "SELECCION_MOTIVADA"] as const).map((metodo) => (
+              <label key={metodo} className="flex items-center gap-2"><RadioGroupItem value={metodo} /> {METODO_LABEL[metodo]}</label>
+            ))}
+          </RadioGroup>
+        </MarcoOpciones>
+        <div className="flex flex-wrap gap-x-6 gap-y-1">
+          <Button
+            type="button"
+            variant="link"
+            color="primary"
+            className="h-auto p-0"
+            disabled={!actual || v.METODO !== "VALORACION_COMITE"}
+            onClick={() => setDialogo("valorar")}
+          >
+            Configurar valoración por comité
+          </Button>
+          {actual && v.METODO === "SELECCION_MOTIVADA" ? (
+            <Link to={paths.app.comunicacionesProcesoDetalle.getHref(proceso.id)} className="text-sm text-primary underline-offset-4 hover:underline" onClick={onCerrar}>
+              Registrar selección motivada
+            </Link>
+          ) : (
+            <Button type="button" variant="link" color="primary" className="h-auto p-0" disabled>Registrar selección motivada</Button>
+          )}
+        </div>
+        {!actual && v.METODO !== "VOTACION" && (
+          <p className="text-xs text-muted-foreground">Guarde la elección para configurar la valoración o registrar la selección.</p>
+        )}
+      </div>
+
+      {votacion && (
+        <Seccion titulo="Votación">
+          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+            <MarcoOpciones id="eleccion-modalidad" label="Modalidad" descripcion="Se fija antes de publicar; no cambia con la elección abierta.">
+              <RadioGroup aria-labelledby="eleccion-modalidad-label" value="SECRETA" disabled={bloqueado}>
+                <label className="flex items-center gap-2"><RadioGroupItem value="SECRETA" /> Secreta</label>
+                <label className="flex items-center gap-2"><RadioGroupItem value="NOMINAL" disabled /> Nominal</label>
+              </RadioGroup>
+            </MarcoOpciones>
+            <SiNoRadios id="eleccion-blanco" label="Voto en blanco" valor soloSi disabled={bloqueado} />
+            <Field variant="outlined">
+              <FieldLabel htmlFor="eleccion-min-opciones">Mín. de opciones</FieldLabel>
+              <Input id="eleccion-min-opciones" value="1" disabled readOnly />
+            </Field>
+            <Field variant="outlined">
+              <FieldLabel htmlFor="eleccion-max-opciones">Máx. de opciones</FieldLabel>
+              <Input id="eleccion-max-opciones" value="1" disabled readOnly />
+            </Field>
+            <MarcoOpciones id="eleccion-canales" label="Canales de votación">
+              <label className="flex items-center gap-2"><Checkbox checked disabled /> En línea</label>
+              <label className="flex items-center gap-2"><Checkbox checked={false} disabled /> En puesto de votación</label>
+            </MarcoOpciones>
+            <Field variant="outlined">
+              <FieldLabel htmlFor="eleccion-participacion">Participación mínima (%)</FieldLabel>
+              <Input id="eleccion-participacion" inputMode="decimal" disabled={bloqueado} value={v.PARTICIPACION_MINIMA_PCT} onChange={(e) => set("PARTICIPACION_MINIMA_PCT", pct(e.target.value))} />
+            </Field>
+            {fecha("VOTACION_INICIO", "Votación desde", true)}
+            {fecha("VOTACION_CIERRE", "Votación hasta", true)}
+          </div>
+        </Seccion>
+      )}
+
+      <Seccion titulo="Reglas">
+        {procesoPublicado && publicada && !nuevaVersion && (
+          <Button type="button" variant="link" color="primary" className="h-auto self-start p-0" onClick={() => setNuevaVersion(true)}>
+            Crear nueva versión de la convocatoria
+          </Button>
+        )}
+        <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+          <SiNoRadios id="eleccion-autopostulacion" label="Autopostulación" valor={v.AUTOPOSTULACION} disabled={bloqueado} onCambio={(x) => set("AUTOPOSTULACION", x)} />
+          <SiNoRadios id="eleccion-terceros" label="Postulación por terceros" valor={v.POR_TERCEROS} disabled={bloqueado} onCambio={(x) => set("POR_TERCEROS", x)} />
+          <Field variant="outlined">
+            <FieldLabel htmlFor="eleccion-empates">Empates</FieldLabel>
+            <SelectOpciones id="eleccion-empates" disabled={bloqueado} value={v.MECANISMO_EMPATE} onValueChange={(x) => set("MECANISMO_EMPATE", x)} opciones={EMPATE_OPCIONES} />
+          </Field>
+          {votacion && (
+            <Field variant="outlined">
+              <FieldLabel htmlFor="eleccion-umbral">Umbral para elegir (%)</FieldLabel>
+              <Input id="eleccion-umbral" inputMode="decimal" disabled={bloqueado} value={v.UMBRAL_PCT} onChange={(e) => set("UMBRAL_PCT", pct(e.target.value))} />
+            </Field>
+          )}
+          {fecha("POSTULACION_DESDE", "Postulaciones desde")}
+          {fecha("POSTULACION_HASTA", "Postulaciones hasta")}
+          <Field variant="outlined">
+            <FieldLabel htmlFor="eleccion-reclamacion">Días para reclamar (vacío: sin reclamaciones)</FieldLabel>
+            <Input id="eleccion-reclamacion" inputMode="numeric" disabled={bloqueado} value={v.RECLAMACION_DIAS} onChange={(e) => set("RECLAMACION_DIAS", toDigitsOnly(e.target.value, 3))} />
+          </Field>
+          <Field variant="outlined" className="sm:col-span-2">
+            <FieldLabel htmlFor="eleccion-requisitos">Requisitos (uno por línea)</FieldLabel>
+            <Textarea id="eleccion-requisitos" className={TEXTAREA_OUTLINED} disabled={bloqueado} value={v.REQUISITOS} onChange={(e) => set("REQUISITOS", e.target.value)} />
+          </Field>
+        </div>
+      </Seccion>
+
+      {publicada && nuevaVersion && (
         <Field variant="outlined">
-          <FieldLabel>* Motivo del cambio (crea una nueva versión de la convocatoria)</FieldLabel>
-          <Input value={v.MOTIVO} onChange={(e) => set("MOTIVO", e.target.value)} />
+          <FieldLabel htmlFor="eleccion-motivo"><Requerido>{`Motivo del cambio (crea la versión ${proceso.version + 1} de la convocatoria)`}</Requerido></FieldLabel>
+          <Input id="eleccion-motivo" maxLength={500} value={v.MOTIVO} onChange={(e) => set("MOTIVO", e.target.value)} />
         </Field>
       )}
     </Marco>
