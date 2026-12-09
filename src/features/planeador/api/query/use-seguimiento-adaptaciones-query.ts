@@ -5,11 +5,17 @@ import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import type {
   CorreccionAplicacion,
   CorreccionAplicacionRow,
+  EvidenciaAplicacion,
+  EvidenciaAplicacionRow,
   SeguimientoAdaptacionesParams,
   SeguimientoAdaptacionesResult,
   SeguimientoAdaptacionRow,
 } from "@/features/planeador/api/types/seguimiento-adaptaciones"
-import { toCorreccionAplicacion, toSeguimientoAdaptacion } from "@/features/planeador/lib/seguimiento-adaptaciones"
+import {
+  toCorreccionAplicacion,
+  toEvidenciaAplicacion,
+  toSeguimientoAdaptacion,
+} from "@/features/planeador/lib/seguimiento-adaptaciones"
 
 /** `GET /planeador/actividades/:ID/adaptaciones/seguimiento`: una fila por adaptación y estudiante. */
 export async function fetchSeguimientoAdaptaciones(
@@ -42,6 +48,22 @@ export function useSeguimientoAdaptacionesQuery(params: SeguimientoAdaptacionesP
     enabled: params !== null,
     placeholderData: keepPreviousData,
     staleTime: 1000 * 10,
+  })
+}
+
+/** `GET /planeador/actividades/adaptaciones-estudiante/:ID/evidencias`: las del resultado del estudiante. */
+async function fetchEvidenciasAplicacion(pk: number): Promise<EvidenciaAplicacion[]> {
+  const rows = await evalCol.getRows<EvidenciaAplicacionRow>(
+    `/planeador/actividades/adaptaciones-estudiante/${pk}/evidencias`,
+  )
+  return rows.map(toEvidenciaAplicacion)
+}
+
+export function useEvidenciasAplicacionQuery(actividadId: number, pk: number) {
+  return useQuery({
+    queryKey: planeadorKeys.actividad.evidenciasAplicacion(actividadId, pk),
+    queryFn: () => fetchEvidenciasAplicacion(pk),
+    staleTime: 0,
   })
 }
 
