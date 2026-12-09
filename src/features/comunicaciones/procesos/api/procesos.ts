@@ -240,6 +240,7 @@ export const procesosKeys = {
   cursos: () => ["procesos", "cursos"] as const,
   jornadas: () => ["procesos", "jornadas"] as const,
   establecimientos: () => ["procesos", "establecimientos"] as const,
+  destinatariosVersion: (id: number) => ["procesos", "detalle", id, "destinatarios-version"] as const,
 }
 
 export const fetchProcesos = () => evalCol.getRows<ProcesoFila>(BASE)
@@ -439,6 +440,42 @@ export function useGuardarProceso() {
       const r = v.id
         ? await api.put<{ rows: Proceso[] }>(`/files${ruta}`, toMultipart(datos, archivos), { timeout: MULTIPART_TIMEOUT_MS })
         : await postMultipart<{ rows: Proceso[] }>(ruta, datos, archivos)
+      return r.rows[0]
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/** M.4.PRO.3: a quiénes avisa una nueva versión (habilitados sin contar candidatos, y candidatos). */
+export interface DestinatariosVersion {
+  habilitados: number
+  candidatos: number
+}
+
+export function useDestinatariosVersionQuery(proceso: number, enabled = true) {
+  return useQuery({
+    queryKey: procesosKeys.destinatariosVersion(proceso),
+    queryFn: async () => (await evalCol.getRows<DestinatariosVersion>(`${BASE}/${proceso}/version/destinatarios`))[0] ?? null,
+    staleTime: 0,
+    enabled,
+  })
+}
+
+/**
+ * M.4.PRO.3: nueva versión de la convocatoria desde una elección. Por file-service, que sube el reglamento
+ * actualizado y reenvía `REGLAMENTO_ARCHIVO = pk_tarchivo`; el cuerpo de la elección viaja serializado en
+ * `DATOS_JSON` porque en el multipart todo campo es texto.
+ */
+export function useNuevaVersionEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ eleccion, cuerpo, motivo, reglamento }: { eleccion: number; cuerpo: unknown; motivo: string; reglamento: File }) => {
+      const datos = { DATOS_JSON: JSON.stringify(cuerpo), MOTIVO: motivo.trim() }
+      const r = await api.put<{ rows: Proceso[] }>(
+        `/files/eval-col${BASE}/elecciones/${eleccion}/version`,
+        toMultipart(datos, { REGLAMENTO_ARCHIVO: reglamento }),
+        { timeout: MULTIPART_TIMEOUT_MS },
+      )
       return r.rows[0]
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
