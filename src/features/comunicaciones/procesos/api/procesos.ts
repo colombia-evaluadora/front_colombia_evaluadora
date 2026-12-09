@@ -19,7 +19,20 @@ const BASE = "/comunicaciones/procesos"
 
 export type Etapa = "PREPARACION" | "POSTULACIONES" | "DECISION" | "RESULTADOS" | "RECLAMACIONES" | "FORMALIZACION" | "CERRADA"
 export type Condicion = "NORMAL" | "SUSPENDIDA" | "ANULADA"
-export type Metodo = "VOTACION" | "SELECCION_MOTIVADA"
+export type Metodo = "VOTACION" | "SELECCION_MOTIVADA" | "VALORACION_COMITE"
+
+/** Nombre corto del método (tablas y paneles); el formulario de la elección usa uno más largo. */
+export const METODO_LABEL: Record<Metodo, string> = {
+  VOTACION: "Votación",
+  SELECCION_MOTIVADA: "Selección motivada por responsable",
+  VALORACION_COMITE: "Valoración por comité",
+}
+
+/** Valoración por comité (Informe 9.2): peso en %; para publicar los pesos deben sumar 100 (Regla 36). */
+export interface CriterioValoracion {
+  nombre: string
+  peso: number
+}
 export type Funcion = "ADMINISTRADOR" | "REVISOR" | "ESCRUTINIO" | "SELECTOR" | "RECLAMACIONES" | "FORMALIZACION"
 export type EstadoPostulacion = "BORRADOR" | "PENDIENTE" | "PRESENTADA" | "SUBSANACION" | "HABILITADA" | "NO_HABILITADA" | "RETIRADA"
 
@@ -66,6 +79,8 @@ export interface EleccionProceso {
   eleccionAnterior: number | null
   /** Personas del padrón que ya votaron; nunca por quién (Regla 5). */
   votosRecibidos: number
+  /** Solo en valoración por comité; vacío en los demás métodos. */
+  criteriosValoracion?: CriterioValoracion[]
 }
 
 export interface VerificacionEleccion {
@@ -93,7 +108,7 @@ export interface Proceso {
   verificacion?: VerificacionEleccion[]
   /** Solo en la respuesta de publicar (M.4.LIS.2b): a cuántas personas se avisó. */
   avisados?: number | null
-  /** M.4.PRO.1: establecimiento organizador (lo fija el servidor: el del usuario que crea). */
+  /** M.4.PRO.1: establecimiento organizador (se elige al crear entre los que administra; luego no cambia). */
   establecimiento?: number
   establecimientoNombre?: string | null
   /** Reglamento como archivo de file-service; null en procesos creados antes (reglamento en texto). */
@@ -224,6 +239,7 @@ export const procesosKeys = {
   eleccion: (id: number, parte: string) => ["procesos", "eleccion", id, parte] as const,
   cursos: () => ["procesos", "cursos"] as const,
   jornadas: () => ["procesos", "jornadas"] as const,
+  establecimientos: () => ["procesos", "establecimientos"] as const,
 }
 
 export const fetchProcesos = () => evalCol.getRows<ProcesoFila>(BASE)
@@ -273,6 +289,16 @@ export function usePersonasQuery(tipo: "ESTUDIANTES" | "ACUDIENTES" | "FUNCIONAR
   return useQuery({
     queryKey: ["procesos", "personas", tipo],
     queryFn: () => evalCol.getRows<{ id: number; nombre: string }>(`${BASE}/personas?tipo=${tipo}`),
+    enabled,
+  })
+}
+
+/** Establecimientos que el usuario administra: los que puede elegir al crear un proceso (el servidor valida lo mismo). */
+export function useEstablecimientosProcesoQuery(enabled = true) {
+  return useQuery({
+    queryKey: procesosKeys.establecimientos(),
+    queryFn: () => evalCol.getRows<{ id: number; nombre: string }>(`${BASE}/establecimientos`),
+    staleTime: Infinity,
     enabled,
   })
 }
@@ -377,6 +403,8 @@ export interface GuardarProcesoInput {
   nombre: string
   objeto: string
   motivo: string
+  /** Solo al crear: pk del establecimiento elegido. */
+  establecimiento?: number | null
   funciones: { USUARIO: number; FUNCION: Funcion }[]
   /** Archivo nuevo del reglamento; null conserva el guardado (al modificar). */
   reglamento: File | null
@@ -402,6 +430,7 @@ export function useGuardarProceso() {
         SOPORTES_CONSERVAR: v.soportesConservados.join(","),
       }
       if (v.id && v.motivo.trim()) datos.MOTIVO = v.motivo.trim()
+      if (!v.id && v.establecimiento) datos.FK_ESTABLECIMIENTO = String(v.establecimiento)
       for (const etapa of ETAPAS_CRONOGRAMA) {
         if (v.fechas[etapa]) datos[`FECHA_${etapa.toUpperCase()}`] = v.fechas[etapa]
       }
