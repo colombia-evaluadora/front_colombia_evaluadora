@@ -28,9 +28,14 @@ export const METODO_LABEL: Record<Metodo, string> = {
   VALORACION_COMITE: "Valoración por comité",
 }
 
-/** Valoración por comité (Informe 9.2): peso en %; para publicar los pesos deben sumar 100 (Regla 36). */
+/**
+ * Valoración por comité (Informe 9.2): peso en %; para publicar los pesos deben sumar 100 (Regla 36).
+ * M.4.COM.1 agrega el descriptor (qué mide) y el puntaje máximo de la escala; null en criterios anteriores.
+ */
 export interface CriterioValoracion {
   nombre: string
+  descriptor?: string | null
+  puntajeMaximo?: number | null
   peso: number
 }
 export type Funcion = "ADMINISTRADOR" | "REVISOR" | "ESCRUTINIO" | "SELECTOR" | "RECLAMACIONES" | "FORMALIZACION"
@@ -81,6 +86,51 @@ export interface EleccionProceso {
   votosRecibidos: number
   /** Solo en valoración por comité; vacío en los demás métodos. */
   criteriosValoracion?: CriterioValoracion[]
+  /** M.4.COM.1: evaluadores autorizados (personas con la función Evaluador o selector). */
+  evaluadores?: { id: number; nombre: string }[]
+  /** M.4.COM.1 (Regla 49): primer puntaje guardado; desde ahí criterios, pesos y evaluadores no cambian. */
+  valoracionCongeladaEn?: string | null
+}
+
+/** Fila de la pantalla de valoración: `evaluador` es el titular (distinto de quien valora cuando lo sustituye). */
+export interface FilaValoracion {
+  postulacion: number
+  candidato: string
+  evaluador: number
+  evaluadorNombre: string | null
+  /** Quien consulta la valora en lugar del evaluador titular (sustituto asignado). */
+  sustitucion: boolean
+  /** Regla 7: el evaluador es el candidato; su fila no se puntúa. */
+  impedimento: boolean
+  puntajes: number[] | null
+  total: number | null
+}
+
+export interface EvaluadorValoracion {
+  id: number
+  nombre: string
+  completa: boolean
+  impedimento: boolean
+  sustituto: { id: number; nombre: string } | null
+}
+
+/**
+ * M.4.COM.1: valoración de una elección. `filas` y `fundamento` son de quien consulta; `evaluadores` y
+ * `resultados` solo para el administrador y los selectores, y `resultados` solo cuando todos completaron.
+ */
+export interface Valoracion {
+  eleccion: number
+  nombre: string
+  etapa: Etapa
+  criterios: CriterioValoracion[]
+  congeladaEn: string | null
+  evaluador: boolean
+  fundamento: string | null
+  filas: FilaValoracion[]
+  evaluadores: EvaluadorValoracion[]
+  completas: number
+  requeridas: number
+  resultados: { postulacion: number; candidato: string; total: number }[]
 }
 
 export interface VerificacionEleccion {
@@ -300,6 +350,28 @@ export const usePadronQuery = (e: number, enabled: boolean) => useParteEleccion<
 export const useActasQuery = (e: number) => useParteEleccion<Acta>(e, "actas")
 export const useReclamacionesQuery = (e: number) => useParteEleccion<Reclamacion>(e, "reclamaciones")
 export const useDesignacionesQuery = (e: number) => useParteEleccion<Designacion>(e, "designaciones")
+export const useValoracionQuery = (e: number, enabled = true) => useParteEleccion<Valoracion>(e, "valoracion", enabled)
+
+/**
+ * M.4.COM.1: selección motivada con soporte obligatorio, por file-service (reenvía `SOPORTE = pk_tarchivo`).
+ * PERSONAS viaja serializado (`PERSONAS_JSON`) porque en el multipart todo campo llega como texto.
+ */
+export function useSeleccionMotivada() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, personas, motivacion, soporte }: {
+      eleccion: number
+      personas: { POSTULACION: number; CONDICION: string }[]
+      motivacion: string
+      soporte: File
+    }) => postMultipart(
+        `/eval-col${BASE}/elecciones/${eleccion}/seleccion`,
+        { PERSONAS_JSON: JSON.stringify(personas), MOTIVACION: motivacion },
+        { SOPORTE: soporte },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
 
 export function useCursosQuery() {
   return useQuery({ queryKey: procesosKeys.cursos(), queryFn: fetchCursos, staleTime: Infinity })
