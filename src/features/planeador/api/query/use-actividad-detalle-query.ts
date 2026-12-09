@@ -103,6 +103,9 @@ interface ActividadDetalleRow {
   /** Regla 37: `editable` 'S'/'N' y el motivo cuando es 'N'. */
   editable?: "S" | "N" | null
   motivo_no_editable?: string | null
+  refuerzo?: { pk_tactividad: number; titulo: string } | null
+  fecha_cierre_prevista?: string | null
+  adaptaciones_pendientes_cierre?: { estudiante: string; tipo: string; estado: string }[] | null
   /** Reglas 38/39 (sso V553/V492.4): 'S' si tiene resultados; "Eliminar" llega deshabilitado. */
   tiene_resultados?: "S" | "N" | null
   /** Versión de la fila para concurrencia optimista. */
@@ -444,6 +447,9 @@ function toActividadDetalle(
     docenteNombre: row.docente_nombre?.trim() || undefined,
     motivoNoEditable: motivoNoEditableDeFila(row),
     tieneResultados: tieneResultadosDeFila(row),
+    refuerzo: row.refuerzo ? { id: row.refuerzo.pk_tactividad, titulo: row.refuerzo.titulo } : undefined,
+    fechaCierrePrevista: row.fecha_cierre_prevista ? toDateOnly(row.fecha_cierre_prevista) : undefined,
+    adaptacionesPendientesCierre: row.adaptaciones_pendientes_cierre ?? [],
   }
 }
 
