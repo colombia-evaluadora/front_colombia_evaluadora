@@ -14,6 +14,12 @@ import {
   resolverSolicitud,
   soloMisClases,
 } from "@/mocks/db/asistencia/asistencia"
+import {
+  detalleSolicitudPlaneador,
+  esSolicitudPlaneador,
+  pendientesPlaneador,
+  resolverSolicitudPlaneador,
+} from "@/mocks/db/asistencia/aprobaciones-planeador"
 import { correccionesNotaPendientes, resolverCorreccionesNota } from "@/mocks/db/comunicaciones"
 import {
   bloquesDelDia,
@@ -325,7 +331,20 @@ export const asistenciaHandlers = [
     await delay(200)
     const tipo = new URL(request.url).searchParams.get("tipo")
     if (tipo === "CORRECCION_RESULTADO") return HttpResponse.json([...correccionesNotaPendientes])
-    return HttpResponse.json(listarSolicitudes(tipo))
+    if (tipo) return HttpResponse.json(listarSolicitudes(tipo))
+    return HttpResponse.json([
+      ...listarSolicitudes(null).map((s) => ({ ...s, puede_resolver: true })),
+      ...pendientesPlaneador(),
+    ])
+  }),
+
+  http.get("*/api/eval-col/aprobaciones/:id", async ({ params }) => {
+    await delay(200)
+    const solicitud = detalleSolicitudPlaneador(Number(params.id))
+    if (!solicitud) {
+      return HttpResponse.json({ status: "error", message: "La solicitud no existe." }, { status: 404 })
+    }
+    return HttpResponse.json({ rows: [{ solicitud }] })
   }),
 
   http.post("*/api/eval-col/aprobaciones/:accion", async ({ request, params }) => {
@@ -338,7 +357,10 @@ export const asistenciaHandlers = [
     const resueltas: number[] = []
     const fallidas: { id: number; codigo: string; error: string }[] = []
     for (const id of IDS) {
-      if (correccionesNotaPendientes.some((c) => c.pk_tsolicitud_aprobacion === id)) {
+      if (esSolicitudPlaneador(id)) {
+        if (resolverSolicitudPlaneador(id, aprobar, MOTIVO)) resueltas.push(id)
+        else fallidas.push({ id, codigo: "22023", error: "La solicitud ya fue resuelta." })
+      } else if (correccionesNotaPendientes.some((c) => c.pk_tsolicitud_aprobacion === id)) {
         resolverCorreccionesNota((c) => c.pk_tsolicitud_aprobacion === id)
         resueltas.push(id)
       } else if (resolverSolicitud(id, aprobar)) resueltas.push(id)

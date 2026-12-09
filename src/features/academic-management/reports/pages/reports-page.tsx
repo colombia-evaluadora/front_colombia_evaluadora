@@ -89,6 +89,7 @@ import {
   type DestinoPlanilla,
 } from "@/features/academic-management/reports/components/pending-changes-banners"
 import { PeriodoFilter } from "@/features/academic-management/reports/components/periodo-filter"
+import { SolicitudesAprobacionAviso } from "@/features/planeador/components/aprobaciones/solicitudes-aprobacion-aviso"
 import { getErrorMessage } from "@/lib/api-client"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
@@ -772,6 +773,8 @@ function ReportsPageContent() {
             />
           </div>
         </div>
+
+        <SolicitudesAprobacionAviso />
 
         <PendingChangesBanners
           planillasPendientes={planillasPendientes.data ?? []}
