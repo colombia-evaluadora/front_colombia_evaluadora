@@ -109,8 +109,12 @@ export type CalificacionEstudiante = Estudiante & {
   tieneAdaptacion?: boolean
   /** Instrumento adaptado del estudiante (JSONB), solo lectura. */
   adaptacionInstrumento?: unknown
+  /** Adaptaciones activas del estudiante en la actividad (REG.7). */
+  adaptaciones?: AdaptacionEstudiante[]
   homologada?: boolean
+  homologadaDetalle?: HomologadaDetalle | null
   pendienteNivelacion?: boolean
+  periodoNombre?: string | null
   /** Recuperación: nota previa al intento, en porcentaje. */
   notaOriginal?: number | null
   /** La nota de recuperación quedó topada por la Nota Máxima. */
@@ -120,6 +124,32 @@ export type CalificacionEstudiante = Estudiante & {
   /** Origen de un Refuerzo vigente: su resultado no se puede eliminar. */
   esOrigenRefuerzo?: boolean
   puedeEliminar?: boolean
+}
+
+/** Definitiva del periodo que el estudiante trae de otro grupo. */
+export interface HomologadaDetalle {
+  grupo: string | null
+  nota: number | null
+  periodo: string | null
+}
+
+export interface AdaptacionArchivo {
+  pkTarchivo: number
+  nombre: string | null
+  peso: number | null
+  fechaCarga: string | null
+}
+
+/** Una adaptación del estudiante con su versión modificada del instrumento (`adaptacion_detalle`). */
+export interface AdaptacionEstudiante {
+  pkAdaptacion: number
+  tipo: string | null
+  descripcion: string | null
+  usaVersionModificada: boolean
+  url: string | null
+  nombrePlantilla: string | null
+  ajustesPiar: { pkAjuste: number; ajuste: string }[]
+  archivos: AdaptacionArchivo[]
 }
 
 export type EstadoAprobacion = "SIN_ENVIAR" | "PENDIENTE" | "APROBADO" | "RECHAZADO"

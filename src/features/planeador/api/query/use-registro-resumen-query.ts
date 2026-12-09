@@ -22,6 +22,7 @@ export function toRegistroResumen(row: RegistroResumenRow): RegistroResumen {
     conResultado: row.con_resultado ?? 0,
     noCursando: row.no_cursando ?? 0,
     pendientesAprobacion: row.pendientes_aprobacion ?? 0,
+    tieneEspacio: row.tiene_espacio === true,
   }
 }
 

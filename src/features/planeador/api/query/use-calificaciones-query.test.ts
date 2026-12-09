@@ -99,6 +99,7 @@ describe("toRegistroResumen", () => {
         con_resultado: 3,
         no_cursando: 1,
         pendientes_aprobacion: null,
+        tiene_espacio: true,
       }),
     ).toEqual({
       registrados: 3,
@@ -115,6 +116,7 @@ describe("toRegistroResumen", () => {
       conResultado: 3,
       noCursando: 1,
       pendientesAprobacion: 0,
+      tieneEspacio: true,
     })
   })
 })

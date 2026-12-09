@@ -16,6 +16,27 @@ export interface RegistroResumen {
   conResultado: number
   noCursando: number
   pendientesAprobacion: number
+  /** La actividad tiene chat o foro: habilita «Ver participaciones». */
+  tieneEspacio: boolean
+}
+
+/** Mensaje de chat o foro del estudiante (`GET .../estudiantes/:ID/participaciones`). */
+export interface ParticipacionRow {
+  pk_tmensaje: number
+  origen: "CHAT" | "FORO"
+  tema: string | null
+  contenido: string | null
+  oculto: boolean
+  creado_en: string
+}
+
+export interface Participacion {
+  id: number
+  origen: "CHAT" | "FORO"
+  tema: string | null
+  contenido: string | null
+  oculto: boolean
+  creadoEn: string
 }
 
 export interface RegistroResumenRow {
@@ -33,6 +54,7 @@ export interface RegistroResumenRow {
   con_resultado: number | null
   no_cursando: number | null
   pendientes_aprobacion: number | null
+  tiene_espacio: boolean | null
 }
 
 /** Una corrección en periodo No calificable no borra: abre solicitud (`pendienteAprobacion`). */

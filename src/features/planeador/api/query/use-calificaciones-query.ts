@@ -4,7 +4,10 @@ import { evalCol } from "@/lib/eval-col-client"
 import { env } from "@/config/env"
 
 import type {
+  AdaptacionArchivo,
+  AdaptacionEstudiante,
   CalificacionEstudiante,
+  HomologadaDetalle,
   EstadoAprobacion,
   EstadoAsistencia,
   EstadoResultado,
@@ -81,6 +84,34 @@ export interface CalificacionRow {
   motivo_rechazo?: string | null
   es_origen_refuerzo?: boolean | null
   puede_eliminar?: boolean | null
+  homologada_detalle?: HomologadaDetalle | null
+  periodo_nombre?: string | null
+  adaptacion_detalle?: AdaptacionRow[] | null
+}
+
+interface AdaptacionRow {
+  pkAdaptacion: number
+  tipo?: string | null
+  descripcion?: string | null
+  usaVersionModificada?: boolean | "S" | "N" | null
+  url?: string | null
+  nombrePlantilla?: string | null
+  ajustesPiar?: { pkAjuste: number; ajuste: string }[] | null
+  archivos?: AdaptacionArchivo[] | null
+}
+
+function toAdaptaciones(detalle: AdaptacionRow[] | null | undefined): AdaptacionEstudiante[] {
+  if (!Array.isArray(detalle)) return []
+  return detalle.map((a) => ({
+    pkAdaptacion: a.pkAdaptacion,
+    tipo: a.tipo ?? null,
+    descripcion: a.descripcion ?? null,
+    usaVersionModificada: a.usaVersionModificada === true || a.usaVersionModificada === "S",
+    url: a.url ?? null,
+    nombrePlantilla: a.nombrePlantilla ?? null,
+    ajustesPiar: a.ajustesPiar ?? [],
+    archivos: a.archivos ?? [],
+  }))
 }
 
 const ESTADOS_APROBACION: readonly EstadoAprobacion[] = ["SIN_ENVIAR", "PENDIENTE", "APROBADO", "RECHAZADO"]
@@ -163,8 +194,11 @@ export function toCalificacionEstudiante(row: CalificacionRow): CalificacionEstu
     registrado: row.registrado === true,
     tieneAdaptacion: row.tiene_adaptacion === true,
     adaptacionInstrumento: row.adaptacion_instrumento ?? null,
+    adaptaciones: toAdaptaciones(row.adaptacion_detalle),
     homologada: row.homologada === true,
+    homologadaDetalle: row.homologada_detalle ?? null,
     pendienteNivelacion: row.pendiente_nivelacion === true,
+    periodoNombre: row.periodo_nombre ?? null,
     notaOriginal: row.nota_original ?? null,
     topeRecuperacion: row.tope_recuperacion === true,
     estadoAprobacion: toEstadoAprobacion(row.estado_aprobacion),
