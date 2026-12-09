@@ -188,7 +188,22 @@ export interface Padron {
   regla: string
   corte: string
   aprobadoEn: string | null
-  personas: { usuario: number; nombre: string; vinculo: string; condicion: string; motivo: string | null }[]
+  personas: PersonaPadron[]
+}
+
+/**
+ * Una fila por persona (Regla 1). `motivo` no nulo = excepción (inclusión o exclusión); en ese caso
+ * `responsable`, `fecha` y `soporte` (pk_tarchivo) salen del evento que la registró (M.4.PAD.1).
+ */
+export interface PersonaPadron {
+  usuario: number
+  nombre: string
+  vinculo: string
+  condicion: string
+  motivo: string | null
+  responsable?: string | null
+  fecha?: string | null
+  soporte?: number | null
 }
 
 export interface ActaContenido {
@@ -374,6 +389,19 @@ export function useSuspenderEleccion() {
   return useMutation({
     mutationFn: ({ eleccion, motivo, soporte }: { eleccion: number; motivo: string; soporte: File }) =>
       postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/suspender`, { MOTIVO: motivo }, { SOPORTE: soporte }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/**
+ * M.4.PAD.2 / PAD.3: incluir o excluir a una persona del padrón preliminar con motivo y soporte obligatorio,
+ * por file-service (reenvía `SOPORTE = pk_tarchivo`). Responsable y fecha los fija el servidor.
+ */
+export function useExcepcionPadron() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, usuario, accion, motivo, soporte }: { eleccion: number; usuario: number; accion: "INCLUIR" | "EXCLUIR"; motivo: string; soporte: File }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/padron/excepcion`, { USUARIO: usuario, ACCION: accion, MOTIVO: motivo }, { SOPORTE: soporte }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
   })
 }
