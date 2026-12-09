@@ -75,7 +75,8 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
       onError: (error, vars) => {
         setCorreccion(null)
         setBorradores((prev) => {
-          const { [vars.pkTactividadEstudiante]: _descartado, ...resto } = prev
+          const resto = { ...prev }
+          delete resto[vars.pkTactividadEstudiante]
           return resto
         })
         notify(getErrorMessage(error), { variant: "error" })
@@ -337,7 +338,8 @@ function Planilla({ actividad, estudiantes, periodoCerrado, esRecuperacion, onEl
         onCancelar={() => {
           if (correccion?.tipo === "nota") {
             setBorradores((prev) => {
-              const { [correccion.estudianteId]: _descartado, ...resto } = prev
+              const resto = { ...prev }
+              delete resto[correccion.estudianteId]
               return resto
             })
           }

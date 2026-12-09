@@ -128,15 +128,15 @@ export function ObservacionEstudianteSheet({
     }
   }
   const [confirmarSalida, setConfirmarSalida] = useState(false)
-  const textoGuardadoRef = useRef("")
+  const [textoGuardado, setTextoGuardado] = useState("")
   const [enlace, setEnlace] = useState("")
   const enlaceGuardadoRef = useRef("")
   const momentoGuardadoRef = useRef("")
 
   useEffect(() => {
     if (estudiante) {
-      textoGuardadoRef.current = estudiante.observacion ?? ""
-      setTexto(textoGuardadoRef.current)
+      setTextoGuardado(estudiante.observacion ?? "")
+      setTexto(estudiante.observacion ?? "")
       enlaceGuardadoRef.current = estudiante.enlace ?? ""
       setEnlace(enlaceGuardadoRef.current)
       setMomento("")
@@ -170,7 +170,7 @@ export function ObservacionEstudianteSheet({
     (Boolean(texto.trim()) || tieneArchivos || tieneEnlace) && !enlaceInvalido && !sinAsistencia && !guardando
 
   function handleOpenChange(open: boolean) {
-    if (!open && (texto !== textoGuardadoRef.current || enlace !== enlaceGuardadoRef.current || momento !== momentoGuardadoRef.current)) {
+    if (!open && (texto !== textoGuardado || enlace !== enlaceGuardadoRef.current || momento !== momentoGuardadoRef.current)) {
       setConfirmarSalida(true)
       return
     }
@@ -224,11 +224,11 @@ export function ObservacionEstudianteSheet({
                   variant="outline"
                   color="neutral"
                   size="sm"
-                  disabled={!estudiante?.observacion?.trim() || texto !== textoGuardadoRef.current}
+                  disabled={!estudiante?.observacion?.trim() || texto !== textoGuardado}
                   title={
                     !estudiante?.observacion?.trim()
                       ? "Guarda la observación para poder duplicarla."
-                      : texto !== textoGuardadoRef.current
+                      : texto !== textoGuardado
                         ? "Guarda los cambios para duplicar el texto guardado."
                         : undefined
                   }
@@ -359,7 +359,7 @@ export function ObservacionEstudianteSheet({
             disabled={!puedeGuardar}
             onClick={() => {
               if (!estudiante) return
-              textoGuardadoRef.current = texto
+              setTextoGuardado(texto)
               const enlaceCambio = enlaceLimpio !== enlaceGuardadoRef.current
               enlaceGuardadoRef.current = enlaceLimpio
               setEnlace(enlaceLimpio)
