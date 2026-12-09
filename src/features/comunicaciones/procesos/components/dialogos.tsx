@@ -1,3 +1,4 @@
+import { DialogoDecisionIniciada } from "@/features/comunicaciones/procesos/components/dialogo-decision-iniciada"
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
@@ -477,7 +478,10 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
           onPublicar={(nueva) => enviarProceso(version.valores, nueva)}
         />
       )}
-      {proceso && eleccion && (
+      {proceso && eleccion && eleccion !== "nueva" && eleccionesEnDecision([eleccion]).length > 0 && (
+        <DialogoDecisionIniciada nombre={eleccion.nombre} onCerrar={() => setEleccion(null)} />
+      )}
+      {proceso && eleccion && (eleccion === "nueva" || eleccionesEnDecision([eleccion]).length === 0) && (
         <DialogoEleccion
           proceso={proceso}
           eleccion={eleccion === "nueva" ? undefined : eleccion}
@@ -613,7 +617,7 @@ function EleccionesDelProceso({ proceso, onAgregar, onModificar, onEliminar, onV
                   {actionsSpacerCell}
                   <TableCell className={ACTIONS_CELL_CLASS}>
                     <div className={cn(actionsOverlayClass(), "pointer-coarse:opacity-100")}>
-                      <AccionFila label="Modificar" disabled={!["PREPARACION", "POSTULACIONES"].includes(e.etapa)} onClick={() => onModificar(e)}>
+                      <AccionFila label="Modificar" disabled={e.condicion === "ANULADA" || e.etapa === "CERRADA"} onClick={() => onModificar(e)}>
                         <PencilIcon />
                       </AccionFila>
                       <AccionFila label="Eliminar" destructivo disabled={e.etapa !== "PREPARACION"} onClick={() => onEliminar(e)}>
