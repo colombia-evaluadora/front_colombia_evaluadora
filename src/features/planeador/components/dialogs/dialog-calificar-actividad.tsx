@@ -30,10 +30,8 @@ import {
   type CambioPendiente,
 } from "@/features/planeador/components/planilla/celda-nota-popover"
 import { usePrevisualizarNotaMutation } from "@/features/planeador/api/mutations/use-previsualizar-nota"
-import {
-  InstrumentoGradingFields,
-  instrumentoCompletitud,
-} from "@/features/planeador/components/planilla/instrumento-grading-fields"
+import { InstrumentoGradingFields } from "@/features/planeador/components/planilla/instrumento-grading-fields"
+import { instrumentoCompletitud } from "@/features/planeador/components/planilla/instrumento-grading"
 import type { NotaCriterio } from "@/features/planeador/api/types/calificacion"
 import type { InstrumentoCriterio } from "@/features/planeador/api/types/planilla"
 import { useStudyPlanSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
