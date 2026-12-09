@@ -56,7 +56,9 @@ export function cuerpoDesdeEleccion(e: EleccionProceso) {
 }
 
 export type CuerpoEleccion = ReturnType<typeof cuerpoDesdeEleccion> & {
-  CRITERIOS_VALORACION?: { NOMBRE: string; PESO: number }[]
+  CRITERIOS_VALORACION?: { NOMBRE: string; PESO: number; DESCRIPTOR?: string | null; PUNTAJE_MAXIMO?: number | null }[]
+  /** M.4.COM.1: ids de los evaluadores autorizados (el resumen de cambios muestra cuántos). */
+  EVALUADORES?: number[]
 }
 
 /** `yyyy-MM-dd` → dd/MM/yyyy. */
@@ -133,7 +135,9 @@ export function compararEleccion(
   const fila = (dato: string, a: string, d: string) => agregar(cambios, `${dato} · ${eleccion}`, a, d)
   const jornada = (id: number | null | undefined) => (id == null ? VACIO : (jornadas.get(id) ?? `Jornada ${id}`))
   const criterios = (c: CuerpoEleccion["CRITERIOS_VALORACION"]) =>
-    c && c.length > 0 ? c.map((x) => `${x.NOMBRE} (${x.PESO} %)`).join(", ") : VACIO
+    c && c.length > 0
+      ? c.map((x) => `${x.NOMBRE} (${x.PESO} %${x.PUNTAJE_MAXIMO ? `, máx. ${x.PUNTAJE_MAXIMO}` : ""})`).join(", ")
+      : VACIO
 
   fila("Cargo, representación o cupo", texto(antes.NOMBRE), texto(despues.NOMBRE))
   fila("Titulares", texto(antes.TITULARES), texto(despues.TITULARES))
@@ -157,6 +161,13 @@ export function compararEleccion(
   fila("Días para reclamar", texto(antes.RECLAMACION_DIAS), texto(despues.RECLAMACION_DIAS))
   if (despues.CRITERIOS_VALORACION) {
     fila("Criterios de valoración", criterios(antes.CRITERIOS_VALORACION), criterios(despues.CRITERIOS_VALORACION))
+  }
+  if (despues.EVALUADORES) {
+    const ids = (v?: number[]) => (v && v.length > 0 ? [...v].sort((a, b) => a - b).join(",") : "")
+    if (ids(antes.EVALUADORES) !== ids(despues.EVALUADORES)) {
+      const n = (v?: number[]) => `${v?.length ?? 0} ${v?.length === 1 ? "evaluador" : "evaluadores"}`
+      fila("Evaluadores autorizados", `${n(antes.EVALUADORES)} (anterior)`, `${n(despues.EVALUADORES)} (nueva)`)
+    }
   }
   return cambios
 }
