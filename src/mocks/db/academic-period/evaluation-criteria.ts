@@ -39,7 +39,6 @@ export const DEFAULT_EVALUATION_CRITERIA: EvaluationCriteria = {
   roundingMode: id("MODO_REDONDEAR", "Hacia arriba"),
   recoveryMode: id("MODO_RECUPERACION", "Usar nota de recuperación"),
   recoveryPercentage: null,
-  periodCalculationElements: id("ELEMENTO_CALCULO_DEF", "Actividades"),
   subjectGradeCriteria: id("TIPO_CALCULO", "Promediado"),
   areaGradeCriteria: id("CRITERIO_AREA", "Cada asignatura tiene un porcentaje"),
   finalGradeCriteria: id("CRITERIO_FINAL_PERACA", "Equitativamente de acuerdo al número de períodos de evaluación"),
