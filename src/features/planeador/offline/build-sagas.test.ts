@@ -110,3 +110,55 @@ describe("huella de versión", () => {
     expect(fingerprintActividad({ ...a, nombre: "Otra" })).not.toBe(fingerprintActividad(a))
   })
 })
+
+describe("adaptaciones con Cuestionario en línea", () => {
+  const fila = (over: Record<string, unknown> = {}) => ({
+    tipo: "Tiempo",
+    especificacionTipo: "",
+    descripcion: "x",
+    versionModificada: "no" as const,
+    versionModificadaRef: "",
+    nombrePlantilla: "",
+    aplicaA: "A todo el grupo",
+    estudiantesIds: [],
+    archivos: [],
+    ...over,
+  })
+  const conCuestionario = { esEvaluativa: true, instrumento: "Cuestionario en línea" }
+  const delCuestionario = { cuestionario: { tipos: ["Tiempo adicional"] }, cuestionarioDivergente: true }
+  const pasos = (saga: { steps: { kind: string }[] }) => saga.steps.map((s) => s.kind.split(".").at(-1))
+
+  it("editar: la versión modificada viaja como «No» sin plantilla, y el formulario no se muta", async () => {
+    const base = actividad(conCuestionario)
+    const arrastrada = fila({ versionModificada: "archivo", nombrePlantilla: "Guía", archivos: [{ nombre: "a.pdf", fkTarchivo: 7 }], ...delCuestionario })
+    const values = { ...base, adaptaciones: [arrastrada] } as unknown as Actividad
+    const saga = await buildEditarActividadSaga(values, { actividad: base, unidades: [] })
+    const paso = saga.steps.find((s) => s.kind.endsWith("adaptaciones"))
+    expect(paso?.payload.adaptaciones).toEqual([expect.objectContaining({ versionModificada: "no", nombrePlantilla: "", archivos: [] })])
+    expect(JSON.stringify(paso?.payload.adaptaciones)).not.toContain("cuestionario")
+    expect(JSON.stringify((saga.steps[0].payload.data as { adaptaciones: unknown }).adaptaciones)).not.toContain("cuestionario")
+    expect(arrastrada.versionModificada).toBe("archivo")
+    expect(arrastrada.archivos).toHaveLength(1)
+  })
+
+  it("editar: si la fila solo cambia en el cuestionario no hay paso de adaptaciones", async () => {
+    const base = actividad({ ...conCuestionario, adaptaciones: [fila()] })
+    const values = { ...base, adaptaciones: [fila(delCuestionario)] } as unknown as Actividad
+    const saga = await buildEditarActividadSaga(values, { actividad: base, unidades: [] })
+    expect(pasos(saga)).not.toContain("adaptaciones")
+  })
+
+  it("editar: un cambio real de la fila sí lo agrega", async () => {
+    const base = actividad({ ...conCuestionario, adaptaciones: [fila()] })
+    const values = { ...base, adaptaciones: [fila({ descripcion: "otra", ...delCuestionario })] } as unknown as Actividad
+    expect(pasos(await buildEditarActividadSaga(values, { actividad: base, unidades: [] }))).toContain("adaptaciones")
+  })
+
+  it("crear: la adaptación sale sin lo del cuestionario", async () => {
+    const values = actividad({ ...conCuestionario, adaptaciones: [fila({ versionModificada: "enlace", versionModificadaRef: "https://x", ...delCuestionario })] as never })
+    const saga = await buildCrearActividadSaga(values)
+    const paso = saga.steps.find((s) => s.kind.endsWith("adaptaciones"))
+    expect(paso?.payload.adaptaciones).toEqual([expect.objectContaining({ versionModificada: "no", versionModificadaRef: "" })])
+    expect(JSON.stringify(paso?.payload.adaptaciones)).not.toContain("cuestionario")
+  })
+})

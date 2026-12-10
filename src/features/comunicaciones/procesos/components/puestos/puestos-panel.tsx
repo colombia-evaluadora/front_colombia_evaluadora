@@ -12,7 +12,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ControlPointIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { ControlPointIcon, EyeIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { useNavigate } from "@tanstack/react-router"
+import { paths } from "@/config/paths"
+import { useIncidenciasPuestoQuery, useMisPuestosQuery } from "@/features/comunicaciones/procesos/api/puesto-jornada"
+import type { TipoIncidencia } from "@/features/comunicaciones/procesos/api/puesto-jornada"
+import { fechaHoraLocal } from "@/features/comunicaciones/procesos/lib/puestos"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
@@ -33,6 +38,8 @@ const ETAPAS_EDITABLES = ["PREPARACION", "POSTULACIONES", "DECISION"]
 function columnas(acciones: {
   onEditar: ((p: PuestoVotacion) => void) | null
   onEliminar: ((p: PuestoVotacion) => void) | null
+  /** Puestos donde quien consulta es jurado: abre su vista de la jornada (M.4.PUE.3). */
+  onAtender: ((p: PuestoVotacion) => void) | null
 }): ColumnDef<PuestoVotacion>[] {
   return [
     {
@@ -79,13 +86,16 @@ function columnas(acciones: {
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: 2 * 48,
+      size: 3 * 48,
       cell: ({ row }) => {
         const p = row.original
         return (
           <AccionesFila
             etiqueta={`Acciones de ${p.nombre}`}
             acciones={[
+              ...(acciones.onAtender && p.estado !== "CERRADO"
+                ? [{ id: "atender", label: "Atender puesto", icon: <EyeIcon />, onSelect: () => acciones.onAtender!(p) }]
+                : []),
               ...(acciones.onEditar && p.estado !== "CERRADO"
                 ? [{ id: "editar", label: "Editar", icon: <PencilIcon />, onSelect: () => acciones.onEditar!(p) }]
                 : []),
@@ -145,8 +155,20 @@ function Contenido({ e }: { e: EleccionProceso }) {
   const pageIndex = Math.min(paginacion.pageIndex, pageCount - 1)
   const pagina = ordenados.slice(pageIndex * paginacion.pageSize, (pageIndex + 1) * paginacion.pageSize)
 
+  const misPuestos = useMisPuestosQuery()
+  const navigate = useNavigate()
+  const soyJurado = new Set((misPuestos.data ?? []).map((m) => m.id))
   const { table } = useDataTable({
-    columns: columnas({ onEditar: gestiona ? setDialogo : null, onEliminar: gestiona ? setBorrar : null }),
+    columns: columnas({
+      onEditar: gestiona ? setDialogo : null,
+      onEliminar: gestiona ? setBorrar : null,
+      onAtender: soyJurado.size
+        ? (p) => {
+            if (soyJurado.has(p.id)) void navigate({ to: paths.app.comunicacionesPuestoJornada.getHref(p.id) })
+            else notify("Solo los jurados del puesto atienden la jornada de votación.", { variant: "error" })
+          }
+        : null,
+    }),
     data: pagina,
     pageCount,
     getRowId: (p) => String(p.id),
@@ -229,6 +251,8 @@ function Contenido({ e }: { e: EleccionProceso }) {
         onPageSizeChange={paginacion.setPageSize}
       />
       {q.isError && <p className="text-sm text-red">{getErrorMessage(q.error)}</p>}
+      {datos?.puedeGestionar &&
+        puestos.filter((p) => p.estado !== "BORRADOR").map((p) => <IncidenciasPuesto key={p.id} puesto={p} />)}
       {dialogo && (
         <DialogoPuesto
           eleccion={e.id}
@@ -260,6 +284,38 @@ function Contenido({ e }: { e: EleccionProceso }) {
           </DialogContent>
         </Dialog>
       )}
+    </section>
+  )
+}
+
+const TIPO_INCIDENCIA: Record<TipoIncidencia, string> = {
+  NO_EN_PADRON: "No está en el padrón",
+  SIN_DOCUMENTO: "Sin documento o identidad dudosa",
+}
+
+/** Incidencias que registró el jurado del puesto; las tramita el Administrador del proceso. */
+function IncidenciasPuesto({ puesto }: { puesto: PuestoVotacion }) {
+  const q = useIncidenciasPuestoQuery(puesto.id, true)
+  const lista = q.data ?? []
+  if (!lista.length) return null
+  return (
+    <section aria-label={`Incidencias de ${puesto.nombre}`} className="flex flex-col gap-2 rounded-lg border p-4">
+      <h4 className="font-semibold">Incidencias · {puesto.nombre}</h4>
+      <ul className="flex flex-col gap-2 text-sm">
+        {lista.map((i) => {
+          const { fecha, hora } = fechaHoraLocal(i.creadaEn)
+          return (
+            <li key={i.id} className="flex flex-col gap-0.5 border-t pt-2 first:border-t-0 first:pt-0">
+              <span className="flex flex-wrap items-center gap-2">
+                <Badge variant="soft" color="warning">{TIPO_INCIDENCIA[i.tipo]}</Badge>
+                {i.documento && <span className="tabular-nums">Documento {i.documento}</span>}
+              </span>
+              <span>{i.texto}</span>
+              <span className="text-xs text-muted-foreground">{i.jurado} · {fecha} {hora}</span>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }

@@ -5,7 +5,7 @@ import type { FormActividad } from "@/features/planeador/components/forms/form-e
  * Tras un guardado fallido lleva la vista y el foco al primer campo inválido de este form.
  * Doble `requestAnimationFrame`: `submissionAttempts` se actualiza async y hay que esperar el re-render.
  */
-export function scrollToFirstInvalidField(formEl: HTMLFormElement) {
+export function scrollToFirstInvalidField(formEl: HTMLElement) {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       const invalido = formEl.querySelector<HTMLElement>('[data-invalid="true"], [aria-invalid="true"]')
@@ -58,7 +58,7 @@ export function formatDiaCorto(value: string): string {
  * pasa a ser la base del `isDirty` para no pedir confirmación al salir sin tocar nada.
  */
 export function precargarPredeterminado<
-  K extends "tipo" | "instrumento" | "unidadDuracionId" | "espacioInteraccionId" | "semana",
+  K extends "tipo" | "instrumento" | "unidadDuracionId" | "espacioInteraccionId" | "espacioInteraccionValor" | "semana",
 >(
   form: FormActividad,
   name: K,

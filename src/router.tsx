@@ -3237,6 +3237,33 @@ export const procesoDetalleRoute = createRoute({
   component: ProcesoDetallePage,
 })
 
+export const puestoJornadaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesPuestoJornada.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Procesos de postulación y elección", to: paths.app.comunicacionesProcesos.getHref() },
+      { label: "Puesto de votación", to: paths.app.comunicacionesPuestoJornada.getHref(params.id) },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/comunicaciones/procesos/pages/puesto-jornada-page"), "PuestoJornadaPage"),
+})
+
+// M.4.PUE.8: equipo de votación del puesto. Fuera de /app y del sitio público: sin sesión, sin menú y sin
+// la navegación del sitio (es un equipo en la mesa de votación).
+const puestoEquipoRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: paths.puestoEquipo.path,
+  head: () => ({
+    meta: [
+      { title: `Puesto de votación · ${APP_NAME}` },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: lazyRouteComponent(() => import("@/features/comunicaciones/procesos/pages/puesto-equipo-page"), "PuestoEquipoPage"),
+})
+
 const PendientesPage = lazyRouteComponent(() => import("@/features/offline/pages/pendientes-page"), "PendientesPage")
 
 // Cambios guardados sin conexión (Fase 2 offline). Fuera del menú del backend:
@@ -3360,6 +3387,7 @@ export const notificacionesPreferenciasRoute = createRoute({
 })
 
 const routeTree = rootRoute.addChildren([
+  puestoEquipoRoute,
   publicLayoutRoute.addChildren([
     homeRoute,
     verificarRoute,
@@ -3572,6 +3600,7 @@ const routeTree = rootRoute.addChildren([
     comunicadosTerritorialRoute,
     procesosRoute,
     procesoDetalleRoute,
+    puestoJornadaRoute,
     espaciosRoute,
     espacioDetalleRoute,
     notificacionesRoute,

@@ -316,11 +316,40 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
       { nombre: "Rúbrica", valor: "RUBRICA" },
       { nombre: "Lista de cotejo", valor: "LISTA_COTEJO" },
       { nombre: "Escala de valoración", valor: "ESCALA_VALORACION" },
+      { nombre: "Cuestionario en línea", valor: "CUESTIONARIO_EN_LINEA" },
       { nombre: "Otro (personalizado)", valor: "OTRO" },
     ].map(({ nombre, valor }, i) => ({
       pk_lista_valor: i + 1,
       nombre,
       valor,
+      accion: null,
+    })),
+  // Listas del cuestionario en línea (V553.3): `NOMBRE` y `VALOR` son el mismo texto.
+  TIPO_PREGUNTA: () =>
+    ["Selección única", "Verdadero o falso", "Selección múltiple", "Respuesta abierta", "Archivo"].map(
+      (nombre, i) => ({ pk_lista_valor: 7100 + i, nombre, valor: nombre, accion: null }),
+    ),
+  ORDEN_CUESTIONARIO: () =>
+    ["Fijo", "Aleatorio por intento"].map((nombre, i) => ({
+      pk_lista_valor: 7110 + i,
+      nombre,
+      valor: nombre,
+      accion: null,
+      predeterminado: i === 0,
+    })),
+  RETROALIMENTACION_CUESTIONARIO: () =>
+    ["Resultado y comentarios", "Resultado, comentarios y soluciones"].map((nombre, i) => ({
+      pk_lista_valor: 7120 + i,
+      nombre,
+      valor: nombre,
+      accion: null,
+      predeterminado: i === 0,
+    })),
+  ADAPTACION_CUESTIONARIO: () =>
+    ["Tiempo adicional", "Apertura o cierre particulares", "Versión alternativa de preguntas"].map((nombre, i) => ({
+      pk_lista_valor: 7130 + i,
+      nombre,
+      valor: nombre,
       accion: null,
     })),
   // Catálogo `ELEMENTO_CALCULO_DEF` real — resuelve un campo de Periodos

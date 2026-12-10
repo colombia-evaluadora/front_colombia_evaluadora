@@ -90,6 +90,7 @@ import { planeadorPlanillaHandlers } from "@/mocks/handlers/planeador/planilla"
 import { planillasAuxiliaresHandlers } from "@/mocks/handlers/planeador/planillas-auxiliares"
 import { planeadorValidacionCoordinadorHandlers } from "@/mocks/handlers/planeador/validacion-coordinador"
 import { planeadorEscalaPrecargaHandlers } from "@/mocks/handlers/planeador/escala-precarga"
+import { planeadorCuestionarioHandlers } from "@/mocks/handlers/planeador/cuestionario"
 import { asistenciaHandlers } from "@/mocks/handlers/asistencia/asistencia"
 import { geOpcionesHandlers, informesHandlers } from "@/mocks/handlers/informes"
 import { comunicacionesHilosAcudientesHandlers } from "@/mocks/handlers/comunicaciones-hilos-acudientes"
@@ -195,6 +196,7 @@ export const handlers = [
   ...enrollmentsHandlers,
   // Antes de `planeadorHandlers`: MSW usa el primer match.
   ...planeadorEscalaPrecargaHandlers,
+  ...planeadorCuestionarioHandlers,
   ...planeadorValidacionCoordinadorHandlers,
   ...planillasAuxiliaresHandlers,
   ...planeadorHandlers,

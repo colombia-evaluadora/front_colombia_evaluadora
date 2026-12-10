@@ -34,3 +34,37 @@ export function nombreAbreviado(nombre: string) {
 export function juradosAbreviados(jurados: { nombre: string }[]) {
   return jurados.map((j) => nombreAbreviado(j.nombre)).join(", ")
 }
+
+/** Curso del directorio (`"9 A"`) como en el prototipo (`"9°A"`). */
+export function cursoCorto(curso: string | null | undefined) {
+  const c = (curso ?? "").trim()
+  const m = /^(\d+)\s+(.+)$/.exec(c)
+  return m ? `${m[1]}°${m[2]}` : c
+}
+
+/** Documento numérico con puntos de miles (`"1002345678"` → `"1.002.345.678"`); con letras, tal cual. */
+export function documentoLegible(doc: string | null | undefined) {
+  const d = (doc ?? "").trim()
+  return /^\d{4,}$/.test(d) ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : d
+}
+
+/** Instante ISO → `{ fecha: "dd/MM/yyyy", hora: "h:mm a. m." }` en la hora local del navegador. */
+export function fechaHoraLocal(iso: string | null | undefined) {
+  if (!iso) return { fecha: "", hora: "" }
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return { fecha: "", hora: "" }
+  const dos = (n: number) => String(n).padStart(2, "0")
+  return {
+    fecha: `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`,
+    hora: hora12(`${dos(d.getHours())}:${dos(d.getMinutes())}`),
+  }
+}
+
+/**
+ * Código de activación tal como se escribe en el equipo: mayúsculas, sin espacios y con el guion después
+ * del cuarto carácter (`"k7m49qtr"` → `"K7M4-9QTR"`). Hasta 8 caracteres útiles.
+ */
+export function formatoCodigoEquipo(valor: string) {
+  const c = valor.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 8)
+  return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c
+}
