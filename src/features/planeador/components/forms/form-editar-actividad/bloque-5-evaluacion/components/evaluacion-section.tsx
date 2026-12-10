@@ -24,6 +24,8 @@ import { useCamposEvaluacionEfectivos } from "@/features/planeador/components/fo
 import { precargarPredeterminado } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/helpers"
 import { AvisoCerrable } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/aviso-cerrable"
 import { usePredeterminadoQuery } from "@/features/establishment/academic-period/api/query/fetch-select-category"
+import { CuestionarioSection } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/components/cuestionario-section"
+import { NOMBRE_INSTRUMENTO_CUESTIONARIO } from "@/features/planeador/lib/cuestionario-validaciones"
 import { ListaCotejoSection } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/components/lista-cotejo-section"
 import {
   EscalaValoracionSection,
@@ -50,9 +52,12 @@ export function EvaluacionSection({
   precargar = false,
   tipoEvaluacion,
   disabled,
+  actividadId,
   instrumentoErrorServidor = false,
   onInstrumentoChange,
 }: {
+  /** `undefined` en el alta (el cuestionario se habilita tras guardar la actividad). */
+  actividadId?: number
   /** El backend rechazó el instrumento al guardar: se marca el select hasta que se cambie. */
   instrumentoErrorServidor?: boolean
   onInstrumentoChange?: () => void
@@ -328,6 +333,7 @@ export function EvaluacionSection({
         tipoEvaluacion={tipoEvaluacion}
         camposEfectivos={camposEfectivos}
         disabled={disabled}
+        actividadId={actividadId}
       />
     </div>
   )
@@ -342,11 +348,13 @@ function InstrumentoEvaluacionSection({
   tipoEvaluacion,
   camposEfectivos,
   disabled,
+  actividadId,
 }: {
   form: FormActividad
   tipoEvaluacion: string | null
   camposEfectivos: ReturnType<typeof useCamposEvaluacionEfectivos>["camposEfectivos"]
   disabled: boolean
+  actividadId: number | undefined
 }) {
   return (
     <form.Subscribe selector={(state) => state.values.instrumento}>
@@ -354,6 +362,8 @@ function InstrumentoEvaluacionSection({
         // Sin instrumento elegido no hay nada que definir.
         !instrumento ? null : instrumento === "Lista de cotejo" ? (
           <ListaCotejoSection form={form} disabled={disabled} />
+        ) : instrumento === NOMBRE_INSTRUMENTO_CUESTIONARIO ? (
+          <CuestionarioSection form={form} disabled={disabled} actividadId={actividadId} />
         ) : instrumento === "Escala de valoración" ? (
           <EscalaValoracionSection
             form={form}

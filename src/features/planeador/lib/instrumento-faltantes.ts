@@ -6,6 +6,7 @@ import type {
   Nivel,
   Rubrica,
 } from "@/features/planeador/api/types/actividad"
+import { faltantesCuestionario, NOMBRE_INSTRUMENTO_CUESTIONARIO } from "@/features/planeador/lib/cuestionario-validaciones"
 
 /**
  * Qué le falta a la definición del instrumento de evaluación (Bloque 5) para
@@ -193,6 +194,7 @@ function faltantesPorMetodo(metodo: string, actividad: Actividad): string[] {
  */
 export function faltantesInstrumento(actividad: Actividad): string[] {
   if (!actividad.esEvaluativa || !actividad.instrumento) return []
+  if (actividad.instrumento === NOMBRE_INSTRUMENTO_CUESTIONARIO) return faltantesCuestionario(actividad.cuestionario)
   if (actividad.instrumento === "Lista de cotejo") return faltantesListaCotejo(actividad.listaCotejo)
   if (actividad.instrumento === "Escala de valoración") return faltantesEscala(actividad.escalaValoracion)
   if (actividad.instrumento === "Otro") {

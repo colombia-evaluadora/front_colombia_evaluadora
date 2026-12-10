@@ -12,6 +12,11 @@ import { tieneDefinicionInstrumento } from "@/features/planeador/api/mutations/u
 import type { UnidadInfoGeneral } from "@/features/planeador/api/mutations/update-unidad"
 import type { Actividad, Adaptacion, InstrumentoPermitido, Recurso } from "@/features/planeador/api/types/actividad"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
+import {
+  adaptacionParaPut,
+  esActividadConCuestionario,
+  sinCamposDelCuestionario,
+} from "@/features/planeador/lib/adaptacion-cuestionario"
 import { adaptacionesConEstudiantesDeLaActividad } from "@/features/planeador/lib/adaptacion-estudiantes"
 import { fingerprintActividad, fingerprintUnidad, versionCheckOf } from "@/features/planeador/offline/fingerprint"
 import { SAGA_KINDS } from "@/features/planeador/offline/saga-handlers"
@@ -86,7 +91,11 @@ export interface CrearActividadSaga extends SagaInput {
 export async function buildCrearActividadSaga(values: Actividad): Promise<CrearActividadSaga> {
   const sagaId = crypto.randomUUID()
   const tmpId = newTmpId()
-  const adaptacionesBase = values.adaptaciones.length > 0 ? adaptacionesConEstudiantesDeLaActividad(values) : []
+  const conCuestionario = esActividadConCuestionario(values)
+  const adaptacionesBase =
+    values.adaptaciones.length > 0
+      ? adaptacionesConEstudiantesDeLaActividad(values).map((a) => adaptacionParaPut(a, conCuestionario))
+      : []
   const { recursos, adaptaciones, filesMateriales, filesAdaptaciones } = await extraerArchivos(values.recursos, adaptacionesBase)
   const steps: SagaStepInput[] = [
     { kind: SAGA_KINDS.actividadCrear, label: SAGA_LABELS.crear, payload: { tmpId, actividad: { ...values, recursos, adaptaciones } } },
@@ -156,8 +165,10 @@ export async function buildEditarActividadSaga(
     !(values.esEvaluativa && unidades.find((u) => u.id === unidadNuevaId)?.metodoCalculo === "Ponderado")
 
   const recursosCambiaron = JSON.stringify(values.recursos) !== JSON.stringify(actividad.recursos)
-  const adaptacionesBase = adaptacionesConEstudiantesDeLaActividad(values)
-  const adaptacionesCambiaron = JSON.stringify(adaptacionesBase) !== JSON.stringify(actividad.adaptaciones)
+  const conCuestionario = esActividadConCuestionario(values)
+  const adaptacionesBase = adaptacionesConEstudiantesDeLaActividad(values).map((a) => adaptacionParaPut(a, conCuestionario))
+  const adaptacionesCambiaron =
+    JSON.stringify(adaptacionesBase) !== JSON.stringify(actividad.adaptaciones.map(sinCamposDelCuestionario))
   const { recursos, adaptaciones, filesMateriales, filesAdaptaciones } = await extraerArchivos(
     recursosCambiaron ? values.recursos : [],
     adaptacionesCambiaron ? adaptacionesBase : [],
@@ -168,7 +179,7 @@ export async function buildEditarActividadSaga(
       data: {
         ...values,
         recursos: recursosCambiaron ? recursos : values.recursos,
-        adaptaciones: adaptacionesCambiaron ? adaptaciones : values.adaptaciones,
+        adaptaciones: adaptacionesCambiaron ? adaptaciones : adaptacionesBase,
       },
       unidadAnteriorId,
       omitirPonderacion,

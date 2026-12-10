@@ -440,6 +440,10 @@ function toActividadDetalle(
     matriculasConRegistroAplicacion: (row.estudiantes ?? [])
       .filter((e) => e.tieneRegistroAplicacion)
       .map((e) => ({ matriculaId: e.pkTmatricula, nombre: e.estudiante ?? "El estudiante" })),
+    estudiantesAsignados: (row.estudiantes ?? []).map((e) => ({
+      matriculaId: e.pkTmatricula,
+      pkTactividadEstudiante: e.pkTactividadEstudiante,
+    })),
     asignarTodoElGrupo: false,
     camposDisponibles: toCamposDisponibles(row.campos_disponibles),
     // `es_propia` no se mapea a propósito: la solo lectura la decide `usePlaneadorSoloLectura`.

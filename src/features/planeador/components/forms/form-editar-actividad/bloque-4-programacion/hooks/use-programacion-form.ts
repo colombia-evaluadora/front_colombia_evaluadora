@@ -3,6 +3,7 @@ import { useSelector } from "@tanstack/react-form"
 
 import { useProgramacionActividadQuery } from "@/features/planeador/api/query/use-programacion-actividad-query"
 import { usePlaneadorPeriodosEvaluacionQuery } from "@/features/planeador/api/query/use-planeador-periodos-evaluacion-query"
+import { esActividadConCuestionario } from "@/features/planeador/lib/adaptacion-cuestionario"
 import { useRotulos } from "@/features/planeador/components/forms/form-editar-actividad/comun/hooks/use-rotulos-referente"
 import { formatDiaCorto, precargarPredeterminado } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/helpers"
 import { plural } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/rotulos-texto"
@@ -77,6 +78,13 @@ export function useProgramacionForm(form: FormActividad, disabled: boolean) {
   }, [disabled, espacioInteraccionId, espacioPorDefecto, form])
 
   const espacioElegido = listas?.espaciosInteraccion.find((e) => e.id === espacioInteraccionId)
+  const herramientasOpcionales = useSelector(form.store, (state) => esActividadConCuestionario(state.values))
+  const espacioValor = espacioElegido?.valor
+  const espacioValorForm = useSelector(form.store, (state) => state.values.espacioInteraccionValor)
+  useEffect(() => {
+    if (disabled || espacioValor == null || espacioValor === espacioValorForm) return
+    precargarPredeterminado(form, "espacioInteraccionValor", espacioValor)
+  }, [disabled, espacioValor, espacioValorForm, form])
   const unidadElegida = listas?.unidadesDuracion.find((u) => u.id === unidadDuracionId)
   const duracionMax = duracionMaxima(programacion?.duracionEstimada, unidadElegida?.valor)
 
@@ -98,6 +106,7 @@ export function useProgramacionForm(form: FormActividad, disabled: boolean) {
     semanaMin,
     semanaMax,
     espacioElegido,
+    herramientasOpcionales,
     duracionMax,
     espacioBloqueado,
   }

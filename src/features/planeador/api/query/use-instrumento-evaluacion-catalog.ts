@@ -4,13 +4,20 @@ import { selectCategoryQueryOptions, type SelectCategoryRow } from "@/features/e
 import { resolveCatalogId } from "@/features/establishment/academic-period/api/query/resolve-catalog-id"
 import type { InstrumentoPermitido } from "@/features/planeador/api/types/actividad"
 
+/** `VALOR` del instrumento; se compara por él, nunca por la etiqueta. */
+export const INSTRUMENTO_CUESTIONARIO_EN_LINEA = "CUESTIONARIO_EN_LINEA"
+
 // Se resuelve por `valor`: el back llama "Otro (personalizado)" al que el form compara como "Otro".
 export const INSTRUMENTO_EVALUACION_POR_CODIGO: Record<string, string> = {
   RUBRICA: "Rúbrica",
   LISTA_COTEJO: "Lista de cotejo",
   ESCALA_VALORACION: "Escala de valoración",
+  [INSTRUMENTO_CUESTIONARIO_EN_LINEA]: "Cuestionario en línea",
   OTRO: "Otro",
 }
+
+export const esInstrumentoCuestionario = (valor: string | null | undefined): boolean =>
+  valor === INSTRUMENTO_CUESTIONARIO_EN_LINEA
 
 function toInstrumentoEvaluacionCatalog(rows: SelectCategoryRow[]): string[] {
   return rows.map((row) => INSTRUMENTO_EVALUACION_POR_CODIGO[row.valor] ?? row.nombre)

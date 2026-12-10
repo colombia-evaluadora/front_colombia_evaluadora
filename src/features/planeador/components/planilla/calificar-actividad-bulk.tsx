@@ -22,7 +22,7 @@ import {
   criteriosDeEscala,
   escalaEsCualitativa,
 } from "@/features/planeador/components/planilla/instrumento-grading"
-import { bloqueoCalificar, type NotaCriterio } from "@/features/planeador/api/types/calificacion"
+import { bloqueoCalificar, MOTIVO_NOTA_POR_CUESTIONARIO, type NotaCriterio } from "@/features/planeador/api/types/calificacion"
 import type { InstrumentoActividad } from "@/features/planeador/api/types/planilla"
 import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
 import { DialogSolicitudEnviada } from "@/features/planeador/components/planilla/dialogs-solicitud-periodo-cerrado"
@@ -159,6 +159,7 @@ export function CalificarActividadBulk({
     }
     return porMatricula
   })()
+  const soloCuestionario = (calificaciones?.length ?? 0) > 0 && calificaciones?.every((c) => c.notaPorCuestionario === true)
   const motivoBloqueo = (e: FilaEstudiante) =>
     e.matriculaId != null ? bloqueos.get(e.matriculaId) : undefined
   const bloqueados = new Set(estudiantes.filter((e) => motivoBloqueo(e)).map((e) => e.id))
@@ -272,14 +273,18 @@ export function CalificarActividadBulk({
         </div>
       </div>
 
-      <InstrumentoGradingFields
-        actividadId={actividadId}
-        value={nota}
-        onChange={(next) => {
-          setDirty(true)
-          setNota(next)
-        }}
-      />
+      {soloCuestionario ? (
+        <p className="border-input text-muted-foreground rounded-md border px-4 py-3 text-sm">{MOTIVO_NOTA_POR_CUESTIONARIO}</p>
+      ) : (
+        <InstrumentoGradingFields
+          actividadId={actividadId}
+          value={nota}
+          onChange={(next) => {
+            setDirty(true)
+            setNota(next)
+          }}
+        />
+      )}
 
       {escalaSinBulk && (
         <p className="text-muted-foreground text-xs">

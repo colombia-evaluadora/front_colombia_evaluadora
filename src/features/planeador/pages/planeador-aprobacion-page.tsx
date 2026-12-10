@@ -13,6 +13,14 @@ import { AprobacionCabecera } from "@/features/planeador/components/aprobaciones
 import { DescripcionRechazo } from "@/features/planeador/components/aprobaciones/descripcion-rechazo"
 import { DialogAprobarNotas } from "@/features/planeador/components/aprobaciones/dialog-aprobar-notas"
 import { DialogRechazarSolicitud } from "@/features/planeador/components/aprobaciones/dialog-rechazar-solicitud"
+import { TablaCuestionario, TablaDecisionCuestionario } from "@/features/planeador/components/aprobaciones/tabla-cuestionario"
+import {
+  contextoCuestionario,
+  placeholderRechazoCuestionario,
+  textoAprobarCuestionario,
+  textoRechazarCuestionario,
+  tituloDecisionCuestionario,
+} from "@/features/planeador/lib/aprobacion-cuestionario"
 import { TablaCorreccionObservacion } from "@/features/planeador/components/aprobaciones/tabla-correccion-observacion"
 import { TablaCorreccionResultado } from "@/features/planeador/components/aprobaciones/tabla-correccion-resultado"
 import { TablaNotasDecision } from "@/features/planeador/components/aprobaciones/tabla-notas-decision"
@@ -34,9 +42,10 @@ export function PlaneadorAprobacionPage() {
 
 function AprobacionContent() {
   const revision = useSolicitudRevision()
-  const decision = useResolverSolicitud(revision.porResolver)
-  const { solicitud, recuperacion, esRefuerzo, porResolver, puedeResolver } = revision
+  const decision = useResolverSolicitud(revision.porResolver, revision.cuestionario)
+  const { solicitud, recuperacion, cuestionario, porLote, esRefuerzo, porResolver, puedeResolver } = revision
   const { rechazo, ocupado, tooltip, pendiente } = decision
+  const rechazados = rechazo?.modo === "fila" ? [rechazo.solicitud] : porResolver
 
   if (revision.noEncontrada) return <NotFoundPage />
 
@@ -49,12 +58,12 @@ function AprobacionContent() {
           action={
             revision.puedeDecidir ? (
               <Acciones
-                recuperacion={recuperacion}
+                recuperacion={porLote}
                 ocupado={ocupado}
                 pendiente={pendiente}
                 tooltip={tooltip}
-                onRechazar={() => decision.abrirRechazo({ modo: recuperacion ? "todo" : "correccion" })}
-                onAprobar={() => (recuperacion ? decision.abrirAprobarTodo() : void decision.aprobarCorreccion())}
+                onRechazar={() => decision.abrirRechazo({ modo: porLote ? "todo" : "correccion" })}
+                onAprobar={() => (porLote ? decision.abrirAprobarTodo() : void decision.aprobarCorreccion())}
               />
             ) : undefined
           }
@@ -77,8 +86,12 @@ function AprobacionContent() {
           <p className="text-sm text-red">{getErrorMessage(revision.error)}</p>
         ) : (
           <div className="flex flex-col gap-4">
-            <AprobacionCabecera solicitud={solicitud} tipo={tipoCabecera(solicitud.tipo, solicitud.tipoNombre)} esRecuperacion={recuperacion} />
-            {recuperacion ? (
+            <AprobacionCabecera
+              solicitud={solicitud}
+              tipo={cuestionario ? contextoCuestionario(solicitud) : tipoCabecera(solicitud.tipo, solicitud.tipoNombre)}
+              esRecuperacion={porLote}
+            />
+            {porLote ? (
               revision.textoModo && <AvisoInfo>{revision.textoModo}</AvisoInfo>
             ) : (
               <AvisoInfo>
@@ -86,7 +99,16 @@ function AprobacionContent() {
                 nuevo arriba y el anterior tachado debajo, y el motivo de la corrección.
               </AvisoInfo>
             )}
-            {recuperacion ? (
+            {cuestionario ? (
+              <TablaCuestionario
+                solicitudes={solicitud.solicitudes}
+                puedeDecidir={puedeResolver}
+                ocupado={ocupado}
+                tooltip={tooltip}
+                onAprobar={(s) => void decision.aprobarNota(s)}
+                onRechazar={(s) => decision.abrirRechazo({ modo: "fila", solicitud: s })}
+              />
+            ) : recuperacion ? (
               <TablaRecuperacion
                 solicitudes={solicitud.solicitudes}
                 esRefuerzo={esRefuerzo}
@@ -109,15 +131,31 @@ function AprobacionContent() {
           <DialogRechazarSolicitud
             open={rechazo !== null}
             onOpenChange={(open) => !open && decision.cerrarRechazo()}
-            titulo={tituloRechazo(rechazo, porResolver.length)}
-            descripcion={<DescripcionRechazo rechazo={rechazo} solicitud={solicitud} porResolver={porResolver} columnas={revision.columnas} />}
-            placeholder={placeholderRechazo(rechazo)}
-            textoBoton={rechazo?.modo === "todo" ? tituloDecisionNotas("rechazar", porResolver.length) : "Rechazar"}
-            conAlerta={rechazo?.modo === "todo"}
+            titulo={cuestionario ? tituloDecisionCuestionario("rechazar", rechazados.length) : tituloRechazo(rechazo, porResolver.length)}
+            descripcion={
+              cuestionario ? (
+                textoRechazarCuestionario(rechazados.length)
+              ) : (
+                <DescripcionRechazo rechazo={rechazo} solicitud={solicitud} porResolver={porResolver} columnas={revision.columnas} />
+              )
+            }
+            placeholder={cuestionario ? placeholderRechazoCuestionario(rechazados.length) : placeholderRechazo(rechazo)}
+            textoBoton={
+              cuestionario
+                ? tituloDecisionCuestionario("rechazar", rechazados.length)
+                : rechazo?.modo === "todo"
+                  ? tituloDecisionNotas("rechazar", porResolver.length)
+                  : "Rechazar"
+            }
+            conAlerta={cuestionario || rechazo?.modo === "todo"}
             pendiente={pendiente}
             onRechazar={(motivo) => void decision.rechazar(motivo)}
           >
-            {rechazo?.modo === "todo" && <TablaNotasDecision solicitudes={porResolver} esRefuerzo={esRefuerzo} />}
+            {cuestionario ? (
+              <TablaDecisionCuestionario solicitudes={rechazados} />
+            ) : (
+              rechazo?.modo === "todo" && <TablaNotasDecision solicitudes={porResolver} esRefuerzo={esRefuerzo} />
+            )}
           </DialogRechazarSolicitud>
           <DialogAprobarNotas
             open={decision.aprobandoTodo}
@@ -127,6 +165,9 @@ function AprobacionContent() {
             esRefuerzo={esRefuerzo}
             pendiente={pendiente}
             onAprobar={() => void decision.aprobarTodo()}
+            titulo={cuestionario ? tituloDecisionCuestionario("aprobar", porResolver.length) : undefined}
+            descripcion={cuestionario ? textoAprobarCuestionario(porResolver.length) : undefined}
+            tabla={cuestionario ? <TablaDecisionCuestionario solicitudes={porResolver} /> : undefined}
           />
         </>
       )}
