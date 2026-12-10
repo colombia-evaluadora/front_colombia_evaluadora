@@ -284,9 +284,15 @@ export interface Reclamacion {
   id: number
   reclamante: string
   motivo: string
-  estado: "EN_TRAMITE" | "ACEPTADA" | "RECHAZADA"
+  estado: "EN_TRAMITE" | "ACEPTADA" | "ACEPTADA_PARCIAL" | "RECHAZADA"
   respuesta: string | null
   afectaResultado: boolean
+  /** M.4.REC.4: efecto de la decisión; null en trámite o en reclamaciones resueltas antes. */
+  efecto?: EfectoReclamacion | null
+  /** RECLAMACION = adjuntos del reclamante; DECISION = soportes de quien resolvió. */
+  soportes?: { id: number; nombre: string | null; tipo: "RECLAMACION" | "DECISION" }[]
+  /** Versión que tendría el acta si la decisión corrige el cómputo. */
+  actaSiguiente?: number | null
   creadoEn: string
   /** Quien la resolvió o, en trámite, el Responsable de reclamaciones del proceso. */
   responsable?: string | null
@@ -296,14 +302,33 @@ export interface Reclamacion {
   puedeAsignarSustituto?: boolean
 }
 
+export type EfectoReclamacion = "SIN_EFECTO" | "CORRECCION_COMPUTO" | "REPETIR_VOTACION" | "ANULAR_ELECCION"
+export type EstadoDesignacion = "PENDIENTE" | "ACEPTO" | "RENUNCIO" | "REEMPLAZADA" | "VACANTE"
+export type TipoNovedad = "ACEPTACION" | "RENUNCIA" | "REEMPLAZO" | "VACANCIA"
+
+export interface NovedadDesignacion {
+  tipo: string
+  detalle: string | null
+  creadoEn: string
+  /** Fecha declarada (yyyy-MM-dd): aceptación, renuncia, vigencia del reemplazo o vacancia. */
+  fecha?: string | null
+  /** Nombre del suplente que asume (solo REEMPLAZO). */
+  suplente?: string | null
+  soporte?: { id: number; nombre: string | null } | null
+}
+
 export interface Designacion {
   id: number
   usuario: number
   nombre: string
   condicion: string
+  /** Cargo de la elección (p. ej. «Representante de los estudiantes»). */
+  cargo?: string | null
+  /** Estado calculado por el servidor (Regla 52); ausente en respuestas anteriores. */
+  estado?: EstadoDesignacion | null
   desde: string | null
   hasta: string | null
-  novedades: { tipo: string; detalle: string; creadoEn: string }[]
+  novedades: NovedadDesignacion[]
 }
 
 export const procesosKeys = {
@@ -373,6 +398,49 @@ export function useSeleccionMotivada() {
     }) => postMultipart(
         `/eval-col${BASE}/elecciones/${eleccion}/seleccion`,
         { PERSONAS_JSON: JSON.stringify(personas), MOTIVACION: motivacion },
+        { SOPORTE: soporte },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/**
+ * M.4.REC.4: resolver una reclamación con decisión, respuesta, efecto y soportes opcionales (hasta 5), por
+ * file-service (reenvía `SOPORTES` como pks de tarchivo).
+ */
+export function useResolverReclamacion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ reclamacion, decision, respuesta, efecto, soportes }: {
+      reclamacion: number
+      decision: "ACEPTADA" | "ACEPTADA_PARCIAL" | "RECHAZADA"
+      respuesta: string
+      efecto: EfectoReclamacion
+      soportes: File[]
+    }) => postMultipart(
+        `/eval-col${BASE}/reclamaciones/${reclamacion}/resolver`,
+        { DECISION: decision, RESPUESTA: respuesta, EFECTO: efecto },
+        { SOPORTES: soportes },
+      ),
+    // Reclamaciones, actas y designaciones cuelgan de `["procesos", ...]`.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/** M.4.REC.6–8: novedad de una designación (aceptación, renuncia, reemplazo o vacancia) con soporte por file-service. */
+export function useNovedadDesignacion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ designacion, tipo, fecha, detalle, suplente, soporte }: {
+      designacion: number
+      tipo: TipoNovedad
+      fecha: string
+      detalle: string | null
+      suplente: number | null
+      soporte: File | null
+    }) => postMultipart(
+        `/eval-col${BASE}/designaciones/${designacion}/novedad`,
+        { TIPO: tipo, FECHA: fecha, DETALLE: detalle || null, SUPLENTE: suplente },
         { SOPORTE: soporte },
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
