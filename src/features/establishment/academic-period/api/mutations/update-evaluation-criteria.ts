@@ -23,8 +23,6 @@ function toEvaluationCriteriaRequest(values: EvaluationCriteria) {
     GRADING_FORMAT: values.gradingFormat,
     GRADING_SCALE: values.gradingScale || null,
     SET_GRADING_SCALE: Boolean(values.gradingScale),
-    PERIOD_CALC_ELEMENTS: values.periodCalculationElements,
-    SUBJECT_GRADE_CRITERIA: values.subjectGradeCriteria,
     FINAL_GRADE_CRITERIA: values.finalGradeCriteria,
     AREA_GRADE_CRITERIA: values.areaGradeCriteria,
     STUDENT_WO_GRADES: values.studentWithoutGradesPerformance,

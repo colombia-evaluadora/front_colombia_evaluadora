@@ -14,13 +14,12 @@ import type { EvaluationCriteria } from "@/features/establishment/academic-perio
 // Sin handler la request salía al back real y el 401 del JWT de mock cerraba
 // la sesión.
 function toRow(academicPeriodId: number, criteria: EvaluationCriteria) {
-  const fk = (value: string) => (value ? Number(value) : null)
+  const fk = (value: string | undefined) => (value ? Number(value) : null)
   return {
     academic_period_id: academicPeriodId,
     grading_format: fk(criteria.gradingFormat),
     grading_format_name: evaluationCriteriaName(criteria.gradingFormat),
     grading_scale: criteria.gradingScale ? Number(criteria.gradingScale) : null,
-    period_calculation_elements: fk(criteria.periodCalculationElements),
     subject_grade_criteria: fk(criteria.subjectGradeCriteria),
     final_grade_criteria: fk(criteria.finalGradeCriteria),
     final_grade_criteria_value: evaluationCriteriaValue(criteria.finalGradeCriteria),
@@ -38,8 +37,6 @@ function toRow(academicPeriodId: number, criteria: EvaluationCriteria) {
 interface WriteBody {
   GRADING_FORMAT: string
   GRADING_SCALE: string | null
-  PERIOD_CALC_ELEMENTS: string
-  SUBJECT_GRADE_CRITERIA: string
   FINAL_GRADE_CRITERIA: string
   AREA_GRADE_CRITERIA: string
   STUDENT_WO_GRADES: string
@@ -91,10 +88,9 @@ export const evaluationCriteriaHandlers = [
       if (error) return HttpResponse.json({ status: "error", message: error }, { status: 409 })
       const weighted = evaluationCriteriaName(body.RECOVERY_MODE) === "Ponderar"
       evaluationCriteriaDb[academicPeriodId] = {
+        subjectGradeCriteria: evaluationCriteriaDb[academicPeriodId]?.subjectGradeCriteria,
         gradingFormat: body.GRADING_FORMAT,
         gradingScale: body.GRADING_SCALE ?? undefined,
-        periodCalculationElements: body.PERIOD_CALC_ELEMENTS,
-        subjectGradeCriteria: body.SUBJECT_GRADE_CRITERIA,
         finalGradeCriteria: body.FINAL_GRADE_CRITERIA,
         areaGradeCriteria: body.AREA_GRADE_CRITERIA,
         studentWithoutGradesPerformance: body.STUDENT_WO_GRADES,
