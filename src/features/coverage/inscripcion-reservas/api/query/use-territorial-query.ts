@@ -20,6 +20,7 @@ import type {
   SeguimientoEstablecimiento,
   SolicitudRetiro,
   RedistribucionDetalle,
+  TipoCupo,
   UbicadoSinGrupo,
 } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 
@@ -247,14 +248,15 @@ export function useRedistribucionQuery(params: RedistribucionParams = {}) {
   })
 }
 
-export function useOpcionesUbicacionQuery(inscripcionId: number | undefined) {
+/** Tabla del modal Ubicar: sedes y jornadas con cupo del tipo elegido para al menos `minimo` estudiantes (el lote). */
+export function useOpcionesUbicacionQuery(inscripcionId: number | undefined, tipoCupo: TipoCupo, minimo: number) {
   return useQuery({
-    queryKey: territorialKeys.opcionesUbicacion(inscripcionId ?? "none"),
+    queryKey: [...territorialKeys.opcionesUbicacion(inscripcionId ?? "none"), tipoCupo, minimo],
     enabled: Boolean(inscripcionId),
     queryFn: async () =>
       datos(
         await evalCol.getRow<{ datos: OpcionUbicacion[] }>(
-          `${TERRITORIAL_BASE}/redistribucion/${inscripcionId}/opciones`,
+          `${TERRITORIAL_BASE}/redistribucion/${inscripcionId}/opciones?TIPO_CUPO=${tipoCupo}&MINIMO=${minimo}`,
         ),
       ),
   })

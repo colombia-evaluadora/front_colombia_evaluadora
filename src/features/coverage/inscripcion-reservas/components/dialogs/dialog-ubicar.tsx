@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -40,33 +41,44 @@ import type {
 import { Aviso } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
 import { km, num } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 
+/** Sin la autorización de datos del acudiente solo se ubica con su confirmación (3.5): el interruptor queda en Sí. */
 function ConfirmacionAcudiente({
   valor,
   onChange,
+  bloqueada,
 }: {
   valor: boolean
   onChange: (v: boolean) => void
+  bloqueada: string | null
 }) {
   return (
-    <label className="flex w-fit cursor-pointer items-center gap-2">
-      <Switch
-        checked={valor}
-        onCheckedChange={onChange}
-        className="rounded-full [&_[data-slot=switch-thumb]]:rounded-full"
-      />
-      <span className="text-sm">Requiere confirmación del acudiente</span>
-    </label>
+    <MarcoOpciones
+      id="ubicar-confirmacion"
+      label="Requiere confirmación del acudiente"
+      required
+      descripcion={bloqueada ?? undefined}
+      className="w-fit"
+    >
+      <label className="flex cursor-pointer items-center gap-2">
+        <Switch
+          checked={valor}
+          onCheckedChange={onChange}
+          disabled={Boolean(bloqueada)}
+          aria-labelledby="ubicar-confirmacion-label"
+        />
+        <span>{valor ? "Sí" : "No"}</span>
+      </label>
+    </MarcoOpciones>
   )
 }
 
-/** Cupo libre de la opción para el tipo dado. */
-const cupoLibre = (o: OpcionUbicacion, t: TipoCupo) =>
-  t === "OFICIAL" ? o.cupoOficialLibre : (o.cupoContratadoLibre ?? 0)
+const nombreTipo = (t: TipoCupo) => (t === "OFICIAL" ? "oficial" : "contratado")
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 /**
  * Ubicar (3.10): elige sede y jornada con cupo, el tipo de cupo y si el acudiente
  * confirma. Con varios, todos son del mismo grado y modalidad y van a la misma
- * opción; solo se pueden elegir las que tienen cupo para todos.
+ * opción; el back solo lista las que tienen cupo del tipo elegido para todos.
  */
 export function UbicarDialog({
   inscripciones,
@@ -79,42 +91,49 @@ export function UbicarDialog({
 }) {
   const primera = inscripciones[0]
   const n = inscripciones.length
-  const { data: opciones = [], isPending } = useOpcionesUbicacionQuery(primera?.id)
   const ubicar = useUbicar()
   const [soloJornada, setSoloJornada] = useState(false)
   const [establecimiento, setEstablecimiento] = useState("")
   const [elegida, setElegida] = useState<number | null>(null)
   const [tipo, setTipo] = useState<TipoCupo>("OFICIAL")
-  const [confirmacion, setConfirmacion] = useState(true)
+  const [confirmacionElegida, setConfirmacion] = useState(true)
   // Carrera por el último cupo (3.5): la ventana queda abierta hasta Entendido, con la opción que se eligió.
   const [espera, setEspera] = useState<{ opcion: OpcionUbicacion; aspirantes: string[] } | null>(null)
+  const { data: opciones = [], isPending } = useOpcionesUbicacionQuery(primera?.id, tipo, Math.max(n, 1))
 
-  const alcanza = (o: OpcionUbicacion, t: TipoCupo) => cupoLibre(o, t) >= n
-  // Solo las filas con cupo del tipo elegido para todos los marcados.
-  const conCupo = (t: TipoCupo) => opciones.filter((o) => alcanza(o, t))
+  // Al cambiar el Tipo de cupo la tabla se recarga y se descarta la fila elegida (3.5).
   const cambiarTipo = (t: TipoCupo) => {
     setTipo(t)
-    if (!conCupo(t).some((o) => o.id === elegida)) setElegida(conCupo(t)[0]?.id ?? null)
+    setElegida(null)
   }
 
-  // Cada apertura empieza limpia; la primera opción con cupo (la más cercana) llega marcada.
+  // Cada apertura empieza limpia.
   const clave = inscripciones.map((r) => r.id).join(",")
   const [abiertaPara, setAbiertaPara] = useState("")
-  if (n && abiertaPara !== clave && opciones.length) {
+  if (n && abiertaPara !== clave) {
     setAbiertaPara(clave)
     setSoloJornada(false)
     setEstablecimiento("")
     setTipo("OFICIAL")
-    setElegida(conCupo("OFICIAL")[0]?.id ?? null)
+    setElegida(null)
     setConfirmacion(true)
   }
 
-  const visibles = conCupo(tipo).filter(
+  const sinAutorizacion = inscripciones.filter((r) => r.autorizaDatos === false).length
+  const bloqueada = !sinAutorizacion
+    ? null
+    : n === 1
+      ? "La inscripción no tiene la autorización de datos del acudiente: la ubicación requiere su confirmación."
+      : `${plural(sinAutorizacion, "estudiante marcado no tiene", "estudiantes marcados no tienen")} la autorización de datos del acudiente: la ubicación requiere la confirmación de cada uno.`
+  const confirmacion = sinAutorizacion > 0 || confirmacionElegida
+
+  const visibles = opciones.filter(
     (o) =>
       (!soloJornada || o.jornadaPedida) &&
       (!establecimiento || o.establecimiento === establecimiento),
   )
   const opcion = visibles.find((o) => o.id === elegida)
+  const horas = opcion?.horasConfirmacion ?? 24
   // Con varios: quiénes pidieron una jornada distinta de la elegida.
   const otraJornada =
     opcion && n > 1 ? inscripciones.filter((r) => r.jornada !== opcion.jornada) : []
@@ -138,6 +157,10 @@ export function UbicarDialog({
       />
     )
 
+  const vacio = opciones.length
+    ? "Ninguna sede con cupo cumple el filtro."
+    : `No hay Sedes con cupo ${nombreTipo(tipo)} en ${primera?.grado} · ${primera?.modalidad}${n > 1 ? ` para los ${n} estudiantes: marque menos estudiantes` : ""}.`
+
   return (
     <Dialog open={n > 0} onOpenChange={cerrar}>
       <DialogContent showCloseButton={false} className="sm:max-w-3xl">
@@ -153,24 +176,13 @@ export function UbicarDialog({
               : `Van todos a la misma sede y jornada; solo se listan las que tienen cupo para los ${n}.`}
           </DialogDescription>
         </DialogHeader>
-        {/* La nota queda a 16px de la casilla y de Tipo de cupo (-mb-2 resta al gap-6 del diálogo). */}
-        <div className="-mt-2 -mb-2 grid gap-4">
-          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-            <Checkbox checked={soloJornada} onCheckedChange={(v) => setSoloJornada(!!v)} />
-            Solo la jornada pedida
-          </label>
-          <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-medium whitespace-nowrap">
-              <span className="text-red">*</span> Tipo de cupo
-            </span>
+        <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+          <MarcoOpciones id="ubicar-tipo-cupo" label="Tipo de cupo" required className="w-fit">
             <RadioGroup
               value={tipo}
               onValueChange={(v) => cambiarTipo(v as TipoCupo)}
               className="flex gap-4"
-              aria-label="Tipo de cupo"
+              aria-labelledby="ubicar-tipo-cupo-label"
             >
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <RadioGroupItem value="OFICIAL" />
@@ -181,18 +193,24 @@ export function UbicarDialog({
                 Contratado
               </label>
             </RadioGroup>
-          </div>
-          <ConfirmacionAcudiente valor={confirmacion} onChange={setConfirmacion} />
+          </MarcoOpciones>
+          <ConfirmacionAcudiente valor={confirmacion} onChange={setConfirmacion} bloqueada={bloqueada} />
         </div>
-        <div className="w-64">
-          <MatriculaSelectField
-            id="ubicar-establecimiento"
-            label="Establecimiento"
-            placeholder="Todos"
-            value={establecimiento}
-            options={[...new Set(opciones.map((o) => o.establecimiento))]}
-            onChange={setEstablecimiento}
-          />
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <div className="w-64">
+            <MatriculaSelectField
+              id="ubicar-establecimiento"
+              label="Establecimiento"
+              placeholder="Todos"
+              value={establecimiento}
+              options={[...new Set(opciones.map((o) => o.establecimiento))]}
+              onChange={setEstablecimiento}
+            />
+          </div>
+          <label className="flex h-10 w-fit cursor-pointer items-center gap-2 text-sm">
+            <Checkbox checked={soloJornada} onCheckedChange={(v) => setSoloJornada(!!v)} />
+            Solo la jornada pedida
+          </label>
         </div>
         {isPending ? (
           <Skeleton className="h-48 w-full" />
@@ -210,8 +228,8 @@ export function UbicarDialog({
                   <TableHead>Establecimiento</TableHead>
                   <TableHead>Sede</TableHead>
                   <TableHead>Jornada</TableHead>
-                  <TableHead>Área infl.</TableHead>
-                  <TableHead className="text-center">km</TableHead>
+                  <TableHead className="whitespace-normal">Dentro del área de influencia</TableHead>
+                  <TableHead className="text-center">Distancia (km)</TableHead>
                   <TableHead className="text-center">Cupo libre</TableHead>
                 </TableRow>
               </TableHeader>
@@ -219,11 +237,7 @@ export function UbicarDialog({
                 {visibles.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="whitespace-normal py-8 text-center text-muted-foreground">
-                      {conCupo(tipo).length
-                        ? "Ninguna sede con cupo cumple el filtro."
-                        : n > 1
-                          ? `Ninguna sede tiene cupo ${tipo === "OFICIAL" ? "oficial" : "contratado"} libre para los ${n} estudiantes: marque menos estudiantes.`
-                          : `Ninguna sede tiene cupo ${tipo === "OFICIAL" ? "oficial" : "contratado"} libre.`}
+                      {vacio}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -259,7 +273,7 @@ export function UbicarDialog({
                           </Badge>
                         </TableCell>
                         <TableCell className={cn(num, "text-center")}>{km(o.distanciaKm)}</TableCell>
-                        <TableCell className={cn(num, "text-center")}>{cupoLibre(o, tipo)}</TableCell>
+                        <TableCell className={cn(num, "text-center")}>{o.cupoLibre}</TableCell>
                       </TableRow>
                     )
                   })
@@ -268,20 +282,23 @@ export function UbicarDialog({
             </Table>
           </RadioGroup>
         )}
-        {otraJornada.length > 0 ? (
-          // Con confirmación, el aviso de jornada ya dice el plazo: no se repite en azul.
+        {otraJornada.length > 0 && (
           <Aviso tono="warning">
             {otraJornada.length} de {n} estudiantes pidieron otra jornada.
-            {confirmacion && " Cada acudiente confirma por separado y tiene 24 horas."}
           </Aviso>
-        ) : (
-          confirmacion && (
-            <Aviso tono="info">
-              {n > 1 ? "Cada acudiente tiene" : "El acudiente tiene"} 24 horas para confirmar.
-            </Aviso>
-          )
         )}
-        <DialogFooter>
+        {n === 1 && opcion && !opcion.jornadaPedida && (
+          <Aviso tono="warning">
+            La jornada {opcion.jornada} es distinta de la pedida ({primera.jornada}).
+          </Aviso>
+        )}
+        {confirmacion && opcion && (
+          <Aviso tono="info">
+            {n > 1 ? "Cada acudiente tiene" : "El acudiente tiene"} {plural(horas, "hora", "horas")} para confirmar.
+          </Aviso>
+        )}
+        <DialogFooter className="items-center">
+          <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
           <Button variant="outline" color="neutral"
             disabled={ubicar.isPending}
             onClick={() => cerrar(false)}
@@ -305,8 +322,8 @@ export function UbicarDialog({
                     if (ubicados > 0 || !enListaEspera.length)
                       toast.success(
                       confirmacion
-                        ? `Ubicación propuesta a ${ubicados} ${ubicados === 1 ? "estudiante" : "estudiantes"}. ${ubicados === 1 ? "El acudiente tiene" : "Cada acudiente tiene"} 24 horas para confirmar.`
-                        : `${ubicados} ${ubicados === 1 ? "estudiante ubicado" : "estudiantes ubicados"}.`,
+                        ? `Ubicación propuesta a ${plural(ubicados, "estudiante", "estudiantes")}. ${ubicados === 1 ? "El acudiente tiene" : "Cada acudiente tiene"} ${plural(horas, "hora", "horas")} para confirmar.`
+                        : `${plural(ubicados, "estudiante ubicado", "estudiantes ubicados")}.`,
                     )
                     if (omitidos.length)
                       toast.warning(

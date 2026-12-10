@@ -484,9 +484,17 @@ const redistribucionDb: EnRedistribucion[] = (
   distanciaKm: km,
   sedeCercana: cercana,
   diasEnRedistribucion: dias,
+  // Los antiguos de redistribución llegan sin la autorización de datos (3.5).
+  autorizaDatos: i % 4 !== 1,
 }))
 
-const OPCIONES_UBICACION: Omit<OpcionUbicacion, "jornadaPedida">[] = [
+/** Sedes y jornadas del mock con su cupo libre por tipo; el endpoint responde solo el del tipo pedido, como el back. */
+type OpcionUbicacionMock = Omit<OpcionUbicacion, "jornadaPedida" | "cupoLibre" | "horasConfirmacion"> & {
+  cupoOficialLibre: number
+  cupoContratadoLibre: number | null
+}
+
+const OPCIONES_UBICACION: OpcionUbicacionMock[] = [
   {
     id: 1,
     establecimiento: "IE Central",
@@ -913,12 +921,22 @@ export const entidadTerritorialHandlers = [
       ],
     })
   }),
-  http.get(`${BASE}/redistribucion/:id/opciones`, async ({ params }) => {
+  http.get(`${BASE}/redistribucion/:id/opciones`, async ({ params, request }) => {
     await delay(200)
     const r = redistribucionDb.find((x) => x.id === Number(params.id))
     if (!r) return error(404, "La inscripción ya no está en redistribución.")
+    const url = new URL(request.url)
+    const contratado = url.searchParams.get("TIPO_CUPO") === "CONTRATADO"
+    const minimo = Math.max(Number(url.searchParams.get("MINIMO") ?? 1), 1)
     return conDatos(
-      OPCIONES_UBICACION.map((o) => ({ ...o, jornadaPedida: o.jornada === r.jornada })),
+      OPCIONES_UBICACION.map(({ cupoOficialLibre, cupoContratadoLibre, ...o }) => ({
+        ...o,
+        jornadaPedida: o.jornada === r.jornada,
+        cupoLibre: contratado ? (cupoContratadoLibre ?? 0) : cupoOficialLibre,
+        horasConfirmacion: 24,
+      }))
+        .filter((o) => o.cupoLibre >= minimo)
+        .sort((a, b) => Number(b.jornadaPedida) - Number(a.jornadaPedida)),
     )
   }),
 
