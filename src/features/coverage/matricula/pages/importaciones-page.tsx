@@ -95,7 +95,7 @@ export function ImportacionesPage() {
 }
 
 function ImportacionesContenido() {
-  const { esAdminTerritorial } = useRolImportacion()
+  const { esAdminTerritorial, puedeImportar } = useRolImportacion()
   const { data = [], isPending, isError, error, refetch } = useImportacionesQuery()
   const p = usePaginado(data)
   const { table } = useDataTable({
@@ -133,14 +133,17 @@ function ImportacionesContenido() {
             <ArrowLeftIcon data-icon="inline-start" />
             Volver
           </Button>
-          <TableScreenActions>
+        </TableScreenToolbar>
+      </TableScreenHeader>
+      <TableScreenBody>
+        {/* Las cargas van en el cuerpo para que el título se lea completo con cualquier rol (C.1.IMP.1). */}
+        {puedeImportar && (
+          <TableScreenActions className="flex-wrap justify-end">
             {esAdminTerritorial && cargar("simat", "Cargar matrícula contratada del SIMAT")}
             {cargar("barreras", "Importar estudiantes con barreras")}
             {cargar("matriculas", "Importar matrículas", true)}
           </TableScreenActions>
-        </TableScreenToolbar>
-      </TableScreenHeader>
-      <TableScreenBody>
+        )}
         <DataTable
           table={table}
           isPending={isPending}

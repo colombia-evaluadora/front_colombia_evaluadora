@@ -1,10 +1,10 @@
 "use no memo"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Link, useNavigate } from "@tanstack/react-router"
 
-import { DataTable } from "@/components/data-table"
+import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import {
   TableScreen,
   TableScreenActions,
@@ -37,7 +37,9 @@ import {
 } from "@/components/ui/file-upload"
 import {
   ArrowLeftIcon,
+  ArrowRightIcon,
   CheckIcon,
+  ClockCounterClockwiseIcon,
   FileDownloadOutlinedIcon,
   FileUploadOutlinedIcon,
   XIcon,
@@ -66,6 +68,8 @@ import {
   type Validacion,
 } from "@/features/coverage/matricula/api/importaciones"
 import { MatriculaSelectField } from "@/features/coverage/matricula/components/forms/form-create-matricula"
+import { SearchValidacionImportacion } from "@/features/coverage/matricula/components/search/search-validacion-importacion"
+import { filtrarValidacion, type FiltrosValidacion } from "@/features/coverage/matricula/lib/filtrar-validacion"
 import {
   Paginas,
   usePaginado,
@@ -87,10 +91,8 @@ const RESUMEN: Record<"PLATAFORMA" | "SIMAT", ResultadoFila[]> = {
   SIMAT: ["CONCUERDA", "DISCORDANTE", "SOLO_SIMAT", "CON_ERROR", "SOLO_PLATAFORMA"],
 }
 
-// .txt: el SIMAT descarga la matrícula como texto separado por «;».
-const ACCEPT = ".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain"
+const ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
 const MAX_MB = 20
-const kb = (b: number) => `${Math.max(1, Math.round(b / 1024)).toLocaleString("es-CO")} KB`
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`
 
 /** Asistente de una importación (C.1.IMP.2 a 6, 8 a 9a y 10 a 12). */
@@ -212,12 +214,6 @@ function PasoArchivo({ tipo, onValidado }: { tipo: TipoImportacion; onValidado: 
             La barrera se guarda en la matrícula del período: importe primero las matrículas.
           </p>
         )}
-        {tipo === "SIMAT" && (
-          <p className="text-sm text-muted-foreground">
-            Cargue el reporte de matrícula contratada que descarga del SIMAT. No crea ni modifica matrículas ni
-            reservas: guarda una foto con su fecha para la concordancia de registros.
-          </p>
-        )}
         <ErrorNoticeBanner error={validar.error} />
         <NoticeBanner
           notice={rechazo ? { id: 1, message: rechazo } : null}
@@ -238,7 +234,7 @@ function PasoArchivo({ tipo, onValidado }: { tipo: TipoImportacion; onValidado: 
         >
           {!archivo && (
             <FileUploadDropzone className="flex flex-col items-center gap-2 p-8 text-sm text-muted-foreground">
-              Arrastre aquí el archivo .xlsx, .csv o .txt
+              Arrastre aquí el archivo .xlsx o .csv
               <FileUploadTrigger render={<Button type="button" variant="outline" color="neutral" />}>
                 <FileUploadOutlinedIcon data-icon="inline-start" />
                 Seleccionar archivo
@@ -365,11 +361,13 @@ function TablaPaginada<T>({
   columns,
   getRowId,
   emptyMessage,
+  buscador,
 }: {
   filas: T[]
   columns: ColumnDef<T>[]
   getRowId: (r: T) => string
   emptyMessage: string
+  buscador?: ReactNode
 }) {
   const p = usePaginado(filas)
   const { table } = useDataTable({
@@ -381,6 +379,12 @@ function TablaPaginada<T>({
   })
   return (
     <>
+      {buscador && (
+        <div className="flex items-end justify-between gap-2">
+          {buscador}
+          <DataTableViewOptions table={table} />
+        </div>
+      )}
       <DataTable table={table} isPending={false} isError={false} onRetry={() => undefined} emptyMessage={emptyMessage} />
       <Paginas p={p} />
     </>
@@ -403,11 +407,11 @@ function PasoValidacion({
   onConfirmado: (r: ResultadoImportacion) => void
 }) {
   const confirmar = useConfirmarImportacion()
-  const [filtro, setFiltro] = useState<ResultadoFila | null>(null)
+  const [filtros, setFiltros] = useState<FiltrosValidacion>({ texto: "", resultado: "" })
   const errores = v.resumen.CON_ERROR ?? 0
   const simat = tipo === "SIMAT"
   const claves = RESUMEN[simat ? "SIMAT" : "PLATAFORMA"]
-  const filas = filtro ? v.filas.filter((f) => f.resultado === filtro) : v.filas
+  const filas = filtrarValidacion(v.filas, filtros)
   const veCondicion = tipo === "BARRERAS" && v.veSensible
   const totalArchivo = claves
     .filter((k) => k !== "SOLO_PLATAFORMA")
@@ -466,9 +470,6 @@ function PasoValidacion({
       )}
       <ErrorNoticeBanner error={confirmar.error} />
 
-      <p className="text-sm text-muted-foreground">
-        {v.archivo} · {kb(v.tamanoBytes)} · {plural(totalArchivo, "fila", "filas")}
-      </p>
       <Resumen
         items={claves.map((k) => ({
           label: RESULTADO_UI[k].label,
@@ -484,26 +485,22 @@ function PasoValidacion({
             : "No hay filas con error."}
       </p>
 
-      {v.veSensible && (
-        <ToggleGroup
-          value={filtro ? [filtro] : []}
-          onValueChange={(val) => setFiltro((val[0] as ResultadoFila) ?? null)}
-          multiple={false}
-          className="flex-wrap"
-        >
-          {claves.map((k) => (
-            <ToggleGroupItem key={k} value={k} size="sm">
-              {RESULTADO_UI[k].label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      )}
-      <TablePaginationProvider key={filtro ?? "todos"}>
+      {/* Sin `key` por filtro: remontaría el buscador y perdería el foco; usePaginado ajusta la página. */}
+      <TablePaginationProvider>
         <TablaPaginada
           filas={filas}
           columns={columnasValidacion(tipo, veCondicion)}
           getRowId={(r) => `${r.fila}-${r.documento}`}
-          emptyMessage="No hay filas con ese resultado."
+          emptyMessage="No hay filas con esa búsqueda."
+          buscador={
+            v.veSensible && (
+              <SearchValidacionImportacion
+                opciones={claves.map((k) => ({ value: k, label: RESULTADO_UI[k].label }))}
+                filtros={filtros}
+                onFiltros={setFiltros}
+              />
+            )
+          }
         />
       </TablePaginationProvider>
     </>
@@ -705,9 +702,11 @@ function PasoResultado({
             color="neutral"
             onClick={() => navigate({ to: paths.app.coberturaMatriculaImportaciones.getHref() })}
           >
+            <ClockCounterClockwiseIcon data-icon="inline-start" />
             Ver importaciones
           </Button>
           <Button onClick={() => navigate({ to: paths.app.coberturaMatricula.getHref() })}>
+            <ArrowRightIcon data-icon="inline-start" />
             Ir a Matrícula
           </Button>
         </TableScreenActions>
