@@ -111,6 +111,9 @@ export const comunicacionesProcesosHandlers = [
       puedeReclamar: e.etapa === "RECLAMACIONES",
       reclamacionHasta: e.reclamacionHasta ?? new Date(Date.now() + 3 * 86_400_000).toISOString(),
       curso: "9 A",
+      metodo: e.metodo,
+      yaVoto: e.canal ? false : null,
+      cerradaEn: e.etapa !== "DECISION" && e.canal ? e.votacionCierre : null,
     }
   })))),
   http.get(`${BASE}/cursos`, () => filas(["6 A", "6 B", "9 A"])),
@@ -318,6 +321,15 @@ export const comunicacionesProcesosHandlers = [
     const id = aplicarId(params)
     reclamaciones.set(id, [...(reclamaciones.get(id) ?? []), r])
     return filas([r])
+  }),
+  // M.4.VOT.2: participación agregada de vitrina (sin conteos por candidato).
+  http.get(`${BASE}/elecciones/:e/participacion`, ({ params }) => {
+    const e = eleccionDe(aplicarId(params))
+    if (!e) return noEncontrado()
+    const grados = [{ grado: "6", habilitados: 42, participaron: 30 }, { grado: "9", habilitados: 38, participaron: 21 }, { grado: "Otros grados", habilitados: 7, participaron: 4 }]
+    const habilitados = grados.reduce((a, g) => a + g.habilitados, 0)
+    const participaron = grados.reduce((a, g) => a + g.participaron, 0)
+    return filas([{ eleccion: e.id, nombre: e.nombre, etapa: e.etapa, condicion: e.condicion, habilitados, participaron, enLinea: participaron, enPuesto: null, grados }])
   }),
   // M.4.REC.2: en la vitrina todas las reclamaciones son del usuario.
   http.get(`${BASE}/mis-reclamaciones`, () => filas([...reclamaciones.entries()].flatMap(([e, rs]) => rs.map((r) => ({

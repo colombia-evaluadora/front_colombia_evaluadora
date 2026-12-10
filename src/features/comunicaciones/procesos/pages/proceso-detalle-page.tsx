@@ -1,3 +1,4 @@
+import { ParticipacionPanel } from "@/features/comunicaciones/procesos/components/participacion-panel"
 import { DialogoSeleccionMotivada } from "@/features/comunicaciones/procesos/components/dialogo-seleccion-motivada"
 import { DialogoDecisionIniciada } from "@/features/comunicaciones/procesos/components/dialogo-decision-iniciada"
 import { eleccionesEnDecision } from "@/features/comunicaciones/procesos/lib/comparar-version"
@@ -182,6 +183,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
           {(admin || mias("REVISOR")) && <TabsTrigger value="postulaciones">Postulaciones</TabsTrigger>}
           {e.metodo === "VOTACION" && (admin || mias("ESCRUTINIO")) && <TabsTrigger value="padron">Padrón</TabsTrigger>}
           {e.metodo === "VALORACION_COMITE" && (admin || mias("SELECTOR")) && <TabsTrigger value="valoracion">Valoración</TabsTrigger>}
+          {e.metodo === "VOTACION" && e.etapa === "DECISION" && e.condicion === "NORMAL" && e.canal && (admin || mias("ESCRUTINIO") || proceso.puedeAnular) && <TabsTrigger value="participacion">Participación</TabsTrigger>}
           <TabsTrigger value="resultados">Resultados y actas</TabsTrigger>
           <TabsTrigger value="reclamaciones">Reclamaciones y formalización</TabsTrigger>
         </TabsList>
@@ -189,6 +191,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
         <TabsContent value="postulaciones"><PostulacionesPanel proceso={proceso} e={e} revisor={mias("REVISOR")} admin={admin} /></TabsContent>
         <TabsContent value="padron"><PadronPanel e={e} admin={admin} /></TabsContent>
         <TabsContent value="valoracion"><ValoracionPanel proceso={proceso} e={e} /></TabsContent>
+        <TabsContent value="participacion"><ParticipacionPanel e={e} /></TabsContent>
         <TabsContent value="resultados">
           <Resultados
             e={e}
