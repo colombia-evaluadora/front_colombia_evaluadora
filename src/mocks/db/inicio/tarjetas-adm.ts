@@ -106,7 +106,7 @@ const INDICADORES_ESTABLECIMIENTO: TarjetaRow[] = [
       ["Estudiantes"],
       [[29], [14], [5]],
       "BARRAS",
-      "Estudiantes por profesional",
+      "Profesionales con mayor carga",
     ),
   }),
   tarjeta({
@@ -303,7 +303,15 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     ver: { ruta: "/app/gestion-estudiantil/convivencia", destino: "Convivencia", filtros: null },
     ampliar: true,
     cifras: [cant(21, "situaciones de convivencia en la semana 6")],
-    grafica: linea(SEMANAS, ["Situaciones"], [[14], [18], [12], [16], [19], [21]], "AREA"),
+    // Gestión Estudiantil 3.7: barras por semana, apiladas por Tipo I, II y III.
+    grafica: barras(SEMANAS, ["Tipo I", "Tipo II", "Tipo III"], [
+      [10, 3, 1],
+      [13, 4, 1],
+      [9, 2, 1],
+      [11, 4, 1],
+      [14, 4, 1],
+      [15, 5, 1],
+    ]),
   }),
   tarjeta({
     codigo: "GE_MAPEO_BAP",
@@ -425,13 +433,15 @@ export const ATENCION_ADM: TarjetaRow[] = [
 export const HORAS_EFECTIVAS = tarjeta({
   codigo: "GA_HORAS_EFECTIVAS",
   titulo: "Horas efectivas de clase",
-  patron: "CIFRA_LINEA",
+  // Gestión Académica 9.1: Cifra con nivel.
+  patron: "CIFRA",
   ficha: ficha(
     "Horas de clase dictadas frente a las programadas.",
     "Más alto es mejor.",
     "Horas dictadas ÷ horas programadas × 100.",
   ),
   cifras: [pct(92.5, "horas dictadas 1.850 de 2.000 horas programadas")],
+  nivel: nivel("Nivel de horas efectivas", "ALTO", "Alto = más cumplida la intensidad horaria", "MAYOR_MEJOR", 70, 90),
 })
 
 /** Orden de origen del catálogo (Personalizar › Restablecer). */
