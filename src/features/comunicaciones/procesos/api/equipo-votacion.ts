@@ -35,6 +35,8 @@ export interface EstadoEquipo {
   puesto: string
   lugar: string
   institucion: string | null
+  /** Nombre de la elección del puesto (también en ESPERA). */
+  eleccion: string
   estado: "ESPERA" | "HABILITADO"
   tarjeton: Tarjeton | null
 }

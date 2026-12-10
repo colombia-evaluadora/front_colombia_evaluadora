@@ -8,10 +8,10 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, ClockIcon } from "@/components/ui/icons"
+import { BallotIcon, CheckIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { TarjetonVoto } from "@/features/comunicaciones/chat/components/eleccion-estudiante"
+import { TarjetonPuesto } from "@/features/comunicaciones/procesos/components/puestos/tarjeton-puesto"
 import {
   activarEquipo,
   borrarTokenEquipo,
@@ -182,13 +182,12 @@ function EquipoActivo({ token, onInactivo }: { token: string; onInactivo: () => 
           <span className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-green text-white">
             <CheckIcon aria-hidden className="size-8" />
           </span>
-          <h1 className="text-3xl font-bold text-balance">Su voto quedó registrado</h1>
+          {/* M.4.PUE.6: sin puesto, equipo ni la opción elegida. */}
+          <h1 className="text-3xl font-bold text-balance">Su voto fue recibido</h1>
           <p className="mt-3 text-muted-foreground">
-            {comprobante.eleccion} · {comprobante.puesto} · Equipo {comprobante.equipo}
-            <br />
-            {fecha} · {hora}
+            {comprobante.eleccion} · participación registrada el {fecha} a las {hora}
           </p>
-          <p className="mt-4 text-sm text-muted-foreground">Gracias por participar. El voto es secreto: aquí no queda su elección.</p>
+          <p className="mt-4 text-sm text-muted-foreground">Esta pantalla se cierra sola.</p>
         </section>
       </Marco>
     )
@@ -197,27 +196,12 @@ function EquipoActivo({ token, onInactivo }: { token: string; onInactivo: () => 
   if (e.estado === "HABILITADO" && e.tarjeton) {
     return (
       <Marco equipo={e}>
-        <div className="flex w-full max-w-6xl flex-1 flex-col gap-2">
-          <h1 className="text-2xl font-semibold">{e.tarjeton.eleccion}</h1>
-          <p className="text-sm text-muted-foreground">Seleccione una opción y confirme su voto. El voto es único y secreto.</p>
-          <TarjetonVoto
-            candidatos={e.tarjeton.candidatos}
-            className="flex-1 rounded-xl border bg-card p-4 sm:p-6"
-            votar={{
-              mutate: (candidato, opciones) =>
-                votar.mutate(candidato, {
-                  onSuccess: (c) => {
-                    opciones?.onSuccess?.()
-                    setComprobante(c)
-                  },
-                }),
-              isPending: votar.isPending,
-              isError: votar.isError,
-              error: votar.error,
-              reset: votar.reset,
-            }}
-          />
-        </div>
+        <TarjetonPuesto
+          tarjeton={e.tarjeton}
+          pendiente={votar.isPending}
+          error={votar.isError ? votar.error : null}
+          onConfirmar={(candidato) => votar.mutate(candidato, { onSuccess: setComprobante })}
+        />
       </Marco>
     )
   }
@@ -225,9 +209,14 @@ function EquipoActivo({ token, onInactivo }: { token: string; onInactivo: () => 
   return (
     <Marco equipo={e}>
       <section role="status" className="max-w-lg text-center">
-        <ClockIcon aria-hidden className="mx-auto mb-4 size-14 text-primary" />
-        <h1 className="text-3xl font-bold text-balance">Espere a que el jurado habilite este equipo</h1>
-        <p className="mt-3 text-muted-foreground">Cuando el jurado lo habilite, aquí aparecerá el tarjetón.</p>
+        {/* M.4.PUE.4: espera con el nombre de la elección. */}
+        <span className="mx-auto mb-4 grid size-20 place-items-center rounded-full bg-primary/10 text-primary">
+          <BallotIcon aria-hidden className="size-10" />
+        </span>
+        <h1 className="text-3xl font-bold text-balance">{e.eleccion || "Espere a que el jurado habilite este equipo"}</h1>
+        <p className="mt-3 text-muted-foreground">
+          Identifíquese ante el jurado de votación. Cuando lo habiliten, aquí aparecerá su tarjetón.
+        </p>
       </section>
     </Marco>
   )
