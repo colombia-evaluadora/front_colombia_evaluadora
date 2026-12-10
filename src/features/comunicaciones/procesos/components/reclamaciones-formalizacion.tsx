@@ -229,17 +229,14 @@ function EnlaceSoporte({ id, nombre }: { id: number; nombre: string | null }) {
       className="inline-flex max-w-full items-center gap-1 text-left text-sm text-primary hover:underline disabled:opacity-60"
       disabled={abriendo}
       title={error ? "No se pudo abrir el archivo" : undefined}
-      onClick={async () => {
+      onClick={() => {
         setAbriendo(true)
         setError(false)
-        try {
-          const { url } = await fetchArchivoViewUrl(id)
-          window.open(url, "_blank", "noopener")
-        } catch {
-          setError(true)
-        } finally {
-          setAbriendo(false)
-        }
+        // Sin try/finally: el React Compiler no soporta esa sintaxis (react-doctor lo bloquea).
+        fetchArchivoViewUrl(id)
+          .then(({ url }) => { window.open(url, "_blank", "noopener") })
+          .catch(() => setError(true))
+          .then(() => setAbriendo(false))
       }}
     >
       <span className="truncate">{nombre || `Archivo ${id}`}</span>
