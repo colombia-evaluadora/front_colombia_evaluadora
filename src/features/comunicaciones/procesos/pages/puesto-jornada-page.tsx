@@ -120,6 +120,7 @@ function Contenido() {
       </TableScreenBody>
       {confirmarCierre && (
         <ConfirmarCierre
+          jornada={p}
           pendiente={cerrar.isPending}
           error={cerrar.isError ? cerrar.error : null}
           onCancelar={() => setConfirmarCierre(false)}
@@ -137,12 +138,18 @@ function Contenido() {
   )
 }
 
+/**
+ * M.4.PUE.7: cerrar exige resolver antes toda habilitación sin usar (que vote o se cancele); el servidor
+ * también lo rechaza.
+ */
 function ConfirmarCierre({
+  jornada: p,
   pendiente,
   error,
   onCancelar,
   onConfirmar,
 }: {
+  jornada: PuestoJornada
   pendiente: boolean
   error: unknown
   onCancelar: () => void
@@ -150,9 +157,14 @@ function ConfirmarCierre({
 }) {
   return (
     <DialogoConfirmar
-      titulo="¿Cerrar el puesto?"
-      texto="Se cancelan las habilitaciones sin usar y todos los equipos quedan retirados. Los votos ya registrados no cambian."
+      titulo={`¿Cerrar el ${p.nombre}?`}
+      texto={`No se podrán habilitar más equipos en este puesto y todos sus equipos quedarán retirados. Se registran ${p.votosPuesto} ${p.votosPuesto === 1 ? "voto recibido" : "votos recibidos"}.`}
       accion="Cerrar puesto"
+      etiquetaCancelar="Cancelar"
+      bloqueo={(() => {
+        const x = p.equipos.find((q) => q.conElectorSinVotar)
+        return x ? `Hay un elector habilitado en el Equipo ${x.numero}: espere a que vote o cancele su habilitación antes de cerrar.` : null
+      })()}
       pendiente={pendiente}
       error={error}
       onCancelar={onCancelar}

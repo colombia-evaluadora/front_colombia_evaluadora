@@ -150,6 +150,8 @@ export function DialogoConfirmar({
   titulo,
   texto,
   accion,
+  etiquetaCancelar = "Volver",
+  bloqueo = null,
   pendiente,
   error,
   onCancelar,
@@ -158,6 +160,9 @@ export function DialogoConfirmar({
   titulo: string
   texto: string
   accion: string
+  etiquetaCancelar?: string
+  /** Motivo por el que todavía no se puede confirmar (deshabilita la acción). */
+  bloqueo?: string | null
   pendiente: boolean
   error: unknown
   onCancelar: () => void
@@ -173,12 +178,15 @@ export function DialogoConfirmar({
           </DialogTitle>
           <DialogDescription>{texto}</DialogDescription>
         </DialogHeader>
+        {bloqueo && (
+          <p role="alert" className="rounded-lg border border-red-stroke bg-red-22 px-3 py-2 text-sm text-red">{bloqueo}</p>
+        )}
         <ErrorNoticeBanner error={error} />
         <DialogFooter>
           <Button variant="outline" color="neutral" disabled={pendiente} onClick={onCancelar}>
-            <XIcon data-icon="inline-start" />Volver
+            <XIcon data-icon="inline-start" />{etiquetaCancelar}
           </Button>
-          <Button color="destructive" disabled={pendiente} onClick={onConfirmar}>
+          <Button color="destructive" disabled={pendiente || Boolean(bloqueo)} onClick={onConfirmar}>
             {accion}
           </Button>
         </DialogFooter>

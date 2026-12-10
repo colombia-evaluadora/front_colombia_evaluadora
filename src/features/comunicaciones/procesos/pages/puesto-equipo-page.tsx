@@ -7,8 +7,7 @@ import { PUBLIC_SITE_NAME } from "@/components/public/public-layout"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { BallotIcon, CheckIcon } from "@/components/ui/icons"
+import { BallotIcon, CheckIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { TarjetonPuesto } from "@/features/comunicaciones/procesos/components/puestos/tarjeton-puesto"
@@ -90,40 +89,39 @@ function Activar({ aviso, onActivado }: { aviso: string | null; onActivado: (tok
   const activar = useMutation({ mutationFn: activarEquipo })
 
   return (
-    <section aria-labelledby="activar-equipo" className="w-full max-w-md rounded-xl border bg-card p-6">
-      <h1 id="activar-equipo" className="text-xl font-semibold">Activar este equipo</h1>
+    <section aria-labelledby="activar-equipo" className="flex w-full max-w-md flex-col items-center rounded-xl border bg-card p-6 text-center">
+      <span className="mb-4 grid size-16 place-items-center rounded-full bg-primary/10 text-primary">
+        <ControlPointIcon aria-hidden className="size-8" />
+      </span>
+      <h1 id="activar-equipo" className="text-2xl font-semibold">Activar este equipo</h1>
       <p className="mt-1 mb-4 text-sm text-muted-foreground">Pida el código de activación al jurado de votación.</p>
-      {aviso && <p className="mb-4 rounded-lg bg-yellow-22 px-3 py-2 text-sm">{aviso}</p>}
+      {aviso && <p className="mb-4 w-full rounded-lg bg-yellow-22 px-3 py-2 text-sm">{aviso}</p>}
       <form
-        className="flex flex-col gap-4"
+        className="flex w-full flex-col gap-4"
         onSubmit={(ev) => {
           ev.preventDefault()
           if (codigo.length < 9) return
           activar.mutate(codigo, { onSuccess: (r) => onActivado(r.token) })
         }}
       >
-        <Field variant="outlined">
-          <FieldLabel htmlFor="codigo-equipo">
-            Código de activación <span className="text-red">*</span>
-          </FieldLabel>
-          <Input
-            id="codigo-equipo"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder="K7M4-9QTR"
-            className="font-mono text-lg tracking-widest"
-            value={codigo}
-            aria-invalid={activar.isError}
-            onChange={(ev) => {
-              setCodigo(formatoCodigoEquipo(ev.target.value))
-              activar.reset()
-            }}
-          />
-        </Field>
+        <Input
+          id="codigo-equipo"
+          aria-label="Código de activación"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="K7M4-9QTR"
+          className="h-14 text-center font-mono text-2xl tracking-[0.3em]"
+          value={codigo}
+          aria-invalid={activar.isError}
+          onChange={(ev) => {
+            setCodigo(formatoCodigoEquipo(ev.target.value))
+            activar.reset()
+          }}
+        />
         {/* M.4.PUE.8a: el servidor responde «El código no es válido.» sin decir si no existe, venció o ya se usó. */}
         <ErrorNoticeBanner error={activar.isError ? activar.error : null} />
-        <Button type="submit" disabled={codigo.length < 9 || activar.isPending}>
+        <Button type="submit" className="w-full" disabled={codigo.length < 9 || activar.isPending}>
           Activar
         </Button>
       </form>
@@ -185,7 +183,7 @@ function EquipoActivo({ token, onInactivo }: { token: string; onInactivo: () => 
           {/* M.4.PUE.6: sin puesto, equipo ni la opción elegida. */}
           <h1 className="text-3xl font-bold text-balance">Su voto fue recibido</h1>
           <p className="mt-3 text-muted-foreground">
-            {comprobante.eleccion} · participación registrada el {fecha} a las {hora}
+            {comprobante.eleccion} · participación registrada el {fecha} a las {hora}. Gracias por participar.
           </p>
           <p className="mt-4 text-sm text-muted-foreground">Esta pantalla se cierra sola.</p>
         </section>

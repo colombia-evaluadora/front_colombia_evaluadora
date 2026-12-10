@@ -2,7 +2,8 @@ import { useState } from "react"
 
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Button } from "@/components/ui/button"
-import { XIcon } from "@/components/ui/icons"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { InfoIcon, XIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import type { Tarjeton } from "@/features/comunicaciones/procesos/api/equipo-votacion"
 
@@ -42,23 +43,29 @@ export function TarjetonPuesto({
 
   return (
     <section aria-labelledby="tarjeton-titulo" className="mx-auto w-full max-w-3xl rounded-xl border bg-card p-6">
-      {confirmar ? (
-        <div className="flex flex-col gap-4">
-          <h1 id="tarjeton-titulo" className="text-2xl font-bold">Confirme su voto</h1>
-          <p>
-            Su selección: <strong>{seleccion}</strong>. No podrá modificarlo.
-          </p>
+      {/* M.4.PUE.5a: confirmación en un modal sobre el tarjetón. */}
+      <Dialog open={confirmar} onOpenChange={(o) => !o && !pendiente && setConfirmar(false)}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <InfoIcon aria-hidden className="size-6 text-primary" />
+              Confirme su voto
+            </DialogTitle>
+            <DialogDescription>
+              Su selección: <strong>{seleccion}</strong>. No podrá modificarlo.
+            </DialogDescription>
+          </DialogHeader>
           <ErrorNoticeBanner error={error} />
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button variant="outline" color="neutral" disabled={pendiente} onClick={() => setConfirmar(false)}>
               <XIcon data-icon="inline-start" />Volver
             </Button>
             <Button disabled={pendiente} aria-busy={pendiente} onClick={() => onConfirmar(eleccion === BLANCO ? null : Number(eleccion))}>
               Confirmar voto
             </Button>
-          </div>
-        </div>
-      ) : (
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
         <div className="flex flex-col gap-4">
           <div>
             <h1 id="tarjeton-titulo" className="text-2xl font-bold">{t.eleccion} · Votación secreta</h1>
@@ -94,7 +101,6 @@ export function TarjetonPuesto({
             <Button disabled={!eleccion} onClick={() => setConfirmar(true)}>Continuar</Button>
           </div>
         </div>
-      )}
     </section>
   )
 }
