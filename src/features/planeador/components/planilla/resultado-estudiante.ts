@@ -44,6 +44,9 @@ export function detalleCapturado(columnas: ColumnaDescribible[], notas: NotaCrit
     .join(", ")
 }
 
+export const esSoloLectura = (e: CalificacionEstudiante) =>
+  e.cursando === false || e.homologada === true || e.pendienteNivelacion === true
+
 export function etiquetaEstadoResultado(estado: EstadoResultado | undefined): string {
   if (estado === "NO_PRESENTO") return "No presentó"
   if (estado === "NO_ASISTIO_JUSTIFICADA") return "No asistido · Justificada"
