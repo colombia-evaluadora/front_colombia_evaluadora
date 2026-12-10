@@ -1,6 +1,6 @@
 /**
- * Tarjetas del Superadministrador que salen de la Bitácora (ClickHouse): eval-col las manda sin cifra ni gráfica
- * porque no lee ClickHouse, y aquí se completan con los endpoints `audit-cval` antes de pasar a dominio.
+ * Tarjetas que salen de la Bitácora (ClickHouse): eval-col las manda sin cifra ni gráfica porque no lee ClickHouse,
+ * y aquí se completan con los endpoints `audit-cval` antes de pasar a dominio.
  */
 import { api } from "@/lib/api-client"
 import { AUDIT_API_PREFIX } from "@/lib/api-routes"
@@ -12,7 +12,16 @@ const RUTAS: Record<string, string> = {
   AS_BITACORA_INSTALACION: "/inicio/bitacora/actividad",
   AS_RESTAURACIONES: "/inicio/bitacora/restauraciones",
   AS_DESCARGAS_INSTALACION: "/inicio/bitacora/exportaciones",
+  AS_BITACORA_ESTABLECIMIENTO: "/inicio/bitacora/actividad-establecimiento",
+  AS_DESCARGAS_ESTABLECIMIENTO: "/inicio/bitacora/exportaciones-establecimiento",
+  AS_BITACORA_ESTABLECIMIENTOS: "/inicio/bitacora/actividad-establecimientos",
 }
+
+/** Filtran por el establecimiento de la cabecera, si se eligió uno. */
+const CON_ESTABLECIMIENTO_OPCIONAL = new Set(["AS_BITACORA_INSTALACION", "AS_BITACORA_ESTABLECIMIENTOS"])
+
+const DEL_ESTABLECIMIENTO = new Set(["AS_BITACORA_ESTABLECIMIENTO", "AS_DESCARGAS_ESTABLECIMIENTO"])
+const DESCARGAS = new Set(["AS_DESCARGAS_INSTALACION", "AS_DESCARGAS_ESTABLECIMIENTO"])
 
 interface FilaBitacora {
   mes?: string
@@ -46,18 +55,27 @@ const etiquetaMes = (iso: string) => mayuscula(nombreMes.format(new Date(`${iso}
 /** Solo las que llegan del back real sin gráfica; los mocks ya las traen completas. */
 const porCompletar = (t: TarjetaRow) => t.codigo in RUTAS && t.grafica == null
 
-async function filasDe(codigo: string, establecimiento: number | null) {
-  const query =
-    codigo === "AS_BITACORA_INSTALACION" && establecimiento != null
-      ? `?ESTABLECIMIENTO=${establecimiento}`
-      : ""
-  const res = await api.get<{ rows?: FilaBitacora[] } | FilaBitacora[]>(`${AUDIT_API_PREFIX}${RUTAS[codigo]}${query}`)
+/** Las del establecimiento traen su establecimiento y sede en `ver.filtros` (el ADM no elige establecimiento). */
+function consultaDe(t: TarjetaRow, establecimiento: number | null) {
+  if (DEL_ESTABLECIMIENTO.has(t.codigo)) {
+    const filtros = (t.ver?.filtros ?? {}) as { establecimiento?: number; sede?: number }
+    const params = new URLSearchParams({ ESTABLECIMIENTO: String(filtros.establecimiento ?? establecimiento ?? "") })
+    if (filtros.sede != null && t.codigo === "AS_BITACORA_ESTABLECIMIENTO") params.set("SEDE", String(filtros.sede))
+    return `?${params}`
+  }
+  return CON_ESTABLECIMIENTO_OPCIONAL.has(t.codigo) && establecimiento != null ? `?ESTABLECIMIENTO=${establecimiento}` : ""
+}
+
+async function filasDe(t: TarjetaRow, establecimiento: number | null) {
+  const res = await api.get<{ rows?: FilaBitacora[] } | FilaBitacora[]>(
+    `${AUDIT_API_PREFIX}${RUTAS[t.codigo]}${consultaDe(t, establecimiento)}`,
+  )
   return Array.isArray(res) ? res : (res?.rows ?? [])
 }
 
 function completar(t: TarjetaRow, filas: FilaBitacora[]): TarjetaRow {
   const cifra = (valor: number, mensaje: string) => [{ ...t.cifras[0], valor, mensaje }]
-  if (t.codigo === "AS_DESCARGAS_INSTALACION") {
+  if (DESCARGAS.has(t.codigo)) {
     const total = filas.reduce((s, f) => s + Number(f.eventos), 0)
     const grafica: GraficaRow = {
       tipo: "BARRAS",
@@ -135,7 +153,7 @@ export async function completarBitacora(tarjetas: TarjetaRow[], establecimiento:
     tarjetas.map(async (t) => {
       if (!porCompletar(t)) return t
       try {
-        return completar(t, await filasDe(t.codigo, establecimiento))
+        return completar(t, await filasDe(t, establecimiento))
       } catch {
         return { ...t, estado: "SIN_DATOS_PERIODO" as const }
       }
