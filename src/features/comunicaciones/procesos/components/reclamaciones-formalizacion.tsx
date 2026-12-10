@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { EyeIcon, FileTextIcon, GavelIcon, ListIcon, XIcon } from "@/components/ui/icons"
+import { EyeIcon, FileTextIcon, GavelIcon, ListIcon, UserSwitchIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
@@ -21,21 +21,22 @@ import {
   useDesignacionesQuery,
   useReclamacionesQuery,
 } from "@/features/comunicaciones/procesos/api/procesos"
-import type { Designacion, EleccionProceso, Reclamacion } from "@/features/comunicaciones/procesos/api/procesos"
+import type { Designacion, EleccionProceso, Proceso, Reclamacion } from "@/features/comunicaciones/procesos/api/procesos"
 
 /**
  * M.4.REC.1 Reclamaciones y formalización: una sola vista con la tabla de reclamaciones de la elección
  * (plazo en el título, responsable por fila, acciones con ícono) y, debajo, la formalización con el acta
  * definitiva vigente y las acciones por persona según el estado de su designación (Regla 52).
  */
-export function ReclamacionesFormalizacion({ e, reclamaciones, formalizacion }: {
+export function ReclamacionesFormalizacion({ proceso, e, reclamaciones, formalizacion }: {
+  proceso: Proceso
   e: EleccionProceso
   reclamaciones: boolean
   formalizacion: boolean
 }) {
   return (
     <div className="flex flex-col gap-6 py-2">
-      <Reclamaciones e={e} responsable={reclamaciones} />
+      <Reclamaciones proceso={proceso} e={e} responsable={reclamaciones} />
       <Formalizacion e={e} responsable={formalizacion} />
     </div>
   )
@@ -43,19 +44,21 @@ export function ReclamacionesFormalizacion({ e, reclamaciones, formalizacion }: 
 
 const ESTADO_RECLAMACION: Record<Reclamacion["estado"], { label: string; color: "warning" | "success" | "neutral" }> = {
   EN_TRAMITE: { label: "En trámite", color: "warning" },
-  ACEPTADA: { label: "Aceptada", color: "success" },
-  RECHAZADA: { label: "Rechazada", color: "neutral" },
+  // Regla 50: al registrar la decisión queda Resuelta; la decisión se lee en el detalle.
+  ACEPTADA: { label: "Resuelta", color: "success" },
+  RECHAZADA: { label: "Resuelta", color: "success" },
 }
 
 function diaMes(iso: string | null | undefined) {
   return iso ? format(parseISO(iso), "dd/MM") : null
 }
 
-function Reclamaciones({ e, responsable }: { e: EleccionProceso; responsable: boolean }) {
+function Reclamaciones({ proceso, e, responsable }: { proceso: Proceso; e: EleccionProceso; responsable: boolean }) {
   const q = useReclamacionesQuery(e.id)
   const { notify } = useNotify()
   const [resolver, setResolver] = useState<Reclamacion | null>(null)
   const [ver, setVer] = useState<Reclamacion | null>(null)
+  const [sustituir, setSustituir] = useState<Reclamacion | null>(null)
   const plazo = diaMes(e.reclamacionHasta)
   return (
     <section className="flex flex-col gap-3">
@@ -88,8 +91,11 @@ function Reclamaciones({ e, responsable }: { e: EleccionProceso; responsable: bo
                   <TableCell>{r.responsable ?? "—"}</TableCell>
                   <TableCell className="text-right">
                     <Accion etiqueta="Ver detalle" onClick={() => setVer(r)}><EyeIcon /></Accion>
-                    {responsable && r.estado === "EN_TRAMITE" && (
+                    {(r.puedeResolver ?? responsable) && r.estado === "EN_TRAMITE" && (
                       <Accion etiqueta="Resolver reclamación" onClick={() => setResolver(r)}><GavelIcon /></Accion>
+                    )}
+                    {r.puedeAsignarSustituto && (
+                      <Accion etiqueta="Asignar sustituto" onClick={() => setSustituir(r)}><UserSwitchIcon /></Accion>
                     )}
                   </TableCell>
                 </TableRow>
@@ -99,6 +105,7 @@ function Reclamaciones({ e, responsable }: { e: EleccionProceso; responsable: bo
         </Table>
       )}
       {ver && <DialogoVerReclamacion r={ver} onCerrar={() => setVer(null)} />}
+      {sustituir && <DialogoSustituto proceso={proceso} r={sustituir} onCerrar={() => setSustituir(null)} onHecho={(m) => { setSustituir(null); notify(m) }} />}
       {resolver && <DialogoResolver r={resolver} onCerrar={() => setResolver(null)} onHecho={(m) => { setResolver(null); notify(m) }} />}
     </section>
   )
@@ -135,10 +142,49 @@ function DialogoVerReclamacion({ r, onCerrar }: { r: Reclamacion; onCerrar: () =
           <Dato etiqueta="Estado"><Badge variant="soft" color={estado.color}>{estado.label}</Badge></Dato>
           <Dato etiqueta="Motivo">{r.motivo}</Dato>
           <Dato etiqueta="Responsable">{r.responsable ?? "—"}</Dato>
+          {r.estado !== "EN_TRAMITE" && <Dato etiqueta="Decisión">{r.estado === "ACEPTADA" ? "Aceptada" : "Rechazada"}</Dato>}
           {r.respuesta && <Dato etiqueta="Respuesta">{r.respuesta}</Dato>}
           {r.estado !== "EN_TRAMITE" && <Dato etiqueta="Efecto sobre el resultado">{r.afectaResultado ? "Afecta el resultado (versión nueva del acta)" : "Sin efecto"}</Dato>}
         </div>
         <DialogFooter><Button onClick={onCerrar}>Cerrar</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * Regla 7: el Administrador del proceso asigna quién resuelve en lugar del Responsable de reclamaciones
+ * cuando este es parte. Se elige entre quienes tienen una función en el proceso; el backend rechaza al
+ * reclamante y a candidatos o reclamantes de la elección.
+ */
+function DialogoSustituto({ proceso, r, onCerrar, onHecho }: { proceso: Proceso; r: Reclamacion; onCerrar: () => void; onHecho: (m: string) => void }) {
+  const m = useAccionProceso()
+  const [sustituto, setSustituto] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const opciones = [...new Map(proceso.funciones.filter((f) => f.nombre !== r.reclamante && f.nombre !== r.responsable)
+    .map((f) => [f.usuario, { value: String(f.usuario), label: f.nombre }])).values()]
+  return (
+    <Dialog open onOpenChange={(o) => !o && !m.isPending && onCerrar()}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader><DialogTitle>Asignar sustituto</DialogTitle></DialogHeader>
+        {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
+        <Dato etiqueta="Reclamación">{r.reclamante} · {r.motivo}</Dato>
+        <Dato etiqueta="Responsable actual">{r.responsable ?? "—"}</Dato>
+        <Field variant="outlined">
+          <FieldLabel>Sustituto <span className="text-red">*</span></FieldLabel>
+          <SelectOpciones value={sustituto} onValueChange={setSustituto} opciones={opciones} />
+        </Field>
+        <p className="text-xs text-muted-foreground">Quien es parte de la reclamación no la resuelve: la resolverá el sustituto.</p>
+        <DialogFooter className="items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+          <div className="flex gap-2">
+            <Button variant="outline" color="neutral" disabled={m.isPending} onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
+            <Button disabled={!sustituto || m.isPending} onClick={() => m.mutate(
+              { ruta: `/reclamaciones/${r.id}/sustituto`, metodo: "put", cuerpo: { SUSTITUTO: Number(sustituto) } },
+              { onSuccess: () => onHecho("Sustituto asignado."), onError: (x) => setError(getErrorMessage(x)) },
+            )}>Asignar sustituto</Button>
+          </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

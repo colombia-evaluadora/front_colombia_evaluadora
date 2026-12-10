@@ -198,7 +198,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
             onVinculada={() => setVinculada(true)}
           />
         </TabsContent>
-        <TabsContent value="reclamaciones"><ReclamacionesFormalizacion e={e} reclamaciones={mias("RECLAMACIONES")} formalizacion={mias("FORMALIZACION")} /></TabsContent>
+        <TabsContent value="reclamaciones"><ReclamacionesFormalizacion proceso={proceso} e={e} reclamaciones={mias("RECLAMACIONES")} formalizacion={mias("FORMALIZACION")} /></TabsContent>
       </Tabs>
       {editar && eleccionesEnDecision([e]).length > 0 && <DialogoDecisionIniciada nombre={e.nombre} onCerrar={() => setEditar(false)} />}
       {editar && eleccionesEnDecision([e]).length === 0 && <DialogoEleccion proceso={proceso} eleccion={e} onCerrar={() => setEditar(false)} onHecho={(x) => { setEditar(false); onHecho(x) }} />}
