@@ -49,7 +49,7 @@ import { cn } from "@/lib/utils"
 
 import { paths } from "@/config/paths"
 import { planillaInformeRoute } from "@/router"
-import { useGuardarPlanillaMutation } from "@/features/academic-management/reports/api/mutations/use-guardar-planilla"
+import { useAprobarPlanillaMutation } from "@/features/academic-management/reports/api/mutations/use-aprobar-planilla"
 import { useRechazarPlanillaMutation } from "@/features/academic-management/reports/api/mutations/use-rechazar-planilla"
 import { usePlanillaInformeQuery } from "@/features/academic-management/reports/api/query/use-planilla-informe-query"
 import type {
@@ -353,7 +353,7 @@ function PlanillaInformeContent() {
     periodoId: Number(periodoId),
     search: busquedaDiferida,
   })
-  const guardar = useGuardarPlanillaMutation()
+  const aprobar = useAprobarPlanillaMutation()
   const { puedeEditar } = useMenuPermission("INFORMES")
 
   const filas = planilla.data ?? []
@@ -362,24 +362,17 @@ function PlanillaInformeContent() {
   const [rechazando, setRechazando] = React.useState(false)
 
   async function handleAprobar() {
-    // Solo los estudiantes con cambios: sin matrículas el backend consolida
-    // el grupo entero, incluido quien nunca se consolidó.
-    const matriculas = filas.filter(filaConCambios).map((f) => f.matriculaId)
-    if (matriculas.length === 0) {
+    if (!hayCambios && !hayCorrecciones) {
       notify("No había cambios para consolidar en esta planilla.", { variant: "info" })
       return
     }
     try {
-      const detalle = await guardar.mutateAsync({
+      const { aprobadas = 0, queued } = await aprobar.mutateAsync({
         grupoId: Number(grupoId),
         asignaturaId: Number(asignaturaId),
         periodoId: Number(periodoId),
-        matriculas,
       })
-      const consolidados = detalle.filter(
-        (d) => d.resultado === "guardada" || d.resultado === "actualizada",
-      ).length
-      if (consolidados === 0) {
+      if (aprobadas === 0 && !queued) {
         notify("No había cambios para consolidar en esta planilla.", { variant: "info" })
         return
       }
@@ -403,7 +396,7 @@ function PlanillaInformeContent() {
                     size="sm"
                     variant="fill"
                     className="rounded-r-none border-r-0"
-                    disabled={guardar.isPending}
+                    disabled={aprobar.isPending}
                     onClick={handleAprobar}
                   >
                     <CheckCircleFillIcon data-icon="inline-start" />
