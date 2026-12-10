@@ -51,6 +51,7 @@ import type { EleccionProceso, Funcion, Proceso } from "@/features/comunicacione
 import { PostulacionesPanel } from "@/features/comunicaciones/procesos/components/postulaciones/postulaciones-panel"
 import { PadronPanel } from "@/features/comunicaciones/procesos/components/padron/padron-panel"
 import { ValoracionPanel } from "@/features/comunicaciones/procesos/components/valoracion/valoracion-panel"
+import { PuestosPanel } from "@/features/comunicaciones/procesos/components/puestos/puestos-panel"
 
 export function ProcesoDetallePage() {
   return (
@@ -184,6 +185,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
           {e.metodo === "VOTACION" && (admin || mias("ESCRUTINIO")) && <TabsTrigger value="padron">Padrón</TabsTrigger>}
           {e.metodo === "VALORACION_COMITE" && (admin || mias("SELECTOR")) && <TabsTrigger value="valoracion">Valoración</TabsTrigger>}
           {e.metodo === "VOTACION" && e.etapa === "DECISION" && e.condicion === "NORMAL" && e.canal && (admin || mias("ESCRUTINIO") || proceso.puedeAnular) && <TabsTrigger value="participacion">Participación</TabsTrigger>}
+          {e.metodo === "VOTACION" && e.canalEnPuesto && (admin || mias("ESCRUTINIO")) && <TabsTrigger value="puestos">Puestos de votación</TabsTrigger>}
           <TabsTrigger value="resultados">Resultados y actas</TabsTrigger>
           <TabsTrigger value="reclamaciones">Reclamaciones y formalización</TabsTrigger>
         </TabsList>
@@ -192,6 +194,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
         <TabsContent value="padron"><PadronPanel e={e} admin={admin} /></TabsContent>
         <TabsContent value="valoracion"><ValoracionPanel proceso={proceso} e={e} /></TabsContent>
         <TabsContent value="participacion"><ParticipacionPanel e={e} /></TabsContent>
+        <TabsContent value="puestos"><PuestosPanel e={e} /></TabsContent>
         <TabsContent value="resultados">
           <Resultados
             e={e}

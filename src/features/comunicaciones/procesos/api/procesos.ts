@@ -90,6 +90,9 @@ export interface EleccionProceso {
   evaluadores?: { id: number; nombre: string }[]
   /** M.4.COM.1 (Regla 49): primer puntaje guardado; desde ahí criterios, pesos y evaluadores no cambian. */
   valoracionCongeladaEn?: string | null
+  /** M.4.PUE.1: canales de votación (al menos uno); solo se cambian en Preparación. */
+  canalEnLinea?: boolean
+  canalEnPuesto?: boolean
 }
 
 /** Fila de la pantalla de valoración: `evaluador` es el titular (distinto de quien valora cuando lo sustituye). */
@@ -803,4 +806,83 @@ export function aLocal(iso: string | null | undefined) {
   if (!iso) return ""
   const d = new Date(iso)
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+// ── puestos de votación (M.4.PUE.1-2) ──
+
+export type EstadoPuesto = "BORRADOR" | "ABIERTO" | "CERRADO"
+
+/** Puesto de votación presencial; `abre`/`cierra` en `HH:mm` (hora local), `fecha` `yyyy-MM-dd`. */
+export interface PuestoVotacion {
+  id: number
+  nombre: string
+  lugar: string
+  fecha: string
+  abre: string
+  cierra: string
+  equipos: number
+  estado: EstadoPuesto
+  jurados: { id: number; nombre: string }[]
+}
+
+/**
+ * Puestos de una elección con sus canales. `puedeGestionar` = Administrador del proceso; `canalesEditables`
+ * = además la elección sigue en Preparación (el servidor lo vuelve a validar).
+ */
+export interface PuestosEleccion {
+  eleccion: number
+  nombre: string
+  metodo: Metodo
+  etapa: Etapa
+  condicion: Condicion
+  canalEnLinea: boolean
+  canalEnPuesto: boolean
+  puedeGestionar: boolean
+  canalesEditables: boolean
+  puestos: PuestoVotacion[]
+}
+
+export const usePuestosQuery = (e: number) => useParteEleccion<PuestosEleccion>(e, "puestos")
+
+/** Cuerpo de alta y edición del puesto (UPPER_SNAKE, como el resto de comms-service). */
+export interface PuestoInput {
+  NOMBRE: string
+  LUGAR: string
+  FECHA: string
+  ABRE: string
+  CIERRA: string
+  EQUIPOS: number
+  JURADOS: number[]
+}
+
+// Los canales cambian también la elección (y con ella la pestaña de puestos): se invalida `["procesos"]`.
+export function useGuardarPuesto() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, puesto, datos }: { eleccion: number; puesto?: number; datos: PuestoInput }) =>
+      puesto
+        ? api.put<{ rows: PuestosEleccion[] }>(`/eval-col${BASE}/puestos/${puesto}`, datos)
+        : api.post<{ rows: PuestosEleccion[] }>(`/eval-col${BASE}/elecciones/${eleccion}/puestos`, datos),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+export function useEliminarPuesto() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (puesto: number) => api.patch<{ rows: PuestosEleccion[] }>(`/eval-col${BASE}/puestos/${puesto}/eliminar`, {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+export function useCanalesEleccion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, enLinea, enPuesto }: { eleccion: number; enLinea: boolean; enPuesto: boolean }) =>
+      api.put<{ rows: PuestosEleccion[] }>(`/eval-col${BASE}/elecciones/${eleccion}/canales`, {
+        EN_LINEA: enLinea ? "S" : "N",
+        EN_PUESTO: enPuesto ? "S" : "N",
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
 }
