@@ -28,9 +28,14 @@ export const METODO_LABEL: Record<Metodo, string> = {
   VALORACION_COMITE: "Valoración por comité",
 }
 
-/** Valoración por comité (Informe 9.2): peso en %; para publicar los pesos deben sumar 100 (Regla 36). */
+/**
+ * Valoración por comité (Informe 9.2): peso en %; para publicar los pesos deben sumar 100 (Regla 36).
+ * M.4.COM.1 agrega el descriptor (qué mide) y el puntaje máximo de la escala; null en criterios anteriores.
+ */
 export interface CriterioValoracion {
   nombre: string
+  descriptor?: string | null
+  puntajeMaximo?: number | null
   peso: number
 }
 export type Funcion = "ADMINISTRADOR" | "REVISOR" | "ESCRUTINIO" | "SELECTOR" | "RECLAMACIONES" | "FORMALIZACION"
@@ -81,6 +86,51 @@ export interface EleccionProceso {
   votosRecibidos: number
   /** Solo en valoración por comité; vacío en los demás métodos. */
   criteriosValoracion?: CriterioValoracion[]
+  /** M.4.COM.1: evaluadores autorizados (personas con la función Evaluador o selector). */
+  evaluadores?: { id: number; nombre: string }[]
+  /** M.4.COM.1 (Regla 49): primer puntaje guardado; desde ahí criterios, pesos y evaluadores no cambian. */
+  valoracionCongeladaEn?: string | null
+}
+
+/** Fila de la pantalla de valoración: `evaluador` es el titular (distinto de quien valora cuando lo sustituye). */
+export interface FilaValoracion {
+  postulacion: number
+  candidato: string
+  evaluador: number
+  evaluadorNombre: string | null
+  /** Quien consulta la valora en lugar del evaluador titular (sustituto asignado). */
+  sustitucion: boolean
+  /** Regla 7: el evaluador es el candidato; su fila no se puntúa. */
+  impedimento: boolean
+  puntajes: number[] | null
+  total: number | null
+}
+
+export interface EvaluadorValoracion {
+  id: number
+  nombre: string
+  completa: boolean
+  impedimento: boolean
+  sustituto: { id: number; nombre: string } | null
+}
+
+/**
+ * M.4.COM.1: valoración de una elección. `filas` y `fundamento` son de quien consulta; `evaluadores` y
+ * `resultados` solo para el administrador y los selectores, y `resultados` solo cuando todos completaron.
+ */
+export interface Valoracion {
+  eleccion: number
+  nombre: string
+  etapa: Etapa
+  criterios: CriterioValoracion[]
+  congeladaEn: string | null
+  evaluador: boolean
+  fundamento: string | null
+  filas: FilaValoracion[]
+  evaluadores: EvaluadorValoracion[]
+  completas: number
+  requeridas: number
+  resultados: { postulacion: number; candidato: string; total: number }[]
 }
 
 export interface VerificacionEleccion {
@@ -234,10 +284,37 @@ export interface Reclamacion {
   id: number
   reclamante: string
   motivo: string
-  estado: "EN_TRAMITE" | "ACEPTADA" | "RECHAZADA"
+  estado: "EN_TRAMITE" | "ACEPTADA" | "ACEPTADA_PARCIAL" | "RECHAZADA"
   respuesta: string | null
   afectaResultado: boolean
+  /** M.4.REC.4: efecto de la decisión; null en trámite o en reclamaciones resueltas antes. */
+  efecto?: EfectoReclamacion | null
+  /** RECLAMACION = adjuntos del reclamante; DECISION = soportes de quien resolvió. */
+  soportes?: { id: number; nombre: string | null; tipo: "RECLAMACION" | "DECISION" }[]
+  /** Versión que tendría el acta si la decisión corrige el cómputo. */
+  actaSiguiente?: number | null
   creadoEn: string
+  /** Quien la resolvió o, en trámite, el Responsable de reclamaciones del proceso. */
+  responsable?: string | null
+  /** Quien consulta puede resolverla (Responsable de reclamaciones o sustituto asignado, sin impedimento). */
+  puedeResolver?: boolean
+  /** Administrador del proceso, reclamación en trámite y sin impedimento (Regla 7). */
+  puedeAsignarSustituto?: boolean
+}
+
+export type EfectoReclamacion = "SIN_EFECTO" | "CORRECCION_COMPUTO" | "REPETIR_VOTACION" | "ANULAR_ELECCION"
+export type EstadoDesignacion = "PENDIENTE" | "ACEPTO" | "RENUNCIO" | "REEMPLAZADA" | "VACANTE"
+export type TipoNovedad = "ACEPTACION" | "RENUNCIA" | "REEMPLAZO" | "VACANCIA"
+
+export interface NovedadDesignacion {
+  tipo: string
+  detalle: string | null
+  creadoEn: string
+  /** Fecha declarada (yyyy-MM-dd): aceptación, renuncia, vigencia del reemplazo o vacancia. */
+  fecha?: string | null
+  /** Nombre del suplente que asume (solo REEMPLAZO). */
+  suplente?: string | null
+  soporte?: { id: number; nombre: string | null } | null
 }
 
 export interface Designacion {
@@ -245,9 +322,13 @@ export interface Designacion {
   usuario: number
   nombre: string
   condicion: string
+  /** Cargo de la elección (p. ej. «Representante de los estudiantes»). */
+  cargo?: string | null
+  /** Estado calculado por el servidor (Regla 52); ausente en respuestas anteriores. */
+  estado?: EstadoDesignacion | null
   desde: string | null
   hasta: string | null
-  novedades: { tipo: string; detalle: string; creadoEn: string }[]
+  novedades: NovedadDesignacion[]
 }
 
 export const procesosKeys = {
@@ -300,6 +381,71 @@ export const usePadronQuery = (e: number, enabled: boolean) => useParteEleccion<
 export const useActasQuery = (e: number) => useParteEleccion<Acta>(e, "actas")
 export const useReclamacionesQuery = (e: number) => useParteEleccion<Reclamacion>(e, "reclamaciones")
 export const useDesignacionesQuery = (e: number) => useParteEleccion<Designacion>(e, "designaciones")
+export const useValoracionQuery = (e: number, enabled = true) => useParteEleccion<Valoracion>(e, "valoracion", enabled)
+
+/**
+ * M.4.COM.1: selección motivada con soporte obligatorio, por file-service (reenvía `SOPORTE = pk_tarchivo`).
+ * PERSONAS viaja serializado (`PERSONAS_JSON`) porque en el multipart todo campo llega como texto.
+ */
+export function useSeleccionMotivada() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, personas, motivacion, soporte }: {
+      eleccion: number
+      personas: { POSTULACION: number; CONDICION: string }[]
+      motivacion: string
+      soporte: File
+    }) => postMultipart(
+        `/eval-col${BASE}/elecciones/${eleccion}/seleccion`,
+        { PERSONAS_JSON: JSON.stringify(personas), MOTIVACION: motivacion },
+        { SOPORTE: soporte },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/**
+ * M.4.REC.4: resolver una reclamación con decisión, respuesta, efecto y soportes opcionales (hasta 5), por
+ * file-service (reenvía `SOPORTES` como pks de tarchivo).
+ */
+export function useResolverReclamacion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ reclamacion, decision, respuesta, efecto, soportes }: {
+      reclamacion: number
+      decision: "ACEPTADA" | "ACEPTADA_PARCIAL" | "RECHAZADA"
+      respuesta: string
+      efecto: EfectoReclamacion
+      soportes: File[]
+    }) => postMultipart(
+        `/eval-col${BASE}/reclamaciones/${reclamacion}/resolver`,
+        { DECISION: decision, RESPUESTA: respuesta, EFECTO: efecto },
+        { SOPORTES: soportes },
+      ),
+    // Reclamaciones, actas y designaciones cuelgan de `["procesos", ...]`.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
+
+/** M.4.REC.6–8: novedad de una designación (aceptación, renuncia, reemplazo o vacancia) con soporte por file-service. */
+export function useNovedadDesignacion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ designacion, tipo, fecha, detalle, suplente, soporte }: {
+      designacion: number
+      tipo: TipoNovedad
+      fecha: string
+      detalle: string | null
+      suplente: number | null
+      soporte: File | null
+    }) => postMultipart(
+        `/eval-col${BASE}/designaciones/${designacion}/novedad`,
+        { TIPO: tipo, FECHA: fecha, DETALLE: detalle || null, SUPLENTE: suplente },
+        { SOPORTE: soporte },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
+}
 
 export function useCursosQuery() {
   return useQuery({ queryKey: procesosKeys.cursos(), queryFn: fetchCursos, staleTime: Infinity })

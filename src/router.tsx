@@ -56,6 +56,7 @@ import {
   planeadorActividadCrearSearchSchema,
   planeadorRecursoPreviewSearchSchema,
   planeadorSearchSchema,
+  planeadorSeguimientoAdaptacionesSearchSchema,
   planeadorUnidadCrearSearchSchema,
   planeadorUnidadEditarSearchSchema,
   planeadorUnidadesSearchSchema,
@@ -115,6 +116,7 @@ import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
 import { MODULOS_AYUDA, buscarArticulo } from "@/features/ayuda/lib/contenido"
 import { menuPermissionsQueryOptions } from "@/features/navigation/api/query/use-menu-permissions-query"
 import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
+import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
 import {
   canAccessPath,
   getMenuUrls,
@@ -379,6 +381,14 @@ const PlaneadorPage = lazyRouteComponent(
 const PlaneadorEditarActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-editar-actividad-page"),
   "PlaneadorEditarActividadPage"
+)
+const PlaneadorSeguimientoAdaptacionesPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-seguimiento-adaptaciones-page"),
+  "PlaneadorSeguimientoAdaptacionesPage"
+)
+const PlaneadorAprobacionPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-aprobacion-page"),
+  "PlaneadorAprobacionPage"
 )
 const PlaneadorCrearActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-crear-actividad-page"),
@@ -767,6 +777,51 @@ const appIndexRoute = createRoute({
     const fallback = paths.app.planeadorActividades.getHref()
     throw redirect({ to: getLandingNavUrl(items, { offline, fallback }) ?? paths.app.sinAcceso.getHref() })
   },
+})
+
+// Inicio: primera vista del menú de todos los roles; los filtros de la cabecera viven en la URL.
+export const inicioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.inicio.path,
+  validateSearch: inicioSearchSchema,
+  staticData: { breadcrumb: [{ label: "Inicio", to: paths.app.inicio.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/inicio/pages/inicio-page"), "InicioPage"),
+})
+
+export const consultaAcudientesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.inicioConsultaAcudientes.path,
+  staticData: {
+    breadcrumb: [
+      { label: "Inicio", to: paths.app.inicio.getHref() },
+      { label: "Consulta de los acudientes", to: paths.app.inicioConsultaAcudientes.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/inicio/pages/consulta-acudientes-page"), "ConsultaAcudientesPage"),
+})
+
+export const desgloseRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.inicioDesglose.path,
+  validateSearch: desgloseSearchSchema,
+  staticData: {
+    breadcrumb: [{ label: "Inicio", to: paths.app.inicio.getHref() }, { label: "Desglose", to: paths.app.inicio.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/inicio/pages/desglose-page"), "DesglosePage"),
+})
+
+export const estudiantesDesgloseRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.inicioDesgloseEstudiantes.path,
+  validateSearch: estudiantesDesgloseSearchSchema,
+  staticData: {
+    breadcrumb: [
+      { label: "Inicio", to: paths.app.inicio.getHref() },
+      { label: "Desglose", to: paths.app.inicio.getHref() },
+      { label: "Estudiantes", to: paths.app.inicio.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/inicio/pages/estudiantes-desglose-page"), "EstudiantesDesglosePage"),
 })
 
 // Destino del guard; dentro del layout para conservar el sidebar.
@@ -2147,6 +2202,25 @@ export const planeadorActividadEditarRoute = createRoute({
   component: PlaneadorEditarActividadPage,
 })
 
+export const planeadorSeguimientoAdaptacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorSeguimientoAdaptaciones.path,
+  validateSearch: planeadorSeguimientoAdaptacionesSearchSchema,
+  staticData: {
+    breadcrumb: [PLANEADOR_CRUMB, { label: "Seguimiento de adaptaciones" }],
+  },
+  component: PlaneadorSeguimientoAdaptacionesPage,
+})
+
+export const planeadorAprobacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorAprobacion.path,
+  staticData: {
+    breadcrumb: [PLANEADOR_CRUMB, { label: "Aprobación de cambios" }],
+  },
+  component: PlaneadorAprobacionPage,
+})
+
 export const planeadorRecursoPreviewRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.planeadorRecursoPreview.path,
@@ -3439,6 +3513,10 @@ const routeTree = rootRoute.addChildren([
   ]),
   appLayoutRoute.addChildren([
     appIndexRoute,
+    inicioRoute,
+    desgloseRoute,
+    estudiantesDesgloseRoute,
+    consultaAcudientesRoute,
     sinAccesoRoute,
     coberturaReservaCupoRoute,
     coberturaInscritosRoute,
@@ -3560,6 +3638,8 @@ const routeTree = rootRoute.addChildren([
     planeadorUnidadEditarRoute,
     planeadorUnidadDetalleRoute,
     planeadorActividadEditarRoute,
+    planeadorSeguimientoAdaptacionesRoute,
+    planeadorAprobacionRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,
     asistenciaRoute,

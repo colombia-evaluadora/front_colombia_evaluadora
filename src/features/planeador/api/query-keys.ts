@@ -37,6 +37,13 @@ export const planeadorKeys = {
   /** Opciones del modal Planillas auxiliares (Regla 96). */
   planillasAuxiliaresGrupos: [...all, "planillas-auxiliares", "grupos"] as const,
 
+  /** Solicitudes de aprobación de cambios (correcciones y recuperaciones). */
+  aprobaciones: {
+    all: [...all, "aprobaciones"] as const,
+    pendientes: () => [...all, "aprobaciones", "pendientes"] as const,
+    detalle: (id: number | "none") => [...all, "aprobaciones", "detalle", id] as const,
+  },
+
   actividades: {
     /** Prefijo de TODOS los listados de actividades. */
     all: actividadesAll,
@@ -50,6 +57,8 @@ export const planeadorKeys = {
     calendario: <P>(params: P) => [...actividadesAll, "calendario", params] as const,
     /** Cards de resumen (`/actividades/stats`). */
     stats: <P>(params: P) => [...actividadesAll, "stats", params] as const,
+    /** Grupos a los que se puede replicar una actividad. */
+    gruposReplicables: (id: number | "none") => [...actividadesAll, "grupos-replicables", id] as const,
     programacion: (
       grupoId: number | "none",
       asignaturaId?: number,
@@ -72,6 +81,15 @@ export const planeadorKeys = {
         ? ([...actividadDetalle(id), "calificaciones", fecha] as const)
         : ([...actividadDetalle(id), "calificaciones"] as const),
     registroResumen: (id: number | "none") => [...actividadDetalle(id), "registro-resumen"] as const,
+    /** Prefijo del listado de seguimiento de adaptaciones y de sus historiales. */
+    seguimientoAdaptaciones: (id: number | "none") => [...actividadDetalle(id), "seguimiento-adaptaciones"] as const,
+    seguimientoAdaptacionesLista: <P>(id: number | "none", params: P) =>
+      [...actividadDetalle(id), "seguimiento-adaptaciones", "lista", params] as const,
+    /** `pk` es `pk_tactividad_adaptacion_estudiante`. */
+    historialAplicacion: (id: number | "none", pk: number | "none") =>
+      [...actividadDetalle(id), "seguimiento-adaptaciones", "historial", pk] as const,
+    evidenciasAplicacion: (id: number | "none", pk: number | "none") =>
+      [...actividadDetalle(id), "seguimiento-adaptaciones", "evidencias", pk] as const,
     /** `id` es `pk_tactividad_estudiante`, no el de la actividad. */
     participaciones: (estudianteId: number | "none") =>
       [...all, "actividad-estudiante", estudianteId, "participaciones"] as const,

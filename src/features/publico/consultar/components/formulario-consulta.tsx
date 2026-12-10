@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Link } from "@tanstack/react-router"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -8,6 +9,7 @@ import { EnvelopeIcon, InfoIcon, MagnifyingGlassIcon, WarningIcon } from "@/comp
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { env } from "@/config/env"
+import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
 import { toDigitsOnly } from "@/lib/text-input"
 
@@ -186,6 +188,15 @@ export function FormularioConsulta({
         Consultar
       </Button>
 
+      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span>Los campos marcados con * son obligatorios</span>
+        <span>
+          ¿Ya tiene cuenta?{" "}
+          <Link to={paths.auth.login.getHref()} className="text-primary font-medium hover:underline">
+            Iniciar sesión
+          </Link>
+        </span>
+      </div>
     </form>
   )
 }

@@ -13,9 +13,12 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ControlPointIcon, PaperclipIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { ControlPointIcon, FloppyDiskIcon, InfoIcon, LockIcon, PaperclipIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { SelectorChips } from "@/features/comunicaciones/chat/components/selector-chips"
+import { Badge } from "@/components/ui/badge"
+import { ChipsSeleccion } from "@/components/chips-seleccion"
 import { sortBySortKey, TableSortableHeader } from "@/components/table-sort-header"
 import type { TableSort } from "@/components/table-sort-header"
 import {
@@ -664,38 +667,75 @@ function AccionFila({ label, disabled, destructivo, onClick, children }: {
 
 const MAX_CRITERIOS = 20
 
+interface CriterioForm {
+  nombre: string
+  descriptor: string
+  maximo: string
+  peso: string
+}
+
 /** Suma de pesos redondeada a centésimas (evita 99.99999 por coma flotante). */
 function totalPesos(criterios: { peso: string | number }[]) {
   const suma = criterios.reduce((t, c) => t + (Number(c.peso) || 0), 0)
   return Math.round(suma * 100) / 100
 }
 
+const criterioIncompleto = (c: CriterioForm) =>
+  !c.nombre.trim() || !c.descriptor.trim() || !(Number(c.maximo) >= 1) || c.peso.trim() === "" || !(Number(c.peso) >= 0) || Number(c.peso) > 100
+
+/** dd/MM/yyyy en hora de Colombia. */
+const diaCorto = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Bogota" })
+
 /**
- * Valoración por comité (Informe 9.2): criterios con su peso en %. Se puede guardar incompleta; para
- * publicar la convocatoria los pesos deben sumar 100 % (Regla 36, lo valida el servidor al publicar).
- * Con la convocatoria publicada el cambio crea versión y pide motivo, como el formulario de la elección.
+ * Valoración por comité (Informe 9.2 y 9.7, M.4.COM.1): criterios con descriptor, puntaje máximo y peso en %,
+ * y los evaluadores autorizados (personas con la función «Evaluador o selector»). Los pesos deben sumar 100 %
+ * para guardar. Iniciada la valoración (primer puntaje guardado) todo queda en solo lectura (Regla 49); el
+ * servidor también lo rechaza. Con la convocatoria publicada el cambio crea versión y pide motivo.
  */
 function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: Proceso; eleccion: EleccionProceso; onCerrar: () => void; onHecho: () => void }) {
   const m = useAccionProceso()
   const [error, setError] = useState<string | null>(null)
-  const [criterios, setCriterios] = useState<{ nombre: string; peso: string }[]>(
-    (eleccion.criteriosValoracion ?? []).map((c: CriterioValoracion) => ({ nombre: c.nombre, peso: String(c.peso) })),
+  const [intento, setIntento] = useState(false)
+  const [criterios, setCriterios] = useState<CriterioForm[]>(
+    (eleccion.criteriosValoracion ?? []).map((c: CriterioValoracion) => ({
+      nombre: c.nombre,
+      descriptor: c.descriptor ?? "",
+      maximo: c.puntajeMaximo != null ? String(c.puntajeMaximo) : "",
+      peso: String(c.peso),
+    })),
   )
+  const [evaluadores, setEvaluadores] = useState<number[]>((eleccion.evaluadores ?? []).map((e) => e.id))
   const [version, setVersion] = useState<{ cuerpo: CuerpoEleccion; cambios: CambioVersion[] } | null>(null)
   const publicada = eleccion.etapa !== "PREPARACION"
+  const congelada = eleccion.valoracionCongeladaEn ?? null
   const total = totalPesos(criterios)
-  const cambiar = (i: number, campo: "nombre" | "peso", valor: string) =>
+  const cambiar = (i: number, campo: keyof CriterioForm, valor: string) =>
     setCriterios((prev) => prev.map((c, j) => (j === i ? { ...c, [campo]: valor } : c)))
-  const incompletos = criterios.some((c) => !c.nombre.trim() || !(Number(c.peso) > 0) || Number(c.peso) > 100)
+  const incompletos = criterios.some(criterioIncompleto)
+  const sumaInvalida = criterios.length > 0 && total !== 100
+  const sinEvaluadores = evaluadores.length === 0
+  // Opciones: personas con la función «Evaluador o selector» en el proceso (las únicas que el servidor acepta).
+  const opcionesEvaluadores = proceso.funciones
+    .filter((f) => f.funcion === "SELECTOR")
+    .map((f) => ({ id: f.usuario, label: f.nombre }))
 
   const guardar = () => {
     setError(null)
-    const cuerpo = {
+    setIntento(true)
+    if (criterios.length === 0 || incompletos || sumaInvalida || sinEvaluadores) return
+    const cuerpo: CuerpoEleccion = {
       ...cuerpoDesdeEleccion(eleccion),
-      CRITERIOS_VALORACION: criterios.map((c) => ({ NOMBRE: c.nombre.trim(), PESO: Number(c.peso) })),
+      CRITERIOS_VALORACION: criterios.map((c) => ({
+        NOMBRE: c.nombre.trim(),
+        DESCRIPTOR: c.descriptor.trim(),
+        PUNTAJE_MAXIMO: Number(c.maximo),
+        PESO: Number(c.peso),
+      })),
+      EVALUADORES: evaluadores,
     }
     if (publicada) {
-      const antes = { ...cuerpoDesdeEleccion(eleccion), CRITERIOS_VALORACION: criteriosCuerpo(eleccion) }
+      const antes = { ...cuerpoDesdeEleccion(eleccion), CRITERIOS_VALORACION: criteriosCuerpo(eleccion), EVALUADORES: (eleccion.evaluadores ?? []).map((e) => e.id) }
       const cambios = compararEleccion(eleccion.nombre, antes, cuerpo)
       if (cambios.length === 0) setError("No hay cambios para publicar en una nueva versión.")
       else setVersion({ cuerpo, cambios })
@@ -707,71 +747,140 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
     )
   }
 
+  const invalido = (vacio: boolean) => intento && vacio
   return (
-    <Marco titulo={`Configurar valoración: ${eleccion.nombre}`} abierto onCerrar={onCerrar} error={error} pie={
-      <>
-        <Button variant="outline" color="neutral" disabled={m.isPending} onClick={onCerrar}>
-          <XIcon data-icon="inline-start" />
-          Cancelar
-        </Button>
-        <Button disabled={m.isPending || incompletos} onClick={guardar}>Guardar</Button>
-      </>
-    }>
-      <p className="text-sm text-muted-foreground">
-        Defina los criterios con los que el comité valora a cada postulante y su peso. Para publicar la convocatoria los pesos deben sumar 100 %.
-      </p>
-      {criterios.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aún no hay criterios.</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {criterios.map((c, i) => (
-            <li key={i} className="flex items-end gap-2">
-              <Field variant="outlined" className="flex-1">
-                <FieldLabel htmlFor={`criterio-nombre-${i}`}>Criterio <span className="text-red">*</span></FieldLabel>
-                <Input id={`criterio-nombre-${i}`} value={c.nombre} maxLength={100} onChange={(e) => cambiar(i, "nombre", e.target.value)} />
-              </Field>
-              <Field variant="outlined" className="w-28">
-                <FieldLabel htmlFor={`criterio-peso-${i}`}>Peso (%) <span className="text-red">*</span></FieldLabel>
-                <Input
-                  id={`criterio-peso-${i}`}
-                  inputMode="decimal"
-                  value={c.peso}
-                  onChange={(e) => cambiar(i, "peso", e.target.value.replace(/[^\d.]/g, "").slice(0, 6))}
-                />
-              </Field>
-              <Button
-                type="button"
-                variant="ghost"
-                color="destructive"
-                size="icon-sm"
-                aria-label={`Quitar criterio ${c.nombre || i + 1}`}
-                onClick={() => setCriterios((prev) => prev.filter((_, j) => j !== i))}
-              >
-                <TrashIcon />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex items-center justify-between gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          color="primary"
-          disabled={criterios.length >= MAX_CRITERIOS}
-          onClick={() => setCriterios((prev) => [...prev, { nombre: "", peso: "" }])}
-        >
-          <ControlPointIcon data-icon="inline-start" />
-          Agregar criterio
-        </Button>
-        <p className={cn("text-sm font-medium tabular-nums", total === 100 ? "text-green" : "text-red")}>Total: {total} %</p>
+    <Marco titulo={`Valoración por comité: ${eleccion.nombre}`} abierto onCerrar={onCerrar} error={error} ancho="sm:max-w-4xl" pie={
+      <div className="flex w-full flex-wrap items-center justify-end gap-2">
+        <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con <span className="text-red">*</span> son obligatorios.</p>
+        {congelada ? (
+          <Button onClick={onCerrar}>Cerrar</Button>
+        ) : (
+          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
+            Cancelar
+          </Button>
+        )}
+        {!congelada && (
+          <Button disabled={m.isPending || sumaInvalida || (intento && (incompletos || sinEvaluadores))} onClick={guardar}>
+            <FloppyDiskIcon data-icon="inline-start" />
+            Guardar
+          </Button>
+        )}
       </div>
-      {criterios.length > 0 && total !== 100 && (
-        <p role="status" className="rounded-md bg-yellow-22 px-3 py-2 text-sm">
-          Los pesos suman {total} %. Deben sumar 100 % para poder publicar la convocatoria.
+    }>
+      {congelada && (
+        <p role="status" className="flex items-center gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+          <InfoIcon className="size-4 shrink-0 text-blue" aria-hidden />
+          Criterios, pesos y regla de cálculo congelados desde el {diaCorto(congelada)}, al iniciar la valoración.
         </p>
       )}
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">Criterios</h3>
+        {!congelada && (
+          <Button
+            type="button"
+            variant="outline"
+            color="neutral"
+            disabled={criterios.length >= MAX_CRITERIOS}
+            onClick={() => setCriterios((prev) => [...prev, { nombre: "", descriptor: "", maximo: "", peso: "" }])}
+          >
+            <ControlPointIcon data-icon="inline-start" />
+            Agregar criterio
+          </Button>
+        )}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/50 text-left">
+            <tr>
+              {(["Criterio", "Descriptor", "Puntaje máximo", "Peso (%)"] as const).map((t, i) => (
+                <th key={t} scope="col" className={cn("px-2 py-2 font-medium", i >= 2 && "text-center")}>
+                  <span className="text-red">*</span> {t}
+                </th>
+              ))}
+              {!congelada && <th scope="col" className="w-10"><span className="sr-only">Acciones</span></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {criterios.length === 0 ? (
+              <tr>
+                <td colSpan={5} className={cn("px-2 py-3", intento ? "text-red" : "text-muted-foreground")}>Aún no hay criterios.</td>
+              </tr>
+            ) : criterios.map((c, i) => (
+              <tr key={i} className="border-b">
+                <td className="w-[22%] px-2 py-2">
+                  <CampoCriterio label={`Criterio ${i + 1}`} valor={c.nombre} max={100} congelado={!!congelada}
+                    invalido={invalido(!c.nombre.trim())} onChange={(v) => cambiar(i, "nombre", v)} />
+                </td>
+                <td className="px-2 py-2">
+                  <CampoCriterio label={`Descriptor del criterio ${i + 1}`} valor={c.descriptor} max={300} congelado={!!congelada}
+                    invalido={invalido(!c.descriptor.trim())} onChange={(v) => cambiar(i, "descriptor", v)} />
+                </td>
+                <td className="w-32 px-2 py-2">
+                  <CampoCriterio label={`Puntaje máximo del criterio ${i + 1}`} valor={c.maximo} numerico congelado={!!congelada}
+                    invalido={invalido(!(Number(c.maximo) >= 1))} onChange={(v) => cambiar(i, "maximo", toDigitsOnly(v, 4))} />
+                </td>
+                <td className="w-28 px-2 py-2">
+                  <CampoCriterio label={`Peso del criterio ${i + 1}`} valor={c.peso} numerico congelado={!!congelada}
+                    invalido={sumaInvalida || invalido(c.peso.trim() === "" || Number(c.peso) > 100)}
+                    onChange={(v) => cambiar(i, "peso", v.replace(/[^\d.]/g, "").slice(0, 6))} />
+                </td>
+                {!congelada && (
+                  <td className="px-1 py-2 text-center">
+                    <Tooltip>
+                      <TooltipTrigger render={
+                        <Button type="button" variant="ghost" color="destructive" size="icon-sm"
+                          aria-label={`Quitar criterio ${c.nombre || i + 1}`}
+                          onClick={() => setCriterios((prev) => prev.filter((_, j) => j !== i))} />
+                      }>
+                        <TrashIcon />
+                      </TooltipTrigger>
+                      <TooltipContent>Quitar criterio</TooltipContent>
+                    </Tooltip>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-col items-end gap-1">
+        <p className="flex items-center gap-2 text-sm">
+          Suma de pesos
+          <Badge variant="soft" color={sumaInvalida ? "destructive" : "success"} className="tabular-nums" aria-invalid={sumaInvalida || undefined}>
+            {total} %
+          </Badge>
+        </p>
+        {sumaInvalida && <p role="alert" className="text-sm text-red">Los pesos deben sumar 100 %.</p>}
+      </div>
+      <div className="flex flex-col gap-1">
+        <p id="evaluadores-valoracion" className="text-sm">
+          <span className="text-red">*</span> Evaluadores autorizados
+        </p>
+        {congelada ? (
+          <div aria-labelledby="evaluadores-valoracion" className="flex min-h-9 items-center gap-2 rounded-md border bg-muted px-2 py-1">
+            <ChipsSeleccion elementos={(eleccion.evaluadores ?? []).map((e) => ({ id: e.id, label: e.nombre }))} className="flex-1" />
+            <LockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </div>
+        ) : (
+        <SelectorChips
+          items={opcionesEvaluadores}
+          value={opcionesEvaluadores.filter((o) => evaluadores.includes(o.id))}
+          onChange={(v) => setEvaluadores(v.map((o) => o.id))}
+          getId={(o) => o.id}
+          getLabel={(o) => o.label}
+          ariaLabel="Evaluadores autorizados"
+          placeholder={evaluadores.length === 0 ? "Seleccione" : undefined}
+          vacio="No hay personas con la función Evaluador o selector en el proceso."
+          invalido={intento && sinEvaluadores}
+          conFlecha
+        />
+        )}
+        {!congelada && intento && sinEvaluadores && <p className="text-xs text-red">Seleccione al menos un evaluador.</p>}
+        {!congelada && opcionesEvaluadores.length === 0 && (
+          <p className="text-xs text-muted-foreground">Asigne la función «Evaluador o selector» en el proceso para poder elegir evaluadores.</p>
+        )}
+      </div>
       {version && (
         <DialogoVersionEleccion
           proceso={proceso}
@@ -786,7 +895,37 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
   )
 }
 
-const criteriosCuerpo = (e: EleccionProceso) => (e.criteriosValoracion ?? []).map((c) => ({ NOMBRE: c.nombre, PESO: c.peso }))
+/** Celda editable de un criterio; el encabezado de la columna hace de etiqueta. Congelado: solo lectura. */
+function CampoCriterio({ label, valor, max, numerico, congelado, invalido, onChange }: {
+  label: string
+  valor: string
+  max?: number
+  numerico?: boolean
+  congelado: boolean
+  invalido: boolean
+  onChange: (v: string) => void
+}) {
+  return (
+    congelado ? (
+      <div className="relative">
+        <Input aria-label={label} value={valor} readOnly
+          className={cn("bg-muted text-muted-foreground", numerico ? "text-center tabular-nums" : "pr-8")} />
+        {!numerico && <LockIcon className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />}
+      </div>
+    ) : <Input
+      aria-label={label}
+      value={valor}
+      maxLength={max}
+      inputMode={numerico ? "numeric" : undefined}
+      aria-invalid={invalido || undefined}
+      className={cn(numerico && "text-center tabular-nums")}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  )
+}
+
+const criteriosCuerpo = (e: EleccionProceso) =>
+  (e.criteriosValoracion ?? []).map((c) => ({ NOMBRE: c.nombre, DESCRIPTOR: c.descriptor ?? null, PUNTAJE_MAXIMO: c.puntajeMaximo ?? null, PESO: c.peso }))
 
 /**
  * M.4.PRO.3 desde una elección publicada: `DialogoNuevaVersion` y el PUT versionado con motivo y reglamento

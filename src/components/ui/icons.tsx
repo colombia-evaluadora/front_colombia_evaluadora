@@ -207,6 +207,8 @@ import {
   MdOutlineVolumeUp,
   MdOutlineVolumeOff,
   MdOpenInNew,
+  MdOpenInFull,
+  MdOutlineTune,
   MdOutlineWarningAmber,
   MdPauseCircleOutline,
   MdPersonOutline,
@@ -438,6 +440,9 @@ export const BellRingingIcon = makeIcon(MdOutlineNotificationsActive)
 export const SpeakerHighIcon = makeIcon(MdOutlineVolumeUp)
 export const SpeakerXIcon = makeIcon(MdOutlineVolumeOff)
 export const ArrowSquareOutIcon = makeIcon(MdOpenInNew)
+// Ampliar una tarjeta del Inicio (⤢) y Personalizar el Inicio.
+export const ArrowsOutIcon = makeIcon(MdOpenInFull)
+export const SlidersHorizontalIcon = makeIcon(MdOutlineTune)
 export const ChatUnreadIcon = makeIcon(MdOutlineMarkChatUnread)
 export const ChatReadIcon = makeIcon(MdOutlineMarkChatRead)
 export const TerminalIcon = makeIcon(MdOutlineTerminal)

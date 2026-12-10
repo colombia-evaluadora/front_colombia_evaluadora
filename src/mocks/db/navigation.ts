@@ -106,6 +106,16 @@ export const navigationMenu: MockMenu[] = [
     type: "ITEM",
     idParent: 300,
     roleIds: [1, 2],
+  // Inicio: primera vista del menú de todos los roles (Sección 4.5). Raíz sin hijos: pantalla de primer nivel.
+  {
+    id: 200,
+    name: "Inicio",
+    icon: "House-Icon",
+    path: "/app/inicio",
+    menuOrder: 0,
+    type: "ITEM",
+    idParent: null,
+    roleIds: [1, 2, 3],
   },
   {
     id: 80,
