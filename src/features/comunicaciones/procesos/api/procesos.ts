@@ -236,6 +236,26 @@ export interface MiProceso {
   reclamacionHasta?: string | null
   /** Curso del usuario («9 A»), solo estudiantes. */
   curso?: string | null
+  /** VOTACION | VALORACION_COMITE… (M.4.VOT.3: modalidad). */
+  metodo?: string | null
+  /** M.4.VOT.3: si ya votó; null si no está en el padrón o la votación no se abrió. Nunca la opción. */
+  yaVoto?: boolean | null
+  /** Cierre efectivo de la urna (ISO, hora del servidor); null mientras siga abierta. */
+  cerradaEn?: string | null
+}
+
+/** M.4.VOT.2: participación agregada (Regla 5): nunca conteos por candidato. */
+export interface ParticipacionEleccion {
+  eleccion: number
+  nombre: string
+  etapa: Etapa
+  condicion: Condicion
+  habilitados: number
+  participaron: number
+  enLinea: number
+  /** null: el voto en puesto de votación todavía no se registra. */
+  enPuesto: number | null
+  grados: { grado: string; habilitados: number; participaron: number }[]
 }
 
 /** M.4.REC.2: una reclamación presentada por el usuario, con la elección y el proceso. */
@@ -422,6 +442,7 @@ export const useCandidaturasQuery = (e: number) =>
 export const usePadronQuery = (e: number, enabled: boolean) => useParteEleccion<Padron>(e, "padron", enabled)
 export const useActasQuery = (e: number) => useParteEleccion<Acta>(e, "actas")
 export const useReclamacionesQuery = (e: number) => useParteEleccion<Reclamacion>(e, "reclamaciones")
+export const useParticipacionQuery = (e: number, enabled = true) => useParteEleccion<ParticipacionEleccion>(e, "participacion", enabled)
 export const useDesignacionesQuery = (e: number) => useParteEleccion<Designacion>(e, "designaciones")
 export const useValoracionQuery = (e: number, enabled = true) => useParteEleccion<Valoracion>(e, "valoracion", enabled)
 
