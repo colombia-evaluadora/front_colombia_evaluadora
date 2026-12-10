@@ -377,6 +377,9 @@ const UNAUTHENTICATED_ENDPOINTS = [
   // activar / desactivar / codigos NO van: son de la sesión abierta.
   "/auth/segundo-factor/codigo-correo",
   "/auth/segundo-factor/configurar",
+  // Equipo de votación del puesto (M.4.PUE.8): lo autentica su token (X-Equipo-Token), nunca una sesión.
+  // La página usa fetch directo; si algo lo llamara por axios, no debe llevar el Bearer de nadie.
+  "/comms/puesto-equipo/",
 ]
 
 /**
@@ -412,6 +415,8 @@ export const SESSION_TOAST_ID = "sesion-invalida"
 // en un redirect duro a /login.
 const PUBLIC_ENDPOINTS = [
   "/auth/refresh",
+  // Equipo de votación del puesto: un 401 es «equipo retirado», no sesión vencida.
+  "/comms/puesto-equipo/",
   // Un 401 del canje del equipo es "revocado / vencido", no sesión vencida.
   "/auth/device/refresh",
   "/auth/device/wipe-ack",

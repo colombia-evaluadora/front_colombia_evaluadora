@@ -23,7 +23,7 @@ import { estadoEleccion } from "@/features/comunicaciones/chat/lib/eleccion"
 import { FotoCandidato } from "@/features/comunicaciones/chat/components/crear-eleccion-dialog"
 
 // Opción elegida: un candidato o el voto en blanco (null).
-type Eleccionado = { candidato: Candidato | null }
+type Eleccionado = { candidato: Pick<Candidato, "id" | "nombre" | "numero" | "lema" | "fotoUrl"> | null }
 
 // Vista del estudiante mientras la elección no ha cerrado: votar o ver su voto registrado.
 // Al cerrar, la página muestra los resultados igual que al administrador.
@@ -47,9 +47,34 @@ export function EleccionEstudiante({
 }
 
 function TarjetaCandidatos({ eleccion: e }: { eleccion: Eleccion }) {
-  const [elegido, setElegido] = useState<Eleccionado | null>(null)
   const votar = useVotarEleccion(e.conversacionId)
-  const opciones: Eleccionado[] = [...e.candidatos.map((candidato) => ({ candidato })), { candidato: null }]
+  return <TarjetonVoto candidatos={e.candidatos} votar={votar} />
+}
+
+/** Lo mínimo de la mutación de voto que usa el tarjetón: `null` = voto en blanco. */
+export interface MutacionVoto {
+  mutate: (candidato: number | null, opciones?: { onSuccess?: () => void }) => void
+  isPending: boolean
+  isError: boolean
+  error: Error | null
+  reset: () => void
+}
+
+/**
+ * Tarjetón con confirmación, compartido por el voto en línea (chat) y el equipo del puesto de votación
+ * (M.4.PUE.8): candidatos en el orden publicado y el voto en blanco al final.
+ */
+export function TarjetonVoto({
+  candidatos,
+  votar,
+  className,
+}: {
+  candidatos: Pick<Candidato, "id" | "nombre" | "numero" | "lema" | "fotoUrl">[]
+  votar: MutacionVoto
+  className?: string
+}) {
+  const [elegido, setElegido] = useState<Eleccionado | null>(null)
+  const opciones: Eleccionado[] = [...candidatos.map((candidato) => ({ candidato })), { candidato: null }]
 
   const cerrar = () => {
     if (votar.isPending) return
@@ -58,7 +83,7 @@ function TarjetaCandidatos({ eleccion: e }: { eleccion: Eleccion }) {
   }
 
   return (
-    <section aria-labelledby="tarjeta-candidatos" className="mb-4 rounded-xl border bg-card p-4">
+    <section aria-labelledby="tarjeta-candidatos" className={className ?? "mb-4 rounded-xl border bg-card p-4"}>
       <h3 id="tarjeta-candidatos" className="text-[15px] leading-snug font-semibold">
         Tarjeta candidato
       </h3>

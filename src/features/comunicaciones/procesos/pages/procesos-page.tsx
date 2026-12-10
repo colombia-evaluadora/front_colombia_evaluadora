@@ -47,6 +47,7 @@ import { DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos
 import { DialogoEliminarProceso } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
 import { MiParticipacion, MisElecciones } from "@/features/comunicaciones/procesos/components/mis-elecciones"
 import { DialogoPresentarReclamacion, MisReclamaciones } from "@/features/comunicaciones/procesos/components/mis-reclamaciones"
+import { MisPuestos } from "@/features/comunicaciones/procesos/components/puestos/mis-puestos"
 import { DialogoAnular } from "@/features/comunicaciones/procesos/components/dialogo-anular"
 import { DialogoReanudar } from "@/features/comunicaciones/procesos/components/dialogo-reanudar"
 import { DialogoSuspender } from "@/features/comunicaciones/procesos/components/dialogo-suspender"
@@ -103,7 +104,10 @@ function ProcesosContent() {
           <TabsTrigger value="reclamaciones">Mis reclamaciones</TabsTrigger>
           <TabsTrigger value="todos">Procesos</TabsTrigger>
         </TabsList>
-        <TabsContent value="mios"><MisProcesos /></TabsContent>
+        <TabsContent value="mios">
+          <MisPuestos />
+          <MisProcesos />
+        </TabsContent>
         <TabsContent value="elecciones"><MisElecciones /></TabsContent>
         <TabsContent value="reclamaciones"><MisReclamaciones /></TabsContent>
         <TabsContent value="todos"><ListaProcesos /></TabsContent>

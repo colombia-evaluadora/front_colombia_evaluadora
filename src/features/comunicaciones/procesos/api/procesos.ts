@@ -256,7 +256,7 @@ export interface ParticipacionEleccion {
   habilitados: number
   participaron: number
   enLinea: number
-  /** null: el voto en puesto de votación todavía no se registra. */
+  /** Participaciones registradas en un puesto de votación (M.4.PUE.8). null en servidores anteriores. */
   enPuesto: number | null
   grados: { grado: string; habilitados: number; participaron: number }[]
 }
@@ -386,6 +386,11 @@ export const procesosKeys = {
   jornadas: () => ["procesos", "jornadas"] as const,
   establecimientos: () => ["procesos", "establecimientos"] as const,
   destinatariosVersion: (id: number) => ["procesos", "detalle", id, "destinatarios-version"] as const,
+  /** Jornada de votación en puesto (M.4.PUE.3): todo lo del puesto cuelga de `puesto(id)`. */
+  misPuestos: () => ["procesos", "mis-puestos"] as const,
+  puesto: (id: number) => ["procesos", "puesto", id] as const,
+  puestoJornada: (id: number) => ["procesos", "puesto", id, "jornada"] as const,
+  puestoIncidencias: (id: number) => ["procesos", "puesto", id, "incidencias"] as const,
 }
 
 export const fetchProcesos = () => evalCol.getRows<ProcesoFila>(BASE)
