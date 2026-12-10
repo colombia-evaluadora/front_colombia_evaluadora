@@ -45,6 +45,7 @@ import { paths } from "@/config/paths"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos/components/dialogos"
 import { DialogoEliminarProceso } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
+import { DialogoPresentarReclamacion, MisReclamaciones } from "@/features/comunicaciones/procesos/components/mis-reclamaciones"
 import { DialogoAnular } from "@/features/comunicaciones/procesos/components/dialogo-anular"
 import { DialogoReanudar } from "@/features/comunicaciones/procesos/components/dialogo-reanudar"
 import { DialogoSuspender } from "@/features/comunicaciones/procesos/components/dialogo-suspender"
@@ -98,9 +99,11 @@ function ProcesosContent() {
       <Tabs defaultValue="mios">
         <TabsList>
           <TabsTrigger value="mios">Mis procesos</TabsTrigger>
+          <TabsTrigger value="reclamaciones">Mis reclamaciones</TabsTrigger>
           <TabsTrigger value="todos">Procesos</TabsTrigger>
         </TabsList>
         <TabsContent value="mios"><MisProcesos /></TabsContent>
+        <TabsContent value="reclamaciones"><MisReclamaciones /></TabsContent>
         <TabsContent value="todos"><ListaProcesos /></TabsContent>
       </Tabs>
       {nuevo && <DialogoProceso onCerrar={() => setNuevo(false)} onHecho={(m) => { setNuevo(false); notify(m) }} />}
@@ -345,7 +348,7 @@ function MisProcesos() {
       {postular && <DialogoPostular eleccion={postular} onCerrar={() => setPostular(null)} onCreada={(id) => { setPostular(null); setTramite(id) }} />}
       {tramite && <DialogoTramite id={tramite} onCerrar={() => setTramite(null)} onHecho={(t) => { setTramite(null); notify(t) }} />}
       {reclamar && (
-        <DialogoTexto titulo="Presentar reclamación" etiqueta="* Motivo" accion={`/elecciones/${reclamar.eleccion}/reclamaciones`}
+        <DialogoPresentarReclamacion elecciones={[reclamar]}
           onCerrar={() => setReclamar(null)} onHecho={(t) => { setReclamar(null); notify(t) }} />
       )}
       {retirar && (

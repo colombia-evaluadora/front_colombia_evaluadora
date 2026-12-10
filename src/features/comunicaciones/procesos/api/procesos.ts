@@ -230,7 +230,28 @@ export interface MiProceso {
   enPadron: boolean
   canal: number | null
   votacionCierre: string | null
+  /** Legitimado y dentro del plazo de reclamación sobre los resultados provisionales. */
   puedeReclamar: boolean
+  /** M.4.REC.3: fin del plazo de reclamación (ISO); ausente en respuestas anteriores. */
+  reclamacionHasta?: string | null
+  /** Curso del usuario («9 A»), solo estudiantes. */
+  curso?: string | null
+}
+
+/** M.4.REC.2: una reclamación presentada por el usuario, con la elección y el proceso. */
+export interface MiReclamacion {
+  id: number
+  eleccion: number
+  eleccionNombre: string
+  procesoNombre: string
+  motivo: string
+  estado: Reclamacion["estado"]
+  respuesta: string | null
+  efecto: EfectoReclamacion | null
+  creadoEn: string
+  resueltaEn: string | null
+  responsable: string | null
+  soportes: NonNullable<Reclamacion["soportes"]>
 }
 
 export interface Padron {
@@ -335,6 +356,7 @@ export const procesosKeys = {
   raiz: ["procesos"] as const,
   lista: () => ["procesos", "lista"] as const,
   mios: () => ["procesos", "mios"] as const,
+  misReclamaciones: () => ["procesos", "mis-reclamaciones"] as const,
   detalle: (id: number) => ["procesos", "detalle", id] as const,
   eleccion: (id: number, parte: string) => ["procesos", "eleccion", id, parte] as const,
   cursos: () => ["procesos", "cursos"] as const,
@@ -357,6 +379,26 @@ export function useProcesosQuery() {
 
 export function useMisProcesosQuery() {
   return useQuery({ queryKey: procesosKeys.mios(), queryFn: fetchMisProcesos })
+}
+
+export const fetchMisReclamaciones = () => evalCol.getRows<MiReclamacion>(`${BASE}/mis-reclamaciones`)
+
+export function useMisReclamacionesQuery() {
+  return useQuery({ queryKey: procesosKeys.misReclamaciones(), queryFn: fetchMisReclamaciones })
+}
+
+/**
+ * M.4.REC.3: presentar una reclamación con motivo y hasta 5 soportes opcionales, por file-service
+ * (reenvía `SOPORTES` como pks de tarchivo, igual que al resolver).
+ */
+export function usePresentarReclamacion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ eleccion, motivo, soportes }: { eleccion: number; motivo: string; soportes: File[] }) =>
+      postMultipart(`/eval-col${BASE}/elecciones/${eleccion}/reclamaciones`, { MOTIVO: motivo }, { SOPORTES: soportes }),
+    // Mis reclamaciones y las de la elección cuelgan de `["procesos", ...]`.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+  })
 }
 
 export function useProcesoQuery(id: number) {

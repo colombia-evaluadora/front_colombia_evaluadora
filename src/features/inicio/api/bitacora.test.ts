@@ -48,6 +48,36 @@ describe("completarBitacora", () => {
     expect(api.get).not.toHaveBeenCalled()
   })
 
+  it("la territorial pide la actividad de sus establecimientos, con el de la cabecera si se eligió", async () => {
+    vi.mocked(api.get).mockResolvedValue({ rows: [] })
+    await completarBitacora([base("AS_BITACORA_ESTABLECIMIENTOS", "CIFRA_TENDENCIA")], null)
+    expect(api.get).toHaveBeenLastCalledWith("/audit-cval/inicio/bitacora/actividad-establecimientos")
+    await completarBitacora([base("AS_BITACORA_ESTABLECIMIENTOS", "CIFRA_TENDENCIA")], 4)
+    expect(api.get).toHaveBeenLastCalledWith("/audit-cval/inicio/bitacora/actividad-establecimientos?ESTABLECIMIENTO=4")
+  })
+
+  it("la del establecimiento pide la actividad con el establecimiento y la sede de la tarjeta", async () => {
+    vi.mocked(api.get).mockResolvedValue({ rows: [] })
+    const t = {
+      ...base("AS_BITACORA_ESTABLECIMIENTO", "CIFRA_TENDENCIA"),
+      ver: { ruta: "/app/registro-de-actividad/bitacora/establecimiento", destino: "Bitácora", filtros: { establecimiento: 7, sede: 3 } },
+    }
+    const [r] = await completarBitacora([t], null)
+    expect(api.get).toHaveBeenCalledWith("/audit-cval/inicio/bitacora/actividad-establecimiento?ESTABLECIMIENTO=7&SEDE=3")
+    expect(r.grafica?.tipo).toBe("LINEA")
+  })
+
+  it("las descargas del establecimiento piden solo con su establecimiento", async () => {
+    vi.mocked(api.get).mockResolvedValue({ rows: [{ modulo: "COBERTURA", eventos: 4 }] })
+    const t = {
+      ...base("AS_DESCARGAS_ESTABLECIMIENTO", "CIFRA_BARRAS"),
+      ver: { ruta: "/app/registro-de-actividad/bitacora/establecimiento", destino: "Bitácora", filtros: { establecimiento: 7, sede: 3 } },
+    }
+    const [r] = await completarBitacora([t], null)
+    expect(api.get).toHaveBeenCalledWith("/audit-cval/inicio/bitacora/exportaciones-establecimiento?ESTABLECIMIENTO=7")
+    expect(r.cifras[0].valor).toBe(4)
+  })
+
   it("si ClickHouse falla, la tarjeta queda sin datos y el Inicio sigue", async () => {
     vi.mocked(api.get).mockRejectedValue(new Error("403"))
     const [t] = await completarBitacora([base("AS_RESTAURACIONES", "CIFRA_TENDENCIA")], null)

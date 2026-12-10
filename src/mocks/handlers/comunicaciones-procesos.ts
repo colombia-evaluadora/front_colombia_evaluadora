@@ -109,6 +109,8 @@ export const comunicacionesProcesosHandlers = [
       canal: e.canal,
       votacionCierre: e.votacionCierre,
       puedeReclamar: e.etapa === "RECLAMACIONES",
+      reclamacionHasta: e.reclamacionHasta ?? new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      curso: "9 A",
     }
   })))),
   http.get(`${BASE}/cursos`, () => filas(["6 A", "6 B", "9 A"])),
@@ -309,6 +311,29 @@ export const comunicacionesProcesosHandlers = [
     reclamaciones.set(id, [...(reclamaciones.get(id) ?? []), r])
     return filas([r])
   }),
+  // M.4.REC.3: con soportes viaja por file-service (multipart); los archivos no se guardan.
+  http.post(`*/api/files/eval-col/comunicaciones/procesos/elecciones/:e/reclamaciones`, async ({ params, request }) => {
+    const form = await request.formData()
+    const r: Reclamacion = { id: ++seq, reclamante: "Usuario de prueba", motivo: String(form.get("MOTIVO") ?? ""), estado: "EN_TRAMITE", respuesta: null, afectaResultado: false, creadoEn: new Date().toISOString(), soportes: form.getAll("SOPORTES").map((f) => ({ id: ++seq, nombre: (f as File).name, tipo: "RECLAMACION" as const })) }
+    const id = aplicarId(params)
+    reclamaciones.set(id, [...(reclamaciones.get(id) ?? []), r])
+    return filas([r])
+  }),
+  // M.4.REC.2: en la vitrina todas las reclamaciones son del usuario.
+  http.get(`${BASE}/mis-reclamaciones`, () => filas([...reclamaciones.entries()].flatMap(([e, rs]) => rs.map((r) => ({
+    id: r.id,
+    eleccion: e,
+    eleccionNombre: eleccionDe(e)?.nombre ?? "",
+    procesoNombre: procesoDe(e)?.nombre ?? "",
+    motivo: r.motivo,
+    estado: r.estado,
+    respuesta: r.respuesta,
+    efecto: r.efecto ?? null,
+    creadoEn: r.creadoEn,
+    resueltaEn: r.estado === "EN_TRAMITE" ? null : r.creadoEn,
+    responsable: r.responsable ?? null,
+    soportes: r.soportes ?? [],
+  }))))),
   http.post(`${BASE}/reclamaciones/:id/resolver`, async ({ params, request }) => {
     const r = [...reclamaciones.values()].flat().find((x) => x.id === aplicarId(params, "id"))
     if (!r) return noEncontrado()
