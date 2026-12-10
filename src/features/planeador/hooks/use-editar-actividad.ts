@@ -168,11 +168,8 @@ export function useEditarActividad({
     if (bloqueoEdicion) return
     if (!actividad || guardando) return
     setGuardando(true)
-    try {
-      return await guardar(values, actividad)
-    } finally {
-      setGuardando(false)
-    }
+    // `.finally` y no `try/finally`: React Compiler no optimiza un try sin catch.
+    return guardar(values, actividad).finally(() => setGuardando(false))
   }
 
   async function guardar(values: Actividad, actividad: Actividad) {

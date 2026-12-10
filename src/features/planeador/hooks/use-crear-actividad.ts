@@ -81,11 +81,8 @@ export function useCrearActividad(formId: string): UseCrearActividadResult {
   async function handleSubmit(values: Actividad) {
     if (guardando) return
     setGuardando(true)
-    try {
-      return await guardar(values)
-    } finally {
-      setGuardando(false)
-    }
+    // `.finally` y no `try/finally`: React Compiler no optimiza un try sin catch.
+    return guardar(values).finally(() => setGuardando(false))
   }
 
   async function guardar(values: Actividad) {
