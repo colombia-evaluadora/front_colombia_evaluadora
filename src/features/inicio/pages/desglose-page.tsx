@@ -18,9 +18,8 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
-import { downloadReport } from "@/lib/report-client"
-
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
+import { exportarDesglose, membreteDesglose } from "@/features/inicio/api/mutations/exportar-desglose"
 import { useDesgloseQuery, useOpcionesDesgloseQuery } from "@/features/inicio/api/query/use-desglose-query"
 import type { AgrupacionDesglose, MostrarDesglose, ParametrosDesglose } from "@/features/inicio/api/types/inicio"
 import { FiltroMultiple } from "@/features/inicio/components/desglose/filtro-multiple"
@@ -166,10 +165,7 @@ function DesgloseContent() {
               description="La tabla con la agrupación y los filtros elegidos."
               disabled={!desglose.data || desglose.data.filas.length === 0}
               onExport={(format) =>
-                downloadReport("inicio-desglose", {
-                  format,
-                  filters: { CODIGO: codigo, FILTROS: params.filtros, AGRUPAR_POR: params.agruparPor, MOSTRAR: params.mostrar },
-                })
+                exportarDesglose(format, codigo, params, desglose.data?.columnas ?? [], o && membreteDesglose(o, params, nombreAgrupacion))
               }
             />
           </TableScreenActions>

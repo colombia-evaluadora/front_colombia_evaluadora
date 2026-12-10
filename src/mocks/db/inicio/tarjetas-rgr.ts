@@ -5,7 +5,7 @@
  * cada tarjeta del grupo lleva la línea «Grupo 7°A». La serie de Convivencia en el tiempo es verosímil.
  */
 import type { ContextoRow, TarjetaRow } from "@/features/inicio/api/rows"
-import { barras, cant, ficha, linea, lista, nivel, pct, SEMANAS, tarjeta, verVista } from "@/mocks/db/inicio/helpers"
+import { barras, cant, ficha, lista, nivel, pct, SEMANAS, tarjeta, verVista } from "@/mocks/db/inicio/helpers"
 import { ATENCION_RES, CONTEXTO_RES, INDICADORES_RES, MI_EVALUACION, MI_NIVEL_PUNTAJE } from "@/mocks/db/inicio/tarjetas-res"
 import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
 
@@ -130,7 +130,7 @@ const INDICADORES_GRUPO: TarjetaRow[] = [
     ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia", { grupo: "7°A", tipo: "I" }),
     ampliar: true,
     cifras: [cant(3, "situaciones Tipo I del grupo en la semana 6")],
-    grafica: linea(SEMANAS, ["Situaciones"], [[1], [2], [0], [1], [2], [3]], "AREA"),
+    grafica: barras(SEMANAS, ["Tipo I"], [[1], [2], [0], [1], [2], [3]]),
   }),
   tarjeta({
     codigo: "GA_EFICIENCIA_DOCENTE",

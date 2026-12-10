@@ -26,7 +26,13 @@ function EstudiantesDesgloseContent() {
   const search = estudiantesDesgloseRoute.useSearch()
   const navigate = estudiantesDesgloseRoute.useNavigate()
   const opciones = useOpcionesDesgloseQuery(codigo)
-  const params = { clave: search.clave ?? 0, page: search.page, pageSize: search.pageSize }
+  const params = {
+    clave: search.clave ?? 0,
+    agruparPor: search.desglose?.agrupar ?? null,
+    filtros: search.desglose?.filtros ?? {},
+    page: search.page,
+    pageSize: search.pageSize,
+  }
   const lista = useEstudiantesDesgloseQuery(codigo, params, { enabled: search.clave != null })
   const d = lista.data
 

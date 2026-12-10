@@ -13,12 +13,14 @@ import { cn } from "@/lib/utils"
 
 import { useAmpliarTarjetaQuery } from "@/features/inicio/api/query/use-inicio-query"
 import type { FiltrosInicio, OrdenAmpliar, TablaDatos, Tarjeta } from "@/features/inicio/api/types/inicio"
+import { Columnas } from "@/features/inicio/components/graficas/columnas"
 import { MapaCalor } from "@/features/inicio/components/graficas/mapa-calor"
 import { Tendencia } from "@/features/inicio/components/graficas/tendencia"
 import { Cifra, Mensaje, Nivel } from "@/features/inicio/components/tarjeta/partes-tarjeta"
 import { Ficha } from "@/features/inicio/components/tarjeta/ficha"
 import { colorSerie } from "@/features/inicio/lib/colores"
 import { formatValor } from "@/features/inicio/lib/formato"
+import { enColumnas } from "@/features/inicio/lib/graficas"
 import { verDisponible } from "@/features/inicio/lib/rejilla"
 
 /** Tabla de valores del panel: cabecera y fila Total fijas, desplazamiento interno, mini barra por serie. */
@@ -190,8 +192,9 @@ function Contenido({ codigo, filtros, inicial }: { codigo: string; filtros: Filt
           {cifra.mensaje && <Mensaje>{cifra.mensaje}</Mensaje>}
         </div>
       )}
-      {/* Patrón 2: la gráfica de tendencia a todo el ancho; el 3 no repite las barras; el 5 repite el mapa. */}
+      {/* Patrón 2: la tendencia (línea, área o columnas) a todo el ancho; el 3 no repite las barras; el 5 repite el mapa. */}
       {g && (g.tipo === "LINEA" || g.tipo === "AREA") && <Tendencia grafica={g} alto="h-56" />}
+      {g && enColumnas(t) && <Columnas grafica={g} alto="h-56" />}
       {g?.tipo === "MAPA_CALOR" && <MapaCalor grafica={g} />}
       {t.nivel && <Nivel nivel={t.nivel} />}
       {q.isError ? (

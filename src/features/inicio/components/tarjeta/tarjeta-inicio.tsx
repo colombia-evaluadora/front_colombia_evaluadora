@@ -8,9 +8,11 @@ import { cn } from "@/lib/utils"
 
 import type { Tarjeta } from "@/features/inicio/api/types/inicio"
 import { BarrasHorizontales } from "@/features/inicio/components/graficas/barras-horizontales"
+import { Columnas } from "@/features/inicio/components/graficas/columnas"
 import { MapaCalor } from "@/features/inicio/components/graficas/mapa-calor"
 import { Tendencia } from "@/features/inicio/components/graficas/tendencia"
 import { Ficha } from "@/features/inicio/components/tarjeta/ficha"
+import { enColumnas } from "@/features/inicio/lib/graficas"
 import { verDisponible } from "@/features/inicio/lib/rejilla"
 import { Cifra, ListaCorta, Mensaje, Nivel, SinValor, Variacion } from "@/features/inicio/components/tarjeta/partes-tarjeta"
 
@@ -149,7 +151,8 @@ export function TarjetaInicio({
           {t.avisoEscalas && <Mensaje>Escalas distintas: agrupado por tipo</Mensaje>}
           {conGrafica && t.grafica!.tipo === "MAPA_CALOR" && <MapaCalor grafica={t.grafica!} />}
           {conGrafica && (t.grafica!.tipo === "LINEA" || t.grafica!.tipo === "AREA") && <Tendencia grafica={t.grafica!} />}
-          {conGrafica && (t.grafica!.tipo === "BARRAS" || t.grafica!.tipo === "BARRAS_APILADAS") && (
+          {conGrafica && enColumnas(t) && <Columnas grafica={t.grafica!} />}
+          {conGrafica && !enColumnas(t) && (t.grafica!.tipo === "BARRAS" || t.grafica!.tipo === "BARRAS_APILADAS") && (
             <BarrasHorizontales grafica={t.grafica!} lectura={t.nivel?.lectura} />
           )}
           {t.lista && <ListaCorta lista={t.lista} />}
