@@ -1017,7 +1017,7 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
  *
  * Lo que el prototipo muestra y el modelo aún no guarda queda visible con su único valor posible y
  * deshabilitado: voto secreto (no hay nominal), una opción por votante y siempre con voto en blanco, solo
- * en línea (no hay puestos de votación). Sede y período académico no existen en la elección: el alcance
+ * con los canales de votación elegidos (en línea y/o en puesto, al menos uno; solo en Preparación). Sede y período académico no existen en la elección: el alcance
  * se acota con la jornada (obligatoria en votación, porque abre la votación de esa jornada) y los grados y
  * grupos (`CURSOS`). En valoración por comité los criterios y pesos se configuran aparte («Configurar
  * valoración por comité»): este formulario no los manda y el servidor los conserva.
@@ -1066,6 +1066,9 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
     VOTACION_INICIO: aLocal(eleccion?.votacionInicio),
     VOTACION_CIERRE: aLocal(eleccion?.votacionCierre),
     RECLAMACION_DIAS: eleccion?.reclamacionDias == null ? "" : String(eleccion.reclamacionDias),
+    // M.4.PUE.1: sin el dato (elecciones anteriores) el servidor asume solo en línea.
+    CANAL_EN_LINEA: eleccion?.canalEnLinea ?? true,
+    CANAL_EN_PUESTO: eleccion?.canalEnPuesto ?? false,
   })
   const [version, setVersion] = useState<{ cuerpo: CuerpoEleccion; cambios: CambioVersion[] } | null>(null)
   const set = <K extends keyof typeof v>(k: K, valor: (typeof v)[K]) => setV((p) => ({ ...p, [k]: valor }))
@@ -1084,6 +1087,7 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
     if (v.POBLACION_POSTULA.length === 0) f.push("quiénes pueden postularse")
     if (votacion && v.POBLACION_VOTA.length === 0) f.push("quiénes votan")
     if (votacion && !v.FK_JORNADA) f.push("la jornada")
+    if (votacion && !v.CANAL_EN_LINEA && !v.CANAL_EN_PUESTO) f.push("al menos un canal de votación")
     if (votacion && (!v.VOTACION_INICIO || !v.VOTACION_CIERRE)) f.push("las fechas de la votación")
     if (!v.AUTOPOSTULACION && !v.POR_TERCEROS) f.push("autopostulación o postulación por terceros")
     if (v.EJERCICIO_DESDE && v.EJERCICIO_HASTA && v.EJERCICIO_HASTA < v.EJERCICIO_DESDE) f.push("un ejercicio que no termine antes de empezar")
@@ -1121,6 +1125,8 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
       VOTACION_INICIO: votacion ? aIso(v.VOTACION_INICIO) : null,
       VOTACION_CIERRE: votacion ? aIso(v.VOTACION_CIERRE) : null,
       RECLAMACION_DIAS: num(v.RECLAMACION_DIAS),
+      CANAL_EN_LINEA: !votacion || v.CANAL_EN_LINEA ? "S" : "N",
+      CANAL_EN_PUESTO: votacion && v.CANAL_EN_PUESTO ? "S" : "N",
     }
     if (actual && publicada) {
       const cambios = compararEleccion(actual.nombre, cuerpoDesdeEleccion(actual), cuerpo, new Map((jornadas.data ?? []).map((j) => [j.id, j.nombre])))
@@ -1366,8 +1372,13 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
               <Input id="eleccion-max-opciones" value="1" disabled readOnly />
             </Field>
             <MarcoOpciones id="eleccion-canales" label="Canales de votación">
-              <label className="flex items-center gap-2"><Checkbox checked disabled /> En línea</label>
-              <label className="flex items-center gap-2"><Checkbox checked={false} disabled /> En puesto de votación</label>
+              {/* Solo en Preparación: publicada la convocatoria los canales quedan fijos (el servidor lo exige). */}
+              <label className="flex items-center gap-2">
+                <Checkbox checked={v.CANAL_EN_LINEA} disabled={publicada} onCheckedChange={(c) => set("CANAL_EN_LINEA", c === true)} /> En línea
+              </label>
+              <label className="flex items-center gap-2">
+                <Checkbox checked={v.CANAL_EN_PUESTO} disabled={publicada} onCheckedChange={(c) => set("CANAL_EN_PUESTO", c === true)} /> En puesto de votación
+              </label>
             </MarcoOpciones>
             <Field variant="outlined">
               <FieldLabel htmlFor="eleccion-participacion">Participación mínima (%)</FieldLabel>
