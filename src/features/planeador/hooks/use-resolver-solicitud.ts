@@ -8,10 +8,11 @@ import { useOnlineOnly } from "@/lib/offline/use-online-only"
 
 import { useResolverAprobacionMutation } from "@/features/planeador/api/mutations/use-resolver-aprobacion"
 import type { SolicitudEstudiante } from "@/features/planeador/api/types/aprobacion"
+import { avisoSolicitudesResueltas } from "@/features/planeador/lib/aprobacion-cuestionario"
 import { avisoNotasResueltas, type Rechazo } from "@/features/planeador/lib/aprobacion-textos"
 
 /** Decisiones de la revisión (aprobar/rechazar una corrección, una nota o todas) y el estado de sus diálogos. Va dentro de un `NoticeProvider`. */
-export function useResolverSolicitud(porResolver: SolicitudEstudiante[]) {
+export function useResolverSolicitud(porResolver: SolicitudEstudiante[], cuestionario = false) {
   const navigate = useNavigate()
   const { notify } = useNotify()
   const mutation = useResolverAprobacionMutation()
@@ -27,7 +28,7 @@ export function useResolverSolicitud(porResolver: SolicitudEstudiante[]) {
   async function decidir(
     decision: "aprobar" | "rechazar",
     filas: SolicitudEstudiante[],
-    unidad: "cambio" | "nota",
+    unidad: "cambio" | "nota" | "solicitud",
     motivo?: string,
   ): Promise<boolean> {
     try {
@@ -47,8 +48,8 @@ export function useResolverSolicitud(porResolver: SolicitudEstudiante[]) {
   }
 
   async function resolverNotas(decision: "aprobar" | "rechazar", filas: SolicitudEstudiante[], motivo?: string) {
-    if (!(await decidir(decision, filas, "nota", motivo))) return
-    notify(avisoNotasResueltas(decision, filas.length))
+    if (!(await decidir(decision, filas, cuestionario ? "solicitud" : "nota", motivo))) return
+    notify(cuestionario ? avisoSolicitudesResueltas(decision, filas.length) : avisoNotasResueltas(decision, filas.length))
     setRechazo(null)
     setAprobandoTodo(false)
   }
