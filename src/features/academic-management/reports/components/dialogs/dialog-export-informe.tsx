@@ -76,7 +76,7 @@ function DialogDescarga({
         <TooltipContent>{tooltip}</TooltipContent>
       </Tooltip>
 
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription>{descripcion}</DialogDescription>

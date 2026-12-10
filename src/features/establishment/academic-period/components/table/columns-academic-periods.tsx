@@ -21,7 +21,6 @@ function StatusCell({ status }: { status: AcademicPeriodStatus }) {
   const label = statusOptions.find((o) => o.key === status)?.label ?? status
   return (
     <Badge {...ACADEMIC_PERIOD_STATUS_BADGE[status]} className="border border-current/30">
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {label}
     </Badge>
   )

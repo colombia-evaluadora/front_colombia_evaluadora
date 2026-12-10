@@ -54,7 +54,7 @@ export function DecimalField({
     >
       <FieldLabel htmlFor={field.name}>
         {label}
-        {required ? <span className="text-red"> *</span> : null}
+        {required ? <span className="text-red">*</span> : null}
       </FieldLabel>
       <InputGroup
         className={cn(

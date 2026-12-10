@@ -27,13 +27,10 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import {
-  CheckIcon,
+import { CheckIcon,
   ClockCountdownIcon,
   MagnifyingGlassIcon,
-  PlusIcon,
-  XIcon,
-} from "@/components/ui/icons"
+  XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import { useUser } from "@/lib/auth"
 import { gestionAcademicaInformesRoute } from "@/router"
@@ -862,7 +859,7 @@ function ReportsPageContent() {
                     />
                   }
                 >
-                  <PlusIcon />
+                  <ControlPointIcon />
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-64">
                   <PopoverClose aria-label="Cerrar">
@@ -890,7 +887,7 @@ function ReportsPageContent() {
                           className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-muted/40"
                         >
                           {grupo.grupoEtiqueta}
-                          <PlusIcon className="size-3.5 text-muted-foreground" />
+                          <ControlPointIcon className="size-3.5 text-muted-foreground" />
                         </button>
                       ))}
                     </div>

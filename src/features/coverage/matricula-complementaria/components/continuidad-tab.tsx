@@ -149,7 +149,7 @@ const siguienteDe = (f: Continuidad) => `${f.gradoSiguiente} · ${f.especialidad
 function DialogDetalleContinuidad({ fila: f, onOpenChange }: { fila: Continuidad; onOpenChange: (o: boolean) => void }) {
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             Continuidad — {f.estudiante}
@@ -196,7 +196,7 @@ function DialogAsignarGrupo({ fila: f, onOpenChange }: { fila: Continuidad; onOp
 
   return (
     <Dialog open onOpenChange={(o) => !asignar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Asignar grupo — {f.estudiante}</DialogTitle>
         </DialogHeader>

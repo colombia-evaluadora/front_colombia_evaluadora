@@ -107,7 +107,6 @@ export function createEvaluationPeriodColumns({
         const estadoLabel = row.original.estadoName ?? estado
         return (
           <Badge {...EVALUATION_PERIOD_STATUS_BADGE[estado]}>
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
             {estadoLabel}
           </Badge>
         )

@@ -7,7 +7,7 @@ import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { PlusIcon } from "@/components/ui/icons"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { getErrorMessage } from "@/lib/api-client"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
@@ -189,7 +189,7 @@ export function TabAcademicAssignments({ academicPeriodId }: TabAcademicAssignme
               title={soloEnLinea.tooltip ?? undefined}
               onClick={() => setDialog({ open: true, assignment: null })}
             >
-              <PlusIcon data-icon="inline-start" />
+              <ControlPointIcon data-icon="inline-start" />
               Nueva asignación
             </Button>
           )}

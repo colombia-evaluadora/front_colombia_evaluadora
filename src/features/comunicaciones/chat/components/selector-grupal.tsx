@@ -1,3 +1,5 @@
+import { useId } from "react"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import type { OpcionesSeleccion, OpcionSeleccion } from "@/features/comunicaciones/chat/api/types"
 import { useOpcionesSeleccionQuery } from "@/features/comunicaciones/chat/api/query/use-seleccion-grupal-query"
 import { SelectorChips } from "@/features/comunicaciones/chat/components/selector-chips"
@@ -38,6 +40,7 @@ export function SelectorGrupal({
     refetch: () => unknown
   }
 }) {
+  const idPara = useId()
   const propias = useOpcionesSeleccionQuery(enabled && !externas)
   const opciones = externas ?? propias
   const datos = opciones.data
@@ -88,9 +91,9 @@ export function SelectorGrupal({
         </div>
       )}
       {value.grados.length + value.grupos.length > 0 && (
-        <fieldset className="min-w-0 space-y-1.5">
-          <legend className="text-sm font-medium">{etiquetaPara}</legend>
+        <MarcoOpciones id={idPara} label={etiquetaPara} className="min-w-0">
           <RadioGroup
+            aria-labelledby={`${idPara}-label`}
             value={value.para ?? "ESTUDIANTES"}
             onValueChange={(v) => onChange({ ...value, para: v as ParaSeleccion })}
             className="flex flex-wrap gap-x-5 gap-y-2"
@@ -102,7 +105,7 @@ export function SelectorGrupal({
               </label>
             ))}
           </RadioGroup>
-        </fieldset>
+        </MarcoOpciones>
       )}
       {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
     </fieldset>

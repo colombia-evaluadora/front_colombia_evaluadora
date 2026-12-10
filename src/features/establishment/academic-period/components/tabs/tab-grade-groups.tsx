@@ -7,7 +7,7 @@ import type { SortingState } from "@tanstack/react-table"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { Button } from "@/components/ui/button"
-import { PlusIcon } from "@/components/ui/icons"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useLocalPagination } from "@/features/establishment/academic-period/hooks/use-local-pagination"
 import { NoticeOutlet } from "@/components/notice/notice-context"
@@ -72,7 +72,7 @@ export function TabGradeGroups({ gradeId, academicPeriodId, grade }: TabGradeGro
             size="sm"
             onClick={() => navigate({ to: paths.app.periodosGrupoAgregar.getHref(academicPeriodId, gradeId) })}
           >
-            <PlusIcon data-icon="inline-start" />
+            <ControlPointIcon data-icon="inline-start" />
             Agregar grupo
           </Button>
         )}

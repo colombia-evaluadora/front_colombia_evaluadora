@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 // BookOpenIcon -- solo el ícono del botón de Asignaturas, comentado abajo.
 import { PencilIcon } from "@/components/ui/icons"
 
@@ -47,10 +48,13 @@ export function MatriculaToolbar({ matricula, showModificar = true, abrirRetiro 
         Asignaturas
       </Button>
       */}
-      {puedeEditar && operar ? <RetirarMatriculaDialog matricula={matricula} trigger="button" porInasistencia={abrirRetiro} /> : null}
-      {puedeEditar && operar ? <ReingresarMatriculaDialog matricula={matricula} trigger="button" /> : null}
-      {/* Los documentos en un desplegable: así caben en la línea del buscador del detalle. */}
-      <AccionesDocumentos matricula={matricula} modo="menu" />
+      {/* En celular, Retirar, Reingresar y los documentos van en el ⋮ «Más acciones»; Modificar queda a la vista. */}
+      <AccionesSecundarias>
+        {puedeEditar && operar ? <RetirarMatriculaDialog matricula={matricula} trigger="button" porInasistencia={abrirRetiro} /> : null}
+        {puedeEditar && operar ? <ReingresarMatriculaDialog matricula={matricula} trigger="button" /> : null}
+        {/* Los documentos en un desplegable: así caben en la línea del buscador del detalle. */}
+        <AccionesDocumentos matricula={matricula} modo="menu" />
+      </AccionesSecundarias>
     </div>
   )
 }

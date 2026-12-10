@@ -99,7 +99,7 @@ function Formulario({ establecimiento, puedeEditar, onClose }: { establecimiento
 export function DialogParametrosTiempo({ open, onOpenChange, establecimiento, puedeEditar }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Parámetros de convivencia en el tiempo</DialogTitle>
           <DialogDescription>Rigen para los cálculos posteriores y los cambios quedan en la Bitácora.</DialogDescription>

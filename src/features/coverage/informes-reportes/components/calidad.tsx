@@ -263,7 +263,7 @@ export function GenerarCalidad() {
       </Tooltip>
       {abierto ? (
         <Dialog open onOpenChange={(o) => !o && !generar.isPending && setAbierto(false)}>
-          <DialogContent showCloseButton={false}>
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Generar calidad de la información</DialogTitle>
             </DialogHeader>
@@ -380,7 +380,7 @@ function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onC
   const valido = texto.trim().length >= 10 && texto.length <= 500
   return (
     <Dialog open onOpenChange={(o) => !o && !cambiar.isPending && onClose()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t.titulo}</DialogTitle>
         </DialogHeader>

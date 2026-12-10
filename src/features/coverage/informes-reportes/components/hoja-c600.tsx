@@ -219,7 +219,7 @@ function DialogGenerarC600({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && !generar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Generar hoja de apoyo C600{establecimiento ? ` — ${establecimiento}` : ""}</DialogTitle>
         </DialogHeader>
@@ -280,7 +280,7 @@ function DialogContenidoC600({ hoja, onClose }: { hoja: HojaC600; onClose: () =>
   const { data = [], isPending, isError, error } = useContenidoC600Query(hoja.generadoId)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-5xl">
+      <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>Hoja de apoyo C600 · contenido del Excel</DialogTitle>
         </DialogHeader>
@@ -337,6 +337,7 @@ function DialogContenidoC600({ hoja, onClose }: { hoja: HojaC600; onClose: () =>
         )}
         <DialogFooter>
           <Button type="button" variant="fill" color="primary" onClick={onClose}>
+            <XIcon data-icon="inline-start" />
             Cerrar
           </Button>
         </DialogFooter>

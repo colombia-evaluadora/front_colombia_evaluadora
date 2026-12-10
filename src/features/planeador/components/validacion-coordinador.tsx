@@ -247,7 +247,7 @@ function DialogValidarActividad({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Validar actividad</DialogTitle>
           <DialogDescription>

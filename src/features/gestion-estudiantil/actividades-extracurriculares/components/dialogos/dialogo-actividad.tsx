@@ -27,7 +27,7 @@ export function DialogoActividad({ actividadId, onClose }: { actividadId?: numbe
   if (q.isPending || q.isError || !q.data || !q.data.puede_editar)
     return (
       <Dialog open onOpenChange={(open) => !open && onClose()}>
-        <DialogContent showCloseButton={false} className={ANCHO}>
+        <DialogContent className={ANCHO}>
           <DialogHeader>
             <DialogTitle>Modificar actividad</DialogTitle>
           </DialogHeader>
@@ -67,7 +67,7 @@ function ContenidoActividad({ actividad, onClose }: { actividad?: ActividadDetal
           else onClose()
         }}
       >
-        <DialogContent showCloseButton={false} className={ANCHO}>
+        <DialogContent className={ANCHO}>
           <DialogHeader>
             <DialogTitle>{actividad ? `Modificar — ${actividad.nombre}` : "Nueva actividad"}</DialogTitle>
           </DialogHeader>

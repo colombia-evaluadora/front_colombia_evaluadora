@@ -4,6 +4,7 @@ import { DatePicker } from "@/components/date-picker"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { optionTerm, optionsTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { useQuerySearch } from "@/components/search/use-query-search"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   ComboboxField,
@@ -234,8 +235,7 @@ export function SearchBitacora({
             </Field>
           </div>
           {rangoInvalido && <FieldError>{RANGO_INVALIDO}</FieldError>}
-          <fieldset className="grid grid-cols-2 gap-x-3 gap-y-2">
-            <legend className="mb-2 text-sm font-medium">Acción</legend>
+          <MarcoOpciones id="bitacora-accion" label="Acción" contentClassName="grid grid-cols-2 gap-x-3 gap-y-2">
             {accionesDe(draft.modulo).map((accion) => (
               <label key={accion} className="flex items-center gap-2 text-sm">
                 <Checkbox
@@ -245,7 +245,7 @@ export function SearchBitacora({
                 {BITACORA_ACCIONES[accion]}
               </label>
             ))}
-          </fieldset>
+          </MarcoOpciones>
         </div>
       </SearchQueryBar>
       </div>

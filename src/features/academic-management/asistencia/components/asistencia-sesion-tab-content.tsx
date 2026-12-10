@@ -10,13 +10,11 @@ import { Button } from "@/components/ui/button"
 import { pendingStatusOf, useOfflineWritable, useOutboxOps } from "@/lib/offline/outbox/hooks"
 import { PendingStatusBadge } from "@/features/offline/components/pending-badge"
 import { isOutboxEnabled, OutboxRejectedError, QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
-import {
-  CheckCircleFillIcon,
+import { CheckCircleFillIcon,
   CheckIcon,
   FloppyDiskIcon,
   InfoIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons"
+  SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { DataTable } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -760,6 +758,7 @@ export function AsistenciaSesionTabContent({
                 disabled={guardando || !mostrarGuardar}
                 onClick={descartarCambios}
               >
+                <XIcon data-icon="inline-start" />
                 Cancelar
               </Button>
               <Button

@@ -4,6 +4,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { ImageUploadField } from "@/components/image-upload-field"
+import { MarcoOpciones, RADIOS_EN_COLUMNA } from "@/components/marco-opciones"
 import { ArchivoImage } from "@/features/files/components/archivo-image"
 import type { ModoGrupo } from "@/features/comunicaciones/chat/api/types"
 import type { OpcionesGrupo } from "@/features/comunicaciones/chat/api/mutations/use-acciones-conversacion"
@@ -73,12 +74,15 @@ export function OpcionesGrupoCampos({
         />
       </div>
 
-      <fieldset className="space-y-2">
-        <legend className="mb-1 text-sm font-medium">¿Quién puede escribir?</legend>
+      <MarcoOpciones
+        id={`${idPrefijo}-modo`}
+        label="¿Quién puede escribir?"
+        contentClassName={RADIOS_EN_COLUMNA}
+      >
         <RadioGroup
+          aria-labelledby={`${idPrefijo}-modo-label`}
           value={value.modo}
           onValueChange={(v) => onChange({ ...value, modo: v as ModoGrupo })}
-          className="space-y-2"
         >
           {MODOS_GRUPO.map((m) => (
             <label key={m.valor} className="flex items-start gap-2 text-sm">
@@ -119,7 +123,7 @@ export function OpcionesGrupoCampos({
             )}
           </fieldset>
         )}
-      </fieldset>
+      </MarcoOpciones>
     </div>
   )
 }

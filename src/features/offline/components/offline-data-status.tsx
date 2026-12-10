@@ -11,7 +11,7 @@ import {
 } from "@/components/offline/prepare-offline-dialog"
 import { prepareFreshness, type PrepareFreshness } from "@/components/offline/prepare-offline-plan"
 import { Button } from "@/components/ui/button"
-import { CloudAlertIcon, CloudCheckIcon, CloudOffIcon, CloudSyncIcon } from "@/components/ui/icons"
+import { CloudAlertIcon, CloudCheckIcon, CloudOffIcon, CloudSyncIcon, XIcon } from "@/components/ui/icons"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Progress } from "@/components/ui/progress"
 import { getOfflineMode } from "@/lib/offline/offline-mode"
@@ -213,6 +213,7 @@ export function OfflineDataStatus() {
                   setPopoverOpen(false)
                 }}
               >
+                <XIcon data-icon="inline-start" />
                 Cancelar
               </Button>
             </div>

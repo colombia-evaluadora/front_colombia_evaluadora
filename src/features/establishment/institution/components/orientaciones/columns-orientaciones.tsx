@@ -42,7 +42,7 @@ export function createOrientacionesColumns({ onVer, onResponder, puedeResponder 
       meta: { label: "Orientación" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Orientación" />,
       cell: ({ row }) => (
-        <span className="block max-w-80 truncate" title={row.original.orientacion}>
+        <span className="block whitespace-normal [overflow-wrap:anywhere]" title={row.original.orientacion}>
           {row.original.orientacion}
         </span>
       ),

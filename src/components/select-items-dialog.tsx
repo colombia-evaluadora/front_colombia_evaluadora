@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Input, inputTriggerVariants, inputVariants, useInputVariant } from "@/components/ui/input"
 import {
   Pagination as UIPagination,
@@ -121,6 +122,9 @@ interface SelectItemsDialogProps {
   onChange: (ids: number[]) => void
   id?: string
   invalid?: boolean
+  /** Label flotante sobre el borde, como los demás campos del formulario (recuadro `outlined`). */
+  label?: string
+  required?: boolean
   placeholder?: string
   /** Título del modal, ej. "Seleccionar áreas o dimensiones". */
   dialogTitle: string
@@ -145,6 +149,8 @@ export function SelectItemsDialog({
   onChange,
   id,
   invalid,
+  label,
+  required,
   placeholder = "Seleccionar",
   dialogTitle,
   searchPlaceholder,
@@ -156,7 +162,8 @@ export function SelectItemsDialog({
   const [pageIndex, setPageIndex] = useState(0)
   const [draft, setDraft] = useState<number[]>(value)
 
-  const resolvedVariant = useInputVariant()
+  const variantContexto = useInputVariant()
+  const resolvedVariant = label ? "outlined" : variantContexto
 
   const itemById = new Map(items.map((item) => [item.id, item]))
 
@@ -205,7 +212,7 @@ export function SelectItemsDialog({
     onChange(value.filter((id) => id !== itemId))
   }
 
-  return (
+  const dialogo = (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <div
         className={cn(
@@ -272,7 +279,7 @@ export function SelectItemsDialog({
                   color="muted"
                   className="shrink-0 text-xs normal-case tracking-normal"
                 >
-                  +{extra}
+                  <span data-sin-punto>+{extra}</span>
                 </Badge>
               )}
             </>
@@ -312,7 +319,7 @@ export function SelectItemsDialog({
             color="muted"
             className="text-xs normal-case tracking-normal"
           >
-            +{selectedNames.length}
+            <span data-sin-punto>+{selectedNames.length}</span>
           </Badge>
         </div>
         <CaretDownIcon className="pointer-events-none relative z-10 size-5 shrink-0 text-muted-foreground" />
@@ -322,7 +329,6 @@ export function SelectItemsDialog({
       </DialogPortal>
       <DialogContent
         className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-4xl"
-        showCloseButton={false}
       >
         <DialogHeader className="shrink-0">
           <DialogTitle>{dialogTitle}</DialogTitle>
@@ -458,5 +464,15 @@ export function SelectItemsDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+  if (!label) return dialogo
+  return (
+    <Field variant="outlined" data-invalid={invalid || undefined}>
+      <FieldLabel htmlFor={id}>
+        {label}
+        {required && "*"}
+      </FieldLabel>
+      {dialogo}
+    </Field>
   )
 }

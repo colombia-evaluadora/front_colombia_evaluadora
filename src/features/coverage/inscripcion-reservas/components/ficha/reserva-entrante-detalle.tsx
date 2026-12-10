@@ -1,3 +1,4 @@
+import { XIcon } from "@/components/ui/icons"
 import { useNavigate } from "@tanstack/react-router"
 import { format, parseISO } from "date-fns"
 
@@ -7,17 +8,14 @@ import {
   TableScreenHeader,
   TableScreenTitle,
 } from "@/components/layout/table-screen"
+import { FichaDatos } from "@/components/ficha-datos"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { paths } from "@/config/paths"
 
 import type { ReservaEntrante } from "@/features/coverage/inscripcion-reservas/api/query/use-reserva-ficha-query"
 import { ESTADO_TRASLADO_LABELS } from "@/features/coverage/inscripcion-reservas/api/ui-mappings"
-import {
-  Aviso,
-  CampoLectura,
-  Rejilla,
-  SeccionFija,
-} from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
+import { Aviso, SeccionFija } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
 
 const siNo = (v: boolean) => (v ? "Sí" : "No")
 
@@ -27,26 +25,33 @@ const siNo = (v: boolean) => (v ? "Sí" : "No")
  */
 export function ReservaEntranteDetalle({ reserva: r }: { reserva: ReservaEntrante }) {
   const navigate = useNavigate()
+  const volver = () => navigate({ to: paths.app.coberturaInscritos.getHref(), search: { tab: "reservas" } })
   return (
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
           ruta="Inscripción y reservas"
+          onVolver={volver}
           action={
             <Button
               type="button"
               variant="outline"
               color="neutral"
               size="sm"
-              onClick={() =>
-                navigate({ to: paths.app.coberturaInscritos.getHref(), search: { tab: "reservas" } })
-              }
+              onClick={volver}
             >
+              <XIcon data-icon="inline-start" />
               Cerrar
             </Button>
           }
         >
-          Traslado entrante — {r.estudiante.nombre}
+          {/* La miga ya dice de dónde viene; el tipo de reserva va como marca junto al nombre. */}
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {r.estudiante.nombre}
+            <Badge variant="soft" color="info" className="text-xs font-medium tracking-normal">
+              Traslado entrante
+            </Badge>
+          </span>
         </TableScreenTitle>
       </TableScreenHeader>
       <TableScreenBody>
@@ -56,42 +61,39 @@ export function ReservaEntranteDetalle({ reserva: r }: { reserva: ReservaEntrant
             lista de Reservas de cupo.
           </Aviso>
           <SeccionFija titulo="Estudiante">
-            <Rejilla>
-              <CampoLectura id="entrante-tipo" label="Tipo de documento" value={r.estudiante.tipoDocumento} />
-              <CampoLectura id="entrante-documento" label="Documento" value={r.estudiante.documento} />
-              <CampoLectura id="entrante-nombre" label="Nombre" value={r.estudiante.nombre} />
-            </Rejilla>
+            <FichaDatos
+              datos={[
+                { etiqueta: "Tipo de documento", valor: r.estudiante.tipoDocumento },
+                { etiqueta: "Documento", valor: r.estudiante.documento },
+                { etiqueta: "Nombre", valor: r.estudiante.nombre, ancho: true },
+              ]}
+            />
           </SeccionFija>
           <SeccionFija titulo="Traslado">
-            <Rejilla>
-              <CampoLectura id="entrante-origen" label="Establecimiento de origen" value={r.establecimientoOrigen} />
-              <CampoLectura id="entrante-grado-actual" label="Grado actual" value={r.gradoActual ?? "—"} />
-              <CampoLectura id="entrante-grado" label="Grado solicitado" value={r.gradoSolicitado} />
-              <CampoLectura id="entrante-resultado" label="Resultado del año" value={r.resultadoAnio ?? "—"} />
-              <CampoLectura id="entrante-motivo" label="Motivo del traslado" value={r.motivoTraslado ?? "—"} />
-              <CampoLectura
-                id="entrante-preferida"
-                label="Sede y jornada preferidas"
-                value={[r.sedePreferida, r.jornadaPreferida].filter(Boolean).join(" · ") || "—"}
-              />
-              <CampoLectura id="entrante-hermano" label="Hermano verificado" value={siNo(r.hermanoVerificado)} />
-              <CampoLectura
-                id="entrante-estado"
-                label="Estado del traslado"
-                value={ESTADO_TRASLADO_LABELS[r.estadoTraslado as keyof typeof ESTADO_TRASLADO_LABELS] ?? r.estadoTraslado}
-              />
-              <CampoLectura
-                id="entrante-solicitado"
-                label="Solicitado"
-                value={r.solicitadoAt ? format(parseISO(r.solicitadoAt), "dd/MM/yyyy · HH:mm") : "—"}
-              />
-            </Rejilla>
-            {r.observacion ? (
-              <p className="mt-3 text-sm">
-                <span className="text-muted-foreground">Observación: </span>
-                {r.observacion}
-              </p>
-            ) : null}
+            <FichaDatos
+              datos={[
+                { etiqueta: "Establecimiento de origen", valor: r.establecimientoOrigen, ancho: true },
+                { etiqueta: "Grado actual", valor: r.gradoActual },
+                { etiqueta: "Grado solicitado", valor: r.gradoSolicitado },
+                { etiqueta: "Resultado del año", valor: r.resultadoAnio },
+                {
+                  etiqueta: "Estado del traslado",
+                  valor:
+                    ESTADO_TRASLADO_LABELS[r.estadoTraslado as keyof typeof ESTADO_TRASLADO_LABELS] ?? r.estadoTraslado,
+                },
+                {
+                  etiqueta: "Sede y jornada preferidas",
+                  valor: [r.sedePreferida, r.jornadaPreferida].filter(Boolean).join(" · "),
+                },
+                { etiqueta: "Hermano verificado", valor: siNo(r.hermanoVerificado) },
+                {
+                  etiqueta: "Solicitado",
+                  valor: r.solicitadoAt ? format(parseISO(r.solicitadoAt), "dd/MM/yyyy · HH:mm") : "",
+                },
+                { etiqueta: "Motivo del traslado", valor: r.motivoTraslado, ancho: true },
+                { etiqueta: "Observación", valor: r.observacion, ancho: true },
+              ]}
+            />
           </SeccionFija>
         </div>
       </TableScreenBody>

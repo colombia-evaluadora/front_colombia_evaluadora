@@ -22,7 +22,7 @@ export function HerramientasDialog({ actividadId, onClose }: { actividadId: numb
   const { data: config, isPending, isError } = useConfiguracionEspacioQuery(actividadId)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Herramientas del espacio</DialogTitle>
           <DialogDescription>
@@ -34,6 +34,7 @@ export function HerramientasDialog({ actividadId, onClose }: { actividadId: numb
             <p className="text-sm text-red">No se pudo cargar la configuración del espacio.</p>
             <DialogFooter>
               <Button variant="outline" color="neutral" onClick={onClose}>
+                <XIcon data-icon="inline-start" />
                 Cerrar
               </Button>
             </DialogFooter>

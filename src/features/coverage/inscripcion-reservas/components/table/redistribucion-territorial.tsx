@@ -8,10 +8,22 @@ import { useState } from "react"
 import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table"
 import { toast } from "sonner"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ArrowLeftIcon, EyeIcon, MapPinIcon } from "@/components/ui/icons"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { EyeIcon, MapPinIcon, XIcon } from "@/components/ui/icons"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Buscador, type FiltroBuscador } from "@/features/coverage/matricula-complementaria/components/buscador"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useDataTable } from "@/hooks/use-data-table"
 import { Paginas, usePaginadoServidor } from "./paginado-territorial"
@@ -29,22 +41,16 @@ import {
 import type { EnRedistribucion } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 import { UbicarDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-ubicar"
 import {
-  AccionFila as Accion,
   BotonExportar,
-  Buscador,
-  Cargando,
   exportarCsv,
   FIJA,
-  Ficha,
   km,
   nombre,
-  num,
   siNo,
-  useBusquedaTerritorial,
   wrap,
 } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 import {
-  UbicadoDetalle,
+  UbicadoDialog,
   UbicadosLista,
 } from "@/features/coverage/inscripcion-reservas/components/table/ubicados-territorial"
 
@@ -103,47 +109,41 @@ function seleccionColumna<T extends { numero: string; aspirante: string }>(
 const mismoGrado = (a: EnRedistribucion, b: EnRedistribucion) =>
   a.grado === b.grado && a.modalidad === b.modalidad
 
+const SEP = "|"
+const centrada = "text-center tabular-nums"
+
 // --- Sección ----------------------------------------------------------------------
 
 /** Redistribución (3.10): aspirantes sin cupo en sus opciones y los ya ubicados que aún no tienen grupo. */
 export function RedistribucionSeccion() {
   const { terrRed, terrId } = coberturaInscritosRoute.useSearch()
   const navigate = coberturaInscritosRoute.useNavigate()
-  const ir = (search: { terrRed?: "ubicados"; terrId?: number }) =>
+  const cambiarPestana = (pestana: "ubicados" | undefined) =>
     navigate({
-      search: (prev) => ({
-        ...prev,
-        terrRed: search.terrRed,
-        terrId: search.terrId,
-        terrQ: undefined,
-        page: 0,
-      }),
+      search: (prev) => ({ ...prev, terrRed: pestana, terrId: undefined, terrQ: undefined, page: 0 }),
     })
-
-  if (terrId)
-    return terrRed === "ubicados" ? (
-      <UbicadoDetalle id={terrId} volver={() => ir({ terrRed })} />
-    ) : (
-      <RedistribucionDetalle id={terrId} volver={() => ir({})} />
-    )
+  // Ver detalle: modal sobre la lista, abierto por `?terrId=`.
+  const ver = (id?: number) => navigate({ search: (prev) => ({ ...prev, terrId: id }) })
+  const cerrar = () => ver(undefined)
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
       <Tabs
-        className="px-(--screen-spacing)"
         value={terrRed ?? "redistribucion"}
-        onValueChange={(v) => ir({ terrRed: v === "ubicados" ? "ubicados" : undefined })}
+        onValueChange={(v) => cambiarPestana(v === "ubicados" ? "ubicados" : undefined)}
       >
         <TabsList>
           <TabsTrigger value="redistribucion">En redistribución</TabsTrigger>
           <TabsTrigger value="ubicados">Ubicados sin grupo</TabsTrigger>
         </TabsList>
       </Tabs>
-      {terrRed === "ubicados" ? (
-        <UbicadosLista ver={(id) => ir({ terrRed: "ubicados", terrId: id })} />
-      ) : (
-        <EnRedistribucionLista ver={(id) => ir({ terrId: id })} />
-      )}
+      {terrRed === "ubicados" ? <UbicadosLista ver={ver} /> : <EnRedistribucionLista ver={ver} />}
+      {terrId != null &&
+        (terrRed === "ubicados" ? (
+          <UbicadoDialog id={terrId} onCerrar={cerrar} />
+        ) : (
+          <RedistribucionDialog id={terrId} onCerrar={cerrar} />
+        ))}
     </div>
   )
 }
@@ -151,7 +151,10 @@ export function RedistribucionSeccion() {
 // --- En redistribución ------------------------------------------------------------
 
 function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
-  const { texto, setTexto, q } = useBusquedaTerritorial()
+  const { terrQ } = coberturaInscritosRoute.useSearch()
+  const navigate = coberturaInscritosRoute.useNavigate()
+  const texto = terrQ ?? ""
+  const q = texto.trim().toLowerCase()
   const [valores, setValores] = useState<Record<string, string>>({})
   const filtro = (k: string) => valores[k] || undefined
   const pk = (k: string) => (valores[k] ? Number(valores[k]) : undefined)
@@ -163,12 +166,13 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
   const [varios, setVarios] = useState<EnRedistribucion[]>([])
   // La búsqueda, el filtro y la página van al back: solo llega la página.
   const paginado = usePaginadoServidor(0)
-  // Filtros del informe (3.5): grado y modalidad, jornada pedida, situación de edad y establecimiento de origen.
+  // «Grado · modalidad» es un solo filtro (RED.1b): su valor junta código de grado y pk de modalidad.
+  const [codigoGrado, modalidadPk] = (valores.gradoModalidad ?? "").split(SEP)
   const filtros = {
     q,
     area: filtro("area"),
-    codigoGrado: filtro("grado"),
-    modalidadId: pk("modalidad"),
+    codigoGrado: codigoGrado || undefined,
+    modalidadId: modalidadPk ? Number(modalidadPk) : undefined,
     jornadaId: pk("jornada"),
     establecimientoId: pk("establecimiento"),
     situacionEdad: filtro("edad"),
@@ -196,9 +200,9 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     grado: [["Grado y modalidad", (r) => `${r.grado} · ${r.modalidad}`]],
     jornada: [["Jornada pedida", (r) => r.jornada]],
     distancia: [["Distancia (km)", (r) => km(r.distanciaKm)]],
-    cercana: [["Sede cercana con cupo", (r) => cercana(r).sede]],
+    cercana: [["Sede más cercana con cupo", (r) => cercana(r).sede]],
     area: [["Dentro del área de influencia", (r) => siNo(r.dentroAreaInfluencia)]],
-    establecimiento: [["Establecimiento de la sede cercana", (r) => cercana(r).establecimiento]],
+    establecimiento: [["Establecimiento", (r) => cercana(r).establecimiento]],
     origen: [["Establecimiento de origen", (r) => r.establecimientoOrigen]],
     dias: [["Días en redistribución", (r) => r.diasEnRedistribucion]],
     situacion: [
@@ -241,25 +245,25 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       id: "distancia",
       accessorFn: () => null,
       header: "Distancia (km)",
-      meta: { label: "Distancia (km)" },
-      cell: ({ row }) => <span className={num}>{km(row.original.distanciaKm)}</span>,
+      meta: { label: "Distancia (km)", className: "text-center" },
+      cell: ({ row }) => <div className={centrada}>{km(row.original.distanciaKm)}</div>,
     },
     {
       id: "cercana",
       accessorFn: () => null,
       header: () => (
         <TituloConAyuda
-          titulo="Sede cercana con cupo"
+          titulo="Sede más cercana con cupo"
           ayuda="Destino probable: la sede con cupo en el grado y la modalidad más cercana a la residencia del aspirante (Regla 51)."
         />
       ),
-      meta: { label: "Sede cercana con cupo" },
+      meta: { label: "Sede más cercana con cupo" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).sede}</span>,
     },
     {
       id: "area",
       accessorFn: () => null,
-      header: () => <span className={wrap}>Dentro del área de influencia</span>,
+      header: "Dentro del área de influencia",
       meta: { label: "Dentro del área de influencia" },
       cell: ({ row }) => siNo(row.original.dentroAreaInfluencia),
     },
@@ -268,11 +272,11 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       accessorFn: () => null,
       header: () => (
         <TituloConAyuda
-          titulo="Establecimiento de la sede cercana"
-          ayuda="Destino probable: el establecimiento de la sede cercana con cupo, donde se ubicaría al aspirante."
+          titulo="Establecimiento"
+          ayuda="Destino probable: el establecimiento de la sede más cercana con cupo, donde se ubicaría al aspirante."
         />
       ),
-      meta: { label: "Establecimiento de la sede cercana" },
+      meta: { label: "Establecimiento" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).establecimiento}</span>,
     },
     {
@@ -290,9 +294,9 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     {
       id: "dias",
       accessorFn: () => null,
-      header: () => <span className={wrap}>Días en redistribución</span>,
-      meta: { label: "Días en redistribución" },
-      cell: ({ row }) => <span className={num}>{row.original.diasEnRedistribucion}</span>,
+      header: "Días en redistribución",
+      meta: { label: "Días en redistribución", className: "text-center" },
+      cell: ({ row }) => <div className={centrada}>{row.original.diasEnRedistribucion}</div>,
     },
     {
       id: "situacion",
@@ -305,21 +309,22 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     {
       id: "actions",
       enableHiding: false,
-      size: 2 * 32 + 4 + 16,
+      enableSorting: false,
+      size: anchoAccionesFila(2),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <>
-          <Accion
-            etiqueta={`Ver — ${row.original.aspirante}`}
-            icono={<EyeIcon />}
-            onClick={() => ver(row.original.id)}
-          />
-          <Accion
-            etiqueta={`Ubicar estudiante — ${row.original.aspirante}`}
-            icono={<MapPinIcon />}
-            onClick={() => setVarios([row.original])}
-          />
-        </>
+        <AccionesFila
+          etiqueta={`Acciones de la inscripción ${nombre(row.original)}`}
+          acciones={[
+            { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => ver(row.original.id) },
+            {
+              id: "ubicar",
+              label: "Ubicar estudiante",
+              icon: <MapPinIcon />,
+              onSelect: () => setVarios([row.original]),
+            },
+          ]}
+        />
       ),
     },
   ]
@@ -332,53 +337,71 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     pageCount,
     getRowId: (r) => String(r.id),
     columnVisibilityStorageKey: "territorial-redistribucion-column-visibility",
-    // RED.1: por defecto solo aspirante, grado y modalidad, sede cercana y área de influencia.
-    initialColumnVisibility: {
-      jornada: false,
-      distancia: false,
-      establecimiento: false,
-      origen: false,
-      dias: false,
-      situacion: false,
-    },
+    // RED.1a y RED.1b juntos; la situación de edad queda en «Columnas visibles».
+    initialColumnVisibility: { situacion: false },
   })
   // Los marcados en cualquier página, no solo en la que se ve.
   const elegidos = marcados
 
+  const items = (xs: [string, string][]) => [
+    { value: "", label: "Todos" },
+    ...xs.map(([value, label]) => ({ value, label })),
+  ]
+  const filtrosPanel: FiltroBuscador[] = [
+    {
+      key: "establecimiento",
+      label: "Establecimiento",
+      items: items((contexto?.establecimientos ?? []).map((e): [string, string] => [String(e.id), e.nombre])),
+      value: valores.establecimiento ?? "",
+    },
+    {
+      key: "gradoModalidad",
+      label: "Grado · modalidad",
+      termino: "grado",
+      items: items(
+        grados.flatMap(([codigo, grado]) =>
+          modalidades.map(([pkModalidad, modalidad]): [string, string] => [
+            `${codigo}${SEP}${pkModalidad}`,
+            `${grado} · ${modalidad}`,
+          ]),
+        ),
+      ),
+      value: valores.gradoModalidad ?? "",
+    },
+    { key: "jornada", label: "Jornada pedida", termino: "jornada", items: items(jornadas), value: valores.jornada ?? "" },
+    { key: "edad", label: "Situación de edad", termino: "edad", items: items(edades), value: valores.edad ?? "" },
+    {
+      key: "area",
+      label: "Dentro del área de influencia",
+      termino: "area",
+      items: items([
+        ["S", "Sí"],
+        ["N", "No"],
+      ]),
+      value: valores.area ?? "",
+    },
+  ]
+
   return (
     <>
-      <div className="flex flex-wrap items-start gap-2 px-(--screen-spacing)">
-        <div className="w-full max-w-md">
-          <Buscador
-            id="territorial-redistribucion-search"
-            texto={texto}
-            onTexto={setTexto}
-            valores={valores}
-            onValores={(x) => {
-              setValores(x)
-              paginado.pagination.goToPage(0)
-            }}
-            filtros={[
-              { clave: "grado", etiqueta: "Grado", opciones: grados },
-              { clave: "modalidad", etiqueta: "Modalidad", opciones: modalidades },
-              { clave: "jornada", etiqueta: "Jornada pedida", opciones: jornadas },
-              { clave: "edad", etiqueta: "Situación de edad", opciones: edades },
-              {
-                clave: "establecimiento",
-                etiqueta: "Establecimiento de origen",
-                opciones: (contexto?.establecimientos ?? []).map((e): [string, string] => [String(e.id), e.nombre]),
-              },
-              {
-                clave: "area",
-                etiqueta: "Dentro del área de influencia",
-                opciones: [
-                  ["S", "Sí"],
-                  ["N", "No"],
-                ],
-              },
-            ]}
-          />
-        </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <Buscador
+          id="territorial-redistribucion-search"
+          placeholder="Número de inscripción o nombre"
+          texto={texto}
+          filtros={filtrosPanel}
+          onBuscar={(nuevos, nuevoTexto) => {
+            setValores(nuevos)
+            navigate({
+              search: (prev) => ({ ...prev, terrQ: nuevoTexto.trim() || undefined, page: 0 }),
+              replace: true,
+            })
+          }}
+          onLimpiar={() => {
+            setValores({})
+            navigate({ search: (prev) => ({ ...prev, terrQ: undefined, page: 0 }), replace: true })
+          }}
+        />
         <div className="ml-auto flex gap-2">
           <BotonExportar
             disabled={!filas.length}
@@ -412,6 +435,20 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
           </Button>
         </div>
       </div>
+      {elegidos.length > 0 && (
+        <div>
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-primary-22 p-3">
+            <span className="mr-2 text-sm font-medium tabular-nums">
+              {elegidos.length === 1 ? "1 seleccionado" : `${elegidos.length} seleccionados`} ·{" "}
+              {elegidos[0].grado} · {elegidos[0].modalidad}
+            </span>
+            <Button type="button" variant="ghost" color="primary" size="sm" onClick={() => table.resetRowSelection()}>
+              <XIcon data-icon="inline-start" />
+              Quitar selección
+            </Button>
+          </div>
+        </div>
+      )}
       <DataTable
         table={table}
         // Con alguien marcado, se atenúa quien no se puede sumar al lote.
@@ -442,58 +479,68 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
   )
 }
 
-function RedistribucionDetalle({ id, volver }: { id: number; volver: () => void }) {
+/** Ver detalle de un aspirante en redistribución: modal sobre la lista (`?terrId=`). */
+function RedistribucionDialog({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const { data, isPending } = useRedistribucionQuery({ id })
   const [ubicar, setUbicar] = useState<EnRedistribucion | null>(null)
   const r = data?.filas.find((x) => x.id === id)
-  if (isPending) return <Cargando volver={volver} />
-  if (!r)
-    return (
-      <Cargando
-        volver={volver}
-        error="La inscripción ya no está en redistribución: quizá ya se ubicó."
-      />
-    )
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 px-(--screen-spacing)">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" color="neutral" onClick={volver}>
-            <ArrowLeftIcon data-icon="inline-start" />
-            Volver
+    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
+      <DialogContent className="sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>{r?.aspirante ?? "Aspirante en redistribución"}</DialogTitle>
+          <DialogDescription>{r ? `Inscripción ${r.numero}` : "Detalle de la redistribución."}</DialogDescription>
+        </DialogHeader>
+        {isPending ? (
+          <Skeleton className="h-80 w-full" />
+        ) : !r ? (
+          <p className="py-10 text-center text-sm text-red">
+            La inscripción ya no está en redistribución: quizá ya se ubicó.
+          </p>
+        ) : (
+          <DetalleRedistribucion
+            inscripcionId={r.id}
+            datos={[
+              { etiqueta: "Número de inscripción", valor: r.numero },
+              { etiqueta: "Aspirante", valor: r.aspirante },
+              { etiqueta: "Grado y modalidad", valor: `${r.grado} · ${r.modalidad}` },
+              { etiqueta: "Jornada pedida", valor: r.jornada },
+              {
+                etiqueta: "Situación de edad",
+                valor: (SITUACION_EDAD_UI[r.situacionEdad as SituacionEdad] ?? SITUACION_EDAD_UI.SIN_CALCULAR).label,
+              },
+              { etiqueta: "Establecimiento de origen", valor: r.establecimientoOrigen },
+              { etiqueta: "Dentro del área de influencia", valor: siNo(r.dentroAreaInfluencia) },
+              { etiqueta: "Distancia (km)", valor: km(r.distanciaKm) },
+              { etiqueta: "Sede más cercana con cupo", valor: r.sedeCercana },
+              { etiqueta: "Días en redistribución", valor: r.diasEnRedistribucion },
+              {
+                etiqueta: "Estado",
+                valor: (
+                  <Badge variant="soft" color="warning">
+                    En redistribución
+                  </Badge>
+                ),
+              },
+            ]}
+          />
+        )}
+        <DialogFooter>
+          <Button variant="outline" color="neutral" onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
+            Cerrar
           </Button>
-          <span className="text-sm font-medium">Inscripción {nombre(r)}</span>
-        </div>
-        <Button onClick={() => setUbicar(r)}>
-          <MapPinIcon data-icon="inline-start" />
-          Ubicar estudiante
-        </Button>
-      </div>
-      <Ficha
-        datos={[
-          ["Número de inscripción", r.numero],
-          ["Aspirante", r.aspirante],
-          ["Grado y modalidad", `${r.grado} · ${r.modalidad}`],
-          ["Jornada pedida", r.jornada],
-          [
-            "Situación de edad",
-            (SITUACION_EDAD_UI[r.situacionEdad as SituacionEdad] ?? SITUACION_EDAD_UI.SIN_CALCULAR)
-              .label,
-          ],
-          ["Establecimiento de origen", r.establecimientoOrigen],
-          ["Dentro del área de influencia", siNo(r.dentroAreaInfluencia)],
-          ["Distancia (km)", km(r.distanciaKm)],
-          ["Sede más cercana con cupo", r.sedeCercana ?? "—"],
-          ["Días en redistribución", r.diasEnRedistribucion],
-          ["Estado", "En redistribución"],
-        ]}
-      />
-      <DetalleRedistribucion inscripcionId={r.id} />
-      <UbicarDialog
-        inscripciones={ubicar ? [ubicar] : []}
-        onOpenChange={(o) => !o && setUbicar(null)}
-        onUbicado={volver}
-      />
-    </div>
+          <Button disabled={!r} onClick={() => setUbicar(r ?? null)}>
+            <MapPinIcon data-icon="inline-start" />
+            Ubicar estudiante
+          </Button>
+        </DialogFooter>
+        <UbicarDialog
+          inscripciones={ubicar ? [ubicar] : []}
+          onOpenChange={(o) => !o && setUbicar(null)}
+          onUbicado={onCerrar}
+        />
+      </DialogContent>
+    </Dialog>
   )
 }

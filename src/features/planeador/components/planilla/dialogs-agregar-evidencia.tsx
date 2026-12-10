@@ -94,7 +94,7 @@ export function DialogSubirEvidencia({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Subir evidencia</DialogTitle>
           <DialogDescription>
@@ -183,7 +183,7 @@ export function DialogEnlaceEvidencia({ open, onOpenChange, inicial, onConfirmar
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Imagen por enlace</DialogTitle>
           <DialogDescription>Pega el enlace directo a la imagen (Imgur, Discord…).</DialogDescription>

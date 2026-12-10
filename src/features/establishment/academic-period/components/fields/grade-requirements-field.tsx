@@ -9,7 +9,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { CharacterCounter } from "@/components/ui/character-counter"
-import { CaretDownIcon, CheckIcon, PencilIcon, PlusIcon, XIcon } from "@/components/ui/icons"
+import { CaretDownIcon, CheckIcon, PencilIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -289,7 +289,7 @@ export function GradeRequirementsField({
                   onClick={add}
                   className="h-10"
                 >
-                  <PlusIcon data-icon="inline-start" />
+                  <ControlPointIcon data-icon="inline-start" />
                   Agregar requisito
                 </Button>
               </div>

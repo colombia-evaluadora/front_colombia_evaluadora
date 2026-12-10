@@ -5,13 +5,13 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldLabel } from "@/components/ui/field"
 import { FileDownloadOutlinedIcon, InfoIcon, SpinnerIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -259,7 +259,7 @@ function DialogGenerarExterno({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && !generar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Generar reporte externo{establecimiento ? ` — ${establecimiento}` : ""}</DialogTitle>
         </DialogHeader>
@@ -275,11 +275,8 @@ function DialogGenerarExterno({ onClose }: { onClose: () => void }) {
           description={version ? `Formato del archivo: ${FORMATO[version.formato] ?? version.formato}.` : undefined}
         />
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
-          <Field variant="outlined" className="gap-1.5">
-            <FieldLabel>
-              Alcance<span data-required-mark="">*</span>
-            </FieldLabel>
-            <RadioGroup value={porSede ? "SEDE" : "EE"} onValueChange={(v) => setPorSede(v === "SEDE")} className="flex h-9 items-center gap-x-5">
+          <MarcoOpciones id="rex-alcance" label="Alcance" required>
+            <RadioGroup aria-labelledby="rex-alcance-label" value={porSede ? "SEDE" : "EE"} onValueChange={(v) => setPorSede(v === "SEDE")}>
               <label className="flex items-center gap-2 text-sm">
                 <RadioGroupItem value="EE" />
                 Todo el establecimiento
@@ -289,7 +286,7 @@ function DialogGenerarExterno({ onClose }: { onClose: () => void }) {
                 Sede
               </label>
             </RadioGroup>
-          </Field>
+          </MarcoOpciones>
           <ComboOpciones
             id="rex-sede"
             label="Sede"
@@ -379,7 +376,7 @@ function AvisoFaltantesCaja({ aviso, onDetalle }: { aviso: AvisoFaltantes; onDet
 function DialogDetalleFaltantes({ aviso, titulo, onClose }: { aviso: AvisoFaltantes; titulo: string; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Datos obligatorios faltantes — {titulo}</DialogTitle>
         </DialogHeader>
@@ -412,6 +409,7 @@ function DialogDetalleFaltantes({ aviso, titulo, onClose }: { aviso: AvisoFaltan
         ) : null}
         <DialogFooter>
           <Button type="button" variant="fill" color="primary" onClick={onClose}>
+            <XIcon data-icon="inline-start" />
             Cerrar
           </Button>
         </DialogFooter>

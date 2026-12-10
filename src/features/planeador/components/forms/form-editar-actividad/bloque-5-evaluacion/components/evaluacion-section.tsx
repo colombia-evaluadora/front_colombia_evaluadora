@@ -9,9 +9,11 @@ import {
   mensajePromediar,
   mensajeSumaPuntajes,
 } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/lib/mensajes-peso"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Switch } from "@/components/ui/switch"
+import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   useInstrumentoEvaluacionCatalogQuery,
@@ -118,25 +120,27 @@ export function EvaluacionSection({
         {!esRecuperacion && (
           <form.Field name="esEvaluativa">
             {(field) => (
-              <Field variant="outlined">
-                <FieldLabel htmlFor={field.name}>¿Es evaluación sumativa? *</FieldLabel>
-                <RadioGroup
-                  id={field.name}
-                  className="flex min-h-10 flex-wrap items-center gap-x-6 gap-y-2 rounded-sm border border-input px-3 py-2"
-                  value={field.state.value ? "si" : "no"}
-                  disabled={disabled}
-                  onValueChange={(value) => field.handleChange(value === "si")}
+              <MarcoOpciones id={`${field.name}-marco`} label="¿Es evaluación sumativa?" required>
+                <label
+                  className={cn(
+                    "flex w-fit items-center gap-2",
+                    disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                  )}
                 >
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="si" className="data-checked:bg-primary" />
-                    Sí
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="no" className="data-checked:bg-primary" />
-                    No
-                  </label>
-                </RadioGroup>
-              </Field>
+                  <Switch
+                    id={field.name}
+                    round
+                    size="sm"
+                    aria-labelledby={`${field.name}-marco-label`}
+                    checked={field.state.value}
+                    disabled={disabled}
+                    onCheckedChange={(value) => field.handleChange(value)}
+                  />
+                  <span className={field.state.value ? undefined : "text-muted-foreground"}>
+                    {field.state.value ? "Sí" : "No"}
+                  </span>
+                </label>
+              </MarcoOpciones>
             )}
           </form.Field>
         )}

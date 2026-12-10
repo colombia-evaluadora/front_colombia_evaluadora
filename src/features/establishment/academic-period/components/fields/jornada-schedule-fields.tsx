@@ -4,7 +4,7 @@ import { useFormDisabled, withForm } from "@/lib/forms"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { InfoIcon, PlusIcon, TrashIcon } from "@/components/ui/icons"
+import { InfoIcon, TrashIcon, ControlPointIcon } from "@/components/ui/icons"
 
 import type { AcademicPeriodBreak } from "@/features/establishment/academic-period/api/types/academic-period"
 import {
@@ -104,7 +104,7 @@ export const JornadaScheduleFields = withForm({
                     breaksField.pushValue({ label: "", location: "", durationMinutes: null })
                   }
                 >
-                  <PlusIcon data-icon="inline-start" />
+                  <ControlPointIcon data-icon="inline-start" />
                   Agregar receso
                 </Button>
               </div>

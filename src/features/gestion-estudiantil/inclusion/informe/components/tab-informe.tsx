@@ -1,10 +1,9 @@
 "use no memo"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { usePiarAccess } from "@/features/gestion-estudiantil/inclusion/piar/api/use-piar-access"
 import { getErrorMessage } from "@/lib/api-client"
 import { useNotify } from "@/components/notice/notice-context"
-import { FileDownloadOutlinedIcon } from "@/components/ui/icons"
-import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import { useExportarInformeInclusion } from "@/features/gestion-estudiantil/inclusion/informe/api/exportar-informe"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
@@ -130,12 +129,7 @@ export function TabInforme() {
         {(anio || grado || (sede && !deSede)) && (
           <Button size="sm" variant="outline" color="neutral" onClick={() => { setSede(""); setAnio(""); setGrado("") }}>Limpiar filtros</Button>
         )}
-        <Button size="sm" variant="outline" color="neutral" disabled={establecimiento == null || (deSede && !sede) || exportar.isPending} onClick={onExportar}>
-          <IconoCarga cargando={exportar.isPending}>
-            <FileDownloadOutlinedIcon data-icon="inline-start" />
-          </IconoCarga>
-          Exportar
-        </Button>
+        <BotonExportar disabled={establecimiento == null || (deSede && !sede)} cargando={exportar.isPending} onClick={onExportar} />
       </div>
       {isPending || !data ? (
         <Skeleton className="h-48 w-full" />

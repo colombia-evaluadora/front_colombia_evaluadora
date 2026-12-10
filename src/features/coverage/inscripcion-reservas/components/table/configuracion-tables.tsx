@@ -1,5 +1,6 @@
 "use no memo"
 
+import { AccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { format, parseISO } from "date-fns"
@@ -7,12 +8,8 @@ import { toast } from "sonner"
 
 import { DataTable } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { CopyIcon, GearIcon, ListChecksIcon } from "@/components/ui/icons"
+import { CopyIcon, ListChecksIcon, PencilIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
@@ -29,6 +26,8 @@ import type {
   PeriodoInscripcionConfig,
 } from "@/features/coverage/inscripcion-reservas/api/types/configuracion"
 import { CopiarConfigPeriodoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-copiar-config-periodo"
+import { ConfigGrupoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-config-grupo"
+import { ConfigPeriodoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-config-periodo"
 import { ResultadoAdmisionDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-resultado-admision"
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
 
@@ -50,7 +49,11 @@ export function ConfiguracionTab({ encabezado }: { encabezado: ReactNode }) {
             value={conf}
             onValueChange={(value) =>
               navigate({
-                search: (prev) => ({ ...prev, conf: value === "grupos" ? undefined : "periodos" }),
+                search: (prev) => ({
+                  ...prev,
+                  conf: value === "grupos" ? undefined : "periodos",
+                  modificar: undefined,
+                }),
               })
             }
           >
@@ -83,62 +86,31 @@ function Acciones({
   /** Ver resultado (C.3.CFG.1a): `inactiva` dice por qué no se ofrece todavía. */
   resultado?: { onClick: () => void; inactiva?: string }
 }) {
-  return (
-    <>
-      {resultado ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                color="muted"
-                size="icon-sm"
-                aria-label={`Ver resultado — ${etiqueta}`}
-                aria-disabled={resultado.inactiva ? true : undefined}
-                className={resultado.inactiva ? "cursor-not-allowed opacity-50" : undefined}
-                onClick={resultado.inactiva ? undefined : resultado.onClick}
-              >
-                <ListChecksIcon />
-              </Button>
-            }
-          />
-          <TooltipContent>{resultado.inactiva ?? "Ver resultado"}</TooltipContent>
-        </Tooltip>
-      ) : null}
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              color="muted"
-              size="icon-sm"
-              aria-label={`Modificar — ${etiqueta}`}
-              onClick={onModificar}
-            >
-              <GearIcon />
-            </Button>
-          }
-        />
-        <TooltipContent>Modificar</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              color="muted"
-              size="icon-sm"
-              aria-label={`Copiar configuración — ${etiqueta}`}
-              onClick={onCopiar}
-            >
-              <CopyIcon />
-            </Button>
-          }
-        />
-        <TooltipContent>Copiar configuración</TooltipContent>
-      </Tooltip>
-    </>
-  )
+  const acciones: AccionFila[] = [
+    ...(resultado
+      ? [
+          {
+            id: "resultado",
+            label: "Ver resultado",
+            icon: <ListChecksIcon />,
+            disabled: Boolean(resultado.inactiva),
+            motivo: resultado.inactiva,
+            onSelect: resultado.onClick,
+          },
+        ]
+      : []),
+    { id: "modificar", label: "Modificar", icon: <PencilIcon />, onSelect: onModificar },
+    { id: "copiar", label: "Copiar configuración", icon: <CopyIcon />, onSelect: onCopiar },
+  ]
+  return <AccionesFila etiqueta={`Acciones de ${etiqueta}`} acciones={acciones} />
+}
+
+/** Modal Modificar abierto por `?modificar=id` (las rutas viejas de modificar redirigen aquí). */
+function useModificarEnUrl() {
+  const { modificar } = coberturaInscritosRoute.useSearch()
+  const navigate = coberturaInscritosRoute.useNavigate()
+  const ir = (id?: string) => navigate({ search: (prev) => ({ ...prev, modificar: id }) })
+  return { id: modificar ?? null, abrir: (id: string) => ir(id), cerrar: () => ir(undefined) }
 }
 
 const ACTIONS = {
@@ -149,7 +121,7 @@ const ACTIONS = {
 } as const
 
 function GruposTable() {
-  const navigate = coberturaInscritosRoute.useNavigate()
+  const { id: modificarId, abrir: abrirModificar, cerrar: cerrarModificar } = useModificarEnUrl()
   const [resultado, setResultado] = useState<{ id: string; nombre: string } | null>(null)
   const hoy = new Date().toISOString().slice(0, 10)
   const { data = [], isPending, isError, error, refetch } = useGruposAdmisionConfigQuery()
@@ -170,9 +142,7 @@ function GruposTable() {
       header: "Fecha de cierre de inscripción",
       cell: ({ row }) =>
         row.original.fechaCierre ? (
-          <Badge variant="outline" color="neutral" className="font-normal tabular-nums">
-            {fecha(row.original.fechaCierre)}
-          </Badge>
+          <span className="tabular-nums">{fecha(row.original.fechaCierre)}</span>
         ) : (
           "—"
         ),
@@ -203,7 +173,7 @@ function GruposTable() {
         <Acciones
           etiqueta={nombreGrupo(row.original)}
           onModificar={() =>
-            navigate({ to: paths.app.coberturaConfigGrupo.getHref(row.original.id) })
+            abrirModificar(row.original.id)
           }
           resultado={{
             onClick: () => setResultado({ id: row.original.id, nombre: nombreGrupo(row.original) }),
@@ -239,12 +209,13 @@ function GruposTable() {
         errorMessage={error ? getErrorMessage(error) : undefined}
       />
       <ResultadoAdmisionDialog grupo={resultado} onOpenChange={(o) => !o && setResultado(null)} />
+      <ConfigGrupoDialog grupoId={modificarId} onOpenChange={(o) => !o && cerrarModificar()} />
     </>
   )
 }
 
 function PeriodosTable() {
-  const navigate = coberturaInscritosRoute.useNavigate()
+  const { id: modificarId, abrir: abrirModificar, cerrar: cerrarModificar } = useModificarEnUrl()
   const { data = [], isPending, isError, error, refetch } = usePeriodosConfigQuery()
   const [copiarDe, setCopiarDe] = useState<PeriodoInscripcionConfig | null>(null)
 
@@ -288,7 +259,7 @@ function PeriodosTable() {
         <Acciones
           etiqueta={nombrePeriodo(row.original)}
           onModificar={() =>
-            navigate({ to: paths.app.coberturaConfigPeriodo.getHref(row.original.id) })
+            abrirModificar(row.original.id)
           }
           onCopiar={() => setCopiarDe(row.original)}
         />
@@ -319,6 +290,10 @@ function PeriodosTable() {
         origen={copiarDe}
         periodos={data}
         onOpenChange={(o) => !o && setCopiarDe(null)}
+      />
+      <ConfigPeriodoDialog
+        periodoId={modificarId}
+        onOpenChange={(o) => !o && cerrarModificar()}
       />
     </>
   )

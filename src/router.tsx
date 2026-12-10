@@ -408,11 +408,6 @@ const ImportacionesPage = lazyRouteComponent(
   "ImportacionesPage",
 )
 
-const ImportarPage = lazyRouteComponent(
-  () => import("@/features/coverage/matricula/pages/importar-page"),
-  "ImportarPage",
-)
-
 const AddMatriculaPage = lazyRouteComponent(
   () => import("@/features/coverage/matricula/pages/add-matricula-page"),
   "AddMatriculaPage",
@@ -863,40 +858,29 @@ const NuevaInscripcionPage = lazyRouteComponent(
   "NuevaInscripcionPage",
 )
 
-const ConfigGrupoPage = lazyRouteComponent(
-  () => import("@/features/coverage/inscripcion-reservas/pages/config-grupo-page"),
-  "ConfigGrupoPage",
-)
-
+// Modificar grupo y período son modales sobre la tabla de Configuración: las rutas viejas los abren ahí.
 export const coberturaConfigGrupoRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaConfigGrupo.path,
-  staticData: {
-    breadcrumb: () => [
-      COBERTURA_CRUMB,
-      { label: "Configuración", to: `${paths.app.coberturaInscritos.getHref()}?tab=configuracion` },
-      { label: "Modificar grupo de admisión" },
-    ],
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.coberturaInscritos.getHref(),
+      search: { tab: "configuracion", modificar: params.grupoId },
+      replace: true,
+    } as never)
   },
-  component: ConfigGrupoPage,
 })
-
-const ConfigPeriodoPage = lazyRouteComponent(
-  () => import("@/features/coverage/inscripcion-reservas/pages/config-periodo-page"),
-  "ConfigPeriodoPage",
-)
 
 export const coberturaConfigPeriodoRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaConfigPeriodo.path,
-  staticData: {
-    breadcrumb: () => [
-      COBERTURA_CRUMB,
-      { label: "Configuración", to: `${paths.app.coberturaInscritos.getHref()}?tab=configuracion&conf=periodos` },
-      { label: "Modificar período" },
-    ],
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.coberturaInscritos.getHref(),
+      search: { tab: "configuracion", conf: "periodos", modificar: params.periodoId },
+      replace: true,
+    } as never)
   },
-  component: ConfigPeriodoPage,
 })
 
 export const coberturaInscripcionNuevaRoute = createRoute({
@@ -988,27 +972,33 @@ export const coberturaMatriculaImportacionesRoute = createRoute({
       { label: "Importaciones" },
     ],
   },
+  // `importar`: el asistente de esa carga, abierto en un modal sobre la lista.
+  validateSearch: (search: Record<string, unknown>): { importar?: SlugImportar } =>
+    esSlugImportar(search.importar) ? { importar: search.importar } : {},
   component: ImportacionesPage,
 })
 
-const TITULO_IMPORTAR: Record<string, string> = {
-  matriculas: "Importar matrículas",
-  barreras: "Importar estudiantes con barreras",
-  simat: "Cargar matrícula contratada del SIMAT",
-}
+type SlugImportar = "matriculas" | "barreras" | "simat"
+const esSlugImportar = (v: unknown): v is SlugImportar =>
+  v === "matriculas" || v === "barreras" || v === "simat"
 
 export const coberturaMatriculaImportarRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaMatriculaImportar.path,
   staticData: {
-    breadcrumb: (params: { tipo?: string }) => [
+    breadcrumb: [
       COBERTURA_CRUMB,
       { label: "Matrícula", to: paths.app.coberturaMatricula.getHref() },
-      { label: "Importaciones", to: paths.app.coberturaMatriculaImportaciones.getHref() },
-      { label: TITULO_IMPORTAR[params.tipo ?? ""] ?? "Importar" },
+      { label: "Importaciones" },
     ],
   },
-  component: ImportarPage,
+  // El asistente es un modal sobre la lista: la ruta vieja lo abre ahí.
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.coberturaMatriculaImportaciones.getHref(),
+      search: esSlugImportar(params.tipo) ? { importar: params.tipo } : {},
+    } as never)
+  },
 })
 
 // `detalle/$id` y no `$id` suelto: competía con `agregar` y `configuracion`.
@@ -1156,7 +1146,13 @@ export const coberturaPostulacionNuevaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaPostulacionNueva.path,
   staticData: { breadcrumb: [COBERTURA_CRUMB, COMPLEMENTARIA_CRUMB, { label: "Nueva postulación" }] },
-  component: PostulacionFormPage,
+  // Nueva postulación es un modal sobre la pestaña Postulaciones: la ruta vieja lo abre ahí.
+  beforeLoad: () => {
+    throw redirect({
+      to: paths.app.coberturaComplementaria.getHref(),
+      search: { tab: "postulaciones", nueva: "postulacion" },
+    } as never)
+  },
 })
 
 export const coberturaPostulacionDetalleRoute = createRoute({

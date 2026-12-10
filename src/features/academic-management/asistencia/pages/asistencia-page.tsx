@@ -1,16 +1,15 @@
 import * as React from "react"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { PrepareOfflineButton } from "@/components/offline/prepare-offline-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import {
-  CaretDownIcon,
   CheckCircleFillIcon,
   ClockCountdownIcon,
-  FileDownloadOutlinedIcon,
   InfoIcon,
   PrinterIcon,
 } from "@/components/ui/icons"
@@ -266,13 +265,7 @@ function AsistenciaPageContent() {
                     Imprimir
                   </Button>
                   <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={<Button variant="outline" color="neutral" disabled={!reporte || exportando} />}
-                    >
-                      <FileDownloadOutlinedIcon data-icon="inline-start" />
-                      Exportar
-                      <CaretDownIcon data-icon="inline-end" />
-                    </DropdownMenuTrigger>
+                    <BotonExportar menu disabled={!reporte} cargando={exportando} />
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => exportar("EXPORTAR", "pdf")}>PDF</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => exportar("EXPORTAR", "excel")}>Excel</DropdownMenuItem>

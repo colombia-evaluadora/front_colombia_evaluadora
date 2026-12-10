@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ArmchairIcon, ArrowsLeftRightIcon, CheckIcon } from "@/components/ui/icons"
+import { ArmchairIcon, ArrowsLeftRightIcon, CheckIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { useAppForm } from "@/lib/forms"
 import { required } from "@/lib/forms/messages"
@@ -126,7 +126,7 @@ function DialogUbicacion({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !enviar.isPending && cerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -187,6 +187,7 @@ function DialogUbicacion({
 
         <DialogFooter>
           <Button variant="outline" color="neutral" disabled={enviar.isPending} onClick={cerrar}>
+            <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={enviar.isPending || sinOpciones}>

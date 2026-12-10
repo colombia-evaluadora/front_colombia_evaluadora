@@ -107,7 +107,7 @@ export function GenerarListaSorteoDialog({
         onOpenChange={(o) => !generar.isPending && !sortear.isPending && setOpen(o)}
       >
         {!conSorteo ? (
-          <DialogContent showCloseButton={false} className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Generar lista del sorteo</DialogTitle>
               <DialogDescription>
@@ -138,7 +138,7 @@ export function GenerarListaSorteoDialog({
             </DialogFooter>
           </DialogContent>
         ) : (
-          <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+          <DialogContent className="sm:max-w-4xl">
             <DialogHeader>
               <DialogTitle>Generar lista del sorteo</DialogTitle>
             </DialogHeader>
@@ -164,6 +164,7 @@ export function GenerarListaSorteoDialog({
                 disabled={generar.isPending}
                 onClick={() => setOpen(false)}
               >
+                <XIcon data-icon="inline-start" />
                 Cerrar
               </Button>
               <Button disabled={generar.isPending || sinFilas} onClick={() => generar.mutate()}>

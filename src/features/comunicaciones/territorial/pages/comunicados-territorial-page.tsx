@@ -14,7 +14,9 @@ import {
 } from "@/components/layout/table-screen"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { optionTerm, textTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { useQuerySearch } from "@/components/search/use-query-search"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
@@ -24,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { DotsThreeVerticalIcon, EyeIcon, FunnelXIcon, InfoIcon, XIcon } from "@/components/ui/icons"
+import { DotsThreeVerticalIcon, EyeIcon, InfoIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -52,7 +54,7 @@ const ESTADOS = Object.keys(ESTADOS_TERRITORIAL) as EstadoTerritorial[]
 /**
  * Comunicados institucionales del Supervisor territorial y el Administrador territorial (Guía
  * M.1.TER.1/2): solo consulta, con el mismo listado que Publicados (buscador por título con filtros
- * avanzados y chips, tabla ordenable con columna Establecimiento, paginación y "Ver detalle" en el
+ * avanzados escritos en el buscador, tabla ordenable con columna Establecimiento, paginación y "Ver detalle" en el
  * hover). Sin "Nuevo comunicado" ni "Recibidos": no publican ni participan en la mensajería. El
  * filtro Establecimiento lista solo los de su alcance (a cargo del supervisor; todos para el
  * administrador): comms-service lo resuelve y también recorta la lista y el detalle.
@@ -80,11 +82,18 @@ export function ComunicadosTerritorialPage() {
   )
 }
 
-type ClaveFiltro = "establecimiento" | "estado" | "desde"
+/** `desde:(06/08/2026)` en el buscador; en la URL va `2026-08-06`. */
+const fechaVisible = (iso: string) => iso.split("-").reverse().join("/")
+function fechaEscrita(texto: string): string | undefined {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto.trim())
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : undefined
+}
+
+type FiltrosTexto = { q: string; establecimiento: string; estado: string; desde: string }
 
 /**
  * Buscador por título con el embudo de filtros avanzados (Establecimiento, Estado, Desde), como
- * Comunicados institucionales (M.1.LIS.1). Los aplicados se ven como chips removibles. Todo en la URL.
+ * Comunicados institucionales (M.1.LIS.1). Los aplicados se escriben dentro del buscador. Todo en la URL.
  */
 function FiltrosTerritorial() {
   const search = comunicadosTerritorialRoute.useSearch()
@@ -106,19 +115,34 @@ function FiltrosTerritorial() {
   const cambiar = (cambios: Partial<ComunicadosTerritorialSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...cambios, page: 0 }), replace: true })
 
-  const nombreEe = (id: string) => establecimientos.data?.find((o) => o.valor === id)?.etiqueta ?? id
-  const chips = [
-    search.establecimiento && {
-      clave: "establecimiento" as const,
-      texto: `Establecimiento: ${nombreEe(search.establecimiento)}`,
+  const aplicar = (f: Omit<FiltrosTexto, "q">) =>
+    cambiar({
+      establecimiento: f.establecimiento || undefined,
+      estado: (f.estado as EstadoTerritorial) || undefined,
+      desde: f.desde || undefined,
+    })
+
+  const opcionesEe = (establecimientos.data ?? []).map((o) => ({ value: o.valor, label: o.etiqueta }))
+  const opcionesEstado = ESTADOS.map((k) => ({ value: k, label: ESTADOS_TERRITORIAL[k].etiqueta }))
+  const syntax: QuerySyntax<FiltrosTexto> = {
+    empty: { q: "", establecimiento: "", estado: "", desde: "" },
+    freeText: { key: "texto", field: "q" },
+    terms: [
+      optionTerm("establecimiento", "establecimiento", opcionesEe),
+      optionTerm("estado", "estado", opcionesEstado),
+      textTerm("desde", "desde", { format: fechaVisible, parse: fechaEscrita }),
+    ],
+  }
+  const aplicados = { establecimiento: search.establecimiento ?? "", estado: search.estado ?? "", desde: search.desde ?? "" }
+  const { search: texto, setSearch: setTexto } = useQuerySearch({
+    syntax,
+    filters: { q: search.q ?? "", ...aplicados },
+    applyFilters: ({ q, ...resto }) => {
+      cambiar({ q: q || undefined })
+      aplicar(resto)
     },
-    search.estado && { clave: "estado" as const, texto: `Estado: ${ESTADOS_TERRITORIAL[search.estado].etiqueta}` },
-    search.desde && {
-      clave: "desde" as const,
-      texto: `Desde ${format(new Date(`${search.desde}T00:00:00`), "dd/MM/yyyy")}`,
-    },
-  ].filter(Boolean) as { clave: ClaveFiltro; texto: string }[]
-  const hayFiltros = chips.length > 0 || !!search.q
+  })
+  const activos = Object.values(aplicados).filter(Boolean).length
 
   const limpiar = () => cambiar({ q: undefined, establecimiento: undefined, estado: undefined, desde: undefined })
 
@@ -128,22 +152,25 @@ function FiltrosTerritorial() {
         id="territorial-q"
         label="Buscar por título"
         placeholder="Buscar por título"
-        value={search.q ?? ""}
-        onValueChange={(v) => cambiar({ q: v || undefined })}
+        value={texto}
+        onValueChange={setTexto}
         onClearAll={() => {
+          setTexto("")
           limpiar()
           setAbierto(false)
         }}
-        activeFilterCount={chips.length + (search.q ? 1 : 0)}
-        badgeCount={chips.length}
+        onClearFilters={() => {
+          setEstablecimiento("")
+          setEstado("")
+          setDesde("")
+          aplicar({ establecimiento: "", estado: "", desde: "" })
+        }}
+        activeFilterCount={activos + (search.q ? 1 : 0)}
+        badgeCount={activos}
         open={abierto}
         onOpenChange={setAbierto}
         onApply={() => {
-          cambiar({
-            establecimiento: establecimiento || undefined,
-            estado: estado || undefined,
-            desde: desde || undefined,
-          })
+          aplicar({ establecimiento, estado, desde })
           setAbierto(false)
         }}
         size="sm"
@@ -155,10 +182,7 @@ function FiltrosTerritorial() {
               id="territorial-est"
               value={establecimiento}
               onValueChange={(x) => setEstablecimiento(x)}
-              opciones={[
-                { value: "", label: "Todos" },
-                ...(establecimientos.data ?? []).map((o) => ({ value: o.valor, label: o.etiqueta })),
-              ]}
+              opciones={[{ value: "", label: "Todos" }, ...opcionesEe]}
             />
           </Field>
           <Field variant="outlined">
@@ -167,10 +191,7 @@ function FiltrosTerritorial() {
               id="territorial-estado"
               value={estado}
               onValueChange={(x) => setEstado(x as EstadoTerritorial | "")}
-              opciones={[
-                { value: "", label: "Todos" },
-                ...ESTADOS.map((k) => ({ value: k, label: ESTADOS_TERRITORIAL[k].etiqueta })),
-              ]}
+              opciones={[{ value: "", label: "Todos" }, ...opcionesEstado]}
             />
           </Field>
           <Field variant="outlined">
@@ -183,34 +204,6 @@ function FiltrosTerritorial() {
           </Field>
         </div>
       </SearchQueryBar>
-      {hayFiltros && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {chips.map((c) => (
-            <span
-              key={c.clave}
-              className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5"
-            >
-              <span className="truncate">{c.texto}</span>
-              <button
-                type="button"
-                aria-label={`Quitar filtro ${c.texto}`}
-                onClick={() => cambiar({ [c.clave]: undefined })}
-                className="grid size-4 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-              >
-                <XIcon aria-hidden className="size-3.5" />
-              </button>
-            </span>
-          ))}
-          <button
-            type="button"
-            onClick={limpiar}
-            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-          >
-            <FunnelXIcon aria-hidden className="size-3.5" />
-            Limpiar filtros
-          </button>
-        </div>
-      )}
     </div>
   )
 }

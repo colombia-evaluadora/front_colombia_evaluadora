@@ -261,6 +261,7 @@ function ItemFavorito({
           Eliminar
         </Button>
         <Button type="button" size="xs" variant="ghost" color="neutral" onClick={() => setModo("ver")}>
+          <XIcon data-icon="inline-start" />
           Cancelar
         </Button>
       </li>

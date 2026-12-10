@@ -305,7 +305,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
 
   return (
     <Dialog open onOpenChange={(o) => !o && !solicitar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Solicitar corrección de un dato de identidad</DialogTitle>
           <DialogDescription>El establecimiento revisa la solicitud con el soporte y le avisa la decisión.</DialogDescription>

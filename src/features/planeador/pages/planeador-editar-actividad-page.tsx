@@ -10,7 +10,7 @@ import {
   TableScreenTitle,
 } from "@/components/layout/table-screen"
 import { NotFoundPage } from "@/components/layout/not-found-page"
-import { CheckIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { DialogoAviso } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/dialogo-aviso"
 import { EsqueletoFormulario } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/esqueleto-formulario"
 import { paths } from "@/config/paths"
@@ -120,6 +120,7 @@ function EditarActividadPageContent({
               nativeButton={false}
               render={<Link to={paths.app.planeadorActividades.getHref()} />}
             >
+              <XIcon data-icon="inline-start" />
               Cerrar
             </Button>
           }

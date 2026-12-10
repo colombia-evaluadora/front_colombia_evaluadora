@@ -120,7 +120,7 @@ export function MatriculaAsignaturasSection({
         : null
 
   return (
-    <MatriculaFormSection title="Asignaturas matriculadas" columns={2}>
+    <MatriculaFormSection title="Asignaturas matriculadas" columns={2} sinFicha>
       <div className="flex flex-col gap-3 md:col-span-2">
         {mediaTecnicaExterna && institucionExterna.trim() ? (
           <p className="text-sm">

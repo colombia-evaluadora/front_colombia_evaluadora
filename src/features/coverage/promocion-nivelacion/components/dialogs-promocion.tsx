@@ -1,5 +1,6 @@
-import { useRef, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
+import { CampoAdjunto } from "@/components/campo-adjunto"
 import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
@@ -13,8 +14,6 @@ import {
   PencilIcon,
   ProhibitIcon,
   SpinnerIcon,
-  UploadSimpleIcon,
-  XIcon,
 } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
@@ -46,7 +45,6 @@ import type {
 const MOTIVO_MIN = 10
 const MOTIVO_MAX = 500
 const OBSERVACION_MAX = 500
-const SOPORTE_MAX = 10 * 1024 * 1024
 
 const leerNota = (v: string) => Number(v.replace(",", "."))
 const finDelDia = () => {
@@ -372,7 +370,7 @@ export function DialogAnularPromocion({ promovido: p, onClose }: { promovido: Pr
 export function DialogAnulacionBloqueada({ promovido: p, onClose }: { promovido: Promovido; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Anular promoción — {p.estudiante}</DialogTitle>
         </DialogHeader>
@@ -507,7 +505,6 @@ export function DialogRegistrarNivelacion({ promovido: p, detalle: d, area, onCl
   const { establecimientoId } = useOpcionesCascada("", "")
   const funcionarios = useOpcionesFuncionariosQuery({ establecimiento: establecimientoId }).data ?? []
   const registrar = useRegistrarNivelacion()
-  const archivo = useRef<HTMLInputElement>(null)
   const [fecha, setFecha] = useState<Date | undefined>(() => new Date())
   const [nota, setNota] = useState("")
   const [responsable, setResponsable] = useState("")
@@ -515,20 +512,11 @@ export function DialogRegistrarNivelacion({ promovido: p, detalle: d, area, onCl
   const [observacion, setObservacion] = useState("")
   const [intento, setIntento] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const [errorSoporte, setErrorSoporte] = useState<string>()
 
   const errores = {
     fecha: validarFecha(fecha, d.fechaActa),
     nota: validarNota(nota, d.notaMinima, d.notaMaxima),
     responsable: responsable ? undefined : "Elija quién evaluó.",
-  }
-
-  function elegir(f: File | undefined) {
-    if (!f) return
-    if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) return setErrorSoporte("El soporte debe ser PDF, JPG o PNG.")
-    if (f.size > SOPORTE_MAX) return setErrorSoporte("El soporte no puede pesar más de 10 MB.")
-    setErrorSoporte(undefined)
-    setSoporte(f)
   }
 
   return (
@@ -549,7 +537,7 @@ export function DialogRegistrarNivelacion({ promovido: p, detalle: d, area, onCl
         onClick: () => {
           setIntento(true)
           setError(null)
-          if (errores.fecha || errores.nota || errores.responsable || errorSoporte) return
+          if (errores.fecha || errores.nota || errores.responsable) return
           registrar.mutate(
             {
               promocionId: d.promocionId,
@@ -597,36 +585,13 @@ export function DialogRegistrarNivelacion({ promovido: p, detalle: d, area, onCl
           onChange={(v) => setResponsable(v ?? "")}
           error={intento ? errores.responsable : undefined}
         />
-        <div className="grid gap-2">
-          <span id="nivelacion-soporte-label" className="text-sm font-medium">
-            Soporte
-          </span>
-          <input
-            ref={archivo}
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            className="sr-only"
-            aria-labelledby="nivelacion-soporte-label"
-            onChange={(e) => {
-              elegir(e.target.files?.[0])
-              e.target.value = ""
-            }}
-          />
-          {soporte ? (
-            <div className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
-              <span className="truncate">{soporte.name}</span>
-              <Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label="Quitar soporte" onClick={() => setSoporte(null)}>
-                <XIcon />
-              </Button>
-            </div>
-          ) : (
-            <Button type="button" variant="outline" color="neutral" size="sm" className="justify-self-start" onClick={() => archivo.current?.click()}>
-              <UploadSimpleIcon data-icon="inline-start" />
-              Subir PDF, JPG o PNG
-            </Button>
-          )}
-          {errorSoporte ? <p className="text-xs text-red">{errorSoporte}</p> : <p className="text-xs text-muted-foreground">Opcional. PDF, JPG o PNG · máx. 10 MB.</p>}
-        </div>
+        <CampoAdjunto
+          id="nivelacion-soporte"
+          label="Soporte"
+          archivos={soporte ? [soporte] : []}
+          onChange={(a) => setSoporte((a[0] as File | undefined) ?? null)}
+          descripcion="Opcional. PDF, JPG o PNG · máx. 10 MB."
+        />
         <Texto id="nivelacion-observacion" label="Observación" max={OBSERVACION_MAX} value={observacion} onChange={setObservacion} />
         <Aviso tono="info">
           Se crea la actividad de nivelación en Gestión académica. La nota final de {area.area} de {p.anio} se mostrará como{" "}

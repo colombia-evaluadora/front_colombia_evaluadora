@@ -63,7 +63,7 @@ export function DialogAgregarComplementaria({
 
   return (
     <Dialog open onOpenChange={(o) => !agregar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Agregar matrícula complementaria — {nombreDe(matricula)}</DialogTitle>
         </DialogHeader>

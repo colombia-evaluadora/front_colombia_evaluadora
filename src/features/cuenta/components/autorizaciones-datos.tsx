@@ -112,7 +112,7 @@ function DialogAutorizarEstudiante({ fila: a, onClose }: { fila: AutorizacionEst
   const autorizar = useAutorizarEstudiante()
   return (
     <Dialog open onOpenChange={(o) => !o && !autorizar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldCheckIcon className="size-5 text-primary" aria-hidden />

@@ -39,7 +39,7 @@ export function SpecialtyDetailDialog({
 
   return (
     <Dialog open={item != null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{item ? (item.ownName ?? item.specialtyName) : ""}</DialogTitle>
           <DialogDescription>

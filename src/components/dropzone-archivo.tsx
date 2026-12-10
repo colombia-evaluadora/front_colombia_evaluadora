@@ -66,7 +66,7 @@ export function DropzoneArchivo({
             <ImageIcon aria-hidden className="size-6 text-muted-foreground" />
             <p className="text-sm font-semibold">
               {titulo}
-              {required && <span className="text-red"> *</span>}
+              {required && <span className="text-red">*</span>}
             </p>
             {descripcion && <p className="text-xs text-muted-foreground">{descripcion}</p>}
           </FileUploadDropzone>

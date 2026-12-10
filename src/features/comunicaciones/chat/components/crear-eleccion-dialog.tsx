@@ -254,7 +254,7 @@ export function CrearEleccionDialog({
       <Dialog open={open} onOpenChange={(o) => !o && void intentarCerrar()}>
         {/* Título, pie y (en candidatos) "Agregar candidato" quedan fijos; solo scrollea el contenido
             largo de cada paso (Natalia: antes scrolleaba todo el modal). */}
-        <DialogContent showCloseButton={false} className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-lg">
+        <DialogContent className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editar ? "Editar elección" : "Crear una elección"}</DialogTitle>
           </DialogHeader>
@@ -378,6 +378,10 @@ export function CrearEleccionDialog({
                   Atrás
                 </Button>
                 <div className="flex gap-2">
+                  <Button type="button" variant="outline" color="neutral" onClick={() => void intentarCerrar()}>
+                    <XIcon data-icon="inline-start" />
+                    Cancelar
+                  </Button>
                   <Button
                     type="button"
                     onClick={() => {
@@ -387,10 +391,6 @@ export function CrearEleccionDialog({
                   >
                     Siguiente
                     <ArrowRightIcon data-icon="inline-end" />
-                  </Button>
-                  <Button type="button" color="neutral" onClick={() => void intentarCerrar()}>
-                    <XIcon data-icon="inline-start" />
-                    Cancelar
                   </Button>
                 </div>
               </>
@@ -403,21 +403,21 @@ export function CrearEleccionDialog({
                 <div className="flex gap-2">
                   <Button
                     type="button"
+                    variant="outline" color="neutral"
+                    onClick={() => void intentarCerrar()}
+                    disabled={crear.isPending}
+                  >
+                    <XIcon data-icon="inline-start" />
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
                     onClick={() => void crearEleccion()}
                     disabled={crear.isPending}
                     aria-busy={crear.isPending}
                   >
                     {editar ? "Guardar" : "Crear"}
                     <ArrowRightIcon data-icon="inline-end" />
-                  </Button>
-                  <Button
-                    type="button"
-                    color="neutral"
-                    onClick={() => void intentarCerrar()}
-                    disabled={crear.isPending}
-                  >
-                    <XIcon data-icon="inline-start" />
-                    Cancelar
                   </Button>
                 </div>
               </>

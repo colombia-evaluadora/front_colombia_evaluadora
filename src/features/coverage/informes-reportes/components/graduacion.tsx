@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { CampoArchivo } from "@/components/campo-archivo"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { DatePicker } from "@/components/date-picker"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
@@ -401,7 +402,7 @@ function DialogRequisitos({ g, onClose }: { g: Graduando; onClose: () => void })
 
   return (
     <Dialog open onOpenChange={(o) => !o && !marcar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Requisitos de grado</DialogTitle>
           <DialogDescription>
@@ -471,7 +472,7 @@ function DialogMarcarRequisito({ sel, onClose, onDone }: { sel: Graduando[]; onC
   const [aviso, setAviso] = useState<Aviso>(null)
   return (
     <Dialog open onOpenChange={(o) => !o && !marcar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Marcar requisito</DialogTitle>
           <DialogDescription>{sel.length} matrículas marcadas</DialogDescription>
@@ -534,7 +535,7 @@ function DialogRegistrarGrado({ sel, onClose, onDone }: { sel: Graduando[]; onCl
 
   return (
     <Dialog open onOpenChange={(o) => !o && !registrar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Registrar grado</DialogTitle>
           <DialogDescription>{sel.map((g) => g.estudiante).join(" · ")}</DialogDescription>
@@ -617,7 +618,7 @@ function DialogAnular({ g, onClose }: { g: Graduando; onClose: () => void }) {
   const n = motivo.trim().length
   return (
     <Dialog open onOpenChange={(o) => !o && !anular.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <WarningCircleIcon className="text-red" />
@@ -663,7 +664,7 @@ function DialogEntrega({ g, onClose }: { g: Graduando; onClose: () => void }) {
   const valido = Boolean(fechaEntrega) && (recibe === "GRADUADO" || (nombre.trim() && documento.trim()))
   return (
     <Dialog open onOpenChange={(o) => !o && !entrega.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Registrar entrega del diploma</DialogTitle>
           <DialogDescription>
@@ -742,7 +743,7 @@ function DialogDuplicado({ g, onClose }: { g: Graduando; onClose: () => void }) 
   const hoy = new Date().toLocaleDateString("es-CO")
   return (
     <Dialog open onOpenChange={(o) => !o && !duplicado.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Expedir duplicado del diploma</DialogTitle>
           <DialogDescription>
@@ -760,13 +761,15 @@ function DialogDuplicado({ g, onClose }: { g: Graduando; onClose: () => void }) 
             ))}
           </RadioGroup>
         </MarcoOpciones>
-        <Field variant="outlined" className="gap-1.5">
-          <FieldLabel htmlFor="gra-soporte">
-            Soporte<span data-required-mark="">*</span>
-          </FieldLabel>
-          <Input id="gra-soporte" type="file" variant="outlined" accept=".pdf,image/*" onChange={(e) => setSoporte(e.target.files?.[0] ?? null)} />
-          <FieldDescription>{ayuda ? `${ayuda.label}: ${ayuda.soporte}.` : "Elija la causal para saber qué soporte adjuntar."}</FieldDescription>
-        </Field>
+        <CampoArchivo
+          id="gra-soporte"
+          label="Soporte"
+          required
+          archivo={soporte}
+          onChange={setSoporte}
+          accept=".pdf,image/*"
+          descripcion={ayuda ? `${ayuda.label}: ${ayuda.soporte}.` : "Elija la causal para saber qué soporte adjuntar."}
+        />
         <Field variant="outlined" className="gap-1.5">
           <FieldLabel htmlFor="gra-dup-fecha">
             Fecha de expedición<span data-required-mark="">*</span>

@@ -52,8 +52,8 @@ export function InscripcionReservasPage() {
           Inscripción y reservas
           {contexto && (
             <Badge variant="soft" color="info" className="text-xs font-medium tracking-normal">
-              <span aria-hidden className="size-1.5 rounded-full bg-current" />
-              {contexto}
+              {/* Fragmento y no string: el Badge no pasa a minúsculas «Anual · Ciclo 1». */}
+              <>{contexto}</>
             </Badge>
           )}
         </span>

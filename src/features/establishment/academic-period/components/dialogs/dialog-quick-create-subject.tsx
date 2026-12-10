@@ -21,6 +21,7 @@ import { toFieldErrors } from "@/lib/forms"
 import { EspecialidadSelect } from "@/features/establishment/academic-period/components/fields/especialidad-select"
 import { SelectGeneralAreaDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-select-general-area"
 import { Switch } from "@/components/ui/switch"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import {
   ComboboxField,
   ComboboxFieldContent,
@@ -30,7 +31,7 @@ import {
   ComboboxGroup,
   ComboboxSeparator,
 } from "@/components/ui/combobox"
-import { CheckIcon, FloppyDiskIcon, PlusIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, FloppyDiskIcon, SpinnerIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { CreateAreaDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-create-area"
 
 import { ColorPickerPopover } from "@/features/establishment/academic-period/components/fields/color-picker"
@@ -243,7 +244,7 @@ export function QuickCreateSubjectDialog({
       <DialogPortal>
         <DialogOverlay forceRender className="bg-black/30" />
       </DialogPortal>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{isEditing ? `Modificar ${subjectWord} del catálogo` : `Crear ${subjectWord}`}</DialogTitle>
         </DialogHeader>
@@ -271,7 +272,7 @@ export function QuickCreateSubjectDialog({
                   return (
                     <Field variant="outlined" data-invalid={invalid || undefined}>
                       <FieldLabel>
-                        {subjectLabel} general<span className="text-red"> *</span>
+                        {subjectLabel} general<span className="text-red">*</span>
                       </FieldLabel>
                       <SelectGeneralAreaDialog
                         value={field.state.value}
@@ -316,7 +317,7 @@ export function QuickCreateSubjectDialog({
             {(field) => (
               <Field variant="outlined">
                 <FieldLabel>
-                  Color<span className="text-red"> *</span>
+                  Color<span className="text-red">*</span>
                 </FieldLabel>
                 <ColorPickerPopover value={field.state.value} onChange={(c) => field.handleChange(c)} />
               </Field>
@@ -339,17 +340,21 @@ export function QuickCreateSubjectDialog({
               </form.Field>
               <form.Field name="crearArea">
                 {(field) => (
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="crear-area" className="text-sm">
-                      Crear área con los mismos datos
+                  <MarcoOpciones id="crear-area-marco" label="Crear área con los mismos datos">
+                    <label className="flex w-fit cursor-pointer items-center gap-2">
+                      <Switch
+                        id="crear-area"
+                        round
+                        size="sm"
+                        aria-labelledby="crear-area-marco-label"
+                        checked={field.state.value}
+                        onCheckedChange={(checked) => field.handleChange(checked)}
+                      />
+                      <span className={field.state.value ? undefined : "text-muted-foreground"}>
+                        {field.state.value ? "Sí" : "No"}
+                      </span>
                     </label>
-                    <Switch
-                      id="crear-area"
-                      checked={field.state.value}
-                      onCheckedChange={(checked) => field.handleChange(checked)}
-                      className="rounded-full [&_[data-slot=switch-thumb]]:rounded-full"
-                    />
-                  </div>
+                  </MarcoOpciones>
                 )}
               </form.Field>
 
@@ -361,7 +366,7 @@ export function QuickCreateSubjectDialog({
                       return (
                         <Field variant="outlined" data-invalid={invalid || undefined}>
                           <FieldLabel htmlFor="quick-subject-area">
-                            Área<span className="text-red"> *</span>
+                            Área<span className="text-red">*</span>
                           </FieldLabel>
                           <ComboboxField
                             items={Object.fromEntries(periodAreas.map((a) => [String(a.id), a.label]))}
@@ -396,7 +401,7 @@ export function QuickCreateSubjectDialog({
                               <ComboboxGroup>
                                 <ComboboxFieldItem value={CREATE_AREA_VALUE} className="text-primary">
                                   <span className="inline-flex items-center gap-1.5">
-                                    <PlusIcon />
+                                    <ControlPointIcon />
                                     Crear área
                                   </span>
                                 </ComboboxFieldItem>

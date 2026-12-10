@@ -17,7 +17,7 @@ import { PuntoDisponibilidad } from "@/features/comunicaciones/chat/components/d
 import { useEstadoPersona } from "@/features/comunicaciones/chat/api/query/use-disponibilidad-query"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { PlusIcon, ProhibitIcon, StarIcon, XIcon } from "@/components/ui/icons"
+import { ProhibitIcon, StarIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Badge } from "@/components/ui/badge"
 import { EtiquetaInvitacion } from "@/features/comunicaciones/chat/components/crear-chat-dialog"
 import { ArchivoImage } from "@/features/files/components/archivo-image"
@@ -236,7 +236,7 @@ export function MiembrosDialog({
             onClick={onAgregar}
             className="size-10 shrink-0"
           >
-            <PlusIcon className="size-6" />
+            <ControlPointIcon className="size-6" />
           </Button>
           )}
         </div>

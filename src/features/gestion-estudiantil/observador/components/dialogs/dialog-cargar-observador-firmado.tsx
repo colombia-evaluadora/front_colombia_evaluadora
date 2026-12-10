@@ -130,7 +130,7 @@ export function DialogCargarObservadorFirmado({ disabled }: Props) {
         <FileUploadOutlinedIcon data-icon="inline-start" />
         Cargar observador firmado
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl" showCloseButton={false}>
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Cargar observador firmado</DialogTitle>
         </DialogHeader>

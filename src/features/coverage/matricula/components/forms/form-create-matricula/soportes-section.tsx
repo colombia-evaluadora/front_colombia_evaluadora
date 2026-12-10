@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { CampoArchivo } from "@/components/campo-archivo"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { MarcoOpciones, RADIOS_EN_COLUMNA } from "@/components/marco-opciones"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, EyeIcon, FileDownloadOutlinedIcon, PaperclipIcon, PlusIcon, SpinnerIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@/components/ui/icons"
+import { FichaDatos } from "@/components/ficha-datos"
+import { CheckIcon, EyeIcon, FileDownloadOutlinedIcon, FileTextIcon, PaperclipIcon, SpinnerIcon, TrashIcon, UploadSimpleIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -53,7 +55,7 @@ const COLOR_REVISION: Record<RevisionSoporte, "success" | "warning" | "destructi
 
 export function RevisionBadge({ revision }: { revision: RevisionSoporte }) {
   return (
-    <Badge variant="outline" color={COLOR_REVISION[revision]} className="rounded-full text-xs font-medium tracking-normal">
+    <Badge variant="soft" color={COLOR_REVISION[revision]} className="text-xs font-medium tracking-normal">
       {REVISION_SOPORTE[revision]}
     </Badge>
   )
@@ -142,7 +144,7 @@ export function MatriculaSoportesSection({ matriculaId, editable, revisable = ed
   }
 
   return (
-    <MatriculaFormSection title="Archivo de soporte" columns={2}>
+    <MatriculaFormSection title="Archivo de soporte" columns={2} sinFicha>
       <div className="flex flex-col gap-3 md:col-span-2">
         <input
           ref={inputRef}
@@ -234,7 +236,7 @@ export function MatriculaSoportesSection({ matriculaId, editable, revisable = ed
               disabled={cargar.isPending}
               onClick={() => elegirArchivo("OTRO", null)}
             >
-              {cargar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <PlusIcon data-icon="inline-start" />}
+              {cargar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <ControlPointIcon data-icon="inline-start" />}
               Agregar documento
             </Button>
           </div>
@@ -254,19 +256,6 @@ export function MatriculaSoportesSection({ matriculaId, editable, revisable = ed
         <DialogQuitarSoporte matriculaId={matriculaId} fila={quitando} onClose={() => setQuitando(null)} />
       ) : null}
     </MatriculaFormSection>
-  )
-}
-
-function Ficha({ filas }: { filas: [string, ReactNode][] }) {
-  return (
-    <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-      {filas.map(([t, v]) => (
-        <div key={t} className="contents">
-          <dt className="text-muted-foreground">{t}</dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }
 
@@ -312,18 +301,25 @@ function useVistaPrevia(url: string | undefined): VistaPrevia {
 /** Vista previa del soporte; la reusa la ficha de una reserva (Asignar grupo). */
 export function DialogVerSoporte({ fila, onClose }: { fila: FilaSoporte; onClose: () => void }) {
   const s = fila.soporte as Soporte
-  const { data: url, isPending } = useArchivoViewUrl(s.archivoId)
+  const { data: url, isFetching } = useArchivoViewUrl(s.archivoId)
   const vista = useVistaPrevia(url)
+  // Sin archivo en el servidor (o sin enlace de vista) no se queda cargando: se dice que no hay vista previa.
+  const cargando = isFetching || (Boolean(url) && vista.estado === "cargando")
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{fila.sub ? `${fila.etiqueta} · ${fila.sub}` : fila.etiqueta}</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-4 md:grid-cols-[1fr_18rem]">
+        <div className="grid gap-4 md:grid-cols-[1fr_22rem]">
           <div className="flex min-h-96 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40">
-            {isPending || !url || vista.estado === "cargando" ? (
+            {cargando ? (
               <SpinnerIcon className="animate-spin text-muted-foreground" aria-label="Cargando vista previa" />
+            ) : !url ? (
+              <div className="flex flex-col items-center gap-2 px-6 text-center text-sm text-muted-foreground">
+                <FileTextIcon className="size-10" aria-hidden />
+                <span>Vista previa no disponible.</span>
+              </div>
             ) : vista.estado === "imagen" ? (
               <img src={vista.src} alt={`Vista previa de ${s.archivoNombre}`} className="max-h-[32rem] object-contain" />
             ) : vista.estado === "pdf" ? (
@@ -336,18 +332,23 @@ export function DialogVerSoporte({ fila, onClose }: { fila: FilaSoporte; onClose
               </p>
             )}
           </div>
-          <Ficha
-            filas={[
-              ["Soporte", fila.etiqueta],
-              ["Archivo", `${s.archivoNombre} · ${formatearTamano(s.archivoTamano)}`],
-              ["Subido por", s.subidoPor ? `${s.subidoPor} · ${formatearFecha(s.subidoAt)}` : "—"],
-              ["Revisión", <RevisionBadge key="r" revision={s.revision} />],
-              ["Revisado por", s.revisadoPor ? `${s.revisadoPor} · ${formatearFecha(s.revisadoAt)}` : "—"],
-              ...(s.observacion ? ([["Observación", s.observacion]] as [string, ReactNode][]) : []),
+          <FichaDatos
+            className="self-start"
+            datos={[
+              { etiqueta: "Soporte", valor: fila.etiqueta },
+              { etiqueta: "Archivo", valor: `${s.archivoNombre} · ${formatearTamano(s.archivoTamano)}` },
+              { etiqueta: "Subido por", valor: s.subidoPor ? `${s.subidoPor} · ${formatearFecha(s.subidoAt)}` : "—" },
+              { etiqueta: "Revisión", valor: <RevisionBadge revision={s.revision} /> },
+              { etiqueta: "Revisado por", valor: s.revisadoPor ? `${s.revisadoPor} · ${formatearFecha(s.revisadoAt)}` : "—" },
+              ...(s.observacion ? [{ etiqueta: "Observación", valor: s.observacion, ancho: true }] : []),
             ]}
           />
         </div>
         <DialogFooter>
+          <Button type="button" variant="outline" color="neutral" size="sm" onClick={onClose}>
+            <XIcon data-icon="inline-start" />
+            Cerrar
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -359,9 +360,6 @@ export function DialogVerSoporte({ fila, onClose }: { fila: FilaSoporte; onClose
           >
             <FileDownloadOutlinedIcon data-icon="inline-start" />
             Descargar
-          </Button>
-          <Button type="button" variant="fill" color="primary" size="sm" onClick={onClose}>
-            Cerrar
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -444,12 +442,16 @@ export function DialogRevisarSoporte({
             value={`${s.archivoNombre} · ${formatearTamano(s.archivoTamano)}`}
           />
         </Field>
-        <Field className="gap-1.5" data-invalid={(intento && resultado == null) || undefined}>
-          <FieldLabel>
-            Resultado<span data-required-mark="">*</span>
-          </FieldLabel>
+        <MarcoOpciones
+          id="revisar-soporte-resultado"
+          label="Resultado"
+          required
+          invalido={intento && resultado == null}
+          contentClassName={RADIOS_EN_COLUMNA}
+          descripcion="Soportado con observaciones cuando los nombres, la fecha de nacimiento o el número no coinciden con la matrícula."
+        >
           <RadioGroup
-            className="grid gap-1.5"
+            aria-labelledby="revisar-soporte-resultado-label"
             value={resultado ?? ""}
             onValueChange={(v) => setResultado(v as Exclude<RevisionSoporte, "SIN_REVISAR">)}
           >
@@ -460,10 +462,7 @@ export function DialogRevisarSoporte({
               </label>
             ))}
           </RadioGroup>
-          <FieldDescription>
-            Soportado con observaciones cuando los nombres, la fecha de nacimiento o el número no coinciden con la matrícula.
-          </FieldDescription>
-        </Field>
+        </MarcoOpciones>
         <Field variant="outlined" className="gap-1.5">
           <FieldLabel htmlFor="revisar-soporte-revisado">Revisado por y fecha</FieldLabel>
           <Input
@@ -550,7 +549,7 @@ export function DialogReemplazarSoporte({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !cargar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Reemplazar — {fila.etiqueta}</DialogTitle>
         </DialogHeader>
@@ -666,7 +665,7 @@ function DocumentosConvenio({ matriculaId, editable }: { matriculaId: string; ed
             <TableRow key={d.id}>
               <TableCell>{d.nombre}</TableCell>
               <TableCell>
-                <Badge variant="outline" color={d.entregado ? "success" : "warning"} className="rounded-full text-xs tracking-normal">
+                <Badge variant="soft" color={d.entregado ? "success" : "warning"} className="text-xs tracking-normal">
                   {d.entregado ? "Entregado" : "Pendiente"}
                 </Badge>
               </TableCell>

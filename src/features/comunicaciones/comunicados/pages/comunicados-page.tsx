@@ -16,10 +16,12 @@ import {
 } from "@/components/layout/table-screen"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { optionTerm, textTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { useQuerySearch } from "@/components/search/use-query-search"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { ControlPointIcon, FunnelXIcon, XIcon } from "@/components/ui/icons"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Spinner } from "@/components/ui/spinner"
@@ -141,14 +143,19 @@ function ComunicadosContent() {
   )
 }
 
-const etiquetaEstado = (e: EstadoComunicado) => ESTADOS.find((x) => x.valor === e)?.etiqueta ?? e
-const etiquetaTipo = (t: TipoFiltroComunicado) =>
-  TIPOS_FILTRO.find((x) => x.valor === t)?.etiqueta ?? t
+/** `desde:(06/08/2026)` en el buscador; en la URL va `2026-08-06`. */
+const fechaVisible = (iso: string) => iso.split("-").reverse().join("/")
+function fechaEscrita(texto: string): string | undefined {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto.trim())
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : undefined
+}
+
+type FiltrosTexto = { q: string; estado: string; desde: string; emisor: string; tipo: string }
 
 /**
- * Buscador de las tres pestañas (M.1.LIS.1): un solo campo "Buscar por título" con el embudo que abre
- * los filtros avanzados (Estado solo en Publicados; Desde, Emisor y Tipo de destinatario en todas). Los aplicados se ven como chips
- * removibles debajo, con "Limpiar filtros". Todo vive en la URL.
+ * Buscador de las tres pestañas (M.1.LIS.1): "Buscar por título" con el embudo que abre los filtros
+ * avanzados (Estado solo en Publicados; Desde, Emisor y Tipo de destinatario en todas). Los aplicados
+ * se escriben dentro del buscador (`estado:(Publicado) destinatario:(Acudientes)`). Todo vive en la URL.
  */
 function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
   const search = comunicadosRoute.useSearch()
@@ -171,20 +178,39 @@ function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
   const cambiar = (cambios: Partial<typeof search>) =>
     void navigate({ search: (prev) => ({ ...prev, ...cambios, page: 0 }), replace: true })
 
-  const chips = [
-    conEstado &&
-      search.estado && {
-        clave: "estado" as const,
-        texto: `Estado: ${etiquetaEstado(search.estado)}`,
-      },
-    search.desde && {
-      clave: "desde" as const,
-      texto: `Desde ${format(new Date(`${search.desde}T00:00:00`), "dd/MM/yyyy")}`,
+  const aplicar = (f: Omit<FiltrosTexto, "q">) =>
+    cambiar({
+      estado: conEstado ? (f.estado as EstadoComunicado) || undefined : undefined,
+      desde: f.desde || undefined,
+      emisor: f.emisor.trim() || undefined,
+      tipo: (f.tipo as TipoFiltroComunicado) || undefined,
+    })
+
+  const syntax: QuerySyntax<FiltrosTexto> = {
+    empty: { q: "", estado: "", desde: "", emisor: "", tipo: "" },
+    freeText: { key: "texto", field: "q" },
+    terms: [
+      ...(conEstado ? [optionTerm<FiltrosTexto>("estado", "estado", ESTADOS.map((x) => ({ value: x.valor, label: x.etiqueta })))] : []),
+      textTerm("desde", "desde", { format: fechaVisible, parse: fechaEscrita }),
+      textTerm("emisor", "emisor"),
+      optionTerm("destinatario", "tipo", TIPOS_FILTRO.map((x) => ({ value: x.valor, label: x.etiqueta }))),
+    ],
+  }
+  const aplicados = {
+    estado: conEstado ? (search.estado ?? "") : "",
+    desde: search.desde ?? "",
+    emisor: search.emisor ?? "",
+    tipo: search.tipo ?? "",
+  }
+  const { search: texto, setSearch: setTexto } = useQuerySearch({
+    syntax,
+    filters: { q: search.q ?? "", ...aplicados },
+    applyFilters: ({ q, ...resto }) => {
+      cambiar({ q: q || undefined })
+      aplicar(resto)
     },
-    search.emisor && { clave: "emisor" as const, texto: `Emisor: ${search.emisor}` },
-    search.tipo && { clave: "tipo" as const, texto: `Destinatarios: ${etiquetaTipo(search.tipo)}` },
-  ].filter(Boolean) as { clave: "estado" | "desde" | "emisor" | "tipo"; texto: string }[]
-  const hayFiltros = chips.length > 0 || !!search.q
+  })
+  const activos = Object.values(aplicados).filter(Boolean).length
 
   const limpiar = () =>
     cambiar({
@@ -201,23 +227,26 @@ function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
         id="comunicados-q"
         label="Buscar por título"
         placeholder="Buscar por título"
-        value={search.q ?? ""}
-        onValueChange={(v) => cambiar({ q: v || undefined })}
+        value={texto}
+        onValueChange={setTexto}
         onClearAll={() => {
+          setTexto("")
           limpiar()
           setAbierto(false)
         }}
-        activeFilterCount={chips.length + (search.q ? 1 : 0)}
-        badgeCount={chips.length}
+        onClearFilters={() => {
+          setEstado("")
+          setDesde("")
+          setEmisor("")
+          setTipo("")
+          aplicar({ estado: "", desde: "", emisor: "", tipo: "" })
+        }}
+        activeFilterCount={activos + (search.q ? 1 : 0)}
+        badgeCount={activos}
         open={abierto}
         onOpenChange={setAbierto}
         onApply={() => {
-          cambiar({
-            estado: conEstado ? estado || undefined : undefined,
-            desde: desde || undefined,
-            emisor: emisor.trim() || undefined,
-            tipo: tipo || undefined,
-          })
+          aplicar({ estado, desde, emisor, tipo })
           setAbierto(false)
         }}
         size="sm"
@@ -269,34 +298,6 @@ function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
           </Field>
         </div>
       </SearchQueryBar>
-      {hayFiltros && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {chips.map((c) => (
-            <span
-              key={c.clave}
-              className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5"
-            >
-              <span className="truncate">{c.texto}</span>
-              <button
-                type="button"
-                aria-label={`Quitar filtro ${c.texto}`}
-                onClick={() => cambiar({ [c.clave]: undefined })}
-                className="grid size-4 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-              >
-                <XIcon aria-hidden className="size-3.5" />
-              </button>
-            </span>
-          ))}
-          <button
-            type="button"
-            onClick={limpiar}
-            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-          >
-            <FunnelXIcon aria-hidden className="size-3.5" />
-            Limpiar filtros
-          </button>
-        </div>
-      )}
     </div>
   )
 }

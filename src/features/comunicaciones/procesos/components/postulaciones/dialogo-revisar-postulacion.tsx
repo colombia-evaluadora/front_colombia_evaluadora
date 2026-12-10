@@ -117,7 +117,7 @@ export function DialogoRevisarPostulacion({
 
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             {propia && <LockIcon className="size-5 shrink-0 text-red" />}
@@ -229,7 +229,7 @@ export function DialogoRevisarPostulacion({
               </Field>
               {(alguno || faltaMotivo || motivo) && <Field variant="outlined" data-invalid={faltaMotivo && !motivo.trim() ? true : undefined}>
                 <FieldLabel htmlFor="revisar-motivo">
-                  Motivo de no habilitación o retiro{alguno && <span className="text-red"> *</span>}
+                  Motivo de no habilitación o retiro{alguno && <span className="text-red">*</span>}
                 </FieldLabel>
                 <Textarea id="revisar-motivo" className={TEXTAREA_OUTLINED} maxLength={MAX} placeholder="Agregar" value={motivo} onChange={(x) => setMotivo(x.target.value)} />
                 {faltaMotivo && !motivo.trim() ? (

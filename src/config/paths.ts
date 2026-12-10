@@ -122,11 +122,12 @@ export const paths = {
       path: "cobertura/matricula/configuracion",
       getHref: () => "/app/cobertura/matricula/configuracion",
     },
-    // Importaciones (C.1.IMP): la lista y el asistente de cada carga.
+    // Importaciones (C.1.IMP): la lista; el asistente es un modal sobre ella (`?importar=<tipo>`).
     coberturaMatriculaImportaciones: {
       path: "cobertura/matricula/importaciones",
       getHref: () => "/app/cobertura/matricula/importaciones",
     },
+    // Ruta vieja del asistente: redirige a la lista con el modal abierto.
     coberturaMatriculaImportar: {
       path: "cobertura/matricula/importaciones/$tipo",
       getHref: (tipo: "matriculas" | "barreras" | "simat") => `/app/cobertura/matricula/importaciones/${tipo}`,

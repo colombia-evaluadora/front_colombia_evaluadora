@@ -2,6 +2,7 @@ import { useState } from "react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
@@ -36,7 +37,7 @@ interface DialogAutorizarDatosProps {
 export function DialogAutorizarDatos({ establecimientos, onOpenChange, ...rest }: DialogAutorizarDatosProps) {
   return (
     <Dialog open={establecimientos != null} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         {establecimientos && (
           // Se monta con cada apertura: las casillas arrancan marcadas.
           <Contenido establecimientos={pendientesDe(establecimientos)} onOpenChange={onOpenChange} {...rest} />
@@ -94,8 +95,13 @@ function Contenido({
         </Alert>
       )}
 
-      <fieldset className="flex flex-col gap-2" disabled={guardando}>
-        <legend className="sr-only">Establecimientos</legend>
+      <MarcoOpciones
+        id="autorizar-establecimientos"
+        label="Establecimientos"
+        required
+        contentClassName="flex-col items-start gap-y-3"
+        error={intentado && elegidos.length === 0 ? "Marque al menos un establecimiento." : undefined}
+      >
         {establecimientos.map((e) => (
           <label key={e.establecimientoId} className="flex w-fit cursor-pointer items-center gap-2 text-sm">
             <Checkbox
@@ -107,10 +113,7 @@ function Contenido({
             {e.establecimiento}
           </label>
         ))}
-        {intentado && elegidos.length === 0 && (
-          <p className="text-red text-xs">Marque al menos un establecimiento.</p>
-        )}
-      </fieldset>
+      </MarcoOpciones>
 
       <DialogFooter>
         <Button type="button" variant="outline" color="neutral" disabled={guardando} onClick={() => onOpenChange(false)}>

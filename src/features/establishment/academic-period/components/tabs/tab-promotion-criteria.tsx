@@ -131,7 +131,6 @@ export const TabPromotionCriteria = forwardRef<PromotionCriteriaHandle, TabPromo
             </h4>
             {hasOwnChanges && (
               <Badge variant="soft" color="warning" className="border border-current/30">
-                <span aria-hidden className="size-1.5 rounded-full bg-current" />
                 Con cambios propios
               </Badge>
             )}

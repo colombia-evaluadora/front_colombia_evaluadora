@@ -412,7 +412,6 @@ export function ManageCurricularReferenceDialog({
     >
       <DialogContent
         className="flex w-[min(95vw,64rem)] max-w-none sm:max-w-5xl max-h-[85vh] flex-col overflow-hidden p-0"
-        showCloseButton={false}
         inert={isSubDialogOpen}
       >
         <DialogHeader className="shrink-0 px-6 pt-6">
@@ -459,17 +458,6 @@ export function ManageCurricularReferenceDialog({
         <DialogFooter className="m-0 shrink-0 justify-end gap-2 px-6 pb-6">
           <Button
             size="sm"
-            type="submit"
-            form="curricular-reference-form"
-            variant="fill"
-            color="primary"
-            disabled={isPending || !canSave}
-          >
-            <CheckIcon data-icon="inline-start" />
-            {isPending ? "Guardando..." : "Guardar"}
-          </Button>
-          <Button
-            size="sm"
             type="button"
             variant="outline"
             color="neutral"
@@ -478,6 +466,17 @@ export function ManageCurricularReferenceDialog({
           >
             <XIcon data-icon="inline-start" />
             Cancelar
+          </Button>
+          <Button
+            size="sm"
+            type="submit"
+            form="curricular-reference-form"
+            variant="fill"
+            color="primary"
+            disabled={isPending || !canSave}
+          >
+            <CheckIcon data-icon="inline-start" />
+            {isPending ? "Guardando..." : "Guardar"}
           </Button>
         </DialogFooter>
       </DialogContent>

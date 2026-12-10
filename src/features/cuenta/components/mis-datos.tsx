@@ -314,7 +314,7 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
 
   return (
     <Dialog open onOpenChange={(o) => !o && !solicitar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Cambiar correo</DialogTitle>
           <DialogDescription>

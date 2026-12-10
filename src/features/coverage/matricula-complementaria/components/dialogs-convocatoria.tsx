@@ -51,7 +51,7 @@ export function DialogResultadoSeleccion({
   const orden = c.desempate === "SORTEO" ? "Continuidad primero y luego sorteo" : "Continuidad primero y luego orden de inscripción"
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Resultado de la selección automática — Convocatoria {c.anio}</DialogTitle>
           {data ? (
@@ -136,7 +136,7 @@ export function DialogListaSorteo({
 
   return (
     <Dialog open onOpenChange={(o) => !descargar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Lista del sorteo{cupo ? ` — ${nombreCupo(cupo)}` : ""}</DialogTitle>
           {data ? (
@@ -242,7 +242,7 @@ export function DialogEliminarConvocatoria({
   const [aviso, setAviso] = useState<Error>(null)
   return (
     <Dialog open onOpenChange={(o) => !eliminar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
             <WarningIcon className="size-6 shrink-0 text-red" aria-hidden />

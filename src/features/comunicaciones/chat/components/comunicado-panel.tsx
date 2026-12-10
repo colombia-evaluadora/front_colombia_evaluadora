@@ -138,6 +138,7 @@ export function ComunicadoArticulo({ comunicado: c }: { comunicado: Comunicado }
           )}
           {(c.puedeCancelar ?? (gestiona && c.estado === "PROGRAMADO")) && (
             <Button size="sm" variant="outline" color="destructive" onClick={() => setDialogo("cancelar")}>
+              <XIcon data-icon="inline-start" />
               Cancelar
             </Button>
           )}
@@ -260,7 +261,7 @@ export function AnularDialog({ comunicado: c, onClose }: { comunicado: Comunicad
 
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Anular comunicado</DialogTitle>
         </DialogHeader>
@@ -271,7 +272,7 @@ export function AnularDialog({ comunicado: c, onClose }: { comunicado: Comunicad
         </p>
         <Field variant="outlined" data-invalid={intentado && vacio ? true : undefined}>
           <FieldLabel htmlFor="motivo-anulacion">
-            Motivo<span className="text-red"> *</span>
+            Motivo<span className="text-red">*</span>
           </FieldLabel>
           <Textarea
             id="motivo-anulacion"
@@ -325,7 +326,7 @@ export function CancelarDialog({ comunicado: c, onClose }: { comunicado: Comunic
 
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           {/* Prototipo M.1.ANU.2: ícono de advertencia, título en negrita y el estado final como badge. */}
           <DialogTitle className="flex items-center gap-2">

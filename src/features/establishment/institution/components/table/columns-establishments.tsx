@@ -127,7 +127,7 @@ export const columns: ColumnDef<Establishment>[] = [
       <DataTableColumnHeader column={column} title="Municipio" />
     ),
     cell: ({ row }) => (
-      <div className="max-w-xs truncate" title={`${row.original.municipality} (${row.original.department})`}>
+      <div className="whitespace-normal [overflow-wrap:anywhere]" title={`${row.original.municipality} (${row.original.department})`}>
         {toSentenceCase(row.original.municipality)}
       </div>
     ),
@@ -157,7 +157,7 @@ export const columns: ColumnDef<Establishment>[] = [
     ),
     cell: ({ row }) =>
       row.original.rector ? (
-        <div className="max-w-xs truncate">{toSentenceCase(row.original.rector)}</div>
+        <div className="whitespace-normal [overflow-wrap:anywhere]">{toSentenceCase(row.original.rector)}</div>
       ) : (
         <span className="text-muted-foreground">Sin rector</span>
       ),

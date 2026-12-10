@@ -33,7 +33,7 @@ export function DialogConfirmarObservacion({ resumen, pending, onCancelar, onCon
 
   return (
     <Dialog open onOpenChange={(open) => !open && !pending && onCancelar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           {/* G.7.ACC.1: ícono de advertencia junto al título (no es destructivo: Confirmar sigue azul). */}
           <DialogTitle className="flex items-center gap-2">

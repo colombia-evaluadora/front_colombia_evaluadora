@@ -1,8 +1,9 @@
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
+import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import { Button } from "@/components/ui/button"
-import { SpinnerIcon } from "@/components/ui/icons"
+import { SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesMatriculaRoute } from "@/router"
@@ -13,6 +14,7 @@ import { useEstablecimientoDeSede } from "@/features/coverage/matricula/api/quer
 import { useMatriculaCampusesQuery } from "@/features/coverage/matricula/api/query/use-matricula-campuses-query"
 import { useMunicipalitiesQuery } from "@/features/establishment/institution/api/query/use-municipalities"
 import { MatriculaFormBody } from "@/features/coverage/matricula/components/forms/matricula-form-body"
+import { MatriculaLecturaContext } from "@/features/coverage/matricula/components/forms/form-create-matricula/fields"
 import { MatriculaStatusBadge } from "@/features/coverage/matricula/components/table/columns-matricula"
 import type { DepartmentOption } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import { applyGradeFieldRules, buildMatriculaFieldSettings } from "@/features/coverage/matricula/utils/matricula-field-settings"
@@ -25,6 +27,7 @@ import { resolveMatriculaMunicipioDepartments } from "@/features/coverage/matric
  */
 export function InformeMatriculaDetallePage() {
   const { matriculaId } = coberturaInformesMatriculaRoute.useParams()
+  const navigate = useNavigate()
   const { data, isPending, isError, error } = useMatriculaDetailQuery(matriculaId)
   const colegio = useEstablecimientoDeSede({
     sedeId: data?.details?.sedeId,
@@ -54,19 +57,30 @@ export function InformeMatriculaDetallePage() {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
+          // Miga de regreso y solo «Cerrar» secundario, como el detalle de Matrícula (§13).
+          ruta="Informes y reportes"
+          onVolver={() => navigate({ to: paths.app.coberturaInformesReportes.getHref() })}
           action={
             <Button
               render={<Link to={paths.app.coberturaInformesReportes.getHref()} />}
-              variant="fill"
+              variant="outline"
               color="neutral"
               size="sm"
               nativeButton={false}
             >
+              <XIcon data-icon="inline-start" />
               Cerrar
             </Button>
           }
         >
-          Detalle de matrícula
+          {data?.status === "ok" && data.matricula ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              {`${data.matricula.firstName} ${data.matricula.lastName}`}
+              <MatriculaStatusBadge status={data.matricula.status} />
+            </span>
+          ) : (
+            "Detalle de matrícula"
+          )}
         </TableScreenTitle>
       </TableScreenHeader>
 
@@ -81,23 +95,22 @@ export function InformeMatriculaDetallePage() {
 
       {data?.status === "ok" && data.matricula && details && (
         <TableScreenBody>
-          <div className="flex flex-col gap-6 p-4">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Estado</span>
-              <MatriculaStatusBadge status={data.matricula.status} />
-            </div>
-            <MatriculaFormBody
-              values={details}
-              onChange={() => {}}
-              catalogs={catalogs}
-              departments={departments}
-              disabled
-              fieldSettings={fieldSettings}
-              datosProtegidos={
-                Boolean(data.matricula.sinAutorizacion) || Boolean(data.details?.restricciones?.origenAdscripcion)
-              }
-            />
-          </div>
+          {/* Ver detalle largo: buscador de datos y cada sección como ficha de solo lectura (§13). Sin acciones. */}
+          <DetalleConBusqueda>
+            <MatriculaLecturaContext value>
+              <MatriculaFormBody
+                values={details}
+                onChange={() => {}}
+                catalogs={catalogs}
+                departments={departments}
+                disabled
+                fieldSettings={fieldSettings}
+                datosProtegidos={
+                  Boolean(data.matricula.sinAutorizacion) || Boolean(data.details?.restricciones?.origenAdscripcion)
+                }
+              />
+            </MatriculaLecturaContext>
+          </DetalleConBusqueda>
         </TableScreenBody>
       )}
     </TableScreen>

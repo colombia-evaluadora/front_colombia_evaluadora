@@ -319,7 +319,9 @@ export const portalPrematriculaHandlers = [
     async ({ params }) => {
       await delay(300)
       const entrada = [...reservas.entries()].find(([, r]) => r.id === Number(params.id))
-      if (!entrada || entrada[1].traslado?.estado !== "PENDIENTE")
+      // Otra reserva (las de la pestaña Reservas de cupo): la atiende `reservas-cupo.ts`.
+      if (!entrada) return
+      if (entrada[1].traslado?.estado !== "PENDIENTE")
         return error("El traslado ya no está pendiente")
       const [matriculaId, r] = entrada
       reservas.set(matriculaId, {

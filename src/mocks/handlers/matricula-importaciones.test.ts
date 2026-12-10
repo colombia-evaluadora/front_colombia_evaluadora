@@ -12,7 +12,8 @@ vi.mock("@/config/env", () => ({
 vi.stubGlobal("window", { location: { pathname: "/app", href: "/app" } })
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 
-const { api } = await import("@/lib/api-client")
+const { api, setAuthToken } = await import("@/lib/api-client")
+const { authUsers, createMockAccessToken } = await import("@/mocks/db/auth")
 const { evalCol } = await import("@/lib/eval-col-client")
 const { postMultipart } = await import("@/lib/files")
 const { importacionesHandlers } = await import("@/mocks/handlers/matricula-importaciones")
@@ -35,6 +36,8 @@ const validar = async (tipo: string, nombre: string, periodo: string | null = "2
       { ARCHIVO: archivo(nombre) },
     )
   ).rows[0].datos
+const comoUsuario = (email: string) =>
+  setAuthToken(createMockAccessToken(authUsers.find((u) => u.email === email)!))
 const lista = async () => (await evalCol.getRow<{ datos: Importacion[] }>(BASE)).datos
 
 describe("mock de Importaciones de matrícula", () => {
@@ -60,11 +63,23 @@ describe("mock de Importaciones de matrícula", () => {
     expect(status(await validar("MATRICULAS", "sin-documento.xlsx").catch((e) => e))).toBe(400)
   })
 
-  it("barreras para el rol territorial: sin condición ni diferencias, solo errores", async () => {
-    const v = await validar("BARRERAS", "barreras-territorial.xlsx")
-    expect(v.veSensible).toBe(false)
-    expect(v.diferencias).toEqual([])
-    expect(v.filas.every((f) => f.resultado === "CON_ERROR" && f.condicion === undefined)).toBe(true)
+  it("barreras para el rol territorial: sin condición, diferencias ni columnas ignoradas, solo errores", async () => {
+    comoUsuario("territorial@example.com")
+    try {
+      const v = await validar("BARRERAS", "barreras.xlsx")
+      expect(v.veSensible).toBe(false)
+      expect(v.diferencias).toEqual([])
+      expect(v.columnasIgnoradas).toEqual([])
+      expect(v.filas.every((f) => f.resultado === "CON_ERROR" && f.condicion === undefined)).toBe(true)
+      expect((await lista()).some((i) => i.tipo === "SIMAT")).toBe(true)
+    } finally {
+      setAuthToken(null)
+    }
+    expect((await validar("BARRERAS", "barreras.xlsx")).veSensible).toBe(true)
+  })
+
+  it("acepta el .txt que descarga el SIMAT", async () => {
+    expect((await validar("SIMAT", "simat.txt", null)).tipo).toBe("SIMAT")
   })
 
   it("plantilla y errores llegan como datos para armar el .csv", async () => {
@@ -79,6 +94,8 @@ describe("mock de Importaciones de matrícula", () => {
     expect(v.resumen.CONCUERDA).toBeGreaterThan(0)
     const r = (await evalCol.postRow<{ datos: { creadas: number } }>(`${BASE}/${v.id}/confirmar`, {})).datos
     expect(r.creadas).toBe(0)
+    comoUsuario("territorial@example.com")
     expect((await lista())[0]).toMatchObject({ tipo: "SIMAT", creadas: null, actualizadas: null })
+    setAuthToken(null)
   })
 })

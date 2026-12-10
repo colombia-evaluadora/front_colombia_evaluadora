@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { ArrowLeftIcon, CheckIcon, InfoIcon, UsersThreeIcon, XIcon } from "@/components/ui/icons"
 import type {
@@ -84,7 +84,6 @@ export function CambioGrupoMatriculaDialog(props: CambioGrupoMatriculaDialogProp
             ? "max-h-[90vh] overflow-y-auto sm:max-w-xl"
             : "flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-xl"
         }
-        showCloseButton={false}
       >
         <DialogHeader className={masivo ? undefined : "shrink-0 px-6 pt-6"}>
           <DialogTitle className="flex items-center gap-2">
@@ -112,12 +111,11 @@ export function CambioGrupoMatriculaDialog(props: CambioGrupoMatriculaDialogProp
 
         {props.modo === "masivo" ? (
           <div className="flex flex-col gap-4">
-            <Field variant="outlined">
-              <FieldLabel>¿Cómo se registra este movimiento?</FieldLabel>
+            <MarcoOpciones id="cambio-grupo-clasificacion" label="¿Cómo se registra este movimiento?">
               <RadioGroup
+                aria-labelledby="cambio-grupo-clasificacion-label"
                 value={classification}
                 onValueChange={(value) => value && setClassification(value as BulkGroupChangeClassification)}
-                className="flex min-h-20 flex-row flex-wrap items-center gap-6 rounded-md border border-input px-4"
               >
                 <label className="flex items-center gap-2 text-sm">
                   <RadioGroupItem value="cambioGrado" />
@@ -128,17 +126,16 @@ export function CambioGrupoMatriculaDialog(props: CambioGrupoMatriculaDialogProp
                   Corrección
                 </label>
               </RadioGroup>
-            </Field>
+            </MarcoOpciones>
           </div>
         ) : (
           <div className="scrollbar-slim min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-6 flex flex-col gap-4">
             {props.hasGrades && (
-              <Field variant="outlined">
-                <FieldLabel>¿Qué desea hacer con las calificaciones?</FieldLabel>
+              <MarcoOpciones id="cambio-grupo-calificaciones" label="¿Qué desea hacer con las calificaciones?">
                 <RadioGroup
+                  aria-labelledby="cambio-grupo-calificaciones-label"
                   value={gradesAction}
                   onValueChange={(value) => value && setGradesAction(value as GroupChangeGradesAction)}
-                  className="flex min-h-10 flex-row items-center gap-6 rounded-sm border border-input px-3"
                 >
                   <label className="flex items-center gap-2 text-sm">
                     <RadioGroupItem value="eliminar" />
@@ -149,7 +146,7 @@ export function CambioGrupoMatriculaDialog(props: CambioGrupoMatriculaDialogProp
                     Trasladar calificaciones al nuevo grupo
                   </label>
                 </RadioGroup>
-              </Field>
+              </MarcoOpciones>
             )}
 
             <div className="flex items-center gap-3 rounded-md border border-transparent bg-primary-22 px-4 py-1 text-sm font-medium text-primary">

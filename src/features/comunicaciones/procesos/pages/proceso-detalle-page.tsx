@@ -304,7 +304,7 @@ function DialogoResolver({ id, onCerrar, onHecho }: { id: number; onCerrar: () =
   const [error, setError] = useState<string | null>(null)
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader><DialogTitle>Resolver reclamación</DialogTitle></DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
         <Field variant="outlined">
@@ -369,7 +369,7 @@ function DialogoNovedad({ id, onCerrar, onHecho }: { id: number; onCerrar: () =>
   const [error, setError] = useState<string | null>(null)
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader><DialogTitle>Registrar novedad</DialogTitle></DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
         <Field variant="outlined">
@@ -408,7 +408,7 @@ function DialogoDecision({ e, tipo, onCerrar, onHecho }: { e: EleccionProceso; t
   const personas = Object.entries(condicion).filter(([, c]) => c).map(([id, c]) => ({ POSTULACION: Number(id), CONDICION: c }))
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader><DialogTitle>{tipo === "seleccion" ? "Registrar selección" : "Decisión documentada"}</DialogTitle></DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
         <p className="text-sm text-muted-foreground">Cupos: {e.titulares} titular(es) y {e.suplentes} suplente(s).</p>

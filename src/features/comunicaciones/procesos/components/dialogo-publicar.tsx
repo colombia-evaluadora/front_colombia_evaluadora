@@ -37,7 +37,7 @@ export function DialogoPublicar({ id, onCerrar, onHecho }: { id: number; onCerra
   const falla = q.isSuccess && !listo
   return (
     <Dialog open onOpenChange={(o) => !o && !accion.isPending && onCerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {falla ? <XCircleIcon className="size-5 text-red" /> : <InfoIcon className="size-5 text-primary" />}

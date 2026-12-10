@@ -7,7 +7,7 @@ import type { SortingState } from "@tanstack/react-table"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { Button } from "@/components/ui/button"
-import { PlusIcon } from "@/components/ui/icons"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { NoticeOutlet } from "@/components/notice/notice-context"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useLocalPagination } from "@/features/establishment/academic-period/hooks/use-local-pagination"
@@ -69,7 +69,7 @@ export function TabGrades({ academicPeriodId }: TabGradesProps) {
         <h3 className="text-lg font-semibold">Grados</h3>
         {!readOnly && (
           <Button color="primary" size="sm" onClick={() => openGrade(null)}>
-            <PlusIcon data-icon="inline-start" />
+            <ControlPointIcon data-icon="inline-start" />
             Agregar grado
           </Button>
         )}

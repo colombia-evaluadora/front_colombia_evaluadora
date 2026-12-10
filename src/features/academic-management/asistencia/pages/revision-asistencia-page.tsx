@@ -343,7 +343,7 @@ function DialogRechazar({
 
   return (
     <Dialog open={open} onOpenChange={cambiarAbierto}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Rechazar la corrección</DialogTitle>
           <DialogDescription>
@@ -354,7 +354,7 @@ function DialogRechazar({
         </DialogHeader>
         <Field variant="outlined">
           <FieldLabel htmlFor="motivo-rechazo">
-            Motivo del rechazo <span className="text-red">*</span>
+            Motivo del rechazo<span className="text-red">*</span>
           </FieldLabel>
           <Textarea
             kind="texto-largo"

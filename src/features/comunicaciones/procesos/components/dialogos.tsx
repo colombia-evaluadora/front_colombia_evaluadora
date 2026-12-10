@@ -76,7 +76,7 @@ function Marco({ titulo, abierto, onCerrar, error, pie, children, ancho = "sm:ma
 }) {
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false} className={`max-h-[90vh] overflow-y-auto ${ancho}`}>
+      <DialogContent className={`max-h-[90vh] overflow-y-auto ${ancho}`}>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
         </DialogHeader>
@@ -106,7 +106,7 @@ export function DialogoTexto({ titulo, etiqueta, descripcion, accion, metodo, on
   return (
     <Marco titulo={titulo} abierto onCerrar={onCerrar} error={error} pie={
       <>
-        <Button variant="outline" color="neutral" onClick={onCerrar}>Cancelar</Button>
+        <Button variant="outline" color="neutral" onClick={onCerrar}><XIcon data-icon="inline-start" /> Cancelar</Button>
         <Button
           disabled={m.isPending || (Boolean(etiqueta) && !texto.trim())}
           onClick={() => m.mutate({ ruta: accion, metodo, cuerpo: { ...extra, ...(etiqueta ? { [campo]: texto.trim() } : {}) } }, {
@@ -310,7 +310,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
   return (
     <>
       <Dialog open onOpenChange={(o) => !o && !guardar.isPending && onCerrar()}>
-        <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{titulo}</DialogTitle>
           </DialogHeader>
@@ -727,11 +727,11 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
           {criterios.map((c, i) => (
             <li key={i} className="flex items-end gap-2">
               <Field variant="outlined" className="flex-1">
-                <FieldLabel htmlFor={`criterio-nombre-${i}`}>Criterio <span className="text-red">*</span></FieldLabel>
+                <FieldLabel htmlFor={`criterio-nombre-${i}`}>Criterio<span className="text-red">*</span></FieldLabel>
                 <Input id={`criterio-nombre-${i}`} value={c.nombre} maxLength={100} onChange={(e) => cambiar(i, "nombre", e.target.value)} />
               </Field>
               <Field variant="outlined" className="w-28">
-                <FieldLabel htmlFor={`criterio-peso-${i}`}>Peso (%) <span className="text-red">*</span></FieldLabel>
+                <FieldLabel htmlFor={`criterio-peso-${i}`}>Peso (%)<span className="text-red">*</span></FieldLabel>
                 <Input
                   id={`criterio-peso-${i}`}
                   inputMode="decimal"

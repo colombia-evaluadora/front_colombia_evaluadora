@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 
+import { CampoAdjunto } from "@/components/campo-adjunto"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
@@ -15,14 +16,13 @@ import {
 import {
   GitMergeIcon,
   InfoIcon,
-  PaperclipIcon,
   SpinnerIcon,
-  UploadSimpleIcon,
   XCircleIcon,
   XIcon,
 } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
+import { required } from "@/lib/forms/messages"
 import { cn } from "@/lib/utils"
 
 import {
@@ -31,7 +31,6 @@ import {
 } from "@/features/coverage/matricula/api/query/use-buscar-estudiantes"
 import { useUnificarEstudiantes } from "@/features/coverage/matricula/api/mutations/unificar-estudiantes"
 
-const SOPORTE_EXTENSIONES = ["pdf", "jpg", "jpeg", "png"]
 const SOPORTE_MAX_MB = 10
 const MOTIVO_MIN = 10
 const MOTIVO_MAX = 500
@@ -80,27 +79,12 @@ export function DialogUnificarEstudiantes({ open, onOpenChange, documentoInicial
   const [soporte, setSoporte] = useState<File | null>(null)
   const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
   const unificar = useUnificarEstudiantes()
 
   const motivoValido = motivo.trim().length >= MOTIVO_MIN && motivo.trim().length <= MOTIVO_MAX
   // Regla 72: con los dos Cursando en el mismo período se bloquea hasta retirar o anular una.
   const ambosCursando =
     conserva?.cursando != null && duplicado?.cursando != null && conserva.cursando.periodoId === duplicado.cursando.periodoId
-
-  function elegirSoporte(file: File | undefined) {
-    if (!file) return
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? ""
-    if (!SOPORTE_EXTENSIONES.includes(ext)) {
-      setError({ id: Date.now(), message: "El soporte debe ser un archivo PDF, JPG o PNG." })
-      return
-    }
-    if (file.size > SOPORTE_MAX_MB * 1024 * 1024) {
-      setError({ id: Date.now(), message: `El soporte supera los ${SOPORTE_MAX_MB} MB.` })
-      return
-    }
-    setSoporte(file)
-  }
 
   function guardar() {
     setIntentado(true)
@@ -116,7 +100,7 @@ export function DialogUnificarEstudiantes({ open, onOpenChange, documentoInicial
 
   return (
     <Dialog open={open} onOpenChange={(o) => !unificar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Unificar estudiantes</DialogTitle>
         </DialogHeader>
@@ -146,7 +130,7 @@ export function DialogUnificarEstudiantes({ open, onOpenChange, documentoInicial
 
         <Field variant="outlined" data-invalid={intentado && !motivoValido ? true : undefined}>
           <FieldLabel htmlFor="unificar-motivo">
-            Motivo<span className="text-red"> *</span>
+            Motivo<span className="text-red">*</span>
           </FieldLabel>
           <Textarea kind="texto-largo"
             id="unificar-motivo"
@@ -169,49 +153,15 @@ export function DialogUnificarEstudiantes({ open, onOpenChange, documentoInicial
           </span>
         </Field>
 
-        <div className="flex flex-col items-start gap-1.5">
-          <span id="unificar-soporte-label" className="text-sm">
-            Soporte<span data-required-mark="">*</span>
-          </span>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            className="sr-only"
-            aria-labelledby="unificar-soporte-label"
-            onChange={(e) => {
-              elegirSoporte(e.target.files?.[0])
-              e.target.value = ""
-            }}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            color={intentado && !soporte ? "destructive" : "neutral"}
-            size="sm"
-            onClick={() => fileInput.current?.click()}
-          >
-            <UploadSimpleIcon data-icon="inline-start" />
-            Subir PDF, JPG o PNG
-          </Button>
-          {soporte ? (
-            <span className="inline-flex items-center gap-2 text-sm">
-              <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden />
-              {soporte.name}
-              <button
-                type="button"
-                aria-label={`Quitar ${soporte.name}`}
-                className="rounded-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                onClick={() => setSoporte(null)}
-              >
-                <XIcon className="size-4" />
-              </button>
-            </span>
-          ) : null}
-          <span className={cn("text-sm text-muted-foreground", intentado && !soporte && "text-red")}>
-            PDF, JPG o PNG · máx. {SOPORTE_MAX_MB} MB.
-          </span>
-        </div>
+        <CampoAdjunto
+          id="unificar-soporte"
+          label="Soporte"
+          required
+          archivos={soporte ? [soporte] : []}
+          onChange={(a) => setSoporte((a[0] as File | undefined) ?? null)}
+          maxMb={SOPORTE_MAX_MB}
+          error={intentado && !soporte ? required("El soporte") : undefined}
+        />
         {conserva && duplicado ? (
           ambosCursando ? (
             <div role="alert" className="flex gap-3 rounded-md border border-red-stroke bg-red-22 px-4 py-3 text-sm">

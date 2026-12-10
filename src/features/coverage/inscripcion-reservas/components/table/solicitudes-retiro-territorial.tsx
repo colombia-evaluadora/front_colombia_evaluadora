@@ -5,13 +5,9 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
-import {
-  TableScreen,
-  TableScreenBody,
-  TableScreenHeader,
-  TableScreenTitle,
-} from "@/components/layout/table-screen"
+import { FichaDatos } from "@/components/ficha-datos"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -24,7 +20,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
-  ArrowLeftIcon,
   EyeIcon,
   PersonRemoveIcon,
   ProhibitIcon,
@@ -55,7 +50,7 @@ import type {
   SolicitudRetiro,
 } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 import { Aviso } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
-import { AccionFila, Ficha, fecha } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
+import { fecha } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 
 const num = "tabular-nums"
 
@@ -82,7 +77,6 @@ function EstadoBadge({ estado }: { estado: EstadoSolicitudRetiro }) {
   const e = ESTADO[estado]
   return (
     <Badge variant="soft" color={e.color} className="text-xs font-medium tracking-normal">
-      {e.punto && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
       {e.label}
     </Badge>
   )
@@ -124,7 +118,9 @@ export function SolicitudesRetiroSeccion() {
   const [abierto, setAbierto] = useState(false)
   const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS)
   const [borrador, setBorrador] = useState<Filtros>(SIN_FILTROS)
-  const ver = (id: number) => navigate({ search: (prev) => ({ ...prev, terrId: id }) })
+  const { terrId } = coberturaInscritosRoute.useSearch()
+  // Ver detalle: modal sobre la lista, abierto por `?terrId=`.
+  const ver = (id?: number) => navigate({ search: (prev) => ({ ...prev, terrId: id }) })
   const puedeDecidir = usePuedeDecidir()
   const [registrar, setRegistrar] = useState<SolicitudRetiro | null>(null)
   const [anular, setAnular] = useState<SolicitudRetiro | null>(null)
@@ -165,16 +161,16 @@ export function SolicitudesRetiroSeccion() {
     {
       id: "fecha",
       accessorFn: () => null,
-      header: () => <span className="whitespace-normal">Fecha de la solicitud</span>,
+      header: "Fecha de la solicitud",
       meta: { label: "Fecha de la solicitud" },
       cell: ({ row }) => <span className={num}>{fecha(row.original.fechaSolicitud)}</span>,
     },
     {
       id: "dias",
       accessorFn: () => null,
-      header: () => <span className="whitespace-normal">Días sin respuesta</span>,
-      meta: { label: "Días sin respuesta" },
-      cell: ({ row }) => <span className={num}>{row.original.diasSinRespuesta ?? "—"}</span>,
+      header: "Días sin respuesta",
+      meta: { label: "Días sin respuesta", className: "text-center" },
+      cell: ({ row }) => <div className="text-center tabular-nums">{row.original.diasSinRespuesta ?? "—"}</div>,
     },
     {
       id: "estado",
@@ -193,36 +189,43 @@ export function SolicitudesRetiroSeccion() {
     {
       id: "actions",
       enableHiding: false,
-      size: 4 * 32 + 12 + 16,
+      size: anchoAccionesFila(4),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => {
         const s = row.original
+        const sinDecidir = motivoSinDecidir(s, puedeDecidir)
+        const sinAnular = motivoSinAnular(s, puedeDecidir)
         return (
-          <>
-            <AccionFila
-              etiqueta={`Ver — ${s.estudiante}`}
-              icono={<EyeIcon />}
-              onClick={() => ver(s.id)}
-            />
-            <AccionFila
-              etiqueta={`Registrar retiro — ${s.estudiante}`}
-              icono={<PersonRemoveIcon />}
-              inactiva={motivoSinDecidir(s, puedeDecidir)}
-              onClick={() => setRegistrar(s)}
-            />
-            <AccionFila
-              etiqueta={`Cerrar sin retiro — ${s.estudiante}`}
-              icono={<RemoveCircleOutlineIcon />}
-              inactiva={motivoSinDecidir(s, puedeDecidir)}
-              onClick={() => setCerrar(s)}
-            />
-            <AccionFila
-              etiqueta={`Anular matrícula del destino — ${s.estudiante}`}
-              icono={<ProhibitIcon />}
-              inactiva={motivoSinAnular(s, puedeDecidir)}
-              onClick={() => setAnular(s)}
-            />
-          </>
+          <AccionesFila
+            etiqueta={`Acciones de la solicitud de ${s.estudiante}`}
+            acciones={[
+              { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => ver(s.id) },
+              {
+                id: "registrar",
+                label: "Registrar retiro",
+                icon: <PersonRemoveIcon />,
+                disabled: Boolean(sinDecidir),
+                motivo: sinDecidir,
+                onSelect: () => setRegistrar(s),
+              },
+              {
+                id: "cerrar",
+                label: "Cerrar sin retiro",
+                icon: <RemoveCircleOutlineIcon />,
+                disabled: Boolean(sinDecidir),
+                motivo: sinDecidir,
+                onSelect: () => setCerrar(s),
+              },
+              {
+                id: "anular",
+                label: "Anular matrícula del destino",
+                icon: <ProhibitIcon />,
+                disabled: Boolean(sinAnular),
+                motivo: sinAnular,
+                onSelect: () => setAnular(s),
+              },
+            ]}
+          />
         )
       },
     },
@@ -242,7 +245,7 @@ export function SolicitudesRetiroSeccion() {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
-      <div className="flex items-start gap-2 px-(--screen-spacing)">
+      <div className="flex items-end gap-2">
         <div className="w-full max-w-xl">
           <SearchQueryBar
             id="territorial-retiro-search"
@@ -313,6 +316,7 @@ export function SolicitudesRetiroSeccion() {
       <RegistrarRetiroDialog solicitud={registrar} onOpenChange={(o) => !o && setRegistrar(null)} />
       <CerrarSinRetiroDialog solicitud={cerrar} onOpenChange={(o) => !o && setCerrar(null)} />
       <AnularDestinoDialog solicitud={anular} onOpenChange={(o) => !o && setAnular(null)} />
+      {terrId != null && <SolicitudRetiroDialog id={terrId} onCerrar={() => ver(undefined)} />}
     </div>
   )
 }
@@ -351,114 +355,107 @@ function BotonDecidir({
   )
 }
 
-function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <section className="grid gap-2">
-      <h2 className="text-base">{titulo}</h2>
-      <div className="grid gap-3 border-l-2 border-border pl-3 text-sm">{children}</div>
-    </section>
-  )
-}
-
-/** Ver de una solicitud: pantalla propia, con Registrar retiro y Cerrar sin retiro arriba. */
-export function SolicitudRetiroVista({ id }: { id: number }) {
-  const navigate = coberturaInscritosRoute.useNavigate()
-  const volver = () => navigate({ search: (prev) => ({ ...prev, terrId: undefined }) })
+/** Ver detalle de una solicitud: modal sobre la lista, con sus decisiones en el pie. */
+function SolicitudRetiroDialog({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const { data, isPending } = useSolicitudesRetiroQuery()
   const puedeDecidir = usePuedeDecidir()
   const [registrar, setRegistrar] = useState(false)
   const [cerrar, setCerrar] = useState(false)
+  const [anular, setAnular] = useState(false)
   const s = data?.find((x) => x.id === id)
 
-  const botonVolver = (
-    <Button variant="outline" color="neutral" onClick={volver}>
-      <ArrowLeftIcon data-icon="inline-start" />
-      Volver
-    </Button>
-  )
-
   return (
-    <TableScreen>
-      <TableScreenHeader>
-        <TableScreenTitle
-          ruta="Inscripción y reservas › Solicitudes de retiro"
-          action={
-            <div className="flex flex-wrap gap-2">
-              {botonVolver}
-              {s && (
-                <>
-                  <BotonDecidir
-                    texto="Registrar retiro"
-                    icono={<PersonRemoveIcon data-icon="inline-start" />}
-                    inactiva={motivoSinDecidir(s, puedeDecidir)}
-                    onClick={() => setRegistrar(true)}
-                  />
-                  <BotonDecidir
-                    texto="Cerrar sin retiro"
-                    icono={<RemoveCircleOutlineIcon data-icon="inline-start" />}
-                    inactiva={motivoSinDecidir(s, puedeDecidir)}
-                    onClick={() => setCerrar(true)}
-                  />
-                </>
-              )}
-            </div>
-          }
-        >
-          <span className="inline-flex flex-wrap items-center gap-2">
+    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle className="flex flex-wrap items-center gap-2">
             {s?.estudiante ?? "Solicitud de retiro"}
             {s && <EstadoBadge estado={s.estado} />}
-          </span>
-        </TableScreenTitle>
-      </TableScreenHeader>
-      <TableScreenBody>
+          </DialogTitle>
+          <DialogDescription>Solicitud de retiro</DialogDescription>
+        </DialogHeader>
         {isPending ? (
           <Skeleton className="h-80 w-full" />
         ) : !s ? (
-          <p className="py-10 text-center text-sm text-red">
-            No se encontró la solicitud de retiro.
-          </p>
+          <p className="py-10 text-center text-sm text-red">No se encontró la solicitud de retiro.</p>
         ) : (
-          <div className="grid gap-6">
-            <Ficha
-              columnas={2}
-              datos={[
-                ["Estudiante", s.estudiante],
-                ["Origen", s.origenDetalle],
-                ["Solicitante (destino)", s.solicitanteDetalle],
-                ["Fecha de la solicitud", fecha(s.fechaSolicitud)],
-                [
-                  "Plazo de atención",
-                  `${s.plazoDiasHabiles} días hábiles · vence ${fecha(s.venceEl)}`,
-                ],
-                ["Estado", ESTADO[s.estado].label],
-              ]}
-            />
-            <Bloque titulo="Evidencia de la matrícula en el destino">
-              <p>{s.evidencia ?? "Sin evidencia."}</p>
-            </Bloque>
-            <Bloque titulo="Objeción del origen">
-              <p>
-                {s.objecion
+          <FichaDatos
+            datos={[
+              { etiqueta: "Estudiante", valor: s.estudiante },
+              { etiqueta: "Estado", valor: ESTADO[s.estado].label },
+              { etiqueta: "Origen", valor: s.origenDetalle },
+              { etiqueta: "Solicitante (destino)", valor: s.solicitanteDetalle },
+              { etiqueta: "Fecha de la solicitud", valor: fecha(s.fechaSolicitud) },
+              {
+                etiqueta: "Plazo de atención",
+                valor: `${s.plazoDiasHabiles} días hábiles · vence ${fecha(s.venceEl)}`,
+              },
+              {
+                etiqueta: "Evidencia de la matrícula en el destino",
+                valor: s.evidencia ?? "Sin evidencia.",
+                ancho: true,
+              },
+              {
+                etiqueta: "Objeción del origen",
+                valor: s.objecion
                   ? `${s.objecion.autor} · ${fecha(s.objecion.fecha)} — ${s.objecion.texto}`
-                  : "El origen no ha objetado."}
-              </p>
-            </Bloque>
-            <Bloque titulo="Historial de avisos">
-              {s.avisos.map((a, i) => (
-                <div key={i} className="grid gap-0.5">
-                  <span className="text-xs text-muted-foreground">
-                    {fecha(a.fecha)} · {a.autor}
-                  </span>
-                  <span>{a.texto}</span>
-                </div>
-              ))}
-            </Bloque>
-            <RegistrarRetiroDialog solicitud={registrar ? s : null} onOpenChange={setRegistrar} />
-            <CerrarSinRetiroDialog solicitud={cerrar ? s : null} onOpenChange={setCerrar} />
-          </div>
+                  : "El origen no ha objetado.",
+                ancho: true,
+              },
+              {
+                etiqueta: "Historial de avisos",
+                ancho: true,
+                valor: s.avisos.length ? (
+                  <div className="grid gap-2">
+                    {s.avisos.map((a, i) => (
+                      <div key={i} className="grid gap-0.5">
+                        <span className="text-xs text-muted-foreground">
+                          {fecha(a.fecha)} · {a.autor}
+                        </span>
+                        <span>{a.texto}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  "Sin avisos."
+                ),
+              },
+            ]}
+          />
         )}
-      </TableScreenBody>
-    </TableScreen>
+        <DialogFooter className="sm:flex-wrap">
+          <Button variant="outline" color="neutral" onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
+            Cerrar
+          </Button>
+          {s && (
+            <>
+              <BotonDecidir
+                texto="Registrar retiro"
+                icono={<PersonRemoveIcon data-icon="inline-start" />}
+                inactiva={motivoSinDecidir(s, puedeDecidir)}
+                onClick={() => setRegistrar(true)}
+              />
+              <BotonDecidir
+                texto="Cerrar sin retiro"
+                icono={<RemoveCircleOutlineIcon data-icon="inline-start" />}
+                inactiva={motivoSinDecidir(s, puedeDecidir)}
+                onClick={() => setCerrar(true)}
+              />
+              <BotonDecidir
+                texto="Anular matrícula del destino"
+                icono={<ProhibitIcon data-icon="inline-start" />}
+                inactiva={motivoSinAnular(s, puedeDecidir)}
+                onClick={() => setAnular(true)}
+              />
+            </>
+          )}
+        </DialogFooter>
+        <RegistrarRetiroDialog solicitud={registrar ? (s ?? null) : null} onOpenChange={setRegistrar} />
+        <CerrarSinRetiroDialog solicitud={cerrar ? (s ?? null) : null} onOpenChange={setCerrar} />
+        <AnularDestinoDialog solicitud={anular ? (s ?? null) : null} onOpenChange={setAnular} />
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -473,19 +470,18 @@ function AnularDestinoDialog({
   const anular = useAnularMatriculaDestino()
   return (
     <Dialog open={solicitud != null} onOpenChange={(o) => !anular.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Anular matrícula — {solicitud?.estudiante}</DialogTitle>
           <DialogDescription className="sr-only">Anula la matrícula duplicada del destino.</DialogDescription>
         </DialogHeader>
         {solicitud && (
           <>
-            <Ficha
-              columnas={1}
+            <FichaDatos
               datos={[
-                ["Destino", solicitud.solicitanteDetalle],
-                ["Origen", solicitud.origenDetalle],
-                ["Motivo de anulación", "Matrícula duplicada por solicitud de retiro"],
+                { etiqueta: "Destino", valor: solicitud.solicitanteDetalle },
+                { etiqueta: "Origen", valor: solicitud.origenDetalle },
+                { etiqueta: "Motivo de anulación", valor: "Matrícula duplicada por solicitud de retiro" },
               ]}
             />
             <p className="text-sm">
@@ -531,7 +527,7 @@ function RegistrarRetiroDialog({
   const registrar = useRegistrarRetiro()
   return (
     <Dialog open={solicitud != null} onOpenChange={(o) => !registrar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Registrar retiro — {solicitud?.estudiante}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -540,13 +536,12 @@ function RegistrarRetiroDialog({
         </DialogHeader>
         {solicitud && (
           <>
-            <Ficha
-              columnas={1}
+            <FichaDatos
               datos={[
-                ["Origen", solicitud.origenDetalle],
-                ["Solicitante", solicitud.solicitante],
-                ["Evidencia", solicitud.evidencia ?? "—"],
-                ["Motivo de la novedad", solicitud.motivoNovedad],
+                { etiqueta: "Origen", valor: solicitud.origenDetalle },
+                { etiqueta: "Solicitante", valor: solicitud.solicitante },
+                { etiqueta: "Evidencia", valor: solicitud.evidencia },
+                { etiqueta: "Motivo de la novedad", valor: solicitud.motivoNovedad },
               ]}
             />
             <p className="text-sm">
@@ -630,7 +625,7 @@ function CerrarSinRetiroDialog({
         onOpenChange(o)
       }}
     >
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Cerrar sin retiro — {solicitud?.estudiante}</DialogTitle>
           <DialogDescription>

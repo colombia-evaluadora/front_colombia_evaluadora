@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { DotsThreeVerticalIcon, FileUploadOutlinedIcon, ListChecksIcon } from "@/components/ui/icons"
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
+import { FileUploadOutlinedIcon, ListChecksIcon } from "@/components/ui/icons"
 
 import type { ColumnDef } from "@tanstack/react-table"
 
@@ -131,16 +131,22 @@ export function SeccionCobertura({ ficha: { piar, gestiona, setDialogo } }: { fi
           {
             id: "actions",
             enableHiding: false,
-            header: () => null,
+            size: anchoAccionesFila(1),
+            header: () => <span className="sr-only">Acciones</span>,
             cell: ({ row }) => (
-                <DropdownMenu>
-                  <DropdownMenuTrigger render={<Button size="icon-sm" variant="ghost" color="neutral" disabled={!gestiona} aria-label={`Acciones de ${row.original.asignatura_nombre}`} />}>
-                    <DotsThreeVerticalIcon />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setDialogo({ tipo: "cobertura", fila: row.original })}><ListChecksIcon />Revisar cobertura</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              <AccionesFila
+                etiqueta={`Acciones de ${row.original.asignatura_nombre}`}
+                acciones={[
+                  {
+                    id: "cobertura",
+                    label: "Revisar cobertura",
+                    icon: <ListChecksIcon />,
+                    onSelect: () => setDialogo({ tipo: "cobertura", fila: row.original }),
+                    disabled: !gestiona,
+                    motivo: "Solo quien gestiona el PIAR revisa la cobertura",
+                  },
+                ]}
+              />
             ),
           },
         ]}

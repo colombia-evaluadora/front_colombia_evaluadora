@@ -22,11 +22,15 @@ function DropdownMenuContent({
   side = "bottom",
   sideOffset = 4,
   className,
+  keepMounted,
   ...props
 }: MenuPrimitive.Popup.Props &
-  Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
+  Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset"> & {
+    /** Deja el contenido montado (oculto) al cerrar: los diálogos que se abren desde un ítem siguen vivos. */
+    keepMounted?: boolean
+  }) {
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal keepMounted={keepMounted}>
       <MenuPrimitive.Positioner
         className="isolate z-50 outline-none"
         align={align}

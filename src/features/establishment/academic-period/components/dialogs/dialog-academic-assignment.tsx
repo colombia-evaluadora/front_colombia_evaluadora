@@ -249,7 +249,7 @@ export function AcademicAssignmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={guardedOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl" inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-xl" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>
             {isEditing ? "Modificar asignación académica" : "Nueva asignación académica"}
@@ -322,7 +322,7 @@ export function AcademicAssignmentDialog({
                 return (
                   <Field variant="outlined" data-invalid={invalid || undefined}>
                     <FieldLabel htmlFor="assignment-groups">
-                      Grupos<span className="text-red"> *</span>
+                      Grupos<span className="text-red">*</span>
                     </FieldLabel>
                     <SubjectsMultiSelect
                       id="assignment-groups"

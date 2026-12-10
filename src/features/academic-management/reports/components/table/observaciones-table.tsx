@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { EyeIcon, ImageIcon, PlusIcon } from "@/components/ui/icons"
+import { EyeIcon, ImageIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
@@ -142,7 +142,7 @@ export function ObservacionesTable({
                             />
                           }
                         >
-                          {fila.observacion ? <EyeIcon /> : <PlusIcon />}
+                          {fila.observacion ? <EyeIcon /> : <ControlPointIcon />}
                         </TooltipTrigger>
                         <TooltipContent>
                           {fila.observacion ? "Ver observación" : "Sin observación"}

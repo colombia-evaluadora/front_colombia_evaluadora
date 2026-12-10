@@ -174,6 +174,7 @@ export function SearchMatricula({ filters, applyFilters, clearAllFilters, active
     empty: EMPTY_FILTERS,
     freeText: { key: "texto", field: "search" },
     terms: [
+      optionTerm("establecimiento", "establecimiento", sinTodos(establecimientoItems)),
       optionTerm("sede", "campus", sinTodos(campusItems)),
       optionTerm("jornada", "shift", sinTodos(shiftItems)),
       optionTerm("periodo", "periodo", periodos),

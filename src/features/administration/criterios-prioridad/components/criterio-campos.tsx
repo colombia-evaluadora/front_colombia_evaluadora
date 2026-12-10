@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useStore } from "@tanstack/react-form"
 
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { SelectItemsDialog } from "@/components/select-items-dialog"
 import {
   ComboboxField,
@@ -142,16 +143,25 @@ export function ReglaRadios({ campo }: { campo: CampoOpcion | undefined }) {
   const reglas: ReglaOpcion[] = campo?.reglas ?? []
   const resumen = campo ? reglaResumen(campo) : null
   return (
-    <Field data-invalid={invalid} className="gap-2" aria-labelledby="criterio-regla-label">
-      <span id="criterio-regla-label" className="text-sm font-medium">
+    <MarcoOpciones
+      id="criterio-regla"
+      invalido={invalid}
+      error={invalid ? errors[0]?.message : undefined}
+      descripcion={campo ? resumen : undefined}
+      label={
         <LabelAyuda ayuda="Cómo se evalúa el campo. Depende de su tipo: las reglas de orden solo aplican a listas ordinales.">
-          Regla*
+          {/* Texto y `*` en un solo hijo: LabelAyuda separa sus hijos con gap. */}
+          <span>
+            Regla<span data-required-mark="">*</span>
+          </span>
         </LabelAyuda>
-      </span>
+      }
+    >
       {!campo ? (
-        <FieldDescription>Elija primero el campo: la regla depende de su tipo.</FieldDescription>
+        <span className="text-muted-foreground">Elija primero el campo: la regla depende de su tipo.</span>
       ) : (
         <RadioGroup
+          aria-labelledby="criterio-regla-label"
           value={value || null}
           onValueChange={(next) => {
             field.handleChange(Number(next))
@@ -178,12 +188,7 @@ export function ReglaRadios({ campo }: { campo: CampoOpcion | undefined }) {
           })}
         </RadioGroup>
       )}
-      {invalid ? (
-        <FieldError errors={errors} />
-      ) : (
-        resumen && <FieldDescription>{resumen}</FieldDescription>
-      )}
-    </Field>
+    </MarcoOpciones>
   )
 }
 
@@ -224,11 +229,21 @@ export function ValoresSelect({ opciones }: { opciones: { pkListaValor: number; 
 export function EstadoCriterio({ disabled }: { disabled?: boolean }) {
   const { field, value } = useCampoState<boolean>()
   return (
-    <Field className="gap-2" aria-labelledby="criterio-estado-label">
-      <span id="criterio-estado-label" className="text-sm font-medium">
-        Estado*
-      </span>
+    <MarcoOpciones
+      id="criterio-estado"
+      label="Estado"
+      required
+      descripcion={
+        value ? undefined : (
+          <>
+            Desactivado, deja de ofrecerse para configuraciones de admisión nuevas. Los períodos que ya lo usan
+            no cambian.
+          </>
+        )
+      }
+    >
       <RadioGroup
+        aria-labelledby="criterio-estado-label"
         value={value ? "A" : "I"}
         onValueChange={(next) => field.handleChange(next === "A")}
         disabled={disabled}
@@ -249,13 +264,7 @@ export function EstadoCriterio({ disabled }: { disabled?: boolean }) {
           </label>
         ))}
       </RadioGroup>
-      {!value && (
-        <FieldDescription>
-          Desactivado, deja de ofrecerse para configuraciones de admisión nuevas. Los períodos que ya lo usan
-          no cambian.
-        </FieldDescription>
-      )}
-    </Field>
+    </MarcoOpciones>
   )
 }
 

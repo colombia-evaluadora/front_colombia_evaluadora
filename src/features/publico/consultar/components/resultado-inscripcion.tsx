@@ -13,17 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  CheckIcon,
+import { CheckIcon,
   InfoIcon,
   MagnifyingGlassIcon,
   PencilIcon,
-  PlusIcon,
   ProhibitIcon,
   UserIcon,
   WarningIcon,
-  XIcon,
-} from "@/components/ui/icons"
+  XIcon, ControlPointIcon } from "@/components/ui/icons"
 import {
   Table,
   TableBody,
@@ -169,7 +166,7 @@ export function ResultadoInscripcion({
               <>
                 {insc.opciones.length < 3 && (
                   <Button variant="outline" color="neutral" onClick={enPreparacion}>
-                    <PlusIcon data-icon="inline-start" />
+                    <ControlPointIcon data-icon="inline-start" />
                     Ampliar inscripción
                   </Button>
                 )}
@@ -299,7 +296,7 @@ export function ResultadoInscripcion({
       />
 
       <Dialog open={elegir != null} onOpenChange={(open) => !open && setElegir(null)}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <WarningIcon className="text-orange size-5 shrink-0" aria-hidden />
@@ -332,7 +329,7 @@ export function ResultadoInscripcion({
           }
         }}
       >
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <WarningIcon className="text-orange size-5 shrink-0" aria-hidden />

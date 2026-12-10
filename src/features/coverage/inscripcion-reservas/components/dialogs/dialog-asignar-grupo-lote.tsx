@@ -55,7 +55,7 @@ export function AsignarGrupoLoteDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !asignar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             Asignar grupo — {n} {n === 1 ? "estudiante" : "estudiantes"} de {base.grado} · {base.sede} · {base.jornada}

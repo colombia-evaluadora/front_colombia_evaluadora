@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { format, parseISO } from "date-fns"
 import { toast } from "sonner"
 
@@ -9,6 +9,15 @@ import {
   TableScreenHeader,
   TableScreenTitle,
 } from "@/components/layout/table-screen"
+import {
+  BloqueBuscable,
+  CoincideTodoContext,
+  coincideBusqueda,
+  DetalleConBusqueda,
+  normalizarBusqueda,
+  useBusquedaDetalle,
+} from "@/components/busqueda-detalle"
+import { FichaDatos, type DatoFicha } from "@/components/ficha-datos"
 import { Button } from "@/components/ui/button"
 import {
   CheckSquareIcon,
@@ -17,6 +26,7 @@ import {
   PencilIcon,
   PlusCircleIcon,
   XCircleIcon,
+  XIcon,
 } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -46,19 +56,22 @@ import {
 } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-ampliar-elegir"
 import { AvisoAutorizacionPendiente } from "@/features/autorizacion-datos/components/aviso-autorizacion-pendiente"
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
-import {
-  CampoLectura,
-  Rejilla,
-  Seccion,
-  Secciones,
-} from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
+import { Seccion, Secciones } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
 
 const proximamente = (accion: string) => toast.info(`${accion}: próximamente.`)
+
+const SECCIONES = ["opciones", "datos", "personas", "soportes"]
+const VOLVER = { to: paths.app.coberturaInscritos.getHref(), search: { tab: "inscripciones" as const } }
 
 /** Ver detalle de una inscripción (Cobertura, Sección 3.3). */
 export function InscripcionDetallePage() {
   const { inscripcionId } = coberturaInscripcionDetalleRoute.useParams()
   const { data, isPending, isError, error } = useInscripcionDetalleQuery(inscripcionId)
+  const navigate = useNavigate()
+  const volver = () => navigate(VOLVER)
+  // Mientras se busca se abren todas las secciones (las cerradas no muestran datos); al borrar vuelven a como estaban.
+  const [abiertas, setAbiertas] = useState(SECCIONES)
+  const [buscando, setBuscando] = useState(false)
 
   if (isPending) {
     return (
@@ -98,35 +111,46 @@ export function InscripcionDetallePage() {
       vivas.some((o) => o.estado !== "ADMITIDA" && o.estado !== "NO_ADMITIDA"))
   const objetivo = { inscripcionId: data.id, aspirante: nombre, grado: data.grado }
 
+  // «Modificar» en modo ver es secundario y va en la línea del buscador (§13); no hay acción principal.
+  const acciones =
+    editable || elegible ? (
+      <div className="flex flex-wrap justify-end gap-2">
+        {elegible && <AccionBoton accion="elegir" objetivo={objetivo} />}
+        {ampliable && <AccionBoton accion="ampliar" objetivo={objetivo} />}
+        {editable && <AnularBoton id={data.id} numeroInscripcion={data.numeroInscripcion} />}
+        {editable && !restringido && (
+          <Button
+            variant="outline"
+            color="neutral"
+            nativeButton={false}
+            render={<Link to={paths.app.coberturaInscripcionEditar.getHref(data.id)} />}
+          >
+            <PencilIcon data-icon="inline-start" />
+            Modificar
+          </Button>
+        )}
+      </div>
+    ) : null
+
   return (
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
+          ruta="Inscripción y reservas"
+          onVolver={volver}
           action={
-            editable || elegible ? (
-              <div className="flex flex-wrap justify-end gap-2">
-                {elegible && <AccionBoton accion="elegir" objetivo={objetivo} />}
-                {ampliable && <AccionBoton accion="ampliar" objetivo={objetivo} />}
-                {editable && (
-                  <AnularBoton id={data.id} numeroInscripcion={data.numeroInscripcion} />
-                )}
-                {editable && !restringido && (
-                  <Button
-                    nativeButton={false}
-                    render={<Link to={paths.app.coberturaInscripcionEditar.getHref(data.id)} />}
-                  >
-                    <PencilIcon data-icon="inline-start" />
-                    Editar
-                  </Button>
-                )}
-              </div>
-            ) : null
+            <Button type="button" variant="outline" color="neutral" size="sm" onClick={volver}>
+              <XIcon data-icon="inline-start" />
+              Cerrar
+            </Button>
           }
         >
-          Inscripción {data.numeroInscripcion}
-          {nombre ? ` · ${nombre}` : ""}
-          {/* Estado junto al título, en su misma línea (hay espacio a la derecha). */}
-          <span className="ml-3 inline-flex align-middle text-sm font-normal"><Marca {...ESTADO_INSCRIPCION_UI[data.estado]} /></span>
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {nombre || `Inscripción ${data.numeroInscripcion}`}
+            <span className="inline-flex text-sm font-normal">
+              <Marca {...ESTADO_INSCRIPCION_UI[data.estado]} />
+            </span>
+          </span>
         </TableScreenTitle>
       </TableScreenHeader>
 
@@ -140,41 +164,43 @@ export function InscripcionDetallePage() {
             </AvisoAutorizacionPendiente>
           </div>
         )}
-        <Secciones abiertas={["opciones", "datos", "personas", "soportes"]}>
-          <Seccion value="opciones" titulo="Opciones de cupo">
-            <Opciones d={data} />
-          </Seccion>
-          <Seccion value="datos" titulo="Datos de la inscripción">
-            <Rejilla>
-              <CampoLectura
-                id="numero"
-                label="Número de inscripción"
-                value={data.numeroInscripcion}
-              />
-              <CampoLectura id="grado" label="Grado" value={data.grado} />
-              <CampoLectura
-                id="estado"
-                label="Estado"
-                value={ESTADO_INSCRIPCION_UI[data.estado].label}
-              />
-              <CampoLectura
-                id="doc-hermano"
-                label="Documento del hermano"
-                value={data.documentoHermano}
-              />
-            </Rejilla>
-          </Seccion>
-          {!restringido && (
-            <Seccion value="personas" titulo="Información del estudiante y del acudiente">
-              <Personas d={data} />
-            </Seccion>
-          )}
-          {!restringido && (
-            <Seccion value="soportes" titulo="Archivo de soporte">
-              <Soportes d={data} />
-            </Seccion>
-          )}
-        </Secciones>
+        {/* Ver detalle largo: fichas de solo lectura con buscador de datos y las acciones a la derecha (§13). */}
+        <DetalleConBusqueda acciones={acciones} onBuscandoChange={setBuscando}>
+          <Secciones abiertas={buscando ? SECCIONES : abiertas} onAbiertasChange={setAbiertas}>
+            {/* Las tablas no son pares etiqueta/valor: se ocultan mientras se busca. */}
+            <BloqueBuscable>
+              <Seccion value="opciones" titulo="Opciones de cupo">
+                <Opciones d={data} />
+              </Seccion>
+            </BloqueBuscable>
+            <BloqueBuscable contar>
+              <Seccion value="datos" titulo="Datos de la inscripción">
+                <FichaDatos
+                  datos={[
+                    { etiqueta: "Número de inscripción", valor: data.numeroInscripcion },
+                    { etiqueta: "Grado", valor: data.grado },
+                    { etiqueta: "Estado", valor: ESTADO_INSCRIPCION_UI[data.estado].label },
+                    { etiqueta: "Documento del hermano", valor: data.documentoHermano },
+                  ]}
+                />
+              </Seccion>
+            </BloqueBuscable>
+            {!restringido && (
+              <BloqueBuscable>
+                <Seccion value="personas" titulo="Información del estudiante y del acudiente">
+                  <Personas d={data} />
+                </Seccion>
+              </BloqueBuscable>
+            )}
+            {!restringido && (
+              <BloqueBuscable>
+                <Seccion value="soportes" titulo="Archivo de soporte">
+                  <Soportes d={data} />
+                </Seccion>
+              </BloqueBuscable>
+            )}
+          </Secciones>
+        </DetalleConBusqueda>
       </TableScreenBody>
     </TableScreen>
   )
@@ -269,64 +295,57 @@ function Personas({ d }: { d: InscripcionDetalle }) {
   const e = d.estudiante
   const a = d.acudiente
   return (
-    <Rejilla>
-      <CampoLectura
-        id="est-tipo-doc"
-        label="Tipo de documento del estudiante"
-        value={e.tipoDocumento}
+    <div className="flex flex-col gap-4">
+      <BloqueFicha
+        titulo="Estudiante"
+        datos={[
+          { etiqueta: "Tipo de documento", valor: e.tipoDocumento },
+          { etiqueta: "Documento", valor: e.documento },
+          { etiqueta: "Primer nombre", valor: e.primerNombre },
+          { etiqueta: "Segundo nombre", valor: e.segundoNombre },
+          { etiqueta: "Primer apellido", valor: e.primerApellido },
+          { etiqueta: "Segundo apellido", valor: e.segundoApellido },
+          { etiqueta: "Género", valor: e.genero },
+          {
+            etiqueta: "Fecha de nacimiento",
+            valor: e.fechaNacimiento ? format(parseISO(e.fechaNacimiento), "dd/MM/yyyy") : "",
+          },
+          { etiqueta: "País de origen", valor: e.paisOrigen },
+          { etiqueta: "Lugar de nacimiento (municipio)", valor: e.lugarNacimiento },
+          { etiqueta: "Lugar de expedición del documento (municipio)", valor: e.lugarExpedicion, ancho: true },
+          { etiqueta: "Etnia/Resguardo", valor: e.etnia },
+          { etiqueta: "Lengua materna", valor: e.lenguaMaterna },
+          { etiqueta: "Condición migratoria", valor: e.condicionMigratoria },
+        ]}
       />
-      <CampoLectura id="est-doc" label="Documento estudiante" value={e.documento} />
-      <CampoLectura id="est-genero" label="Género del estudiante" value={e.genero} />
-      <CampoLectura id="est-nombre" label="Nombre del estudiante" value={e.primerNombre} />
-      <CampoLectura
-        id="est-nombre2"
-        label="Segundo nombre del estudiante"
-        value={e.segundoNombre}
+      <BloqueFicha
+        titulo="Acudiente"
+        datos={[
+          { etiqueta: "Parentesco", valor: a.parentesco },
+          { etiqueta: "Tipo de documento", valor: a.tipoDocumento },
+          { etiqueta: "Documento", valor: a.documento },
+          { etiqueta: "Nombre", valor: a.nombre },
+          { etiqueta: "Primer apellido", valor: a.primerApellido },
+          { etiqueta: "Segundo apellido", valor: a.segundoApellido },
+          { etiqueta: "Teléfono", valor: a.telefono },
+          { etiqueta: "Correo electrónico", valor: a.email },
+        ]}
       />
-      <CampoLectura id="est-ap1" label="Primer apellido del estudiante" value={e.primerApellido} />
-      <CampoLectura
-        id="est-ap2"
-        label="Segundo apellido del estudiante"
-        value={e.segundoApellido}
-      />
-      <CampoLectura
-        id="est-nac"
-        label="Fecha de nacimiento"
-        value={e.fechaNacimiento ? format(parseISO(e.fechaNacimiento), "dd/MM/yyyy") : ""}
-      />
-      <CampoLectura id="est-pais" label="País de origen" value={e.paisOrigen} />
-      <div className="md:col-span-2">
-        <CampoLectura
-          id="est-exp"
-          label="Lugar expedición documento estudiante (municipio)"
-          value={e.lugarExpedicion}
-        />
-      </div>
-      <CampoLectura
-        id="est-lugar-nac"
-        label="Lugar de nacimiento (municipio)"
-        value={e.lugarNacimiento}
-      />
-      <CampoLectura id="est-etnia" label="Etnia/Resguardo" value={e.etnia} />
-      <CampoLectura id="est-lengua" label="Lengua materna" value={e.lenguaMaterna} />
-      <CampoLectura
-        id="est-migratoria"
-        label="Condición migratoria"
-        value={e.condicionMigratoria}
-      />
-      <CampoLectura id="acu-parentesco" label="Parentesco" value={a.parentesco} />
-      <CampoLectura
-        id="acu-tipo-doc"
-        label="Tipo de documento del acudiente"
-        value={a.tipoDocumento}
-      />
-      <CampoLectura id="acu-doc" label="Documento acudiente" value={a.documento} />
-      <CampoLectura id="acu-nombre" label="Nombre del acudiente" value={a.nombre} />
-      <CampoLectura id="acu-ap1" label="Primer apellido del acudiente" value={a.primerApellido} />
-      <CampoLectura id="acu-ap2" label="Segundo apellido del acudiente" value={a.segundoApellido} />
-      <CampoLectura id="acu-tel" label="Teléfono de acudiente" value={a.telefono} />
-      <CampoLectura id="acu-email" label="Email acudiente" value={a.email} />
-    </Rejilla>
+    </div>
+  )
+}
+
+/** Subtítulo + ficha; si lo buscado está en el subtítulo («acudiente»), la ficha se ve entera (§13). */
+function BloqueFicha({ titulo, datos }: { titulo: string; datos: DatoFicha[] }) {
+  const busqueda = useBusquedaDetalle()
+  const tituloCoincide = normalizarBusqueda(busqueda) !== "" && coincideBusqueda(titulo, busqueda)
+  return (
+    <BloqueBuscable contar className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold">{titulo}</h3>
+      <CoincideTodoContext value={tituloCoincide}>
+        <FichaDatos datos={datos} />
+      </CoincideTodoContext>
+    </BloqueBuscable>
   )
 }
 

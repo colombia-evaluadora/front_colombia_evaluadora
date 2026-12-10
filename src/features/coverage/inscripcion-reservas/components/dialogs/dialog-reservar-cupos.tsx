@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ArmchairIcon, CalendarPlusIcon, CheckCircleIcon, InfoIcon } from "@/components/ui/icons"
+import { ArmchairIcon, CalendarPlusIcon, CheckCircleIcon, InfoIcon, XIcon } from "@/components/ui/icons"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -148,7 +148,7 @@ export function ReservarCuposDialog() {
 
               <fieldset className="grid gap-3">
                 <legend className="mb-3 text-sm font-medium">
-                  Períodos en Inscripciones <span className="text-red">*</span>
+                  Períodos en Inscripciones<span className="text-red">*</span>
                 </legend>
                 {isPending ? (
                   <Skeleton className="h-28 w-full" />
@@ -195,6 +195,7 @@ export function ReservarCuposDialog() {
                   disabled={reservar.isPending}
                   onClick={() => handleOpenChange(false)}
                 >
+                  <XIcon data-icon="inline-start" />
                   Cancelar
                 </Button>
                 <Button disabled={!seleccion.length || reservar.isPending} onClick={handleSubmit}>

@@ -25,9 +25,10 @@ import {
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { CheckCircleIcon, PlusIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, XCircleIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import {
   Select,
   SelectContent,
@@ -225,7 +226,12 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
 
         <div className="grid gap-3 px-(--screen-spacing) pt-4">
           {grupo && (
-            <Badge variant="soft" color="neutral" className="text-xs font-medium tracking-normal">
+            <Badge
+              variant="soft"
+              // Verde con cupo, rojo sin cupo; gris mientras carga.
+              color={data?.cuposDisponibles == null ? "neutral" : data.cuposDisponibles > 0 ? "success" : "destructive"}
+              className="text-xs font-medium tracking-normal"
+            >
               Cupos disponibles: {data?.cuposDisponibles ?? "…"}
             </Badge>
           )}
@@ -320,8 +326,12 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
               setFiltrosAbiertos(false)
             }}
           >
-            <fieldset className="grid gap-3 px-4">
-              <legend className="mb-3 text-sm font-medium">Estado de la opción</legend>
+            <MarcoOpciones
+              id="inscripciones-filtro-estado"
+              label="Estado de la opción"
+              className="px-4"
+              contentClassName="flex-col items-start gap-y-3"
+            >
               {estadosOpcion.map(([valor, nombre]) => {
                 const e = valor as EstadoOpcion
                 return (
@@ -338,7 +348,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
                 </label>
                 )
               })}
-            </fieldset>
+            </MarcoOpciones>
           </SearchQueryBar>
 
           <TableScreenActions>
@@ -395,7 +405,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
                       disabled={!grupo}
                       onClick={() => navigate({ to: paths.app.coberturaInscripcionNueva.getHref() })}
                     >
-                      <PlusIcon data-icon="inline-start" />
+                      <ControlPointIcon data-icon="inline-start" />
                       Nueva inscripción
                     </Button>
                   </TooltipTrigger>

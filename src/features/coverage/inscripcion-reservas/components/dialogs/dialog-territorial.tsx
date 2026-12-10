@@ -1,9 +1,14 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { format, parseISO } from "date-fns"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { CampoAdjunto, type AdjuntoGuardado } from "@/components/campo-adjunto"
+import { FichaDatos } from "@/components/ficha-datos"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { SelectItemsDialog } from "@/components/select-items-dialog"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,8 +20,9 @@ import {
 } from "@/components/ui/dialog"
 import {
   CalendarPlusIcon,
-  FileUploadOutlinedIcon,
   FloppyDiskIcon,
+  InfoIcon,
+  PauseCircleIcon,
   PlayCircleIcon,
   XIcon,
 } from "@/components/ui/icons"
@@ -58,22 +64,6 @@ export const nombreCalendario = (c: Pick<CalendarioCobertura, "anio" | "modalida
   `${c.anio} · ${c.modalidad} · Ciclo ${c.ciclo}`
 
 const fechaCorta = (iso: string | null) => (iso ? format(parseISO(iso), "dd/MM/yyyy") : "")
-const SOPORTE_ACCEPT = "application/pdf,image/jpeg,image/png"
-const SOPORTE_MAX = 10 * 1024 * 1024
-
-/** El soporte del acto: PDF, JPG o PNG de hasta 10 MB (3.10). Avisa y devuelve null si no cumple. */
-function soporteValido(f: File | undefined) {
-  if (!f) return null
-  if (!SOPORTE_ACCEPT.split(",").includes(f.type)) {
-    toast.error("El soporte debe ser PDF, JPG o PNG.")
-    return null
-  }
-  if (f.size > SOPORTE_MAX) {
-    toast.error("El soporte pesa más de 10 MB.")
-    return null
-  }
-  return f
-}
 
 const opcional = z.string().nullable()
 const schema = z
@@ -177,37 +167,68 @@ export function CalendarioDialog({
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
-        {abierto && (
+        {abierto && soloLectura && calendario ? (
+          <CalendarioDetalle calendario={calendario} cerrar={() => onOpenChange(false)} />
+        ) : abierto ? (
           // Se monta por apertura: los valores iniciales son los del calendario elegido.
           <CalendarioContenido
             key={calendario?.id ?? "nuevo"}
             calendario={calendario}
-            soloLectura={soloLectura}
             cerrar={() => onOpenChange(false)}
           />
-        )}
+        ) : null}
       </DialogContent>
     </Dialog>
   )
 }
 
+/** Ver detalle de un calendario (CAL.5): sus fechas en solo lectura y el Estado como marca. */
+function CalendarioDetalle({ calendario: c, cerrar }: { calendario: CalendarioCobertura; cerrar: () => void }) {
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Calendario de cobertura — {nombreCalendario(c)}</DialogTitle>
+        <DialogDescription className="sr-only">Fechas del calendario de cobertura.</DialogDescription>
+      </DialogHeader>
+      <FichaDatos
+        datos={[
+          { etiqueta: "Año", valor: String(c.anio) },
+          { etiqueta: "Modalidad", valor: c.modalidad },
+          { etiqueta: "Ciclo", valor: String(c.ciclo) },
+          { etiqueta: "Inicio de la prematrícula y la inscripción", valor: fechaCorta(c.inicioInscripcion) || "—" },
+          { etiqueta: "Fecha de cierre de inscripción", valor: fechaCorta(c.fechaCierreInscripcion) || "—" },
+          { etiqueta: "Fecha de liberación de reservas", valor: fechaCorta(c.fechaLiberacionReservas) || "—" },
+          { etiqueta: "Fecha límite de matrícula", valor: fechaCorta(c.fechaLimiteMatricula) || "—" },
+          { etiqueta: "Estado", valor: <Marca {...ESTADO_CALENDARIO_UI[c.estado]} /> },
+        ]}
+      />
+      <DialogFooter>
+        <Button variant="outline" color="neutral" onClick={cerrar}>
+          <XIcon data-icon="inline-start" />
+          Cerrar
+        </Button>
+      </DialogFooter>
+    </>
+  )
+}
+
 function CalendarioContenido({
   calendario,
-  soloLectura,
   cerrar,
 }: {
   calendario: CalendarioCobertura | null
-  soloLectura: boolean
   cerrar: () => void
 }) {
   const guardar = useGuardarCalendario()
-  const [soporte, setSoporte] = useState<File | null>(null)
-  const archivo = useRef<HTMLInputElement>(null)
+  const soporteGuardado: AdjuntoGuardado[] = calendario?.soporte ? [{ id: calendario.id, nombre: calendario.soporte, fijo: true }] : []
+  const [adjuntos, setAdjuntos] = useState<(File | AdjuntoGuardado)[]>(soporteGuardado)
+  const soporte = adjuntos.find((a): a is File => a instanceof File) ?? null
+  const inicial = valoresDe(calendario)
 
   // Modalidad de matrícula: lista MODALIDAD_MATRICULA; el calendario guarda su nombre.
   const { data: modalidades = [] } = useListaFiltroQuery("MODALIDAD_MATRICULA", "codigo")
   const form = useAppForm({
-    defaultValues: valoresDe(calendario),
+    defaultValues: inicial,
     validators: { onSubmit: schema },
     onSubmit: ({ value }) =>
       guardar.mutateAsync(
@@ -225,174 +246,120 @@ function CalendarioContenido({
       ),
   })
 
-  function elegirSoporte(f: File | undefined) {
-    const valido = soporteValido(f)
-    if (valido) setSoporte(valido)
-  }
-
-  const titulo = calendario
-    ? `${soloLectura ? "Calendario de cobertura" : "Editar calendario"} — ${nombreCalendario(calendario)}`
-    : "Nuevo calendario"
-
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{titulo}</DialogTitle>
+        <DialogTitle>
+          {calendario ? `Modificar calendario — ${nombreCalendario(calendario)}` : "Nuevo calendario de cobertura"}
+        </DialogTitle>
+        <DialogDescription className="sr-only">Fechas del calendario de cobertura.</DialogDescription>
       </DialogHeader>
       <form
         id={FORM_ID}
         noValidate
+        className="grid gap-4"
         onSubmit={(e) => {
           e.preventDefault()
           form.handleSubmit()
         }}
       >
-        <FormDisabledProvider disabled={soloLectura || guardar.isPending}>
+        <FormDisabledProvider disabled={guardar.isPending}>
           <div className="grid gap-x-3 gap-y-4 sm:grid-cols-3">
             <form.AppField name="anio">
-              {(f) => (
-                <f.NumberField label="Año" required={!soloLectura} valueAs="number" maxDigits={4} />
-              )}
+              {(f) => <f.NumberField label="Año" required valueAs="number" maxDigits={4} />}
             </form.AppField>
-            <form.AppField
-              name="modalidad"
-              listeners={{ onChange: () => form.setFieldValue("ciclo", 1) }}
-            >
+            <form.AppField name="modalidad" listeners={{ onChange: () => form.setFieldValue("ciclo", 1) }}>
               {(f) => (
                 <f.SelectField
-                  label={soloLectura ? "Modalidad" : "Modalidad de matrícula"}
-                  required={!soloLectura}
+                  label="Modalidad"
+                  required
                   options={modalidades.map(([, nombre]) => ({ value: nombre, label: nombre }))}
                 />
               )}
             </form.AppField>
             <form.AppField name="ciclo">
-              {(f) => (
-                <f.NumberField
-                  label="Ciclo"
-                  required={!soloLectura}
-                  valueAs="number"
-                  maxDigits={1}
-                />
-              )}
+              {(f) => <f.NumberField label="Ciclo" required valueAs="number" maxDigits={1} />}
             </form.AppField>
+          </div>
+          {/* Dos por fila: las etiquetas largas de las fechas no caben en tres columnas. */}
+          <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
             <form.AppField name="inicioInscripcion">
-              {(f) => (
-                <f.DateField
-                  label="Inicio de la prematrícula y la inscripción"
-                  required={!soloLectura}
-                />
-              )}
+              {(f) => <f.DateField label="Inicio de la prematrícula y la inscripción" required />}
             </form.AppField>
             <form.AppField name="fechaCierreInscripcion">
-              {(f) => (
-                <f.DateField label="Fecha de cierre de inscripción" required={!soloLectura} />
-              )}
+              {(f) => <f.DateField label="Fecha de cierre de inscripción" required />}
             </form.AppField>
             <form.AppField name="fechaLiberacionReservas">
-              {(f) => (
-                <f.DateField label="Fecha de liberación de reservas" nullable placeholder="—" />
-              )}
+              {(f) => <f.DateField label="Fecha de liberación de reservas" nullable placeholder="—" />}
             </form.AppField>
             <form.AppField name="fechaLimiteMatricula">
-              {(f) => <f.DateField label="Fecha límite de matrícula" required={!soloLectura} />}
+              {(f) => <f.DateField label="Fecha límite de matrícula" required />}
             </form.AppField>
-            {!soloLectura && (
-              <form.AppField name="corteReporte">
-                {(f) => (
-                  <f.DateField
-                    label="Corte de reporte al sistema nacional"
-                    nullable
-                    placeholder="—"
-                    description="Informativa."
-                  />
-                )}
-              </form.AppField>
-            )}
+            <form.AppField name="corteReporte">
+              {(f) => <f.DateField label="Corte de reporte" nullable placeholder="—" />}
+            </form.AppField>
             <form.Field name="estado">
               {(f) => (
-                <div className="grid content-start gap-2">
-                  <span className="text-sm font-medium">
-                    Estado {!soloLectura && <span data-required-mark="">*</span>}
-                  </span>
-                  {soloLectura && calendario ? (
-                    <Marca {...ESTADO_CALENDARIO_UI[calendario.estado]} />
-                  ) : (
-                    <RadioGroup
-                      className="flex flex-wrap gap-6"
-                      value={f.state.value}
-                      onValueChange={(v) => f.handleChange(v as Valores["estado"])}
-                    >
-                      {(["BORRADOR", "PUBLICADO"] as const).map((v) => (
-                        <label key={v} className="flex cursor-pointer items-center gap-2 text-sm">
-                          <RadioGroupItem value={v} disabled={guardar.isPending} />
-                          {ESTADO_CALENDARIO_UI[v].label}
-                        </label>
-                      ))}
-                    </RadioGroup>
-                  )}
-                </div>
+                <MarcoOpciones id="calendario-estado" label="Estado" required>
+                  <RadioGroup
+                    aria-labelledby="calendario-estado-label"
+                    className="flex flex-wrap gap-6"
+                    value={f.state.value}
+                    onValueChange={(v) => f.handleChange(v as Valores["estado"])}
+                  >
+                    {(["BORRADOR", "PUBLICADO"] as const).map((v) => (
+                      <label key={v} className="flex cursor-pointer items-center gap-2 text-sm">
+                        <RadioGroupItem value={v} disabled={guardar.isPending} />
+                        {ESTADO_CALENDARIO_UI[v].label}
+                      </label>
+                    ))}
+                  </RadioGroup>
+                </MarcoOpciones>
               )}
             </form.Field>
           </div>
-
-          {!soloLectura && (
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              <div className="grid content-start gap-2 sm:col-span-3">
-                <span className="text-sm font-medium">Soporte</span>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    color="neutral"
-                    size="sm"
-                    onClick={() => archivo.current?.click()}
-                  >
-                    <FileUploadOutlinedIcon data-icon="inline-start" />
-                    Subir PDF, JPG o PNG
-                  </Button>
-                  <span className="text-sm text-muted-foreground">
-                    {soporte?.name ?? calendario?.soporte ?? ""}
-                  </span>
-                  <input
-                    ref={archivo}
-                    type="file"
-                    hidden
-                    accept={SOPORTE_ACCEPT}
-                    onChange={(e) => {
-                      elegirSoporte(e.target.files?.[0])
-                      e.target.value = ""
-                    }}
-                  />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground sm:col-span-3">
-                Los campos marcados con * son obligatorios
-              </p>
-            </div>
-          )}
+          <CampoAdjunto
+            id="calendario-soporte"
+            label="Soporte"
+            archivos={adjuntos}
+            onChange={setAdjuntos}
+            disabled={guardar.isPending}
+          />
         </FormDisabledProvider>
       </form>
-      <DialogFooter>
-        <Button variant="outline" color="neutral" disabled={guardar.isPending} onClick={cerrar}>
-              <XIcon data-icon="inline-start" />
-              Cancelar
-            </Button>
-          {soloLectura ? (
-          <Button onClick={cerrar}>Cerrar</Button>
-        ) : (
-          <>
-            <Button type="submit" form={FORM_ID} disabled={guardar.isPending}>
-              {guardar.isPending ? (
-                <Spinner data-icon="inline-start" />
+      <form.Subscribe selector={(st) => JSON.stringify(st.values) !== JSON.stringify(inicial)}>
+        {(cambio) => {
+          const sucio = cambio || soporte != null
+          return (
+            <DialogFooter className="items-center">
+              <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+              {sucio ? (
+                <Button
+                  variant="outline"
+                  color="neutral"
+                  disabled={guardar.isPending}
+                  onClick={() => {
+                    form.reset()
+                    setAdjuntos(soporteGuardado)
+                  }}
+                >
+                  <XIcon data-icon="inline-start" />
+                  Cancelar
+                </Button>
               ) : (
-                <FloppyDiskIcon data-icon="inline-start" />
+                <Button variant="outline" color="neutral" onClick={cerrar}>
+                  <XIcon data-icon="inline-start" />
+                  Cerrar
+                </Button>
               )}
-              Guardar
-            </Button>
-          </>
-        )}
-      </DialogFooter>
+              <Button type="submit" form={FORM_ID} disabled={!sucio || guardar.isPending}>
+                {guardar.isPending ? <Spinner data-icon="inline-start" /> : <FloppyDiskIcon data-icon="inline-start" />}
+                Guardar
+              </Button>
+            </DialogFooter>
+          )
+        }}
+      </form.Subscribe>
     </>
   )
 }
@@ -465,12 +432,14 @@ export function AmpliarLimiteDialog({
 /** Selector de establecimientos del alcance, con su mensaje de error. */
 function CampoEstablecimientos({
   id,
+  label = "Establecimientos",
   contexto,
   value,
   onChange,
   error,
 }: {
   id: string
+  label?: string
   contexto: ContextoTerritorial | undefined
   value: number[]
   onChange: (ids: number[]) => void
@@ -484,7 +453,9 @@ function CampoEstablecimientos({
         value={value}
         onChange={onChange}
         invalid={Boolean(error)}
-        placeholder="Establecimientos *"
+        label={label}
+        required
+        placeholder="Seleccione"
         dialogTitle="Seleccionar establecimientos"
         searchPlaceholder="Buscar establecimiento..."
         emptyMessage="No se encontraron establecimientos."
@@ -513,7 +484,6 @@ function AmpliarContenido({
 }) {
   const ampliar = useAmpliarLimiteMatricula()
   const [soporte, setSoporte] = useState<File | null>(null)
-  const archivo = useRef<HTMLInputElement>(null)
   const [campo, setCampo] = useState<CampoCalendario>("FECHA_LIMITE_MATRICULA")
   // Solo la Fecha límite de matrícula se amplía para establecimientos elegidos.
   const [alcance, setAlcance] = useState<"TODOS" | "ELEGIDOS">("TODOS")
@@ -554,8 +524,8 @@ function AmpliarContenido({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Ampliar fecha</DialogTitle>
-        <DialogDescription className="sr-only">{nombreCalendario(calendario)}</DialogDescription>
+        <DialogTitle>Ampliar fecha — {nombreCalendario(calendario)}</DialogTitle>
+        <DialogDescription className="sr-only">Amplía una fecha del calendario de cobertura.</DialogDescription>
       </DialogHeader>
       <form
         id="ampliar-limite-form"
@@ -569,7 +539,8 @@ function AmpliarContenido({
         <FormDisabledProvider disabled={ampliar.isPending}>
           <MatriculaSelectField
             id="ampliar-campo"
-            label="Fecha que se amplía"
+            label="Fecha"
+            required
             value={campo}
             options={campos}
             labelFor={(v) => CAMPOS_AMPLIAR[v as CampoCalendario].label}
@@ -578,15 +549,17 @@ function AmpliarContenido({
           <form.AppField name="fecha">
             {(f) => (
               <f.DateField
-                label="Nueva fecha"
+                label="Fecha nueva"
                 required
                 minDate={actual ? parseISO(actual) : undefined}
-                description={`Fecha actual: ${fechaCorta(actual)}. Debe ser posterior.`}
+                description={`Actual: ${fechaCorta(actual)}.`}
               />
             )}
           </form.AppField>
           {campo === "FECHA_LIMITE_MATRICULA" && (
+            <MarcoOpciones id="ampliar-alcance" label="Alcance" required>
             <RadioGroup
+              aria-labelledby="ampliar-alcance-label"
               className="flex flex-wrap gap-6"
               value={alcance}
               onValueChange={(v) => setAlcance(v as "TODOS" | "ELEGIDOS")}
@@ -603,6 +576,7 @@ function AmpliarContenido({
                 </label>
               ))}
             </RadioGroup>
+            </MarcoOpciones>
           )}
           {elegidos && (
             <form.Field name="establecimientos">
@@ -627,37 +601,17 @@ function AmpliarContenido({
               />
             )}
           </form.AppField>
-          <div className="grid content-start gap-2">
-            <span className="text-sm font-medium">Soporte</span>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                color="neutral"
-                size="sm"
-                disabled={ampliar.isPending}
-                onClick={() => archivo.current?.click()}
-              >
-                <FileUploadOutlinedIcon data-icon="inline-start" />
-                Subir PDF, JPG o PNG
-              </Button>
-              <span className="text-sm text-muted-foreground">{soporte?.name ?? ""}</span>
-              <input
-                ref={archivo}
-                type="file"
-                hidden
-                accept={SOPORTE_ACCEPT}
-                onChange={(e) => {
-                  const f = soporteValido(e.target.files?.[0])
-                  if (f) setSoporte(f)
-                  e.target.value = ""
-                }}
-              />
-            </div>
-          </div>
+          <CampoAdjunto
+            id="ampliar-soporte"
+            label="Soporte del acto"
+            archivos={soporte ? [soporte] : []}
+            onChange={(a) => setSoporte((a[0] as File | undefined) ?? null)}
+            disabled={ampliar.isPending}
+          />
         </FormDisabledProvider>
       </form>
-      <DialogFooter>
+      <DialogFooter className="items-center">
+        <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
         <Button variant="outline" color="neutral" disabled={ampliar.isPending} onClick={cerrar}>
           <XIcon data-icon="inline-start" />
           Cancelar
@@ -668,7 +622,7 @@ function AmpliarContenido({
           ) : (
             <CalendarPlusIcon data-icon="inline-start" />
           )}
-          Ampliar
+          Ampliar fecha
         </Button>
       </DialogFooter>
     </>
@@ -768,7 +722,9 @@ function EnLineaContenido({
         }}
       >
         <FormDisabledProvider disabled={cambiar.isPending}>
+          <MarcoOpciones id="en-linea-accion" label="Acción" required>
           <RadioGroup
+            aria-labelledby="en-linea-accion-label"
             className="flex flex-wrap gap-6"
             value={accion}
             onValueChange={(v) => setAccion(v as "HABILITAR" | "SUSPENDER")}
@@ -785,26 +741,30 @@ function EnLineaContenido({
               </label>
             ))}
           </RadioGroup>
+          </MarcoOpciones>
           <form.Field name="establecimientos">
             {(f) => (
               <div className="grid gap-1.5">
                 <CampoEstablecimientos
                   id="en-linea-establecimientos"
+                  label="Alcance"
                   contexto={contexto}
                   value={f.state.value}
                   onChange={f.handleChange}
                   error={primerError(f.state.meta.errors)}
                 />
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="justify-self-start"
-                  disabled={cambiar.isPending}
-                  onClick={() => f.handleChange(todos)}
-                >
-                  Seleccionar todos
-                </Button>
+                {f.state.value.length < todos.length && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="justify-self-start"
+                    disabled={cambiar.isPending}
+                    onClick={() => f.handleChange(todos)}
+                  >
+                    Seleccionar todos
+                  </Button>
+                )}
               </div>
             )}
           </form.Field>
@@ -818,20 +778,41 @@ function EnLineaContenido({
               />
             )}
           </form.AppField>
+          <form.Subscribe selector={(st) => st.values.establecimientos.length}>
+            {(n) =>
+              n > 0 ? (
+                <Alert role="status">
+                  <InfoIcon aria-hidden />
+                  <AlertDescription>
+                    Se avisará al Administrador del establecimiento y al Gestor administrativo del establecimiento de{" "}
+                    {n === 1 ? "1 establecimiento" : `los ${n} establecimientos`}.
+                  </AlertDescription>
+                </Alert>
+              ) : null
+            }
+          </form.Subscribe>
         </FormDisabledProvider>
       </form>
-      <DialogFooter>
+      <DialogFooter className="items-center">
+        <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
         <Button variant="outline" color="neutral" disabled={cambiar.isPending} onClick={cerrar}>
           <XIcon data-icon="inline-start" />
           Cancelar
         </Button>
-        <Button type="submit" form="inscripcion-en-linea-form" disabled={cambiar.isPending}>
+        <Button
+          type="submit"
+          form="inscripcion-en-linea-form"
+          color={accion === "SUSPENDER" ? "destructive" : "primary"}
+          disabled={cambiar.isPending}
+        >
           {cambiar.isPending ? (
             <Spinner data-icon="inline-start" />
-          ) : (
+          ) : accion === "HABILITAR" ? (
             <PlayCircleIcon data-icon="inline-start" />
+          ) : (
+            <PauseCircleIcon data-icon="inline-start" />
           )}
-          {accion === "HABILITAR" ? "Habilitar" : "Suspender"}
+          {accion === "HABILITAR" ? "Habilitar inscripción" : "Suspender inscripción"}
         </Button>
       </DialogFooter>
     </>
@@ -862,7 +843,7 @@ export function PlazoSolicitudRetiroDialog({
   const { data } = useParametrosTerritorialesQuery()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
+      <DialogContent className="sm:max-w-md">
         {open && data && (
           <PlazoContenido
             plazo={data.plazoSolicitudRetiro}
@@ -901,10 +882,7 @@ function PlazoContenido({
     <>
       <DialogHeader>
         <DialogTitle>Plazo de atención de la solicitud de retiro</DialogTitle>
-        <DialogDescription>
-          Al vencer, la solicitud pasa a Vencida y espera la decisión del Administrador territorial;
-          la alerta diaria continúa. Aplica a las solicitudes nuevas.
-        </DialogDescription>
+        <DialogDescription className="sr-only">Plazo para atender las solicitudes de retiro.</DialogDescription>
       </DialogHeader>
       <form
         id="plazo-solicitud-retiro-form"
@@ -918,11 +896,16 @@ function PlazoContenido({
           <form.AppField name="plazo">
             {(f) => (
               <f.NumberField
-                label="Plazo (días hábiles)"
+                label={
+                  <TituloConAyuda
+                    titulo="Plazo de atención (días hábiles)"
+                    ayuda="Al vencer, la solicitud pasa a Vencida y espera la decisión del Administrador territorial; la alerta diaria continúa. Aplica a las solicitudes nuevas."
+                  />
+                }
                 required
                 valueAs="number"
                 maxDigits={2}
-                description="Número entero de 1 a 30."
+                description="De 1 a 30; por defecto 5."
               />
             )}
           </form.AppField>
@@ -930,7 +913,10 @@ function PlazoContenido({
       </form>
       <form.Subscribe selector={(s) => s.values.plazo !== plazo}>
         {(cambio) => (
-          <DialogFooter>
+          <DialogFooter className="items-center">
+            {puedeModificar && (
+              <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+            )}
             {cambio && puedeModificar ? (
               <Button
                 variant="outline"

@@ -92,7 +92,7 @@ export function DialogImprimirObservador({ disabled }: { disabled?: boolean }) {
         <PrinterIcon data-icon="inline-start" />
         Imprimir observador
       </DialogTrigger>
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Imprimir observador</DialogTitle>
           <DialogDescription>Documento para imprimir y firmar a mano por el Responsable de grupo, el acudiente y el estudiante.</DialogDescription>
