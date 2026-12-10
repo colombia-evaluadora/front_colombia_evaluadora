@@ -2,6 +2,7 @@ import { DialogoSeleccionMotivada } from "@/features/comunicaciones/procesos/com
 import { DialogoDecisionIniciada } from "@/features/comunicaciones/procesos/components/dialogo-decision-iniciada"
 import { eleccionesEnDecision } from "@/features/comunicaciones/procesos/lib/comparar-version"
 import { useState } from "react"
+import { ReclamacionesFormalizacion } from "@/features/comunicaciones/procesos/components/reclamaciones-formalizacion"
 import { FileTextIcon, PaperPlaneTiltIcon, XIcon } from "@/components/ui/icons"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoEliminarEleccion } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
@@ -24,7 +25,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Field, FieldLabel } from "@/components/ui/field"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Spinner } from "@/components/ui/spinner"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
@@ -43,9 +43,7 @@ import {
   useActasQuery,
   useCandidaturasQuery,
   useDescargarActa,
-  useDesignacionesQuery,
   useProcesoQuery,
-  useReclamacionesQuery,
   useSeleccionMotivada,
 } from "@/features/comunicaciones/procesos/api/procesos"
 import type { EleccionProceso, Funcion, Proceso } from "@/features/comunicaciones/procesos/api/procesos"
@@ -185,8 +183,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
           {e.metodo === "VOTACION" && (admin || mias("ESCRUTINIO")) && <TabsTrigger value="padron">Padrón</TabsTrigger>}
           {e.metodo === "VALORACION_COMITE" && (admin || mias("SELECTOR")) && <TabsTrigger value="valoracion">Valoración</TabsTrigger>}
           <TabsTrigger value="resultados">Resultados y actas</TabsTrigger>
-          <TabsTrigger value="reclamaciones">Reclamaciones</TabsTrigger>
-          <TabsTrigger value="formalizacion">Formalización</TabsTrigger>
+          <TabsTrigger value="reclamaciones">Reclamaciones y formalización</TabsTrigger>
         </TabsList>
         <TabsContent value="candidaturas"><Candidaturas e={e} /></TabsContent>
         <TabsContent value="postulaciones"><PostulacionesPanel proceso={proceso} e={e} revisor={mias("REVISOR")} admin={admin} /></TabsContent>
@@ -201,8 +198,7 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
             onVinculada={() => setVinculada(true)}
           />
         </TabsContent>
-        <TabsContent value="reclamaciones"><Reclamaciones e={e} responsable={mias("RECLAMACIONES")} /></TabsContent>
-        <TabsContent value="formalizacion"><Formalizacion e={e} responsable={mias("FORMALIZACION")} /></TabsContent>
+        <TabsContent value="reclamaciones"><ReclamacionesFormalizacion e={e} reclamaciones={mias("RECLAMACIONES")} formalizacion={mias("FORMALIZACION")} /></TabsContent>
       </Tabs>
       {editar && eleccionesEnDecision([e]).length > 0 && <DialogoDecisionIniciada nombre={e.nombre} onCerrar={() => setEditar(false)} />}
       {editar && eleccionesEnDecision([e]).length === 0 && <DialogoEleccion proceso={proceso} eleccion={e} onCerrar={() => setEditar(false)} onHecho={(x) => { setEditar(false); onHecho(x) }} />}
@@ -350,135 +346,6 @@ function Cifra({ valor, etiqueta }: { valor: number | string | undefined; etique
       <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
       <dd className="text-2xl font-semibold tabular-nums">{valor ?? "—"}</dd>
     </div>
-  )
-}
-
-function Reclamaciones({ e, responsable }: { e: EleccionProceso; responsable: boolean }) {
-  const q = useReclamacionesQuery(e.id)
-  const { notify } = useNotify()
-  const [resolver, setResolver] = useState<number | null>(null)
-  if (q.isPending) return <Spinner />
-  if (!e.reclamacionDias) return <p className="py-4 text-sm text-muted-foreground">Esta convocatoria no contempla reclamaciones.</p>
-  return (
-    <>
-      <Table>
-        <TableHeader><TableRow><TableHead>Reclamante</TableHead><TableHead>Motivo</TableHead><TableHead>Estado</TableHead><TableHead>Respuesta</TableHead><TableHead /></TableRow></TableHeader>
-        <TableBody>
-          {!q.data?.length && <TableRow><TableCell colSpan={5}>Sin reclamaciones.</TableCell></TableRow>}
-          {q.data?.map((r) => (
-            <TableRow key={r.id}>
-              <TableCell>{r.reclamante}</TableCell><TableCell>{r.motivo}</TableCell>
-              <TableCell>{r.estado === "EN_TRAMITE" ? "En trámite" : r.estado === "ACEPTADA" ? "Aceptada" : "Rechazada"}</TableCell>
-              <TableCell>{r.respuesta ?? "—"}</TableCell>
-              <TableCell>{responsable && r.estado === "EN_TRAMITE" && <Button size="sm" variant="outline" color="neutral" onClick={() => setResolver(r.id)}>Resolver</Button>}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {resolver && <DialogoResolver id={resolver} onCerrar={() => setResolver(null)} onHecho={(m) => { setResolver(null); notify(m) }} />}
-    </>
-  )
-}
-
-function DialogoResolver({ id, onCerrar, onHecho }: { id: number; onCerrar: () => void; onHecho: (m: string) => void }) {
-  const m = useAccionProceso()
-  const [decision, setDecision] = useState("RECHAZADA")
-  const [afecta, setAfecta] = useState("N")
-  const [respuesta, setRespuesta] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  return (
-    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader><DialogTitle>Resolver reclamación</DialogTitle></DialogHeader>
-        {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
-        <Field variant="outlined">
-          <FieldLabel>Decisión</FieldLabel>
-          <SelectOpciones
-            value={decision}
-            onValueChange={setDecision}
-            opciones={[{ value: "RECHAZADA", label: "Rechazada" }, { value: "ACEPTADA", label: "Aceptada" }]}
-          />
-        </Field>
-        <Field variant="outlined">
-          <FieldLabel>Efecto en el resultado</FieldLabel>
-          <SelectOpciones
-            value={afecta}
-            onValueChange={setAfecta}
-            opciones={[
-              { value: "N", label: "No afecta el resultado" },
-              { value: "S", label: "Afecta el resultado (crea versión nueva del acta)" },
-            ]}
-          />
-        </Field>
-        <Field variant="outlined"><FieldLabel>* Respuesta</FieldLabel><Textarea className={TEXTAREA_OUTLINED} value={respuesta} onChange={(x) => setRespuesta(x.target.value)} /></Field>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
-          <Button disabled={!respuesta.trim() || m.isPending} onClick={() => m.mutate(
-            { ruta: `/reclamaciones/${id}/resolver`, cuerpo: { DECISION: decision, AFECTA_RESULTADO: afecta, RESPUESTA: respuesta } },
-            { onSuccess: () => onHecho("Reclamación resuelta."), onError: (x) => setError(getErrorMessage(x)) },
-          )}>Guardar</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function Formalizacion({ e, responsable }: { e: EleccionProceso; responsable: boolean }) {
-  const q = useDesignacionesQuery(e.id)
-  const { notify } = useNotify()
-  const [novedad, setNovedad] = useState<number | null>(null)
-  if (q.isPending) return <Spinner />
-  if (!q.data?.length) return <p className="py-4 text-sm text-muted-foreground">Aún no hay designaciones formalizadas.</p>
-  return (
-    <div className="flex flex-col gap-3 py-2 text-sm">
-      <p className="text-muted-foreground">La designación no concede roles ni permisos en la plataforma.</p>
-      {q.data.map((d) => (
-        <div key={d.id} className="rounded border p-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-medium">{d.nombre} · {d.condicion === "SUPLENTE" ? "Suplente" : "Titular"}{d.desde ? ` · ${d.desde}${d.hasta ? ` a ${d.hasta}` : ""}` : ""}</p>
-            {responsable && <Button size="sm" variant="outline" color="neutral" onClick={() => setNovedad(d.id)}>Registrar novedad</Button>}
-          </div>
-          {d.novedades.map((n) => <p key={n.creadoEn}>{n.tipo}: {n.detalle} ({fechaCorta(n.creadoEn)})</p>)}
-        </div>
-      ))}
-      {novedad && <DialogoNovedad id={novedad} onCerrar={() => setNovedad(null)} onHecho={(m) => { setNovedad(null); notify(m) }} />}
-    </div>
-  )
-}
-
-function DialogoNovedad({ id, onCerrar, onHecho }: { id: number; onCerrar: () => void; onHecho: (m: string) => void }) {
-  const m = useAccionProceso()
-  const [tipo, setTipo] = useState("ACEPTACION")
-  const [detalle, setDetalle] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  return (
-    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader><DialogTitle>Registrar novedad</DialogTitle></DialogHeader>
-        {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
-        <Field variant="outlined">
-          <FieldLabel>Tipo de novedad</FieldLabel>
-          <SelectOpciones
-            value={tipo}
-            onValueChange={setTipo}
-            opciones={[
-              { value: "ACEPTACION", label: "Aceptación del cargo" },
-              { value: "RENUNCIA", label: "Renuncia" },
-              { value: "REEMPLAZO", label: "Reemplazo" },
-              { value: "VACANCIA", label: "Vacancia" },
-            ]}
-          />
-        </Field>
-        <Field variant="outlined"><FieldLabel>* Detalle</FieldLabel><Textarea className={TEXTAREA_OUTLINED} value={detalle} onChange={(x) => setDetalle(x.target.value)} /></Field>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
-          <Button disabled={!detalle.trim() || m.isPending} onClick={() => m.mutate(
-            { ruta: `/designaciones/${id}/novedad`, cuerpo: { TIPO: tipo, DETALLE: detalle } },
-            { onSuccess: () => onHecho("Novedad registrada."), onError: (x) => setError(getErrorMessage(x)) },
-          )}>Guardar</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
 
