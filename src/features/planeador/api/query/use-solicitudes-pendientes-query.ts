@@ -23,18 +23,20 @@ export function toSolicitudPendiente(row: SolicitudPendienteRow): SolicitudPendi
   }
 }
 
-async function fetchSolicitudesPendientes(): Promise<SolicitudPendiente[]> {
-  const rows = await evalCol.getRows<SolicitudPendienteRow>("/aprobaciones/pendientes")
+async function fetchSolicitudesPendientes(grupoId?: number): Promise<SolicitudPendiente[]> {
+  const rows = await evalCol.getRows<SolicitudPendienteRow>(
+    grupoId != null ? `/aprobaciones/pendientes?GRUPO=${grupoId}` : "/aprobaciones/pendientes",
+  )
   return rows.map(toSolicitudPendiente)
 }
 
-/** Sin `enabled` en el aviso de Informes: un 403 (sin permiso de aprobar) no debe pintar nada. */
-export function useSolicitudesPendientesQuery(enabled = true) {
+/** Sin `enabled` en el aviso de Informes: un 403 (sin permiso de aprobar) no debe pintar nada. `grupoId` filtra en el back. */
+export function useSolicitudesPendientesQuery(enabled = true, grupoId?: number) {
   return useQuery({
     // Aprobar necesita red: sin ella la pantalla no queda "incompleta".
     meta: { offlineOptional: true },
-    queryKey: planeadorKeys.aprobaciones.pendientes(),
-    queryFn: fetchSolicitudesPendientes,
+    queryKey: grupoId != null ? [...planeadorKeys.aprobaciones.pendientes(), grupoId] : planeadorKeys.aprobaciones.pendientes(),
+    queryFn: () => fetchSolicitudesPendientes(grupoId),
     enabled,
     retry: false,
   })
