@@ -290,6 +290,10 @@ export interface Reclamacion {
   creadoEn: string
   /** Quien la resolvió o, en trámite, el Responsable de reclamaciones del proceso. */
   responsable?: string | null
+  /** Quien consulta puede resolverla (Responsable de reclamaciones o sustituto asignado, sin impedimento). */
+  puedeResolver?: boolean
+  /** Administrador del proceso, reclamación en trámite y sin impedimento (Regla 7). */
+  puedeAsignarSustituto?: boolean
 }
 
 export interface Designacion {
