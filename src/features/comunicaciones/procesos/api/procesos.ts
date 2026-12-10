@@ -288,6 +288,8 @@ export interface Reclamacion {
   respuesta: string | null
   afectaResultado: boolean
   creadoEn: string
+  /** Quien la resolvió o, en trámite, el Responsable de reclamaciones del proceso. */
+  responsable?: string | null
 }
 
 export interface Designacion {
