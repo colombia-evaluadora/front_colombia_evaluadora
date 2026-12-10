@@ -12,8 +12,8 @@ export interface EvaluationCriteria {
   // FK es un id arbitrario que nunca matchea contra `FORMAT_MAX_BY_NAME`.
   gradingFormatName?: string
   gradingScale?: string
-  periodCalculationElements: string
-  subjectGradeCriteria: string
+  // Solo lectura: el plan de estudio lo hereda al personalizar; la pestaña ya no lo edita (spec 5.6).
+  subjectGradeCriteria?: string
   finalGradeCriteria: string
   // VALOR de CRITERIO_FINAL_PERACA ("1" equitativo, "2" por porcentaje):
   // decide si los períodos de evaluación usan peso (Regla 35).

@@ -276,8 +276,6 @@ export type EvaluationPeriodFormValues = z.infer<typeof evaluationPeriodFormSche
 export const evaluationCriteriaSchema = z.object({
   gradingFormat: z.string().min(1, required("El formato de calificación")),
   gradingScale: z.string().optional(),
-  periodCalculationElements: z.string().min(1, "Requerido"),
-  subjectGradeCriteria: z.string().min(1, "Requerido"),
   finalGradeCriteria: z.string().min(1, "Requerido"),
   areaGradeCriteria: z.string().min(1, "Requerido"),
   studentWithoutGradesPerformance: z.string().min(1, "Requerido"),
