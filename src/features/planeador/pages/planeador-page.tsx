@@ -12,6 +12,7 @@ import {
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { paths } from "@/config/paths"
+import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 import { TTL_OFFLINE } from "@/lib/offline/query-meta"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
 import { prefetchActividadDetalle } from "@/features/planeador/api/query/use-actividad-detalle-query"
@@ -20,6 +21,7 @@ import {
   ROTULO_ACTIVIDAD_FALLBACK,
   rotuloEnMinuscula,
 } from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { ActividadesTabla } from "@/features/planeador/components/actividades-tabla"
 import { ActividadDetallePanel } from "@/features/planeador/components/actividad-detalle-panel"
 import { PlaneadorCalendario } from "@/features/planeador/components/calendario/planeador-calendario"
 import { PlanillasAuxiliaresButton } from "@/features/planeador/components/dialogs/dialog-planillas-auxiliares"
@@ -28,9 +30,9 @@ import { PendingCreations } from "@/features/planeador/components/pending-creati
 import { PlaneadorAcciones } from "@/features/planeador/components/planeador-acciones"
 import { PlaneadorLecturaBanner } from "@/features/planeador/components/planeador-docente-selector"
 import { PlaneadorPestanas } from "@/features/planeador/components/planeador-pestanas"
-import { PlaneadorRail } from "@/features/planeador/components/planeador-rail"
 import { PlaneadorSelectorNivel } from "@/features/planeador/components/planeador-selector-nivel"
 import { SearchPlaneador } from "@/features/planeador/components/search/search-planeador"
+import { usePlaneadorActividadesTabla } from "@/features/planeador/hooks/use-planeador-actividades-tabla"
 import { usePlaneadorCalendarioDatos } from "@/features/planeador/hooks/use-planeador-calendario-datos"
 import { usePlaneadorCalendarioVista } from "@/features/planeador/hooks/use-planeador-calendario-vista"
 import { alcanceSearchDe, usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
@@ -38,7 +40,6 @@ import { usePlaneadorExportar } from "@/features/planeador/hooks/use-planeador-e
 import { usePlaneadorFilters } from "@/features/planeador/hooks/use-planeador-filters"
 import { usePlaneadorNavegacion } from "@/features/planeador/hooks/use-planeador-navegacion"
 import { useNotificarErrores } from "@/features/planeador/hooks/use-notificar-errores"
-import { usePlaneadorRailDatos } from "@/features/planeador/hooks/use-planeador-rail-datos"
 import {
   PlaneadorSoloLecturaScope,
   usePlaneadorSoloLectura,
@@ -53,7 +54,10 @@ import { planeadorRoute } from "@/router"
 export function PlaneadorPage() {
   return (
     <NoticeProvider>
-      <PlaneadorPageContent />
+      {/* Paginación en estado local: no pisa la URL, que ya lleva el alcance y los filtros. */}
+      <TablePaginationProvider>
+        <PlaneadorPageContent />
+      </TablePaginationProvider>
     </NoticeProvider>
   )
 }
@@ -66,7 +70,7 @@ function PlaneadorPageContent() {
   const { puedeCrear, viendoOtroDocente } = usePlaneadorSoloLectura()
   const scope = usePlaneadorDocenteScope()
   // Nombre del docente solo si la vista mezcla varios (Coordinador, toda la sede).
-  const mostrarDocente = scope.puedeElegirDocente && scope.funcionario == null
+  const paginacion = useTablePagination()
 
   const { filters, applyFilters, clearAllFilters, activeFilterCount } = usePlaneadorFilters()
   const buscar = filters.buscar || undefined
@@ -74,13 +78,20 @@ function PlaneadorPageContent() {
   const estadosQuery = estado ? statusToEstadoDerivado(estado) : undefined
   // `filtro` = `pk_lista_valor` del instrumento (ver `useInstrumentoFiltroOptions`).
   const instrumento = filters.filtro && Number.isFinite(Number(filters.filtro)) ? Number(filters.filtro) : undefined
-  const { actividadId, setActividadId, dia, setDia, panelMode, setMode } = usePlaneadorNavegacion()
+  const { actividadId, setActividadId, panelMode, setMode } = usePlaneadorNavegacion()
   const { data: instrumentoOptions = [] } = useInstrumentoFiltroOptions()
 
   const vista = usePlaneadorCalendarioVista()
   const datos = usePlaneadorCalendarioDatos({ vista, rotulo: search.rotulo, nivel: search.nivelEnsenanza, referente: search.referente, buscar, instrumento, estadosQuery })
   const { tabActiva, nivelId } = datos
-  const rail = usePlaneadorRailDatos({ pares: datos.pares, nivelId, buscar, estadosQuery, instrumento, dia, setDia })
+  const tabla = usePlaneadorActividadesTabla({
+    pares: datos.pares,
+    buscar,
+    estadosQuery,
+    instrumento,
+    pageIndex: paginacion.pageIndex,
+    pageSize: paginacion.pageSize,
+  })
   const exportar = usePlaneadorExportar({
     tabActiva,
     pares: datos.pares,
@@ -95,7 +106,7 @@ function PlaneadorPageContent() {
   // El detalle no trae el dueño: se busca en lo ya cargado (rail y calendario).
   const actividadAbiertaAjena = actividadId
     ? esAjena(
-        rail.actividades.find((a) => String(a.id) === actividadId) ??
+        tabla.actividades.find((a) => String(a.id) === actividadId) ??
           datos.actividades.find((a) => String(a.id) === actividadId),
       )
     : false
@@ -155,6 +166,7 @@ function PlaneadorPageContent() {
         onClose={() => setActividadId(undefined)}
         onShowGrades={() => setMode(actividadId, "grades")}
         onShowApproval={() => setMode(actividadId, "approval")}
+        onAbrirActividad={(id) => setActividadId(String(id))}
       />
     </PlaneadorSoloLecturaScope>
   ) : null
@@ -177,14 +189,14 @@ function PlaneadorPageContent() {
                 niveles={todosLosNiveles ? datos.niveles : undefined}
                 rotuloDeNivel={rotuloDeNivel}
                 exportar={exportar}
-                onRecargar={() => rail.refetch()}
+                onRecargar={() => tabla.refetch()}
               />
             </div>
           }
         >
           Planeador
         </TableScreenTitle>
-        <DatosDelBadge updatedAt={rail.actualizadoEn} ttl={TTL_OFFLINE.grupo} className="mx-(--screen-spacing) mt-2" />
+        <DatosDelBadge updatedAt={tabla.actualizadoEn} ttl={TTL_OFFLINE.grupo} className="mx-(--screen-spacing) mt-2" />
         <PlaneadorPestanas
           pestanas={pestanas}
           pestana={pestana}
@@ -208,7 +220,7 @@ function PlaneadorPageContent() {
             </div>
             {pestana === "ejecuciones" && exportar.puedeExportarReporte && (
               // El reporte filtra por el usuario del token y aún no recibe el docente: se oculta al ver a otro.
-              <DialogExportActividades rows={rail.actividades} filters={exportar.filtros} rotulos={exportar.rotulos} />
+              <DialogExportActividades rows={tabla.actividades} filters={exportar.filtros} rotulos={exportar.rotulos} />
             )}
           </TableScreenToolbar>
         )}
@@ -253,27 +265,22 @@ function PlaneadorPageContent() {
           </section>
         ) : (
           // `minmax(0,1fr)` y no `1fr`: `1fr` no baja del mínimo del contenido y una tabla ancha desborda.
-          <div className="grid gap-6 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,210px)_minmax(0,1fr)]">
-            <section aria-label="Listado de actividades" className="relative min-h-0">
-              <PlaneadorRail
-                rail={rail}
-                dia={dia}
-                setDia={setDia}
-                buscar={buscar}
-                mostrarDocente={mostrarDocente}
-                actividadId={actividadId}
-                setActividadId={setActividadId}
-                setMode={setMode}
-              />
-            </section>
-            <section aria-label="Detalle de la actividad" className="md:flex md:min-h-0 md:flex-col">
-              {detalle ?? (
-                <p className="text-muted-foreground px-6 py-8 text-center text-sm">
-                  Seleccione un elemento de la lista para ver su detalle.
-                </p>
-              )}
-            </section>
-          </div>
+          <section
+            aria-label={actividadId ? "Detalle de la actividad" : "Listado de actividades"}
+            className="md:flex md:min-h-0 md:flex-1 md:flex-col"
+          >
+            {detalle ?? (
+              <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">
+                <ActividadesTabla
+                  tabla={tabla}
+                  buscar={buscar}
+                  rotuloPlural={(datos.rotulosPlural || "actividades").toLowerCase()}
+                  onVer={(actividad) => setActividadId(String(actividad.id))}
+                  onRegistrar={(actividad) => setMode(String(actividad.id), "grades")}
+                  onCalificarMultiple={(actividad) => setMode(String(actividad.id), "approval")}                />
+              </div>
+            )}
+          </section>
         )}
       </TableScreenBody>
     </TableScreen>

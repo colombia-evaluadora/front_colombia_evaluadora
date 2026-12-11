@@ -2,8 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { isOutboxFileRef, resolveUploadFile, writeConfig, type WriteRequest } from "@/lib/offline/outbox/write-request"
 
 import { api } from "@/lib/api-client"
-import { postMultipart } from "@/lib/files"
-import { unwrapRow, type RowsEnvelope } from "@/lib/response-envelope"
+import { subirArchivoActividad } from "@/features/planeador/api/mutations/subir-archivo-actividad"
 import type { MutationConfig } from "@/lib/react-query"
 import { TIPO_ADAPTACION_OTRO, resolveFormatoAdaptacionId, resolveTipoAdaptacionId } from "@/features/planeador/api/query/catalogos-lista-valor"
 import type { Adaptacion } from "@/features/planeador/api/types/actividad"
@@ -26,13 +25,7 @@ async function subirArchivoAdaptacion(
 ): Promise<number> {
   const nombre = archivo.nombre || "plantilla"
   const file = await resolveUploadFile(archivo.blobUrl, nombre, req)
-  const respuesta = await postMultipart<RowsEnvelope<{ fk_tarchivo: number }> | { fk_tarchivo: number }>(
-    `/eval-col/planeador/actividades/${actividadId}/adaptaciones/archivo`,
-    {},
-    { ARCHIVO: file },
-    { background: req?.background },
-  )
-  return unwrapRow<{ fk_tarchivo: number }>(respuesta).fk_tarchivo
+  return subirArchivoActividad(actividadId, file, req?.background)
 }
 
 export async function updateAdaptacionesActividad(

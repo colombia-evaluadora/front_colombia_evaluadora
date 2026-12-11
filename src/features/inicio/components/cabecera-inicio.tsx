@@ -1,0 +1,172 @@
+import { TableScreenActions, TableScreenTitle, TableScreenToolbar } from "@/components/layout/table-screen"
+import { Button } from "@/components/ui/button"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { ArrowCounterClockwiseIcon } from "@/components/ui/icons"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+
+import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
+import { saludo } from "@/features/inicio/lib/formato"
+import type { ContextoInicio, FiltrosInicio, OpcionFiltro, PeriodoInicio } from "@/features/inicio/api/types/inicio"
+
+const TODOS = "__todos__"
+
+const horaDe = (iso: string) =>
+  new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit" }).format(new Date(iso))
+
+interface FiltroProps {
+  id: string
+  rotulo: string
+  todos: string
+  opciones: OpcionFiltro[]
+  valor: number | null
+  onChange: (valor: number | null) => void
+}
+
+/** Selector de un filtro de la cabecera: «Todas»/«Todos» y las opciones del alcance de la persona. */
+function Filtro({ id, rotulo, todos, opciones, valor, onChange }: FiltroProps) {
+  const items = { [TODOS]: todos, ...Object.fromEntries(opciones.map((o) => [String(o.id), o.nombre])) }
+  return (
+    <Field variant="outlined" className="w-[calc(50%-0.5rem)] sm:w-40">
+      <FieldLabel htmlFor={id}>{rotulo}</FieldLabel>
+      <Select
+        items={items}
+        value={valor == null ? TODOS : String(valor)}
+        onValueChange={(v) => onChange(v == null || v === TODOS ? null : Number(v))}
+      >
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={TODOS}>{todos}</SelectItem>
+          {opciones.map((o) => (
+            <SelectItem key={o.id} value={String(o.id)}>
+              {o.nombre}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  )
+}
+
+/** «Vigente», «Acumulado» y las posiciones del Período de Evaluación (lista Período del Inicio, Regla 45). */
+function FiltroPeriodo({ valor, onChange }: { valor: PeriodoInicio; onChange: (v: PeriodoInicio) => void }) {
+  const opciones = useCatalogo("PERIODO_INICIO")
+  const items = Object.fromEntries(opciones.map((o) => [o.codigo, o.label]))
+  return (
+    <Field variant="outlined" className="w-[calc(50%-0.5rem)] sm:w-40">
+      <FieldLabel htmlFor="inicio-periodo">Período del inicio</FieldLabel>
+      <Select items={items} value={valor} onValueChange={(v) => v && onChange(v as PeriodoInicio)}>
+        <SelectTrigger id="inicio-periodo">
+          <SelectValue placeholder="Vigente" />
+        </SelectTrigger>
+        <SelectContent>
+          {opciones.map((o) => (
+            <SelectItem key={o.codigo} value={o.codigo}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  )
+}
+
+interface CabeceraInicioProps {
+  contexto: ContextoInicio
+  filtros: FiltrosInicio
+  onFiltrosChange: (filtros: FiltrosInicio) => void
+  calculadoEn: string | null
+  actualizando: boolean
+  onActualizar: () => void
+  /** Botón Personalizar, junto a Actualizar (Regla 49). */
+  personalizar?: React.ReactNode
+}
+
+/**
+ * Cabecera del Inicio: el saludo y el rol, los filtros que el rol puede usar (solo los de su alcance; todos
+ * arrancan en lo vigente y en todo el alcance) y Actualizar, con la hora del último cálculo en su texto emergente.
+ * Las cifras no se recalculan solas (Regla 42).
+ */
+export function CabeceraInicio({
+  contexto,
+  filtros,
+  onFiltrosChange,
+  calculadoEn,
+  actualizando,
+  onActualizar,
+  personalizar,
+}: CabeceraInicioProps) {
+  const f = contexto.filtros
+  const set = (cambio: Partial<FiltrosInicio>) => onFiltrosChange({ ...filtros, ...cambio })
+  const rol = [contexto.rol, ...contexto.designaciones].join(" · ")
+
+  return (
+    <>
+      <TableScreenTitle description={`${rol} · ${contexto.ambito}`}>{saludo(contexto.nombre)}</TableScreenTitle>
+      <TableScreenToolbar>
+      <div className="flex min-w-0 flex-1 flex-wrap items-end gap-4">
+        {f.establecimiento && (
+          <Filtro
+            id="inicio-establecimiento"
+            rotulo="Establecimiento"
+            todos="Todos"
+            opciones={f.establecimiento}
+            valor={filtros.establecimiento}
+            onChange={(v) => set({ establecimiento: v })}
+          />
+        )}
+        {f.sede && (
+          <Filtro id="inicio-sede" rotulo="Sede" todos="Todas" opciones={f.sede} valor={filtros.sede} onChange={(v) => set({ sede: v })} />
+        )}
+        {f.jornada && (
+          <Filtro
+            id="inicio-jornada"
+            rotulo="Jornada"
+            todos="Todas"
+            opciones={f.jornada}
+            valor={filtros.jornada}
+            onChange={(v) => set({ jornada: v })}
+          />
+        )}
+        {f.nivelEducativo && (
+          <Filtro
+            id="inicio-nivel"
+            rotulo="Nivel educativo"
+            todos="Todos"
+            opciones={f.nivelEducativo}
+            valor={filtros.nivelEducativo}
+            onChange={(v) => set({ nivelEducativo: v })}
+          />
+        )}
+        {f.gradoGrupo && (
+          <Filtro
+            id="inicio-grupo"
+            rotulo="Grado y grupo"
+            todos="Todos"
+            opciones={f.gradoGrupo}
+            valor={filtros.gradoGrupo}
+            onChange={(v) => set({ gradoGrupo: v })}
+          />
+        )}
+        <FiltroPeriodo valor={filtros.periodo} onChange={(periodo) => set({ periodo })} />
+      </div>
+      <TableScreenActions>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button type="button" variant="outline" color="neutral" size="sm" disabled={actualizando} onClick={onActualizar} />
+            }
+          >
+            <ArrowCounterClockwiseIcon data-icon="inline-start" className={actualizando ? "animate-spin" : undefined} />
+            Actualizar
+          </TooltipTrigger>
+          <TooltipContent>{calculadoEn ? `Calculado a las ${horaDe(calculadoEn)}` : "Calcular de nuevo las cifras"}</TooltipContent>
+        </Tooltip>
+        {personalizar}
+      </TableScreenActions>
+      </TableScreenToolbar>
+    </>
+  )
+}

@@ -4,24 +4,27 @@ import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { informeGrupoQueryKeyPrefix } from "@/features/academic-management/reports/api/query/use-informe-grupo-query"
-import type { ConsolidacionEstudiante } from "@/features/academic-management/reports/api/types"
+import { informesKeys } from "@/features/academic-management/reports/api/query-keys"
+import type {
+  ConsolidacionEstudiante,
+  ResultadoGuardado,
+} from "@/features/academic-management/reports/api/types"
 
-/**
- * Las columnas de `fn_informe_periodo_guardar`, tal cual. Antes esto
- * declaraba un `resultado` que la función NO devuelve —es de la planilla,
- * que consolida una sola asignatura—, así que llegaba `undefined` y el
- * conteo de la pantalla daba cero aunque se hubiera guardado todo.
- */
+/** Las columnas de `fn_informe_periodo_guardar` (Regla 91), tal cual. */
 interface DetalleRow {
   fk_tmatricula: number
   estudiante: string | null
   guardadas: number | string | null
-  actualizadas: number | string | null
   sin_proyeccion: number | string | null
-  sin_cambio: number | string | null
   promedio: number | string | null
   aprobadas: number | string | null
   reprobadas: number | string | null
+  detalle: {
+    asignatura: string
+    resultado: ResultadoGuardado
+    mensaje?: string | null
+    nota?: number | string | null
+  }[] | null
 }
 
 // Los BIGINT/NUMERIC de Postgres pueden llegar como texto: se normalizan acá
@@ -33,12 +36,16 @@ export function toConsolidacion(row: DetalleRow): ConsolidacionEstudiante {
     matriculaId: row.fk_tmatricula,
     estudiante: row.estudiante ?? "",
     guardadas: numero(row.guardadas),
-    actualizadas: numero(row.actualizadas),
     sinProyeccion: numero(row.sin_proyeccion),
-    sinCambio: numero(row.sin_cambio),
     promedio: row.promedio == null ? null : Number(row.promedio),
     aprobadas: row.aprobadas == null ? null : Number(row.aprobadas),
     reprobadas: row.reprobadas == null ? null : Number(row.reprobadas),
+    detalle: (row.detalle ?? []).map((d) => ({
+      asignatura: d.asignatura,
+      resultado: d.resultado,
+      mensaje: d.mensaje ?? null,
+      nota: d.nota == null ? null : Number(d.nota),
+    })),
   }
 }
 
@@ -61,8 +68,9 @@ async function guardarInforme(
   return rows.map(toConsolidacion)
 }
 
-/** `POST /informes/guardar` — el paso de gris a negro del informe completo.
- *  Idempotente: lo que no cambió vuelve como `sin_cambio` y no se escribe. */
+/** `POST /informes/guardar` — guarda las definitivas de un período (Regla 91): el paso
+ *  de proyectada a definitiva. No hay re-guardado: con definitivas ya guardadas el
+ *  backend responde 22023. */
 export function useGuardarInformeMutation({
   mutationConfig,
 }: { mutationConfig?: MutationConfig<typeof guardarInforme> } = {}) {
@@ -74,7 +82,9 @@ export function useGuardarInformeMutation({
     onSuccess: (result, variables, ...rest) => {
       queryClient.invalidateQueries({ queryKey: informeGrupoQueryKeyPrefix() })
       queryClient.invalidateQueries({ queryKey: ["informes", "historial"] })
-      queryClient.invalidateQueries({ queryKey: ["informes", "cambios-pendientes"] })
+      queryClient.invalidateQueries({ queryKey: informesKeys.definitivas() })
+      queryClient.invalidateQueries({ queryKey: informesKeys.pendientes() })
+      queryClient.invalidateQueries({ queryKey: informesKeys.cierre() })
       onSuccess?.(result, variables, ...rest)
     },
     ...restConfig,

@@ -107,6 +107,8 @@ export type CalificacionEstudiante = Estudiante & {
   /** Tiene algún resultado registrado (nota, observación o No presentó). */
   registrado?: boolean
   tieneAdaptacion?: boolean
+  /** Instrumento Cuestionario en línea: la nota sale al publicar, no se captura (22023 si se intenta). */
+  notaPorCuestionario?: boolean
   /** Instrumento adaptado del estudiante (JSONB), solo lectura. */
   adaptacionInstrumento?: unknown
   /** Adaptaciones activas del estudiante en la actividad (REG.7). */
@@ -163,6 +165,8 @@ export function tieneResultadoReal(e: CalificacionEstudiante): boolean {
   )
 }
 
+export const MOTIVO_NOTA_POR_CUESTIONARIO = "La nota de un cuestionario en línea se obtiene al publicar sus resultados."
+
 export function bloqueoCalificar(e: CalificacionEstudiante): string | null {
   if (e.estadoResultado === "NO_PRESENTO" || e.noPresento) {
     return "El estudiante no presentó."
@@ -178,6 +182,7 @@ export function bloqueoCalificar(e: CalificacionEstudiante): string | null {
   if (e.asistencia.estado === "sin-registrar" && !tieneResultadoReal(e)) {
     return "Registre la asistencia antes de registrar el resultado."
   }
+  if (e.notaPorCuestionario) return MOTIVO_NOTA_POR_CUESTIONARIO
   return null
 }
 

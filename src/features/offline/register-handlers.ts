@@ -155,7 +155,7 @@ import "@/features/academic-management/asistencia/api/mutations/use-aprobaciones
 import "@/features/academic-management/asistencia/api/mutations/use-asistencia-diaria-mutation"
 import "@/features/academic-management/asistencia/api/mutations/use-asistencia-justificar-mutation"
 import "@/features/academic-management/curricular-references/api/mutations/use-update"
-import "@/features/academic-management/reports/api/mutations/use-guardar-planilla"
+import "@/features/academic-management/reports/api/mutations/use-aprobar-planilla"
 import "@/features/academic-management/reports/api/mutations/use-rechazar-planilla"
 import "@/features/administration/administradores-territoriales/api/mutations/administrador-mutations"
 import "@/features/administration/areas-oficiales/api/mutations/delete-area-oficial"

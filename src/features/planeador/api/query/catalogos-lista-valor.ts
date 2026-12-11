@@ -55,6 +55,23 @@ export function useTipoAdaptacionCatalogQuery() {
   return useQuery({ ...selectCategoryQueryOptions("TIPO_ADAPTACION"), select: toTipoAdaptacionOptions })
 }
 
+// ---- APLICACION_ADAPTACION (seguimiento de adaptaciones; el back espera el pk) ----
+
+export interface AplicacionAdaptacionOption {
+  id: number
+  /** `VALOR`: coincide con `aplicacion_codigo` del seguimiento. */
+  codigo: string
+  nombre: string
+}
+
+export function toAplicacionAdaptacionOptions(rows: SelectCategoryRow[]): AplicacionAdaptacionOption[] {
+  return rows.map((row) => ({ id: row.pk_lista_valor, codigo: row.valor, nombre: row.nombre }))
+}
+
+export function useAplicacionAdaptacionCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("APLICACION_ADAPTACION"), select: toAplicacionAdaptacionOptions })
+}
+
 // ---- APLICA_A ----
 
 const APLICA_A_VALORES = ["A todo el grupo", "Estudiantes específicos"] as const
@@ -166,6 +183,38 @@ function toTipoEvidenciaOtro(nombre: string): (typeof TIPO_EVIDENCIA_OTRO_VALORE
 
 export async function resolveTipoEvidenciaOtroId(tipo: string): Promise<number | undefined> {
   return resolveCatalogId(undefined, "TIPO_EVIDENCIA_OTRO", tipo, { normalize: (row) => toTipoEvidenciaOtro(row.nombre) })
+}
+
+// ---- Cuestionario en línea: el form guarda `VALOR`; el back resuelve el pk ----
+
+export interface CuestionarioCatalogOption {
+  id: number
+  /** `VALOR` de la lista: lo que se compara y se manda al guardar. */
+  valor: string
+  nombre: string
+}
+
+export function toCuestionarioCatalogOptions(rows: SelectCategoryRow[]): CuestionarioCatalogOption[] {
+  return rows.map((row) => ({ id: row.pk_lista_valor, valor: row.valor, nombre: row.nombre }))
+}
+
+export function useTipoPreguntaCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("TIPO_PREGUNTA"), select: toCuestionarioCatalogOptions })
+}
+
+export function useOrdenCuestionarioCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("ORDEN_CUESTIONARIO"), select: toCuestionarioCatalogOptions })
+}
+
+export function useRetroalimentacionCuestionarioCatalogQuery() {
+  return useQuery({
+    ...selectCategoryQueryOptions("RETROALIMENTACION_CUESTIONARIO"),
+    select: toCuestionarioCatalogOptions,
+  })
+}
+
+export function useAdaptacionCuestionarioCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("ADAPTACION_CUESTIONARIO"), select: toCuestionarioCatalogOptions })
 }
 
 // ---- DOMINIO_MATERIAL_* (lista blanca que también valida el back al guardar) ----

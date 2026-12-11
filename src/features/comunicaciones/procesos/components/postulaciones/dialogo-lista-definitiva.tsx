@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { InfoIcon, ListChecksIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
+import { InfoIcon, ListChecksIcon, ProhibitIcon, XIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { ESTADO_POSTULACION_LABEL, useAccionProceso } from "@/features/comunicaciones/procesos/api/procesos"
 import type { EleccionProceso, Postulacion } from "@/features/comunicaciones/procesos/api/procesos"
@@ -19,11 +19,14 @@ import { ESTADO_POSTULACION_COLOR, iniciales, resumenLista } from "@/features/co
  */
 export function DialogoListaDefinitiva({
   e,
+  version,
   postulaciones,
   onCerrar,
   onHecho,
 }: {
   e: EleccionProceso
+  /** Versión vigente de la convocatoria: la lista no tiene versión propia todavía. */
+  version: number
   postulaciones: Postulacion[]
   onCerrar: () => void
   onHecho: (m: string) => void
@@ -37,8 +40,7 @@ export function DialogoListaDefinitiva({
     accion.mutate(
       { ruta: `/elecciones/${e.id}/lista-definitiva` },
       {
-        onSuccess: () =>
-          onHecho(`Lista definitiva publicada el ${new Date().toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" })}.`),
+        onSuccess: () => onHecho(`Lista definitiva publicada · versión ${version}`),
         onError: (x) => setError(getErrorMessage(x)),
       },
     )
@@ -47,12 +49,12 @@ export function DialogoListaDefinitiva({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {bloqueada ? <WarningCircleIcon className="size-5 shrink-0 text-red" /> : <InfoIcon className="size-5 shrink-0 text-blue" />}
-            Publicar lista definitiva: {e.nombre}
+            {bloqueada ? <ProhibitIcon className="size-5 shrink-0 text-red" /> : <InfoIcon className="size-5 shrink-0 text-blue" />}
+            {bloqueada ? "No se puede publicar la lista definitiva" : `Publicar lista definitiva: ${e.nombre}`}
           </DialogTitle>
         </DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
-        <div className="grid grid-cols-3 divide-x">
+        {!bloqueada && <div className="grid grid-cols-3 divide-x">
           {[
             ["Habilitadas", r.habilitadas],
             ["No habilitadas", r.noHabilitadas],
@@ -63,20 +65,30 @@ export function DialogoListaDefinitiva({
               <p className="text-sm text-muted-foreground">{l}</p>
             </div>
           ))}
-        </div>
+        </div>}
         {bloqueada ? (
           <section className="flex flex-col gap-2 text-sm">
             <p>
-              No se puede publicar: hay <strong>{r.sinResolver.length}</strong> {r.sinResolver.length === 1 ? "candidatura" : "candidaturas"} por resolver.
+              Hay {r.sinResolver.length} {r.sinResolver.length === 1 ? "postulación" : "postulaciones"} sin resolver:
             </p>
-            <ul className="flex flex-col gap-1">
-              {r.sinResolver.map((p) => (
-                <li key={p.id} className="flex items-center gap-2">
-                  <strong>{p.nombre}</strong>
-                  <Badge variant="soft" color={ESTADO_POSTULACION_COLOR[p.estado]}>{ESTADO_POSTULACION_LABEL[p.estado]}</Badge>
-                </li>
-              ))}
-            </ul>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Candidato</TableHead>
+                  <TableHead>Estado</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {r.sinResolver.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell>{p.nombre}</TableCell>
+                    <TableCell>
+                      <Badge variant="soft" color={ESTADO_POSTULACION_COLOR[p.estado]}>{ESTADO_POSTULACION_LABEL[p.estado]}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </section>
         ) : (
           <section className="flex flex-col gap-2 text-sm">
@@ -124,9 +136,13 @@ export function DialogoListaDefinitiva({
           </section>
         )}
         <DialogFooter>
-          <Button variant="outline" color="neutral" disabled={accion.isPending} onClick={cerrar}>
-            <XIcon data-icon="inline-start" />{bloqueada ? "Entendido" : "Cancelar"}
-          </Button>
+          {bloqueada ? (
+            <Button onClick={cerrar}>Entendido</Button>
+          ) : (
+            <Button variant="outline" color="neutral" disabled={accion.isPending} onClick={cerrar}>
+              <XIcon data-icon="inline-start" />Cancelar
+            </Button>
+          )}
           {!bloqueada && (
             <Button disabled={accion.isPending} onClick={publicar}>
               <ListChecksIcon data-icon="inline-start" />Publicar lista definitiva

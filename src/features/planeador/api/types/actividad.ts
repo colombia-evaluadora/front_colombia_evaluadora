@@ -10,6 +10,8 @@
  * (los nombres de campo también —no se traducen— porque vienen del backend).
  */
 
+import type { AdaptacionCuestionarioBorrador, CuestionarioBorrador } from "@/features/planeador/api/types/cuestionario"
+
 export type ActividadStatus = "programada" | "en-curso" | "por-calificar" | "retrasada" | "completada"
 
 /**
@@ -271,6 +273,10 @@ export interface Adaptacion {
   nombrePlantilla: string
   aplicaA: string
   estudiantesIds: number[]
+  /** Con el instrumento Cuestionario en línea sustituye a `versionModificada`; no viaja en el PUT de adaptaciones. */
+  cuestionario?: AdaptacionCuestionarioBorrador
+  /** Los estudiantes de la fila tenían adaptaciones del cuestionario distintas: al editarla se igualan. */
+  cuestionarioDivergente?: boolean
   /**
    * Archivos de la plantilla en modo "archivo" — hasta 3
    * (`fn_actividad_validar_adaptaciones` rechaza un cuarto). Vacío en los
@@ -381,6 +387,20 @@ export interface Actividad {
   /** Reglas 38/39: tiene resultados registrados (sso `tiene_resultados`); no
    *  se elimina. `undefined` = el backend no lo dijo. Ver `lib/actividad-editable.ts`. */
   tieneResultados?: boolean
+  /** Refuerzo que depende de esta actividad (A.2.ACT.6); solo en el detalle. */
+  refuerzo?: { id: number; titulo: string }
+  /** `yyyy-MM-dd`: solo si el cierre ya pasó (A.2.ACT.7). */
+  fechaCierrePrevista?: string
+  adaptacionesPendientesCierre?: { estudiante: string; tipo: string; estado: string }[]
+  /** Tipo de actividad del listado ("Taller", "Tarea"…); `undefined` fuera de él. */
+  tipoActividadNombre?: string
+  /** Grupos con réplica activa ("6°B y 6°C"); `null`/`undefined` si no tiene. */
+  replicadaEn?: string
+  /** Menú de la fila: lo que decide el backend ('S'); `undefined` = no lo dijo. */
+  puedeModificar?: boolean
+  puedeEliminar?: boolean
+  puedeReplicar?: boolean
+  puedeRegistrar?: boolean
   /**
    * `PK_TMATRICULA` (no `Estudiante.id`/`PK_TESTUDIANTE`) de los
    * estudiantes elegidos a mano en "Estudiantes" — mutuamente excluyente
@@ -435,6 +455,8 @@ export interface Actividad {
   unidadDuracionId?: number
   /** `FK_TLV_ESPACIO_INTERACCION` (lista `listas.espaciosInteraccion`); sin elegir = Sin espacio. */
   espacioInteraccionId?: number
+  /** `VALOR` del espacio elegido (lo fija el formulario): con INTERNO la lista de herramientas viaja aunque quede vacía. */
+  espacioInteraccionValor?: string
   /** `URL_ESPACIO_EXTERNO`: solo con Enlace externo. */
   urlEspacioExterno?: string
   /** `HERRAMIENTAS_ESPACIO` (valores de `listas.herramientasEspacio`): solo con Espacio interno. */
@@ -443,6 +465,8 @@ export interface Actividad {
   espacioTieneContenido?: boolean
   /** FRM.7: matrículas asignadas con registro de aplicación de una adaptación (no se pueden quitar). */
   matriculasConRegistroAplicacion?: { matriculaId: number; nombre: string }[]
+  /** `pk_tactividad_estudiante` por matrícula: la adaptación del cuestionario se guarda por estudiante de la actividad. */
+  estudiantesAsignados?: { matriculaId: number; pkTactividadEstudiante: number }[]
   /** Si la actividad es sumativa (pondera/suma a la nota final) o no. */
   esEvaluativa: boolean
   esFormativa?: boolean
@@ -494,6 +518,8 @@ export interface Actividad {
    * los otros tres: siempre presente en el objeto, aunque venga vacío.
    */
   instrumentoPersonalizado: InstrumentoPersonalizado
+  /** Definición del cuestionario en línea; `undefined` hasta que se elige ese instrumento (se guarda en su propio PUT). */
+  cuestionario?: CuestionarioBorrador
   /** Adaptaciones curriculares aplicadas a la actividad (lista editable). */
   adaptaciones: Adaptacion[]
   /**

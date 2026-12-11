@@ -1,8 +1,12 @@
 import { useState } from "react"
+import { Link } from "@tanstack/react-router"
+
+import { paths } from "@/config/paths"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
+  AccessibilityIcon,
   CheckCircleIcon,
   CheckIcon,
   ChecksIcon,
@@ -107,6 +111,18 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
             </span>
           )}
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            {actividad.adaptaciones.length > 0 && (
+              <Button
+                variant="outline"
+                color="neutral"
+                size="sm"
+                nativeButton={false}
+                render={<Link to={paths.app.planeadorSeguimientoAdaptaciones.getHref(String(actividad.id))} />}
+              >
+                <AccessibilityIcon data-icon="inline-start" />
+                Seguimiento de adaptaciones
+              </Button>
+            )}
             {resumen.conResultado >= 1 && !formativa && (
               <Button
                 variant="ghost"

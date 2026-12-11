@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ShieldCheckIcon, WarningIcon } from "@/components/ui/icons"
+import { InfoIcon, ShieldCheckIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -27,6 +27,10 @@ interface DialogAutorizarDatosProps {
   onAutorizar: (establecimientoIds: number[]) => Promise<void>
   /** Texto bajo el título (para quién es la autorización). */
   descripcion?: string
+  /** Etiqueta de cada casilla (p. ej. «IE Central · Sede principal · Mañana»); por defecto, el establecimiento. */
+  etiquetaDe?: (e: AutorizacionEstablecimiento) => string
+  /** Aviso informativo bajo las casillas (U.3.EST.1c: «Es opcional…»). */
+  aviso?: ReactNode
 }
 
 /**
@@ -52,6 +56,8 @@ function Contenido({
   onOpenChange,
   onAutorizar,
   descripcion,
+  etiquetaDe,
+  aviso,
 }: Omit<DialogAutorizarDatosProps, "establecimientos"> & { establecimientos: AutorizacionEstablecimiento[] }) {
   const [elegidos, setElegidos] = useState<number[]>(() => establecimientos.map((e) => e.establecimientoId))
   const [intentado, setIntentado] = useState(false)
@@ -110,13 +116,21 @@ function Contenido({
               onCheckedChange={(c) => alternar(e.establecimientoId, Boolean(c))}
               aria-invalid={intentado && elegidos.length === 0}
             />
-            {e.establecimiento}
+            {etiquetaDe ? etiquetaDe(e) : e.establecimiento}
           </label>
         ))}
       </MarcoOpciones>
 
+      {aviso && (
+        <Alert variant="info">
+          <InfoIcon />
+          <AlertDescription>{aviso}</AlertDescription>
+        </Alert>
+      )}
+
       <DialogFooter>
         <Button type="button" variant="outline" color="neutral" disabled={guardando} onClick={() => onOpenChange(false)}>
+          <XIcon data-icon="inline-start" />
           Ahora no
         </Button>
         <Button type="button" disabled={guardando} onClick={() => void autorizar()}>

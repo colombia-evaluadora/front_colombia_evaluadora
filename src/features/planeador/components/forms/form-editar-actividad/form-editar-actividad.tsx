@@ -417,6 +417,7 @@ export function EditarActividadForm({
             precargar={precargar}
             tipoEvaluacion={tipoEvaluacion}
             disabled={disabled}
+            actividadId={esNueva ? undefined : actividad.id}
             instrumentoErrorServidor={instrumentoErrorServidor}
             onInstrumentoChange={() => setInstrumentoErrorServidor(false)}
           />

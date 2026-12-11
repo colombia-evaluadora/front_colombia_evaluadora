@@ -3,20 +3,13 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRightIcon, InfoIcon, XIcon } from "@/components/ui/icons"
 import {
-  Popover,
   PopoverClose,
   PopoverContent,
   PopoverDescription,
   PopoverHeader,
   PopoverTitle,
-  PopoverTrigger,
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
-
-import type {
-  CambioPendiente,
-  PlanillaPendiente,
-} from "@/features/academic-management/reports/api/types"
 
 export interface DestinoPlanilla {
   grupoId: number
@@ -118,104 +111,5 @@ export function ListaAlerta<T>({
         ))}
       </div>
     </PopoverContent>
-  )
-}
-
-interface PendingChangesBannersProps {
-  planillasPendientes: PlanillaPendiente[]
-  cambiosPendientes: CambioPendiente[]
-  onIrAPlanilla: (destino: DestinoPlanilla) => void
-}
-
-export function PendingChangesBanners({
-  planillasPendientes,
-  cambiosPendientes,
-  onIrAPlanilla,
-}: PendingChangesBannersProps) {
-  if (planillasPendientes.length === 0 && cambiosPendientes.length === 0) return null
-
-  // El contador del botón naranja suma estudiantes afectados, no filas: una
-  // misma planilla puede tocar a varios.
-  const estudiantesAfectados = cambiosPendientes.reduce((t, c) => t + c.estudiantesAfectados, 0)
-  const gruposConCambios = new Set(cambiosPendientes.map((c) => c.grupoId)).size
-
-  return (
-    <div className="mb-4 flex flex-col gap-3">
-      {planillasPendientes.length > 0 && (
-        <Banner
-          color="destructive"
-          titulo="Docentes con planillas pendientes de calificar"
-          descripcion="Algunos docentes no han registrado calificaciones en sus grupos y asignaturas para este periodo."
-        >
-          <Popover>
-            <PopoverTrigger render={<Button variant="outline" color="destructive" size="sm" />}>
-              Ver planillas pendientes ({planillasPendientes.length})
-            </PopoverTrigger>
-            <ListaAlerta
-              titulo={`Planillas sin calificar (${planillasPendientes.length})`}
-              descripcion="Períodos ya terminados sin ninguna nota ni observación registrada."
-              filas={planillasPendientes.map((p) => ({
-                key: `${p.grupoId}-${p.asignaturaId}-${p.periodoId}`,
-                docente: p.docente ?? "Sin docente asignado",
-                asignatura: p.asignaturaNombre,
-                grupo: p.grupoNombre,
-                detalle:
-                  p.actividades === 0
-                    ? "sin actividades creadas"
-                    : `${p.actividades} actividades sin calificar`,
-                destino: {
-                  grupoId: p.grupoId,
-                  asignaturaId: p.asignaturaId,
-                  periodoId: p.periodoId,
-                  etiqueta: `${p.grupoNombre} / ${p.asignaturaNombre} / ${p.periodoNombre}`,
-                },
-              }))}
-              onIr={onIrAPlanilla}
-            />
-          </Popover>
-        </Banner>
-      )}
-
-      {cambiosPendientes.length > 0 && (
-        <Banner
-          color="orange"
-          titulo="Docentes con cambios pendientes de aprobación"
-          descripcion="Se han realizado cambios en las planillas de calificación después del cierre del período. Estos cambios requieren de revisión y aprobación por el administrador."
-        >
-          <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  variant="outline"
-                  color="warning"
-                  size="sm"
-                  className="border-orange-stroke text-orange hover:bg-orange/10 focus-visible:ring-orange/20"
-                />
-              }
-            >
-              Ver cambios pendientes ({estudiantesAfectados})
-            </PopoverTrigger>
-            <ListaAlerta
-              titulo={`Grupos con cambios (${gruposConCambios})`}
-              descripcion="Docentes que realizaron cambios en los grupos seleccionados."
-              filas={cambiosPendientes.map((c) => ({
-                key: `${c.grupoId}-${c.asignaturaId}-${c.periodoId}`,
-                docente: c.docente ?? "Sin docente asignado",
-                asignatura: c.asignaturaNombre,
-                grupo: c.grupoNombre,
-                detalle: `${c.estudiantesAfectados} estudiante${c.estudiantesAfectados === 1 ? "" : "s"}`,
-                destino: {
-                  grupoId: c.grupoId,
-                  asignaturaId: c.asignaturaId,
-                  periodoId: c.periodoId,
-                  etiqueta: `${c.grupoNombre} / ${c.asignaturaNombre} / ${c.periodoNombre}`,
-                },
-              }))}
-              onIr={onIrAPlanilla}
-            />
-          </Popover>
-        </Banner>
-      )}
-    </div>
   )
 }

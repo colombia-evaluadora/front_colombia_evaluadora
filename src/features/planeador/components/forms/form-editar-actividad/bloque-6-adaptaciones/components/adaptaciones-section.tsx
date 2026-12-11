@@ -64,6 +64,9 @@ import {
 import { SoloEdicion } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/solo-edicion"
 import { CampoNombrePlantilla } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/campo-nombre-plantilla"
 import { useAdaptacionItem } from "@/features/planeador/components/forms/form-editar-actividad/bloque-6-adaptaciones/hooks/use-adaptacion-item"
+import { CamposAdaptacionCuestionario } from "@/features/planeador/components/forms/form-editar-actividad/bloque-6-adaptaciones/components/campos-adaptacion-cuestionario"
+import { adaptacionCuestionarioVacia, type VentanaActividad } from "@/features/planeador/lib/adaptacion-cuestionario"
+import { NOMBRE_INSTRUMENTO_CUESTIONARIO, totalPuntaje } from "@/features/planeador/lib/cuestionario-validaciones"
 import {
   ADAPTACION_ARCHIVO_ACCEPT,
   adaptacionDesdeSugerencia,
@@ -77,6 +80,13 @@ const OPCIONES_INSTRUMENTO_MODIFICADO = [
   { valor: "enlace", etiqueta: "Enlace" },
   { valor: "biblioteca", etiqueta: "Biblioteca" },
 ]
+
+/** Con el instrumento Cuestionario en línea, la adaptación por estudiante es la del cuestionario. */
+interface ContextoCuestionario {
+  duracionBase: number | null | undefined
+  totalGeneral: number
+  ventana: VentanaActividad
+}
 
 export function AdaptacionesSection({
   form,
@@ -106,6 +116,22 @@ export function AdaptacionesSection({
   )
   // Adaptaciones ya guardadas ligadas a un ajuste del PIAR: ocultan su sugerencia y dan el aviso BL6.5.
   const { data: vinculos } = usePiarVinculosQuery(actividadId)
+  const esEvaluativa = useSelector(form.store, (state) => state.values.esEvaluativa)
+  const instrumento = useSelector(form.store, (state) => state.values.instrumento)
+  const fechaInicio = useSelector(form.store, (state) => state.values.fechaInicio)
+  const fechaCierre = useSelector(form.store, (state) => state.values.fechaCierre)
+  const cuestionarioDefinicion = useSelector(form.store, (state) => state.values.cuestionario)
+  const contextoCuestionario = useMemo<ContextoCuestionario | undefined>(
+    () =>
+      esEvaluativa && instrumento === NOMBRE_INSTRUMENTO_CUESTIONARIO
+        ? {
+            duracionBase: cuestionarioDefinicion?.duracionMin,
+            totalGeneral: totalPuntaje(cuestionarioDefinicion?.preguntas ?? []),
+            ventana: { inicio: fechaInicio?.slice(0, 10) ?? "", fin: fechaCierre?.slice(0, 10) ?? "" },
+          }
+        : undefined,
+    [esEvaluativa, instrumento, cuestionarioDefinicion, fechaInicio, fechaCierre],
+  )
   const nombreDe = useCallback(
     (matriculaId: number) => matriculas.find((m) => m.id === matriculaId)?.nombre ?? "el estudiante",
     [matriculas],
@@ -194,6 +220,7 @@ export function AdaptacionesSection({
                       actividadId={actividadId}
                       grupoId={grupoId ?? 0}
                       submissionAttempts={submissionAttempts}
+                      cuestionario={contextoCuestionario}
                       onChange={(next) => {
                         const list = adaptaciones.slice()
                         list[aIndex] = next
@@ -321,9 +348,11 @@ function AdaptacionItem({
   actividadId,
   grupoId,
   submissionAttempts,
+  cuestionario,
   onChange,
   onRemove,
 }: {
+  cuestionario: ContextoCuestionario | undefined
   index: number
   adaptacion: Adaptacion
   matriculas: MatriculaGrupo[]
@@ -351,6 +380,7 @@ function AdaptacionItem({
   } = useAdaptacionItem(index, adaptacion, matriculas, submissionAttempts)
   const rotulos = useRotulos()
   const { data: tipoOptions } = useTipoAdaptacionCatalogQuery()
+  const borradorCuestionario = useMemo(() => adaptacion.cuestionario ?? adaptacionCuestionarioVacia(), [adaptacion.cuestionario])
 
   return (
     <li id={adaptacion.pk !== undefined ? `adaptacion-pk-${adaptacion.pk}` : undefined} className="rounded-md border bg-card p-4">
@@ -385,6 +415,15 @@ function AdaptacionItem({
           <AlertDescription>
             <strong className="font-semibold">No se puede eliminar la adaptación. </strong>
             {mensajeRegistro}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {cuestionario && adaptacion.cuestionarioDivergente && (
+        <Alert variant="warning" className="mt-3">
+          <AlertDescription>
+            Los estudiantes de esta adaptación tenían adaptaciones del cuestionario distintas. Se muestra la del primero;
+            si la modifica, se aplicará a todos.
           </AlertDescription>
         </Alert>
       )}
@@ -451,6 +490,7 @@ function AdaptacionItem({
         <CharacterCounter value={adaptacion.descripcion} max={500} />
       </Field>
 
+      {!cuestionario && (
       <Field variant="outlined">
         <FieldLabel>¿Instrumento modificado? *</FieldLabel>
         <Select
@@ -483,8 +523,9 @@ function AdaptacionItem({
           </SelectContent>
         </Select>
       </Field>
+      )}
 
-      {(adaptacion.versionModificada === "archivo" || adaptacion.versionModificada === "enlace") && (
+      {!cuestionario && (adaptacion.versionModificada === "archivo" || adaptacion.versionModificada === "enlace") && (
         <CampoNombrePlantilla
           value={adaptacion.nombrePlantilla}
           invalid={nombrePlantillaInvalida}
@@ -495,7 +536,25 @@ function AdaptacionItem({
       )}
       </div>
 
-      {adaptacion.versionModificada === "archivo" && (
+      {cuestionario &&
+        (actividadId > 0 ? (
+          <CamposAdaptacionCuestionario
+            indice={index}
+            borrador={borradorCuestionario}
+            disabled={disabled}
+            duracionBase={cuestionario.duracionBase}
+            totalGeneral={cuestionario.totalGeneral}
+            ventana={cuestionario.ventana}
+            intentoGuardar={submissionAttempts > 0}
+            onChange={(siguiente) => onChange({ ...adaptacion, cuestionario: siguiente })}
+          />
+        ) : (
+          <p className="text-muted-foreground mt-4 text-sm">
+            Guarde la actividad y su cuestionario para adaptarlo por estudiante.
+          </p>
+        ))}
+
+      {!cuestionario && adaptacion.versionModificada === "archivo" && (
         <>
           {/* `CampoArchivo` ya es un campo con etiqueta flotante: aquí solo se agrupa la lista y el error. */}
           <Field className="mt-4" data-invalid={Boolean(errorArchivo)}>
@@ -575,7 +634,7 @@ function AdaptacionItem({
         </>
       )}
 
-      {adaptacion.versionModificada === "enlace" && (
+      {!cuestionario && adaptacion.versionModificada === "enlace" && (
         <>
           <Field variant="outlined" className="mt-4" data-invalid={enlaceInvalido}>
             <FieldLabel>Enlace de la plantilla</FieldLabel>
@@ -601,7 +660,7 @@ function AdaptacionItem({
         </>
       )}
 
-      {adaptacion.versionModificada === "biblioteca" && (
+      {!cuestionario && adaptacion.versionModificada === "biblioteca" && (
         <Field variant="outlined" className="mt-4">
           <FieldLabel>Seleccionar desde biblioteca institucional</FieldLabel>
           <AdaptacionBibliotecaField

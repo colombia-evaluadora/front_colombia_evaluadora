@@ -806,7 +806,7 @@ function AccesosDialog({ espacioId, onClose }: { espacioId: number; onClose: () 
         <DialogHeader>
           <DialogTitle>Revisar accesos externos</DialogTitle>
           <DialogDescription>
-            Control Escolar no cambia permisos en el proveedor: ábralo, compruebe quién conserva el acceso y márquelo
+            Colombia Evaluadora no cambia permisos en el proveedor: ábralo, compruebe quién conserva el acceso y márquelo
             revisado.
           </DialogDescription>
         </DialogHeader>

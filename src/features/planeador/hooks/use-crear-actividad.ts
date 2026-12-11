@@ -12,6 +12,7 @@ import type { Actividad } from "@/features/planeador/api/types/actividad"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import type { ResultadoGuardadoActividad } from "@/features/planeador/components/forms/form-editar-actividad"
 import { useGuardarActividad, useResolverRotulosGuardado } from "@/features/planeador/hooks/use-guardar-actividad"
+import { cuestionarioPorGuardar, useGuardarCuestionarioActividad } from "@/features/planeador/hooks/use-guardar-cuestionario-actividad"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { falloRecursosOmitidos, mensajeCreada, mensajeCreadaConFallos } from "@/features/planeador/lib/actividad-guardado"
 import { buildCrearActividadSaga } from "@/features/planeador/offline/build-sagas"
@@ -72,6 +73,7 @@ export function useCrearActividad(formId: string): UseCrearActividadResult {
   const esperandoPreseleccion = Boolean(unidadId) && isPendingUnidades
 
   const resolverRotulos = useResolverRotulosGuardado()
+  const guardarCuestionario = useGuardarCuestionarioActividad()
   const escritura = useOfflineWritable("Necesitas conexión para guardar en este equipo.")
 
   // Saga offline con `Idempotency-Key` por paso; sin red lo pendiente queda en la outbox.
@@ -79,14 +81,17 @@ export function useCrearActividad(formId: string): UseCrearActividadResult {
   async function handleSubmit(values: Actividad) {
     if (guardando) return
     setGuardando(true)
+    // `.finally` y no `try/finally`: React Compiler no optimiza un try sin catch.
+    return guardar(values).finally(() => setGuardando(false))
+  }
+
+  async function guardar(values: Actividad) {
     let run: Awaited<ReturnType<typeof runSaga>>
     try {
       run = await runSaga(await buildCrearActividadSaga(values), { continueOnError: true })
     } catch (error) {
-      setGuardando(false)
       return avisarErrorGuardado(mensajeErrorSaga(error))
     }
-    setGuardando(false)
 
     if (run.queued && run.queuedFrom === 0) {
       queueNotice(SAGA_QUEUED_MESSAGE)
@@ -110,6 +115,10 @@ export function useCrearActividad(formId: string): UseCrearActividadResult {
     const fallos = fallosDeSaga(run.outcomes, rotulos)
     const recursosOmitidos = recursosOmitidosDe(run.outcomes)
     if (recursosOmitidos.length > 0) fallos.push(falloRecursosOmitidos(recursosOmitidos))
+    if (cuestionarioPorGuardar(values, undefined)) {
+      const motivo = await guardarCuestionario(id, values)
+      if (motivo) fallos.push(`el cuestionario en línea (${motivo})`)
+    }
 
     // `queueNotice`: `navigate` desmonta este `NoticeProvider`.
     if (fallos.length > 0) {

@@ -8,6 +8,7 @@ import { toPositiveDigitsInput } from "@/lib/text-input"
 import { errorDeUrlHttps, URL_HTTPS_MAX } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/url-https"
 import { deConArticulo } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/rotulos-texto"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
+import { esActividadConCuestionario } from "@/features/planeador/lib/adaptacion-cuestionario"
 import type { FormActividad } from "@/features/planeador/components/forms/form-editar-actividad/comun/types"
 import { EsqueletoCampos } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/esqueleto-campos"
 import { SelectorMultiple } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/selector-multiple"
@@ -52,6 +53,7 @@ export function ProgramacionSection({
     semanaMin,
     semanaMax,
     espacioElegido,
+    herramientasOpcionales,
     duracionMax,
     espacioBloqueado,
   } = useProgramacionForm(form, disabled)
@@ -324,14 +326,16 @@ export function ProgramacionSection({
           <form.Field
             name="herramientasEspacio"
             validators={{
-              onChange: ({ value }) => ((value ?? []).length > 0 ? undefined : "Este campo es obligatorio."),
+              onChangeListenTo: ["instrumento", "esEvaluativa"],
+              onChange: ({ value, fieldApi }) =>
+                (value ?? []).length > 0 || esActividadConCuestionario(fieldApi.form.state.values) ? undefined : "Este campo es obligatorio.",
             }}
           >
             {(field) => {
               const isInvalid = (field.state.meta.isTouched || submissionAttempts > 0) && !field.state.meta.isValid
               return (
                 <Field variant="outlined" data-invalid={isInvalid}>
-                  <FieldLabel htmlFor={field.name}>Herramientas del espacio *</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>Herramientas del espacio{herramientasOpcionales ? "" : " *"}</FieldLabel>
                   <SelectorMultiple
                     id={field.name}
                     etiqueta="Herramientas del espacio"

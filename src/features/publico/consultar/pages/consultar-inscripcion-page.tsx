@@ -58,12 +58,6 @@ export function ConsultarInscripcionPage() {
         inicial={inscripcion}
         credenciales={credenciales}
         onEstadoChange={setEstado}
-        onNuevaConsulta={() => {
-          setInscripcion(null)
-          setEstado(null)
-          setCredenciales(null)
-          window.scrollTo({ top: 0, behavior: "smooth" })
-        }}
       />
     </PublicBand>
   )

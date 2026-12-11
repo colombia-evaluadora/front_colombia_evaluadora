@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { ClipboardCheckIcon, ListChecksIcon, PencilIcon } from "@/components/ui/icons"
+import { ClipboardCheckIcon, FileDownloadOutlinedIcon, ListChecksIcon, PencilIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 import {
@@ -35,6 +35,26 @@ import {
 
 type FiltroEstado = "" | EstadoPostulacion
 const ESTADOS = Object.keys(ESTADO_POSTULACION_LABEL) as EstadoPostulacion[]
+
+/** «20/05 18:00» en hora de Bogotá. */
+const fechaHoraCorta = (iso: string) =>
+  new Date(iso).toLocaleString("es-CO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Bogota" }).replace(",", "")
+
+/**
+ * Descarga de la lista publicada (M.4.POS.7b): CSV solo con datos públicos (candidato, tipo, presentada). No lleva
+ * soportes reservados ni propuesta (Regla 13).
+ */
+function descargarLista(eleccion: string, filas: Postulacion[]) {
+  const celda = (v: string) => `"${v.replaceAll('"', '""')}"`
+  const lineas = [["Candidato", "Tipo", "Estado", "Presentada"], ...filas.map((p) => [p.nombre, tipo(p), ESTADO_POSTULACION_LABEL[p.estado], textoPresentada(p)])]
+  const csv = "\uFEFF" + lineas.map((l) => l.map(celda).join(";")).join("\r\n")
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
+  const a = document.createElement("a")
+  a.href = url
+  a.download = `lista-definitiva-${eleccion.toLocaleLowerCase("es").replace(/[^a-z0-9áéíóúñü]+/g, "-")}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 const tipo = (p: Postulacion) => (p.propuestoPor ? "Por tercero" : "Autopostulación")
 
@@ -133,7 +153,10 @@ function Contenido({ proceso, e, revisor, admin }: { proceso: Proceso; e: Elecci
   const [subsanar, setSubsanar] = useState<Postulacion | null>(null)
   const [publicar, setPublicar] = useState(false)
 
-  const postulaciones = q.data ?? []
+  const todas = q.data ?? []
+  // M.4.POS.7b: publicada la lista, la pantalla pasa a «Lista definitiva» y muestra solo las habilitadas.
+  const publicada = Boolean(e.listaPublicadaEn)
+  const postulaciones = publicada ? todas.filter((p) => p.estado === "HABILITADA") : todas
   // Regla 7: la postulación propia del revisor (la de «Mis procesos» en esta elección) queda bloqueada.
   const propia = mios.data?.find((m) => m.eleccion === e.id)?.postulacion ?? null
   const enRevision = revisor && e.etapa === "POSTULACIONES" && e.condicion === "NORMAL"
@@ -190,16 +213,21 @@ function Contenido({ proceso, e, revisor, admin }: { proceso: Proceso; e: Elecci
   return (
     <section aria-label="Postulaciones" className="flex flex-col gap-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-lg font-semibold">Postulaciones · {e.nombre}</h3>
-        {e.listaPublicadaEn && (
+        <h3 className="text-lg font-semibold">{publicada ? "Lista definitiva" : "Postulaciones"} · {e.nombre}</h3>
+        {publicada && (
           <Badge variant="soft" color="success">
-            Lista definitiva publicada {new Date(e.listaPublicadaEn).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" })} · versión {proceso.version}
+            Publicada {fechaHoraCorta(e.listaPublicadaEn!)} · versión {proceso.version}
           </Badge>
+        )}
+        {publicada && (
+          <Button className="ml-auto" variant="outline" color="neutral" disabled={!postulaciones.length} onClick={() => descargarLista(e.nombre, postulaciones)}>
+            <FileDownloadOutlinedIcon data-icon="inline-start" />Descargar
+          </Button>
         )}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-2">
-          <SearchQueryBar
+          {!publicada && <SearchQueryBar
             id="postulaciones-q"
             label="Buscar por candidato"
             placeholder="Buscar"
@@ -225,7 +253,7 @@ function Contenido({ proceso, e, revisor, admin }: { proceso: Proceso; e: Elecci
                 />
               </Field>
             </div>
-          </SearchQueryBar>
+          </SearchQueryBar>}
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <DataTableViewOptions table={table} />
@@ -242,7 +270,7 @@ function Contenido({ proceso, e, revisor, admin }: { proceso: Proceso; e: Elecci
         isError={q.isError}
         onRetry={() => void q.refetch()}
         isRowMuted={(r) => ["RETIRADA", "NO_HABILITADA"].includes((r.original as Postulacion).estado)}
-        emptyMessage={postulaciones.length ? "Ninguna postulación coincide con los filtros." : "Aún no hay postulaciones."}
+        emptyMessage={postulaciones.length ? "Ninguna postulación coincide con los filtros." : publicada ? "La lista no tiene candidaturas habilitadas." : "Aún no hay postulaciones."}
       />
       <p className="text-sm text-muted-foreground">{filas.length} {filas.length === 1 ? "postulación" : "postulaciones"}</p>
       <Pagination
@@ -279,7 +307,7 @@ function Contenido({ proceso, e, revisor, admin }: { proceso: Proceso; e: Elecci
           onHecho={hecho}
         />
       )}
-      {publicar && <DialogoListaDefinitiva e={e} postulaciones={postulaciones} onCerrar={() => setPublicar(false)} onHecho={hecho} />}
+      {publicar && <DialogoListaDefinitiva e={e} version={proceso.version} postulaciones={postulaciones} onCerrar={() => setPublicar(false)} onHecho={hecho} />}
     </section>
   )
 }

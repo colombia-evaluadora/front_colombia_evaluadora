@@ -81,7 +81,6 @@ export function useRatingSymbolsQuery() {
 // `maxRecoveryGrade` no son catálogos: quedan vacías.
 export const CATEGORY_BY_FIELD = {
   gradingFormat: "FORMATO_CALIFICACION",
-  periodCalculationElements: "ELEMENTO_CALCULO_DEF",
   subjectGradeCriteria: "TIPO_CALCULO",
   finalGradeCriteria: "CRITERIO_FINAL_PERACA",
   areaGradeCriteria: "CRITERIO_AREA",

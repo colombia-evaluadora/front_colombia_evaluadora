@@ -42,6 +42,10 @@ export const ENLACE_POR_TIPO: Record<string, string> = {
   ROL_POR_VENCER: "Abrir Roles y permisos",
   ROL_VENCIDO: "Abrir Roles y permisos",
   MATRICULA_INASISTENCIA: "Abrir Retirar",
+  CUESTIONARIO_DISPONIBLE: "Abrir el cuestionario",
+  CUESTIONARIO_RESULTADO_PUBLICADO: "Abrir Registro de resultados",
+  CUESTIONARIO_APROBADOS: "Abrir Registro de resultados",
+  CUESTIONARIO_RECHAZADOS: "Abrir Registro de resultados",
 }
 
 /**
@@ -62,6 +66,12 @@ export const TIPO_MATRICULA_INASISTENCIA = "MATRICULA_INASISTENCIA"
 export const ETIQUETA_POR_TIPO: Record<string, string> = {
   [TIPO_AUTORIZACION_PENDIENTE]: "Autorización pendiente",
   [TIPO_MATRICULA_INASISTENCIA]: "Aviso del sistema",
+  INFORME_DESACTUALIZADO: "Informe desactualizado",
+  CIERRE_ACADEMICO: "Cierre académico",
+  CUESTIONARIO_DISPONIBLE: "Cuestionario en línea",
+  CUESTIONARIO_RESULTADO_PUBLICADO: "Cuestionario en línea",
+  CUESTIONARIO_APROBADOS: "Cuestionario en línea",
+  CUESTIONARIO_RECHAZADOS: "Cuestionario en línea",
 }
 
 /** Tipos cuyo cuerpo es el enlace (se pinta como tal en lugar de la bajada normal). */

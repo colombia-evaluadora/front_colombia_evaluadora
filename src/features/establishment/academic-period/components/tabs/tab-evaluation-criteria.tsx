@@ -47,8 +47,6 @@ import { DecimalField } from "@/features/establishment/academic-period/component
 const EMPTY: EvaluationCriteriaValues = {
   gradingFormat: "",
   gradingScale: "",
-  periodCalculationElements: "",
-  subjectGradeCriteria: "",
   finalGradeCriteria: "",
   areaGradeCriteria: "",
   studentWithoutGradesPerformance: "",
@@ -465,17 +463,6 @@ const EvaluationCriteriaForm = forwardRef<EvaluationCriteriaHandle, EvaluationCr
 
             <FormSection title="Cálculo de notas">
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                {catalogSelect(
-                  "periodCalculationElements",
-                  "Elementos para calcular la nota de la asignatura",
-                  options?.periodCalculationElements ?? [],
-                  "Con los rótulos del referente curricular.",
-                )}
-                {catalogSelect(
-                  "subjectGradeCriteria",
-                  "Criterio para calcular la nota de la asignatura",
-                  options?.subjectGradeCriteria ?? [],
-                )}
                 {catalogSelect(
                   "areaGradeCriteria",
                   "Criterio para calcular la nota del área",
