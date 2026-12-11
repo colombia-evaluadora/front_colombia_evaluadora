@@ -11,7 +11,8 @@ import type { Grade } from "@/features/establishment/academic-period/api/types/g
 import { DeleteGradeDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-delete-grade"
 
 interface GradeColumnsOptions {
-  onOpen: (grade: Grade) => void
+  onView: (grade: Grade) => void
+  onEdit: (grade: Grade) => void
   // Período Cerrado o "Ver": el grado se abre para consultar, sin eliminar.
   readOnly?: boolean
 }
@@ -22,7 +23,11 @@ const centered = (value: number | undefined) => (
 
 // Listado de grados (Sección 5.3): Grupos y Cupo total los calcula el sistema
 // con los grupos del grado.
-export function createGradeColumns({ onOpen, readOnly = false }: GradeColumnsOptions): ColumnDef<Grade>[] {
+export function createGradeColumns({
+  onView,
+  onEdit,
+  readOnly = false,
+}: GradeColumnsOptions): ColumnDef<Grade>[] {
   return [
     {
       id: "teachingLevelName",
@@ -78,31 +83,32 @@ export function createGradeColumns({ onOpen, readOnly = false }: GradeColumnsOpt
         <div className="flex items-center justify-end gap-1">
           <Tooltip>
             <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  color="neutral"
-                  size="icon-sm"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onOpen(row.original)
-                  }}
-                />
-              }
+              render={<Button variant="ghost" color="neutral" size="icon-sm" onClick={() => onView(row.original)} />}
             >
-              <span className="sr-only">
-                {readOnly ? "Ver" : "Modificar"} {row.original.nombre}
-              </span>
-              {readOnly ? <EyeIcon /> : <PencilIcon />}
+              <span className="sr-only">Ver detalle de {row.original.nombre}</span>
+              <EyeIcon />
             </TooltipTrigger>
-            <TooltipContent>{readOnly ? "Ver" : "Modificar"}</TooltipContent>
+            <TooltipContent>Ver detalle</TooltipContent>
           </Tooltip>
-          {!readOnly && <DeleteGradeDialog grade={row.original} />}
+          {!readOnly && (
+            <>
+              <Tooltip>
+                <TooltipTrigger
+                  render={<Button variant="ghost" color="neutral" size="icon-sm" onClick={() => onEdit(row.original)} />}
+                >
+                  <span className="sr-only">Modificar {row.original.nombre}</span>
+                  <PencilIcon />
+                </TooltipTrigger>
+                <TooltipContent>Modificar</TooltipContent>
+              </Tooltip>
+              <DeleteGradeDialog grade={row.original} />
+            </>
+          )}
         </div>
       ),
       enableSorting: false,
       enableHiding: false,
-      size: 96,
+      size: readOnly ? 48 : 144,
     },
   ]
 }

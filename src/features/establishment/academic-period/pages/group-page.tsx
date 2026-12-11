@@ -11,7 +11,9 @@ import { useGradeGroupsQuery } from "@/features/establishment/academic-period/ap
 import { useAcademicPeriodQuery } from "@/features/establishment/academic-period/api/query/use-academic-period"
 import { GroupScreen } from "@/features/establishment/academic-period/components/tabs/group-screen"
 import {
+  isViewOnlySearch,
   PeriodReadOnlyProvider,
+  VER_PERIODO,
   resolvePeriodReadOnlyReason,
 } from "@/features/establishment/academic-period/utils/period-read-only"
 import { usePeriodSavePermissionQuery } from "@/features/establishment/academic-period/api/query/use-period-save-permission"
@@ -37,7 +39,7 @@ function GroupPageContent() {
   const numericGradeId = Number(gradeId)
   const numericGroupId = groupId != null ? Number(groupId) : null
   const { ver } = useSearch({ strict: false }) as { ver?: number }
-  const viewOnly = ver === 1
+  const viewOnly = isViewOnlySearch(ver)
   const validIds =
     Number.isFinite(academicPeriodId) &&
     Number.isFinite(numericGradeId) &&
@@ -61,10 +63,10 @@ function GroupPageContent() {
   const { data: period } = useAcademicPeriodQuery(validIds ? academicPeriodId : undefined)
   const { data: savePermission } = usePeriodSavePermissionQuery(validIds ? academicPeriodId : undefined)
 
-  const search = viewOnly ? { ver: 1 } : {}
+  const search = viewOnly ? { ver } : {}
   const backToGrades = () =>
     navigate({
-      to: viewOnly
+      to: ver === VER_PERIODO
         ? paths.app.periodosAcademicosVer.getHref(academicPeriodId)
         : paths.app.periodosAcademicosEditar.getHref(academicPeriodId),
       search: { tab: "grados" },
