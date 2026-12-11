@@ -7,6 +7,11 @@ const DE_CABECERA: Record<string, (f: FiltrosInicio) => Search> = {
   "/app/establecimiento-educativo/funcionarios": (f) => ({ establecimiento: f.establecimiento, sede: f.sede }),
   "/app/administracion/conservacion-datos": (f) => ({ establecimiento: f.establecimiento }),
   "/app/cobertura/matricula": (f) => ({ establecimiento: f.establecimiento }),
+  // Reservas e inscripciones guardan sus ids como texto en la URL.
+  "/app/cobertura/inscritos": (f) => ({
+    sede: f.sede == null ? null : String(f.sede),
+    jornada: f.jornada == null ? null : String(f.jornada),
+  }),
   "/app/asistencia": (f) => ({ sede: f.sede, grupo: f.gradoGrupo }),
 }
 

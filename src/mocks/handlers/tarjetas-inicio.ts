@@ -22,7 +22,9 @@ function vistaOrigen(t: TarjetaConfig) {
 /** Como `fn_tarjeta_inicio_motivo`: lo que aún no se puede calcular. */
 function noPublicable(t: TarjetaRecord) {
   if (t.origen === "BASE") return null
-  if (t.queMide === "CONTEO") return "El conteo de un listado aún no se puede calcular."
+  const sinConteo = ["INFORMES_COBERTURA", "INFORMES_CONSOLIDADOS", "SEGUIMIENTO_ENSENANZA", "ESPACIOS_ACADEMICOS"]
+  if (t.queMide === "CONTEO" && sinConteo.includes(t.listado ?? "")) return "El conteo de este listado aún no se puede calcular."
+  if (t.queMide === "CONTEO" && t.barras === "APILADAS") return "El conteo de un listado aún no se puede mostrar en barras apiladas."
   return t.mostrarVariacion ? "La variación de una tarjeta propia aún no se puede calcular." : null
 }
 
