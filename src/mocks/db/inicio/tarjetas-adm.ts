@@ -4,7 +4,7 @@
  * períodos de deserción) llevan valores verosímiles.
  */
 import type { ContextoRow, TarjetaRow } from "@/features/inicio/api/rows"
-import { barras, cant, ficha, linea, nivel, pct, SEMANAS, tarjeta, verDesglose } from "@/mocks/db/inicio/helpers"
+import { barras, cant, ficha, linea, nivel, pct, SEMANAS, tarjeta, verDesglose, verVista } from "@/mocks/db/inicio/helpers"
 import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
 
 /** Los 11 indicadores del establecimiento (patrón 1), con su engranaje: el ADM edita los umbrales. */
@@ -301,7 +301,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     titulo: "Convivencia en el tiempo",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Situaciones de convivencia registradas por semana.", "Más alto es peor.", "Conteo de situaciones por semana."),
-    ver: { ruta: "/app/gestion-estudiantil/convivencia", destino: "Convivencia", filtros: null },
+    ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia › Convivencia en el tiempo", { tab: "tiempo" }),
     ampliar: true,
     cifras: [cant(21, "situaciones de convivencia en la semana 6")],
     // Gestión Estudiantil 3.7: barras por semana, apiladas por Tipo I, II y III.

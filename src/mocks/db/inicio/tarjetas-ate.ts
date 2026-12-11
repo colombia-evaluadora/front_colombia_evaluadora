@@ -375,7 +375,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     titulo: "Convivencia en el tiempo",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Situaciones de convivencia registradas por semana.", "Más alto es peor.", "Conteo de situaciones por semana."),
-    ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia"),
+    ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia › Convivencia en el tiempo", { tab: "tiempo" }),
     ampliar: true,
     cifras: [cant(21, "situaciones de convivencia en la semana 6")],
     grafica: barras(SEMANAS, ["Tipo I", "Tipo II", "Tipo III"], [
