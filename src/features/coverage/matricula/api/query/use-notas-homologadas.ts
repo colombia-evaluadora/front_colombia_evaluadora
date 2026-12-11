@@ -44,7 +44,7 @@ export interface RawOrigenNota {
   nota: number
   valoracion: string
   porcentaje_cursado: number | null
-  actividades: { nombre: string; fecha: string; nota: number }[]
+  actividades: { nombre: string; fecha: string; nota: number; peso?: number | null }[]
 }
 
 export const toSnapshot = (raw: RawSnapshot): SnapshotHomologacion => ({
@@ -72,14 +72,18 @@ export const toSnapshot = (raw: RawSnapshot): SnapshotHomologacion => ({
   })),
 })
 
-const toOrigen = (raw: RawOrigenNota): OrigenNota => ({
+export const toOrigen = (raw: RawOrigenNota): OrigenNota => ({
   grupoOrigen: raw.grupo_origen,
   responsableEnsenanza: raw.responsable_ensenanza,
   snapshot: raw.snapshot,
   nota: Number(raw.nota),
   valoracion: raw.valoracion,
   porcentajeCursado: raw.porcentaje_cursado == null ? null : Number(raw.porcentaje_cursado),
-  actividades: (raw.actividades ?? []).map((a) => ({ ...a, nota: Number(a.nota) })),
+  actividades: (raw.actividades ?? []).map((a) => ({
+    ...a,
+    nota: Number(a.nota),
+    peso: a.peso == null ? null : Number(a.peso),
+  })),
 })
 
 export async function fetchNotasHomologadas(matriculaId: string) {

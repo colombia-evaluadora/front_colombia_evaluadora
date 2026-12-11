@@ -35,7 +35,7 @@ import {
   XIcon,
 } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
-import { useUser } from "@/lib/auth"
+import { useSoloSusGrupos } from "@/features/academic-management/reports/hooks/use-solo-sus-grupos"
 import { gestionAcademicaInformesRoute } from "@/router"
 
 import { useGuardarInformeMutation } from "@/features/academic-management/reports/api/mutations/use-guardar-informe"
@@ -43,10 +43,6 @@ import {
   useEliminarObservacionMutation,
   useGuardarObservacionMutation,
 } from "@/features/academic-management/reports/api/mutations/use-observacion"
-import {
-  useCambiosPendientesQuery,
-  usePlanillasPendientesQuery,
-} from "@/features/academic-management/reports/api/query/use-alertas-query"
 import { useGruposPeriodoQuery } from "@/features/academic-management/reports/api/query/use-grupos-periodo-query"
 import { useHistorialQuery } from "@/features/academic-management/reports/api/query/use-historial-query"
 import { useInformeGrupoQuery } from "@/features/academic-management/reports/api/query/use-informe-grupo-query"
@@ -62,6 +58,8 @@ import {
   columnasDeFilas,
   etiquetaPeriodo,
 } from "@/features/academic-management/reports/utils/agrupar-filas"
+import { celdaConsolidable } from "@/features/academic-management/reports/utils/celda-consolidable"
+import { guardarGruposAbiertos, leerGruposAbiertosGuardados } from "@/features/academic-management/reports/utils/grupos-abiertos"
 import {
   marcaKey,
   resolverObjetivos,
@@ -84,10 +82,12 @@ import { ObservacionesTable } from "@/features/academic-management/reports/compo
 import { ObservacionSheet } from "@/features/academic-management/reports/components/sheets/observacion-sheet"
 import { useStudyPlanSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 import { InformeDesactualizadoAviso } from "@/features/academic-management/reports/components/informe-desactualizado-aviso"
-import {
-  PendingChangesBanners,
-  type DestinoPlanilla,
-} from "@/features/academic-management/reports/components/pending-changes-banners"
+import type { DestinoPlanilla } from "@/features/academic-management/reports/components/pending-changes-banners"
+import { DialogHomologadaOrigen, type HomologadaSeleccionada } from "@/features/academic-management/reports/components/dialogs/dialog-homologada-origen"
+import { AvisosInforme } from "@/features/academic-management/reports/components/avisos/avisos-informe"
+import { DialogGuardarDefinitivas } from "@/features/academic-management/reports/components/dialogs/dialog-guardar-definitivas"
+import { useAccionesDefinitivas } from "@/features/academic-management/reports/hooks/use-acciones-definitivas"
+import { PeriodosEstadoBarra } from "@/features/academic-management/reports/components/periodos-estado-barra"
 import { PeriodoFilter } from "@/features/academic-management/reports/components/periodo-filter"
 import { SolicitudesAprobacionAviso } from "@/features/planeador/components/aprobaciones/solicitudes-aprobacion-aviso"
 import { getErrorMessage } from "@/lib/api-client"
@@ -100,46 +100,10 @@ import { TTL_OFFLINE } from "@/lib/offline/query-meta"
 import { isOfflineWithoutData } from "@/lib/offline/query-status"
 import { useConnectivity } from "@/lib/offline/use-connectivity"
 
-const ROLES_SOLO_SUS_GRUPOS = ["CEVAL-DOCENTE", "CEVAL-DIRECTOR_GRUPO"]
-
 const MAX_GRUPOS_ABIERTOS = 8
 
 const PANEL_CLASS =
   "rounded-lg border border-border bg-background p-4"
-
-interface GruposAbiertosState {
-  grupos: number[]
-  tab?: number
-}
-
-function gruposAbiertosStorageKey(filtros: FiltrosInforme): string | null {
-  if (filtros.sedeId == null || filtros.anio == null || filtros.jornadaId == null) return null
-  return `informes-grupos-abiertos:${filtros.sedeId}:${filtros.anio}:${filtros.jornadaId}`
-}
-
-function leerGruposAbiertosGuardados(filtros: FiltrosInforme): GruposAbiertosState | null {
-  const key = gruposAbiertosStorageKey(filtros)
-  if (!key) return null
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed.grupos)) return null
-    return parsed
-  } catch {
-    return null
-  }
-}
-
-function guardarGruposAbiertos(filtros: FiltrosInforme, estado: GruposAbiertosState): void {
-  const key = gruposAbiertosStorageKey(filtros)
-  if (!key) return
-  try {
-    localStorage.setItem(key, JSON.stringify(estado))
-  } catch {
-    // localStorage no disponible (modo privado, cuota, etc.): se ignora.
-  }
-}
 
 function coincide(fila: FilaInforme, busqueda: string): boolean {
   const texto = busqueda.trim().toLowerCase()
@@ -167,20 +131,8 @@ interface GrupoTabContentProps {
   mostrarMarcas: boolean
   marcas: MarcasPeriodo
   onToggleMarca: (matriculaId: number, periodoId: number) => void
-}
-
-/** Celda consolidable: pendiente, sin error de configuración y de período abierto. */
-function celdaConsolidable(
-  fila: FilaInforme,
-  asignatura: FilaInforme["asignaturas"][number],
-  periodosCerrados: number[],
-): boolean {
-  return (
-    fila.modoPeriodo === "real" &&
-    !periodosCerrados.includes(fila.periodoId) &&
-    !asignatura.errorConfiguracion &&
-    (asignatura.estado === "proyectada" || asignatura.estado === "cambio_propuesto")
-  )
+  /** Abre el modal de guardar definitivas del período (lo conecta la fase 3). */
+  onGuardarDefinitivas: (grupoId: number, periodoId: number, etiqueta: string) => void
 }
 
 /** Cualitativo = todas las filas del grupo; se calcula sin el filtro del buscador. */
@@ -205,8 +157,14 @@ function GrupoTabContent({
   mostrarMarcas,
   marcas,
   onToggleMarca,
+  onGuardarDefinitivas,
 }: GrupoTabContentProps) {
   const soloEnLinea = useOnlineOnly()
+  const [homologada, setHomologada] = React.useState<HomologadaSeleccionada | null>(null)
+  const guardarDefinitivasDelGrupo = React.useCallback(
+    (periodoId: number, etiqueta: string) => onGuardarDefinitivas(grupoId, periodoId, etiqueta),
+    [onGuardarDefinitivas, grupoId],
+  )
   const informe = useInformeGrupoQuery(periodos.length > 0 ? { grupoId, periodos } : null)
   // Columna "Actualizado": aparte del listado, que reutilizan reporte y boletines.
   const ultimaActualizacion = useUltimaActualizacionQuery(
@@ -274,6 +232,10 @@ function GrupoTabContent({
         )}
       </div>
 
+      {!esCualitativo && (
+        <PeriodosEstadoBarra filas={informe.data ?? []} onGuardarDefinitivas={guardarDefinitivasDelGrupo} />
+      )}
+
       <DatosDelBadge updatedAt={informe.dataUpdatedAt} ttl={TTL_OFFLINE.grupo} className="mt-2" />
       {informeSinDatosOffline && <OfflineEmptyState kind="sinDatosGuardados" onRetry={() => informe.refetch()} />}
       {informe.isPending && !informeSinDatosOffline && (
@@ -308,15 +270,16 @@ function GrupoTabContent({
             marcas={marcas}
             onToggleMarca={onToggleMarca}
             fechas={ultimaActualizacion.data}
+            onAbrirHomologada={setHomologada}
           />
         ))}
+      <DialogHomologadaOrigen homologada={homologada} onOpenChange={(open) => !open && setHomologada(null)} />
     </div>
   )
 }
 
 function ReportsPageContent() {
   const { notify } = useNotify()
-  const usuario = useUser()
   const navigate = gestionAcademicaInformesRoute.useNavigate()
   const search = gestionAcademicaInformesRoute.useSearch()
 
@@ -387,9 +350,7 @@ function ReportsPageContent() {
     [setSearch, filtros, activeTab],
   )
 
-  const roles = usuario.data?.roles ?? []
-  const soloSusGrupos =
-    roles.length > 0 && roles.every((rol) => ROLES_SOLO_SUS_GRUPOS.includes(rol))
+  const soloSusGrupos = useSoloSusGrupos()
 
   const [historialAbierto, setHistorialAbierto] = React.useState(false)
   const [agregarAbierto, setAgregarAbierto] = React.useState(false)
@@ -462,9 +423,6 @@ function ReportsPageContent() {
   const periodosCerrados = periodosDisponibles.filter((p) => p.cerrado).map((p) => p.id)
   const observacionLabel = useStudyPlanSubjectLabel(gradoActivoId, esCualitativoActivo)
 
-  const alertasParams = { grupos: gruposAbiertosIds, periodos }
-  const planillasPendientes = usePlanillasPendientesQuery(alertasParams)
-  const cambiosPendientes = useCambiosPendientesQuery(alertasParams)
   const historial = useHistorialQuery(
     {
       grupos: grupoActivoId > 0 ? [grupoActivoId] : [],
@@ -635,8 +593,8 @@ function ReportsPageContent() {
       )
       return
     }
-    // Misma regla que fn_informe_periodo_guardar (`IF v_g + v_a > 0`).
-    const escribio = (d: (typeof filas)[number]) => d.guardadas + d.actualizadas > 0
+    // Misma regla que fn_informe_periodo_guardar (`IF v_g > 0`).
+    const escribio = (d: (typeof filas)[number]) => d.guardadas > 0
     const consolidados = new Set(filas.filter(escribio).map((d) => d.matriculaId)).size
     const sinProyeccion = new Set(
       filas.filter((d) => !escribio(d) && d.sinProyeccion > 0).map((d) => d.matriculaId),
@@ -715,6 +673,19 @@ function ReportsPageContent() {
     })
   }
 
+  const definitivas = useAccionesDefinitivas({
+    grupos,
+    periodos,
+    periodosReales,
+    periodosDisponibles,
+    gruposAbiertosIds,
+    topeAlcanzado,
+    setPeriodos,
+    setActiveTab,
+    setGruposAbiertos,
+    irAPlanilla: handleIrAPlanilla,
+  })
+
   return (
     <TableScreen>
       <TableScreenHeader>
@@ -725,7 +696,7 @@ function ReportsPageContent() {
       </TableScreenHeader>
 
       <TableScreenBody>
-        <InformeFiltros filtros={filtros} onChange={setFiltros} />
+        <InformeFiltros filtros={filtros} onChange={setFiltros} soloSusGrupos={soloSusGrupos} />
         <Separator className="my-4" />
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
@@ -774,13 +745,21 @@ function ReportsPageContent() {
           </div>
         </div>
 
-        <SolicitudesAprobacionAviso />
-
-        <PendingChangesBanners
-          planillasPendientes={planillasPendientes.data ?? []}
-          cambiosPendientes={cambiosPendientes.data ?? []}
-          onIrAPlanilla={handleIrAPlanilla}
+        <SolicitudesAprobacionAviso
+          grupoId={gruposAbiertos.length > 0 && grupoActivoId > 0 ? grupoActivoId : undefined}
+          periodos={periodosReales}
         />
+
+        <AvisosInforme
+          filtros={filtros}
+          grupos={grupos}
+          periodos={periodosReales}
+          onIrAlGrupo={definitivas.handleIrAlGrupo}
+          onIrAPlanilla={definitivas.handleIrAPlanillaDeCierre}
+          onCerrada={definitivas.onCerrada}
+        />
+
+        <DialogGuardarDefinitivas {...definitivas.dialogoGuardar} />
 
         {/* Regla 71: el informe del grupo activo se emitió antes de una aprobación. */}
         <InformeDesactualizadoAviso
@@ -925,6 +904,7 @@ function ReportsPageContent() {
                     mostrarMarcas={mostrarMarcas}
                     marcas={marcasActivas}
                     onToggleMarca={toggleMarca}
+                    onGuardarDefinitivas={definitivas.handleGuardarDefinitivas}
                   />
                 )}
               </TabsContent>

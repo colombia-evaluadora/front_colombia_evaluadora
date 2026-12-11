@@ -6,7 +6,9 @@ import type {
   AsignaturaInforme,
   EstadoNota,
   FilaInforme,
+  EstadoPeriodo,
   FormatoPeriodo,
+  MarcaNota,
   ModoPeriodo,
   ObservacionEstado,
 } from "@/features/academic-management/reports/api/types"
@@ -25,6 +27,8 @@ interface AsignaturaRow {
   valoracion: string | null
   simbolo: string | null
   aprobada: boolean | null
+  marca?: MarcaNota | null
+  fk_tmatricula_nota_homologada?: number | null
   con_recuperacion?: boolean | null
   nota_original?: number | null
   valoracion_original?: string | null
@@ -57,6 +61,9 @@ interface FilaInformeRow {
   observacion_desactualizada: boolean | null
   tiene_cambios_propuestos: boolean | null
   evidencias: number | null
+  estado_periodo?: EstadoPeriodo | null
+  puede_guardar_definitivas?: boolean | null
+  estado_matricula?: string | null
 }
 
 function toAsignatura(row: AsignaturaRow): AsignaturaInforme {
@@ -73,6 +80,8 @@ function toAsignatura(row: AsignaturaRow): AsignaturaInforme {
     valoracion: row.valoracion,
     simbolo: row.simbolo,
     aprobada: row.aprobada,
+    marca: row.marca ?? null,
+    notaHomologadaId: row.fk_tmatricula_nota_homologada ?? null,
     conRecuperacion: row.con_recuperacion ?? false,
     notaOriginal: row.nota_original ?? null,
     valoracionOriginal: row.valoracion_original ?? null,
@@ -107,6 +116,9 @@ function toFila(row: FilaInformeRow): FilaInforme {
     observacionDesactualizada: row.observacion_desactualizada ?? false,
     tieneCambiosPropuestos: row.tiene_cambios_propuestos ?? false,
     evidencias: row.evidencias ?? 0,
+    estadoPeriodo: row.estado_periodo ?? null,
+    puedeGuardarDefinitivas: row.puede_guardar_definitivas ?? false,
+    estadoMatricula: row.estado_matricula?.trim() || null,
   }
 }
 
