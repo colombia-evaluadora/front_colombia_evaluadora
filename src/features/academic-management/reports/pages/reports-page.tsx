@@ -48,7 +48,7 @@ function ReportsPageContent() {
   const { filtros, periodos, periodosReales, gruposAbiertosIds, activeTab } = url
   const contexto = useInformeContexto({ ...url })
   const { grupoActivoId, grupoActivo, gruposAbiertos, periodosDisponibles } = contexto
-  const { soloSusGrupos, puedeEscribir, puedeObservar } = usePermisosInforme(grupoActivo)
+  const { soloSusGrupos, puedeVerInformes, puedeEscribir, puedeObservar } = usePermisosInforme(grupoActivo, filtros)
   const seleccion = useSeleccionInforme(grupoActivoId, periodosReales)
   const { seleccionActiva, marcasActivas } = seleccion
 
@@ -99,8 +99,6 @@ function ReportsPageContent() {
   const definitivas = useAccionesDefinitivas({
     grupos: contexto.grupos,
     periodos,
-    periodosReales,
-    periodosDisponibles,
     gruposAbiertosIds,
     topeAlcanzado: contexto.topeAlcanzado,
     setPeriodos: url.setPeriodos,
@@ -111,6 +109,23 @@ function ReportsPageContent() {
 
   const hayGrupoActivo = gruposAbiertos.length > 0
   const grupoIdActivo = hayGrupoActivo ? grupoActivoId : null
+
+  if (!puedeVerInformes) {
+    return (
+      <TableScreen>
+        <TableScreenHeader>
+          <TableScreenTitle description="Consulta, sincroniza y genera boletines del período">
+            Informes y consolidados
+          </TableScreenTitle>
+        </TableScreenHeader>
+        <TableScreenBody>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            No tienes grupos asignados como Responsable de grupo en esta sede y jornada
+          </p>
+        </TableScreenBody>
+      </TableScreen>
+    )
+  }
 
   return (
     <TableScreen>
