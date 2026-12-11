@@ -23,12 +23,13 @@ import {
 import { formatFecha } from "@/features/coverage/matricula/components/notas-homologadas/nota-format"
 
 const MOTIVO_NO_CIERRA = "No puedes cerrar esta asignatura como Sin calificar: lo hace el Rector o el Gestor administrativo."
+const SIN_PERIODO = "Esta habilitación no tiene período de evaluación asignado"
 const PAGE_SIZE_POR_DEFECTO = 10
 
 interface Props {
   alcance: CierreParams
   onIrAlGrupo: (grupoId: number, periodoId: number) => void
-  onIrAPlanilla: (grupoId: number, asignaturaId: number) => void
+  onIrAPlanilla: (grupoId: number, asignaturaId: number, periodoId: number) => void
   onCerrada: (mensaje: string) => void
 }
 
@@ -70,7 +71,7 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
             <TableBody>
               {filasDefinitivas.map((f) => (
                 <TableRow key={`${f.grupoId}-${f.periodoId}`}>
-                  <TableCell>{f.grado}{f.grupo}</TableCell>
+                  <TableCell>{f.grupoEtiqueta}</TableCell>
                   <TableCell>{f.periodo}</TableCell>
                   <TableCell className="text-right tabular-nums">{f.estudiantes}</TableCell>
                   <TableCell>
@@ -111,7 +112,7 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
                   <TableCell>
                     {f.responsable ?? <span className="italic text-muted-foreground">Sin Responsable de enseñanza</span>}
                   </TableCell>
-                  <TableCell>{f.grado}{f.grupo}</TableCell>
+                  <TableCell>{f.grupoEtiqueta}</TableCell>
                   <TableCell>{f.asignatura}</TableCell>
                   <TableCell>{f.estudiante}</TableCell>
                   <TableCell>
@@ -120,10 +121,22 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Button type="button" variant="link" color="primary" size="xs" onClick={() => onIrAPlanilla(f.grupoId, f.asignaturaId)}>
-                      Ir a la planilla
-                      <ArrowRightIcon data-icon="inline-end" />
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger render={<span className="inline-flex" />}>
+                        <Button
+                          type="button"
+                          variant="link"
+                          color="primary"
+                          size="xs"
+                          disabled={f.periodoEvaluacionId == null}
+                          onClick={() => f.periodoEvaluacionId != null && onIrAPlanilla(f.grupoId, f.asignaturaId, f.periodoEvaluacionId)}
+                        >
+                          Ir a la planilla
+                          <ArrowRightIcon data-icon="inline-end" />
+                        </Button>
+                      </TooltipTrigger>
+                      {f.periodoEvaluacionId == null && <TooltipContent>{SIN_PERIODO}</TooltipContent>}
+                    </Tooltip>
                   </TableCell>
                 </TableRow>
               ))}
@@ -152,7 +165,7 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
               {filasSinNota.map((f) => (
                 <TableRow key={`${f.matriculaId}-${f.asignaturaId}`}>
                   <TableCell>{f.estudiante}</TableCell>
-                  <TableCell>{f.grado}{f.grupo}</TableCell>
+                  <TableCell>{f.grupoEtiqueta}</TableCell>
                   <TableCell>{f.asignatura}</TableCell>
                   <TableCell>
                     {f.responsable ?? <span className="italic text-muted-foreground">Sin Responsable de enseñanza</span>}
@@ -162,9 +175,21 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <Button type="button" variant="link" color="primary" size="xs" onClick={() => onIrAPlanilla(f.grupoId, f.asignaturaId)}>
-                        Ir a la planilla
-                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger render={<span className="inline-flex" />}>
+                          <Button
+                            type="button"
+                            variant="link"
+                            color="primary"
+                            size="xs"
+                            disabled={f.periodos.length === 0}
+                            onClick={() => onIrAPlanilla(f.grupoId, f.asignaturaId, f.periodos[0].id)}
+                          >
+                            Ir a la planilla
+                          </Button>
+                        </TooltipTrigger>
+                        {f.periodos.length === 0 && <TooltipContent>{SIN_PERIODO}</TooltipContent>}
+                      </Tooltip>
                       <Tooltip>
                         <TooltipTrigger render={<span className="inline-flex" />}>
                           <Button

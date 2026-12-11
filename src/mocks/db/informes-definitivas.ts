@@ -202,18 +202,18 @@ export const PENDIENTES_ESTUDIANTES = [
 ]
 
 export const CIERRE_DEFINITIVAS_PENDIENTES = [
-  { fk_tperiodo_academico: 301, fk_tgrupo: 501, grado: "6°", grupo: "B", fk_tperiodo_evaluacion: 204, periodo: "PE4", estudiantes: 30, no_calificable_desde: "2027-11-25" },
-  { fk_tperiodo_academico: 301, fk_tgrupo: 503, grado: "7°", grupo: "A", fk_tperiodo_evaluacion: 204, periodo: "PE4", estudiantes: 34, no_calificable_desde: "2027-11-25" },
+  { fk_tperiodo_academico: 301, fk_tgrupo: 501, grado: "6°", grupo: "B", grupo_etiqueta: "6°B", fk_tperiodo_evaluacion: 204, periodo: "PE4", estudiantes: 30, no_calificable_desde: "2027-11-25" },
+  { fk_tperiodo_academico: 301, fk_tgrupo: 503, grado: "7°", grupo: "A", grupo_etiqueta: "7°A", fk_tperiodo_evaluacion: 204, periodo: "PE4", estudiantes: 34, no_calificable_desde: "2027-11-25" },
 ]
 
 export const CIERRE_HABILITACIONES_PENDIENTES = [
-  { fk_tperiodo_academico: 301, periodo_academico: "2027", fk_tgrupo: 502, grado: "6°", grupo: "A", fk_tasignatura: 4401, asignatura: "Aritmética", responsable: "Marcela López", fk_tactividad: 7001, fk_tmatricula: 9106, estudiante: "Tomás Díaz Arango", estado: "PENDIENTE", estado_texto: "Pendiente de aprobación" },
-  { fk_tperiodo_academico: 301, periodo_academico: "2027", fk_tgrupo: 502, grado: "6°", grupo: "A", fk_tasignatura: 4401, asignatura: "Aritmética", responsable: "Marcela López", fk_tactividad: 7001, fk_tmatricula: 9102, estudiante: "Juan Esteban Mora", estado: "SIN_ENVIAR", estado_texto: "Sin enviar" },
-  { fk_tperiodo_academico: 301, periodo_academico: "2027", fk_tgrupo: 501, grado: "6°", grupo: "B", fk_tasignatura: 4405, asignatura: "Geometría", responsable: "Jorge Rincón", fk_tactividad: 7002, fk_tmatricula: 9203, estudiante: "Samuel Ortiz Vega", estado: "SIN_NOTA", estado_texto: "Pendiente de calificar" },
+  { fk_tperiodo_academico: 301, periodo_academico: "2027", fk_tgrupo: 502, grado: "6°", grupo: "A", grupo_etiqueta: "6°A", fk_tperiodo_evaluacion: 203, periodo_evaluacion: "PE3", fk_tasignatura: 4401, asignatura: "Aritmética", responsable: "Marcela López", fk_tactividad: 7001, fk_tmatricula: 9106, estudiante: "Tomás Díaz Arango", estado: "PENDIENTE", estado_texto: "Pendiente de aprobación" },
+  { fk_tperiodo_academico: 301, periodo_academico: "2027", fk_tgrupo: 502, grado: "6°", grupo: "A", grupo_etiqueta: "6°A", fk_tperiodo_evaluacion: 203, periodo_evaluacion: "PE3", fk_tasignatura: 4401, asignatura: "Aritmética", responsable: "Marcela López", fk_tactividad: 7001, fk_tmatricula: 9102, estudiante: "Juan Esteban Mora", estado: "SIN_ENVIAR", estado_texto: "Sin enviar" },
+  { fk_tperiodo_academico: 301, periodo_academico: "2027", fk_tgrupo: 501, grado: "6°", grupo: "B", grupo_etiqueta: "6°B", fk_tperiodo_evaluacion: 204, periodo_evaluacion: "PE4", fk_tasignatura: 4405, asignatura: "Geometría", responsable: "Jorge Rincón", fk_tactividad: 7002, fk_tmatricula: 9203, estudiante: "Samuel Ortiz Vega", estado: "SIN_NOTA", estado_texto: "Pendiente de calificar" },
 ]
 
 const SIN_NOTA_FINAL_INICIAL = [
-  { fk_tmatricula: 9102, estudiante: "Luis Pérez Rincón", fk_tgrupo: 502, grado: "6°", grupo: "A", fk_tasignatura: 4406, asignatura: "Inglés", fk_tfuncionario: null, responsable: null, periodos_sin_nota: "PE1 a PE4", causa_codigo: "SIN_SUMATIVAS", causa: "Sin actividades sumativas", puede_cerrar: true },
+  { fk_tmatricula: 9102, estudiante: "Luis Pérez Rincón", fk_tgrupo: 502, grado: "6°", grupo: "A", grupo_etiqueta: "6°A", periodos: [{ fk_tperiodo_evaluacion: 201, nombre: "PE1" }, { fk_tperiodo_evaluacion: 204, nombre: "PE4" }], fk_tasignatura: 4406, asignatura: "Inglés", fk_tfuncionario: null, responsable: null, periodos_sin_nota: "PE1 a PE4", causa_codigo: "SIN_SUMATIVAS", causa: "Sin actividades sumativas", puede_cerrar: true },
 ]
 
 const cerradasSinCalificar = new Set<string>()
@@ -235,6 +235,10 @@ export const ORIGEN_HOMOLOGADA = {
   grupo_origen: "6°B",
   responsable_ensenanza: "Jorge Rincón Díaz",
   snapshot: "Cambio de grupo · 18/03/2027",
+  motivo: "Cambio de grupo",
+  fecha_cambio: "2027-03-18",
+  grupo_anterior: "6°B",
+  corregida: false,
   nota: 8.0,
   valoracion: "Alto",
   porcentaje_cursado: 100,
