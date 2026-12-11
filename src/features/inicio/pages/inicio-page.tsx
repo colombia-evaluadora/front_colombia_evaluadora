@@ -45,10 +45,12 @@ const SPAN = {
  */
 function Rejilla({
   tarjetas,
+  filtros,
   onAmpliar,
   onEngranaje,
 }: {
   tarjetas: Tarjeta[]
+  filtros: FiltrosInicio
   onAmpliar: (t: Tarjeta) => void
   onEngranaje: (t: Tarjeta) => void
 }) {
@@ -57,7 +59,7 @@ function Rejilla({
       <div className="grid auto-rows-[4px] grid-flow-row-dense gap-x-4 @min-[520px]/zona:grid-cols-2 @min-[700px]/zona:grid-cols-3">
         {tarjetas.map((t) => (
           <CeldaMamposteria key={t.codigo} className={SPAN[columnasDe(t)]}>
-            <TarjetaInicio tarjeta={t} onAmpliar={onAmpliar} onEngranaje={onEngranaje} />
+            <TarjetaInicio tarjeta={t} filtros={filtros} onAmpliar={onAmpliar} onEngranaje={onEngranaje} />
           </CeldaMamposteria>
         ))}
       </div>
@@ -219,12 +221,12 @@ function InicioPageContent() {
                       </div>
                     </div>
                   ) : (
-                    <Rejilla tarjetas={datos.atencion} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
+                    <Rejilla tarjetas={datos.atencion} filtros={filtros} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
                   )}
                 </Zona>
                 {datos.indicadores.length > 0 && (
                   <Zona titulo="Indicadores y gráficas" id="inicio-indicadores">
-                    <Rejilla tarjetas={datos.indicadores} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
+                    <Rejilla tarjetas={datos.indicadores} filtros={filtros} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
                   </Zona>
                 )}
               </>

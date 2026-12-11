@@ -4,7 +4,7 @@
  * períodos de deserción) llevan valores verosímiles.
  */
 import type { ContextoRow, TarjetaRow } from "@/features/inicio/api/rows"
-import { barras, cant, ficha, linea, nivel, pct, SEMANAS, tarjeta, verDesglose } from "@/mocks/db/inicio/helpers"
+import { barras, cant, ficha, linea, nivel, pct, SEMANAS, tarjeta, verDesglose, verVista } from "@/mocks/db/inicio/helpers"
 import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
 
 /** Los 11 indicadores del establecimiento (patrón 1), con su engranaje: el ADM edita los umbrales. */
@@ -100,6 +100,7 @@ const INDICADORES_ESTABLECIMIENTO: TarjetaRow[] = [
     patron: "CIFRA_BARRAS",
     ficha: ficha("Cuántos estudiantes con condición especial tiene a cargo cada profesional.", "Sin juicio: muestra la carga.", "Estudiantes a cargo por profesional."),
     ver: verDesglose("GE_ESTUDIANTES_POR_PROFESIONAL"),
+    ampliar: true,
     cifras: [{ valor: null, unidad: "RANGO", texto: "5 a 29", estilo: "GRANDE", mensaje: "48 estudiantes a cargo · 3 profesionales de orientación" }],
     grafica: barras(
       ["Laura Ortiz · Sede Principal · Mañana", "Marta Ruiz · Sede Principal · Tarde", "Carlos Mejía · Sede Principal · Mañana"],
@@ -181,7 +182,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     titulo: "Ocupación de cupos y cupos por grado",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Cupos ocupados por matrículas frente a los cupos ofrecidos.", "Sin juicio: Alto = más cupos ocupados.", "Matriculados ÷ cupos × 100."),
-    ver: { ruta: "/app/cobertura/informes-reportes", destino: "Informes de cobertura", filtros: null },
+    ver: { ruta: "/app/cobertura/inscritos", destino: "Inscripción y reservas", filtros: null },
     ampliar: true,
     engranaje: { tipo: "INDICADOR", modo: "EDITAR" },
     cifras: [pct(91.0, "matriculados 1.362 de 1.497 cupos")],
@@ -300,7 +301,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     titulo: "Convivencia en el tiempo",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Situaciones de convivencia registradas por semana.", "Más alto es peor.", "Conteo de situaciones por semana."),
-    ver: { ruta: "/app/gestion-estudiantil/convivencia", destino: "Convivencia", filtros: null },
+    ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia › Convivencia en el tiempo", { tab: "tiempo" }),
     ampliar: true,
     cifras: [cant(21, "situaciones de convivencia en la semana 6")],
     // Gestión Estudiantil 3.7: barras por semana, apiladas por Tipo I, II y III.
@@ -328,7 +329,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     titulo: "Señales de salud mental por severidad",
     patron: "CIFRA",
     ficha: ficha("Señales de salud mental abiertas.", "Solo conteos (Regla 1).", "Conteo de señales abiertas."),
-    ver: { ruta: "/app/gestion-estudiantil/inclusion-orientacion", destino: "Inclusión y orientación", filtros: null },
+    ver: { ruta: "/app/gestion-estudiantil/prevencion-retencion", destino: "Prevención y retención › Salud mental", filtros: null },
     cifras: [cant(5, "señales de salud mental abiertas")],
   }),
   tarjeta({
@@ -400,7 +401,7 @@ export const ATENCION_ADM: TarjetaRow[] = [
     codigo: "ES_ORIENTACIONES_SIN_RESPONDER",
     titulo: "Orientaciones sin responder",
     patron: "CIFRA",
-    ver: { ruta: "/app/establecimiento-educativo/general", destino: "Orientaciones", filtros: null },
+    ver: { ruta: "/app/establecimiento-educativo/general", destino: "Establecimientos › Orientaciones", filtros: { tab: "orientaciones" } },
     cifras: [cant(2, "orientaciones de la entidad territorial sin responder")],
   }),
   tarjeta({
@@ -408,6 +409,7 @@ export const ATENCION_ADM: TarjetaRow[] = [
     titulo: "Períodos de evaluación por cerrar",
     patron: "CIFRA_LISTA",
     ver: { ruta: "/app/establecimiento-educativo/periodos", destino: "Períodos académicos", filtros: null },
+    ampliar: true,
     cifras: [cant(2, null)],
     lista: {
       total: 2,

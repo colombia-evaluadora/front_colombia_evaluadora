@@ -29,6 +29,7 @@ import type {
   ValorNivel,
   ZonaTarjeta,
   AgrupacionDesglose,
+  VariacionTarjeta,
 } from "@/features/inicio/api/types/inicio"
 
 type SN = "S" | "N"
@@ -79,6 +80,7 @@ export interface GraficaRow {
   valores: (number | null)[][]
   escala_mapa: "RANGO" | "ASISTENCIA" | "DESFAVORABLE" | null
   niveles?: (ValorNivel | null)[] | null
+  porcentaje?: boolean
 }
 
 export interface ListaRowItem {
@@ -88,8 +90,19 @@ export interface ListaRowItem {
   ruta: string | null
 }
 
+interface VariacionRow {
+  valor: number | null
+  porcentaje: number | null
+  mostrar_como: "CANTIDAD" | "PORCENTAJE" | "AMBOS"
+  lectura: LecturaCifra
+  base: CompararCon
+  texto: string
+}
+
 export interface TarjetaRow {
   codigo: string
+  /** En una tarjeta propia de la Bitácora, el código de la base que la completa. */
+  calculo?: string | null
   titulo: string
   patron: PatronTarjeta
   ficha: { que_mide: string; como_se_lee: string; como_se_calcula: string } | null
@@ -109,15 +122,9 @@ export interface TarjetaRow {
     texto: string | null
     estilo: "GRANDE" | "ANILLO"
     mensaje: string | null
+    variacion?: VariacionRow | null
   }[]
-  variacion: {
-    valor: number | null
-    porcentaje: number | null
-    mostrar_como: "CANTIDAD" | "PORCENTAJE" | "AMBOS"
-    lectura: LecturaCifra
-    base: CompararCon
-    texto: string
-  } | null
+  variacion: VariacionRow | null
   nivel: {
     rotulo: string
     valor: ValorNivel
@@ -130,6 +137,15 @@ export interface TarjetaRow {
   lista: { total: number; items: ListaRowItem[] } | null
 }
 
+const toVariacion = (v: VariacionRow): VariacionTarjeta => ({
+  valor: v.valor,
+  porcentaje: v.porcentaje,
+  mostrarComo: v.mostrar_como,
+  lectura: v.lectura,
+  base: v.base,
+  texto: v.texto,
+})
+
 const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   tipo: g.tipo,
   titulo: g.titulo,
@@ -139,6 +155,7 @@ const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   valores: g.valores,
   escalaMapa: g.escala_mapa,
   niveles: g.niveles ?? null,
+  ...(g.porcentaje ? { porcentaje: true } : {}),
 })
 
 export const toTarjeta = (r: TarjetaRow): Tarjeta => ({
@@ -158,17 +175,8 @@ export const toTarjeta = (r: TarjetaRow): Tarjeta => ({
   avisoPeriodo: r.aviso_periodo,
   avisoEscalas: r.aviso_escalas,
   marca: r.marca,
-  cifras: r.cifras,
-  variacion: r.variacion
-    ? {
-        valor: r.variacion.valor,
-        porcentaje: r.variacion.porcentaje,
-        mostrarComo: r.variacion.mostrar_como,
-        lectura: r.variacion.lectura,
-        base: r.variacion.base,
-        texto: r.variacion.texto,
-      }
-    : null,
+  cifras: r.cifras.map(({ variacion, ...c }) => (variacion ? { ...c, variacion: toVariacion(variacion) } : c)),
+  variacion: r.variacion ? toVariacion(r.variacion) : null,
   nivel: r.nivel
     ? {
         rotulo: r.nivel.rotulo,
@@ -208,7 +216,7 @@ export interface TablaRow {
     tipo: TipoColumna
     ayuda?: string | null
     serie?: string | null
-    enlace?: "ESTUDIANTES" | null
+    enlace?: "ESTUDIANTES" | "ESTABLECIMIENTO" | null
   }[]
   filas: FilaTabla[]
   total: FilaTabla | null

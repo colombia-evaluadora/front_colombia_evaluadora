@@ -6,7 +6,7 @@ import { ArrowSquareOutIcon, ArrowsOutIcon, GearIcon, WarningIcon } from "@/comp
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-import type { Tarjeta } from "@/features/inicio/api/types/inicio"
+import type { FiltrosInicio, Tarjeta } from "@/features/inicio/api/types/inicio"
 import { BarrasHorizontales } from "@/features/inicio/components/graficas/barras-horizontales"
 import { Columnas } from "@/features/inicio/components/graficas/columnas"
 import { MapaCalor } from "@/features/inicio/components/graficas/mapa-calor"
@@ -14,6 +14,7 @@ import { Tendencia } from "@/features/inicio/components/graficas/tendencia"
 import { Ficha } from "@/features/inicio/components/tarjeta/ficha"
 import { enColumnas } from "@/features/inicio/lib/graficas"
 import { verDisponible } from "@/features/inicio/lib/rejilla"
+import { searchDeVer } from "@/features/inicio/lib/ver"
 import { Cifra, ListaCorta, Mensaje, Nivel, SinValor, Variacion } from "@/features/inicio/components/tarjeta/partes-tarjeta"
 
 function BotonIcono({
@@ -58,11 +59,14 @@ function BotonIcono({
  */
 export function TarjetaInicio({
   tarjeta: t,
+  filtros,
   className,
   onAmpliar,
   onEngranaje,
 }: {
   tarjeta: Tarjeta
+  /** Filtros de la cabecera: Ver ↗ los lleva a la vista de origen. */
+  filtros: FiltrosInicio
   className?: string
   /** Abre el panel Ampliar; solo en las tarjetas que lo llevan (Regla 48). */
   onAmpliar?: (t: Tarjeta) => void
@@ -72,6 +76,7 @@ export function TarjetaInicio({
   const cifra = t.cifras[0]
   const sinDatos = t.estado === "SIN_DATOS_PERIODO"
   const sinValor = t.estado === "SIN_CASOS" || t.estado === "FALTA_INSUMO"
+  const variasCifras = t.cifras.length > 1
   const conGrafica = t.estado === "CON_DATOS" && t.grafica != null
 
   return (
@@ -99,7 +104,7 @@ export function TarjetaInicio({
             </BotonIcono>
           )}
           {verDisponible(t) && (
-            <BotonIcono texto={`Ver ${t.ver!.destino}`} render={<Link to={t.ver!.ruta} />}>
+            <BotonIcono texto={`Ver ${t.ver!.destino}`} render={<Link to={t.ver!.ruta} search={searchDeVer(t.ver!, filtros) as never} />}>
               <ArrowSquareOutIcon />
             </BotonIcono>
           )}
@@ -144,10 +149,17 @@ export function TarjetaInicio({
         </div>
       ) : (
         <>
-          {t.cifras.map((c, i) => (
-            <Cifra key={i} cifra={c} lineaGrupo={i === 0 ? t.lineaGrupo : null} />
-          ))}
-          {t.variacion && <Variacion variacion={t.variacion} />}
+          {t.cifras.map((c, i) => {
+            const variacion = c.variacion ?? (i === 0 ? t.variacion : null)
+            return (
+              <div key={i} className="flex flex-col gap-1">
+                <Cifra cifra={c} lineaGrupo={i === 0 ? t.lineaGrupo : null} />
+                {variasCifras && variacion && <Variacion variacion={variacion} />}
+                {variasCifras && c.mensaje && <Mensaje>{c.mensaje}</Mensaje>}
+              </div>
+            )
+          })}
+          {!variasCifras && t.variacion && <Variacion variacion={t.variacion} />}
           {t.avisoEscalas && <Mensaje>Escalas distintas: agrupado por tipo</Mensaje>}
           {conGrafica && t.grafica!.tipo === "MAPA_CALOR" && <MapaCalor grafica={t.grafica!} />}
           {conGrafica && (t.grafica!.tipo === "LINEA" || t.grafica!.tipo === "AREA") && <Tendencia grafica={t.grafica!} />}
@@ -156,9 +168,9 @@ export function TarjetaInicio({
             <BarrasHorizontales grafica={t.grafica!} lectura={t.nivel?.lectura} />
           )}
           {t.lista && <ListaCorta lista={t.lista} />}
-          {/* Con varias cifras, cada una lleva su mensaje debajo; con una, el mensaje va después de la gráfica. */}
+          {/* Con varias cifras, cada una lleva su variación y su mensaje debajo (arriba); con una, el mensaje va después de la gráfica. */}
           {/* Patrón 4 (cifra con lista): la tarjeta muestra la cifra y la lista; el mensaje va en el panel Ampliar. */}
-          {!(t.patron === "CIFRA_LISTA" && t.lista) && t.cifras.map((c, i) => c.mensaje && <Mensaje key={i}>{c.mensaje}</Mensaje>)}
+          {!variasCifras && !(t.patron === "CIFRA_LISTA" && t.lista) && cifra?.mensaje && <Mensaje>{cifra.mensaje}</Mensaje>}
           {t.nivel && <Nivel nivel={t.nivel} />}
         </>
       )}

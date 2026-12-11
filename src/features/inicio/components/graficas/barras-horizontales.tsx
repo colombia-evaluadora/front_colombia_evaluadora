@@ -16,6 +16,7 @@ import { formatCantidad, formatPorcentaje } from "@/features/inicio/lib/formato"
  */
 export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarjeta; lectura?: LecturaCifra | null }) {
   const apiladas = grafica.tipo === "BARRAS_APILADAS"
+  const formato = grafica.porcentaje ? formatPorcentaje : formatCantidad
   // Nivel por barra: solo con una serie, con la lectura de la tarjeta (sin umbrales no hay nivel, Regla 47).
   const niveles = !apiladas && lectura && grafica.niveles ? grafica.niveles : null
   const tonoDe = (i: number) => {
@@ -43,9 +44,11 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
                   : "@[20rem]:grid-cols-[minmax(0,9rem)_minmax(7.5rem,1fr)_auto]",
               )}
             >
-              <span className="col-start-1 row-start-1 min-w-0 truncate" title={categoria}>
-                {categoria}
-              </span>
+              {/* El nombre largo se corta: el tooltip lo muestra completo. */}
+              <Tooltip>
+                <TooltipTrigger render={<span className="col-start-1 row-start-1 min-w-0 truncate">{categoria}</span>} />
+                <TooltipContent>{categoria}</TooltipContent>
+              </Tooltip>
               <span
                 className={cn(
                   // Riel azul muy claro y extremos redondeados: la barra se lee contra su total sin verse como un bloque.
@@ -64,7 +67,7 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
                     const tono = tonoDe(i)
                     const texto = apiladas
                       ? `${serie.nombre}: ${formatCantidad(valor)} (${formatPorcentaje(Math.round((valor / total) * 1000) / 10)})`
-                      : `${categoria}: ${formatCantidad(valor)}${niveles?.[i] ? ` · Nivel ${TEXTO_NIVEL[niveles[i]!]}` : ""}`
+                      : `${categoria}: ${formato(valor)}${niveles?.[i] ? ` · Nivel ${TEXTO_NIVEL[niveles[i]!]}` : ""}`
                     return (
                       <Tooltip key={serie.id}>
                         <TooltipTrigger
@@ -89,7 +92,7 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
               >
                 <span className="inline-flex items-center gap-1">
                   {niveles?.[i] && <IconoNivel tono={tonoDe(i)!} nivel={niveles[i]!} />}
-                  {formatCantidad(total)}
+                  {formato(total)}
                 </span>
               </span>
             </li>
@@ -101,7 +104,7 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
         {grafica.categorias.map((categoria, i) => (
           <li key={categoria}>
             {categoria}:{" "}
-            {grafica.series.map((s, j) => `${s.nombre} ${formatCantidad(grafica.valores[i]?.[j] ?? 0)}`).join(", ")}
+            {grafica.series.map((s, j) => `${s.nombre} ${formato(grafica.valores[i]?.[j] ?? 0)}`).join(", ")}
           </li>
         ))}
       </ul>
