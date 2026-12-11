@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -39,6 +40,9 @@ export function DialogHomologadaOrigen({ homologada, onOpenChange }: Props) {
     Boolean(data.grupoAnterior && data.fechaCambio) &&
     data.motivo?.trim().toLowerCase().replaceAll("_", " ") === "cambio de grupo"
 
+  const esFormativo = data?.enfoque === "FORMATIVO"
+  const registros = data?.registrosNarrativos ?? []
+
   return (
     <Dialog open={homologada != null} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -72,7 +76,31 @@ export function DialogHomologadaOrigen({ homologada, onOpenChange }: Props) {
         )}
         {isError && <p className="p-8 text-center text-sm text-red">{getErrorMessage(error)}</p>}
 
-        {data && (
+        {data && esFormativo && (
+          <div className="flex flex-col gap-3 text-sm">
+            {registros.length === 0 && (
+              <p className="py-6 text-center text-muted-foreground">
+                El grupo anterior no tiene registro narrativo recuperable
+              </p>
+            )}
+            {registros.map((r, i) => (
+              <article key={`${r.fecha}-${r.actividad}-${i}`} className="rounded-md border border-border p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="tabular-nums text-muted-foreground">{formatFecha(r.fecha)}</span>
+                  {r.momento && (
+                    <Badge variant="soft" color="neutral">
+                      {r.momento}
+                    </Badge>
+                  )}
+                  <strong>{r.actividad}</strong>
+                </div>
+                <p className="mt-2 whitespace-pre-line">{r.texto}</p>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {data && !esFormativo && (
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted/40 text-left">

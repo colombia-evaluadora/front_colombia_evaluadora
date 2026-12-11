@@ -4,6 +4,7 @@ import { evalCol } from "@/lib/eval-col-client"
 import { matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
 import type {
   OrigenNota,
+  RegistroNarrativoOrigen,
   SnapshotHomologacion,
   TipoNotaHomologada,
 } from "@/features/coverage/matricula/api/types/notas-homologadas"
@@ -49,6 +50,8 @@ export interface RawOrigenNota {
   fecha_cambio?: string | null
   grupo_anterior?: string | null
   corregida?: boolean | null
+  enfoque?: "FORMATIVO" | "EVALUATIVO" | null
+  registros_narrativos?: RegistroNarrativoOrigen[] | null
 }
 
 export const toSnapshot = (raw: RawSnapshot): SnapshotHomologacion => ({
@@ -87,6 +90,8 @@ export const toOrigen = (raw: RawOrigenNota): OrigenNota => ({
   fechaCambio: raw.fecha_cambio ?? null,
   grupoAnterior: raw.grupo_anterior ?? null,
   corregida: raw.corregida ?? false,
+  enfoque: raw.enfoque ?? null,
+  registrosNarrativos: raw.registros_narrativos ?? [],
   actividades: (raw.actividades ?? []).map((a) => ({
     ...a,
     nota: Number(a.nota),

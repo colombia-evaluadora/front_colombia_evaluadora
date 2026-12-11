@@ -239,6 +239,8 @@ export const ORIGEN_HOMOLOGADA = {
   fecha_cambio: "2027-03-18",
   grupo_anterior: "6°B",
   corregida: false,
+  enfoque: "EVALUATIVO",
+  registros_narrativos: [],
   nota: 8.0,
   valoracion: "Alto",
   porcentaje_cursado: 100,

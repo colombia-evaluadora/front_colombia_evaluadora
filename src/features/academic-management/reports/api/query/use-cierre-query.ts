@@ -39,6 +39,7 @@ interface HabilitacionPendienteRow {
   grupo_etiqueta: string
   fk_tperiodo_evaluacion: number | null
   periodo_evaluacion: string | null
+  total: number | string
 }
 
 interface SinNotaFinalRow {
@@ -120,6 +121,7 @@ const toHabilitacionPendiente = (row: HabilitacionPendienteRow): CierreHabilitac
   grupoEtiqueta: row.grupo_etiqueta,
   periodoEvaluacionId: row.fk_tperiodo_evaluacion,
   periodoEvaluacion: row.periodo_evaluacion,
+  total: Number(row.total),
 })
 
 const toSinNotaFinal = (row: SinNotaFinalRow): CierreSinNotaFinal => ({
@@ -158,19 +160,24 @@ export function useCierreDefinitivasPendientesQuery(params: CierreParams) {
   })
 }
 
-/** `POST /informes/cierre/habilitaciones-pendientes` (CIE.2). */
-export function useCierreHabilitacionesPendientesQuery(params: CierreParams) {
+/** `POST /informes/cierre/habilitaciones-pendientes` (CIE.2), paginado con `total` en cada fila. */
+export function useCierreHabilitacionesPendientesQuery(params: CierreSinNotaFinalParams) {
   return useQuery({
     meta: { offlineOptional: true },
     queryKey: informesKeys.cierreHabilitacionesPendientes(params),
-    queryFn: async () =>
-      (
-        await evalCol.postRows<HabilitacionPendienteRow>(
-          "/informes/cierre/habilitaciones-pendientes",
-          bodyAlcance(params),
-        )
-      ).map(toHabilitacionPendiente),
+    queryFn: async () => {
+      const pageSize = params.pageSize ?? PAGE_SIZE_POR_DEFECTO
+      const rows = (
+        await evalCol.postRows<HabilitacionPendienteRow>("/informes/cierre/habilitaciones-pendientes", {
+          ...bodyAlcance(params),
+          LIMITE: pageSize,
+          OFFSET: (params.pageIndex ?? 0) * pageSize,
+        })
+      ).map(toHabilitacionPendiente)
+      return { rows, total: rows[0]?.total ?? 0 }
+    },
     enabled: tieneAlcance(params),
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 30,
   })
 }

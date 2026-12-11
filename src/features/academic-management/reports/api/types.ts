@@ -395,6 +395,7 @@ export interface CierreHabilitacionPendiente {
   /** `null`: la actividad de recuperación no tiene período resuelto. */
   periodoEvaluacionId: number | null
   periodoEvaluacion: string | null
+  total: number
 }
 
 export interface CierreSinNotaFinal {

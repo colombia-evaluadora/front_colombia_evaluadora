@@ -40,14 +40,21 @@ const cabecera = (texto: string, aDerecha?: boolean) => (
 /** A.5.CIE.1-3: lo que frena el cierre académico (definitivas, habilitaciones y asignaturas sin nota final). */
 export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }: Props) {
   const definitivas = useCierreDefinitivasPendientesQuery(alcance)
-  const habilitaciones = useCierreHabilitacionesPendientesQuery(alcance)
+  const [pageHabilitaciones, setPageHabilitaciones] = React.useState(0)
+  const [sizeHabilitaciones, setSizeHabilitaciones] = React.useState(PAGE_SIZE_POR_DEFECTO)
+  const habilitaciones = useCierreHabilitacionesPendientesQuery({
+    ...alcance,
+    pageIndex: pageHabilitaciones,
+    pageSize: sizeHabilitaciones,
+  })
   const [pageIndex, setPageIndex] = React.useState(0)
   const [pageSize, setPageSize] = React.useState(PAGE_SIZE_POR_DEFECTO)
   const sinNota = useCierreSinNotaFinalQuery({ ...alcance, pageIndex, pageSize })
   const [cierre, setCierre] = React.useState<CierreSinCalificarDestino | null>(null)
 
   const filasDefinitivas = definitivas.data ?? []
-  const filasHabilitaciones = habilitaciones.data ?? []
+  const filasHabilitaciones = habilitaciones.data?.rows ?? []
+  const totalHabilitaciones = habilitaciones.data?.total ?? 0
   const filasSinNota: CierreSinNotaFinal[] = sinNota.data?.rows ?? []
   const totalSinNota = sinNota.data?.total ?? 0
 
@@ -90,9 +97,9 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
         </AvisoSeccion>
       )}
 
-      {filasHabilitaciones.length > 0 && (
+      {totalHabilitaciones > 0 && (
         <AvisoSeccion
-          titulo={`Habilitaciones pendientes para el cierre académico (${filasHabilitaciones.length})`}
+          titulo={`Habilitaciones pendientes para el cierre académico (${totalHabilitaciones})`}
           descripcion="El cierre académico de estos estudiantes espera a que se resuelva su habilitación:"
         >
           <Table>
@@ -142,6 +149,19 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
               ))}
             </TableBody>
           </Table>
+          <Pagination
+            pageIndex={pageHabilitaciones}
+            pageCount={toPageCount(totalHabilitaciones, sizeHabilitaciones)}
+            canPrev={pageHabilitaciones > 0}
+            canNext={(pageHabilitaciones + 1) * sizeHabilitaciones < totalHabilitaciones}
+            totalCount={totalHabilitaciones}
+            pageSize={sizeHabilitaciones}
+            onPageChange={setPageHabilitaciones}
+            onPageSizeChange={(size) => {
+              setSizeHabilitaciones(size)
+              setPageHabilitaciones(0)
+            }}
+          />
         </AvisoSeccion>
       )}
 
