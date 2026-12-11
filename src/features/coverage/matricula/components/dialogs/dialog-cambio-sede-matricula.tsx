@@ -1,5 +1,7 @@
 import { useId, useState } from "react"
 
+import { CampoAdjunto } from "@/components/campo-adjunto"
+
 import {
   Dialog,
   DialogClose,
@@ -9,16 +11,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 import { inputVariants } from "@/components/ui/input"
-import { FileUpload, FileUploadTrigger } from "@/components/ui/file-upload"
 import {
   ArrowLeftIcon,
   BankIcon,
   CheckIcon,
-  FileUploadOutlinedIcon,
   InfoIcon,
   XIcon,
 } from "@/components/ui/icons"
@@ -76,6 +77,7 @@ export function CambioSedeMatriculaDialog({
   const [reason, setReason] = useState("")
   const [supportFile, setSupportFile] = useState<File | null>(null)
   const reasonId = useId()
+  const supportId = useId()
 
   function reset() {
     setClassification(defaultClassification)
@@ -98,7 +100,7 @@ export function CambioSedeMatriculaDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && handleClose()}>
-      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-xl" showCloseButton={false}>
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-xl">
         <DialogHeader className="shrink-0 px-6 pt-6">
           <DialogTitle className="flex items-center gap-2">
             <BankIcon className="size-5 text-primary" />
@@ -133,12 +135,11 @@ export function CambioSedeMatriculaDialog({
             </div>
           )}
 
-          <Field variant="outlined">
-            <FieldLabel>¿Cómo se registra este movimiento?</FieldLabel>
+          <MarcoOpciones id="cambio-sede-clasificacion" label="¿Cómo se registra este movimiento?">
             <RadioGroup
+              aria-labelledby="cambio-sede-clasificacion-label"
               value={classification}
               onValueChange={(value) => value && setClassification(value as BulkGroupChangeClassification)}
-              className="flex min-h-20 flex-row flex-wrap items-center gap-6 rounded-md border border-input px-4"
             >
               <label
                 className={cn(
@@ -154,7 +155,7 @@ export function CambioSedeMatriculaDialog({
                 Corrección
               </label>
             </RadioGroup>
-          </Field>
+          </MarcoOpciones>
 
           {isReubicacion && (
             <>
@@ -171,36 +172,14 @@ export function CambioSedeMatriculaDialog({
                 />
               </Field>
 
-              <Field variant="outlined">
-                <FieldLabel>Soporte*</FieldLabel>
-                <FileUpload
-                  value={supportFile ? [supportFile] : []}
-                  onValueChange={(files) => setSupportFile(files[0] ?? null)}
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  maxSize={25 * 1024 * 1024}
-                  className={cn(
-                    inputVariants({ variant: "outlined" }),
-                    "flex-row items-center justify-between gap-2",
-                  )}
-                >
-                  <span className="truncate text-sm text-muted-foreground">
-                    {supportFile ? supportFile.name : "Subir archivo: PDF, JPG o PNG - Máx 25MB"}
-                  </span>
-                  <FileUploadTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        color="neutral"
-                        size="icon-sm"
-                        aria-label="Adjuntar soporte"
-                      />
-                    }
-                  >
-                    <FileUploadOutlinedIcon />
-                  </FileUploadTrigger>
-                </FileUpload>
-              </Field>
+              <CampoAdjunto
+                id={supportId}
+                label="Soporte"
+                required
+                archivos={supportFile ? [supportFile] : []}
+                onChange={(a) => setSupportFile((a[0] as File | undefined) ?? null)}
+                maxMb={25}
+              />
             </>
           )}
         </div>

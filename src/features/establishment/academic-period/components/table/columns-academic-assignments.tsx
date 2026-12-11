@@ -101,7 +101,6 @@ export function createAcademicAssignmentColumns({
       cell: ({ row }) =>
         row.original.status === "A" ? (
           <Badge variant="soft" color="success" className="border border-current/30">
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
             Activa
           </Badge>
         ) : (

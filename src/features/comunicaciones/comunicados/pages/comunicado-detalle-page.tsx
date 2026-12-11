@@ -1,5 +1,6 @@
 "use no memo"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { Fragment, useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { format } from "date-fns"
@@ -19,7 +20,6 @@ import { Pagination } from "@/components/pagination"
 import { Button } from "@/components/ui/button"
 import {
   ArrowLeftIcon,
-  FileDownloadOutlinedIcon,
   InfoIcon,
   PencilIcon,
   ProhibitIcon,
@@ -343,10 +343,7 @@ function SinCanal({ personas, titulo }: { personas: PersonaSinCanal[]; titulo: s
         <h2 id="sin-canal-titulo" className="text-base font-semibold">
           Sin canal o correo fallido ({personas.length})
         </h2>
-        <Button size="sm" variant="outline" color="neutral" disabled={personas.length === 0} onClick={exportar}>
-          <FileDownloadOutlinedIcon data-icon="inline-start" aria-hidden />
-          Exportar
-        </Button>
+        <BotonExportar disabled={personas.length === 0} onClick={exportar} />
       </div>
       <DataTable
         table={table}

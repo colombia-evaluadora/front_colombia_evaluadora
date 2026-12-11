@@ -4,13 +4,14 @@ import { lazy, Suspense, useState } from "react"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
-import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle, TableScreenToolbar } from "@/components/layout/table-screen"
+import { TableScreen, TableScreenActions, TableScreenBody, TableScreenHeader, TableScreenTitle, TableScreenToolbar } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon, PersonAddIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
@@ -65,6 +66,26 @@ function AvisoSinPiar({ enabled }: { enabled: boolean }) {
       ))}
       .
     </AvisoPiar>
+  )
+}
+
+/** Primario de alta («Nuevo PIAR», «Nueva atención»): apagado sin permiso, con el motivo en el tooltip (el botón
+ *  deshabilitado no recibe el mouse, así que el tooltip va en un `span` enfocable que lo envuelve). */
+function BotonCrear({ texto, motivo, puede, onClick }: { texto: string; motivo: string; puede: boolean; onClick: () => void }) {
+  const boton = (
+    <Button size="sm" disabled={!puede} onClick={onClick}>
+      <ControlPointIcon data-icon="inline-start" />
+      {texto}
+    </Button>
+  )
+  if (puede) return boton
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span tabIndex={0} className="inline-flex rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />}>
+        {boton}
+      </TooltipTrigger>
+      <TooltipContent>{motivo}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -138,33 +159,6 @@ function PiarListaContent() {
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          action={
-            pestana === "piar" ? (
-              <div className="flex items-center gap-2">
-                {hayAsignables && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    color="neutral"
-                    disabled={seleccionadas.length === 0}
-                    onClick={() => setDialogoProfesional({ tipo: "asignar", filas: seleccionadas })}
-                  >
-                    <PersonAddIcon data-icon="inline-start" />
-                    Asignar a varios
-                  </Button>
-                )}
-                <Button size="sm" disabled={!access.puedeCrearPiar} onClick={() => navigate({ to: paths.app.piarNuevo.getHref() })}>
-                  <ControlPointIcon data-icon="inline-start" />
-                  Nuevo PIAR
-                </Button>
-              </div>
-            ) : pestana === "orientacion" ? (
-              <Button size="sm" disabled={!access.puedeCrearAtencion} onClick={() => navigate({ to: paths.app.atencionNueva.getHref() })}>
-                <ControlPointIcon data-icon="inline-start" />
-                Nueva atención
-              </Button>
-            ) : null
-          }
         >
           Inclusión y orientación
         </TableScreenTitle>
@@ -196,12 +190,43 @@ function PiarListaContent() {
         )}
         {pestana === "piar" && <TableScreenToolbar>
           <BusquedaPiar search={search} filtros={filtros} onSearch={setSearch} onFiltros={aplicar} grados={grados.data ?? []} />
+          <TableScreenActions>
+            {hayAsignables && (
+              <Button
+                size="sm"
+                variant="outline"
+                color="neutral"
+                disabled={seleccionadas.length === 0}
+                onClick={() => setDialogoProfesional({ tipo: "asignar", filas: seleccionadas })}
+              >
+                <PersonAddIcon data-icon="inline-start" />
+                Asignar a varios
+              </Button>
+            )}
+            <BotonCrear
+              texto="Nuevo PIAR"
+              motivo="Su perfil no tiene permiso para crear PIAR."
+              puede={access.puedeCrearPiar}
+              onClick={() => navigate({ to: paths.app.piarNuevo.getHref() })}
+            />
+          </TableScreenActions>
         </TableScreenToolbar>}
       </TableScreenHeader>
       {pestana !== "piar" ? (
         <TableScreenBody>
           <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-            {pestana === "orientacion" ? <TabOrientacion /> : pestana === "historia" ? <TabHistoria /> : <TabInforme />}
+            {pestana === "orientacion" ? (
+              <TabOrientacion
+                accion={
+                  <BotonCrear
+                    texto="Nueva atención"
+                    motivo="Su perfil no tiene permiso para registrar atenciones."
+                    puede={access.puedeCrearAtencion}
+                    onClick={() => navigate({ to: paths.app.atencionNueva.getHref() })}
+                  />
+                }
+              />
+            ) : pestana === "historia" ? <TabHistoria /> : <TabInforme />}
           </Suspense>
         </TableScreenBody>
       ) : (

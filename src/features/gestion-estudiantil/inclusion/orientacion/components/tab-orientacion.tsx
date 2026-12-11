@@ -1,9 +1,10 @@
 "use no memo"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import type { SortingState } from "@tanstack/react-table"
 import { useNavigate } from "@tanstack/react-router"
 
+import { TableScreenActions } from "@/components/layout/table-screen"
 import { paths } from "@/config/paths"
 import { evalCol } from "@/lib/eval-col-client"
 import type { ExportResult } from "@/features/establishment/institution/api/types/export"
@@ -26,7 +27,7 @@ import { AvisoPiar } from "@/features/gestion-estudiantil/inclusion/piar/compone
 import { mensajePiar } from "@/features/gestion-estudiantil/inclusion/piar/utils/errores-piar"
 
 /** G.4.ORI.LIS.1-3: remisiones y atenciones. Registran orientación y rectoría (V602). */
-export function TabOrientacion() {
+export function TabOrientacion({ accion }: { /** «Nueva atención»: a la derecha del buscador (regla de la barra). */ accion?: ReactNode }) {
   const navigate = useNavigate()
   const [search, setSearch] = useState("")
   const [aviso, setAviso] = useState<string | null>(null)
@@ -73,6 +74,7 @@ export function TabOrientacion() {
       {bapPermiso.puedeVer && revisandoBap && (
         <ListaBapImportada establecimiento={establecimientoBap} puedeEditar={bapPermiso.puedeEditar} onCerrar={() => setRevisandoBap(false)} />
       )}
+      <div className="flex flex-wrap items-end justify-between gap-4 [&>:first-child]:min-w-[min(100%,18rem)]">
       <SearchOrientacion
         search={search}
         filtros={filtros}
@@ -85,6 +87,8 @@ export function TabOrientacion() {
           reiniciar()
         }}
       />
+        {accion && <TableScreenActions>{accion}</TableScreenActions>}
+      </div>
       <TablaOrientacion
         titulo="Remisiones"
         columns={conOrdenServidor(columnasGestionables(buildColumnsRemisiones({

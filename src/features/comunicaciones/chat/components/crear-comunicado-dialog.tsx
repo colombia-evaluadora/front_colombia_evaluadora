@@ -318,7 +318,7 @@ export function CrearComunicadoDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && void intentarCerrar()}>
-        <DialogContent showCloseButton={false} className="flex max-h-[90dvh] flex-col sm:max-w-xl">
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editar ? "Editar comunicado" : "Crear un comunicado"}</DialogTitle>
           </DialogHeader>

@@ -150,7 +150,7 @@ function NuevaEncuestaDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !crear.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{editar ? "Modificar encuesta" : "Nueva encuesta"}</DialogTitle>
           <DialogDescription className="sr-only">

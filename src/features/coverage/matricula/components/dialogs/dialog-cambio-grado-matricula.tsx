@@ -1,5 +1,7 @@
 import { useId, useState } from "react"
 
+import { CampoAdjunto } from "@/components/campo-adjunto"
+
 import {
   Dialog,
   DialogClose,
@@ -9,17 +11,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 import { inputVariants } from "@/components/ui/input"
-import { FileUpload, FileUploadTrigger } from "@/components/ui/file-upload"
 import {
   ArrowLeftIcon,
   CheckIcon,
   ChartLineDownIcon,
   ChartLineUpIcon,
-  FileUploadOutlinedIcon,
   InfoIcon,
   XIcon,
 } from "@/components/ui/icons"
@@ -111,6 +112,7 @@ export function CambioGradoMatriculaDialog(props: CambioGradoMatriculaDialogProp
   const [supportFile, setSupportFile] = useState<File | null>(null)
   const [gradesAction, setGradesAction] = useState<BulkGradesAction>(initialGradesAction)
   const reasonId = useId()
+  const supportId = useId()
 
   function reset() {
     setSubKind(directionalKind ?? "correccion")
@@ -166,13 +168,12 @@ export function CambioGradoMatriculaDialog(props: CambioGradoMatriculaDialogProp
   const reasonLabel = masivo
     ? `Motivo de ${subKind === "promocion" ? "la promoción" : "la reubicación"} (obligatorio)`
     : `Motivo de ${isSuperior ? "la promoción" : "la reubicación"}*`
-  const supportLabel = masivo ? "Soporte (obligatorio)" : "Soporte*"
   const showEliminar = masivo ? subKind === "reubicacion" : true
   const kindForLabel: GradeChangeKind = needsDetails ? "promocion" : "correccion"
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && handleClose()}>
-      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-2xl" showCloseButton={false}>
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-2xl">
         <DialogHeader className="shrink-0 px-6 pt-6">
           <DialogTitle className="flex items-center gap-2">
             {masivo || isSuperior ? (
@@ -257,48 +258,22 @@ export function CambioGradoMatriculaDialog(props: CambioGradoMatriculaDialogProp
                 />
               </Field>
 
-              <Field variant="outlined">
-                <FieldLabel>{supportLabel}</FieldLabel>
-                <FileUpload
-                  value={supportFile ? [supportFile] : []}
-                  onValueChange={(files) => setSupportFile(files[0] ?? null)}
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  maxSize={25 * 1024 * 1024}
-                  className={cn(
-                    inputVariants({ variant: "outlined" }),
-                    "flex-row items-center justify-between gap-2",
-                  )}
-                >
-                  <span className="truncate text-sm text-muted-foreground">
-                    {supportFile ? supportFile.name : "Subir archivo: PDF, JPG o PNG - Máx 25MB"}
-                  </span>
-                  <FileUploadTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        color="neutral"
-                        size="icon-sm"
-                        aria-label="Adjuntar soporte"
-                      />
-                    }
-                  >
-                    <FileUploadOutlinedIcon />
-                  </FileUploadTrigger>
-                </FileUpload>
-              </Field>
+              <CampoAdjunto
+                id={supportId}
+                label={masivo ? "Soporte (obligatorio)" : "Soporte"}
+                required={!masivo}
+                archivos={supportFile ? [supportFile] : []}
+                onChange={(a) => setSupportFile((a[0] as File | undefined) ?? null)}
+                maxMb={25}
+              />
             </>
           )}
 
-          <Field variant="outlined">
-            <FieldLabel>¿Qué desea hacer con las calificaciones?</FieldLabel>
+          <MarcoOpciones id="cambio-grado-calificaciones" label="¿Qué desea hacer con las calificaciones?">
             <RadioGroup
+              aria-labelledby="cambio-grado-calificaciones-label"
               value={gradesAction}
               onValueChange={(value) => value && setGradesAction(value as BulkGradesAction)}
-              className={cn(
-                "flex min-h-10 flex-row items-center gap-6 rounded-sm border border-input px-3",
-                masivo && "flex-wrap",
-              )}
             >
               {showEliminar ? (
                 <label className="flex items-center gap-2 text-sm">
@@ -316,7 +291,7 @@ export function CambioGradoMatriculaDialog(props: CambioGradoMatriculaDialogProp
                 Trasladar calificaciones al nuevo grupo
               </label>
             </RadioGroup>
-          </Field>
+          </MarcoOpciones>
 
           {!masivo && isSuperior !== null && (
             <div className="flex items-center gap-3 rounded-md border border-transparent bg-primary-22 px-4 py-1 text-sm font-medium text-primary">

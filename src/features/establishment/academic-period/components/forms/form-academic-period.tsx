@@ -5,6 +5,8 @@ import { isFieldInvalid, useAppForm, FormDisabledProvider } from "@/lib/forms"
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
+import { MarcoOpciones } from "@/components/marco-opciones"
+import { cn } from "@/lib/utils"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { WarningIcon } from "@/components/ui/icons"
 import { FormSection } from "@/features/establishment/academic-period/components/fields/form-section"
@@ -97,19 +99,25 @@ interface SwitchRowProps {
 
 function SwitchRow({ id, label, description, checked, disabled, onChange }: SwitchRowProps) {
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="flex w-fit cursor-pointer items-center gap-3">
+    <MarcoOpciones id={`${id}-marco`} label={label} descripcion={description}>
+      <label
+        className={cn(
+          "flex w-fit items-center gap-2",
+          disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+        )}
+      >
         <Switch
           id={id}
+          round
+          size="sm"
+          aria-labelledby={`${id}-marco-label`}
           checked={checked}
           disabled={disabled}
           onCheckedChange={onChange}
-          className="rounded-full [&_[data-slot=switch-thumb]]:rounded-full"
         />
-        <span className="text-sm">{label}</span>
+        <span className={checked ? undefined : "text-muted-foreground"}>{checked ? "Sí" : "No"}</span>
       </label>
-      {description && <p className="text-xs text-muted-foreground">{description}</p>}
-    </div>
+    </MarcoOpciones>
   )
 }
 

@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { InfoIcon, PaperclipIcon, XIcon } from "@/components/ui/icons"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { useNotify } from "@/components/notice/notice-context"
 import { toFieldErrors, useAppForm, useFieldContext } from "@/lib/forms"
@@ -209,7 +210,6 @@ function NuevoMensajeContenido({ onClose, onCreado, modoInicial = "INDIVIDUAL", 
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
       <DialogContent
-        showCloseButton={false}
         // overflow-x-hidden: con overflow-y-auto el navegador también dejaba un scroll horizontal
         // (el anillo de foco y los chips del campo Para sobresalen unos píxeles).
         className="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto sm:max-w-xl"
@@ -259,9 +259,9 @@ function NuevoMensajeContenido({ onClose, onCreado, modoInicial = "INDIVIDUAL", 
               }}
             >
               {(field) => (
-                <fieldset className="space-y-2">
-                  <legend className="mb-2 text-sm font-medium">Modo</legend>
+                <MarcoOpciones id="nuevo-mensaje-modo" label="Modo">
                   <RadioGroup
+                    aria-labelledby="nuevo-mensaje-modo-label"
                     value={field.state.value}
                     onValueChange={(v) => {
                       field.handleChange(v as ModoNuevoMensaje)
@@ -278,7 +278,7 @@ function NuevoMensajeContenido({ onClose, onCreado, modoInicial = "INDIVIDUAL", 
                       </label>
                     ))}
                   </RadioGroup>
-                </fieldset>
+                </MarcoOpciones>
               )}
             </form.AppField>
 
@@ -492,7 +492,7 @@ function ResumenPorSeparado({
   const enviados = resultado.conversaciones.length
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Mensajes enviados por separado</DialogTitle>
           <DialogDescription>
@@ -518,6 +518,7 @@ function ResumenPorSeparado({
         )}
         <DialogFooter>
           <Button type="button" onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
             Cerrar
           </Button>
         </DialogFooter>

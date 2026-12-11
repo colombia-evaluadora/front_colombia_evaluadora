@@ -3,6 +3,7 @@ import { format, parseISO } from "date-fns"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
@@ -102,7 +103,7 @@ function Contenido({
   ]
 
   return (
-    <DialogContent showCloseButton={false} className="sm:max-w-xl">
+    <DialogContent className="sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>Copiar configuración de {nombrePeriodo(origen)}</DialogTitle>
       </DialogHeader>
@@ -120,10 +121,14 @@ function Contenido({
           </dl>
         </section>
 
-        <fieldset className="grid gap-2.5" aria-invalid={intentado && sinDestino}>
-          <legend className="mb-2.5 font-medium">
-            Copiar a <span className="text-red">*</span>
-          </legend>
+        <MarcoOpciones
+          id="copiar-config-destinos"
+          label="Copiar a"
+          required
+          contentClassName="flex-col items-start gap-y-3"
+          error={intentado && sinDestino ? "Elija al menos un período." : undefined}
+          descripcion="Solo períodos en Inscripciones."
+        >
           {destinos.length === 0 ? (
             <p className="text-muted-foreground">No hay otros períodos en Inscripciones.</p>
           ) : (
@@ -139,12 +144,7 @@ function Contenido({
               </label>
             ))
           )}
-          {intentado && sinDestino ? (
-            <p className="text-xs text-red">Elija al menos un período.</p>
-          ) : (
-            <p className="text-xs text-muted-foreground">Solo períodos en Inscripciones.</p>
-          )}
-        </fieldset>
+        </MarcoOpciones>
 
         <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
       </div>
@@ -181,7 +181,7 @@ function Resultado({
   onClose: () => void
 }) {
   return (
-    <DialogContent showCloseButton={false} className="sm:max-w-xl">
+    <DialogContent className="sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>Resultado de copiar {nombrePeriodo(origen)}</DialogTitle>
       </DialogHeader>

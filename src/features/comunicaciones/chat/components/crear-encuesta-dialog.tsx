@@ -4,6 +4,7 @@ import { useStore } from "@tanstack/react-form"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import {
@@ -230,7 +231,7 @@ function EncuestaInstitucionalDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && void intentarCerrar()}>
-        <DialogContent showCloseButton={false} className="flex max-h-[90dvh] flex-col sm:max-w-lg">
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editar ? "Editar encuesta" : "Crear una encuesta"}</DialogTitle>
           </DialogHeader>
@@ -293,9 +294,8 @@ function EncuestaInstitucionalDialog({
                   </datos.Field>
                 )}
               </datos.Subscribe>
-              <fieldset className="rounded-lg border px-3 pt-1 pb-3">
-                <legend className="px-1 text-sm font-medium">Resultados</legend>
-                <div role="radiogroup" className="flex flex-wrap gap-x-6 gap-y-2">
+              <MarcoOpciones id="encuesta-resultados" label="Resultados">
+                <div role="radiogroup" aria-labelledby="encuesta-resultados-label" className="flex flex-wrap gap-x-6 gap-y-2">
                   {(
                     [
                       ["PUBLICOS", "Públicos"],
@@ -311,7 +311,7 @@ function EncuestaInstitucionalDialog({
                     </label>
                   ))}
                 </div>
-              </fieldset>
+              </MarcoOpciones>
             </form>
           ) : (
             <div className="-mx-1 space-y-4 overflow-y-auto px-1 py-1">

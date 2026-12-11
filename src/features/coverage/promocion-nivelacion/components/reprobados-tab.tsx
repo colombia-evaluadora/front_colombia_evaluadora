@@ -3,14 +3,14 @@
 import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenToolbar } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { ChartLineUpIcon, DotsThreeVerticalIcon, SpinnerIcon } from "@/components/ui/icons"
+import { ChartLineUpIcon, SpinnerIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -37,18 +37,12 @@ function Acciones({ r }: { r: Reprobado }) {
   if (!puedeEditar) return null
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={`Acciones de ${r.estudiante}`} />}
-        >
-          <DotsThreeVerticalIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-56">
-          <DropdownMenuItem onClick={() => setAbierto(true)}>
-            <ChartLineUpIcon /> Promover con áreas pendientes
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <AccionesFila
+        etiqueta={`Acciones de ${r.estudiante}`}
+        acciones={[
+          { id: "promover", label: "Promover con áreas pendientes", icon: <ChartLineUpIcon />, onSelect: () => setAbierto(true) },
+        ]}
+      />
       {abierto ? <DialogPromover reprobados={[r]} onClose={() => setAbierto(false)} /> : null}
     </>
   )
@@ -206,7 +200,7 @@ function columnas({
     },
     {
       id: "actions",
-      size: 48,
+      size: anchoAccionesFila(1),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => <Acciones r={row.original} />,
       enableHiding: false,

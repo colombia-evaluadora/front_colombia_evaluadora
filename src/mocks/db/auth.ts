@@ -105,6 +105,16 @@ export const authUsers: (User & {
     roles: ["USER", "CEVAL-ACUDIENTE"],
     document: "1077889900",
   },
+  {
+    // Administrador territorial: carga del SIMAT y barreras sin datos sensibles (C.1.IMP.1b, 9a).
+    id: "11",
+    email: "territorial@example.com",
+    password: "password",
+    name: "M. Pardo",
+    role: "ADMIN",
+    roles: ["ADMIN", "CEVAL-ADM_TER"],
+    document: "1088990011",
+  },
 ]
 
 /** El usuario con el que se ingresa es el correo. */

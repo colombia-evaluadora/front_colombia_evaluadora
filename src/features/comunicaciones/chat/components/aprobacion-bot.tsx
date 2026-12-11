@@ -21,7 +21,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
 
 import { useAprobacionesAsistenciaMutation } from "@/features/academic-management/asistencia/api/mutations/use-aprobaciones-asistencia-mutation"
-import { useGuardarPlanillaMutation } from "@/features/academic-management/reports/api/mutations/use-guardar-planilla"
+import { invalidarInformes } from "@/features/academic-management/reports/api/query/invalidar-informes"
 import { useRechazarPlanillaMutation } from "@/features/academic-management/reports/api/mutations/use-rechazar-planilla"
 import type { AprobacionBot, EstadoSolicitudAprobacion } from "@/features/comunicaciones/chat/api/types"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
@@ -81,16 +81,15 @@ export function EstadoSolicitudBadge({ estado }: { estado: EstadoSolicitudAproba
 
 /**
  * Aprobar / Rechazar desde Colevabot sin lógica propia: en una corrección de nota (Regla 55) son los
- * mismos servicios de la planilla de Informes ("Aprobar y actualizar consolidado" =
- * `POST /informes/planilla/guardar`, que aprueba las correcciones y recalcula el consolidado; y
- * "Rechazar cambios" = `POST /aprobaciones/rechazar-masivo`). Recuperación (Reglas 69-71) y
- * asistencia (Regla 75) usan `POST /aprobaciones/{aprobar|rechazar}-masivo`, como Asistencia.
+ * mismos servicios de la planilla de Informes: aprobar y rechazar son
+ * `POST /aprobaciones/{aprobar|rechazar}-masivo` sobre las solicitudes pendientes de la planilla
+ * (el backend recalcula las definitivas al aprobar). Recuperación (Reglas 69-71) y asistencia
+ * (Regla 75) usan los mismos endpoints, como Asistencia.
  */
 export function AprobacionBotAcciones({ aprobacion: a }: { aprobacion: AprobacionBot }) {
   const queryClient = useQueryClient()
   const { notify } = useNotify()
   const pendientes = usePendientesTarjeta(a)
-  const guardarPlanilla = useGuardarPlanillaMutation()
   const rechazarPlanilla = useRechazarPlanillaMutation()
   const decidir = useAprobacionesAsistenciaMutation()
   const [aprobando, setAprobando] = React.useState(false)
@@ -102,26 +101,18 @@ export function AprobacionBotAcciones({ aprobacion: a }: { aprobacion: Aprobacio
 
   const esNota = a.tipo === "CORRECCION_RESULTADO"
   const filas = pendientes.data ?? []
-  const ocupado = guardarPlanilla.isPending || rechazarPlanilla.isPending || decidir.isPending
+  const ocupado = rechazarPlanilla.isPending || decidir.isPending
 
   function refrescar() {
     queryClient.invalidateQueries({ queryKey: ["aprobaciones", "bot"] })
     queryClient.invalidateQueries({ queryKey: planeadorKeys.all })
+    invalidarInformes(queryClient)
   }
 
   async function aprobar() {
     try {
-      if (esNota) {
-        const matriculas = [...new Set(filas.map((f) => f.fk_tmatricula).filter((m): m is number => m != null))]
-        await guardarPlanilla.mutateAsync({
-          grupoId: Number(a.grupoId),
-          asignaturaId: Number(a.asignaturaId),
-          periodoId: Number(a.periodoId),
-          matriculas,
-        })
-      } else {
-        await decidir.mutateAsync({ decision: "aprobar", ids: [a.solicitudId], motivo: "" })
-      }
+      const ids = esNota ? filas.map((f) => f.pk_tsolicitud_aprobacion) : [a.solicitudId]
+      await decidir.mutateAsync({ decision: "aprobar", ids, motivo: "" })
       setAprobando(false)
       notify("Solicitud aprobada: el cambio ya se aplicó.", { variant: "success" })
     } catch (error) {

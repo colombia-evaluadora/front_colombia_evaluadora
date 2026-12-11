@@ -140,7 +140,6 @@ export function createRatingScaleColumns({
         const label = row.original.tipoName ?? row.original.tipo
         return (
           <Badge {...RATING_SCALE_TYPE_BADGE[label]} className="border border-current/30">
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
             {label}
           </Badge>
         )

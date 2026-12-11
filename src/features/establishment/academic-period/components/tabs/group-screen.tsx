@@ -329,7 +329,7 @@ export function GroupScreen({
 
                 <Field variant="outlined">
                   <FieldLabel htmlFor="grade-group-jornada">
-                    Jornada<span className="text-red"> *</span>
+                    Jornada<span className="text-red">*</span>
                   </FieldLabel>
                   <InputGroup className="h-10 rounded-sm border border-input bg-muted/50 px-3">
                     <InputGroupInput

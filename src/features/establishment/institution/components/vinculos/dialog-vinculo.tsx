@@ -307,7 +307,7 @@ function VinculoContent({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl" inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-2xl" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>
             {esNuevo ? "Nuevo vínculo de participación" : "Modificar vínculo de participación"}

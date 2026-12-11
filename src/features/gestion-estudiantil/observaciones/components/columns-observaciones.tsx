@@ -61,7 +61,7 @@ export function buildColumnsObservaciones({ onAccion }: ColumnasOpciones): Colum
       // en el tooltip nativo o en Ver detalle.
       cell: ({ row }) =>
         row.original.titulo ? (
-          <span className="block max-w-md truncate" title={row.original.titulo}>
+          <span className="block whitespace-normal [overflow-wrap:anywhere]" title={row.original.titulo}>
             {row.original.titulo}
           </span>
         ) : (

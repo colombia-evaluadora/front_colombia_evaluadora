@@ -13,7 +13,7 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { FilePdfIcon, FloppyDiskIcon, PlusIcon, XIcon } from "@/components/ui/icons"
+import { FilePdfIcon, FloppyDiskIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FormDisabledProvider } from "@/lib/forms"
 
@@ -195,7 +195,7 @@ function AtencionFormContenido({ detalle, estado }: { detalle: AtencionDetalle |
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-semibold">Remisión externa</h2>
                   <Button size="xs" variant="outline" color="neutral" type="button" disabled={!a.detalle?.puede_registrar_remision_externa} onClick={() => setExterna(true)}>
-                      <PlusIcon data-icon="inline-start" />
+                      <ControlPointIcon data-icon="inline-start" />
                       Registrar
                     </Button>
                 </div>

@@ -571,7 +571,7 @@ export function conVistaPrevia<T extends Conversacion>(c: T, usuarioId: number =
 /**
  * Correcciones de nota pendientes de la planilla (grupo 1, asignatura 1, periodo 1) que respaldan la
  * tarjeta de aprobación de Colevabot: las devuelve `GET /aprobaciones/pendientes` y se resuelven con
- * `POST /informes/planilla/guardar` o `/aprobaciones/rechazar-masivo`.
+ * `POST /aprobaciones/aprobar-masivo` o `/aprobaciones/rechazar-masivo`.
  */
 export const correccionesNotaPendientes: {
   pk_tsolicitud_aprobacion: number

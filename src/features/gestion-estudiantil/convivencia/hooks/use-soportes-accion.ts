@@ -118,9 +118,8 @@ export function useSoportesAccion({ accionId, cerrado, open }: Opciones) {
     motivo,
     setMotivo,
     archivo,
-    elegirSustituto: (f: File) => {
-      const e = errorArchivo(f)
-      if (e) return setNotice({ id: Date.now(), message: e })
+    // El tipo y el peso los valida el campo (CampoAdjunto).
+    elegirSustituto: (f: File | null) => {
       setNotice(null)
       setArchivo(f)
     },

@@ -200,10 +200,7 @@ export function DialogAgregarCriterio({ unidadId, open, onOpenChange, criterio }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      {/* `showCloseButton={false}`: la X quedaba redundante con el botón
-          "Cancelar" del footer, que ya cierra el modal (y limpia el draft
-          vía `handleOpenChange`) — dos formas de hacer lo mismo. */}
-      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{editando ? "Editar criterio" : "Agregar criterio"}</DialogTitle>
         </DialogHeader>

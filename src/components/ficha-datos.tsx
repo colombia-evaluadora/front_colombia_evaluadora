@@ -75,7 +75,9 @@ export function FichaDatos({
     <div className={cn("@container", className)}>
     <dl
       className={cn(
-        "grid grid-cols-[minmax(7rem,12rem)_1fr] gap-px overflow-hidden rounded-lg border border-border bg-border text-sm",
+        // Angosta (celular): la etiqueta toma lo que necesita hasta el 45 % (`fit-content`), sin partir palabras
+        // («Establecimiento»), y el valor el resto; antes la etiqueta reservaba 12rem y el valor se partía letra a letra.
+        "grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-px overflow-hidden rounded-lg border border-border bg-border text-sm @md:grid-cols-[minmax(7rem,12rem)_1fr]",
         pares === 3 ? "@5xl:grid-cols-[auto_1fr_auto_1fr_auto_1fr]" : "@2xl:grid-cols-[12rem_1fr_12rem_1fr]",
       )}
     >
@@ -85,13 +87,13 @@ export function FichaDatos({
             <Fragment key={d.etiqueta}>
               <dt
                 data-par-ficha=""
-                className={cn("flex items-center bg-table-screen-title px-4 text-muted-foreground", compacta ? "py-1.5" : "py-2.5")}
+                className={cn("flex items-center bg-table-screen-title px-3 text-muted-foreground @md:px-4", compacta ? "py-1.5" : "py-2.5")}
               >
                 <Resaltado texto={d.etiqueta} busqueda={busqueda} />
               </dt>
               <dd
                 className={cn(
-                  "flex min-w-0 items-center bg-background px-4 [overflow-wrap:anywhere]",
+                  "flex min-w-0 items-center bg-background px-3 [overflow-wrap:anywhere] @md:px-4",
                   compacta ? "py-1.5" : "py-2.5",
                   f.completa && j === f.datos.length - 1 && (d.ancho ? (pares === 3 ? "@5xl:col-span-5" : "@2xl:col-span-3") : ESTIRAR[pares][f.datos.length]),
                 )}

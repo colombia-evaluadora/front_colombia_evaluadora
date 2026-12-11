@@ -76,7 +76,7 @@ function DialogoEquipo({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !guardar.isPending && onCerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{equipo ? `Editar ${equipo.nombre}` : "Nuevo equipo"}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -100,7 +100,7 @@ function DialogoEquipo({
         </Field>
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm">
-            Estudiantes <span className="text-red">*</span>
+            Estudiantes<span className="text-red">*</span>
           </legend>
           <div className="rounded-md border">
           <div className="relative border-b">
@@ -209,7 +209,7 @@ function DialogoMover({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !guardar.isPending && onCerrar()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <WarningIcon aria-hidden className="size-5 shrink-0 text-yellow" />

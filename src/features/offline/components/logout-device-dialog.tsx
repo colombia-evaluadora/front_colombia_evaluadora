@@ -30,7 +30,7 @@ export function LogoutDeviceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="grid-cols-[minmax(0,1fr)]" data-slot="logout-device-dialog">
+      <DialogContent className="grid-cols-[minmax(0,1fr)]" data-slot="logout-device-dialog">
         <DialogHeader>
           <DialogTitle>Cerrar sesión en este equipo</DialogTitle>
           <DialogDescription>

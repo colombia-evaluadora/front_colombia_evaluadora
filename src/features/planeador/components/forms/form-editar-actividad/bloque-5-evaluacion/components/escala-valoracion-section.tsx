@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -156,10 +157,9 @@ export function EscalaValoracionSection({
                   <FieldDescription>Por el Tipo de evaluación del Referente.</FieldDescription>
                 </Field>
               ) : (
-              <Field variant="outlined" className="sm:max-w-md">
-                <FieldLabel>Tipo de escala</FieldLabel>
+              <MarcoOpciones id="escala-tipo-opciones" label="Tipo de escala" className="sm:max-w-md">
                 <RadioGroup
-                  className="flex min-h-10 items-center gap-6 rounded-sm border border-input px-3"
+                  aria-labelledby="escala-tipo-opciones-label"
                   value={escala.tipo}
                   disabled={disabled || cargandoPrecarga}
                   onValueChange={(value) => {
@@ -191,7 +191,7 @@ export function EscalaValoracionSection({
                     </label>
                   )}
                 </RadioGroup>
-              </Field>
+              </MarcoOpciones>
               )}
 
               {sinEscala ? (

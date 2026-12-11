@@ -1,10 +1,9 @@
 import { useState } from "react"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
-import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { CaretDownIcon, FileDownloadOutlinedIcon, SpinnerIcon } from "@/components/ui/icons"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { downloadReport } from "@/lib/report-client"
 import { columnasExport } from "@/lib/columnas-export"
@@ -50,11 +49,7 @@ function Exportar() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" variant="outline" color="neutral" size="sm" disabled={pendiente} />}>
-        {pendiente ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FileDownloadOutlinedIcon data-icon="inline-start" />}
-        Exportar
-        <CaretDownIcon data-icon="inline-end" />
-      </DropdownMenuTrigger>
+      <BotonExportar menu cargando={pendiente} />
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => void exportar("excel")}>Excel</DropdownMenuItem>
         <DropdownMenuItem onClick={() => void exportar("pdf")}>PDF</DropdownMenuItem>

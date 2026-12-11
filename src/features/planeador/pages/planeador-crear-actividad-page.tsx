@@ -10,7 +10,7 @@ import {
   TableScreenHeader,
   TableScreenTitle,
 } from "@/components/layout/table-screen"
-import { CheckIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { EsqueletoFormulario } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/esqueleto-formulario"
 import { paths } from "@/config/paths"
 import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-rotulo-actividad-query"
@@ -62,6 +62,7 @@ function PlaneadorCrearActividadPageContent() {
               nativeButton={false}
               render={<Link to={paths.app.planeadorActividades.getHref()} />}
             >
+              <XIcon data-icon="inline-start" />
               Cerrar
             </Button>
           }

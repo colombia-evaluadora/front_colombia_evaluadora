@@ -1,5 +1,6 @@
 "use no memo"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { useState } from "react"
 import type { ColumnDef, Table as TanstackTable } from "@tanstack/react-table"
 import { format, parseISO } from "date-fns"
@@ -7,6 +8,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,7 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ArrowLeftIcon, ChatCircleTextIcon, EyeIcon, LockIcon, XIcon } from "@/components/ui/icons"
+import { ChatCircleTextIcon, EyeIcon, LockIcon, XIcon } from "@/components/ui/icons"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
 import { columnasCsv } from "@/lib/columnas-export"
@@ -37,13 +40,10 @@ import type {
   UbicadoSinGrupo,
 } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 import {
-  AccionFila as Accion,
   BotonExportar,
   Buscador,
-  Cargando,
   exportarCsv,
   FIJA,
-  Ficha,
   nombre,
   num,
   siNo,
@@ -102,7 +102,7 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
       id: "aspirante",
       accessorFn: () => null,
       header: "Inscripción y aspirante",
-      meta: { label: "Inscripción y aspirante", className: cn(FIJA, "left-10") },
+      meta: { label: "Inscripción y aspirante", className: cn(FIJA, "left-0") },
       cell: ({ row }) => <span className={wrap}>{nombre(row.original)}</span>,
     },
     {
@@ -136,7 +136,7 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
     {
       id: "confirmada",
       accessorFn: () => null,
-      header: () => <span className={wrap}>Confirmada por el acudiente</span>,
+      header: "Confirmada por el acudiente",
       meta: { label: "Confirmada por el acudiente" },
       cell: ({ row }) => siNo(row.original.confirmadaAcudiente),
     },
@@ -152,33 +152,24 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
     {
       id: "limite",
       accessorFn: () => null,
-      header: () => <span className={wrap}>Días para el límite</span>,
-      meta: { label: "Días para el límite" },
-      cell: ({ row }) => <span className={num}>{row.original.diasParaLimite}</span>,
+      header: "Días para el límite",
+      meta: { label: "Días para el límite", className: "text-center" },
+      cell: ({ row }) => <div className="text-center tabular-nums">{row.original.diasParaLimite}</div>,
     },
     {
       id: "actions",
       enableHiding: false,
-      size: 2 * 32 + 4 + 16,
+      size: anchoAccionesFila(3),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <>
-          <Accion
-            etiqueta={`Ver — ${row.original.aspirante}`}
-            icono={<EyeIcon />}
-            onClick={() => ver(row.original.id)}
-          />
-          <Accion
-            etiqueta={`Pedir explicación al establecimiento — ${row.original.aspirante}`}
-            icono={<ChatCircleTextIcon />}
-            onClick={() => setExplicar(row.original)}
-          />
-          <Accion
-            etiqueta={`Liberar ubicación — ${row.original.aspirante}`}
-            icono={<LockIcon />}
-            onClick={() => setLiberar(row.original)}
-          />
-        </>
+        <AccionesFila
+          etiqueta={`Acciones de ${row.original.aspirante}`}
+          acciones={[
+            { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => ver(row.original.id) },
+            { id: "explicar", label: "Pedir explicación al establecimiento", icon: <ChatCircleTextIcon />, onSelect: () => setExplicar(row.original) },
+            { id: "liberar", label: "Liberar ubicación", icon: <LockIcon />, onSelect: () => setLiberar(row.original) },
+          ]}
+        />
       ),
     },
   ]
@@ -195,7 +186,7 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-start gap-2 px-(--screen-spacing)">
+      <div className="flex flex-wrap items-end gap-2">
         <div className="w-full max-w-md">
           <Buscador
             id="territorial-ubicados-search"
@@ -249,65 +240,73 @@ export function UbicadosLista({ ver }: { ver: (id: number) => void }) {
   )
 }
 
-export function UbicadoDetalle({ id, volver }: { id: number; volver: () => void }) {
+const COLOR_ESTADO_UBICACION: Record<EstadoUbicacion, "success" | "warning"> = {
+  RESERVADA: "success",
+  PENDIENTE_CONFIRMACION: "warning",
+}
+
+/** Ver detalle de un ubicado sin grupo: modal sobre la lista (`?terrId=`). */
+export function UbicadoDialog({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const { data, isPending } = useUbicadosQuery()
   const [liberar, setLiberar] = useState<UbicadoSinGrupo | null>(null)
   const [explicar, setExplicar] = useState<UbicadoSinGrupo | null>(null)
   const u = data?.find((x) => x.id === id)
-  if (isPending) return <Cargando volver={volver} />
-  if (!u)
-    return (
-      <Cargando
-        volver={volver}
-        error="La ubicación ya no existe: quizá se liberó o ya tiene grupo."
-      />
-    )
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 px-(--screen-spacing)">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" color="neutral" onClick={volver}>
-            <ArrowLeftIcon data-icon="inline-start" />
-            Volver
+    <Dialog open onOpenChange={(o) => !o && onCerrar()}>
+      <DialogContent className="sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>{u?.aspirante ?? "Ubicado sin grupo"}</DialogTitle>
+          <DialogDescription>{u ? `Inscripción ${u.numero}` : "Detalle de la ubicación."}</DialogDescription>
+        </DialogHeader>
+        {isPending ? (
+          <Skeleton className="h-80 w-full" />
+        ) : !u ? (
+          <p className="py-10 text-center text-sm text-red">
+            La ubicación ya no existe: quizá se liberó o ya tiene grupo.
+          </p>
+        ) : (
+          <DetalleRedistribucion
+            inscripcionId={u.inscripcion}
+            datos={[
+              { etiqueta: "Número de inscripción", valor: u.numero },
+              { etiqueta: "Aspirante", valor: u.aspirante },
+              { etiqueta: "Grado y modalidad", valor: `${u.grado} · ${u.modalidad}` },
+              { etiqueta: "Establecimiento", valor: u.establecimiento },
+              { etiqueta: "Sede", valor: u.sede },
+              { etiqueta: "Jornada", valor: u.jornada },
+              { etiqueta: "Tipo de cupo", valor: TIPO_CUPO[u.tipoCupo] },
+              { etiqueta: "Confirmada por el acudiente", valor: siNo(u.confirmadaAcudiente) },
+              { etiqueta: "Fecha de la reserva", valor: format(parseISO(u.fechaReserva), "dd/MM/yyyy") },
+              { etiqueta: "Días para el límite", valor: u.diasParaLimite },
+              {
+                etiqueta: "Estado de la reserva",
+                valor: (
+                  <Badge variant="soft" color={COLOR_ESTADO_UBICACION[u.estado]}>
+                    {ESTADO_UBICACION[u.estado]}
+                  </Badge>
+                ),
+              },
+            ]}
+          />
+        )}
+        <DialogFooter>
+          <Button variant="outline" color="neutral" onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
+            Cerrar
           </Button>
-          <span className="text-sm font-medium">
-            Reserva de {u.aspirante} · Inscripción {u.numero}
-          </span>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" color="neutral" onClick={() => setExplicar(u)}>
+          <Button variant="outline" color="neutral" disabled={!u} onClick={() => setExplicar(u ?? null)}>
             <ChatCircleTextIcon data-icon="inline-start" />
             Pedir explicación
           </Button>
-          <Button variant="outline" color="neutral" onClick={() => setLiberar(u)}>
+          <Button disabled={!u} onClick={() => setLiberar(u ?? null)}>
             <LockIcon data-icon="inline-start" />
             Liberar ubicación
           </Button>
-        </div>
-      </div>
-      <Ficha
-        datos={[
-          ["Número de inscripción", u.numero],
-          ["Aspirante", u.aspirante],
-          ["Grado y modalidad", `${u.grado} · ${u.modalidad}`],
-          ["Establecimiento", u.establecimiento],
-          ["Sede", u.sede],
-          ["Jornada", u.jornada],
-          ["Tipo de cupo", TIPO_CUPO[u.tipoCupo]],
-          ["Confirmada por el acudiente", siNo(u.confirmadaAcudiente)],
-          ["Fecha de la reserva", format(parseISO(u.fechaReserva), "dd/MM/yyyy")],
-          ["Días para el límite", u.diasParaLimite],
-          ["Estado de la reserva", ESTADO_UBICACION[u.estado]],
-        ]}
-      />
-      <DetalleRedistribucion inscripcionId={u.inscripcion} />
-      <LiberarDialog
-        ubicado={liberar}
-        onOpenChange={(o) => !o && setLiberar(null)}
-        onLiberado={volver}
-      />
-      <PedirExplicacionDialog ubicado={explicar} onOpenChange={(o) => !o && setExplicar(null)} />
-    </div>
+        </DialogFooter>
+        <LiberarDialog ubicado={liberar} onOpenChange={(o) => !o && setLiberar(null)} onLiberado={onCerrar} />
+        <PedirExplicacionDialog ubicado={explicar} onOpenChange={(o) => !o && setExplicar(null)} />
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -357,7 +356,7 @@ function LiberarDialog({
         onOpenChange(o)
       }}
     >
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Liberar ubicación — {ubicado?.aspirante}</DialogTitle>
           <DialogDescription className="sr-only">

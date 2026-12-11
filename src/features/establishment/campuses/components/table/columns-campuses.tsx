@@ -103,7 +103,7 @@ export const columns: ColumnDef<CampusRow>[] = [
     meta: { label: "Jornadas" },
     enableSorting: false,
     header: ({ column }) => <DataTableColumnHeader column={column} title="Jornadas" />,
-    cell: ({ row }) => <div className="max-w-xs truncate">{row.original.workSchedules || "—"}</div>,
+    cell: ({ row }) => <div className="whitespace-normal [overflow-wrap:anywhere]">{row.original.workSchedules || "—"}</div>,
   },
   {
     accessorKey: "status",

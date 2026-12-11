@@ -1,8 +1,7 @@
 import { CHAT_FUNCIONES } from "@/features/comunicaciones/chat/lib/funciones-disponibles"
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react"
 
-import {
-  CheckIcon,
+import { CheckIcon,
   ChecksIcon,
   ClockIcon,
   FileIcon,
@@ -10,9 +9,7 @@ import {
   MicrophoneIcon,
   PaperPlaneTiltIcon,
   StopIcon,
-  PlusIcon,
-  XIcon,
-} from "@/components/ui/icons"
+  XIcon, ControlPointIcon } from "@/components/ui/icons"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -561,7 +558,7 @@ export function ChatComposer({
                 title={archivos.length >= MAX_ADJUNTOS ? `Máximo ${MAX_ADJUNTOS} archivos por mensaje` : undefined}
                 className="grid size-8 place-items-center rounded-full bg-muted/50 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none data-popup-open:text-foreground"
               >
-                <PlusIcon className="size-4" />
+                <ControlPointIcon className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" className="w-52">
                 <DropdownMenuItem className={ITEM_MENU} onClick={() => docRef.current?.click()}>

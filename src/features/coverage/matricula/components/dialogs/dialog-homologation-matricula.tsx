@@ -29,7 +29,7 @@ export function HomologationMatriculaDialog({ resumen, institucionOrigen, onChoi
   const [autorizado, setAutorizado] = useState(false)
   return (
     <Dialog open>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>¿Homologar las notas del traslado?</DialogTitle>
           <p className="text-sm font-medium">{resumen}</p>

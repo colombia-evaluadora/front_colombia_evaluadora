@@ -147,7 +147,7 @@ function Tomar({ fila, onClose, onHecho }: { fila: PiarRow; onClose: () => void;
 export function DialogProfesionalCargo({ dialogo, onClose, onHecho }: Props) {
   return (
     <Dialog open={dialogo != null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         {dialogo?.tipo === "asignar" && <Asignar filas={dialogo.filas} onClose={onClose} onHecho={onHecho} />}
         {dialogo?.tipo === "tomar" && <Tomar fila={dialogo.fila} onClose={onClose} onHecho={onHecho} />}
       </DialogContent>

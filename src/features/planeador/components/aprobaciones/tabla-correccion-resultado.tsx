@@ -8,7 +8,7 @@ import type { ColumnaCriterio } from "@/features/planeador/components/planilla/c
 import { etiquetaEstadoResultado } from "@/features/planeador/components/planilla/resultado-estudiante"
 import { compararCriterios, etiquetaTotal, etiquetaTotalPropuesto, totalCambia } from "@/features/planeador/lib/aprobacion-correccion"
 
-const CAMBIADA = "border border-orange-stroke bg-orange-22"
+export const CAMBIADA = "border border-orange-stroke bg-orange-22"
 
 interface FilaPlanilla {
   clave: string

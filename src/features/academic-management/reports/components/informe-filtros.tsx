@@ -24,9 +24,11 @@ export interface FiltrosInforme {
 interface InformeFiltrosProps {
   filtros: FiltrosInforme
   onChange: (filtros: FiltrosInforme) => void
+  /** Regla 80: sin selectores; la cascada se resuelve sola y se muestra como texto. */
+  soloSusGrupos?: boolean
 }
 
-export function InformeFiltros({ filtros, onChange }: InformeFiltrosProps) {
+export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: InformeFiltrosProps) {
   const sedes = useSedesInformeQuery()
   const anios = useAniosInformeQuery(filtros.sedeId)
   const jornadas = useJornadasInformeQuery(filtros.sedeId, filtros.anio)
@@ -57,9 +59,22 @@ export function InformeFiltros({ filtros, onChange }: InformeFiltrosProps) {
     if (elegida) onChange({ ...filtros, jornadaId: elegida.id })
   }, [jornadas.data, filtros, onChange])
 
+  if (soloSusGrupos) {
+    const contexto = [filtros.anio, sedeItems[String(filtros.sedeId)], jornadaItems[String(filtros.jornadaId)]].filter(
+      (parte) => parte != null && parte !== "",
+    )
+    return (
+      <p className="text-sm text-muted-foreground">
+        Sus grupos como Responsable de grupo{contexto.length > 0 ? ` en ${contexto.join(" · ")}` : ""}
+      </p>
+    )
+  }
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <Field variant="outlined">
+    // Anchos a la medida del valor (sede larga, año y jornada cortos): antes cada uno ocupaba un tercio de la fila.
+    // En celular, la sede a todo el ancho y año y jornada lado a lado.
+    <div className="flex flex-wrap gap-4">
+      <Field variant="outlined" className="w-full sm:w-72">
         <FieldLabel htmlFor="informe-sede">Sede</FieldLabel>
         <Select
           items={sedeItems}
@@ -81,7 +96,7 @@ export function InformeFiltros({ filtros, onChange }: InformeFiltrosProps) {
         </Select>
       </Field>
 
-      <Field variant="outlined">
+      <Field variant="outlined" className="w-[calc(50%-0.5rem)] sm:w-32">
         <FieldLabel htmlFor="informe-anio">Año</FieldLabel>
         <Select
           items={anioItems}
@@ -103,7 +118,7 @@ export function InformeFiltros({ filtros, onChange }: InformeFiltrosProps) {
         </Select>
       </Field>
 
-      <Field variant="outlined">
+      <Field variant="outlined" className="w-[calc(50%-0.5rem)] sm:w-44">
         <FieldLabel htmlFor="informe-jornada">Jornada</FieldLabel>
         <Select
           items={jornadaItems}

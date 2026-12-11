@@ -68,7 +68,7 @@ export function createTerritorialColumns({
       meta: { label: "Establecimiento" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Establecimiento" />,
       cell: ({ row }) => (
-        <span title={row.original.establecimiento} className="block max-w-56 truncate">
+        <span title={row.original.establecimiento} className="block whitespace-normal [overflow-wrap:anywhere]">
           {row.original.establecimiento || "—"}
         </span>
       ),
@@ -79,7 +79,7 @@ export function createTerritorialColumns({
       meta: { label: "Título" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Título" />,
       cell: ({ row }) => (
-        <span title={row.original.titulo} className="block max-w-72 truncate font-medium">
+        <span title={row.original.titulo} className="block font-medium whitespace-normal [overflow-wrap:anywhere]">
           {row.original.titulo}
         </span>
       ),
@@ -97,7 +97,7 @@ export function createTerritorialColumns({
       meta: { label: "Tipos" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Tipos" />,
       cell: ({ row }) => (
-        <span title={dirigidoA(row.original)} className="block max-w-56 truncate">
+        <span title={dirigidoA(row.original)} className="block whitespace-normal [overflow-wrap:anywhere]">
           {textoTipos(row.original)}
         </span>
       ),

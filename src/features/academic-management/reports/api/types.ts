@@ -22,6 +22,12 @@ export type EstadoNota =
   /** Promedio del año calculado al vuelo (solo en `modo_periodo: "final"`). */
   | "final"
 
+/** Estado de un período para un grupo (`fn_informe_estado_periodo_grupo`). */
+export type EstadoPeriodo = "CON_DEFINITIVAS" | "SIN_DEFINITIVAS" | "NO_CALIFICADO"
+
+/** P = proyectada (período sin definitivas); M = «menor calificación posible» (Regla 79). */
+export type MarcaNota = "P" | "M"
+
 /** `BORRADOR` = generada por IA sin revisar; no sale en el boletín hasta guardarla. */
 export type ObservacionEstado = "APROBADA" | "MODIFICADA" | "BORRADOR"
 
@@ -103,6 +109,9 @@ export interface AsignaturaInforme {
   valoracion: string | null
   simbolo: string | null
   aprobada: boolean | null
+  marca: MarcaNota | null
+  /** `pk` de la nota homologada por cambio de grupo; `null` si la nota no es homologada. */
+  notaHomologadaId: number | null
   /** Regla 70 (fila Final): área promovida con áreas pendientes. `nota` sigue siendo la final original. */
   nivelacion?: { estado: "PENDIENTE" | "NIVELADA"; nota: number | null; valoracion: string | null; simbolo: string | null } | null
   /** Recuperación (Regla 68): `nota` es la resultante y estas tres la original. */
@@ -142,6 +151,12 @@ export interface FilaInforme {
   tieneCambiosPropuestos: boolean
   /** Imágenes adjuntas; en la fila Final, las de todo el año. */
   evidencias: number
+  /** Del período de la fila; en la fila Final, `null`. */
+  estadoPeriodo: EstadoPeriodo | null
+  /** Habilita «Guardar definitivas»; lo decide el backend, no se recalcula. */
+  puedeGuardarDefinitivas: boolean
+  /** Solo si el estudiante no está Cursando (p. ej. Retirado); Cursando llega `null`. */
+  estadoMatricula: string | null
 }
 
 /** Una imagen adjunta a la observación de una actividad (preescolar). */
@@ -158,33 +173,6 @@ export interface EvidenciaInforme {
   actividadTitulo: string | null
   observacion: string | null
   esFavorito: boolean
-}
-
-export interface PlanillaPendiente {
-  grupoId: number
-  grupoNombre: string
-  asignaturaId: number
-  asignaturaNombre: string
-  periodoId: number
-  periodoNombre: string
-  funcionarioId: number | null
-  docente: string | null
-  /** `0` = el docente ni siquiera armó las actividades. */
-  actividades: number
-  docentesAsignados: number
-}
-
-export interface CambioPendiente {
-  grupoId: number
-  grupoNombre: string
-  asignaturaId: number
-  asignaturaNombre: string
-  periodoId: number
-  periodoNombre: string
-  funcionarioId: number | null
-  docente: string | null
-  estudiantesAfectados: number
-  docentesAsignados: number
 }
 
 export interface HistorialDetalle {
@@ -256,31 +244,165 @@ export interface FilaPlanilla {
   actividades: CeldaPlanilla[]
 }
 
-export type ResultadoGuardado = "guardada" | "actualizada" | "sin_cambio" | "sin_proyeccion"
+export type ResultadoGuardado = "guardada" | "sin_proyeccion" | "error_configuracion"
 
-/** Resultado de consolidar el informe: por estudiante, cuántas asignaturas cayeron en cada caso. */
+export interface DetalleAsignaturaGuardada {
+  asignatura: string
+  resultado: ResultadoGuardado
+  /** Solo con `error_configuracion`. */
+  mensaje: string | null
+  nota: number | null
+}
+
+/** Resultado de guardar las definitivas: por estudiante, qué pasó con cada asignatura. */
 export interface ConsolidacionEstudiante {
   matriculaId: number
   estudiante: string
-  /** Asignaturas que no tenían nota consolidada y ahora sí. */
+  /** Asignaturas cuya definitiva se escribió. */
   guardadas: number
-  /** Asignaturas cuya nota consolidada cambió. */
-  actualizadas: number
-  /** Asignaturas sin nota proyectada: no hay nada que consolidar todavía. */
+  /** Asignaturas que no se escribieron (sin proyección o con error de configuración). */
   sinProyeccion: number
-  /** Asignaturas que ya estaban consolidadas con el mismo valor. */
-  sinCambio: number
   promedio: number | null
   aprobadas: number | null
   reprobadas: number | null
+  detalle: DetalleAsignaturaGuardada[]
 }
 
-export interface DetalleGuardado {
+export interface PendientesResumen {
+  periodoId: number
+  periodo: string
+  responsables: number
+  grupos: number
+  estudiantes: number
+}
+
+export interface PendienteResponsable {
+  funcionarioId: number | null
+  /** `null` = «Sin Responsable de enseñanza». */
+  responsable: string | null
+  grupoId: number
+  grupo: string
+  periodoId: number
+  periodo: string
+  asignaturaId: number
+  asignatura: string
+  asignaturaAbrev: string | null
+  causaCodigo: string
+  /** Texto del motivo tal como lo manda el backend. */
+  causa: string
+  estudiantes: number
+  esCoordinacion: boolean
+  puedeRegistrarExterna: boolean
+  total: number
+}
+
+export interface PendienteAsignatura {
+  asignatura: string
+  abrev: string | null
+  causa: string
+}
+
+export interface PendienteEstudiante {
   matriculaId: number
   estudiante: string
-  resultado: ResultadoGuardado
-  notaAnterior: number | null
-  promedio: number | null
-  aprobadas: number | null
-  reprobadas: number | null
+  grupoId: number
+  grupo: string
+  periodoId: number
+  periodo: string
+  asignaturas: PendienteAsignatura[]
+  cuantas: number
+  /** Más de una asignatura pendiente. */
+  alerta: boolean
+  sinNotasNinguna: boolean
+  responsables: string | null
+  total: number
+}
+
+export interface SolicitudPendienteDefinitivas {
+  id: number
+  actividadOSesion: string
+  asignatura: string
+  tipo: string
+  porDecidir: number
+  total: number
+}
+
+export interface NotaSinCalificar {
+  matriculaId: number
+  estudiante: string
+  asignaturaId: number
+  asignatura: string
+  causaCodigo: string
+  causa: string
+  consecuencia: string
+}
+
+/** Vista previa del modal «Guardar definitivas»; no escribe. */
+export interface PrevisualizacionDefinitivas {
+  grupo: string
+  periodo: string
+  estadoPeriodo: EstadoPeriodo
+  estudiantes: number
+  asignaturas: number
+  asignaturasConNotaCompleta: number
+  solicitudesPendientes: SolicitudPendienteDefinitivas[]
+  sinCalificar: NotaSinCalificar[]
+  puedeGuardar: boolean
+  motivoNoPuede: string | null
+}
+
+export interface CierreDefinitivaPendiente {
+  periodoAcademicoId: number
+  grupoId: number
+  grado: string
+  grupo: string
+  periodoId: number
+  periodo: string
+  estudiantes: number
+  noCalificableDesde: string | null
+}
+
+export type EstadoHabilitacion = "SIN_NOTA" | "SIN_ENVIAR" | "PENDIENTE"
+
+export interface CierreHabilitacionPendiente {
+  periodoAcademicoId: number
+  periodoAcademico: string
+  grupoId: number
+  grado: string
+  grupo: string
+  asignaturaId: number
+  asignatura: string
+  responsable: string | null
+  actividadId: number | null
+  matriculaId: number
+  estudiante: string
+  estado: EstadoHabilitacion
+  /** Texto del estado como lo manda el backend. */
+  estadoTexto: string
+}
+
+export interface CierreSinNotaFinal {
+  matriculaId: number
+  estudiante: string
+  grupoId: number
+  grado: string
+  grupo: string
+  asignaturaId: number
+  asignatura: string
+  funcionarioId: number | null
+  /** `null` = «Sin Responsable de enseñanza». */
+  responsable: string | null
+  periodosSinNota: string
+  causaCodigo: string
+  causa: string
+  puedeCerrar: boolean
+  total: number
+}
+
+export interface CierreSinCalificar {
+  id: number
+  matriculaId: number
+  asignaturaId: number
+  asignatura: string
+  motivo: string
 }

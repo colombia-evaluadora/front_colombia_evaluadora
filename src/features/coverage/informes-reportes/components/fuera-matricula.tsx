@@ -350,7 +350,7 @@ function DialogOrientar({ f, onClose }: { f: FueraMatricula; onClose: () => void
 
   return (
     <Dialog open onOpenChange={(o) => !o && !orientar.isPending && onClose()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Orientar al establecimiento</DialogTitle>
         </DialogHeader>

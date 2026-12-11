@@ -3,7 +3,7 @@ import { CHAT_FUNCIONES, PROXIMAMENTE } from "@/features/comunicaciones/chat/lib
 import { useEffect, useState, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 
-import { BookOpenIcon } from "@/components/ui/icons"
+import { BookOpenIcon, ControlPointIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 
 import { Skeleton } from "@/components/ui/skeleton"
@@ -90,7 +90,6 @@ import {
   PencilSimpleIcon,
   PaperPlaneTiltIcon,
   BellSlashIcon,
-  PlusIcon,
   UserIcon,
   UsersThreeIcon,
   ArchiveIcon,
@@ -372,13 +371,13 @@ export function ChatSidebar({
               title={nuevoBloqueado ? "No puede enviar mensajes mientras dure la suspensión" : undefined}
               onClick={() => setNuevoMensaje({ modo: "INDIVIDUAL", para: [] })}
             >
-              <PlusIcon data-icon="inline-start" />
+              <ControlPointIcon data-icon="inline-start" />
               Nuevo mensaje
             </Button>
             {/* Docente responsable de grupo o de enseñanza (M.2.HIL.2): solo si tiene grupos o ejecuciones. */}
             {(opcionesHilo.data?.length ?? 0) > 0 && (
               <Button type="button" size="sm" variant="outline" color="primary" onClick={() => setNuevoHilo(true)}>
-                <PlusIcon data-icon="inline-start" />
+                <ControlPointIcon data-icon="inline-start" />
                 Nuevo hilo con acudientes
               </Button>
             )}
@@ -591,7 +590,7 @@ function BotonSeccion({ etiqueta, onClick }: { etiqueta: string; onClick: () => 
       title={etiqueta}
       className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
     >
-      <PlusIcon className="size-5" />
+      <ControlPointIcon className="size-5" />
     </button>
   )
 }

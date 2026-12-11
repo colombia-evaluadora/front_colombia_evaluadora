@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 import { useSaveCalendarEntry } from "@/features/establishment/academic-period/api/mutations/save-calendar-entry"
@@ -142,7 +143,7 @@ export function CalendarEntryDialog({
 
   return (
     <Dialog open={open} onOpenChange={guardedOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl" inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-3xl" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>
             {isEditing ? "Modificar entrada del calendario" : "Agregar al calendario"}
@@ -161,12 +162,9 @@ export function CalendarEntryDialog({
         >
           <form.Field name="type">
             {(field) => (
-              <fieldset className="flex flex-col gap-2 sm:col-span-2">
-                <legend className="mb-2 text-sm">
-                  Tipo<span className="text-red"> *</span>
-                </legend>
+              <MarcoOpciones id="calendar-entry-type" label="Tipo" required className="sm:col-span-2">
                 <RadioGroup
-                  className="flex flex-wrap items-center gap-x-6 gap-y-2 md:flex-nowrap"
+                  aria-labelledby="calendar-entry-type-label"
                   value={field.state.value}
                   onValueChange={(v) => field.handleChange(v as CalendarEntryInput["type"])}
                 >
@@ -177,7 +175,7 @@ export function CalendarEntryDialog({
                     </label>
                   ))}
                 </RadioGroup>
-              </fieldset>
+              </MarcoOpciones>
             )}
           </form.Field>
 

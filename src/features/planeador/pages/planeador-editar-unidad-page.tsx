@@ -12,7 +12,7 @@ import {
   TableScreenTitle,
 } from "@/components/layout/table-screen"
 import { NotFoundPage } from "@/components/layout/not-found-page"
-import { CheckIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { LoadingLabel } from "@/components/offline/loading-label"
 import { paths } from "@/config/paths"
 import { getErrorMessage, isNotFoundError } from "@/lib/api-client"
@@ -188,6 +188,7 @@ function EditarUnidadPageContent({
               nativeButton={false}
               render={<Link to={paths.app.planeadorUnidades.getHref()} search={{ instrumento }} />}
             >
+              <XIcon data-icon="inline-start" />
               Cancelar
             </Button>
           }

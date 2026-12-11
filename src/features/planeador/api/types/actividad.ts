@@ -10,6 +10,8 @@
  * (los nombres de campo también —no se traducen— porque vienen del backend).
  */
 
+import type { AdaptacionCuestionarioBorrador, CuestionarioBorrador } from "@/features/planeador/api/types/cuestionario"
+
 export type ActividadStatus = "programada" | "en-curso" | "por-calificar" | "retrasada" | "completada"
 
 /**
@@ -271,6 +273,10 @@ export interface Adaptacion {
   nombrePlantilla: string
   aplicaA: string
   estudiantesIds: number[]
+  /** Con el instrumento Cuestionario en línea sustituye a `versionModificada`; no viaja en el PUT de adaptaciones. */
+  cuestionario?: AdaptacionCuestionarioBorrador
+  /** Los estudiantes de la fila tenían adaptaciones del cuestionario distintas: al editarla se igualan. */
+  cuestionarioDivergente?: boolean
   /**
    * Archivos de la plantilla en modo "archivo" — hasta 3
    * (`fn_actividad_validar_adaptaciones` rechaza un cuarto). Vacío en los
@@ -449,6 +455,8 @@ export interface Actividad {
   unidadDuracionId?: number
   /** `FK_TLV_ESPACIO_INTERACCION` (lista `listas.espaciosInteraccion`); sin elegir = Sin espacio. */
   espacioInteraccionId?: number
+  /** `VALOR` del espacio elegido (lo fija el formulario): con INTERNO la lista de herramientas viaja aunque quede vacía. */
+  espacioInteraccionValor?: string
   /** `URL_ESPACIO_EXTERNO`: solo con Enlace externo. */
   urlEspacioExterno?: string
   /** `HERRAMIENTAS_ESPACIO` (valores de `listas.herramientasEspacio`): solo con Espacio interno. */
@@ -457,6 +465,8 @@ export interface Actividad {
   espacioTieneContenido?: boolean
   /** FRM.7: matrículas asignadas con registro de aplicación de una adaptación (no se pueden quitar). */
   matriculasConRegistroAplicacion?: { matriculaId: number; nombre: string }[]
+  /** `pk_tactividad_estudiante` por matrícula: la adaptación del cuestionario se guarda por estudiante de la actividad. */
+  estudiantesAsignados?: { matriculaId: number; pkTactividadEstudiante: number }[]
   /** Si la actividad es sumativa (pondera/suma a la nota final) o no. */
   esEvaluativa: boolean
   esFormativa?: boolean
@@ -508,6 +518,8 @@ export interface Actividad {
    * los otros tres: siempre presente en el objeto, aunque venga vacío.
    */
   instrumentoPersonalizado: InstrumentoPersonalizado
+  /** Definición del cuestionario en línea; `undefined` hasta que se elige ese instrumento (se guarda en su propio PUT). */
+  cuestionario?: CuestionarioBorrador
   /** Adaptaciones curriculares aplicadas a la actividad (lista editable). */
   adaptaciones: Adaptacion[]
   /**

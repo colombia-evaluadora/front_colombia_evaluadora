@@ -59,14 +59,16 @@ function ConfirmacionAcudiente({
       descripcion={bloqueada ?? undefined}
       className="w-fit"
     >
-      <label className="flex cursor-pointer items-center gap-2">
+      <label className="flex w-fit cursor-pointer items-center gap-2">
         <Switch
+          round
+          size="sm"
           checked={valor}
           onCheckedChange={onChange}
           disabled={Boolean(bloqueada)}
           aria-labelledby="ubicar-confirmacion-label"
         />
-        <span>{valor ? "Sí" : "No"}</span>
+        <span className={valor ? undefined : "text-muted-foreground"}>{valor ? "Sí" : "No"}</span>
       </label>
     </MarcoOpciones>
   )
@@ -163,7 +165,7 @@ export function UbicarDialog({
 
   return (
     <Dialog open={n > 0} onOpenChange={cerrar}>
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
             {n === 1
@@ -266,9 +268,6 @@ export function UbicarDialog({
                             color={o.dentroAreaInfluencia ? "success" : "neutral"}
                             className="text-xs font-medium tracking-normal"
                           >
-                            {o.dentroAreaInfluencia && (
-                              <span aria-hidden className="size-1.5 rounded-full bg-current" />
-                            )}
                             {o.dentroAreaInfluencia ? "Sí" : "No"}
                           </Badge>
                         </TableCell>

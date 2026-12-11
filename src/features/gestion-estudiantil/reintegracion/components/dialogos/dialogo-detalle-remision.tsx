@@ -31,7 +31,7 @@ export function DialogoDetalleRemision({ remision: r, onClose }: { remision: Rem
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Remisión — {r.entidad_nombre}</DialogTitle>
         </DialogHeader>

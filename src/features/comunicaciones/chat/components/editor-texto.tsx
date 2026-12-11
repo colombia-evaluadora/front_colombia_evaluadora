@@ -12,8 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  ArrowUUpLeftIcon,
+import { ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
   CaretDownFillIcon,
   ImageIcon,
@@ -22,7 +21,6 @@ import {
   ListBulletsIcon,
   ListNumbersIcon,
   MinusIcon,
-  PlusIcon,
   PrinterIcon,
   TextAlignCenterIcon,
   TextAlignJustifyIcon,
@@ -35,8 +33,7 @@ import {
   TextItalicIcon,
   TextOutdentIcon,
   TextStrikethroughIcon,
-  TextUnderlineIcon,
-} from "@/components/ui/icons"
+  TextUnderlineIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
@@ -173,7 +170,7 @@ function BarraFormato({ editor, onImprimir }: { editor: Editor; onImprimir?: () 
             {s.tamano}
           </span>
           <Boton etiqueta="Aumentar tamaño" onClick={() => tamano(s.tamano + 1)} redondo>
-            <PlusIcon />
+            <ControlPointIcon />
           </Boton>
         </div>
       </Grupo>

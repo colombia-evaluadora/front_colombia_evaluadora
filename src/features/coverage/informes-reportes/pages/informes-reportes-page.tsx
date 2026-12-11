@@ -1,18 +1,16 @@
 import { useState } from "react"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle, TableScreenToolbar } from "@/components/layout/table-screen"
 import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { CaretDownIcon, FileDownloadOutlinedIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { api } from "@/lib/api-client"
 import { AUDIT_API_PREFIX } from "@/lib/api-routes"
@@ -166,11 +164,7 @@ function Exportar({ informe }: { informe: InformeId }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" variant="outline" color="neutral" size="sm" disabled={pendiente} />}>
-        {pendiente ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FileDownloadOutlinedIcon data-icon="inline-start" />}
-        Exportar
-        <CaretDownIcon data-icon="inline-end" />
-      </DropdownMenuTrigger>
+      <BotonExportar menu cargando={pendiente} />
       <DropdownMenuContent align="end">
         {config.opciones ? (
           config.opciones.map((o) => (

@@ -96,6 +96,37 @@ const lotes: LoteMock[] = [
       estudiante(9103, "Ana Ruiz Gómez", recuperacion(5, 6.8, 5.9)),
     ],
   },
+  {
+    cabecera: {
+      ...CABECERA_BASE,
+      pkSolicitud: 9201,
+      lote: 9200,
+      tipo: "CORRECCION_RESULTADO",
+      tipoNombre: "Corrección de resultado",
+      actividad: "El ciclo del agua",
+      fechaSolicitud: "2027-05-24T10:00:00Z",
+      modoCalculo: null,
+    },
+    fecha: "2027-05-24T10:00:00Z",
+    solicitudes: [
+      estudiante(9201, "Luis Mora Díaz", {
+        tablaObjeto: "TCUESTIONARIO_RESULTADO",
+        primeraIncorporacion: false,
+        cuestionario: { intento: 1, esAlternativa: false, versionAlternativa: false },
+        motivo: "Corrección",
+        anterior: nota(86, 8.6),
+        propuesto: nota(64, 6.4),
+      }),
+      estudiante(9202, "Sara Gil Moreno", {
+        tablaObjeto: "TCUESTIONARIO_RESULTADO",
+        primeraIncorporacion: true,
+        cuestionario: { intento: 2, esAlternativa: false, versionAlternativa: false },
+        motivo: "Primera incorporación del resultado del cuestionario",
+        anterior: { nota: null, porcentaje: null, valoracion: null },
+        propuesto: nota(85, 8.5),
+      }),
+    ],
+  },
 ]
 
 function porDecidir(lote: LoteMock): SolicitudEstudiante[] {
@@ -127,7 +158,7 @@ export function pendientesPlaneador(): Partial<SolicitudPendienteRow>[] {
       tipo: l.cabecera.tipo,
       tipo_nombre: l.cabecera.tipoNombre,
       estado: "PENDIENTE",
-      tabla_objeto: "TACTIVIDAD_ESTUDIANTE",
+      tabla_objeto: s.tablaObjeto ?? "TACTIVIDAD_ESTUDIANTE",
       fk_tgrupo: l.cabecera.fkGrupo,
       grupo: l.cabecera.grupo,
       fk_tasignatura: l.cabecera.fkAsignatura,

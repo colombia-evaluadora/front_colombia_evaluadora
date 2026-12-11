@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useSelector } from "@tanstack/react-form"
 import { useAppForm } from "@/lib/forms"
@@ -7,7 +7,6 @@ import {
   ControlPointIcon,
   FloppyDiskIcon,
   PencilIcon,
-  PlusIcon,
   QuestionIcon,
   SpinnerIcon,
   XIcon,
@@ -27,9 +26,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   ComboboxField,
@@ -273,7 +273,7 @@ export function CreateStudyPlanDialog({
           Agregar {subjectWord}
         </DialogTrigger>
       )}
-      <DialogContent showCloseButton={false}
+      <DialogContent
         className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-2xl"
         inert={confirmDiscardOpen || createSubjectOpen}
       >
@@ -319,7 +319,7 @@ export function CreateStudyPlanDialog({
                   <Field variant="outlined" data-invalid={invalid || undefined}>
                     <FieldLabel htmlFor={field.name}>
                       {subjectLabel}
-                      <span className="text-red"> *</span>
+                      <span className="text-red">*</span>
                     </FieldLabel>
                     <ComboboxField
                       items={Object.fromEntries(asignaturaOptions.map((o) => [String(o.id), o.label]))}
@@ -353,7 +353,7 @@ export function CreateStudyPlanDialog({
                         <ComboboxGroup>
                           <ComboboxFieldItem value={CREATE_SUBJECT_VALUE} className="text-primary">
                             <span className="inline-flex items-center gap-1.5">
-                              <PlusIcon />
+                              <ControlPointIcon />
                               Crear {subjectWord}
                             </span>
                           </ComboboxFieldItem>
@@ -450,23 +450,30 @@ export function CreateStudyPlanDialog({
 
             {!isFormativo && (
               <>
-                <div className="flex flex-col gap-1.5">
-                  <span className="flex items-center gap-1 text-sm">
-                    <label htmlFor="study-plan-personalizar">Personalizar</label>
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={<button type="button" className="text-muted-foreground" aria-label="Ayuda: Personalizar" />}
-                      >
-                        <QuestionIcon className="size-4" />
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs">
-                        Con Sí, la {subjectWord} usa su propio Formato de calificación y Criterio solo en este grado.
-                      </TooltipContent>
-                    </Tooltip>
-                  </span>
+                <MarcoOpciones
+                  id="study-plan-personalizar-marco"
+                  label={
+                    <span className="inline-flex items-center gap-1">
+                      Personalizar
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={<button type="button" className="text-muted-foreground" aria-label="Ayuda: Personalizar" />}
+                        >
+                          <QuestionIcon className="size-4" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                          Con Sí, la {subjectWord} usa su propio Formato de calificación y Criterio solo en este grado.
+                        </TooltipContent>
+                      </Tooltip>
+                    </span>
+                  }
+                >
                   <label className="flex w-fit cursor-pointer items-center gap-2">
                     <Switch
                       id="study-plan-personalizar"
+                      round
+                      size="sm"
+                      aria-labelledby="study-plan-personalizar-marco-label"
                       checked={personalizar}
                       onCheckedChange={(checked) => {
                         setPersonalizar(checked)
@@ -475,11 +482,10 @@ export function CreateStudyPlanDialog({
                           form.setFieldValue("criterioNota", criterioHeredado)
                         }
                       }}
-                      className="rounded-full [&_[data-slot=switch-thumb]]:rounded-full"
                     />
-                    <span className="text-sm">{personalizar ? "Sí" : "No"}</span>
+                    <span className={personalizar ? undefined : "text-muted-foreground"}>{personalizar ? "Sí" : "No"}</span>
                   </label>
-                </div>
+                </MarcoOpciones>
                 <form.AppField name="formatoCalificacion">
                   {(field) => (
                     <field.SelectField
@@ -521,7 +527,7 @@ export function CreateStudyPlanDialog({
             ) : isEditing ? (
               <FloppyDiskIcon data-icon="inline-start" />
             ) : (
-              <PlusIcon data-icon="inline-start" />
+              <ControlPointIcon data-icon="inline-start" />
             )}
             {isEditing ? "Guardar" : "Agregar"}
           </Button>
@@ -587,28 +593,18 @@ function YesNo({
   disabled?: boolean
   description?: string
 }) {
+  const id = useId()
   return (
-    <fieldset className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="mb-2 text-sm">
-        {label}
-        <span className="text-red"> *</span>
-      </legend>
-      <RadioGroup
-        className="flex items-center gap-6"
-        value={value ? "si" : "no"}
-        disabled={disabled}
-        onValueChange={(v) => onChange(v === "si")}
+    <MarcoOpciones id={id} label={label} required descripcion={description}>
+      <label
+        className={cn(
+          "flex w-fit items-center gap-2",
+          disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+        )}
       >
-        <label className="flex items-center gap-2 text-sm">
-          <RadioGroupItem value="si" />
-          Sí
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <RadioGroupItem value="no" />
-          No
-        </label>
-      </RadioGroup>
-      {description && <FieldDescription>{description}</FieldDescription>}
-    </fieldset>
+        <Switch round size="sm" checked={value} disabled={disabled} onCheckedChange={onChange} aria-labelledby={`${id}-label`} />
+        <span className={value ? undefined : "text-muted-foreground"}>{value ? "Sí" : "No"}</span>
+      </label>
+    </MarcoOpciones>
   )
 }

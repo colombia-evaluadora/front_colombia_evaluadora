@@ -3,9 +3,9 @@ import { useStore } from "@tanstack/react-form"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { FloppyDiskIcon, PlusIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, SpinnerIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Switch } from "@/components/ui/switch"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { useNotify } from "@/components/notice/notice-context"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
@@ -108,7 +108,7 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl" inert={confirmDiscardOpen} showCloseButton={false}>
+      <DialogContent className="sm:max-w-xl" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>{item ? "Modificar especialidad" : "Agregar especialidad"}</DialogTitle>
         </DialogHeader>
@@ -165,17 +165,21 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
 
           <form.Field name="status">
             {(field) => (
-              <Field orientation="vertical" className="gap-2">
-                <FieldLabel htmlFor="campus-specialty-status" className="normal-case tracking-normal">Estado*</FieldLabel>
-                <div className="flex h-9 items-center gap-2">
+              <MarcoOpciones id="campus-specialty-status-marco" label="Estado" required>
+                <label className="flex w-fit cursor-pointer items-center gap-2">
                   <Switch
                     id="campus-specialty-status"
+                    round
+                    size="sm"
+                    aria-labelledby="campus-specialty-status-marco-label"
                     checked={field.state.value === "A"}
                     onCheckedChange={(checked) => field.handleChange(checked ? "A" : "I")}
                   />
-                  <span className="text-sm text-muted-foreground">{field.state.value === "A" ? "Activo" : "Inactivo"}</span>
-                </div>
-              </Field>
+                  <span className={field.state.value === "A" ? undefined : "text-muted-foreground"}>
+                    {field.state.value === "A" ? "Activo" : "Inactivo"}
+                  </span>
+                </label>
+              </MarcoOpciones>
             )}
           </form.Field>
 
@@ -233,7 +237,7 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
             ) : item ? (
               <FloppyDiskIcon data-icon="inline-start" />
             ) : (
-              <PlusIcon data-icon="inline-start" />
+              <ControlPointIcon data-icon="inline-start" />
             )}
             {item ? "Guardar" : "Agregar"}
           </Button>

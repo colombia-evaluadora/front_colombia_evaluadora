@@ -111,7 +111,9 @@ export function AsistenciaMonthGrid({
             caption_label: "hidden",
             button_previous: "hidden",
             button_next: "hidden",
-            month_grid: cn("w-full border-collapse", defaultClassNames.month_grid),
+            // `table-fixed`: el ancho lo da el contenedor, no el texto más largo de cada día (con `auto`, la tabla medía la
+            // suma de los textos sin partir, ~1240 px, y el sábado quedaba fuera aunque hubiera espacio para los 7 días).
+            month_grid: cn("w-full table-fixed border-collapse", defaultClassNames.month_grid),
             weekdays: cn("flex w-full min-w-[840px] border-b border-muted-22", defaultClassNames.weekdays),
             weekday: cn(
               "max-w-(--asistencia-cell-max-width) min-w-0 flex-1 border-r border-muted-22 py-2.5 text-center text-xs font-normal tracking-wide text-muted-foreground uppercase select-none last:border-r-0",
@@ -216,7 +218,7 @@ function GridDay({ day, modifiers, className, ...tdProps }: DayProps) {
             <div
               className={cn(
                 "flex h-(--cell-size) w-full min-w-0 flex-col gap-1 overflow-hidden px-2 py-1.5",
-                isOutside && "text-muted-foreground/50",
+                isOutside && "text-muted-foreground",
               )}
             >
               <span

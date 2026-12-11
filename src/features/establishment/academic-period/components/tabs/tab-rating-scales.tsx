@@ -17,7 +17,7 @@ import {
   ComboboxFieldValue,
   ComboboxGroup,
 } from "@/components/ui/combobox"
-import { PlusIcon, WarningIcon } from "@/components/ui/icons"
+import { WarningIcon, ControlPointIcon } from "@/components/ui/icons"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -166,7 +166,7 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
         )}
         {!readOnly && (
           <Button color="primary" size="sm" className="ml-auto" onClick={() => openDialog(null)}>
-            <PlusIcon data-icon="inline-start" />
+            <ControlPointIcon data-icon="inline-start" />
             Agregar valoración
           </Button>
         )}
@@ -241,7 +241,6 @@ function ScaleCoverage({
         </h4>
         {complete ? (
           <Badge variant="soft" color="success" className="border border-current/30">
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
             Completa: sin huecos ni cruces
           </Badge>
         ) : null}

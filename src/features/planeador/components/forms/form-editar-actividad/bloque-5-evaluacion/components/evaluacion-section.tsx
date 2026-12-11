@@ -9,9 +9,11 @@ import {
   mensajePromediar,
   mensajeSumaPuntajes,
 } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/lib/mensajes-peso"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Switch } from "@/components/ui/switch"
+import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   useInstrumentoEvaluacionCatalogQuery,
@@ -24,6 +26,8 @@ import { useCamposEvaluacionEfectivos } from "@/features/planeador/components/fo
 import { precargarPredeterminado } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/helpers"
 import { AvisoCerrable } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/aviso-cerrable"
 import { usePredeterminadoQuery } from "@/features/establishment/academic-period/api/query/fetch-select-category"
+import { CuestionarioSection } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/components/cuestionario-section"
+import { NOMBRE_INSTRUMENTO_CUESTIONARIO } from "@/features/planeador/lib/cuestionario-validaciones"
 import { ListaCotejoSection } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/components/lista-cotejo-section"
 import {
   EscalaValoracionSection,
@@ -50,9 +54,12 @@ export function EvaluacionSection({
   precargar = false,
   tipoEvaluacion,
   disabled,
+  actividadId,
   instrumentoErrorServidor = false,
   onInstrumentoChange,
 }: {
+  /** `undefined` en el alta (el cuestionario se habilita tras guardar la actividad). */
+  actividadId?: number
   /** El backend rechazó el instrumento al guardar: se marca el select hasta que se cambie. */
   instrumentoErrorServidor?: boolean
   onInstrumentoChange?: () => void
@@ -118,25 +125,27 @@ export function EvaluacionSection({
         {!esRecuperacion && (
           <form.Field name="esEvaluativa">
             {(field) => (
-              <Field variant="outlined">
-                <FieldLabel htmlFor={field.name}>¿Es evaluación sumativa? *</FieldLabel>
-                <RadioGroup
-                  id={field.name}
-                  className="flex min-h-10 flex-wrap items-center gap-x-6 gap-y-2 rounded-sm border border-input px-3 py-2"
-                  value={field.state.value ? "si" : "no"}
-                  disabled={disabled}
-                  onValueChange={(value) => field.handleChange(value === "si")}
+              <MarcoOpciones id={`${field.name}-marco`} label="¿Es evaluación sumativa?" required>
+                <label
+                  className={cn(
+                    "flex w-fit items-center gap-2",
+                    disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                  )}
                 >
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="si" className="data-checked:bg-primary" />
-                    Sí
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="no" className="data-checked:bg-primary" />
-                    No
-                  </label>
-                </RadioGroup>
-              </Field>
+                  <Switch
+                    id={field.name}
+                    round
+                    size="sm"
+                    aria-labelledby={`${field.name}-marco-label`}
+                    checked={field.state.value}
+                    disabled={disabled}
+                    onCheckedChange={(value) => field.handleChange(value)}
+                  />
+                  <span className={field.state.value ? undefined : "text-muted-foreground"}>
+                    {field.state.value ? "Sí" : "No"}
+                  </span>
+                </label>
+              </MarcoOpciones>
             )}
           </form.Field>
         )}
@@ -328,6 +337,7 @@ export function EvaluacionSection({
         tipoEvaluacion={tipoEvaluacion}
         camposEfectivos={camposEfectivos}
         disabled={disabled}
+        actividadId={actividadId}
       />
     </div>
   )
@@ -342,11 +352,13 @@ function InstrumentoEvaluacionSection({
   tipoEvaluacion,
   camposEfectivos,
   disabled,
+  actividadId,
 }: {
   form: FormActividad
   tipoEvaluacion: string | null
   camposEfectivos: ReturnType<typeof useCamposEvaluacionEfectivos>["camposEfectivos"]
   disabled: boolean
+  actividadId: number | undefined
 }) {
   return (
     <form.Subscribe selector={(state) => state.values.instrumento}>
@@ -354,6 +366,8 @@ function InstrumentoEvaluacionSection({
         // Sin instrumento elegido no hay nada que definir.
         !instrumento ? null : instrumento === "Lista de cotejo" ? (
           <ListaCotejoSection form={form} disabled={disabled} />
+        ) : instrumento === NOMBRE_INSTRUMENTO_CUESTIONARIO ? (
+          <CuestionarioSection form={form} disabled={disabled} actividadId={actividadId} />
         ) : instrumento === "Escala de valoración" ? (
           <EscalaValoracionSection
             form={form}

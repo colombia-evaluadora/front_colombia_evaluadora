@@ -76,7 +76,7 @@ export function ReclamacionesFormalizacion({ proceso, e, reclamaciones, formaliz
   )
 }
 
-const ESTADO_RECLAMACION: Record<Reclamacion["estado"], { label: string; color: "warning" | "success" | "neutral" }> = {
+export const ESTADO_RECLAMACION: Record<Reclamacion["estado"], { label: string; color: "warning" | "success" | "neutral" }> = {
   EN_TRAMITE: { label: "En trámite", color: "warning" },
   // Regla 50: al registrar la decisión queda Resuelta; la decisión se lee en el detalle.
   ACEPTADA: { label: "Resuelta", color: "success" },
@@ -84,31 +84,31 @@ const ESTADO_RECLAMACION: Record<Reclamacion["estado"], { label: string; color: 
   RECHAZADA: { label: "Resuelta", color: "success" },
 }
 
-type Decision = "ACEPTADA" | "ACEPTADA_PARCIAL" | "RECHAZADA"
+export type Decision = "ACEPTADA" | "ACEPTADA_PARCIAL" | "RECHAZADA"
 
-const DECISION_LABEL: Record<Decision, string> = {
+export const DECISION_LABEL: Record<Decision, string> = {
   ACEPTADA: "Aceptada",
   ACEPTADA_PARCIAL: "Aceptada parcialmente",
   RECHAZADA: "Rechazada",
 }
 
-const EFECTO_LABEL: Record<EfectoReclamacion, string> = {
+export const EFECTO_LABEL: Record<EfectoReclamacion, string> = {
   SIN_EFECTO: "Sin efecto",
   CORRECCION_COMPUTO: "Corrección de cómputo",
   REPETIR_VOTACION: "Repetir la votación",
   ANULAR_ELECCION: "Anular la elección",
 }
 
-const MAX_SOPORTES = 5
-const MAX_BYTES = 10 * 1024 * 1024
-const ACCEPT_SOPORTE = ".pdf,.doc,.docx,.jpg,.jpeg,.png"
+export const MAX_SOPORTES = 5
+export const MAX_BYTES = 10 * 1024 * 1024
+export const ACCEPT_SOPORTE = ".pdf,.doc,.docx,.jpg,.jpeg,.png"
 
 function diaMes(iso: string | null | undefined) {
   return iso ? format(parseISO(iso), "dd/MM") : null
 }
 
 /** `yyyy-MM-dd` o ISO completo → dd/MM/yyyy. */
-function fecha(iso: string | null | undefined) {
+export function fecha(iso: string | null | undefined) {
   return iso ? format(parseISO(iso.slice(0, 10)), "dd/MM/yyyy") : "—"
 }
 
@@ -198,7 +198,7 @@ function Accion({ etiqueta, onClick, children }: { etiqueta: string; onClick: ()
   )
 }
 
-function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+export function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 text-sm">
       <span className="text-xs text-muted-foreground">{etiqueta}</span>
@@ -207,7 +207,7 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   )
 }
 
-function SoloLectura({ id, label, value }: { id: string; label: string; value: string }) {
+export function SoloLectura({ id, label, value }: { id: string; label: string; value: string }) {
   return (
     <Field variant="outlined">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -245,7 +245,7 @@ function EnlaceSoporte({ id, nombre }: { id: number; nombre: string | null }) {
   )
 }
 
-function ListaSoportes({ soportes }: { soportes: { id: number; nombre: string | null }[] }) {
+export function ListaSoportes({ soportes }: { soportes: { id: number; nombre: string | null }[] }) {
   if (!soportes.length) return <span className="text-sm text-muted-foreground">Sin soportes</span>
   return (
     <span className="flex flex-col items-start gap-1">
@@ -320,7 +320,7 @@ function DialogoSustituto({ proceso, r, onCerrar, onHecho }: { proceso: Proceso;
 }
 
 /** Pie de los diálogos de formulario: nota de obligatorios a la izquierda, Cancelar y el primario a la derecha. */
-function Pie({ pendiente, onCerrar, children }: { pendiente: boolean; onCerrar: () => void; children: React.ReactNode }) {
+export function Pie({ pendiente, onCerrar, children }: { pendiente: boolean; onCerrar: () => void; children: React.ReactNode }) {
   return (
     <DialogFooter className="items-center sm:justify-between">
       <p className="text-xs text-muted-foreground">Los campos marcados con <span className="text-red">*</span> son obligatorios</p>

@@ -8,12 +8,14 @@ import type {
   TipoImportacion,
   Validacion,
 } from "@/features/coverage/matricula/api/importaciones"
+import { findUserByToken } from "@/mocks/db/auth"
 
 // Importaciones de Matrícula (C.1.IMP). Contrato: docs/matricula/pendientes-back.md, tarea 31.
 const BASE = "*/api/eval-col/cobertura-academica/matricula/importaciones"
 const FILES = "*/api/files/eval-col/cobertura-academica/matricula/importaciones"
 
 export const importacionesDb: Importacion[] = [
+  { id: 4, fecha: "2027-05-20T07:50:00", tipo: "SIMAT", archivo: "simat-contratada-2027.xlsx", usuario: "M. Pardo (Administrador territorial)", filas: 497, creadas: null, actualizadas: null, errores: 3 },
   { id: 3, fecha: "2027-05-12T09:14:00", tipo: "MATRICULAS", archivo: "matriculas-2027.xlsx", usuario: "M. Pardo (Administrador territorial)", filas: 318, creadas: 214, actualizadas: 29, errores: 14 },
   { id: 2, fecha: "2027-05-10T15:40:00", tipo: "BARRERAS", archivo: "barreras-2027.xlsx", usuario: "M. Gómez (Administrador del establecimiento)", filas: 46, creadas: 0, actualizadas: 41, errores: 5 },
   { id: 1, fecha: "2027-05-05T08:02:00", tipo: "MATRICULAS", archivo: "matriculas-ie-central.csv", usuario: "M. Gómez (Administrador del establecimiento)", filas: 120, creadas: 96, actualizadas: 18, errores: 6 },
@@ -30,6 +32,10 @@ let siguienteId = 100
 
 const conDatos = (datos: unknown) => HttpResponse.json({ rows: [{ datos }] })
 const error = (status: number, message: string) => HttpResponse.json({ message }, { status })
+
+// El back decide el alcance por el rol; el mock lo lee del token.
+const esTerritorial = (request: Request) =>
+  findUserByToken(request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "")?.roles.includes("CEVAL-ADM_TER") ?? false
 
 const fila = (
   n: number | null,
@@ -91,9 +97,10 @@ const contar = (filas: FilaValidacion[]) =>
   }, {})
 
 export const importacionesHandlers = [
-  http.get(BASE, async () => {
+  http.get(BASE, async ({ request }) => {
     await delay(200)
-    return conDatos(importacionesDb)
+    // La carga del SIMAT es del Administrador territorial: los demás no la ven (C.1.IMP.1 y 1b).
+    return conDatos(esTerritorial(request) ? importacionesDb : importacionesDb.filter((i) => i.tipo !== "SIMAT"))
   }),
 
   http.get(`${BASE}/periodos`, async () => {
@@ -118,14 +125,13 @@ export const importacionesHandlers = [
     const form = await request.formData()
     const tipo = form.get("TIPO") as TipoImportacion
     const archivo = form.get("ARCHIVO")
-    if (!(archivo instanceof File)) return error(400, "Cargue el archivo .xlsx o .csv.")
-    if (!/\.(xlsx|csv)$/i.test(archivo.name)) return error(400, "El archivo debe ser .xlsx o .csv.")
+    if (!(archivo instanceof File)) return error(400, "Cargue el archivo .xlsx, .csv o .txt.")
+    if (!/\.(xlsx|csv|txt)$/i.test(archivo.name)) return error(400, "El archivo debe ser .xlsx, .csv o .txt.")
     if (tipo !== "SIMAT" && !form.get("PERIODO")) return error(400, "Elija el Período Académico.")
     // Para probar el rechazo: un archivo con «sin-documento» en el nombre.
     if (/sin-documento/i.test(archivo.name))
       return error(400, "Falta la columna obligatoria «Número de documento». El archivo no se cargó.")
-    // En el mock, el rol territorial se simula con «territorial» en el nombre del archivo.
-    const veSensible = !(tipo === "BARRERAS" && /territorial/i.test(archivo.name))
+    const veSensible = !(tipo === "BARRERAS" && esTerritorial(request))
     const filas =
       tipo === "MATRICULAS" ? filasMatriculas() : tipo === "BARRERAS" ? filasBarreras(veSensible) : filasSimat()
     const v: Validacion = {
@@ -133,7 +139,7 @@ export const importacionesHandlers = [
       tipo,
       archivo: archivo.name,
       tamanoBytes: archivo.size,
-      columnasIgnoradas: tipo === "SIMAT" ? [] : ["Observaciones", "Código interno"],
+      columnasIgnoradas: tipo === "SIMAT" || !veSensible ? [] : ["Observaciones", "Código interno"],
       resumen: contar(filas),
       conAdvertencia: filas.filter((f) => f.advertencia).length,
       filas: veSensible ? filas : filas.filter((f) => f.resultado === "CON_ERROR"),

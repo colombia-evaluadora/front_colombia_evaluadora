@@ -97,14 +97,14 @@ export function ProyeccionDetalleVista({ id }: { id: number }) {
 
   if (isPending)
     return (
-      <div className="grid gap-4 px-(--screen-spacing)">
+      <div className="grid gap-4">
         <Skeleton className="h-9 w-80" />
         <Skeleton className="h-96 w-full" />
       </div>
     )
   if (isError)
     return (
-      <div className="grid justify-items-center gap-3 px-(--screen-spacing) py-10 text-sm">
+      <div className="grid justify-items-center gap-3 py-10 text-sm">
         <p className="text-red">{getErrorMessage(error)}</p>
         <div className="flex gap-2">
           <Button variant="outline" color="neutral" onClick={volver}>
@@ -128,7 +128,7 @@ export function ProyeccionDetalleVista({ id }: { id: number }) {
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 px-(--screen-spacing)">
+    <div className="grid min-w-0 grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" color="neutral" size="sm" onClick={volver}>
           <ArrowLeftIcon data-icon="inline-start" />
@@ -297,7 +297,7 @@ export function AprobarProyeccionDialog({
   const nDeficit = detalle ? deficit.length : (proyeccion?.gradosConDeficit ?? 0)
   return (
     <Dialog open={proyeccion != null} onOpenChange={(o) => !aprobar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Aprobar la proyección — {nombre}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -389,7 +389,7 @@ export function DevolverProyeccionDialog({
   }
   return (
     <Dialog open={proyeccion != null} onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Devolver la proyección — {nombre}</DialogTitle>
           <DialogDescription>Los campos marcados con * son obligatorios</DialogDescription>

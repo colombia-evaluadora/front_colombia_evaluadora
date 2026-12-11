@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { AvatarBadge } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
@@ -183,7 +184,7 @@ function ConfigurarDisponibilidadDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !actualizar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Configurar disponibilidad</DialogTitle>
           <DialogDescription>
@@ -217,8 +218,12 @@ function ConfigurarDisponibilidadDialog({
               conversación cada cierto tiempo). Déjala vacía para no enviarla.
             </FieldDescription>
           </Field>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Quién ve tu estado</legend>
+          <MarcoOpciones
+            id="disponibilidad-visibles"
+            label="Quién ve tu estado"
+            contentClassName="flex-col items-start gap-y-3"
+            descripcion="Para los demás apareces desconectado. Con Invisible nadie ve tu estado."
+          >
             {PERFILES_VISIBILIDAD.map((p) => (
               <label key={p.valor} className="flex items-center gap-2 text-sm">
                 <Checkbox
@@ -230,10 +235,7 @@ function ConfigurarDisponibilidadDialog({
                 {p.etiqueta}
               </label>
             ))}
-            <p className="text-xs text-muted-foreground">
-              Para los demás apareces desconectado. Con Invisible nadie ve tu estado.
-            </p>
-          </fieldset>
+          </MarcoOpciones>
         </form>
         <DialogFooter>
           <Button variant="outline" color="neutral" disabled={actualizar.isPending} onClick={() => onOpenChange(false)}>

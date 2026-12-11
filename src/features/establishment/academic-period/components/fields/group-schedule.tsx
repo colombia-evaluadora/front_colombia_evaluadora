@@ -209,7 +209,6 @@ export function GroupSchedule({
                   color={full ? "success" : "neutral"}
                   className="border border-current/20"
                 >
-                  {full && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
                   {item.asignatura} {count}/{item.intensidadHoraria}
                 </Badge>
               )

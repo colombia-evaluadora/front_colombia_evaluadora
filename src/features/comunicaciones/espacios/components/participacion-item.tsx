@@ -265,7 +265,7 @@ export function ParticipacionItem({
       </div>
 
       <Dialog open={dialogo !== null} onOpenChange={(o) => !o && setDialogo(null)}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               {dialogo === "editar" && "Editar participación"}

@@ -21,7 +21,7 @@ interface Props {
 export function DialogValoracionCritica({ pending, onCancelar, onConfirmar }: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && !pending && onCancelar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Valoración crítica</DialogTitle>
           <DialogDescription>

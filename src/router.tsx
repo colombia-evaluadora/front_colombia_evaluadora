@@ -9,6 +9,17 @@ import {
 import type { QueryClient } from "@tanstack/react-query"
 
 import { paths } from "@/config/paths"
+import {
+  agregarProtocoloSearchSchema,
+  cicloDetalleSearchSchema,
+  ciclosDesempenoSearchSchema,
+  consolidadoSearchSchema,
+  configuracionDesempenoSearchSchema,
+  evaluacionesSearchSchema,
+  fichaEvaluacionSearchSchema,
+  miEvaluacionSearchSchema,
+  recursosSolicitudesSearchSchema,
+} from "@/features/evaluacion-desempeno/api/schema"
 import { humanizeSlug } from "@/config/breadcrumbs"
 import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
@@ -416,11 +427,6 @@ const MatriculaPage = lazyRouteComponent(
 const ImportacionesPage = lazyRouteComponent(
   () => import("@/features/coverage/matricula/pages/importaciones-page"),
   "ImportacionesPage",
-)
-
-const ImportarPage = lazyRouteComponent(
-  () => import("@/features/coverage/matricula/pages/importar-page"),
-  "ImportarPage",
 )
 
 const AddMatriculaPage = lazyRouteComponent(
@@ -918,40 +924,29 @@ const NuevaInscripcionPage = lazyRouteComponent(
   "NuevaInscripcionPage",
 )
 
-const ConfigGrupoPage = lazyRouteComponent(
-  () => import("@/features/coverage/inscripcion-reservas/pages/config-grupo-page"),
-  "ConfigGrupoPage",
-)
-
+// Modificar grupo y período son modales sobre la tabla de Configuración: las rutas viejas los abren ahí.
 export const coberturaConfigGrupoRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaConfigGrupo.path,
-  staticData: {
-    breadcrumb: () => [
-      COBERTURA_CRUMB,
-      { label: "Configuración", to: `${paths.app.coberturaInscritos.getHref()}?tab=configuracion` },
-      { label: "Modificar grupo de admisión" },
-    ],
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.coberturaInscritos.getHref(),
+      search: { tab: "configuracion", modificar: params.grupoId },
+      replace: true,
+    } as never)
   },
-  component: ConfigGrupoPage,
 })
-
-const ConfigPeriodoPage = lazyRouteComponent(
-  () => import("@/features/coverage/inscripcion-reservas/pages/config-periodo-page"),
-  "ConfigPeriodoPage",
-)
 
 export const coberturaConfigPeriodoRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaConfigPeriodo.path,
-  staticData: {
-    breadcrumb: () => [
-      COBERTURA_CRUMB,
-      { label: "Configuración", to: `${paths.app.coberturaInscritos.getHref()}?tab=configuracion&conf=periodos` },
-      { label: "Modificar período" },
-    ],
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.coberturaInscritos.getHref(),
+      search: { tab: "configuracion", conf: "periodos", modificar: params.periodoId },
+      replace: true,
+    } as never)
   },
-  component: ConfigPeriodoPage,
 })
 
 export const coberturaInscripcionNuevaRoute = createRoute({
@@ -1043,27 +1038,33 @@ export const coberturaMatriculaImportacionesRoute = createRoute({
       { label: "Importaciones" },
     ],
   },
+  // `importar`: el asistente de esa carga, abierto en un modal sobre la lista.
+  validateSearch: (search: Record<string, unknown>): { importar?: SlugImportar } =>
+    esSlugImportar(search.importar) ? { importar: search.importar } : {},
   component: ImportacionesPage,
 })
 
-const TITULO_IMPORTAR: Record<string, string> = {
-  matriculas: "Importar matrículas",
-  barreras: "Importar estudiantes con barreras",
-  simat: "Cargar matrícula contratada del SIMAT",
-}
+type SlugImportar = "matriculas" | "barreras" | "simat"
+const esSlugImportar = (v: unknown): v is SlugImportar =>
+  v === "matriculas" || v === "barreras" || v === "simat"
 
 export const coberturaMatriculaImportarRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaMatriculaImportar.path,
   staticData: {
-    breadcrumb: (params: { tipo?: string }) => [
+    breadcrumb: [
       COBERTURA_CRUMB,
       { label: "Matrícula", to: paths.app.coberturaMatricula.getHref() },
-      { label: "Importaciones", to: paths.app.coberturaMatriculaImportaciones.getHref() },
-      { label: TITULO_IMPORTAR[params.tipo ?? ""] ?? "Importar" },
+      { label: "Importaciones" },
     ],
   },
-  component: ImportarPage,
+  // El asistente es un modal sobre la lista: la ruta vieja lo abre ahí.
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.coberturaMatriculaImportaciones.getHref(),
+      search: esSlugImportar(params.tipo) ? { importar: params.tipo } : {},
+    } as never)
+  },
 })
 
 // `detalle/$id` y no `$id` suelto: competía con `agregar` y `configuracion`.
@@ -1211,7 +1212,13 @@ export const coberturaPostulacionNuevaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.coberturaPostulacionNueva.path,
   staticData: { breadcrumb: [COBERTURA_CRUMB, COMPLEMENTARIA_CRUMB, { label: "Nueva postulación" }] },
-  component: PostulacionFormPage,
+  // Nueva postulación es un modal sobre la pestaña Postulaciones: la ruta vieja lo abre ahí.
+  beforeLoad: () => {
+    throw redirect({
+      to: paths.app.coberturaComplementaria.getHref(),
+      search: { tab: "postulaciones", nueva: "postulacion" },
+    } as never)
+  },
 })
 
 export const coberturaPostulacionDetalleRoute = createRoute({
@@ -1585,6 +1592,125 @@ export const tarjetasInicioDetalleRoute = createRoute({
   },
   component: TarjetaDetallePage,
 })
+// Evaluación del Desempeño (módulo D). Las vistas se agregan por fase (docs/evaluacion-desempeno/PLAN-…).
+// La miga del módulo lleva a su primer ítem del menú (Ciclos), como el `path` del grupo.
+const DESEMPENO_CRUMB = { label: "Evaluación del desempeño", to: paths.app.desempenoCiclos.getHref() }
+const DESEMPENO_CONFIGURACION_CRUMB = { label: "Configuración", to: paths.app.desempenoConfiguracion.getHref() }
+const DESEMPENO_CICLOS_CRUMB = { label: "Ciclos", to: paths.app.desempenoCiclos.getHref() }
+
+export const desempenoCiclosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoCiclos.path,
+  validateSearch: ciclosDesempenoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ciclos-page"), "CiclosDesempenoPage"),
+})
+
+export const desempenoCicloDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoCicloDetalle.path,
+  validateSearch: cicloDetalleSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB, { label: "Detalle del ciclo", to: paths.app.desempenoCiclos.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ciclo-detalle-page"), "CicloDetallePage"),
+})
+
+const DESEMPENO_EVALUACIONES_CRUMB = { label: "Evaluaciones", to: paths.app.desempenoEvaluaciones.getHref() }
+
+export const desempenoEvaluacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEvaluaciones.path,
+  validateSearch: evaluacionesSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/evaluaciones-page"), "EvaluacionesPage"),
+})
+
+export const desempenoEvaluacionDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEvaluacionDetalle.path,
+  validateSearch: fichaEvaluacionSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Ficha de la evaluación", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ficha-evaluacion-page"), "FichaEvaluacionPage"),
+})
+
+const DESEMPENO_RECURSOS_CRUMB = { label: "Recursos y solicitudes", to: paths.app.desempenoRecursosSolicitudes.getHref() }
+
+export const desempenoRecursosSolicitudesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoRecursosSolicitudes.path,
+  validateSearch: recursosSolicitudesSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_RECURSOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/recursos-solicitudes-page"), "RecursosSolicitudesPage"),
+})
+
+export const desempenoRecursoDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoRecursoDetalle.path,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_RECURSOS_CRUMB] },
+  // Ver detalle del recurso es un modal sobre el listado de Recursos: la ruta vieja lo abre ahí.
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.desempenoRecursosSolicitudes.getHref(),
+      search: { pestana: "recursos", recurso: Number(params.id), page: 0, pageSize: 50 },
+    } as never)
+  },
+})
+
+export const desempenoConsolidadoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoConsolidado.path,
+  validateSearch: consolidadoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, { label: "Consolidado", to: paths.app.desempenoConsolidado.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/consolidado-page"), "ConsolidadoPage"),
+})
+
+export const desempenoMiEvaluacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoMiEvaluacion.path,
+  validateSearch: miEvaluacionSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, { label: "Mi evaluación", to: paths.app.desempenoMiEvaluacion.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/mi-evaluacion-page"), "MiEvaluacionPage"),
+})
+
+export const desempenoConfiguracionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoConfiguracion.path,
+  validateSearch: configuracionDesempenoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/configuracion-page"), "ConfiguracionDesempenoPage"),
+})
+
+export const desempenoProtocoloAgregarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloAgregar.path,
+  validateSearch: agregarProtocoloSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Nuevo protocolo", to: paths.app.desempenoProtocoloAgregar.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloAgregarPage"),
+})
+
+export const desempenoProtocoloEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloEditar.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Modificar protocolo", to: paths.app.desempenoConfiguracion.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloEditarPage"),
+})
+
+export const desempenoProtocoloDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloDetalle.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Detalle del protocolo", to: paths.app.desempenoConfiguracion.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloDetallePage"),
+})
+
 const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
 
 export const textosPublicosRoute = createRoute({
@@ -3237,6 +3363,33 @@ export const procesoDetalleRoute = createRoute({
   component: ProcesoDetallePage,
 })
 
+export const puestoJornadaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesPuestoJornada.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Procesos de postulación y elección", to: paths.app.comunicacionesProcesos.getHref() },
+      { label: "Puesto de votación", to: paths.app.comunicacionesPuestoJornada.getHref(params.id) },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/comunicaciones/procesos/pages/puesto-jornada-page"), "PuestoJornadaPage"),
+})
+
+// M.4.PUE.8: equipo de votación del puesto. Fuera de /app y del sitio público: sin sesión, sin menú y sin
+// la navegación del sitio (es un equipo en la mesa de votación).
+const puestoEquipoRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: paths.puestoEquipo.path,
+  head: () => ({
+    meta: [
+      { title: `Puesto de votación · ${APP_NAME}` },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: lazyRouteComponent(() => import("@/features/comunicaciones/procesos/pages/puesto-equipo-page"), "PuestoEquipoPage"),
+})
+
 const PendientesPage = lazyRouteComponent(() => import("@/features/offline/pages/pendientes-page"), "PendientesPage")
 
 // Cambios guardados sin conexión (Fase 2 offline). Fuera del menú del backend:
@@ -3360,6 +3513,7 @@ export const notificacionesPreferenciasRoute = createRoute({
 })
 
 const routeTree = rootRoute.addChildren([
+  puestoEquipoRoute,
   publicLayoutRoute.addChildren([
     homeRoute,
     verificarRoute,
@@ -3457,6 +3611,18 @@ const routeTree = rootRoute.addChildren([
     tarjetasInicioNuevaRoute,
     tarjetasInicioEditarRoute,
     tarjetasInicioDetalleRoute,
+    desempenoCiclosRoute,
+    desempenoCicloDetalleRoute,
+    desempenoEvaluacionesRoute,
+    desempenoEvaluacionDetalleRoute,
+    desempenoRecursosSolicitudesRoute,
+    desempenoRecursoDetalleRoute,
+    desempenoConsolidadoRoute,
+    desempenoMiEvaluacionRoute,
+    desempenoConfiguracionRoute,
+    desempenoProtocoloAgregarRoute,
+    desempenoProtocoloEditarRoute,
+    desempenoProtocoloDetalleRoute,
     textosPublicosRoute,
     textosPublicosNuevaRoute,
     textosPublicosEditarRoute,
@@ -3572,6 +3738,7 @@ const routeTree = rootRoute.addChildren([
     comunicadosTerritorialRoute,
     procesosRoute,
     procesoDetalleRoute,
+    puestoJornadaRoute,
     espaciosRoute,
     espacioDetalleRoute,
     notificacionesRoute,

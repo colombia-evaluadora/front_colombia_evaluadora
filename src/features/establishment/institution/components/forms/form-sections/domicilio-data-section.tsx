@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -112,8 +113,14 @@ export function DomicilioDataFormSection({ value, onChange, invalidFields = [], 
             </Field>
 
             {/* La zona va con radios: son pocas opciones y se leen todas de un vistazo. */}
-            <Field orientation="vertical" className="w-full md:col-span-4" data-invalid={isInvalid("address.zone") ? "true" : undefined}>
-                <FieldLabel id="establishment-zone-label">Zona*</FieldLabel>
+            <MarcoOpciones
+                id="establishment-zone"
+                label="Zona"
+                required
+                className="w-full md:col-span-4"
+                invalido={isInvalid("address.zone")}
+                error={errorFor("address.zone") || undefined}
+            >
                 <RadioGroup
                     aria-labelledby="establishment-zone-label"
                     value={value.zone?.id != null ? String(value.zone.id) : ""}
@@ -121,7 +128,6 @@ export function DomicilioDataFormSection({ value, onChange, invalidFields = [], 
                         const option = zones.find((item) => String(item.id) === selectedValue)
                         onChange({ ...value, zone: option ?? null })
                     }}
-                    className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-1"
                 >
                     {zones.map((zone) => (
                         <label key={zone.id} className="flex items-center gap-2 text-sm">
@@ -130,8 +136,7 @@ export function DomicilioDataFormSection({ value, onChange, invalidFields = [], 
                         </label>
                     ))}
                 </RadioGroup>
-                <FieldError>{errorFor("address.zone")}</FieldError>
-            </Field>
+            </MarcoOpciones>
 
             <Field orientation="vertical" variant="outlined" className="w-full md:col-span-3" data-invalid={isInvalid("address.district") ? "true" : undefined}>
                 <FieldLabel htmlFor="establishment-barrio">Barrio</FieldLabel>

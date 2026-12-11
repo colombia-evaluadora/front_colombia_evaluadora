@@ -167,7 +167,7 @@ const motivoValido = (m: string) => m.trim().length >= MOTIVO_MIN && m.trim().le
 export function DialogDetalleConvenio({ convenio: c, onOpenChange }: { convenio: Convenio; onOpenChange: (o: boolean) => void }) {
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Convenio con {c.contraparte}</DialogTitle>
         </DialogHeader>
@@ -199,7 +199,7 @@ export function DialogAceptarConvenio({ convenio: c, onOpenChange }: { convenio:
 
   return (
     <Dialog open onOpenChange={(o) => !aceptar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <Titulo icono={conflictos.length ? "alerta" : "info"}>Aceptar convenio con {c.receptor}</Titulo>
         </DialogHeader>
@@ -276,7 +276,7 @@ export function DialogRechazarConvenio({ convenio: c, onOpenChange }: { convenio
   const [aviso, setAviso] = useState<AvisoError>(null)
   return (
     <Dialog open onOpenChange={(o) => !rechazar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <Titulo icono="alerta">Rechazar convenio con {c.receptor}</Titulo>
         </DialogHeader>
@@ -318,7 +318,7 @@ export function DialogFinalizarConvenio({ convenio: c, onOpenChange }: { conveni
   const [aviso, setAviso] = useState<AvisoError>(null)
   return (
     <Dialog open onOpenChange={(o) => !finalizar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <Titulo icono="alerta">Finalizar convenio con {c.contraparte}</Titulo>
           <DialogDescription>Las complementarias ya creadas siguen hasta el cierre del año.</DialogDescription>
@@ -378,7 +378,7 @@ export function DialogRenovarConvenio({ convenio: c, onOpenChange }: { convenio:
 
   return (
     <Dialog open onOpenChange={(o) => !renovar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <Titulo>Renovar convenio con {c.origen}</Titulo>
         </DialogHeader>
@@ -510,7 +510,7 @@ export function DialogNuevoConvenio({ onOpenChange }: { onOpenChange: (o: boolea
 
   return (
     <Dialog open onOpenChange={(o) => !crear.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Nuevo convenio de adscripción</DialogTitle>
         </DialogHeader>

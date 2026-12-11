@@ -7,7 +7,7 @@ import { Link, Navigate, useBlocker } from "@tanstack/react-router"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, CheckCircleFillIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon } from "@/components/ui/icons"
+import { ArrowLeftIcon, CheckCircleFillIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { DataTable } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -495,6 +495,7 @@ function PlanillaDiaria({
                 disabled={guardando || !hayCambios}
                 onClick={descartar}
               >
+                <XIcon data-icon="inline-start" />
                 Cancelar
               </Button>
               <Button

@@ -16,6 +16,7 @@ import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { PERIOD_TAB_TRIGGER } from "@/features/establishment/academic-period/components/scroll-tabs-list"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -386,7 +387,7 @@ export function GradeScreen({
                       >
                         <FieldLabel htmlFor="grade-jornadas">
                           Jornadas de continuidad
-                          {values.tieneGradoSiguiente ? <span className="text-red"> *</span> : null}
+                          {values.tieneGradoSiguiente ? <span className="text-red">*</span> : null}
                         </FieldLabel>
                         <SubjectsMultiSelect
                           id="grade-jornadas"
@@ -541,39 +542,43 @@ function YesNoSwitch({
 }) {
   const disabled = useFormDisabled()
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="flex items-center gap-1 text-sm">
-        <label htmlFor={id}>
+    <MarcoOpciones
+      id={`${id}-marco`}
+      label={
+        <span className="inline-flex items-center gap-1">
           {label}
-          {required ? <span className="text-red"> *</span> : null}
-        </label>
-        {help && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <button
-                  type="button"
-                  className="text-muted-foreground"
-                  aria-label={`Ayuda: ${label}`}
-                />
-              }
-            >
-              <QuestionIcon className="size-4" />
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">{help}</TooltipContent>
-          </Tooltip>
-        )}
-      </span>
+          {required ? <span data-required-mark="">*</span> : null}
+          {help && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    className="text-muted-foreground"
+                    aria-label={`Ayuda: ${label}`}
+                  />
+                }
+              >
+                <QuestionIcon className="size-4" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">{help}</TooltipContent>
+            </Tooltip>
+          )}
+        </span>
+      }
+    >
       <label className="flex w-fit cursor-pointer items-center gap-2">
         <Switch
           id={id}
+          round
+          size="sm"
+          aria-labelledby={`${id}-marco-label`}
           disabled={disabled}
           checked={checked}
           onCheckedChange={onChange}
-          className="rounded-full [&_[data-slot=switch-thumb]]:rounded-full"
         />
-        <span className="text-sm">{checked ? "Sí" : "No"}</span>
+        <span className={checked ? undefined : "text-muted-foreground"}>{checked ? "Sí" : "No"}</span>
       </label>
-    </div>
+    </MarcoOpciones>
   )
 }

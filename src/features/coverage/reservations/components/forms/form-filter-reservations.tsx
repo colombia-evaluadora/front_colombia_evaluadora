@@ -1,5 +1,6 @@
-import type { ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DatePicker } from "@/components/date-picker"
 import { Input } from "@/components/ui/input"
@@ -13,7 +14,6 @@ import {
 import {
   Field,
   FieldError,
-  FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
@@ -334,39 +334,25 @@ function CheckboxFilterGroup<T extends string>({
   onToggle: (value: T, checked: boolean) => void
 }) {
   /*
-   * Las opciones van "peladas" —casilla y texto—, no como tarjetas con borde:
-   * `FieldLabel` solo dibuja la tarjeta cuando envuelve un `Field`, así que
-   * acá el `Field` es el contenedor y la etiqueta va adentro. Con 5 jornadas o
-   * 4 niveles, las tarjetas de `p-4` gastaban media pantalla del panel para
-   * mostrar una palabra por fila.
+   * Las opciones van "peladas" —casilla y texto— dentro del marco del grupo (§13), no como
+   * tarjetas con borde: con 5 jornadas o 4 niveles, las tarjetas de `p-4` gastaban media
+   * pantalla del panel para mostrar una palabra por fila.
    */
+  const id = useId()
   return (
-    <FieldSet className="gap-0">
-      <FieldLegend variant="label">{legend}</FieldLegend>
-      {/* Tres columnas en las tres secciones: las etiquetas más largas
-          ("Básica secundaria") entran en la columna y las opciones quedan
-          alineadas entre secciones. */}
-      <FieldGroup className="grid grid-cols-3 gap-x-4 gap-y-2">
-        {options.map((option) => {
-          const optionId = `${legend}-filter-${option}`
-          return (
-            <Field key={option} orientation="horizontal" className="min-w-0 gap-2">
-              <Checkbox
-                id={optionId}
-                checked={selected.includes(option)}
-                onCheckedChange={(checked) => onToggle(option, checked === true)}
-              />
-              <FieldLabel
-                htmlFor={optionId}
-                className="min-w-0 flex-1 truncate text-sm font-normal normal-case"
-              >
-                {labels[option]}
-              </FieldLabel>
-            </Field>
-          )
-        })}
-      </FieldGroup>
-    </FieldSet>
+    // Tres columnas en las tres secciones: las etiquetas más largas ("Básica secundaria") entran en la
+    // columna y las opciones quedan alineadas entre secciones.
+    <MarcoOpciones id={id} label={legend} contentClassName="grid grid-cols-3 gap-x-4 gap-y-2">
+      {options.map((option) => (
+        <label key={option} className="flex min-w-0 cursor-pointer items-center gap-2">
+          <Checkbox
+            checked={selected.includes(option)}
+            onCheckedChange={(checked) => onToggle(option, checked === true)}
+          />
+          <span className="min-w-0 flex-1 truncate">{labels[option]}</span>
+        </label>
+      ))}
+    </MarcoOpciones>
   )
 }
 

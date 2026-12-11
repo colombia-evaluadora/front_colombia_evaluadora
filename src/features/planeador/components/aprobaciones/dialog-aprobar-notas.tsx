@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,6 +23,10 @@ interface DialogAprobarNotasProps {
   esRefuerzo: boolean
   pendiente: boolean
   onAprobar: () => void
+  /** Textos y tabla propios (resultados de cuestionario); sin ellos, los de notas de recuperación. */
+  titulo?: string
+  descripcion?: string
+  tabla?: ReactNode
 }
 
 /** A.2.APR.4a: Aprobar todo, con las notas que siguen por decidir. */
@@ -32,8 +38,11 @@ export function DialogAprobarNotas({
   esRefuerzo,
   pendiente,
   onAprobar,
+  titulo: tituloPropio,
+  descripcion,
+  tabla,
 }: DialogAprobarNotasProps) {
-  const titulo = tituloDecisionNotas("aprobar", solicitudes.length)
+  const titulo = tituloPropio ?? tituloDecisionNotas("aprobar", solicitudes.length)
   return (
     <Dialog open={open} onOpenChange={(next) => !pendiente && onOpenChange(next)}>
       <DialogContent className="sm:max-w-lg">
@@ -42,9 +51,9 @@ export function DialogAprobarNotas({
             <InfoIcon className="size-5 shrink-0 text-blue" />
             {titulo}
           </DialogTitle>
-          <DialogDescription>{textoAprobarNotas(solicitudes.length, aprobadas, esRefuerzo)}</DialogDescription>
+          <DialogDescription>{descripcion ?? textoAprobarNotas(solicitudes.length, aprobadas, esRefuerzo)}</DialogDescription>
         </DialogHeader>
-        <TablaNotasDecision solicitudes={solicitudes} esRefuerzo={esRefuerzo} />
+        {tabla ?? <TablaNotasDecision solicitudes={solicitudes} esRefuerzo={esRefuerzo} />}
         <DialogFooter>
           <Button variant="outline" color="neutral" size="sm" disabled={pendiente} onClick={() => onOpenChange(false)}>
             <XIcon data-icon="inline-start" />

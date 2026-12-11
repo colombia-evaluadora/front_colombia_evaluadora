@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { Button } from "@/components/ui/button"
 import { CalendarPlusIcon, ControlPointIcon, FileDownloadOutlinedIcon, GearIcon, UsersThreeIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -103,10 +104,7 @@ export function CabeceraConvivencia({
                     Parámetros
                   </Button>
                 )}
-                <Button size="sm" disabled={!tiempo?.puedeExportar || tiempo.exportando} onClick={tiempo?.onExportar}>
-                  <FileDownloadOutlinedIcon data-icon="inline-start" />
-                  Exportar
-                </Button>
+                <BotonExportar disabled={!tiempo?.puedeExportar} cargando={tiempo?.exportando} onClick={tiempo?.onExportar} />
               </>
             ) : pestana === "procesos" ? (
               <BotonConEnlace habilitado={access.puedeAbrirProceso} to={paths.app.convivenciaProcesoNuevo.getHref()}>

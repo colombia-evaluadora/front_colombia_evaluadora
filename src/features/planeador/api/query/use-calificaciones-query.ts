@@ -14,6 +14,7 @@ import type {
   NotaCriterio,
 } from "@/features/planeador/api/types/calificacion"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
+import { esInstrumentoCuestionario } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
 import { estudiantesMeta } from "@/lib/offline/query-meta"
 
 function calificacionesUrl(id: number, fecha?: string): string {
@@ -193,6 +194,7 @@ export function toCalificacionEstudiante(row: CalificacionRow): CalificacionEstu
     estadoMatricula: row.estado_matricula ?? null,
     registrado: row.registrado === true,
     tieneAdaptacion: row.tiene_adaptacion === true,
+    notaPorCuestionario: esInstrumentoCuestionario(row.instrumento),
     adaptacionInstrumento: row.adaptacion_instrumento ?? null,
     adaptaciones: toAdaptaciones(row.adaptacion_detalle),
     homologada: row.homologada === true,

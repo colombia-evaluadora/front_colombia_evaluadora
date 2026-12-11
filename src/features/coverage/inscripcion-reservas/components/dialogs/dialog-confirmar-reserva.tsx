@@ -75,7 +75,7 @@ function DialogConfirmar({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !enviar.isPending && cerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription>{descripcion}</DialogDescription>

@@ -141,7 +141,8 @@ function AsistenteInscripcion({
   const [robot, setRobot] = useState(false)
   const [grado, setGrado] = useState("")
   const [opciones, setOpciones] = useState<OpcionCupo[]>(() => [opcionVacia()])
-  const [hermano, setHermano] = useState<Hermano>({ tiene: null, documento: "" })
+  // Sí/No con interruptor (§13): arranca en No.
+  const [hermano, setHermano] = useState<Hermano>({ tiene: false, documento: "" })
   const [autoriza, setAutoriza] = useState(false)
   const [codigo, setCodigo] = useState("")
   const [intentos, setIntentos] = useState(MAX_INTENTOS_CODIGO)
@@ -494,7 +495,7 @@ function AsistenteInscripcion({
       </div>
 
       <Dialog open={bloqueo} onOpenChange={setBloqueo}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <WarningIcon className="text-orange size-5" aria-hidden />

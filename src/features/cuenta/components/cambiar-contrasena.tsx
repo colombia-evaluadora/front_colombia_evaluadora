@@ -74,7 +74,7 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && !cambiar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Cambiar contraseña</DialogTitle>
           <DialogDescription>Al guardar se cierran sus demás sesiones abiertas y le avisamos por correo.</DialogDescription>

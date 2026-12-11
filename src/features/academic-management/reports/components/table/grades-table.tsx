@@ -1,20 +1,19 @@
 import { Checkbox } from "@/components/ui/checkbox"
-import { CaretDownIcon, CaretUpIcon, InfoIcon, WarningIcon } from "@/components/ui/icons"
+import { InfoIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { RatingSymbolView } from "@/features/establishment/academic-period/components/fields/rating-symbol"
 
-import type {
-  AsignaturaInforme,
-  FilaInforme,
-} from "@/features/academic-management/reports/api/types"
+import type { FilaInforme } from "@/features/academic-management/reports/api/types"
 import type {
   ColumnaAsignatura,
   EstudianteFilas,
 } from "@/features/academic-management/reports/utils/agrupar-filas"
+import { formatoEstadoMatricula } from "@/features/academic-management/reports/utils/estado-matricula"
+import type { HomologadaSeleccionada } from "@/features/academic-management/reports/components/dialogs/dialog-homologada-origen"
 import type { MarcasPeriodo } from "@/features/academic-management/reports/utils/periodos-marcados"
 import { EtiquetaPeriodoMarcable } from "@/features/academic-management/reports/components/marca-periodo"
-import { NotaRecuperada } from "@/features/academic-management/reports/components/table/nota-recuperada"
+import { CeldaNota } from "@/features/academic-management/reports/components/table/celda-nota"
+import { formatNota } from "@/features/academic-management/reports/utils/formato-nota"
 import {
   CeldaUltimaActualizacion,
   EncabezadoUltimaActualizacion,
@@ -33,187 +32,7 @@ interface GradesTableProps {
   onToggleMarca: (matriculaId: number, periodoId: number) => void
   /** Último guardado por (matrícula, período), ver `useUltimaActualizacionQuery`. */
   fechas: Map<string, string> | undefined
-}
-
-function formatNota(valor: number | null): string {
-  return valor != null ? valor.toLocaleString("es-CO", { minimumFractionDigits: 1 }) : "—"
-}
-
-function ValorCualitativo({
-  simbolo,
-  valoracion,
-  nombre,
-}: {
-  simbolo: string | null
-  valoracion: string | null
-  nombre: string
-}) {
-  // El símbolo de una escala cualitativa suele ser una IMAGEN (las caritas
-  // de `TESCALA`), no un carácter: `RatingSymbolView` la resuelve y cae al
-  // texto sola cuando el valor no es una imagen o no carga.
-  if (simbolo) {
-    return <RatingSymbolView value={simbolo} label={valoracion ?? nombre} className="mx-auto" />
-  }
-  return <span>{valoracion ?? "—"}</span>
-}
-
-/** Habilitación/Nivelación (Regla 68): R, la nota vigente que promedia y
- *  aprueba, encima; C, la original antes de recuperar, debajo. Si el docente
- *  recalificó después de consolidar, lo que se mueve es la C: al guardar, el
- *  backend recombina la R con la base nueva. */
-function CeldaRecuperada({ asignatura }: { asignatura: AsignaturaInforme }) {
-  const propone = asignatura.estado === "cambio_propuesto"
-  const valor = (nota: number | null, valoracion: string | null, simbolo: string | null) =>
-    asignatura.esNumerico ? (
-      formatNota(nota)
-    ) : (
-      <ValorCualitativo simbolo={simbolo} valoracion={valoracion} nombre={asignatura.nombre} />
-    )
-
-  return (
-    <NotaRecuperada
-      vigente={valor(asignatura.nota, asignatura.valoracion, asignatura.simbolo)}
-      original={valor(asignatura.notaOriginal, asignatura.valoracionOriginal, asignatura.simboloOriginal)}
-      etiquetaVigente="R"
-      etiquetaOriginal="C"
-      extraOriginal={
-        propone &&
-        asignatura.esNumerico && (
-          <span className="italic">
-            → {asignatura.notaPropuesta != null ? formatNota(asignatura.notaPropuesta) : "sin nota"}
-          </span>
-        )
-      }
-      tooltip={
-        propone
-          ? "Nota recuperada (R) y original (C). El docente cambió la nota después de consolidar: al guardar, la recuperación se vuelve a aplicar sobre la nueva original."
-          : "Nota recuperada (R) y nota original antes de la recuperación (C). El promedio usa la R."
-      }
-    />
-  )
-}
-
-/** Regla 70 (fila Final): la final original junto a la de nivelación del área pendiente
- *  («5,2 → 7,0 Nivelada»), o «Pendiente» mientras no se nivele. No cambia el promedio. */
-function CeldaNivelacion({
-  asignatura,
-  n,
-}: {
-  asignatura: AsignaturaInforme
-  n: NonNullable<AsignaturaInforme["nivelacion"]>
-}) {
-  const texto = (nota: number | null, valoracion: string | null) =>
-    asignatura.esNumerico ? formatNota(nota) : (valoracion ?? "—")
-  const original = texto(asignatura.nota, asignatura.valoracion)
-  return (
-    <span className="inline-flex flex-col items-center leading-tight">
-      <span className="tabular-nums">
-        {n.estado === "NIVELADA" ? `${original} → ${texto(n.nota, n.valoracion)}` : original}
-      </span>
-      <span className={n.estado === "NIVELADA" ? "text-[10px] text-green" : "text-[10px] text-yellow"}>
-        {n.estado === "NIVELADA" ? "Nivelada" : "Pendiente"}
-      </span>
-    </span>
-  )
-}
-
-function CeldaAsignatura({ asignatura }: { asignatura: AsignaturaInforme | undefined }) {
-  if (!asignatura || asignatura.estado === "sin_nota") {
-    return <span className="text-muted-foreground">—</span>
-  }
-
-  // Configuración incompleta (sin criterio, escala…): no hay nota confiable
-  // que mostrar ni consolidar; se explica el motivo.
-  if (asignatura.errorConfiguracion) {
-    return (
-      <Tooltip>
-        <TooltipTrigger
-          className="inline-flex text-yellow outline-none"
-          aria-label={`Error de configuración: ${asignatura.errorConfiguracion}`}
-        >
-          <WarningIcon className="size-4" />
-        </TooltipTrigger>
-        <TooltipContent>No se consolida: {asignatura.errorConfiguracion}</TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  if (asignatura.estado === "final" && asignatura.nivelacion) {
-    return <CeldaNivelacion asignatura={asignatura} n={asignatura.nivelacion} />
-  }
-
-  if (asignatura.conRecuperacion && asignatura.estado !== "requerido") {
-    return <CeldaRecuperada asignatura={asignatura} />
-  }
-
-  if (!asignatura.esNumerico) {
-    return (
-      <ValorCualitativo
-        simbolo={asignatura.simbolo}
-        valoracion={asignatura.valoracion}
-        nombre={asignatura.nombre}
-      />
-    )
-  }
-
-  if (asignatura.estado === "requerido") {
-    const texto = asignatura.yaAsegurado
-      ? "✓"
-      : asignatura.alcanzable
-        ? formatNota(asignatura.nota)
-        : "*"
-    const detalle = asignatura.yaAsegurado
-      ? `Ya tiene asegurada ${asignatura.nombre}: no necesita nota en este período.`
-      : asignatura.alcanzable
-        ? `Nota mínima que debe sacar en este período para no perder ${asignatura.nombre}.`
-        : `Ni sacando la nota máxima alcanzaría a aprobar ${asignatura.nombre} este año.`
-    return (
-      <Tooltip>
-        <TooltipTrigger className="text-amber-600 italic outline-none dark:text-amber-500">
-          {texto}
-        </TooltipTrigger>
-        <TooltipContent>{detalle}</TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  if (asignatura.estado === "cambio_propuesto") {
-    const subio =
-      asignatura.notaPropuesta != null &&
-      asignatura.nota != null &&
-      asignatura.notaPropuesta > asignatura.nota
-    return (
-      <Tooltip>
-        <TooltipTrigger className="inline-flex items-center gap-1 outline-none">
-          <span className="font-medium">{formatNota(asignatura.nota)}</span>
-          <span className="text-muted-foreground italic">
-            {asignatura.notaPropuesta != null ? formatNota(asignatura.notaPropuesta) : "sin nota"}
-          </span>
-          {asignatura.notaPropuesta != null &&
-            (subio ? (
-              <CaretUpIcon className="size-3 text-green" />
-            ) : (
-              <CaretDownIcon className="size-3 text-red" />
-            ))}
-        </TooltipTrigger>
-        <TooltipContent>
-          {asignatura.notaPropuesta != null
-            ? "El docente cambió la nota después de consolidar: primero la guardada, luego la propuesta."
-            : "El docente dio de baja las actividades que sustentaban esta nota."}
-        </TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  const proyectada = asignatura.estado === "proyectada"
-  return (
-    <span
-      className={cn(proyectada && "text-muted-foreground italic")}
-      title={proyectada ? "Nota proyectada, sin consolidar" : undefined}
-    >
-      {formatNota(asignatura.nota)}
-    </span>
-  )
+  onAbrirHomologada: (homologada: HomologadaSeleccionada) => void
 }
 
 function CeldaPromedio({ fila }: { fila: FilaInforme }) {
@@ -280,6 +99,7 @@ export function GradesTable({
   marcas,
   onToggleMarca,
   fechas,
+  onAbrirHomologada,
 }: GradesTableProps) {
   const todosSeleccionados =
     estudiantes.length > 0 && estudiantes.every((e) => seleccionados.has(e.matriculaId))
@@ -348,15 +168,23 @@ export function GradesTable({
               key={estudiante.matriculaId}
               className={cn(seleccionados.has(estudiante.matriculaId) && "bg-primary/5")}
             >
-              <td className="px-4 py-3 align-top">
+              <td className="px-4 py-3 align-middle">
                 <Checkbox
                   aria-label={`Seleccionar ${estudiante.nombreCompleto}`}
                   checked={seleccionados.has(estudiante.matriculaId)}
                   onCheckedChange={() => onToggleEstudiante(estudiante.matriculaId)}
                 />
               </td>
-              <td className="px-4 py-3 align-top font-medium whitespace-nowrap">
+              <td className="px-4 py-3 align-middle font-medium whitespace-nowrap">
                 {estudiante.nombreCompleto}
+                {formatoEstadoMatricula(estudiante.filas[0]?.estadoMatricula) && (
+                  <Tooltip>
+                    <TooltipTrigger render={<span className="ml-1.5 font-normal text-muted-foreground" />}>
+                      {formatoEstadoMatricula(estudiante.filas[0]?.estadoMatricula)}
+                    </TooltipTrigger>
+                    <TooltipContent>{estudiante.filas[0].estadoMatricula}</TooltipContent>
+                  </Tooltip>
+                )}
               </td>
               <td className="border-l border-border p-0 text-center align-top text-muted-foreground">
                 <div className="flex flex-col divide-y divide-border">
@@ -409,8 +237,10 @@ export function GradesTable({
                   <div className="flex flex-col divide-y divide-border">
                     {estudiante.filas.map((fila) => (
                       <div key={fila.periodoId} className="px-3 py-1.5">
-                        <CeldaAsignatura
+                        <CeldaNota
                           asignatura={fila.asignaturas.find((a) => a.asignaturaId === columna.id)}
+                          fila={fila}
+                          onAbrirHomologada={onAbrirHomologada}
                         />
                       </div>
                     ))}

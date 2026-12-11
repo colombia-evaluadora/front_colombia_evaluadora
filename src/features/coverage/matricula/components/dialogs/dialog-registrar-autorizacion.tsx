@@ -54,7 +54,7 @@ export function DialogRegistrarAutorizacion({
 
   return (
     <Dialog open onOpenChange={(o) => !registrar.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Registrar autorización de datos — {nombreDe(matricula)}</DialogTitle>
         </DialogHeader>

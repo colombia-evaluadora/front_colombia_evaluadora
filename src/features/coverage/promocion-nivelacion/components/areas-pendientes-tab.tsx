@@ -3,19 +3,12 @@
 import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { AccionesFila, anchoAccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenToolbar } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { CalendarIcon, CheckIcon, DotsThreeVerticalIcon, PencilIcon, ProhibitIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CalendarIcon, CheckIcon, PencilIcon, ProhibitIcon, SpinnerIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -63,25 +56,29 @@ function AccionesArea({ area, onAbrir }: { area: AreaPendiente; onAbrir: (d: Dia
   const { puedeNivelar: puedeEditar } = usePermisosPromocion()
   const registrar = area.estado === "PENDIENTE"
   const corregir = area.intentos.length > 0
-  if (!puedeEditar || (!registrar && !corregir)) return null
+  if (!puedeEditar) return null
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={`Acciones de ${area.area}`} />}>
-        <DotsThreeVerticalIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-52">
-        {registrar ? (
-          <DropdownMenuItem onClick={() => onAbrir({ tipo: "registrar", area })}>
-            <CheckIcon /> Registrar nivelación
-          </DropdownMenuItem>
-        ) : null}
-        {corregir ? (
-          <DropdownMenuItem onClick={() => onAbrir({ tipo: "corregir", area })}>
-            <PencilIcon /> Corregir nivelación
-          </DropdownMenuItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <AccionesFila
+      etiqueta={`Acciones de ${area.area}`}
+      acciones={[
+        {
+          id: "registrar",
+          label: "Registrar nivelación",
+          icon: <CheckIcon />,
+          onSelect: () => onAbrir({ tipo: "registrar", area }),
+          disabled: !registrar,
+          motivo: "El área ya está nivelada",
+        },
+        {
+          id: "corregir",
+          label: "Corregir nivelación",
+          icon: <PencilIcon />,
+          onSelect: () => onAbrir({ tipo: "corregir", area }),
+          disabled: !corregir,
+          motivo: "El área no tiene intentos registrados",
+        },
+      ]}
+    />
   )
 }
 
@@ -96,7 +93,7 @@ function TablaAreas({ p, d }: { p: Promovido; d: DetallePromocion }) {
             <th className="px-3 py-1.5 font-medium">Estado</th>
             <th className="px-3 py-1.5 font-medium">Último registro</th>
             <th className="px-3 py-1.5 text-center font-medium">Intentos</th>
-            <th className="w-12 px-3 py-1.5">
+            <th className="px-3 py-1.5">
               <span className="sr-only">Acciones</span>
             </th>
           </tr>
@@ -151,30 +148,30 @@ function AccionesPromovido({ p }: { p: Promovido }) {
   const { puedeGestionar, puedeAnular: puedeEliminar } = usePermisosPromocion()
   const [abierto, setAbierto] = useState<Dialogo>(null)
   const cerrar = () => setAbierto(null)
-  const plazo = puedeGestionar && p.seguimiento !== "NIVELADO"
-  if (!plazo && !puedeEliminar) return null
+  if (!puedeGestionar && !puedeEliminar) return null
   // Sin áreas niveladas y sin matrícula en el período siguiente se puede anular.
   const anulable = p.niveladas === 0 && !p.grupoActual
+  const acciones: AccionFila[] = []
+  if (puedeGestionar)
+    acciones.push({
+      id: "plazo",
+      label: "Ampliar plazo",
+      icon: <CalendarIcon />,
+      onSelect: () => setAbierto("plazo"),
+      disabled: p.seguimiento === "NIVELADO",
+      motivo: "El estudiante ya niveló todas las áreas",
+    })
+  if (puedeEliminar)
+    acciones.push({
+      id: "anular",
+      label: "Anular promoción",
+      icon: <ProhibitIcon />,
+      onSelect: () => setAbierto(anulable ? "anular" : "bloqueada"),
+      destructiva: true,
+    })
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={`Acciones de ${p.estudiante}`} />}>
-          <DotsThreeVerticalIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-52">
-          {plazo ? (
-            <DropdownMenuItem onClick={() => setAbierto("plazo")}>
-              <CalendarIcon /> Ampliar plazo
-            </DropdownMenuItem>
-          ) : null}
-          {plazo && puedeEliminar ? <DropdownMenuSeparator /> : null}
-          {puedeEliminar ? (
-            <DropdownMenuItem variant="destructive" onClick={() => setAbierto(anulable ? "anular" : "bloqueada")}>
-              <ProhibitIcon /> Anular promoción
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <AccionesFila etiqueta={`Acciones de ${p.estudiante}`} acciones={acciones} />
       {abierto === "plazo" ? <AmpliarPlazo p={p} onClose={cerrar} /> : null}
       {abierto === "anular" ? <DialogAnularPromocion promovido={p} onClose={cerrar} /> : null}
       {abierto === "bloqueada" ? <DialogAnulacionBloqueada promovido={p} onClose={cerrar} /> : null}
@@ -261,7 +258,7 @@ function columnas(expandidoId: number | null, onToggle: (id: number) => void): C
     },
     {
       id: "actions",
-      size: 48,
+      size: anchoAccionesFila(2),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => <AccionesPromovido p={row.original} />,
       enableHiding: false,

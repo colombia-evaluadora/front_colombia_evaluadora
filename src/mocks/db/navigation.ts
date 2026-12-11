@@ -33,6 +33,80 @@ const BITACORA_SUBMENUS: [number, string, string][] = [
 ]
 
 export const navigationMenu: MockMenu[] = [
+  // Evaluación del Desempeño (módulo D): un ítem por vista, en el orden del prototipo. Con el back real,
+  // cada ítem tiene que existir en TMENU y llegar en /eval-col/my-menus.
+  // El `path` del grupo apunta a su primer ítem.
+  {
+    id: 300,
+    name: "Evaluación del desempeño",
+    icon: "Clipboard-Text-Icon",
+    path: "/app/evaluacion-desempeno/ciclos",
+    menuOrder: 6,
+    type: "GROUP",
+    idParent: null,
+    roleIds: [1, 2],
+  },
+  {
+    id: 301,
+    name: "Ciclos",
+    icon: "",
+    path: "/app/evaluacion-desempeno/ciclos",
+    menuOrder: 0,
+    type: "ITEM",
+    idParent: 300,
+    roleIds: [1, 2],
+  },
+  {
+    id: 302,
+    name: "Evaluaciones",
+    icon: "",
+    path: "/app/evaluacion-desempeno/evaluaciones",
+    menuOrder: 1,
+    type: "ITEM",
+    idParent: 300,
+    roleIds: [1, 2],
+  },
+  {
+    id: 303,
+    name: "Recursos y solicitudes",
+    icon: "",
+    path: "/app/evaluacion-desempeno/recursos-solicitudes",
+    menuOrder: 2,
+    type: "ITEM",
+    idParent: 300,
+    roleIds: [1, 2],
+  },
+  {
+    id: 304,
+    name: "Consolidado",
+    icon: "",
+    path: "/app/evaluacion-desempeno/consolidado",
+    menuOrder: 3,
+    type: "ITEM",
+    idParent: 300,
+    roleIds: [1, 2],
+  },
+  {
+    id: 305,
+    name: "Configuración",
+    icon: "",
+    path: "/app/evaluacion-desempeno/configuracion",
+    menuOrder: 4,
+    type: "ITEM",
+    idParent: 300,
+    roleIds: [1, 2],
+  },
+  // Mi evaluación: la opción personal, siempre la última del grupo (todo funcionario evaluable la ve, solo lo propio).
+  {
+    id: 306,
+    name: "Mi evaluación",
+    icon: "",
+    path: "/app/evaluacion-desempeno/mi-evaluacion",
+    menuOrder: 5,
+    type: "ITEM",
+    idParent: 300,
+    roleIds: [1, 2],
+  },
   // Inicio: primera vista del menú de todos los roles (Sección 4.5). Raíz sin hijos: pantalla de primer nivel.
   {
     id: 200,

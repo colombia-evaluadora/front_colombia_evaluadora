@@ -38,7 +38,12 @@ export function esRecuperacion(tipo: string): boolean {
   return tipo.startsWith(PREFIJO_RECUPERACION)
 }
 
-export function etiquetaTipoSolicitud(s: Pick<SolicitudPendiente, "tipo" | "tipoNombre" | "lotePorDecidir" | "loteTotal">): string {
+export function etiquetaTipoSolicitud(
+  s: Pick<SolicitudPendiente, "tipo" | "tipoNombre" | "lotePorDecidir" | "loteTotal"> & {
+    origen?: Pick<SolicitudPendiente["origen"], "tabla_objeto">
+  },
+): string {
+  if (s.tipo === TIPO_CORRECCION_RESULTADO && s.origen?.tabla_objeto === "TCUESTIONARIO_RESULTADO") return "Cuestionario"
   if (s.tipo === TIPO_CORRECCION_RESULTADO) return "Corrección de un resultado"
   if (s.tipo === TIPO_CORRECCION_OBSERVACION) return "Corrección de una observación"
   if (s.tipo === TIPO_CORRECCION_ASISTENCIA) return "Corrección de asistencia"

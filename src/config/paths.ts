@@ -25,6 +25,9 @@ export const paths = {
     getHref: (codigo: string) => `/verificar/b/${encodeURIComponent(codigo)}`,
   },
 
+  // Equipo de votación del puesto (M.4.PUE.8): público, sin sesión ni menú; lo activa el jurado con un código.
+  puestoEquipo: { path: "/puesto", getHref: () => "/puesto" },
+
   auth: {
     login: {
       path: "/login",
@@ -142,11 +145,12 @@ export const paths = {
       path: "cobertura/matricula/configuracion",
       getHref: () => "/app/cobertura/matricula/configuracion",
     },
-    // Importaciones (C.1.IMP): la lista y el asistente de cada carga.
+    // Importaciones (C.1.IMP): la lista; el asistente es un modal sobre ella (`?importar=<tipo>`).
     coberturaMatriculaImportaciones: {
       path: "cobertura/matricula/importaciones",
       getHref: () => "/app/cobertura/matricula/importaciones",
     },
+    // Ruta vieja del asistente: redirige a la lista con el modal abierto.
     coberturaMatriculaImportar: {
       path: "cobertura/matricula/importaciones/$tipo",
       getHref: (tipo: "matriculas" | "barreras" | "simat") => `/app/cobertura/matricula/importaciones/${tipo}`,
@@ -370,6 +374,59 @@ export const paths = {
     tarjetasInicioDetalle: {
       path: "administracion/tarjetas-inicio/detalle/$tarjetaId",
       getHref: (tarjetaId: number | string) => `/app/administracion/tarjetas-inicio/detalle/${tarjetaId}`,
+    },
+    // Evaluación del Desempeño (módulo D): Ciclos (D.1), Configuración (D.5) y el formulario del protocolo.
+    desempenoCiclos: {
+      path: "evaluacion-desempeno/ciclos",
+      getHref: () => "/app/evaluacion-desempeno/ciclos",
+    },
+    desempenoCicloDetalle: {
+      path: "evaluacion-desempeno/ciclos/detalle/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/ciclos/detalle/${id}`,
+    },
+    // Evaluaciones (D.2): el listado por función y la ficha de la evaluación (`?pestana=`).
+    desempenoEvaluaciones: {
+      path: "evaluacion-desempeno/evaluaciones",
+      getHref: () => "/app/evaluacion-desempeno/evaluaciones",
+    },
+    desempenoEvaluacionDetalle: {
+      path: "evaluacion-desempeno/evaluaciones/detalle/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/evaluaciones/detalle/${id}`,
+    },
+    // Recursos y solicitudes sobre el evaluador (D.3): listado con pestañas (`?pestana=`) y el detalle de un recurso.
+    desempenoRecursosSolicitudes: {
+      path: "evaluacion-desempeno/recursos-solicitudes",
+      getHref: () => "/app/evaluacion-desempeno/recursos-solicitudes",
+    },
+    desempenoRecursoDetalle: {
+      path: "evaluacion-desempeno/recursos-solicitudes/detalle/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/recursos-solicitudes/detalle/${id}`,
+    },
+    // Consolidado (D.4): avance y resultados agregados con celdas reservadas (`?pestana=avance|resultados`).
+    desempenoConsolidado: {
+      path: "evaluacion-desempeno/consolidado",
+      getHref: () => "/app/evaluacion-desempeno/consolidado",
+    },
+    // Mi evaluación (D.6): la ficha del evaluado (`?pestana=`), opción personal de todo funcionario evaluable.
+    desempenoMiEvaluacion: {
+      path: "evaluacion-desempeno/mi-evaluacion",
+      getHref: () => "/app/evaluacion-desempeno/mi-evaluacion",
+    },
+    desempenoConfiguracion: {
+      path: "evaluacion-desempeno/configuracion",
+      getHref: () => "/app/evaluacion-desempeno/configuracion",
+    },
+    desempenoProtocoloAgregar: {
+      path: "evaluacion-desempeno/configuracion/protocolos/agregar",
+      getHref: () => "/app/evaluacion-desempeno/configuracion/protocolos/agregar",
+    },
+    desempenoProtocoloEditar: {
+      path: "evaluacion-desempeno/configuracion/protocolos/editar/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/configuracion/protocolos/editar/${id}`,
+    },
+    desempenoProtocoloDetalle: {
+      path: "evaluacion-desempeno/configuracion/protocolos/detalle/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/configuracion/protocolos/detalle/${id}`,
     },
     textosPublicos: {
       path: "administracion/textos-publicos",
@@ -878,6 +935,11 @@ export const paths = {
     comunicacionesProcesoDetalle: {
       path: "comunicaciones/procesos/detalle/$id",
       getHref: (id: number | string) => `/app/comunicaciones/procesos/detalle/${id}`,
+    },
+    // M.4.PUE.3: vista del jurado de un puesto de votación.
+    comunicacionesPuestoJornada: {
+      path: "comunicaciones/procesos/puesto/$id",
+      getHref: (id: number | string) => `/app/comunicaciones/procesos/puesto/${id}`,
     },
     comunicacionesEspacios: {
       path: "comunicaciones/espacios",

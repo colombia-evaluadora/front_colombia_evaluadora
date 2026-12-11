@@ -49,7 +49,7 @@ export function LogoutPendingDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent showCloseButton={false} className="grid-cols-[minmax(0,1fr)]" data-slot="logout-pending-dialog">
+      <DialogContent className="grid-cols-[minmax(0,1fr)]" data-slot="logout-pending-dialog">
         <DialogHeader>
           <DialogTitle>Tienes {summary.total} cambios sin sincronizar</DialogTitle>
           <DialogDescription>
