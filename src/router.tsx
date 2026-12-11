@@ -9,6 +9,17 @@ import {
 import type { QueryClient } from "@tanstack/react-query"
 
 import { paths } from "@/config/paths"
+import {
+  agregarProtocoloSearchSchema,
+  cicloDetalleSearchSchema,
+  ciclosDesempenoSearchSchema,
+  consolidadoSearchSchema,
+  configuracionDesempenoSearchSchema,
+  evaluacionesSearchSchema,
+  fichaEvaluacionSearchSchema,
+  miEvaluacionSearchSchema,
+  recursosSolicitudesSearchSchema,
+} from "@/features/evaluacion-desempeno/api/schema"
 import { humanizeSlug } from "@/config/breadcrumbs"
 import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
@@ -45,6 +56,7 @@ import {
   planeadorActividadCrearSearchSchema,
   planeadorRecursoPreviewSearchSchema,
   planeadorSearchSchema,
+  planeadorSeguimientoAdaptacionesSearchSchema,
   planeadorUnidadCrearSearchSchema,
   planeadorUnidadEditarSearchSchema,
   planeadorUnidadesSearchSchema,
@@ -72,6 +84,10 @@ import { observadorSearchSchema } from "@/features/gestion-estudiantil/observado
 import { areasOficialesSearchSchema } from "@/features/administration/areas-oficiales/api/schema"
 import { festivosSearchSchema } from "@/features/administration/festivos/api/schema"
 import {
+  nuevaVersionSearchSchema,
+  textosPublicosSearchSchema,
+} from "@/features/administration/textos-publicos/api/schema"
+import {
   conservacionSearchSchema,
   vencidoDetalleSearchSchema,
 } from "@/features/administration/conservacion-datos/api/schema"
@@ -96,8 +112,11 @@ import { connectivityStore } from "@/lib/offline/connectivity"
 import { debeElegirPerfil } from "@/features/navigation/lib/perfil"
 import { tokenSearchSchema } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
+import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
+import { MODULOS_AYUDA, buscarArticulo } from "@/features/ayuda/lib/contenido"
 import { menuPermissionsQueryOptions } from "@/features/navigation/api/query/use-menu-permissions-query"
 import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
+import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
 import {
   canAccessPath,
   getMenuUrls,
@@ -225,13 +244,49 @@ const SuperadministradoresPage = lazyRouteComponent(
   () => import("@/features/administration/superadministradores/pages/superadministradores-page"),
   "SuperadministradoresPage"
 )
+const SuperadministradorNuevoPage = lazyRouteComponent(
+  () => import("@/features/administration/superadministradores/pages/superadministrador-form-page"),
+  "SuperadministradorNuevoPage"
+)
+const SuperadministradorEditarPage = lazyRouteComponent(
+  () => import("@/features/administration/superadministradores/pages/superadministrador-form-page"),
+  "SuperadministradorEditarPage"
+)
+const SuperadministradorDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/superadministradores/pages/superadministrador-form-page"),
+  "SuperadministradorDetallePage"
+)
 const SupervisoresTerritorialesPage = lazyRouteComponent(
   () => import("@/features/administration/supervisores-territoriales/pages/supervisores-territoriales-page"),
   "SupervisoresTerritorialesPage"
 )
+const SupervisorNuevoPage = lazyRouteComponent(
+  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
+  "SupervisorNuevoPage"
+)
+const SupervisorEditarPage = lazyRouteComponent(
+  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
+  "SupervisorEditarPage"
+)
+const SupervisorDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
+  "SupervisorDetallePage"
+)
 const AdministradoresTerritorialesPage = lazyRouteComponent(
   () => import("@/features/administration/administradores-territoriales/pages/administradores-territoriales-page"),
   "AdministradoresTerritorialesPage"
+)
+const AdministradorNuevoPage = lazyRouteComponent(
+  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
+  "AdministradorNuevoPage"
+)
+const AdministradorEditarPage = lazyRouteComponent(
+  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
+  "AdministradorEditarPage"
+)
+const AdministradorDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
+  "AdministradorDetallePage"
 )
 const CriteriosPrioridadPage = lazyRouteComponent(
   () => import("@/features/administration/criterios-prioridad/pages/criterios-prioridad-page"),
@@ -281,6 +336,35 @@ const VencidoDetallePage = lazyRouteComponent(
   "VencidoDetallePage"
 )
 
+const TarjetasInicioPage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjetas-inicio-page"),
+  "TarjetasInicioPage"
+)
+
+const TarjetaFormPage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjeta-form-page"),
+  "TarjetaFormPage"
+)
+
+const TarjetaDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/tarjetas-inicio/pages/tarjeta-form-page"),
+  "TarjetaDetallePage"
+)
+const TextosPublicosPage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/textos-publicos-page"),
+  "TextosPublicosPage"
+)
+
+const VersionFormPage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/version-form-page"),
+  "VersionFormPage"
+)
+
+const VersionDetallePage = lazyRouteComponent(
+  () => import("@/features/administration/textos-publicos/pages/version-form-page"),
+  "VersionDetallePage"
+)
+
 const EstablishmentDetailPage = lazyRouteComponent(
   () => import("@/features/establishment/institution/pages/establishment-detail-page"),
   "EstablishmentDetailPage"
@@ -297,6 +381,14 @@ const PlaneadorPage = lazyRouteComponent(
 const PlaneadorEditarActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-editar-actividad-page"),
   "PlaneadorEditarActividadPage"
+)
+const PlaneadorSeguimientoAdaptacionesPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-seguimiento-adaptaciones-page"),
+  "PlaneadorSeguimientoAdaptacionesPage"
+)
+const PlaneadorAprobacionPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-aprobacion-page"),
+  "PlaneadorAprobacionPage"
 )
 const PlaneadorCrearActividadPage = lazyRouteComponent(
   () => import("@/features/planeador/pages/planeador-crear-actividad-page"),
@@ -685,6 +777,51 @@ const appIndexRoute = createRoute({
     const fallback = paths.app.planeadorActividades.getHref()
     throw redirect({ to: getLandingNavUrl(items, { offline, fallback }) ?? paths.app.sinAcceso.getHref() })
   },
+})
+
+// Inicio: primera vista del menú de todos los roles; los filtros de la cabecera viven en la URL.
+export const inicioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.inicio.path,
+  validateSearch: inicioSearchSchema,
+  staticData: { breadcrumb: [{ label: "Inicio", to: paths.app.inicio.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/inicio/pages/inicio-page"), "InicioPage"),
+})
+
+export const consultaAcudientesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.inicioConsultaAcudientes.path,
+  staticData: {
+    breadcrumb: [
+      { label: "Inicio", to: paths.app.inicio.getHref() },
+      { label: "Consulta de los acudientes", to: paths.app.inicioConsultaAcudientes.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/inicio/pages/consulta-acudientes-page"), "ConsultaAcudientesPage"),
+})
+
+export const desgloseRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.inicioDesglose.path,
+  validateSearch: desgloseSearchSchema,
+  staticData: {
+    breadcrumb: [{ label: "Inicio", to: paths.app.inicio.getHref() }, { label: "Desglose", to: paths.app.inicio.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/inicio/pages/desglose-page"), "DesglosePage"),
+})
+
+export const estudiantesDesgloseRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.inicioDesgloseEstudiantes.path,
+  validateSearch: estudiantesDesgloseSearchSchema,
+  staticData: {
+    breadcrumb: [
+      { label: "Inicio", to: paths.app.inicio.getHref() },
+      { label: "Desglose", to: paths.app.inicio.getHref() },
+      { label: "Estudiantes", to: paths.app.inicio.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/inicio/pages/estudiantes-desglose-page"), "EstudiantesDesglosePage"),
 })
 
 // Destino del guard; dentro del layout para conservar el sidebar.
@@ -1245,6 +1382,33 @@ export const superadministradoresRoute = createRoute({
   component: SuperadministradoresPage,
 })
 
+export const superadministradorNuevoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.superadministradorNuevo.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Nuevo superadministrador" }],
+  },
+  component: SuperadministradorNuevoPage,
+})
+
+export const superadministradorEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.superadministradorEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Modificar superadministrador" }],
+  },
+  component: SuperadministradorEditarPage,
+})
+
+export const superadministradorDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.superadministradorDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Superadministrador" }],
+  },
+  component: SuperadministradorDetallePage,
+})
+
 export const supervisoresTerritorialesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.supervisoresTerritoriales.path,
@@ -1255,6 +1419,33 @@ export const supervisoresTerritorialesRoute = createRoute({
   component: SupervisoresTerritorialesPage,
 })
 
+export const supervisorNuevoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.supervisorNuevo.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Nuevo supervisor territorial" }],
+  },
+  component: SupervisorNuevoPage,
+})
+
+export const supervisorEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.supervisorEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Modificar supervisor territorial" }],
+  },
+  component: SupervisorEditarPage,
+})
+
+export const supervisorDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.supervisorDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Supervisor territorial" }],
+  },
+  component: SupervisorDetallePage,
+})
+
 export const administradoresTerritorialesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.administradoresTerritoriales.path,
@@ -1263,6 +1454,33 @@ export const administradoresTerritorialesRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales" }],
   },
   component: AdministradoresTerritorialesPage,
+})
+
+export const administradorNuevoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.administradorNuevo.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Nuevo administrador territorial" }],
+  },
+  component: AdministradorNuevoPage,
+})
+
+export const administradorEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.administradorEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Modificar administrador territorial" }],
+  },
+  component: AdministradorEditarPage,
+})
+
+export const administradorDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.administradorDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Administrador territorial" }],
+  },
+  component: AdministradorDetallePage,
 })
 
 export const criteriosPrioridadRoute = createRoute({
@@ -1339,6 +1557,202 @@ export const festivosRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, { label: "Festivos" }],
   },
   component: FestivosPage,
+})
+
+const TARJETAS_INICIO_CRUMB = { label: "Tarjetas del Inicio", to: paths.app.tarjetasInicio.getHref() }
+
+export const tarjetasInicioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicio.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Tarjetas del Inicio" }],
+  },
+  component: TarjetasInicioPage,
+})
+
+export const tarjetasInicioNuevaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioNueva.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Nueva tarjeta" }],
+  },
+  component: TarjetaFormPage,
+})
+
+export const tarjetasInicioEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Modificar tarjeta" }],
+  },
+  component: TarjetaFormPage,
+})
+
+export const tarjetasInicioDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.tarjetasInicioDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TARJETAS_INICIO_CRUMB, { label: "Detalle de la tarjeta" }],
+  },
+  component: TarjetaDetallePage,
+})
+// Evaluación del Desempeño (módulo D). Las vistas se agregan por fase (docs/evaluacion-desempeno/PLAN-…).
+// La miga del módulo lleva a su primer ítem del menú (Ciclos), como el `path` del grupo.
+const DESEMPENO_CRUMB = { label: "Evaluación del desempeño", to: paths.app.desempenoCiclos.getHref() }
+const DESEMPENO_CONFIGURACION_CRUMB = { label: "Configuración", to: paths.app.desempenoConfiguracion.getHref() }
+const DESEMPENO_CICLOS_CRUMB = { label: "Ciclos", to: paths.app.desempenoCiclos.getHref() }
+
+export const desempenoCiclosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoCiclos.path,
+  validateSearch: ciclosDesempenoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ciclos-page"), "CiclosDesempenoPage"),
+})
+
+export const desempenoCicloDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoCicloDetalle.path,
+  validateSearch: cicloDetalleSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB, { label: "Detalle del ciclo", to: paths.app.desempenoCiclos.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ciclo-detalle-page"), "CicloDetallePage"),
+})
+
+const DESEMPENO_EVALUACIONES_CRUMB = { label: "Evaluaciones", to: paths.app.desempenoEvaluaciones.getHref() }
+
+export const desempenoEvaluacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEvaluaciones.path,
+  validateSearch: evaluacionesSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/evaluaciones-page"), "EvaluacionesPage"),
+})
+
+export const desempenoEvaluacionDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEvaluacionDetalle.path,
+  validateSearch: fichaEvaluacionSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Ficha de la evaluación", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ficha-evaluacion-page"), "FichaEvaluacionPage"),
+})
+
+const DESEMPENO_RECURSOS_CRUMB = { label: "Recursos y solicitudes", to: paths.app.desempenoRecursosSolicitudes.getHref() }
+
+export const desempenoRecursosSolicitudesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoRecursosSolicitudes.path,
+  validateSearch: recursosSolicitudesSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_RECURSOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/recursos-solicitudes-page"), "RecursosSolicitudesPage"),
+})
+
+export const desempenoRecursoDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoRecursoDetalle.path,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_RECURSOS_CRUMB] },
+  // Ver detalle del recurso es un modal sobre el listado de Recursos: la ruta vieja lo abre ahí.
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.desempenoRecursosSolicitudes.getHref(),
+      search: { pestana: "recursos", recurso: Number(params.id), page: 0, pageSize: 50 },
+    } as never)
+  },
+})
+
+export const desempenoConsolidadoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoConsolidado.path,
+  validateSearch: consolidadoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, { label: "Consolidado", to: paths.app.desempenoConsolidado.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/consolidado-page"), "ConsolidadoPage"),
+})
+
+export const desempenoMiEvaluacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoMiEvaluacion.path,
+  validateSearch: miEvaluacionSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, { label: "Mi evaluación", to: paths.app.desempenoMiEvaluacion.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/mi-evaluacion-page"), "MiEvaluacionPage"),
+})
+
+export const desempenoConfiguracionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoConfiguracion.path,
+  validateSearch: configuracionDesempenoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/configuracion-page"), "ConfiguracionDesempenoPage"),
+})
+
+export const desempenoProtocoloAgregarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloAgregar.path,
+  validateSearch: agregarProtocoloSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Nuevo protocolo", to: paths.app.desempenoProtocoloAgregar.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloAgregarPage"),
+})
+
+export const desempenoProtocoloEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloEditar.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Modificar protocolo", to: paths.app.desempenoConfiguracion.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloEditarPage"),
+})
+
+export const desempenoProtocoloDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloDetalle.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Detalle del protocolo", to: paths.app.desempenoConfiguracion.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloDetallePage"),
+})
+
+const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
+
+export const textosPublicosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicos.path,
+  validateSearch: textosPublicosSearchSchema,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Textos públicos" }],
+  },
+  component: TextosPublicosPage,
+})
+
+export const textosPublicosNuevaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosNueva.path,
+  validateSearch: nuevaVersionSearchSchema,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Nueva versión" }],
+  },
+  component: VersionFormPage,
+})
+
+export const textosPublicosEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosEditar.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Modificar versión" }],
+  },
+  component: VersionFormPage,
+})
+
+export const textosPublicosDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.textosPublicosDetalle.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, TEXTOS_PUBLICOS_CRUMB, { label: "Ver versión" }],
+  },
+  component: VersionDetallePage,
 })
 
 const CONSERVACION_CRUMB = { label: "Conservación de datos", to: paths.app.conservacionDatos.getHref() }
@@ -1786,6 +2200,25 @@ export const planeadorActividadEditarRoute = createRoute({
     ],
   },
   component: PlaneadorEditarActividadPage,
+})
+
+export const planeadorSeguimientoAdaptacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorSeguimientoAdaptaciones.path,
+  validateSearch: planeadorSeguimientoAdaptacionesSearchSchema,
+  staticData: {
+    breadcrumb: [PLANEADOR_CRUMB, { label: "Seguimiento de adaptaciones" }],
+  },
+  component: PlaneadorSeguimientoAdaptacionesPage,
+})
+
+export const planeadorAprobacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorAprobacion.path,
+  staticData: {
+    breadcrumb: [PLANEADOR_CRUMB, { label: "Aprobación de cambios" }],
+  },
+  component: PlaneadorAprobacionPage,
 })
 
 export const planeadorRecursoPreviewRoute = createRoute({
@@ -2934,6 +3367,33 @@ export const procesoDetalleRoute = createRoute({
   component: ProcesoDetallePage,
 })
 
+export const puestoJornadaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesPuestoJornada.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Procesos de postulación y elección", to: paths.app.comunicacionesProcesos.getHref() },
+      { label: "Puesto de votación", to: paths.app.comunicacionesPuestoJornada.getHref(params.id) },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/comunicaciones/procesos/pages/puesto-jornada-page"), "PuestoJornadaPage"),
+})
+
+// M.4.PUE.8: equipo de votación del puesto. Fuera de /app y del sitio público: sin sesión, sin menú y sin
+// la navegación del sitio (es un equipo en la mesa de votación).
+const puestoEquipoRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: paths.puestoEquipo.path,
+  head: () => ({
+    meta: [
+      { title: `Puesto de votación · ${APP_NAME}` },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: lazyRouteComponent(() => import("@/features/comunicaciones/procesos/pages/puesto-equipo-page"), "PuestoEquipoPage"),
+})
+
 const PendientesPage = lazyRouteComponent(() => import("@/features/offline/pages/pendientes-page"), "PendientesPage")
 
 // Cambios guardados sin conexión (Fase 2 offline). Fuera del menú del backend:
@@ -2963,12 +3423,58 @@ const MisDispositivosPage = lazyRouteComponent(
 
 // "Mis dispositivos" (credencial del equipo). Fuera del menú, como pendientes:
 // se llega desde el menú de la cuenta. Solo en línea.
+const AYUDA_CRUMB = { label: "Ayuda", to: paths.app.ayuda.getHref() }
+
+export const ayudaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayuda.path,
+  validateSearch: ayudaSearchSchema,
+  staticData: { breadcrumb: [AYUDA_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaInicioPage"),
+})
+
+export const ayudaModuloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayudaModulo.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => {
+      const modulo = MODULOS_AYUDA.find((m) => m.slug === params.modulo)
+      return [AYUDA_CRUMB, { label: modulo?.nombre ?? "Módulo", to: paths.app.ayudaModulo.getHref(params.modulo) }]
+    },
+  },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaModuloPage"),
+})
+
+export const ayudaArticuloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.ayudaArticulo.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => {
+      const { modulo, articulo } = buscarArticulo(params.modulo, params.articulo)
+      return [
+        AYUDA_CRUMB,
+        { label: modulo?.nombre ?? "Módulo", to: paths.app.ayudaModulo.getHref(params.modulo) },
+        { label: articulo?.titulo ?? "Artículo", to: paths.app.ayudaArticulo.getHref(params.modulo, params.articulo) },
+      ]
+    },
+  },
+  component: lazyRouteComponent(() => import("@/features/ayuda/pages/ayuda-pages"), "AyudaArticuloPage"),
+})
+
 export const miCuentaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.miCuenta.path,
   validateSearch: miCuentaSearchSchema,
   staticData: { breadcrumb: [{ label: "Mi cuenta", to: paths.app.miCuenta.getHref() }] },
   component: lazyRouteComponent(() => import("@/features/cuenta/pages/mi-cuenta-page"), "MiCuentaPage"),
+})
+
+// Portal del acudiente › Matrícula › Prematrícula (W.5). Llega por el menú del perfil Acudiente (PORTAL_PREMATRICULA).
+export const portalPrematriculaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalPrematricula.path,
+  staticData: { breadcrumb: [{ label: "Prematrícula", to: paths.app.portalPrematricula.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/prematricula/pages/prematricula-page"), "PrematriculaPage"),
 })
 
 export const misDispositivosRoute = createRoute({
@@ -3011,6 +3517,7 @@ export const notificacionesPreferenciasRoute = createRoute({
 })
 
 const routeTree = rootRoute.addChildren([
+  puestoEquipoRoute,
   publicLayoutRoute.addChildren([
     homeRoute,
     verificarRoute,
@@ -3034,6 +3541,10 @@ const routeTree = rootRoute.addChildren([
   ]),
   appLayoutRoute.addChildren([
     appIndexRoute,
+    inicioRoute,
+    desgloseRoute,
+    estudiantesDesgloseRoute,
+    consultaAcudientesRoute,
     sinAccesoRoute,
     coberturaReservaCupoRoute,
     coberturaInscritosRoute,
@@ -3081,8 +3592,17 @@ const routeTree = rootRoute.addChildren([
     criterioPrioridadDetalleRoute,
     criterioPrioridadModificarRoute,
     superadministradoresRoute,
+    superadministradorNuevoRoute,
+    superadministradorEditarRoute,
+    superadministradorDetalleRoute,
     supervisoresTerritorialesRoute,
+    supervisorNuevoRoute,
+    supervisorEditarRoute,
+    supervisorDetalleRoute,
     administradoresTerritorialesRoute,
+    administradorNuevoRoute,
+    administradorEditarRoute,
+    administradorDetalleRoute,
     parametrosEdadRoute,
     parametrosInclusionRoute,
     relacionesAlumnoGrupoRoute,
@@ -3091,6 +3611,26 @@ const routeTree = rootRoute.addChildren([
     conservacionPoliticaNuevaRoute,
     conservacionPoliticaEditarRoute,
     conservacionVencidoDetalleRoute,
+    tarjetasInicioRoute,
+    tarjetasInicioNuevaRoute,
+    tarjetasInicioEditarRoute,
+    tarjetasInicioDetalleRoute,
+    desempenoCiclosRoute,
+    desempenoCicloDetalleRoute,
+    desempenoEvaluacionesRoute,
+    desempenoEvaluacionDetalleRoute,
+    desempenoRecursosSolicitudesRoute,
+    desempenoRecursoDetalleRoute,
+    desempenoConsolidadoRoute,
+    desempenoMiEvaluacionRoute,
+    desempenoConfiguracionRoute,
+    desempenoProtocoloAgregarRoute,
+    desempenoProtocoloEditarRoute,
+    desempenoProtocoloDetalleRoute,
+    textosPublicosRoute,
+    textosPublicosNuevaRoute,
+    textosPublicosEditarRoute,
+    textosPublicosDetalleRoute,
     periodosAcademicosRoute,
     periodosAcademicosAgregarRoute,
     periodosAcademicosEditarRoute,
@@ -3126,6 +3666,8 @@ const routeTree = rootRoute.addChildren([
     planeadorUnidadEditarRoute,
     planeadorUnidadDetalleRoute,
     planeadorActividadEditarRoute,
+    planeadorSeguimientoAdaptacionesRoute,
+    planeadorAprobacionRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,
     asistenciaRoute,
@@ -3200,12 +3742,17 @@ const routeTree = rootRoute.addChildren([
     comunicadosTerritorialRoute,
     procesosRoute,
     procesoDetalleRoute,
+    puestoJornadaRoute,
     espaciosRoute,
     espacioDetalleRoute,
     notificacionesRoute,
     pendientesRoute,
     sincronizarRoute,
     miCuentaRoute,
+    portalPrematriculaRoute,
+    ayudaRoute,
+    ayudaModuloRoute,
+    ayudaArticuloRoute,
     misDispositivosRoute,
     notificacionesPreferenciasRoute,
   ]),

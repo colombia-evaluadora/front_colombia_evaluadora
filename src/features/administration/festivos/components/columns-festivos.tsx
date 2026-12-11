@@ -64,7 +64,7 @@ export function createFestivosColumns({
       accessorKey: "fechaAnioEnCurso",
       meta: { label: "Fecha del año en curso" },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={`Fecha en ${new Date().getFullYear()}`} />
+        <DataTableColumnHeader column={column} title="Fecha del año en curso" />
       ),
       cell: ({ row }) => (
         <span className="first-letter:uppercase tabular-nums">
@@ -134,8 +134,7 @@ export function createFestivosColumns({
                   title="Eliminar festivo"
                   description={
                     <>
-                      Se eliminará «{festivo.nombre}» de la lista y de los calendarios de los períodos
-                      que aún no han comenzado. Esta acción no se puede deshacer.
+                      Se eliminará «{festivo.nombre}». Como nunca se usó, no afecta ningún registro.
                     </>
                   }
                   disabled={ocupado}

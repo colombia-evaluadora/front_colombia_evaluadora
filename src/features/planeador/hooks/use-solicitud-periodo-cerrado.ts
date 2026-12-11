@@ -37,7 +37,7 @@ export function useSolicitudPeriodoCerrado({ onEnviado }: { onEnviado?: () => vo
     })
   }
 
-  async function enviarSolicitud() {
+  async function enviarSolicitud(motivo: string) {
     setEnviando(true)
     const pendientes = new Map(cambios)
     let solicitudes = 0
@@ -47,7 +47,7 @@ export function useSolicitudPeriodoCerrado({ onEnviado }: { onEnviado?: () => vo
       try {
         // Sin red, cada nota pasa a la outbox (persistente): la cola en memoria
         // de la pantalla ya no se pierde al recargar (tarea 2.5).
-        const result = await calificar.mutateAsync(cambio.input)
+        const result = await calificar.mutateAsync({ ...cambio.input, motivo })
         if (result?.queued) encoladas++
         solicitudes += result?.solicitudes_pendientes?.length ?? 0
         pendientes.delete(pk)

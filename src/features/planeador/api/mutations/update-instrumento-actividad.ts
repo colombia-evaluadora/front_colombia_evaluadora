@@ -15,6 +15,7 @@ import type {
   Rubrica,
 } from "@/features/planeador/api/types/actividad"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
+import { NOMBRE_INSTRUMENTO_CUESTIONARIO } from "@/features/planeador/lib/cuestionario-validaciones"
 import { invalidarInformes } from "@/features/academic-management/reports/api/query/invalidar-informes"
 
 // El `pk` sale primero de `instrumentosPermitidos` (comparando por `valor`): un pk de
@@ -117,6 +118,8 @@ async function buildDefinicionPorMetodo(
 
 /** Evita un PUT con `DEFINICION` vacía, que pisaría el instrumento guardado. */
 export function tieneDefinicionInstrumento(actividad: Actividad): boolean {
+  // El cuestionario se guarda en su propio PUT, que ya fija el instrumento.
+  if (actividad.instrumento === NOMBRE_INSTRUMENTO_CUESTIONARIO) return false
   if (actividad.instrumento === "Lista de cotejo") return !listaCotejoVacia(actividad.listaCotejo)
   if (actividad.instrumento === "Escala de valoración") return !escalaVacia(actividad.escalaValoracion)
   if (actividad.instrumento === "Otro") {

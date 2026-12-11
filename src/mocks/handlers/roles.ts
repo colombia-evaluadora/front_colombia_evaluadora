@@ -203,6 +203,8 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
   49: "LISTAS_VALOR",
   26: "ASISTENCIAS",
   50: "CONSERVACION_DATOS",
+  95: "TARJETAS_INICIO",
+  96: "TEXTOS_PUBLICOS",
   61: "CITACIONES_COMPROMISOS",
   62: "RECONOCIMIENTOS",
   63: "OBSERVACIONES_SUGERENCIAS",
@@ -326,6 +328,14 @@ export const rolesHandlers = [
         { message: "fn_list_my_menus: no hay usuario autenticado en el token" },
         { status: 403 },
       )
+    }
+
+    // Perfil Acudiente (sso V502): su portal, por ahora solo Matrícula › Prematrícula (W.5).
+    if (user?.roles.includes("CEVAL-ACUDIENTE")) {
+      return rows<MenuNode>([
+        { id: 9001, name: "Matrícula", icon: "user", path: "/app/portal/prematricula", menuOrder: 30, type: "GROUP", idParent: null },
+        { id: 9002, name: "Prematrícula", icon: "", path: "/app/portal/prematricula", menuOrder: 1, type: "ITEM", idParent: 9001 },
+      ] as MenuNode[])
     }
 
     const ids = new Set<number>()

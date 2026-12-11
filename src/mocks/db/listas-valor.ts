@@ -15,6 +15,7 @@ const cat = (
   categoria,
   nombre,
   descripcion: null,
+  fuenteCodigoOficial: null,
   categoriaPadre: null,
   esOrdinal: false,
   habilitada: true,
@@ -47,13 +48,15 @@ export const categoriasDb: CategoriaDb[] = [
   cat("ESPECIALIDAD", "Especialidad", {
     usadaEn: ["Establecimiento · Catálogo de especialidades de la sede (sección 3.2)"],
   }),
-  cat("PAIS", "País", { usadaEn: ["Cobertura educativa · Información del estudiante"] }),
+  cat("PAIS", "País", { fuenteCodigoOficial: "ISO 3166-1", usadaEn: ["Cobertura educativa · Información del estudiante"] }),
   cat("DEPARTAMENTO", "Departamento", {
     categoriaPadre: "PAIS",
+    fuenteCodigoOficial: "DIVIPOLA del DANE",
     usadaEn: ["Establecimiento · Domicilio", "Cobertura educativa · Domicilio del estudiante"],
   }),
   cat("MUNICIPIO", "Municipio", {
     categoriaPadre: "DEPARTAMENTO",
+    fuenteCodigoOficial: "DIVIPOLA del DANE",
     usadaEn: [
       "Establecimiento · Domicilio",
       "Cobertura educativa · información del estudiante, domicilio del estudiante, víctima conflicto armado e información del acudiente",
@@ -90,6 +93,7 @@ const valor = (
   nombre,
   valor: valorCodigo,
   etiqueta: null,
+  codigoOficial: null,
   accion: null,
   orden,
   predeterminado: false,
@@ -120,24 +124,28 @@ const aPadre = (v: ListaValor) => ({
   nombre: v.nombre,
   valor: v.valor,
 })
-const colombia = valor("PAIS", "Colombia", "COLOMBIA", 1, { predeterminado: true, enUso: true })
+const colombia = valor("PAIS", "Colombia", "COLOMBIA", 1, { predeterminado: true, enUso: true, codigoOficial: "CO" })
 const enColombia = { padre: aPadre(colombia), enUso: true }
-const antioquia = valor("DEPARTAMENTO", "Antioquia", "ANTIOQUIA", 1, enColombia)
-const boyaca = valor("DEPARTAMENTO", "Boyacá", "BOYACA", 2, enColombia)
-const cundinamarca = valor("DEPARTAMENTO", "Cundinamarca", "CUNDINAMARCA", 3, enColombia)
-const santander = valor("DEPARTAMENTO", "Santander", "SANTANDER", 4, enColombia)
+const antioquia = valor("DEPARTAMENTO", "Antioquia", "ANTIOQUIA", 1, { ...enColombia, codigoOficial: "05" })
+const boyaca = valor("DEPARTAMENTO", "Boyacá", "BOYACA", 2, { ...enColombia, codigoOficial: "15" })
+const cundinamarca = valor("DEPARTAMENTO", "Cundinamarca", "CUNDINAMARCA", 3, { ...enColombia, codigoOficial: "25" })
+const santander = valor("DEPARTAMENTO", "Santander", "SANTANDER", 4, { ...enColombia, codigoOficial: "68" })
 const municipios = [
-  ["Bucaramanga", "BUCARAMANGA", santander],
-  ["Floridablanca", "FLORIDABLANCA", santander],
-  ["Girón", "GIRON", santander],
-  ["Piedecuesta", "PIEDECUESTA", santander],
-  ["Medellín", "MEDELLIN", antioquia],
-  ["Envigado", "ENVIGADO", antioquia],
-  ["Soacha", "SOACHA", cundinamarca],
-  ["Zipaquirá", "ZIPAQUIRA", cundinamarca],
-  ["Tunja", "TUNJA", boyaca],
-].map(([n, v, p], i) =>
-  valor("MUNICIPIO", n as string, v as string, i + 1, { padre: aPadre(p as ListaValor), enUso: i < 2 }),
+  ["Bucaramanga", "BUCARAMANGA", santander, "68001"],
+  ["Floridablanca", "FLORIDABLANCA", santander, "68276"],
+  ["Girón", "GIRON", santander, "68307"],
+  ["Piedecuesta", "PIEDECUESTA", santander, "68547"],
+  ["Medellín", "MEDELLIN", antioquia, "05001"],
+  ["Envigado", "ENVIGADO", antioquia, "05266"],
+  ["Soacha", "SOACHA", cundinamarca, "25754"],
+  ["Zipaquirá", "ZIPAQUIRA", cundinamarca, "25899"],
+  ["Tunja", "TUNJA", boyaca, "15001"],
+].map(([n, v, p, c], i) =>
+  valor("MUNICIPIO", n as string, v as string, i + 1, {
+    padre: aPadre(p as ListaValor),
+    enUso: i < 2,
+    codigoOficial: c as string,
+  }),
 )
 
 // S.1.VAL.LST.1: todos usados por el sistema.

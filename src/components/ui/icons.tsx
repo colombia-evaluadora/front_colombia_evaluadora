@@ -14,6 +14,7 @@ import {
   MdHelpOutline,
   MdInfoOutline,
   MdLockOutline,
+  MdLockOpen,
   MdOutlineAccessTime,
   MdOutlineAccountBalance,
   MdOutlineAccountCircle,
@@ -172,6 +173,7 @@ import {
   MdOutlineSave,
   MdOutlineSchool,
   MdOutlineSearch,
+  MdAccessible,
   MdOutlineSend,
   MdOutlineSettings,
   MdOutlineShield,
@@ -179,7 +181,10 @@ import {
   MdOutlineSmartDisplay,
   MdOutlineStop,
   MdOutlineStrikethroughS,
+  MdOutlineSupport,
   MdOutlineSupportAgent,
+  MdOutlineThumbDown,
+  MdOutlineThumbUp,
   MdOutlineSwapHoriz,
   MdOutlineSwapVert,
   MdOutlineSwitchAccount,
@@ -202,6 +207,8 @@ import {
   MdOutlineVolumeUp,
   MdOutlineVolumeOff,
   MdOpenInNew,
+  MdOpenInFull,
+  MdOutlineTune,
   MdOutlineWarningAmber,
   MdPauseCircleOutline,
   MdPersonOutline,
@@ -316,6 +323,9 @@ export const GenderIntersexIcon = makeIcon(MdOutlineTransgender)
 export const GlobeIcon = makeIcon(MdOutlinePublic)
 export const GraduationCapIcon = makeIcon(MdOutlineSchool)
 export const HeadsetIcon = makeIcon(MdOutlineSupportAgent)
+export const LifebuoyIcon = makeIcon(MdOutlineSupport)
+export const ThumbsUpIcon = makeIcon(MdOutlineThumbUp)
+export const ThumbsDownIcon = makeIcon(MdOutlineThumbDown)
 export const UserSwitchIcon = makeIcon(MdOutlineSwitchAccount)
 export const HouseIcon = makeIcon(MdOutlineHome)
 export const HouseLineIcon = makeIcon(MdOutlineHomeWork)
@@ -327,6 +337,7 @@ export const InsertLinkOutlinedIcon = makeIcon(MdOutlineInsertLink)
 export const KeyIcon = makeIcon(MdOutlineKey)
 export const LightningIcon = makeIcon(MdOutlineBolt)
 export const LockIcon = makeIcon(MdLockOutline)
+export const LockOpenIcon = makeIcon(MdLockOpen)
 export const LinkBreakIcon = makeIcon(MdOutlineLinkOff)
 export const ListMagnifyingGlassIcon = makeIcon(MdOutlineManageSearch)
 export const ListNumbersIcon = makeIcon(MdOutlineFormatListNumbered)
@@ -369,6 +380,7 @@ export const TextBIcon = makeIcon(MdOutlineFormatBold)
 export const TextItalicIcon = makeIcon(MdOutlineFormatItalic)
 export const TextUnderlineIcon = makeIcon(MdOutlineFormatUnderlined)
 export const TrashIcon = makeIcon(MdOutlineDelete)
+export const AccessibilityIcon = makeIcon(MdAccessible)
 export const TreeIcon = makeIcon(MdOutlinePark)
 export const TrophyIcon = makeIcon(MdOutlineEmojiEvents)
 export const VideoIcon = makeIcon(MdOutlineSmartDisplay)
@@ -378,6 +390,7 @@ export const PersonAddIcon = makeIcon(MdOutlinePersonAddAlt)
 export const PersonCheckIcon = makeIcon(MdOutlineHowToReg)
 export const ListPlusIcon = makeIcon(MdPlaylistAdd)
 export const PersonRemoveIcon = makeIcon(MdOutlinePersonRemove)
+export const UserMinusIcon = makeIcon(MdOutlinePersonRemove)
 export const PersonWalkIcon = makeIcon(MdOutlineDirectionsWalk)
 export const ArmchairIcon = makeIcon(MdOutlineEventSeat)
 export const ShuffleIcon = makeIcon(MdOutlineShuffle)
@@ -427,6 +440,9 @@ export const BellRingingIcon = makeIcon(MdOutlineNotificationsActive)
 export const SpeakerHighIcon = makeIcon(MdOutlineVolumeUp)
 export const SpeakerXIcon = makeIcon(MdOutlineVolumeOff)
 export const ArrowSquareOutIcon = makeIcon(MdOpenInNew)
+// Ampliar una tarjeta del Inicio (⤢) y Personalizar el Inicio.
+export const ArrowsOutIcon = makeIcon(MdOpenInFull)
+export const SlidersHorizontalIcon = makeIcon(MdOutlineTune)
 export const ChatUnreadIcon = makeIcon(MdOutlineMarkChatUnread)
 export const ChatReadIcon = makeIcon(MdOutlineMarkChatRead)
 export const TerminalIcon = makeIcon(MdOutlineTerminal)

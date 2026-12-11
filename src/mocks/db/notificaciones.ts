@@ -276,15 +276,32 @@ const TIPOS_RESULTADOS = [
 // para no mover la bandeja sembrada con faker; un aviso fijo para el admin (el coordinador del mock no tiene el menú de Informes).
 const TIPOS_INFORMES = [
   { tipo: "INFORME_DESACTUALIZADO", categoria: "INFORMES", etiqueta: "Informes desactualizados por una aprobación", push: true, email: false, silenciable: true },
+  { tipo: "CIERRE_ACADEMICO", categoria: "INFORMES", etiqueta: "Habilitaciones pendientes para el cierre académico", push: true, email: false, silenciable: true },
 ] as const
+
+notificacionesDb.unshift({
+  id: "cierre-academico-502",
+  tipo: "CIERRE_ACADEMICO",
+  categoria: "INFORMES",
+  titulo: "Habilitaciones pendientes para el cierre académico",
+  cuerpo_corto: "Aritmética · 6°A · 2 estudiantes",
+  deep_link: "/app/planeador/actividades",
+  prioridad: "NORMAL",
+  creada_en: new Date(Date.now() - 120_000).toISOString(),
+  leida_en: null,
+  actores: null,
+  conteo: null,
+  archivada: false,
+  usuario: "admin@example.com",
+})
 
 notificacionesDb.unshift({
   id: "informe-desactualizado-502-201",
   tipo: "INFORME_DESACTUALIZADO",
   categoria: "INFORMES",
-  titulo: "Informe desactualizado: 5°01 - Matemáticas · Primer período",
+  titulo: "Informe desactualizado",
   cuerpo_corto:
-    "Se aprobó una recuperación - refuerzo. Quedó desactualizado: Informe del periodo (consolidado del grupo). Vuelve a consolidar para reflejar la nota más reciente.",
+    "Se aprobó la recuperación de Luis Pérez Rincón: 2 informes quedaron desactualizados\nInforme de período PE1 · Consolidado del grupo 6°A",
   deep_link: "/app/gestion-academica/informes?sede=1&anio=2026&jornada=11&periodos=%5B201%5D&grupos=%5B502%5D&tab=502",
   prioridad: "NORMAL",
   creada_en: new Date(Date.now() - 60_000).toISOString(),

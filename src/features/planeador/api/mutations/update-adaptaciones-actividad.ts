@@ -2,10 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { isOutboxFileRef, resolveUploadFile, writeConfig, type WriteRequest } from "@/lib/offline/outbox/write-request"
 
 import { api } from "@/lib/api-client"
-import { postMultipart } from "@/lib/files"
-import { unwrapRow, type RowsEnvelope } from "@/lib/response-envelope"
+import { subirArchivoActividad } from "@/features/planeador/api/mutations/subir-archivo-actividad"
 import type { MutationConfig } from "@/lib/react-query"
-import { resolveAplicaAId, resolveFormatoAdaptacionId, resolveTipoAdaptacionId } from "@/features/planeador/api/query/catalogos-lista-valor"
+import { TIPO_ADAPTACION_OTRO, resolveFormatoAdaptacionId, resolveTipoAdaptacionId } from "@/features/planeador/api/query/catalogos-lista-valor"
 import type { Adaptacion } from "@/features/planeador/api/types/actividad"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 
@@ -26,13 +25,7 @@ async function subirArchivoAdaptacion(
 ): Promise<number> {
   const nombre = archivo.nombre || "plantilla"
   const file = await resolveUploadFile(archivo.blobUrl, nombre, req)
-  const respuesta = await postMultipart<RowsEnvelope<{ fk_tarchivo: number }> | { fk_tarchivo: number }>(
-    `/eval-col/planeador/actividades/${actividadId}/adaptaciones/archivo`,
-    {},
-    { ARCHIVO: file },
-    { background: req?.background },
-  )
-  return unwrapRow<{ fk_tarchivo: number }>(respuesta).fk_tarchivo
+  return subirArchivoActividad(actividadId, file, req?.background)
 }
 
 export async function updateAdaptacionesActividad(
@@ -42,20 +35,20 @@ export async function updateAdaptacionesActividad(
   const cuerpo = await Promise.all(
     adaptaciones.map(async (adaptacion) => {
       const usaVersionModificada = adaptacion.versionModificada && adaptacion.versionModificada !== "no" ? "S" : "N"
-      const [tipoAdaptacion, aplicaA, formatoAdaptacion] = await Promise.all([
+      const [tipoAdaptacion, formatoAdaptacion] = await Promise.all([
         resolveTipoAdaptacionId(adaptacion.tipo),
-        resolveAplicaAId(adaptacion.aplicaA),
         usaVersionModificada === "S" ? resolveFormatoAdaptacionId(adaptacion.versionModificada) : undefined,
       ])
       const base = {
+        // `pk` de la ya guardada: el PUT guarda por diferencias y da de baja la que no vuelve (un `pk` repetido da 400).
+        ...(adaptacion.pk !== undefined ? { pk: adaptacion.pk } : {}),
         tipoAdaptacion,
         // Solo "Otro" lo exige. La clave es `especificacionTipo`: el validador rechaza claves no declaradas.
-        ...(adaptacion.tipo === "Otro" ? { especificacionTipo: adaptacion.especificacionTipo } : {}),
+        ...(adaptacion.tipo === TIPO_ADAPTACION_OTRO ? { especificacionTipo: adaptacion.especificacionTipo } : {}),
         descripcion: adaptacion.descripcion,
         usaVersionModificada,
-        aplicaA,
-        // Regla 47: con "A todo el grupo" el backend rechaza `estudiantes`.
-        ...(adaptacion.aplicaA === "Estudiantes específicos" ? { estudiantes: adaptacion.estudiantesIds } : {}),
+        // Marcados uno a uno (mínimo 1): el back deriva `aplicaA` (todos marcados = todo el grupo).
+        estudiantes: adaptacion.estudiantesIds,
       }
       // Con "N" el backend rechaza formato/archivo/url: hay que omitirlos, no mandar `null`.
       if (usaVersionModificada !== "S") return base
@@ -101,8 +94,11 @@ export async function updateAdaptacionesActividad(
   await api.put(`/eval-col/planeador/actividades/${actividadId}/adaptaciones`, {
     ADAPTACIONES: JSON.stringify(cuerpo),
   }, writeConfig(req))
-  // El PUT reemplaza las filas: el vínculo al ajuste del PIAR se registra otra vez, por posición (sso V607).
-  const vinculos = adaptaciones.flatMap((a, indice) => (a.piarAjusteId ? [{ indice, ajuste: a.piarAjusteId }] : []))
+  // Vínculo al ajuste del PIAR: por `pk` si la adaptación ya existía; la nueva, por posición (el back las ordena
+  // por pk y la lista llega con las guardadas primero). Repetir uno ya ligado no hace nada.
+  const vinculos = adaptaciones.flatMap((a, indice) =>
+    a.piarAjusteId ? [a.pk !== undefined ? { pk: a.pk, ajuste: a.piarAjusteId } : { indice, ajuste: a.piarAjusteId }] : [],
+  )
   if (vinculos.length) {
     await api.post(`/eval-col/planeador/actividades/${actividadId}/piar-vinculos`, { VINCULOS: JSON.stringify(vinculos) }, writeConfig(req))
   }

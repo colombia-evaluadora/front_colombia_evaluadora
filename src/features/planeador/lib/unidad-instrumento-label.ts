@@ -7,9 +7,8 @@ import {
 import { useUnidadReferenteQuery } from "@/features/planeador/api/query/use-unidad-referente-query"
 import { articuloDefinidoRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
-/** Mismo valor que `UNIDAD_TAB_FALLBACK` (`planeador-tabs.tsx`) — repetido
- *  acá para no hacer depender esta capa de un componente de UI. */
-const ROTULO_UNIDAD_FALLBACK = "Unidad temática"
+/** Rótulo genérico de la unidad: solo mientras carga o si ningún referente aplica. */
+export const ROTULO_UNIDAD_FALLBACK = "Unidad temática"
 
 /**
  * Resolución pura del rótulo de una unidad ("Unidad temática"/"Proyecto

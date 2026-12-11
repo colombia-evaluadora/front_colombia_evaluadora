@@ -1,5 +1,6 @@
 import { delay, http, HttpResponse } from "msw"
 
+import { GENDERS } from "@/mocks/db/catalogs/genders"
 import { employeesDb } from "@/mocks/db/employees"
 import { registrarArchivoMaterial } from "@/mocks/db/planeador"
 
@@ -15,6 +16,12 @@ let siguienteAnexo = 1
 // datos, así que el EE solo ve su nombre y roles. Exportado para los tests.
 export const sinAutorizacion = new Set<number>(employeesDb.length > 0 ? [employeesDb[employeesDb.length - 1].id as number] : [])
 const restringido = (e: Employee) => sinAutorizacion.has(e.id as number)
+
+// E.3.FAC.1: cuentas con el segundo factor activo (opcional para los funcionarios). El mock lo tiene en los de id
+// par; restablecerlo lo quita, como borra la fila de users_segundo_factor el SSO.
+export const segundoFactorActivo = new Set<number>(
+  employeesDb.map((e) => e.id as number).filter((id) => id % 2 === 0),
+)
 const oculto = <T,>(e: Employee, valor: T): T | null => (restringido(e) ? null : valor)
 
 const nombreDe = (e: Employee) =>
@@ -38,6 +45,7 @@ function filaListado(e: Employee, total: number) {
     estado_label: estadoDe(e) === "A" ? "Activo" : "Inactivo",
     datos_restringidos: restringido(e),
     total_count: total,
+    puede_restablecer_segundo_factor: segundoFactorActivo.has(e.id as number),
   }
 }
 
@@ -180,6 +188,9 @@ export const funcionariosHandlers = [
         if (String(body.CON_CONTACTO) === "true") {
           e.person.email = String(body.CORREO ?? e.person.email)
           e.person.phone = String(body.TELEFONO ?? "")
+          // Regla 93: el género se actualiza con el contacto; sin GENERO se conserva.
+          const genero = GENDERS.find((g) => String(g.id) === String(body.GENERO ?? ""))
+          if (genero) e.person.gender = genero
           // La foto nueva se registra donde la sirve `/files/view-token/:id`; LIMPIAR_FOTO la quita.
           if (body.FOTO instanceof File) e.person.photoArchivoId = registrarArchivoMaterial(body.FOTO)
           else if (String(body.LIMPIAR_FOTO) === "true") e.person.photoArchivoId = null
@@ -191,6 +202,22 @@ export const funcionariosHandlers = [
         })
       }),
   ),
+
+  // E.3.FAC.1 (auth-center, fn_fun_segundo_factor_restablecer): motivo de 10 a 500 y segundo factor activo.
+  http.post("*/api/auth/segundo-factor/funcionarios/:id/restablecer", async ({ params, request }) => {
+    await delay(400)
+    const id = Number(params.id)
+    const { motivo } = (await request.json()) as { motivo?: string; establecimiento?: number }
+    const largo = (motivo ?? "").trim().length
+    if (largo < 10 || largo > 500) {
+      return HttpResponse.json({ message: "El motivo debe tener entre 10 y 500 caracteres." }, { status: 400 })
+    }
+    if (!segundoFactorActivo.has(id)) {
+      return HttpResponse.json({ message: "El funcionario no tiene el segundo factor activo." }, { status: 400 })
+    }
+    segundoFactorActivo.delete(id)
+    return new HttpResponse(null, { status: 204 })
+  }),
 
   http.put("*/api/eval-col/establecimientos/funcionarios/:id/usuario-soporte", async ({ params, request }) => {
     await delay(200)

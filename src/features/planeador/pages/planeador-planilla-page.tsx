@@ -50,10 +50,8 @@ import {
   CalificarActividadBulk,
   type EstadoGuardar,
 } from "@/features/planeador/components/planilla/calificar-actividad-bulk"
-import {
-  DialogEnviarSolicitud,
-  DialogSolicitudEnviada,
-} from "@/features/planeador/components/planilla/dialogs-solicitud-periodo-cerrado"
+import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
+import { DialogSolicitudEnviada } from "@/features/planeador/components/planilla/dialogs-solicitud-periodo-cerrado"
 import { PlanillaGrid } from "@/features/planeador/components/planilla/planilla-grid"
 import type { PlanillaColumna } from "@/features/planeador/api/types/planilla"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
@@ -353,7 +351,8 @@ export function PlaneadorPlanillaPage() {
         </TableScreenBody>
       </TableScreen>
 
-      <DialogEnviarSolicitud
+      <DialogCorregirResultado
+        descripcion={<p>El periodo ya está No calificable. Las correcciones necesitan la aprobación del Supervisor de sede. Mientras tanto, siguen vigentes los valores anteriores.</p>}
         open={solicitud.confirmando}
         enviando={solicitud.enviando}
         onEnviar={solicitud.enviarSolicitud}

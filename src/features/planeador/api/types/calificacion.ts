@@ -101,7 +101,60 @@ export type CalificacionEstudiante = Estudiante & {
   notaPropuestaHomologada?: number | null
   /** Body de calificar de esa corrección, para precargar el diálogo. */
   calificacionPropuesta?: unknown
+  /** Matriculado y activo en el grupo; `false` = fila de solo lectura. */
+  cursando?: boolean
+  estadoMatricula?: string | null
+  /** Tiene algún resultado registrado (nota, observación o No presentó). */
+  registrado?: boolean
+  tieneAdaptacion?: boolean
+  /** Instrumento Cuestionario en línea: la nota sale al publicar, no se captura (22023 si se intenta). */
+  notaPorCuestionario?: boolean
+  /** Instrumento adaptado del estudiante (JSONB), solo lectura. */
+  adaptacionInstrumento?: unknown
+  /** Adaptaciones activas del estudiante en la actividad (REG.7). */
+  adaptaciones?: AdaptacionEstudiante[]
+  homologada?: boolean
+  homologadaDetalle?: HomologadaDetalle | null
+  pendienteNivelacion?: boolean
+  periodoNombre?: string | null
+  /** Recuperación: nota previa al intento, en porcentaje. */
+  notaOriginal?: number | null
+  /** La nota de recuperación quedó topada por la Nota Máxima. */
+  topeRecuperacion?: boolean
+  estadoAprobacion?: EstadoAprobacion | null
+  motivoRechazo?: string | null
+  /** Origen de un Refuerzo vigente: su resultado no se puede eliminar. */
+  esOrigenRefuerzo?: boolean
+  puedeEliminar?: boolean
 }
+
+/** Definitiva del periodo que el estudiante trae de otro grupo. */
+export interface HomologadaDetalle {
+  grupo: string | null
+  nota: number | null
+  periodo: string | null
+}
+
+export interface AdaptacionArchivo {
+  pkTarchivo: number
+  nombre: string | null
+  peso: number | null
+  fechaCarga: string | null
+}
+
+/** Una adaptación del estudiante con su versión modificada del instrumento (`adaptacion_detalle`). */
+export interface AdaptacionEstudiante {
+  pkAdaptacion: number
+  tipo: string | null
+  descripcion: string | null
+  usaVersionModificada: boolean
+  url: string | null
+  nombrePlantilla: string | null
+  ajustesPiar: { pkAjuste: number; ajuste: string }[]
+  archivos: AdaptacionArchivo[]
+}
+
+export type EstadoAprobacion = "SIN_ENVIAR" | "PENDIENTE" | "APROBADO" | "RECHAZADO"
 
 /** Motivo por el que no se puede calificar ni observar, o `null` si se puede. */
 /** Calificado con contenido: un Calificado vacío no exime del bloqueo por asistencia. */
@@ -111,6 +164,8 @@ export function tieneResultadoReal(e: CalificacionEstudiante): boolean {
     (e.calificacion != null || Boolean(e.observacion?.trim()) || Boolean(e.evidenciaEnlace?.trim()))
   )
 }
+
+export const MOTIVO_NOTA_POR_CUESTIONARIO = "La nota de un cuestionario en línea se obtiene al publicar sus resultados."
 
 export function bloqueoCalificar(e: CalificacionEstudiante): string | null {
   if (e.estadoResultado === "NO_PRESENTO" || e.noPresento) {
@@ -127,6 +182,7 @@ export function bloqueoCalificar(e: CalificacionEstudiante): string | null {
   if (e.asistencia.estado === "sin-registrar" && !tieneResultadoReal(e)) {
     return "Registre la asistencia antes de registrar el resultado."
   }
+  if (e.notaPorCuestionario) return MOTIVO_NOTA_POR_CUESTIONARIO
   return null
 }
 

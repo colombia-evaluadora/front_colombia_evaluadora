@@ -28,9 +28,11 @@ interface ValoresContext {
   valores: Record<number, string>
   onValor: (id: number, valor: string) => void
   pendienteId: number | null
+  /** Regla 28: pesos en recálculo; no se vincula ni se escribe valor. */
+  soloLectura: boolean
 }
 
-const ValoresSinAsignar = createContext<ValoresContext>({ valores: {}, onValor: () => {}, pendienteId: null })
+const ValoresSinAsignar = createContext<ValoresContext>({ valores: {}, onValor: () => {}, pendienteId: null, soloLectura: false })
 
 function numeroDe(texto: string | undefined): number {
   return Number((texto ?? "").replace(",", "."))
@@ -44,7 +46,7 @@ function errorDe(modo: ModoValorActividad, actividad: ActividadDisponible, texto
 }
 
 function CeldaValor({ actividad, modo }: { actividad: ActividadDisponible; modo: ModoValorActividad }) {
-  const { valores, onValor } = useContext(ValoresSinAsignar)
+  const { valores, onValor, soloLectura } = useContext(ValoresSinAsignar)
   const texto = valores[actividad.id] ?? ""
   const error = errorDe(modo, actividad, texto)
   return (
@@ -55,7 +57,7 @@ function CeldaValor({ actividad, modo }: { actividad: ActividadDisponible; modo:
           aria-label={modo === "peso" ? "Peso" : "Puntaje"}
           placeholder="0,0"
           value={texto}
-          disabled={!actividad.puedeVincular}
+          disabled={!actividad.puedeVincular || soloLectura}
           aria-invalid={Boolean(error) || undefined}
           onChange={(e) => onValor(actividad.id, e.target.value.replace(/[^0-9.,]/g, ""))}
         />
@@ -83,7 +85,7 @@ function CeldaVincular({
   modo: ModoValorActividad
   onVincular: (actividad: ActividadDisponible, valor: number | null) => void
 }) {
-  const { valores, pendienteId } = useContext(ValoresSinAsignar)
+  const { valores, pendienteId, soloLectura } = useContext(ValoresSinAsignar)
   const soloEnLinea = useOnlineOnly()
   const texto = valores[actividad.id]
   const pideValor = modo !== "ninguno"
@@ -96,7 +98,7 @@ function CeldaVincular({
           id: "vincular",
           label: "Vincular",
           icon: <LinkIcon />,
-          disabled: !actividad.puedeVincular || valorInvalido || pendienteId != null || soloEnLinea.disabled,
+          disabled: !actividad.puedeVincular || valorInvalido || pendienteId != null || soloEnLinea.disabled || soloLectura,
           motivo: actividad.puedeVincular ? null : actividad.motivoNoVincular,
           onSelect: () => onVincular(actividad, pideValor ? numeroDe(texto) : null),
         },
@@ -109,10 +111,11 @@ interface SinAsignarProps {
   unidad: UnidadTematica
   rotulo: string
   modo: ModoValorActividad
+  soloLectura?: boolean
 }
 
 /** «Actividades sin asignar»: Vincular por fila, con peso o puntaje obligatorio cuando la unidad pondera o suma. */
-export function UnidadActividadesSinAsignar({ unidad, rotulo, modo }: SinAsignarProps) {
+export function UnidadActividadesSinAsignar({ unidad, rotulo, modo, soloLectura = false }: SinAsignarProps) {
   const { notify } = useNotify()
   const { data: disponibles = [], isPending, isError, error, refetch } = useUnidadActividadesDisponiblesQuery(unidad.id, "")
   const [valores, setValores] = useState<Record<number, string>>({})
@@ -237,7 +240,7 @@ export function UnidadActividadesSinAsignar({ unidad, rotulo, modo }: SinAsignar
     columnVisibilityStorageKey: "unidad-detalle-sin-asignar-column-visibility",
   })
 
-  const contexto = useMemo(() => ({ valores, onValor, pendienteId }), [valores, onValor, pendienteId])
+  const contexto = useMemo(() => ({ valores, onValor, pendienteId, soloLectura }), [valores, onValor, pendienteId, soloLectura])
 
   return (
     <section className="flex flex-col gap-3">

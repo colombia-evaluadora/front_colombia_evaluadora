@@ -16,6 +16,8 @@ interface UpdateCategoriaVariables {
   categoria: string
   nombre: string
   descripcion: string | null
+  /** null = quitarla (va como ""). */
+  fuenteCodigoOficial: string | null
   padre: string | null
   ordinal: boolean
 }
@@ -25,12 +27,19 @@ async function updateCategoria({
   categoria,
   nombre,
   descripcion,
+  fuenteCodigoOficial,
   padre,
   ordinal,
 }: UpdateCategoriaVariables, req?: AxiosRequestConfig) {
   const row = await evalCol.putRow<Resultado<Categoria>>(
     `/listas-valor/categorias/${encodeURIComponent(categoria)}`,
-    { NOMBRE: nombre, DESCRIPCION: descripcion, PADRE: padre, ORDINAL: ordinal }, req)
+    {
+      NOMBRE: nombre,
+      DESCRIPCION: descripcion,
+      FUENTE: fuenteCodigoOficial ?? "",
+      PADRE: padre,
+      ORDINAL: ordinal,
+    }, req)
   return row.resultado
 }
 

@@ -7,11 +7,11 @@ import { railDelDia } from "@/features/planeador/lib/rail-guardado"
 import { calendarioLocal, filtrarActividades, nombreInstrumento, statsLocales } from "@/features/planeador/lib/planeador-sin-red"
 
 const act = (id: number, nombre: string, fechaInicio: string, fechaCierre: string, extra: Partial<Actividad> = {}) =>
-  ({ id, nombre, fechaInicio, fechaCierre, status: "pending", estadoDerivado: "PROGRAMADA", instrumento: "Rúbrica", unidad: { id: 0, nombre: "" }, ...extra }) as Actividad
+  ({ id, nombre, fechaInicio, fechaCierre, status: "programada", estadoDerivado: "PROGRAMADA", instrumento: "Rúbrica", unidad: { id: 0, nombre: "" }, ...extra }) as Actividad
 
 const todas = [
   act(1, "Crónica de viaje", "2026-11-03", "2026-11-06", { estadoDerivado: "PENDIENTE_POR_EVALUAR" }),
-  act(2, "Cuento corto", "2026-11-05", "2026-11-05", { instrumento: "Lista de cotejo", status: "completed", estadoDerivado: "FINALIZADA" }),
+  act(2, "Cuento corto", "2026-11-05", "2026-11-05", { instrumento: "Lista de cotejo", status: "completada", estadoDerivado: "FINALIZADA" }),
   act(3, "Ensayo", "2026-10-20", "2026-10-25", { unidad: { id: 1, nombre: "Creación literaria" } }),
 ]
 
@@ -35,7 +35,14 @@ describe("Planeador sin conexión: filtrado local sobre lo descargado", () => {
   it("calendario de cualquier mes y resumen", () => {
     expect(calendarioLocal(todas, "2026-10-01", "2026-10-31").map((c) => [c.id, c.fecha])).toEqual([[3, "2026-10-20"]])
     expect(calendarioLocal(todas, "2026-11-01", "2026-11-30")).toHaveLength(2)
-    expect(statsLocales(todas)).toEqual({ pending: 2, "in-progress": 0, completed: 1, cancelled: 0 })
+    expect(statsLocales(todas)).toEqual({
+      programada: 2,
+      "en-curso": 0,
+      "por-calificar": 0,
+      retrasada: 0,
+      completada: 1,
+      asistenciasPendientes: null,
+    })
   })
 
   it("el instrumento del filtro se traduce por el catálogo guardado; sin catálogo no es derivable", () => {

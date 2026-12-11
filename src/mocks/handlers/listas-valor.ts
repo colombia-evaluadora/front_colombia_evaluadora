@@ -202,6 +202,7 @@ export const listasValorHandlers = [
       CATEGORIA?: string
       NOMBRE?: string | null
       DESCRIPCION?: string | null
+      FUENTE?: string | null
       PADRE?: string | null
       ORDINAL?: boolean
       VALORES?: string
@@ -216,6 +217,7 @@ export const listasValorHandlers = [
     if (body.PADRE && !buscarCategoria(body.PADRE)) return error(404, "No existe la lista padre.")
 
     const categoria = cat(codigo, nombre, body.DESCRIPCION ?? null, body.PADRE ?? null, Boolean(body.ORDINAL))
+    categoria.fuenteCodigoOficial = body.FUENTE?.trim() || null
     const drafts = JSON.parse(body.VALORES || "[]") as ValorDraft[]
     const nuevos: ListaValor[] = []
     for (const [i, d] of drafts.entries()) {
@@ -225,6 +227,7 @@ export const listasValorHandlers = [
       const p = resolverPadre(categoria, d.padre)
       if (p.error) return error(400, p.error)
       const v = nuevoValor(codigo, d.nombre.trim(), d.valor, d.etiqueta ?? null, null, p.padre ?? null, i + 1)
+      v.codigoOficial = d.codigoOficial?.trim() || null
       // Aún no están en valoresDb: el pk se corre a mano para no repetirlo.
       v.pkListaValor += i
       nuevos.push(v)
@@ -286,6 +289,7 @@ export const listasValorHandlers = [
     const body = (await request.json()) as {
       NOMBRE?: string
       DESCRIPCION?: string | null
+      FUENTE?: string | null
       PADRE?: string | null
       ORDINAL?: boolean
     }
@@ -298,6 +302,7 @@ export const listasValorHandlers = [
     Object.assign(categoria, {
       nombre,
       descripcion: body.DESCRIPCION ?? null,
+      fuenteCodigoOficial: body.FUENTE == null ? categoria.fuenteCodigoOficial : body.FUENTE.trim() || null,
       categoriaPadre: body.PADRE ?? null,
       esOrdinal: Boolean(body.ORDINAL),
     })
@@ -331,6 +336,7 @@ export const listasValorHandlers = [
       ACCION?: string | null
       PADRE?: number | null
       ORDEN?: number | null
+      CODIGO_OFICIAL?: string | null
     } & Marcas
     const categoria = buscarCategoria(String(body.CATEGORIA))
     if (!categoria) return error(404, "No existe la lista.")
@@ -343,6 +349,8 @@ export const listasValorHandlers = [
       return error(409, "Ya existe un valor con ese nombre en la lista.")
     const p = resolverPadre(categoria, body.PADRE)
     if (p.error) return error(400, p.error)
+    const oficial = validarCodigoOficial(categoria, String(body.VALOR), body.CODIGO_OFICIAL)
+    if (oficial.error) return error(oficial.status, oficial.error)
     const actuales = vivos(categoria.categoria)
     const orden = Math.min(Math.max(body.ORDEN ?? actuales.length + 1, 1), actuales.length + 1)
     actuales.filter((v) => v.orden >= orden).forEach((v) => v.orden++)
@@ -355,7 +363,7 @@ export const listasValorHandlers = [
       p.padre ?? null,
       orden,
     )
-    Object.assign(v, marcasDe(body))
+    Object.assign(v, { codigoOficial: oficial.codigo }, marcasDe(body))
     valoresDb.push(v)
     return resultado(v)
   }),
@@ -406,6 +414,7 @@ export const listasValorHandlers = [
       ETIQUETA?: string | null
       ACCION?: string | null
       PADRE?: number | null
+      CODIGO_OFICIAL?: string | null
     } & Marcas
     const nombre = String(body.NOMBRE ?? "").trim()
     if (!nombre) return error(400, "El nombre es obligatorio.")
@@ -415,14 +424,30 @@ export const listasValorHandlers = [
     if (!categoria) return error(404, "No existe la lista.")
     const p = resolverPadre(categoria, body.PADRE)
     if (p.error) return error(400, p.error)
+    const oficial = validarCodigoOficial(categoria, v.valor, body.CODIGO_OFICIAL ?? v.codigoOficial, v.pkListaValor)
+    if (oficial.error) return error(oficial.status, oficial.error)
     Object.assign(
       v,
-      { nombre, etiqueta: body.ETIQUETA ?? null, accion: body.ACCION ?? null, padre: p.padre },
+      { nombre, etiqueta: body.ETIQUETA ?? null, accion: body.ACCION ?? null, padre: p.padre, codigoOficial: oficial.codigo },
       marcasDe(body),
     )
     return resultado(v)
   }),
 ]
+
+/** Como fn_listavalor_validar_codigo_oficial: obligatorio si la lista tiene fuente, salvo SIN_INFORMACION. */
+function validarCodigoOficial(categoria: CategoriaDb, valor: string, codigo: string | null | undefined, exceptoPk?: number) {
+  const limpio = codigo?.trim() || null
+  if (!limpio) {
+    if (categoria.fuenteCodigoOficial && valor !== "SIN_INFORMACION")
+      return { status: 400, error: `Ingrese el código oficial: la lista usa los códigos de ${categoria.fuenteCodigoOficial}.`, codigo: null }
+    return { codigo: null }
+  }
+  if (limpio.length > 20) return { status: 400, error: "El código oficial admite máximo 20 caracteres", codigo: null }
+  if (vivos(categoria.categoria).some((o) => o.pkListaValor !== exceptoPk && o.codigoOficial === limpio))
+    return { status: 409, error: `El código oficial "${limpio}" ya existe en esta lista.`, codigo: null }
+  return { codigo: limpio }
+}
 
 /** Marcas de prueba (pendientes de backend): solo llegan si la lista tiene marca. */
 type Marcas = { DEL_SIMPADE?: boolean; DISPARA_PIAR?: boolean; ESTAMENTO?: string | null }
@@ -442,7 +467,16 @@ function cat(
   categoriaPadre: string | null,
   esOrdinal: boolean,
 ): CategoriaDb {
-  return { categoria, nombre, descripcion, categoriaPadre, esOrdinal, habilitada: true, esSistema: false }
+  return {
+    categoria,
+    nombre,
+    descripcion,
+    fuenteCodigoOficial: null,
+    categoriaPadre,
+    esOrdinal,
+    habilitada: true,
+    esSistema: false,
+  }
 }
 
 function nuevoValor(
@@ -460,6 +494,7 @@ function nuevoValor(
     nombre,
     valor,
     etiqueta,
+    codigoOficial: null,
     accion,
     orden,
     predeterminado: false,

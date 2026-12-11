@@ -71,6 +71,8 @@ export type ReportKey =
   | "informes-graduacion"
   | "informes"
   | "informes-tabla"
+  // Desglose de un indicador del Inicio (H.1.IND.*): la agrupación y los filtros elegidos.
+  | "inicio-desglose"
   | "boletin"
   | "planeador-actividades"
   | "planeador-unidades"
@@ -108,6 +110,10 @@ export type ReportKey =
   | "reintegracion-ficha-visita"
   | "actividades-extracurriculares"
   | "servicio-social"
+  | "ed-evaluaciones"
+  | "ed-protocolo"
+  | "ed-edicto"
+  | "ed-consolidado"
 
 interface ReportInput {
   format: ExportFormat

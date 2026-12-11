@@ -25,6 +25,9 @@ export const paths = {
     getHref: (codigo: string) => `/verificar/b/${encodeURIComponent(codigo)}`,
   },
 
+  // Equipo de votación del puesto (M.4.PUE.8): público, sin sesión ni menú; lo activa el jurado con un código.
+  puestoEquipo: { path: "/puesto", getHref: () => "/puesto" },
+
   auth: {
     login: {
       path: "/login",
@@ -68,6 +71,26 @@ export const paths = {
     root: {
       path: "/app",
       getHref: () => "/app",
+    },
+    // Primera vista del menú de todos los roles (Administración del Sistema, Sección 4.5).
+    inicio: {
+      path: "inicio",
+      getHref: () => "/app/inicio",
+    },
+    // Detalle de la consulta de los acudientes del grupo (H.1.RGR.1b), desde la tarjeta del Responsable de grupo.
+    inicioConsultaAcudientes: {
+      path: "inicio/consulta-acudientes",
+      getHref: () => "/app/inicio/consulta-acudientes",
+    },
+    // Desglose de un indicador del Inicio (H.1.IND.*): vista aparte, no modal.
+    inicioDesglose: {
+      path: "inicio/desglose/$codigo",
+      getHref: (codigo: string) => `/app/inicio/desglose/${encodeURIComponent(codigo)}`,
+    },
+    // Estudiantes de una celda del desglose (H.1.IND.3: «Faltan por matricular»), con el regreso al desglose.
+    inicioDesgloseEstudiantes: {
+      path: "inicio/desglose/$codigo/estudiantes",
+      getHref: (codigo: string) => `/app/inicio/desglose/${encodeURIComponent(codigo)}/estudiantes`,
     },
     coberturaReservaCupo: {
       path: "cobertura/reserva-de-cupo",
@@ -241,13 +264,49 @@ export const paths = {
       path: "administracion/superadministradores",
       getHref: () => "/app/administracion/superadministradores",
     },
+    superadministradorNuevo: {
+      path: "administracion/superadministradores/nuevo",
+      getHref: () => "/app/administracion/superadministradores/nuevo",
+    },
+    superadministradorEditar: {
+      path: "administracion/superadministradores/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/superadministradores/editar/${id}`,
+    },
+    superadministradorDetalle: {
+      path: "administracion/superadministradores/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/superadministradores/detalle/${id}`,
+    },
     supervisoresTerritoriales: {
       path: "administracion/supervisores-territoriales",
       getHref: () => "/app/administracion/supervisores-territoriales",
     },
+    supervisorNuevo: {
+      path: "administracion/supervisores-territoriales/nuevo",
+      getHref: () => "/app/administracion/supervisores-territoriales/nuevo",
+    },
+    supervisorEditar: {
+      path: "administracion/supervisores-territoriales/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/supervisores-territoriales/editar/${id}`,
+    },
+    supervisorDetalle: {
+      path: "administracion/supervisores-territoriales/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/supervisores-territoriales/detalle/${id}`,
+    },
     administradoresTerritoriales: {
       path: "administracion/administradores-territoriales",
       getHref: () => "/app/administracion/administradores-territoriales",
+    },
+    administradorNuevo: {
+      path: "administracion/administradores-territoriales/nuevo",
+      getHref: () => "/app/administracion/administradores-territoriales/nuevo",
+    },
+    administradorEditar: {
+      path: "administracion/administradores-territoriales/editar/$id",
+      getHref: (id: number | string) => `/app/administracion/administradores-territoriales/editar/${id}`,
+    },
+    administradorDetalle: {
+      path: "administracion/administradores-territoriales/detalle/$id",
+      getHref: (id: number | string) => `/app/administracion/administradores-territoriales/detalle/${id}`,
     },
     criteriosPrioridad: {
       path: "administracion/criterios-prioridad",
@@ -298,6 +357,93 @@ export const paths = {
       path: "administracion/conservacion-datos/vencidos/detalle/$politica/$establecimiento",
       getHref: (politica: number | string, establecimiento: number | string) =>
         `/app/administracion/conservacion-datos/vencidos/detalle/${politica}/${establecimiento}`,
+    },
+    tarjetasInicio: {
+      path: "administracion/tarjetas-inicio",
+      getHref: () => "/app/administracion/tarjetas-inicio",
+    },
+    tarjetasInicioNueva: {
+      path: "administracion/tarjetas-inicio/nueva",
+      getHref: () => "/app/administracion/tarjetas-inicio/nueva",
+    },
+    tarjetasInicioEditar: {
+      path: "administracion/tarjetas-inicio/editar/$tarjetaId",
+      getHref: (tarjetaId: number | string) => `/app/administracion/tarjetas-inicio/editar/${tarjetaId}`,
+    },
+    tarjetasInicioDetalle: {
+      path: "administracion/tarjetas-inicio/detalle/$tarjetaId",
+      getHref: (tarjetaId: number | string) => `/app/administracion/tarjetas-inicio/detalle/${tarjetaId}`,
+    },
+    // Evaluación del Desempeño (módulo D): Ciclos (D.1), Configuración (D.5) y el formulario del protocolo.
+    desempenoCiclos: {
+      path: "evaluacion-desempeno/ciclos",
+      getHref: () => "/app/evaluacion-desempeno/ciclos",
+    },
+    desempenoCicloDetalle: {
+      path: "evaluacion-desempeno/ciclos/detalle/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/ciclos/detalle/${id}`,
+    },
+    // Evaluaciones (D.2): el listado por función y la ficha de la evaluación (`?pestana=`).
+    desempenoEvaluaciones: {
+      path: "evaluacion-desempeno/evaluaciones",
+      getHref: () => "/app/evaluacion-desempeno/evaluaciones",
+    },
+    desempenoEvaluacionDetalle: {
+      path: "evaluacion-desempeno/evaluaciones/detalle/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/evaluaciones/detalle/${id}`,
+    },
+    // Recursos y solicitudes sobre el evaluador (D.3): listado con pestañas (`?pestana=`) y el detalle de un recurso.
+    desempenoRecursosSolicitudes: {
+      path: "evaluacion-desempeno/recursos-solicitudes",
+      getHref: () => "/app/evaluacion-desempeno/recursos-solicitudes",
+    },
+    desempenoRecursoDetalle: {
+      path: "evaluacion-desempeno/recursos-solicitudes/detalle/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/recursos-solicitudes/detalle/${id}`,
+    },
+    // Consolidado (D.4): avance y resultados agregados con celdas reservadas (`?pestana=avance|resultados`).
+    desempenoConsolidado: {
+      path: "evaluacion-desempeno/consolidado",
+      getHref: () => "/app/evaluacion-desempeno/consolidado",
+    },
+    // Mi evaluación (D.6): la ficha del evaluado (`?pestana=`), opción personal de todo funcionario evaluable.
+    desempenoMiEvaluacion: {
+      path: "evaluacion-desempeno/mi-evaluacion",
+      getHref: () => "/app/evaluacion-desempeno/mi-evaluacion",
+    },
+    desempenoConfiguracion: {
+      path: "evaluacion-desempeno/configuracion",
+      getHref: () => "/app/evaluacion-desempeno/configuracion",
+    },
+    desempenoProtocoloAgregar: {
+      path: "evaluacion-desempeno/configuracion/protocolos/agregar",
+      getHref: () => "/app/evaluacion-desempeno/configuracion/protocolos/agregar",
+    },
+    desempenoProtocoloEditar: {
+      path: "evaluacion-desempeno/configuracion/protocolos/editar/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/configuracion/protocolos/editar/${id}`,
+    },
+    desempenoProtocoloDetalle: {
+      path: "evaluacion-desempeno/configuracion/protocolos/detalle/$id",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/configuracion/protocolos/detalle/${id}`,
+    },
+    textosPublicos: {
+      path: "administracion/textos-publicos",
+      getHref: () => "/app/administracion/textos-publicos",
+    },
+    textosPublicosNueva: {
+      path: "administracion/textos-publicos/$texto/nueva",
+      getHref: (texto: string) => `/app/administracion/textos-publicos/${texto}/nueva`,
+    },
+    textosPublicosEditar: {
+      path: "administracion/textos-publicos/$texto/editar/$versionId",
+      getHref: (texto: string, versionId: number | string) =>
+        `/app/administracion/textos-publicos/${texto}/editar/${versionId}`,
+    },
+    textosPublicosDetalle: {
+      path: "administracion/textos-publicos/$texto/detalle/$versionId",
+      getHref: (texto: string, versionId: number | string) =>
+        `/app/administracion/textos-publicos/${texto}/detalle/${versionId}`,
     },
     periodosAcademicos: {
       path: "establecimiento-educativo/periodos",
@@ -437,6 +583,14 @@ export const paths = {
     planeadorActividadEditar: {
       path: "planeador/actividades/$actividadId/editar",
       getHref: (actividadId: string) => `/app/planeador/actividades/${actividadId}/editar`,
+    },
+    planeadorSeguimientoAdaptaciones: {
+      path: "planeador/actividades/$actividadId/seguimiento-adaptaciones",
+      getHref: (actividadId: string) => `/app/planeador/actividades/${actividadId}/seguimiento-adaptaciones`,
+    },
+    planeadorAprobacion: {
+      path: "planeador/aprobaciones/$solicitudId",
+      getHref: (solicitudId: string) => `/app/planeador/aprobaciones/${solicitudId}`,
     },
     planeadorUnidades: {
       path: "planeador/unidades",
@@ -781,6 +935,11 @@ export const paths = {
       path: "comunicaciones/procesos/detalle/$id",
       getHref: (id: number | string) => `/app/comunicaciones/procesos/detalle/${id}`,
     },
+    // M.4.PUE.3: vista del jurado de un puesto de votación.
+    comunicacionesPuestoJornada: {
+      path: "comunicaciones/procesos/puesto/$id",
+      getHref: (id: number | string) => `/app/comunicaciones/procesos/puesto/${id}`,
+    },
     comunicacionesEspacios: {
       path: "comunicaciones/espacios",
       getHref: () => "/app/comunicaciones/espacios",
@@ -812,9 +971,27 @@ export const paths = {
       path: "mi-cuenta",
       getHref: () => "/app/mi-cuenta",
     },
+    // Centro de ayuda (S.8.AYU.1): de toda persona con sesión, sin depender de permisos.
+    ayuda: {
+      path: "ayuda",
+      getHref: () => "/app/ayuda",
+    },
+    ayudaModulo: {
+      path: "ayuda/$modulo",
+      getHref: (modulo: string) => `/app/ayuda/${modulo}`,
+    },
+    ayudaArticulo: {
+      path: "ayuda/$modulo/$articulo",
+      getHref: (modulo: string, articulo: string) => `/app/ayuda/${modulo}/${articulo}`,
+    },
     misDispositivos: {
       path: "mis-dispositivos",
       getHref: () => "/app/mis-dispositivos",
+    },
+    // Portal del acudiente (W.*): sus pantallas cuelgan de /app/portal; el estudiante lo elige la cabecera.
+    portalPrematricula: {
+      path: "portal/prematricula",
+      getHref: () => "/app/portal/prematricula",
     },
     // Destino del guard de `/app`; lleva `?desde=<ruta pedida>`.
     sinAcceso: {

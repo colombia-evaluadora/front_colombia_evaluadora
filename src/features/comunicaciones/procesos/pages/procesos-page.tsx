@@ -1,3 +1,5 @@
+import { DialogoDecisionIniciada } from "@/features/comunicaciones/procesos/components/dialogo-decision-iniciada"
+import { eleccionesEnDecision } from "@/features/comunicaciones/procesos/lib/comparar-version"
 import { useState } from "react"
 import {
   TableScreen,
@@ -10,7 +12,21 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon, DotsThreeVerticalIcon, FunnelXIcon, XIcon } from "@/components/ui/icons"
+import type { ComponentType } from "react"
+import {
+  ControlPointIcon,
+  DotsThreeVerticalIcon,
+  EyeIcon,
+  FileTextIcon,
+  FunnelXIcon,
+  PaperPlaneTiltIcon,
+  PauseCircleIcon,
+  PencilIcon,
+  PlayCircleIcon,
+  ProhibitIcon,
+  TrashIcon,
+  XIcon,
+} from "@/components/ui/icons"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { usePaginaLocal } from "@/features/comunicaciones/procesos/components/paginar"
 import { Spinner } from "@/components/ui/spinner"
@@ -21,11 +37,20 @@ import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { SelectOpciones } from "@/components/select-opciones"
+import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
 import { paths } from "@/config/paths"
+import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos/components/dialogos"
+import { DialogoEliminarProceso } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
+import { MiParticipacion, MisElecciones } from "@/features/comunicaciones/procesos/components/mis-elecciones"
+import { DialogoPresentarReclamacion, MisReclamaciones } from "@/features/comunicaciones/procesos/components/mis-reclamaciones"
+import { MisPuestos } from "@/features/comunicaciones/procesos/components/puestos/mis-puestos"
+import { DialogoAnular } from "@/features/comunicaciones/procesos/components/dialogo-anular"
+import { DialogoReanudar } from "@/features/comunicaciones/procesos/components/dialogo-reanudar"
+import { DialogoSuspender } from "@/features/comunicaciones/procesos/components/dialogo-suspender"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import {
   ESTADO_POSTULACION_LABEL,
@@ -41,7 +66,6 @@ import {
 import type { Etapa, MiProceso, ProcesoFila } from "@/features/comunicaciones/procesos/api/procesos"
 import { evalCol } from "@/lib/eval-col-client"
 import { useQuery } from "@tanstack/react-query"
-import { useEleccionQuery } from "@/features/comunicaciones/chat/api/query/use-eleccion-query"
 import type { Postulacion } from "@/features/comunicaciones/procesos/api/procesos"
 
 export function ProcesosPage() {
@@ -76,9 +100,16 @@ function ProcesosContent() {
       <Tabs defaultValue="mios">
         <TabsList>
           <TabsTrigger value="mios">Mis procesos</TabsTrigger>
+          <TabsTrigger value="elecciones">Mis elecciones</TabsTrigger>
+          <TabsTrigger value="reclamaciones">Mis reclamaciones</TabsTrigger>
           <TabsTrigger value="todos">Procesos</TabsTrigger>
         </TabsList>
-        <TabsContent value="mios"><MisProcesos /></TabsContent>
+        <TabsContent value="mios">
+          <MisPuestos />
+          <MisProcesos />
+        </TabsContent>
+        <TabsContent value="elecciones"><MisElecciones /></TabsContent>
+        <TabsContent value="reclamaciones"><MisReclamaciones /></TabsContent>
         <TabsContent value="todos"><ListaProcesos /></TabsContent>
       </Tabs>
       {nuevo && <DialogoProceso onCerrar={() => setNuevo(false)} onHecho={(m) => { setNuevo(false); notify(m) }} />}
@@ -91,9 +122,9 @@ const ESTADO_LABEL: Record<ProcesoFila["estado"], string> = { BORRADOR: "Borrado
 const ETAPAS = Object.keys(ETAPA_LABEL) as Etapa[]
 
 /**
- * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. El menú ⁞ deshabilita (no
- * oculta) lo que no corresponde a la etapa. Suspender y anular son por elección en el backend
- * (`/elecciones/:id/suspender|anular`), así que desde la fila llevan al detalle, donde se elige cuál.
+ * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. El menú ⁞ (M.4.LIS.1a) deshabilita,
+ * con el motivo al lado, lo que no corresponde a la etapa. Suspender (M.4.LIS.3), Reanudar (M.4.LIS.4) y Anular
+ * (M.4.LIS.5) abren su diálogo, que elige la elección.
  */
 function ListaProcesos() {
   const lista = useProcesosQuery()
@@ -103,6 +134,9 @@ function ListaProcesos() {
   const [texto, setTexto] = useState("")
   const [estado, setEstado] = useState("")
   const [etapa, setEtapa] = useState("")
+  const [abierto, setAbierto] = useState(false)
+  const [borradorEstado, setBorradorEstado] = useState("")
+  const [borradorEtapa, setBorradorEtapa] = useState("")
   const [modificar, setModificar] = useState<number | null>(null)
   const [eliminar, setEliminar] = useState<ProcesoFila | null>(null)
   const termino = texto.trim().toLowerCase()
@@ -115,52 +149,94 @@ function ListaProcesos() {
     reiniciar()
   }
   const hayFiltros = Boolean(texto || estado || etapa)
+  const chips = [
+    estado && { clave: "estado", texto: `Estado: ${ESTADO_LABEL[estado as ProcesoFila["estado"]]}`, quitar: () => setEstado("") },
+    etapa && { clave: "etapa", texto: `Etapa: ${ETAPA_LABEL[etapa as Etapa]}`, quitar: () => setEtapa("") },
+  ].filter(Boolean) as { clave: string; texto: string; quitar: () => void }[]
+  const limpiar = () => filtrar(() => { setTexto(""); setEstado(""); setEtapa("") })
   const detalle = (id: number) => navigate({ to: paths.app.comunicacionesProcesoDetalle.getHref(id) })
-  const publicar = (p: ProcesoFila) =>
-    accion.mutate({ ruta: `/${p.id}/publicar` }, { onSuccess: () => notify("Convocatoria publicada."), onError: (e) => notify(getErrorMessage(e), { variant: "error" }) })
+  const [publicando, setPublicando] = useState<number | null>(null)
+  const [suspendiendo, setSuspendiendo] = useState<number | null>(null)
+  const [reanudando, setReanudando] = useState<number | null>(null)
+  const [anulando, setAnulando] = useState<number | null>(null)
+  const publicar = (p: ProcesoFila) => setPublicando(p.id)
   if (lista.isPending) return <Spinner />
   if (lista.isError) return <p className="text-sm text-red">{getErrorMessage(lista.error)}</p>
   return (
     <div className="flex flex-col gap-3 pt-2">
-      <div className="flex flex-wrap items-end gap-2">
-        <Input className="w-64" placeholder="Buscar por nombre" value={texto} onChange={(e) => filtrar(() => setTexto(e.target.value))} />
-        <SelectOpciones
-          aria-label="Estado"
-          className="w-48"
-          value={estado}
-          onValueChange={(x) => filtrar(() => setEstado(x))}
-          opciones={[
-            { value: "", label: "Estado: Todos" },
-            ...(Object.keys(ESTADO_LABEL) as ProcesoFila["estado"][]).map((k) => ({ value: k, label: ESTADO_LABEL[k] })),
-          ]}
-        />
-        <SelectOpciones
-          aria-label="Etapa"
-          className="w-48"
-          value={etapa}
-          onValueChange={(x) => filtrar(() => setEtapa(x))}
-          opciones={[{ value: "", label: "Etapa: Todas" }, ...ETAPAS.map((k) => ({ value: k, label: ETAPA_LABEL[k] }))]}
-        />
-        {hayFiltros && <Button variant="ghost" color="neutral" onClick={() => filtrar(() => { setTexto(""); setEstado(""); setEtapa("") })}><FunnelXIcon data-icon="inline-start" />Limpiar filtros</Button>}
+      {/* M.4.LIS.1: buscador con embudo (Estado y Etapa) y los filtros aplicados como chips debajo. */}
+      <div className="flex flex-col gap-2">
+        <SearchQueryBar
+          id="procesos-q"
+          label="Buscar por nombre"
+          placeholder="Buscar por nombre"
+          value={texto}
+          onValueChange={(v) => filtrar(() => setTexto(v))}
+          onClearAll={() => { limpiar(); setAbierto(false) }}
+          activeFilterCount={chips.length + (texto ? 1 : 0)}
+          badgeCount={chips.length}
+          open={abierto}
+          onOpenChange={(o) => { if (o) { setBorradorEstado(estado); setBorradorEtapa(etapa) } setAbierto(o) }}
+          onApply={() => { filtrar(() => { setEstado(borradorEstado); setEtapa(borradorEtapa) }); setAbierto(false) }}
+          size="sm"
+        >
+          <div className="flex flex-col gap-3 px-4">
+            <Field variant="outlined">
+              <FieldLabel htmlFor="procesos-estado">Estado</FieldLabel>
+              <SelectOpciones
+                id="procesos-estado"
+                value={borradorEstado}
+                onValueChange={setBorradorEstado}
+                opciones={[{ value: "", label: "Todos" }, ...(Object.keys(ESTADO_LABEL) as ProcesoFila["estado"][]).map((k) => ({ value: k, label: ESTADO_LABEL[k] }))]}
+              />
+            </Field>
+            <Field variant="outlined">
+              <FieldLabel htmlFor="procesos-etapa">Etapa</FieldLabel>
+              <SelectOpciones
+                id="procesos-etapa"
+                value={borradorEtapa}
+                onValueChange={setBorradorEtapa}
+                opciones={[{ value: "", label: "Todas" }, ...ETAPAS.map((k) => ({ value: k, label: ETAPA_LABEL[k] }))]}
+              />
+            </Field>
+          </div>
+        </SearchQueryBar>
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {chips.map((c) => (
+              <span key={c.clave} className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5">
+                <span className="truncate">{c.texto}</span>
+                <button type="button" aria-label={`Quitar filtro ${c.texto}`} onClick={() => filtrar(c.quitar)} className="grid size-4 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+                  <XIcon aria-hidden className="size-3.5" />
+                </button>
+              </span>
+            ))}
+            <button type="button" onClick={limpiar} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+              <FunnelXIcon aria-hidden className="size-3.5" />
+              Limpiar filtros
+            </button>
+          </div>
+        )}
       </div>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Nombre</TableHead><TableHead>Elecciones</TableHead><TableHead>Etapa</TableHead><TableHead>Estado</TableHead><TableHead className="w-12" />
+            <TableHead>Nombre</TableHead><TableHead className="text-center">Elecciones</TableHead><TableHead>Etapa</TableHead><TableHead>Estado</TableHead><TableHead className="w-12" />
           </TableRow>
         </TableHeader>
         <TableBody>
           {filas.length === 0 && <TableRow><TableCell colSpan={5}>{hayFiltros ? "Ningún proceso coincide con los filtros." : "Aún no hay procesos."}</TableCell></TableRow>}
           {filas.map((p) => {
             const preparacion = p.gestiona && !p.publicado
-            const formalizado = p.etapa === "FORMALIZACION" || p.etapa === "CERRADA"
+            // Ver acta existe desde el acta inicial (Resultados provisionales) en adelante.
+            const conActa = ["RESULTADOS", "RECLAMACIONES", "FORMALIZACION", "CERRADA"].includes(p.etapa)
             const enCurso = p.gestiona && p.publicado && p.estado !== "CERRADO"
             return (
               <TableRow key={p.id}>
                 <TableCell>
                   <Link className="text-primary underline-offset-2 hover:underline" to={paths.app.comunicacionesProcesoDetalle.getHref(p.id)}>{p.nombre}</Link>
                 </TableCell>
-                <TableCell>{p.elecciones}</TableCell>
+                <TableCell className="text-center tabular-nums">{p.elecciones}</TableCell>
                 <TableCell>{ETAPA_LABEL[p.etapa]}</TableCell>
                 <TableCell><Badge variant="soft" color={p.estado === "ABIERTO" ? "success" : "neutral"}>{ESTADO_LABEL[p.estado]}</Badge></TableCell>
                 <TableCell>
@@ -168,14 +244,15 @@ function ListaProcesos() {
                     <DropdownMenuTrigger render={<Button variant="ghost" color="muted" size="icon" aria-label={`Acciones de ${p.nombre}`} />}>
                       <DotsThreeVerticalIcon />
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
-                      <MenuItem onClick={() => detalle(p.id)}>Ver detalle</MenuItem>
-                      <MenuItem disabled={!preparacion} nota="Solo en Preparación" onClick={() => setModificar(p.id)}>Modificar</MenuItem>
-                      <MenuItem disabled={!preparacion} nota="Solo en Preparación" onClick={() => setEliminar(p)}>Eliminar</MenuItem>
-                      <MenuItem disabled={!preparacion || accion.isPending} nota={p.publicado ? "Ya publicada" : undefined} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>
-                      <MenuItem disabled={!enCurso} onClick={() => detalle(p.id)}>Suspender</MenuItem>
-                      <MenuItem disabled={!enCurso} onClick={() => detalle(p.id)}>Anular</MenuItem>
-                      <MenuItem disabled={!formalizado} nota="Hasta formalizar" onClick={() => detalle(p.id)}>Ver acta</MenuItem>
+                    <DropdownMenuContent align="end" className="w-72">
+                      <MenuItem icono={EyeIcon} onClick={() => detalle(p.id)}>Ver detalle</MenuItem>
+                      <MenuItem icono={PencilIcon} disabled={!p.gestiona || p.estado === "CERRADO"} onClick={() => setModificar(p.id)}>Modificar</MenuItem>
+                      <MenuItem icono={TrashIcon} destructivo disabled={!p.gestiona} onClick={() => setEliminar(p)}>Eliminar</MenuItem>
+                      <MenuItem icono={PaperPlaneTiltIcon} disabled={!preparacion || accion.isPending} nota={p.publicado ? "Ya publicada" : undefined} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>
+                      <MenuItem icono={PauseCircleIcon} disabled={!enCurso} onClick={() => setSuspendiendo(p.id)}>Suspender</MenuItem>
+                      <MenuItem icono={PlayCircleIcon} disabled={!(p.gestiona && p.suspendida)} nota="Solo si está suspendida" onClick={() => setReanudando(p.id)}>Reanudar</MenuItem>
+                      <MenuItem icono={ProhibitIcon} destructivo disabled={!enCurso} onClick={() => setAnulando(p.id)}>Anular</MenuItem>
+                      <MenuItem icono={FileTextIcon} disabled={!conActa} nota="Hasta formalizar" onClick={() => detalle(p.id)}>Ver acta</MenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -185,23 +262,30 @@ function ListaProcesos() {
         </TableBody>
       </Table>
       {paginacion}
+      {anulando && <DialogoAnular procesoId={anulando} onCerrar={() => setAnulando(null)} onHecho={() => { setAnulando(null); notify("Elección anulada.") }} />}
+      {reanudando && <DialogoReanudar procesoId={reanudando} onCerrar={() => setReanudando(null)} onHecho={() => { setReanudando(null); notify("Elección reanudada.") }} />}
+      {suspendiendo && <DialogoSuspender procesoId={suspendiendo} onCerrar={() => setSuspendiendo(null)} onHecho={() => { setSuspendiendo(null); notify("Elección suspendida.") }} />}
+      {publicando && <DialogoPublicar id={publicando} onCerrar={() => setPublicando(null)} onHecho={() => setPublicando(null)} />}
       {modificar && <ModificarProceso id={modificar} onCerrar={() => setModificar(null)} onHecho={(m) => { setModificar(null); notify(m) }} />}
-      {eliminar && (
-        <DialogoTexto titulo="Eliminar proceso" descripcion="Se elimina con sus elecciones en preparación y queda en la Bitácora."
-          accion={`/${eliminar.id}/eliminar`} metodo="patch" onCerrar={() => setEliminar(null)}
-          onHecho={() => { setEliminar(null); notify("Proceso eliminado.") }} />
-      )}
+      {eliminar && <DialogoEliminarProceso proceso={eliminar} onCerrar={() => setEliminar(null)} onHecho={() => { setEliminar(null); notify("Proceso eliminado.") }} />}
     </div>
   )
 }
 
-function MenuItem({ disabled, nota, onClick, children }: { disabled?: boolean; nota?: string; onClick: () => void; children: string }) {
+/** Una sola medida para el menú ⁞ (Guía, Sección 6): íconos de 15 px y el motivo a la derecha si está deshabilitada. */
+function MenuItem({ icono: Icono, disabled, destructivo, nota, onClick, children }: {
+  icono: ComponentType<{ className?: string }>
+  disabled?: boolean
+  destructivo?: boolean
+  nota?: string
+  onClick: () => void
+  children: string
+}) {
   return (
-    <DropdownMenuItem disabled={disabled} onClick={onClick}>
-      <span className="flex flex-col">
-        {children}
-        {disabled && nota && <span className="text-xs text-muted-foreground">{nota}</span>}
-      </span>
+    <DropdownMenuItem disabled={disabled} variant={destructivo ? "destructive" : undefined} onClick={onClick}>
+      <Icono className="size-[15px]" />
+      <span className="flex-1">{children}</span>
+      {disabled && nota && <span className="ml-4 text-xs text-muted-foreground">{nota}</span>}
     </DropdownMenuItem>
   )
 }
@@ -210,6 +294,11 @@ function MenuItem({ disabled, nota, onClick, children }: { disabled?: boolean; n
 function ModificarProceso({ id, onCerrar, onHecho }: { id: number; onCerrar: () => void; onHecho: (m: string) => void }) {
   const q = useProcesoQuery(id)
   if (!q.data) return null
+  // M.4.PRO.3a: si todas las elecciones vigentes ya iniciaron la decisión no queda nada modificable (Regla 37).
+  const vigentes = q.data.elecciones.filter((e) => e.condicion !== "ANULADA")
+  if (vigentes.length > 0 && eleccionesEnDecision(vigentes).length === vigentes.length) {
+    return <DialogoDecisionIniciada nombre={q.data.nombre} onCerrar={onCerrar} />
+  }
   return <DialogoProceso proceso={q.data} onCerrar={onCerrar} onHecho={onHecho} />
 }
 
@@ -265,7 +354,7 @@ function MisProcesos() {
       {postular && <DialogoPostular eleccion={postular} onCerrar={() => setPostular(null)} onCreada={(id) => { setPostular(null); setTramite(id) }} />}
       {tramite && <DialogoTramite id={tramite} onCerrar={() => setTramite(null)} onHecho={(t) => { setTramite(null); notify(t) }} />}
       {reclamar && (
-        <DialogoTexto titulo="Presentar reclamación" etiqueta="* Motivo" accion={`/elecciones/${reclamar.eleccion}/reclamaciones`}
+        <DialogoPresentarReclamacion elecciones={[reclamar]}
           onCerrar={() => setReclamar(null)} onHecho={(t) => { setReclamar(null); notify(t) }} />
       )}
       {retirar && (
@@ -279,26 +368,6 @@ function MisProcesos() {
           accion={`/postulaciones/${responder.id}/${responder.acepta ? "aceptar" : "rechazar"}`}
           onCerrar={() => setResponder(null)} onHecho={(t) => { setResponder(null); notify(t) }} />
       )}
-    </div>
-  )
-}
-
-/**
- * M.4.VOT.1 "Consultar mi participación": si se pierde la conexión al votar, indica si el voto llegó.
- * La urna es la elección del chat (`canal`), que ya expone `yaVoto`; nunca revela la opción elegida.
- */
-function MiParticipacion({ canal }: { canal: number }) {
-  const [consultar, setConsultar] = useState(false)
-  const q = useEleccionQuery(consultar ? canal : undefined)
-  if (!consultar) {
-    return <Button size="sm" variant="link" className="self-start px-0" onClick={() => setConsultar(true)}>Consultar mi participación</Button>
-  }
-  if (q.isPending || q.isFetching) return <Spinner />
-  if (q.isError) return <p className="text-sm text-red">{getErrorMessage(q.error)}</p>
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <span>{q.data?.yaVoto ? "Su voto fue recibido. Es secreto y no se puede modificar." : "Aún no hay un voto suyo registrado en esta elección."}</span>
-      <Button size="sm" variant="link" onClick={() => q.refetch()}>Volver a consultar</Button>
     </div>
   )
 }

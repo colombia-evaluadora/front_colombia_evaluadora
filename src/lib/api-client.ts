@@ -371,6 +371,15 @@ const UNAUTHENTICATED_ENDPOINTS = [
   "/eval-col/public/service",
   "/auth/device/refresh",
   "/auth/device/wipe-ack",
+  // Segundo paso del login (QA 117): se identifica con el `desafio` del body, todavía sin sesión.
+  // Si una sesión anterior de la pestaña terminó, el bloqueo de `sessionRequestInterceptor` los
+  // cancelaba sin salir a la red («La sesión terminó»). `configurar` cubre también `/confirmar`.
+  // activar / desactivar / codigos NO van: son de la sesión abierta.
+  "/auth/segundo-factor/codigo-correo",
+  "/auth/segundo-factor/configurar",
+  // Equipo de votación del puesto (M.4.PUE.8): lo autentica su token (X-Equipo-Token), nunca una sesión.
+  // La página usa fetch directo; si algo lo llamara por axios, no debe llevar el Bearer de nadie.
+  "/comms/puesto-equipo/",
 ]
 
 /**
@@ -406,6 +415,8 @@ export const SESSION_TOAST_ID = "sesion-invalida"
 // en un redirect duro a /login.
 const PUBLIC_ENDPOINTS = [
   "/auth/refresh",
+  // Equipo de votación del puesto: un 401 es «equipo retirado», no sesión vencida.
+  "/comms/puesto-equipo/",
   // Un 401 del canje del equipo es "revocado / vencido", no sesión vencida.
   "/auth/device/refresh",
   "/auth/device/wipe-ack",
@@ -422,6 +433,9 @@ const PUBLIC_ENDPOINTS = [
   "/sso-admin/activationTokenStatus",
   // Consultar inscripción pública: un 401/403 ahí no es "sesión vencida" (no hay sesión).
   "/eval-col/public/service",
+  // Segundo paso del login: un 401 es desafío vencido, no sesión vencida.
+  "/auth/segundo-factor/codigo-correo",
+  "/auth/segundo-factor/configurar",
 ]
 
 // Sondas: se llaman para *averiguar* un estado y una respuesta de error es

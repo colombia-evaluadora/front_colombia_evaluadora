@@ -30,7 +30,12 @@ import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-ro
 import { DialogEliminarUnidad } from "@/features/planeador/components/dialogs/dialog-eliminar-unidad"
 import { DialogExportUnidades } from "@/features/planeador/components/dialogs/dialog-export-unidades"
 import { SearchPlaneador } from "@/features/planeador/components/search/search-planeador"
-import { PlaneadorTabs, UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
+import { PlaneadorPestanas } from "@/features/planeador/components/planeador-pestanas"
+import { PlaneadorSelectorNivel } from "@/features/planeador/components/planeador-selector-nivel"
+import { usePlaneadorNiveles } from "@/features/planeador/hooks/use-planeador-niveles"
+import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
+import { armarPestanas, searchDeActividades, searchDeSecuencias, type PestanaPlaneador } from "@/features/planeador/lib/planeador-pestana"
+import { primeraMayuscula } from "@/features/planeador/lib/calendario-niveles"
 import { PendingCreations } from "@/features/planeador/components/pending-creations"
 import { createUnidadColumns } from "@/features/planeador/components/unidades/columns-unidades"
 import { useUnidadesFilters } from "@/features/planeador/hooks/use-planeador-filters"
@@ -39,7 +44,7 @@ import { pluralizarRotulo, terminacionRotulo } from "@/features/academic-managem
 
 import { planeadorUnidadesRoute } from "@/router"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
-import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
+import { alcanceSearchDe, usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
 import { useNotificarErrores } from "@/features/planeador/hooks/use-notificar-errores"
 import { PlaneadorLecturaBanner } from "@/features/planeador/components/planeador-docente-selector"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
@@ -75,16 +80,22 @@ function PlaneadorUnidadesPageContent() {
   const { data: unidadesResult, isPending, isError, error, refetch } = useUnidadesQuery()
   const unidades = unidadesResult?.rows
 
-  // Con más de una pestaña (una por referente), se acota a los grados de la activa (`?instrumento=`).
+  // El nivel elegido acota a los grados de su referente; un `?instrumento=` viejo resuelve a su nivel.
   const { data: unidadTabs = [], error: errorTabs } = useUnidadesTabsQuery()
   useNotificarErrores([errorTabs])
+  const nivelUrl =
+    search.nivelEnsenanza ??
+    (search.referente == null
+      ? unidadTabs.find((t) => t.instrumento === search.instrumento)?.referenteId
+      : undefined) ??
+    undefined
+  const niveles = usePlaneadorNiveles({ nivel: nivelUrl })
+  const referenteElegido = niveles.nivelId ?? search.referente
   const tabActiva =
-    unidadTabs.length > 1
-      ? (unidadTabs.find((t) => t.instrumento === search.instrumento) ?? unidadTabs[0])
-      : undefined
+    referenteElegido != null ? unidadTabs.find((t) => t.referenteId === referenteElegido) : undefined
 
   // El rótulo varía por referente ("Unidad temática"/"Proyecto pedagógico").
-  const rotuloUnidad = tabActiva?.instrumento ?? unidadTabs[0]?.instrumento ?? UNIDAD_TAB_FALLBACK
+  const rotuloUnidad = tabActiva?.instrumento ?? unidadTabs[0]?.instrumento ?? ROTULO_UNIDAD_FALLBACK
   const tabLabel = rotuloUnidad.toLowerCase()
   const tabLabelPlural = pluralizarRotulo(tabLabel)
   const exportarLabel = `Exportar ${tabLabelPlural} filtrad${terminacionRotulo(rotuloUnidad)}s`
@@ -131,6 +142,33 @@ function PlaneadorUnidadesPageContent() {
   )
   // Sin forma de cálculo (Preescolar) la columna no se ofrece.
   const conCalculo = filtered.some((u) => u.calculoDefinitiva && u.enfoquePedagogico !== "Formativo")
+
+  const alcance = alcanceSearchDe(scope)
+  const irAActividades = (pestana: PestanaPlaneador, referenteId?: number) =>
+    void navigate({
+      to: paths.app.planeadorActividades.getHref(),
+      search: searchDeActividades(alcance, niveles.nivelId, pestana, referenteId),
+    })
+  const pestanas = armarPestanas({
+    referentes: niveles.referentes,
+    nivelId: niveles.nivelId,
+    etiquetas: {
+      ejecuciones: primeraMayuscula(niveles.rotulosPlural || "actividades"),
+      secuencias: primeraMayuscula(niveles.rotulosUnidadPlural || "unidades temáticas"),
+    },
+  })
+  const elegirNivel = (siguiente: number | undefined) =>
+    void navigate({
+      to: planeadorUnidadesRoute.id,
+      search: (prev) => ({
+        ...prev,
+        nivelEnsenanza: siguiente,
+        referente: undefined,
+        instrumento: unidadTabs.find((t) => siguiente != null && t.referenteId === siguiente)?.instrumento,
+        unidad: undefined,
+      }),
+      replace: true,
+    })
 
   const [eliminando, setEliminando] = useState<UnidadTematica | null>(null)
 
@@ -205,17 +243,28 @@ function PlaneadorUnidadesPageContent() {
           </span>
         </TableScreenTitle>
 
-        <PlaneadorTabs />
+        <PlaneadorPestanas
+          pestanas={pestanas}
+          pestana="secuencias"
+          referenteId={search.referente}
+          onPestana={irAActividades}
+          secuenciasSearch={(referenteId) => searchDeSecuencias(alcance, niveles.nivelId, unidadTabs, referenteId)}
+        />
 
         <TableScreenToolbar>
-          <SearchPlaneador
-            activeFilterCount={activeFilterCount}
-            filters={filters}
-            applyFilters={applyFilters}
-            clearAllFilters={clearAllFilters}
-            instrumentoOptions={instrumentoOptions}
-            rotuloUnidad={rotuloUnidad}
-          />
+          <div className="flex flex-wrap items-end gap-4">
+            {niveles.hayVariosNiveles && (
+              <PlaneadorSelectorNivel niveles={niveles.niveles} nivelId={niveles.nivelId} onNivel={elegirNivel} />
+            )}
+            <SearchPlaneador
+              activeFilterCount={activeFilterCount}
+              filters={filters}
+              applyFilters={applyFilters}
+              clearAllFilters={clearAllFilters}
+              instrumentoOptions={instrumentoOptions}
+              rotuloUnidad={rotuloUnidad}
+            />
+          </div>
           <TableScreenActions>
             {/* Secundarias primero (en celular, en el ⋮ «Más acciones») y el primario al final. */}
             <AccionesSecundarias>

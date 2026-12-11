@@ -131,7 +131,7 @@ function toNotaEstudiante(row: NotaEstudianteRow | undefined): NotaEstudiante {
   }
 }
 
-async function fetchNotaEstudiante(pkTactividadEstudiante: number): Promise<NotaEstudiante> {
+export async function fetchNotaEstudiante(pkTactividadEstudiante: number): Promise<NotaEstudiante> {
   const rows = await evalCol.getRows<NotaEstudianteRow>(
     `/planeador/actividades/estudiantes/${pkTactividadEstudiante}/nota`,
   )

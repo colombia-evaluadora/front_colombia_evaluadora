@@ -32,15 +32,6 @@ async function desactualizado(grupo: number, periodo: number) {
   return body.rows[0].informe
 }
 
-async function guardarPlanilla(asignatura: number) {
-  const res = await fetch(`${BASE}/planilla/guardar`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ FK_TGRUPO: 502, FK_TASIGNATURA: asignatura, FK_TPERIODO_EVALUACION: 201, MATRICULAS: null }),
-  })
-  expect(res.ok).toBe(true)
-}
-
 describe("GET /informes/desactualizado (mock)", () => {
   it("un informe sin aprobaciones posteriores no está marcado", async () => {
     const informe = await desactualizado(502, 202)
@@ -48,17 +39,11 @@ describe("GET /informes/desactualizado (mock)", () => {
     expect(informe.mensaje).toBeNull()
   })
 
-  it("marca 502-201 con el texto exacto de la Regla 71 y lo limpia al reemitir la planilla afectada", async () => {
-    const antes = await desactualizado(502, 201)
-    expect(antes.desactualizado).toBe(true)
-    expect(antes.mensaje).toBe(MENSAJE_INFORME_DESACTUALIZADO)
-    expect(antes.cambios.map((c) => c.asignatura)).toEqual(["Matemáticas"])
-
-    await guardarPlanilla(4402)
-    expect((await desactualizado(502, 201)).desactualizado).toBe(true)
-
-    await guardarPlanilla(4401)
-    expect((await desactualizado(502, 201)).desactualizado).toBe(false)
+  it("marca 502-201 con el texto exacto de la Regla 71 y la asignatura afectada", async () => {
+    const informe = await desactualizado(502, 201)
+    expect(informe.desactualizado).toBe(true)
+    expect(informe.mensaje).toBe(MENSAJE_INFORME_DESACTUALIZADO)
+    expect(informe.cambios.map((c) => c.asignatura)).toEqual(["Matemáticas"])
   })
 })
 

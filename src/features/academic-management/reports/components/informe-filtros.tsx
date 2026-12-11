@@ -24,9 +24,11 @@ export interface FiltrosInforme {
 interface InformeFiltrosProps {
   filtros: FiltrosInforme
   onChange: (filtros: FiltrosInforme) => void
+  /** Regla 80: sin selectores; la cascada se resuelve sola y se muestra como texto. */
+  soloSusGrupos?: boolean
 }
 
-export function InformeFiltros({ filtros, onChange }: InformeFiltrosProps) {
+export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: InformeFiltrosProps) {
   const sedes = useSedesInformeQuery()
   const anios = useAniosInformeQuery(filtros.sedeId)
   const jornadas = useJornadasInformeQuery(filtros.sedeId, filtros.anio)
@@ -56,6 +58,17 @@ export function InformeFiltros({ filtros, onChange }: InformeFiltrosProps) {
     const elegida = enCurso ?? (jornadas.data.length === 1 ? jornadas.data[0] : undefined)
     if (elegida) onChange({ ...filtros, jornadaId: elegida.id })
   }, [jornadas.data, filtros, onChange])
+
+  if (soloSusGrupos) {
+    const contexto = [filtros.anio, sedeItems[String(filtros.sedeId)], jornadaItems[String(filtros.jornadaId)]].filter(
+      (parte) => parte != null && parte !== "",
+    )
+    return (
+      <p className="text-sm text-muted-foreground">
+        Sus grupos como Responsable de grupo{contexto.length > 0 ? ` en ${contexto.join(" · ")}` : ""}
+      </p>
+    )
+  }
 
   return (
     // Anchos a la medida del valor (sede larga, año y jornada cortos): antes cada uno ocupaba un tercio de la fila.

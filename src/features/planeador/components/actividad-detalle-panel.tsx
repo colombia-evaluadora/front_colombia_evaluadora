@@ -1,5 +1,23 @@
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, ClipboardCheckIcon, EyeIcon, PencilIcon, CheckSquareOffsetIcon } from "@/components/ui/icons"
+import {
+  AccessibilityIcon,
+  ArrowLeftIcon,
+  ClipboardCheckIcon,
+  EyeIcon,
+  InfoIcon,
+  PencilIcon,
+  CheckSquareOffsetIcon,
+  WarningCircleIcon,
+} from "@/components/ui/icons"
+import { articuloDefinidoRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import {
+  ROTULO_ACTIVIDAD_FALLBACK,
+  rotuloEnMinuscula,
+} from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { primeraMayuscula } from "@/features/planeador/lib/calendario-niveles"
+import { formatDate } from "@/features/academic-management/commons/utils/fechas"
 import { LoadingLabel } from "@/components/offline/loading-label"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Link } from "@tanstack/react-router"
@@ -40,6 +58,8 @@ interface ActividadDetallePanelProps {
   onShowGrades: () => void
   /** Pasa a `mode="approval"` (Aprobar). */
   onShowApproval: () => void
+  /** Abre el detalle de otra actividad (el Refuerzo). */
+  onAbrirActividad?: (id: number) => void
 }
 
 /** Detalle embebido en lugar del calendario; consulta `/detalle/:id` porque el listado no trae todas las secciones. */
@@ -49,6 +69,7 @@ export function ActividadDetallePanel({
   onClose,
   onShowGrades,
   onShowApproval,
+  onAbrirActividad,
 }: ActividadDetallePanelProps) {
   // Plan offline §8.8: en `?modo=approval` se puede revisar sin red, no decidir.
   const aprobacionSinRed = useOnlineOnly(
@@ -59,10 +80,14 @@ export function ActividadDetallePanel({
   // Solo lectura (Coordinador o Regla 37): el link abre sin editar. Planeador de otro docente: sin link,
   // la edición no conoce `?docente=` y a un Super Admin le abriría el form editable.
   const bloqueoEdicion = motivoNoEditable(actividad)
+  const rotuloEjecucion = actividad?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK
   const editable = puedeEditar && !bloqueoEdicion
+  // En solo lectura, `?modo=grades|approval` también muestra el detalle.
+  const enDetalle = mode === "info" || soloLectura
   // Solo si la actividad tiene espacio y el visor tiene acceso; si no, el backend responde "sin espacio".
   const { data: configEspacio } = useConfiguracionEspacioQuery(actividadId)
-  const accionEditar = editable ? "Editar" : puedeEditar || (puedeVer && !viendoOtroDocente) ? "Ver" : null
+  // Bloqueada por una regla (ACT.3): sin Modificar; el aviso dice por qué.
+  const accionEditar = editable ? "Editar" : !bloqueoEdicion && (puedeEditar || (puedeVer && !viendoOtroDocente)) ? "Ver" : null
   const tooltipEditar = bloqueoEdicion && puedeEditar
     ? bloqueoEdicion
     : actividad
@@ -113,6 +138,19 @@ export function ActividadDetallePanel({
               render={<Link to={paths.app.comunicacionesEspacio.getHref(String(configEspacio.espacioId))} />}
             >
               Abrir espacio
+            </Button>
+          )}
+          {/* Al registrar resultados el acceso está en la cabecera de la planilla. */}
+          {enDetalle && actividad && actividad.adaptaciones.length > 0 && (
+            <Button
+              variant="outline"
+              color="neutral"
+              size="sm"
+              nativeButton={false}
+              render={<Link to={paths.app.planeadorSeguimientoAdaptaciones.getHref(String(actividadId))} />}
+            >
+              <AccessibilityIcon data-icon="inline-start" />
+              Seguimiento de adaptaciones
             </Button>
           )}
           {/* Label con el nombre para distinguir la actividad; mientras carga queda "Editar". */}
@@ -210,6 +248,64 @@ export function ActividadDetallePanel({
             </>
           ) : (
             <div className="flex flex-col gap-3">
+              {actividad.adaptacionesPendientesCierre && actividad.adaptacionesPendientesCierre.length > 0 && (
+                <Alert variant="warning">
+                  <WarningCircleIcon />
+                  <AlertTitle>
+                    {primeraMayuscula(articuloDefinidoRotulo(rotuloEjecucion))} {rotuloEnMinuscula(rotuloEjecucion)} llegó a su cierre previsto ({formatDate(actividad.fechaCierrePrevista)}) y tiene{" "}
+                    {actividad.adaptacionesPendientesCierre.length}{" "}
+                    {actividad.adaptacionesPendientesCierre.length === 1 ? "adaptación" : "adaptaciones"} Pendiente de
+                    registrar.
+                  </AlertTitle>
+                  <AlertDescription>
+                    <ul className="flex flex-col gap-1">
+                      {actividad.adaptacionesPendientesCierre.map((a, i) => (
+                        <li key={i} className="flex flex-wrap items-center gap-2">
+                          <Badge variant="soft" color="warning">
+                            Pendiente de registrar
+                          </Badge>
+                          <span>
+                            {a.estudiante} · {a.tipo}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs">No afecta el cálculo de las calificaciones.</p>
+                    <Button
+                      variant="outline"
+                      color="neutral"
+                      size="sm"
+                      className="mt-2"
+                      nativeButton={false}
+                      render={
+                        <Link to={paths.app.planeadorSeguimientoAdaptaciones.getHref(String(actividadId))} />
+                      }
+                    >
+                      Abrir Seguimiento de adaptaciones
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+              {bloqueoEdicion && (
+                <Alert variant="info">
+                  <InfoIcon />
+                  <AlertDescription>
+                    {bloqueoEdicion}
+                    {actividad.refuerzo && onAbrirActividad && (
+                      <>
+                        {" "}
+                        <Button
+                          variant="link"
+                          size="xs"
+                          onClick={() => onAbrirActividad(actividad.refuerzo!.id)}
+                        >
+                          Ver Refuerzo: {actividad.refuerzo.titulo}
+                        </Button>
+                      </>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              )}
               <DetailSections actividad={actividad} />
             </div>
           )
@@ -217,7 +313,7 @@ export function ActividadDetallePanel({
       </div>
 
       {/* Fuera del scroll: como sticky dejaba un hueco por el que asomaba el contenido. */}
-      {actividad && !((mode === "grades" || mode === "approval") && !soloLectura) && (
+      {actividad && enDetalle && (
         <ValidacionCoordinadorFooter
           className="static rounded-b-md"
           actividadId={actividad.id}

@@ -237,6 +237,8 @@ export function DataTable({
       "absolute inset-y-0 right-0 z-10 flex items-center gap-1 px-2",
       ACTIONS_BUTTON_HOVER_CLASS,
       insideSubRow ? "bg-muted/20" : "bg-[color-mix(in_srgb,var(--muted)_28%,var(--card))]",
+      // Fila recién guardada (`data-resaltada`): el bloque se resalta con ella y vuelve a su fondo.
+      !insideSubRow && "group-data-[resaltada]/row:animate-[resaltar-acciones-fila_3.5s_ease-out]",
       "transition-opacity",
       active
         ? "opacity-100"
@@ -354,6 +356,11 @@ export function DataTable({
           "w-full",
           unaLinea && "[&_td]:whitespace-nowrap [&_td_*]:whitespace-nowrap",
           ajustarAlContenido && !unaLinea && "[&_td]:whitespace-normal",
+          // Al partir, se corta entre palabras (`break-word`) y no en cualquier letra: con `overflow-wrap:anywhere` el
+          // ancho mínimo de la celda es una sola letra y el navegador apretaba esa columna primero, hasta dejar
+          // «Acompañamiento» letra por letra. Así ninguna columna queda más angosta que su palabra más larga; si aun así
+          // no cabe, la tabla se desplaza en horizontal (lo hace el contenedor de `Table`).
+          ajustarAlContenido && !unaLinea && "[&_td]:[overflow-wrap:break-word] [&_td_*]:[overflow-wrap:break-word]",
           // Si no cabe, también se parten los encabezados largos («Límite para matricular»), que si no fijaban
           // el ancho y sacaban la tabla del borde. Si cabe, quedan en una línea como el resto.
           ajustarAlContenido &&
@@ -597,7 +604,7 @@ export function DataTableColumnHeader<TData, TValue>({
   className,
 }: DataTableColumnHeaderProps<TData, TValue>) {
   if (!column.getCanSort() && !column.getCanHide()) {
-    return <div className={cn("text-sm font-medium", className)}>{title}</div>
+    return <div className={cn("text-sm font-bold", className)}>{title}</div>
   }
 
   const sorted = column.getIsSorted()
@@ -614,7 +621,7 @@ export function DataTableColumnHeader<TData, TValue>({
               size="sm"
               variant="ghost"
               color="neutral"
-              className="-ml-3 h-8 px-3 text-sm font-medium has-data-[icon=inline-end]:pr-3 data-[state=open]:bg-accent"
+              className="-ml-3 h-8 px-3 text-sm font-bold has-data-[icon=inline-end]:pr-3 data-[state=open]:bg-accent"
             />
           }
         >

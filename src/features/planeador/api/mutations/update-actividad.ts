@@ -10,8 +10,9 @@ import { resolveTipoActividadId } from "@/features/planeador/api/query/catalogos
 import { resolveInstrumentoEvaluacionId } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
 import { resolveModalidadId } from "@/features/planeador/api/query/use-modalidad-catalog"
 import { resolveTipoEvidenciaId } from "@/features/planeador/api/query/use-tipo-evidencia-catalog"
-import type { Actividad } from "@/features/planeador/api/types/actividad"
+import type { Actividad, ResultadoReplica } from "@/features/planeador/api/types/actividad"
 import { toRecuperacionBody } from "@/features/planeador/api/mutations/recuperacion-body"
+import { programacionBody } from "@/features/planeador/api/mutations/programacion-body"
 
 interface UpdateActividadInput {
   actividadId: number
@@ -36,6 +37,16 @@ interface UpdateActividadInput {
   unidadAnteriorId?: number
   /** La unidad nueva no usa peso (no es "Ponderado" o la actividad es formativa): sin `PONDERACION`. */
   omitirPonderacion?: boolean
+}
+
+/**
+ * `replicas[]` de la respuesta del PUT (FRM.9): el resultado por réplica. El motor devuelve
+ * `{rows:[{fn_actividad_actualizar, replicas, aviso}]}`; sin réplicas llega `[]` o ausente.
+ */
+export function replicasDeRespuesta(respuesta: unknown): ResultadoReplica[] {
+  const rows = (respuesta as { rows?: { replicas?: ResultadoReplica[] | null }[] } | null)?.rows
+  const fila = Array.isArray(rows) ? rows[0] : (respuesta as { replicas?: ResultadoReplica[] | null } | null)
+  return fila?.replicas ?? []
 }
 
 /** Campos de unidad del PUT; `null` si la unidad no cambia (se puede omitir `FK_TUNIDAD`). */
@@ -89,11 +100,15 @@ export async function updateActividad(
   if (data.modalidad) {
     if (modalidadId != null) body.FK_TLV_MODALIDAD = modalidadId
   }
+  Object.assign(body, programacionBody(data))
   if (data.grupoId != null) body.FK_TGRUPO = data.grupoId
   if (data.asignaturaId != null) body.FK_TASIGNATURA = data.asignaturaId
   if (tipoActividadId != null) body.FK_TLV_TIPO_ACTIVIDAD = tipoActividadId
   // `NOTA_MAXIMA` y `PONDERACION` son excluyentes; el form deja solo uno.
-  if (data.esEvaluativa && data.notaMaxima != null) body.NOTA_MAXIMA = data.notaMaxima
+  // Regla 98: una recuperación no lleva peso ni puntaje (el back lo rechaza).
+  if (data.esRecuperacion) {
+    // sin peso ni puntaje
+  } else if (data.esEvaluativa && data.notaMaxima != null) body.NOTA_MAXIMA = data.notaMaxima
   else if (data.esEvaluativa && data.ponderacion > 0 && !omitirPonderacion && data.unidad.id !== 0) {
     body.PONDERACION = data.ponderacion
   }
@@ -121,6 +136,11 @@ export async function updateActividad(
     body.CRITERIOS = data.criteriosUnidadIds
   }
   if (unidad) Object.assign(body, unidad)
+  // Regla 112 / FRM.8: las fechas solo viajan con `APLICAR_REPLICAS`.
+  if (data.aplicarReplicas) {
+    body.APLICAR_REPLICAS = true
+    if (data.incluirFechas) body.INCLUIR_FECHAS = true
+  }
   if (baseVersion != null) body.BASE_VERSION = baseVersion
   return api.put(`/eval-col/planeador/actividades/${actividadId}`, body, writeConfig(req))
 }

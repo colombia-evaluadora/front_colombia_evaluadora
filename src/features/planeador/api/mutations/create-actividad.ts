@@ -13,6 +13,7 @@ import { resolveModalidadId } from "@/features/planeador/api/query/use-modalidad
 import { resolveTipoEvidenciaId } from "@/features/planeador/api/query/use-tipo-evidencia-catalog"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 import { toRecuperacionBody } from "@/features/planeador/api/mutations/recuperacion-body"
+import { programacionBody } from "@/features/planeador/api/mutations/programacion-body"
 
 /**
  * `FK_TLV_JERARQUIA` fijo en 439 ("Actividad"); 440 ("Criterio") llega con el referente curricular.
@@ -72,6 +73,12 @@ export async function createActividad(actividad: Actividad, req?: WriteRequest):
   if (actividad.modalidad) {
     if (modalidadId != null) body.FK_TLV_MODALIDAD = modalidadId
   }
+  Object.assign(body, programacionBody(actividad))
+  // Regla 112: cada grupo adicional es una actividad independiente (réplica); los estudiantes
+  // de las réplicas son los del grupo de destino, solo `FK_TMATRICULAS` acota el grupo principal.
+  if (actividad.gruposReplicasIds && actividad.gruposReplicasIds.length > 0) {
+    body.FK_TGRUPOS_REPLICAS = actividad.gruposReplicasIds
+  }
   // Mutuamente excluyentes: sin estudiantes elegidos se asigna todo el grupo.
   if (actividad.matriculasIds.length > 0) {
     body.FK_TMATRICULAS = actividad.matriculasIds
@@ -85,7 +92,10 @@ export async function createActividad(actividad: Actividad, req?: WriteRequest):
     }
   }
   // `PONDERACION` y `NOTA_MAXIMA` son excluyentes (según el cálculo de la unidad); el form deja solo uno.
-  if (actividad.esEvaluativa && actividad.notaMaxima != null) {
+  // Regla 98: una recuperación no lleva peso ni puntaje (el back lo rechaza).
+  if (actividad.esRecuperacion) {
+    // sin peso ni puntaje
+  } else if (actividad.esEvaluativa && actividad.notaMaxima != null) {
     body.NOTA_MAXIMA = actividad.notaMaxima
   } else if (actividad.esEvaluativa && actividad.ponderacion > 0) {
     body.PONDERACION = actividad.ponderacion

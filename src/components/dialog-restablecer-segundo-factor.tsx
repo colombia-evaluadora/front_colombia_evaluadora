@@ -32,9 +32,15 @@ export function DialogRestablecerSegundoFactor({
   error,
   onConfirmar,
   onClose,
+  descripcion,
 }: {
   /** `null` = cerrado. */
   nombre: string | null
+  /**
+   * Qué le pasa a la persona. Por defecto, la del Superadministrador (lo configura de nuevo al entrar, es obligatorio);
+   * para un funcionario el segundo factor es opcional y queda inactivo (E.3.FAC.1).
+   */
+  descripcion?: (nombre: string) => string
   pending: boolean
   error: unknown
   onConfirmar: (motivo: string) => void
@@ -64,8 +70,9 @@ export function DialogRestablecerSegundoFactor({
         <AlertDialogHeader>
           <AlertDialogTitle>Restablecer segundo factor</AlertDialogTitle>
           <AlertDialogDescription>
-            {nombre} deberá configurar de nuevo el segundo factor en su siguiente ingreso. Se cerrarán sus sesiones
-            abiertas y le avisaremos por correo.
+            {descripcion && nombre != null
+              ? descripcion(nombre)
+              : `${nombre} deberá configurar de nuevo el segundo factor en su siguiente ingreso. Se cerrarán sus sesiones abiertas y le avisaremos por correo.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? (

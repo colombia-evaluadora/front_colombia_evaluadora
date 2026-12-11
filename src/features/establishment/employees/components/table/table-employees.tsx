@@ -125,6 +125,8 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
           isPending={isPending || establecimiento.cargando}
           isError={isError}
           onRetry={refetch}
+          // E.3.LIS.1: la fila de un funcionario Inactivo en el EE (Regla 101) va atenuada.
+          isRowMuted={(row) => row.original.status === "I"}
           emptyMessage={
             !establecimiento.cargando && establecimiento.id == null
               ? "No tiene establecimientos asignados."
@@ -150,6 +152,9 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
 
       <DialogRestablecerSegundoFactor
         nombre={aRestablecer?.name ?? null}
+        descripcion={(nombre) =>
+          `${nombre} quedará con el segundo factor inactivo y se cerrarán sus sesiones abiertas. Si quiere usarlo, lo activará de nuevo en Mi cuenta.`
+        }
         pending={restablecer.isPending}
         error={restablecer.error}
         onClose={() => {
@@ -158,11 +163,12 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
         }}
         onConfirmar={(motivo) =>
           aRestablecer &&
+          establecimiento.id != null &&
           restablecer.mutate(
-            { funcionarioId: aRestablecer.id, motivo },
+            { funcionarioId: aRestablecer.id, establecimientoId: establecimiento.id, motivo },
             {
               onSuccess: () => {
-                notify(`Se restableció el segundo factor de ${aRestablecer.name}. Lo configurará de nuevo en su siguiente ingreso.`, {
+                notify(`Se restableció el segundo factor de ${aRestablecer.name}. Le avisamos por correo.`, {
                   variant: "success",
                 })
                 restablecer.reset()

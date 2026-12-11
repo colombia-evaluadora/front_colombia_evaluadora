@@ -1,0 +1,100 @@
+# =============================================================================
+# react-doctor.yml — calidad de React en cada PR a `dev` (informativo, no gate).
+#
+# Corre React Doctor SOLO sobre lo que el PR cambia (`--scope changed`, issues
+# nuevos frente a la base): el repo ya trae ~1.200 avisos (línea base medida el
+# 2026-12-06: 195 errores, casi todos del React Compiler, y 1.022 warnings), así
+# que escanear todo dejaría el check rojo para siempre.
+#
+# - Falla solo por ERRORES nuevos (`--blocking error`): hooks/refs que el React
+#   Compiler no puede compilar, refs en render, etc. Los warnings se listan.
+# - NO está en los checks requeridos de `ci.yml` (lint · test · build). Para
+#   volverlo gate, añadir `react-doctor` a branch protection.
+# - Sin telemetría ni análisis de dependencias externas (Socket.dev):
+#   `--no-telemetry --no-supply-chain --no-score`. No manda código ni la lista
+#   de dependencias a terceros.
+# - No instala dependencias: el escaneo no las necesita (~1,5 min el repo entero).
+# - Versión fijada; subirla es un cambio consciente (revisar su changelog).
+# =============================================================================
+
+name: React Doctor
+
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: react-doctor-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+  REACT_DOCTOR_VERSION: 0.9.23
+
+jobs:
+  react-doctor:
+    name: react-doctor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # La base del PR tiene que estar en el historial para comparar.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Escanear lo que cambia el PR
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: >
+          npx --yes react-doctor@${REACT_DOCTOR_VERSION}
+          --yes --scope changed --base "origin/${BASE_REF}"
+          --blocking error --max-duration 420
+          --no-telemetry --no-supply-chain --no-score
+          --json --json-compact --json-out doctor.json
+      - name: Resumen
+        if: always()
+        run: |
+          [ -f doctor.json ] || { echo "Sin informe: el PR no cambia ficheros de código o el escaneo no terminó." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          python3 - <<'PY'
+          import collections, json, os
+          d = json.load(open("doctor.json", encoding="utf-8"))
+          # Los diagnósticos cuelgan de cada proyecto detectado.
+          diags = [x for p in d.get("projects", []) for x in p.get("diagnostics", [])]
+          errores = [x for x in diags if x["severity"] == "error"]
+          avisos = [x for x in diags if x["severity"] != "error"]
+          one = lambda t: " ".join(str(t).split())
+          # 1) Log del job + anotaciones en el PR (fichero y línea clicables).
+          print(f"React Doctor: {len(errores)} error(es) y {len(avisos)} warning(s) nuevos")
+          for x in errores:
+              print(f"::error file={x['filePath']},line={x['line']},title=react-doctor {x['rule']}::{one(x['message'])} {one(x.get('help', ''))}")
+          for x in avisos[:50]:
+              print(f"::warning file={x['filePath']},line={x['line']},title=react-doctor {x['rule']}::{one(x['message'])}")
+          # 2) Resumen del job.
+          out = [f"## React Doctor\n\nErrores nuevos: **{len(errores)}** · warnings nuevos: **{len(avisos)}**\n"]
+          por_regla = collections.Counter((x["severity"], x["rule"]) for x in diags)
+          if por_regla:
+              out.append("| Severidad | Regla | N |\n|---|---|---|")
+              out += [f"| {sev} | `{rule}` | {n} |" for (sev, rule), n in por_regla.most_common(15)]
+          if errores:
+              out.append("\n### Errores (bloquean)\n")
+              for x in errores:
+                  out.append(f"- `{x['filePath']}:{x['line']}` **{x['rule']}**: {one(x['message'])}")
+                  if x.get("help"):
+                      out.append(f"  - Cómo arreglarlo: {one(x['help'])}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(out) + "\n")
+          PY
+      - name: Subir informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-doctor-informe
+          path: doctor.json
+          if-no-files-found: ignore
+          retention-days: 14

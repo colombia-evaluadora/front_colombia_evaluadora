@@ -626,7 +626,7 @@ function ListasValorPageContent() {
                       {categoria.descripcion && (
                         <p className="max-w-prose text-sm text-muted-foreground">{categoria.descripcion}</p>
                       )}
-                      {/* «Usada en» (pendiente de backend: sin el dato no se muestra). */}
+                      {/* «Usada en»: el Anexo A; las listas fuera de él no lo muestran. */}
                       {categoria.usadaEn?.length ? (
                         <p className="max-w-prose text-sm">
                           <span className="font-medium">Usada en: </span>
@@ -802,7 +802,7 @@ function ListasValorPageContent() {
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminar valor</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Eliminar «{eliminandoValor?.nombre}» de la lista? Esta acción no se puede deshacer.
+              Se eliminará «{eliminandoValor?.nombre}». Como nunca se usó, no afecta ningún registro.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

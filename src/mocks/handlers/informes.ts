@@ -1,6 +1,7 @@
 import { http, HttpResponse, delay } from "msw"
 
-import { resolverCorreccionesNota } from "@/mocks/db/comunicaciones"
+import { estadoPeriodoDe, type EstadoPeriodoMock } from "@/mocks/db/informes-definitivas"
+import { informesDefinitivasHandlers } from "@/mocks/handlers/informes-definitivas"
 
 import { PERIODO_FINAL_ID } from "@/features/academic-management/reports/api/types"
 
@@ -91,6 +92,7 @@ function filasDeGrupoPeriodo(grupoId: number, periodoId: number, search: string 
             valoracion,
             simbolo,
             aprobada: true,
+            marca: consolidado ? null : "P",
             ya_asegurado: false,
             alcanzable: true,
           }
@@ -118,6 +120,8 @@ function filasDeGrupoPeriodo(grupoId: number, periodoId: number, search: string 
           valoracion: null,
           simbolo: null,
           aprobada: notaVigente >= 3,
+          // P: proyectada en un período sin definitivas; M: Regla 79 (la P tiene prioridad).
+          marca: !consolidado ? "P" : asignatura.orden === 4 && indice === 1 ? "M" : null,
           con_recuperacion: recupera,
           nota_original: recupera ? original : null,
           valoracion_original: null,
@@ -157,6 +161,10 @@ function filasDeGrupoPeriodo(grupoId: number, periodoId: number, search: string 
         tiene_cambios_propuestos: detalle.some((d) => d.estado === "cambio_propuesto"),
         // Solo preescolar adjunta imágenes a las observaciones.
         evidencias: grupo.cualitativo ? EVIDENCIAS_MOCK.length : 0,
+        estado_periodo: estadoPeriodoDe(grupoId, periodoId) as EstadoPeriodoMock | null,
+        puede_guardar_definitivas: estadoPeriodoDe(grupoId, periodoId) === "SIN_DEFINITIVAS",
+        // Solo sale si el estudiante no está Cursando: el segundo, sin definitivas, está Retirado.
+        estado_matricula: indice === 1 && !consolidado ? "Retirado" : null,
       }
     })
 }
@@ -199,6 +207,7 @@ function filasFinalDeGrupo(grupoId: number, search: string | null) {
               valoracion: null,
               simbolo: null,
               aprobada: nota >= 3,
+              marca: null,
               con_recuperacion: false,
               nota_original: null,
               valoracion_original: null,
@@ -236,6 +245,9 @@ function filasFinalDeGrupo(grupoId: number, search: string | null) {
         observacion_desactualizada: false,
         tiene_cambios_propuestos: false,
         evidencias: grupo.cualitativo ? EVIDENCIAS_MOCK.length : 0,
+        estado_periodo: null as EstadoPeriodoMock | null,
+        puede_guardar_definitivas: false,
+        estado_matricula: null,
       }
     })
 
@@ -421,7 +433,20 @@ export const informesHandlers = [
       MATRICULAS: number[] | null
     }
     const periodo = periodoDe(body.FK_TPERIODO_EVALUACION)
-    const yaEstaba = estaConsolidado(body.FK_TGRUPO, body.FK_TPERIODO_EVALUACION)
+    // Regla 91: no hay re-guardado. El real responde 22023 (validar_definitivas_no_guardadas).
+    const estado = estadoPeriodoDe(body.FK_TGRUPO, body.FK_TPERIODO_EVALUACION)
+    if (estado === "CON_DEFINITIVAS") {
+      return HttpResponse.json(
+        { status: "error", message: "Las definitivas de este período ya están guardadas." },
+        { status: 400 },
+      )
+    }
+    if (estado === "NO_CALIFICADO") {
+      return HttpResponse.json(
+        { status: "error", message: "El período aún no está No calificable." },
+        { status: 400 },
+      )
+    }
     const objetivo = estudiantesDe(body.FK_TGRUPO).filter(
       (e) => !body.MATRICULAS?.length || body.MATRICULAS.includes(e.matriculaId),
     )
@@ -445,21 +470,17 @@ export const informesHandlers = [
       const promedio = notas.length
         ? Math.round((notas.reduce((acc, n) => acc + n, 0) / notas.length) * 10) / 10
         : null
-      // Las columnas de fn_informe_periodo_guardar: contadores por
-      // estudiante, NO un `resultado`. Ese campo es de la planilla, que
-      // consolida una sola asignatura; este mock lo devolvia igual y por eso
-      // el conteo de la pantalla se veia bien en local y daba cero contra el
-      // backend real.
+      // Las columnas de fn_informe_periodo_guardar: contadores por estudiante
+      // y `detalle` con el resultado de cada asignatura.
       return {
         fk_tmatricula: e.matriculaId,
         estudiante: e.nombre,
-        guardadas: yaEstaba ? 0 : asignaturas.length,
-        actualizadas: yaEstaba ? asignaturas.length : 0,
+        guardadas: asignaturas.length,
         sin_proyeccion: 0,
-        sin_cambio: 0,
         promedio,
         aprobadas: notas.filter((n) => n >= 3).length,
         reprobadas: notas.filter((n) => n < 3).length,
+        detalle: asignaturas.map((a, i) => ({ asignatura: a.nombre, resultado: "guardada", nota: notas[i] })),
       }
     })
     return HttpResponse.json({
@@ -549,49 +570,6 @@ export const informesHandlers = [
     return HttpResponse.json({ rows })
   }),
 
-  http.post(URL("planilla/guardar"), async ({ request }) => {
-    await delay(300)
-    const body = (await request.json()) as {
-      FK_TGRUPO: number
-      FK_TASIGNATURA: number
-      FK_TPERIODO_EVALUACION: number
-      MATRICULAS: number[] | null
-    }
-    // Guardar la planilla aprueba sus correcciones pendientes (Regla 55).
-    resolverCorreccionesNota(
-      (c) =>
-        c.fk_tgrupo === body.FK_TGRUPO &&
-        c.fk_tasignatura === body.FK_TASIGNATURA &&
-        c.fk_tperiodo_evaluacion === body.FK_TPERIODO_EVALUACION,
-    )
-    limpiarDesactualizado(body.FK_TGRUPO, body.FK_TPERIODO_EVALUACION, body.FK_TASIGNATURA)
-    const objetivo = estudiantesDe(body.FK_TGRUPO).filter(
-      (e) => !body.MATRICULAS?.length || body.MATRICULAS.includes(e.matriculaId),
-    )
-    registrarHistorial({
-      grupoId: body.FK_TGRUPO,
-      asignaturaId: body.FK_TASIGNATURA,
-      origen: "PLANILLA",
-      periodoId: body.FK_TPERIODO_EVALUACION,
-      usuario: "USUARIO DE PRUEBA",
-      fecha: new Date().toISOString().slice(0, 10),
-      momento: new Date().toISOString().slice(0, 19),
-      estudiantes: objetivo.length,
-    })
-    const rows = objetivo.map((e) => ({
-      fk_tmatricula: e.matriculaId,
-      estudiante: e.nombre,
-      resultado: "guardada",
-      anterior: null,
-      nota_anterior: null,
-      promedio: notaDe(e.matriculaId, body.FK_TASIGNATURA),
-      promedio_periodo: null,
-      aprobadas: null,
-      reprobadas: null,
-    }))
-    return HttpResponse.json({ rows })
-  }),
-
   // --- Historial y alertas -------------------------------------------------
   http.post(URL("historial"), async ({ request }) => {
     await delay(180)
@@ -637,60 +615,6 @@ export const informesHandlers = [
     return HttpResponse.json({ rows })
   }),
 
-  // Planillas que el docente todavía no cerró. Ambas alertas son de 5°01: se
-  // devuelven SOLO si ese grupo está entre los consultados, igual que el real
-  // —que filtra por GRUPOS— y para que el informe de preescolar no muestre una
-  // alerta que no le corresponde.
-  http.post(URL("planillas-pendientes"), async ({ request }) => {
-    await delay(150)
-    const body = (await request.json()) as { GRUPOS: number[] | null }
-    if (!body.GRUPOS?.includes(502)) return HttpResponse.json({ rows: [] })
-    const periodo = PERIODOS_INFORME[2]
-    const rows = [
-      {
-        fk_tgrupo: 502,
-        grupo_nombre: "5°01",
-        fk_tasignatura: 4403,
-        asignatura_nombre: "Ciencias naturales",
-        fk_tperiodo_evaluacion: periodo.id,
-        periodo_nombre: periodo.nombre,
-        periodo_abreviacion: periodo.abreviacion,
-        fk_tfuncionario: 702,
-        docente: "JORGE ELIÉCER RAMOS",
-        docentes_asignados: 1,
-        actividades: 0,
-        estudiantes_afectados: null,
-      },
-    ]
-    return HttpResponse.json({ rows })
-  }),
-
-  // Notas que cambiaron después de consolidar. Solo aplica a 5°01, que es el
-  // grupo con un período ya consolidado: sin consolidar no hay nada que
-  // aprobar.
-  http.post(URL("cambios-pendientes"), async ({ request }) => {
-    await delay(150)
-    const body = (await request.json()) as { GRUPOS: number[] | null }
-    if (!body.GRUPOS?.includes(502)) return HttpResponse.json({ rows: [] })
-    const periodo = PERIODOS_INFORME[0]
-    const rows = [
-      {
-        fk_tgrupo: 502,
-        grupo_nombre: "5°01",
-        fk_tasignatura: 4402,
-        asignatura_nombre: "Lengua castellana",
-        fk_tperiodo_evaluacion: periodo.id,
-        periodo_nombre: periodo.nombre,
-        periodo_abreviacion: periodo.abreviacion,
-        fk_tfuncionario: 702,
-        docente: "JORGE ELIÉCER RAMOS",
-        docentes_asignados: 1,
-        actividades: null,
-        estudiantes_afectados: 6,
-      },
-    ]
-    return HttpResponse.json({ rows })
-  }),
   /** `POST /informes/evidencias`. Con FK_TPERIODO_EVALUACION nulo, las de todo
    *  el año — que es lo que pide la fila Final. */
   http.post(URL("evidencias"), async ({ request }) => {
@@ -807,4 +731,6 @@ export const informesHandlers = [
       desdeCache: false,
     })
   }),
+
+  ...informesDefinitivasHandlers,
 ]

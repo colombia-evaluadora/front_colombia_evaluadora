@@ -25,41 +25,41 @@ function WithEvents() {
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   )
   const events = new Map<number, DayEvent[]>([
-    [3, [{ id: 1, code: "601", label: "Cognitiva", status: "completed" }]],
+    [3, [{ id: 1, code: "601", label: "Cognitiva", status: "completada" }]],
     [
       10,
       [
-        { id: 2, code: "602", label: "Comunicativa", status: "in-progress" },
-        { id: 3, code: "603", label: "Artística", status: "pending" },
+        { id: 2, code: "602", label: "Comunicativa", status: "en-curso" },
+        { id: 3, code: "603", label: "Artística", status: "programada" },
       ],
     ],
-    [15, [{ id: 4, code: "604", label: "Natural", status: "cancelled" }]],
+    [15, [{ id: 4, code: "604", label: "Natural", status: "retrasada" }]],
     // Día con código repetido (604 dos veces) y una cuarta actividad que
     // cae en el "+1 más".
     [
       16,
       [
-        { id: 5, code: "603", label: "Artística", status: "pending" },
-        { id: 6, code: "604", label: "Natural", status: "pending" },
-        { id: 7, code: "604", label: "Cognitiva", status: "pending" },
-        { id: 8, code: "602", label: "Comunicativa", status: "in-progress" },
+        { id: 5, code: "603", label: "Artística", status: "programada" },
+        { id: 6, code: "604", label: "Natural", status: "programada" },
+        { id: 7, code: "604", label: "Cognitiva", status: "programada" },
+        { id: 8, code: "602", label: "Comunicativa", status: "en-curso" },
       ],
     ],
     [
       18,
       [
-        { id: 9, code: "601", label: "Cognitiva", status: "completed" },
-        { id: 10, code: "602", label: "Comunicativa", status: "in-progress" },
-        { id: 11, code: "603", label: "Artística", status: "pending" },
+        { id: 9, code: "601", label: "Cognitiva", status: "completada" },
+        { id: 10, code: "602", label: "Comunicativa", status: "en-curso" },
+        { id: 11, code: "603", label: "Artística", status: "programada" },
       ],
     ],
-    [22, [{ id: 12, code: "605", label: "Corporal", status: "pending" }]],
+    [22, [{ id: 12, code: "605", label: "Corporal", status: "programada" }]],
     [
       28,
       [
-        { id: 13, code: "601", label: "Cognitiva", status: "completed" },
-        { id: 14, code: "607", label: "Natural", status: "cancelled" },
-        { id: 15, code: "608", label: "Artística", status: "in-progress" },
+        { id: 13, code: "601", label: "Cognitiva", status: "completada" },
+        { id: 14, code: "607", label: "Natural", status: "retrasada" },
+        { id: 15, code: "608", label: "Artística", status: "en-curso" },
       ],
     ],
   ])

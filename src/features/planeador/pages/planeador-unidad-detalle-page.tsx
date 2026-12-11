@@ -21,7 +21,7 @@ import { formatPersonShort } from "@/features/academic-management/commons/utils/
 import { UnidadActividadesTab } from "@/features/planeador/components/unidades/unidad-actividades-tab"
 import { UnidadRubricasTab } from "@/features/planeador/components/unidades/unidad-rubricas-tab"
 import { UnidadReporteView } from "@/features/planeador/components/unidades/unidad-reporte-view"
-import { UNIDAD_TAB_FALLBACK } from "@/features/planeador/components/planeador-tabs"
+import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
 import { esAjena } from "@/features/planeador/lib/docente-dueno"
 import { metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
 import { deArticuloRotulo, pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
@@ -61,7 +61,7 @@ function PlaneadorUnidadDetalleContent() {
   const [imprimiendo, setImprimiendo] = useState(false)
   const { data: unidad, isPending, isError, error } = useUnidadDetalleQuery(unidadId ? Number(unidadId) : undefined)
   const { data: referente } = useUnidadReferenteQuery(unidad?.id)
-  const rotulo = useRotuloUnidad(unidad, instrumento) || UNIDAD_TAB_FALLBACK
+  const rotulo = useRotuloUnidad(unidad, instrumento) || ROTULO_UNIDAD_FALLBACK
   const esFormativo = referente?.esFormativo ?? false
   const rotuloActividad = unidad?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK
   const actividadesPlural = pluralizarRotulo(rotuloActividad.toLowerCase())

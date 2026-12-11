@@ -1,6 +1,7 @@
 import type { ComponentType } from "react"
 
 import {
+  CalendarBlankIcon,
   CheckCircleFillIcon,
   ClipboardTextIcon,
   ClockCountdownIcon,
@@ -10,7 +11,7 @@ import {
 import type { ActividadStatus } from "@/features/planeador/api/types/actividad"
 
 /**
- * Cuatro estados canónicos. Cada uno mapea a un Badge con su variante/color
+ * Cinco estados de la Regla 93. Cada uno mapea a un Badge con su variante/color
  * del sistema de tokens y a un ícono. Las pantallas solo eligen la entrada
  * — la regla de qué color/icon usar vive acá, no en el componente.
  */
@@ -18,14 +19,15 @@ export const STATUS_BADGE: Record<
   ActividadStatus,
   {
     variant: "soft" | "outline"
-    color: "warning" | "info" | "success" | "destructive"
+    color: "neutral" | "warning" | "info" | "success" | "destructive"
     label: string
   }
 > = {
-  pending: { variant: "soft", color: "warning", label: "Pendiente" },
-  "in-progress": { variant: "soft", color: "info", label: "En curso" },
-  completed: { variant: "soft", color: "success", label: "Completada" },
-  cancelled: { variant: "soft", color: "destructive", label: "Cancelada" },
+  programada: { variant: "soft", color: "neutral", label: "Programada" },
+  "en-curso": { variant: "soft", color: "info", label: "En curso" },
+  "por-calificar": { variant: "soft", color: "warning", label: "Por calificar" },
+  retrasada: { variant: "soft", color: "destructive", label: "Retrasada" },
+  completada: { variant: "soft", color: "success", label: "Completada" },
 }
 
 /**
@@ -36,10 +38,11 @@ export const STATUS_ICON: Record<
   ActividadStatus,
   ComponentType<{ className?: string }>
 > = {
-  pending: ClipboardTextIcon,
-  "in-progress": ClockCountdownIcon,
-  completed: CheckCircleFillIcon,
-  cancelled: XCircleIcon,
+  programada: CalendarBlankIcon,
+  "en-curso": ClockCountdownIcon,
+  "por-calificar": ClipboardTextIcon,
+  retrasada: XCircleIcon,
+  completada: CheckCircleFillIcon,
 }
 
 /**
@@ -48,10 +51,11 @@ export const STATUS_ICON: Record<
  * system. El ícono blanco se pinta encima.
  */
 export const STATUS_RING: Record<ActividadStatus, string> = {
-  pending: "bg-yellow",
-  "in-progress": "bg-blue",
-  completed: "bg-green",
-  cancelled: "bg-red",
+  programada: "bg-muted-foreground",
+  "en-curso": "bg-blue",
+  "por-calificar": "bg-yellow",
+  retrasada: "bg-red",
+  completada: "bg-green",
 }
 /**
  * Color de acento del status para texto y bordes (el círculo del ícono y el
@@ -59,10 +63,20 @@ export const STATUS_RING: Record<ActividadStatus, string> = {
  * relleno sólido: acá el color va en el trazo, no en el fondo.
  */
 export const STATUS_ACCENT: Record<ActividadStatus, string> = {
-  pending: "border-yellow text-yellow",
-  "in-progress": "border-blue text-blue",
-  completed: "border-green text-green",
-  cancelled: "border-red text-red",
+  programada: "border-muted-foreground text-muted-foreground",
+  "en-curso": "border-blue text-blue",
+  "por-calificar": "border-yellow text-yellow",
+  retrasada: "border-red text-red",
+  completada: "border-green text-green",
+}
+
+/** Borde izquierdo y fondo suave de la barra de actividad del calendario, con el tono del estado. */
+export const STATUS_BAR: Record<ActividadStatus, string> = {
+  programada: "border-l-muted-foreground bg-muted-22",
+  "en-curso": "border-l-blue bg-blue-22",
+  "por-calificar": "border-l-yellow bg-yellow-22",
+  retrasada: "border-l-red bg-red-22",
+  completada: "border-l-green bg-green-22",
 }
 
 /**
@@ -79,10 +93,10 @@ export const ESTADO_OPTIONS = (
  * mapeo incompleto/aproximado (ver el comentario de `status` en
  * `use-unidades-query.ts`) — un valor que no sea una de las 4 claves
  * canónicas rompía toda la card (`STATUS_ICON[status]` devolvía `undefined`
- * y React tiraba "Element type is invalid"). Estos 3 accesores degradan al
- * ícono/color de "pending" en vez de eso.
+ * y React tiraba "Element type is invalid"). Estos accesores degradan al
+ * ícono/color de "programada" en vez de eso.
  */
-const STATUS_FALLBACK: ActividadStatus = "pending"
+const STATUS_FALLBACK: ActividadStatus = "programada"
 
 export function statusIconFor(status: ActividadStatus): ComponentType<{ className?: string }> {
   return STATUS_ICON[status] ?? STATUS_ICON[STATUS_FALLBACK]

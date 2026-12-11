@@ -44,7 +44,7 @@ interface RawCriterio {
 
 interface RawCotejoItem {
   pk?: number
-  descripcion: string
+  descripcion?: string | null
   ponderacion?: number | null
 }
 
@@ -182,7 +182,7 @@ function listaCotejoDesdeRaw(items: RawCotejoItem[], syntheticId: SyntheticId): 
     id: 0,
     items: items.map((item) => ({
       id: syntheticId(item.pk),
-      descripcion: item.descripcion,
+      descripcion: item.descripcion ?? "",
       ponderacion: item.ponderacion ?? undefined,
     })),
   }
@@ -270,6 +270,7 @@ export function toInstrumentoActividadParaForm(row: RawInstrumentoActividadRow |
   if (row.instrumento === "ESCALA_VALORACION") {
     return row.definicion ? { ...base, escalaValoracion: escalaDesdeRaw(row.definicion, syntheticId) } : base
   }
+  if ((row.instrumento as string) !== "OTRO") return base
   // "OTRO" delega en uno de los tres métodos (ver `InstrumentoPersonalizadoSection`):
   // la definición interna se carga en la MISMA sección (`rubrica`/
   // `listaCotejo`/`escalaValoracion`) que si fuera el instrumento directo.

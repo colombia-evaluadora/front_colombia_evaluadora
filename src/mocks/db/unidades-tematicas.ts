@@ -21,7 +21,7 @@ export const unidadesTematicasDb: UnidadTematica[] = [
     nombre: "Análisis de un texto argumentativo",
     area: "Comunicativa",
     enfoquePedagogico: "Evaluativo",
-    status: "in-progress",
+    status: "en-curso",
     fechaInicio: "2025-02-10",
     fechaFin: "2025-02-28",
     descripcion:
@@ -122,7 +122,7 @@ export const unidadesTematicasDb: UnidadTematica[] = [
     nombre: "Resolución de problemas con números enteros",
     area: "Cognitiva",
     enfoquePedagogico: "Evaluativo",
-    status: "in-progress",
+    status: "en-curso",
     fechaInicio: "2025-02-10",
     fechaFin: "2025-02-28",
     descripcion:
@@ -200,7 +200,7 @@ export const unidadesTematicasDb: UnidadTematica[] = [
     // a `esEvaluativa: false` para que el seed sea consistente con
     // la regla desde el arranque).
     enfoquePedagogico: "Formativo",
-    status: "completed",
+    status: "completada",
     fechaInicio: "2025-02-10",
     fechaFin: "2025-02-28",
     descripcion:
@@ -256,7 +256,7 @@ export const unidadesTematicasDb: UnidadTematica[] = [
     // actividad" (cambiar la unidad de cualquier actividad a esta y
     // ver cómo "¿Es evaluación sumativa?" se bloquea en "No").
     enfoquePedagogico: "Formativo",
-    status: "cancelled",
+    status: "retrasada",
     fechaInicio: "2025-02-10",
     fechaFin: "2025-02-28",
     descripcion:

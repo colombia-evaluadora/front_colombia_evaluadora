@@ -18,8 +18,6 @@ interface EvaluationCriteriaRow {
   grading_format_name: string | null
   grading_scale: number | null
   grading_scale_name: string | null
-  period_calculation_elements: number | null
-  period_calculation_elements_name: string | null
   subject_grade_criteria: number | null
   subject_grade_criteria_name: string | null
   final_grade_criteria: number | null
@@ -59,7 +57,6 @@ function toEvaluationCriteria(row: EvaluationCriteriaRow): EvaluationCriteria {
     gradingFormatName: row.grading_format_name ?? undefined,
     gradingScale:
       row.grading_scale != null ? String(row.grading_scale) : undefined,
-    periodCalculationElements: pickId(row.period_calculation_elements),
     subjectGradeCriteria: pickId(row.subject_grade_criteria),
     finalGradeCriteria: pickId(row.final_grade_criteria),
     finalGradeCriteriaValue: row.final_grade_criteria_value ?? undefined,

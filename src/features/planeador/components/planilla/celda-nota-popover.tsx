@@ -25,13 +25,13 @@ import {
   type CalificarCeldaInput,
 } from "@/features/planeador/api/mutations/use-calificar-celda"
 import { usePrevisualizarNotaMutation } from "@/features/planeador/api/mutations/use-previsualizar-nota"
+import { InstrumentoGradingFields } from "@/features/planeador/components/planilla/instrumento-grading-fields"
 import {
-  InstrumentoGradingFields,
   instrumentoCompletitud,
   resolverInstrumentoEfectivo,
   criteriosDeEscala,
   escalaEsCualitativa,
-} from "@/features/planeador/components/planilla/instrumento-grading-fields"
+} from "@/features/planeador/components/planilla/instrumento-grading"
 import type { NotaCriterio } from "@/features/planeador/api/types/calificacion"
 import type { InstrumentoActividad } from "@/features/planeador/api/types/planilla"
 

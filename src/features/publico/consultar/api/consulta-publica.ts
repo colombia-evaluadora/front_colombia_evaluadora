@@ -55,14 +55,17 @@ const ESTADOS_PUBLICOS: EstadoInscripcionPublica[] = [
   "UBICADO",
   "ADMITIDA",
   "SIN_CUPO",
+  "EN_REDISTRIBUCION",
   "ANULADA",
 ]
 
-/** Opción tal como la devuelve `fn_inscripcion_detalle_restringido_interno -> 'opciones'`. */
+/** Opción tal como la devuelve `fn_inscripcion_consulta_publica_interno -> 'opciones'` (sso V424.3). */
 interface OpcionPublicaRow {
   id?: number | null
   preferencia?: number | null
   numero?: number | null
+  periodoId?: number | null
+  gradoId?: number | null
   grado?: string | null
   establecimientoId?: number | null
   establecimiento: string
@@ -87,9 +90,14 @@ export interface ConsultaPublicaDatos {
   opciones?: OpcionPublicaRow[] | null
   autorizaciones?: unknown
   motivosAnulacion?: { id: number; nombre: string }[]
-  // Solo la vista previa (MSW) los manda: plazos y fecha del sorteo.
-  plazo?: string
-  sorteo?: { establecimiento: string; fecha: string }
+  /** Estado de la redistribución (3.5): tras rechazar la ubicación propuesta, EN_REDISTRIBUCION. */
+  estadoRedistribucion?: string | null
+  /** Por elegir: hasta cuándo (ISO; 24 h, Regla 38). */
+  plazoEleccion?: string | null
+  /** Primer sorteo pendiente de sus opciones (`fecha` en yyyy-MM-dd). */
+  sorteo?: { establecimiento: string; fecha: string } | null
+  puedeEditar?: boolean | null
+  puedeAmpliar?: boolean | null
 }
 
 const sorteoDe = (o: OpcionPublicaRow) => {
@@ -100,6 +108,9 @@ const sorteoDe = (o: OpcionPublicaRow) => {
 export function toOpcionConsulta(o: OpcionPublicaRow): OpcionConsulta {
   return {
     id: o.id ?? undefined,
+    periodoId: o.periodoId ?? undefined,
+    gradoId: o.gradoId ?? undefined,
+    establecimientoId: o.establecimientoId ?? undefined,
     numero: o.redistribucion ? null : (o.preferencia ?? o.numero ?? null),
     establecimiento: o.establecimiento,
     sede: o.sede,
@@ -113,25 +124,46 @@ export function toOpcionConsulta(o: OpcionPublicaRow): OpcionConsulta {
 }
 
 /** Respuesta encontrada → modelo de la pantalla. */
+/** El estado que ve la familia: en redistribución pesa más que el deducido (No admitida tras rechazar, 3.5). */
+function estadoPublico(d: ConsultaPublicaDatos): EstadoInscripcionPublica {
+  if (d.estado !== "ANULADA" && d.estadoRedistribucion === "EN_REDISTRIBUCION") return "EN_REDISTRIBUCION"
+  // No admitida (sin cupo en ninguna opción) se muestra como Sin cupo.
+  const estado = d.estado === "NO_ADMITIDA" ? "SIN_CUPO" : d.estado
+  return ESTADOS_PUBLICOS.includes(estado as EstadoInscripcionPublica) ? (estado as EstadoInscripcionPublica) : "INSCRITA"
+}
+
+const dos = (n: number) => String(n).padStart(2, "0")
+
+/** "09/12/2027 08:00" (hora local), como los plazos del prototipo. */
+export function formatearFechaHora(iso: string) {
+  const f = new Date(iso)
+  return Number.isNaN(f.getTime())
+    ? iso
+    : `${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()} ${dos(f.getHours())}:${dos(f.getMinutes())}`
+}
+
+/** "06/12/2027" desde yyyy-MM-dd, sin pasar por zona horaria. */
+export function formatearFecha(fecha: string) {
+  const [a, m, d] = fecha.slice(0, 10).split("-")
+  return a && m && d ? `${d}/${m}/${a}` : fecha
+}
+
 export function toInscripcionConsulta(d: ConsultaPublicaDatos, documento: string): InscripcionConsulta {
   const opciones = d.opciones ?? []
-  // No admitida (sin cupo en ninguna opción) se muestra como Sin cupo.
-  if (d.estado === "NO_ADMITIDA") d = { ...d, estado: "SIN_CUPO" }
-  const estado = ESTADOS_PUBLICOS.includes(d.estado as EstadoInscripcionPublica)
-    ? (d.estado as EstadoInscripcionPublica)
-    : "INSCRITA"
   return {
     numero: d.numeroInscripcion ?? "",
     documento,
     aspirante: d.aspirante ?? "",
     grado: opciones.find((o) => o.grado)?.grado ?? "",
     grupoAdmision: d.grupoAdmision ?? "",
-    estado,
-    plazo: d.plazo,
-    sorteo: d.sorteo,
+    estado: estadoPublico(d),
+    plazo: d.plazoEleccion ? formatearFechaHora(d.plazoEleccion) : undefined,
+    sorteo: d.sorteo ? { establecimiento: d.sorteo.establecimiento, fecha: formatearFecha(d.sorteo.fecha) } : undefined,
     opciones: opciones.map(toOpcionConsulta),
     autorizaciones: toAutorizaciones(d.autorizaciones),
     motivosAnulacion: d.motivosAnulacion ?? [],
+    puedeEditar: d.puedeEditar === true,
+    puedeAmpliar: d.puedeAmpliar === true,
   }
 }
 
@@ -242,14 +274,32 @@ export function conUbicacion(i: InscripcionConsulta, u: UbicacionPublica | null)
   return {
     ...i,
     estado: pendiente ? "UBICACION_PROPUESTA" : "UBICADO",
-    plazo: pendiente && u.confirmarHasta ? formatearPlazo(u.confirmarHasta) : i.plazo,
+    plazo: pendiente && u.confirmarHasta ? formatearFechaHora(u.confirmarHasta) : i.plazo,
+    // U.3.UBI.3: solo la ubicación directa pide el acuse, y una sola vez (no la propuesta ya confirmada).
+    ubicacionPorAcusar: !u.requiereConfirmacion && !u.confirmada,
     opciones: i.opciones.map((o) => (o.id === u.opcionId ? { ...o, numero: null, reservada: !pendiente } : o)),
   }
 }
 
-function formatearPlazo(iso: string) {
-  const fecha = new Date(iso)
-  return Number.isNaN(fecha.getTime())
-    ? iso
-    : fecha.toLocaleString("es-CO", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })
+// Ampliar y Editar (U.3.EST.1a) y el acuse de la ubicación directa (U.3.UBI.3), con el mismo código (sso V425/V432).
+export const UUID_AMPLIAR = "eval-col-inscripcion-publica-ampliar-v1"
+export const UUID_EDITAR = "eval-col-inscripcion-publica-editar-v1"
+export const UUID_UBICACION_ACUSAR = "eval-col-ubicacion-publica-acusar-v1"
+
+/** Agrega una opción {período, grado} de la cascada pública. */
+export const ampliarInscripcionPublica = (c: CredencialesConsulta, periodoId: number, gradoId: number) =>
+  accionConsulta(UUID_AMPLIAR, c, { "BODY.PERIODO": periodoId, "BODY.GRADO": gradoId })
+
+/** Quita y reordena: las opciones que quedan, en el nuevo orden de preferencia. */
+export const editarOpcionesPublica = (c: CredencialesConsulta, opciones: { periodo: number; grado: number }[]) =>
+  accionConsulta(UUID_EDITAR, c, { "BODY.OPCIONES": JSON.stringify(opciones) })
+
+/** Confirma que la familia recibió la ubicación directa; informativo, no cambia el cupo. */
+export async function acusarUbicacion(c: CredencialesConsulta): Promise<UbicacionPublica | null> {
+  const d = await publicService<{ encontrada: boolean; mensaje?: string; ubicacion?: UbicacionPublica | null }>(
+    UUID_UBICACION_ACUSAR,
+    credencialesParams(c),
+  )
+  if (!d?.encontrada) throw new Error(d?.mensaje || MENSAJE_CODIGO_VENCIDO)
+  return d.ubicacion ?? null
 }

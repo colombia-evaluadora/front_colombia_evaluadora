@@ -4,11 +4,17 @@ import { evalCol } from "@/lib/eval-col-client"
 import { env } from "@/config/env"
 
 import type {
+  AdaptacionArchivo,
+  AdaptacionEstudiante,
   CalificacionEstudiante,
+  HomologadaDetalle,
+  EstadoAprobacion,
   EstadoAsistencia,
   EstadoResultado,
+  NotaCriterio,
 } from "@/features/planeador/api/types/calificacion"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
+import { esInstrumentoCuestionario } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
 import { estudiantesMeta } from "@/lib/offline/query-meta"
 
 function calificacionesUrl(id: number, fecha?: string): string {
@@ -27,7 +33,7 @@ function calificacionesUrl(id: number, fecha?: string): string {
  * primer día; o la marcada en el Planeador). `tipo_asistencia_valor` viene
  * `null` si el estudiante todavía no tiene asistencia.
  */
-interface CalificacionRow {
+export interface CalificacionRow {
   pk_tactividad_estudiante: number
   pk_tmatricula: number
   nombre_estudiante: string
@@ -64,6 +70,77 @@ interface CalificacionRow {
   nota_propuesta_homologada?: number | null
   /** Body de calificar de esa corrección (null si vino de un bloque). */
   calificacion_propuesta?: unknown
+  /** Captura por criterio (`detalle`), la misma que devuelve `GET .../nota`. */
+  resultado_instrumento?: { detalle?: unknown } | null
+  cursando?: boolean | null
+  estado_matricula?: string | null
+  registrado?: boolean | null
+  tiene_adaptacion?: boolean | null
+  adaptacion_instrumento?: unknown
+  homologada?: boolean | null
+  pendiente_nivelacion?: boolean | null
+  nota_original?: number | null
+  tope_recuperacion?: boolean | null
+  estado_aprobacion?: string | null
+  motivo_rechazo?: string | null
+  es_origen_refuerzo?: boolean | null
+  puede_eliminar?: boolean | null
+  homologada_detalle?: HomologadaDetalle | null
+  periodo_nombre?: string | null
+  adaptacion_detalle?: AdaptacionRow[] | null
+}
+
+interface AdaptacionRow {
+  pkAdaptacion: number
+  tipo?: string | null
+  descripcion?: string | null
+  usaVersionModificada?: boolean | "S" | "N" | null
+  url?: string | null
+  nombrePlantilla?: string | null
+  ajustesPiar?: { pkAjuste: number; ajuste: string }[] | null
+  archivos?: AdaptacionArchivo[] | null
+}
+
+function toAdaptaciones(detalle: AdaptacionRow[] | null | undefined): AdaptacionEstudiante[] {
+  if (!Array.isArray(detalle)) return []
+  return detalle.map((a) => ({
+    pkAdaptacion: a.pkAdaptacion,
+    tipo: a.tipo ?? null,
+    descripcion: a.descripcion ?? null,
+    usaVersionModificada: a.usaVersionModificada === true || a.usaVersionModificada === "S",
+    url: a.url ?? null,
+    nombrePlantilla: a.nombrePlantilla ?? null,
+    ajustesPiar: a.ajustesPiar ?? [],
+    archivos: a.archivos ?? [],
+  }))
+}
+
+const ESTADOS_APROBACION: readonly EstadoAprobacion[] = ["SIN_ENVIAR", "PENDIENTE", "APROBADO", "RECHAZADO"]
+
+export function toEstadoAprobacion(valor: string | null | undefined): EstadoAprobacion | null {
+  return ESTADOS_APROBACION.find((e) => e === valor) ?? null
+}
+
+interface DetalleResultado {
+  pkCriterio?: number
+  pkNivel?: number | null
+  pkItem?: number
+  cumplido?: boolean
+  criterioIndex?: number | null
+  valor?: number | null
+  ponderacion?: number | null
+}
+
+/** Rúbrica (`pkCriterio`), cotejo (`pkItem`, solo cumplidos) y escala (`criterioIndex`, nulo con un solo criterio). */
+export function notasDeResultado(detalle: unknown): NotaCriterio[] {
+  if (!Array.isArray(detalle)) return []
+  return (detalle as DetalleResultado[]).flatMap((d): NotaCriterio[] => {
+    if (d.pkCriterio != null) {
+      return [{ criterioId: d.pkCriterio, nivelId: d.pkNivel ?? undefined, valor: d.valor ?? d.ponderacion ?? undefined }]
+    }
+    if (d.pkItem != null) return d.cumplido ? [{ criterioId: d.pkItem, valor: 100 }] : []
+    return [{ criterioId: d.criterioIndex ?? 0, nivelId: d.pkNivel ?? undefined, valor: d.valor ?? undefined }]
+  })
 }
 
 function toEstadoAsistencia(valor: string | null): EstadoAsistencia {
@@ -81,7 +158,7 @@ function toEstadoAsistencia(valor: string | null): EstadoAsistencia {
   }
 }
 
-function toCalificacionEstudiante(row: CalificacionRow): CalificacionEstudiante {
+export function toCalificacionEstudiante(row: CalificacionRow): CalificacionEstudiante {
   return {
     id: row.pk_tactividad_estudiante,
     matriculaId: row.pk_tmatricula,
@@ -100,7 +177,7 @@ function toCalificacionEstudiante(row: CalificacionRow): CalificacionEstudiante 
     // el desglose por criterio que pide `NotaCriterio[]`. Se deja vacío en
     // vez de inventar un criterio sintético; la vista muestra `calificacion`
     // directo en vez de recalcularlo de `notas` (ver el campo de abajo).
-    notas: [],
+    notas: notasDeResultado(row.resultado_instrumento?.detalle),
     calificacion: row.calificacion,
     notaHomologada: row.nota_homologada,
     observacion: row.nota_observacion,
@@ -113,6 +190,23 @@ function toCalificacionEstudiante(row: CalificacionRow): CalificacionEstudiante 
     solicitudPendiente: row.solicitud_pendiente === true,
     notaPropuestaHomologada: row.nota_propuesta_homologada ?? null,
     calificacionPropuesta: row.calificacion_propuesta ?? null,
+    cursando: row.cursando !== false,
+    estadoMatricula: row.estado_matricula ?? null,
+    registrado: row.registrado === true,
+    tieneAdaptacion: row.tiene_adaptacion === true,
+    notaPorCuestionario: esInstrumentoCuestionario(row.instrumento),
+    adaptacionInstrumento: row.adaptacion_instrumento ?? null,
+    adaptaciones: toAdaptaciones(row.adaptacion_detalle),
+    homologada: row.homologada === true,
+    homologadaDetalle: row.homologada_detalle ?? null,
+    pendienteNivelacion: row.pendiente_nivelacion === true,
+    periodoNombre: row.periodo_nombre ?? null,
+    notaOriginal: row.nota_original ?? null,
+    topeRecuperacion: row.tope_recuperacion === true,
+    estadoAprobacion: toEstadoAprobacion(row.estado_aprobacion),
+    motivoRechazo: row.motivo_rechazo ?? null,
+    esOrigenRefuerzo: row.es_origen_refuerzo === true,
+    puedeEliminar: row.puede_eliminar === true,
   }
 }
 

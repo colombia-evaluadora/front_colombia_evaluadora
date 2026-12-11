@@ -30,43 +30,46 @@ export function useMomentoRegistroCatalog() {
   return useQuery({ ...selectCategoryQueryOptions("MOMENTO_REGISTRO"), select: toMomentosRegistro })
 }
 
-// ---- TIPO_ADAPTACION (match por substring de `nombre`) ----
+// ---- TIPO_ADAPTACION ----
 
-const TIPO_ADAPTACION_VALORES = [
-  "Discapacidad visual",
-  "Discapacidad auditiva",
-  "Dificultades cognitivas",
-  "Estilo de aprendizaje",
-  "Modalidad",
-  "Nivel de desempeño",
-  "Otro",
-] as const
-
-function toTipoAdaptacion(nombre: string): Adaptacion["tipo"] | undefined {
-  const lower = nombre.toLowerCase()
-  return TIPO_ADAPTACION_VALORES.find((valor) => lower.includes(valor.toLowerCase()))
-}
+/** `VALOR` de la lista que exige la especificación. */
+export const TIPO_ADAPTACION_OTRO = "OTRO"
 
 export interface TipoAdaptacionOption {
   id: number
+  /** `VALOR` de la lista `TIPO_ADAPTACION`: lo que guarda el form. */
   tipo: string
+  /** `NOMBRE` tal como lo sirve el back. */
+  nombre: string
 }
 
 export function toTipoAdaptacionOptions(rows: SelectCategoryRow[]): TipoAdaptacionOption[] {
-  return rows
-    .map((row) => {
-      const tipo = toTipoAdaptacion(row.nombre)
-      return tipo ? { id: row.pk_lista_valor, tipo } : undefined
-    })
-    .filter((option): option is TipoAdaptacionOption => option != null)
+  return rows.map((row) => ({ id: row.pk_lista_valor, tipo: row.valor, nombre: row.nombre }))
 }
 
 export async function resolveTipoAdaptacionId(tipo: string): Promise<number | undefined> {
-  return resolveCatalogId(undefined, "TIPO_ADAPTACION", tipo, { normalize: (row) => toTipoAdaptacion(row.nombre) })
+  return resolveCatalogId(undefined, "TIPO_ADAPTACION", tipo, { match: "valor" })
 }
 
 export function useTipoAdaptacionCatalogQuery() {
   return useQuery({ ...selectCategoryQueryOptions("TIPO_ADAPTACION"), select: toTipoAdaptacionOptions })
+}
+
+// ---- APLICACION_ADAPTACION (seguimiento de adaptaciones; el back espera el pk) ----
+
+export interface AplicacionAdaptacionOption {
+  id: number
+  /** `VALOR`: coincide con `aplicacion_codigo` del seguimiento. */
+  codigo: string
+  nombre: string
+}
+
+export function toAplicacionAdaptacionOptions(rows: SelectCategoryRow[]): AplicacionAdaptacionOption[] {
+  return rows.map((row) => ({ id: row.pk_lista_valor, codigo: row.valor, nombre: row.nombre }))
+}
+
+export function useAplicacionAdaptacionCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("APLICACION_ADAPTACION"), select: toAplicacionAdaptacionOptions })
 }
 
 // ---- APLICA_A ----
@@ -180,6 +183,38 @@ function toTipoEvidenciaOtro(nombre: string): (typeof TIPO_EVIDENCIA_OTRO_VALORE
 
 export async function resolveTipoEvidenciaOtroId(tipo: string): Promise<number | undefined> {
   return resolveCatalogId(undefined, "TIPO_EVIDENCIA_OTRO", tipo, { normalize: (row) => toTipoEvidenciaOtro(row.nombre) })
+}
+
+// ---- Cuestionario en línea: el form guarda `VALOR`; el back resuelve el pk ----
+
+export interface CuestionarioCatalogOption {
+  id: number
+  /** `VALOR` de la lista: lo que se compara y se manda al guardar. */
+  valor: string
+  nombre: string
+}
+
+export function toCuestionarioCatalogOptions(rows: SelectCategoryRow[]): CuestionarioCatalogOption[] {
+  return rows.map((row) => ({ id: row.pk_lista_valor, valor: row.valor, nombre: row.nombre }))
+}
+
+export function useTipoPreguntaCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("TIPO_PREGUNTA"), select: toCuestionarioCatalogOptions })
+}
+
+export function useOrdenCuestionarioCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("ORDEN_CUESTIONARIO"), select: toCuestionarioCatalogOptions })
+}
+
+export function useRetroalimentacionCuestionarioCatalogQuery() {
+  return useQuery({
+    ...selectCategoryQueryOptions("RETROALIMENTACION_CUESTIONARIO"),
+    select: toCuestionarioCatalogOptions,
+  })
+}
+
+export function useAdaptacionCuestionarioCatalogQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("ADAPTACION_CUESTIONARIO"), select: toCuestionarioCatalogOptions })
 }
 
 // ---- DOMINIO_MATERIAL_* (lista blanca que también valida el back al guardar) ----

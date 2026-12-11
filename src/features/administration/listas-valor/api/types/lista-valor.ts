@@ -4,6 +4,8 @@ export interface Categoria {
   /** Nombre visible, único entre listas. Sin él el back lo deriva del código. */
   nombre: string
   descripcion: string | null
+  /** Fuente de los códigos oficiales (DIVIPOLA, SIMAT…). Con ella, cada valor pide su código oficial. */
+  fuenteCodigoOficial: string | null
   /** Código de la lista de la que cuelgan sus valores (autorreferencia), o null. */
   categoriaPadre: string | null
   esOrdinal: boolean
@@ -12,11 +14,9 @@ export interface Categoria {
   esSistema: boolean
   /** pk del valor predeterminado, o null. */
   predeterminado: number | null
-  // --- Pendientes de backend (S.1.VAL.LST.1, S.1.LIS.LST.1/3): hoy solo los trae el mock.
-  // Sin ellos la vista no muestra «Usada en», no bloquea el menú de la lista y no agrega
-  // la columna de la marca; el back sigue validando inactivar/eliminar con su 409.
-  /** Módulos y secciones que consumen la lista, para el «Usada en: …». */
+  /** Dónde se usa la lista (Anexo A), para el «Usada en: …». Vacío si no está en el anexo. */
   usadaEn?: string[]
+  // Pendientes de backend: hoy solo los trae el mock; el back valida inactivar/eliminar con su 409.
   /** Campos del sistema que la usan: con alguno, la lista no se inactiva ni se elimina. */
   camposQueUsan?: string[]
   /** Marca propia de algunas listas: agrega una columna y un campo al valor. */
@@ -61,6 +61,8 @@ export interface ListaValor {
   nombre: string
   valor: string
   etiqueta: string | null
+  /** Código del valor en la fuente oficial de su lista. */
+  codigoOficial: string | null
   accion: string | null
   orden: number
   predeterminado: boolean
@@ -86,12 +88,16 @@ export interface ValorDraft {
   etiqueta?: string | null
   padre?: number | null
   predeterminado?: boolean
+  codigoOficial?: string | null
 }
 
 /** Cada SQL del backend es `SELECT fn_...(...) AS resultado`. */
 export interface Resultado<T> {
   resultado: T
 }
+
+/** Valor que no exige código oficial aunque la lista tenga fuente (Anexo A). */
+export const CODIGO_SIN_INFORMACION = "SIN_INFORMACION"
 
 /** Código de un valor nuevo (V101): de 2 a 20 mayúsculas sin tildes, números o `_`. */
 export const CODIGO_VALOR = /^[A-Z0-9_]{2,20}$/
