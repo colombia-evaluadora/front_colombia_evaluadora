@@ -107,6 +107,13 @@ export function puntajeUnDecimal(valor: number): boolean {
   return Math.abs(Math.round(valor * 10) - valor * 10) < 1e-9
 }
 
+/** Puntaje de una pregunta en la versión alternativa: mayor que 0 y con un solo decimal. */
+export function validarPuntajeVersion(texto: string): string | null {
+  const valor = parsePuntaje(texto)
+  if (valor == null || valor <= 0) return "Debe ser mayor que 0"
+  return puntajeUnDecimal(valor) ? null : "Use un solo decimal"
+}
+
 export function validarPregunta(pregunta: CuestionarioBorradorPregunta): ErroresPregunta {
   const errores: ErroresPregunta = { opcion: {} }
   if (!pregunta.tipo) errores.tipo = "Elija el tipo de pregunta."
@@ -269,4 +276,10 @@ export function toGuardarInput(
     retroalimentacion: borrador.retroalimentacion || (predeterminados.retroalimentacion ?? ""),
     preguntas: preguntasParaGuardar(borrador.preguntas),
   }
+}
+
+/** «Sin intentos iniciados», «1 intento iniciado», «3 intentos iniciados». */
+export function textoIntentosIniciados(n: number): string {
+  if (n <= 0) return "Sin intentos iniciados"
+  return n === 1 ? "1 intento iniciado" : `${n} intentos iniciados`
 }
