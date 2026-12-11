@@ -97,7 +97,16 @@ export function DialogCerrarSinCalificar({ destino, onOpenChange, onCerrada }: P
           }}
         >
           <form.AppField name="motivo">
-            {(f) => <f.TextareaField kind="texto-largo" label="Motivo" required maxLength={MOTIVO_MAX} rows={4} />}
+            {(f) => (
+              <f.TextareaField
+                kind="texto-largo"
+                label="Motivo"
+                required
+                maxLength={MOTIVO_MAX}
+                rows={4}
+                description={`Entre ${MOTIVO_MIN} y ${MOTIVO_MAX} caracteres`}
+              />
+            )}
           </form.AppField>
         </form>
 
@@ -113,21 +122,25 @@ export function DialogCerrarSinCalificar({ destino, onOpenChange, onCerrada }: P
             <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            color="destructive"
-            size="sm"
-            disabled={cerrar.isPending}
-            aria-busy={cerrar.isPending}
-          >
-            {cerrar.isPending ? (
-              <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <LockIcon data-icon="inline-start" />
+          <form.Subscribe selector={(st) => st.values.motivo.trim().length >= MOTIVO_MIN}>
+            {(motivoValido) => (
+              <Button
+                type="submit"
+                form={FORM_ID}
+                color="destructive"
+                size="sm"
+                disabled={cerrar.isPending || !motivoValido}
+                aria-busy={cerrar.isPending}
+              >
+                {cerrar.isPending ? (
+                  <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <LockIcon data-icon="inline-start" />
+                )}
+                Cerrar como Sin calificar
+              </Button>
             )}
-            Cerrar como Sin calificar
-          </Button>
+          </form.Subscribe>
         </DialogFooter>
       </DialogContent>
     </Dialog>
