@@ -93,23 +93,27 @@ export function AcademicPeriodsDataTable({ title, action, notice }: AcademicPeri
             clearAllFilters={clearAllFilters}
           />
 
+          {/* Con filas seleccionadas solo quedan las acciones sobre ellas (como el lote de Matrícula): limpiar,
+              exportar y Eliminar al final. Sin selección, Exportar y el primario al final (CLAUDE.md §13). */}
           <TableScreenActions>
-            {action}
             {hasSelection ? (
               <>
                 <ClearSelectionAcademicPeriodsDialog resetSelection={resetSelection} />
+                <ExportSelectedAcademicPeriodsDialog
+                  selectedIds={selectedIds}
+                  resetSelection={resetSelection}
+                />
                 <DeleteSelectedAcademicPeriodsDialog
                   selectedIds={selectedIds}
                   namesById={namesById}
                   resetSelection={resetSelection}
                 />
-                <ExportSelectedAcademicPeriodsDialog
-                  selectedIds={selectedIds}
-                  resetSelection={resetSelection}
-                />
               </>
             ) : (
-              <ExportAcademicPeriodsDialog filters={queryFilters} />
+              <>
+                <ExportAcademicPeriodsDialog filters={queryFilters} />
+                {action}
+              </>
             )}
           </TableScreenActions>
         </TableScreenToolbar>

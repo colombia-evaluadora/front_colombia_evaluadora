@@ -91,6 +91,7 @@ export function Pagination({
                   href={canPrev ? `#page=${pageIndex}` : undefined}
                   aria-label="Página anterior"
                   text="Previo"
+                  aria-disabled={!canPrev || undefined}
                   className={cn(PAGINA_COMPACTA, !canPrev && "pointer-events-none opacity-50")}
                   onClick={(e) => {
                     e.preventDefault()
@@ -139,6 +140,7 @@ export function Pagination({
                   href={canNext ? `#page=${pageIndex + 2}` : undefined}
                   aria-label="Página siguiente"
                   text="Próximo"
+                  aria-disabled={!canNext || undefined}
                   className={cn(PAGINA_COMPACTA, !canNext && "pointer-events-none opacity-50")}
                   onClick={(e) => {
                     e.preventDefault()

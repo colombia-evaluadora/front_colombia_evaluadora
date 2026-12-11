@@ -16,6 +16,7 @@ import {
   TableScreenTitle,
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { OnlineOnlyAction } from "@/components/offline/online-only-action"
 
@@ -166,10 +167,13 @@ export function MatriculaDataTable({ title, action, accionesSecundarias }: Matri
               />
 
               <TableScreenActions>
-                {accionesSecundarias}
-                <OnlineOnlyAction>
-                  <ExportMatriculaDialog filters={queryFilters} columns={exportColumns} />
-                </OnlineOnlyAction>
+                {/* En celular, las secundarias (Importaciones, Configuración, Exportar) van en el ⋮ «Más acciones». */}
+                <AccionesSecundarias>
+                  {accionesSecundarias}
+                  <OnlineOnlyAction>
+                    <ExportMatriculaDialog filters={queryFilters} columns={exportColumns} />
+                  </OnlineOnlyAction>
+                </AccionesSecundarias>
                 {action}
               </TableScreenActions>
 

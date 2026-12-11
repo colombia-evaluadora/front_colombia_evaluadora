@@ -1,25 +1,8 @@
 import { useState } from "react"
-import type { ReactElement } from "react"
 
-import {
-  FileDownloadOutlinedIcon,
-  FilePdfIcon,
-  FileTextIcon,
-  FileXlsIcon,
-  SpinnerIcon,
-  XIcon,
-} from "@/components/ui/icons"
+import { FileTextIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { ExportDialog } from "@/components/export-dialog"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useNotify } from "@/components/notice/notice-context"
@@ -39,90 +22,8 @@ import {
   useExportBoletin,
   useExportTabla,
 } from "@/features/academic-management/reports/api/mutations/export-informe"
-import type {
-  ExportFormat,
-  ExportResult,
-} from "@/features/academic-management/reports/api/types/export"
+import type { ExportResult } from "@/features/academic-management/reports/api/types/export"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
-
-interface DialogDescargaProps {
-  trigger: ReactElement
-  tooltip: string
-  titulo: string
-  descripcion: string
-  exportar: (format: ExportFormat) => Promise<ExportResult>
-  pendiente: ExportFormat | undefined
-  onCerrar: () => void
-  abierto: boolean
-  onAbrirChange: (abierto: boolean) => void
-}
-
-function DialogDescarga({
-  trigger,
-  tooltip,
-  titulo,
-  descripcion,
-  exportar,
-  pendiente,
-  abierto,
-  onAbrirChange,
-}: DialogDescargaProps) {
-  return (
-    <Dialog open={abierto} onOpenChange={onAbrirChange}>
-      <Tooltip>
-        <TooltipTrigger render={<DialogTrigger render={trigger} />}>
-          <span className="sr-only">{tooltip}</span>
-        </TooltipTrigger>
-        <TooltipContent>{tooltip}</TooltipContent>
-      </Tooltip>
-
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>{titulo}</DialogTitle>
-          <DialogDescription>{descripcion}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" color="neutral" size="sm" type="button" />}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </DialogClose>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button
-              size="sm"
-              type="button"
-              variant="outline"
-              disabled={pendiente !== undefined}
-              aria-busy={pendiente === "excel"}
-              onClick={() => void exportar("excel")}
-            >
-              {pendiente === "excel" ? (
-                <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-              ) : (
-                <FileXlsIcon data-icon="inline-start" />
-              )}
-              Excel
-            </Button>
-            <Button
-              size="sm"
-              type="button"
-              color="primary"
-              disabled={pendiente !== undefined}
-              aria-busy={pendiente === "pdf"}
-              onClick={() => void exportar("pdf")}
-            >
-              {pendiente === "pdf" ? (
-                <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-              ) : (
-                <FilePdfIcon data-icon="inline-start" />
-              )}
-              PDF
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
 
 /** Un boletín a generar: un estudiante en un período (el de su check o el
  *  único a la vista), calculado sobre los datos SIN filtrar del grupo (no
@@ -348,7 +249,6 @@ export function DialogGenerarBoletin({
         <TooltipTrigger render={<span className="inline-flex" />}>
           <Button
             type="button"
-            variant="outline"
             color="primary"
             size="sm"
             disabled={!puede || exportar.isPending || soloEnLinea.disabled}
@@ -367,9 +267,9 @@ export function DialogGenerarBoletin({
           {soloEnLinea.tooltip ??
             (!puede
               ? (motivoNoListo ??
-                "Selecciona uno o varios estudiantes en la tabla. Con varios períodos a la vista, marca en la columna Pe el período de cada boletín.")
+                "Seleccione uno o varios estudiantes en la tabla. Con varios períodos a la vista, marque en la columna Pe el período de cada boletín.")
               : nadaQueGenerar
-                ? "Lo seleccionado no tiene notas consolidadas en el período: consolídalas para generar el boletín."
+                ? "Lo seleccionado no tiene notas consolidadas en el período: consolídelas para generar el boletín."
                 : lotes.length > 1
                 ? `Generar ${lotes.length} documentos, uno por cada período y plantilla.`
                 : varios
@@ -396,45 +296,18 @@ export function DialogDescargarTabla({
   search,
   filtersLabel,
 }: DialogDescargarTablaProps) {
-  const [open, setOpen] = useState(false)
-  const { notify } = useNotify()
-
-  const exportar = useExportTabla({
-    mutationConfig: {
-      onSuccess: (result) => {
-        if (result.status === "error") {
-          notify(result.message, { variant: "error" })
-          return
-        }
-        notify(result.message)
-        setOpen(false)
-      },
-    },
-  })
-
+  const exportar = useExportTabla()
   const falta = grupoId == null || periodos.length === 0
 
+  // «Exportar» común (CLAUDE.md §13): menú Excel / PDF con texto, sin modal intermedio; en celular, dentro del ⋮.
   return (
-    <DialogDescarga
-      abierto={open}
-      onAbrirChange={setOpen}
-      onCerrar={() => setOpen(false)}
-      trigger={
-        <Button
-          variant="outline"
-          color="neutral"
-          size="icon-sm"
-          aria-label="Descargar la tabla"
-          disabled={falta}
-        >
-          <FileDownloadOutlinedIcon />
-        </Button>
-      }
-      tooltip="Descargar la tabla tal como se está viendo"
-      titulo="Descargar la tabla"
-      descripcion="Baja la tabla completa tal como está en pantalla, con la búsqueda aplicada: notas guardadas, proyectadas y las que faltan para aprobar, cada una identificada en la columna Estado."
-      pendiente={exportar.isPending ? exportar.variables?.format : undefined}
-      exportar={async (format) => {
+    <ExportDialog
+      texto="Exportar"
+      label="Exportar la tabla"
+      description="La tabla completa tal como está en pantalla, con la búsqueda aplicada: notas guardadas, proyectadas y las que faltan para aprobar, cada una identificada en la columna Estado."
+      disabled={falta}
+      tooltip={falta ? "Abra un grupo y marque al menos un período para exportar la tabla." : "Exportar la tabla tal como se está viendo"}
+      onExport={async (format) => {
         if (grupoId == null) return { status: "error", message: "Sin grupo." }
         return exportar.mutateAsync({ format, grupoId, periodos, search, filtersLabel })
       }}

@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DotsThreeVerticalIcon } from "@/components/ui/icons"
+import { useEnMenuAcciones } from "@/components/layout/acciones-secundarias"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ONLINE_ONLY_TOOLTIP } from "@/lib/offline/use-online-only"
 
@@ -161,6 +162,7 @@ export function BotonAccion({
   motivoInactiva?: string
 }) {
   const fila = useContext(AccionesFilaContext)
+  const enMenu = useEnMenuAcciones()
   const id = useId()
   const ancla = useRef<HTMLSpanElement | null>(null)
   const datos = useRef<Registro>({ label, Icon, onClick, disabled, destructivo, motivoInactiva })
@@ -175,6 +177,14 @@ export function BotonAccion({
     return registrar(id, { datos, ancla })
   }, [enFila, registrar, id])
 
+  // Dentro del ⋮ «Más acciones» del celular (`AccionesSecundarias`): ítem del menú.
+  if (modo === "button" && enMenu)
+    return (
+      <DropdownMenuItem disabled={disabled} variant={destructivo ? "destructive" : undefined} onClick={onClick} aria-label={ariaLabel}>
+        <Icon />
+        {label}
+      </DropdownMenuItem>
+    )
   if (modo === "button") {
     return (
       // Botón del encabezado del detalle: secundario (outline neutro), como el resto de acciones en modo ver (§13).

@@ -2,6 +2,7 @@ import { useState } from "react"
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Button } from "@/components/ui/button"
+import { BotonAccionBarra } from "@/components/layout/acciones-secundarias"
 import {
   Dialog,
   DialogClose,
@@ -88,7 +89,7 @@ export function DialogImprimirObservador({ disabled }: { disabled?: boolean }) {
 
   return (
     <Dialog open={open} onOpenChange={(next) => !imprimir.isPending && abrir(next)}>
-      <DialogTrigger disabled={disabled} render={<Button size="sm" variant="outline" color="muted" />}>
+      <DialogTrigger disabled={disabled} render={<BotonAccionBarra />}>
         <PrinterIcon data-icon="inline-start" />
         Imprimir observador
       </DialogTrigger>

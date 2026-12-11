@@ -268,7 +268,9 @@ test("Preparar desde el header: elegir grupos/asignaturas/periodos y sin red el 
   test.setTimeout(480_000)
   await login(page, "docente@example.com", { shared: false })
   await page.goto("/app/planeador/planilla")
-  await page.getByRole("button", { name: "Preparar sin conexión" }).click()
+  // «Preparar sin conexión» ya no va en la barra de las pantallas: se abre desde el menú de la cuenta.
+  await page.getByRole("button", { name: "Cuenta de usuario" }).click()
+  await page.getByRole("menuitem", { name: "Preparar para usar sin conexión" }).click()
   const dialog = page.getByRole("dialog", { name: "Preparar para usar sin conexión" })
   // Los selectores van dentro de "Opciones" (solo para quien tiene grupos).
   await dialog.getByRole("button", { name: "Opciones avanzadas" }).click()
@@ -318,7 +320,11 @@ test("Preparar desde el header: elegir grupos/asignaturas/periodos y sin red el 
   await expect(page.getByRole("status").filter({ hasText: /sin conexión/i }).first()).toBeVisible({
     timeout: 30_000,
   })
-  await expect(page.getByRole("button", { name: "Preparar sin conexión" })).toBeDisabled()
+  await page.getByRole("button", { name: "Cuenta de usuario" }).click()
+  await page.getByRole("menuitem", { name: "Preparar para usar sin conexión" }).click()
+  const sinRed = page.getByRole("dialog", { name: "Preparar para usar sin conexión" })
+  await expect(sinRed.getByText("Necesitas conexión para esta acción.")).toBeVisible()
+  await expect(sinRed.getByRole("button", { name: /Preparar este equipo|Continuar/ })).toBeDisabled()
   await shot(page, "f1-l-preparar-sin-red")
   await setApiFault(page, null)
 })

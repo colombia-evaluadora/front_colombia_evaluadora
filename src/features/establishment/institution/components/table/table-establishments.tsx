@@ -124,11 +124,16 @@ export function EstablishmentsDataTable({ encabezado, action }: EstablishmentsDa
             sectors={sectors}
           />
 
+          {/* Con filas seleccionadas solo quedan las acciones sobre ellas (como el lote de Matrícula): limpiar,
+              exportar y Eliminar al final. Sin selección, Exportar y el primario al final (CLAUDE.md §13). */}
           <TableScreenActions>
-            {action}
             {hasSelection ? (
               <>
                 <ClearSelectionDialog resetSelection={resetSelection} />
+                <ExportSelectedEstablishmentsDialog
+                  selectedIds={selectedItems.map((item) => item.id)}
+                  resetSelection={resetSelection}
+                />
                 {puedeEliminar && puedeGestionar ? (
                   <DialogBulkDelete<Establishment, number>
                     items={selectedItems}
@@ -146,13 +151,12 @@ export function EstablishmentsDataTable({ encabezado, action }: EstablishmentsDa
                     triggerLabel={`Eliminar (${selectedIds.length})`}
                   />
                 ) : null}
-                <ExportSelectedEstablishmentsDialog
-                  selectedIds={selectedItems.map((item) => item.id)}
-                  resetSelection={resetSelection}
-                />
               </>
             ) : (
-              <ExportEstablishmentsDialog filters={queryFilters} />
+              <>
+                <ExportEstablishmentsDialog filters={queryFilters} />
+                {action}
+              </>
             )}
           </TableScreenActions>
         </TableScreenToolbar>

@@ -71,8 +71,10 @@ export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: Inf
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <Field variant="outlined">
+    // Anchos a la medida del valor (sede larga, año y jornada cortos): antes cada uno ocupaba un tercio de la fila.
+    // En celular, la sede a todo el ancho y año y jornada lado a lado.
+    <div className="flex flex-wrap gap-4">
+      <Field variant="outlined" className="w-full sm:w-72">
         <FieldLabel htmlFor="informe-sede">Sede</FieldLabel>
         <Select
           items={sedeItems}
@@ -94,7 +96,7 @@ export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: Inf
         </Select>
       </Field>
 
-      <Field variant="outlined">
+      <Field variant="outlined" className="w-[calc(50%-0.5rem)] sm:w-32">
         <FieldLabel htmlFor="informe-anio">Año</FieldLabel>
         <Select
           items={anioItems}
@@ -116,7 +118,7 @@ export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: Inf
         </Select>
       </Field>
 
-      <Field variant="outlined">
+      <Field variant="outlined" className="w-[calc(50%-0.5rem)] sm:w-44">
         <FieldLabel htmlFor="informe-jornada">Jornada</FieldLabel>
         <Select
           items={jornadaItems}

@@ -154,10 +154,10 @@ function TableScreenTitle({
               )}
               <span aria-hidden="true">›</span>
             </span>
-            <h1 className="font-heading min-w-0 text-2xl font-bold [overflow-wrap:anywhere]">{children}</h1>
+            <h1 className="font-heading min-w-0 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{children}</h1>
           </div>
         ) : (
-          <h1 className="font-heading truncate text-2xl font-bold">{children}</h1>
+          <h1 className="font-heading truncate text-xl font-bold md:text-2xl">{children}</h1>
         )}
         {/* Texto: una línea truncada. Un nodo (p. ej. el botón «Volver a …», de 40px)
             va sin truncar: el overflow oculto del texto lo recortaba por arriba y abajo. */}
@@ -198,15 +198,21 @@ function TableScreenToolbar({ children, className }: { children: ReactNode; clas
     // El `data-slot` es lo que mira el encabezado para decidir si dibuja su
     // línea de cierre; sin barra, el borde del título ya cierra.
     <div data-slot="table-screen-toolbar" className={cn("px-(--screen-spacing) py-4", className)}>
-      <div className="flex flex-wrap items-end justify-between gap-4">{children}</div>
+      {/* El buscador (primer hijo) no baja de 18rem: si no caben él y las acciones, las acciones bajan a la línea
+          siguiente en vez de aplastarlo. */}
+      <div className="flex flex-wrap items-end justify-between gap-4 [&>:first-child]:min-w-[min(100%,18rem)]">{children}</div>
       <NoticeOutlet className="mt-3" prioritario />
     </div>
   )
 }
 
-/** Bloque de acciones de la barra de herramientas (agregar, exportar, ...). */
+/**
+ * Bloque de acciones de la barra de herramientas (agregar, exportar, ...). Si no caben en una línea
+ * (celular), los botones bajan a la siguiente alineados a la derecha, con el primario al final: antes la
+ * fila no se partía y el primario quedaba cortado fuera de la pantalla.
+ */
 function TableScreenActions({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex items-center gap-2", className)}>{children}</div>
+  return <div className={cn("ml-auto flex max-w-full flex-wrap items-center justify-end gap-2", className)}>{children}</div>
 }
 
 /**
