@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link, Outlet } from "@tanstack/react-router"
 
-import logo from "@/assets/icon.svg"
+import logo from "@/assets/logo.svg"
 import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { ListIcon, SignInIcon, XIcon } from "@/components/ui/icons"
@@ -40,8 +40,7 @@ function PublicHeader() {
     <header className="bg-primary text-primary-foreground sticky top-0 z-40">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-8">
         <Link to={paths.home.getHref()} className="flex items-center gap-2 font-extrabold">
-          <img src={logo} alt="" aria-hidden="true" className="size-8" />
-          <span className="text-lg">{PUBLIC_SITE_NAME}</span>
+          <img src={logo} alt={PUBLIC_SITE_NAME} width={1500} height={413} className="h-10 w-auto" />
         </Link>
 
         <nav aria-label="Sitio público" className="ml-auto hidden items-center gap-8 md:flex">
