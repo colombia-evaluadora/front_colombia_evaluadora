@@ -47,6 +47,8 @@ export interface ActividadOrigen {
   nombre: string
   fecha: string
   nota: number
+  /** Porcentaje que pesa en la definitiva; el backend puede no enviarlo todavía. */
+  peso?: number | null
 }
 
 export interface OrigenNota {

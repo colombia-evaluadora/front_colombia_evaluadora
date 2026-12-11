@@ -26,22 +26,26 @@ export interface RechazarPlanillaInput {
   motivo: string
 }
 
-/**
- * Rechaza las correcciones de nota y de observación pendientes (Regla 55) de una planilla:
- * `GET /aprobaciones/pendientes` filtra por grupo y acá por asignatura y
- * periodo; `POST /aprobaciones/rechazar-masivo` las resuelve en una llamada.
- */
-async function rechazarPlanilla(input: RechazarPlanillaInput, req?: AxiosRequestConfig): Promise<{ rechazadas: number; fallidas: number }> {
+/** Ids de las correcciones de nota y de observación pendientes (Regla 55) de una planilla:
+ *  `GET /aprobaciones/pendientes` filtra por grupo y acá por asignatura y periodo. */
+export async function idsSolicitudesPlanilla(
+  input: Pick<RechazarPlanillaInput, "grupoId" | "asignaturaId" | "periodoId">,
+): Promise<number[]> {
   // Notas y observaciones: las dos se resuelven desde la planilla.
   const porTipo = await Promise.all(
     ["CORRECCION_RESULTADO", "CORRECCION_OBSERVACION"].map((tipo) =>
       evalCol.getRows<SolicitudRow>(`/aprobaciones/pendientes?tipo=${tipo}&grupo=${input.grupoId}`),
     ),
   )
-  const pendientes = porTipo.flat()
-  const ids = pendientes
+  return porTipo
+    .flat()
     .filter((s) => s.fk_tasignatura === input.asignaturaId && s.fk_tperiodo_evaluacion === input.periodoId)
     .map((s) => s.pk_tsolicitud_aprobacion)
+}
+
+/** Rechaza esas solicitudes con `POST /aprobaciones/rechazar-masivo`, en una llamada. */
+async function rechazarPlanilla(input: RechazarPlanillaInput, req?: AxiosRequestConfig): Promise<{ rechazadas: number; fallidas: number }> {
+  const ids = await idsSolicitudesPlanilla(input)
   if (ids.length === 0) return { rechazadas: 0, fallidas: 0 }
 
   // Es escritura: `postWriteRows` lleva la Idempotency-Key (`postRows` va como lectura).
@@ -62,7 +66,6 @@ export function useRechazarPlanillaMutation() {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: planillaInformeQueryKeyPrefix() })
       queryClient.invalidateQueries({ queryKey: informeGrupoQueryKeyPrefix() })
-      queryClient.invalidateQueries({ queryKey: ["informes", "cambios-pendientes"] })
       queryClient.invalidateQueries({ queryKey: planeadorKeys.all })
     },
   })
