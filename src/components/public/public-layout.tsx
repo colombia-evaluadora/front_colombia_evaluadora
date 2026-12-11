@@ -37,7 +37,7 @@ function PublicHeader() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="bg-navy text-navy-foreground sticky top-0 z-40">
+    <header className="bg-primary text-primary-foreground sticky top-0 z-40">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-8">
         <Link to={paths.home.getHref()} className="flex items-center gap-2 font-extrabold">
           <img src={logo} alt="" aria-hidden="true" className="size-8" />
@@ -49,8 +49,8 @@ function PublicHeader() {
             <Link
               key={link.to}
               to={link.to}
-              className="text-navy-foreground hover:border-navy-foreground/40 border-b-2 border-transparent py-1 text-sm font-normal transition-colors"
-              activeProps={{ className: "border-navy-foreground! font-semibold" }}
+              className="text-primary-foreground hover:border-primary-foreground/40 border-b-2 border-transparent py-1 text-sm font-normal transition-colors"
+              activeProps={{ className: "border-primary-foreground! font-semibold" }}
             >
               {link.label}
             </Link>
@@ -63,7 +63,7 @@ function PublicHeader() {
           <Button
             variant="ghost"
             size="icon"
-            className="text-navy-foreground md:hidden"
+            className="text-primary-foreground md:hidden"
             aria-expanded={open}
             aria-controls="menu-publico"
             aria-label={open ? "Cerrar menú" : "Abrir menú"}
@@ -99,7 +99,7 @@ function LoginButton({ className }: { className?: string }) {
     <Link
       to={paths.auth.login.getHref()}
       className={cn(
-        "bg-navy-foreground text-navy inline-flex h-10 items-center gap-2 rounded-sm px-5 text-xs font-medium shadow-sm transition-colors hover:bg-navy-foreground/90",
+        "bg-primary-foreground text-primary inline-flex h-10 items-center gap-2 rounded-sm px-5 text-xs font-medium shadow-sm transition-colors hover:bg-primary-foreground/90",
         className,
       )}
     >
