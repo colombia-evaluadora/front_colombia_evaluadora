@@ -35,6 +35,13 @@ export interface TeachingLevel {
   grados?: string[]
 }
 
+export interface RatingScaleLevelValues {
+  iconografia: string
+  notaMaxima: number
+  notaMinima: number
+  notaEquivalente: number
+}
+
 export interface RatingScale {
   codigo: number
   teachingLevelIds: number[]
@@ -50,6 +57,9 @@ export interface RatingScale {
   // de id.
   bandaIdsByLevel: number[]
   escalaIdsByLevel: number[]
+  // Notas e ícono de cada nivel: dos niveles pueden compartir nombre y tipo con
+  // notas distintas; las de la raíz son las del primer nivel visto al agrupar.
+  valuesByLevel: RatingScaleLevelValues[]
   nombre: string
   abreviacion: string
   tipo: RatingScaleType
@@ -70,6 +80,13 @@ export interface RatingScale {
 export function bandaIdForLevel(scale: RatingScale, levelId: number): number {
   const index = scale.teachingLevelIds.indexOf(levelId)
   return index === -1 ? scale.codigo : scale.bandaIdsByLevel[index]
+}
+
+// La valoración con los datos propios de `levelId`: su banda, sus notas y su ícono.
+export function scaleForLevel(scale: RatingScale, levelId: number): RatingScale {
+  // `?.`: una lista guardada sin conexión antes de este campo no lo trae.
+  const values = scale.valuesByLevel?.[scale.teachingLevelIds.indexOf(levelId)]
+  return { ...scale, ...values, codigo: bandaIdForLevel(scale, levelId) }
 }
 
 export interface RatingScalesQueryFilters {
@@ -94,7 +111,7 @@ export interface RatingScalesQueryResponse {
 // Una escala sin lo que asigna el backend (código y niveles resueltos).
 export type RatingScaleDraft = Omit<
   RatingScale,
-  "codigo" | "teachingLevelIds" | "teachingLevels" | "bandaIdsByLevel" | "escalaIdsByLevel"
+  "codigo" | "teachingLevelIds" | "teachingLevels" | "bandaIdsByLevel" | "escalaIdsByLevel" | "valuesByLevel"
 >
 
 // Alta en lote: el backend expande por nivel (una escala independiente por

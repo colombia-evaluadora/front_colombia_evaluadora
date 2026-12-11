@@ -1,7 +1,7 @@
 "use no memo"
 
 import { useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import type { SortingState } from "@tanstack/react-table"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
@@ -41,7 +41,8 @@ export function TabGradeGroups({ gradeId, academicPeriodId, grade }: TabGradeGro
 
   const { readOnly, reason } = usePeriodReadOnly()
   // "Ver" del período sigue en solo lectura dentro del grupo.
-  const search = reason === "ver" ? { ver: 1 } : {}
+  const { ver } = useSearch({ strict: false }) as { ver?: number }
+  const search = reason === "ver" ? { ver } : {}
   const canNavigate = academicPeriodId != null && gradeId != null
 
   const columns = createGradeGroupColumns({

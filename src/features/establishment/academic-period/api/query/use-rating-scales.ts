@@ -19,7 +19,7 @@ interface UseRatingScalesQueryParams {
   academicPeriodId?: number
 }
 
-interface RatingScaleRow {
+export interface RatingScaleRow {
   id: number
   nombre: string
   abreviacion: string
@@ -39,7 +39,7 @@ interface RatingScaleRawResponse {
   rows: RatingScaleRow[]
 }
 
-function groupRatingScales(
+export function groupRatingScales(
   rows: RatingScaleRow[],
   levelsById: Map<number, TeachingLevel>
 ): RatingScale[] {
@@ -48,12 +48,19 @@ function groupRatingScales(
     const key = [row.nombre, row.abreviacion, row.tipo].join("\u0000")
     const level = levelsById.get(row.teaching_level_id)
     const existing = groups.get(key)
+    const values = {
+      iconografia: row.iconografia,
+      notaMaxima: row.nota_maxima,
+      notaMinima: row.nota_minima,
+      notaEquivalente: row.nota_equivalente,
+    }
     if (existing) {
       if (!existing.teachingLevelIds.includes(row.teaching_level_id)) {
         existing.teachingLevelIds.push(row.teaching_level_id)
         if (level) existing.teachingLevels.push(level)
         existing.bandaIdsByLevel.push(row.id)
         existing.escalaIdsByLevel.push(row.escala_id)
+        existing.valuesByLevel.push(values)
       }
       continue
     }
@@ -63,14 +70,12 @@ function groupRatingScales(
       teachingLevels: level ? [level] : [],
       bandaIdsByLevel: [row.id],
       escalaIdsByLevel: [row.escala_id],
+      valuesByLevel: [values],
       nombre: row.nombre,
       abreviacion: row.abreviacion,
       tipo: row.tipo as RatingScaleType,
       tipoName: row.tipo_name,
-      iconografia: row.iconografia,
-      notaMaxima: row.nota_maxima,
-      notaMinima: row.nota_minima,
-      notaEquivalente: row.nota_equivalente,
+      ...values,
     })
   }
   return Array.from(groups.values())

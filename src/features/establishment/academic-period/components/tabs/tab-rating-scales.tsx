@@ -22,7 +22,6 @@ import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useLocalPagination } from "@/features/establishment/academic-period/hooks/use-local-pagination"
-import { cn } from "@/lib/utils"
 
 import { useRatingScalesQuery } from "@/features/establishment/academic-period/api/query/use-rating-scales"
 import { useTeachingLevelsQuery } from "@/features/establishment/academic-period/api/query/use-teaching-levels"
@@ -31,6 +30,7 @@ import { useEvaluationCriteriaOptionsQuery } from "@/features/establishment/acad
 import { useDeleteRatingScale } from "@/features/establishment/academic-period/api/mutations/delete-rating-scale"
 import {
   bandaIdForLevel,
+  scaleForLevel,
   type RatingScale,
 } from "@/features/establishment/academic-period/api/types/rating-scales"
 import { RatingScaleDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-rating-scale"
@@ -39,12 +39,15 @@ import {
   getScaleColors,
   getScalePositions,
   heatInk,
-  heatColor,
   heatPastel,
+  shortAbbreviation,
 } from "@/features/establishment/academic-period/components/table/columns-rating-scales"
 import { parseGradingRange } from "@/features/establishment/academic-period/utils/grading-range"
 import {
+  type CoverageIssue,
   coverageIssueMessage,
+  coverageSummary,
+  coverageWarnings,
   formatGrade,
   getCoverageIssues,
 } from "@/features/establishment/academic-period/utils/rating-scale-coverage"
@@ -84,7 +87,7 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
 
   function scalesForLevel(id: number | null): RatingScale[] {
     if (singleScale || id == null) return scales
-    return scales.filter((s) => s.teachingLevelIds.includes(id))
+    return scales.filter((s) => s.teachingLevelIds.includes(id)).map((s) => scaleForLevel(s, id))
   }
 
   const visible = scalesForLevel(levelId)
@@ -119,9 +122,10 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
 
   const colors = getScaleColors(visible)
   const inks = new Map([...getScalePositions(visible)].map(([codigo, p]) => [codigo, heatInk(p)]))
+  const issues = getCoverageIssues(visible, range)
   const { readOnly } = usePeriodReadOnly()
   const columns = withoutRowActions(
-    createRatingScaleColumns({ colors, inks, onEdit: openDialog, onDelete: deleteScale }),
+    createRatingScaleColumns({ colors, inks, warnings: coverageWarnings(issues), onEdit: openDialog, onDelete: deleteScale }),
     readOnly,
   )
   const page = useLocalPagination(rows)
@@ -134,8 +138,6 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
     setSorting,
     columnVisibilityStorageKey: "tab-rating-scales-column-visibility",
   })
-
-  const issues = getCoverageIssues(visible, range)
 
   return (
     <div className="flex flex-col gap-4">
@@ -187,7 +189,7 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
       <Pagination viewOptions={<DataTableViewOptions table={table} />} {...page.pagination} />
 
       {!isPending && !isError && (
-        <ScaleCoverage scales={visible} range={range} issues={issues.map(coverageIssueMessage)} />
+        <ScaleCoverage scales={visible} range={range} issues={issues} />
       )}
 
       {dialog && (
@@ -211,10 +213,19 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
 // Marca de la escala: entero sin decimales ("6"), si no con un decimal ("6,5").
 const tick = (n: number) => (Number.isInteger(n) ? String(n) : formatGrade(n))
 
-// Barra de cobertura (Regla 51) como mapa de calor: debajo va el degradado
-// completo del formato, atenuado, y cada valoración pinta su tramo con el color
-// del punto donde cae. Los huecos dejan ver el degradado pálido y los cruces se
-// notan porque un tramo tapa al otro.
+// Franjas diagonales de una falla: en un cruce, los colores de las dos
+// valoraciones; en un hueco, los de sus vecinas con espacio vacío entre franjas.
+function issueStripes(issue: CoverageIssue, colorOf: (nombre?: string) => string | undefined): string {
+  const colors = (issue.kind === "gap" ? [issue.below, issue.above] : [issue.a, issue.b])
+    .map(colorOf)
+    .filter((c): c is string => c != null)
+  const stripes = issue.kind === "gap" ? colors.flatMap((c) => [c, "transparent"]) : colors
+  const stops = stripes.map((c, i) => `${c} ${i * 5}px ${(i + 1) * 5}px`)
+  return `repeating-linear-gradient(135deg, ${stops.join(", ")})`
+}
+
+// Barra de cobertura (Regla 51): cada valoración pinta su tramo en pastel y cada
+// hueco o cruce va con franjas y ‹!›.
 function ScaleCoverage({
   scales,
   range,
@@ -222,15 +233,31 @@ function ScaleCoverage({
 }: {
   scales: RatingScale[]
   range: { min: number; max: number }
-  issues: string[]
+  issues: CoverageIssue[]
 }) {
   const span = range.max - range.min || 1
-  const pos = (n: number) => ((n - range.min) / span) * 100
+  const pos = (n: number) => Math.min(100, Math.max(0, ((n - range.min) / span) * 100))
   const sorted = [...scales].sort((a, b) => a.notaMinima - b.notaMinima)
-  // Marcas: los bordes del formato y el inicio de cada valoración.
-  const ticks = Array.from(
-    new Set([range.min, ...sorted.map((s) => s.notaMinima), range.max].map((n) => Math.round(n * 10) / 10)),
-  ).sort((a, b) => a - b)
+  const colors = getScaleColors(scales)
+  const positions = getScalePositions(scales)
+  const colorOf = (nombre?: string) => colors.get(scales.find((s) => s.nombre === nombre)?.codigo ?? -1)
+  // El tramo llega hasta donde empieza la nota siguiente (máximo + 0,1).
+  const box = (from: number, to: number) => {
+    const left = pos(from)
+    return { left: `${left}%`, width: `${Math.max(0, pos(Math.min(to + 0.1, range.max)) - left)}%` }
+  }
+  // Marcas, por prioridad: bordes del formato, inicio de cada valoración y bordes
+  // de las fallas. La que queda pegada a otra no se muestra; el mensaje trae el dato.
+  const ticks: number[] = []
+  for (const n of [
+    range.min,
+    range.max,
+    ...sorted.map((s) => s.notaMinima),
+    ...issues.map((i) => (i.kind === "gap" ? i.from : i.to)),
+  ]) {
+    const t = Math.round(n * 10) / 10
+    if (ticks.every((other) => Math.abs(pos(other) - pos(t)) >= 4)) ticks.push(t)
+  }
   const complete = scales.length > 0 && issues.length === 0
 
   return (
@@ -243,37 +270,54 @@ function ScaleCoverage({
           <Badge variant="soft" color="success" className="border border-current/30">
             Completa: sin huecos ni cruces
           </Badge>
+        ) : scales.length > 0 ? (
+          <Badge variant="soft" color="warning" className="border border-current/30">
+            {coverageSummary(issues)}
+          </Badge>
         ) : null}
       </div>
 
-      <div
-        className="relative h-7 overflow-hidden rounded-md"
-        style={{
-          backgroundImage: `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map(heatColor).join(", ")})`,
-        }}
-      >
-        <div aria-hidden className="absolute inset-0 bg-background/75" />
-        {sorted.map((s, i) => {
-          const left = pos(s.notaMinima)
-          // El tramo llega hasta donde empieza la nota siguiente (máximo + 0,1).
-          const right = pos(Math.min(s.notaMaxima + 0.1, range.max))
-          return (
+      <div className="relative">
+        <div className="relative h-7 overflow-hidden rounded-md border border-border bg-background">
+          {sorted.map((s) => (
             <div
               key={s.codigo}
               title={`${s.nombre}: ${formatGrade(s.notaMinima)} a ${formatGrade(s.notaMaxima)}`}
-              className={cn(
-                "absolute inset-y-0 flex items-center justify-center overflow-hidden border-r-2 border-background text-xs font-medium whitespace-nowrap",
-              )}
-              style={{
-                left: `${left}%`,
-                width: `${Math.max(0, right - left)}%`,
-                ...heatPastel(sorted.length === 1 ? 0 : i / Math.max(1, sorted.length - 1)),
-              }}
+              className="@container absolute inset-y-0 flex items-center justify-center overflow-hidden border-r-2 border-background text-xs font-medium whitespace-nowrap"
+              style={{ ...box(s.notaMinima, s.notaMaxima), ...heatPastel(positions.get(s.codigo) ?? 0) }}
             >
-              {s.nombre}
+              {/* El nombre si cabe; si no, la abreviación; si tampoco, nada. */}
+              <span className="hidden truncate px-1 @min-[5rem]:block">{s.nombre}</span>
+              <span className="hidden @min-[2rem]:block @min-[5rem]:hidden">
+                {shortAbbreviation(s.abreviacion)}
+              </span>
             </div>
-          )
-        })}
+          ))}
+          {scales.length > 0 &&
+            issues.map((issue) => (
+              <div
+                key={`${issue.kind}-${issue.from}`}
+                title={coverageIssueMessage(issue)}
+                className="absolute inset-y-0 bg-background"
+                style={{ ...box(issue.from, issue.to), backgroundImage: issueStripes(issue, colorOf) }}
+              />
+            ))}
+        </div>
+        {/* Fuera de la barra para que no los recorte si la falla es angosta o está en un borde. */}
+        {scales.length > 0 &&
+          issues.map((issue) => {
+            const center = (pos(issue.from) + pos(Math.min(issue.to + 0.1, range.max))) / 2
+            return (
+              <span
+                key={`${issue.kind}-${issue.from}`}
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-background text-orange"
+                style={{ left: `clamp(0.625rem, ${center}%, calc(100% - 0.625rem))` }}
+              >
+                <WarningIcon className="size-4" />
+              </span>
+            )
+          })}
       </div>
 
       <div className="relative h-4 text-xs text-muted-foreground tabular-nums">
@@ -296,7 +340,7 @@ function ScaleCoverage({
 
       {issues.length > 0 && (
         <ul className="flex flex-col gap-1">
-          {issues.map((issue) => (
+          {issues.map(coverageIssueMessage).map((issue) => (
             <li key={issue} className="flex items-start gap-2 text-sm text-orange">
               <WarningIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               {issue}
