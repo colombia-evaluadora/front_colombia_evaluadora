@@ -21,6 +21,7 @@ import { useSubirSoporteExternaMutation } from "@/features/academic-management/r
 import { usePlanillaExternaQuery } from "@/features/academic-management/reports/api/query/use-externa-query"
 import type { NotaExternaRegistro } from "@/features/academic-management/reports/api/types/externa"
 import { FilaRegistroExterna } from "@/features/academic-management/reports/components/externa/fila-registro-externa"
+import { avisoError } from "@/features/academic-management/reports/utils/aviso-error"
 import {
   BORRADOR_VACIO,
   borradorTieneDatos,
@@ -111,7 +112,10 @@ function ContenidoRegistrar({ onOpenChange, grupoId, grupoEtiqueta, periodos }: 
         ),
       )
       const fallida = subidas.find((r) => r.status === "rejected")
-      if (fallida) throw fallida.reason
+      if (fallida) {
+        setError(avisoError(fallida.reason))
+        return
+      }
       const registros: NotaExternaRegistro[] = aGuardar.map((fila) => {
         const borrador = borradorDe(claveFilaExterna(fila))
         return {
@@ -127,7 +131,7 @@ function ContenidoRegistrar({ onOpenChange, grupoId, grupoEtiqueta, periodos }: 
       notify(registros.length === 1 ? "Nota externa registrada." : `${registros.length} notas externas registradas.`)
       onOpenChange(false)
     } catch (e) {
-      setError({ id: Date.now(), message: getErrorMessage(e) })
+      setError(avisoError(e))
     }
   }
 

@@ -25,6 +25,7 @@ import { useSubirSoporteExternaMutation } from "@/features/academic-management/r
 import { usePlanillaExternaQuery } from "@/features/academic-management/reports/api/query/use-externa-query"
 import { CampoSoporteExterna } from "@/features/academic-management/reports/components/externa/campo-soporte-externa"
 import { HistorialExterna } from "@/features/academic-management/reports/components/externa/historial-externa"
+import { avisoError } from "@/features/academic-management/reports/utils/aviso-error"
 import {
   errorNotaExterna,
   errorTextoExterno,
@@ -94,7 +95,7 @@ function ContenidoCorregir({ objetivo, onOpenChange }: { objetivo: NotaExternaAC
       notify("Nota externa corregida.")
       onOpenChange(false)
     } catch (e) {
-      setError({ id: Date.now(), message: getErrorMessage(e) })
+      setError(avisoError(e))
     }
   }
 

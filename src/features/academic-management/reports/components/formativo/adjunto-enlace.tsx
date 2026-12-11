@@ -23,9 +23,8 @@ export function AdjuntoEnlace({ archivoId, numero }: AdjuntoEnlaceProps) {
       window.open(url, "_blank", "noopener")
     } catch (error) {
       notify(getErrorMessage(error), { variant: "error" })
-    } finally {
-      setAbriendo(false)
     }
+    setAbriendo(false)
   }
 
   return (
