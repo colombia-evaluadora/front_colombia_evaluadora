@@ -162,13 +162,8 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                     value={value.ownershipType?.id ?? null}
                     onValueChange={(selectedValue) => {
                         const option = legalTypes.find((item) => item.id === selectedValue)
-                        // Fuera del sector No oficial no hay oferente de cupo contratado (Regla 110).
-                        const sigueNoOficial = esSectorNoOficial(option?.sector)
-                        onChange({
-                            ...value,
-                            ownershipType: option ?? null,
-                            contractedQuotaProvider: sigueNoOficial && value.contractedQuotaProvider,
-                        })
+                        // E.1.EST.1b: la marca de oferente se conserva; al guardar, el error pide quitarla primero.
+                        onChange({ ...value, ownershipType: option ?? null })
                     }}
                     items={toSelectItemsMap(legalTypeItems)}
                 >
@@ -206,12 +201,13 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                     <label className="flex items-center gap-3">
                         <Switch
                             round
-                            checked={noOficial && value.contractedQuotaProvider}
-                            disabled={!oferenteEditable || !noOficial}
+                            checked={value.contractedQuotaProvider}
+                            // Fuera del sector No oficial solo se puede apagar (Regla 110).
+                            disabled={!oferenteEditable || (!noOficial && !value.contractedQuotaProvider)}
                             onCheckedChange={(checked) => onChange({ ...value, contractedQuotaProvider: checked })}
                             aria-label="Oferente de cupo contratado"
                         />
-                        {noOficial && value.contractedQuotaProvider ? "Sí" : "No"}
+                        {value.contractedQuotaProvider ? "Sí" : "No"}
                     </label>
                 </MarcoOpciones>
             </div>

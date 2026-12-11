@@ -123,7 +123,7 @@ export function ImportacionesPage() {
 }
 
 function ImportacionesContenido() {
-  const { esAdminTerritorial } = useRolImportacion()
+  const { esAdminTerritorial, puedeImportar } = useRolImportacion()
   const { data = [], isPending, isError, error, refetch } = useImportacionesQuery()
   const [texto, setTexto] = useState("")
   const [tipo, setTipo] = useState("")
@@ -148,8 +148,8 @@ function ImportacionesContenido() {
   const { importar } = coberturaMatriculaImportacionesRoute.useSearch()
   const abrir = (slug: SlugImportacion) =>
     navigate({ to: paths.app.coberturaMatriculaImportaciones.getHref(), search: { importar: slug } })
-  // El SIMAT solo lo carga el Administrador territorial, también si llega por la URL.
-  const abierto = importar === "simat" && !esAdminTerritorial ? undefined : importar
+  // Quien no importa no abre la carga, y el SIMAT solo lo carga el Administrador territorial, también por la URL.
+  const abierto = !puedeImportar || (importar === "simat" && !esAdminTerritorial) ? undefined : importar
 
   return (
     <TableScreen>
@@ -187,6 +187,7 @@ function ImportacionesContenido() {
               goToPage(0)
             }}
           />
+          {puedeImportar && (
           <TableScreenActions>
             {/* Las cargas secundarias van en un ⋮ para que la fila quede en la línea del buscador. */}
             <DropdownMenu>
@@ -220,6 +221,7 @@ function ImportacionesContenido() {
               Importar matrículas
             </Button>
           </TableScreenActions>
+          )}
         </TableScreenToolbar>
       </TableScreenHeader>
       <TableScreenBody>

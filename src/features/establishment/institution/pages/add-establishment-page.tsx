@@ -40,6 +40,8 @@ import {
   DirectivosSoloLecturaNota,
 } from "@/features/establishment/institution/components/directivos-read-only"
 import { isPersonEmpty, validateEstablishmentForm } from "@/features/establishment/institution/utils/validate-form"
+import { useOwnershipTypesQuery } from "@/features/establishment/institution/api/query/use-ownership-types"
+import { esSectorNoOficial } from "@/features/establishment/institution/utils/sector"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { findPredeterminado, useCatalogQuery } from "@/features/establishment/employees/api/query/use-catalogs"
@@ -283,8 +285,15 @@ export function AddEstablishmentPage() {
     gendersCat,
   ])
 
+  const { data: legalTypes = [] } = useOwnershipTypesQuery()
+  const naturaleza = legalTypes.find((item) => item.id === formValues.basicInfo.ownershipType?.id)
+  const opcionesValidacion = {
+    validarDirectivos: !directivosSoloLectura,
+    sectorNoOficial: naturaleza ? esSectorNoOficial(naturaleza.sector) : null,
+  }
+
   // Tras el primer intento de guardar se revalida en cada cambio.
-  const validacionVisible = hasSubmitted ? validateEstablishmentForm(formValues, { logo: shield, photos }, { validarDirectivos: !directivosSoloLectura }) : null
+  const validacionVisible = hasSubmitted ? validateEstablishmentForm(formValues, { logo: shield, photos }, opcionesValidacion) : null
   const fieldErrors = validacionVisible?.fieldErrors ?? {}
   const invalidFields = validacionVisible?.invalidFields ?? []
 
@@ -341,7 +350,7 @@ export function AddEstablishmentPage() {
     directivos.reset()
     setHasSubmitted(true)
 
-    const validation = validateEstablishmentForm(formValues, { logo: shield, photos }, { validarDirectivos: !directivosSoloLectura })
+    const validation = validateEstablishmentForm(formValues, { logo: shield, photos }, opcionesValidacion)
 
     if (validation.errors.length > 0) {
       notify("Completa los campos obligatorios antes de guardar.", { variant: "error" })

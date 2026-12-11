@@ -60,27 +60,29 @@ const ACCIONES: Record<
 
 /**
  * Acciones según el estado (Cobertura, Regla 33), en el orden del prototipo.
- * La reserva de origen Redistribución es protegida: el establecimiento no la
- * libera ni la traslada (Sección 3.5).
+ * La reserva de origen Redistribución es protegida (3.5, C.3.RES.3a): solo se
+ * le asigna grupo o, si el cupo es Oficial, se cambia de jornada o sede.
  */
 export function accionesDeReserva(r: ReservaCupo): AccionReserva[] {
   if (r.trasladoEntrante) return ["VER_DETALLE", "ACEPTAR_TRASLADO", "RECHAZAR_TRASLADO"]
-  const protegida = r.origen === "REDISTRIBUCION"
   const trasladoPendiente = r.estadoTraslado === "PENDIENTE"
   switch (r.estado) {
     case "RESERVADA":
+      if (r.origen === "REDISTRIBUCION") {
+        return [
+          "VER_DETALLE",
+          "ASIGNAR_GRUPO",
+          ...(r.tipoCupo === "OFICIAL" ? (["CAMBIAR_JORNADA_SEDE"] as const) : []),
+        ]
+      }
       return [
         "VER_DETALLE",
         "ASIGNAR_GRUPO",
         "CAMBIAR_JORNADA_SEDE",
         "GENERAR_CONSTANCIA",
-        ...(trasladoPendiente
-          ? (["CANCELAR_TRASLADO"] as const)
-          : protegida
-            ? []
-            : (["SOLICITAR_TRASLADO"] as const)),
+        trasladoPendiente ? "CANCELAR_TRASLADO" : "SOLICITAR_TRASLADO",
         "REGISTRAR_RETIRO",
-        ...(protegida ? [] : (["LIBERAR"] as const)),
+        "LIBERAR",
       ]
     case "SIN_CONTINUIDAD":
       return ["VER_DETALLE", "RESERVAR_CUPO", "REGISTRAR_RETIRO", "LIBERAR"]
@@ -92,7 +94,7 @@ export function accionesDeReserva(r: ReservaCupo): AccionReserva[] {
 }
 
 function Marcas({ r }: { r: ReservaCupo }) {
-  const marcas: { label: string; color: "orange" | "muted" }[] = []
+  const marcas: { label: string; color: "orange" | "info" | "muted" }[] = []
   if (r.estado === "RESERVADA" && !r.trasladoEntrante && !r.confirmadaPorAcudiente) {
     marcas.push({ label: "Por confirmar", color: "orange" })
   }
@@ -100,7 +102,7 @@ function Marcas({ r }: { r: ReservaCupo }) {
     marcas.push({ label: `Traslado pendiente hacia ${r.destinoTraslado}`, color: "orange" })
   }
   if (r.origen === "REDISTRIBUCION" && r.estado === "RESERVADA") {
-    marcas.push({ label: "Ubicado por la entidad territorial", color: "muted" })
+    marcas.push({ label: "Ubicado por la entidad territorial", color: "info" })
   }
   if (r.estado === "LIBERADA" && r.motivoLiberacion) {
     marcas.push({ label: r.motivoLiberacion, color: "muted" })

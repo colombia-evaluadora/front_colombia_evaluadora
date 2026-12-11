@@ -334,12 +334,16 @@ export interface EstablishmentFormValidationOptions {
    * nadie puede tocar.
    */
   validarDirectivos?: boolean
+  /** Si la Naturaleza jurídica elegida es del sector No oficial; `null` mientras no se conoce. */
+  sectorNoOficial?: boolean | null
 }
+
+export const OFERENTE_NO_OFICIAL = "Un oferente de cupo contratado no puede ser Oficial. Quite primero la marca de oferente."
 
 export function validateEstablishmentForm(
   values: EstablishmentDetails,
   files: EstablishmentFormFiles = {},
-  { validarDirectivos = true }: EstablishmentFormValidationOptions = {}
+  { validarDirectivos = true, sectorNoOficial = null }: EstablishmentFormValidationOptions = {}
 ): EstablishmentFormValidationResult {
   const errors: string[] = []
   const fieldErrors: Record<string, string> = {}
@@ -365,6 +369,11 @@ export function validateEstablishmentForm(
         collect(path, issue.message, label)
       }
     }
+  }
+
+  // E.1.EST.1b (Regla 110): la marca de oferente no se quita sola al pasar a Oficial.
+  if (values.basicInfo.contractedQuotaProvider && sectorNoOficial === false) {
+    collect("basicInfo.ownershipType", OFERENTE_NO_OFICIAL, ESTABLISHMENT_LABELS["basicInfo.ownershipType"])
   }
 
   // El escudo se valida acá y no solo en el dropzone: es lo último antes de

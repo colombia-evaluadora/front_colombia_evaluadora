@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { EstablishmentDetails } from "@/features/establishment/institution/api/types/establishment"
 import type { Person } from "@/features/establishment/employees/api/types/person"
-import { validateEstablishmentForm } from "@/features/establishment/institution/utils/validate-form"
+import { OFERENTE_NO_OFICIAL, validateEstablishmentForm } from "@/features/establishment/institution/utils/validate-form"
 
 function createPerson(overrides: Partial<Person> = {}): Person {
   return {
@@ -295,6 +295,17 @@ describe("validateEstablishmentForm", () => {
 
     expect(validateEstablishmentForm(values).invalidFields).toContain("principal.documentType")
     expect(validateEstablishmentForm(values, {}, { validarDirectivos: false }).errors).toEqual([])
+  })
+
+  it("un oferente de cupo contratado no pasa a Oficial: pide quitar primero la marca (E.1.EST.1b)", () => {
+    const base = createValues()
+    const oferente = { ...base, basicInfo: { ...base.basicInfo, contractedQuotaProvider: true } }
+
+    expect(validateEstablishmentForm(oferente, {}, { validarDirectivos: false, sectorNoOficial: false }).fieldErrors["basicInfo.ownershipType"]).toBe(
+      OFERENTE_NO_OFICIAL,
+    )
+    expect(validateEstablishmentForm(oferente, {}, { validarDirectivos: false, sectorNoOficial: true }).errors).toEqual([])
+    expect(validateEstablishmentForm(base, {}, { validarDirectivos: false, sectorNoOficial: false }).errors).toEqual([])
   })
 })
 

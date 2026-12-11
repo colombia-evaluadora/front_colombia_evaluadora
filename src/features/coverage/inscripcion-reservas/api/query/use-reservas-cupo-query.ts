@@ -15,6 +15,7 @@ import type {
   ReservasCupoQueryRequest,
   ReservasCupoQueryResponse,
 } from "@/features/coverage/inscripcion-reservas/api/types/reserva-cupo"
+import type { TipoCupo } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 
 // Endpoints de sso V510. Los wrappers devuelven `SELECT fn(...) AS datos`: una fila con el JSON.
 export const RESERVAS_BASE = "/cobertura-academica/reservas-cupo"
@@ -57,6 +58,7 @@ interface ReservaCupoRow {
   fk_tperiodo_academico: number | null
   estado: EstadoReserva
   origen: OrigenReserva
+  tipo_cupo: TipoCupo | null
   confirmada_acudiente: boolean
   estado_traslado: EstadoTraslado | null
   destino: string | null
@@ -82,6 +84,7 @@ const toReservaCupo = (r: ReservaCupoRow): ReservaCupo => ({
   periodo: "",
   estado: r.estado,
   origen: r.origen,
+  tipoCupo: r.tipo_cupo ?? "OFICIAL",
   confirmadaPorAcudiente: Boolean(r.confirmada_acudiente),
   estadoTraslado: r.estado_traslado,
   destinoTraslado: r.destino,

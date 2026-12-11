@@ -221,19 +221,6 @@ export function useInscripcionEnLinea() {
   })
 }
 
-/** Deja como oferentes de cupo contratado exactamente los establecimientos dados (Regla 76). */
-export function useGuardarOferentes() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (establecimientos: number[]) =>
-      evalCol.postRow(`${TERRITORIAL_BASE}/oferentes`, {
-        ESTABLECIMIENTOS: JSON.stringify(establecimientos),
-      }),
-    // Cambia el contexto (quién es oferente) y la lista de cupos contratados.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: territorialKeys.all }),
-  })
-}
-
 
 // Fase 2 offline: estas mutaciones se encolan sin red y se envían solas al reconectar (`encolable`).
 const guardarCalendarioCola = encolable({
