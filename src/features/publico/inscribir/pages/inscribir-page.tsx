@@ -1,9 +1,11 @@
 import { useState } from "react"
 
+import { useCaptcha } from "@/hooks/use-captcha"
+
 import { PublicBand } from "@/components/public/public-page"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Turnstile } from "@/components/captcha/turnstile"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ClipboardTextIcon, FloppyDiskIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
@@ -64,6 +66,12 @@ const ULTIMO = PASOS.length - 1
 const obligatorio = { requerido: true, visible: true }
 // En la inscripción pública el acudiente recibe el código: su nombre, documento,
 // género, teléfono y correo son obligatorios (en matrícula los decide la configuración).
+// Obligatorios del paso 2 que marca el prototipo (U.2.PAS.2); ¿Cuál? lo exige la sección con Sí.
+const AJUSTES_MAS_DATOS: MatriculaFieldSettingsMap = {
+  "benefits-head-household-student": obligatorio,
+  "benefits-national-heroes": obligatorio,
+}
+
 const AJUSTES_ACUDIENTE: MatriculaFieldSettingsMap = {
   "guardian-first-name": obligatorio,
   "guardian-last-name": obligatorio,
@@ -138,7 +146,7 @@ function AsistenteInscripcion({
   const intentado = intentados.includes(paso)
 
   const [datos, setDatos] = useState(createInitialMatriculaValues)
-  const [robot, setRobot] = useState(false)
+  const captcha = useCaptcha()
   const [grado, setGrado] = useState("")
   const [opciones, setOpciones] = useState<OpcionCupo[]>(() => [opcionVacia()])
   // Sí/No con interruptor (§13): arranca en No.
@@ -168,7 +176,15 @@ function AsistenteInscripcion({
         ["student-last-name", s.lastName, "estudiante"],
         ["student-birth-date", s.birthDate, "estudiante"],
         ["student-gender", s.gender, "estudiante"],
-        ["robot", robot, ""],
+        ["robot", captcha.ready, ""],
+      ])
+    if (p === 1)
+      return vacios([
+        [
+          "origin-which-municipality",
+          datos.originSector.fromAnotherMunicipality !== "Sí" || datos.originSector.whichMunicipality.trim(),
+          "",
+        ],
       ])
     if (p === 2)
       return vacios([
@@ -206,7 +222,7 @@ function AsistenteInscripcion({
   async function enviarCodigo() {
     setErrorCodigo(null)
     try {
-      const aviso = await pedirCodigoRegistro(contacto.email)
+      const aviso = await pedirCodigoRegistro(contacto.email, captcha.consume())
       if (aviso) setErrorCodigo(aviso)
     } catch (error) {
       setErrorCodigo(getErrorMessage(error))
@@ -375,12 +391,10 @@ function AsistenteInscripcion({
               />
             </MatriculaSectionDefaultOpenContext>
             <div className="flex flex-col gap-1.5">
-              {/* Lugar del captcha del sitio público (pendiente de conectar). */}
-              <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-                <Checkbox checked={robot} onCheckedChange={(c) => setRobot(Boolean(c))} aria-invalid={invalidos.includes("robot")} />
-                No soy un robot
-              </label>
-              {invalidos.includes("robot") && <p className="text-red text-xs">Confirme que no es un robot.</p>}
+              <Turnstile {...captcha.widget} action="inscribir" className="items-start" />
+              {invalidos.includes("robot") && (
+                <p className="text-red text-xs">Espere a que termine la verificación de seguridad.</p>
+              )}
             </div>
             {nota}
           </div>
@@ -393,6 +407,8 @@ function AsistenteInscripcion({
             <MatriculaSectionDefaultOpenContext value={false}>
               <MatriculaOriginSectorSection
                 value={datos.originSector}
+                fieldSettings={AJUSTES_MAS_DATOS}
+                invalidFields={invalidos}
                 onChange={(originSector) => setDatos({ ...datos, originSector })}
               />
               <MatriculaConflictVictimSection
@@ -404,7 +420,12 @@ function AsistenteInscripcion({
                 value={datos.complementary}
                 onChange={(complementary) => setDatos({ ...datos, complementary })}
               />
-              <MatriculaBenefitsSection value={datos.benefits} onChange={(benefits) => setDatos({ ...datos, benefits })} />
+              <MatriculaBenefitsSection
+                value={datos.benefits}
+                fieldSettings={AJUSTES_MAS_DATOS}
+                invalidFields={invalidos}
+                onChange={(benefits) => setDatos({ ...datos, benefits })}
+              />
             </MatriculaSectionDefaultOpenContext>
           </div>
 
