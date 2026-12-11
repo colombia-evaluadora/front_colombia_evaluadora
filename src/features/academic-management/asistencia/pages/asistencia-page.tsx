@@ -1,12 +1,11 @@
 import * as React from "react"
 
-import { BotonExportar } from "@/components/boton-exportar"
-import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
+import { TableScreen, TableScreenActions, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
+import { AccionBarra, AccionesSecundarias } from "@/components/layout/acciones-secundarias"
+import { ExportDialog } from "@/components/export-dialog"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
-import { PrepareOfflineButton } from "@/components/offline/prepare-offline-dialog"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Button } from "@/components/ui/button"
 import {
   CheckCircleFillIcon,
   ClockCountdownIcon,
@@ -77,7 +76,7 @@ function AsistenciaPageContent() {
   const vista = search.vista ?? "calendario"
   const [reporte, setReporte] = React.useState<ReportePorGrupo | null>(null)
   const { notify } = useNotify()
-  const { mutate: exportarReporte, isPending: exportando } = useExportarPorGrupo()
+  const { mutate: exportarReporte, mutateAsync: exportarAsync, isPending: exportando } = useExportarPorGrupo()
   // Imprimir = reporte estructurado en PDF; Exportar = la tabla en PDF o Excel. Ambos quedan en la Bitácora.
   const exportar = (accion: "IMPRIMIR" | "EXPORTAR", format: "pdf" | "excel") => {
     if (!reporte) return
@@ -241,51 +240,8 @@ function AsistenciaPageContent() {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              {vista === "calendario" && <PrepareOfflineButton />}
-              <AsistenciaSedeSelector
-                sedeId={sedeId}
-                onChange={(next) => {
-                  setSedeId(next)
-                  setFiltrosGrupo({ grupo: undefined, asignatura: undefined, periodo: undefined })
-                }}
-              />
-              {verParametros && sedeId != null && <BotonParametrosAsistencia sede={sedeId} />}
-              {vista === "grupo" && (
-                <>
-                  <Button
-                    variant="outline"
-                    color="neutral"
-                    disabled={!reporte || exportando}
-                    onClick={() => exportar("IMPRIMIR", "pdf")}
-                  >
-                    <PrinterIcon data-icon="inline-start" />
-                    Imprimir
-                  </Button>
-                  <DropdownMenu>
-                    <BotonExportar menu disabled={!reporte} cargando={exportando} />
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => exportar("EXPORTAR", "pdf")}>PDF</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => exportar("EXPORTAR", "excel")}>Excel</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </>
-              )}
-              {puedeRegistrar && sedeId != null && !grupoDiarioElegido && (
-                <DialogRegistrarSesion
-                  sede={sedeId}
-                  soloPropias={!esAdminEstablecimiento}
-                  grupoInicial={vista === "grupo" ? search.grupo : undefined}
-                  asignaturaInicial={
-                    vista === "grupo" && typeof search.asignatura === "number" ? search.asignatura : undefined
-                  }
-                />
-              )}
-            </div>
-          }
-        >
+        {/* Las acciones van en la línea bajo las pestañas, no en el título (CLAUDE.md §13). */}
+        <TableScreenTitle>
           <span className="flex items-center gap-2">
             Asistencias
             {!puedeRegistrar && (
@@ -308,6 +264,50 @@ function AsistenciaPageContent() {
               Asistencia por grupo
             </TabsTrigger>
           </TabsList>
+          {/* Línea de acciones bajo las pestañas: la sede a la izquierda; a la derecha las secundarias (en celular,
+              en el ⋮ «Más acciones» si hay varias) y «Registrar sesión» al final. */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
+            <div className="min-w-0 flex-1">
+              <AsistenciaSedeSelector
+                sedeId={sedeId}
+                onChange={(next) => {
+                  setSedeId(next)
+                  setFiltrosGrupo({ grupo: undefined, asignatura: undefined, periodo: undefined })
+                }}
+              />
+            </div>
+            <TableScreenActions>
+              {verParametros && sedeId != null && <BotonParametrosAsistencia sede={sedeId} />}
+              {vista === "grupo" && (
+                <AccionesSecundarias>
+                  <AccionBarra
+                    icono={<PrinterIcon />}
+                    texto="Imprimir"
+                    disabled={!reporte || exportando}
+                    onClick={() => exportar("IMPRIMIR", "pdf")}
+                  />
+                  <ExportDialog
+                    label="Exportar asistencia del grupo"
+                    description="Exporta la tabla de asistencia del grupo elegido."
+                    texto="Exportar"
+                    disabled={!reporte || exportando}
+                    // Deshabilitado sin reporte: aquí siempre lo hay.
+                    onExport={(format) => exportarAsync({ reporte: reporte!, accion: "EXPORTAR", format })}
+                  />
+                </AccionesSecundarias>
+              )}
+              {puedeRegistrar && sedeId != null && !grupoDiarioElegido && (
+                <DialogRegistrarSesion
+                  sede={sedeId}
+                  soloPropias={!esAdminEstablecimiento}
+                  grupoInicial={vista === "grupo" ? search.grupo : undefined}
+                  asignaturaInicial={
+                    vista === "grupo" && typeof search.asignatura === "number" ? search.asignatura : undefined
+                  }
+                />
+              )}
+            </TableScreenActions>
+          </div>
           <TabsContent value="grupo">
             <AsistenciaPorGrupoTab
               sede={sedeId}

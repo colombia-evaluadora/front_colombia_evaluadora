@@ -2,19 +2,11 @@ import * as React from "react"
 
 import {
   TableScreen,
-  TableScreenBody,
+  TableScreenActions, TableScreenBody,
   TableScreenHeader,
   TableScreenTitle,
 } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
-import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group"
 import {
   Popover,
   PopoverClose,
@@ -26,11 +18,14 @@ import {
 } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { CheckIcon,
+import { AccionBarra, AccionesSecundarias } from "@/components/layout/acciones-secundarias"
+import { SearchQueryBar } from "@/components/search/search-query-bar"
+import {
+  CheckIcon,
   ClockCountdownIcon,
-  MagnifyingGlassIcon,
-  XIcon, ControlPointIcon } from "@/components/ui/icons"
+  ControlPointIcon,
+  XIcon,
+} from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import { useSoloSusGrupos } from "@/features/academic-management/reports/hooks/use-solo-sus-grupos"
 import { gestionAcademicaInformesRoute } from "@/router"
@@ -88,9 +83,7 @@ import { PeriodosEstadoBarra } from "@/features/academic-management/reports/comp
 import { PeriodoFilter } from "@/features/academic-management/reports/components/periodo-filter"
 import { SolicitudesAprobacionAviso } from "@/features/planeador/components/aprobaciones/solicitudes-aprobacion-aviso"
 import { getErrorMessage } from "@/lib/api-client"
-import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
-import { OnlineOnlyTooltip } from "@/components/offline/online-only-tooltip"
 import { DatosDelBadge } from "@/components/offline/datos-del-badge"
 import { OfflineEmptyState } from "@/components/offline/offline-empty-state"
 import { TTL_OFFLINE } from "@/lib/offline/query-meta"
@@ -99,8 +92,8 @@ import { useConnectivity } from "@/lib/offline/use-connectivity"
 
 const MAX_GRUPOS_ABIERTOS = 8
 
-const PANEL_CLASS =
-  "rounded-lg border border-border bg-background p-4"
+// Sin recuadro: buscador, botones y tabla van sueltos bajo las pestañas, como en el resto de las pantallas.
+const PANEL_CLASS = "pt-4"
 
 function coincide(fila: FilaInforme, busqueda: string): boolean {
   const texto = busqueda.trim().toLowerCase()
@@ -128,6 +121,10 @@ interface GrupoTabContentProps {
   mostrarMarcas: boolean
   marcas: MarcasPeriodo
   onToggleMarca: (matriculaId: number, periodoId: number) => void
+  /** Historial y Exportar: secundarias de la línea del buscador (en celular, en el ⋮). */
+  accionesSecundarias: React.ReactNode
+  /** Generar boletín: el primario, al final de la línea. */
+  accionPrincipal: React.ReactNode
   /** Abre el modal de guardar definitivas del período (lo conecta la fase 3). */
   onGuardarDefinitivas: (grupoId: number, periodoId: number, etiqueta: string) => void
 }
@@ -154,9 +151,10 @@ function GrupoTabContent({
   mostrarMarcas,
   marcas,
   onToggleMarca,
+  accionesSecundarias,
+  accionPrincipal,
   onGuardarDefinitivas,
 }: GrupoTabContentProps) {
-  const soloEnLinea = useOnlineOnly()
   const [homologada, setHomologada] = React.useState<HomologadaSeleccionada | null>(null)
   const guardarDefinitivasDelGrupo = React.useCallback(
     (periodoId: number, etiqueta: string) => onGuardarDefinitivas(grupoId, periodoId, etiqueta),
@@ -179,54 +177,39 @@ function GrupoTabContent({
   if (periodos.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        Selecciona al menos un período para ver el informe.
+        Seleccione al menos un período para ver el informe.
       </p>
     )
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Field orientation="vertical" variant="outlined" className="min-w-0 flex-1">
-          <FieldLabel htmlFor={`buscar-estudiante-${grupoId}`}>
-            Buscar estudiante por nombre y documento
-          </FieldLabel>
-          <InputGroup className="h-10 w-full rounded-sm border-input has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20">
-            <InputGroupAddon align="inline-start" className="ml-2">
-              <MagnifyingGlassIcon className="size-4 text-muted-foreground" />
-            </InputGroupAddon>
-            <InputGroupInput
-              id={`buscar-estudiante-${grupoId}`}
-              type="search"
-              autoComplete="off"
-              placeholder="Buscar por"
-              value={busqueda}
-              onChange={(e) => onBusquedaChange(e.target.value)}
-              className="min-w-32 [&::-webkit-search-cancel-button]:appearance-none"
-            />
-            <InputGroupAddon align="inline-end" className="mr-1 gap-1">
-              {busqueda !== "" && (
-                <InputGroupButton
-                  size="icon-xs"
-                  variant="ghost"
-                  color="muted"
-                  aria-label="Limpiar búsqueda"
-                  onClick={() => onBusquedaChange("")}
-                >
-                  <XIcon />
-                </InputGroupButton>
-              )}
-            </InputGroupAddon>
-          </InputGroup>
-        </Field>
-        {puedeEscribir && !esCualitativo && hayPorConsolidar && (
-          <OnlineOnlyTooltip tooltip={soloEnLinea.tooltip}>
-            <Button type="button" color="primary" size="sm" disabled={guardando || soloEnLinea.disabled} onClick={onGuardar}>
-              <CheckIcon data-icon="inline-start" />
-              Guardar notas seleccionadas
-            </Button>
-          </OnlineOnlyTooltip>
-        )}
+      {/* Buscador común y, a su derecha, las acciones sobre lo seleccionado: Guardar notas (secundaria, solo con
+          notas por consolidar), Historial y Exportar, y Generar boletín como primario al final. */}
+      <div className="flex flex-wrap items-end justify-between gap-4 [&>:first-child]:min-w-[min(100%,18rem)]">
+        <SearchQueryBar
+          id={`buscar-estudiante-${grupoId}`}
+          placeholder="Buscar por nombre o documento"
+          value={busqueda}
+          onValueChange={onBusquedaChange}
+          onClearAll={() => onBusquedaChange("")}
+          activeFilterCount={0}
+        />
+        <TableScreenActions>
+          <AccionesSecundarias>
+            {puedeEscribir && !esCualitativo && hayPorConsolidar && (
+              <AccionBarra
+                icono={<CheckIcon />}
+                texto="Guardar notas seleccionadas"
+                soloEnLinea
+                disabled={guardando}
+                onClick={onGuardar}
+              />
+            )}
+            {accionesSecundarias}
+          </AccionesSecundarias>
+          {accionPrincipal}
+        </TableScreenActions>
       </div>
 
       {!esCualitativo && (
@@ -693,10 +676,11 @@ function ReportsPageContent() {
       </TableScreenHeader>
 
       <TableScreenBody>
-        <InformeFiltros filtros={filtros} onChange={setFiltros} soloSusGrupos={soloSusGrupos} />
-        <Separator className="my-4" />
-
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        {/* Flujo de arriba abajo: contexto (sede, año, jornada), período e informe, grupo y estudiantes; las acciones
+            van al final, en la línea del buscador del grupo (CLAUDE.md §13). */}
+        {/* Selectores y Período e informe en la misma línea cuando caben; si no, el período baja a la siguiente. */}
+        <div className="flex flex-wrap items-end gap-4">
+          <InformeFiltros filtros={filtros} onChange={setFiltros} soloSusGrupos={soloSusGrupos} />
           <PeriodoFilter
             periodos={periodosDisponibles}
             seleccionados={periodos}
@@ -708,39 +692,8 @@ function ReportsPageContent() {
                 : "Seleccione sede, año y jornada."
             }
           />
-
-          <div className="flex items-center gap-2">
-            <DialogGenerarBoletin
-              grupoId={gruposAbiertos.length > 0 ? grupoActivoId : null}
-              estudiantes={estudiantesBoletin}
-              listo={listoParaBoletin}
-              motivoNoListo={motivoBoletin}
-              onIrAConsolidar={irAConsolidar}
-            />
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    color="neutral"
-                    size="icon-sm"
-                    aria-label="Historial de cambios"
-                    onClick={() => setHistorialAbierto(true)}
-                  />
-                }
-              >
-                <ClockCountdownIcon />
-              </TooltipTrigger>
-              <TooltipContent>Historial de cambios</TooltipContent>
-            </Tooltip>
-            <DialogDescargarTabla
-              grupoId={gruposAbiertos.length > 0 ? grupoActivoId : null}
-              periodos={periodos}
-              search={busqueda}
-              filtersLabel={etiquetaFiltros}
-            />
-          </div>
         </div>
+        <Separator className="my-4" />
 
         <SolicitudesAprobacionAviso
           grupoId={gruposAbiertos.length > 0 && grupoActivoId > 0 ? grupoActivoId : undefined}
@@ -901,6 +854,31 @@ function ReportsPageContent() {
                     mostrarMarcas={mostrarMarcas}
                     marcas={marcasActivas}
                     onToggleMarca={toggleMarca}
+                    accionesSecundarias={
+                      <>
+                        <AccionBarra
+                          soloIcono
+                          icono={<ClockCountdownIcon />}
+                          texto="Historial de cambios"
+                          onClick={() => setHistorialAbierto(true)}
+                        />
+                        <DialogDescargarTabla
+                          grupoId={gruposAbiertos.length > 0 ? grupoActivoId : null}
+                          periodos={periodos}
+                          search={busqueda}
+                          filtersLabel={etiquetaFiltros}
+                        />
+                      </>
+                    }
+                    accionPrincipal={
+                    <DialogGenerarBoletin
+                      grupoId={gruposAbiertos.length > 0 ? grupoActivoId : null}
+                      estudiantes={estudiantesBoletin}
+                      listo={listoParaBoletin}
+                      motivoNoListo={motivoBoletin}
+                      onIrAConsolidar={irAConsolidar}
+                    />
+                    }
                     onGuardarDefinitivas={definitivas.handleGuardarDefinitivas}
                   />
                 )}

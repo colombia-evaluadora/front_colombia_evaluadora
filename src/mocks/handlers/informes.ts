@@ -285,6 +285,13 @@ function observacionFinalDe(matriculaId: number): string | null {
 /** La cascada sede -> año -> jornada -> grupo/período. Gestión Estudiantil expone la misma con
  *  idéntico contrato en `/gestion-estudiantil/opciones/*` (V720). */
 const cascadaHandlers = (url: (path: string) => string) => [
+  // Establecimientos del usuario (Configuración de Gestión estudiantil): no exige período académico.
+  http.post(url("establecimientos"), async () => {
+    await delay(120)
+    const { fk_testablecimiento, establecimiento_nombre } = SEDE_INFORME
+    return HttpResponse.json({ rows: [{ fk_testablecimiento, establecimiento_nombre }] })
+  }),
+
   // --- Cascada del filtro: sede -> año -> jornada/período académico --------
   http.post(url("sedes"), async () => {
     await delay(120)

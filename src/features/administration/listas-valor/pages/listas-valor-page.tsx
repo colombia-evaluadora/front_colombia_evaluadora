@@ -506,7 +506,7 @@ function ListasValorPageContent() {
                                   <span
                                     className={cn(
                                       "truncate text-sm",
-                                      activa ? "font-semibold text-primary" : "font-medium",
+                                      activa ? "font-semibold text-foreground" : "font-medium",
                                     )}
                                   >
                                     {c.nombre}

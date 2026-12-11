@@ -5,6 +5,7 @@ import { DatePicker } from "@/components/date-picker"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
+import { BotonAccionBarra } from "@/components/layout/acciones-secundarias"
 import {
   Dialog,
   DialogClose,
@@ -126,7 +127,7 @@ export function DialogCargarObservadorFirmado({ disabled }: Props) {
         if (!abierto) reiniciar()
       }}
     >
-      <DialogTrigger disabled={disabled} render={<Button size="sm" variant="outline" color="muted" />}>
+      <DialogTrigger disabled={disabled} render={<BotonAccionBarra />}>
         <FileUploadOutlinedIcon data-icon="inline-start" />
         Cargar observador firmado
       </DialogTrigger>
