@@ -207,6 +207,8 @@ export interface EnRedistribucion {
   /** "Establecimiento · Sede" más cercana con cupo; null si no hay. */
   sedeCercana: string | null
   diasEnRedistribucion: number
+  /** Sin la autorización de datos del acudiente solo se ubica con su confirmación (3.5). */
+  autorizaDatos?: boolean
 }
 
 export type TipoCupo = "OFICIAL" | "CONTRATADO"
@@ -221,9 +223,10 @@ export interface OpcionUbicacion {
   jornadaPedida: boolean
   dentroAreaInfluencia: boolean
   distanciaKm: number | null
-  cupoOficialLibre: number
-  /** Null = la sede no tiene cupos contratados. */
-  cupoContratadoLibre: number | null
+  /** Cupo libre del Tipo de cupo pedido (oficial o contratado). */
+  cupoLibre: number
+  /** Horas para confirmar: 24 o, si la Fecha límite de matrícula llega antes, las que falten (Regla 50). */
+  horasConfirmacion: number
 }
 
 export interface UbicarInput {

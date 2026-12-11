@@ -1,6 +1,8 @@
 // Reserva de cupo del período siguiente (Cobertura Educativa, Sección 3.2).
 // Contrato: sso V508-V510 (`/cobertura-academica/reservas-cupo/*`).
 
+import type { TipoCupo } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
+
 export const ESTADOS_RESERVA = ["RESERVADA", "SIN_CONTINUIDAD", "LIBERADA", "MATRICULADA"] as const
 export type EstadoReserva = (typeof ESTADOS_RESERVA)[number]
 
@@ -32,6 +34,8 @@ export interface ReservaCupo {
   periodo: string
   estado: EstadoReserva
   origen: OrigenReserva
+  /** El contratado es de una sede y jornada: no admite Cambiar jornada o sede (3.5). */
+  tipoCupo: TipoCupo
   confirmadaPorAcudiente: boolean
   estadoTraslado: EstadoTraslado | null
   /** Destino del traslado, para la marca "Traslado pendiente hacia…". */

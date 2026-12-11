@@ -10,7 +10,9 @@ import { useGradesQuery } from "@/features/establishment/academic-period/api/que
 import { GradeScreen } from "@/features/establishment/academic-period/components/tabs/grade-screen"
 import { useAcademicPeriodQuery } from "@/features/establishment/academic-period/api/query/use-academic-period"
 import {
+  isViewOnlySearch,
   PeriodReadOnlyProvider,
+  VER_PERIODO,
   resolvePeriodReadOnlyReason,
 } from "@/features/establishment/academic-period/utils/period-read-only"
 import { usePeriodSavePermissionQuery } from "@/features/establishment/academic-period/api/query/use-period-save-permission"
@@ -34,7 +36,7 @@ function GradePageContent() {
   }
   const academicPeriodId = Number(periodId)
   const { ver } = useSearch({ strict: false }) as { ver?: number }
-  const viewOnly = ver === 1
+  const viewOnly = isViewOnlySearch(ver)
   const numericGradeId = gradeId != null ? Number(gradeId) : null
 
   const { data, isPending } = useGradesQuery({
@@ -57,7 +59,7 @@ function GradePageContent() {
   // "Grados ›" vuelve a la pestaña Grados del período.
   const backToGrades = () =>
     navigate({
-      to: viewOnly
+      to: ver === VER_PERIODO
         ? paths.app.periodosAcademicosVer.getHref(academicPeriodId)
         : paths.app.periodosAcademicosEditar.getHref(academicPeriodId),
       search: { tab: "grados" },

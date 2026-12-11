@@ -1,12 +1,16 @@
 "use no memo"
 
 import { useState } from "react"
+import { useStore } from "@tanstack/react-form"
 import type { ColumnDef } from "@tanstack/react-table"
 import { toast } from "sonner"
 import { z } from "zod"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
+import { optionTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { useQuerySearch } from "@/components/search/use-query-search"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -17,21 +21,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { FloppyDiskIcon, PencilIcon, XIcon } from "@/components/ui/icons"
-import { SelectItemsDialog } from "@/components/select-items-dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
 import { Paginas, usePaginadoServidor } from "./paginado-territorial"
-import { useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
 import { coberturaInscritosRoute } from "@/router"
 
 import { MatriculaSelectField } from "@/features/coverage/matricula/components/forms/form-create-matricula"
-import {
-  useGuardarCupoContratado,
-  useGuardarOferentes,
-} from "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
+import { useGuardarCupoContratado } from "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
 import {
   useContextoTerritorialQuery,
   useCuposContratadosQuery,
@@ -40,18 +39,20 @@ import {
 import type { CupoContratadoGrupo } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 
 const num = "tabular-nums text-center block"
-const SIN_FILTROS = { establecimiento: "", sede: "", jornada: "", grado: "" }
 const wrap = "whitespace-normal"
+const SIN_FILTROS = { establecimiento: "", sede: "", jornada: "", grado: "" }
+type FiltrosCupos = typeof SIN_FILTROS & { texto: string }
+
+type Cifra = "cupo" | "cupoContratado" | "ocupadosContratados" | "retenidos" | "libresContratados"
 
 /** Cupos contratados (3.10): por grupo, cuánto del cupo paga la entidad territorial y cuánto queda libre. */
 export function CuposContratadosSeccion() {
   const search = coberturaInscritosRoute.useSearch()
+  const navigate = coberturaInscritosRoute.useNavigate()
   const { data: contexto } = useContextoTerritorialQuery()
   // Solo el Administrador territorial modifica el cupo contratado; el Supervisor lo consulta (3.10).
   const puedeModificar = contexto?.puedeGestionarCalendario ?? false
   const oferentes = (contexto?.establecimientos ?? []).filter((e) => e.oferente)
-  const [elegirOferentes, setElegirOferentes] = useState(false)
-  const { texto, setTexto, q } = useBusquedaTerritorial()
   const [abierto, setAbierto] = useState(false)
   const [filtros, setFiltros] = useState(SIN_FILTROS)
   const [borrador, setBorrador] = useState(SIN_FILTROS)
@@ -60,6 +61,8 @@ export function CuposContratadosSeccion() {
   const { data: grados = [] } = useListaFiltroQuery("GRADOS", "codigo")
   const { data: jornadas = [] } = useListaFiltroQuery("JORNADA", "pk")
   const [editar, setEditar] = useState<CupoContratadoGrupo | null>(null)
+  const texto = search.terrQ ?? ""
+  const q = texto.trim().toLowerCase()
 
   // La búsqueda, el filtro y la página van al back: solo llega la página.
   const paginado = usePaginadoServidor(0)
@@ -76,38 +79,52 @@ export function CuposContratadosSeccion() {
   const total = data?.total ?? 0
   const sedes = data?.sedes ?? []
 
-  const cifra = (id: keyof CupoContratadoGrupo, label: string): ColumnDef<CupoContratadoGrupo> => ({
+  const opcionesEstablecimiento = oferentes.map((e) => ({ value: String(e.id), label: e.nombre }))
+  const opcionesSede = sedes.map((s) => ({ value: String(s.id), label: s.nombre }))
+  const opcionesJornada = jornadas.map(([value, label]) => ({ value, label }))
+  const opcionesGrado = grados.map(([value, label]) => ({ value, label }))
+  const syntax: QuerySyntax<FiltrosCupos> = {
+    empty: { ...SIN_FILTROS, texto: "" },
+    terms: [
+      optionTerm("establecimiento", "establecimiento", opcionesEstablecimiento),
+      optionTerm("sede", "sede", opcionesSede),
+      optionTerm("jornada", "jornada", opcionesJornada),
+      optionTerm("grado", "grado", opcionesGrado),
+    ],
+    freeText: { key: "texto", field: "texto" },
+  }
+  const aplicar = ({ texto: nuevoTexto, ...nuevos }: FiltrosCupos) => {
+    // La sede elegida deja de valer si se cambia el establecimiento.
+    setFiltros(nuevos.establecimiento !== establecimiento ? { ...nuevos, sede: "" } : nuevos)
+    if (nuevoTexto !== texto) {
+      navigate({ search: (prev) => ({ ...prev, terrQ: nuevoTexto || undefined, page: 0 }), replace: true })
+    } else {
+      paginado.pagination.goToPage(0)
+    }
+  }
+  const barra = useQuerySearch({ syntax, filters: { ...filtros, texto }, applyFilters: aplicar })
+
+  const cifra = (id: Cifra, label: string): ColumnDef<CupoContratadoGrupo> => ({
     id,
-    accessorFn: () => null,
+    accessorFn: (r) => r[id],
     header: label,
     meta: { label, className: "text-center" },
     cell: ({ row }) => <span className={num}>{row.original[id]}</span>,
   })
+  const textoCol = (id: "establecimiento" | "sede" | "jornada" | "grado" | "grupo", label: string): ColumnDef<CupoContratadoGrupo> => ({
+    id,
+    accessorFn: (r) => r[id],
+    header: label,
+    meta: { label },
+    cell: ({ row }) => <span className={wrap}>{row.original[id]}</span>,
+  })
 
   const todas: ColumnDef<CupoContratadoGrupo>[] = [
-    {
-      id: "establecimiento",
-      accessorFn: () => null,
-      header: "Establecimiento",
-      meta: { label: "Establecimiento" },
-      cell: ({ row }) => <span className={wrap}>{row.original.establecimiento}</span>,
-    },
-    {
-      id: "sede",
-      accessorFn: () => null,
-      header: "Sede",
-      meta: { label: "Sede" },
-      cell: ({ row }) => <span className={wrap}>{row.original.sede}</span>,
-    },
-    {
-      id: "jornada",
-      accessorFn: () => null,
-      header: "Jornada",
-      meta: { label: "Jornada" },
-      cell: ({ row }) => row.original.jornada,
-    },
-    cifra("grado", "Grado"),
-    cifra("grupo", "Grupo"),
+    textoCol("establecimiento", "Establecimiento"),
+    textoCol("sede", "Sede"),
+    textoCol("jornada", "Jornada"),
+    textoCol("grado", "Grado"),
+    textoCol("grupo", "Grupo"),
     cifra("cupo", "Cupo"),
     cifra("cupoContratado", "Cupo contratado"),
     cifra("ocupadosContratados", "Ocupados contratados"),
@@ -156,16 +173,16 @@ export function CuposContratadosSeccion() {
         <div className="w-full max-w-md">
           <SearchQueryBar
             id="territorial-cupos-search"
-            placeholder="Establecimiento o grupo"
-            value={texto}
-            onValueChange={setTexto}
+            placeholder="Buscar por establecimiento o grupo"
+            value={barra.search}
+            onValueChange={barra.setSearch}
             onClearAll={() => {
-              setTexto("")
-              setFiltros(SIN_FILTROS)
+              barra.setSearch("")
+              aplicar({ ...SIN_FILTROS, texto: "" })
               setAbierto(false)
             }}
             onClearFilters={() => setBorrador(SIN_FILTROS)}
-            activeFilterCount={nFiltros + (search.terrQ ? 1 : 0)}
+            activeFilterCount={nFiltros + (texto ? 1 : 0)}
             badgeCount={nFiltros}
             open={abierto}
             onOpenChange={(o) => {
@@ -173,9 +190,7 @@ export function CuposContratadosSeccion() {
               setAbierto(o)
             }}
             onApply={() => {
-              // La sede elegida deja de valer si se cambia el establecimiento.
-              setFiltros(borrador.establecimiento !== establecimiento ? { ...borrador, sede: "" } : borrador)
-              paginado.pagination.goToPage(0)
+              aplicar({ ...borrador, texto: barra.freeText })
               setAbierto(false)
             }}
           >
@@ -185,8 +200,8 @@ export function CuposContratadosSeccion() {
                 label="Establecimiento"
                 placeholder="Todos"
                 value={borrador.establecimiento}
-                options={oferentes.map((e) => String(e.id))}
-                labelFor={(v) => oferentes.find((e) => String(e.id) === v)?.nombre ?? v}
+                options={opcionesEstablecimiento.map((o) => o.value)}
+                labelFor={(v) => opcionesEstablecimiento.find((o) => o.value === v)?.label ?? v}
                 onChange={(v) => setBorrador((b) => ({ ...b, establecimiento: v }))}
               />
               <MatriculaSelectField
@@ -194,8 +209,8 @@ export function CuposContratadosSeccion() {
                 label="Sede"
                 placeholder="Todas"
                 value={borrador.sede}
-                options={sedes.map((s) => String(s.id))}
-                labelFor={(v) => sedes.find((s) => String(s.id) === v)?.nombre ?? v}
+                options={opcionesSede.map((o) => o.value)}
+                labelFor={(v) => opcionesSede.find((o) => o.value === v)?.label ?? v}
                 onChange={(v) => setBorrador((b) => ({ ...b, sede: v }))}
               />
               <MatriculaSelectField
@@ -203,8 +218,8 @@ export function CuposContratadosSeccion() {
                 label="Jornada"
                 placeholder="Todas"
                 value={borrador.jornada}
-                options={jornadas.map(([v]) => v)}
-                labelFor={(v) => jornadas.find(([x]) => x === v)?.[1] ?? v}
+                options={opcionesJornada.map((o) => o.value)}
+                labelFor={(v) => opcionesJornada.find((o) => o.value === v)?.label ?? v}
                 onChange={(v) => setBorrador((b) => ({ ...b, jornada: v }))}
               />
               <MatriculaSelectField
@@ -212,22 +227,13 @@ export function CuposContratadosSeccion() {
                 label="Grado"
                 placeholder="Todos"
                 value={borrador.grado}
-                options={grados.map(([v]) => v)}
-                labelFor={(v) => grados.find(([x]) => x === v)?.[1] ?? v}
+                options={opcionesGrado.map((o) => o.value)}
+                labelFor={(v) => opcionesGrado.find((o) => o.value === v)?.label ?? v}
                 onChange={(v) => setBorrador((b) => ({ ...b, grado: v }))}
               />
             </div>
           </SearchQueryBar>
         </div>
-        <Button
-          variant="outline"
-          color="neutral"
-          className="ml-auto"
-          onClick={() => setElegirOferentes(true)}
-        >
-          <PencilIcon data-icon="inline-start" />
-          Oferentes
-        </Button>
       </div>
       <DataTable
         table={table}
@@ -246,12 +252,6 @@ export function CuposContratadosSeccion() {
         viewOptions={<DataTableViewOptions table={table} />}
       />
       <CupoContratadoDialog grupo={editar} onOpenChange={(o) => !o && setEditar(null)} />
-      {elegirOferentes && (
-        <OferentesDialog
-          establecimientos={contexto?.establecimientos ?? []}
-          onOpenChange={setElegirOferentes}
-        />
-      )}
     </div>
   )
 }
@@ -277,7 +277,7 @@ function CupoContratadoForm({
 }) {
   const guardar = useGuardarCupoContratado()
   const minimo = grupo.ocupadosContratados + grupo.retenidos
-  // Lo que el grupo puede dar: su cupo menos las reservas y matrículas propias del establecimiento.
+  // El back manda en `propias` lo que el grupo no puede dar: matrículas y reservas propias (Regla 76).
   const propias = grupo.propias ?? 0
   const maximo = Math.max(grupo.cupo - propias, 0)
   const schema = z.object({
@@ -309,19 +309,18 @@ function CupoContratadoForm({
         },
       ),
   })
-  const ayuda = `Cupo del grupo: ${grupo.cupo}. Reservas o matrículas propias: ${propias}. Ocupados contratados: ${grupo.ocupadosContratados}.${
-    grupo.retenidos ? ` Retenidos: ${grupo.retenidos}.` : ""
-  }`
+  const sucio = useStore(form.store, (s) => s.values.cupoContratado !== grupo.cupoContratado)
 
   return (
     <Dialog open onOpenChange={(o) => !guardar.isPending && onOpenChange(o)}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            Cupo contratado — {grupo.establecimiento} · {grupo.grupo}
-          </DialogTitle>
-          <DialogDescription className="sr-only">{ayuda}</DialogDescription>
+          <DialogTitle>Cupo contratado — {grupo.grupo}</DialogTitle>
+          <DialogDescription className="sr-only">
+            {grupo.establecimiento} · {grupo.sede} · {grupo.jornada} · {grupo.grado}
+          </DialogDescription>
         </DialogHeader>
+        <ErrorNoticeBanner error={guardar.error} />
         <form
           id="cupo-contratado-form"
           noValidate
@@ -331,96 +330,21 @@ function CupoContratadoForm({
           }}
         >
           <form.AppField name="cupoContratado">
-            {(f) => (
-              <f.NumberField
-                label="Cupo contratado"
-                required
-                valueAs="number"
-                maxDigits={3}
-                description={ayuda}
-              />
-            )}
+            {(f) => <f.NumberField label="Cupo contratado" required valueAs="number" maxDigits={3} />}
           </form.AppField>
         </form>
-        <DialogFooter>
-          <Button variant="outline" color="neutral"
-            disabled={guardar.isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="submit" form="cupo-contratado-form" disabled={guardar.isPending}>
-            {guardar.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
-            Guardar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/**
- * Oferentes de cupo contratado (Regla 76): solo establecimientos del sector No oficial. Quitar a uno
- * con cupo contratado definido lo rechaza el back.
- */
-function OferentesDialog({
-  establecimientos,
-  onOpenChange,
-}: {
-  establecimientos: { id: number; nombre: string; oferente?: boolean; noOficial?: boolean }[]
-  onOpenChange: (open: boolean) => void
-}) {
-  const guardar = useGuardarOferentes()
-  const candidatos = establecimientos.filter((e) => e.noOficial || e.oferente)
-  const [elegidos, setElegidos] = useState(() =>
-    candidatos.filter((e) => e.oferente).map((e) => e.id),
-  )
-  return (
-    <Dialog open onOpenChange={(o) => !guardar.isPending && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Oferentes de cupo contratado</DialogTitle>
-          <DialogDescription>
-            Solo los establecimientos del sector No oficial pueden ser oferentes.
-          </DialogDescription>
-        </DialogHeader>
-        <SelectItemsDialog
-          id="oferentes-establecimientos"
-          items={candidatos.map((e) => ({ id: e.id, label: e.nombre }))}
-          value={elegidos}
-          onChange={setElegidos}
-          placeholder="Establecimientos oferentes"
-          dialogTitle="Seleccionar establecimientos oferentes"
-          searchPlaceholder="Buscar establecimiento..."
-          emptyMessage="No hay establecimientos del sector No oficial en su alcance."
-          selectedCountLabel={(n) =>
-            n === 1 ? "1 establecimiento oferente" : `${n} establecimientos oferentes`
-          }
-        />
-        <DialogFooter>
-          <Button variant="outline" color="neutral"
-            disabled={guardar.isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
+        <DialogFooter className="items-center">
+          <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
           <Button
+            variant="outline"
+            color="neutral"
             disabled={guardar.isPending}
-            onClick={() =>
-              guardar.mutate(elegidos, {
-                onSuccess: () => {
-                  toast.success("Se guardaron los establecimientos oferentes.")
-                  onOpenChange(false)
-                },
-              })
-            }
+            onClick={() => onOpenChange(false)}
           >
+            <XIcon data-icon="inline-start" />
+            {sucio ? "Cancelar" : "Cerrar"}
+          </Button>
+          <Button type="submit" form="cupo-contratado-form" disabled={!sucio || guardar.isPending}>
             {guardar.isPending ? (
               <Spinner data-icon="inline-start" />
             ) : (

@@ -89,7 +89,7 @@ export function PasoArchivo({
               required
               archivos={archivos}
               onChange={(a) => elegir(a as File[])}
-              accept=".xlsx,.csv,.txt"
+              accept=".xlsx,.csv"
               maxMb={MAX_MB}
               placeholder="Seleccione o arrastre el archivo"
               descripcion={

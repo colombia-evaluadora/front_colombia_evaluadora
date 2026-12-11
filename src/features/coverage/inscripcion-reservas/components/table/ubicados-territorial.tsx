@@ -338,7 +338,7 @@ function LiberarDialog({
         {
           onSuccess: () => {
             toast.success(
-              `Se liberó la ubicación de ${ubicado?.aspirante}: vuelve a En redistribución.`,
+              `Ubicación liberada. ${ubicado?.aspirante} vuelve a la lista de redistribución.`,
             )
             form.reset()
             onOpenChange(false)
