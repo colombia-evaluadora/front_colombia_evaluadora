@@ -41,6 +41,18 @@ describe("completarBitacora", () => {
     expect(t.grafica?.valores).toEqual([[142], [96]])
   })
 
+  it("completa una tarjeta propia con la base que trae en calculo", async () => {
+    vi.mocked(api.get).mockResolvedValue({ rows: [{ modulo: "COBERTURA", eventos: 5 }] })
+    const propia = (patron: TarjetaRow["patron"]) => ({ ...base("PROPIA_9", patron), calculo: "AS_DESCARGAS_INSTALACION" })
+    const [barras] = await completarBitacora([propia("CIFRA_BARRAS")], null)
+    expect(api.get).toHaveBeenCalledWith("/audit-cval/inicio/bitacora/exportaciones")
+    expect(barras.codigo).toBe("PROPIA_9")
+    expect(barras.grafica?.valores).toEqual([[5]])
+    const [cifra] = await completarBitacora([propia("CIFRA")], null)
+    expect(cifra.cifras[0].valor).toBe(5)
+    expect(cifra.grafica).toBeNull()
+  })
+
   it("no toca las tarjetas que ya traen gráfica ni las que no son de la Bitácora", async () => {
     const otra = base("AS_FUNCIONARIOS_POR_ROL", "CIFRA_BARRAS")
     const [t] = await completarBitacora([otra], null)

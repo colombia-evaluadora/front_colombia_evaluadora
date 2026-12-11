@@ -52,30 +52,34 @@ function ultimosMeses(): string[] {
 
 const etiquetaMes = (iso: string) => mayuscula(nombreMes.format(new Date(`${iso}T00:00:00Z`)))
 
+/** La base que la define: una propia de la Bitácora (`PROPIA_n`) trae la suya en `calculo`. */
+const codigoDe = (t: TarjetaRow) => t.calculo ?? t.codigo
+
 /** Solo las que llegan del back real sin gráfica; los mocks ya las traen completas. */
-const porCompletar = (t: TarjetaRow) => t.codigo in RUTAS && t.grafica == null
+const porCompletar = (t: TarjetaRow) => codigoDe(t) in RUTAS && t.grafica == null
 
 /** Las del establecimiento traen su establecimiento y sede en `ver.filtros` (el ADM no elige establecimiento). */
 function consultaDe(t: TarjetaRow, establecimiento: number | null) {
-  if (DEL_ESTABLECIMIENTO.has(t.codigo)) {
+  const codigo = codigoDe(t)
+  if (DEL_ESTABLECIMIENTO.has(codigo)) {
     const filtros = (t.ver?.filtros ?? {}) as { establecimiento?: number; sede?: number }
     const params = new URLSearchParams({ ESTABLECIMIENTO: String(filtros.establecimiento ?? establecimiento ?? "") })
-    if (filtros.sede != null && t.codigo === "AS_BITACORA_ESTABLECIMIENTO") params.set("SEDE", String(filtros.sede))
+    if (filtros.sede != null && codigo === "AS_BITACORA_ESTABLECIMIENTO") params.set("SEDE", String(filtros.sede))
     return `?${params}`
   }
-  return CON_ESTABLECIMIENTO_OPCIONAL.has(t.codigo) && establecimiento != null ? `?ESTABLECIMIENTO=${establecimiento}` : ""
+  return CON_ESTABLECIMIENTO_OPCIONAL.has(codigo) && establecimiento != null ? `?ESTABLECIMIENTO=${establecimiento}` : ""
 }
 
 async function filasDe(t: TarjetaRow, establecimiento: number | null) {
   const res = await api.get<{ rows?: FilaBitacora[] } | FilaBitacora[]>(
-    `${AUDIT_API_PREFIX}${RUTAS[t.codigo]}${consultaDe(t, establecimiento)}`,
+    `${AUDIT_API_PREFIX}${RUTAS[codigoDe(t)]}${consultaDe(t, establecimiento)}`,
   )
   return Array.isArray(res) ? res : (res?.rows ?? [])
 }
 
 function completar(t: TarjetaRow, filas: FilaBitacora[]): TarjetaRow {
   const cifra = (valor: number, mensaje: string) => [{ ...t.cifras[0], valor, mensaje }]
-  if (DESCARGAS.has(t.codigo)) {
+  if (DESCARGAS.has(codigoDe(t))) {
     const total = filas.reduce((s, f) => s + Number(f.eventos), 0)
     const grafica: GraficaRow = {
       tipo: "BARRAS",
@@ -86,7 +90,7 @@ function completar(t: TarjetaRow, filas: FilaBitacora[]): TarjetaRow {
       valores: filas.map((f) => [Number(f.eventos)]),
       escala_mapa: null,
     }
-    return { ...t, cifras: cifra(total, t.cifras[0]?.mensaje ?? ""), grafica }
+    return { ...t, cifras: cifra(total, t.cifras[0]?.mensaje ?? "descargas y exportaciones"), grafica }
   }
 
   const meses = ultimosMeses()
@@ -153,7 +157,9 @@ export async function completarBitacora(tarjetas: TarjetaRow[], establecimiento:
     tarjetas.map(async (t) => {
       if (!porCompletar(t)) return t
       try {
-        return completar(t, await filasDe(t, establecimiento))
+        const completa = completar(t, await filasDe(t, establecimiento))
+        // Una propia sin gráfica (Cifra) muestra solo el total.
+        return t.calculo && t.patron === "CIFRA" ? { ...completa, grafica: null } : completa
       } catch {
         return { ...t, estado: "SIN_DATOS_PERIODO" as const }
       }

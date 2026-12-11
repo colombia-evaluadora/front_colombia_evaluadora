@@ -160,6 +160,8 @@ export interface GraficaTarjeta {
    * nivel de la tarjeta (p. ej. eficiencia por sede) y hay umbrales. Cada barra toma el color de su nivel.
    */
   niveles?: (ValorNivel | null)[] | null
+  /** Los valores son porcentajes (tarjetas propias agrupadas): se escriben con «%». */
+  porcentaje?: boolean
 }
 
 export interface ItemListaTarjeta {

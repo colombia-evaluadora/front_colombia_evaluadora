@@ -98,6 +98,7 @@ Saludo, rol y filtros que la persona puede usar. Cada filtro trae solo las opcio
 ```jsonc
 {
   "codigo": "GE_RIESGO_EXTRAEDAD",                // estable: lo usan Personalizar, Ampliar, desglose y configuración
+  "calculo": null,                                // solo en una tarjeta propia de la Bitácora: el código de la base con que el front la completa
   "titulo": "Riesgo de extraedad intervenido antes de materializarse",
   "patron": "CIFRA_LINEA",                         // CIFRA | CIFRA_LINEA | CIFRA_TENDENCIA | CIFRA_BARRAS | CIFRA_LISTA | CIFRA_MAPA_CALOR
   "ficha": { "que_mide": "…", "como_se_lee": "…", "como_se_calcula": "…" },   // ⓘ; null en las de pendientes

@@ -80,6 +80,7 @@ export interface GraficaRow {
   valores: (number | null)[][]
   escala_mapa: "RANGO" | "ASISTENCIA" | "DESFAVORABLE" | null
   niveles?: (ValorNivel | null)[] | null
+  porcentaje?: boolean
 }
 
 export interface ListaRowItem {
@@ -100,6 +101,8 @@ interface VariacionRow {
 
 export interface TarjetaRow {
   codigo: string
+  /** En una tarjeta propia de la Bitácora, el código de la base que la completa. */
+  calculo?: string | null
   titulo: string
   patron: PatronTarjeta
   ficha: { que_mide: string; como_se_lee: string; como_se_calcula: string } | null
@@ -152,6 +155,7 @@ const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   valores: g.valores,
   escalaMapa: g.escala_mapa,
   niveles: g.niveles ?? null,
+  ...(g.porcentaje ? { porcentaje: true } : {}),
 })
 
 export const toTarjeta = (r: TarjetaRow): Tarjeta => ({
