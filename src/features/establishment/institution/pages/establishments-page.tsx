@@ -32,9 +32,9 @@ export function EstablishmentsPage() {
   const vinculos = useAccesoPestana("vinculos")
   const herramientas = useAccesoPestana("herramientas")
   const visible = { orientaciones: orientaciones.visible, vinculos: vinculos.visible, herramientas: herramientas.visible }
-  // Un EE nace con su rector: crearlo es del Superadministrador o del nivel territorial con Eliminar.
-  const { puedeEliminar } = useMenuPermission("ESTABLECIMIENTO", { onlineOnlyWrites: true })
-  const { data: puedeGestionarDirectivos } = usePuedeGestionarEstablecimientosQuery()
+  // Crear es del Superadministrador o del nivel territorial con Guardar (Regla 1).
+  const { puedeCrear } = useMenuPermission("ESTABLECIMIENTO", { onlineOnlyWrites: true })
+  const { data: puedeGestionarCreacion } = usePuedeGestionarEstablecimientosQuery("crear")
 
   // Una pestaña sin permiso en la URL vuelve a la lista.
   const tab: PestanaEstablecimientos | undefined = search.tab && visible[search.tab] ? search.tab : undefined
@@ -94,7 +94,7 @@ export function EstablishmentsPage() {
     <EstablishmentsDataTable
       encabezado={encabezado}
       action={
-        puedeEliminar && puedeGestionarDirectivos ? (
+        puedeCrear && puedeGestionarCreacion ? (
           <Button
             render={<Link to={paths.app.establishments.add.getHref()} />}
             variant="fill"
