@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useRef, type ReactNode } from "react"
 
 import { NotFoundPage } from "@/components/layout/not-found-page"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { AprobacionCabecera } from "@/features/planeador/components/aprobaciones/aprobacion-cabecera"
+import { AvisoLoteCuestionario } from "@/features/planeador/components/aprobaciones/aviso-lote-cuestionario"
 import { DescripcionRechazo } from "@/features/planeador/components/aprobaciones/descripcion-rechazo"
 import { DialogAprobarNotas } from "@/features/planeador/components/aprobaciones/dialog-aprobar-notas"
 import { DialogRechazarSolicitud } from "@/features/planeador/components/aprobaciones/dialog-rechazar-solicitud"
@@ -19,6 +20,7 @@ import {
   placeholderRechazoCuestionario,
   textoAprobarCuestionario,
   textoRechazarCuestionario,
+  tituloAprobacionCuestionario,
   tituloDecisionCuestionario,
 } from "@/features/planeador/lib/aprobacion-cuestionario"
 import { TablaCorreccionObservacion } from "@/features/planeador/components/aprobaciones/tabla-correccion-observacion"
@@ -42,6 +44,7 @@ export function PlaneadorAprobacionPage() {
 
 function AprobacionContent() {
   const revision = useSolicitudRevision()
+  const tablaRef = useRef<HTMLDivElement>(null)
   const decision = useResolverSolicitud(revision.porResolver, revision.cuestionario)
   const { solicitud, recuperacion, cuestionario, porLote, esRefuerzo, porResolver, puedeResolver } = revision
   const { rechazo, ocupado, tooltip, pendiente } = decision
@@ -68,7 +71,7 @@ function AprobacionContent() {
             ) : undefined
           }
         >
-          {revision.titulo}
+          {cuestionario && solicitud ? `${tituloAprobacionCuestionario(solicitud)} › Aprobación` : revision.titulo}
         </TableScreenTitle>
         {revision.chip && (
           <div className="px-(--screen-spacing) pt-4">
@@ -86,6 +89,9 @@ function AprobacionContent() {
           <p className="text-sm text-red">{getErrorMessage(revision.error)}</p>
         ) : (
           <div className="flex flex-col gap-4">
+            {cuestionario && (
+              <AvisoLoteCuestionario solicitud={solicitud} onRevisar={() => tablaRef.current?.scrollIntoView({ behavior: "smooth" })} />
+            )}
             <AprobacionCabecera
               solicitud={solicitud}
               tipo={cuestionario ? contextoCuestionario(solicitud) : tipoCabecera(solicitud.tipo, solicitud.tipoNombre)}
@@ -100,14 +106,16 @@ function AprobacionContent() {
               </AvisoInfo>
             )}
             {cuestionario ? (
-              <TablaCuestionario
-                solicitudes={solicitud.solicitudes}
-                puedeDecidir={puedeResolver}
-                ocupado={ocupado}
-                tooltip={tooltip}
-                onAprobar={(s) => void decision.aprobarNota(s)}
-                onRechazar={(s) => decision.abrirRechazo({ modo: "fila", solicitud: s })}
-              />
+              <div ref={tablaRef}>
+                <TablaCuestionario
+                  solicitudes={solicitud.solicitudes}
+                  puedeDecidir={puedeResolver}
+                  ocupado={ocupado}
+                  tooltip={tooltip}
+                  onAprobar={(s) => void decision.aprobarNota(s)}
+                  onRechazar={(s) => decision.abrirRechazo({ modo: "fila", solicitud: s })}
+                />
+              </div>
             ) : recuperacion ? (
               <TablaRecuperacion
                 solicitudes={solicitud.solicitudes}
@@ -148,6 +156,7 @@ function AprobacionContent() {
                   : "Rechazar"
             }
             conAlerta={cuestionario || rechazo?.modo === "todo"}
+            marcaAlInicio={cuestionario}
             pendiente={pendiente}
             onRechazar={(motivo) => void decision.rechazar(motivo)}
           >
