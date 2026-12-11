@@ -128,7 +128,7 @@ export function DialogConvocatoria({ destino, comite, periodo, onClose }: Props)
   const detalle = useSesionQuery(id)
   return (
     <Dialog open={destino != null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         {id == null ? (
           <Formulario comite={comite} periodo={periodo} onClose={onClose} />
         ) : detalle.isPending ? (

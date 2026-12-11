@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { FichaDatos } from "@/components/ficha-datos"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { MarcoOpciones, RADIOS_EN_COLUMNA } from "@/components/marco-opciones"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
@@ -128,7 +129,7 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
     const siguiente = previa.matriculaSiguiente
     return (
       <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent showCloseButton={false} className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             {titulo}
             <DialogDescription>{bloqueado}</DialogDescription>
@@ -164,7 +165,7 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
 
   return (
     <Dialog open onOpenChange={(o) => !reactivar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           {titulo}
           {previa ? (
@@ -203,14 +204,16 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
                   </p>
                 </div>
 
-                <Field variant="outlined">
-                  <FieldLabel>
-                    Registros de la matrícula nueva<span data-required-mark="">*</span>
-                  </FieldLabel>
+                <MarcoOpciones
+                  id="reactivar-registros"
+                  label="Registros de la matrícula nueva"
+                  required
+                  contentClassName={RADIOS_EN_COLUMNA}
+                >
                   <RadioGroup
+                    aria-labelledby="reactivar-registros-label"
                     value={decision}
                     onValueChange={(v) => v && setDecision(v as DecisionRegistros)}
-                    className="flex flex-col gap-3 pt-1"
                   >
                     {decisiones.map((d) => (
                       <label key={d.value} className="flex cursor-pointer items-start gap-3 text-sm">
@@ -227,7 +230,7 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
                       </label>
                     ))}
                   </RadioGroup>
-                </Field>
+                </MarcoOpciones>
               </>
             ) : null}
 

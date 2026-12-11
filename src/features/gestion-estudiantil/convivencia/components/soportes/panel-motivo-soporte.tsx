@@ -1,10 +1,10 @@
+import { CampoAdjunto } from "@/components/campo-adjunto"
 import { ArrowsLeftRightIcon, TrashIcon } from "@/components/ui/icons"
 import { Badge } from "@/components/ui/badge"
 import { FieldLabel } from "@/components/ui/field"
 
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
-import { BotonArchivo } from "@/features/gestion-estudiantil/convivencia/components/soportes/boton-archivo"
 import type { PanelSoporte } from "@/features/gestion-estudiantil/convivencia/hooks/use-soportes-accion"
 import { formatPeso } from "@/features/gestion-estudiantil/convivencia/utils/soportes"
 
@@ -13,7 +13,7 @@ interface Props {
   motivo: string
   onMotivo: (v: string) => void
   archivo: File | null
-  onArchivo: (f: File) => void
+  onArchivo: (f: File | null) => void
   errorMotivo?: string
   errorArchivo?: string
   pending: boolean
@@ -60,20 +60,15 @@ export function PanelMotivoSoporte({
         </div>
       </div>
       {sustituir && (
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel>Archivo sustituto*</FieldLabel>
-          <div className="flex flex-wrap items-center gap-3">
-            <BotonArchivo onFile={onArchivo} disabled={pending}>
-              {archivo ? "Cargar otro" : "Elegir archivo"}
-            </BotonArchivo>
-            <span className="text-sm">{archivo ? `${archivo.name} · ${formatPeso(archivo.size)}` : "Ningún archivo elegido"}</span>
-          </div>
-          {errorArchivo ? (
-            <span className="text-xs text-red">{errorArchivo}</span>
-          ) : (
-            <span className="text-xs text-muted-foreground">PDF, JPG o PNG, máximo 10 MB</span>
-          )}
-        </div>
+        <CampoAdjunto
+          id="soporte-sustituto"
+          label="Archivo sustituto"
+          required
+          archivos={archivo ? [archivo] : []}
+          onChange={(a) => onArchivo((a[0] as File | undefined) ?? null)}
+          error={errorArchivo}
+          disabled={pending}
+        />
       )}
       <TextoLargo
         id="soporte-motivo"

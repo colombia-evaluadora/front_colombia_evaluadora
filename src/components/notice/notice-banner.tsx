@@ -24,14 +24,12 @@ export type NoticeVariant = "info" | "success" | "warning" | "error"
  * `foreground`: el texto es lo que se lee, no lo que colorea. El color de la
  * variante queda para los íconos.
  *
- * `info` usa `bg-primary-22` (soft fill de marca) con texto e ícono en
- * `primary` — sigue el mismo patrón que los items marcados del dropdown y
- * que los badges soft del formulario, así el aviso se lee como pariente de
- * esos elementos. `success` y `error` conservan los tonos suaves porque su
- * color ya comunica el resultado.
+ * `info` usa `bg-primary-22` (soft fill de marca) con el ícono en `primary`. El texto va en
+ * `foreground` como en las demás variantes: `primary` sobre su propio tono claro daba 4,3:1, por
+ * debajo del mínimo de contraste (WCAG AA, 4,5:1).
  */
 const VARIANT_CLASSES: Record<NoticeVariant, string> = {
-  info: "border-primary-stroke bg-primary-22 text-primary",
+  info: "border-primary-stroke bg-primary-22 text-foreground",
   success: "border-green-stroke bg-green-22 text-foreground",
   // `warning`: la acción salió bien pero algo secundario no (p. ej. el
   // funcionario se creó pero no se pudo enviar el correo de activación).

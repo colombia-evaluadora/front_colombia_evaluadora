@@ -1,6 +1,5 @@
 "use no memo"
 
-import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { AvisoSolicitudesRetiro } from "@/features/coverage/matricula/components/aviso-solicitudes-retiro"
 import type { ReactNode } from "react"
 
@@ -16,6 +15,7 @@ import {
   TableScreenTitle,
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { OnlineOnlyAction } from "@/components/offline/online-only-action"
 
@@ -27,12 +27,9 @@ import {
   MATRICULA_EXPORT_COLUMN_KEYS,
   MATRICULA_INITIAL_VISIBILITY,
 } from "@/features/coverage/matricula/components/table/columns-matricula"
-import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
-import { useMatriculaDependentCatalogsQuery } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
-import { useMatriculaPeriodosAbiertosQuery } from "@/features/coverage/matricula/api/query/use-matricula-periodos-abiertos"
-import { Badge } from "@/components/ui/badge"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Button } from "@/components/ui/button"
-import { FunnelXIcon, XIcon } from "@/components/ui/icons"
+import { FunnelXIcon } from "@/components/ui/icons"
 import { SearchMatricula } from "@/features/coverage/matricula/components/search/search-matricula"
 import { ExportMatriculaDialog } from "@/features/coverage/matricula/components/dialogs/dialog-export-matricula"
 import { BarraLote } from "@/features/coverage/matricula/components/dialogs/acciones/barra-lote"
@@ -85,62 +82,11 @@ export function MatriculaDataTable({ title, action, accionesSecundarias }: Matri
     columnVisibilityStorageKey: "table-matricula-column-visibility-v3",
     initialColumnVisibility: MATRICULA_INITIAL_VISIBILITY,
   })
-  const gradeLabel = useMatriculaGradeLabel()
-  // Para el texto del chip del periodo ("2027 · Anual · Ciclo 1").
-  const { sedeId, jornadaId } = useMatriculaDependentCatalogsQuery({
-    campus: filters.campus || undefined,
-    shift: filters.shift || undefined,
-    periodoId: filters.periodo ? Number(filters.periodo) : null,
-  })
-  const { data: metodologias } = useMatriculaCatalogQuery("metodologia")
-  const { data: periodos = [] } = useMatriculaPeriodosAbiertosQuery(
-    filters.periodo ? sedeId : null,
-    filters.periodo ? jornadaId : null,
-  )
 
   const exportColumns = table
     .getVisibleLeafColumns()
     .flatMap((column) => MATRICULA_EXPORT_COLUMN_KEYS[column.id] ?? EXPORT_KEYS_EXTRA[column.id] ?? [])
 
-  // Chips de filtros activos (prototipo C.1.LIS): quitar uno reaplica el resto.
-  type Chip = { key: string; label: string; clear: () => void }
-  const chips = [
-    filters.campus && { key: "campus", label: filters.campus, clear: () => applyFilters({ ...filters, campus: "" }) },
-    filters.shift && { key: "shift", label: filters.shift, clear: () => applyFilters({ ...filters, shift: "" }) },
-    filters.periodo && {
-      key: "periodo",
-      label: periodos.find((p) => p.value === filters.periodo)?.label ?? "Período",
-      // El grado y el grupo cuelgan del periodo.
-      clear: () => applyFilters({ ...filters, periodo: "", grade: "", group: "" }),
-    },
-    filters.grade && { key: "grade", label: gradeLabel(Number(filters.grade)), clear: () => applyFilters({ ...filters, grade: "" }) },
-    filters.group && { key: "group", label: `Grupo ${filters.group}`, clear: () => applyFilters({ ...filters, group: "" }) },
-    filters.tipo && {
-      key: "tipo",
-      label: filters.tipo === "COMPLEMENTARIA" ? "Complementaria" : "Principal",
-      clear: () => applyFilters({ ...filters, tipo: "" }),
-    },
-    filters.metodologia && {
-      key: "metodologia",
-      label: metodologias?.find((m) => String(m.id) === filters.metodologia)?.nombre ?? "Metodología",
-      clear: () => applyFilters({ ...filters, metodologia: "" }),
-    },
-    filters.nuevo && {
-      key: "nuevo",
-      label: filters.nuevo === "S" ? "Nuevos" : "No nuevos",
-      clear: () => applyFilters({ ...filters, nuevo: "" }),
-    },
-    filters.solicitud && {
-      key: "solicitud",
-      label: "Con solicitud pendiente",
-      clear: () => applyFilters({ ...filters, solicitud: "" }),
-    },
-    ...filters.statuses.map((status) => ({
-      key: `status-${status}`,
-      label: status,
-      clear: () => applyFilters({ ...filters, statuses: filters.statuses.filter((s) => s !== status) }),
-    })),
-  ].filter((chip): chip is Chip => Boolean(chip))
 
   return (
     <NoticeProvider>
@@ -166,43 +112,29 @@ export function MatriculaDataTable({ title, action, accionesSecundarias }: Matri
               />
 
               <TableScreenActions>
-                {accionesSecundarias}
-                <OnlineOnlyAction>
-                  <ExportMatriculaDialog filters={queryFilters} columns={exportColumns} />
-                </OnlineOnlyAction>
+                {/* En celular, las secundarias (Importaciones, Configuración, Exportar) van en el ⋮ «Más acciones». */}
+                <AccionesSecundarias>
+                  {accionesSecundarias}
+                  <OnlineOnlyAction>
+                    <ExportMatriculaDialog filters={queryFilters} columns={exportColumns} />
+                  </OnlineOnlyAction>
+                </AccionesSecundarias>
                 {action}
               </TableScreenActions>
 
-              {chips.length > 0 ? (
-                <div className="flex w-full flex-wrap items-center gap-2">
-                  {chips.map((chip) => (
-                    <Badge key={chip.key} variant="soft" color="info" className="text-xs font-medium tracking-normal">
-                      {chip.label}
-                      <button
-                        type="button"
-                        aria-label={`Quitar filtro ${chip.label}`}
-                        className="rounded-xs hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        onClick={chip.clear}
-                      >
-                        <XIcon className="size-3.5" />
-                      </button>
-                    </Badge>
-                  ))}
-                  <Button type="button" variant="link" color="primary" size="sm" onClick={clearAllFilters}>
-                    <FunnelXIcon data-icon="inline-start" />
-                    Limpiar filtros
-                  </Button>
-                </div>
-              ) : null}
+              {/* Los filtros aplicados se ven y se quitan dentro del buscador (sintaxis campo:(valor)), nunca en chips aparte (§13). */}
             </TableScreenToolbar>
           )}
         </TableScreenHeader>
 
         <TableScreenBody>
           {data ? (
-            <p className="mb-3 text-sm text-muted-foreground tabular-nums">
-              {data.totalEstudiantes === 1 ? "1 estudiante" : `${data.totalEstudiantes.toLocaleString("es-CO")} estudiantes`}
-            </p>
+            <div className="mb-3 text-sm font-medium tabular-nums">
+              <TituloConAyuda
+                titulo={data.totalEstudiantes === 1 ? "1 estudiante" : `${data.totalEstudiantes.toLocaleString("es-CO")} estudiantes`}
+                ayuda="Solo períodos académicos Abiertos de sus sedes y jornadas."
+              />
+            </div>
           ) : null}
           <DataTable
             table={table}

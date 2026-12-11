@@ -9,6 +9,7 @@ import { tieneSnapshotPendiente } from "@/mocks/db/notas-homologadas"
 import { retirosTraslado } from "@/mocks/db/acciones-lote"
 import { http, HttpResponse, delay } from "msw"
 
+import { findUserByToken } from "@/mocks/db/auth"
 import {
   applyBulkMatriculaChange,
   deleteMatriculaById,
@@ -372,6 +373,15 @@ function toRawMatriculaDetail(matricula: Matricula, details: MatriculaDetails) {
 }
 
 export const matriculaHandlers = [
+  // Antes de `/matricula/:id`. El back decide por el rol; el mock lo lee del token: los territoriales solo ven.
+  http.get("*/api/eval-col/cobertura-academica/matricula/capacidades", async ({ request }) => {
+    await delay(100)
+    const roles = findUserByToken(request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "")?.roles ?? []
+    const sn = (v: boolean) => (v ? "S" : "N")
+    const soloVe = roles.includes("CEVAL-ADM_TER")
+    return HttpResponse.json({ rows: [{ cambiar_grado: sn(!soloVe), reactivar: sn(!soloVe), operar: sn(!soloVe) }] })
+  }),
+
   http.post("*/api/eval-col/cobertura-academica/matricula/:id/autorizacion-datos", async ({ params, request }) => {
     await delay(300)
     const pk = Number(params.id)

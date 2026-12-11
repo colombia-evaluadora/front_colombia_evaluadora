@@ -29,6 +29,10 @@ export const inscripcionReservasSearchSchema = z.object({
   tab: z.enum(PESTANAS_INSCRIPCION).optional().catch(undefined),
   /** Subpestaña de Configuración. */
   conf: z.enum(["grupos", "periodos"]).optional().catch(undefined),
+  /** Configuración: id del grupo o período con el modal Modificar abierto. */
+  modificar: z.string().optional().catch(undefined),
+  /** Orientaciones: modal Nueva orientación abierto. */
+  nueva: z.boolean().optional().catch(undefined),
   /** Sección de Entidad territorial. */
   terr: z.enum(SECCIONES_TERRITORIAL).optional().catch(undefined),
   /** Búsqueda de Proyección. */

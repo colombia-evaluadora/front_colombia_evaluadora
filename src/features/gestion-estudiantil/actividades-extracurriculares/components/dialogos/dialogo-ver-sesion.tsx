@@ -22,7 +22,7 @@ export function DialogoVerSesion({ sesionId, onClose }: { sesionId: number; onCl
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Sesión{s ? ` — ${s.actividad}` : ""}</DialogTitle>
           <DialogDescription>Detalle de la sesión y de sus asistentes.</DialogDescription>

@@ -121,7 +121,7 @@ export function DialogAnularPostulacion({ postulacion: p, onOpenChange }: { post
   const [aviso, setAviso] = useState<Aviso>(null)
   return (
     <Dialog open onOpenChange={(o) => !anular.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <Titulo alerta>Anular postulación {p.numero}</Titulo>
           <DialogDescription>
@@ -175,7 +175,7 @@ export function DialogLiberarCupo({ postulacion: p, onOpenChange }: { postulacio
   const [aviso, setAviso] = useState<Aviso>(null)
   return (
     <Dialog open onOpenChange={(o) => !liberar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <Titulo alerta>Liberar cupo — {p.estudiante}</Titulo>
           <DialogDescription>
@@ -244,7 +244,7 @@ export function DialogCambiarCupo({ postulacion: p, onOpenChange }: { postulacio
 
   return (
     <Dialog open onOpenChange={(o) => !cambiar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <Titulo>Cambiar cupo — {p.estudiante}</Titulo>
         </DialogHeader>
@@ -340,7 +340,7 @@ export function DialogAgregarMatriculaAdscripcion({
 
   return (
     <Dialog open onOpenChange={(o) => !matricular.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Agregar matrícula complementaria — {p.estudiante}</DialogTitle>
         </DialogHeader>
@@ -446,7 +446,7 @@ export function DialogCambiarEspecialidad({
 
   return (
     <Dialog open onOpenChange={(o) => !cambiar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <Titulo alerta>Cambiar de especialidad — {estudiante}</Titulo>
         </DialogHeader>
@@ -542,7 +542,7 @@ export function DialogFichaEspecialidad({
 }) {
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription>Ficha de la especialidad</DialogDescription>
@@ -587,7 +587,7 @@ export function DialogCupoAgotado({
 }) {
   return (
     <Dialog open onOpenChange={(o) => !pending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <Titulo alerta>El cupo se agotó.</Titulo>
         </DialogHeader>

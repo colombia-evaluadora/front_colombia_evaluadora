@@ -58,7 +58,7 @@ export function ResultadoAdmisionDialog({
   const { data, isPending, isError, error } = useResultadoAdmisionQuery(grupo?.id ?? null)
   return (
     <Dialog open={grupo != null} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Resultado de la admisión — {grupo?.nombre}</DialogTitle>
           <DialogDescription>

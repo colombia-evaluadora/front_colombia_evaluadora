@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useStore } from "@tanstack/react-form"
 
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -45,8 +46,14 @@ export function ZoneRadioField({
   const { field, value, invalid, errors, disabled } = useCampusField<number | null>(disabledProp)
   const labelId = `${field.name}-label`
   return (
-    <Field orientation="vertical" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-      <FieldLabel id={labelId} className="normal-case tracking-normal">{label}*</FieldLabel>
+    <MarcoOpciones
+      id={field.name}
+      label={label}
+      required
+      error={invalid ? errors[0]?.message : undefined}
+      invalido={invalid}
+      descripcion={description}
+    >
       <RadioGroup
         aria-labelledby={labelId}
         value={value != null ? String(value) : ""}
@@ -55,7 +62,6 @@ export function ZoneRadioField({
           field.handleChange(next ? Number(next) : null)
           field.handleBlur()
         }}
-        className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-1"
       >
         {options.map((option) => (
           <label key={option.id} className="flex items-center gap-2 text-sm">
@@ -64,8 +70,7 @@ export function ZoneRadioField({
           </label>
         ))}
       </RadioGroup>
-      {invalid ? <FieldError errors={errors} /> : description ? <FieldDescription>{description}</FieldDescription> : null}
-    </Field>
+    </MarcoOpciones>
   )
 }
 
@@ -155,26 +160,28 @@ export function WorkSchedulesField({ label, options }: { label: string; options:
   }
 
   return (
-    <Field orientation="vertical" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-      <FieldLabel id={`${field.name}-label`} className="normal-case tracking-normal">{label}*</FieldLabel>
-      <div role="group" aria-labelledby={`${field.name}-label`} className="flex flex-wrap gap-x-6 gap-y-2">
-        {options.map((option) => {
-          const id = `${field.name}-${option.id}`
-          return (
-            <label key={option.id} htmlFor={id} className="flex items-center gap-2 text-sm">
-              <Checkbox
-                id={id}
-                checked={selected.has(option.id)}
-                disabled={disabled}
-                aria-invalid={invalid}
-                onCheckedChange={(checked) => toggle(option.id, checked === true)}
-              />
-              {option.name}
-            </label>
-          )
-        })}
-      </div>
-      {invalid ? <FieldError errors={errors} /> : null}
-    </Field>
+    <MarcoOpciones
+      id={field.name}
+      label={label}
+      required
+      error={invalid ? errors[0]?.message : undefined}
+      invalido={invalid}
+    >
+      {options.map((option) => {
+        const id = `${field.name}-${option.id}`
+        return (
+          <label key={option.id} htmlFor={id} className="flex items-center gap-2 text-sm">
+            <Checkbox
+              id={id}
+              checked={selected.has(option.id)}
+              disabled={disabled}
+              aria-invalid={invalid}
+              onCheckedChange={(checked) => toggle(option.id, checked === true)}
+            />
+            {option.name}
+          </label>
+        )
+      })}
+    </MarcoOpciones>
   )
 }

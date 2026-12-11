@@ -74,7 +74,7 @@ function DecidirContent({ decision, onClose }: { decision: DecisionVinculo; onCl
 
   return (
     <Dialog open onOpenChange={(next) => !next && !busy && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{rechazar ? "Rechazar vínculo" : "Verificar vínculo"}</DialogTitle>
           <DialogDescription>

@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import {
   Dialog,
   DialogContent,
@@ -285,7 +286,7 @@ export function CrearEvaluacionDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && void intentarCerrar()}>
-        <DialogContent showCloseButton={false} className={cn("flex max-h-[90dvh] flex-col", paso === 1 ? "sm:max-w-3xl" : "sm:max-w-lg")}>
+        <DialogContent className={cn("flex max-h-[90dvh] flex-col", paso === 1 ? "sm:max-w-3xl" : "sm:max-w-lg")}>
           <DialogHeader>
             <DialogTitle>{editar ? "Editar evaluación" : "Crear una evaluación"}</DialogTitle>
             <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -378,9 +379,9 @@ export function CrearEvaluacionDialog({
               </div>
               <datos.Field name="mostrarResultados">
                 {(f) => (
-                  <fieldset className="rounded-lg border px-3 pt-1 pb-3">
-                    <legend className="px-1 text-sm font-medium">Mostrar resultados</legend>
+                  <MarcoOpciones id="evaluacion-mostrar-resultados" label="Mostrar resultados">
                     <RadioGroup
+                      aria-labelledby="evaluacion-mostrar-resultados-label"
                       value={f.state.value}
                       onValueChange={(v) => f.handleChange(v as MostrarResultados)}
                       className="flex flex-wrap gap-x-6 gap-y-2"
@@ -397,7 +398,7 @@ export function CrearEvaluacionDialog({
                         </label>
                       ))}
                     </RadioGroup>
-                  </fieldset>
+                  </MarcoOpciones>
                 )}
               </datos.Field>
             </form>

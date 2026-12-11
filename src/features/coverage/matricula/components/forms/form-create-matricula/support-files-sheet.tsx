@@ -479,7 +479,7 @@ export function MatriculaSupportFilesSection({
   if (visibleFields.length === 0) return null
 
   return (
-    <MatriculaFormSection title="Archivo de soporte" columns={2}>
+    <MatriculaFormSection title="Archivo de soporte" columns={2} sinFicha>
       <div className="md:col-span-2">
         <FieldDescription>
           Por favor cargue los siguientes documentos requeridos para completar la inscripción del

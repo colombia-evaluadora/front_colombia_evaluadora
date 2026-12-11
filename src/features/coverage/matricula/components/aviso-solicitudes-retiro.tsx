@@ -1,7 +1,10 @@
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
-import { WarningIcon } from "@/components/ui/icons"
+import { CaretDownIcon, WarningIcon } from "@/components/ui/icons"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { cn } from "@/lib/utils"
 import { fetchSolicitudesPendientes } from "@/features/coverage/matricula/api/query/fetch-solicitudes-pendientes"
 import { matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
 
@@ -28,23 +31,71 @@ interface Props {
  */
 export function AvisoSolicitudesRetiro({ filtrando, onFiltrar }: Props) {
   const { data } = useSolicitudesPendientesQuery()
+  const movil = useIsMobile()
+  // En celular el aviso entra contraído a una línea (ocupaba cuatro renglones sobre la lista); se despliega con ⌄.
+  const [abierto, setAbierto] = useState(false)
   if (!data || (data.retiros === 0 && data.anulaciones === 0)) return null
 
   const partes = [
-    data.retiros > 0 ? `${estudiantes(data.retiros)} con solicitud de retiro sin responder` : null,
-    data.anulaciones > 0 ? `${estudiantes(data.anulaciones)} con anulación pendiente` : null,
-  ].filter(Boolean)
+    data.retiros > 0 ? { n: data.retiros, texto: "con solicitud de retiro sin responder" } : null,
+    data.anulaciones > 0 ? { n: data.anulaciones, texto: "con anulación pendiente" } : null,
+  ].filter((p): p is { n: number; texto: string } => p != null)
 
+  const total = partes.reduce((suma, p) => suma + p.n, 0)
+  const contraido = movil && !abierto
+  const verEstudiantes = (texto: string) =>
+    !filtrando ? (
+      <Button type="button" variant="link" color="primary" size="sm" className="h-auto shrink-0 px-0 text-foreground" onClick={onFiltrar}>
+        {texto}
+      </Button>
+    ) : null
+
+  // Escritorio: una línea («33 estudiantes con… · 12 estudiantes con…  Ver estudiantes»). Celular: contraído a una
+  // línea («45 solicitudes pendientes  Ver ⌄», el enlace sigue filtrando); desplegado, el texto completo con
+  // «Ver estudiantes» debajo y ⌃ para volver a contraerlo.
   return (
     <div
       role="status"
-      className="mx-(--screen-spacing) mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-yellow-stroke bg-yellow-22 px-4 py-2.5 text-sm"
+      className={cn(
+        "mx-(--screen-spacing) mt-4 flex gap-3 rounded-md border border-yellow-stroke bg-yellow-22 px-4 py-2.5 text-sm sm:items-center",
+        contraido ? "items-center" : "items-start",
+      )}
     >
-      <WarningIcon className="size-5 shrink-0 text-yellow" aria-hidden />
-      <p className="min-w-0 flex-1">{partes.join(" · ")}</p>
-      {!filtrando ? (
-        <Button type="button" variant="link" color="primary" size="sm" className="h-auto px-0" onClick={onFiltrar}>
-          Ver estudiantes
+      <WarningIcon className={cn("size-5 shrink-0 text-yellow sm:mt-0", !contraido && "mt-px")} aria-hidden />
+      {contraido ? (
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <p className="min-w-0 flex-1 truncate">
+            <strong className="font-semibold">
+              {total} {total === 1 ? "solicitud pendiente" : "solicitudes pendientes"}
+            </strong>
+          </p>
+          {verEstudiantes("Ver")}
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+          <p className="min-w-0 flex-1">
+            {partes.map((p, i) => (
+              <span key={p.texto}>
+                {i > 0 ? " · " : null}
+                <strong className="font-semibold">{estudiantes(p.n)}</strong> {p.texto}
+              </span>
+            ))}
+          </p>
+          {verEstudiantes("Ver estudiantes")}
+        </div>
+      )}
+      {movil ? (
+        <Button
+          type="button"
+          variant="ghost"
+          color="neutral"
+          size="icon-sm"
+          className="-my-1 -mr-2 shrink-0"
+          aria-expanded={abierto}
+          aria-label={abierto ? "Contraer el aviso" : "Ver el detalle del aviso"}
+          onClick={() => setAbierto((v) => !v)}
+        >
+          <CaretDownIcon className={cn("transition-transform", abierto && "rotate-180")} />
         </Button>
       ) : null}
     </div>

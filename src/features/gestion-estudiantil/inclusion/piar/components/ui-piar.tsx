@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { InfoIcon, PlusIcon, WarningCircleIcon } from "@/components/ui/icons"
+import { InfoIcon, WarningCircleIcon, ControlPointIcon } from "@/components/ui/icons"
 import { fetchArchivoViewUrl } from "@/lib/files"
 
 import type { ArchivoRef } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
@@ -52,7 +52,7 @@ export function Par({ label, children }: { label: string; children: ReactNode })
 export function BotonSeccion({ onClick, icono, disabled, children }: { onClick: () => void; icono?: ReactNode; disabled?: boolean; children: ReactNode }) {
   return (
     <Button size="xs" variant="outline" color="neutral" type="button" disabled={disabled} onClick={onClick}>
-      {icono ?? <PlusIcon data-icon="inline-start" />}
+      {icono ?? <ControlPointIcon data-icon="inline-start" />}
       {children}
     </Button>
   )

@@ -1,13 +1,14 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
+import { CampoAdjunto } from "@/components/campo-adjunto"
 import { FichaDatos } from "@/components/ficha-datos"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, EyeIcon, PaperclipIcon, PersonRemoveIcon, ProhibitIcon, SpinnerIcon, UploadSimpleIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { CheckIcon, EyeIcon, PaperclipIcon, PersonRemoveIcon, ProhibitIcon, SpinnerIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -25,7 +26,6 @@ import { DialogRetirar } from "@/features/coverage/matricula/components/dialogs/
 
 const MOTIVO_MIN = 10
 const MOTIVO_MAX = 500
-const EVIDENCIA_EXTENSIONES = ["pdf", "jpg", "jpeg", "png"]
 const EVIDENCIA_MAX_MB = 10
 const MOTIVO_ANULACION = "Matrícula duplicada por solicitud de retiro"
 
@@ -60,24 +60,9 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
   const [evidencia, setEvidencia] = useState<File | null>(null)
   const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
   const nombre = `${matricula.firstName} ${matricula.lastName}`
 
   const motivoValido = motivo.trim().length >= MOTIVO_MIN && motivo.trim().length <= MOTIVO_MAX
-
-  function elegirEvidencia(file: File | undefined) {
-    if (!file) return
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? ""
-    if (!EVIDENCIA_EXTENSIONES.includes(ext)) {
-      setError({ id: Date.now(), message: "La evidencia debe ser un archivo PDF, JPG o PNG." })
-      return
-    }
-    if (file.size > EVIDENCIA_MAX_MB * 1024 * 1024) {
-      setError({ id: Date.now(), message: `La evidencia supera los ${EVIDENCIA_MAX_MB} MB.` })
-      return
-    }
-    setEvidencia(file)
-  }
 
   function objetar() {
     setIntentado(true)
@@ -98,7 +83,7 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
     }
     return (
       <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Retiro solicitado por otro establecimiento</DialogTitle>
           </DialogHeader>
@@ -182,7 +167,7 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
 
   return (
     <Dialog open onOpenChange={(o) => !responder.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Objetar el retiro de {nombre}</DialogTitle>
           <p className="text-sm text-muted-foreground">
@@ -209,41 +194,13 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
             <CharacterCounter value={motivo} max={MOTIVO_MAX} />
           </span>
         </Field>
-        <div className="flex flex-col items-start gap-1.5">
-          <span id="objecion-evidencia-label" className="text-sm">
-            Evidencia
-          </span>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            className="sr-only"
-            aria-labelledby="objecion-evidencia-label"
-            onChange={(e) => {
-              elegirEvidencia(e.target.files?.[0])
-              e.target.value = ""
-            }}
-          />
-          <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => fileInput.current?.click()}>
-            <UploadSimpleIcon data-icon="inline-start" />
-            Adjuntar
-          </Button>
-          {evidencia ? (
-            <span className="inline-flex items-center gap-2 text-sm">
-              <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden />
-              {evidencia.name}
-              <button
-                type="button"
-                aria-label={`Quitar ${evidencia.name}`}
-                className="rounded-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                onClick={() => setEvidencia(null)}
-              >
-                <XIcon className="size-4" />
-              </button>
-            </span>
-          ) : null}
-          <FieldDescription>PDF, JPG o PNG · máx. {EVIDENCIA_MAX_MB} MB.</FieldDescription>
-        </div>
+        <CampoAdjunto
+          id="objecion-evidencia"
+          label="Evidencia"
+          archivos={evidencia ? [evidencia] : []}
+          onChange={(a) => setEvidencia((a[0] as File | undefined) ?? null)}
+          maxMb={EVIDENCIA_MAX_MB}
+        />
 
         <Aviso tono="info" titulo="La solicitud pasará al Administrador territorial, que decidirá." />
         <DialogFooter>
@@ -293,7 +250,7 @@ export function DialogAccionBloqueada({
     )
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         {/* Aviso de bloqueo (§13): ícono rojo junto al título, nombres en negrita y «Entendido» como único primario;
             «Ver solicitud» (SOL.4b) queda como acceso secundario. */}
         <DialogHeader>
@@ -352,7 +309,7 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
 
   return (
     <Dialog open onOpenChange={(o) => !anular.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Anular matrícula — {nombre}</DialogTitle>
           <MatriculasAfectadas

@@ -1,8 +1,9 @@
 import { useState } from "react"
 
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Button } from "@/components/ui/button"
-import { DotsSixVerticalIcon, InfoIcon, PlusIcon, TrashIcon } from "@/components/ui/icons"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { DotsSixVerticalIcon, InfoIcon, TrashIcon, ControlPointIcon } from "@/components/ui/icons"
+import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
@@ -188,35 +189,31 @@ export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opci
             className="w-fit border-dashed"
             onClick={() => onOpcionesChange([...opciones, opcionVacia()])}
           >
-            <PlusIcon data-icon="inline-start" />
+            <ControlPointIcon data-icon="inline-start" />
             Agregar otra opción
           </Button>
         )}
       </section>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-sm font-medium">
-            ¿Tiene hermano en algún establecimiento de las opciones? <span data-required-mark="">*</span>
-          </legend>
-          <RadioGroup
-            className="flex flex-wrap gap-6"
-            value={hermano.tiene == null ? "" : hermano.tiene ? "S" : "N"}
-            onValueChange={(v) => onHermanoChange({ tiene: v === "S", documento: v === "S" ? hermano.documento : "" })}
-            aria-invalid={intentado && hermano.tiene == null}
-          >
-            {[
-              ["S", "Sí"],
-              ["N", "No"],
-            ].map(([v, label]) => (
-              <label key={v} className="flex cursor-pointer items-center gap-2 text-sm">
-                <RadioGroupItem value={v} />
-                {label}
-              </label>
-            ))}
-          </RadioGroup>
-          {intentado && hermano.tiene == null && <p className="text-red text-xs">Seleccione una respuesta.</p>}
-        </fieldset>
+        <MarcoOpciones
+          id="inscribir-tiene-hermano"
+          label="¿Tiene hermano en algún establecimiento de las opciones?"
+          required
+          error={intentado && hermano.tiene == null ? "Seleccione una respuesta." : undefined}
+        >
+          <label className="flex w-fit cursor-pointer items-center gap-2">
+            <Switch
+              round
+              size="sm"
+              checked={hermano.tiene === true}
+              onCheckedChange={(v) => onHermanoChange({ tiene: v, documento: v ? hermano.documento : "" })}
+              aria-labelledby="inscribir-tiene-hermano-label"
+              aria-invalid={intentado && hermano.tiene == null}
+            />
+            <span className={hermano.tiene ? undefined : "text-muted-foreground"}>{hermano.tiene ? "Sí" : "No"}</span>
+          </label>
+        </MarcoOpciones>
 
         {hermano.tiene && (
           <div className="flex flex-col gap-1.5">

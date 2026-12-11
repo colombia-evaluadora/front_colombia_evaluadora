@@ -12,13 +12,10 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import type { ComponentType } from "react"
 import {
   ControlPointIcon,
-  DotsThreeVerticalIcon,
   EyeIcon,
   FileTextIcon,
-  FunnelXIcon,
   PaperPlaneTiltIcon,
   PauseCircleIcon,
   PencilIcon,
@@ -27,17 +24,19 @@ import {
   TrashIcon,
   XIcon,
 } from "@/components/ui/icons"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { AccionesFila } from "@/components/acciones-fila"
 import { usePaginaLocal } from "@/features/comunicaciones/procesos/components/paginar"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
+import { CampoAdjunto } from "@/components/campo-adjunto"
 import { SelectOpciones } from "@/components/select-opciones"
+import { optionTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { useQuerySearch } from "@/components/search/use-query-search"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
@@ -120,10 +119,11 @@ function ProcesosContent() {
 
 const ESTADO_LABEL: Record<ProcesoFila["estado"], string> = { BORRADOR: "Borrador", ABIERTO: "Abierto", CERRADO: "Cerrado" }
 const ETAPAS = Object.keys(ETAPA_LABEL) as Etapa[]
+type FiltrosProcesos = { texto: string; estado: string; etapa: string }
 
 /**
- * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. El menú ⁞ (M.4.LIS.1a) deshabilita,
- * con el motivo al lado, lo que no corresponde a la etapa. Suspender (M.4.LIS.3), Reanudar (M.4.LIS.4) y Anular
+ * M.4.LIS.1 / LIS.1a. El endpoint no filtra ni pagina: se hace en front. Las acciones de fila (M.4.LIS.1a) deshabilitan,
+ * con el motivo en el tooltip, lo que no corresponde a la etapa. Suspender (M.4.LIS.3), Reanudar (M.4.LIS.4) y Anular
  * (M.4.LIS.5) abren su diálogo, que elige la elección.
  */
 function ListaProcesos() {
@@ -149,11 +149,20 @@ function ListaProcesos() {
     reiniciar()
   }
   const hayFiltros = Boolean(texto || estado || etapa)
-  const chips = [
-    estado && { clave: "estado", texto: `Estado: ${ESTADO_LABEL[estado as ProcesoFila["estado"]]}`, quitar: () => setEstado("") },
-    etapa && { clave: "etapa", texto: `Etapa: ${ETAPA_LABEL[etapa as Etapa]}`, quitar: () => setEtapa("") },
-  ].filter(Boolean) as { clave: string; texto: string; quitar: () => void }[]
+  const activos = [estado, etapa].filter(Boolean).length
   const limpiar = () => filtrar(() => { setTexto(""); setEstado(""); setEtapa("") })
+  const opcionesEstado = (Object.keys(ESTADO_LABEL) as ProcesoFila["estado"][]).map((k) => ({ value: k, label: ESTADO_LABEL[k] }))
+  const opcionesEtapa = ETAPAS.map((k) => ({ value: k, label: ETAPA_LABEL[k] }))
+  const syntax: QuerySyntax<FiltrosProcesos> = {
+    empty: { texto: "", estado: "", etapa: "" },
+    freeText: { key: "texto", field: "texto" },
+    terms: [optionTerm("estado", "estado", opcionesEstado), optionTerm("etapa", "etapa", opcionesEtapa)],
+  }
+  const consulta = useQuerySearch({
+    syntax,
+    filters: { texto, estado, etapa },
+    applyFilters: (f) => filtrar(() => { setTexto(f.texto); setEstado(f.estado); setEtapa(f.etapa) }),
+  })
   const detalle = (id: number) => navigate({ to: paths.app.comunicacionesProcesoDetalle.getHref(id) })
   const [publicando, setPublicando] = useState<number | null>(null)
   const [suspendiendo, setSuspendiendo] = useState<number | null>(null)
@@ -164,17 +173,18 @@ function ListaProcesos() {
   if (lista.isError) return <p className="text-sm text-red">{getErrorMessage(lista.error)}</p>
   return (
     <div className="flex flex-col gap-3 pt-2">
-      {/* M.4.LIS.1: buscador con embudo (Estado y Etapa) y los filtros aplicados como chips debajo. */}
+      {/* M.4.LIS.1: buscador con embudo (Estado y Etapa); los filtros aplicados se escriben en el buscador. */}
       <div className="flex flex-col gap-2">
         <SearchQueryBar
           id="procesos-q"
           label="Buscar por nombre"
           placeholder="Buscar por nombre"
-          value={texto}
-          onValueChange={(v) => filtrar(() => setTexto(v))}
-          onClearAll={() => { limpiar(); setAbierto(false) }}
-          activeFilterCount={chips.length + (texto ? 1 : 0)}
-          badgeCount={chips.length}
+          value={consulta.search}
+          onValueChange={consulta.setSearch}
+          onClearAll={() => { consulta.setSearch(""); limpiar(); setAbierto(false) }}
+          onClearFilters={() => { setBorradorEstado(""); setBorradorEtapa(""); filtrar(() => { setEstado(""); setEtapa("") }) }}
+          activeFilterCount={activos + (texto ? 1 : 0)}
+          badgeCount={activos}
           open={abierto}
           onOpenChange={(o) => { if (o) { setBorradorEstado(estado); setBorradorEtapa(etapa) } setAbierto(o) }}
           onApply={() => { filtrar(() => { setEstado(borradorEstado); setEtapa(borradorEtapa) }); setAbierto(false) }}
@@ -187,7 +197,7 @@ function ListaProcesos() {
                 id="procesos-estado"
                 value={borradorEstado}
                 onValueChange={setBorradorEstado}
-                opciones={[{ value: "", label: "Todos" }, ...(Object.keys(ESTADO_LABEL) as ProcesoFila["estado"][]).map((k) => ({ value: k, label: ESTADO_LABEL[k] }))]}
+                opciones={[{ value: "", label: "Todos" }, ...opcionesEstado]}
               />
             </Field>
             <Field variant="outlined">
@@ -196,32 +206,16 @@ function ListaProcesos() {
                 id="procesos-etapa"
                 value={borradorEtapa}
                 onValueChange={setBorradorEtapa}
-                opciones={[{ value: "", label: "Todas" }, ...ETAPAS.map((k) => ({ value: k, label: ETAPA_LABEL[k] }))]}
+                opciones={[{ value: "", label: "Todas" }, ...opcionesEtapa]}
               />
             </Field>
           </div>
         </SearchQueryBar>
-        {chips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            {chips.map((c) => (
-              <span key={c.clave} className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5">
-                <span className="truncate">{c.texto}</span>
-                <button type="button" aria-label={`Quitar filtro ${c.texto}`} onClick={() => filtrar(c.quitar)} className="grid size-4 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-                  <XIcon aria-hidden className="size-3.5" />
-                </button>
-              </span>
-            ))}
-            <button type="button" onClick={limpiar} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-              <FunnelXIcon aria-hidden className="size-3.5" />
-              Limpiar filtros
-            </button>
-          </div>
-        )}
       </div>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Nombre</TableHead><TableHead className="text-center">Elecciones</TableHead><TableHead>Etapa</TableHead><TableHead>Estado</TableHead><TableHead className="w-12" />
+            <TableHead>Nombre</TableHead><TableHead className="text-center">Elecciones</TableHead><TableHead>Etapa</TableHead><TableHead>Estado</TableHead><TableHead><span className="sr-only">Acciones</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -239,22 +233,20 @@ function ListaProcesos() {
                 <TableCell className="text-center tabular-nums">{p.elecciones}</TableCell>
                 <TableCell>{ETAPA_LABEL[p.etapa]}</TableCell>
                 <TableCell><Badge variant="soft" color={p.estado === "ABIERTO" ? "success" : "neutral"}>{ESTADO_LABEL[p.estado]}</Badge></TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger render={<Button variant="ghost" color="muted" size="icon" aria-label={`Acciones de ${p.nombre}`} />}>
-                      <DotsThreeVerticalIcon />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-72">
-                      <MenuItem icono={EyeIcon} onClick={() => detalle(p.id)}>Ver detalle</MenuItem>
-                      <MenuItem icono={PencilIcon} disabled={!p.gestiona || p.estado === "CERRADO"} onClick={() => setModificar(p.id)}>Modificar</MenuItem>
-                      <MenuItem icono={TrashIcon} destructivo disabled={!p.gestiona} onClick={() => setEliminar(p)}>Eliminar</MenuItem>
-                      <MenuItem icono={PaperPlaneTiltIcon} disabled={!preparacion || accion.isPending} nota={p.publicado ? "Ya publicada" : undefined} onClick={() => publicar(p)}>Publicar convocatoria</MenuItem>
-                      <MenuItem icono={PauseCircleIcon} disabled={!enCurso} onClick={() => setSuspendiendo(p.id)}>Suspender</MenuItem>
-                      <MenuItem icono={PlayCircleIcon} disabled={!(p.gestiona && p.suspendida)} nota="Solo si está suspendida" onClick={() => setReanudando(p.id)}>Reanudar</MenuItem>
-                      <MenuItem icono={ProhibitIcon} destructivo disabled={!enCurso} onClick={() => setAnulando(p.id)}>Anular</MenuItem>
-                      <MenuItem icono={FileTextIcon} disabled={!conActa} nota="Hasta formalizar" onClick={() => detalle(p.id)}>Ver acta</MenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                <TableCell className="text-right">
+                  <AccionesFila
+                    etiqueta={`Acciones de ${p.nombre}`}
+                    acciones={[
+                      { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => detalle(p.id) },
+                      { id: "modificar", label: "Modificar", icon: <PencilIcon />, onSelect: () => setModificar(p.id), disabled: !p.gestiona || p.estado === "CERRADO", motivo: p.gestiona ? "El proceso está cerrado" : SIN_GESTION },
+                      { id: "eliminar", label: "Eliminar", icon: <TrashIcon />, onSelect: () => setEliminar(p), disabled: !p.gestiona, motivo: SIN_GESTION, destructiva: true },
+                      { id: "publicar", label: "Publicar convocatoria", icon: <PaperPlaneTiltIcon />, onSelect: () => publicar(p), disabled: !preparacion || accion.isPending, motivo: p.publicado ? "Ya publicada" : p.gestiona ? null : SIN_GESTION },
+                      { id: "suspender", label: "Suspender", icon: <PauseCircleIcon />, onSelect: () => setSuspendiendo(p.id), disabled: !enCurso, motivo: "Solo con el proceso publicado y en curso" },
+                      { id: "reanudar", label: "Reanudar", icon: <PlayCircleIcon />, onSelect: () => setReanudando(p.id), disabled: !(p.gestiona && p.suspendida), motivo: "Solo si está suspendida" },
+                      { id: "anular", label: "Anular", icon: <ProhibitIcon />, onSelect: () => setAnulando(p.id), disabled: !enCurso, motivo: "Solo con el proceso publicado y en curso", destructiva: true },
+                      { id: "acta", label: "Ver acta", icon: <FileTextIcon />, onSelect: () => detalle(p.id), disabled: !conActa, motivo: "Hasta formalizar" },
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             )
@@ -272,23 +264,7 @@ function ListaProcesos() {
   )
 }
 
-/** Una sola medida para el menú ⁞ (Guía, Sección 6): íconos de 15 px y el motivo a la derecha si está deshabilitada. */
-function MenuItem({ icono: Icono, disabled, destructivo, nota, onClick, children }: {
-  icono: ComponentType<{ className?: string }>
-  disabled?: boolean
-  destructivo?: boolean
-  nota?: string
-  onClick: () => void
-  children: string
-}) {
-  return (
-    <DropdownMenuItem disabled={disabled} variant={destructivo ? "destructive" : undefined} onClick={onClick}>
-      <Icono className="size-[15px]" />
-      <span className="flex-1">{children}</span>
-      {disabled && nota && <span className="ml-4 text-xs text-muted-foreground">{nota}</span>}
-    </DropdownMenuItem>
-  )
-}
+const SIN_GESTION = "Solo quien gestiona el proceso"
 
 /** El diálogo de proceso necesita el detalle completo (funciones, reglamento), que la fila no trae. */
 function ModificarProceso({ id, onCerrar, onHecho }: { id: number; onCerrar: () => void; onHecho: (m: string) => void }) {
@@ -383,7 +359,7 @@ function DialogoPostular({ eleccion, onCerrar, onCreada }: { eleccion: MiProceso
   const personas = usePersonasQuery(tipo, eleccion.puedeProponer)
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader><DialogTitle>{eleccion.nombre} › Postular</DialogTitle></DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
         {eleccion.puedeProponer && (
@@ -426,7 +402,6 @@ function DialogoPostular({ eleccion, onCerrar, onCreada }: { eleccion: MiProceso
 }
 
 const EXTENSIONES = ".pdf,.doc,.docx,.jpg,.jpeg,.png"
-const MAX_BYTES = 10 * 1024 * 1024
 
 /** M.4.POS.3: documentos reservados, aceptación y presentación (también al subsanar). */
 function DialogoTramite({ id, onCerrar, onHecho }: { id: number; onCerrar: () => void; onHecho: (m: string) => void }) {
@@ -440,9 +415,9 @@ function DialogoTramite({ id, onCerrar, onHecho }: { id: number; onCerrar: () =>
   const [acepta, setAcepta] = useState(false)
   const [propuesta, setPropuesta] = useState<string | null>(null)
   const p = postulacion.data
+  // Cada archivo se sube al elegirlo; los guardados se listan debajo (el back no tiene cómo quitarlos).
   const subir = (archivo: File | undefined, tipo: "SOPORTE" | "AUTORIZACION") => {
     if (!archivo) return
-    if (archivo.size > MAX_BYTES) return setError("Cada archivo admite hasta 10 MB.")
     setError(null)
     adjuntar.mutate({ postulacion: id, archivo, tipo }, {
       onSuccess: () => postulacion.refetch(),
@@ -461,7 +436,7 @@ function DialogoTramite({ id, onCerrar, onHecho }: { id: number; onCerrar: () =>
   }
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Completar postulación</DialogTitle></DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
         {!p ? <Spinner /> : (
@@ -474,14 +449,22 @@ function DialogoTramite({ id, onCerrar, onHecho }: { id: number; onCerrar: () =>
               <FieldLabel>* Propuesta o presentación</FieldLabel>
               <Textarea className={TEXTAREA_OUTLINED} maxLength={2000} value={propuesta ?? p.propuesta} onChange={(e) => setPropuesta(e.target.value)} />
             </Field>
-            <Field variant="outlined">
-              <FieldLabel>Documentos exigidos (reservados; hasta 5 archivos de 10 MB)</FieldLabel>
-              <Input type="file" accept={EXTENSIONES} onChange={(e) => { subir(e.target.files?.[0], "SOPORTE"); e.target.value = "" }} />
-            </Field>
-            <Field variant="outlined">
-              <FieldLabel>Autorización del acudiente (obligatoria para estudiantes; reservada)</FieldLabel>
-              <Input type="file" accept={EXTENSIONES} onChange={(e) => { subir(e.target.files?.[0], "AUTORIZACION"); e.target.value = "" }} />
-            </Field>
+            <CampoAdjunto
+              id="tramite-soporte"
+              label="Documentos exigidos"
+              archivos={[]}
+              onChange={(a) => subir(a[0] as File | undefined, "SOPORTE")}
+              accept={EXTENSIONES}
+              descripcion="Reservados; hasta 5 archivos de 10 MB (PDF, DOC, DOCX, JPG o PNG)."
+            />
+            <CampoAdjunto
+              id="tramite-autorizacion"
+              label="Autorización del acudiente"
+              archivos={[]}
+              onChange={(a) => subir(a[0] as File | undefined, "AUTORIZACION")}
+              accept={EXTENSIONES}
+              descripcion="Obligatoria para estudiantes; reservada."
+            />
             {p.documentos.length > 0 && (
               <ul className="list-disc pl-5 text-sm">
                 {p.documentos.map((d) => <li key={d.id}>{d.nombre} ({d.tipo === "AUTORIZACION" ? "autorización" : "soporte"})</li>)}

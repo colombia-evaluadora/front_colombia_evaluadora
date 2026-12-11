@@ -50,7 +50,7 @@ export function createUnidadColumns({
       meta: { label: "Nombre" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre" />,
       cell: ({ row }) => (
-        <span title={row.original.nombre} className="block max-w-96 truncate font-medium">
+        <span title={row.original.nombre} className="block font-medium whitespace-normal [overflow-wrap:anywhere]">
           {row.original.nombre}
         </span>
       ),

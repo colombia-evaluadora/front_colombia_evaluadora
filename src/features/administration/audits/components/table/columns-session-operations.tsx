@@ -60,7 +60,7 @@ export const columns: ColumnDef<SessionOperation>[] = [
       <Badge
         variant="soft"
         color="muted"
-        className="max-w-36 truncate"
+        className="whitespace-normal [overflow-wrap:anywhere]"
         title={row.original.tableSlug}
       >
         {row.original.tableSlug}

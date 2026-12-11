@@ -105,7 +105,7 @@ export function DialogoSubsanacion({
 
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Pedir subsanación: {p.nombre}</DialogTitle>
         </DialogHeader>
@@ -169,7 +169,7 @@ export function DialogoSubsanacion({
             <div className="grid gap-4 sm:grid-cols-2">
               <Field variant="outlined" data-invalid={(intentado && !!errLimite) || undefined}>
                 <FieldLabel htmlFor="subsanar-limite">
-                  Fecha límite <span className="text-red">*</span>
+                  Fecha límite<span className="text-red">*</span>
                 </FieldLabel>
                 <DatePicker mode="date" id="subsanar-limite" value={limite} onChange={setLimite} minDate={hoy} maxDate={plazo ?? undefined} />
                 {intentado && errLimite && <FieldError>{errLimite}</FieldError>}

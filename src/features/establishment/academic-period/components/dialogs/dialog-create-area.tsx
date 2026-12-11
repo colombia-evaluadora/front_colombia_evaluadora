@@ -122,7 +122,7 @@ export function CreateAreaDialog({ academicPeriodId, open, onOpenChange, onSaved
       <DialogPortal>
         <DialogOverlay forceRender className="bg-black/30" />
       </DialogPortal>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Crear área</DialogTitle>
         </DialogHeader>
@@ -145,7 +145,7 @@ export function CreateAreaDialog({ academicPeriodId, open, onOpenChange, onSaved
                 return (
                   <Field variant="outlined" data-invalid={invalid || undefined}>
                     <FieldLabel>
-                      Área general<span className="text-red"> *</span>
+                      Área general<span className="text-red">*</span>
                     </FieldLabel>
                     <SelectGeneralAreaDialog
                       value={field.state.value}
@@ -189,7 +189,7 @@ export function CreateAreaDialog({ academicPeriodId, open, onOpenChange, onSaved
             {(field) => (
               <Field variant="outlined">
                 <FieldLabel>
-                  Color<span className="text-red"> *</span>
+                  Color<span className="text-red">*</span>
                 </FieldLabel>
                 <ColorPickerPopover value={field.state.value} onChange={(c) => field.handleChange(c)} />
               </Field>

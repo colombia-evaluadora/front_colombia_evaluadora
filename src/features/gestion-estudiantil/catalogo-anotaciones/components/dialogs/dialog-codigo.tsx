@@ -42,7 +42,7 @@ export function DialogCodigo({ establecimiento, codigo, tipos, situaciones, esNe
   return (
     <Dialog open onOpenChange={(open) => !open && !f.pending && onClose()}>
       {/* `max-w-xl`: en `lg` la nota de obligatorios se partía en dos líneas. */}
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{codigo ? "Modificar código" : "Nuevo código"}</DialogTitle>
           <DialogDescription>Códigos del manual de convivencia del establecimiento.</DialogDescription>

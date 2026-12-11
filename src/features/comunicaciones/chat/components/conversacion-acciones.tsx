@@ -469,7 +469,7 @@ export function ConversacionAcciones({
       )}
 
       <Dialog open={dialogo === "renombrar" && c.tipo !== "GRUPO"} onOpenChange={(open) => !open && cerrar()}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <form
             onSubmit={(e) => {
               e.preventDefault()

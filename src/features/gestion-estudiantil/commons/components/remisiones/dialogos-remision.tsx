@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { ChatTextIcon, FloppyDiskIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { MarcoOpciones } from "@/components/marco-opciones"
 
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
@@ -150,10 +151,18 @@ export function DialogoGestionRemision({ remision: r, onClose, invalidar }: Prop
             onChange={(descripcion) => set({ descripcion })}
           />
         </div>
-        <label className="flex items-center gap-3 text-sm sm:col-span-2">
-          <Switch size="sm" round checked={v.ajusta} onCheckedChange={(ajusta) => set({ ajusta })} />
-          Fijar nueva fecha esperada
-        </label>
+        <MarcoOpciones id="gestion-remision-ajusta" label="Fijar nueva fecha esperada">
+          <label className="flex w-fit cursor-pointer items-center gap-2">
+            <Switch
+              size="sm"
+              round
+              aria-labelledby="gestion-remision-ajusta-label"
+              checked={v.ajusta}
+              onCheckedChange={(ajusta) => set({ ajusta })}
+            />
+            <span className={v.ajusta ? undefined : "text-muted-foreground"}>{v.ajusta ? "Sí" : "No"}</span>
+          </label>
+        </MarcoOpciones>
         {v.ajusta && (
           <>
             <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(err("nuevaFecha")) || undefined}>

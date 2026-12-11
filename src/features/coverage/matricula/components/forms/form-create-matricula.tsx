@@ -5,6 +5,7 @@ export {
   MatriculaFormSection,
   MatriculaPendingContext,
   MatriculaSectionDefaultOpenContext,
+  MatriculaSeccionEmbebidaContext,
   MatriculaSelectField,
   MatriculaTextField,
   OPEN_SECTION_EVENT,

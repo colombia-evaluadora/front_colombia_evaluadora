@@ -2,18 +2,33 @@
 
 import { useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
+import { useStore } from "@tanstack/react-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
-import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { optionTerm, type QuerySyntax } from "@/components/search/query-syntax"
+import { useQuerySearch } from "@/components/search/use-query-search"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, EyeIcon, PaperPlaneTiltIcon, PlusIcon, XIcon } from "@/components/ui/icons"
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
+import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { FichaDatos } from "@/components/ficha-datos"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { ControlPointIcon, EyeIcon, InfoIcon, PaperPlaneTiltIcon, InboxIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
+import { useTablePagination } from "@/hooks/use-table-pagination"
 import { Paginas, usePaginado } from "./paginado-territorial"
 import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
@@ -31,63 +46,72 @@ import type {
   MotivoOrientacion,
   Orientacion,
 } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
-import { Ficha, fecha, useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
+import { fecha } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 
-const wrap = "whitespace-normal"
-const SIN_FILTROS = { establecimiento: "", tema: "", estado: "" }
+const wrap = "whitespace-normal [overflow-wrap:anywhere]"
+type Filtros = { q: string; establecimiento: string; tema: string; estado: string }
+const SIN_FILTROS: Filtros = { q: "", establecimiento: "", tema: "", estado: "" }
 const ESTADO: Record<EstadoOrientacion, { label: string; color: "info" | "success" }> = {
   ENVIADA: { label: "Enviada", color: "info" },
   ATENDIDA: { label: "Atendida", color: "success" },
 }
+const ESTADOS = Object.entries(ESTADO).map(([value, e]) => ({ value, label: e.label }))
 const ALERTA: Record<MotivoOrientacion, string> = {
   continuidad: "Falta de continuidad",
   traslados: "Traslados pendientes",
 }
+// En la lista va solo el nombre; el rol se ve en el detalle.
+const sinRol = (enviadaPor: string) => enviadaPor.replace(/\s*\(.*\)$/, "")
 
 function EstadoBadge({ estado }: { estado: EstadoOrientacion }) {
   return (
-    <Badge
-      variant="soft"
-      color={ESTADO[estado].color}
-      className="text-xs font-medium tracking-normal"
-    >
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+    <Badge variant="soft" color={ESTADO[estado].color} className="text-xs font-medium tracking-normal">
       {ESTADO[estado].label}
     </Badge>
   )
 }
 
-/** Orientaciones (3.10): lo enviado a los establecimientos, su estado y la respuesta. */
-export function OrientacionesSeccion() {
-  const { terrId } = coberturaInscritosRoute.useSearch()
-  const navigate = coberturaInscritosRoute.useNavigate()
-  const ver = (id?: number) => navigate({ search: (prev) => ({ ...prev, terrId: id }) })
-  if (terrId) return <OrientacionDetalle id={terrId} volver={() => ver()} />
-  return <OrientacionesLista ver={ver} />
-}
+const ordenable = (label: string): Pick<ColumnDef<Orientacion>, "header" | "meta"> => ({
+  header: ({ column }) => <DataTableColumnHeader column={column} title={label} />,
+  meta: { label },
+})
 
-function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
+/** Orientaciones (C.3.ET.ORI.1): lo enviado a los establecimientos, su estado y la respuesta. */
+export function OrientacionesSeccion() {
   const search = coberturaInscritosRoute.useSearch()
+  const navigate = coberturaInscritosRoute.useNavigate()
+  // Ver detalle (`?terrId=`) y Nueva orientación (`?nueva`) son modales sobre la lista.
+  const ir = (cambios: { terrId?: number; nueva?: boolean }) =>
+    navigate({ search: (prev) => ({ ...prev, terrId: undefined, nueva: undefined, ...cambios }) })
+  const ver = (id: number) => ir({ terrId: id })
   const { data = [], isPending, isError, error, refetch } = useOrientacionesQuery()
-  const { texto, setTexto, q } = useBusquedaTerritorial({ reiniciarPagina: false })
-  const [abierto, setAbierto] = useState(false)
   const { data: temas = [] } = useTemasOrientacionQuery()
   const [filtros, setFiltros] = useState(SIN_FILTROS)
+  const [abierto, setAbierto] = useState(false)
   const [borrador, setBorrador] = useState(SIN_FILTROS)
   const { establecimiento, tema, estado } = filtros
   const nFiltros = [establecimiento, tema, estado].filter(Boolean).length
   // Establecimientos con orientaciones, sin repetir, por nombre.
-  const establecimientos = [...new Map(data.map((o) => [String(o.establecimientoId), o.establecimiento])).entries()].sort(
-    (a, b) => a[1].localeCompare(b[1]),
-  )
-  const [nueva, setNueva] = useState(false)
+  const establecimientos = [...new Map(data.map((o) => [String(o.establecimientoId), o.establecimiento])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]))
+    .map(([value, label]) => ({ value, label }))
+  const opcionesTema = temas.map((t) => ({ value: t.label, label: t.label }))
+
+  const syntax: QuerySyntax<Filtros> = {
+    empty: SIN_FILTROS,
+    freeText: { key: "texto", field: "q" },
+    terms: [
+      optionTerm("establecimiento", "establecimiento", establecimientos),
+      optionTerm("tema", "tema", opcionesTema),
+      optionTerm("estado", "estado", ESTADOS),
+    ],
+  }
+  const busqueda = useQuerySearch({ syntax, filters: filtros, applyFilters: setFiltros })
+  const q = filtros.q.trim().toLowerCase()
 
   const filas = data.filter(
     (o) =>
-      (!q ||
-        [o.establecimiento, o.tema, o.orientacion, o.enviadaPor].some((t) =>
-          t.toLowerCase().includes(q),
-        )) &&
+      (!q || [o.establecimiento, o.tema, o.orientacion, o.enviadaPor].some((t) => t.toLowerCase().includes(q))) &&
       (!establecimiento || String(o.establecimientoId) === establecimiento) &&
       (!tema || o.tema === tema) &&
       (!estado || o.estado === estado),
@@ -96,84 +120,67 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
   const columns: ColumnDef<Orientacion>[] = [
     {
       id: "establecimiento",
-      accessorFn: () => null,
-      header: "Establecimiento",
-      meta: { label: "Establecimiento" },
+      accessorFn: (o) => o.establecimiento,
+      ...ordenable("Establecimiento"),
       cell: ({ row }) => <span className={wrap}>{row.original.establecimiento}</span>,
     },
-    {
-      id: "tema",
-      accessorFn: () => null,
-      header: "Tema",
-      meta: { label: "Tema" },
-      cell: ({ row }) => row.original.tema,
-    },
+    { id: "tema", accessorFn: (o) => o.tema, ...ordenable("Tema"), cell: ({ row }) => row.original.tema },
     {
       id: "orientacion",
-      accessorFn: () => null,
-      header: "Orientación",
-      meta: { label: "Orientación" },
-      cell: ({ row }) => (
-        <span className="block max-w-48 truncate" title={row.original.orientacion}>
-          {row.original.orientacion}
-        </span>
-      ),
+      accessorFn: (o) => o.orientacion,
+      ...ordenable("Orientación"),
+      cell: ({ row }) => <span className={`block ${wrap}`}>{row.original.orientacion}</span>,
     },
     {
       id: "estado",
-      accessorFn: () => null,
-      header: "Estado",
-      meta: { label: "Estado" },
+      accessorFn: (o) => ESTADO[o.estado].label,
+      ...ordenable("Estado"),
       cell: ({ row }) => <EstadoBadge estado={row.original.estado} />,
     },
     {
+      id: "enviadaPor",
+      accessorFn: (o) => sinRol(o.enviadaPor),
+      ...ordenable("Enviada por"),
+      cell: ({ row }) => <span className={wrap}>{sinRol(row.original.enviadaPor)}</span>,
+    },
+    {
       id: "envio",
-      accessorFn: () => null,
-      header: () => <span className={wrap}>Fecha de envío</span>,
-      meta: { label: "Fecha de envío" },
+      accessorFn: (o) => o.fechaEnvio,
+      ...ordenable("Envío"),
       cell: ({ row }) => <span className="tabular-nums">{fecha(row.original.fechaEnvio)}</span>,
     },
     {
-      id: "enviadaPor",
-      accessorFn: () => null,
-      header: "Enviada por",
-      meta: { label: "Enviada por" },
-      cell: ({ row }) => <span className={wrap}>{row.original.enviadaPor}</span>,
-    },
-    {
       id: "atencion",
-      accessorFn: () => null,
-      header: () => <span className={wrap}>Fecha de atención</span>,
-      meta: { label: "Fecha de atención" },
+      accessorFn: (o) => o.fechaAtencion ?? "",
+      ...ordenable("Atención"),
       cell: ({ row }) => <span className="tabular-nums">{fecha(row.original.fechaAtencion)}</span>,
     },
     {
       id: "actions",
       enableHiding: false,
-      size: 32 + 16,
+      enableSorting: false,
+      size: anchoAccionesFila(1),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                color="muted"
-                size="icon-sm"
-                aria-label={`Ver la orientación a ${row.original.establecimiento}`}
-                onClick={() => ver(row.original.id)}
-              >
-                <EyeIcon />
-              </Button>
-            }
-          />
-          <TooltipContent>Ver</TooltipContent>
-        </Tooltip>
+        <AccionesFila
+          etiqueta={`Acciones de la orientación a ${row.original.establecimiento}`}
+          acciones={[{ id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => ver(row.original.id) }]}
+        />
       ),
     },
   ]
 
-  const paginado = usePaginado(filas)
+  // La lista llega completa: el orden y la página se hacen aquí.
+  const orden = useTablePagination().sorting[0]
+  const columnaOrden = columns.find((c) => c.id === orden?.id) as
+    | { accessorFn: (o: Orientacion) => string }
+    | undefined
+  const ordenadas = orden && columnaOrden?.accessorFn
+    ? [...filas].sort(
+        (a, b) => columnaOrden.accessorFn(a).localeCompare(columnaOrden.accessorFn(b)) * (orden.desc ? -1 : 1),
+      )
+    : filas
+  const paginado = usePaginado(ordenadas)
   const { table } = useDataTable({
     ...paginado.pagination,
     columns,
@@ -185,20 +192,20 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
-      <div className="flex flex-wrap items-start gap-2 px-(--screen-spacing)">
+      <div className="flex flex-wrap items-end gap-2">
         <div className="w-full max-w-md">
           <SearchQueryBar
             id="territorial-orientaciones-search"
             placeholder="Buscar por texto"
-            value={texto}
-            onValueChange={setTexto}
+            value={busqueda.search}
+            onValueChange={busqueda.setSearch}
             onClearAll={() => {
-              setTexto("")
+              busqueda.setSearch("")
               setFiltros(SIN_FILTROS)
               setAbierto(false)
             }}
             onClearFilters={() => setBorrador(SIN_FILTROS)}
-            activeFilterCount={nFiltros + (search.terrQ ? 1 : 0)}
+            activeFilterCount={nFiltros + (q ? 1 : 0)}
             badgeCount={nFiltros}
             open={abierto}
             onOpenChange={(o) => {
@@ -206,7 +213,7 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
               setAbierto(o)
             }}
             onApply={() => {
-              setFiltros(borrador)
+              setFiltros({ ...borrador, q: busqueda.freeText })
               setAbierto(false)
             }}
           >
@@ -216,8 +223,8 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
                 label="Establecimiento"
                 placeholder="Todos"
                 value={borrador.establecimiento}
-                options={establecimientos.map(([id]) => id)}
-                labelFor={(v) => establecimientos.find(([id]) => id === v)?.[1] ?? v}
+                options={establecimientos.map((e) => e.value)}
+                labelFor={(v) => establecimientos.find((e) => e.value === v)?.label ?? v}
                 onChange={(v) => setBorrador((b) => ({ ...b, establecimiento: v }))}
               />
               <MatriculaSelectField
@@ -225,7 +232,7 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
                 label="Tema"
                 placeholder="Todos"
                 value={borrador.tema}
-                options={temas.map((t) => t.label)}
+                options={opcionesTema.map((t) => t.value)}
                 onChange={(v) => setBorrador((b) => ({ ...b, tema: v }))}
               />
               <MatriculaSelectField
@@ -233,32 +240,29 @@ function OrientacionesLista({ ver }: { ver: (id: number) => void }) {
                 label="Estado"
                 placeholder="Todos"
                 value={borrador.estado}
-                options={["ENVIADA", "ATENDIDA"]}
+                options={ESTADOS.map((e) => e.value)}
                 labelFor={(v) => ESTADO[v as EstadoOrientacion].label}
                 onChange={(v) => setBorrador((b) => ({ ...b, estado: v }))}
               />
             </div>
           </SearchQueryBar>
         </div>
-        <Button className="ml-auto" disabled={nueva} onClick={() => setNueva(true)}>
-          <PlusIcon data-icon="inline-start" />
+        <Button className="ml-auto" onClick={() => ir({ nueva: true })}>
+          <ControlPointIcon data-icon="inline-start" />
           Nueva orientación
         </Button>
       </div>
-      {nueva && <NuevaOrientacion onCerrar={() => setNueva(false)} />}
       <DataTable
         table={table}
         isPending={isPending}
         isError={isError}
         onRetry={refetch}
-        emptyMessage={
-          q || nFiltros
-            ? "Ninguna orientación coincide con la búsqueda."
-            : "Aún no hay orientaciones. Con Nueva orientación se envía una a un establecimiento."
-        }
+        emptyMessage={q || nFiltros ? "Ninguna orientación coincide con la búsqueda." : "Aún no hay orientaciones."}
         errorMessage={error ? getErrorMessage(error) : undefined}
       />
       <Paginas p={paginado} viewOptions={<DataTableViewOptions table={table} />} />
+      {search.nueva && <NuevaOrientacionDialog onCerrar={() => ir({})} />}
+      {search.terrId != null && <OrientacionDialog id={search.terrId} onCerrar={() => ir({})} />}
     </div>
   )
 }
@@ -273,14 +277,18 @@ const nuevaSchema = z.object({
     .max(1000, "La orientación debe tener entre 10 y 1000 caracteres."),
 })
 
-/** Formulario en línea, sobre la tabla, como en el prototipo. */
-function NuevaOrientacion({ onCerrar }: { onCerrar: () => void }) {
+const VACIA = { establecimientoId: 0, temaId: 0, orientacion: "" }
+const FORM_NUEVA = "nueva-orientacion-form"
+
+/** Nueva orientación (C.3.ET.ORI.3): modal sobre la lista (`?nueva`). */
+function NuevaOrientacionDialog({ onCerrar }: { onCerrar: () => void }) {
   const { data: contexto } = useContextoTerritorialQuery()
   const orientar = useOrientar()
   const { data: temas = [] } = useTemasOrientacionQuery()
+  const [descartando, setDescartando] = useState(false)
   const establecimientos = contexto?.establecimientos ?? []
   const form = useAppForm({
-    defaultValues: { establecimientoId: 0, temaId: 0, orientacion: "" },
+    defaultValues: VACIA,
     validators: { onSubmit: nuevaSchema },
     onSubmit: ({ value }) =>
       orientar.mutateAsync(
@@ -294,124 +302,151 @@ function NuevaOrientacion({ onCerrar }: { onCerrar: () => void }) {
         },
       ),
   })
+  const valores = useStore(form.store, (s) => s.values)
+  const sucio = JSON.stringify(valores) !== JSON.stringify(VACIA)
+  const cerrar = () => {
+    if (orientar.isPending) return
+    if (sucio) setDescartando(true)
+    else onCerrar()
+  }
 
   return (
-    <form
-      noValidate
-      className="mx-(--screen-spacing) grid gap-5 rounded-md border border-border p-5"
-      onSubmit={(e) => {
-        e.preventDefault()
-        form.handleSubmit()
-      }}
-    >
-      <h2 className="text-base">Nueva orientación</h2>
-      <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
-        <form.AppField name="establecimientoId">
-          {(f) => (
-            <f.SelectField
-              label="Establecimiento"
-              required
-              emptyValue={0}
-              options={establecimientos.map((e) => ({ value: e.id, label: e.nombre }))}
-            />
-          )}
-        </form.AppField>
-        <form.AppField name="temaId">
-          {(f) => (
-            <f.SelectField
-              label="Tema"
-              required
-              emptyValue={0}
-              options={temas.map((t) => ({ value: t.value, label: t.label }))}
-            />
-          )}
-        </form.AppField>
-      </div>
-      <form.AppField name="orientacion">
-        {(f) => (
-          <f.TextareaField kind="texto-largo"
-            label="Orientación"
-            required
-            maxLength={1000}
-            placeholder="Escriba la orientación"
-            description="Sin datos sensibles de estudiantes. Entre 10 y 1000 caracteres."
-          />
-        )}
-      </form.AppField>
-      <div className="flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          color="neutral"
-          disabled={orientar.isPending}
-          onClick={onCerrar}
+    // La X, Escape y el fondo pasan por `cerrar`: con cambios se confirma antes de perderlos.
+    <Dialog open onOpenChange={(o) => !o && cerrar()}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Nueva orientación</DialogTitle>
+          <DialogDescription className="sr-only">Envía una orientación a un establecimiento.</DialogDescription>
+        </DialogHeader>
+        <form
+          id={FORM_NUEVA}
+          noValidate
+          className="grid gap-5"
+          onSubmit={(e) => {
+            e.preventDefault()
+            form.handleSubmit()
+          }}
         >
-          <XIcon data-icon="inline-start" />
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={orientar.isPending}>
-          {orientar.isPending ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <PaperPlaneTiltIcon data-icon="inline-start" />
-          )}
-          Enviar
-        </Button>
-      </div>
-    </form>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+            <form.AppField name="establecimientoId">
+              {(f) => (
+                <f.SelectField
+                  label="Establecimiento"
+                  required
+                  emptyValue={0}
+                  options={establecimientos.map((e) => ({ value: e.id, label: e.nombre }))}
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="temaId">
+              {(f) => (
+                <f.SelectField
+                  label="Tema"
+                  required
+                  emptyValue={0}
+                  options={temas.map((t) => ({ value: t.value, label: t.label }))}
+                />
+              )}
+            </form.AppField>
+          </div>
+          <form.AppField name="orientacion">
+            {(f) => (
+              <f.TextareaField
+                kind="texto-largo"
+                label="Orientación"
+                required
+                maxLength={1000}
+                placeholder="Escriba la orientación para el establecimiento"
+              />
+            )}
+          </form.AppField>
+          <Alert role="status">
+            <InfoIcon aria-hidden />
+            <AlertDescription>No incluya datos sensibles de estudiantes.</AlertDescription>
+          </Alert>
+        </form>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          <Button
+            type="button"
+            variant="outline"
+            color="neutral"
+            disabled={orientar.isPending}
+            onClick={sucio ? () => form.reset() : onCerrar}
+          >
+            <XIcon data-icon="inline-start" />
+            {sucio ? "Cancelar" : "Cerrar"}
+          </Button>
+          <Button type="submit" form={FORM_NUEVA} disabled={!sucio || orientar.isPending}>
+            {orientar.isPending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <PaperPlaneTiltIcon data-icon="inline-start" />
+            )}
+            Enviar
+          </Button>
+        </DialogFooter>
+        <ConfirmDiscardDialog open={descartando} onOpenChange={setDescartando} onConfirm={onCerrar} />
+      </DialogContent>
+    </Dialog>
   )
 }
 
-function OrientacionDetalle({ id, volver }: { id: number; volver: () => void }) {
+/** Ver detalle de una orientación (C.3.ET.ORI.5a): modal sobre la lista (`?terrId=`). */
+function OrientacionDialog({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const { data, isPending } = useOrientacionesQuery()
   const o = data?.find((x) => x.id === id)
-  const encabezado = (
-    <Button variant="outline" color="neutral" className="w-fit" onClick={volver}>
-      <ArrowLeftIcon data-icon="inline-start" />
-      Volver
-    </Button>
-  )
-  if (isPending)
-    return (
-      <div className="grid min-w-0 grid-cols-1 gap-4 px-(--screen-spacing)">
-        {encabezado}
-        <Skeleton className="h-48 w-full" />
-      </div>
-    )
-  if (!o)
-    return (
-      <div className="grid min-w-0 grid-cols-1 gap-4 px-(--screen-spacing)">
-        {encabezado}
-        <p className="py-10 text-center text-sm text-red">No se encontró la orientación.</p>
-      </div>
-    )
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 px-(--screen-spacing)">
-      <div className="flex items-center gap-3">
-        {encabezado}
-        <span className="text-sm font-medium">
-          Orientación a {o.establecimiento} · {o.tema}
-        </span>
-      </div>
-      <Ficha
-        datos={[
-          ["Establecimiento", o.establecimiento],
-          ["Tema", o.tema],
-          ["Estado", ESTADO[o.estado].label],
-          ["Fecha de envío", fecha(o.fechaEnvio)],
-          ["Enviada por", o.enviadaPor],
-          ["Fecha de atención", fecha(o.fechaAtencion)],
-          ["Alerta vinculada", o.alerta ? ALERTA[o.alerta] : "Ninguna"],
-        ]}
-      />
-      <section className="grid gap-1">
-        <h2 className="text-base">Orientación</h2>
-        <p className="text-sm whitespace-pre-line">{o.orientacion}</p>
-      </section>
-      <section className="grid gap-1">
-        <h2 className="text-base">Respuesta del establecimiento</h2>
-        <p className="text-sm whitespace-pre-line">{o.respuesta ?? "Aún no hay respuesta."}</p>
-      </section>
-    </div>
+    <Dialog open onOpenChange={(abierto) => !abierto && onCerrar()}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle className="flex flex-wrap items-center gap-2">
+            {o ? `${o.establecimiento} · ${o.tema}` : "Orientación"}
+            {o && <EstadoBadge estado={o.estado} />}
+          </DialogTitle>
+          <DialogDescription className="sr-only">Detalle de la orientación.</DialogDescription>
+        </DialogHeader>
+        {isPending ? (
+          <Skeleton className="h-48 w-full" />
+        ) : !o ? (
+          <p className="py-10 text-center text-sm text-red">No se encontró la orientación.</p>
+        ) : (
+          <div className="grid gap-4">
+            <FichaDatos
+              datos={[
+                { etiqueta: "Establecimiento", valor: o.establecimiento },
+                { etiqueta: "Tema", valor: o.tema },
+                { etiqueta: "Enviada por", valor: o.enviadaPor },
+                { etiqueta: "Fecha de envío", valor: fecha(o.fechaEnvio) },
+                { etiqueta: "Estado", valor: ESTADO[o.estado].label },
+                { etiqueta: "Fecha de atención", valor: fecha(o.fechaAtencion) },
+                { etiqueta: "Alerta vinculada", valor: o.alerta ? ALERTA[o.alerta] : "—", ancho: true },
+              ]}
+            />
+            <section className="grid gap-2">
+              <h3 className="text-base font-semibold">Orientación</h3>
+              <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{o.orientacion}</p>
+            </section>
+            <section className="grid gap-2">
+              <h3 className="text-base font-semibold">Respuesta del establecimiento</h3>
+              {o.respuesta ? (
+                <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{o.respuesta}</p>
+              ) : (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <InboxIcon className="size-5 shrink-0" aria-hidden />
+                  El establecimiento aún no ha respondido.
+                </p>
+              )}
+            </section>
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" color="neutral" onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
+            Cerrar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

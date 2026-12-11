@@ -11,7 +11,7 @@ import {
 } from "@/components/offline/prepare-offline-dialog"
 import { prepareFreshness, type PrepareFreshness } from "@/components/offline/prepare-offline-plan"
 import { Button } from "@/components/ui/button"
-import { CloudAlertIcon, CloudCheckIcon, CloudOffIcon, CloudSyncIcon } from "@/components/ui/icons"
+import { CloudAlertIcon, CloudCheckIcon, CloudOffIcon, CloudSyncIcon, XIcon } from "@/components/ui/icons"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Progress } from "@/components/ui/progress"
 import { getOfflineMode } from "@/lib/offline/offline-mode"
@@ -92,7 +92,8 @@ function useCompletionToast(snapshot: PrepareSnapshot, onDetails: () => void) {
  * sin guardar", y abre "Preparar sin conexión". Con una corrida en segundo
  * plano (de esta pestaña u otra): "Preparando… 45 %" con un popover de
  * detalle y "Cancelar", sin bloquear nada. Al terminar avisa con un toast.
- * Solo en equipos personales con el modo offline encendido.
+ * Se ve siempre que el modo offline esté encendido; en un equipo compartido (pestaña del navegador) dice
+ * «Usar sin conexión» y el diálogo explica cómo instalar la aplicación.
  */
 export function OfflineDataStatus() {
   const queryClient = useQueryClient()
@@ -121,15 +122,21 @@ export function OfflineDataStatus() {
     }, 4_000)
     return () => clearTimeout(t)
   }, [onlineOnly.disabled])
-  if (getDeviceMode() !== "personal" || getOfflineMode() === "off") return null
+  if (getOfflineMode() === "off") return null
+  // Visible siempre en el encabezado: es el acceso a «Preparar sin conexión» (ya no va en la barra de las pantallas).
+  // En una pestaña del navegador (equipo compartido) no se guarda nada: dice «Usar sin conexión» y el diálogo
+  // explica cómo instalar la aplicación.
+  const compartido = getDeviceMode() !== "personal"
 
-  const enCurso = snapshot.running || snapshot.remote != null
+  const enCurso = !compartido && (snapshot.running || snapshot.remote != null)
   const porcentaje = preparePercent(snapshot)
   const progreso = snapshot.remote ?? snapshot
   let texto: string
   let Icon = CloudOffIcon
   let tono = "text-muted-foreground"
-  if (enCurso) {
+  if (compartido) {
+    texto = "Usar sin conexión"
+  } else if (enCurso) {
     texto = snapshot.paused
       ? `En pausa sin conexión… ${porcentaje} %`
       : `Preparando… ${porcentaje} %`
@@ -146,8 +153,9 @@ export function OfflineDataStatus() {
     texto = "Datos sin guardar"
   }
 
+  // Botón secundario (outline neutral), como los demás botones del encabezado.
   const chipProps = {
-    variant: "ghost",
+    variant: "outline",
     color: "neutral",
     size: "sm",
     "data-slot": "offline-data-status",
@@ -213,6 +221,7 @@ export function OfflineDataStatus() {
                   setPopoverOpen(false)
                 }}
               >
+                <XIcon data-icon="inline-start" />
                 Cancelar
               </Button>
             </div>

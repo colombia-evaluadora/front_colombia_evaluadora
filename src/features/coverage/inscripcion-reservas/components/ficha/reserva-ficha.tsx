@@ -11,7 +11,8 @@ import {
 } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { PersonAddIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
+import { DetalleConBusqueda } from "@/components/busqueda-detalle"
+import { EyeIcon, PersonAddIcon, SpinnerIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
@@ -26,7 +27,11 @@ import {
 import type { CreateMatriculaInput } from "@/features/coverage/matricula/api/types/matricula"
 import type { DepartmentOption } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import { MatriculaAsignaturasSection } from "@/features/coverage/matricula/components/forms/form-create-matricula/asignaturas-section"
-import { MatriculaSectionDefaultOpenContext } from "@/features/coverage/matricula/components/forms/form-create-matricula/fields"
+import {
+  MatriculaLecturaContext,
+  MatriculaPendingContext,
+  MatriculaSectionDefaultOpenContext,
+} from "@/features/coverage/matricula/components/forms/form-create-matricula/fields"
 import { MatriculaSoportesSection } from "@/features/coverage/matricula/components/forms/form-create-matricula/soportes-section"
 import { MatriculaFormBody } from "@/features/coverage/matricula/components/forms/matricula-form-body"
 import { useMatriculaValidacionOpciones } from "@/features/coverage/matricula/hooks/use-matricula-validacion-opciones"
@@ -273,57 +278,44 @@ function FichaFormulario({ ficha, modo }: { ficha: Ficha; modo: ModoFicha }) {
   const cancelar = () => (asignar && sucio ? setDescartando(true) : navigate(VOLVER))
   const limite = reserva.fechaLimiteMatricula ? format(parseISO(reserva.fechaLimiteMatricula), "dd/MM/yyyy") : null
 
+  const accionesFicha = asignar ? (
+    <Button type="button" disabled={mutacion.isPending || !values || !grupoId} onClick={guardar}>
+      {mutacion.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <PersonAddIcon data-icon="inline-start" />}
+      Asignar grupo
+    </Button>
+  ) : asignable && puedeEditar ? (
+    <Button nativeButton={false} render={<Link to={paths.app.coberturaReservaAsignarGrupo.getHref(reserva.id)} />}>
+      <PersonAddIcon data-icon="inline-start" />
+      Asignar grupo
+    </Button>
+  ) : generada ? (
+    <Button variant="outline" color="neutral" nativeButton={false} render={<Link to={paths.app.coberturaMatriculaDetalle.getHref(generada)} />}>
+      <EyeIcon data-icon="inline-start" />
+      Ver matrícula
+    </Button>
+  ) : null
+
   return (
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
           ruta="Inscripción y reservas"
           action={
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                color="neutral"
-                size="sm"
-                disabled={mutacion.isPending}
-                onClick={cancelar}
-              >
-                {asignar ? "Cancelar" : "Cerrar"}
-              </Button>
-              {asignar ? (
-                <Button type="button" size="sm" disabled={mutacion.isPending || !values} onClick={guardar}>
-                  {mutacion.isPending ? (
-                    <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-                  ) : (
-                    <PersonAddIcon data-icon="inline-start" />
-                  )}
-                  Asignar grupo
-                </Button>
-              ) : asignable && puedeEditar ? (
-                <Button
-                  size="sm"
-                  nativeButton={false}
-                  render={<Link to={paths.app.coberturaReservaAsignarGrupo.getHref(reserva.id)} />}
-                >
-                  <PersonAddIcon data-icon="inline-start" />
-                  Asignar grupo
-                </Button>
-              ) : generada ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  color="primary"
-                  nativeButton={false}
-                  render={<Link to={paths.app.coberturaMatriculaDetalle.getHref(generada)} />}
-                >
-                  Ver matrícula
-                </Button>
-              ) : null}
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              color="neutral"
+              size="sm"
+              disabled={mutacion.isPending}
+              onClick={cancelar}
+            >
+              <XIcon data-icon="inline-start" />
+              {asignar ? "Cancelar" : "Cerrar"}
+            </Button>
           }
         >
           <span className="inline-flex flex-wrap items-center gap-2">
-            {asignar ? "Asignar grupo" : "Ver detalle"} — {reserva.estudiante}
+            {asignar ? `Asignar grupo — ${reserva.estudiante}` : reserva.estudiante}
             <EstadoReservaBadge estado={reserva.estado} />
           </span>
         </TableScreenTitle>
@@ -358,6 +350,9 @@ function FichaFormulario({ ficha, modo }: { ficha: Ficha; modo: ModoFicha }) {
               </div>
             ) : null}
 
+            {/* Ver detalle largo: ficha de lectura con buscador; Asignar grupo: formulario largo con el mismo buscador (§13). */}
+            <DetalleConBusqueda etiqueta={asignar ? "Buscar un campo o valor" : undefined} acciones={accionesFicha}>
+            <MatriculaLecturaContext value={!asignar}>
             <MatriculaSectionDefaultOpenContext.Provider value={false}>
               <MatriculaFormBody
                 values={values}
@@ -372,6 +367,9 @@ function FichaFormulario({ ficha, modo }: { ficha: Ficha; modo: ModoFicha }) {
                 studentIdentityDisabled
                 guardianIdentityDisabled={!acudienteReemplazado}
                 academicSection={
+                  // La primera sección abre desplegada (§13) y, al asignar, marca «1 pendiente» mientras no hay grupo.
+                  <MatriculaSectionDefaultOpenContext.Provider value={true}>
+                  <MatriculaPendingContext value={asignar && !grupoId ? ["reserva-grupo"] : []}>
                   <SeccionMatriculaReserva
                     reserva={reserva}
                     soloLectura={!asignar}
@@ -386,6 +384,8 @@ function FichaFormulario({ ficha, modo }: { ficha: Ficha; modo: ModoFicha }) {
                     onEspecialidad={setEspecialidadId}
                     grupoInvalido={intento && !grupoId}
                   />
+                  </MatriculaPendingContext>
+                  </MatriculaSectionDefaultOpenContext.Provider>
                 }
               />
               {!asignar && generada ? (
@@ -411,6 +411,8 @@ function FichaFormulario({ ficha, modo }: { ficha: Ficha; modo: ModoFicha }) {
                 disabled={!asignar}
               />
             </MatriculaSectionDefaultOpenContext.Provider>
+            </MatriculaLecturaContext>
+            </DetalleConBusqueda>
           </div>
         )}
       </TableScreenBody>

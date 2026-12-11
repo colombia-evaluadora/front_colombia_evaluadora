@@ -2,13 +2,14 @@ import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { DatosDelBadge } from "@/components/offline/datos-del-badge"
-import { PrepareOfflineButton } from "@/components/offline/prepare-offline-dialog"
-import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
+import { NoticeProvider } from "@/components/notice/notice-context"
 import {
   TableScreen,
   TableScreenBody,
   TableScreenHeader,
   TableScreenTitle,
+  TableScreenActions,
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { paths } from "@/config/paths"
@@ -35,7 +36,10 @@ import { SearchPlaneador } from "@/features/planeador/components/search/search-p
 import { usePlaneadorActividadesTabla } from "@/features/planeador/hooks/use-planeador-actividades-tabla"
 import { usePlaneadorCalendarioDatos } from "@/features/planeador/hooks/use-planeador-calendario-datos"
 import { usePlaneadorCalendarioVista } from "@/features/planeador/hooks/use-planeador-calendario-vista"
-import { alcanceSearchDe, usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
+import {
+  alcanceSearchDe,
+  usePlaneadorDocenteScope,
+} from "@/features/planeador/hooks/use-planeador-docente-scope"
 import { usePlaneadorExportar } from "@/features/planeador/hooks/use-planeador-exportar"
 import { usePlaneadorFilters } from "@/features/planeador/hooks/use-planeador-filters"
 import { usePlaneadorNavegacion } from "@/features/planeador/hooks/use-planeador-navegacion"
@@ -46,8 +50,15 @@ import {
 } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { primeraMayuscula } from "@/features/planeador/lib/calendario-niveles"
 import { esAjena } from "@/features/planeador/lib/docente-dueno"
-import { normalizarEstadoUrl, statusToEstadoDerivado } from "@/features/planeador/lib/estado-derivado"
-import { armarPestanas, searchDeSecuencias, type PestanaPlaneador } from "@/features/planeador/lib/planeador-pestana"
+import {
+  normalizarEstadoUrl,
+  statusToEstadoDerivado,
+} from "@/features/planeador/lib/estado-derivado"
+import {
+  armarPestanas,
+  searchDeSecuencias,
+  type PestanaPlaneador,
+} from "@/features/planeador/lib/planeador-pestana"
 import { planeadorRoute } from "@/router"
 
 /** Página del Planeador: pestañas Calendario y Ejecuciones; el estado vive en la URL salvo la vista del calendario. */
@@ -77,12 +88,21 @@ function PlaneadorPageContent() {
   const estado = normalizarEstadoUrl(filters.estado)
   const estadosQuery = estado ? statusToEstadoDerivado(estado) : undefined
   // `filtro` = `pk_lista_valor` del instrumento (ver `useInstrumentoFiltroOptions`).
-  const instrumento = filters.filtro && Number.isFinite(Number(filters.filtro)) ? Number(filters.filtro) : undefined
+  const instrumento =
+    filters.filtro && Number.isFinite(Number(filters.filtro)) ? Number(filters.filtro) : undefined
   const { actividadId, setActividadId, panelMode, setMode } = usePlaneadorNavegacion()
   const { data: instrumentoOptions = [] } = useInstrumentoFiltroOptions()
 
   const vista = usePlaneadorCalendarioVista()
-  const datos = usePlaneadorCalendarioDatos({ vista, rotulo: search.rotulo, nivel: search.nivelEnsenanza, referente: search.referente, buscar, instrumento, estadosQuery })
+  const datos = usePlaneadorCalendarioDatos({
+    vista,
+    rotulo: search.rotulo,
+    nivel: search.nivelEnsenanza,
+    referente: search.referente,
+    buscar,
+    instrumento,
+    estadosQuery,
+  })
   const { tabActiva, nivelId } = datos
   const tabla = usePlaneadorActividadesTabla({
     pares: datos.pares,
@@ -127,7 +147,12 @@ function PlaneadorPageContent() {
   const elegirNivel = (siguiente: number | undefined) =>
     navigate({
       to: planeadorRoute.id,
-      search: (prev) => ({ ...prev, nivelEnsenanza: siguiente, rotulo: undefined, referente: undefined }),
+      search: (prev) => ({
+        ...prev,
+        nivelEnsenanza: siguiente,
+        rotulo: undefined,
+        referente: undefined,
+      }),
       replace: true,
     })
 
@@ -136,7 +161,12 @@ function PlaneadorPageContent() {
   const abrirClase = (clase: SesionCalendario) =>
     navigate({
       to: paths.app.asistenciaManual.getHref(),
-      search: { fecha: clase.fecha, sede: datos.sede, grupo: clase.fk_grupo, asignatura: clase.fk_asignatura },
+      search: {
+        fecha: clase.fecha,
+        sede: datos.sede,
+        grupo: clase.fk_grupo,
+        asignatura: clase.fk_asignatura,
+      },
     })
   const todosLosNiveles = datos.hayVariosNiveles && nivelId == null
   const rotuloDeNivel = (id: number) => datos.tabs.find((t) => t.referenteId === id)?.rotulo
@@ -156,7 +186,6 @@ function PlaneadorPageContent() {
   const selectorNivel = datos.hayVariosNiveles && (
     <PlaneadorSelectorNivel niveles={datos.niveles} nivelId={nivelId} onNivel={elegirNivel} />
   )
-  const hayToolbar = pestana === "ejecuciones" || datos.hayVariosNiveles
 
   const detalle = actividadId ? (
     <PlaneadorSoloLecturaScope activo={actividadAbiertaAjena}>
@@ -176,54 +205,62 @@ function PlaneadorPageContent() {
     // `flex-1 min-h-0` lleva ese alto hasta el rail y el panel; `min-h` es el piso para pantallas bajas.
     <TableScreen className="md:h-[calc(100dvh-4.5rem)] md:min-h-[40rem] md:flex-none">
       <TableScreenHeader>
-        <TableScreenTitle
-          action={
-            <div className="flex items-center gap-2">
-              <PlanillasAuxiliaresButton />
-              <PrepareOfflineButton />
-              <PlaneadorAcciones
-                puedeCrear={puedeCrear}
-                viendoOtroDocente={viendoOtroDocente}
-                tabActiva={tabActiva}
-                textoAgregar={textoAgregar}
-                niveles={todosLosNiveles ? datos.niveles : undefined}
-                rotuloDeNivel={rotuloDeNivel}
-                exportar={exportar}
-                onRecargar={() => tabla.refetch()}
-              />
-            </div>
-          }
-        >
-          Planeador
-        </TableScreenTitle>
-        <DatosDelBadge updatedAt={tabla.actualizadoEn} ttl={TTL_OFFLINE.grupo} className="mx-(--screen-spacing) mt-2" />
+        {/* Planillas auxiliares y las demás acciones van en la barra, no en el título; «Preparar sin conexión» vive en el
+            indicador del encabezado (CLAUDE.md §13). */}
+        <TableScreenTitle>Planeador</TableScreenTitle>
+        <DatosDelBadge
+          updatedAt={tabla.actualizadoEn}
+          ttl={TTL_OFFLINE.grupo}
+          className="mx-(--screen-spacing) mt-2"
+        />
         <PlaneadorPestanas
           pestanas={pestanas}
           pestana={pestana}
           referenteId={search.referente}
           onPestana={irAPestana}
-          secuenciasSearch={(referenteId) => searchDeSecuencias(alcance, nivelId, datos.unidadTabs, referenteId)}
+          secuenciasSearch={(referenteId) =>
+            searchDeSecuencias(alcance, nivelId, datos.unidadTabs, referenteId)
+          }
         />
-        {hayToolbar && (
-          <TableScreenToolbar>
-            <div className="flex flex-wrap items-end gap-4">
-              {selectorNivel}
-              {pestana === "ejecuciones" && (
-                <SearchPlaneador
-                  activeFilterCount={activeFilterCount}
-                  filters={filters}
-                  applyFilters={applyFilters}
-                  clearAllFilters={clearAllFilters}
-                  instrumentoOptions={instrumentoOptions}
-                />
-              )}
-            </div>
-            {pestana === "ejecuciones" && exportar.puedeExportarReporte && (
-              // El reporte filtra por el usuario del token y aún no recibe el docente: se oculta al ver a otro.
-              <DialogExportActividades rows={tabla.actividades} filters={exportar.filtros} rotulos={exportar.rotulos} />
+        <TableScreenToolbar>
+          <div className="flex flex-wrap items-end gap-4">
+            {selectorNivel}
+            {pestana === "ejecuciones" && (
+              <SearchPlaneador
+                activeFilterCount={activeFilterCount}
+                filters={filters}
+                applyFilters={applyFilters}
+                clearAllFilters={clearAllFilters}
+                instrumentoOptions={instrumentoOptions}
+              />
             )}
-          </TableScreenToolbar>
-        )}
+          </div>
+          <TableScreenActions>
+            {/* Secundarias primero (en celular, en el ⋮ «Más acciones») y el primario al final. */}
+            <AccionesSecundarias>
+              <PlanillasAuxiliaresButton />
+              {pestana === "ejecuciones" &&
+                exportar.puedeExportarReporte && (
+                  // El reporte filtra por el usuario del token y aún no recibe el docente: se oculta al ver a otro.
+                  <DialogExportActividades
+                    rows={tabla.actividades}
+                    filters={exportar.filtros}
+                    rotulos={exportar.rotulos}
+                  />
+                )}
+            </AccionesSecundarias>
+            <PlaneadorAcciones
+              puedeCrear={puedeCrear}
+              viendoOtroDocente={viendoOtroDocente}
+              tabActiva={tabActiva}
+              textoAgregar={textoAgregar}
+              niveles={todosLosNiveles ? datos.niveles : undefined}
+              rotuloDeNivel={rotuloDeNivel}
+              exportar={exportar}
+              onRecargar={() => tabla.refetch()}
+            />
+          </TableScreenActions>
+        </TableScreenToolbar>
       </TableScreenHeader>
 
       <PendingCreations tipo="actividad" />
@@ -231,7 +268,6 @@ function PlaneadorPageContent() {
         className="md:flex md:min-h-0 md:flex-1 md:flex-col"
         contentClassName="md:flex md:min-h-0 md:flex-1 md:flex-col"
       >
-        {!hayToolbar && <NoticeOutlet className="mb-4" prioritario />}
         <PlaneadorLecturaBanner className="mb-4" />
         {pestana === "calendario" ? (
           <section
@@ -277,7 +313,8 @@ function PlaneadorPageContent() {
                   rotuloPlural={(datos.rotulosPlural || "actividades").toLowerCase()}
                   onVer={(actividad) => setActividadId(String(actividad.id))}
                   onRegistrar={(actividad) => setMode(String(actividad.id), "grades")}
-                  onCalificarMultiple={(actividad) => setMode(String(actividad.id), "approval")}                />
+                  onCalificarMultiple={(actividad) => setMode(String(actividad.id), "approval")}
+                />
               </div>
             )}
           </section>

@@ -2,6 +2,7 @@ import { useState } from "react"
 import { format } from "date-fns"
 import { z } from "zod"
 
+import { AccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
@@ -26,7 +27,6 @@ import {
   ChalkboardTeacherIcon,
   ControlPointIcon,
   CheckCircleIcon,
-  DotsThreeVerticalIcon,
   FileTextIcon,
   InboxIcon,
   InfoIcon,
@@ -279,8 +279,8 @@ export function ExternosEspacio({ detalle }: { detalle: EspacioDetalle }) {
                     )}
                   </TableCell>
                   {esDocente && abierto && (
-                    <TableCell className="w-12">
-                      {!cancelada && <MenuRecurso recurso={r} onAccion={(tipo) => setDialogo({ tipo, recurso: r })} />}
+                    <TableCell className="text-right">
+                      <AccionesRecurso recurso={r} onAccion={(tipo) => setDialogo({ tipo, recurso: r })} />
                     </TableCell>
                   )}
                 </TableRow>
@@ -321,55 +321,59 @@ export function ExternosEspacio({ detalle }: { detalle: EspacioDetalle }) {
   )
 }
 
-/** ⁞ de la fila: sesión → Reprogramar / Cancelar; documento y pizarra → Modificar / Quitar. */
-function MenuRecurso({
+const SIN_PROVEEDOR = "Su establecimiento no ha habilitado este proveedor"
+const CANCELADA = "La sesión está cancelada"
+
+/** Sesión → Reprogramar / Cancelar; documento y pizarra → Modificar / Quitar. Sin proveedor (Regla 57, M.3.HER.17a) solo queda quitar o cancelar. */
+function AccionesRecurso({
   recurso: r,
   onAccion,
 }: {
   recurso: RecursoExterno
   onAccion: (tipo: "modificar" | "reprogramar" | "cancelar" | "quitar") => void
 }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="ghost" color="neutral" size="icon-sm" aria-label={`Acciones de ${r.titulo}`}>
-            <DotsThreeVerticalIcon />
-          </Button>
-        }
-      />
-      <DropdownMenuContent align="end" className="min-w-56">
-        {r.tipo === "SESIONES" ? (
-          <>
-            {/* Sin proveedor (Regla 57, M.3.HER.17a) no se reprograma: solo queda Cancelar sesión. */}
-            {r.conProveedor && (
-              <DropdownMenuItem onClick={() => onAccion("reprogramar")}>
-                <ArrowCounterClockwiseIcon />
-                Reprogramar sesión
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem variant="destructive" onClick={() => onAccion("cancelar")}>
-              <XIcon />
-              Cancelar sesión
-            </DropdownMenuItem>
-          </>
-        ) : (
-          <>
-            {r.conProveedor && (
-              <DropdownMenuItem onClick={() => onAccion("modificar")}>
-                <PencilIcon />
-                Modificar
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem variant="destructive" onClick={() => onAccion("quitar")}>
-              <TrashIcon />
-              Quitar
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
+  const cancelada = r.estado === "CANCELADA"
+  const acciones: AccionFila[] =
+    r.tipo === "SESIONES"
+      ? [
+          {
+            id: "reprogramar",
+            label: "Reprogramar sesión",
+            icon: <ArrowCounterClockwiseIcon />,
+            onSelect: () => onAccion("reprogramar"),
+            disabled: cancelada || !r.conProveedor,
+            motivo: cancelada ? CANCELADA : SIN_PROVEEDOR,
+          },
+          {
+            id: "cancelar",
+            label: "Cancelar sesión",
+            icon: <XIcon />,
+            onSelect: () => onAccion("cancelar"),
+            disabled: cancelada,
+            motivo: CANCELADA,
+            destructiva: true,
+          },
+        ]
+      : [
+          {
+            id: "modificar",
+            label: "Modificar",
+            icon: <PencilIcon />,
+            onSelect: () => onAccion("modificar"),
+            disabled: cancelada || !r.conProveedor,
+            motivo: cancelada ? CANCELADA : SIN_PROVEEDOR,
+          },
+          {
+            id: "quitar",
+            label: "Quitar",
+            icon: <TrashIcon />,
+            onSelect: () => onAccion("quitar"),
+            disabled: cancelada,
+            motivo: CANCELADA,
+            destructiva: true,
+          },
+        ]
+  return <AccionesFila etiqueta={`Acciones de ${r.titulo}`} acciones={acciones} />
 }
 
 const FORM_ID = "recurso-externo"
@@ -471,7 +475,7 @@ function RecursoDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !guardar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -631,7 +635,7 @@ function ReprogramarDialog({
   })
   return (
     <Dialog open onOpenChange={(o) => !o && !reprogramar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Reprogramar sesión · {r.titulo}</DialogTitle>
           <DialogDescription>{r.titulo}</DialogDescription>
@@ -872,7 +876,7 @@ function AccesosDialog({ espacioId, onClose }: { espacioId: number; onClose: () 
           </Table>
         )}
         <DialogFooter>
-          <Button onClick={onClose}>Cerrar</Button>
+          <Button onClick={onClose}><XIcon data-icon="inline-start" /> Cerrar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { DatePicker } from "@/components/date-picker"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
@@ -149,7 +150,7 @@ export function CrearEncuestaAcademicaDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && void cerrar()}>
-        <DialogContent showCloseButton={false} className="flex max-h-[90dvh] flex-col sm:max-w-lg">
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editar ? "Editar encuesta" : "Nueva encuesta"}</DialogTitle>
           </DialogHeader>
@@ -210,13 +211,12 @@ export function CrearEncuestaAcademicaDialog({
               </Button>
             </fieldset>
 
-            <fieldset className="space-y-1">
-              <legend className="text-sm font-medium">Respuesta</legend>
-              <RadioGroup value={tipo} onValueChange={(v) => setTipo(v as TipoRespuesta)} className="flex gap-6">
+            <MarcoOpciones id="encuesta-academica-respuesta" label="Respuesta">
+              <RadioGroup aria-labelledby="encuesta-academica-respuesta-label" value={tipo} onValueChange={(v) => setTipo(v as TipoRespuesta)} className="flex gap-6">
                 <label className="flex items-center gap-2 text-sm"><RadioGroupItem value="UNICA" />Única</label>
                 <label className="flex items-center gap-2 text-sm"><RadioGroupItem value="MULTIPLE" />Múltiple</label>
               </RadioGroup>
-            </fieldset>
+            </MarcoOpciones>
 
             <form.Field name="fechaCierre">
               {(f) => {
@@ -232,13 +232,12 @@ export function CrearEncuestaAcademicaDialog({
               }}
             </form.Field>
 
-            <fieldset className="space-y-1">
-              <legend className="text-sm font-medium">Resumen para los participantes</legend>
-              <RadioGroup value={resumen} onValueChange={(v) => setResumen(v as Resumen)} className="flex gap-6">
+            <MarcoOpciones id="encuesta-academica-resumen" label="Resumen para los participantes">
+              <RadioGroup aria-labelledby="encuesta-academica-resumen-label" value={resumen} onValueChange={(v) => setResumen(v as Resumen)} className="flex gap-6">
                 <label className="flex items-center gap-2 text-sm"><RadioGroupItem value="PUBLICOS" />Al responder</label>
                 <label className="flex items-center gap-2 text-sm"><RadioGroupItem value="AL_CIERRE" />Solo al cierre</label>
               </RadioGroup>
-            </fieldset>
+            </MarcoOpciones>
 
             {!editar && (
               <SelectorVotantes

@@ -17,6 +17,8 @@ import {
   XIcon,
 } from "@/components/ui/icons"
 import { ImageUploadField } from "@/components/image-upload-field"
+import { MarcoOpciones } from "@/components/marco-opciones"
+import { cn } from "@/lib/utils"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
 import { paths } from "@/config/paths"
@@ -673,15 +675,30 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                         </>
                       )}
 
-                      <label className="flex items-center gap-3 text-sm md:col-span-2">
-                        <Switch
-                          checked={ficha?.isSupport ?? false}
-                          disabled={!isSuper || !ficha || marcarSoporte.isPending}
-                          onCheckedChange={(checked) => void cambiarSoporte(checked)}
-                        />
-                        Usuario de soporte
-                        {isSuper ? null : <span className="text-xs text-muted-foreground">Solo lo marca el Superadministrador.</span>}
-                      </label>
+                      <MarcoOpciones
+                        id="employee-soporte"
+                        label="Usuario de soporte"
+                        descripcion={isSuper ? undefined : "Solo lo marca el Superadministrador."}
+                      >
+                        <label
+                          className={cn(
+                            "flex w-fit items-center gap-2",
+                            !isSuper || !ficha ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                          )}
+                        >
+                          <Switch
+                            round
+                            size="sm"
+                            aria-labelledby="employee-soporte-label"
+                            checked={ficha?.isSupport ?? false}
+                            disabled={!isSuper || !ficha || marcarSoporte.isPending}
+                            onCheckedChange={(checked) => void cambiarSoporte(checked)}
+                          />
+                          <span className={ficha?.isSupport ? undefined : "text-muted-foreground"}>
+                            {ficha?.isSupport ? "Sí" : "No"}
+                          </span>
+                        </label>
+                      </MarcoOpciones>
 
                       {persona ? <ExistingPersonNotice persona={persona} documentTypeName={documentTypeName} /> : null}
                       {mode === "edit" && !ficha?.canCorrectIdentity ? (

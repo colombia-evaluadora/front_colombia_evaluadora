@@ -94,6 +94,10 @@ export function HighImpactDialog({
           </AlertDialogFooter>
         ) : (
           <AlertDialogFooter>
+            <Button size="sm" variant="outline" color="neutral" disabled={isPending} onClick={onCancel}>
+              <XIcon data-icon="inline-start" />
+              Cancelar
+            </Button>
             <Button
               size="sm"
               variant="fill"
@@ -108,10 +112,6 @@ export function HighImpactDialog({
                 <CheckIcon data-icon="inline-start" />
               )}
               {confirmLabel}
-            </Button>
-            <Button size="sm" variant="outline" color="neutral" disabled={isPending} onClick={onCancel}>
-              <XIcon data-icon="inline-start" />
-              Cancelar
             </Button>
           </AlertDialogFooter>
         )}

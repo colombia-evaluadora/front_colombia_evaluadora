@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { z } from "zod"
 
+import { CampoAdjunto } from "@/components/campo-adjunto"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { FileUploadOutlinedIcon, XIcon } from "@/components/ui/icons"
+import { XIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import { mensajePiar } from "@/features/gestion-estudiantil/inclusion/piar/utils/errores-piar"
@@ -11,7 +12,6 @@ import { useAppForm } from "@/lib/forms"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
-import { BotonQuitar } from "@/features/gestion-estudiantil/commons/components/boton-quitar"
 
 /** `ayuda` (solo en radios) se escribe bajo la opción: la consecuencia de elegirla. */
 export interface OpcionPiar {
@@ -47,9 +47,6 @@ export interface ArchivosPiar {
   exigir?: (valores: Record<string, string>) => string | null
   ayuda: string
 }
-
-const TIPOS = ["application/pdf", "image/jpeg", "image/png"]
-const MAX_BYTES = 10 * 1024 * 1024
 
 function esquema(campos: CampoPiar[]) {
   return z
@@ -146,19 +143,9 @@ export function FormDialogPiar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto])
 
-  function agregar(lista: FileList | null) {
-    const nuevos = [...(lista ?? [])]
-    const malo = nuevos.find((f) => !TIPOS.includes(f.type) || f.size > MAX_BYTES)
-    if (malo) {
-      setNotice({ id: Date.now(), message: `${malo.name}: debe ser PDF, JPG o PNG de hasta 10 MB.` })
-      return
-    }
-    setFiles((prev) => (archivos?.max === 1 ? nuevos.slice(0, 1) : [...prev, ...nuevos].slice(0, archivos?.max)))
-  }
-
   return (
     <Dialog open={abierto} onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           {descripcion && <DialogDescription render={<div />}>{descripcion}</DialogDescription>}
@@ -213,40 +200,16 @@ export function FormDialogPiar({
           </form.Subscribe>
         </form>
         {archivos && (
-          <div className="grid gap-2">
-            <span className="text-sm font-medium">
-              {archivos.label}
-              {archivos.required && "*"}
-            </span>
-            {files.map((f) => (
-              <div key={f.name} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
-                <span className="truncate">
-                  {f.name} <span className="text-muted-foreground">· {Math.max(1, Math.round(f.size / 1024))} KB</span>
-                </span>
-                <BotonQuitar
-                  label={`Quitar ${f.name}`}
-                  onClick={() => setFiles((prev) => prev.filter((x) => x !== f))}
-                />
-              </div>
-            ))}
-            <div className="flex items-center gap-3">
-              <Button size="sm" type="button" variant="outline" color="neutral" render={<label />} nativeButton={false} disabled={files.length >= archivos.max && archivos.max > 1}>
-                <FileUploadOutlinedIcon data-icon="inline-start" />
-                {files.length && archivos.max === 1 ? "Cambiar" : "Cargar"}
-                <input
-                  type="file"
-                  className="sr-only"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  multiple={archivos.max > 1}
-                  onChange={(e) => {
-                    agregar(e.target.files)
-                    e.target.value = ""
-                  }}
-                />
-              </Button>
-              <span className="text-xs text-muted-foreground">{archivos.ayuda}</span>
-            </div>
-          </div>
+          <CampoAdjunto
+            id="piar-archivos"
+            label={archivos.label}
+            required={archivos.required}
+            archivos={files}
+            onChange={(a) => setFiles(a as File[])}
+            max={archivos.max}
+            descripcion={archivos.ayuda}
+            disabled={pending}
+          />
         )}
         <DialogFooter className="sm:items-center">
           {/* Nota de obligatorios a la izquierda, en la misma línea que los botones. */}

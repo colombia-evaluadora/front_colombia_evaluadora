@@ -6,7 +6,6 @@ import { useNavigate } from "@tanstack/react-router"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
-import { Button } from "@/components/ui/button"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 
@@ -87,11 +86,6 @@ export function TabHistoria() {
   // HIS.1b rige solo sin filtros; con filtros y sin filas es HIS.1c.
   const sinHistorias = resumen.data?.estado === "SIN_HISTORIAS"
   const hayFiltros = resumen.data?.hay_filtros ?? (Boolean(search) || Object.values(filtros).some(Boolean))
-  const limpiar = () => {
-    setSearch("")
-    setFiltros(FILTROS_VACIOS)
-    setPag((p) => ({ ...p, i: 0 }))
-  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -110,11 +104,6 @@ export function TabHistoria() {
           grados={grados.data ?? []}
           custodios={custodios}
         />
-        {hayFiltros && !sinHistorias && (
-          <Button size="sm" variant="outline" color="neutral" onClick={limpiar}>
-            Limpiar filtros
-          </Button>
-        )}
       </div>
       <DataTable
         table={table}

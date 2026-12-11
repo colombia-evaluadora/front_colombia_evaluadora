@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
+import { MarcoOpciones } from "@/components/marco-opciones"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -77,7 +78,7 @@ export function VotacionRapidaDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{editar ? "Editar la votación rápida" : "Crear una votación rápida"}</DialogTitle>
         </DialogHeader>
@@ -97,9 +98,9 @@ export function VotacionRapidaDialog({
 
           <form.Field name="tipo">
             {(f) => (
-              <fieldset className="rounded-lg border px-3 pt-1 pb-3">
-                <legend className="px-1 text-sm font-medium">Tipos de respuesta</legend>
+              <MarcoOpciones id="votacion-rapida-tipo" label="Tipos de respuesta">
                 <RadioGroup
+                  aria-labelledby="votacion-rapida-tipo-label"
                   value={f.state.value}
                   onValueChange={(t) => f.handleChange(t as TipoVotacionRapida)}
                   className="flex flex-wrap gap-x-6 gap-y-2"
@@ -111,7 +112,7 @@ export function VotacionRapidaDialog({
                     </label>
                   ))}
                 </RadioGroup>
-              </fieldset>
+              </MarcoOpciones>
             )}
           </form.Field>
 

@@ -1,3 +1,5 @@
+import { useId } from "react"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -23,6 +25,7 @@ export function PeriodoFilter({
   cargando,
   mensajeVacio = "No hay períodos de evaluación para esta combinación.",
 }: PeriodoFilterProps) {
+  const id = useId()
   function toggle(periodo: number) {
     if (seleccionados.includes(periodo)) {
       onChange(seleccionados.filter((p) => p !== periodo))
@@ -32,8 +35,7 @@ export function PeriodoFilter({
   }
 
   return (
-    <fieldset className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border border-border bg-card px-3 py-1.5">
-      <legend className="px-1 text-sm font-semibold text-muted-foreground">Período e informe</legend>
+    <MarcoOpciones id={id} label="Período e informe">
       {cargando && <span className="text-sm text-muted-foreground">Cargando períodos…</span>}
       {!cargando && periodos.length === 0 && (
         <span className="text-sm text-muted-foreground">{mensajeVacio}</span>
@@ -64,7 +66,7 @@ export function PeriodoFilter({
           Final
         </Label>
       </div>
-    </fieldset>
+    </MarcoOpciones>
   )
 }
 
@@ -90,7 +92,6 @@ function MarcaEstadoPeriodo({ cerrado }: { cerrado: boolean }) {
           />
         }
       >
-        <span aria-hidden className="size-1.5 rounded-full bg-current" />
         {cerrado ? "C" : "A"}
       </TooltipTrigger>
       <TooltipContent>

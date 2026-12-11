@@ -39,6 +39,7 @@ export function DialogExportActividades({ rows, filters, rotulos }: DialogExport
   return (
     <ExportDialog
       label={`Exportar filtro de ${rotuloLower}`}
+      texto="Exportar"
       description={
         <>
           Elige un formato para exportar todos los registros de {rotuloLower} que coinciden

@@ -28,7 +28,7 @@ export function DialogHuellaNoCoincide({
   ]
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <WarningIcon className="size-5 shrink-0 text-red" aria-hidden />

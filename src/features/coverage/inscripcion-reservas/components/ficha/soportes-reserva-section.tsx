@@ -1,24 +1,14 @@
-import { useRef, useState, type ReactNode } from "react"
+import { useRef, useState } from "react"
 
+import { AccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
+import { ArrowUUpLeftIcon,
   CheckIcon,
-  DotsThreeVerticalIcon,
   EyeIcon,
   PaperclipIcon,
-  PlusIcon,
   TrashIcon,
-  UploadSimpleIcon,
-  XIcon,
-} from "@/components/ui/icons"
+  UploadSimpleIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
   acceptDe,
@@ -108,7 +98,7 @@ export function SoportesReservaSection({
   const quitar = (key: string) => onPendientes(pendientes.filter((p) => p.key !== key))
 
   return (
-    <MatriculaFormSection title="Archivo de soporte" columns={2}>
+    <MatriculaFormSection title="Archivo de soporte" columns={2} sinFicha>
       <div className="flex flex-col gap-3 md:col-span-2">
         <input
           ref={inputRef}
@@ -124,7 +114,7 @@ export function SoportesReservaSection({
               <TableHead>Archivo</TableHead>
               <TableHead>Revisión</TableHead>
               <TableHead>Revisado por y fecha</TableHead>
-              <TableHead className="w-12">
+              <TableHead>
                 <span className="sr-only">Acciones</span>
               </TableHead>
             </TableRow>
@@ -138,7 +128,7 @@ export function SoportesReservaSection({
               const etiqueta = fila.sub ? `${fila.etiqueta}, ${fila.sub}` : fila.etiqueta
               return (
                 <TableRow key={fila.key}>
-                  <TableCell>
+                  <TableCell className="whitespace-normal">
                     <span className="block">{fila.etiqueta}</span>
                     {fila.sub ? (
                       <span className="block text-xs text-muted-foreground">
@@ -155,13 +145,14 @@ export function SoportesReservaSection({
                       </span>
                     ) : nuevo?.archivo ? (
                       <ArchivoPendiente archivo={nuevo.archivo} nota="Se sube al asignar" />
+                    ) : !editable ? (
+                      <span className="text-sm text-muted-foreground">Sin archivo</span>
                     ) : (
                       <Button
                         type="button"
                         variant="outline"
                         color="neutral"
                         size="sm"
-                        disabled={!editable}
                         onClick={() => elegir(fila.tipo)}
                       >
                         <PaperclipIcon data-icon="inline-start" />
@@ -174,7 +165,7 @@ export function SoportesReservaSection({
                       revision={cambio?.revision?.resultado ?? (cambio?.archivo ? "SIN_REVISAR" : (s?.revision ?? "SIN_REVISAR"))}
                     />
                   </TableCell>
-                  <TableCell className="text-sm">
+                  <TableCell className="text-sm whitespace-normal">
                     {cambio?.revision
                       ? "Se guarda al asignar"
                       : !cambio?.archivo && s?.revisadoPor
@@ -182,48 +173,24 @@ export function SoportesReservaSection({
                         : "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    {cargado || nuevo ? (
-                    <MenuSoporte etiqueta={etiqueta}>
-                      {cargado ? (
-                        <DropdownMenuItem onClick={() => setModal({ tipo: "ver", fila })}>
-                          <EyeIcon /> Ver archivo
-                        </DropdownMenuItem>
-                      ) : null}
-                      {cargado && editable ? (
-                        <>
-                          <DropdownMenuItem onClick={() => setModal({ tipo: "reemplazar", fila })}>
-                            <UploadSimpleIcon /> Reemplazar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            disabled={Boolean(cambio?.archivo)}
-                            onClick={() => setModal({ tipo: "revisar", fila })}
-                          >
-                            <CheckIcon /> Revisar soporte
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                      {cambio && editable ? (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => quitar(cambio.key)}>
-                            <XIcon /> Deshacer {cambio.archivo ? "reemplazo" : "revisión"}
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                      {nuevo && editable ? (
-                        <DropdownMenuItem variant="destructive" onClick={() => quitar(nuevo.key)}>
-                          <TrashIcon /> Quitar
-                        </DropdownMenuItem>
-                      ) : null}
-                    </MenuSoporte>
-                    ) : null}
+                    <AccionesFila
+                      etiqueta={`Acciones de ${etiqueta}`}
+                      acciones={accionesSoporte({
+                        editable,
+                        cargado,
+                        cambio,
+                        nuevo,
+                        onModal: (tipo) => setModal({ tipo, fila }),
+                        onQuitar: quitar,
+                      })}
+                    />
                   </TableCell>
                 </TableRow>
               )
             })}
             {otrosNuevos.map((p, i) => (
               <TableRow key={p.key}>
-                <TableCell>
+                <TableCell className="whitespace-normal">
                   <span className="block">Otros documentos relevantes</span>
                   <span className="block text-xs text-muted-foreground">
                     Documento {totalOtros - otrosNuevos.length + i + 1} de {totalOtros}
@@ -235,13 +202,17 @@ export function SoportesReservaSection({
                 </TableCell>
                 <TableCell className="text-sm">—</TableCell>
                 <TableCell className="text-right">
-                  {editable ? (
-                    <MenuSoporte etiqueta={`Otros documentos relevantes, ${p.archivo?.name ?? ""}`}>
-                      <DropdownMenuItem variant="destructive" onClick={() => quitar(p.key)}>
-                        <TrashIcon /> Quitar
-                      </DropdownMenuItem>
-                    </MenuSoporte>
-                  ) : null}
+                  <AccionesFila
+                    etiqueta={`Acciones de Otros documentos relevantes, ${p.archivo?.name ?? ""}`}
+                    acciones={accionesSoporte({
+                      editable,
+                      cargado: false,
+                      cambio: undefined,
+                      nuevo: p,
+                      onModal: () => undefined,
+                      onQuitar: quitar,
+                    })}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -250,7 +221,7 @@ export function SoportesReservaSection({
         {editable ? (
           <div>
             <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => elegir("OTRO")}>
-              <PlusIcon data-icon="inline-start" />
+              <ControlPointIcon data-icon="inline-start" />
               Agregar documento
             </Button>
           </div>
@@ -298,19 +269,61 @@ function ArchivoPendiente({ archivo, nota }: { archivo: File; nota: string }) {
   )
 }
 
-function MenuSoporte({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={`Acciones de ${etiqueta}`} />
-        }
-      >
-        <DotsThreeVerticalIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        {children}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
+interface OpcionesAcciones {
+  editable: boolean
+  cargado: boolean
+  cambio: SoportePendiente | undefined
+  nuevo: SoportePendiente | undefined
+  onModal: (tipo: "ver" | "reemplazar" | "revisar") => void
+  onQuitar: (key: string) => void
+}
+
+/** «Ver archivo» primero; las de edición solo con la ficha editable, deshabilitadas cuando no aplican. */
+function accionesSoporte({ editable, cargado, cambio, nuevo, onModal, onQuitar }: OpcionesAcciones): AccionFila[] {
+  const sinArchivo = nuevo ? "El archivo se sube al asignar grupo" : "Sin archivo cargado"
+  const ver: AccionFila = {
+    id: "ver",
+    label: "Ver archivo",
+    icon: <EyeIcon />,
+    onSelect: () => onModal("ver"),
+    disabled: !cargado,
+    motivo: sinArchivo,
+  }
+  if (!editable) return [ver]
+  return [
+    ver,
+    {
+      id: "reemplazar",
+      label: "Reemplazar",
+      icon: <UploadSimpleIcon />,
+      onSelect: () => onModal("reemplazar"),
+      disabled: !cargado,
+      motivo: sinArchivo,
+    },
+    {
+      id: "revisar",
+      label: "Revisar soporte",
+      icon: <CheckIcon />,
+      onSelect: () => onModal("revisar"),
+      disabled: !cargado || Boolean(cambio?.archivo),
+      motivo: cambio?.archivo ? "El archivo de reemplazo se revisa después de asignar grupo" : sinArchivo,
+    },
+    {
+      id: "deshacer",
+      label: cambio ? `Deshacer ${cambio.archivo ? "reemplazo" : "revisión"}` : "Deshacer cambio",
+      icon: <ArrowUUpLeftIcon />,
+      onSelect: () => cambio && onQuitar(cambio.key),
+      disabled: !cambio,
+      motivo: "Sin cambios pendientes",
+    },
+    {
+      id: "quitar",
+      label: "Quitar",
+      icon: <TrashIcon />,
+      onSelect: () => nuevo && onQuitar(nuevo.key),
+      disabled: !nuevo,
+      motivo: "Solo se quitan los archivos agregados aquí",
+      destructiva: true,
+    },
+  ]
 }

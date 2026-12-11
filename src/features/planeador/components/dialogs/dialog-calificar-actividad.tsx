@@ -211,7 +211,7 @@ export function DialogCalificarActividad({
         </TooltipTrigger>
         <TooltipContent>{`Calificar a ${estudianteNombre}`}</TooltipContent>
       </Tooltip>
-      <DialogContent showCloseButton={false} className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-2xl">
+      <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-2xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>Calificar {rotuloLabel.toLowerCase()}</DialogTitle>
           <p className="text-muted-foreground text-sm">

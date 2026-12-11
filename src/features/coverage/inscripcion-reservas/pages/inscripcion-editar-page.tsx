@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
 
 import { ImageUploadField } from "@/components/image-upload-field"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import {
   TableScreen,
   TableScreenBody,
@@ -13,7 +14,7 @@ import {
 } from "@/components/layout/table-screen"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Switch } from "@/components/ui/switch"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -354,7 +355,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
             guardar()
           }}
         >
-          <Secciones abiertas={abiertas} onAbiertasChange={setAbiertas}>
+          <Secciones abiertas={abiertas} onAbiertasChange={setAbiertas} numeradas>
             <SeccionMatricula
               value="estudiante"
               titulo="Información del estudiante"
@@ -587,31 +588,31 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                   </Button>
                 )}
 
-                <fieldset className="grid gap-3 border-t border-border pt-5">
-                  <legend className="mb-3 text-sm font-medium">
-                    ¿Tiene hermano en algún establecimiento de las opciones?{" "}
-                    <span data-required-mark="">*</span>
-                  </legend>
-                  <RadioGroup
-                    className="flex flex-wrap gap-6"
-                    value={hermano.tiene ? "S" : "N"}
-                    onValueChange={(v) =>
-                      setHermano({
-                        tiene: v === "S",
-                        documento: v === "S" ? hermano.documento : "",
-                      })
-                    }
+                <div className="grid gap-5 border-t border-border pt-5">
+                  <MarcoOpciones
+                    id="inscripcion-tiene-hermano"
+                    label="¿Tiene hermano en algún establecimiento de las opciones?"
+                    required
+                    className="md:max-w-xl"
                   >
-                    {[
-                      ["S", "Sí"],
-                      ["N", "No"],
-                    ].map(([v, label]) => (
-                      <label key={v} className="flex cursor-pointer items-center gap-2 text-sm">
-                        <RadioGroupItem value={v} />
-                        {label}
-                      </label>
-                    ))}
-                  </RadioGroup>
+                    <label className="flex w-fit cursor-pointer items-center gap-2">
+                      <Switch
+                        round
+                        size="sm"
+                        checked={hermano.tiene}
+                        onCheckedChange={(v) =>
+                          setHermano({
+                            tiene: v,
+                            documento: v ? hermano.documento : "",
+                          })
+                        }
+                        aria-labelledby="inscripcion-tiene-hermano-label"
+                      />
+                      <span className={hermano.tiene ? undefined : "text-muted-foreground"}>
+                        {hermano.tiene ? "Sí" : "No"}
+                      </span>
+                    </label>
+                  </MarcoOpciones>
                   {hermano.tiene && (
                     <Rejilla>
                       <div className="grid gap-1.5">
@@ -643,7 +644,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                       </div>
                     </Rejilla>
                   )}
-                </fieldset>
+                </div>
 
                 {/* Solo al crear: después la autorización la da el acudiente, por establecimiento. */}
                 {!inscripcion && (
@@ -662,7 +663,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
       </TableScreenBody>
 
       <Dialog open={registrada != null} onOpenChange={(open) => !open && volver()}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircleIcon className="text-green size-5 shrink-0" aria-hidden />

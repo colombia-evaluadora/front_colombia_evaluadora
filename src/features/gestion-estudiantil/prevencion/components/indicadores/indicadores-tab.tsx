@@ -1,5 +1,6 @@
 "use no memo"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { useCallback, useMemo, type ReactNode } from "react"
 
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
@@ -87,18 +88,7 @@ export function IndicadoresTab({ tabs }: { tabs: ReactNode }) {
       <TableScreenHeader>
         <TableScreenTitle
           action={
-            <Button
-              size="sm"
-              type="button"
-              variant="outline" color="neutral"
-              disabled={f.queryFilters == null || exportar.isPending}
-              onClick={onExportar}
-            >
-              <IconoCarga cargando={exportar.isPending}>
-                <FileDownloadOutlinedIcon data-icon="inline-start" />
-              </IconoCarga>
-              Exportar
-            </Button>
+            <BotonExportar disabled={f.queryFilters == null} cargando={exportar.isPending} onClick={onExportar} />
           }
         >
           Prevención y retención

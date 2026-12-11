@@ -64,7 +64,7 @@ export function DialogoNuevaVersion({ proceso, cambios, enDecision, pendiente, e
 
   return (
     <Dialog open onOpenChange={(o) => !o && cancelar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <WarningIcon className="size-5 shrink-0 text-yellow" aria-hidden />

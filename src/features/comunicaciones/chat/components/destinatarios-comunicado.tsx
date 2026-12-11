@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { CaretDownIcon } from "@/components/ui/icons"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
@@ -84,7 +85,7 @@ export function DestinatariosComunicado({
     <div className="space-y-3">
       <div className="relative">
         <span className="absolute -top-2.5 left-3 z-10 bg-popover px-1 text-sm font-medium">
-          Audiencia<span className="text-red"> *</span>
+          Audiencia<span className="text-red">*</span>
         </span>
         <SelectorChips
           items={audiencias}
@@ -127,22 +128,23 @@ export function DestinatariosComunicado({
             onChange={(o) => cambiarFiltros({ ...filtros, jornada: o, modalidad: null, ciclo: null })}
           />
         </div>
-        <RadioGroup
-          value="MATRICULADOS"
-          aria-label="Población académica"
-          className="flex flex-wrap gap-x-6 gap-y-2 py-1 text-sm"
-        >
-          <span className="w-full font-medium">Población académica</span>
-          <label className="flex items-center gap-2">
-            <RadioGroupItem value="MATRICULADOS" />
-            Matriculados
-          </label>
-          {/* Inscripciones y reservas aún no tienen backend: se ve, pero no se puede elegir. */}
-          <label className="flex items-center gap-2 text-muted-foreground">
-            <RadioGroupItem value="ASPIRANTES" disabled />
-            Aspirantes (próximamente)
-          </label>
-        </RadioGroup>
+        <MarcoOpciones id="comunicado-poblacion" label="Población académica">
+          <RadioGroup
+            value="MATRICULADOS"
+            aria-labelledby="comunicado-poblacion-label"
+            className="flex flex-wrap gap-x-6 gap-y-2 text-sm"
+          >
+            <label className="flex items-center gap-2">
+              <RadioGroupItem value="MATRICULADOS" />
+              Matriculados
+            </label>
+            {/* Inscripciones y reservas aún no tienen backend: se ve, pero no se puede elegir. */}
+            <label className="flex items-center gap-2 text-muted-foreground">
+              <RadioGroupItem value="ASPIRANTES" disabled />
+              Aspirantes (próximamente)
+            </label>
+          </RadioGroup>
+        </MarcoOpciones>
         <div className="grid gap-3 sm:grid-cols-2">
           <Filtro
             etiqueta="Modalidad"

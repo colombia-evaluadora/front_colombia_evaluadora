@@ -53,7 +53,7 @@ export function DialogAsignarRoles({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !asignar.isPending && onClose()}>
-      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Asignar «{tarjeta.titulo}» a roles</DialogTitle>
           <DialogDescription>

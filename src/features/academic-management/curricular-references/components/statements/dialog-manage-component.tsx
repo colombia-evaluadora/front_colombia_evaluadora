@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { TEXTAREA_OUTLINED } from "@/components/ui/textarea"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Switch } from "@/components/ui/switch"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
@@ -158,7 +159,7 @@ export function ManageComponentDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="flex max-h-[85vh] flex-col overflow-hidden p-0 sm:max-w-xl">
+      <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden p-0 sm:max-w-xl">
         <DialogHeader className="shrink-0 px-6 pt-6">
           <DialogTitle className="break-words hyphens-auto" lang="es">
             {isEditMode ? "Editar" : "Agregar"} {enFrase(levelLabel)}
@@ -197,29 +198,38 @@ export function ManageComponentDialog({
             <FieldError>{error}</FieldError>
           </Field>
 
-          <Field orientation="vertical" variant="outlined" className="mt-6">
-            <FieldLabel htmlFor="component-status">Estado</FieldLabel>
-            <div className="border-input flex min-h-14 items-center gap-3 rounded-md border px-3 py-3">
+          <MarcoOpciones
+            id="component-status-marco"
+            label="Estado"
+            className="mt-6"
+            descripcion={
+              target?.item?.used
+                ? isEvidence
+                  ? "Ya se usó en actividades: no se puede eliminar, pero sí inactivar."
+                  : "Ya se usó en unidades: no se puede eliminar, pero sí inactivar."
+                : undefined
+            }
+          >
+            <label className="flex w-fit cursor-pointer items-center gap-2">
               <Switch
                 id="component-status"
+                round
+                size="sm"
+                aria-labelledby="component-status-marco-label"
                 checked={active}
                 onCheckedChange={setActive}
-                className="rounded-full [&_[data-slot=switch-thumb]]:rounded-full"
               />
-              <span className="text-sm">{active ? "Activo" : "Inactivo"}</span>
-            </div>
-            {target?.item?.used ? (
-              <p className="text-xs text-muted-foreground">
-                {isEvidence
-                  ? "Ya se usó en actividades: no se puede eliminar, pero sí inactivar."
-                  : "Ya se usó en unidades: no se puede eliminar, pero sí inactivar."}
-              </p>
-            ) : null}
-          </Field>
+              <span className={active ? undefined : "text-muted-foreground"}>{active ? "Activo" : "Inactivo"}</span>
+            </label>
+          </MarcoOpciones>
         </form>
 
         <DialogFooter className="m-0 shrink-0 items-center justify-end gap-2 px-6 pb-6">
           <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+          <Button size="sm" type="button" variant="outline" color="neutral" disabled={isPending} onClick={onClose}>
+            <XIcon data-icon="inline-start" />
+            Cancelar
+          </Button>
           <Button
             size="sm"
             type="submit"
@@ -231,10 +241,6 @@ export function ManageComponentDialog({
           >
             <CheckIcon data-icon="inline-start" />
             {isPending ? "Guardando..." : "Guardar"}
-          </Button>
-          <Button size="sm" type="button" variant="outline" color="neutral" disabled={isPending} onClick={onClose}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
           </Button>
         </DialogFooter>
       </DialogContent>

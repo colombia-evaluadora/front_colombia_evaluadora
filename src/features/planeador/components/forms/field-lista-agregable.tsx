@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ControlPointIcon, PlusIcon, TrashIcon } from "@/components/ui/icons"
+import { ControlPointIcon, TrashIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 
 /**
@@ -113,7 +113,7 @@ export function ListaAgregableField({
               />
             }
           >
-            <PlusIcon />
+            <ControlPointIcon />
           </TooltipTrigger>
           <TooltipContent>{`Agregar a "${label}"`}</TooltipContent>
         </Tooltip>

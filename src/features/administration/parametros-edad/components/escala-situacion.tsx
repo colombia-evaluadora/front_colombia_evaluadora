@@ -13,12 +13,12 @@ interface Tramo {
 // Colores fijos por situación: la regla se lee igual en la vista y en cada grado.
 function tramos(c: Cortes): Tramo[] {
   return [
-    { situacion: "Baja edad", desde: null, hasta: c.bajaEdadHasta, clase: "bg-blue-22 text-blue" },
+    { situacion: "Baja edad", desde: null, hasta: c.bajaEdadHasta, clase: "bg-blue-22 text-foreground" },
     {
       situacion: "En edad",
       desde: c.bajaEdadHasta + 1,
       hasta: c.preextraedadDesde - 1,
-      clase: "bg-green-22 text-green",
+      clase: "bg-green-22 text-foreground",
     },
     {
       situacion: "Preextraedad",
@@ -27,7 +27,7 @@ function tramos(c: Cortes): Tramo[] {
       // Texto oscuro: el amarillo sobre su relleno casi no se leía.
       clase: "bg-yellow-22 text-yellow-foreground",
     },
-    { situacion: "Extraedad", desde: c.extraedadDesde, hasta: null, clase: "bg-orange-22 text-orange" },
+    { situacion: "Extraedad", desde: c.extraedadDesde, hasta: null, clase: "bg-orange-22 text-foreground" },
   ]
 }
 
@@ -97,7 +97,7 @@ export function EscalaSituacion({
           ) : (
             <>
               <span className="text-xs font-semibold">{t.situacion}</span>
-              <span className="text-xs tabular-nums opacity-80">
+              <span className="text-xs tabular-nums">
                 {rango(t, formatDiferencia)} {unidad(t)}
               </span>
             </>

@@ -7,7 +7,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { CheckCircleIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, XIcon } from "@/components/ui/icons"
 
 interface DialogSolicitudEnviadaProps {
   open: boolean
@@ -27,6 +27,7 @@ export function DialogSolicitudEnviada({ open, onCerrar }: DialogSolicitudEnviad
         </AlertDialogHeader>
         <AlertDialogFooter className="sm:justify-center">
           <Button variant="fill" color="neutral" onClick={onCerrar}>
+            <XIcon data-icon="inline-start" />
             Cerrar
           </Button>
         </AlertDialogFooter>

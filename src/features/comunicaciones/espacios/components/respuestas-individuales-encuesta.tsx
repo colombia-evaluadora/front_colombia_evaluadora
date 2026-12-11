@@ -6,7 +6,9 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
+import { optionTerm } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { useQuerySearch } from "@/components/search/use-query-search"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Badge } from "@/components/ui/badge"
@@ -68,6 +70,7 @@ const valor = (r: RespuestaIndividual, columna: string) =>
 
 type FiltroEstado = "" | "RESPONDIO" | "SIN_RESPONDER"
 const ETIQUETA_ESTADO: Record<FiltroEstado, string> = { "": "Todos", RESPONDIO: "Respondió", SIN_RESPONDER: "Sin responder" }
+const OPCIONES_ESTADO = (Object.keys(ETIQUETA_ESTADO) as FiltroEstado[]).map((k) => ({ value: k, label: ETIQUETA_ESTADO[k] }))
 
 function Contenido({
   encuesta: e,
@@ -126,6 +129,15 @@ function Contenido({
     setBorrador("")
     cambiar({ estado: "" })
   }
+  const consulta = useQuerySearch<{ busqueda: string; estado: FiltroEstado }>({
+    syntax: {
+      empty: { busqueda: "", estado: "" },
+      freeText: { key: "texto", field: "busqueda" },
+      terms: [optionTerm("estado", "estado", OPCIONES_ESTADO.filter((o) => o.value))],
+    },
+    filters: { busqueda, estado },
+    applyFilters: cambiar,
+  })
   const pregunta = e.preguntas[0]?.texto ?? e.nombre
 
   return (
@@ -146,9 +158,10 @@ function Contenido({
             id="respuestas-encuesta-q"
             label="Buscar por estudiante"
             placeholder="Buscar por estudiante"
-            value={busqueda}
-            onValueChange={(v) => cambiar({ busqueda: v })}
+            value={consulta.search}
+            onValueChange={consulta.setSearch}
             onClearAll={() => {
+              consulta.setSearch("")
               setBorrador("")
               cambiar({ busqueda: "", estado: "" })
               setAbierto(false)
@@ -174,19 +187,11 @@ function Contenido({
                   id="respuestas-encuesta-estado"
                   value={borrador}
                   onValueChange={(x) => setBorrador(x as FiltroEstado)}
-                  opciones={(Object.keys(ETIQUETA_ESTADO) as FiltroEstado[]).map((k) => ({ value: k, label: ETIQUETA_ESTADO[k] }))}
+                  opciones={OPCIONES_ESTADO}
                 />
               </Field>
             </div>
           </SearchQueryBar>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge variant="soft" color="neutral">Estado: {ETIQUETA_ESTADO[estado]}</Badge>
-            {estado && (
-              <Button variant="link" size="sm" onClick={limpiarFiltros}>
-                Limpiar filtros
-              </Button>
-            )}
-          </div>
         </div>
         <DataTableViewOptions table={table} />
       </div>

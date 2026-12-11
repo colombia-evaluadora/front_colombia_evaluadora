@@ -1,5 +1,6 @@
 import { createContext, use, useState, type ComponentType, type ReactNode } from "react"
 
+import { MatriculaSeccionEmbebidaContext } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { FormSectionHeading } from "@/components/form-section-heading"
 import { Badge } from "@/components/ui/badge"
@@ -53,7 +54,6 @@ export function EstadoReservaBadge({ estado }: { estado: EstadoReserva }) {
   const ui = ESTADO_RESERVA_UI[estado]
   return (
     <Badge variant="soft" color={ui.color} className="text-xs font-medium tracking-normal">
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {ui.label}
     </Badge>
   )
@@ -76,10 +76,13 @@ const AbiertasContext = createContext<{
 export function Secciones({
   abiertas,
   onAbiertasChange,
+  numeradas = false,
   children,
 }: {
   abiertas: string[]
   onAbiertasChange?: (abiertas: string[]) => void
+  /** Formularios de crear/editar: «1. …», «2. …» con un contador CSS (sigue corrido si se oculta una sección). */
+  numeradas?: boolean
   children: ReactNode
 }) {
   const [propias, setPropias] = useState(abiertas)
@@ -89,7 +92,9 @@ export function Secciones({
     cambiar(open ? [...actuales, value] : actuales.filter((v) => v !== value))
   return (
     <AbiertasContext value={{ abiertas: actuales, alternar }}>
-      <div className="flex flex-col gap-4">{children}</div>
+      <div className={cn("flex flex-col gap-4", numeradas && "[counter-reset:seccion-form] [&_[data-seccion-titulo]]:before:content-[counter(seccion-form)_'._']")}>
+        {children}
+      </div>
     </AbiertasContext>
   )
 }
@@ -102,7 +107,6 @@ export function MarcaPendientes({ pendientes }: { pendientes: number }) {
       color={pendientes ? "orange" : "success"}
       className="text-xs font-medium tracking-normal"
     >
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {pendientes ? `${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"}` : "Completo"}
     </Badge>
   )
@@ -133,7 +137,7 @@ export function Seccion({
     >
       <CaretDownIcon className="size-5 shrink-0 -rotate-90 text-muted-foreground transition-transform group-data-[open]/section:rotate-0 motion-reduce:transition-none" />
       <span className="flex items-center gap-3">
-        {titulo}
+        <span data-seccion-titulo="">{titulo}</span>
         {extra}
       </span>
     </CollapsibleTrigger>
@@ -143,7 +147,7 @@ export function Seccion({
       id={`seccion-${value}`}
       open={abiertas.includes(value)}
       onOpenChange={(open) => alternar(value, open)}
-      className="group/section overflow-hidden rounded-lg border border-border bg-background"
+      className="group/section overflow-hidden rounded-lg border border-border bg-background [counter-increment:seccion-form]"
     >
       {accion ? (
         <div className="flex items-center gap-2 bg-table-screen-title px-4 py-2">
@@ -207,9 +211,8 @@ export function CampoLectura({
   )
 }
 /**
- * Las secciones de la matrícula traen su propia card y título; dentro del
- * acordeón se aplana la card y se oculta el título, que ya está en el
- * encabezado de la sección plegable.
+ * Las secciones de la matrícula traen su propio acordeón numerado; dentro de este acordeón se dibujan solo sus
+ * campos (`MatriculaSeccionEmbebidaContext`): nunca un acordeón dentro de otro.
  */
 export function SeccionMatricula({
   value,
@@ -224,9 +227,7 @@ export function SeccionMatricula({
 }) {
   return (
     <Seccion value={value} titulo={titulo} extra={extra}>
-      <div className="[&_[data-slot=card]]:border-0 [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:shadow-none [&_[data-slot=card]]:ring-0 [&_[data-slot=card-content]]:px-0 [&_[data-slot=card-content]>h3:first-child]:hidden">
-        {children}
-      </div>
+      <MatriculaSeccionEmbebidaContext value={true}>{children}</MatriculaSeccionEmbebidaContext>
     </Seccion>
   )
 }

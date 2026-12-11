@@ -7,13 +7,15 @@ import { AccionesFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { optionTerm } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { useQuerySearch } from "@/components/search/use-query-search"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { CheckCircleIcon, ControlPointIcon, EyeIcon, FunnelXIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, ControlPointIcon, EyeIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
@@ -25,6 +27,7 @@ import { coincidePersona, nombreConCurso, reglaPadron, vinculoPadron } from "@/f
 
 type FiltroCondicion = "" | "HABILITADA" | "EXCLUIDA"
 const CONDICION_LABEL: Record<FiltroCondicion, string> = { "": "Todas", HABILITADA: "Habilitada", EXCLUIDA: "Excluida" }
+const OPCIONES_CONDICION = (Object.keys(CONDICION_LABEL) as FiltroCondicion[]).map((k) => ({ value: k, label: CONDICION_LABEL[k] }))
 
 const habilitada = (p: PersonaPadron) => p.condicion === "HABILITADA"
 
@@ -152,6 +155,15 @@ function Contenido({ e, admin }: { e: EleccionProceso; admin: boolean }) {
     setBorrador("")
     cambiar({ condicion: "" })
   }
+  const consulta = useQuerySearch<{ busqueda: string; condicion: FiltroCondicion }>({
+    syntax: {
+      empty: { busqueda: "", condicion: "" },
+      freeText: { key: "texto", field: "busqueda" },
+      terms: [optionTerm("condición", "condicion", OPCIONES_CONDICION.filter((o) => o.value))],
+    },
+    filters: { busqueda, condicion },
+    applyFilters: cambiar,
+  })
   const ejecutar = (ruta: string, mensaje: string, despues?: () => void) =>
     accion.mutate(
       { ruta },
@@ -194,9 +206,9 @@ function Contenido({ e, admin }: { e: EleccionProceso; admin: boolean }) {
                 id="padron-q"
                 label="Buscar por nombre o documento"
                 placeholder="Buscar por nombre o documento"
-                value={busqueda}
-                onValueChange={(v) => cambiar({ busqueda: v })}
-                onClearAll={() => { setBorrador(""); cambiar({ busqueda: "", condicion: "" }); setAbierto(false) }}
+                value={consulta.search}
+                onValueChange={consulta.setSearch}
+                onClearAll={() => { consulta.setSearch(""); setBorrador(""); cambiar({ busqueda: "", condicion: "" }); setAbierto(false) }}
                 onClearFilters={limpiarFiltros}
                 activeFilterCount={(condicion ? 1 : 0) + (busqueda ? 1 : 0)}
                 badgeCount={condicion ? 1 : 0}
@@ -212,25 +224,11 @@ function Contenido({ e, admin }: { e: EleccionProceso; admin: boolean }) {
                       id="padron-condicion"
                       value={borrador}
                       onValueChange={(x) => setBorrador(x as FiltroCondicion)}
-                      opciones={(Object.keys(CONDICION_LABEL) as FiltroCondicion[]).map((k) => ({ value: k, label: CONDICION_LABEL[k] }))}
+                      opciones={OPCIONES_CONDICION}
                     />
                   </Field>
                 </div>
               </SearchQueryBar>
-              {condicion && (
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5">
-                    Condición: {CONDICION_LABEL[condicion]}
-                    <button type="button" aria-label="Quitar filtro Condición" onClick={limpiarFiltros} className="grid size-4 place-items-center rounded-full text-muted-foreground hover:text-foreground">
-                      <XIcon aria-hidden className="size-3.5" />
-                    </button>
-                  </span>
-                  <button type="button" onClick={limpiarFiltros} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-                    <FunnelXIcon aria-hidden className="size-3.5" />
-                    Limpiar filtros
-                  </button>
-                </div>
-              )}
             </div>
             <div className="flex flex-wrap items-end gap-2">
               <DataTableViewOptions table={table} />
@@ -285,7 +283,7 @@ function Contenido({ e, admin }: { e: EleccionProceso; admin: boolean }) {
       )}
       {aprobar && (
         <Dialog open onOpenChange={(o) => !o && !accion.isPending && setAprobar(false)}>
-          <DialogContent showCloseButton={false}>
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Aprobar padrón: {e.nombre}</DialogTitle>
               <DialogDescription>

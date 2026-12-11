@@ -36,7 +36,7 @@ export function RevokeDeviceDialog({
         }
       }}
     >
-      <DialogContent showCloseButton={false} data-slot="revoke-device-dialog">
+      <DialogContent data-slot="revoke-device-dialog">
         <DialogHeader>
           <DialogTitle>Revocar {nombre}</DialogTitle>
           <DialogDescription>

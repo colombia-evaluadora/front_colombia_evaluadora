@@ -4,7 +4,9 @@ import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { toast } from "sonner"
 
+import { AccionesFila, anchoAccionesFila, type AccionFila as AccionFilaComun } from "@/components/acciones-fila"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { Pagination } from "@/components/pagination"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Badge } from "@/components/ui/badge"
@@ -21,12 +23,12 @@ import {
   ArrowUUpLeftIcon,
   CalendarPlusIcon,
   ClockCountdownIcon,
+  ControlPointIcon,
   PlayCircleIcon,
   CheckCircleIcon,
   EyeIcon,
   PaperPlaneTiltIcon,
   PencilIcon,
-  PlusIcon,
   XIcon,
 } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
@@ -34,7 +36,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { Paginas, usePaginado } from "./paginado-territorial"
-import { AccionFila, fecha, useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
+import { fecha, useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInscritosRoute } from "@/router"
 
@@ -70,15 +72,11 @@ import {
   ProyeccionDetalleVista,
 } from "@/features/coverage/inscripcion-reservas/components/table/proyeccion-territorial"
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
-import {
-  SolicitudesRetiroSeccion,
-  SolicitudRetiroVista,
-} from "@/features/coverage/inscripcion-reservas/components/table/solicitudes-retiro-territorial"
+import { SolicitudesRetiroSeccion } from "@/features/coverage/inscripcion-reservas/components/table/solicitudes-retiro-territorial"
 import { OrientacionesSeccion } from "@/features/coverage/inscripcion-reservas/components/table/orientaciones-territorial"
 import { CuposContratadosSeccion } from "@/features/coverage/inscripcion-reservas/components/table/cupos-contratados-territorial"
 import { RedistribucionSeccion } from "@/features/coverage/inscripcion-reservas/components/table/redistribucion-territorial"
 import {
-  OrientarVista,
   SeguimientoDetalleVista,
   SeguimientoSeccion,
 } from "@/features/coverage/inscripcion-reservas/components/table/seguimiento-territorial"
@@ -100,11 +98,9 @@ const wrap = "whitespace-normal"
  * Administrador territorial. `encabezado` recibe la acción del título (Nuevo calendario).
  */
 export function TerritorialTab({ encabezado }: { encabezado: (accion?: ReactNode) => ReactNode }) {
-  const { terr = "proyeccion", terrEE, terrOrientar, terrId } = coberturaInscritosRoute.useSearch()
+  const { terr = "proyeccion", terrEE, terrId } = coberturaInscritosRoute.useSearch()
   const navigate = coberturaInscritosRoute.useNavigate()
   const { data: contexto } = useContextoTerritorialQuery()
-  const [nuevo, setNuevo] = useState(false)
-  const [plazo, setPlazo] = useState(false)
   // La subpestaña muestra cuántos esperan redistribución.
   const { data: enRedistribucion } = useRedistribucionQuery({ pageIndex: 0, pageSize: 1 })
   const { data: solicitudes } = useSolicitudesRetiroQuery()
@@ -113,33 +109,12 @@ export function TerritorialTab({ encabezado }: { encabezado: (accion?: ReactNode
     ["PENDIENTE", "VENCIDA", "OBJETADA"].includes(s.estado),
   ).length
 
-  // CAL.1d: el plazo es un parametro de la seccion; el Supervisor lo consulta.
-  const accion =
-    terr === "calendario" ? (
-      <>
-        <Button variant="outline" color="neutral" onClick={() => setPlazo(true)}>
-          <ClockCountdownIcon data-icon="inline-start" />
-          Plazo de atención de la solicitud de retiro
-        </Button>
-        {contexto?.puedeGestionarCalendario && (
-          <Button onClick={() => setNuevo(true)}>
-            <PlusIcon data-icon="inline-start" />
-            Nuevo calendario
-          </Button>
-        )}
-      </>
-    ) : undefined
-
   // Orientar es una pantalla propia (3.10): sin encabezado de pestañas.
-  // Ver de una solicitud de retiro: pantalla propia con sus acciones arriba (3.10).
-  if (terr === "solicitudes-retiro" && terrId) return <SolicitudRetiroVista id={terrId} />
-  if (terr === "seguimiento" && terrEE && terrOrientar)
-    return <OrientarVista motivo={terrOrientar} establecimientoId={terrEE} />
 
   return (
     <TableScreen>
       <TableScreenHeader>
-        {encabezado(accion)}
+        {encabezado()}
         <div className="grid min-w-0 grid-cols-1 gap-4 px-(--screen-spacing) pt-4">
           <Tabs
             value={terr}
@@ -153,6 +128,7 @@ export function TerritorialTab({ encabezado }: { encabezado: (accion?: ReactNode
                   terrRed: undefined,
                   terrId: undefined,
                   terrQ: undefined,
+                  nueva: undefined,
                   page: 0,
                 }),
               })
@@ -196,18 +172,12 @@ export function TerritorialTab({ encabezado }: { encabezado: (accion?: ReactNode
         ) : terr === "calendario" ? (
           <CalendarioSeccion puedeGestionar={contexto?.puedeGestionarCalendario ?? false} />
         ) : (
-          <p className="px-(--screen-spacing) py-16 text-center text-sm text-muted-foreground">
+          <p className="py-16 text-center text-sm text-muted-foreground">
             {SECCIONES.find((s) => s.value === terr)?.label}: esta sección llega en una entrega
             siguiente.
           </p>
         )}
       </TableScreenBody>
-      <CalendarioDialog abierto={nuevo} calendario={null} onOpenChange={setNuevo} />
-      <PlazoSolicitudRetiroDialog
-        open={plazo}
-        puedeModificar={contexto?.puedeGestionarCalendario ?? false}
-        onOpenChange={setPlazo}
-      />
     </TableScreen>
   )
 }
@@ -241,41 +211,40 @@ function ProyeccionSeccion() {
       id: "grados",
       accessorFn: () => null,
       header: "Grados",
-      meta: { label: "Grados" },
-      cell: ({ row }) => <span className="tabular-nums">{row.original.grados}</span>,
+      meta: { label: "Grados", className: "text-center" },
+      cell: ({ row }) => <div className="text-center tabular-nums">{row.original.grados}</div>,
     },
     {
       id: "grupos",
       accessorFn: () => null,
       header: "Grupos",
-      meta: { label: "Grupos" },
-      cell: ({ row }) => <span className="tabular-nums">{row.original.grupos}</span>,
+      meta: { label: "Grupos", className: "text-center" },
+      cell: ({ row }) => <div className="text-center tabular-nums">{row.original.grupos}</div>,
     },
     {
       id: "cupo",
       accessorFn: () => null,
-      header: () => <span className={wrap}>Cupo total</span>,
-      meta: { label: "Cupo total" },
-      cell: ({ row }) => <span className="tabular-nums">{row.original.cupoTotal}</span>,
+      header: "Cupo total",
+      meta: { label: "Cupo total", className: "text-center" },
+      cell: ({ row }) => <div className="text-center tabular-nums">{row.original.cupoTotal}</div>,
     },
     {
       id: "deficit",
       accessorFn: () => null,
-      header: () => <span className={wrap}>Grados con déficit</span>,
-      meta: { label: "Grados con déficit" },
+      header: "Grados con déficit",
+      meta: { label: "Grados con déficit", className: "text-center" },
       cell: ({ row }) =>
-        row.original.gradosConDeficit > 0 ? (
+        <div className="text-center">{row.original.gradosConDeficit > 0 ? (
           <Badge
             variant="soft"
             color="destructive"
             className="text-xs font-medium tracking-normal tabular-nums"
           >
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
             {row.original.gradosConDeficit}
           </Badge>
         ) : (
           <span className="tabular-nums">0</span>
-        ),
+        )}</div>,
     },
     {
       id: "metodologias",
@@ -310,30 +279,26 @@ function ProyeccionSeccion() {
     {
       id: "actions",
       enableHiding: false,
-      size: 3 * 32 + 8 + 16,
+      size: anchoAccionesFila(3),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => {
         const p = row.original
         return (
-          <>
-            <AccionFila
-              etiqueta={`Ver detalle — ${p.establecimiento}`}
-              icono={<EyeIcon />}
-              onClick={() => navigate({ search: (prev) => ({ ...prev, terrId: p.id }) })}
-            />
-            {p.estado === "PROYECTADA" && (
-              <AccionFila
-                etiqueta={`Aprobar — ${p.establecimiento}`}
-                icono={<CheckCircleIcon />}
-                onClick={() => setPorAprobar(p)}
-              />
-            )}
-            <AccionFila
-              etiqueta={`Devolver con observaciones — ${p.establecimiento}`}
-              icono={<ArrowUUpLeftIcon />}
-              onClick={() => setPorDevolver(p)}
-            />
-          </>
+          <AccionesFila
+            etiqueta={`Acciones de ${p.establecimiento}`}
+            acciones={[
+              { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => navigate({ search: (prev) => ({ ...prev, terrId: p.id }) }) },
+              {
+                id: "aprobar",
+                label: "Aprobar",
+                icon: <CheckCircleIcon />,
+                disabled: p.estado !== "PROYECTADA",
+                motivo: "Solo se aprueba una proyección en estado Proyectada.",
+                onSelect: () => setPorAprobar(p),
+              },
+              { id: "devolver", label: "Devolver con observaciones", icon: <ArrowUUpLeftIcon />, onSelect: () => setPorDevolver(p) },
+            ]}
+          />
         )
       },
     },
@@ -351,11 +316,11 @@ function ProyeccionSeccion() {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
-      <div className="flex items-start gap-2 px-(--screen-spacing)">
+      <div className="flex items-end gap-2">
         <div className="w-full max-w-md">
           <SearchQueryBar
             id="territorial-proyeccion-search"
-            placeholder="Buscar establecimiento..."
+            placeholder="Buscar por establecimiento"
             value={texto}
             onValueChange={setTexto}
             onClearAll={() => {
@@ -421,123 +386,150 @@ function CalendarioSeccion({ puedeGestionar }: { puedeGestionar: boolean }) {
   const { data = [], isPending, isError, error, refetch } = useCalendariosQuery()
   const { data: contexto } = useContextoTerritorialQuery()
   const publicar = usePublicarCalendario()
+  const [nuevo, setNuevo] = useState(false)
+  const [plazo, setPlazo] = useState(false)
   const [editar, setEditar] = useState<CalendarioCobertura | null>(null)
   const [ver, setVer] = useState<CalendarioCobertura | null>(null)
   const [ampliar, setAmpliar] = useState<CalendarioCobertura | null>(null)
   const [enLinea, setEnLinea] = useState<CalendarioCobertura | null>(null)
   const [porPublicar, setPorPublicar] = useState<CalendarioCobertura | null>(null)
 
+  const centrada = "text-center tabular-nums"
   const columns: ColumnDef<CalendarioCobertura>[] = [
     {
       id: "anio",
+      accessorFn: (c) => c.anio,
       header: "Año",
-      cell: ({ row }) => <span className="tabular-nums">{row.original.anio}</span>,
+      meta: { label: "Año", className: "text-center" },
+      cell: ({ row }) => <div className={centrada}>{row.original.anio}</div>,
     },
-    { id: "modalidad", header: "Modalidad", cell: ({ row }) => row.original.modalidad },
+    { id: "modalidad", accessorFn: (c) => c.modalidad, header: "Modalidad", meta: { label: "Modalidad" } },
     {
       id: "ciclo",
+      accessorFn: (c) => c.ciclo,
       header: "Ciclo",
-      cell: ({ row }) => <span className="tabular-nums">{row.original.ciclo}</span>,
+      meta: { label: "Ciclo", className: "text-center" },
+      cell: ({ row }) => <div className={centrada}>{row.original.ciclo}</div>,
     },
     {
       id: "desde",
+      accessorFn: (c) => c.inicioInscripcion,
       header: "Inscripción desde",
-      cell: ({ row }) => (
-        <span className="tabular-nums">{fecha(row.original.inicioInscripcion)}</span>
-      ),
+      meta: { label: "Inscripción desde" },
+      cell: ({ row }) => <span className="tabular-nums">{fecha(row.original.inicioInscripcion)}</span>,
     },
     {
       id: "cierre",
+      accessorFn: (c) => c.fechaCierreInscripcion,
       header: "Cierre",
-      cell: ({ row }) => (
-        <span className="tabular-nums">{fecha(row.original.fechaCierreInscripcion)}</span>
-      ),
+      meta: { label: "Cierre" },
+      cell: ({ row }) => <span className="tabular-nums">{fecha(row.original.fechaCierreInscripcion)}</span>,
     },
     {
       id: "limite",
+      accessorFn: (c) => c.fechaLimiteMatricula,
       header: "Límite de matrícula",
-      cell: ({ row }) => (
-        <span className="tabular-nums">{fecha(row.original.fechaLimiteMatricula)}</span>
-      ),
+      meta: { label: "Límite de matrícula" },
+      cell: ({ row }) => <span className="tabular-nums">{fecha(row.original.fechaLimiteMatricula)}</span>,
     },
     {
       id: "estado",
+      accessorFn: (c) => ESTADO_CALENDARIO_UI[c.estado].label,
       header: "Estado",
-      cell: ({ row }) => {
-        const ui = ESTADO_CALENDARIO_UI[row.original.estado]
-        return row.original.estado === "FINALIZADO" ? (
-          <Badge variant="outline" color="muted" className="text-xs font-medium tracking-normal">
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
-            {ui.label}
-          </Badge>
-        ) : (
-          <Marca {...ui} />
-        )
-      },
+      meta: { label: "Estado" },
+      cell: ({ row }) => <Marca {...ESTADO_CALENDARIO_UI[row.original.estado]} />,
     },
     {
       id: "actions",
       enableHiding: false,
-      size: 3 * 32 + 8 + 16,
+      enableSorting: false,
+      size: anchoAccionesFila(puedeGestionar ? 5 : 1),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => {
         const c = row.original
-        const nombre = nombreCalendario(c)
-        // 3.10: Borrador → Modificar y Publicar; Publicado → Modificar, Ampliar fecha y Habilitar o
-        // suspender la inscripción en línea; Finalizado → Ver detalle.
-        if (c.estado === "FINALIZADO" || !puedeGestionar) {
-          return (
-            <AccionFila
-              etiqueta={`Ver detalle — ${nombre}`}
-              icono={<EyeIcon />}
-              onClick={() => setVer(c)}
-            />
+        const finalizado = c.estado === "FINALIZADO"
+        const publicado = c.estado === "PUBLICADO"
+        const acciones: AccionFilaComun[] = [{ id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => setVer(c) }]
+        // 3.10: Borrador → Modificar y Publicar; Publicado → Modificar, Ampliar fecha y Habilitar o suspender la
+        // inscripción en línea; Finalizado → solo Ver detalle. Las que no aplican quedan deshabilitadas.
+        if (puedeGestionar) {
+          acciones.push(
+            {
+              id: "modificar",
+              label: "Modificar",
+              icon: <PencilIcon />,
+              disabled: finalizado,
+              motivo: "Un calendario finalizado no se modifica.",
+              onSelect: () => setEditar(c),
+            },
+            {
+              id: "publicar",
+              label: "Publicar",
+              icon: <PaperPlaneTiltIcon />,
+              disabled: c.estado !== "BORRADOR",
+              motivo: "Solo se publica un calendario en borrador.",
+              onSelect: () => setPorPublicar(c),
+            },
+            {
+              id: "ampliar",
+              label: "Ampliar fecha",
+              icon: <CalendarPlusIcon />,
+              disabled: !publicado,
+              motivo: "Las fechas se amplían en un calendario publicado.",
+              onSelect: () => setAmpliar(c),
+            },
+            {
+              id: "en-linea",
+              label: "Habilitar o suspender la inscripción en línea",
+              icon: <PlayCircleIcon />,
+              disabled: !publicado,
+              motivo: "La inscripción en línea se habilita o suspende en un calendario publicado.",
+              onSelect: () => setEnLinea(c),
+            },
           )
         }
-        return (
-          <>
-            <AccionFila
-              etiqueta={`Modificar — ${nombre}`}
-              icono={<PencilIcon />}
-              onClick={() => setEditar(c)}
-            />
-            {c.estado === "BORRADOR" ? (
-              <AccionFila
-                etiqueta={`Publicar — ${nombre}`}
-                icono={<PaperPlaneTiltIcon />}
-                onClick={() => setPorPublicar(c)}
-              />
-            ) : (
-              <>
-                <AccionFila
-                  etiqueta={`Ampliar fecha — ${nombre}`}
-                  icono={<CalendarPlusIcon />}
-                  onClick={() => setAmpliar(c)}
-                />
-                <AccionFila
-                  etiqueta={`Habilitar o suspender la inscripción en línea — ${nombre}`}
-                  icono={<PlayCircleIcon />}
-                  onClick={() => setEnLinea(c)}
-                />
-              </>
-            )}
-          </>
-        )
+        return <AccionesFila etiqueta={`Acciones del calendario ${nombreCalendario(c)}`} acciones={acciones} />
       },
     },
   ]
 
   const pagination = useTablePagination()
+  // Son pocos calendarios: el orden y la página se hacen aquí.
+  const orden = pagination.sorting[0]
+  const columnaOrden = columns.find((c) => c.id === orden?.id) as { accessorFn: (c: CalendarioCobertura) => string | number } | undefined
+  const ordenados = orden && columnaOrden?.accessorFn
+    ? [...data].sort((a, b) => {
+        const x = columnaOrden.accessorFn(a) ?? ""
+        const y = columnaOrden.accessorFn(b) ?? ""
+        return (x < y ? -1 : x > y ? 1 : 0) * (orden.desc ? -1 : 1)
+      })
+    : data
+  const pageCount = Math.max(1, Math.ceil(ordenados.length / pagination.pageSize))
+  const pagina = ordenados.slice(pagination.pageIndex * pagination.pageSize, (pagination.pageIndex + 1) * pagination.pageSize)
   const { table } = useDataTable({
     ...pagination,
     columns,
-    data,
-    pageCount: 1,
+    data: pagina,
+    pageCount,
     getRowId: (r) => String(r.id),
+    columnVisibilityStorageKey: "cobertura-calendarios-column-visibility",
   })
 
   return (
     <>
+      {/* CAL.1d: el plazo es un parámetro de la sección; el Supervisor lo consulta. */}
+      <div className="flex flex-wrap items-end justify-end gap-2 pb-4">
+        <Button variant="outline" color="neutral" onClick={() => setPlazo(true)}>
+          <ClockCountdownIcon data-icon="inline-start" />
+          Plazo de atención de la solicitud de retiro
+        </Button>
+        {puedeGestionar && (
+          <Button onClick={() => setNuevo(true)}>
+            <ControlPointIcon data-icon="inline-start" />
+            Nuevo calendario
+          </Button>
+        )}
+      </div>
       <DataTable
         table={table}
         isPending={isPending}
@@ -546,6 +538,19 @@ function CalendarioSeccion({ puedeGestionar }: { puedeGestionar: boolean }) {
         emptyMessage="Aún no hay calendarios de cobertura. Con Nuevo calendario se fijan las fechas que toman los establecimientos."
         errorMessage={error ? getErrorMessage(error) : undefined}
       />
+      <Pagination
+        pageIndex={pagination.pageIndex}
+        pageCount={pageCount}
+        canPrev={pagination.pageIndex > 0}
+        canNext={pagination.pageIndex < pageCount - 1}
+        onPageChange={pagination.goToPage}
+        totalCount={ordenados.length}
+        pageSize={pagination.pageSize}
+        onPageSizeChange={pagination.setPageSize}
+        viewOptions={<DataTableViewOptions table={table} />}
+      />
+      <CalendarioDialog abierto={nuevo} calendario={null} onOpenChange={setNuevo} />
+      <PlazoSolicitudRetiroDialog open={plazo} puedeModificar={puedeGestionar} onOpenChange={setPlazo} />
       <CalendarioDialog
         abierto={editar != null}
         calendario={editar}
@@ -613,7 +618,7 @@ function Confirmar({
 }) {
   return (
     <Dialog open={abierto} onOpenChange={(o) => !pendiente && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription render={<div />}>{children}</DialogDescription>

@@ -1,10 +1,10 @@
 "use no memo"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import type { ComponentType } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
@@ -67,18 +67,17 @@ function accionesDe(o: OpcionInscripcion, inscripcionCerrada: boolean): AccionIn
   return acciones
 }
 
+/** Etiqueta de estado: el Badge soft dibuja su punto de color (§13). `punto` ya no se usa: todas llevan punto. */
 export function Marca({
   label,
   color,
-  punto,
 }: {
   label: string
   color: "success" | "orange" | "info" | "muted" | "destructive" | "neutral"
-  punto: boolean
+  punto?: boolean
 }) {
   return (
     <Badge variant="soft" color={color} className="text-xs font-medium tracking-normal">
-      {punto && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
       {label}
     </Badge>
   )
@@ -87,7 +86,7 @@ export function Marca({
 const TOOLTIP_SIN_AUTORIZACION =
   "El acudiente no ha autorizado el tratamiento de datos: solo se ven número, grado y opciones."
 
-const ACTIONS_SIZE =6 * 32 + 5 * 4 + 16
+const ACTIONS_SIZE = anchoAccionesFila(6)
 
 export function createInscripcionesColumns({
   inscripcionCerrada,
@@ -223,35 +222,23 @@ export function createInscripcionesColumns({
       enableSorting: false,
       size: ACTIONS_SIZE,
       header: () => <span className="sr-only">Acciones</span>,
-      cell: ({ row }) =>
-        accionesDe(row.original, inscripcionCerrada).map((accion) => {
-          const { label, icon: Icon } = ACCIONES_INSCRIPCION[accion]
-          const bloqueada = accion === "ADMITIR" && !admisionAbierta
-          return (
-            <Tooltip key={accion}>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    color="muted"
-                    size="icon-sm"
-                    aria-label={`${label} — ${row.original.aspirante}`}
-                    aria-disabled={bloqueada || undefined}
-                    className={bloqueada ? "opacity-50" : undefined}
-                    onClick={() => !bloqueada && onAction(accion, row.original)}
-                  />
-                }
-              >
-                <Icon className="size-4" />
-              </TooltipTrigger>
-              <TooltipContent>
-                {bloqueada
-                  ? `El sorteo se ejecuta el ${fechaSorteo}; desde ese momento se habilita Admitir.`
-                  : label}
-              </TooltipContent>
-            </Tooltip>
-          )
-        }),
+      cell: ({ row }) => (
+        <AccionesFila
+          etiqueta={`Acciones de ${row.original.aspirante}`}
+          acciones={accionesDe(row.original, inscripcionCerrada).map((accion) => {
+            const { label, icon: Icon } = ACCIONES_INSCRIPCION[accion]
+            const bloqueada = accion === "ADMITIR" && !admisionAbierta
+            return {
+              id: accion,
+              label,
+              icon: <Icon />,
+              disabled: bloqueada,
+              motivo: bloqueada ? `El sorteo se ejecuta el ${fechaSorteo}; desde ese momento se habilita Admitir.` : undefined,
+              onSelect: () => onAction(accion, row.original),
+            }
+          })}
+        />
+      ),
     },
   ]
 }

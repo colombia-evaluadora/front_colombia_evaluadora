@@ -151,7 +151,6 @@ export function DialogBibliotecaRecursos({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex max-h-[85vh] flex-col overflow-hidden p-0 sm:max-w-4xl"
-        showCloseButton={false}
       >
         <DialogHeader className="shrink-0 px-6 pt-6">
           <DialogTitle>Biblioteca de recursos</DialogTitle>

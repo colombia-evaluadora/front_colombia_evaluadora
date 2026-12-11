@@ -4,7 +4,7 @@ import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useAppForm } from "@/lib/forms"
 import { maxLength, required } from "@/lib/forms/messages"
 import { getErrorMessage } from "@/lib/api-client"
-import { FloppyDiskIcon, PlusIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, SpinnerIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
@@ -279,7 +279,7 @@ export function RatingScaleDialog({
 
   return (
     <Dialog open={open} onOpenChange={guardedOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl" inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-3xl" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>{isEditing ? "Modificar valoración" : "Agregar valoración"}</DialogTitle>
         </DialogHeader>
@@ -363,7 +363,7 @@ export function RatingScaleDialog({
                 return (
                   <Field variant="outlined" data-invalid={invalid || undefined}>
                     <FieldLabel htmlFor="rating-scale-icon">
-                      Iconografía<span className="text-red"> *</span>
+                      Iconografía<span className="text-red">*</span>
                     </FieldLabel>
                     <FieldVariantContext.Provider value="outlined">
                       {/* Previsualiza con el color del mapa de calor que tendrá en la escala. */}
@@ -449,7 +449,7 @@ export function RatingScaleDialog({
             ) : isEditing ? (
               <FloppyDiskIcon data-icon="inline-start" />
             ) : (
-              <PlusIcon data-icon="inline-start" />
+              <ControlPointIcon data-icon="inline-start" />
             )}
             {isEditing ? "Guardar" : "Agregar"}
           </Button>

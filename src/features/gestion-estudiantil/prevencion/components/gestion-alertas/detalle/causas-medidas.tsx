@@ -13,7 +13,7 @@ import {
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { FloppyDiskIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
 import { parseDateValue } from "@/lib/date-value"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
@@ -205,6 +205,7 @@ export function CausasMedidas({ d }: { d: GestionAlertaDetalle }) {
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         <Button size="sm" type="button" variant="outline" color="neutral" disabled={!sucio || mut.isPending} onClick={cancelar}>
+          <XIcon data-icon="inline-start" />
           Cancelar
         </Button>
         <Button size="sm" type="button" disabled={!sucio || mut.isPending} onClick={guardar}>

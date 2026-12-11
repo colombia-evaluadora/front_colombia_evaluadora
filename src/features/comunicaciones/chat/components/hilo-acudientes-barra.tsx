@@ -140,7 +140,7 @@ function SilenciarDialog({
   const id = `silenciar-${miembro.id}`
   return (
     <Dialog open onOpenChange={(o) => !o && !silenciar.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           {/* M.2.HIL.3: ícono de advertencia junto al título y el hilo en negrita. */}
           <DialogTitle className="flex items-center gap-2">

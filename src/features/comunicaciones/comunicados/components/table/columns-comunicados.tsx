@@ -16,8 +16,7 @@ import { paths } from "@/config/paths"
 import { cn } from "@/lib/utils"
 import { EstadoComunicadoBadge } from "@/features/comunicaciones/chat/components/comunicado-panel"
 import type { ComunicadoGestion } from "@/features/comunicaciones/comunicados/api/comunicados-gestion"
-import { AccionesFila, type AccionFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
-import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
+import { AccionesFila, anchoAccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { tiposAbreviados, tiposCompletos } from "@/features/comunicaciones/comunicados/lib/tipos-destinatario"
 
 export type DialogoComunicado = { tipo: "anular" | "cancelar"; c: ComunicadoGestion }
@@ -50,7 +49,7 @@ export function createComunicadosColumns({
       header: ({ column }) => <DataTableColumnHeader column={column} title="Título" />,
       cell: ({ row }) => (
         // Texto plano como el prototipo: al detalle se entra por "Ver detalle" del hover.
-        <span title={row.original.titulo} className="block max-w-72 truncate font-medium">
+        <span title={row.original.titulo} className="block font-medium whitespace-normal [overflow-wrap:anywhere]">
           {row.original.titulo}
         </span>
       ),
@@ -91,8 +90,7 @@ export function createComunicadosColumns({
     },
     {
       id: "actions",
-      // Como máximo 3 iconos a la vez: Ver detalle + Modificar + Cancelar/Anular.
-      size: anchoAccionesFila(3),
+      size: anchoAccionesFila(4),
       enableHiding: false,
       enableSorting: false,
       header: () => <span className="sr-only">Acciones</span>,
@@ -167,10 +165,7 @@ function AccionesBandeja({ c }: { c: ComunicadoGestion }) {
   )
 }
 
-/**
- * Iconos en el hover de la fila (escritorio). Mismas reglas que el menú ⁞: las acciones que no aplican
- * se ocultan (no se deshabilitan) para no ofrecer operaciones que el estado no admite.
- */
+/** Iconos en el hover de la fila (escritorio): las que el estado o el rol no admiten van deshabilitadas (§13). */
 function AccionesComunicado({
   c,
   onDialogo,
@@ -187,28 +182,32 @@ function AccionesComunicado({
       icon: <EyeIcon />,
       onSelect: () => navigate({ to: paths.app.comunicacionesComunicadoDetalle.getHref(c.id) }),
     },
-  ]
-  if (modificar)
-    acciones.push({
+    {
       id: "modificar",
       label: "Modificar",
       icon: <PencilIcon />,
       onSelect: () => navigate({ to: paths.app.comunicacionesComunicadoEditar.getHref(c.id) }),
-    })
-  if (cancelar)
-    acciones.push({
+      disabled: !modificar,
+      motivo: "Solo se modifica un comunicado publicado o programado, según su autoría y rol",
+    },
+    {
       id: "cancelar",
       label: "Cancelar comunicado",
       icon: <XCircleIcon />,
       onSelect: () => onDialogo({ tipo: "cancelar", c }),
-    })
-  if (anular)
-    acciones.push({
+      disabled: !cancelar,
+      motivo: "Solo se cancela un comunicado programado, según su autoría y rol",
+    },
+    {
       id: "anular",
       label: "Anular",
-      icon: <ProhibitIcon className="text-red" />,
+      icon: <ProhibitIcon />,
       onSelect: () => onDialogo({ tipo: "anular", c }),
-    })
+      disabled: !anular,
+      motivo: "Solo se anula un comunicado publicado o vencido, según su rol",
+      destructiva: true,
+    },
+  ]
   return <AccionesFila etiqueta={`Opciones de ${c.titulo}`} acciones={acciones} />
 }
 

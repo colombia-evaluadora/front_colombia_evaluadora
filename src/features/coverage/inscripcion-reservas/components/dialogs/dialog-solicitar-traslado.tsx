@@ -1,7 +1,8 @@
-import { useState } from "react"
 import { useStore } from "@tanstack/react-form"
 import { z } from "zod"
 
+import { CampoAdjunto } from "@/components/campo-adjunto"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,18 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import {
-  FileUpload,
-  FileUploadItem,
-  FileUploadItemDelete,
-  FileUploadItemMetadata,
-  FileUploadItemPreview,
-  FileUploadList,
-  FileUploadTrigger,
-} from "@/components/ui/file-upload"
-import { FileUploadOutlinedIcon, PaperPlaneTiltIcon } from "@/components/ui/icons"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { PaperPlaneTiltIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { isFieldInvalid, useAppForm } from "@/lib/forms"
@@ -43,7 +33,6 @@ const FORM_ID = "solicitar-traslado-form"
 /** Destino fuera de la plataforma: va el nombre en lugar del establecimiento (V505). */
 const OTRO = "OTRO"
 const MAX_SOPORTE_MB = 10
-const TIPOS_SOPORTE = "application/pdf,image/jpeg,image/png"
 
 // Mismas reglas que `fn_reserva_validar_traslado` (V505), para avisar antes de enviar.
 const schema = z
@@ -101,7 +90,8 @@ const valoresIniciales: z.input<typeof schema> = {
   nombreDestino: "",
   motivo: 0,
   preferida: "",
-  tieneHermano: "",
+  // Sí/No con interruptor (§13): arranca en No.
+  tieneHermano: "NO",
   documentoHermano: "",
   compartirSoportes: false,
   soporte: [],
@@ -134,8 +124,6 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
   // Supervisor y Administrador territorial (3.2.1): solo ellos reciben contexto territorial.
   const { data: contextoTerritorial } = useContextoTerritorialQuery()
   const territorial = Boolean(contextoTerritorial)
-  // Archivo rechazado (tipo o tamaño): mensaje del componente bajo el campo.
-  const [rechazo, setRechazo] = useState<string | null>(null)
 
   const form = useAppForm({
     defaultValues: { ...valoresIniciales, territorial },
@@ -201,31 +189,29 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
           {(f) => {
             const invalid = isFieldInvalid(f, form.state.submissionAttempts)
             return (
-              <Field data-invalid={invalid || undefined} className="gap-2">
-                <FieldLabel>
-                  <span>
-                    <span className="text-red">*</span> ¿Tiene hermano en el establecimiento de
-                    destino?
-                  </span>
-                </FieldLabel>
-                <RadioGroup
-                  value={f.state.value}
-                  onValueChange={(v) => f.handleChange(v as "SI" | "NO")}
-                  className="flex gap-6"
-                >
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="SI" /> Sí
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <RadioGroupItem value="NO" /> No
-                  </label>
-                </RadioGroup>
-                {invalid && (
-                  <FieldError
-                    errors={f.state.meta.errors.map((m) => ({ message: String(m?.message ?? m) }))}
+              <MarcoOpciones
+                id="traslado-tiene-hermano"
+                label="¿Tiene hermano en el establecimiento de destino?"
+                required
+                error={
+                  invalid
+                    ? f.state.meta.errors.map((m) => String(m?.message ?? m)).join(" ")
+                    : undefined
+                }
+              >
+                <label className="flex w-fit cursor-pointer items-center gap-2">
+                  <Switch
+                    round
+                    size="sm"
+                    checked={f.state.value === "SI"}
+                    onCheckedChange={(v) => f.handleChange(v ? "SI" : "NO")}
+                    aria-labelledby="traslado-tiene-hermano-label"
                   />
-                )}
-              </Field>
+                  <span className={f.state.value === "SI" ? undefined : "text-muted-foreground"}>
+                    {f.state.value === "SI" ? "Sí" : "No"}
+                  </span>
+                </label>
+              </MarcoOpciones>
             )
           }}
         </form.Field>
@@ -252,53 +238,32 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
       <div className="grid gap-5 sm:grid-cols-2">
         <form.Field name="compartirSoportes">
           {(f) => (
-            <div className="grid content-start gap-2">
-              <span className="text-sm font-medium">Compartir archivos de soporte</span>
+            <MarcoOpciones id="traslado-compartir-soportes" label="Compartir archivos de soporte">
               <label className="flex w-fit cursor-pointer items-center gap-2">
-                <Switch checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
-                <span className="text-sm">{f.state.value ? "Sí" : "No"}</span>
+                <Switch
+                  round
+                  size="sm"
+                  checked={f.state.value}
+                  onCheckedChange={(v) => f.handleChange(v)}
+                  aria-labelledby="traslado-compartir-soportes-label"
+                />
+                <span className={f.state.value ? undefined : "text-muted-foreground"}>
+                  {f.state.value ? "Sí" : "No"}
+                </span>
               </label>
-            </div>
+            </MarcoOpciones>
           )}
         </form.Field>
         <form.Field name="soporte">
           {(f) => (
-            <div className="grid content-start gap-2">
-              <span className="text-sm font-medium">Soporte del traslado</span>
-              <FileUpload
-                value={f.state.value}
-                onValueChange={(files) => {
-                  setRechazo(null)
-                  f.handleChange(files)
-                }}
-                accept={TIPOS_SOPORTE}
-                maxFiles={1}
-                maxSize={MAX_SOPORTE_MB * 1024 * 1024}
-                onFileReject={(_, message) => setRechazo(message)}
-              >
-                <FileUploadTrigger
-                  render={
-                    <Button type="button" variant="outline" color="neutral" className="w-fit" />
-                  }
-                >
-                  <FileUploadOutlinedIcon data-icon="inline-start" />
-                  Adjuntar archivo
-                </FileUploadTrigger>
-                <FileUploadList>
-                  {f.state.value.map((file) => (
-                    <FileUploadItem key={file.name} value={file}>
-                      <FileUploadItemPreview />
-                      <FileUploadItemMetadata />
-                      <FileUploadItemDelete />
-                    </FileUploadItem>
-                  ))}
-                </FileUploadList>
-              </FileUpload>
-              <p className="text-xs text-muted-foreground">
-                Opcional. PDF, JPG o PNG · máx. {MAX_SOPORTE_MB} MB.
-              </p>
-              {rechazo && <p className="text-xs text-red">{rechazo}</p>}
-            </div>
+            <CampoAdjunto
+              id="traslado-soporte"
+              label="Soporte del traslado"
+              archivos={f.state.value}
+              onChange={(a) => f.handleChange(a as File[])}
+              maxMb={MAX_SOPORTE_MB}
+              descripcion={`Opcional. PDF, JPG o PNG · máx. ${MAX_SOPORTE_MB} MB.`}
+            />
           )}
         </form.Field>
       </div>
@@ -310,44 +275,20 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
           </form.AppField>
           <form.Field name="soporteGestion">
             {(f) => (
-              <div className="grid content-start gap-2">
-                <span className="text-sm font-medium">
-                  Soporte de la gestión<span className="text-red">*</span>
-                </span>
-                <FileUpload
-                  value={f.state.value}
-                  onValueChange={(files) => {
-                    setRechazo(null)
-                    f.handleChange(files)
-                  }}
-                  accept={TIPOS_SOPORTE}
-                  maxFiles={1}
-                  maxSize={MAX_SOPORTE_MB * 1024 * 1024}
-                  onFileReject={(_, message) => setRechazo(message)}
-                >
-                  <FileUploadTrigger
-                    render={<Button type="button" variant="outline" color="neutral" className="w-fit" />}
-                  >
-                    <FileUploadOutlinedIcon data-icon="inline-start" />
-                    Adjuntar archivo
-                  </FileUploadTrigger>
-                  <FileUploadList>
-                    {f.state.value.map((file) => (
-                      <FileUploadItem key={file.name} value={file}>
-                        <FileUploadItemPreview />
-                        <FileUploadItemMetadata />
-                        <FileUploadItemDelete />
-                      </FileUploadItem>
-                    ))}
-                  </FileUploadList>
-                </FileUpload>
-                <p className="text-xs text-muted-foreground">
-                  La solicitud del acudiente. PDF, JPG o PNG · máx. {MAX_SOPORTE_MB} MB.
-                </p>
-                {f.state.meta.errors.length > 0 && (
-                  <p className="text-xs text-red">{String(f.state.meta.errors[0]?.message ?? f.state.meta.errors[0])}</p>
-                )}
-              </div>
+              <CampoAdjunto
+                id="traslado-soporte-gestion"
+                label="Soporte de la gestión"
+                required
+                archivos={f.state.value}
+                onChange={(a) => f.handleChange(a as File[])}
+                maxMb={MAX_SOPORTE_MB}
+                descripcion={`La solicitud del acudiente. PDF, JPG o PNG · máx. ${MAX_SOPORTE_MB} MB.`}
+                error={
+                  f.state.meta.errors.length > 0
+                    ? String(f.state.meta.errors[0]?.message ?? f.state.meta.errors[0])
+                    : undefined
+                }
+              />
             )}
           </form.Field>
         </div>
@@ -362,7 +303,7 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
 
   return (
     <Dialog open onOpenChange={(open) => !open && !solicitar.isPending && onOpenChange(false)}>
-      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Solicitar traslado — {reserva.estudiante}</DialogTitle>
         </DialogHeader>
@@ -458,6 +399,7 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
             disabled={solicitar.isPending}
             onClick={() => onOpenChange(false)}
           >
+            <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={solicitar.isPending}>

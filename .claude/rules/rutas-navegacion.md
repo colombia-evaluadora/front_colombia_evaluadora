@@ -35,6 +35,7 @@ paths:
   - `_establishment` (pathless + `NoticeProvider`) → `establecimiento-educativo/{general,sedes,funcionarios,agregar,editar/$id}` → `establishment/{institution,campuses,employees}`
   - `gestion-academica/{informes,referentes-curriculares}*` → `features/academic-management`
   - `planeador/*` → `features/planeador`
+  - `evaluacion-desempeno/*` (ciclos, evaluaciones, recursos-solicitudes, consolidado, configuracion, mi-evaluacion) → `features/evaluacion-desempeno`
   - `asistencia*` → `features/academic-management/asistencia`
 - Una ruta va en `routeTree` solo bajo el padre de su `getParentRoute` (las de `_establishment` cuelgan únicamente de `establishmentLayoutRoute`).
 

@@ -6,6 +6,7 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { Button } from "@/components/ui/button"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { ControlPointIcon } from "@/components/ui/icons"
 import {
   TableScreen,
@@ -189,9 +190,12 @@ function ObservadorContent() {
               proyecto (orden de la guía de diseño). «Remitir a orientación» se hace desde la acción
               de cada anotación. */}
           <TableScreenActions>
-            <DialogImprimirObservador disabled={!access.puedeImprimir} />
-            <DialogCargarObservadorFirmado disabled={!access.puedeCargarFirmado} />
-            <DialogExportarAnotaciones filters={queryFilters} orden={ordenServidor(sorting, ORDEN_ANOTACIONES)} />
+            {/* En celular, Imprimir, Cargar firmado y Exportar van en el ⋮ «Más acciones». */}
+            <AccionesSecundarias>
+              <DialogImprimirObservador disabled={!access.puedeImprimir} />
+              <DialogCargarObservadorFirmado disabled={!access.puedeCargarFirmado} />
+              <DialogExportarAnotaciones filters={queryFilters} orden={ordenServidor(sorting, ORDEN_ANOTACIONES)} />
+            </AccionesSecundarias>
             {access.puedeCrear && (
               <Button size="sm" render={<Link to={paths.app.observadorNueva.getHref()} />} nativeButton={false}>
                 <ControlPointIcon data-icon="inline-start" />

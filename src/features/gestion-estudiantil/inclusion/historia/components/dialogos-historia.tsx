@@ -166,7 +166,7 @@ function Entrega({ objetivo, onClose }: { objetivo: HistoriaObjetivo; onClose: (
 export function DialogosHistoria({ dialogo, onClose }: { dialogo: DialogoHistoria | null; onClose: () => void }) {
   return (
     <Dialog open={dialogo != null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         {dialogo?.tipo === "custodia" && <Custodia objetivo={dialogo.objetivo} actual={dialogo.actual} onClose={onClose} />}
         {dialogo?.tipo === "recepcion" && <Recepcion objetivo={dialogo.objetivo} onClose={onClose} />}
         {dialogo?.tipo === "entrega" && <Entrega objetivo={dialogo.objetivo} onClose={onClose} />}

@@ -90,7 +90,7 @@ export function DialogoExcepcionPadron({ eleccion: e, accion, persona, enPadron,
 
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           {incluir ? (
             <DialogTitle>Incluir en el padrón: {e.nombre}</DialogTitle>
@@ -122,7 +122,7 @@ export function DialogoExcepcionPadron({ eleccion: e, accion, persona, enPadron,
                     return (
                       <Field variant="outlined" data-invalid={invalido || undefined}>
                         <FieldLabel htmlFor="padron-persona">
-                          Persona <span className="text-red">*</span>
+                          Persona<span className="text-red">*</span>
                         </FieldLabel>
                         <Combobox
                           items={opciones}

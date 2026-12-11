@@ -116,7 +116,7 @@ export function DialogAgregarActividad({ unidad, rotulo, modo, open, onOpenChang
 
   return (
     <Dialog open={open} onOpenChange={cerrar}>
-      <DialogContent className="sm:max-w-2xl" showCloseButton={false}>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{`Vincular ${rotuloLower} — ${unidad.nombre}`}</DialogTitle>
           <DialogDescription>
@@ -182,7 +182,7 @@ export function DialogAgregarActividad({ unidad, rotulo, modo, open, onOpenChang
             <Field variant="outlined" className="sm:max-w-64" data-invalid={Boolean(errorValor) || undefined}>
               <FieldLabel htmlFor="vincular-valor">
                 {modo === "ponderar" ? `Peso ${articuloDefinidoRotulo(rotulo) === "la" ? "de la" : "del"} ${rotuloLower}` : "Puntaje"}
-                <span className="text-red"> *</span>
+                <span className="text-red">*</span>
               </FieldLabel>
               <InputGroup>
                 <InputGroupInput

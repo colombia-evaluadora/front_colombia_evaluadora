@@ -1,5 +1,6 @@
 "use no memo"
 
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -48,14 +49,18 @@ function ConfirmacionAcudiente({
   onChange: (v: boolean) => void
 }) {
   return (
-    <label className="flex w-fit cursor-pointer items-center gap-2">
-      <Switch
-        checked={valor}
-        onCheckedChange={onChange}
-        className="rounded-full [&_[data-slot=switch-thumb]]:rounded-full"
-      />
-      <span className="text-sm">Requiere confirmación del acudiente</span>
-    </label>
+    <MarcoOpciones id="ubicar-confirmacion-acudiente" label="Requiere confirmación del acudiente">
+      <label className="flex w-fit cursor-pointer items-center gap-2">
+        <Switch
+          round
+          size="sm"
+          checked={valor}
+          onCheckedChange={onChange}
+          aria-labelledby="ubicar-confirmacion-acudiente-label"
+        />
+        <span className={valor ? undefined : "text-muted-foreground"}>{valor ? "Sí" : "No"}</span>
+      </label>
+    </MarcoOpciones>
   )
 }
 
@@ -140,7 +145,7 @@ export function UbicarDialog({
 
   return (
     <Dialog open={n > 0} onOpenChange={cerrar}>
-      <DialogContent showCloseButton={false} className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
             {n === 1
@@ -252,9 +257,6 @@ export function UbicarDialog({
                             color={o.dentroAreaInfluencia ? "success" : "neutral"}
                             className="text-xs font-medium tracking-normal"
                           >
-                            {o.dentroAreaInfluencia && (
-                              <span aria-hidden className="size-1.5 rounded-full bg-current" />
-                            )}
                             {o.dentroAreaInfluencia ? "Sí" : "No"}
                           </Badge>
                         </TableCell>

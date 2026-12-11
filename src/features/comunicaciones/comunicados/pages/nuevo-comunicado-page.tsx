@@ -16,12 +16,10 @@ import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/componen
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import {
-  ControlPointIcon,
+import { ControlPointIcon,
   EyeIcon,
   InfoIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons"
+  WarningCircleIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
@@ -198,7 +196,7 @@ function NuevoComunicadoContent() {
               <div className="space-y-4">
                 <Field variant="outlined" data-invalid={visibles[CAMPO.titulo] ? true : undefined}>
                   <FieldLabel htmlFor={CAMPO.titulo}>
-                    Título<span className="text-red"> *</span>
+                    Título<span className="text-red">*</span>
                   </FieldLabel>
                   <Input
                     id={CAMPO.titulo}
@@ -216,7 +214,7 @@ function NuevoComunicadoContent() {
                   data-invalid={visibles[CAMPO.mensaje] ? true : undefined}
                 >
                   <FieldLabel htmlFor={CAMPO.mensaje}>
-                    Mensaje<span className="text-red"> *</span>
+                    Mensaje<span className="text-red">*</span>
                   </FieldLabel>
                   <Textarea
                     id={CAMPO.mensaje}
@@ -258,7 +256,7 @@ function NuevoComunicadoContent() {
                 </div>
                 <Field variant="outlined" className="min-w-0" data-invalid={visibles[CAMPO.fecha] ? true : undefined}>
                   <FieldLabel htmlFor={CAMPO.fecha}>
-                    Fecha y hora<span className="text-red"> *</span>
+                    Fecha y hora<span className="text-red">*</span>
                   </FieldLabel>
                   <DatePicker
                     id={CAMPO.fecha}
@@ -312,6 +310,7 @@ function NuevoComunicadoContent() {
         <span />
         <div className="flex gap-2">
           <Button type="button" variant="outline" color="neutral" onClick={() => (sucio ? setDescartar(true) : volver())}>
+            <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
           <Button
@@ -427,7 +426,7 @@ function PrevisualizarDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && !pendiente && onVolver()}>
       {/* Sin X: el pie ya tiene Volver; Escape cierra salvo mientras se publica (onOpenChange). */}
-      <DialogContent showCloseButton={false} className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-xl">
+      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-xl">
         {/* Cabecera y pie fijos: solo el cuerpo hace scroll. */}
         <DialogHeader className="shrink-0">
           <DialogTitle>Previsualizar — {titulo}</DialogTitle>
