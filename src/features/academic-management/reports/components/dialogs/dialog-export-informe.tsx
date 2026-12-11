@@ -22,6 +22,7 @@ import {
   useExportBoletin,
   useExportTabla,
 } from "@/features/academic-management/reports/api/mutations/export-informe"
+import { DialogAvisoBloqueo } from "@/features/academic-management/reports/components/dialogs/dialog-aviso-bloqueo"
 import type { ExportResult } from "@/features/academic-management/reports/api/types/export"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
 
@@ -34,19 +35,14 @@ export interface EstudianteBoletin {
   periodoId: number
   /** Abreviación ("P2") para los avisos cuando hay varios períodos. */
   periodoEtiqueta: string
-  /** Su fila del período es cualitativa → plantilla de preescolar. */
-  esPreescolar: boolean
   /** Numérico sin consolidar: el boletín lo omite en silencio. */
   sinConsolidar: boolean
-  /** Preescolar cuya única observación es un BORRADOR de IA sin revisar: el
-   *  boletín no la imprime. */
-  soloBorrador: boolean
 }
 
 interface DialogGenerarBoletinProps {
   grupoId: number | null
-  /** Los boletines a generar. Los de un mismo período y plantilla van en un
-   *  solo PDF; cada combinación distinta es un documento aparte. */
+  /** Los boletines a generar. Los de un mismo período van en un
+   *  solo PDF; cada período es un documento aparte. */
   estudiantes: EstudianteBoletin[]
   /** Falso mientras no haya estudiantes o falte decidir algún período. */
   listo: boolean
@@ -54,30 +50,28 @@ interface DialogGenerarBoletinProps {
   motivoNoListo: string | null
   /** "Ir a consolidar": deja seleccionados (y marcados) solo los pendientes. */
   onIrAConsolidar: (pendientes: { matriculaId: number; periodoId: number }[]) => void
+  /** Estudiantes seleccionados en la tabla: el N del botón. */
+  seleccionados: number
 }
 
-/** Lo que pide UNA llamada al reporte: el backend recibe un solo período y
- *  una sola plantilla (`nivel`) por llamada. */
+/** Lo que pide UNA llamada al reporte: el backend recibe un solo período por llamada. */
 interface LoteBoletin {
   periodoId: number
   periodoEtiqueta: string
-  esPreescolar: boolean
   matriculaIds: number[]
 }
 
 function armarLotes(estudiantes: EstudianteBoletin[]): LoteBoletin[] {
-  const porClave = new Map<string, LoteBoletin>()
+  const porClave = new Map<number, LoteBoletin>()
   for (const e of estudiantes) {
-    const clave = `${e.periodoId}|${e.esPreescolar}`
-    const lote = porClave.get(clave)
+    const lote = porClave.get(e.periodoId)
     if (lote) {
       lote.matriculaIds.push(e.matriculaId)
       continue
     }
-    porClave.set(clave, {
+    porClave.set(e.periodoId, {
       periodoId: e.periodoId,
       periodoEtiqueta: e.periodoEtiqueta,
-      esPreescolar: e.esPreescolar,
       matriculaIds: [e.matriculaId],
     })
   }
@@ -86,7 +80,7 @@ function armarLotes(estudiantes: EstudianteBoletin[]): LoteBoletin[] {
 
 function describirLote(lote: LoteBoletin): string {
   const n = lote.matriculaIds.length
-  return `${lote.periodoEtiqueta} de ${lote.esPreescolar ? "preescolar" : "notas"} (${n} boletín${n === 1 ? "" : "es"})`
+  return `${lote.periodoEtiqueta} (${n} boletín${n === 1 ? "" : "es"})`
 }
 
 export function DialogGenerarBoletin({
@@ -95,28 +89,25 @@ export function DialogGenerarBoletin({
   listo,
   motivoNoListo,
   onIrAConsolidar,
+  seleccionados,
 }: DialogGenerarBoletinProps) {
   const soloEnLinea = useOnlineOnly("El boletín se genera en el servidor; necesitas conexión para descargarlo.")
   const { notify } = useNotify()
   const [avisoAbierto, setAvisoAbierto] = useState(false)
+  const [bloqueado, setBloqueado] = useState(false)
   const exportar = useExportBoletin()
 
   const puede = listo && grupoId != null && estudiantes.length > 0
   const varios = estudiantes.length > 1
   const sinConsolidar = estudiantes.filter((e) => e.sinConsolidar)
-  const soloBorrador = estudiantes.filter((e) => e.soloBorrador)
   // Sin el período consolidado el back no imprime a nadie (Regla 81): no se
-  // piden. Si no queda ninguno no hay boletín que generar, solo "Ir a
-  // consolidar"; antes se pedía igual y bajaba un PDF en blanco.
+  // piden; si no queda ninguno se avisa con el texto de la Regla 83.
   const generables = estudiantes.filter((e) => !e.sinConsolidar)
   const nadaQueGenerar = estudiantes.length > 0 && generables.length === 0
-  // El reporte elige UN período y UNA plantilla por llamada: con períodos
-  // distintos por estudiante (checks de la columna "Pe") o un grupo mixto
-  // (transición, aulas multigrado) salen varios documentos, cada uno con su
-  // plantilla, en vez de imprimir a la mitad con la equivocada.
+  // El reporte elige UN período por llamada: con varios salen varios documentos.
   const lotes = armarLotes(generables)
   const variosPeriodos = new Set(estudiantes.map((e) => e.periodoId)).size > 1
-  const hayAvisos = sinConsolidar.length > 0 || soloBorrador.length > 0 || lotes.length > 1
+  const hayAvisos = sinConsolidar.length > 0 || lotes.length > 1
 
   function listaNombres(lista: EstudianteBoletin[]): string {
     const max = 8
@@ -140,7 +131,6 @@ export function DialogGenerarBoletin({
           grupoId,
           periodoId: lote.periodoId,
           matriculaIds: lote.matriculaIds,
-          esPreescolar: lote.esPreescolar,
         })
         if (resultado.status === "error") fallidos.push(`${describirLote(lote)}: ${resultado.message}`)
         else ultimo = resultado
@@ -165,35 +155,23 @@ export function DialogGenerarBoletin({
 
   function handleClick() {
     if (!puede) return
-    if (hayAvisos) setAvisoAbierto(true)
+    if (nadaQueGenerar) setBloqueado(true)
+    else if (hayAvisos) setAvisoAbierto(true)
     else void generar()
   }
 
   return (
     <>
+      <DialogAvisoBloqueo open={bloqueado} onOpenChange={setBloqueado} titulo="No se puede generar el informe">
+        No se puede generar el informe de <strong>{[...new Set(sinConsolidar.map((e) => e.periodoEtiqueta))].join(", ")}</strong>{" "}
+        porque aún no tiene resultado definido. Puede consultarlo en pantalla.
+      </DialogAvisoBloqueo>
       <AlertDialog open={avisoAbierto} onOpenChange={setAvisoAbierto}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {nadaQueGenerar ? "No hay boletines para generar" : "Antes de generar el boletín"}
-            </AlertDialogTitle>
+            <AlertDialogTitle>Antes de generar el boletín</AlertDialogTitle>
             <AlertDialogDescription render={<div className="flex flex-col gap-2 text-left" />}>
-              {nadaQueGenerar ? (
-                <p>
-                  {sinConsolidar.length === 1 ? (
-                    <>
-                      <strong>{sinConsolidar[0].nombre}</strong> no tiene
-                    </>
-                  ) : (
-                    <>
-                      Ninguno de los <strong>{sinConsolidar.length} estudiantes</strong> seleccionados
-                      tiene
-                    </>
-                  )}{" "}
-                  notas consolidadas {variosPeriodos ? "en el período marcado" : "en este período"}.
-                  Consolídalas para poder generar el boletín.
-                </p>
-              ) : sinConsolidar.length > 0 && (
+              {sinConsolidar.length > 0 && (
                 <p>
                   <strong>
                     {sinConsolidar.length} estudiante{sinConsolidar.length === 1 ? "" : "s"} sin
@@ -203,18 +181,9 @@ export function DialogGenerarBoletin({
                   el boletín: {listaNombres(sinConsolidar)}.
                 </p>
               )}
-              {soloBorrador.length > 0 && (
-                <p>
-                  <strong>
-                    {soloBorrador.length} estudiante{soloBorrador.length === 1 ? "" : "s"}
-                  </strong>{" "}
-                  solo tienen una observación en Borrador (IA) pendiente de revisión, que el boletín
-                  no incluye: {listaNombres(soloBorrador)}. Revísalas y guárdalas para que salgan.
-                </p>
-              )}
               {lotes.length > 1 && (
                 <p>
-                  Se descargarán {lotes.length} documentos, uno por cada período y plantilla:{" "}
+                  Se descargarán {lotes.length} documentos, uno por cada período:{" "}
                   {lotes.map(describirLote).join(", ")}.
                 </p>
               )}
@@ -239,9 +208,7 @@ export function DialogGenerarBoletin({
                 Ir a consolidar
               </AlertDialogCancel>
             )}
-            {!nadaQueGenerar && (
-              <AlertDialogAction onClick={() => void generar()}>Continuar</AlertDialogAction>
-            )}
+            <AlertDialogAction onClick={() => void generar()}>Continuar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -260,7 +227,7 @@ export function DialogGenerarBoletin({
             ) : (
               <FileTextIcon data-icon="inline-start" />
             )}
-            {varios ? `Generar ${estudiantes.length} boletines` : "Generar boletín"}
+            Generar informe de período ({seleccionados})
           </Button>
         </TooltipTrigger>
         <TooltipContent>
@@ -271,7 +238,7 @@ export function DialogGenerarBoletin({
               : nadaQueGenerar
                 ? "Lo seleccionado no tiene notas consolidadas en el período: consolídelas para generar el boletín."
                 : lotes.length > 1
-                ? `Generar ${lotes.length} documentos, uno por cada período y plantilla.`
+                ? `Generar ${lotes.length} documentos, uno por cada período.`
                 : varios
                   ? "Generar los boletines de los estudiantes seleccionados en un solo documento, uno detrás de otro."
                   : "Generar el boletín del estudiante seleccionado.")}

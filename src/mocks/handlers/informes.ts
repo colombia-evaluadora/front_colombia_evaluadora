@@ -504,7 +504,7 @@ export const informesHandlers = [
           informe: {
             desactualizado,
             mensaje: desactualizado
-              ? "Este informe fue emitido antes de que se aprobara una actividad de Recuperación; los valores mostrados pueden no reflejar la nota final o el resultado más reciente del estudiante."
+              ? "Este informe se emitió antes de un cambio en las notas o la asistencia del estudiante; los valores mostrados pueden no ser los vigentes. Vuelva a generarlo."
               : null,
             cambios: cambios.map(({ pkSolicitud, tipo, asignatura, fechaAprobacion }) => ({
               pkSolicitud,

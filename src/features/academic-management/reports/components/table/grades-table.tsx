@@ -15,6 +15,12 @@ import { EtiquetaPeriodoMarcable } from "@/features/academic-management/reports/
 import { CeldaNota } from "@/features/academic-management/reports/components/table/celda-nota"
 import { formatNota } from "@/features/academic-management/reports/utils/formato-nota"
 import {
+  CeldasEspeciales,
+  EncabezadoColumnasEspeciales,
+  EncabezadoGruposEspeciales,
+  type ColumnasEspeciales,
+} from "@/features/academic-management/reports/components/table/columnas-especiales"
+import {
   CeldaUltimaActualizacion,
   EncabezadoUltimaActualizacion,
 } from "@/features/academic-management/reports/components/ultima-actualizacion"
@@ -33,6 +39,8 @@ interface GradesTableProps {
   /** Último guardado por (matrícula, período), ver `useUltimaActualizacionQuery`. */
   fechas: Map<string, string> | undefined
   onAbrirHomologada: (homologada: HomologadaSeleccionada) => void
+  /** Grupos de columnas de adscripción e instituciones externas; las áreas externas ya no vienen en `columnas`. */
+  especiales: ColumnasEspeciales
 }
 
 function CeldaPromedio({ fila }: { fila: FilaInforme }) {
@@ -100,7 +108,10 @@ export function GradesTable({
   onToggleMarca,
   fechas,
   onAbrirHomologada,
+  especiales,
 }: GradesTableProps) {
+  const conGrupos = especiales.adscripcion.length > 0 || especiales.externas.length > 0
+  const rowSpan = conGrupos ? 2 : undefined
   const todosSeleccionados =
     estudiantes.length > 0 && estudiantes.every((e) => seleccionados.has(e.matriculaId))
 
@@ -117,24 +128,25 @@ export function GradesTable({
       <table className="w-full min-w-max text-sm">
         <thead className="border-b bg-muted/10">
           <tr>
-            <th className="w-10 px-4 py-3 align-bottom">
+            <th rowSpan={rowSpan} className="w-10 px-4 py-3 align-bottom">
               <Checkbox
                 aria-label="Seleccionar todos"
                 checked={todosSeleccionados}
                 onCheckedChange={onToggleTodos}
               />
             </th>
-            <th className="px-4 py-3 text-left align-bottom font-semibold uppercase">
+            <th rowSpan={rowSpan} className="px-4 py-3 text-left align-bottom font-semibold uppercase">
               Apellidos y nombres
             </th>
-            <th className="border-l border-border px-2 py-3 text-center align-bottom font-semibold uppercase">
+            <th rowSpan={rowSpan} className="border-l border-border px-2 py-3 text-center align-bottom font-semibold uppercase">
               Pe
               <InfoIcon className="ml-1 inline size-3 text-muted-foreground" />
             </th>
-            <EncabezadoUltimaActualizacion className="align-bottom" />
+            <EncabezadoUltimaActualizacion className="align-bottom" rowSpan={rowSpan} />
             {COLUMNAS_RESUMEN.map((columna) => (
               <th
                 key={columna.key}
+                rowSpan={rowSpan}
                 className="border-l border-border px-3 py-3 text-center font-semibold uppercase"
               >
                 <Tooltip>
@@ -149,6 +161,7 @@ export function GradesTable({
             {columnas.map((columna) => (
               <th
                 key={columna.id}
+                rowSpan={rowSpan}
                 className="border-l border-border px-3 py-3 text-center font-semibold uppercase"
               >
                 <Tooltip>
@@ -160,7 +173,13 @@ export function GradesTable({
                 </Tooltip>
               </th>
             ))}
+            <EncabezadoGruposEspeciales especiales={especiales} />
           </tr>
+          {conGrupos && (
+            <tr>
+              <EncabezadoColumnasEspeciales especiales={especiales} />
+            </tr>
+          )}
         </thead>
         <tbody className="divide-y divide-border">
           {estudiantes.map((estudiante) => (
@@ -247,6 +266,7 @@ export function GradesTable({
                   </div>
                 </td>
               ))}
+              <CeldasEspeciales especiales={especiales} estudiante={estudiante} onAbrirHomologada={onAbrirHomologada} />
             </tr>
           ))}
         </tbody>

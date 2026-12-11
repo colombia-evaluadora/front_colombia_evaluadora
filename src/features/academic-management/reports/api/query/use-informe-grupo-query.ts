@@ -29,6 +29,7 @@ interface AsignaturaRow {
   aprobada: boolean | null
   marca?: MarcaNota | null
   fk_tmatricula_nota_homologada?: number | null
+  externa?: string | null
   con_recuperacion?: boolean | null
   nota_original?: number | null
   valoracion_original?: string | null
@@ -82,6 +83,7 @@ function toAsignatura(row: AsignaturaRow): AsignaturaInforme {
     aprobada: row.aprobada,
     marca: row.marca ?? null,
     notaHomologadaId: row.fk_tmatricula_nota_homologada ?? null,
+    externa: row.externa?.trim() || null,
     conRecuperacion: row.con_recuperacion ?? false,
     notaOriginal: row.nota_original ?? null,
     valoracionOriginal: row.valoracion_original ?? null,

@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 
-import { downloadReport } from "@/lib/report-client"
+import { downloadReport, MENSAJE_REPORTE_DEMASIADOS, type ReportKey } from "@/lib/report-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { ExportFormat, ExportResult } from "@/features/academic-management/reports/api/types/export"
 
@@ -11,14 +11,12 @@ interface ExportBoletinInput {
   periodoId: number
   /** Uno o varios: van todos en el mismo PDF. */
   matriculaIds: number[]
-  /** Elige la plantilla: preescolar (cualitativo) o notas. */
-  esPreescolar: boolean
 }
 
 async function exportBoletin(input: ExportBoletinInput): Promise<ExportResult> {
   const result = await downloadReport("boletin", {
     format: "pdf",
-    params: { nivel: input.esPreescolar ? "preescolar" : "primaria" },
+    params: { nivel: "primaria" },
     filters: {
       FK_TGRUPO: input.grupoId,
       FK_TPERIODO_EVALUACION: input.periodoId,
@@ -32,9 +30,7 @@ async function exportBoletin(input: ExportBoletinInput): Promise<ExportResult> {
   if (result.filas === 0) {
     return {
       status: "error",
-      message: input.esPreescolar
-        ? "No se generó el boletín: no hay estudiantes de preescolar en lo seleccionado."
-        : "No se generó el boletín: lo seleccionado no tiene notas consolidadas en el período.",
+      message: "No se generó el boletín: lo seleccionado no tiene notas consolidadas en el período.",
     }
   }
   const n = input.matriculaIds.length
@@ -48,6 +44,67 @@ export function useExportBoletin({
   mutationConfig,
 }: { mutationConfig?: MutationConfig<typeof exportBoletin> } = {}) {
   return useMutation({ mutationFn: exportBoletin, ...mutationConfig })
+}
+
+export type DocumentoInforme = "narrativo-periodo" | "narrativo-final" | "final"
+
+const CLAVE_DOCUMENTO: Record<DocumentoInforme, ReportKey> = {
+  "narrativo-periodo": "informes-narrativo-periodo",
+  "narrativo-final": "informes-narrativo-final",
+  final: "informes-final-documento",
+}
+
+export interface ExportDocumentoInput {
+  documento: DocumentoInforme
+  grupoId: number
+  matriculaIds: number[]
+  /** Solo los documentos de período; el final cubre el año. */
+  periodoId?: number
+  periodoNombre?: string
+}
+
+export interface DocumentoResultado extends ExportResult {
+  /** Regla 83: el período o el año aún no tiene resultado definido; `message` es el texto para el diálogo. */
+  noSePuede?: boolean
+}
+
+async function exportDocumento(input: ExportDocumentoInput): Promise<DocumentoResultado> {
+  const result = await downloadReport(CLAVE_DOCUMENTO[input.documento], {
+    format: "pdf",
+    filters: {
+      FK_TGRUPO: input.grupoId,
+      FK_TMATRICULAS: input.matriculaIds,
+      ...(input.periodoId != null && { FK_TPERIODO_EVALUACION: input.periodoId }),
+    },
+    omitirVacio: true,
+  })
+  if (result.status === "ok" && result.filas === 0) {
+    return { status: "error", message: "No se generó el informe: lo seleccionado no tiene resultado definido." }
+  }
+  // query-service traduce el 22023 a 400; el 422 es el tope de filas del reporte.
+  const reglaSinResultado = result.status === "error" && /^No se puede generar/.test(result.message)
+  if (result.status === "error" && (reglaSinResultado || result.codigo === 422)) {
+    const delBack = result.message !== MENSAJE_REPORTE_DEMASIADOS
+    const de = input.periodoNombre ? `de ${input.periodoNombre}` : "final"
+    return {
+      ...result,
+      noSePuede: true,
+      message: delBack
+        ? result.message
+        : `No se puede generar el informe ${de} porque aún no tiene resultado definido. Puede consultarlo en pantalla.`,
+    }
+  }
+  if (result.status === "ok") {
+    const n = input.matriculaIds.length
+    return { ...result, message: n === 1 ? "Informe generado." : `${n} informes generados en un solo documento.` }
+  }
+  return result
+}
+
+export function useExportDocumentoInforme({
+  mutationConfig,
+}: { mutationConfig?: MutationConfig<typeof exportDocumento> } = {}) {
+  return useMutation({ mutationFn: exportDocumento, ...mutationConfig })
 }
 
 interface ExportTablaInput {
