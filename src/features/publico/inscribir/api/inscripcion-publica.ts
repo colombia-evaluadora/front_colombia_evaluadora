@@ -73,10 +73,10 @@ export function toDepartamentos(municipios: CatalogosPublicosRow["municipios"]):
 }
 
 /** Pide el código al correo del acudiente. Devuelve el mensaje si el backend no lo envió (límites). */
-export async function pedirCodigoRegistro(correo: string): Promise<string | null> {
+export async function pedirCodigoRegistro(correo: string, captchaToken?: string | null): Promise<string | null> {
   const d = await publicService<{ enviado: boolean; mensaje?: string }>(UUID_REGISTRO_CODIGO, {
     "BODY.CORREO": correo.trim().toLowerCase(),
-  })
+  }, captchaToken)
   return d?.enviado ? null : d?.mensaje || "No fue posible enviar el código. Intente de nuevo."
 }
 

@@ -7,7 +7,9 @@ import {
   formatoFechaHora,
   formatoFechaHoraCorto,
   parsePuntaje,
+  textoIntentosIniciados,
   TIPO_PREGUNTA,
+  validarPuntajeVersion,
   toGuardarInput,
   totalPuntaje,
   validarConfiguracion,
@@ -160,5 +162,22 @@ describe("formato de fechas y cuerpo del guardado", () => {
     expect(input.retroalimentacion).toBe("Resultado y comentarios")
     expect(input.apertura).toBe("2027-05-20T08:00:00")
     expect(input.preguntas[0].opciones).toEqual([])
+  })
+})
+
+describe("textoIntentosIniciados", () => {
+  it("concuerda en singular y plural", () => {
+    expect(textoIntentosIniciados(0)).toBe("Sin intentos iniciados")
+    expect(textoIntentosIniciados(1)).toBe("1 intento iniciado")
+    expect(textoIntentosIniciados(3)).toBe("3 intentos iniciados")
+  })
+})
+
+describe("validarPuntajeVersion", () => {
+  it("pide mayor que 0 y un solo decimal", () => {
+    expect(validarPuntajeVersion("")).toBe("Debe ser mayor que 0")
+    expect(validarPuntajeVersion("0")).toBe("Debe ser mayor que 0")
+    expect(validarPuntajeVersion("1,25")).toBe("Use un solo decimal")
+    expect(validarPuntajeVersion("1,5")).toBeNull()
   })
 })

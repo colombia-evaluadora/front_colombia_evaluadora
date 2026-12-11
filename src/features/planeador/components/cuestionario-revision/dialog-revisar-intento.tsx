@@ -25,6 +25,8 @@ import { formatoFechaHora } from "@/features/planeador/lib/cuestionario-validaci
 import {
   COMENTARIO_MAX,
   formatoDecimal,
+  puntajeCorregido,
+  validarMotivoCorreccion,
   validarPuntosManual,
 } from "@/features/planeador/lib/revision-cuestionario"
 
@@ -138,7 +140,7 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
   const nombreTipo = (valor: string) => tipos.find((t) => t.valor === valor)?.nombre ?? valor
   const manuales = intento.preguntas.filter((p) => p.esManual)
   const [inicial] = useState(() => ({
-    puntos: Object.fromEntries(manuales.map((p) => [p.pkPregunta, puntosATexto(p.puntos)])),
+    puntos: Object.fromEntries(intento.preguntas.map((p) => [p.pkPregunta, puntosATexto(p.puntos)])),
     comentario: manuales.find((p) => p.comentario?.trim())?.comentario ?? "",
   }))
   const [puntos, setPuntos] = useState(inicial.puntos)
@@ -154,9 +156,12 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
     },
   })
 
-  const errores = Object.fromEntries(manuales.map((p) => [p.pkPregunta, validarPuntosManual(puntos[p.pkPregunta] ?? "", p.puntajeMax)]))
+  const corregidas = intento.preguntas.filter((p) => !p.esManual && puntajeCorregido(puntos[p.pkPregunta] ?? "", p.puntos))
+  const enviables = [...manuales, ...corregidas]
+  const errores = Object.fromEntries(enviables.map((p) => [p.pkPregunta, validarPuntosManual(puntos[p.pkPregunta] ?? "", p.puntajeMax)]))
+  const errorMotivo = validarMotivoCorreccion(corregidas.length > 0, comentario)
   const sucio = JSON.stringify({ puntos, comentario }) !== JSON.stringify(inicial)
-  const valido = manuales.every((p) => !errores[p.pkPregunta])
+  const valido = enviables.every((p) => !errores[p.pkPregunta]) && !errorMotivo
 
   function guardar() {
     setIntentoGuardar(true)
@@ -164,7 +169,7 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
     calificar.mutate({
       actividadId,
       pkIntento: intento.pkIntento,
-      calificaciones: manuales.map((p) => ({
+      calificaciones: enviables.map((p) => ({
         pregunta: p.pkPregunta,
         puntos: Number((puntos[p.pkPregunta] ?? "").replace(",", ".")),
         comentario: comentario.trim() || undefined,
@@ -202,8 +207,7 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
                   </TableCell>
                   <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{respuestaDe(pregunta)}</TableCell>
                   <TableCell className="text-right whitespace-nowrap tabular-nums">
-                    {pregunta.esManual ? (
-                      <Field variant="outlined" data-invalid={intentoGuardar && !!errores[pregunta.pkPregunta]}>
+                    <Field variant="outlined" data-invalid={intentoGuardar && !!errores[pregunta.pkPregunta]}>
                         <div className="flex items-center justify-end gap-2">
                           <Input
                             aria-label={`Puntaje de la pregunta ${pregunta.orden}`}
@@ -222,10 +226,7 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
                         {intentoGuardar && errores[pregunta.pkPregunta] && (
                           <FieldError errors={[{ message: errores[pregunta.pkPregunta] ?? "" }]} />
                         )}
-                      </Field>
-                    ) : (
-                      `${formatoDecimal(pregunta.puntos)} / ${formatoDecimal(pregunta.puntajeMax)}`
-                    )}
+                    </Field>
                   </TableCell>
                 </TableRow>
               ))}
@@ -233,28 +234,31 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
           </Table>
         </div>
 
-        <Field variant="outlined">
-          <FieldLabel htmlFor="revision-comentario">Comentario</FieldLabel>
+        <Field variant="outlined" data-invalid={intentoGuardar && !!errorMotivo}>
+          <FieldLabel htmlFor="revision-comentario">
+            Comentario
+            {corregidas.length > 0 && <span className="text-red"> *</span>}
+          </FieldLabel>
           <Textarea
             id="revision-comentario"
             className={TEXTAREA_OUTLINED}
             rows={2}
             maxLength={COMENTARIO_MAX}
-            disabled={!puedeGuardar || manuales.length === 0}
+            disabled={!puedeGuardar}
             value={comentario}
+            aria-invalid={intentoGuardar && !!errorMotivo}
             onChange={(e) => setComentario(e.target.value)}
           />
           <CharacterCounter value={comentario} max={COMENTARIO_MAX} />
+          {intentoGuardar && errorMotivo && <FieldError errors={[{ message: errorMotivo }]} />}
         </Field>
-        {manuales.length === 0 && (
-          <p className="text-muted-foreground text-xs">Este intento no tiene preguntas por valorar a mano.</p>
-        )}
+        <p className="text-muted-foreground text-xs">Corregir una valoración automática pide un motivo.</p>
         <ErrorNoticeBanner error={calificar.error} />
       </div>
       <DialogFooter>
         <Button variant="outline" color="neutral" type="button" disabled={calificar.isPending} onClick={onCerrar}>
           <XIcon data-icon="inline-start" />
-          {sucio ? "Cancelar" : "Cerrar"}
+          Cancelar
         </Button>
         <Button color="primary" type="button" disabled={!sucio || !puedeGuardar || calificar.isPending} onClick={guardar}>
           {calificar.isPending ? (

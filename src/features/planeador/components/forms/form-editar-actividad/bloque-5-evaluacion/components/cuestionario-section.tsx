@@ -51,6 +51,7 @@ import {
   MENSAJE_CUESTIONARIO_CON_INTENTOS,
   PREGUNTAS_MAX,
   preguntaValida,
+  textoIntentosIniciados,
   TITULO_MAX,
   totalPuntaje,
   validarConfiguracion,
@@ -284,7 +285,7 @@ export function CuestionarioSection({
                     </Badge>
                   )}
                   <Badge variant="soft" color={tieneIntentos ? "warning" : "neutral"}>
-                    {tieneIntentos ? "Con intentos iniciados" : "Sin intentos iniciados"}
+                    {textoIntentosIniciados(config?.intentosIniciados ?? 0)}
                   </Badge>
                   <div className="ml-auto flex flex-wrap gap-2">
                     <Button variant="outline" color="neutral" size="sm" type="button" onClick={() => setDialogo("vista-previa")}>

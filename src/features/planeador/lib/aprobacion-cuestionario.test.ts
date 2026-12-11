@@ -55,6 +55,9 @@ describe("intentoCuestionario", () => {
     expect(intentoCuestionario(solicitud({ cuestionario: { intento: 2, esAlternativa: false, versionAlternativa: true } }))).toBe(
       "Intento 2 · versión alternativa",
     )
+    expect(intentoCuestionario(solicitud({ cuestionario: { intento: 1, esAlternativa: false, versionAlternativa: false, numeroVersion: 2 } }))).toBe(
+      "Intento 1 · versión 2",
+    )
     expect(intentoCuestionario(solicitud({ cuestionario: { intento: null, esAlternativa: true, versionAlternativa: false } }))).toBe(
       "Medio alternativo",
     )
