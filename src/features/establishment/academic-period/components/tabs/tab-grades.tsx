@@ -17,7 +17,7 @@ import { useGradesQuery } from "@/features/establishment/academic-period/api/que
 import { createGradeColumns } from "@/features/establishment/academic-period/components/table/columns-grades"
 import { paths } from "@/config/paths"
 import type { Jornada } from "@/features/establishment/academic-period/utils/schedule-data"
-import { usePeriodReadOnly } from "@/features/establishment/academic-period/utils/period-read-only"
+import { usePeriodReadOnly, VER_DESDE_EDICION, VER_PERIODO } from "@/features/establishment/academic-period/utils/period-read-only"
 
 interface TabGradesProps {
   // Horario de la jornada del período; el grado lo usa salvo que lo personalice.
@@ -30,7 +30,7 @@ interface TabGradesProps {
 export function TabGrades({ academicPeriodId }: TabGradesProps) {
   const navigate = useNavigate()
   const { readOnly, reason } = usePeriodReadOnly()
-  const openGrade = (gradeId: number | null) => {
+  const openGrade = (gradeId: number | null, soloVer = false) => {
     if (academicPeriodId == null) return
     navigate({
       to:
@@ -38,7 +38,7 @@ export function TabGrades({ academicPeriodId }: TabGradesProps) {
           ? paths.app.periodosGradoAgregar.getHref(academicPeriodId)
           : paths.app.periodosGradoEditar.getHref(academicPeriodId, gradeId),
       // Desde "Ver", el grado también se abre en solo lectura.
-      search: reason === "ver" ? { ver: 1 } : {},
+      search: reason === "ver" ? { ver: VER_PERIODO } : soloVer ? { ver: VER_DESDE_EDICION } : {},
     })
   }
   const [sorting, setSorting] = useState<SortingState>([])
@@ -51,7 +51,11 @@ export function TabGrades({ academicPeriodId }: TabGradesProps) {
     academicPeriodId,
   })
 
-  const columns = createGradeColumns({ onOpen: (grade) => openGrade(grade.id), readOnly })
+  const columns = createGradeColumns({
+    onView: (grade) => openGrade(grade.id, !readOnly),
+    onEdit: (grade) => openGrade(grade.id),
+    readOnly,
+  })
   const page = useLocalPagination(data?.rows ?? [])
   const { table } = useDataTable({
     columns,

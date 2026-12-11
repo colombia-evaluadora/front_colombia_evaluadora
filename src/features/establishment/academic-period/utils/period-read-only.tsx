@@ -22,6 +22,15 @@ export function resolvePeriodReadOnlyReason(
   return null
 }
 
+/**
+ * Valores de `?ver` en el grado y el grupo: consulta desde el "Ver" del período, o
+ * desde la edición (ahí, volver lleva otra vez a editar el período).
+ */
+export const VER_PERIODO = 1
+export const VER_DESDE_EDICION = 2
+
+export const isViewOnlySearch = (ver: number | undefined) => ver === VER_PERIODO || ver === VER_DESDE_EDICION
+
 // Textos fijos del informe (Sección 8): el motivo es el rol o la asignación.
 export const SOLO_CONSULTA_ROL = "Solo consulta: su rol no permite modificar este registro."
 export const SIN_PERMISO_SEDE_JORNADA = "No tiene permiso de guardado en esta Sede y Jornada."
