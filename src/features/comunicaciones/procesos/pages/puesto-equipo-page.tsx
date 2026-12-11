@@ -7,7 +7,8 @@ import { PUBLIC_SITE_NAME } from "@/components/public/public-layout"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { BallotIcon, CheckIcon, ControlPointIcon } from "@/components/ui/icons"
+import { BallotIcon, CheckIcon, DevicesIcon, XCircleIcon } from "@/components/ui/icons"
+import { getErrorMessage } from "@/lib/api-client"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { TarjetonPuesto } from "@/features/comunicaciones/procesos/components/puestos/tarjeton-puesto"
@@ -89,11 +90,11 @@ function Activar({ aviso, onActivado }: { aviso: string | null; onActivado: (tok
   const activar = useMutation({ mutationFn: activarEquipo })
 
   return (
-    <section aria-labelledby="activar-equipo" className="flex w-full max-w-md flex-col items-center rounded-xl border bg-card p-6 text-center">
+    <section aria-labelledby="activar-equipo" className="flex w-full max-w-md flex-col items-center rounded-xl border bg-card p-6 text-center shadow-sm">
       <span className="mb-4 grid size-16 place-items-center rounded-full bg-primary/10 text-primary">
-        <ControlPointIcon aria-hidden className="size-8" />
+        <DevicesIcon aria-hidden className="size-8" />
       </span>
-      <h1 id="activar-equipo" className="text-2xl font-semibold">Activar este equipo</h1>
+      <h1 id="activar-equipo" className="text-xl font-semibold">Activar este equipo</h1>
       <p className="mt-1 mb-4 text-sm text-muted-foreground">Pida el código de activación al jurado de votación.</p>
       {aviso && <p className="mb-4 w-full rounded-lg bg-yellow-22 px-3 py-2 text-sm">{aviso}</p>}
       <form
@@ -104,6 +105,16 @@ function Activar({ aviso, onActivado }: { aviso: string | null; onActivado: (tok
           activar.mutate(codigo, { onSuccess: (r) => onActivado(r.token) })
         }}
       >
+        {/* M.4.PUE.8a: el servidor responde «El código no es válido.» sin decir si no existe, venció o ya se usó. */}
+        {activar.isError && (
+          <div role="alert" className="flex gap-3 rounded-lg border border-red-stroke bg-red-22 p-4 text-left">
+            <XCircleIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-red" />
+            <div>
+              <p className="text-sm font-medium">{getErrorMessage(activar.error)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Pida otro código al jurado de votación.</p>
+            </div>
+          </div>
+        )}
         <Input
           id="codigo-equipo"
           aria-label="Código de activación"
@@ -119,8 +130,6 @@ function Activar({ aviso, onActivado }: { aviso: string | null; onActivado: (tok
             activar.reset()
           }}
         />
-        {/* M.4.PUE.8a: el servidor responde «El código no es válido.» sin decir si no existe, venció o ya se usó. */}
-        <ErrorNoticeBanner error={activar.isError ? activar.error : null} />
         <Button type="submit" className="w-full" disabled={codigo.length < 9 || activar.isPending}>
           Activar
         </Button>
