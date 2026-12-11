@@ -36,6 +36,18 @@
   }
 }
 
+/* El bloque de acciones de esa fila: mismo resaltado, pero termina en su fondo opaco de siempre (el del hover). Sin
+   esto, los botones quedaban sobre gris mientras la fila se veía azul. */
+@keyframes resaltar-acciones-fila {
+  0%,
+  55% {
+    background-color: color-mix(in srgb, var(--primary) 16%, var(--card));
+  }
+  100% {
+    background-color: color-mix(in srgb, var(--muted) 28%, var(--card));
+  }
+}
+
 @keyframes accordion-down {
   from {
     height: 0;

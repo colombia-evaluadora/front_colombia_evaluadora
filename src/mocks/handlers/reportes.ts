@@ -5,6 +5,8 @@ import { tableOperationsDb } from "@/mocks/db/table-operations"
 import { planeadorDb } from "@/mocks/db/planeador"
 import { getSessionOperations } from "@/mocks/handlers/session-operations-helpers"
 import { statusToEstadoDerivado } from "@/features/planeador/lib/estado-derivado"
+import { buscarEvaluacion } from "@/mocks/db/evaluacion-desempeno/evaluaciones"
+import { funcionActiva } from "@/mocks/db/evaluacion-desempeno/funciones"
 
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 import type { AuditSession, SessionOperation } from "@/features/administration/audits/api/types/audit"
@@ -76,6 +78,14 @@ const NOMBRE_POR_CLAVE: Record<string, string> = {
   "informes-tabla": "informe-tabla",
   "inicio-desglose": "desglose-indicador",
   "referentes-curriculares": "referentes-curriculares",
+  // Evaluación del Desempeño (D.2.LIS.1): funcionario, estado y etapa, sin calificaciones (Regla 3).
+  "ed-evaluaciones": "evaluaciones-desempeno",
+  // D.2.DOC.1 y 2: el protocolo (con calificaciones) y el edicto (sin calificaciones) de una evaluación; ver
+  // `documentoDesempeno`, que valida quién lo descarga.
+  "ed-protocolo": "protocolo-evaluacion-desempeno",
+  "ed-edicto": "edicto-notificacion",
+  // D.4.CON.1 y 2: avance o resultados agregados (VISTA), con las mismas celdas reservadas que la pantalla.
+  "ed-consolidado": "consolidado-evaluacion-desempeno",
 }
 
 function fecha() {
@@ -223,9 +233,32 @@ function filtrarOperacionesReporte<T extends { authorName?: string; ip?: string;
   })
 }
 
+/**
+ * Documentos de Evaluación del Desempeño (D.2.DOC.1 y 2), una fila. El protocolo lleva calificaciones: solo lo
+ * descargan el evaluador (desde Valorada) y el evaluado (desde Notificada) (Regla 3). El edicto no lleva
+ * calificaciones y lo pide quien notifica o consulta la notificación.
+ */
+function documentoDesempeno(clave: "ed-protocolo" | "ed-edicto", filters: Record<string, unknown> | undefined): number {
+  const e = buscarEvaluacion(Number(filters?.FK_EVALUACION))
+  if (!e) throw new ReportError(404, "Evaluación no encontrada.")
+  const yo = funcionActiva().persona
+  const valorada = ["VALORADA", "NOTIFICADA", "EN_RECURSO", "EN_FIRME"].includes(e.estado)
+  const notificada = valorada && e.estado !== "VALORADA"
+  if (clave === "ed-protocolo") {
+    const evaluador = e.evaluador?.nombre === yo && valorada
+    const evaluado = e.funcionario.nombre === yo && notificada
+    if (!evaluador && !evaluado) throw new ReportError(403, "El protocolo lo descargan el evaluador y el evaluado.")
+  } else if (!valorada) {
+    throw new ReportError(409, "El edicto se genera después de registrar la valoración final.")
+  }
+  return 1
+}
+
 /** Cuenta las filas de cada reporte con filtro propio; `null` = clave desconocida. */
 function contarFilas(clave: string, body: Record<string, unknown>): number | null {
   const filters = body.filters as Record<string, unknown> | undefined
+
+  if (clave === "ed-protocolo" || clave === "ed-edicto") return documentoDesempeno(clave, filters)
 
   if (clave === "planeador-actividades") {
     return filtrarActividadesReporte(planeadorDb, filters as PlaneadorReporteFilters).length

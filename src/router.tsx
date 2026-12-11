@@ -9,6 +9,17 @@ import {
 import type { QueryClient } from "@tanstack/react-query"
 
 import { paths } from "@/config/paths"
+import {
+  agregarProtocoloSearchSchema,
+  cicloDetalleSearchSchema,
+  ciclosDesempenoSearchSchema,
+  consolidadoSearchSchema,
+  configuracionDesempenoSearchSchema,
+  evaluacionesSearchSchema,
+  fichaEvaluacionSearchSchema,
+  miEvaluacionSearchSchema,
+  recursosSolicitudesSearchSchema,
+} from "@/features/evaluacion-desempeno/api/schema"
 import { humanizeSlug } from "@/config/breadcrumbs"
 import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
@@ -1585,6 +1596,125 @@ export const tarjetasInicioDetalleRoute = createRoute({
   },
   component: TarjetaDetallePage,
 })
+// Evaluación del Desempeño (módulo D). Las vistas se agregan por fase (docs/evaluacion-desempeno/PLAN-…).
+// La miga del módulo lleva a su primer ítem del menú (Ciclos), como el `path` del grupo.
+const DESEMPENO_CRUMB = { label: "Evaluación del desempeño", to: paths.app.desempenoCiclos.getHref() }
+const DESEMPENO_CONFIGURACION_CRUMB = { label: "Configuración", to: paths.app.desempenoConfiguracion.getHref() }
+const DESEMPENO_CICLOS_CRUMB = { label: "Ciclos", to: paths.app.desempenoCiclos.getHref() }
+
+export const desempenoCiclosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoCiclos.path,
+  validateSearch: ciclosDesempenoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ciclos-page"), "CiclosDesempenoPage"),
+})
+
+export const desempenoCicloDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoCicloDetalle.path,
+  validateSearch: cicloDetalleSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB, { label: "Detalle del ciclo", to: paths.app.desempenoCiclos.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ciclo-detalle-page"), "CicloDetallePage"),
+})
+
+const DESEMPENO_EVALUACIONES_CRUMB = { label: "Evaluaciones", to: paths.app.desempenoEvaluaciones.getHref() }
+
+export const desempenoEvaluacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEvaluaciones.path,
+  validateSearch: evaluacionesSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/evaluaciones-page"), "EvaluacionesPage"),
+})
+
+export const desempenoEvaluacionDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEvaluacionDetalle.path,
+  validateSearch: fichaEvaluacionSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Ficha de la evaluación", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ficha-evaluacion-page"), "FichaEvaluacionPage"),
+})
+
+const DESEMPENO_RECURSOS_CRUMB = { label: "Recursos y solicitudes", to: paths.app.desempenoRecursosSolicitudes.getHref() }
+
+export const desempenoRecursosSolicitudesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoRecursosSolicitudes.path,
+  validateSearch: recursosSolicitudesSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_RECURSOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/recursos-solicitudes-page"), "RecursosSolicitudesPage"),
+})
+
+export const desempenoRecursoDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoRecursoDetalle.path,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_RECURSOS_CRUMB] },
+  // Ver detalle del recurso es un modal sobre el listado de Recursos: la ruta vieja lo abre ahí.
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: paths.app.desempenoRecursosSolicitudes.getHref(),
+      search: { pestana: "recursos", recurso: Number(params.id), page: 0, pageSize: 50 },
+    } as never)
+  },
+})
+
+export const desempenoConsolidadoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoConsolidado.path,
+  validateSearch: consolidadoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, { label: "Consolidado", to: paths.app.desempenoConsolidado.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/consolidado-page"), "ConsolidadoPage"),
+})
+
+export const desempenoMiEvaluacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoMiEvaluacion.path,
+  validateSearch: miEvaluacionSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, { label: "Mi evaluación", to: paths.app.desempenoMiEvaluacion.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/mi-evaluacion-page"), "MiEvaluacionPage"),
+})
+
+export const desempenoConfiguracionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoConfiguracion.path,
+  validateSearch: configuracionDesempenoSearchSchema,
+  staticData: { breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/configuracion-page"), "ConfiguracionDesempenoPage"),
+})
+
+export const desempenoProtocoloAgregarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloAgregar.path,
+  validateSearch: agregarProtocoloSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Nuevo protocolo", to: paths.app.desempenoProtocoloAgregar.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloAgregarPage"),
+})
+
+export const desempenoProtocoloEditarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloEditar.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Modificar protocolo", to: paths.app.desempenoConfiguracion.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloEditarPage"),
+})
+
+export const desempenoProtocoloDetalleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoProtocoloDetalle.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Detalle del protocolo", to: paths.app.desempenoConfiguracion.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloDetallePage"),
+})
+
 const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
 
 export const textosPublicosRoute = createRoute({
@@ -3485,6 +3615,18 @@ const routeTree = rootRoute.addChildren([
     tarjetasInicioNuevaRoute,
     tarjetasInicioEditarRoute,
     tarjetasInicioDetalleRoute,
+    desempenoCiclosRoute,
+    desempenoCicloDetalleRoute,
+    desempenoEvaluacionesRoute,
+    desempenoEvaluacionDetalleRoute,
+    desempenoRecursosSolicitudesRoute,
+    desempenoRecursoDetalleRoute,
+    desempenoConsolidadoRoute,
+    desempenoMiEvaluacionRoute,
+    desempenoConfiguracionRoute,
+    desempenoProtocoloAgregarRoute,
+    desempenoProtocoloEditarRoute,
+    desempenoProtocoloDetalleRoute,
     textosPublicosRoute,
     textosPublicosNuevaRoute,
     textosPublicosEditarRoute,
