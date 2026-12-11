@@ -158,7 +158,7 @@ function ConfirmarCierre({
   return (
     <DialogoConfirmar
       titulo={`¿Cerrar el ${p.nombre}?`}
-      texto={`No se podrán habilitar más equipos en este puesto y todos sus equipos quedarán retirados. Se registran ${p.votosPuesto} ${p.votosPuesto === 1 ? "voto recibido" : "votos recibidos"}.`}
+      texto={`No se podrán habilitar más equipos en este puesto. Se registran ${p.votosPuesto} ${p.votosPuesto === 1 ? "voto recibido" : "votos recibidos"}. El equipo vuelve a la pantalla de espera.`}
       accion="Cerrar puesto"
       etiquetaCancelar="Cancelar"
       bloqueo={(() => {
