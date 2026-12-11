@@ -7,7 +7,7 @@ import { PUBLIC_SITE_NAME } from "@/components/public/public-layout"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { BallotIcon, CheckIcon, ControlPointIcon } from "@/components/ui/icons"
+import { BallotIcon, CheckIcon, DevicesIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { TarjetonPuesto } from "@/features/comunicaciones/procesos/components/puestos/tarjeton-puesto"
@@ -89,11 +89,11 @@ function Activar({ aviso, onActivado }: { aviso: string | null; onActivado: (tok
   const activar = useMutation({ mutationFn: activarEquipo })
 
   return (
-    <section aria-labelledby="activar-equipo" className="flex w-full max-w-md flex-col items-center rounded-xl border bg-card p-6 text-center">
+    <section aria-labelledby="activar-equipo" className="flex w-full max-w-md flex-col items-center rounded-xl border bg-card p-6 text-center shadow-sm">
       <span className="mb-4 grid size-16 place-items-center rounded-full bg-primary/10 text-primary">
-        <ControlPointIcon aria-hidden className="size-8" />
+        <DevicesIcon aria-hidden className="size-8" />
       </span>
-      <h1 id="activar-equipo" className="text-2xl font-semibold">Activar este equipo</h1>
+      <h1 id="activar-equipo" className="text-xl font-semibold">Activar este equipo</h1>
       <p className="mt-1 mb-4 text-sm text-muted-foreground">Pida el código de activación al jurado de votación.</p>
       {aviso && <p className="mb-4 w-full rounded-lg bg-yellow-22 px-3 py-2 text-sm">{aviso}</p>}
       <form
