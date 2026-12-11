@@ -22,6 +22,7 @@ import { colorSerie } from "@/features/inicio/lib/colores"
 import { formatValor } from "@/features/inicio/lib/formato"
 import { enColumnas } from "@/features/inicio/lib/graficas"
 import { verDisponible } from "@/features/inicio/lib/rejilla"
+import { searchDeVer } from "@/features/inicio/lib/ver"
 
 /** Tabla de valores del panel: cabecera y fila Total fijas, desplazamiento interno, mini barra por serie. */
 function TablaAmpliar({ tabla, tarjeta }: { tabla: TablaDatos; tarjeta: Tarjeta }) {
@@ -249,7 +250,7 @@ export function PanelAmpliar({
                         size="icon-sm"
                         aria-label={`Ver ${tarjeta.ver!.destino}`}
                         nativeButton={false}
-                        render={<Link to={tarjeta.ver!.ruta} />}
+                        render={<Link to={tarjeta.ver!.ruta} search={searchDeVer(tarjeta.ver!, filtros) as never} />}
                       />
                     }
                   >

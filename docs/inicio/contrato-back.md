@@ -115,7 +115,8 @@ Saludo, rol y filtros que la persona puede usar. Cada filtro trae solo las opcio
     "valor": 88.6, "unidad": "PORCENTAJE",        // PORCENTAJE | CANTIDAD | RANGO | DIAS
     "texto": null,                                // para RANGO: «5 a 29»
     "estilo": "GRANDE",                           // GRANDE | ANILLO
-    "mensaje": "intervenidos con plan 62 de 70 estudiantes con riesgo exigible"
+    "mensaje": "intervenidos con plan 62 de 70 estudiantes con riesgo exigible",
+    "variacion": null                              // solo con dos cifras: la de la segunda (la de la primera es la de la tarjeta)
   }],
   "variacion": null,                              // { valor: -12, porcentaje: null, mostrar_como: "CANTIDAD", lectura: "MAYOR_PEOR", base: "PA_ANTERIOR", texto: "12 menos que en el período académico anterior" }
   "nivel": {                                      // null sin umbrales (Regla 47)

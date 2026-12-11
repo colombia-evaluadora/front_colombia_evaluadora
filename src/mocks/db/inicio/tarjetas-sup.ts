@@ -40,7 +40,7 @@ export const ATENCION_SUP: TarjetaRow[] = [
     codigo: "AS_CUENTAS_BLOQUEADAS",
     titulo: "Cuentas bloqueadas o sin segundo factor",
     patron: "CIFRA_LISTA",
-    ver: verVista(FUNCIONARIOS, "Funcionarios", { estado: "BLOQUEADA_O_SIN_SEGUNDO_FACTOR" }),
+    ver: verVista(BITACORA, "Bitácora", { modulo: "ADMINISTRACION", accion: ["ACCESO"] }),
     ampliar: true,
     cifras: [cant(7, null)],
     lista: lista(7, [
@@ -62,7 +62,7 @@ export const ATENCION_SUP: TarjetaRow[] = [
     codigo: "AS_REGISTROS_VENCIDOS",
     titulo: "Registros vencidos por política de conservación",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/administracion/conservacion-datos", "Conservación de datos"),
+    ver: verVista("/app/administracion/conservacion-datos", "Conservación de datos › Vencidos", { tab: "vencidos" }),
     cifras: [cant(4, null)],
     lista: lista(4, [
       { texto: "Observador · IE Norte", detalle: "1.240 registros · 02/09/2026", fecha: "2026-09-02" },
@@ -124,7 +124,13 @@ export const INDICADORES_SUP: TarjetaRow[] = [
     ),
     ver: verVista("/app/establecimiento-educativo/general", "Establecimientos"),
     engranaje: { tipo: "COMPARACION", modo: "EDITAR" },
-    cifras: [cant(12, "establecimientos activos"), cant(684, "funcionarios activos · 22 más que en el mes anterior")],
+    cifras: [
+      cant(12, "establecimientos activos"),
+      {
+        ...cant(684, "funcionarios activos"),
+        variacion: { valor: 22, porcentaje: null, mostrar_como: "CANTIDAD", lectura: "SIN_JUICIO", base: "MES_ANTERIOR", texto: "22 más que en el mes anterior" },
+      },
+    ],
     variacion: { valor: 3, porcentaje: null, mostrar_como: "CANTIDAD", lectura: "SIN_JUICIO", base: "MES_ANTERIOR", texto: "3 más que en el mes anterior" },
   }),
   tarjeta({
@@ -185,7 +191,7 @@ export const INDICADORES_SUP: TarjetaRow[] = [
     titulo: "Actividad de la bitácora por módulo",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Eventos de la Bitácora de la instalación, por módulo y mes.", "Sin juicio.", "Conteo de eventos."),
-    ver: verVista(BITACORA, "Bitácora"),
+    ver: verVista(BITACORA, "Bitácora", { vista: "resumen" }),
     ampliar: true,
     cifras: [cant(490, "eventos de la Bitácora en octubre · Cobertura 270, Gestión académica 220")],
     grafica: linea(MESES, ["Cobertura", "Gestión académica"], [
@@ -202,7 +208,7 @@ export const INDICADORES_SUP: TarjetaRow[] = [
     titulo: "Restauraciones de información por mes",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Restauraciones de información hechas desde la Bitácora, por mes.", "Sin juicio.", "Conteo de restauraciones."),
-    ver: verVista(BITACORA, "Bitácora: restauraciones", { accion: "RESTAURAR" }),
+    ver: verVista(BITACORA, "Bitácora › Restauración", { accion: ["RESTAURACION"] }),
     ampliar: true,
     cifras: [cant(8, "restauraciones de información en octubre · 4 más que en septiembre")],
     grafica: linea(MESES, ["Restauraciones"], [[3], [6], [2], [5], [4], [8]], "AREA"),
@@ -242,7 +248,7 @@ export const INDICADORES_SUP: TarjetaRow[] = [
     titulo: "Eventos de seguridad por tipo",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Eventos de seguridad registrados en la Bitácora, por tipo.", "Sin juicio.", "Conteo de eventos de seguridad."),
-    ver: verVista(BITACORA, "Bitácora: eventos de seguridad", { tipo: "SEGURIDAD" }),
+    ver: verVista(BITACORA, "Bitácora", { modulo: "ADMINISTRACION", accion: ["ACCESO"] }),
     ampliar: true,
     cifras: [cant(17, "eventos de seguridad registrados")],
     grafica: barras(
@@ -268,7 +274,7 @@ export const INDICADORES_SUP: TarjetaRow[] = [
     titulo: "Descargas y exportaciones por módulo",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Descargas y exportaciones hechas en la instalación, por módulo.", "Sin juicio.", "Conteo de descargas."),
-    ver: verVista(BITACORA, "Bitácora: resumen por módulo"),
+    ver: verVista(BITACORA, "Bitácora", { vista: "resumen" }),
     ampliar: true,
     cifras: [cant(269, "descargas y exportaciones de la instalación")],
     grafica: barras(["Cobertura", "Gestión académica", "Gestión estudiantil"], ["Descargas"], [[142], [96], [31]]),

@@ -101,6 +101,8 @@ export interface CifraTarjeta {
   texto: string | null
   estilo: "GRANDE" | "ANILLO"
   mensaje: string | null
+  /** Solo con varias cifras: la de la primera es la de la tarjeta. */
+  variacion?: VariacionTarjeta | null
 }
 
 export interface VariacionTarjeta {

@@ -29,6 +29,7 @@ import type {
   ValorNivel,
   ZonaTarjeta,
   AgrupacionDesglose,
+  VariacionTarjeta,
 } from "@/features/inicio/api/types/inicio"
 
 type SN = "S" | "N"
@@ -88,6 +89,15 @@ export interface ListaRowItem {
   ruta: string | null
 }
 
+interface VariacionRow {
+  valor: number | null
+  porcentaje: number | null
+  mostrar_como: "CANTIDAD" | "PORCENTAJE" | "AMBOS"
+  lectura: LecturaCifra
+  base: CompararCon
+  texto: string
+}
+
 export interface TarjetaRow {
   codigo: string
   titulo: string
@@ -109,15 +119,9 @@ export interface TarjetaRow {
     texto: string | null
     estilo: "GRANDE" | "ANILLO"
     mensaje: string | null
+    variacion?: VariacionRow | null
   }[]
-  variacion: {
-    valor: number | null
-    porcentaje: number | null
-    mostrar_como: "CANTIDAD" | "PORCENTAJE" | "AMBOS"
-    lectura: LecturaCifra
-    base: CompararCon
-    texto: string
-  } | null
+  variacion: VariacionRow | null
   nivel: {
     rotulo: string
     valor: ValorNivel
@@ -129,6 +133,15 @@ export interface TarjetaRow {
   grafica: GraficaRow | null
   lista: { total: number; items: ListaRowItem[] } | null
 }
+
+const toVariacion = (v: VariacionRow): VariacionTarjeta => ({
+  valor: v.valor,
+  porcentaje: v.porcentaje,
+  mostrarComo: v.mostrar_como,
+  lectura: v.lectura,
+  base: v.base,
+  texto: v.texto,
+})
 
 const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   tipo: g.tipo,
@@ -158,17 +171,8 @@ export const toTarjeta = (r: TarjetaRow): Tarjeta => ({
   avisoPeriodo: r.aviso_periodo,
   avisoEscalas: r.aviso_escalas,
   marca: r.marca,
-  cifras: r.cifras,
-  variacion: r.variacion
-    ? {
-        valor: r.variacion.valor,
-        porcentaje: r.variacion.porcentaje,
-        mostrarComo: r.variacion.mostrar_como,
-        lectura: r.variacion.lectura,
-        base: r.variacion.base,
-        texto: r.variacion.texto,
-      }
-    : null,
+  cifras: r.cifras.map(({ variacion, ...c }) => (variacion ? { ...c, variacion: toVariacion(variacion) } : c)),
+  variacion: r.variacion ? toVariacion(r.variacion) : null,
   nivel: r.nivel
     ? {
         rotulo: r.nivel.rotulo,
