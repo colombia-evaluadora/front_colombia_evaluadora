@@ -77,6 +77,8 @@ export interface GrupoPeriodo {
   /** Si puede escribir las observaciones del grupo, sin mirar el menú
    *  (`fn_informe_puede_observar`): el director de grupo, solo en referente Formativo. */
   puedeObservar: boolean
+  /** Enfoque Formativo del referente del grado (Regla 30): informes narrativos, sin notas. */
+  esFormativo: boolean
 }
 
 export interface PeriodoInforme {
@@ -112,6 +114,8 @@ export interface AsignaturaInforme {
   marca: MarcaNota | null
   /** `pk` de la nota homologada por cambio de grupo; `null` si la nota no es homologada. */
   notaHomologadaId: number | null
+  /** Regla 102: «Externa — [institución]» cuando la nota vigente es externa; `null` si no. */
+  externa: string | null
   /** Regla 70 (fila Final): área promovida con áreas pendientes. `nota` sigue siendo la final original. */
   nivelacion?: { estado: "PENDIENTE" | "NIVELADA"; nota: number | null; valoracion: string | null; simbolo: string | null } | null
   /** Recuperación (Regla 68): `nota` es la resultante y estas tres la original. */
