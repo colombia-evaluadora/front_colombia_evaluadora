@@ -189,7 +189,7 @@ export function CampoAdjunto({
       if (f.size > maxMb * MB) return setRechazo(`${f.name}: pesa más de ${maxMb} MB.`)
       nuevos.push(f)
     }
-    setRechazo(null)
+    setRechazo(max > 1 && archivos.length + nuevos.length > max ? `Máximo ${max} archivos` : null)
     // Con un solo archivo, elegir otro lo reemplaza.
     onChange(max === 1 ? nuevos.slice(0, 1) : [...archivos, ...nuevos].slice(0, max))
   }

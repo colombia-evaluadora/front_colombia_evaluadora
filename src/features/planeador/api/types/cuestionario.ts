@@ -56,6 +56,7 @@ export interface CuestionarioConfig {
   estado: CuestionarioEstado
   habilitadoEn: string | null
   tieneIntentos: boolean
+  intentosIniciados: number
   preguntas: CuestionarioPregunta[]
   adaptaciones: CuestionarioAdaptacion[]
 }
@@ -103,6 +104,11 @@ export interface RevisionCuestionarioParams {
   size: number
 }
 
+export interface EvidenciaAlternativa {
+  archivos: { pk: number; nombre: string; orden: number }[]
+  enlace: string | null
+}
+
 export interface RevisionCuestionarioRow {
   pk_tactividad_estudiante: number
   estudiante: string
@@ -121,6 +127,8 @@ export interface RevisionCuestionarioRow {
   porcentaje_vigente: number | null
   nota_homologada: number | null
   valoracion: string | null
+  /** Null si no es una valoración por medio alternativo. */
+  evidencia?: EvidenciaAlternativa | null
 }
 
 export interface RevisionIntentoRow {
@@ -163,6 +171,7 @@ export interface RevisionCuestionario {
   /** Null si el formato de calificación no es numérico. */
   notaHomologada: number | null
   valoracion: string | null
+  evidencia: EvidenciaAlternativa | null
 }
 
 export interface RevisionCuestionarioResult {
@@ -255,9 +264,9 @@ export interface ValoracionAlternativaInput {
   pkTactividadEstudiante: number
   porcentaje: number
   motivo: string
-  pkArchivo?: number
-  /** Evidencia por subir; la mutación la sube y manda su `FK_TARCHIVO`. */
-  archivo?: File
+  /** Evidencia por subir (hasta 3): la mutación sube cada una y manda sus pk en `ARCHIVOS`. */
+  archivos?: File[]
+  enlace?: string
 }
 
 export interface CuestionarioBorradorOpcion {
