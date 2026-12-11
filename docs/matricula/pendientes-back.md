@@ -412,13 +412,13 @@ Cuando se haga el front de cada una con mock, se anota aquí su ruta y su contra
 
 ### 31. Importaciones de matrícula (C.1.IMP.1–12; Sección 2, Sección 2.20)
 - **Estado: hecho en el SSO** (rama `feat/matricula-importaciones`: V788–V790 y file-service `FILE:importacion`). Falta del back: BAP Reportada con fuente Importación y aviso al Profesional de orientación (barreras), y las validaciones grado–edad y grado–metodología del Anexo 6A.
-- Pantalla: botón «Importaciones» en la lista de Matrícula → `/app/cobertura/matricula/importaciones` (lista) y `/app/cobertura/matricula/importaciones/:tipo` (asistente; `tipo` = matriculas | barreras | simat).
+- Pantalla: botón «Importaciones» en la lista de Matrícula → `/app/cobertura/matricula/importaciones` (lista) con el asistente en un modal sobre ella (`?importar=matriculas|barreras|simat`; la ruta vieja `/importaciones/:tipo` redirige ahí).
 - Quién: Administrador y Gestor administrativo del establecimiento (sus Sedes y Jornadas) y Administrador territorial (toda la instalación). La carga del SIMAT es solo del Administrador territorial. El front decide el botón con `capacidades.cambiar_grado` o el rol `CEVAL-ADM_TER`; el back debe volver a validarlo en cada ruta.
 - Base: `/eval-col/cobertura-academica/matricula/importaciones`. Respuestas con alias `AS datos`, en camelCase (como Entidad territorial).
 - `GET /` → `[{ id, fecha (ISO), tipo: "MATRICULAS"|"BARRERAS"|"SIMAT", archivo, usuario («M. Pardo (Administrador territorial)»), filas, creadas, actualizadas (null en SIMAT), errores }]`, de la más reciente a la más antigua, del alcance de quien consulta. Sin filas: «Aún no hay importaciones.»
 - `GET /periodos` → `[{ clave, nombre }]` con los períodos Abiertos del alcance agrupados por Año, Modalidad y Ciclo (`nombre` = «2027 · Anual · Ciclo 1»). El sistema no supone el período en curso.
 - `GET /plantilla/:tipo` (`tipo` = MATRICULAS | BARRERAS | SIMAT) → `{ archivo, columnas: string[] }`; el front arma el .csv. Matrículas usa las variables del Anexo 6A del SIMAT.
-- `POST /files/eval-col/cobertura-academica/matricula/importaciones/validar` (multipart) `{ TIPO, PERIODO (clave; null en SIMAT), ARCHIVO (.xlsx o .csv) }`. file-service lee el archivo (`FILE:importacion`) y manda las filas al catálogo; no toca ninguna matrícula, empareja solo por número de documento normalizado (sin puntos ni espacios), lee las columnas por su encabezado e ignora las que no reconoce.
+- `POST /files/eval-col/cobertura-academica/matricula/importaciones/validar` (multipart) `{ TIPO, PERIODO (clave; null en SIMAT), ARCHIVO (.xlsx, .csv o .txt) }`. file-service lee el archivo (`FILE:importacion`) y manda las filas al catálogo; no toca ninguna matrícula, empareja solo por número de documento normalizado (sin puntos ni espacios), lee las columnas por su encabezado e ignora las que no reconoce.
   - Respuesta: `{ id (de la validación, para confirmar), tipo, archivo, tamanoBytes, columnasIgnoradas: string[], resumen: { NUEVO, SIN_CAMBIOS, CON_DIFERENCIAS, CON_ERROR } (en SIMAT: { CONCUERDA, DISCORDANTE, SOLO_SIMAT, CON_ERROR, SOLO_PLATAFORMA }), conAdvertencia, filas: [{ fila, documento, estudiante, resultado, detalle, advertencia, condicion?, segunSimat?, segunPlataforma? }], diferencias: [{ id, documento, estudiante, dato, enPlataforma, enArchivo }], veSensible }`.
   - Cada fila cae en una sola categoría; las advertencias van aparte (posible duplicado, grado distinto al resultado del año anterior, datos no actualizados).
   - Barreras: la barrera se guarda en la matrícula del período; sin matrícula en él, la fila va Con error. `condicion` solo si el usuario ve información sensible. Para los roles territoriales `veSensible: false`, `filas` trae solo las Con error, sin `condicion`, y `diferencias` vacío (sin paso de revisión).
@@ -430,8 +430,17 @@ Cuando se haga el front de cada una con mock, se anota aquí su ruta y su contra
   - Todas quedan en la Bitácora con el archivo; el original se conserva según la política de conservación.
   - Errores: 404 si la validación ya no existe («vuelva a cargar el archivo»).
 - `GET /:id/errores` → `[{ fila, documento, estudiante, motivo }]` (Con error de la validación y rechazadas al confirmar); el front arma el .csv.
-- Mock: src/mocks/handlers/matricula-importaciones.ts (test al lado). Rechazo con «sin-documento» en el nombre del archivo; la vista territorial de barreras con «territorial» en el nombre.
+- Mock: src/mocks/handlers/matricula-importaciones.ts (test al lado). Rechazo con «sin-documento» en el nombre del archivo. La vista territorial (lista con la carga del SIMAT, barreras sin datos sensibles ni columnas ignoradas) sale del rol `CEVAL-ADM_TER` del token: usuario `territorial@example.com` / `password` (src/mocks/db/auth.ts).
+- Decisión (2026-12-09): se acepta **.txt** además de .xlsx y .csv (el SIMAT descarga la matrícula como texto separado por «;», commit 067f69c6), aunque el prototipo dice «.xlsx o .csv». El back debe aceptar `.txt` en `validar` con el mismo lector del .csv; el texto de la zona de arrastre dice «.xlsx, .csv o .txt».
+- Pendiente del back: una capacidad para decidir quién importa y quién carga el SIMAT (p. ej. `importar` y `cargar_simat` en `/cobertura-academica/matricula/capacidades`). Hoy `useRolImportacion` mira el nombre del rol `CEVAL-ADM_TER`, lo que `.claude/rules/permisos.md` no admite; se deja así hasta que el back exponga la capacidad, y entonces se cambia ahí, en un solo sitio.
 - Diferencia con el prototipo: el aviso de columnas ignoradas sale en el paso 2 (lo da la validación del back), no en el paso 1.
+
+### 32. Lista del Administrador territorial (C.1.LIS.1a)
+- Pantalla: lista de Matrícula con `territorial@example.com`: sin «Agregar estudiante» ni acciones de operar; con Exportar e Importaciones.
+- Ruta: `GET /eval-col/cobertura-academica/matricula/capacidades` → `[{ cambiar_grado, reactivar, operar }]` ("S"/"N"). Para los roles territoriales las tres deben llegar "N" (solo ven). Desde 2026-12-09 el front también la consulta con mocks.
+- Orden por Edad: `POST /eval-col/matricula/query` con `SORTBY: "ageSituation"` (la columna Edad ahora es ordenable, como las demás). El back debe aceptar ese id y ordenar por la situación de edad calculada.
+- Filtro Establecimiento: ya se manda (`ESTABLECIMIENTO`); ahora también se escribe en el buscador como `establecimiento:(…)`.
+- Mock: src/mocks/handlers/matricula.ts (capacidades según el rol `CEVAL-ADM_TER` del token; el orden por `ageSituation` ya lo hace `applySorting`).
 
 ## Formato para nuevas tareas
 

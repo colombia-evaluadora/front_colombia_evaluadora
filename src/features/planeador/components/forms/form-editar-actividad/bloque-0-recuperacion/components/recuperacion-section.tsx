@@ -1,9 +1,11 @@
 import { useMemo } from "react"
 import { useSelector } from "@tanstack/react-form"
 import { useQuery } from "@tanstack/react-query"
+import { MarcoOpciones } from "@/components/marco-opciones"
+import { cn } from "@/lib/utils"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
@@ -117,47 +119,53 @@ export function RecuperacionSection({
     <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[20rem_minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
       <form.Field name="esRecuperacion">
         {(field) => (
-          <Field variant="outlined">
-            <FieldLabel htmlFor={field.name}>
+          <MarcoOpciones
+            id={`${field.name}-marco`}
+            label={
               <TituloConAyuda
                 titulo={`¿Es ${enMinuscula(rotulos.actividad)} de recuperación?`}
                 ayuda={`Una recuperación es ${conIndefinido(rotulos.actividad)} de tipo sumativo que repite o nivela una nota. No lleva peso propio.`}
               >
-                {`¿Es ${enMinuscula(rotulos.actividad)} de recuperación? *`}
+                {`¿Es ${enMinuscula(rotulos.actividad)} de recuperación?`}
+                <span data-required-mark="">*</span>
               </TituloConAyuda>
-            </FieldLabel>
-            <RadioGroup
-              id={field.name}
-              className="flex min-h-10 flex-wrap items-center gap-x-6 gap-y-2 rounded-sm border border-input px-3 py-2"
-              value={field.state.value ? "si" : "no"}
-              disabled={bloqueado || !esEvaluativa}
-              onValueChange={(v) => {
-                const es = v === "si"
-                field.handleChange(es)
-                form.setFieldValue("recuperacionDestino", "")
-                form.setFieldValue("recuperacionActividadId", undefined)
-                form.setFieldValue("recuperacionPeriodoNivelarId", undefined)
-                form.setFieldValue("matriculasIds", [])
-                // Recuperación: nadie preseleccionado; actividad normal: todo el grupo por defecto.
-                form.setFieldValue("asignarTodoElGrupo", !es)
-              }}
+            }
+            descripcion={
+              recuperacionFijada
+                ? "No se puede cambiar en una recuperación ya creada."
+                : !esEvaluativa
+                  ? camposEfectivos?.recuperacion?.motivo
+                  : undefined
+            }
+          >
+            <label
+              className={cn(
+                "flex w-fit items-center gap-2",
+                bloqueado || !esEvaluativa ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+              )}
             >
-              <label className="flex items-center gap-2 text-sm">
-                <RadioGroupItem value="si" className="data-checked:bg-primary" />
-                Sí
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <RadioGroupItem value="no" className="data-checked:bg-primary" />
-                No
-              </label>
-            </RadioGroup>
-            {recuperacionFijada && (
-              <FieldDescription>No se puede cambiar en una recuperación ya creada.</FieldDescription>
-            )}
-            {!esEvaluativa && camposEfectivos?.recuperacion?.motivo && (
-              <FieldDescription>{camposEfectivos.recuperacion.motivo}</FieldDescription>
-            )}
-          </Field>
+              <Switch
+                id={field.name}
+                round
+                size="sm"
+                aria-labelledby={`${field.name}-marco-label`}
+                checked={field.state.value}
+                disabled={bloqueado || !esEvaluativa}
+                onCheckedChange={(es) => {
+                  field.handleChange(es)
+                  form.setFieldValue("recuperacionDestino", "")
+                  form.setFieldValue("recuperacionActividadId", undefined)
+                  form.setFieldValue("recuperacionPeriodoNivelarId", undefined)
+                  form.setFieldValue("matriculasIds", [])
+                  // Recuperación: nadie preseleccionado; actividad normal: todo el grupo por defecto.
+                  form.setFieldValue("asignarTodoElGrupo", !es)
+                }}
+              />
+              <span className={field.state.value ? undefined : "text-muted-foreground"}>
+                {field.state.value ? "Sí" : "No"}
+              </span>
+            </label>
+          </MarcoOpciones>
         )}
       </form.Field>
 

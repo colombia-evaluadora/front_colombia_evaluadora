@@ -1,3 +1,4 @@
+import { XIcon } from "@/components/ui/icons"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CampoArchivo } from "@/components/campo-archivo"
@@ -162,6 +163,7 @@ export function MaterialForm({
       </div>
       <div className="mt-3 flex justify-end gap-2">
         <Button variant="outline" color="neutral" size="sm" type="button" onClick={onCancelar}>
+          <XIcon data-icon="inline-start" />
           Cancelar
         </Button>
         <Button variant="fill" color="primary" size="sm" type="button" disabled={disabled} onClick={confirmar}>

@@ -7,13 +7,15 @@ import { AccionesFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { optionTerm } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { useQuerySearch } from "@/components/search/use-query-search"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { ClipboardCheckIcon, FileDownloadOutlinedIcon, FunnelXIcon, ListChecksIcon, PencilIcon, XIcon } from "@/components/ui/icons"
+import { ClipboardCheckIcon, FileDownloadOutlinedIcon, ListChecksIcon, PencilIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 import {
@@ -191,6 +193,16 @@ function Contenido({ proceso, e, revisor, admin }: { proceso: Proceso; e: Elecci
     setBorrador("")
     cambiar({ estado: "" })
   }
+  const opcionesEstado = ESTADOS.map((k) => ({ value: k, label: ESTADO_POSTULACION_LABEL[k] }))
+  const consulta = useQuerySearch<{ busqueda: string; estado: FiltroEstado }>({
+    syntax: {
+      empty: { busqueda: "", estado: "" },
+      freeText: { key: "texto", field: "busqueda" },
+      terms: [optionTerm("estado", "estado", opcionesEstado)],
+    },
+    filters: { busqueda, estado },
+    applyFilters: cambiar,
+  })
   const hecho = (m: string) => {
     setRevisar(null)
     setSubsanar(null)
@@ -219,9 +231,9 @@ function Contenido({ proceso, e, revisor, admin }: { proceso: Proceso; e: Elecci
             id="postulaciones-q"
             label="Buscar por candidato"
             placeholder="Buscar"
-            value={busqueda}
-            onValueChange={(v) => cambiar({ busqueda: v })}
-            onClearAll={() => { setBorrador(""); cambiar({ busqueda: "", estado: "" }); setAbierto(false) }}
+            value={consulta.search}
+            onValueChange={consulta.setSearch}
+            onClearAll={() => { consulta.setSearch(""); setBorrador(""); cambiar({ busqueda: "", estado: "" }); setAbierto(false) }}
             onClearFilters={limpiarFiltros}
             activeFilterCount={(estado ? 1 : 0) + (busqueda ? 1 : 0)}
             badgeCount={estado ? 1 : 0}
@@ -237,25 +249,11 @@ function Contenido({ proceso, e, revisor, admin }: { proceso: Proceso; e: Elecci
                   id="postulaciones-estado"
                   value={borrador}
                   onValueChange={(x) => setBorrador(x as FiltroEstado)}
-                  opciones={[{ value: "", label: "Todos" }, ...ESTADOS.map((k) => ({ value: k, label: ESTADO_POSTULACION_LABEL[k] }))]}
+                  opciones={[{ value: "", label: "Todos" }, ...opcionesEstado]}
                 />
               </Field>
             </div>
           </SearchQueryBar>}
-          {!publicada && estado && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-0.5">
-                Estado: {ESTADO_POSTULACION_LABEL[estado]}
-                <button type="button" aria-label="Quitar filtro Estado" onClick={limpiarFiltros} className="grid size-4 place-items-center rounded-full text-muted-foreground hover:text-foreground">
-                  <XIcon aria-hidden className="size-3.5" />
-                </button>
-              </span>
-              <button type="button" onClick={limpiarFiltros} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-                <FunnelXIcon aria-hidden className="size-3.5" />
-                Limpiar filtros
-              </button>
-            </div>
-          )}
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <DataTableViewOptions table={table} />

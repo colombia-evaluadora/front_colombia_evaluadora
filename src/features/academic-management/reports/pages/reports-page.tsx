@@ -23,7 +23,7 @@ import { SearchQueryBar } from "@/components/search/search-query-bar"
 import {
   CheckIcon,
   ClockCountdownIcon,
-  PlusIcon,
+  ControlPointIcon,
   XIcon,
 } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
@@ -794,7 +794,7 @@ function ReportsPageContent() {
                     />
                   }
                 >
-                  <PlusIcon />
+                  <ControlPointIcon />
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-64">
                   <PopoverClose aria-label="Cerrar">
@@ -822,7 +822,7 @@ function ReportsPageContent() {
                           className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-muted/40"
                         >
                           {grupo.grupoEtiqueta}
-                          <PlusIcon className="size-3.5 text-muted-foreground" />
+                          <ControlPointIcon className="size-3.5 text-muted-foreground" />
                         </button>
                       ))}
                     </div>

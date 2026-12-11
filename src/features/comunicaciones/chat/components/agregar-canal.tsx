@@ -9,7 +9,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { PlusIcon } from "@/components/ui/icons"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import type { CategoriaCanal } from "@/features/comunicaciones/chat/api/types"
 import { ICONO_CATEGORIA, TIPOS_CANAL } from "@/features/comunicaciones/chat/api/ui-mappings"
@@ -54,7 +54,7 @@ export function AgregarCanal({
           title="Agregar foro"
           className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none data-popup-open:bg-muted/50 data-popup-open:text-foreground"
         >
-          <PlusIcon className="size-5" />
+          <ControlPointIcon className="size-5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" className="w-64">
           <DropdownMenuGroup>

@@ -46,7 +46,7 @@ export function DialogoListaDefinitiva({
     )
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {bloqueada ? <ProhibitIcon className="size-5 shrink-0 text-red" /> : <InfoIcon className="size-5 shrink-0 text-blue" />}

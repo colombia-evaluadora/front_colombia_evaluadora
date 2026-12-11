@@ -141,7 +141,7 @@ function DialogCederUnidad({ unidad, rotuloUnidad, open, onOpenChange }: DialogE
 
   return (
     <Dialog open={open} onOpenChange={(next) => !cederMutation.isPending && cerrar(next)}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Ceder la propiedad</DialogTitle>
           <DialogDescription>
@@ -157,7 +157,7 @@ function DialogCederUnidad({ unidad, rotuloUnidad, open, onOpenChange }: DialogE
         ) : (
           <Field variant="outlined">
             <FieldLabel htmlFor="ceder-unidad-propietario">
-              Nuevo propietario <span className="text-red">*</span>
+              Nuevo propietario<span className="text-red">*</span>
             </FieldLabel>
             <SelectOpciones
               id="ceder-unidad-propietario"

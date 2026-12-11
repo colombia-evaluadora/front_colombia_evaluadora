@@ -24,6 +24,8 @@ interface SectionProps {
   children: ReactNode
   /** Aviso a todo el ancho antes de los campos (p. ej. estudiante ya registrado). */
   aviso?: ReactNode
+  /** Contenido que no son pares etiqueta/valor (tablas, avisos): en modo lectura no va en la rejilla de ficha. */
+  sinFicha?: boolean
 }
 
 /**
@@ -111,7 +113,8 @@ function EtiquetaFlotante({ id, label, required }: { id: string; label: string; 
             htmlFor={id}
             // w-max: con w-fit el label flex con un hijo truncate tomaba todo el
             // ancho máximo y su fondo tapaba el borde del campo.
-            className={cn("flex w-max max-w-[calc(100%-1.25rem)] gap-1", isTruncated && "pointer-events-auto cursor-help")}
+            // Sin gap: el * va pegado al texto («Grado*»), como en los demás campos del proyecto.
+            className={cn("flex w-max max-w-[calc(100%-1.25rem)] gap-0", isTruncated && "pointer-events-auto cursor-help")}
           />
         }
       >
@@ -131,6 +134,9 @@ function EtiquetaFlotante({ id, label, required }: { id: string; label: string; 
 
 /** Si la sección arranca abierta (por defecto sí); la inscripción pública abre solo la primera de cada paso. */
 export const MatriculaSectionDefaultOpenContext = createContext(true)
+
+/** Dentro de otro acordeón (Editar inscripción): la sección dibuja solo sus campos, sin cabecera ni marco propios. */
+export const MatriculaSeccionEmbebidaContext = createContext(false)
 
 /**
  * Sin la autorización de tratamiento de datos (Regla 81), los datos del
@@ -177,7 +183,7 @@ export const MatriculaPrecargaContext = createContext(false)
 // contenedor (`[counter-reset:seccion]`), porque las secciones se ocultan
 // según la configuración de campos y la numeración tiene que seguir corrida.
 // El contenido plegado queda montado (`hidden`) para conservar el conteo.
-export function MatriculaFormSection({ title, columns = 3, children, aviso }: SectionProps) {
+export function MatriculaFormSection({ title, columns = 3, children, aviso, sinFicha }: SectionProps) {
   const pending = useContext(MatriculaPendingContext)
   const disabled = useContext(MatriculaSectionDisabledContext)
   const precarga = useContext(MatriculaPrecargaContext)
@@ -191,6 +197,7 @@ export function MatriculaFormSection({ title, columns = 3, children, aviso }: Se
   const [pendingCount, setPendingCount] = useState(0)
   const bodyRef = useRef<HTMLDivElement>(null)
   const bodyId = useId()
+  const embebida = useContext(MatriculaSeccionEmbebidaContext)
 
   useLayoutEffect(() => {
     const body = bodyRef.current
@@ -214,6 +221,33 @@ export function MatriculaFormSection({ title, columns = 3, children, aviso }: Se
     window.addEventListener(OPEN_SECTION_EVENT, handleOpen)
     return () => window.removeEventListener(OPEN_SECTION_EVENT, handleOpen)
   }, [])
+
+  const cuerpo = (
+    <>
+      {aviso ? <div className="mb-4 flex flex-col gap-3">{aviso}</div> : null}
+      <CoincideTodoContext value={tituloCoincide}>
+        {lectura && sinFicha ? (
+          children
+        ) : lectura ? (
+          <dl className={FICHA_GRID_CLASS}>{children}</dl>
+        ) : (
+          <fieldset
+            disabled={disabled}
+            // Con menos campos que columnas, los que hay se reparten todo el ancho
+            // (2 campos → 2 columnas, 1 campo → ancho completo) en vez de dejar un hueco.
+            className={cn(
+              "m-0 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 border-0 p-0",
+              columns === 2 ? "md:grid-cols-2" : "md:grid-cols-3 md:has-[>:nth-child(2):last-child]:grid-cols-2",
+              "md:has-[>:only-child]:grid-cols-1",
+            )}
+          >
+            {children}
+          </fieldset>
+        )}
+      </CoincideTodoContext>
+    </>
+  )
+  if (embebida) return <div ref={bodyRef}>{cuerpo}</div>
 
   return (
     <section
@@ -250,25 +284,7 @@ export function MatriculaFormSection({ title, columns = 3, children, aviso }: Se
         </button>
       </h2>
       <div ref={bodyRef} id={bodyId} hidden={!(open || buscando)} className="border-t border-border px-4 py-4">
-        {aviso ? <div className="mb-4 flex flex-col gap-3">{aviso}</div> : null}
-        <CoincideTodoContext value={tituloCoincide}>
-        {lectura ? (
-          <dl className={FICHA_GRID_CLASS}>{children}</dl>
-        ) : (
-        <fieldset
-          disabled={disabled}
-          // Con menos campos que columnas, los que hay se reparten todo el ancho
-          // (2 campos → 2 columnas, 1 campo → ancho completo) en vez de dejar un hueco.
-          className={cn(
-            "m-0 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 border-0 p-0",
-            columns === 2 ? "md:grid-cols-2" : "md:grid-cols-3 md:has-[>:nth-child(2):last-child]:grid-cols-2",
-            "md:has-[>:only-child]:grid-cols-1",
-          )}
-        >
-          {children}
-        </fieldset>
-        )}
-        </CoincideTodoContext>
+        {cuerpo}
       </div>
     </section>
   )
@@ -541,7 +557,11 @@ function SelectFieldInterno({
       <ComboboxField
         items={items}
         value={value}
-        onValueChange={(next) => onChange(next ?? "")}
+        // Escape cierra la lista o el modal; no borra lo elegido (Base UI lo vaciaba con «escape-key»).
+        onValueChange={(next, details) => {
+          if (next == null && details?.reason === "escape-key") return
+          onChange(next ?? "")
+        }}
         disabled={disabled}
       >
         <ComboboxFieldTrigger id={id} size="sm" className="w-full" aria-invalid={invalid}>

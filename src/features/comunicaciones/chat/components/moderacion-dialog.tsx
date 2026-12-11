@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import {
   Field,
-  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -31,7 +30,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { AccionesFila } from "@/components/acciones-fila"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { usePersonasQuery } from "@/features/comunicaciones/chat/api/query/use-personas-query"
@@ -66,7 +65,7 @@ function Motivo({ valor, onCambiar, placeholder }: { valor: string; onCambiar: (
   return (
     <Field variant="outlined">
       <FieldLabel htmlFor={id}>
-        Motivo<span className="text-red"> *</span>
+        Motivo<span className="text-red">*</span>
       </FieldLabel>
       <Textarea
         id={id}
@@ -100,7 +99,7 @@ export function ReportarDialog({
   const reportar = useReportarConversacion()
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !reportar.isPending && onClose()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Reportar conversación — {nombre}</DialogTitle>
           <DialogDescription>Avisaremos al Supervisor de sede, que podrá leer esta conversación.</DialogDescription>
@@ -312,7 +311,7 @@ export function ParticipantesDialog({
   const suspendiendo = modo === "suspender"
   return (
     <Dialog open onOpenChange={(o) => !o && !accion.isPending && onClose()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{suspendiendo ? "Suspender participantes" : "Levantar suspensión"}</DialogTitle>
           <DialogDescription>
@@ -427,7 +426,7 @@ function SuspenderMensajeriaDialog({
   const suspender = useSuspender()
   return (
     <Dialog open onOpenChange={(o) => !o && !suspender.isPending && onClose()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Suspender mensajería</DialogTitle>
           <DialogDescription>
@@ -439,7 +438,7 @@ function SuspenderMensajeriaDialog({
         {persona ? (
           <Field variant="outlined">
             <FieldLabel htmlFor={`${id}-persona`}>
-              Persona<span className="text-red"> *</span>
+              Persona<span className="text-red">*</span>
             </FieldLabel>
             <div id={`${id}-persona`} className="flex min-h-10 items-center justify-between gap-2 rounded-sm border border-input px-3 text-sm">
               <span>
@@ -456,7 +455,7 @@ function SuspenderMensajeriaDialog({
         ) : (
           <Field variant="outlined">
             <FieldLabel htmlFor={`${id}-buscar`}>
-              Persona<span className="text-red"> *</span>
+              Persona<span className="text-red">*</span>
             </FieldLabel>
             <Input
               id={`${id}-buscar`}
@@ -527,7 +526,7 @@ function LevantarDialog({ suspension, onClose }: { suspension: SuspensionMensaje
   const levantar = useLevantarSuspension()
   return (
     <Dialog open onOpenChange={(o) => !o && !levantar.isPending && onClose()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Levantar suspensión — {suspension.usuario}</DialogTitle>
           <DialogDescription>
@@ -606,23 +605,19 @@ function Suspensiones({ activo }: { activo: boolean }) {
                   <td className="px-3 py-2">{s.suspendidoPor ?? "—"}</td>
                   <td className="px-3 py-2">{s.motivo}</td>
                   <td className="px-3 py-2 text-right">
-                    {s.puedeLevantar !== false && (
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              size="icon-sm"
-                              variant="ghost"
-                              aria-label={`Levantar suspensión de ${s.usuario}`}
-                              onClick={() => setLevantando(s)}
-                            />
-                          }
-                        >
-                          <ArrowCounterClockwiseIcon />
-                        </TooltipTrigger>
-                        <TooltipContent>Levantar suspensión</TooltipContent>
-                      </Tooltip>
-                    )}
+                    <AccionesFila
+                      etiqueta={`Acciones de la suspensión de ${s.usuario}`}
+                      acciones={[
+                        {
+                          id: "levantar",
+                          label: "Levantar suspensión",
+                          icon: <ArrowCounterClockwiseIcon />,
+                          onSelect: () => setLevantando(s),
+                          disabled: s.puedeLevantar === false,
+                          motivo: "Esta suspensión está fuera de su alcance",
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -687,7 +682,7 @@ export function AccionesAdministradorMensajeria() {
       {abierto === "suspensiones" && (
         <Dialog open onOpenChange={(o) => !o && setAbierto(null)}>
           {/* M.2.MOD.3: título con el establecimiento y «Cerrar» en el pie (sin X, regla de UI §13). */}
-          <DialogContent showCloseButton={false} className="sm:max-w-3xl">
+          <DialogContent className="sm:max-w-3xl">
             <DialogHeader>
               <DialogTitle className="text-balance break-words">
                 Suspensiones de la mensajería{establecimiento ? ` — ${establecimiento}` : ""}
@@ -698,6 +693,7 @@ export function AccionesAdministradorMensajeria() {
             </div>
             <DialogFooter>
               <Button variant="outline" color="neutral" onClick={() => setAbierto(null)}>
+                <XIcon data-icon="inline-start" />
                 Cerrar
               </Button>
             </DialogFooter>
@@ -717,7 +713,7 @@ export function ConfiguracionMensajeriaDialog({ open, onClose }: { open: boolean
   const establecimiento = useEstablishmentsOptionsQuery(open).data?.[0]?.name
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-balance break-words">Configuración de la mensajería{establecimiento ? ` — ${establecimiento}` : ""}</DialogTitle>
         </DialogHeader>
@@ -759,34 +755,44 @@ function FormConfiguracion({ inicial, onCancelar }: { inicial: ValoresConfigurac
             </Field>
           </div>
           {incompleto && <FieldError>Indique la hora de inicio y la de fin.</FieldError>}
-          <Field orientation="horizontal">
-            <Switch
-              id={idSabado}
-              round
-              checked={valores.incluyeSabado}
-              onCheckedChange={(v) => cambiar({ incluyeSabado: v })}
-            />
-            <FieldLabel htmlFor={idSabado}>Incluir sábado</FieldLabel>
-          </Field>
+          <MarcoOpciones id={idSabado} label="Incluir sábado" className="sm:max-w-xs">
+            <label className="flex w-fit cursor-pointer items-center gap-2">
+              <Switch
+                round
+                size="sm"
+                aria-labelledby={`${idSabado}-label`}
+                checked={valores.incluyeSabado}
+                onCheckedChange={(v) => cambiar({ incluyeSabado: v })}
+              />
+              <span className={valores.incluyeSabado ? undefined : "text-muted-foreground"}>
+                {valores.incluyeSabado ? "Sí" : "No"}
+              </span>
+            </label>
+          </MarcoOpciones>
           <FieldDescription className="flex items-start gap-2">
             <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
             Fuera del horario no se envían avisos por correo; la campana sí.
           </FieldDescription>
         </FieldSet>
         {/* W.17.EST.1: por defecto un estudiante menor solo responde donde lo incluyeron. */}
-        <Field orientation="horizontal" className="items-start">
-          <Switch
-            id={idMenores}
-            round
-            className="mt-0.5"
-            checked={valores.permitirMenoresIniciar}
-            onCheckedChange={(v) => cambiar({ permitirMenoresIniciar: v })}
-          />
-          <FieldContent>
-            <FieldLabel htmlFor={idMenores}>Permitir que estudiantes menores inicien conversaciones</FieldLabel>
-            <FieldDescription>Apagado: los menores solo responden en las conversaciones donde los incluyen.</FieldDescription>
-          </FieldContent>
-        </Field>
+        <MarcoOpciones
+          id={idMenores}
+          label="Permitir que estudiantes menores inicien conversaciones"
+          descripcion="Apagado: los menores solo responden en las conversaciones donde los incluyen."
+        >
+          <label className="flex w-fit cursor-pointer items-center gap-2">
+            <Switch
+              round
+              size="sm"
+              aria-labelledby={`${idMenores}-label`}
+              checked={valores.permitirMenoresIniciar}
+              onCheckedChange={(v) => cambiar({ permitirMenoresIniciar: v })}
+            />
+            <span className={valores.permitirMenoresIniciar ? undefined : "text-muted-foreground"}>
+              {valores.permitirMenoresIniciar ? "Sí" : "No"}
+            </span>
+          </label>
+        </MarcoOpciones>
       </FieldGroup>
       <DialogFooter>
         {onCancelar && (

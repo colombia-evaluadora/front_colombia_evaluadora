@@ -1,25 +1,18 @@
 "use no memo"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import type { ComponentType } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table"
 import {
   ArrowCounterClockwiseIcon,
   ArrowsLeftRightIcon,
   ArmchairIcon,
   CheckIcon,
-  DotsThreeVerticalIcon,
   EyeIcon,
   FileTextIcon,
   LockIcon,
@@ -114,12 +107,11 @@ function Marcas({ r }: { r: ReservaCupo }) {
   }
   if (!marcas.length) return <span className="text-muted-foreground">—</span>
   return (
-    <div className="flex max-w-64 flex-wrap gap-1">
+    <div className="flex flex-wrap gap-1">
+      {/* Fragmento y no string: el Badge no cambia mayúsculas (nombres propios) y sigue dibujando su punto. */}
       {marcas.map((m) => (
-        <Badge key={m.label} variant="soft" color={m.color} className="max-w-full">
-          <span className="truncate" title={m.label}>
-            {m.label}
-          </span>
+        <Badge key={m.label} variant="soft" color={m.color}>
+          <>{m.label}</>
         </Badge>
       ))}
     </div>
@@ -127,48 +119,6 @@ function Marcas({ r }: { r: ReservaCupo }) {
 }
 
 const texto = (valor: string) => valor || <span className="text-muted-foreground">—</span>
-
-function MenuAcciones({
-  r,
-  onAction,
-}: {
-  r: ReservaCupo
-  onAction: (accion: AccionReserva, reserva: ReservaCupo) => void
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="outline"
-            color="neutral"
-            size="icon-sm"
-            aria-label={`Opciones de la reserva de ${r.estudiante}`}
-          />
-        }
-      >
-        <DotsThreeVerticalIcon className="size-4" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        {accionesDeReserva(r).map((accion) => {
-          const { label, icon: Icon, destructiva } = ACCIONES[accion]
-          return (
-            <DropdownMenuItem
-              key={accion}
-              variant={destructiva ? "destructive" : "default"}
-              // El prototipo usa texto normal, no las mayúsculas del menú por defecto.
-              className="text-sm font-normal tracking-normal normal-case"
-              onClick={() => onAction(accion, r)}
-            >
-              <Icon className="size-4" />
-              {label}
-            </DropdownMenuItem>
-          )
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
 
 /**
  * Por qué una fila no se puede marcar para Asignar grupo por lote (3.6), o null.
@@ -287,17 +237,19 @@ export function createColumns({
       cell: ({ row }) => <Marcas r={row.original} />,
     },
     {
-      // No es la columna especial "actions" (botones al pasar el mouse): el
-      // prototipo deja el menú de tres puntos siempre visible.
-      id: "opciones",
+      id: "actions",
       enableHiding: false,
       enableSorting: false,
-      size: 56,
+      size: anchoAccionesFila(6),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <div className="flex justify-end">
-          <MenuAcciones r={row.original} onAction={onAction} />
-        </div>
+        <AccionesFila
+          etiqueta={`Acciones de la reserva de ${row.original.estudiante}`}
+          acciones={accionesDeReserva(row.original).map((accion) => {
+            const { label, icon: Icon, destructiva } = ACCIONES[accion]
+            return { id: accion, label, icon: <Icon />, destructiva, onSelect: () => onAction(accion, row.original) }
+          })}
+        />
       ),
     },
   ]

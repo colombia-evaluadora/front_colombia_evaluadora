@@ -35,7 +35,7 @@ export function DialogoDetalleIntervencion({ caso, intervencionId, onClose }: Pr
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>
             Intervención — {caso.estudiante_nombre}

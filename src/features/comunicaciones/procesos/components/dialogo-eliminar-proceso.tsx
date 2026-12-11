@@ -4,7 +4,7 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ProhibitIcon, TrashIcon } from "@/components/ui/icons"
+import { CheckIcon, ProhibitIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { getErrorMessage } from "@/lib/api-client"
 import { ETAPA_LABEL, useAccionProceso, useProcesoQuery } from "@/features/comunicaciones/procesos/api/procesos"
@@ -44,7 +44,10 @@ function Bloqueado({ proceso, onCerrar }: { proceso: ProcesoFila; onCerrar: () =
         )}
         <p className="text-sm">Desde la publicación no se elimina nada: lo que no puede continuar se anula.</p>
         <DialogFooter>
-          <Button onClick={onCerrar}>Entendido</Button>
+          <Button onClick={onCerrar}>
+            <CheckIcon data-icon="inline-start" />
+            Entendido
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -84,7 +87,7 @@ function Confirmar({ proceso, onCerrar, onHecho }: {
           Entiendo que no se puede deshacer
         </label>
         <DialogFooter>
-          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={cerrar}>Cancelar</Button>
+          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={cerrar}><XIcon data-icon="inline-start" /> Cancelar</Button>
           <Button color="destructive" disabled={!entiendo || m.isPending} onClick={eliminar}>
             <TrashIcon data-icon="inline-start" />Eliminar proceso
           </Button>
@@ -122,7 +125,7 @@ export function DialogoEliminarEleccion({ eleccion, proceso, onCerrar, onHecho }
           Se eliminará la elección con su configuración, de «{proceso}». La eliminación queda registrada en la Bitácora.
         </p>
         <DialogFooter>
-          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={cerrar}>Cancelar</Button>
+          <Button variant="outline" color="neutral" disabled={m.isPending} onClick={cerrar}><XIcon data-icon="inline-start" /> Cancelar</Button>
           <Button color="destructive" disabled={m.isPending} onClick={eliminar}>
             <TrashIcon data-icon="inline-start" />Eliminar elección
           </Button>

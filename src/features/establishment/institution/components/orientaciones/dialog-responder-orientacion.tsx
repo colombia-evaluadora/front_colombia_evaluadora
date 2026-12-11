@@ -95,7 +95,7 @@ function ResponderContent({
   return (
     // Escape y click afuera pasan por la confirmación de descarte.
     <Dialog open onOpenChange={(next) => !next && requestClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl" inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-xl" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>Responder orientación — {orientacion.tema}</DialogTitle>
           <DialogDescription>{enviadaTexto(orientacion)}</DialogDescription>

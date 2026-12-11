@@ -14,6 +14,7 @@ import type { PestanaComplementaria } from "@/features/coverage/matricula-comple
 import { ContinuidadTab } from "@/features/coverage/matricula-complementaria/components/continuidad-tab"
 import { ConveniosTab } from "@/features/coverage/matricula-complementaria/components/convenios-tab"
 import { DialogNuevoConvenio } from "@/features/coverage/matricula-complementaria/components/dialogs-convenio"
+import { DialogNuevaPostulacion } from "@/features/coverage/matricula-complementaria/components/formulario-postulacion"
 import { PostulacionesTab } from "@/features/coverage/matricula-complementaria/components/postulaciones-tab"
 import { ConvocatoriasTab, MENU_COMPLEMENTARIA } from "@/features/coverage/matricula-complementaria/components/convocatorias-tab"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
@@ -39,7 +40,7 @@ export function MatriculaComplementariaPage() {
 }
 
 function Contenido() {
-  const { tab = "convocatorias" } = coberturaComplementariaRoute.useSearch()
+  const { tab = "convocatorias", nueva } = coberturaComplementariaRoute.useSearch()
   const navigate = coberturaComplementariaRoute.useNavigate()
   const { puedeCrear } = useMenuPermission(MENU_COMPLEMENTARIA)
   const [nuevoConvenio, setNuevoConvenio] = useState(false)
@@ -56,11 +57,11 @@ function Contenido() {
     ) : tab === "postulaciones" && puedeCrear ? (
       <OnlineOnlyAction>
         <Button
-          render={<Link to={paths.app.coberturaPostulacionNueva.getHref()} />}
-          nativeButton={false}
+          type="button"
           variant="fill"
           color="primary"
           size="sm"
+          onClick={() => navigate({ search: (prev) => ({ ...prev, nueva: "postulacion" }) })}
         >
           <ControlPointIcon data-icon="inline-start" />
           Nueva postulación
@@ -105,7 +106,14 @@ function Contenido() {
 
   if (tab === "convocatorias") return <ConvocatoriasTab encabezado={encabezado} accion={accion} />
   if (tab === "postulaciones")
-    return <PostulacionesTab encabezado={encabezado} accion={accion} />
+    return (
+      <>
+        <PostulacionesTab encabezado={encabezado} accion={accion} />
+        {nueva === "postulacion" && puedeCrear ? (
+          <DialogNuevaPostulacion onCerrar={() => navigate({ search: (prev) => ({ ...prev, nueva: undefined }), replace: true })} />
+        ) : null}
+      </>
+    )
   if (tab === "convenios")
     return (
       <>

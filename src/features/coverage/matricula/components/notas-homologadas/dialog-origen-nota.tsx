@@ -23,7 +23,7 @@ export function DialogOrigenNota({ matriculaId, nota, onOpenChange }: Props) {
 
   return (
     <Dialog open={nota != null} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>
             Origen de la nota — {nota?.asignatura} · {nota?.periodo}

@@ -1,18 +1,14 @@
 "use no memo"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { BotonExportar } from "@/components/boton-exportar"
 import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { useRouter } from "@tanstack/react-router"
 import { toast } from "sonner"
 import { z } from "zod"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
-import {
-  TableScreen,
-  TableScreenBody,
-  TableScreenHeader,
-  TableScreenTitle,
-} from "@/components/layout/table-screen"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,8 +17,6 @@ import {
   CaretDownIcon,
   CaretRightIcon,
   EyeIcon,
-  FileDownloadOutlinedIcon,
-  SpinnerIcon,
   NavigationArrowIcon,
   PaperPlaneTiltIcon,
   XIcon,
@@ -41,9 +35,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
 import { downloadReport } from "@/lib/report-client"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Paginas, usePaginado } from "./paginado-territorial"
-import { AccionFila as Accion, useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
+import { useBusquedaTerritorial } from "@/features/coverage/inscripcion-reservas/components/table/territorial-comunes"
 import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
 import { coberturaInscritosRoute } from "@/router"
@@ -62,7 +56,6 @@ import type {
   SeguimientoGrupo,
 } from "@/features/coverage/inscripcion-reservas/api/types/territorial"
 import { MatriculaSelectField } from "@/features/coverage/matricula/components/forms/form-create-matricula"
-import { Aviso } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
 
 const num = "tabular-nums"
 
@@ -75,7 +68,6 @@ function Alerta({ n }: { n: number }) {
       color="warning"
       className="text-xs font-medium tracking-normal tabular-nums"
     >
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {n}
     </Badge>
   )
@@ -140,11 +132,7 @@ function ExportarSeguimiento() {
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" variant="outline" color="neutral" disabled={pendiente} />}>
-        {pendiente ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FileDownloadOutlinedIcon data-icon="inline-start" />}
-        Exportar reservas y traslados
-        <CaretDownIcon data-icon="inline-end" />
-      </DropdownMenuTrigger>
+      <BotonExportar menu cargando={pendiente} etiqueta="Exportar reservas y traslados" />
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => void bajar("territorial-seguimiento-reservas")}>Reservas de cupo (Excel)</DropdownMenuItem>
         <DropdownMenuItem onClick={() => void bajar("territorial-seguimiento-traslados")}>Traslados (Excel)</DropdownMenuItem>
@@ -165,6 +153,7 @@ export function SeguimientoSeccion() {
   // Filtro: solo los que tienen algo que orientar (sin continuidad o traslados pendientes).
   const [pendientes, setPendientes] = useState("")
   const [borrador, setBorrador] = useState("")
+  const [orientando, setOrientando] = useState<Orientando | null>(null)
 
   const filas = data.filter(
     (s) =>
@@ -177,14 +166,18 @@ export function SeguimientoSeccion() {
     alerta = false,
   ): ColumnDef<SeguimientoEstablecimiento> => ({
     id,
-    header: () => <span className="whitespace-normal">{label}</span>,
-    meta: { label },
-    cell: ({ row }) =>
-      alerta ? (
-        <Alerta n={row.original[id] as number} />
-      ) : (
-        <span className={num}>{row.original[id] ?? "—"}</span>
-      ),
+    accessorFn: () => null,
+    header: label,
+    meta: { label, className: "text-center" },
+    cell: ({ row }) => (
+      <div className="text-center">
+        {alerta ? (
+          <Alerta n={row.original[id] as number} />
+        ) : (
+          <span className={num}>{row.original[id] ?? "—"}</span>
+        )}
+      </div>
+    ),
   })
 
   const columns: ColumnDef<SeguimientoEstablecimiento>[] = [
@@ -204,30 +197,33 @@ export function SeguimientoSeccion() {
     {
       id: "actions",
       enableHiding: false,
-      size: 3 * 32 + 8 + 16,
+      size: anchoAccionesFila(3),
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => {
         const s = row.original
         return (
-          <>
-            <Accion
-              etiqueta={`Ver — ${s.establecimiento}`}
-              icono={<EyeIcon />}
-              onClick={() => irA(s.establecimientoId)}
-            />
-            <Accion
-              etiqueta={`Orientar por falta de continuidad — ${s.establecimiento}`}
-              icono={<PaperPlaneTiltIcon />}
-              inactiva={s.sinContinuidad > 0 ? undefined : SIN_CONTINUIDAD}
-              onClick={() => irA(s.establecimientoId, "continuidad")}
-            />
-            <Accion
-              etiqueta={`Orientar por traslados pendientes — ${s.establecimiento}`}
-              icono={<NavigationArrowIcon />}
-              inactiva={s.trasladosPendientes > 0 ? undefined : SIN_TRASLADOS}
-              onClick={() => irA(s.establecimientoId, "traslados")}
-            />
-          </>
+          <AccionesFila
+            etiqueta={`Acciones de ${s.establecimiento}`}
+            acciones={[
+              { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => irA(s.establecimientoId) },
+              {
+                id: "continuidad",
+                label: "Orientar por falta de continuidad",
+                icon: <PaperPlaneTiltIcon />,
+                disabled: s.sinContinuidad === 0,
+                motivo: SIN_CONTINUIDAD,
+                onSelect: () => setOrientando({ ee: s.establecimientoId, motivo: "continuidad" }),
+              },
+              {
+                id: "traslados",
+                label: "Orientar por traslados pendientes",
+                icon: <NavigationArrowIcon />,
+                disabled: s.trasladosPendientes === 0,
+                motivo: SIN_TRASLADOS,
+                onSelect: () => setOrientando({ ee: s.establecimientoId, motivo: "traslados" }),
+              },
+            ]}
+          />
         )
       },
     },
@@ -245,11 +241,11 @@ export function SeguimientoSeccion() {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
-      <div className="flex items-start gap-2 px-(--screen-spacing)">
+      <div className="flex items-end gap-2">
         <div className="w-full max-w-md">
           <SearchQueryBar
             id="territorial-seguimiento-search"
-            placeholder="Buscar establecimiento..."
+            placeholder="Buscar por establecimiento"
             value={texto}
             onValueChange={setTexto}
             onClearAll={() => {
@@ -300,6 +296,7 @@ export function SeguimientoSeccion() {
         errorMessage={error ? getErrorMessage(error) : undefined}
       />
       <Paginas p={paginado} viewOptions={<DataTableViewOptions table={table} />} />
+      {orientando && <OrientarDialog {...orientando} onClose={() => setOrientando(null)} />}
     </div>
   )
 }
@@ -310,6 +307,7 @@ export function SeguimientoDetalleVista({ establecimientoId }: { establecimiento
   const irA = useIrA()
   const { data, isPending, isError, error, refetch } = useSeguimientoDetalleQuery(establecimientoId)
   const [vista, setVista] = useState<"grado" | "sede">("grado")
+  const [orientando, setOrientando] = useState<Orientando | null>(null)
   // Mientras carga no se sabe si hay algo que orientar: las acciones quedan activas, como antes.
   const suma = (k: "trasladosPendientes" | "sinContinuidad") =>
     data ? (data.porGrado ?? []).reduce((n, g) => n + g[k], 0) : 1
@@ -319,7 +317,7 @@ export function SeguimientoDetalleVista({ establecimientoId }: { establecimiento
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 px-(--screen-spacing)">
+    <div className="grid min-w-0 grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <Button variant="outline" color="neutral" size="sm" onClick={() => irA()}>
@@ -337,13 +335,13 @@ export function SeguimientoDetalleVista({ establecimientoId }: { establecimiento
             texto="Orientar por traslados pendientes"
             icono={<NavigationArrowIcon data-icon="inline-start" />}
             inactiva={totales.trasladosPendientes > 0 ? undefined : SIN_TRASLADOS}
-            onClick={() => irA(establecimientoId, "traslados")}
+            onClick={() => setOrientando({ ee: establecimientoId, motivo: "traslados" })}
           />
           <BotonOrientar
             texto="Orientar por falta de continuidad"
             icono={<PaperPlaneTiltIcon data-icon="inline-start" />}
             inactiva={totales.sinContinuidad > 0 ? undefined : SIN_CONTINUIDAD}
-            onClick={() => irA(establecimientoId, "continuidad")}
+            onClick={() => setOrientando({ ee: establecimientoId, motivo: "continuidad" })}
           />
         </div>
       </div>
@@ -371,6 +369,7 @@ export function SeguimientoDetalleVista({ establecimientoId }: { establecimiento
           grupos={vista === "grado" ? data.porGrado : data.porSede}
         />
       )}
+      {orientando && <OrientarDialog {...orientando} onClose={() => setOrientando(null)} />}
     </div>
   )
 }
@@ -392,13 +391,13 @@ function TablaAgrupada({ titulo, grupos }: { titulo: string; grupos: Seguimiento
 
   const cifras = (f: SeguimientoGrupo | SeguimientoGrupo["hijos"][number]) => (
     <>
-      <TableCell className={num}>{f.cursando}</TableCell>
-      <TableCell className={num}>{f.reservadas}</TableCell>
-      <TableCell>
+      <TableCell className="text-center tabular-nums">{f.cursando}</TableCell>
+      <TableCell className="text-center tabular-nums">{f.reservadas}</TableCell>
+      <TableCell className="text-center">
         <Alerta n={f.sinContinuidad} />
       </TableCell>
-      <TableCell className={num}>{f.omitidos}</TableCell>
-      <TableCell>
+      <TableCell className="text-center tabular-nums">{f.omitidos}</TableCell>
+      <TableCell className="text-center">
         <Alerta n={f.trasladosPendientes} />
       </TableCell>
     </>
@@ -411,11 +410,11 @@ function TablaAgrupada({ titulo, grupos }: { titulo: string; grupos: Seguimiento
           <TableRow>
             <TableHead className="w-10" />
             <TableHead>{titulo}</TableHead>
-            <TableHead>Cursando</TableHead>
-            <TableHead>Reservadas</TableHead>
-            <TableHead>Sin continuidad</TableHead>
-            <TableHead>Omitidos</TableHead>
-            <TableHead className="whitespace-normal">Traslados pendientes</TableHead>
+            <TableHead className="text-center">Cursando</TableHead>
+            <TableHead className="text-center">Reservadas</TableHead>
+            <TableHead className="text-center">Sin continuidad</TableHead>
+            <TableHead className="text-center">Omitidos</TableHead>
+            <TableHead className="text-center">Traslados pendientes</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -466,9 +465,9 @@ const TITULO_ORIENTAR: Record<MotivoOrientacion, string> = {
 function textoSugerido(motivo: MotivoOrientacion, s: SeguimientoEstablecimiento | undefined) {
   if (!s) return ""
   if (motivo === "continuidad")
-    return `Tiene ${s.sinContinuidad} estudiantes sin continuidad: no se les encontró cupo en el grado siguiente. Revise los grupos y cupos del período, en especial los grados con déficit en la proyección, o resuélvalos con Reservar cupo.`
-  const dias = s.diasMasAntiguo ? `, el más antiguo de hace ${s.diasMasAntiguo} días` : ""
-  return `Tiene ${s.trasladosPendientes} traslados pendientes${dias}. Revíselos y responda desde Inscripción y reservas.`
+    return `Tiene ${s.sinContinuidad === 1 ? "1 estudiante" : `${s.sinContinuidad} estudiantes`} sin continuidad: no se les encontró cupo en el grado siguiente. Revise los grupos y cupos del período, en especial los grados con déficit en la proyección, o resuélvalos con Reservar cupo.`
+  const dias = s.diasMasAntiguo ? `, el más antiguo de hace ${s.diasMasAntiguo === 1 ? "1 día" : `${s.diasMasAntiguo} días`}` : ""
+  return `Tiene ${s.trasladosPendientes === 1 ? "1 traslado pendiente" : `${s.trasladosPendientes} traslados pendientes`}${dias}. ${s.trasladosPendientes === 1 ? "Revíselo" : "Revíselos"} y responda desde Inscripción y reservas.`
 }
 
 const FORM_ORIENTAR = "orientar-form"
@@ -483,50 +482,57 @@ const orientarSchema = z.object({
 })
 
 /** Orientar (3.10): pantalla propia, sin las subpestañas; Cancelar y Enviar vuelven a donde se abrió. */
-export function OrientarVista({
-  motivo,
-  establecimientoId,
-}: {
+interface Orientando {
+  ee: number
   motivo: MotivoOrientacion
-  establecimientoId: number
-}) {
+}
+
+/** Orientar por falta de continuidad o por traslados pendientes (3.10), en modal sobre Seguimiento. */
+function OrientarDialog({ ee, motivo, onClose }: Orientando & { onClose: () => void }) {
   const { data, isPending } = useSeguimientoQuery()
   // El tema Cobertura sale de la Lista de Valores: el formulario lee sus valores iniciales una vez.
   const temas = useTemasOrientacionQuery()
-  if (isPending || temas.isPending) {
-    return (
-      <TableScreen>
-        <TableScreenBody>
-          <Skeleton className="h-80 w-full" />
-        </TableScreenBody>
-      </TableScreen>
-    )
-  }
+  const orientar = useOrientar()
   return (
-    <OrientarForm
-      key={`${motivo}-${establecimientoId}`}
-      motivo={motivo}
-      establecimientoId={establecimientoId}
-      lista={data ?? []}
-      temas={temas.data ?? []}
-    />
+    <Dialog open onOpenChange={(o) => !o && !orientar.isPending && onClose()}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{TITULO_ORIENTAR[motivo]}</DialogTitle>
+          <DialogDescription className="sr-only">Orientación al establecimiento.</DialogDescription>
+        </DialogHeader>
+        {isPending || temas.isPending ? (
+          <Skeleton className="h-60 w-full" />
+        ) : (
+          <OrientarForm
+            key={`${motivo}-${ee}`}
+            motivo={motivo}
+            establecimientoId={ee}
+            lista={data ?? []}
+            temas={temas.data ?? []}
+            orientar={orientar}
+            onClose={onClose}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
-
 function OrientarForm({
   motivo,
   establecimientoId,
   lista,
   temas,
+  orientar,
+  onClose,
 }: {
   motivo: MotivoOrientacion
   establecimientoId: number
   lista: SeguimientoEstablecimiento[]
   temas: TemaOrientacion[]
+  orientar: ReturnType<typeof useOrientar>
+  onClose: () => void
 }) {
-  const router = useRouter()
-  const volver = () => router.history.back()
-  const orientar = useOrientar()
+  const volver = onClose
   const form = useAppForm({
     defaultValues: {
       establecimientoId,
@@ -554,88 +560,61 @@ function OrientarForm({
   })
 
   return (
-    <TableScreen>
-      <TableScreenHeader>
-        <TableScreenTitle
-          ruta="Entidad territorial › Seguimiento"
-          action={
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                color="neutral"
-                disabled={orientar.isPending}
-                onClick={volver}
-              >
-                <XIcon data-icon="inline-start" />
-                Cancelar
-              </Button>
-              <Button type="submit" form={FORM_ORIENTAR} disabled={orientar.isPending}>
-                {orientar.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <PaperPlaneTiltIcon data-icon="inline-start" />
-                )}
-                Enviar
-              </Button>
-            </div>
-          }
-        >
-          {TITULO_ORIENTAR[motivo]}
-        </TableScreenTitle>
-      </TableScreenHeader>
-      <TableScreenBody>
-        <form
-          id={FORM_ORIENTAR}
-          noValidate
-          className="rounded-md border border-border p-5"
-          onSubmit={(e) => {
-            e.preventDefault()
-            form.handleSubmit()
-          }}
-        >
-          <div className="grid gap-5">
-            <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
-              <form.AppField name="establecimientoId">
-                {(f) => (
-                  <f.SelectField
-                    label="Establecimiento"
-                    required
-                    emptyValue={0}
-                    options={lista.map((s) => ({
-                      value: s.establecimientoId,
-                      label: s.establecimiento,
-                    }))}
-                  />
-                )}
-              </form.AppField>
-              <form.AppField name="temaId">
-                {(f) => (
-                  <f.SelectField
-                    label="Tema"
-                    required
-                    emptyValue={0}
-                    options={temas.map((t) => ({ value: t.value, label: t.label }))}
-                  />
-                )}
-              </form.AppField>
-            </div>
-            <form.AppField name="orientacion">
-              {(f) => (
-                <f.TextareaField kind="texto-largo"
-                  label="Orientación"
-                  required
-                  maxLength={1000}
-                  description="Sin datos sensibles de estudiantes. Entre 10 y 1000 caracteres."
-                />
-              )}
-            </form.AppField>
-            <Aviso tono="info">No incluya datos sensibles de estudiantes.</Aviso>
-            <p className="text-xs text-muted-foreground">
-              Los campos marcados con * son obligatorios
-            </p>
-          </div>
-        </form>
-      </TableScreenBody>
-    </TableScreen>
+    <>
+      <form
+        id={FORM_ORIENTAR}
+        noValidate
+        className="grid gap-5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          form.handleSubmit()
+        }}
+      >
+        <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+          <form.AppField name="establecimientoId">
+            {(f) => (
+              <f.SelectField
+                label="Establecimiento"
+                required
+                emptyValue={0}
+                options={lista.map((s) => ({ value: s.establecimientoId, label: s.establecimiento }))}
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="temaId">
+            {(f) => (
+              <f.SelectField
+                label="Tema"
+                required
+                emptyValue={0}
+                options={temas.map((t) => ({ value: t.value, label: t.label }))}
+              />
+            )}
+          </form.AppField>
+        </div>
+        <form.AppField name="orientacion">
+          {(f) => (
+            <f.TextareaField
+              kind="texto-largo"
+              label="Orientación"
+              required
+              maxLength={1000}
+              description="Sin datos sensibles de estudiantes. Entre 10 y 1000 caracteres."
+            />
+          )}
+        </form.AppField>
+      </form>
+      <DialogFooter className="items-center">
+        <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+        <Button variant="outline" color="neutral" disabled={orientar.isPending} onClick={volver}>
+          <XIcon data-icon="inline-start" />
+          Cancelar
+        </Button>
+        <Button type="submit" form={FORM_ORIENTAR} disabled={orientar.isPending}>
+          {orientar.isPending ? <Spinner data-icon="inline-start" /> : <PaperPlaneTiltIcon data-icon="inline-start" />}
+          Enviar
+        </Button>
+      </DialogFooter>
+    </>
   )
 }

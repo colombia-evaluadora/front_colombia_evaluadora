@@ -11,7 +11,7 @@ import {
   TableScreenHeader,
   TableScreenTitle,
 } from "@/components/layout/table-screen"
-import { CheckIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { LoadingLabel } from "@/components/offline/loading-label"
 import { paths } from "@/config/paths"
 import { useOfflineWritable } from "@/lib/offline/outbox/hooks"
@@ -124,6 +124,7 @@ function PlaneadorCrearUnidadPageContent() {
               nativeButton={false}
               render={<Link to={paths.app.planeadorUnidades.getHref()} search={{ instrumento }} />}
             >
+              <XIcon data-icon="inline-start" />
               Cancelar
             </Button>
           }

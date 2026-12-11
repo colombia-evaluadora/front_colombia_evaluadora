@@ -74,7 +74,7 @@ function NuevoHiloContenido({ onClose, onCreado }: NuevoHiloAcudientesDialogProp
 
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Nuevo hilo con acudientes</DialogTitle>
           <DialogDescription className="sr-only">

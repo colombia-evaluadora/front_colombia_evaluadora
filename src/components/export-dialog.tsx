@@ -26,7 +26,7 @@ interface ExportDialogProps {
   onExport: (format: ExportFormat) => Promise<ExportResult>
   /** Con `count` el botón muestra la cantidad seleccionada. */
   count?: number
-  /** Muestra este texto junto al icono del botón. */
+  /** Ya no se muestra: «Exportar» es siempre solo el ícono con su tooltip (decisión del usuario, 2026-12-09). */
   texto?: string
   onExported?: () => void
   errorMessage?: string
@@ -46,7 +46,6 @@ export function ExportDialog({
   description,
   onExport,
   count,
-  texto,
   onExported,
   errorMessage,
   disabled = false,
@@ -107,7 +106,7 @@ export function ExportDialog({
                   type="button"
                   variant="outline"
                   color="neutral"
-                  size={seleccion || texto ? "sm" : "icon-sm"}
+                  size={seleccion ? "sm" : "icon-sm"}
                   aria-label={label}
                   aria-description={descripcion}
                   disabled={disabled || exportar.isPending}
@@ -122,11 +121,6 @@ export function ExportDialog({
               <span aria-hidden="true" className="tabular-nums">
                 ({count})
               </span>
-            </>
-          ) : texto ? (
-            <>
-              {icono}
-              {texto}
             </>
           ) : exportar.isPending ? (
             <SpinnerIcon className="animate-spin" />

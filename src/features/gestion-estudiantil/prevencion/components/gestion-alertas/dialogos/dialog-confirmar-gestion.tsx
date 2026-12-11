@@ -79,7 +79,7 @@ export function DialogConfirmarGestion({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !mut.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t.titulo}</DialogTitle>
           <DialogDescription render={<div />}>

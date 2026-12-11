@@ -144,7 +144,7 @@ const ETIQUETA_ESTADO = { PENDIENTE: "Pendiente", APROBADA: "Aprobada", RECHAZAD
 export function DialogDetalleSolicitud({ solicitud: s, onClose }: { solicitud: SolicitudCorreccion; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Solicitud de corrección</DialogTitle>
         </DialogHeader>

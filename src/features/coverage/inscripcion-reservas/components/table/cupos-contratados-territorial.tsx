@@ -78,8 +78,9 @@ export function CuposContratadosSeccion() {
 
   const cifra = (id: keyof CupoContratadoGrupo, label: string): ColumnDef<CupoContratadoGrupo> => ({
     id,
-    header: () => <span className={`${wrap} block text-center`}>{label}</span>,
-    meta: { label },
+    accessorFn: () => null,
+    header: label,
+    meta: { label, className: "text-center" },
     cell: ({ row }) => <span className={num}>{row.original[id]}</span>,
   })
 
@@ -151,7 +152,7 @@ export function CuposContratadosSeccion() {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
-      <div className="flex items-start gap-2 px-(--screen-spacing)">
+      <div className="flex items-end gap-2">
         <div className="w-full max-w-md">
           <SearchQueryBar
             id="territorial-cupos-search"
@@ -314,7 +315,7 @@ function CupoContratadoForm({
 
   return (
     <Dialog open onOpenChange={(o) => !guardar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             Cupo contratado — {grupo.establecimiento} · {grupo.grupo}
@@ -381,7 +382,7 @@ function OferentesDialog({
   )
   return (
     <Dialog open onOpenChange={(o) => !guardar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Oferentes de cupo contratado</DialogTitle>
           <DialogDescription>

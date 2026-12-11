@@ -23,7 +23,7 @@ export function DialogDetalleAnotacion({ anotacion, onClose }: { anotacion: Anot
   const a = anotacion
   return (
     <Dialog open={a != null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Anotación — {a?.estudiante_nombre}</DialogTitle>
         </DialogHeader>

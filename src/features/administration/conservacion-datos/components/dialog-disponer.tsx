@@ -1,4 +1,6 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
+
+import { CampoAdjunto } from "@/components/campo-adjunto"
 
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
@@ -8,7 +10,6 @@ import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   ArchiveIcon,
-  FileUploadOutlinedIcon,
   InfoIcon,
   LockIcon,
   SpinnerIcon,
@@ -16,13 +17,12 @@ import {
   XIcon,
 } from "@/components/ui/icons"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input, inputTriggerVariants, inputVariants } from "@/components/ui/input"
+import { Input } from "@/components/ui/input"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
-import { fileTooLarge, invalidFileType, required } from "@/lib/forms/messages"
+import { required } from "@/lib/forms/messages"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
-import { cn } from "@/lib/utils"
 
 import { useDisponer } from "@/features/administration/conservacion-datos/api/mutations/conservacion-mutations"
 import { ACTA_MAX_BYTES } from "@/features/administration/conservacion-datos/api/schema"
@@ -52,13 +52,11 @@ export function DialogDisponer({
   onDispuesto?: () => void
 }) {
   const { notify } = useNotify()
-  const inputRef = useRef<HTMLInputElement>(null)
   const archivarBloqueado = vencido.disposicion === "ARCHIVAR" && !almacenamientoArchivo
   const [acta, setActa] = useState<File | null>(null)
   const [motivo, setMotivo] = useState("")
   const [intentado, setIntentado] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const [errorActa, setErrorActa] = useState<string | null>(null)
 
   const disponer = useDisponer({
     mutationConfig: {
@@ -73,27 +71,13 @@ export function DialogDisponer({
 
   const motivoLimpio = motivo.trim()
   const errores = {
-    acta: errorActa ?? (acta ? null : required("El acta")),
+    acta: acta ? null : required("El acta"),
     motivo:
       motivoLimpio.length === 0
         ? required("El motivo")
         : motivoLimpio.length < 10
           ? "El motivo debe tener al menos 10 caracteres."
           : null,
-  }
-
-  function elegirActa(file: File | undefined) {
-    if (!file) return
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setErrorActa(invalidFileType(".pdf"))
-      setActa(null)
-    } else if (file.size > ACTA_MAX_BYTES) {
-      setErrorActa(fileTooLarge(10))
-      setActa(null)
-    } else {
-      setErrorActa(null)
-      setActa(file)
-    }
   }
 
   function enviar() {
@@ -111,7 +95,7 @@ export function DialogDisponer({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !disponer.isPending && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             Disponer: {vencido.tipoRegistro} · {vencido.establecimiento} ·{" "}
@@ -147,44 +131,16 @@ export function DialogDisponer({
             </FieldDescription>
           </Field>
 
-          {/* Acta como un campo más: label flotante sobre el borde, 40 px, ícono de carga a la derecha. */}
-          <Field variant="outlined" data-invalid={(intentado || errorActa) && errores.acta ? true : undefined}>
-            <FieldLabel htmlFor="disponer-acta">
-              Acta<span className="text-red"> *</span>
-            </FieldLabel>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              // `hidden` y no `sr-only`: absoluto, se salía por la derecha y le ponía scroll horizontal al modal.
-              className="hidden"
-              tabIndex={-1}
-              onChange={(e) => {
-                elegirActa(e.target.files?.[0])
-                e.target.value = ""
-              }}
-            />
-            <button
-              type="button"
-              id="disponer-acta"
-              aria-invalid={(intentado || errorActa) && errores.acta ? true : undefined}
-              className={cn(
-                inputVariants({ variant: "outlined" }),
-                inputTriggerVariants({ variant: "outlined" }),
-                "flex items-center gap-2 text-left",
-                !acta && "text-muted-foreground",
-              )}
-              onClick={() => inputRef.current?.click()}
-            >
-              <span className="min-w-0 flex-1 truncate">{acta ? acta.name : "Cargar PDF"}</span>
-              <FileUploadOutlinedIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            </button>
-            {(intentado || errorActa) && errores.acta ? (
-              <FieldError>{errores.acta}</FieldError>
-            ) : (
-              <FieldDescription>Solo PDF, hasta 10 MB.</FieldDescription>
-            )}
-          </Field>
+          <CampoAdjunto
+            id="disponer-acta"
+            label="Acta"
+            required
+            archivos={acta ? [acta] : []}
+            onChange={(a) => setActa((a[0] as File | undefined) ?? null)}
+            accept=".pdf"
+            maxMb={ACTA_MAX_BYTES / (1024 * 1024)}
+            error={intentado && errores.acta ? errores.acta : undefined}
+          />
 
           <Field
             variant="outlined"
@@ -192,7 +148,7 @@ export function DialogDisponer({
             data-invalid={intentado && errores.motivo ? true : undefined}
           >
             <FieldLabel htmlFor="disponer-motivo">
-              Motivo<span className="text-red"> *</span>
+              Motivo<span className="text-red">*</span>
             </FieldLabel>
             <Textarea kind="texto-largo"
               id="disponer-motivo"

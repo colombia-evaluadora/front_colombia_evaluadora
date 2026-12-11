@@ -167,7 +167,7 @@ function DialogSegundoFactor({ accion, onClose }: { accion: Accion; onClose: () 
 
   return (
     <Dialog open onOpenChange={(o) => !o && !pendiente && paso !== "codigos" && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{d.titulo}</DialogTitle>
           <DialogDescription>

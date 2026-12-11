@@ -133,7 +133,7 @@ function ProveedorContent({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl" inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-xl" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription className="sr-only">

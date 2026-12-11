@@ -192,7 +192,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                 {(field) => (
                   <Field variant="outlined">
                     <FieldLabel>
-                      Nodo curricular<span className="text-red"> *</span>
+                      Nodo curricular<span className="text-red">*</span>
                     </FieldLabel>
                     <ComboboxField
                       disabled={readOnly}

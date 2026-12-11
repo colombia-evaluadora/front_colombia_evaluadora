@@ -184,7 +184,7 @@ export function RecursosSection({
               const esHttps = recurso.url.startsWith("https://")
               return (
                 <TableRow key={recurso.id}>
-                  <TableCell className="max-w-56 truncate font-medium" title={recurso.descripcion}>
+                  <TableCell className="font-medium whitespace-normal [overflow-wrap:anywhere]" title={recurso.descripcion}>
                     {recurso.descripcion || "(sin nombre)"}
                   </TableCell>
                   <TableCell>
@@ -193,7 +193,7 @@ export function RecursosSection({
                       {nombreDelTipo(recurso.tipo)}
                     </Badge>
                   </TableCell>
-                  <TableCell className="max-w-80 truncate" title={recurso.fuente || recurso.url}>
+                  <TableCell className="whitespace-normal [overflow-wrap:anywhere]" title={recurso.fuente || recurso.url}>
                     {recurso.tipo !== "Archivo" && esHttps ? (
                       // Toda URL guardada se abre en otra pestaña y sin opener (Regla 84).
                       <a href={recurso.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">

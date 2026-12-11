@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { CampoArchivo } from "@/components/campo-archivo"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { CaretDownIcon } from "@/components/ui/icons"
@@ -99,17 +100,18 @@ export function UsbPackageCard() {
         <FieldLabel htmlFor="usb-frase">Frase del paquete ({PASSPHRASE_MIN_LENGTH}+ caracteres)</FieldLabel>
         <Input id="usb-frase" type="password" autoComplete="off" value={frase} onChange={(e) => setFrase(e.target.value)} />
       </Field>
+      <CampoArchivo
+        id="usb-archivo"
+        label="Archivo del paquete"
+        archivo={archivo}
+        onChange={setArchivo}
+        accept=".json,application/json"
+        descripcion="El archivo .cesync.json exportado en el otro equipo (solo para importar)."
+      />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" color="primary" disabled={busy || frase.length < PASSPHRASE_MIN_LENGTH} onClick={() => void exportar()}>
           Exportar paquete
         </Button>
-        <Input
-          type="file"
-          accept=".json,application/json"
-          aria-label="Archivo de paquete"
-          className="max-w-xs"
-          onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-        />
         <Button
           variant="outline"
           color="primary"

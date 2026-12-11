@@ -165,7 +165,9 @@ export function DataTable({
   // mínimo, y una tabla `w-max` deja las líneas cortas.
   const tablaRef = useRef<HTMLTableElement>(null)
   const [anchoContenedor, setAnchoContenedor] = useState(0)
-  const [modoAjuste, setModoAjuste] = useState<"una-linea" | "partir">("una-linea")
+  // «partir» parte solo los textos de las celdas (los títulos siguen en una línea); si aun así no cabe,
+  // «partir-titulos» parte también los títulos (sobre todo los de columnas cortas, como Sí/No o números).
+  const [modoAjuste, setModoAjuste] = useState<"una-linea" | "partir" | "partir-titulos">("una-linea")
   const datosTabla = table.options.data
   // Mensajes de vacío, error y sin conexión: del ancho visible del contenedor y fijos a la izquierda. Si la
   // tabla es más ancha que la pantalla (celular), centrados sobre todo su ancho quedaban cortados.
@@ -181,10 +183,11 @@ export function DataTable({
     if (ajustarAlContenido) setModoAjuste("una-linea")
   }, [ajustarAlContenido, datosTabla, anchoContenedor, visibleColumns.length])
   useLayoutEffect(() => {
-    if (!ajustarAlContenido || modoAjuste !== "una-linea") return
+    if (!ajustarAlContenido || modoAjuste === "partir-titulos") return
     const tabla = tablaRef.current
     const contenedor = tabla?.parentElement
-    if (tabla && contenedor && tabla.scrollWidth > contenedor.clientWidth + 1) setModoAjuste("partir")
+    if (tabla && contenedor && tabla.scrollWidth > contenedor.clientWidth + 1)
+      setModoAjuste(modoAjuste === "una-linea" ? "partir" : "partir-titulos")
   }, [ajustarAlContenido, modoAjuste, datosTabla, anchoContenedor, visibleColumns.length])
   const unaLinea = ajustarAlContenido && modoAjuste === "una-linea"
 
@@ -354,7 +357,9 @@ export function DataTable({
         // trae `whitespace-nowrap` propio (etiquetas, fechas, textos cortos) no se toca.
         className={cn(
           "w-full",
-          unaLinea && "[&_td]:whitespace-nowrap [&_td_*]:whitespace-nowrap",
+          // En una línea tampoco valen los anchos máximos de las celdas (`max-w-*`): el texto sin partir se salía encima de la
+          // columna siguiente. Solo sirven al partir.
+          unaLinea && "[&_td]:whitespace-nowrap [&_td_*]:whitespace-nowrap [&_td_*]:max-w-none",
           ajustarAlContenido && !unaLinea && "[&_td]:whitespace-normal",
           // Al partir, se corta entre palabras (`break-word`) y no en cualquier letra: con `overflow-wrap:anywhere` el
           // ancho mínimo de la celda es una sola letra y el navegador apretaba esa columna primero, hasta dejar
@@ -364,7 +369,7 @@ export function DataTable({
           // Si no cabe, también se parten los encabezados largos («Límite para matricular»), que si no fijaban
           // el ancho y sacaban la tabla del borde. Si cabe, quedan en una línea como el resto.
           ajustarAlContenido &&
-            !unaLinea &&
+            modoAjuste === "partir-titulos" &&
             // Además el relleno se achica (botón de 12 a 4 px, celdas y encabezados de 16 a 12 px, todo parejo para
             // seguir alineado): con el ícono de ordenar, ese relleno era lo que no dejaba caber la tabla.
             "[&_th_button]:h-auto [&_th_button]:min-w-0 [&_th_button]:shrink [&_th_button]:py-1 [&_th_button]:text-left [&_th_button]:whitespace-normal [&_th_button]:-ml-1 [&_th_button]:px-1 [&_th_button]:pr-1! [&_th]:px-3 [&_td]:px-3",

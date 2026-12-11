@@ -26,7 +26,7 @@ export function DialogDetalleAreaOficial({ area, onClose }: DialogDetalleAreaOfi
   return (
     <Dialog open={area != null} onOpenChange={(next) => !next && onClose()}>
       {area && (
-        <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+        <DialogContent className="sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{area.nombre}</DialogTitle>
           </DialogHeader>

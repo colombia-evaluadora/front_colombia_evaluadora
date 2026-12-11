@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { FileDownloadOutlinedIcon } from "@/components/ui/icons"
+import { FileDownloadOutlinedIcon, XIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { fetchArchivoViewUrl } from "@/lib/files"
 import { fechaCorta } from "@/features/comunicaciones/procesos/api/procesos"
@@ -53,7 +53,7 @@ export function DialogoDetallePadron({ persona: p, onCerrar }: { persona: Person
         </dl>
         {error && <p className="text-sm text-red">{error}</p>}
         <DialogFooter>
-          <Button onClick={onCerrar}>Cerrar</Button>
+          <Button onClick={onCerrar}><XIcon data-icon="inline-start" /> Cerrar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

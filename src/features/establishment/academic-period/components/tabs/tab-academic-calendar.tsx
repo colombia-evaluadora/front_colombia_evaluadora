@@ -7,7 +7,7 @@ import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { PlusIcon } from "@/components/ui/icons"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useLocalPagination } from "@/features/establishment/academic-period/hooks/use-local-pagination"
@@ -169,7 +169,7 @@ export function TabAcademicCalendar({
         />
         {!readOnly && (
           <Button color="primary" size="sm" onClick={() => setDialog({ open: true, entry: null })}>
-            <PlusIcon data-icon="inline-start" />
+            <ControlPointIcon data-icon="inline-start" />
             Agregar al calendario
           </Button>
         )}

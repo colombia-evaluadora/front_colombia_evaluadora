@@ -136,7 +136,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
 
   return (
     <Dialog open={open} onOpenChange={(next) => !descargar.isPending && onOpenChange(next)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Planillas auxiliares</DialogTitle>
         </DialogHeader>

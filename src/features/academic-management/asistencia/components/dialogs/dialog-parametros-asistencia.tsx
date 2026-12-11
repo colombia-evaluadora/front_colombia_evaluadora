@@ -107,7 +107,7 @@ function ParametrosForm({
   return (
     // Escape y click afuera pasan por la confirmación de descarte.
     <Dialog open onOpenChange={(next) => !next && requestClose()}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false} inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-md" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>Parámetros del ausentismo crónico</DialogTitle>
         </DialogHeader>

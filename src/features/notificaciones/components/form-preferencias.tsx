@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { LockIcon } from "@/components/ui/icons"
 import { Switch } from "@/components/ui/switch"
+import { MarcoOpciones } from "@/components/marco-opciones"
+import { cn } from "@/lib/utils"
 import {
   Table,
   TableBody,
@@ -183,16 +185,27 @@ export function FormPreferencias({
 
         <form.Field name="horarioSilencioso.activo">
           {(field) => (
-            <Field orientation="horizontal">
-              <Switch
-                id={field.name}
-                round
-                checked={field.state.value}
-                disabled={horarioBloqueado}
-                onCheckedChange={(checked) => field.handleChange(checked)}
-              />
-              <FieldLabel htmlFor={field.name}>Activar horario silencioso</FieldLabel>
-            </Field>
+            <MarcoOpciones id={`${field.name}-marco`} label="Activar horario silencioso" className="sm:max-w-sm">
+              <label
+                className={cn(
+                  "flex w-fit items-center gap-2",
+                  horarioBloqueado ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                )}
+              >
+                <Switch
+                  id={field.name}
+                  round
+                  size="sm"
+                  aria-labelledby={`${field.name}-marco-label`}
+                  checked={field.state.value}
+                  disabled={horarioBloqueado}
+                  onCheckedChange={(checked) => field.handleChange(checked)}
+                />
+                <span className={field.state.value ? undefined : "text-muted-foreground"}>
+                  {field.state.value ? "Sí" : "No"}
+                </span>
+              </label>
+            </MarcoOpciones>
           )}
         </form.Field>
 

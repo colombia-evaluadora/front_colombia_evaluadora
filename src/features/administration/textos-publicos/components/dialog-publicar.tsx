@@ -55,7 +55,7 @@ export function DialogPublicar({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !publicar.isPending && onClose()}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             Publicar la versión {borrador.version} · {TEXTO_LABELS[borrador.texto]}

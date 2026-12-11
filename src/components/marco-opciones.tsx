@@ -3,6 +3,10 @@ import type { ReactNode } from "react"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
 
+/** `contentClassName` para radios largos o con descripción: uno por línea, alineados a la izquierda. */
+export const RADIOS_EN_COLUMNA =
+  "flex-col items-start gap-y-3 [&_[data-slot=radio-group]]:flex-col [&_[data-slot=radio-group]]:items-start [&_[data-slot=radio-group]]:gap-y-3"
+
 interface MarcoOpcionesProps {
   /** Base de los ids: el label queda en `${id}-label` y el grupo lo usa como nombre accesible. */
   id: string

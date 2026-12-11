@@ -62,21 +62,11 @@ const STATUS_COLORS: Partial<Record<string, BadgeColor>> = {
   Reubicado: "orange",
 }
 
-const STATUS_DOT: Record<BadgeColor, string> = {
-  info: "bg-blue",
-  muted: "bg-muted-foreground",
-  success: "bg-green",
-  destructive: "bg-red",
-  orange: "bg-orange",
-  warning: "bg-yellow",
-}
-
 export function MatriculaStatusBadge({ status }: { status: string }) {
   const color = STATUS_COLORS[status] ?? "muted"
   return (
-    <Badge variant="outline" color={color} className="rounded-full bg-background text-xs font-medium tracking-normal">
-      <span aria-hidden className={`size-1.5 rounded-full ${STATUS_DOT[color]}`} />
-      {status}
+    <Badge variant="soft" color={color} className="text-xs font-medium tracking-normal">
+      <>{status}</>
     </Badge>
   )
 }
@@ -187,7 +177,7 @@ export const columnsMatricula: ColumnDef<Matricula>[] = [
     accessorKey: "institution",
     meta: { label: "Institución" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Institución" />,
-    cell: ({ row }) => <span className="max-w-xs truncate">{row.original.institution}</span>,
+    cell: ({ row }) => <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.institution}</span>,
   },
   {
     id: "campus",
@@ -240,7 +230,7 @@ export const columnsMatricula: ColumnDef<Matricula>[] = [
     accessorKey: "guardian",
     meta: { label: "Acudiente" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Acudiente" />,
-    cell: ({ row }) => <span className="max-w-xs truncate">{row.original.guardian}</span>,
+    cell: ({ row }) => <span className="whitespace-normal [overflow-wrap:anywhere]">{row.original.guardian}</span>,
   },
   {
     id: "tipoMatricula",
@@ -315,14 +305,17 @@ export const columnsMatricula: ColumnDef<Matricula>[] = [
     id: "ageSituation",
     accessorKey: "ageSituation",
     meta: { label: "Edad" },
-    // El backend la calcula por fila; no tiene orden propio.
-    header: () => <span>Edad</span>,
+    // Orden por SORTBY=ageSituation: pendiente en el back (docs/matricula/pendientes-back.md).
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Edad" />,
     cell: ({ row }) => (
-      <Badge variant="soft" color="muted" className="rounded-full text-xs font-medium tracking-normal">
+      <Badge
+        variant="soft"
+        color={row.original.ageSituation === "EXTRAEDAD" ? "orange" : "muted"}
+        className="rounded-full text-xs font-medium tracking-normal"
+      >
         {AGE_SITUATION_LABELS[row.original.ageSituation ?? "SIN_CALCULAR"]}
       </Badge>
     ),
-    enableSorting: false,
   },
   {
     id: "metodologiaGrupo",

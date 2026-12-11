@@ -53,7 +53,7 @@ export function DialogCancelarConvocatoria({ convocatoria, onClose }: Props) {
 
   return (
     <Dialog open={convocatoria != null} onOpenChange={(open) => !open && !mut.isPending && cerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Cancelar la convocatoria{convocatoria ? ` del ${formatFecha(dia(convocatoria.fecha))}` : ""}</DialogTitle>
           <DialogDescription>La convocatoria queda en solo lectura y se avisa a los integrantes con usuario. No se puede deshacer.</DialogDescription>

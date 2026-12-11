@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { MarcoOpciones, RADIOS_EN_COLUMNA } from "@/components/marco-opciones"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
@@ -196,7 +197,7 @@ export function DialogCambiarGrado({
 
   return (
     <Dialog open onOpenChange={(o) => !cambiar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
             {lote ? `Corregir grado — ${matriculas.length} estudiantes de ${gradeLabel(origen.grade)}` : tituloAccion("Cambiar de grado", matriculas)}
@@ -228,14 +229,11 @@ export function DialogCambiarGrado({
                 reubicación se hacen una por una.
               </Aviso>
             ) : null}
-            <Field variant="outlined" className={cn("gap-2", lote && "hidden")}>
-              <FieldLabel>
-                Tipo de cambio de grado<span data-required-mark="">*</span>
-              </FieldLabel>
+            <MarcoOpciones id="cambio-grado-tipo" label="Tipo de cambio de grado" required className={cn(lote && "hidden")}>
               <RadioGroup
+                aria-labelledby="cambio-grado-tipo-label"
                 value={tipo}
                 onValueChange={(v) => v && cambiarTipo(v as TipoCambioGrado)}
-                className="flex flex-wrap gap-x-6 gap-y-2 pt-1"
               >
                 {tipos.map((t) => (
                   <label key={t.value} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -244,7 +242,7 @@ export function DialogCambiarGrado({
                   </label>
                 ))}
               </RadioGroup>
-            </Field>
+            </MarcoOpciones>
 
             <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr_1fr]">
               <CampoSelect
@@ -373,14 +371,16 @@ export function DialogCambiarGrado({
                     </>
                   )}
                 </Aviso>
-                <Field variant="outlined" className="gap-2">
-                  <FieldLabel>
-                    Registros existentes<span data-required-mark="">*</span>
-                  </FieldLabel>
+                <MarcoOpciones
+                  id="cambio-grado-registros"
+                  label="Registros existentes"
+                  required
+                  contentClassName={RADIOS_EN_COLUMNA}
+                >
                   <RadioGroup
+                    aria-labelledby="cambio-grado-registros-label"
                     value={registros}
                     onValueChange={(v) => v && setRegistros(v as Registros)}
-                    className="flex flex-col gap-3 pt-1"
                   >
                     {decisiones.map((d) => (
                       <label key={d.value} className="flex cursor-pointer items-start gap-3 text-sm">
@@ -394,7 +394,7 @@ export function DialogCambiarGrado({
                       </label>
                     ))}
                   </RadioGroup>
-                </Field>
+                </MarcoOpciones>
               </>
             ) : null}
 

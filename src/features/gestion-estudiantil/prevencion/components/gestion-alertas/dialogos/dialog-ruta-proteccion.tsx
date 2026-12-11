@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react"
 import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { ControlPointIcon, ShieldIcon } from "@/components/ui/icons"
@@ -134,31 +135,30 @@ export function DialogRutaProteccion({ gestion, onClose }: { gestion: ResumenGes
         {texto("ruta-entorno", "Entorno familiar y antecedentes institucionales", "entorno", false, "Solo los que se conocen.")}
         {texto("ruta-residencia", "Situación actual de residencia, cuidado y protección", "residencia")}
 
-        <Field orientation="vertical" variant="plain" className="gap-2 sm:col-span-2" data-invalid={Boolean(err("actuaciones")) || undefined}>
-          <FieldLabel id="ruta-actuaciones-etiqueta">Actuaciones institucionales</FieldLabel>
-          <div role="group" aria-labelledby="ruta-actuaciones-etiqueta" className="flex flex-col gap-2">
-            {op.actuaciones.map((o) => {
-              const marcada = v.actuaciones.includes(o.value)
-              return (
-                <label key={o.value} className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    checked={marcada}
-                    disabled={!marcada && v.actuaciones.length >= ACTUACIONES_MAX}
-                    onCheckedChange={(si) =>
-                      set({ actuaciones: si ? [...v.actuaciones, o.value] : v.actuaciones.filter((x) => x !== o.value) })
-                    }
-                  />
-                  {o.label}
-                </label>
-              )
-            })}
-          </div>
-          {err("actuaciones") ? (
-            <FieldError>{err("actuaciones")}</FieldError>
-          ) : (
-            <FieldDescription>Las que el establecimiento ha realizado o solicita; salen en el reporte con su texto.</FieldDescription>
-          )}
-        </Field>
+        <MarcoOpciones
+          id="ruta-actuaciones"
+          label="Actuaciones institucionales"
+          className="sm:col-span-2"
+          contentClassName="flex-col items-start gap-y-3"
+          error={err("actuaciones") || undefined}
+          descripcion="Las que el establecimiento ha realizado o solicita; salen en el reporte con su texto."
+        >
+          {op.actuaciones.map((o) => {
+            const marcada = v.actuaciones.includes(o.value)
+            return (
+              <label key={o.value} className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  checked={marcada}
+                  disabled={!marcada && v.actuaciones.length >= ACTUACIONES_MAX}
+                  onCheckedChange={(si) =>
+                    set({ actuaciones: si ? [...v.actuaciones, o.value] : v.actuaciones.filter((x) => x !== o.value) })
+                  }
+                />
+                {o.label}
+              </label>
+            )
+          })}
+        </MarcoOpciones>
 
         <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(err("esperada")) || undefined}>
           <FieldLabel htmlFor="ruta-esperada">Fecha esperada de respuesta*</FieldLabel>

@@ -78,11 +78,11 @@ export function ChipsSeleccion<T extends string | number>({ elementos, onQuitar,
     >
       {mostrados.map((e) => (
         <Badge key={e.id} variant="soft" color="muted" className="text-xs" title={e.label}>
-          {/* En un `<span>`: el Badge soft pinta un punto de estado cuando solo lleva texto (chip fijo, sin «×»). */}
-          <span>{e.label}</span>
+          {/* `data-sin-punto`: un chip no es una etiqueta de estado (el Badge soft pinta su punto si no). */}
+          <span data-sin-punto>{e.label}</span>
           {e.etiqueta && (
             <Badge variant="soft" color={e.etiqueta.tono} className="text-xs">
-              <span>{e.etiqueta.texto}</span>
+              <span data-sin-punto>{e.etiqueta.texto}</span>
             </Badge>
           )}
           {conQuitar && !e.fijo && (
@@ -117,7 +117,7 @@ export function ChipsSeleccion<T extends string | number>({ elementos, onQuitar,
             .map((e) => e.label)
             .join(", ")}
         >
-          <span>+{resto}</span>
+          <span data-sin-punto>+{resto}</span>
         </Badge>
       )}
     </div>

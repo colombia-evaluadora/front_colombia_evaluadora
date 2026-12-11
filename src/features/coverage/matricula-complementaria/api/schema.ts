@@ -5,6 +5,8 @@ export type PestanaComplementaria = (typeof PESTANAS_COMPLEMENTARIA)[number]
 
 export const matriculaComplementariaSearchSchema = z.object({
   tab: z.enum(PESTANAS_COMPLEMENTARIA).optional().catch(undefined),
+  /** Postulaciones: abre el modal Nueva postulación. */
+  nueva: z.enum(["postulacion"]).optional().catch(undefined),
   /** Ver postulaciones: la pestaña Postulaciones filtrada por la convocatoria. */
   convocatoria: z.coerce.number().optional().catch(undefined),
   /** Postulaciones: búsqueda por número, nombre o documento y grado de la principal. */

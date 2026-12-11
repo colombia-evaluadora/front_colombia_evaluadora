@@ -68,7 +68,7 @@ export function CertificadoCalificacionesDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !generar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Generar certificado de calificaciones</DialogTitle>
           <DialogDescription>{resumen}</DialogDescription>

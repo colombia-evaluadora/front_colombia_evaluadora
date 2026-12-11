@@ -59,7 +59,6 @@ export function createAcademicCalendarColumns({
       cell: ({ row }) =>
         row.original.origin === "FESTIVO" ? (
           <Badge variant="soft" color="info" className="border border-current/30">
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
             Oficial
           </Badge>
         ) : (

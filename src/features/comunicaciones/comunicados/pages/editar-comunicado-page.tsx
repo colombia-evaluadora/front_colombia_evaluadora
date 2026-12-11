@@ -219,7 +219,7 @@ function FormularioModificar({ comunicado: c }: { comunicado: Comunicado }) {
             {programado ? (
               <Field variant="outlined" className="min-w-0" data-invalid={visibles[CAMPO.fecha] ? true : undefined}>
                 <FieldLabel htmlFor={CAMPO.fecha}>
-                  Fecha y hora programada<span className="text-red"> *</span>
+                  Fecha y hora programada<span className="text-red">*</span>
                 </FieldLabel>
                 <DatePicker
                   id={CAMPO.fecha}
@@ -294,7 +294,7 @@ function FormularioModificar({ comunicado: c }: { comunicado: Comunicado }) {
         <div className="space-y-4">
         <Field variant="outlined" data-invalid={visibles[CAMPO.titulo] ? true : undefined}>
           <FieldLabel htmlFor={CAMPO.titulo}>
-            Título<span className="text-red"> *</span>
+            Título<span className="text-red">*</span>
           </FieldLabel>
           <Input
             id={CAMPO.titulo}
@@ -312,7 +312,7 @@ function FormularioModificar({ comunicado: c }: { comunicado: Comunicado }) {
           data-invalid={visibles[CAMPO.mensaje] ? true : undefined}
         >
           <FieldLabel htmlFor={CAMPO.mensaje}>
-            Mensaje<span className="text-red"> *</span>
+            Mensaje<span className="text-red">*</span>
           </FieldLabel>
           <Textarea
             id={CAMPO.mensaje}

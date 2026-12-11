@@ -84,7 +84,7 @@ function Formulario({ nombre, elecciones, eleccionId, onCerrar, onHecho }: {
   const cerrar = () => !reanudar.isPending && onCerrar()
   return (
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <InfoIcon className="size-5 shrink-0 text-blue" />

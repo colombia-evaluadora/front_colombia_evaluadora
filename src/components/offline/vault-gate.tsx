@@ -1,3 +1,4 @@
+import { XIcon } from "@/components/ui/icons"
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -134,6 +135,7 @@ function PinUnlock() {
               Borrar y volver a empezar
             </Button>
             <Button variant="ghost" color="neutral" onClick={() => setOlvido(false)}>
+              <XIcon data-icon="inline-start" />
               Cancelar
             </Button>
           </div>

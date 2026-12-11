@@ -159,7 +159,6 @@ export function SelectGeneralAreaDialog({
       </DialogPortal>
       <DialogContent
         className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-4xl"
-        showCloseButton={false}
       >
         <DialogHeader className="shrink-0">
           <DialogTitle>Agregar área</DialogTitle>

@@ -1,15 +1,12 @@
 import { useRef, useState } from "react"
 import { useRouterState } from "@tanstack/react-router"
 
-import {
-  ArrowLeftIcon,
+import { ArrowLeftIcon,
   ChatCircleTextIcon,
   ClockCounterClockwiseIcon,
   CloudOffIcon,
-  PlusIcon,
   SpinnerIcon,
-  XIcon,
-} from "@/components/ui/icons"
+  XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { MessageScrollerProvider } from "@/components/ui/message-scroller"
@@ -97,7 +94,7 @@ function AssistantSheetContenido({ puedeAccionar }: { puedeAccionar: boolean }) 
                     disabled={asistente.mensajes.length === 0 && !asistente.conversacionId}
                     onClick={asistente.nuevaConversacion}
                   >
-                    <PlusIcon data-icon="inline-start" />
+                    <ControlPointIcon data-icon="inline-start" />
                     Nueva
                   </Button>
                 </>

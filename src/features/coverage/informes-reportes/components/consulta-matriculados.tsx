@@ -8,10 +8,12 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenToolbar } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
+import { optionTerm, textTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { useQuerySearch } from "@/components/search/use-query-search"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { EyeIcon, FileTextIcon, XIcon } from "@/components/ui/icons"
+import { EyeIcon, FileTextIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -21,12 +23,13 @@ import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
+import { useGradosCatalogQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { fetchGrados, fetchGrupos } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
 import { useMatriculaCatalogQuery, useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { AGE_SITUATION_LABELS, MarcaComplementaria, MatriculaStatusBadge } from "@/features/coverage/matricula/components/table/columns-matricula"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
 import { useListaFiltroQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
-import { informesKeys, useMatriculadosQuery, usePeriodosInformeQuery, type Matriculado } from "@/features/coverage/informes-reportes/api/informes"
+import { informesKeys, useMatriculadosQuery, usePeriodosInformeQuery, type Matriculado, type PeriodoInforme } from "@/features/coverage/informes-reportes/api/informes"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 import { CertificadoCalificacionesDialog } from "@/features/coverage/informes-reportes/components/certificado-calificaciones-dialog"
 
@@ -180,6 +183,11 @@ const NUEVO = [
 ]
 
 type Borrador = Omit<InformesSearch, "informe" | "page" | "pageSize">
+const CLAVES_TEXTO = ["q", "periodo", "anio", "sede", "jornada", "grado", "grupo", "estado", "tipo", "edad", "metodologia", "nuevo"] as const
+type FiltrosTexto = Record<(typeof CLAVES_TEXTO)[number], string>
+const NUMERICOS = new Set<string>(["anio", "periodo", "grado", "metodologia"])
+const etiquetaPeriodo = (p: PeriodoInforme) =>
+  `${[p.anio, p.nombre].filter(Boolean).join(" · ")} · ${p.sede} · ${p.jornada}${p.estado === "CERRADO" ? " (Cerrado)" : ""}`
 // Cada campo de la cascada limpia los que dependen de él.
 const CASCADA = ["sede", "anio", "jornada", "periodo", "grado", "grupo"] as const
 
@@ -224,7 +232,6 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
   publicarColumnasExport("informes-matriculados", table, COLUMNAS_EXPORT)
 
   const [abierto, setAbierto] = useState(false)
-  const [texto, setTexto] = useState(search.q ?? "")
   const [b, setB] = useState<Borrador>(search)
   useEffect(() => {
     if (abierto) setB(search)
@@ -263,52 +270,51 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
   }
   const set = (key: keyof Borrador, valor: string | number | undefined) => setB((prev) => ({ ...prev, [key]: valor === "" ? undefined : valor }))
 
+  // Los filtros aplicados se escriben dentro del buscador (`periodo:(…) grado:(Quinto) texto`), sin fila de chips.
+  const { data: catalogoGrados = [] } = useGradosCatalogQuery()
+  const syntax: QuerySyntax<FiltrosTexto> = {
+    empty: Object.fromEntries(CLAVES_TEXTO.map((k) => [k, ""])) as FiltrosTexto,
+    freeText: { key: "texto", field: "q" },
+    terms: [
+      optionTerm("periodo", "periodo", periodos.map((p) => ({ value: String(p.id), label: etiquetaPeriodo(p) }))),
+      optionTerm("año", "anio", opciones(unicos(periodos.map((p) => p.anio)))),
+      optionTerm("sede", "sede", opciones(unicos(periodos.map((p) => p.sede)))),
+      optionTerm("jornada", "jornada", opciones(unicos(periodos.map((p) => p.jornada)))),
+      optionTerm("grado", "grado", catalogoGrados.map((g) => ({ value: String(Number(g.valor)), label: g.nombre }))),
+      textTerm("grupo", "grupo"),
+      optionTerm("estado", "estado", estados),
+      optionTerm("tipo", "tipo", TIPOS),
+      optionTerm("edad", "edad", edades.map(([value, label]) => ({ value, label }))),
+      optionTerm("metodología", "metodologia", metodologias.map((m) => ({ value: String(m.id), label: m.nombre }))),
+      optionTerm("nuevo", "nuevo", NUEVO),
+    ],
+  }
+  const consulta = useQuerySearch({
+    syntax,
+    filters: Object.fromEntries(CLAVES_TEXTO.map((k) => [k, search[k] == null ? "" : String(search[k])])) as FiltrosTexto,
+    applyFilters: (f) => {
+      const next: Borrador = {}
+      for (const k of CLAVES_TEXTO) {
+        const v = f[k]
+        Object.assign(next, { [k]: v === "" ? undefined : NUMERICOS.has(k) ? Number(v) : v })
+      }
+      // Quitar un eslabón de la cascada limpia también lo que cuelga de él.
+      const roto = CASCADA.findIndex((k) => search[k] != null && next[k] == null)
+      if (roto >= 0) for (const dep of CASCADA.slice(roto + 1)) next[dep] = undefined
+      navigate({ search: (prev) => ({ ...prev, ...next, page: 0 }), replace: true })
+    },
+  })
+
   function aplicar(filtros: Borrador) {
-    navigate({ search: (prev) => ({ informe: prev.informe, ...filtros, q: texto || undefined, page: 0, pageSize: prev.pageSize }), replace: true })
+    navigate({ search: (prev) => ({ informe: prev.informe, ...filtros, q: consulta.freeText || undefined, page: 0, pageSize: prev.pageSize }), replace: true })
     setAbierto(false)
   }
 
   function limpiar() {
-    setTexto("")
+    consulta.setSearch("")
     navigate({ search: (prev) => ({ informe: prev.informe, page: 0, pageSize: prev.pageSize }), replace: true })
     setAbierto(false)
   }
-  // Quitar un chip limpia también lo que cuelga de él en la cascada.
-  function quitar(claves: (keyof Borrador)[]) {
-    navigate({
-      search: (prev) => ({ ...prev, ...Object.fromEntries(claves.map((k) => [k, undefined])), page: 0 }),
-      replace: true,
-    })
-  }
-  const desde = (key: (typeof CASCADA)[number]) => CASCADA.slice(CASCADA.indexOf(key))
-  const periodoSel = periodos.find((p) => p.id === search.periodo)
-  type Chip = { key: string; label: string; claves: (keyof Borrador)[] }
-  // Chips como C.4.CON.1: período con su estado, sede · jornada, grado, grupo y el resto.
-  const chips = [
-    periodoSel && {
-      key: "periodo",
-      label: `${[periodoSel.anio, periodoSel.nombre].filter(Boolean).join(" · ")}${periodoSel.estado === "CERRADO" ? " (Cerrado)" : ""}`,
-      claves: desde("periodo"),
-    },
-    !periodoSel && search.anio && { key: "anio", label: String(search.anio), claves: desde("anio") },
-    search.sede && {
-      key: "sede",
-      label: search.jornada ? `${search.sede} · ${search.jornada}` : search.sede,
-      claves: desde("sede"),
-    },
-    !search.sede && search.jornada && { key: "jornada", label: search.jornada, claves: desde("jornada") },
-    search.grado != null && { key: "grado", label: gradeLabel(search.grado), claves: desde("grado") },
-    search.grupo && { key: "grupo", label: `Grupo ${search.grupo}`, claves: ["grupo"] },
-    search.estado && { key: "estado", label: search.estado, claves: ["estado"] },
-    search.tipo && { key: "tipo", label: search.tipo === "COMPLEMENTARIA" ? "Complementaria" : "Principal", claves: ["tipo"] },
-    search.edad && { key: "edad", label: AGE_SITUATION_LABELS[search.edad], claves: ["edad"] },
-    search.metodologia != null && {
-      key: "metodologia",
-      label: metodologias.find((m) => m.id === search.metodologia)?.nombre ?? "Metodología",
-      claves: ["metodologia"],
-    },
-    search.nuevo && { key: "nuevo", label: search.nuevo === "S" ? "Nuevo" : "No nuevo", claves: ["nuevo"] },
-  ].filter((c): c is Chip => Boolean(c))
 
   const activos = Object.entries(search).filter(([k, v]) => !["informe", "page", "pageSize"].includes(k) && v != null && v !== "").length
   const total = data?.totalEstudiantes ?? 0
@@ -321,18 +327,18 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
           <SearchQueryBar
             id="informes-matriculados-buscar"
             placeholder="Buscar por nombre o documento"
-            value={texto}
-            onValueChange={(v) => {
-              setTexto(v)
-              navigate({ search: (prev) => ({ ...prev, q: v || undefined, page: 0 }), replace: true })
-            }}
+            value={consulta.search}
+            onValueChange={consulta.setSearch}
             onClearAll={limpiar}
             activeFilterCount={activos}
             badgeCount={activos - (search.q ? 1 : 0)}
             open={abierto}
             onOpenChange={setAbierto}
             onApply={() => aplicar(b)}
-            onClearFilters={() => setB({})}
+            onClearFilters={() => {
+              setB({})
+              navigate({ search: (prev) => ({ informe: prev.informe, q: prev.q, page: 0, pageSize: prev.pageSize }), replace: true })
+            }}
             size="lg"
           >
             <div className="grid grid-cols-1 gap-3 px-4 sm:grid-cols-2">
@@ -381,27 +387,6 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
               <ComboOpciones id="inf-nuevo" label="Nuevo" todos="Todos" value={b.nuevo ?? ""} options={NUEVO} onChange={(v) => set("nuevo", v)} />
             </div>
           </SearchQueryBar>
-          {chips.length > 0 ? (
-            <div className="flex w-full flex-wrap items-center gap-2">
-              {chips.map((chip) => (
-                <Badge key={chip.key} variant="soft" color="info" className="text-xs font-medium tracking-normal">
-                  {chip.label}
-                  <button
-                    type="button"
-                    aria-label={`Quitar filtro ${chip.label}`}
-                    className="rounded-xs hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    onClick={() => quitar(chip.claves)}
-                  >
-                    <XIcon className="size-3.5" />
-                  </button>
-                </Badge>
-              ))}
-              <Button type="button" variant="link" color="primary" size="sm" onClick={limpiar}>
-                <XIcon data-icon="inline-start" />
-                Limpiar filtros
-              </Button>
-            </div>
-          ) : null}
         </TableScreenToolbar>
       </TableScreenHeader>
       <TableScreenBody>

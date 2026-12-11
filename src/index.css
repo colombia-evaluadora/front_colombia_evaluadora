@@ -580,6 +580,11 @@
   [data-required-mark] {
     @apply text-red;
   }
+  /* Pegado al texto: el label es flex con gap-2 y separaba «Cupo *»; debe verse «Cupo*». */
+  [data-slot="label"] > [data-required-mark],
+  [data-slot="field-label"] > [data-required-mark] {
+    margin-inline-start: -0.5rem;
+  }
   html {
     @apply font-sans;
   }

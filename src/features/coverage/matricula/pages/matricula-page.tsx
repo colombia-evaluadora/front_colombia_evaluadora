@@ -13,7 +13,7 @@ import { useRolImportacion } from "@/features/coverage/matricula/hooks/use-rol-i
 export function MatriculaPage() {
   const { puedeCrear, puedeEditar } = useMenuPermission("MATRICULA")
   // El alta es de quien opera la matrícula: el super-admin y los territoriales solo ven (V186).
-  const { operar } = useMatriculaCapacidades()
+  const { operar, cambiarGrado } = useMatriculaCapacidades()
   const { puedeImportar } = useRolImportacion()
 
   // Todas las acciones en la línea del buscador (CLAUDE.md §13), no en el título: la configuración de
@@ -31,7 +31,8 @@ export function MatriculaPage() {
             soloEnLinea
           />
         )}
-        {puedeEditar ? (
+        {/* La configuración es del Administrador y el Gestor del establecimiento: el territorial no la ve (C.1.LIS.1a). */}
+        {puedeEditar && cambiarGrado ? (
           <AccionBarra
             icono={<GearIcon />}
             texto="Configuración de parámetros requeridos"

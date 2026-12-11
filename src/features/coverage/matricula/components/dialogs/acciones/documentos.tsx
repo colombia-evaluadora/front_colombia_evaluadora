@@ -83,7 +83,7 @@ export function DialogGenerarConstancias({
 
   return (
     <Dialog open onOpenChange={(o) => !generar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{tituloAccion(titulo, matriculas)}</DialogTitle>
           <MatriculasAfectadas matriculas={matriculas} />
@@ -193,7 +193,7 @@ export function DialogGenerarCarnes({
 
   return (
     <Dialog open onOpenChange={(o) => !generar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {sinFoto ? <WarningCircleIcon className="size-5 shrink-0 text-yellow" aria-hidden /> : null}
@@ -268,7 +268,7 @@ export function DialogPaqueteSoporte({ matricula, onOpenChange }: { matricula: M
 
   return (
     <Dialog open onOpenChange={(o) => !generar.isPending && onOpenChange(o)}>
-      <DialogContent showCloseButton={false} className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Generar paquete de soporte — {nombreDe(matricula)}</DialogTitle>
           <DialogDescription>Un solo PDF para entregar a la Secretaría o a una auditoría.</DialogDescription>

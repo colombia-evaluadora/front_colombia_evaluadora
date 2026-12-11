@@ -367,7 +367,6 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                   {...ACADEMIC_PERIOD_STATUS_BADGE[detail.status]}
                   className="border border-current/30"
                 >
-                  <span aria-hidden className="size-1.5 rounded-full bg-current" />
                   {detail.statusName}
                 </Badge>
                 <span className="text-muted-foreground">

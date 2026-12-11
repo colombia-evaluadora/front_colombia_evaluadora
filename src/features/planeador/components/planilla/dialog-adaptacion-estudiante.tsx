@@ -50,7 +50,7 @@ interface DialogAdaptacionEstudianteProps {
 export function DialogAdaptacionEstudiante({ open, estudiante, actividad, adaptaciones, onCerrar }: DialogAdaptacionEstudianteProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCerrar()}>
-      <DialogContent className="sm:max-w-2xl" showCloseButton={false}>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             Adaptación de {estudiante} — {actividad}

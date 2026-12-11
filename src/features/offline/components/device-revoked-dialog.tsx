@@ -59,7 +59,7 @@ export function DeviceRevokedDialog() {
 
   return (
     <Dialog open onOpenChange={() => undefined}>
-      <DialogContent data-slot="device-revoked-dialog" showCloseButton={false}>
+      <DialogContent data-slot="device-revoked-dialog">
         <DialogHeader>
           <DialogTitle>Este equipo fue desconectado de tu cuenta</DialogTitle>
           <DialogDescription>

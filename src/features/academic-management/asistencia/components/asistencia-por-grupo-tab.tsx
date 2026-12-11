@@ -595,7 +595,7 @@ function MatrizSesiones({
                   etiqueta
                 )}
                 {!s.registrada && (
-                  <Badge variant="outline" color="neutral" className="mt-1 block w-fit mx-auto">
+                  <Badge variant="soft" color="neutral" className="mx-auto mt-1 w-fit">
                     Pendiente
                   </Badge>
                 )}

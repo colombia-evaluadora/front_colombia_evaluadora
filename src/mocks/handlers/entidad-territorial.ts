@@ -486,6 +486,8 @@ const redistribucionDb: EnRedistribucion[] = (
   diasEnRedistribucion: dias,
 }))
 
+const NUMERO_LISTA_ESPERA = "00405"
+
 const OPCIONES_UBICACION: Omit<OpcionUbicacion, "jornadaPedida">[] = [
   {
     id: 1,
@@ -871,13 +873,15 @@ export const entidadTerritorialHandlers = [
     const q = String(b.FILTERS?.SEARCH ?? "").toLowerCase()
     const area = b.FILTERS?.AREA
     const id = b.FILTERS?.ID
+    const origen = contexto.establecimientos.find((e) => e.id === Number(b.FILTERS?.FK_TESTABLECIMIENTO))
     return conDatos(
       pagina(
         redistribucionDb.filter(
           (r) =>
             (id == null || r.id === Number(id)) &&
             (!q || r.numero.includes(q) || r.aspirante.toLowerCase().includes(q)) &&
-            (!area || r.dentroAreaInfluencia === (area === "S")),
+            (!area || r.dentroAreaInfluencia === (area === "S")) &&
+            (!b.FILTERS?.FK_TESTABLECIMIENTO || r.establecimientoOrigen === origen?.nombre),
         ),
         b,
       ),
@@ -951,7 +955,10 @@ export const entidadTerritorialHandlers = [
     )
       return error(400, "La opción elegida no tiene cupo libre de ese tipo.")
     const requiere = b.REQUIERE_CONFIRMACION === "S"
-    for (const f of filas) {
+    // RED.3b: sin confirmación, a Pablo Ríos Lara otro proceso le gana el último cupo y queda En lista de espera.
+    const enListaEspera =
+      opcion && !requiere ? filas.filter((f) => f.numero === NUMERO_LISTA_ESPERA).map((f) => f.numero) : []
+    for (const f of filas.filter((x) => !enListaEspera.includes(x.numero))) {
       const [establecimiento, sede] = (
         opcion ? `${opcion.establecimiento} · ${opcion.sede}` : f.sedeCercana!
       ).split(" · ")
@@ -974,7 +981,7 @@ export const entidadTerritorialHandlers = [
       })
       redistribucionDb.splice(redistribucionDb.indexOf(f), 1)
     }
-    return conDatos({ ubicados: filas.length, omitidos, enListaEspera: [] })
+    return conDatos({ ubicados: filas.length - enListaEspera.length, omitidos, enListaEspera })
   }),
 
   http.get(`${BASE}/ubicados`, async () => {

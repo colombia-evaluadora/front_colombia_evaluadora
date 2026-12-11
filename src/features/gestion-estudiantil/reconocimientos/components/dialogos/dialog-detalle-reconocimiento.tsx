@@ -52,7 +52,7 @@ export function DialogDetalleReconocimiento({ reconocimientoId, onClose, onAccio
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             <span>Reconocimiento</span>

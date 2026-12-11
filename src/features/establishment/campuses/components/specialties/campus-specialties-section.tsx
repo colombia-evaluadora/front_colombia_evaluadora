@@ -11,18 +11,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import {
-  CheckIcon,
+import { CheckIcon,
   EyeIcon,
   PauseCircleIcon,
   PencilIcon,
   PlayCircleIcon,
-  PlusIcon,
   ProhibitIcon,
   SpinnerIcon,
   TrashIcon,
-  XIcon,
-} from "@/components/ui/icons"
+  XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { actionsOverlayClass } from "@/components/table-row-actions"
 import { useNotify } from "@/components/notice/notice-context"
@@ -232,7 +229,7 @@ export function CampusSpecialtiesSection({ campusId, readOnly }: CampusSpecialti
       {readOnly ? null : (
         <div className="flex justify-end">
           <Button type="button" variant="fill" color="primary" size="sm" onClick={() => setEditing("new")}>
-            <PlusIcon data-icon="inline-start" />
+            <ControlPointIcon data-icon="inline-start" />
             Agregar especialidad
           </Button>
         </div>
