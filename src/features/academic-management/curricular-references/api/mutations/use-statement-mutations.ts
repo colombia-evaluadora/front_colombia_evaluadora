@@ -267,8 +267,18 @@ export function useDeleteStatement(options: { mutationConfig?: MutationConfig<ty
     networkMode: "always",
     ...options.mutationConfig,
     onSuccess: (...args) => {
+      const deletedId = args[1]
+      // Sin esto la vista pide las evidencias del DBA ya borrado (404) antes de que la lista se refresque.
+      queryClient.setQueriesData<CurricularStatement[]>({ queryKey: ["curricular-statements"] }, (old) =>
+        Array.isArray(old) ? old.filter((statement) => statement.id !== deletedId) : old,
+      )
+      void queryClient.cancelQueries({ queryKey: ["curricular-evidences", deletedId] })
+      queryClient.removeQueries({ queryKey: ["curricular-evidences", deletedId] })
       invalidateStatementDerived(queryClient)
-      queryClient.invalidateQueries({ queryKey: ["curricular-evidences"] })
+      queryClient.invalidateQueries({
+        queryKey: ["curricular-evidences"],
+        predicate: (query) => query.queryKey[1] !== deletedId,
+      })
       options.mutationConfig?.onSuccess?.(...args)
     },
   })

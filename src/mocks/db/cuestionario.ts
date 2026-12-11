@@ -52,6 +52,7 @@ function config(over: Partial<CuestionarioConfig>): CuestionarioConfig {
     estado: "BORRADOR",
     habilitadoEn: null,
     tieneIntentos: false,
+    intentosIniciados: 0,
     preguntas,
     adaptaciones: [
       {
@@ -94,7 +95,7 @@ const CUESTIONARIOS: Record<number, Cuestionario> = {
   },
   [ACTIVIDAD_HABILITADO_CON_INTENTOS]: {
     existe: true,
-    config: config({ estado: "HABILITADO", habilitadoEn: "2026-03-09T10:00:00", tieneIntentos: true }),
+    config: config({ estado: "HABILITADO", habilitadoEn: "2026-03-09T10:00:00", tieneIntentos: true, intentosIniciados: 1 }),
     puedeGuardar: false,
     puedeHabilitar: false,
     puedeRetirar: false,
@@ -118,6 +119,7 @@ function fila(over: Partial<RevisionCuestionario> & Pick<RevisionCuestionario, "
     puedeValorarAlternativa: true,
     porcentajeVigente: null,
     valoracion: null,
+    evidencia: null,
     ...over,
   } satisfies Partial<RevisionCuestionario>
   const intentos =
@@ -189,6 +191,7 @@ const REVISION: RevisionCuestionario[] = [
     pkIntentoSeleccionado: null,
     porcentaje: 70,
     esAlternativa: true,
+    evidencia: { archivos: [{ pk: 9001, nombre: "acta-oral.pdf", orden: 1 }], enlace: null },
   }),
 ]
 
