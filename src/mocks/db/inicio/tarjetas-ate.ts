@@ -211,6 +211,7 @@ const INDICADORES_TERRITORIALES: TarjetaRow[] = [
     patron: "CIFRA_BARRAS",
     ficha: ficha("Cuántos estudiantes con condición especial tiene a cargo cada profesional.", "Sin juicio: muestra la carga.", "Estudiantes a cargo por profesional."),
     ver: verDesglose("GE_ESTUDIANTES_POR_PROFESIONAL"),
+    ampliar: true,
     cifras: [{ valor: null, unidad: "RANGO", texto: "5 a 29", estilo: "GRANDE", mensaje: "117 estudiantes a cargo · 8 profesionales de orientación" }],
     grafica: barras(
       [
@@ -256,7 +257,6 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     ),
     ver: verVista("/app/cobertura/informes-reportes", "Cupos y reservas por establecimiento"),
     ampliar: true,
-    engranaje: EDITAR,
     cifras: [pct(72.9, "ocupados 8.100 de 11.115 cupos de la entidad")],
     grafica: barras(ESTABLECIMIENTOS, ["Ocupados", "Reservados", "Disponibles"], CUPOS_RESERVAS),
   }),
@@ -265,7 +265,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     titulo: "Avance de la matrícula",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Estudiantes con matrícula Cursando al cierre de cada semana.", "Sin juicio: muestra el avance.", "Conteo de matrículas Cursando por semana."),
-    ver: verVista("/app/cobertura/matricula", "Matrícula"),
+    ver: verVista("/app/cobertura/informes-reportes", "Informes y reportes"),
     ampliar: true,
     cifras: [cant(5420, "matriculados al cierre de la semana 6 · 70 más que en la semana 5")],
     grafica: linea(SEMANAS, ["Matriculados"], [[4980], [5110], [5230], [5300], [5350], [5420]], "AREA"),
@@ -455,7 +455,7 @@ export const DEMANDA_ATE: TarjetaRow[] = [
     codigo: "CO_DEMANDA_NO_ATENDIDA",
     titulo: "Demanda no atendida",
     patron: "CIFRA_BARRAS",
-    ver: verVista("/app/cobertura/informes-reportes", "Informes y reportes: Entidad territorial", { pestana: "ENTIDAD_TERRITORIAL" }),
+    ver: verVista("/app/cobertura/inscritos", "Entidad territorial › Redistribución", { tab: "territorial", terr: "redistribucion" }),
     ampliar: true,
     engranaje: { tipo: "COMPARACION", modo: "EDITAR" },
     cifras: [cant(128, "estudiantes que están en redistribución o sin cupo")],
@@ -491,7 +491,7 @@ export const ATENCION_ATE: TarjetaRow[] = [
     codigo: "CO_PROYECCIONES_CUPO",
     titulo: "Proyecciones de cupo por aprobar",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/cobertura/informes-reportes", "Proyecciones de cupo", { estado: "POR_APROBAR" }),
+    ver: verVista("/app/cobertura/inscritos", "Entidad territorial › Proyección", { tab: "territorial", terr: "proyeccion" }),
     ampliar: true,
     cifras: [cant(9, null)],
     lista: lista(9, [
@@ -506,7 +506,7 @@ export const ATENCION_ATE: TarjetaRow[] = [
     codigo: "CO_SOLICITUDES_RETIRO",
     titulo: "Solicitudes de retiro por decidir",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/cobertura/matricula", "Matrícula", { estado: "RETIRO_SOLICITADO" }),
+    ver: verVista("/app/cobertura/inscritos", "Entidad territorial › Solicitudes de retiro", { tab: "territorial", terr: "solicitudes-retiro" }),
     ampliar: true,
     cifras: [cant(8, null)],
     lista: lista(8, [

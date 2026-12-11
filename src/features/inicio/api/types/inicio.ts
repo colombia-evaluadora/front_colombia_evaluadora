@@ -230,8 +230,8 @@ export interface ColumnaTabla {
   ayuda?: string | null
   /** Serie de la gráfica a la que corresponde (cuadrito de color y mini barra). */
   serie?: string | null
-  /** La cifra abre la lista de estudiantes (H.1.IND.3). */
-  enlace?: "ESTUDIANTES" | null
+  /** ESTUDIANTES: la cifra abre la lista de estudiantes (H.1.IND.3); ESTABLECIMIENTO: el nombre abre su ficha (fila con id). */
+  enlace?: "ESTUDIANTES" | "ESTABLECIMIENTO" | null
 }
 
 export type FilaTabla = Record<string, string | number | null>

@@ -44,9 +44,11 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
                   : "@[20rem]:grid-cols-[minmax(0,9rem)_minmax(7.5rem,1fr)_auto]",
               )}
             >
-              <span className="col-start-1 row-start-1 min-w-0 truncate" title={categoria}>
-                {categoria}
-              </span>
+              {/* El nombre largo se corta: el tooltip lo muestra completo. */}
+              <Tooltip>
+                <TooltipTrigger render={<span className="col-start-1 row-start-1 min-w-0 truncate">{categoria}</span>} />
+                <TooltipContent>{categoria}</TooltipContent>
+              </Tooltip>
               <span
                 className={cn(
                   // Riel azul muy claro y extremos redondeados: la barra se lee contra su total sin verse como un bloque.

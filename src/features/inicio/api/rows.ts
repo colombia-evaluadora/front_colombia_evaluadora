@@ -216,7 +216,7 @@ export interface TablaRow {
     tipo: TipoColumna
     ayuda?: string | null
     serie?: string | null
-    enlace?: "ESTUDIANTES" | null
+    enlace?: "ESTUDIANTES" | "ESTABLECIMIENTO" | null
   }[]
   filas: FilaTabla[]
   total: FilaTabla | null

@@ -12,10 +12,12 @@ import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
 const MESES = ["Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre"]
 const FUNCIONARIOS = "/app/establecimiento-educativo/funcionarios"
 const BITACORA = "/app/registro-de-actividad/bitacora"
-const SESIONES = "/app/registro-de-actividad/sesiones"
 
-/** Últimos 14 días, de «Hace 14 días» a «Hoy», como el eje del prototipo. */
-const DIAS = [...Array.from({ length: 14 }, (_, i) => `Hace ${14 - i} días`), "Hoy"]
+/** Últimos 14 días con su fecha (DD/MM), como el eje que manda el back. */
+const DIAS = Array.from({ length: 15 }, (_, i) => {
+  const d = new Date(2026, 11, 4 - 14 + i)
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`
+})
 /** Exitosos y fallidos por día: suman 3.806 y 151 (96,2 %). */
 const INICIOS_SESION = [
   [262, 11],
@@ -63,6 +65,7 @@ export const ATENCION_SUP: TarjetaRow[] = [
     titulo: "Registros vencidos por política de conservación",
     patron: "CIFRA_LISTA",
     ver: verVista("/app/administracion/conservacion-datos", "Conservación de datos › Vencidos", { tab: "vencidos" }),
+    ampliar: true,
     cifras: [cant(4, null)],
     lista: lista(4, [
       { texto: "Observador · IE Norte", detalle: "1.240 registros · 02/09/2026", fecha: "2026-09-02" },
@@ -85,7 +88,7 @@ export const ATENCION_SUP: TarjetaRow[] = [
         "Períodos académicos",
         "Grados",
         "Grupos",
-        "Plan de estudio y [Áreas]",
+        "Plan de estudio y Áreas",
         "Asignaciones Académicas",
         "Criterios de promoción",
         "Criterios de evaluación",
@@ -101,6 +104,7 @@ export const ATENCION_SUP: TarjetaRow[] = [
     titulo: "Cuentas con el enlace de contraseña vencido",
     patron: "CIFRA_LISTA",
     ver: verVista(FUNCIONARIOS, "Funcionarios", { estado: "ENLACE_VENCIDO" }),
+    ampliar: true,
     cifras: [cant(5, null)],
     lista: lista(5, [
       { texto: "Funcionario · IE Norte", detalle: "Hace 3 días", fecha: "2026-12-01" },
@@ -182,6 +186,7 @@ export const INDICADORES_SUP: TarjetaRow[] = [
     titulo: "Tarjetas propias por estado",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Tarjetas propias del catálogo del Inicio, por estado.", "Sin juicio.", "Conteo de tarjetas propias."),
+    ver: verVista("/app/administracion/tarjetas-inicio", "Tarjetas del Inicio"),
     ampliar: true,
     cifras: [cant(15, "tarjetas propias del catálogo")],
     grafica: barras(["Publicadas", "En borrador", "Archivadas"], ["Tarjetas"], [[9], [2], [4]]),
@@ -218,17 +223,17 @@ export const INDICADORES_SUP: TarjetaRow[] = [
     titulo: "Inicios de sesión exitosos y fallidos por día",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Intentos de inicio de sesión de los últimos 14 días.", "Más alto es mejor.", "Exitosos ÷ intentos × 100."),
-    ver: verVista(SESIONES, "Sesiones"),
+    ver: verVista(BITACORA, "Bitácora › Administración del Sistema", { modulo: "ADMINISTRACION", accion: ["ACCESO"] }),
     ampliar: true,
     cifras: [pct(96.2, "inicios de sesión exitosos 3.806 de 3.957 en los últimos 14 días")],
     grafica: linea(DIAS, ["Exitosos", "Fallidos"], INICIOS_SESION),
   }),
   tarjeta({
     codigo: "AS_PERSONAS_CON_SESION",
-    titulo: "Personas con sesión en los últimos 30 días, por perfil",
+    titulo: "Personas que iniciaron sesión en los últimos 30 días, por perfil",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Personas que iniciaron sesión al menos una vez en los últimos 30 días.", "Sin juicio.", "Conteo de personas distintas por perfil."),
-    ver: verVista(SESIONES, "Sesiones"),
+    ver: verVista(BITACORA, "Bitácora › Administración del Sistema", { modulo: "ADMINISTRACION", accion: ["ACCESO"] }),
     ampliar: true,
     cifras: [cant(16880, "personas con sesión en los últimos 30 días")],
     grafica: barras(["Acudiente", "Estudiante", "Funcionario", "Participante de procesos"], ["Personas"], [[9120], [6870], [852], [38]]),
@@ -238,7 +243,7 @@ export const INDICADORES_SUP: TarjetaRow[] = [
     titulo: "Sesiones abiertas ahora, por perfil",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Sesiones abiertas en este momento.", "Sin juicio.", "Conteo de sesiones abiertas por perfil."),
-    ver: verVista(SESIONES, "Sesiones"),
+    ver: verVista(BITACORA, "Bitácora › Administración del Sistema", { modulo: "ADMINISTRACION", accion: ["ACCESO"] }),
     ampliar: true,
     cifras: [cant(412, "sesiones abiertas ahora")],
     grafica: barras(["Funcionario", "Acudiente", "Estudiante", "Participante de procesos"], ["Sesiones"], [[52], [210], [138], [12]]),
@@ -259,15 +264,15 @@ export const INDICADORES_SUP: TarjetaRow[] = [
   }),
   tarjeta({
     codigo: "AS_SEGUNDO_FACTOR",
-    titulo: "Cuentas con segundo factor",
+    titulo: "Cuentas de funcionarios con segundo factor activo",
     patron: "CIFRA_LINEA",
     ficha: ficha(
       "Cuentas de funcionarios que ya configuraron el segundo factor (para ellos es opcional).",
       "Más alto es mejor.",
       "Con segundo factor ÷ cuentas de funcionarios × 100.",
     ),
-    ver: verVista(FUNCIONARIOS, "Funcionarios"),
-    cifras: [pct(64.0, "con segundo factor 128 de 200 cuentas de funcionarios")],
+    ver: verVista(BITACORA, "Bitácora › Administración del Sistema", { modulo: "ADMINISTRACION", accion: ["ACCESO"] }),
+    cifras: [pct(64.0, "con segundo factor 128 de 200 cuentas de funcionarios", "ANILLO")],
   }),
   tarjeta({
     codigo: "AS_DESCARGAS_INSTALACION",
