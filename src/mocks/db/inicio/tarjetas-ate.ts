@@ -378,7 +378,14 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia"),
     ampliar: true,
     cifras: [cant(21, "situaciones de convivencia en la semana 6")],
-    grafica: linea(SEMANAS, ["Situaciones"], [[14], [18], [12], [16], [19], [21]], "AREA"),
+    grafica: barras(SEMANAS, ["Tipo I", "Tipo II", "Tipo III"], [
+      [10, 3, 1],
+      [13, 4, 1],
+      [9, 2, 1],
+      [11, 4, 1],
+      [14, 4, 1],
+      [15, 5, 1],
+    ]),
   }),
   tarjeta({
     codigo: "AS_BITACORA_ESTABLECIMIENTOS",

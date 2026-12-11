@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 
 import { queueNotice } from "@/components/notice/notice-context"
@@ -10,12 +10,21 @@ import { avisoDeRespuesta } from "@/features/planeador/api/mutations/programacio
 import type { SetEstudiantesResult } from "@/features/planeador/api/mutations/set-estudiantes-actividad"
 import { replicasDeRespuesta } from "@/features/planeador/api/mutations/update-actividad"
 import type { useActividadDetalleQuery } from "@/features/planeador/api/query/use-actividad-detalle-query"
+import { useCuestionarioQuery } from "@/features/planeador/api/query/use-cuestionario-query"
 import { useInstrumentoActividadFormQuery } from "@/features/planeador/api/query/use-instrumento-actividad-form-query"
 import { useUnidadesQuery } from "@/features/planeador/api/query/use-unidades-query"
 import type { Actividad, ResultadoReplica } from "@/features/planeador/api/types/actividad"
 import type { ResultadoGuardadoActividad } from "@/features/planeador/components/forms/form-editar-actividad"
 import { useGuardarActividad } from "@/features/planeador/hooks/use-guardar-actividad"
+import { cuestionarioPorGuardar, useGuardarCuestionarioActividad } from "@/features/planeador/hooks/use-guardar-cuestionario-actividad"
+import { useGuardarAdaptacionesCuestionario } from "@/features/planeador/hooks/use-guardar-adaptaciones-cuestionario"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
+import { adaptacionesConCuestionario } from "@/features/planeador/lib/adaptacion-cuestionario"
+import {
+  borradorDesdeConfig,
+  MENSAJE_CUESTIONARIO_CON_INTENTOS,
+  NOMBRE_INSTRUMENTO_CUESTIONARIO,
+} from "@/features/planeador/lib/cuestionario-validaciones"
 import {
   MENSAJE_RESULTADOS_SIN_SINCRONIZAR,
   motivoNoEditable,
@@ -107,8 +116,33 @@ export function useEditarActividad({
     actividad?.id,
     esEvaluativa,
   )
-  const isPendingCompleto = isPending || (esEvaluativa && isPendingInstrumento)
-  const actividadParaForm = combinarActividadConInstrumento(actividad, instrumentoForm)
+  const esCuestionario = actividad?.instrumento === NOMBRE_INSTRUMENTO_CUESTIONARIO
+  const { data: cuestionarioGuardado, isPending: isPendingCuestionario } = useCuestionarioQuery(
+    esCuestionario ? actividad?.id : undefined,
+  )
+  const isPendingCompleto = isPending || (esEvaluativa && isPendingInstrumento) || (esCuestionario && isPendingCuestionario)
+  const cuestionarioInicial = useMemo(
+    () => (cuestionarioGuardado?.config ? borradorDesdeConfig(cuestionarioGuardado.config) : undefined),
+    [cuestionarioGuardado],
+  )
+  const actividadCombinada = combinarActividadConInstrumento(actividad, instrumentoForm)
+  const adaptacionesGuardadasCuestionario = useMemo(
+    () => cuestionarioGuardado?.config?.adaptaciones ?? [],
+    [cuestionarioGuardado],
+  )
+  const actividadParaForm = actividadCombinada && cuestionarioInicial
+    ? {
+        ...actividadCombinada,
+        cuestionario: cuestionarioInicial,
+        adaptaciones: adaptacionesConCuestionario(
+          actividadCombinada.adaptaciones,
+          actividadCombinada.estudiantesAsignados,
+          adaptacionesGuardadasCuestionario,
+        ),
+      }
+    : actividadCombinada
+  const guardarCuestionario = useGuardarCuestionarioActividad()
+  const guardarAdaptacionesCuestionario = useGuardarAdaptacionesCuestionario()
 
   const { data: unidadesResult } = useUnidadesQuery()
   const unidades = unidadesResult?.rows ?? []
@@ -126,12 +160,19 @@ export function useEditarActividad({
   const ops = useOutboxOps()
   const bloqueoEdicion =
     motivoNoEditable(actividad) ??
+    (cuestionarioGuardado?.config?.tieneIntentos ? MENSAJE_CUESTIONARIO_CON_INTENTOS : undefined) ??
     (actividad && resultadosSinSincronizar(ops, actividad.id) > 0 ? MENSAJE_RESULTADOS_SIN_SINCRONIZAR : undefined)
 
   async function handleSubmit(values: Actividad) {
     // Red de seguridad: el form ya está en solo lectura.
     if (bloqueoEdicion) return
     if (!actividad || guardando) return
+    setGuardando(true)
+    // `.finally` y no `try/finally`: React Compiler no optimiza un try sin catch.
+    return guardar(values, actividad).finally(() => setGuardando(false))
+  }
+
+  async function guardar(values: Actividad, actividad: Actividad) {
     // FRM.7: se frena antes de guardar; el 23503 del back queda como respaldo más abajo.
     const bloqueoEstudiantes = mensajeQuitarEstudianteConRegistro(
       values,
@@ -142,7 +183,6 @@ export function useEditarActividad({
       setErrorQuitarEstudiante(bloqueoEstudiantes)
       return
     }
-    setGuardando(true)
     let run: Awaited<ReturnType<typeof runSaga>>
     try {
       const saga = await buildEditarActividadSaga(values, {
@@ -152,10 +192,8 @@ export function useEditarActividad({
       })
       run = await runSaga(saga, { continueOnError: false })
     } catch (error) {
-      setGuardando(false)
       return avisarErrorGuardado(mensajeErrorSaga(error))
     }
-    setGuardando(false)
 
     if (run.queued) {
       queueNotice(run.queuedFrom === 0 ? SAGA_QUEUED_MESSAGE : SAGA_PARTIAL_QUEUED_MESSAGE)
@@ -165,6 +203,26 @@ export function useEditarActividad({
     }
 
     const fallido = run.outcomes.find((o) => !o.ok)
+    if (!fallido && cuestionarioPorGuardar(values, cuestionarioInicial)) {
+      const motivo = await guardarCuestionario(actividad.id, values)
+      if (motivo) {
+        return avisarErrorGuardado(
+          mensajeDatosGuardadosConFallo(`el cuestionario en línea (${motivo})`, rotuloActividad),
+        )
+      }
+    }
+    if (!fallido) {
+      const motivo = await guardarAdaptacionesCuestionario(actividad.id, values, {
+        iniciales: actividadParaForm?.adaptaciones ?? [],
+        asignados: actividad.estudiantesAsignados,
+        guardadas: adaptacionesGuardadasCuestionario,
+      })
+      if (motivo) {
+        return avisarErrorGuardado(
+          mensajeDatosGuardadosConFallo(`las adaptaciones del cuestionario (${motivo})`, rotuloActividad),
+        )
+      }
+    }
     if (fallido?.kind === SAGA_KINDS.actividadEstudiantes) {
       const detalle = getErrorMessage(fallido.error)
       if (esErrorQuitarEstudianteConAplicacion(detalle)) {

@@ -9,6 +9,8 @@ import { useSolicitudesPendientesQuery } from "@/features/planeador/api/query/us
 import { columnasDeInstrumento } from "@/features/planeador/components/planilla/celdas-criterio"
 import { contarAprobadas, chipRevision, tituloRevision } from "@/features/planeador/lib/aprobacion-textos"
 import { porDecidir, textoModoCalculo, TIPO_REFUERZO } from "@/features/planeador/lib/aprobacion-recuperacion"
+import { esRevisionCuestionario } from "@/features/planeador/lib/aprobacion-cuestionario"
+import { NOMBRE_INSTRUMENTO_CUESTIONARIO } from "@/features/planeador/lib/cuestionario-validaciones"
 import { esRecuperacion as esTipoRecuperacion, TIPO_CORRECCION_RESULTADO } from "@/features/planeador/lib/solicitudes-pendientes"
 
 /** Datos de la solicitud de la ruta y todo lo que la pantalla deriva de ellos. */
@@ -18,8 +20,10 @@ export function useSolicitudRevision() {
   const valido = Number.isInteger(id) && id > 0
   const { data: solicitud, isPending, isError, error } = useSolicitudAprobacionQuery(valido ? id : undefined)
   const recuperacion = solicitud != null && esTipoRecuperacion(solicitud.tipo)
-  const esResultado = solicitud?.tipo === TIPO_CORRECCION_RESULTADO
-  const pendientes = useSolicitudesPendientesQuery(recuperacion)
+  const cuestionario = esRevisionCuestionario(solicitud)
+  const porLote = recuperacion || cuestionario
+  const esResultado = solicitud?.tipo === TIPO_CORRECCION_RESULTADO && !cuestionario
+  const pendientes = useSolicitudesPendientesQuery(porLote)
   const planilla = useCalificacionesQuery(esResultado ? solicitud.fkActividad : undefined)
   const instrumento = useInstrumentoActividadQuery(esResultado ? solicitud.fkActividad : undefined)
 
@@ -28,7 +32,7 @@ export function useSolicitudRevision() {
   const puedeResolver =
     solicitud != null &&
     (solicitud.puedeResolver ||
-      (recuperacion && (pendientes.data ?? []).some((p) => p.lote === solicitud.lote && p.puedeResolver)))
+      (porLote && (pendientes.data ?? []).some((p) => p.lote === solicitud.lote && p.puedeResolver)))
   const esRefuerzo = solicitud?.tipo === TIPO_REFUERZO
 
   return {
@@ -38,6 +42,8 @@ export function useSolicitudRevision() {
     fallo: isError || (!isPending && !solicitud),
     solicitud,
     recuperacion,
+    cuestionario,
+    porLote,
     esResultado,
     esRefuerzo,
     planilla: planilla.data,
@@ -46,8 +52,8 @@ export function useSolicitudRevision() {
     puedeResolver,
     puedeDecidir: puedeResolver && porResolver.length > 0,
     aprobadas: solicitud ? contarAprobadas(solicitud.solicitudes) : 0,
-    titulo: tituloRevision(solicitud, esResultado ? instrumento.data?.instrumentoNombre : null),
-    chip: recuperacion ? null : chipRevision(solicitud),
+    titulo: tituloRevision(solicitud, cuestionario ? NOMBRE_INSTRUMENTO_CUESTIONARIO : esResultado ? instrumento.data?.instrumentoNombre : null),
+    chip: porLote ? null : chipRevision(solicitud),
     textoModo: solicitud && recuperacion ? textoModoCalculo(solicitud.modoCalculo, esRefuerzo) : null,
   }
 }

@@ -32,7 +32,14 @@ import type { CalificacionEstudiante } from "@/features/planeador/api/types/cali
 import { esActividadFormativa } from "@/features/planeador/lib/actividad-formativa"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import { invalidarRegistroResultados } from "@/features/planeador/api/mutations/invalidar-registro-resultados"
+import { DialogosRevisionCuestionario } from "@/features/planeador/components/cuestionario-revision/dialogos-revision-cuestionario"
+import { RevisionCuestionarioView } from "@/features/planeador/components/cuestionario-revision/revision-cuestionario-view"
+import type { RegistroEstudiante } from "@/features/planeador/components/cuestionario-revision/acciones-cuestionario"
+import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
+import { useEstadoResultadoEstudiante } from "@/features/planeador/hooks/use-estado-resultado-estudiante"
+import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { useEliminarResultados } from "@/features/planeador/hooks/use-eliminar-resultados"
+import { useRevisionCuestionario } from "@/features/planeador/hooks/use-revision-cuestionario"
 import { usePeriodoCerrado } from "@/features/planeador/hooks/use-solicitud-periodo-cerrado"
 
 interface CalificacionesViewProps {
@@ -57,9 +64,22 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
   // El resumen del backend manda; mientras carga, la fecha de la actividad contra los periodos.
   const noCalificablePorFecha = usePeriodoCerrado(actividad.fechaCierre || actividad.fechaInicio)
   const periodoCerrado = resumen ? !resumen.periodoCalificable : noCalificablePorFecha
+  const tieneCuestionario = calificaciones.some((c) => c.notaPorCuestionario === true)
+  const cuestionario = useRevisionCuestionario({ actividadId: actividad.id, habilitado: tieneCuestionario, periodoCerrado })
   const esRecuperacion = resumen?.esRecuperacion === true
   const tieneEspacio = resumen?.tieneEspacio === true
   const eliminar = useEliminarResultados(actividad.id)
+  const enLinea = useOnlineOnly()
+  const estado = useEstadoResultadoEstudiante({ actividadId: actividad.id, periodoCerrado, esRecuperacion })
+  const registro: RegistroEstudiante = {
+    estudianteDe: (pk) => calificaciones.find((c) => c.id === pk),
+    tieneEspacio,
+    sinRed: enLinea,
+    ocupado: estado.guardando,
+    pedirEstado: estado.pedir,
+    onEliminar: (e) => eliminar.pedir({ tipo: "uno", estudiante: e }),
+    onVerParticipaciones: setParticipacionesDe,
+  }
   const hayAdaptaciones = calificaciones.some((c) => c.tieneAdaptacion)
   const conResultado = calificaciones.filter((c) => c.registrado === true && c.cursando !== false)
   const origenesRefuerzo = conResultado.filter((c) => c.esOrigenRefuerzo).map((c) => `${c.nombres} ${c.apellidos}`.trim())
@@ -116,7 +136,13 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
         periodoCerrado={periodoCerrado}
         onEliminarTodos={() => eliminar.pedir({ tipo: "todos" }, origenesRefuerzo)}
       />
-      {!formativa ? (
+      {tieneCuestionario ? (
+        <RevisionCuestionarioView
+          control={cuestionario}
+          registro={registro}
+          conAprobacion={esRecuperacion || calificaciones.some((c) => c.estadoAprobacion != null)}
+        />
+      ) : !formativa ? (
         <PlanillaCriterios
           actividad={actividad}
           estudiantes={calificaciones}
@@ -166,6 +192,22 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
           const total = valorActualEstudiante(e, actividad) || etiquetaEstadoResultado(e.estadoResultado)
           return [detalleCapturado(columnasDeInstrumento(instrumento), e.notas), total].filter(Boolean).join(", ")
         }}
+      />
+      <DialogosRevisionCuestionario control={cuestionario} />
+      <DialogCorregirResultado
+        open={estado.pendiente != null}
+        enviando={estado.guardando}
+        descripcion={
+          <p>
+            El {resumen?.periodoNombre ?? "periodo"} ya está No calificable. La corrección de{" "}
+            {estado.pendiente ? `${estado.pendiente.estudiante.nombres} ${estado.pendiente.estudiante.apellidos}`.trim() : ""} en el
+            estado del resultado ({etiquetaEstadoResultado(estado.pendiente?.estudiante.estadoResultado)} →{" "}
+            {etiquetaEstadoResultado(estado.pendiente?.estado)}) necesita la aprobación del Supervisor de sede. Mientras tanto, sigue
+            vigente el valor anterior.
+          </p>
+        }
+        onEnviar={estado.confirmar}
+        onCancelar={estado.cancelar}
       />
       <DialogAdaptacionEstudiante
         open={adaptacionDe != null}

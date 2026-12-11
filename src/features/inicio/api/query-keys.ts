@@ -19,8 +19,7 @@ export const inicioKeys = {
   comparacion: (codigo: string) => [...indicador(codigo), "comparacion"] as const,
   desgloseOpciones: (codigo: string) => [...indicador(codigo), "desglose", "opciones"] as const,
   desglose: (codigo: string, params: ParametrosDesglose) => [...indicador(codigo), "desglose", params] as const,
-  estudiantesDesglose: (codigo: string, clave: number, page: number, pageSize: number) =>
-    [...indicador(codigo), "desglose", "estudiantes", clave, page, pageSize] as const,
+  estudiantesDesglose: (codigo: string, params: object) => [...indicador(codigo), "desglose", "estudiantes", params] as const,
   indicadoresApagados: [...all, "indicadores-apagados"] as const,
   corte: [...all, "corte"] as const,
 } as const

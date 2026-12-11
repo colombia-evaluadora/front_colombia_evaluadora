@@ -25,6 +25,9 @@ export const paths = {
     getHref: (codigo: string) => `/verificar/b/${encodeURIComponent(codigo)}`,
   },
 
+  // Equipo de votación del puesto (M.4.PUE.8): público, sin sesión ni menú; lo activa el jurado con un código.
+  puestoEquipo: { path: "/puesto", getHref: () => "/puesto" },
+
   auth: {
     login: {
       path: "/login",
@@ -931,6 +934,11 @@ export const paths = {
     comunicacionesProcesoDetalle: {
       path: "comunicaciones/procesos/detalle/$id",
       getHref: (id: number | string) => `/app/comunicaciones/procesos/detalle/${id}`,
+    },
+    // M.4.PUE.3: vista del jurado de un puesto de votación.
+    comunicacionesPuestoJornada: {
+      path: "comunicaciones/procesos/puesto/$id",
+      getHref: (id: number | string) => `/app/comunicaciones/procesos/puesto/${id}`,
     },
     comunicacionesEspacios: {
       path: "comunicaciones/espacios",

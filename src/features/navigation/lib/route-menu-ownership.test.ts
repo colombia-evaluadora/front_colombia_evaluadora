@@ -297,6 +297,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/comunicaciones/comunicados/nuevo": MENU.comunicadosInstitucionales,
   "/app/comunicaciones/procesos": MENU.procesos,
   "/app/comunicaciones/procesos/detalle/$id": MENU.procesos,
+  "/app/comunicaciones/procesos/puesto/$id": MENU.procesos,
   "/app/comunicaciones/espacios": MENU.chat,
   "/app/comunicaciones/espacios/detalle/$id": MENU.chat,
 }

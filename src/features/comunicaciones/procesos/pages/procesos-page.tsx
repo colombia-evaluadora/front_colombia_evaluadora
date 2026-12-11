@@ -45,6 +45,9 @@ import { paths } from "@/config/paths"
 import { DialogoPublicar } from "@/features/comunicaciones/procesos/components/dialogo-publicar"
 import { DialogoProceso, DialogoTexto } from "@/features/comunicaciones/procesos/components/dialogos"
 import { DialogoEliminarProceso } from "@/features/comunicaciones/procesos/components/dialogo-eliminar-proceso"
+import { MiParticipacion, MisElecciones } from "@/features/comunicaciones/procesos/components/mis-elecciones"
+import { DialogoPresentarReclamacion, MisReclamaciones } from "@/features/comunicaciones/procesos/components/mis-reclamaciones"
+import { MisPuestos } from "@/features/comunicaciones/procesos/components/puestos/mis-puestos"
 import { DialogoAnular } from "@/features/comunicaciones/procesos/components/dialogo-anular"
 import { DialogoReanudar } from "@/features/comunicaciones/procesos/components/dialogo-reanudar"
 import { DialogoSuspender } from "@/features/comunicaciones/procesos/components/dialogo-suspender"
@@ -63,7 +66,6 @@ import {
 import type { Etapa, MiProceso, ProcesoFila } from "@/features/comunicaciones/procesos/api/procesos"
 import { evalCol } from "@/lib/eval-col-client"
 import { useQuery } from "@tanstack/react-query"
-import { useEleccionQuery } from "@/features/comunicaciones/chat/api/query/use-eleccion-query"
 import type { Postulacion } from "@/features/comunicaciones/procesos/api/procesos"
 
 export function ProcesosPage() {
@@ -98,9 +100,16 @@ function ProcesosContent() {
       <Tabs defaultValue="mios">
         <TabsList>
           <TabsTrigger value="mios">Mis procesos</TabsTrigger>
+          <TabsTrigger value="elecciones">Mis elecciones</TabsTrigger>
+          <TabsTrigger value="reclamaciones">Mis reclamaciones</TabsTrigger>
           <TabsTrigger value="todos">Procesos</TabsTrigger>
         </TabsList>
-        <TabsContent value="mios"><MisProcesos /></TabsContent>
+        <TabsContent value="mios">
+          <MisPuestos />
+          <MisProcesos />
+        </TabsContent>
+        <TabsContent value="elecciones"><MisElecciones /></TabsContent>
+        <TabsContent value="reclamaciones"><MisReclamaciones /></TabsContent>
         <TabsContent value="todos"><ListaProcesos /></TabsContent>
       </Tabs>
       {nuevo && <DialogoProceso onCerrar={() => setNuevo(false)} onHecho={(m) => { setNuevo(false); notify(m) }} />}
@@ -345,7 +354,7 @@ function MisProcesos() {
       {postular && <DialogoPostular eleccion={postular} onCerrar={() => setPostular(null)} onCreada={(id) => { setPostular(null); setTramite(id) }} />}
       {tramite && <DialogoTramite id={tramite} onCerrar={() => setTramite(null)} onHecho={(t) => { setTramite(null); notify(t) }} />}
       {reclamar && (
-        <DialogoTexto titulo="Presentar reclamación" etiqueta="* Motivo" accion={`/elecciones/${reclamar.eleccion}/reclamaciones`}
+        <DialogoPresentarReclamacion elecciones={[reclamar]}
           onCerrar={() => setReclamar(null)} onHecho={(t) => { setReclamar(null); notify(t) }} />
       )}
       {retirar && (
@@ -359,26 +368,6 @@ function MisProcesos() {
           accion={`/postulaciones/${responder.id}/${responder.acepta ? "aceptar" : "rechazar"}`}
           onCerrar={() => setResponder(null)} onHecho={(t) => { setResponder(null); notify(t) }} />
       )}
-    </div>
-  )
-}
-
-/**
- * M.4.VOT.1 "Consultar mi participación": si se pierde la conexión al votar, indica si el voto llegó.
- * La urna es la elección del chat (`canal`), que ya expone `yaVoto`; nunca revela la opción elegida.
- */
-function MiParticipacion({ canal }: { canal: number }) {
-  const [consultar, setConsultar] = useState(false)
-  const q = useEleccionQuery(consultar ? canal : undefined)
-  if (!consultar) {
-    return <Button size="sm" variant="link" className="self-start px-0" onClick={() => setConsultar(true)}>Consultar mi participación</Button>
-  }
-  if (q.isPending || q.isFetching) return <Spinner />
-  if (q.isError) return <p className="text-sm text-red">{getErrorMessage(q.error)}</p>
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <span>{q.data?.yaVoto ? "Su voto fue recibido. Es secreto y no se puede modificar." : "Aún no hay un voto suyo registrado en esta elección."}</span>
-      <Button size="sm" variant="link" onClick={() => q.refetch()}>Volver a consultar</Button>
     </div>
   )
 }

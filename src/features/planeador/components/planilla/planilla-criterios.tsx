@@ -15,16 +15,17 @@ import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 
 import { useCalificarCeldaMutation } from "@/features/planeador/api/mutations/use-calificar-celda"
-import { useEstadoResultadoMutation } from "@/features/planeador/api/mutations/use-estado-resultado"
 import { useInstrumentoActividadQuery } from "@/features/planeador/api/query/use-instrumento-actividad-query"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 import type { CalificacionEstudiante, NotaCriterio } from "@/features/planeador/api/types/calificacion"
 import { bloqueoCalificar, tieneResultadoReal } from "@/features/planeador/api/types/calificacion"
+import { requiereMotivoCorreccion, useEstadoResultadoEstudiante } from "@/features/planeador/hooks/use-estado-resultado-estudiante"
 import { buildCalificarCeldaInput } from "@/features/planeador/components/planilla/celda-nota-popover"
 import { BotonAdaptacion } from "@/features/planeador/components/planilla/dialog-adaptacion-estudiante"
+import { CeldaAprobacion } from "@/features/planeador/components/planilla/celda-aprobacion"
 import {
-  APROBACION,
   describirCambioCriterio,
+  esSoloLectura,
   etiquetaEstadoResultado,
   valorActualEstudiante,
 } from "@/features/planeador/components/planilla/resultado-estudiante"
@@ -48,13 +49,13 @@ interface PlanillaCriteriosProps {
   onGuardado: () => void
 }
 
-type Correccion =
-  | { tipo: "nota"; estudianteId: number; notas: NotaCriterio[] }
-  | { tipo: "estado"; estudianteId: number; estado: EstadoEscribible }
+interface Correccion {
+  estudianteId: number
+  notas: NotaCriterio[]
+}
 
 const MOTIVO_SIN_CONFIGURAR = "El instrumento de esta actividad no está configurado."
 const nombreDe = (e: CalificacionEstudiante) => `${e.nombres} ${e.apellidos}`.trim()
-const esSoloLectura = (e: CalificacionEstudiante) => e.cursando === false || e.homologada === true || e.pendienteNivelacion === true
 
 export function PlanillaCriterios(props: PlanillaCriteriosProps) {
   return (
@@ -107,24 +108,16 @@ function Planilla({
       },
     },
   })
-  const estado = useEstadoResultadoMutation({
-    mutationConfig: {
-      onSuccess: () => {
-        setGuardado(true)
-        setCorreccion(null)
-      },
-      onError: (error) => {
-        setCorreccion(null)
-        notify(getErrorMessage(error), { variant: "error" })
-      },
-    },
+  const estado = useEstadoResultadoEstudiante({
+    actividadId: actividad.id,
+    periodoCerrado,
+    esRecuperacion,
+    onGuardado: () => setGuardado(true),
   })
 
-  const ocupado = calificar.isPending || estado.isPending
+  const ocupado = calificar.isPending || estado.guardando
   const porId = (id: number) => estudiantes.find((e) => e.id === id)
-  const requiereMotivo = (e: CalificacionEstudiante) =>
-    e.registrado === true &&
-    (periodoCerrado || (esRecuperacion && (e.estadoAprobacion === "APROBADO" || e.estadoAprobacion === "RECHAZADO")))
+  const requiereMotivo = (e: CalificacionEstudiante) => requiereMotivoCorreccion(e, periodoCerrado, esRecuperacion)
 
   function enviarNota(e: CalificacionEstudiante, notas: NotaCriterio[], motivo?: string) {
     if (!instrumento) return
@@ -140,18 +133,13 @@ function Planilla({
     setGuardado(false)
     setBorradores((prev) => ({ ...prev, [e.id]: { base: JSON.stringify(e.notas), notas } }))
     if (!esCotejo && !instrumentoCompletitud(instrumento, notas).completo) return
-    if (requiereMotivo(e)) setCorreccion({ tipo: "nota", estudianteId: e.id, notas })
+    if (requiereMotivo(e)) setCorreccion({ estudianteId: e.id, notas })
     else enviarNota(e, notas)
   }
 
-  function cambiarEstado(e: CalificacionEstudiante, nuevo: EstadoEscribible, motivo?: string) {
-    setGuardado(false)
-    estado.mutate({ actividadId: actividad.id, pkTactividadEstudiante: e.id, estado: nuevo, motivo })
-  }
-
   function pedirEstado(e: CalificacionEstudiante, nuevo: EstadoEscribible) {
-    if (requiereMotivo(e)) setCorreccion({ tipo: "estado", estudianteId: e.id, estado: nuevo })
-    else cambiarEstado(e, nuevo)
+    setGuardado(false)
+    estado.pedir(e, nuevo)
   }
 
   const columnas: ColumnDef<CalificacionEstudiante>[] = [
@@ -330,14 +318,15 @@ function Planilla({
     ...filtros,
   })
 
-  const objetivo = correccion ? porId(correccion.estudianteId) : undefined
+  const objetivo = correccion ? porId(correccion.estudianteId) : estado.pendiente?.estudiante
   const hayAdaptaciones = estudiantes.some((e) => e.tieneAdaptacion)
 
   function descripcionCorreccion(): string {
-    if (!correccion || !objetivo) return ""
-    if (correccion.tipo === "estado") {
-      return `en el estado del resultado (${etiquetaEstadoResultado(objetivo.estadoResultado)} → ${etiquetaEstadoResultado(correccion.estado)})`
+    if (!objetivo) return ""
+    if (estado.pendiente) {
+      return `en el estado del resultado (${etiquetaEstadoResultado(objetivo.estadoResultado)} → ${etiquetaEstadoResultado(estado.pendiente.estado)})`
     }
+    if (!correccion) return ""
     const cambio = describirCambioCriterio(columnasInstrumento, objetivo.notas, correccion.notas)
     return cambio ? `en ${cambio.criterio} (${cambio.anterior} → ${cambio.nuevo})` : ""
   }
@@ -348,7 +337,7 @@ function Planilla({
         {sinConfigurar && <span className="text-destructive">{MOTIVO_SIN_CONFIGURAR}</span>}
         <span>Cada celda se guarda al salir de ella.</span>
         <span className="flex items-center gap-1">
-          {(calificar.isPending || estado.isPending) ? (
+          {(calificar.isPending || estado.guardando) ? (
             "Guardando…"
           ) : guardado ? (
             <>
@@ -383,8 +372,8 @@ function Planilla({
         </p>
       )}
       <DialogCorregirResultado
-        open={correccion != null}
-        enviando={calificar.isPending || estado.isPending}
+        open={correccion != null || estado.pendiente != null}
+        enviando={calificar.isPending || estado.guardando}
         descripcion={
           <p>
             El {periodoNombre ?? "periodo"} ya está No calificable. La corrección de {objetivo ? nombreDe(objetivo) : ""}{" "}
@@ -393,12 +382,12 @@ function Planilla({
           </p>
         }
         onEnviar={(motivo) => {
-          if (!correccion || !objetivo) return
-          if (correccion.tipo === "nota") enviarNota(objetivo, correccion.notas, motivo)
-          else cambiarEstado(objetivo, correccion.estado, motivo)
+          if (estado.pendiente) estado.confirmar(motivo)
+          else if (correccion && objetivo) enviarNota(objetivo, correccion.notas, motivo)
         }}
         onCancelar={() => {
-          if (correccion?.tipo === "nota") {
+          estado.cancelar()
+          if (correccion) {
             setBorradores((prev) => {
               const resto = { ...prev }
               delete resto[correccion.estudianteId]
@@ -473,24 +462,6 @@ function ResultadoNoCapturable({ estudiante }: { estudiante: CalificacionEstudia
           </Badge>
         )}
       </div>
-    </div>
-  )
-}
-
-/** Estado de la nota de recuperación; — mientras no haya nota que enviar. */
-function CeldaAprobacion({ estudiante }: { estudiante: CalificacionEstudiante }) {
-  const estado = estudiante.estadoAprobacion
-  const conNota = estudiante.estadoResultado === "CALIFICADO" && estudiante.registrado === true
-  if (!estado || !conNota) return <span className="text-muted-foreground">—</span>
-  const aprobacion = APROBACION[estado]
-  return (
-    <div className="flex flex-col items-start gap-1 whitespace-normal">
-      <Badge variant="soft" color={aprobacion.color}>
-        {aprobacion.etiqueta}
-      </Badge>
-      {estado === "RECHAZADO" && estudiante.motivoRechazo && (
-        <span className="text-muted-foreground text-xs [overflow-wrap:anywhere]">Motivo: {estudiante.motivoRechazo}</span>
-      )}
     </div>
   )
 }

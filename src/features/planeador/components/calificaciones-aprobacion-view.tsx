@@ -27,7 +27,7 @@ import {
   resolverInstrumentoEfectivo,
 } from "@/features/planeador/components/planilla/instrumento-grading";
 import type { Actividad } from "@/features/planeador/api/types/actividad";
-import { bloqueoCalificar, type NotaCriterio } from "@/features/planeador/api/types/calificacion";
+import { bloqueoCalificar, MOTIVO_NOTA_POR_CUESTIONARIO, type NotaCriterio } from "@/features/planeador/api/types/calificacion";
 import { planeadorKeys } from "@/features/planeador/api/query-keys";
 import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
 import { DialogSolicitudEnviada } from "@/features/planeador/components/planilla/dialogs-solicitud-periodo-cerrado";
@@ -60,6 +60,7 @@ export function CalificacionesAprobacionView({
     const motivo = bloqueoCalificar(c);
     if (motivo) bloqueos.set(c.id, motivo);
   }
+  const soloCuestionario = calificaciones.length > 0 && calificaciones.every((c) => c.notaPorCuestionario === true);
   const habilitados = () =>
     calificaciones.filter((c) => !bloqueos.has(c.id)).map((c) => c.id);
 
@@ -207,7 +208,13 @@ export function CalificacionesAprobacionView({
         </p>
       )}
 
-      {sinSalida ? null : (
+      {soloCuestionario && (
+        <p className="border-input text-muted-foreground rounded-md border px-4 py-3 text-sm">
+          {MOTIVO_NOTA_POR_CUESTIONARIO}
+        </p>
+      )}
+
+      {sinSalida || soloCuestionario ? null : (
         <InstrumentoGradingFields
           actividadId={actividad.id}
           value={nota}

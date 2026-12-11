@@ -13,7 +13,8 @@ export function programacionBody(actividad: Actividad): Record<string, unknown> 
   const url = actividad.urlEspacioExterno?.trim()
   if (url) body.URL_ESPACIO_EXTERNO = url
   const herramientas = actividad.herramientasEspacio ?? []
-  if (herramientas.length > 0) body.HERRAMIENTAS_ESPACIO = herramientas
+  // Con Espacio interno la lista vacía también viaja: es la forma de quitar todas las herramientas.
+  if (herramientas.length > 0 || actividad.espacioInteraccionValor === "INTERNO") body.HERRAMIENTAS_ESPACIO = herramientas
   return body
 }
 

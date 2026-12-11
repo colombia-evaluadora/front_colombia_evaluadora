@@ -68,6 +68,16 @@ export interface SolicitudEstudiante {
   fechaResolucion: string | null
   anterior: ValorSolicitud | null
   propuesto: ValorSolicitud | null
+  tablaObjeto?: string
+  primeraIncorporacion?: boolean
+  /** Null si la solicitud no es de un resultado de cuestionario. */
+  cuestionario?: SolicitudCuestionario | null
+}
+
+export interface SolicitudCuestionario {
+  intento: number | null
+  esAlternativa: boolean
+  versionAlternativa: boolean
 }
 
 export interface ModoCalculoSolicitud {

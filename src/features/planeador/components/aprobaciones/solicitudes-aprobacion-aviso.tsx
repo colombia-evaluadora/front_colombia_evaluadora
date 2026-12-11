@@ -6,6 +6,7 @@ import { paths } from "@/config/paths"
 
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { useSolicitudesPendientesQuery } from "@/features/planeador/api/query/use-solicitudes-pendientes-query"
+import type { SolicitudPendiente } from "@/features/planeador/api/types/aprobacion"
 import {
   agruparSolicitudes,
   fechaCorta,
@@ -13,12 +14,14 @@ import {
 } from "@/features/planeador/lib/solicitudes-pendientes"
 
 /** A.5.LIS.1: solicitudes de aprobación que el coordinador puede decidir; sin permiso o con error, no muestra nada. */
-export function SolicitudesAprobacionAviso() {
+export function SolicitudesAprobacionAviso({ grupoId, periodos }: { grupoId?: number; periodos?: number[] }) {
   const navigate = useNavigate()
   const planeador = useMenuPermission("PLANEADOR")
   const asistencias = useMenuPermission("ASISTENCIAS")
-  const { data = [] } = useSolicitudesPendientesQuery(planeador.puedeEditar || asistencias.puedeEditar)
-  const filas = agruparSolicitudes(data)
+  const { data = [] } = useSolicitudesPendientesQuery(planeador.puedeEditar || asistencias.puedeEditar, grupoId)
+  const delPeriodo = (s: SolicitudPendiente) =>
+    periodos == null || periodos.length === 0 || s.origen.fk_tperiodo_evaluacion == null || periodos.includes(s.origen.fk_tperiodo_evaluacion)
+  const filas = agruparSolicitudes(data.filter(delPeriodo))
 
   if (filas.length === 0) return null
 
