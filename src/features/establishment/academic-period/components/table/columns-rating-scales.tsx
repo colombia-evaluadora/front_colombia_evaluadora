@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTableColumnHeader } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { PencilIcon } from "@/components/ui/icons"
+import { PencilIcon, WarningIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ConfirmRemoveButton } from "@/components/confirm-remove-button"
 
@@ -89,20 +89,36 @@ interface CreateRatingScaleColumnsOptions {
   colors: Map<number, string>
   /** Texto legible sobre cada color (amarillo y cian van con texto oscuro). */
   inks: Map<number, string>
+  /** Huecos y cruces por nombre de valoración (Regla 51). */
+  warnings?: Map<string, { field: "notaMinima" | "notaMaxima"; message: string }[]>
   onEdit: (scale: RatingScale) => void
   onDelete: (scale: RatingScale) => Promise<boolean>
 }
 
-const gradeCell = (value: number) => (
-  <span className="block text-center tabular-nums">{formatGrade(value)}</span>
+const gradeCell = (value: number, messages: string[] = []) => (
+  <span className="flex items-center justify-center gap-1 tabular-nums">
+    {formatGrade(value)}
+    {messages.length > 0 && (
+      <Tooltip>
+        <TooltipTrigger render={<span tabIndex={0} className="inline-flex text-orange" />}>
+          <WarningIcon className="size-4" aria-hidden />
+          <span className="sr-only">{messages.join(" ")}</span>
+        </TooltipTrigger>
+        <TooltipContent>{messages.join(" ")}</TooltipContent>
+      </Tooltip>
+    )}
+  </span>
 )
 
 export function createRatingScaleColumns({
   colors,
   inks,
+  warnings,
   onEdit,
   onDelete,
 }: CreateRatingScaleColumnsOptions): ColumnDef<RatingScale>[] {
+  const messagesFor = (scale: RatingScale, field: "notaMinima" | "notaMaxima") =>
+    (warnings?.get(scale.nombre) ?? []).filter((w) => w.field === field).map((w) => w.message)
   return [
     {
       id: "nombre",
@@ -165,14 +181,14 @@ export function createRatingScaleColumns({
       accessorKey: "notaMinima",
       meta: { label: "Nota mínimo" },
       header: () => <span className="block text-center">Nota mínimo</span>,
-      cell: ({ row }) => gradeCell(row.original.notaMinima),
+      cell: ({ row }) => gradeCell(row.original.notaMinima, messagesFor(row.original, "notaMinima")),
     },
     {
       id: "notaMaxima",
       accessorKey: "notaMaxima",
       meta: { label: "Nota máximo" },
       header: () => <span className="block text-center">Nota máximo</span>,
-      cell: ({ row }) => gradeCell(row.original.notaMaxima),
+      cell: ({ row }) => gradeCell(row.original.notaMaxima, messagesFor(row.original, "notaMaxima")),
     },
     {
       id: "notaEquivalente",
