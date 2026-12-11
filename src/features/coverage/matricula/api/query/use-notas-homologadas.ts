@@ -45,6 +45,10 @@ export interface RawOrigenNota {
   valoracion: string
   porcentaje_cursado: number | null
   actividades: { nombre: string; fecha: string; nota: number; peso?: number | null }[]
+  motivo?: string | null
+  fecha_cambio?: string | null
+  grupo_anterior?: string | null
+  corregida?: boolean | null
 }
 
 export const toSnapshot = (raw: RawSnapshot): SnapshotHomologacion => ({
@@ -79,6 +83,10 @@ export const toOrigen = (raw: RawOrigenNota): OrigenNota => ({
   nota: Number(raw.nota),
   valoracion: raw.valoracion,
   porcentajeCursado: raw.porcentaje_cursado == null ? null : Number(raw.porcentaje_cursado),
+  motivo: raw.motivo ?? null,
+  fechaCambio: raw.fecha_cambio ?? null,
+  grupoAnterior: raw.grupo_anterior ?? null,
+  corregida: raw.corregida ?? false,
   actividades: (raw.actividades ?? []).map((a) => ({
     ...a,
     nota: Number(a.nota),

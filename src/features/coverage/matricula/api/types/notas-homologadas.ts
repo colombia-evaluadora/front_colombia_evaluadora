@@ -59,6 +59,12 @@ export interface OrigenNota {
   valoracion: string
   porcentajeCursado: number | null
   actividades: ActividadOrigen[]
+  /** Solo lo manda `/informes/homologada/origen`. */
+  motivo?: string | null
+  /** ISO (`aaaa-mm-dd`). */
+  fechaCambio?: string | null
+  grupoAnterior?: string | null
+  corregida?: boolean
 }
 
 /** Par origen → destino que propone el sistema y ajusta quien homologa (Sección 4.2). */

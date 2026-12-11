@@ -34,6 +34,11 @@ export function DialogHomologadaOrigen({ homologada, onOpenChange }: Props) {
       : null,
   )
 
+  const esCambioDeGrupo =
+    data != null &&
+    Boolean(data.grupoAnterior && data.fechaCambio) &&
+    data.motivo?.trim().toLowerCase().replaceAll("_", " ") === "cambio de grupo"
+
   return (
     <Dialog open={homologada != null} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -44,8 +49,17 @@ export function DialogHomologadaOrigen({ homologada, onOpenChange }: Props) {
           </DialogTitle>
           {data && (
             <DialogDescription>
-              Viene del grupo <strong>{data.grupoOrigen}</strong> · {data.snapshot} · Responsable de
-              enseñanza {data.responsableEnsenanza}
+              {esCambioDeGrupo ? (
+                <>
+                  Viene del grupo <strong>{data.grupoAnterior}</strong> · cambio de grupo del{" "}
+                  {formatFecha(data.fechaCambio!)}
+                </>
+              ) : (
+                <>
+                  Viene del grupo <strong>{data.grupoOrigen}</strong> · {data.snapshot}
+                </>
+              )}{" "}
+              · Responsable de enseñanza {data.responsableEnsenanza}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -64,7 +78,6 @@ export function DialogHomologadaOrigen({ homologada, onOpenChange }: Props) {
               <tr className="bg-muted/40 text-left">
                 <th className="px-2 py-2.5 font-medium">Actividad del grupo anterior</th>
                 <th className="w-28 px-2 py-2.5 font-medium">Fecha</th>
-                <th className="w-20 px-2 py-2.5 text-right font-medium">Peso</th>
                 <th className="w-20 px-2 py-2.5 text-right font-medium">Nota</th>
               </tr>
             </thead>
@@ -73,15 +86,12 @@ export function DialogHomologadaOrigen({ homologada, onOpenChange }: Props) {
                 <tr key={`${a.nombre}-${a.fecha}`} className="border-b border-border">
                   <td className="px-2 py-3">{a.nombre}</td>
                   <td className="px-2 py-3 tabular-nums">{formatFecha(a.fecha)}</td>
-                  <td className="px-2 py-3 text-right tabular-nums">
-                    {a.peso != null ? `${a.peso} %` : "—"}
-                  </td>
                   <td className="px-2 py-3 text-right tabular-nums">{formatNota(a.nota)}</td>
                 </tr>
               ))}
               <tr className="font-semibold">
-                <td className="px-2 py-3" colSpan={3}>
-                  Definitiva homologada
+                <td className="px-2 py-3" colSpan={2}>
+                  {data.corregida ? "Homologada (corregida)" : "Definitiva homologada"}
                 </td>
                 <td className="px-2 py-3 text-right tabular-nums">{formatNota(data.nota)}</td>
               </tr>
