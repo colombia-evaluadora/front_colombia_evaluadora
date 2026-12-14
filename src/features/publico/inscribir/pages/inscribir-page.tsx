@@ -210,6 +210,14 @@ function AsistenteInscripcion({
   }
 
   const pendientes = faltantes(paso)
+  const establecimientosElegidos = [
+    ...new Map(
+      opciones
+        .map((o) => periodos.find((p) => p.periodoId === resolverOpcionPublica(periodos, grado, o)?.periodo))
+        .filter((p) => p != null)
+        .map((p) => [p.establecimientoId, { establecimientoId: p.establecimientoId, establecimiento: p.establecimiento, autorizado: false }]),
+    ).values(),
+  ]
   const invalidos = intentado ? pendientes.map(([id]) => id) : []
   // El documento del hermano mal escrito bloquea el avance sin esperar al clic (prototipo).
   const hermanoMalEscrito = paso === 3 && hermano.tiene === true && hermano.documento !== "" && !hermanoValido(hermano)
@@ -350,6 +358,8 @@ function AsistenteInscripcion({
         breadcrumb={BREADCRUMB}
         numero={registrada.numero}
         correo={contacto.email}
+        codigo={codigo}
+        establecimientos={establecimientosElegidos}
         autorizacionPendiente={registrada.autorizacionPendiente}
       />
     )
