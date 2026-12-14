@@ -9,7 +9,6 @@ import {
   createPasswordResetToken,
   expirePasswordResetToken,
   findUserByCredentials,
-  findUserByDocument,
   findUserByEmail,
   getActivationTokenStatus,
   getPasswordResetTokenStatus,
@@ -186,16 +185,6 @@ export const authHandlers = [
       console.info(`[mock] Link de reseteo para ${email}: /restore-password?token=${token}`)
     }
     return HttpResponse.json({ expiresIn: 60 * 60 })
-  }),
-
-  // Siempre 204, exista o no la cuenta, como el backend real. El correo del mock sale por consola.
-  http.get("/api/sso-admin/forgotUsername", async ({ request }) => {
-    const rejected = rejectWithoutCaptcha(request)
-    if (rejected) return rejected
-    await delay(300)
-    const user = findUserByDocument(new URL(request.url).searchParams.get("documento") ?? "")
-    if (user) console.info(`[mock] Usuario enviado a ${user.email}`)
-    return new HttpResponse(null, { status: 204 })
   }),
 
   // Endpoint solo-mock: la pantalla de confirmación lo consulta para saber

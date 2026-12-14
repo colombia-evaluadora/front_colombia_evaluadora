@@ -37,19 +37,6 @@ export const forgotPasswordFormSchema = z.object({
 })
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordFormSchema>
 
-// El usuario es el correo, así que pedirlo por correo sería circular: la
-// identidad se prueba con el documento.
-export const forgotUsernameFormSchema = z.object({
-  document: z
-    .string()
-    .trim()
-    .min(1, "Requerido")
-    .regex(/^[0-9A-Za-z]+$/, "Escriba solo números y letras, sin puntos ni espacios.")
-    .min(5, "Debe tener al menos 5 caracteres.")
-    .max(20, "Debe tener máximo 20 caracteres."),
-})
-export type ForgotUsernameFormValues = z.infer<typeof forgotUsernameFormSchema>
-
 /**
  * Política de contraseñas: misma que la API mockeada en
  * `mocks/handlers/auth.ts::consumePasswordResetToken`.

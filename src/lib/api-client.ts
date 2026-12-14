@@ -350,7 +350,6 @@ export function __resetAuthRefreshForTests() {
 const UNAUTHENTICATED_ENDPOINTS = [
   "/auth/login",
   "/sso-admin/forgotPassword",
-  "/sso-admin/forgotUsername",
   "/sso-admin/restorePassword",
   // El login muestra sus propios errores con los textos de Administración
   // del Sistema §13.2 (mensajeLogin en login-page): sin toast.
@@ -428,7 +427,6 @@ const PUBLIC_ENDPOINTS = [
   "/sso-admin/resetTokenStatus",
   "/sso-admin/restorePassword",
   "/sso-admin/forgotPassword",
-  "/sso-admin/forgotUsername",
   "/sso-admin/activateAccount",
   "/sso-admin/activationTokenStatus",
   // Consultar inscripción pública: un 401/403 ahí no es "sesión vencida" (no hay sesión).
