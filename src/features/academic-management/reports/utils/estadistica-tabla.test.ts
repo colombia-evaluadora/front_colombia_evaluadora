@@ -4,6 +4,7 @@ import type { FilaTablaEstadistica } from "@/features/academic-management/report
 import {
   aplanarArbol,
   armarArbol,
+  cabeceraAgrupacion,
   columnasValoracion,
   formatoCantidadPct,
   formatoPromedio,
@@ -16,7 +17,7 @@ const rotulos = { area: "Asignatura", ejecucion: "Actividad", ejecucionPlural: "
 function fila(nivel: number, etiquetas: (string | null)[], extra: Partial<FilaTablaEstadistica> = {}): FilaTablaEstadistica {
   return {
     nivel,
-    etiquetas: [etiquetas[0] ?? null, etiquetas[1] ?? null, etiquetas[2] ?? null],
+    etiquetas,
     n: 10,
     promedio: 7.25,
     esNumerico: true,
@@ -28,6 +29,7 @@ function fila(nivel: number, etiquetas: (string | null)[], extra: Partial<FilaTa
     pctAprobacion: null,
     pctReprobacion: null,
     porGenero: [],
+    pctTransicion: null,
     rotulos,
     ...extra,
   }
@@ -82,6 +84,15 @@ describe("armarArbol y aplanarArbol", () => {
   })
 })
 
+describe("armarArbol con seis niveles", () => {
+  it("cuelga hasta el grupo", () => {
+    const cadena = ["IE", "Sede", "Mañana", "Primaria", "Sexto", "6°A"]
+    let { raices: nodos } = armarArbol(cadena.map((_, i) => fila(i + 1, cadena.slice(0, i + 1))))
+    for (let i = 0; i < 5; i++) nodos = nodos[0].hijos
+    expect(nodos[0].fila.etiquetas.at(-1)).toBe("6°A")
+  })
+})
+
 describe("columnasValoracion", () => {
   it("une las valoraciones conservando el orden de la escala", () => {
     const d = (...v: string[]) => v.map((valoracion) => ({ valoracion, cantidad: 1, porcentaje: 10 }))
@@ -93,13 +104,35 @@ describe("columnasValoracion", () => {
   })
 })
 
+describe("cabeceraAgrupacion", () => {
+  it("sin desglose es el nombre de la agrupación", () => {
+    expect(cabeceraAgrupacion("NIVEL", "Nivel de enseñanza", false, 3)).toBe("Nivel de enseñanza")
+  })
+  it("en desglose encadena los niveles mostrados", () => {
+    expect(cabeceraAgrupacion("NIVEL", "Nivel de enseñanza", true, 2)).toBe("Nivel › Grado")
+    expect(cabeceraAgrupacion("NIVEL", "Nivel de enseñanza", true, 3)).toBe("Nivel › Grado › Grupo")
+    expect(cabeceraAgrupacion("AREA", "Dimensión", true, 3)).toBe("Dimensión › Grado › Grupo")
+  })
+  it("sede y jornada pasan por nivel antes de grado", () => {
+    expect(cabeceraAgrupacion("SEDE", "Sede", true, 5)).toBe("Sede › Jornada › Nivel › Grado › Grupo")
+    expect(cabeceraAgrupacion("JORNADA", "Jornada", true, 4)).toBe("Jornada › Nivel › Grado › Grupo")
+  })
+  it("período y establecimiento llegan hasta el grupo", () => {
+    expect(cabeceraAgrupacion("PERIODO_EVALUACION", "Período", true, 3)).toBe("Período › Grado › Grupo")
+    expect(cabeceraAgrupacion("ESTABLECIMIENTO", "Establecimiento", true, 6)).toBe(
+      "Establecimiento › Sede › Jornada › Nivel › Grado › Grupo",
+    )
+  })
+})
+
 describe("niveles", () => {
   it("máximo desde el extra de la opción", () => {
     expect(nivelesMaximos({ max_niveles: 3 })).toBe(3)
     expect(nivelesMaximos(undefined)).toBe(1)
   })
   it("acota los niveles elegidos", () => {
-    expect(nivelesEfectivos(undefined, 2)).toBe(2)
+    expect(nivelesEfectivos(undefined, 5)).toBe(2)
+    expect(nivelesEfectivos(undefined, 1)).toBe(1)
     expect(nivelesEfectivos(0, 2)).toBe(1)
     expect(nivelesEfectivos(9, 2)).toBe(2)
   })

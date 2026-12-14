@@ -7,7 +7,6 @@ import {
   DISPERSION_MOCK,
   evolucionMock,
   rankingMock,
-  TRANSICION_MOCK,
 } from "@/mocks/db/estadistica-vistas"
 
 const url = (path: string) => `/api/eval-col/informes/estadistica/${path}`
@@ -43,7 +42,8 @@ export const estadisticaHandlers = [
   http.post(url("tabla"), async ({ request }) => {
     await delay(200)
     const f = await filtros(request)
-    const sinDatos = f.PERIODOS?.includes(202)
+    const periodos = f.PERIODOS ?? []
+    const sinDatos = periodos.length === 1 && periodos[0] === 202
     return HttpResponse.json({
       rows: sinDatos
         ? []
@@ -62,6 +62,5 @@ export const estadisticaHandlers = [
   }),
   fijas("actividades", ACTIVIDADES_MOCK),
   fijas("caja", CAJA_MOCK),
-  fijas("transicion", TRANSICION_MOCK),
   fijas("dispersion", DISPERSION_MOCK),
 ]

@@ -38,7 +38,13 @@ function EstadisticaContent() {
     genero: Boolean(url.search.genero),
     estudiantes: Boolean(url.search.estudiantes),
   })
-  const titulo = tituloSeleccion(opciones.periodos, opciones.grupos, opciones.periodosElegidos, opciones.gruposElegidos)
+  const titulo = tituloSeleccion(
+    opciones.periodos,
+    opciones.grupos,
+    opciones.periodosElegidos,
+    opciones.gruposElegidos,
+    url.search.anio,
+  )
   const hayEleccion = opciones.gruposElegidos.length > 0 && opciones.periodosElegidos.length > 0
 
   // La marca de estudiantes vale solo para la selección de grupos y períodos con la que se hizo.
@@ -68,7 +74,9 @@ function EstadisticaContent() {
           <NoticeOutlet className="mx-(--screen-spacing) my-4" />
         </TableScreenHeader>
         <TableScreenBody>
-          {filtrosEvolucion.PERIODOS.length > 0 && <VistaEvolucion filtros={filtrosEvolucion} />}
+          {filtrosEvolucion.PERIODOS.length > 0 && (
+            <VistaEvolucion filtros={filtrosEvolucion} abreviarPeriodo={opciones.abreviarPeriodo} />
+          )}
         </TableScreenBody>
       </TableScreen>
     )

@@ -45,11 +45,14 @@ export function VistaActividades({
               <TableRow>
                 {criterio && <Cabecera titulo="Pto." ayuda="Puesto de competición." />}
                 <TableHead>{rotulo}</TableHead>
-                <Cabecera titulo="N" ayuda="Estudiantes con nota." />
+                <Cabecera titulo="Calificaciones" ayuda="Estudiantes con nota." />
                 <Cabecera titulo="Promedio" />
-                <Cabecera titulo="Desviación" ayuda="Desviación estándar; requiere al menos dos notas." />
-                <Cabecera titulo="% aprob." ayuda="Porcentaje de aprobación." />
-                <Cabecera titulo="% reprob." ayuda="Porcentaje de reprobación." />
+                <Cabecera
+                  titulo="Desviación"
+                  ayuda="Desviación estándar: √(Σ(nota − promedio)² ÷ (calificaciones − 1)). Requiere al menos dos notas."
+                />
+                <Cabecera titulo="% de aprobación" ayuda="Porcentaje de aprobación." />
+                <Cabecera titulo="% de reprobación" ayuda="Porcentaje de reprobación." />
               </TableRow>
             </TableHeader>
             <TableBody>

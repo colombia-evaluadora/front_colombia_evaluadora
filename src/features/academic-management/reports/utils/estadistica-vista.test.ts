@@ -6,7 +6,7 @@ import {
   posicion,
   rankingCompeticion,
 } from "@/features/academic-management/reports/utils/estadistica-graficos"
-import { etiquetarOpciones } from "@/features/academic-management/reports/utils/estadistica-titulo"
+import { abreviarPeriodo, etiquetarOpciones } from "@/features/academic-management/reports/utils/estadistica-titulo"
 import { resolverVista,type EntradaVista } from "@/features/academic-management/reports/utils/estadistica-vista"
 
 const base: EntradaVista = {
@@ -22,10 +22,8 @@ const base: EntradaVista = {
 const vista = (cambios: Partial<EntradaVista>) => resolverVista({ ...base, ...cambios })
 
 describe("resolverVista", () => {
-  it("con dos períodos por grupo muestra la transición; con Informe final o desglose no", () => {
-    expect(vista({ periodos: [201, 202] }).tipo).toBe("transicion")
-    expect(vista({ periodos: [-1] }).tipo).toBe("tabla")
-    expect(vista({ periodos: [201, 202], desglosar: true }).tipo).toBe("tabla")
+  it("con dos períodos sigue siendo la tabla normal", () => {
+    expect(vista({ periodos: [201, 202] })).toMatchObject({ tipo: "tabla", endpoint: "tabla" })
   })
   it("Incluir estudiantes separa la selección (tabla) del ranking de estudiantes", () => {
     expect(vista({ estudiantes: true })).toMatchObject({ tipo: "seleccion", endpoint: "ranking" })
@@ -51,6 +49,22 @@ describe("etiquetarOpciones", () => {
   it("antepone la sede solo cuando hay más de una", () => {
     expect(etiquetarOpciones([grupo("6°A", "Norte")], ["sede"])[0].nombre).toBe("6°A")
     expect(etiquetarOpciones([grupo("6°A", "Norte"), grupo("6°A", "Sur")], ["sede"])[1].nombre).toBe("Sur · 6°A")
+  })
+})
+
+describe("abreviarPeriodo", () => {
+  const periodo = {
+    tipo: "PERIODO_EVALUACION" as const,
+    id: 1,
+    valor: null,
+    nombre: "2027 · Periodo 1",
+    padreId: null,
+    extra: { nombreBase: "Periodo 1 · Sede Norte",abreviacion: "PE1" },
+    orden: 1,
+  }
+  it("cambia el nombre por la abreviación y deja el desconocido", () => {
+    expect(abreviarPeriodo([periodo], "Periodo 1")).toBe("PE1")
+    expect(abreviarPeriodo([periodo], "Periodo 2")).toBe("Periodo 2")
   })
 })
 

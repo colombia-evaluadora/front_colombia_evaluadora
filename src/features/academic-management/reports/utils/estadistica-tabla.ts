@@ -88,10 +88,28 @@ export function nivelesMaximos(extra: Record<string, unknown> | undefined): numb
   return Number.isFinite(max) && max > 0 ? Math.floor(max) : 1
 }
 
-/** Niveles de detalle efectivos: entre 1 y el máximo; sin valor, todos. */
+/** Niveles efectivos, raíz incluida: entre 1 y el máximo; sin valor, un nivel de detalle. */
 export function nivelesEfectivos(elegido: number | undefined, maximo: number): number {
-  if (elegido == null || !Number.isFinite(elegido)) return maximo
+  if (elegido == null || !Number.isFinite(elegido)) return Math.min(2, maximo)
   return Math.min(Math.max(Math.trunc(elegido), 1), maximo)
+}
+
+// Espejo de `fn_estadistica_cadena` del backend: los niveles bajo el primero de cada agrupación.
+const NIVELES_INFERIORES: Record<string, string[]> = {
+  GRADO: ["Grupo"],
+  NIVEL: ["Grado", "Grupo"],
+  SEDE: ["Jornada", "Nivel", "Grado", "Grupo"],
+  JORNADA: ["Nivel", "Grado", "Grupo"],
+  AREA: ["Grado", "Grupo"],
+  PERIODO_EVALUACION: ["Grado", "Grupo"],
+  ESTABLECIMIENTO: ["Sede", "Jornada", "Nivel", "Grado", "Grupo"],
+}
+
+/** Cabecera de la primera columna: en desglose, la cadena de niveles mostrados («Nivel › Grado»). */
+export function cabeceraAgrupacion(valor: string, nombre: string, desglosada: boolean, niveles: number): string {
+  if (!desglosada) return nombre
+  const primero = valor === "NIVEL" ? "Nivel" : nombre
+  return [primero, ...(NIVELES_INFERIORES[valor] ?? [])].slice(0, niveles).join(" › ")
 }
 
 /** Géneros presentes en la tabla, en el orden en que llegan, para sus columnas. */

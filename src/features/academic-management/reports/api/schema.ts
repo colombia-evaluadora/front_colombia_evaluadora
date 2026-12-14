@@ -23,6 +23,7 @@ export type InformesSearch = z.infer<typeof informesSearchSchema>
 /** Estadística de rendimiento: filtros, forma de mostrar y toggles, todo en la URL. `agrupar` y `mostrar` llevan el
  *  `VALOR` de la lista que devuelve el backend, no su nombre. */
 export const estadisticaSearchSchema = z.object({
+  establecimientos: z.array(z.coerce.number()).optional().catch(undefined),
   sedes: z.array(z.coerce.number()).optional().catch(undefined),
   anio: z.coerce.number().optional().catch(undefined),
   jornadas: z.array(z.coerce.number()).optional().catch(undefined),

@@ -30,6 +30,9 @@ interface Props {
   esArea: boolean
   rotulos: RotulosEstadistica | null
   desglosada: boolean
+  conTransicion: boolean
+  /** Acorta la etiqueta de las filas del primer nivel sin cambiar su clave. */
+  abreviarRaiz?: (etiqueta: string) => string
 }
 
 const NUMERICA = "text-center tabular-nums"
@@ -44,9 +47,20 @@ function Cabecera({ titulo, ayuda }: { titulo: string; ayuda: string }) {
   )
 }
 
-function CeldaGrupo({ visible, desglosada, alternar }: { visible: FilaVisible; desglosada: boolean; alternar: (clave: string) => void }) {
+function CeldaGrupo({
+  visible,
+  desglosada,
+  alternar,
+  abreviarRaiz,
+}: {
+  visible: FilaVisible
+  desglosada: boolean
+  alternar: (clave: string) => void
+  abreviarRaiz: Props["abreviarRaiz"]
+}) {
   const { nodo, profundidad, tieneHijos, abierto } = visible
-  const etiqueta = nodo.fila.etiquetas[nodo.fila.nivel - 1] ?? ""
+  const completa = nodo.fila.etiquetas[nodo.fila.nivel - 1] ?? ""
+  const etiqueta = nodo.fila.nivel === 1 && abreviarRaiz ? abreviarRaiz(completa) : completa
   const Flecha = abierto ? CaretDownIcon : CaretRightIcon
   return (
     <TableCell
@@ -78,11 +92,13 @@ function CeldasDatos({
   valoraciones,
   generos,
   esArea,
+  conTransicion,
 }: {
   fila: FilaTablaEstadistica
   valoraciones: string[]
   generos: string[]
   esArea: boolean
+  conTransicion: boolean
 }) {
   return (
     <>
@@ -97,6 +113,7 @@ function CeldasDatos({
       {!esArea && <TableCell className={NUMERICA}>{formatoEntero(fila.sinPerdidas)}</TableCell>}
       {esArea && <TableCell className={NUMERICA}>{formatoPorcentaje(fila.pctAprobacion)}</TableCell>}
       {esArea && <TableCell className={NUMERICA}>{formatoPorcentaje(fila.pctReprobacion)}</TableCell>}
+      {conTransicion && <TableCell className={NUMERICA}>{formatoPorcentaje(fila.pctTransicion)}</TableCell>}
       {generos.map((g) => {
         const dato = fila.porGenero.find((x) => x.genero === g)
         return (
@@ -110,7 +127,7 @@ function CeldasDatos({
 }
 
 /** Tabla de la Estadística: plana o en árbol con flecha por fila padre; el total, si el backend lo manda, va al final. */
-export function EstadisticaTabla({ filas, agrupacion, esArea, rotulos, desglosada }: Props) {
+export function EstadisticaTabla({ filas, agrupacion, esArea, rotulos, desglosada, conTransicion, abreviarRaiz }: Props) {
   const [cerrados, setCerrados] = React.useState<ReadonlySet<string>>(new Set())
   const { raices, total } = armarArbol(filas)
   const visibles = aplanarArbol(raices, cerrados)
@@ -127,7 +144,8 @@ export function EstadisticaTabla({ filas, agrupacion, esArea, rotulos, desglosad
     })
 
   return (
-    <Table>
+    // El pulgar `--muted` del contenedor casi no se ve y con género las columnas quedan fuera a la derecha.
+    <Table containerClassName="[scrollbar-color:color-mix(in_srgb,var(--muted-foreground)_55%,transparent)_transparent]">
       <TableHeader>
         <TableRow>
           <TableHead>{agrupacion}</TableHead>
@@ -141,7 +159,13 @@ export function EstadisticaTabla({ filas, agrupacion, esArea, rotulos, desglosad
           {!esArea && <Cabecera titulo="Con áreas perdidas" ayuda={`Estudiantes con al menos una ${area} perdida.`} />}
           {!esArea && <Cabecera titulo="Sin áreas perdidas" ayuda={`Estudiantes sin ninguna ${area} perdida.`} />}
           {esArea && <Cabecera titulo="% aprobación" ayuda={`Porcentaje de estudiantes que aprueban la ${area}.`} />}
-          {esArea && <Cabecera titulo="% reprobación" ayuda={`Porcentaje de estudiantes que reprueban la ${area}.`} />}
+          {esArea && <Cabecera titulo="% reprob." ayuda={`Porcentaje de estudiantes que reprueban la ${area}.`} />}
+          {conTransicion && (
+            <Cabecera
+              titulo="Transición"
+              ayuda="Porcentaje de estudiantes no aprobatorios en el primer período elegido que quedan en aprobatoria en el último."
+            />
+          )}
           {generos.map((g) => (
             <Cabecera key={g} titulo={g} ayuda={`Estudiantes de género ${g.toLowerCase()}: cantidad y promedio.`} />
           ))}
@@ -150,14 +174,26 @@ export function EstadisticaTabla({ filas, agrupacion, esArea, rotulos, desglosad
       <TableBody>
         {visibles.map((visible) => (
           <TableRow key={visible.nodo.clave}>
-            <CeldaGrupo visible={visible} desglosada={desglosada} alternar={alternar} />
-            <CeldasDatos fila={visible.nodo.fila} valoraciones={valoraciones} generos={generos} esArea={esArea} />
+            <CeldaGrupo visible={visible} desglosada={desglosada} alternar={alternar} abreviarRaiz={abreviarRaiz} />
+            <CeldasDatos
+              fila={visible.nodo.fila}
+              valoraciones={valoraciones}
+              generos={generos}
+              esArea={esArea}
+              conTransicion={conTransicion}
+            />
           </TableRow>
         ))}
         {total && (
           <TableRow>
             <TableCell className="font-bold">Total</TableCell>
-            <CeldasDatos fila={total} valoraciones={valoraciones} generos={generos} esArea={esArea} />
+            <CeldasDatos
+              fila={total}
+              valoraciones={valoraciones}
+              generos={generos}
+              esArea={esArea}
+              conTransicion={conTransicion}
+            />
           </TableRow>
         )}
       </TableBody>

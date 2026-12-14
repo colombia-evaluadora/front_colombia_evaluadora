@@ -90,25 +90,6 @@ export const CAJA_MOCK = (
   ] as const
 ).map(([etiqueta, n, minimo, q1, mediana, q3, maximo]) => ({ etiqueta, n, minimo, q1, mediana, q3, maximo, ...ESCALA }))
 
-export const TRANSICION_MOCK = (
-  [
-    [501, "6°A", 32, 7.4, 7.6, 6, 4],
-    [502, "6°B", 30, 7.1, 7.3, 9, 5],
-    [503, "7°A", 31, 7.6, 7.5, 5, 3],
-  ] as const
-).map(([fk_tgrupo, grupo, n, promedio_inicial, promedio_final, noap, pasan]) => ({
-  fk_tgrupo,
-  grupo,
-  periodo_inicial: "PE1",
-  periodo_final: "PE2",
-  n,
-  promedio_inicial,
-  promedio_final,
-  no_aprobatorios_inicial: noap,
-  pasan,
-  pct_transicion: Math.round((pasan / noap) * 100),
-}))
-
 export const DISPERSION_MOCK = (
   [
     [501, "6°A", 94, 7.4, "Estable"],

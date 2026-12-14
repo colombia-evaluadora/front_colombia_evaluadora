@@ -73,7 +73,6 @@ export type ReportKey =
   | "informes-estadistica-ranking"
   | "informes-estadistica-caja"
   | "informes-estadistica-actividades"
-  | "informes-estadistica-transicion"
   | "informes-estadistica-dispersion"
   | "informes-estadistica-evolucion"
   | "informes"

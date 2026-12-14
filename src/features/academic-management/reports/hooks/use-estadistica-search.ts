@@ -6,7 +6,7 @@ import { estadisticaRendimientoRoute } from "@/router"
 import type { EstadisticaSearch } from "@/features/academic-management/reports/api/schema"
 import { PERIODO_FINAL_ID } from "@/features/academic-management/reports/api/types"
 
-export type ContextoEstadistica = Pick<EstadisticaSearch, "sedes" | "anio" | "jornadas" | "academicos">
+export type ContextoEstadistica = Pick<EstadisticaSearch, "establecimientos" | "sedes" | "anio" | "jornadas" | "academicos">
 
 /** Todo el estado de la Estadística de rendimiento vive en la URL, como el de Informes. */
 export function useEstadisticaSearch() {

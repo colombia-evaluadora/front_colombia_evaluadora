@@ -62,6 +62,9 @@ interface FilaTablaRow extends RotulosRow {
   etiqueta_1: string | null
   etiqueta_2: string | null
   etiqueta_3: string | null
+  etiqueta_4: string | null
+  etiqueta_5: string | null
+  etiqueta_6: string | null
   n: number
   promedio: number | null
   es_numerico: boolean | null
@@ -73,6 +76,7 @@ interface FilaTablaRow extends RotulosRow {
   pct_aprobacion: number | null
   pct_reprobacion: number | null
   por_genero: GeneroRow[] | null
+  pct_transicion?: number | null
 }
 
 export const toOpcion = (row: OpcionRow): OpcionEstadistica => ({
@@ -110,7 +114,7 @@ const toGenero = (row: GeneroRow): GeneroEstadistica => ({
 
 export const toFilaTabla = (row: FilaTablaRow): FilaTablaEstadistica => ({
   nivel: row.nivel,
-  etiquetas: [row.etiqueta_1, row.etiqueta_2, row.etiqueta_3],
+  etiquetas: [row.etiqueta_1, row.etiqueta_2, row.etiqueta_3, row.etiqueta_4, row.etiqueta_5, row.etiqueta_6],
   n: Number(row.n),
   promedio: row.promedio == null ? null : Number(row.promedio),
   esNumerico: row.es_numerico ?? true,
@@ -122,6 +126,7 @@ export const toFilaTabla = (row: FilaTablaRow): FilaTablaEstadistica => ({
   pctAprobacion: row.pct_aprobacion == null ? null : Number(row.pct_aprobacion),
   pctReprobacion: row.pct_reprobacion == null ? null : Number(row.pct_reprobacion),
   porGenero: (row.por_genero ?? []).map(toGenero),
+  pctTransicion: row.pct_transicion == null ? null : Number(row.pct_transicion),
   rotulos: toRotulos(row),
 })
 
@@ -131,6 +136,7 @@ const lista = (ids: number[]) => (ids.length > 0 ? ids : null)
 export async function fetchOpcionesEstadistica(f: FiltrosOpcionesEstadistica): Promise<OpcionEstadistica[]> {
   const rows = await evalCol.postRows<OpcionRow>("/informes/estadistica/opciones", {
     FILTERS: {
+      FK_TESTABLECIMIENTOS: lista(f.establecimientos),
       FK_TSEDES: lista(f.sedes),
       ANIO: f.anio,
       FK_TLV_JORNADAS: lista(f.jornadas),

@@ -8,7 +8,6 @@ const CLAVES: Record<EndpointEstadistica, ReportKey> = {
   ranking: "informes-estadistica-ranking",
   caja: "informes-estadistica-caja",
   actividades: "informes-estadistica-actividades",
-  transicion: "informes-estadistica-transicion",
   dispersion: "informes-estadistica-dispersion",
   evolucion: "informes-estadistica-evolucion",
 }

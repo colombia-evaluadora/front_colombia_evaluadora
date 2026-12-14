@@ -42,10 +42,12 @@ export function EstadisticaOpcionesVista({ opciones, search, onCambio }: Props) 
   const estudiantes = Boolean(search.estudiantes)
   const sinNiveles = opciones.nivelesMax <= 1
   const bloqueoDesglosar = estudiantes
-    ? "Incluir estudiantes y Desglosar no se combinan."
-    : sinNiveles
-      ? "Esta agrupación no tiene niveles para desglosar."
-      : undefined
+    ? "Con Incluir estudiantes no se puede desglosar."
+    : !sinNiveles
+      ? undefined
+      : opciones.agrupar?.valor === "GRUPO"
+        ? "Grupo es el último nivel: no tiene detalle."
+        : "Esta agrupación no tiene niveles para desglosar."
   const bloqueoEstudiantes = opciones.desglosar ? "Incluir estudiantes y Desglosar no se combinan." : undefined
   // Se muestran los niveles de detalle bajo la agrupación; el valor que viaja incluye además el nivel raíz.
   const niveles = Array.from({ length: opciones.nivelesMax - 1 }, (_, i) => ({ value: String(i + 2), label: String(i + 1) }))

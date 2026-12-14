@@ -1,9 +1,6 @@
-import { PERIODO_FINAL_ID } from "@/features/academic-management/reports/api/types"
-
 export type TipoVista =
   | "tabla"
   | "grafico"
-  | "transicion"
   | "seleccion"
   | "ranking"
   | "estudiantes"
@@ -17,7 +14,6 @@ export type EndpointEstadistica =
   | "ranking"
   | "caja"
   | "actividades"
-  | "transicion"
   | "dispersion"
   | "evolucion"
 
@@ -69,10 +65,6 @@ export function resolverVista(e: EntradaVista): Vista {
   if (e.forma !== "TABLA") return vista("sinVista", null)
   if (e.estudiantes) {
     return vista("seleccion", "ranking", { ...ranking("RANKING_PROMEDIO"), POR_GENERO: false })
-  }
-  const periodosReales = e.periodos.filter((id) => id !== PERIODO_FINAL_ID)
-  if (e.agrupar === "GRUPO" && periodosReales.length >= 2 && !e.desglosar && !e.genero) {
-    return vista("transicion", "transicion")
   }
   return vista("tabla", "tabla", {
     ...seleccion,

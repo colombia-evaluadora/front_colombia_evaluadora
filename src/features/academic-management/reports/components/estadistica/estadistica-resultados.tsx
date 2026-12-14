@@ -7,8 +7,8 @@ import {
   useContextoEstadisticaQuery,
   useVistaEstadisticaQuery,
 } from "@/features/academic-management/reports/api/query/use-estadistica-query"
-import type { AvisoEstadistica } from "@/features/academic-management/reports/api/types/estadistica"
 import {
+  AvisoTransicion,
   EstadisticaAvisos,
   TEXTO_ESTADO_VACIO,
 } from "@/features/academic-management/reports/components/estadistica/estadistica-avisos"
@@ -23,11 +23,8 @@ import {
   VistaRanking,
   VistaSeleccion,
 } from "@/features/academic-management/reports/components/estadistica/vista-rankings"
-import {
-  AvisoTransicion,
-  VistaTransicion,
-} from "@/features/academic-management/reports/components/estadistica/vista-transicion"
 import type { OpcionesEstadistica } from "@/features/academic-management/reports/hooks/use-estadistica-opciones"
+import { cabeceraAgrupacion } from "@/features/academic-management/reports/utils/estadistica-tabla"
 import type { Vista } from "@/features/academic-management/reports/utils/estadistica-vista"
 
 export interface SeleccionEvolucion {
@@ -45,24 +42,26 @@ interface Props {
 
 function Tabla({ opciones, vista }: Pick<Props, "opciones" | "vista">) {
   const consulta = useVistaEstadisticaQuery("tabla", vista.filtros, toFilaTabla)
-  const { agrupar, desglosar } = opciones
+  const { agrupar, desglosar, niveles } = opciones
   return (
     <ConDatos consulta={consulta}>
       {(filas) => (
         <EstadisticaTabla
           key={`${agrupar?.valor}-${desglosar}`}
           filas={filas}
-          agrupacion={agrupar?.nombre ?? ""}
+          agrupacion={cabeceraAgrupacion(agrupar?.valor ?? "", agrupar?.nombre ?? "", desglosar, niveles)}
           esArea={agrupar?.valor === "AREA"}
           rotulos={opciones.rotulos}
           desglosada={desglosar}
+          conTransicion={opciones.periodosElegidos.length >= 2}
+          abreviarRaiz={desglosar && agrupar?.valor === "PERIODO_EVALUACION" ? opciones.abreviarPeriodo : undefined}
         />
       )}
     </ConDatos>
   )
 }
 
-function contenido({ opciones, vista, seleccion }: Props, avisos: AvisoEstadistica[]): ReactNode {
+function contenido({ opciones, vista, seleccion }: Props): ReactNode {
   const { filtros } = vista
   const agrupacion = opciones.agrupar?.nombre ?? ""
   const forma = opciones.forma?.valor ?? ""
@@ -71,11 +70,6 @@ function contenido({ opciones, vista, seleccion }: Props, avisos: AvisoEstadisti
       return <Tabla opciones={opciones} vista={vista} />
     case "grafico":
       return <VistaGrafico filtros={filtros} />
-    case "transicion": {
-      if (!avisos.some((a) => a.tipo === "TRANSICION_INSUFICIENTE")) return <VistaTransicion filtros={filtros} />
-      const sin = avisos.filter((a) => a.tipo === "PERIODO_SIN_DEFINITIVAS" && a.periodoId != null)
-      return <AvisoTransicion sinDefinitivas={[...new Set(sin.map((a) => opciones.nombrePeriodo(a.periodoId!)))]} />
-    }
     case "seleccion":
       return <VistaSeleccion filtros={filtros} {...seleccion} />
     case "ranking":
@@ -111,7 +105,13 @@ export function EstadisticaResultados(props: Props) {
 
   const avisos = contexto.data ?? []
   // En la transición insuficiente, el período sin definitivas ya va dentro de su propio aviso.
-  const insuficiente = vista.tipo === "transicion" && avisos.some((a) => a.tipo === "TRANSICION_INSUFICIENTE")
+  const insuficiente =
+    vista.tipo === "tabla" && periodos.length >= 2 && avisos.some((a) => a.tipo === "TRANSICION_INSUFICIENTE")
+  const sinDefinitivas = avisos.flatMap((a) =>
+    a.tipo === "PERIODO_SIN_DEFINITIVAS" && a.periodoId != null
+      ? [opciones.abreviarPeriodo(opciones.nombrePeriodo(a.periodoId))]
+      : [],
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -119,6 +119,7 @@ export function EstadisticaResultados(props: Props) {
         avisos={insuficiente ? avisos.filter((a) => a.tipo !== "PERIODO_SIN_DEFINITIVAS") : avisos}
         nombrePeriodo={opciones.nombrePeriodo}
       />
+      {insuficiente && <AvisoTransicion sinDefinitivas={[...new Set(sinDefinitivas)]} />}
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-bold">{props.titulo}</h2>
         {avisos.some((a) => a.tipo === "CALIFICADO_CON_DEFINITIVAS") && (
@@ -130,7 +131,7 @@ export function EstadisticaResultados(props: Props) {
           Enfoque Evaluativo
         </Badge>
       </div>
-      {contenido(props, avisos)}
+      {contenido(props)}
     </div>
   )
 }

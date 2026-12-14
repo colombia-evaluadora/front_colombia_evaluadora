@@ -3,7 +3,6 @@ import type {
   FilaCaja,
   FilaEvolucion,
   FilaRanking,
-  FilaTransicion,
   GeneroEstadistica,
   PuntoDispersion,
 } from "@/features/academic-management/reports/api/types/estadistica"
@@ -114,32 +113,6 @@ export const toCaja = (r: CajaRow): FilaCaja => ({
   q3: num(r.q3),
   maximo: num(r.maximo),
   formato: r.formato_valor,
-})
-
-export interface TransicionRow {
-  fk_tgrupo: number
-  grupo: string
-  periodo_inicial: string
-  periodo_final: string
-  n: number
-  promedio_inicial: Num
-  promedio_final: Num
-  no_aprobatorios_inicial: number
-  pasan: number
-  pct_transicion: Num
-}
-
-export const toTransicion = (r: TransicionRow): FilaTransicion => ({
-  grupoId: r.fk_tgrupo,
-  grupo: r.grupo,
-  periodoInicial: r.periodo_inicial,
-  periodoFinal: r.periodo_final,
-  n: Number(r.n),
-  promedioInicial: num(r.promedio_inicial),
-  promedioFinal: num(r.promedio_final),
-  noAprobatorios: Number(r.no_aprobatorios_inicial),
-  pasan: Number(r.pasan),
-  pctTransicion: num(r.pct_transicion),
 })
 
 export interface DispersionRow {

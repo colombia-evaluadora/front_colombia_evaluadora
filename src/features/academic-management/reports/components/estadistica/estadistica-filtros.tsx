@@ -25,6 +25,18 @@ export function EstadisticaFiltros({ opciones, search, onContexto, onPeriodos, o
 
   return (
     <div className="flex flex-col gap-4">
+      {opciones.establecimientos.length > 0 && (
+        <div className="w-full sm:w-md">
+          <FiltroMultiple
+            id="estadistica-establecimiento"
+            rotulo="Establecimiento"
+            opciones={opciones.establecimientos}
+            valor={search.establecimientos ?? []}
+            onChange={(ids) => onContexto({ establecimientos: ids, sedes: undefined, anio: search.anio, jornadas: undefined, academicos: undefined })}
+          />
+        </div>
+      )}
+
       {opciones.hayContexto && (
         <div className="flex flex-wrap items-end gap-4">
           <div className="w-full sm:w-64">

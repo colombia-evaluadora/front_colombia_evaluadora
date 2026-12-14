@@ -31,10 +31,11 @@ const AGRUPACIONES: [string, string, number][] = [
   ["GRUPO", "Grupo", 1],
   ["GRADO", "Grado", 2],
   ["NIVEL", "Nivel de enseñanza", 2],
-  ["SEDE", "Sede", 3],
-  ["JORNADA", "Jornada", 3],
+  ["SEDE", "Sede", 5],
+  ["JORNADA", "Jornada", 4],
   ["AREA", "Asignatura", 3],
-  ["PERIODO_EVALUACION", "Período de evaluación", 2],
+  ["PERIODO_EVALUACION", "Período de evaluación", 3],
+  ["ESTABLECIMIENTO", "Establecimiento", 6],
 ]
 
 const FORMAS: [string, string][] = [
@@ -47,7 +48,10 @@ const FORMAS: [string, string][] = [
 ]
 
 export const OPCIONES_ESTADISTICA = [
-  opcion("SEDE", 1, "IE Central", 1),
+  opcion("ESTABLECIMIENTO", 1, "IE Central", 1),
+  opcion("ESTABLECIMIENTO", 2, "IE Los Pinos", 2),
+  opcion("SEDE", 1, "IE Central", 1, null, {}, 1),
+  opcion("SEDE", 2, "IE Los Pinos", 2, null, {}, 2),
   opcion("ANIO", 2027, "2027", 1, null, { es_actual: true }),
   opcion("JORNADA", 11, "Mañana", 1, null, { en_curso: true }),
   opcion(
@@ -90,6 +94,9 @@ function fila(
     etiqueta_1: etiquetas[0] ?? null,
     etiqueta_2: etiquetas[1] ?? null,
     etiqueta_3: etiquetas[2] ?? null,
+    etiqueta_4: etiquetas[3] ?? null,
+    etiqueta_5: etiquetas[4] ?? null,
+    etiqueta_6: etiquetas[5] ?? null,
     n,
     promedio,
     promedio_pct: promedio * 10,
@@ -111,8 +118,14 @@ function fila(
           { genero: "Masculino", cantidad: n - femenino, promedio: promedio - 0.1, promedio_pct: (promedio - 0.1) * 10 },
         ]
       : null,
+    pct_transicion: null as number | null,
     ...ROTULOS,
   }
+}
+
+const CADENAS_MOCK: Record<string, string[]> = {
+  PERIODO_EVALUACION: ["Período 1", "Sexto", "6°A"],
+  ESTABLECIMIENTO: ["IE Central", "IE Central", "Mañana", "Básica secundaria", "Sexto", "6°A"],
 }
 
 export function tablaEstadisticaMock(agrupar: string, desglosar: boolean, niveles: number | null, porGenero: boolean) {
@@ -121,8 +134,10 @@ export function tablaEstadisticaMock(agrupar: string, desglosar: boolean, nivele
     fila(nivel, etiquetas, n, prom, c, con, porGenero, esArea)
   const hasta = desglosar ? (niveles ?? 3) : 1
   const total = f(0, [], 93, 7.4, [11, 26, 47, 9], 20)
-  const filas =
-    agrupar === "NIVEL"
+  const cadena = CADENAS_MOCK[agrupar]
+  const filas = cadena
+    ? cadena.map((_, i) => f(i + 1, cadena.slice(0, i + 1), 93, 7.4, [11, 26, 47, 9], 20))
+    : agrupar === "NIVEL"
       ? [
           f(1, ["Básica secundaria"], 93, 7.4, [11, 26, 47, 9], 20),
           f(2, ["Básica secundaria", "Sexto"], 62, 7.3, [6, 16, 33, 7], 15),

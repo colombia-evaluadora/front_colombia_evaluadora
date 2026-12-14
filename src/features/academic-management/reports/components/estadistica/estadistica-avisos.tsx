@@ -1,5 +1,5 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { WarningIcon } from "@/components/ui/icons"
+import { InfoIcon, WarningIcon } from "@/components/ui/icons"
 
 import type {
   AvisoEstadistica,
@@ -11,6 +11,21 @@ export const TEXTO_ESTADO_VACIO = "Elija los Períodos de Evaluación y los Grad
 const TEXTOS: Partial<Record<TipoAvisoEstadistica, string>> = {
   GRUPO_FORMATIVO: "Los Grados/Grupos de enfoque formativo no tienen calificaciones y no entran en la estadística.",
   PERIODO_SIN_DEFINITIVAS: "El período elegido aún no tiene definitivas guardadas.",
+}
+
+/** Aviso de A.5.EST.11a: menos de dos períodos con definitivas. */
+export function AvisoTransicion({ sinDefinitivas }: { sinDefinitivas: string[] }) {
+  return (
+    <Alert variant="info">
+      <InfoIcon />
+      <AlertTitle>Se necesitan al menos dos períodos con definitivas guardadas.</AlertTitle>
+      {sinDefinitivas.length > 0 && (
+        <AlertDescription>
+          {sinDefinitivas.join(", ")} no tiene definitivas guardadas. Elija otros períodos.
+        </AlertDescription>
+      )}
+    </Alert>
+  )
 }
 
 /** Avisos de la selección con el texto fijo de la especificación; el resto de tipos se pintan en otro lugar. */

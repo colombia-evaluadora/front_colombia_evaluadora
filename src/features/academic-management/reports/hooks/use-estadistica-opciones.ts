@@ -5,7 +5,7 @@ import type {
   RotulosEstadistica,
   TipoOpcionEstadistica,
 } from "@/features/academic-management/reports/api/types/estadistica"
-import { etiquetarOpciones } from "@/features/academic-management/reports/utils/estadistica-titulo"
+import { abreviarPeriodo, etiquetarOpciones }from "@/features/academic-management/reports/utils/estadistica-titulo"
 import { nivelesEfectivos, nivelesMaximos } from "@/features/academic-management/reports/utils/estadistica-tabla"
 
 const FORMA_TABLA = "TABLA"
@@ -26,6 +26,7 @@ const rotulosDe = (extra: Record<string, unknown> | undefined): RotulosEstadisti
 /** Todo lo que el formulario ofrece sale de `opciones`; aquí se reparte por filtro y se resuelven los valores por defecto. */
 export function useEstadisticaOpciones(search: EstadisticaSearch) {
   const query = useOpcionesEstadisticaQuery({
+    establecimientos: search.establecimientos ?? [],
     sedes: search.sedes ?? [],
     anio: search.anio ?? null,
     jornadas: search.jornadas ?? [],
@@ -34,7 +35,12 @@ export function useEstadisticaOpciones(search: EstadisticaSearch) {
   })
   const opciones = query.data ?? []
 
-  const sedes = porTipo(opciones, "SEDE")
+  const establecimientos = porTipo(opciones, "ESTABLECIMIENTO")
+  const marcados = new Set(search.establecimientos)
+  // Mientras llega la respuesta nueva se ven las opciones anteriores: no se ofrecen sedes de otro establecimiento.
+  const sedes = porTipo(opciones, "SEDE").filter(
+    (s) => marcados.size === 0 || s.padreId == null || marcados.has(s.padreId),
+  )
   const anios = porTipo(opciones, "ANIO")
   const jornadas = porTipo(opciones, "JORNADA")
   const academicos = etiquetarOpciones(porTipo(opciones, "PERIODO_ACADEMICO"), ["sede", "jornada"])
@@ -68,6 +74,7 @@ export function useEstadisticaOpciones(search: EstadisticaSearch) {
     cargando: query.isPending,
     error: query.error,
     hayContexto,
+    establecimientos,
     sedes,
     anios,
     jornadas,
@@ -85,6 +92,7 @@ export function useEstadisticaOpciones(search: EstadisticaSearch) {
     desglosar,
     rotulos: rotulosDe(agrupar?.extra),
     nombrePeriodo: (id: number) => periodos.find((p) => p.id === id)?.nombre ?? String(id),
+    abreviarPeriodo: (nombre: string) => abreviarPeriodo(periodos, nombre),
   }
 }
 

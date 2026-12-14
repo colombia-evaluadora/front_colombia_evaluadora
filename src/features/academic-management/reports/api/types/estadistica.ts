@@ -29,6 +29,7 @@ export interface RotulosEstadistica {
 }
 
 export interface FiltrosOpcionesEstadistica {
+  establecimientos: number[]
   sedes: number[]
   anio: number | null
   jornadas: number[]
@@ -103,19 +104,6 @@ export interface FilaCaja {
   formato: string | null
 }
 
-export interface FilaTransicion {
-  grupoId: number
-  grupo: string
-  periodoInicial: string
-  periodoFinal: string
-  n: number
-  promedioInicial: number | null
-  promedioFinal: number | null
-  noAprobatorios: number
-  pasan: number
-  pctTransicion: number | null
-}
-
 export interface PuntoDispersion {
   clave: number
   etiqueta: string
@@ -152,9 +140,9 @@ export interface GeneroEstadistica {
 }
 
 export interface FilaTablaEstadistica {
-  /** 0 = total; 1..3 = nivel de la agrupación. */
+  /** 0 = total; 1..6 = nivel de la agrupación. */
   nivel: number
-  etiquetas: [string | null, string | null, string | null]
+  etiquetas: (string | null)[]
   n: number
   promedio: number | null
   esNumerico: boolean
@@ -166,6 +154,7 @@ export interface FilaTablaEstadistica {
   pctAprobacion: number | null
   pctReprobacion: number | null
   porGenero: GeneroEstadistica[]
+  pctTransicion: number | null
   rotulos: RotulosEstadistica
 }
 

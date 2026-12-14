@@ -23,8 +23,8 @@ function Caja({ fila, maximo }: { fila: FilaCaja; maximo: number }) {
   const resumen = `${fila.etiqueta}: mínimo ${nota(fila.minimo)}, primer cuartil ${nota(fila.q1)}, mediana ${nota(fila.mediana)}, tercer cuartil ${nota(fila.q3)}, máximo ${nota(fila.maximo)}, N ${fila.n}`
 
   return (
-    <div className="grid grid-cols-[minmax(6rem,12rem)_1fr_7rem] items-center gap-3">
-      <span className="truncate text-right text-sm">{fila.etiqueta}</span>
+    <div className="grid grid-cols-[minmax(6rem,16rem)_1fr_7rem] items-center gap-3">
+      <span className="text-right text-sm wrap-break-word">{fila.etiqueta}</span>
       <Tooltip>
         <TooltipTrigger render={<button type="button" aria-label={resumen} className="relative h-7 w-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />}>
           <span className="absolute top-1/2 h-px bg-muted-foreground" style={tramo(fila.minimo, fila.maximo)} />
@@ -33,7 +33,7 @@ function Caja({ fila, maximo }: { fila: FilaCaja; maximo: number }) {
           <span className="absolute top-1 h-5 rounded-xs border border-primary bg-primary-22" style={tramo(fila.q1, fila.q3)} />
           <span className="absolute top-1 h-5 w-0.5 bg-primary" style={{ left: x(fila.mediana) }} />
         </TooltipTrigger>
-        <TooltipContent>
+        <TooltipContent className="flex-col items-start gap-0">
           <span className="block font-bold">{fila.etiqueta}</span>
           <span className="block">
             Mínimo {nota(fila.minimo)} · Máximo {nota(fila.maximo)}
@@ -64,7 +64,7 @@ export function VistaCaja({ filtros }: { filtros: Record<string, unknown> }) {
             {filas.map((f) => (
               <Caja key={f.etiqueta} fila={f} maximo={maximo} />
             ))}
-            <div className="grid grid-cols-[minmax(6rem,12rem)_1fr_7rem] gap-3" aria-hidden>
+            <div className="grid grid-cols-[minmax(6rem,16rem)_1fr_7rem] gap-3" aria-hidden>
               <span />
               <span className="flex justify-between text-xs text-muted-foreground">
                 {MARCAS.map((m) => (
