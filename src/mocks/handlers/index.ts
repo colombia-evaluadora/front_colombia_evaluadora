@@ -100,6 +100,7 @@ import { planeadorEscalaPrecargaHandlers } from "@/mocks/handlers/planeador/esca
 import { planeadorCuestionarioHandlers } from "@/mocks/handlers/planeador/cuestionario"
 import { asistenciaHandlers } from "@/mocks/handlers/asistencia/asistencia"
 import { geOpcionesHandlers, informesHandlers } from "@/mocks/handlers/informes"
+import { estadisticaHandlers } from "@/mocks/handlers/estadistica"
 import { comunicacionesHilosAcudientesHandlers } from "@/mocks/handlers/comunicaciones-hilos-acudientes"
 import { geCapacidadesHandlers } from "@/mocks/handlers/ge-capacidades"
 import {
@@ -230,6 +231,7 @@ export const handlers = [
   ...curricularReferencesHandlers,
   ...curricularStatementsHandlers,
   ...asistenciaHandlers,
+  ...estadisticaHandlers,
   ...informesHandlers,
   ...geOpcionesHandlers,
   ...geCapacidadesHandlers,
