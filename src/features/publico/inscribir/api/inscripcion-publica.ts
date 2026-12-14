@@ -106,12 +106,13 @@ export function toDepartamentos(municipios: CatalogosPublicosRow["municipios"]):
   return Array.from(porDepto, ([name, municipalities]) => ({ name, municipalities }))
 }
 
-/** Pide el código al correo del acudiente. Devuelve el mensaje si el backend no lo envió (límites). */
-export async function pedirCodigoRegistro(correo: string, captchaToken?: string | null): Promise<string | null> {
-  const d = await publicService<{ enviado: boolean; mensaje?: string }>(UUID_REGISTRO_CODIGO, {
+/** Pide el código al correo del acudiente. Devuelve el mensaje si el backend no lo envió (límites o bloqueo de 15 min). */
+export async function pedirCodigoRegistro(correo: string, captchaToken?: string | null): Promise<{ mensaje: string; bloqueado: boolean } | null> {
+  const d = await publicService<{ enviado: boolean; mensaje?: string; bloqueado?: boolean }>(UUID_REGISTRO_CODIGO, {
     "BODY.CORREO": correo.trim().toLowerCase(),
   }, captchaToken)
-  return d?.enviado ? null : d?.mensaje || "No fue posible enviar el código. Intente de nuevo."
+  if (d?.enviado) return null
+  return { mensaje: d?.mensaje || "No fue posible enviar el código. Intente de nuevo.", bloqueado: d?.bloqueado === true }
 }
 
 interface PersonaPublica {
