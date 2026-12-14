@@ -11,7 +11,7 @@ import { useConnectivity } from "@/lib/offline/use-connectivity"
 import { Button } from "@/components/ui/button"
 import { CheckCircleIcon, InfoIcon, SlidersHorizontalIcon, WarningIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
+import { Spinner } from "@/components/ui/spinner"
 
 import { inicioKeys } from "@/features/inicio/api/query-keys"
 import { useContextoInicioQuery, useTarjetasInicioQuery } from "@/features/inicio/api/query/use-inicio-query"
@@ -177,7 +177,13 @@ function InicioPageContent() {
       <TableScreenBody>
       <div className="@container/inicio">
         <div className="grid gap-6 @min-[900px]/inicio:grid-cols-[minmax(0,1fr)_300px]">
-          <div className={cn("flex min-w-0 flex-col gap-6", tarjetas.isFetching && datos && "opacity-70")} aria-busy={tarjetas.isFetching}>
+          <div className="flex min-w-0 flex-col gap-6" aria-busy={tarjetas.isFetching}>
+            {tarjetas.isFetching && datos && (
+              <Alert variant="info" role="status">
+                <Spinner aria-hidden="true" />
+                <AlertDescription>Calculando las cifras con los filtros elegidos…</AlertDescription>
+              </Alert>
+            )}
             {conectividad === "offline" && !datos ? (
               <OfflineEmptyState kind="soloEnLinea" onRetry={() => tarjetas.refetch()} />
             ) : tarjetas.isError ? (

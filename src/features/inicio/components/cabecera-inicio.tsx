@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { ArrowCounterClockwiseIcon } from "@/components/ui/icons"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
@@ -173,8 +174,8 @@ export function CabeceraInicio({
               <Button type="button" variant="outline" color="neutral" size="sm" disabled={actualizando} onClick={onActualizar} />
             }
           >
-            <ArrowCounterClockwiseIcon data-icon="inline-start" className={actualizando ? "animate-spin" : undefined} />
-            Actualizar
+            {actualizando ? <Spinner data-icon="inline-start" /> : <ArrowCounterClockwiseIcon data-icon="inline-start" />}
+            {actualizando ? "Actualizando…" : "Actualizar"}
           </TooltipTrigger>
           <TooltipContent>{calculadoEn ? `Calculado a las ${horaDe(calculadoEn)}` : "Calcular de nuevo las cifras"}</TooltipContent>
         </Tooltip>
