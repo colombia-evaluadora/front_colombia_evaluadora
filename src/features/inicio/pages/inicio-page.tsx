@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { inicioKeys } from "@/features/inicio/api/query-keys"
 import { useContextoInicioQuery, useTarjetasInicioQuery } from "@/features/inicio/api/query/use-inicio-query"
 import { filtrosDesdeSearch, searchDesdeFiltros } from "@/features/inicio/api/schema"
+import { filtrosEnAlcance } from "@/features/inicio/lib/filtros-alcance"
 import type { FiltrosInicio, Tarjeta } from "@/features/inicio/api/types/inicio"
 import { CeldaMamposteria } from "@/features/inicio/components/celda-mamposteria"
 import { CabeceraInicio } from "@/features/inicio/components/cabecera-inicio"
@@ -110,12 +111,13 @@ function InicioPageContent() {
   const search = inicioRoute.useSearch()
   const navigate = inicioRoute.useNavigate()
   const queryClient = useQueryClient()
-  const filtros = filtrosDesdeSearch(search)
-
   const contexto = useContextoInicioQuery()
+  const filtros = contexto.data
+    ? filtrosEnAlcance(filtrosDesdeSearch(search), contexto.data.filtros)
+    : filtrosDesdeSearch(search)
   // El Inicio se calcula en el servidor al abrirlo (Regla 42): sin conexión y sin cifras ya cargadas no hay qué mostrar.
   const { status: conectividad } = useConnectivity()
-  const tarjetas = useTarjetasInicioQuery(filtros)
+  const tarjetas = useTarjetasInicioQuery(filtros, Boolean(contexto.data))
 
   const cambiarFiltros = (f: FiltrosInicio) => navigate({ search: searchDesdeFiltros(f), replace: true })
   const actualizar = () => queryClient.invalidateQueries({ queryKey: inicioKeys.tarjetas })
