@@ -25,6 +25,17 @@ export const UUID_CONTEXTO = "eval-col-inscripcion-publica-contexto-v1"
 export const UUID_REGISTRO_CODIGO = "eval-col-inscripcion-publica-registro-codigo-v1"
 export const UUID_REGISTRAR = "eval-col-inscripcion-publica-registrar-v1"
 export const UUID_HERMANO = "eval-col-inscripcion-publica-hermano-v1"
+export const UUID_REGISTRO_AUTORIZAR = "eval-col-inscripcion-publica-registro-autorizar-v1"
+
+/** Autorizar ahora justo después de guardar (U.2.CON.1b): mismo correo y código del registro (30 min). */
+export async function autorizarTrasRegistro(correo: string, codigo: string, establecimientos: number[]) {
+  const d = await publicService<{ encontrada: boolean; mensaje?: string }>(UUID_REGISTRO_AUTORIZAR, {
+    "BODY.CORREO": correo.trim().toLowerCase(),
+    "BODY.CODIGO": codigo,
+    "BODY.ESTABLECIMIENTOS": establecimientos,
+  })
+  if (!d?.encontrada) throw new Error(d?.mensaje || "El código ya no es válido. Autorice desde Consultar inscripción.")
+}
 
 /** `verificado: false` = límite por IP superado: el registro lo vuelve a comprobar al guardar. */
 export type ResultadoHermano = { verificado: true; encontrado: boolean } | { verificado: false; mensaje: string }
