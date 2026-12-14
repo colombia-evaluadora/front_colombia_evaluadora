@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient, type UseMutationOptions } from "@tanstack/react-query"
 
-import { api } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
-import { MULTIPART_TIMEOUT_MS, toMultipart } from "@/lib/files"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"
+import { subirSoportesDesempeno } from "@/features/evaluacion-desempeno/api/mutations/soporte"
 import { BASE_DESEMPENO } from "@/features/evaluacion-desempeno/api/query/use-configuracion-query"
 import { toAgregarParticipanteBody, type AgregarParticipanteValores } from "@/features/evaluacion-desempeno/api/rows"
 import type { AlcanceApoyo } from "@/features/evaluacion-desempeno/api/types"
@@ -26,10 +25,6 @@ function useMutacionCiclos<TData, TVars>(fn: (v: TVars) => Promise<TData>, mutat
     },
   })
 }
-
-/** PUT multipart por el file-service (contrato §3.2): `lib/files` solo trae POST y PATCH. */
-const putMultipart = (path: string, data: unknown, soportes: File[]) =>
-  api.put(`/files/eval-col${BASE_DESEMPENO}${path}`, toMultipart(data, { SOPORTES: soportes }), { timeout: MULTIPART_TIMEOUT_MS })
 
 // --- Ciclos del establecimiento -----------------------------------------------------------------------------
 
@@ -62,15 +57,21 @@ export const useAgregarParticipante = ({ mutationConfig }: { mutationConfig?: Mu
   useMutacionCiclos(agregarParticipante, mutationConfig)
 
 /** Excluye del ciclo (D.1.PAR.4): motivo de la lista y soporte. Se avisa a la persona con el motivo. */
-export const excluirParticipante = (v: { idEvaluacion: number; motivo: string; soportes: File[] }) =>
-  putMultipart(`/evaluaciones/${v.idEvaluacion}/excluir`, { MOTIVO: v.motivo }, v.soportes)
+export const excluirParticipante = async (v: { idEvaluacion: number; motivo: string; soportes: File[] }) =>
+  evalCol.putRow<{ id: number }>(`${BASE_DESEMPENO}/evaluaciones/${v.idEvaluacion}/excluir`, {
+    MOTIVO: v.motivo,
+    SOPORTES: await subirSoportesDesempeno(v.soportes),
+  })
 
 export const useExcluirParticipante = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof excluirParticipante> } = {}) =>
   useMutacionCiclos(excluirParticipante, mutationConfig)
 
 /** Reincorpora (D.1.PAR.6): de Excluida del ciclo a En seguimiento, solo con el ciclo Abierto. */
-export const reincorporarParticipante = (v: { idEvaluacion: number; motivo: string; soportes: File[] }) =>
-  putMultipart(`/evaluaciones/${v.idEvaluacion}/reincorporar`, { MOTIVO: v.motivo.trim() }, v.soportes)
+export const reincorporarParticipante = async (v: { idEvaluacion: number; motivo: string; soportes: File[] }) =>
+  evalCol.putRow<{ id: number }>(`${BASE_DESEMPENO}/evaluaciones/${v.idEvaluacion}/reincorporar`, {
+    MOTIVO: v.motivo.trim(),
+    SOPORTES: await subirSoportesDesempeno(v.soportes),
+  })
 
 export const useReincorporarParticipante = ({
   mutationConfig,
