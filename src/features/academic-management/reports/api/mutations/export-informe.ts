@@ -134,3 +134,67 @@ export function useExportTabla({
 }: { mutationConfig?: MutationConfig<typeof exportTabla> } = {}) {
   return useMutation({ mutationFn: exportTabla, ...mutationConfig })
 }
+
+export type AccionLibroCalificaciones = "IMPRIMIR" | "EXPORTAR_PDF" | "EXPORTAR_EXCEL"
+
+interface ExportLibroInput {
+  accion: AccionLibroCalificaciones
+  grupoId: number
+  asignaturaId: number
+  periodoId: number
+  /** El mismo texto del buscador del Libro: lo que se ve es lo que baja. */
+  search?: string
+}
+
+const MENSAJE_LIBRO: Record<AccionLibroCalificaciones, string> = {
+  IMPRIMIR: "Libro de calificaciones generado para imprimir.",
+  EXPORTAR_PDF: "Libro de calificaciones exportado a PDF.",
+  EXPORTAR_EXCEL: "Libro de calificaciones exportado a Excel.",
+}
+
+async function exportLibroCalificaciones(input: ExportLibroInput): Promise<ExportResult> {
+  const resultado = await downloadReport("informes-libro-calificaciones", {
+    format: input.accion === "EXPORTAR_EXCEL" ? "excel" : "pdf",
+    filters: {
+      FK_TGRUPO: input.grupoId,
+      FK_TASIGNATURA: input.asignaturaId,
+      FK_TPERIODO_EVALUACION: input.periodoId,
+      SEARCH: input.search?.trim() || null,
+      ACCION: input.accion,
+    },
+  })
+  // El documento llega en formato largo (una fila por celda): el conteo de
+  // registros de downloadReport no son estudiantes y confunde.
+  return resultado.status === "ok" && resultado.filas !== 0
+    ? { ...resultado, message: MENSAJE_LIBRO[input.accion] }
+    : resultado
+}
+
+export function useExportLibroCalificaciones({
+  mutationConfig,
+}: { mutationConfig?: MutationConfig<typeof exportLibroCalificaciones> } = {}) {
+  return useMutation({ mutationFn: exportLibroCalificaciones, ...mutationConfig })
+}
+
+interface ExportConsolidadoInput {
+  grupoId: number
+  /** `null` = informe final del año. */
+  periodoId: number | null
+}
+
+async function exportConsolidadoGrupo(input: ExportConsolidadoInput): Promise<ExportResult> {
+  const resultado = await downloadReport("informes-consolidado-documento", {
+    format: "pdf",
+    filters: { FK_TGRUPO: input.grupoId, FK_TPERIODO_EVALUACION: input.periodoId },
+  })
+  // Formato largo (estudiante x asignatura): el conteo de filas no son estudiantes.
+  return resultado.status === "ok" && resultado.filas !== 0
+    ? { ...resultado, message: "Consolidado del grupo descargado en PDF." }
+    : resultado
+}
+
+export function useExportConsolidadoGrupo({
+  mutationConfig,
+}: { mutationConfig?: MutationConfig<typeof exportConsolidadoGrupo> } = {}) {
+  return useMutation({ mutationFn: exportConsolidadoGrupo, ...mutationConfig })
+}
