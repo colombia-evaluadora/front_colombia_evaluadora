@@ -169,12 +169,12 @@ export function hayTarjetasNuevas() {
  * Plazo de los indicadores con plazo propio (Regla 84): lo fija el Administrador territorial; los roles del
  * establecimiento lo ven inactivo con «Lo fija la entidad territorial».
  */
-export const plazosDb: Record<string, { rotulo: string; valor: number }> = {
-  GE_RIESGO_EXTRAEDAD: { rotulo: "Plazo de referencia para intervenir (días hábiles)", valor: 30 },
-  GE_ALERTAS_EXTRAEDAD: { rotulo: "Plazo para valorar la alerta (días hábiles)", valor: 10 },
-  GE_HISTORIAS_ESCOLARES: { rotulo: "Días hábiles sin actualizar la historia escolar", valor: 60 },
-  GE_APOYOS_AJUSTES: { rotulo: "Plazo para registrar el seguimiento (días hábiles)", valor: 10 },
-  GA_REGISTRO_ASISTENCIA: { rotulo: "Plazo para registrar la asistencia (días hábiles)", valor: 2 },
+export const plazosDb: Record<string, { rotulo: string; valor: number; min: number; max: number }> = {
+  GE_RIESGO_EXTRAEDAD: { rotulo: "Plazo de referencia para intervenir (días hábiles)", valor: 5, min: 1, max: 60 },
+  GE_ALERTAS_EXTRAEDAD: { rotulo: "Plazo para valorar la alerta (días hábiles)", valor: 5, min: 1, max: 60 },
+  GE_HISTORIAS_ESCOLARES: { rotulo: "Días hábiles sin actualizar la historia escolar", valor: 60, min: 10, max: 180 },
+  GE_APOYOS_AJUSTES: { rotulo: "Plazo para registrar el seguimiento (días hábiles)", valor: 10, min: 1, max: 60 },
+  GA_REGISTRO_ASISTENCIA: { rotulo: "Plazo para registrar la asistencia (días hábiles)", valor: 2, min: 1, max: 10 },
 }
 
 /** Umbrales guardados: los territoriales y los del establecimiento son distintos. */
@@ -183,6 +183,17 @@ const claveUmbral = (codigo: string) => `${rolActivo().nivelDesglose ?? "ESTABLE
 
 export function guardarUmbrales(codigo: string, medio: number | null, alto: number | null) {
   umbralesDb.set(claveUmbral(codigo), { medio, alto })
+}
+
+/** Texto de lectura del engranaje (H.1.IND.CNF.1*): distinto del de la tarjeta. */
+function lecturaConfig(codigo: string, lectura: string | undefined): string {
+  if (codigo.startsWith("GA_RENDIMIENTO")) return "Alto = mejor rendimiento"
+  if (codigo.startsWith("CO_DESERCION")) return "Alto = más deserción"
+  if (codigo.startsWith("CO_OCUPACION")) return "Alto = más cupos ocupados; no es bueno ni malo"
+  if (codigo.startsWith("GE_CONVIVENCIA")) return "Alto = más estudiantes involucrados"
+  if (lectura === "MAYOR_MEJOR") return "Alto = mejor cumplimiento oportuno"
+  if (lectura === "MAYOR_PEOR") return "Alto = peor"
+  return "Alto = más; no es bueno ni malo"
 }
 
 export function configuracionIndicador(codigo: string): ConfiguracionIndicadorRow | null {
@@ -195,9 +206,9 @@ export function configuracionIndicador(codigo: string): ConfiguracionIndicadorRo
   return {
     titulo: t.titulo,
     modo: t.engranaje.modo,
-    texto_lectura: t.nivel?.texto_lectura ?? null,
+    texto_lectura: lecturaConfig(codigo, t.nivel?.lectura),
     plazo: plazo
-      ? { ...plazo, min: 1, max: 180, editable: editaPlazo, nota: rol.editaPlazos ? null : "Lo fija la entidad territorial" }
+      ? { ...plazo, editable: editaPlazo, nota: rol.editaPlazos ? null : "Lo fija la entidad territorial" }
       : null,
     umbrales: t.nivel != null || guardado != null,
     umbral_medio: guardado ? guardado.medio : (t.nivel?.umbral_medio ?? null),
@@ -249,7 +260,7 @@ export function tablaAmpliar(t: TarjetaRow, orden: OrdenAmpliar, desc: boolean):
   if (!g) return { tarjeta: t, tabla: { columnas: [], filas: [], total: null } }
   const mapa = g.tipo === "MAPA_CALOR"
   const tendencia = g.tipo === "LINEA" || g.tipo === "AREA"
-  const porcentaje = t.cifras[0]?.unidad === "PORCENTAJE" && (tendencia || g.series.length === 1)
+  const porcentaje = t.cifras[0]?.unidad === "PORCENTAJE" && (mapa || tendencia || g.series.length === 1)
   const tipoValor = porcentaje ? ("PORCENTAJE" as const) : ("CANTIDAD" as const)
   const series = mapa
     ? (g.columnas ?? []).map((nombre, i) => ({ id: `c${i}`, nombre }))
@@ -274,18 +285,28 @@ export function tablaAmpliar(t: TarjetaRow, orden: OrdenAmpliar, desc: boolean):
     return desc ? -r : r
   })
   const sumable = !mapa && !tendencia && !porcentaje
-  const total: Record<string, string | number | null> | null = sumable ? { nombre: "Total" } : null
+  const total: Record<string, string | number | null> | null = sumable
+    ? { nombre: rolActivo().nivelDesglose === "TERRITORIAL" && tcols[0] === "Establecimiento" ? "Total entidad" : "Total" }
+    : null
   if (total) {
     for (const s of [...series, { id: "total" }]) total[s.id] = filas.reduce((acc, f) => acc + Number(f[s.id] ?? 0), 0)
+  }
+  // Una sola serie que cuenta: cada fila con su parte del total (H.1.ATE.1h).
+  const conPctTotal = sumable && series.length === 1
+  if (conPctTotal && total) {
+    const suma = Number(total[series[0].id] ?? 0)
+    for (const f of filas) f.pct_total = suma > 0 ? Math.round((Number(f[series[0].id] ?? 0) / suma) * 1000) / 10 : null
+    total.pct_total = suma > 0 ? 100 : null
   }
   return {
     tarjeta: t,
     tabla: {
       columnas: [
-        { id: "nombre", rotulo: tcols[0] ?? (mapa ? "Sede" : "Nombre"), tipo: "TEXTO" },
+        { id: "nombre", rotulo: tcols[0] ?? "Nombre", tipo: "TEXTO" },
         ...series.map((s) => ({ id: s.id, rotulo: s.nombre, tipo: tipoValor, serie: mapa ? null : s.id })),
         // Una sola serie no necesita columna de total; el mapa lleva el promedio de la fila.
         ...(mapa || series.length > 1 ? [{ id: "total", rotulo: mapa ? "Promedio" : "Total", tipo: tipoValor }] : []),
+        ...(conPctTotal ? [{ id: "pct_total", rotulo: "% del total", tipo: "PORCENTAJE" as const }] : []),
       ],
       filas,
       total,

@@ -56,8 +56,9 @@ export const fetchTarjetasInicio = async (filtros: FiltrosInicio) => {
  * `POST /inicio/tarjetas`: las dos zonas con las tarjetas visibles en el orden de la persona.
  * Se calculan al abrir y con «Actualizar» (Regla 42): sin `refetchInterval` ni recarga al volver a la ventana.
  */
-export function useTarjetasInicioQuery(filtros: FiltrosInicio) {
+export function useTarjetasInicioQuery(filtros: FiltrosInicio, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: inicioKeys.lista(filtros),
     queryFn: () => fetchTarjetasInicio(filtros),
     placeholderData: (prev) => prev,
