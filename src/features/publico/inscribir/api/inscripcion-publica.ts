@@ -24,6 +24,29 @@ import { aSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/ty
 export const UUID_CONTEXTO = "eval-col-inscripcion-publica-contexto-v1"
 export const UUID_REGISTRO_CODIGO = "eval-col-inscripcion-publica-registro-codigo-v1"
 export const UUID_REGISTRAR = "eval-col-inscripcion-publica-registrar-v1"
+export const UUID_HERMANO = "eval-col-inscripcion-publica-hermano-v1"
+
+/** `verificado: false` = límite por IP superado: el registro lo vuelve a comprobar al guardar. */
+export type ResultadoHermano = { verificado: true; encontrado: boolean } | { verificado: false; mensaje: string }
+
+/** Paso 4 (U.2.PAS.5): ¿el hermano tiene matrícula vigente en algún establecimiento de las opciones? */
+export async function comprobarHermano(documento: string, periodos: number[]): Promise<ResultadoHermano> {
+  const d = await publicService<{ verificado: boolean; encontrado?: boolean; mensaje?: string }>(UUID_HERMANO, {
+    "BODY.DOCUMENTO": documento,
+    "BODY.OPCIONES": JSON.stringify(periodos.map((periodo) => ({ periodo }))),
+  })
+  if (!d?.verificado) return { verificado: false, mensaje: d?.mensaje ?? "" }
+  return { verificado: true, encontrado: Boolean(d.encontrado) }
+}
+
+export function useComprobarHermano(documento: string, periodos: number[], habilitado: boolean) {
+  return useQuery({
+    queryKey: ["inscripcion-publica", "hermano", documento, periodos],
+    queryFn: () => comprobarHermano(documento, periodos),
+    enabled: habilitado,
+    staleTime: Infinity,
+  })
+}
 
 export interface CatalogosPublicosRow {
   listas?: Record<string, MatriculaCatalogOption[]>
