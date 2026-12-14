@@ -16,6 +16,7 @@ import type {
   GraficaTarjeta,
   IndicadoresApagados,
   LecturaCifra,
+  ListaTarjetasInicio,
   ModoConfiguracion,
   OpcionFiltro,
   OpcionesDesglose,
@@ -198,6 +199,24 @@ export interface TarjetasRow {
   indicadores: TarjetaRow[]
   accesos_directos: { vista: string; ruta: string; permiso: string }[] | null
   hay_tarjetas_nuevas: boolean
+}
+
+export interface ListaTarjetasRow extends Omit<TarjetasRow, "atencion" | "indicadores"> {
+  atencion: { codigo: string; titulo: string }[]
+  indicadores: { codigo: string; titulo: string }[]
+}
+
+export const toListaTarjetas = (r: ListaTarjetasRow): ListaTarjetasInicio => ({
+  calculadoEn: r.calculado_en,
+  sinResultadosFiltros: r.sin_resultados_filtros,
+  atencion: r.atencion,
+  indicadores: r.indicadores,
+  accesosDirectos: r.accesos_directos,
+  hayTarjetasNuevas: r.hay_tarjetas_nuevas,
+})
+
+export interface TarjetaCalculoRow {
+  tarjeta: TarjetaRow
 }
 
 export const toTarjetas = (r: TarjetasRow): TarjetasInicio => ({
