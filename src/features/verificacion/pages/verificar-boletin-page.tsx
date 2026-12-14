@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { format, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
 
-import { Link } from "@tanstack/react-router"
+import { Link, Navigate } from "@tanstack/react-router"
 
 import { PublicBand } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
@@ -32,6 +32,7 @@ import {
   useBoletinVerificacion,
   type BoletinVerificacion,
 } from "@/features/verificacion/api/boletin-verificacion"
+import { useDocumentoVerificacion } from "@/features/verificacion/api/documento-verificacion"
 
 const fecha = (iso: string | null) => {
   if (!iso) return "—"
@@ -214,6 +215,10 @@ function PdfVigente({ codigo }: { codigo: string }) {
 export function VerificarBoletinPage() {
   const { codigo } = verificarBoletinRoute.useParams()
   const query = useBoletinVerificacion(codigo)
+  const documento = useDocumentoVerificacion(codigo)
+
+  if (documento.data?.tipo === "DOCUMENTO")
+    return <Navigate to={paths.verificarDocumento.getHref(codigo)} replace />
 
   return (
     // Mismo marco que el resto del sitio público: franja con título y tarjeta central.
