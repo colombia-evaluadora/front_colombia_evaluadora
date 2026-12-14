@@ -188,21 +188,14 @@ export const authHandlers = [
     return HttpResponse.json({ expiresIn: 60 * 60 })
   }),
 
-  // Recuperar usuario a partir del documento: el usuario es el correo, así
-  // que pedirlo por correo no tendría sentido.
+  // Siempre 204, exista o no la cuenta, como el backend real. El correo del mock sale por consola.
   http.get("/api/sso-admin/forgotUsername", async ({ request }) => {
+    const rejected = rejectWithoutCaptcha(request)
+    if (rejected) return rejected
     await delay(300)
-    const document = new URL(request.url).searchParams.get("document") ?? ""
-    const user = findUserByDocument(document)
-
-    if (!user) {
-      return HttpResponse.json(
-        { message: "No encontramos una cuenta con ese número de documento." },
-        { status: 404 },
-      )
-    }
-
-    return HttpResponse.json({ username: user.email })
+    const user = findUserByDocument(new URL(request.url).searchParams.get("documento") ?? "")
+    if (user) console.info(`[mock] Usuario enviado a ${user.email}`)
+    return new HttpResponse(null, { status: 204 })
   }),
 
   // Endpoint solo-mock: la pantalla de confirmación lo consulta para saber

@@ -1,11 +1,23 @@
 import { useMutation } from "@tanstack/react-query"
 
+import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
+import { captchaHeaders } from "@/lib/captcha"
 import type { MutationConfig } from "@/lib/react-query"
-import type { ForgotUsernameResponse } from "@/features/auth/api/types/password-recovery"
 
-function forgotUsername(document: string): Promise<ForgotUsernameResponse> {
-  return api.get("/sso-admin/forgotUsername", { params: { document } })
+/** Pide que el usuario llegue al correo registrado. El backend responde igual exista o no la cuenta. */
+function forgotUsername({
+  documento,
+  captchaToken,
+}: {
+  documento: string
+  /** Token de Turnstile (`useCaptcha().consume()`), un solo uso. */
+  captchaToken: string | null
+}): Promise<void> {
+  return api.get("/sso-admin/forgotUsername", {
+    params: { documento, app: env.NAME },
+    headers: captchaHeaders(captchaToken),
+  })
 }
 
 interface UseForgotUsernameOptions {

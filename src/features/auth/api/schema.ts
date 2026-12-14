@@ -44,9 +44,9 @@ export const forgotUsernameFormSchema = z.object({
     .string()
     .trim()
     .min(1, "Requerido")
-    .regex(/^\d+$/, "Debe contener solo números, sin puntos ni espacios.")
-    .min(6, "Debe tener al menos 6 dígitos.")
-    .max(15, "Debe tener máximo 15 dígitos."),
+    .regex(/^[0-9A-Za-z]+$/, "Escriba solo números y letras, sin puntos ni espacios.")
+    .min(5, "Debe tener al menos 5 caracteres.")
+    .max(20, "Debe tener máximo 20 caracteres."),
 })
 export type ForgotUsernameFormValues = z.infer<typeof forgotUsernameFormSchema>
 

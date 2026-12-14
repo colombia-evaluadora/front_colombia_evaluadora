@@ -77,12 +77,12 @@ export const defaultHelpData: HelpSheetData = {
     {
       id: "forgot-username",
       title: "No recuerdo mi usuario",
-      description: "Recupera tu usuario con tu documento o correo alternativo.",
+      description: "Recíbelo en tu correo registrado con tu número de documento.",
       icon: <PersonIcon weight="duotone" className="text-blue" />,
       body: (
         <p>
           Si no recuerdas tu usuario, selecciona "Recuperar usuario" e ingresa tu número de
-          documento o el correo electrónico registrado para consultarlo.
+          documento: lo enviaremos a tu correo registrado. También puedes ingresar con tu documento.
           <br />
           <Button variant="link" render={<Link to={paths.auth.forgotUsername.path} />}>
             Recuperar usuario

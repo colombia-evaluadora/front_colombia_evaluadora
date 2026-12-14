@@ -43,8 +43,8 @@ export function ForgotUsernameForm({ id, onSubmit }: ForgotUsernameFormProps) {
                 <Input
                   id={field.name}
                   name={field.name}
-                  type="text"
-                  inputMode="numeric"
+                  kind="documento-alfanumerico"
+                  maxLength={20}
                   autoComplete="off"
                   placeholder="1234567890"
                   value={field.state.value}

@@ -326,7 +326,7 @@ export function ResultadoInscripcion({
       )}
 
       <Dialog open={elegir != null} onOpenChange={(open) => !open && setElegir(null)}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <WarningIcon className="text-orange size-5 shrink-0" aria-hidden />
@@ -349,7 +349,7 @@ export function ResultadoInscripcion({
 
       {/* U.3.UBI.4: rechazar pide confirmación; la opción queda Descartada y vuelve a En redistribución. */}
       <Dialog open={rechazar} onOpenChange={(open) => !open && !trabajando && setRechazar(false)}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <WarningIcon className="text-red size-5 shrink-0" aria-hidden />
@@ -383,7 +383,7 @@ export function ResultadoInscripcion({
           }
         }}
       >
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <WarningIcon className="text-orange size-5 shrink-0" aria-hidden />
