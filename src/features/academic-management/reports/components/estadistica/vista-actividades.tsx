@@ -4,7 +4,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils"
 
 import { toActividad, type ActividadRow } from "@/features/academic-management/reports/api/query/estadistica-mappers"
-import { useVistaEstadisticaQuery } from "@/features/academic-management/reports/api/query/use-estadistica-query"
+import {
+  useVistaEstadisticaQuery,
+  type OrigenEstadistica,
+} from "@/features/academic-management/reports/api/query/use-estadistica-query"
 import type { FilaActividad } from "@/features/academic-management/reports/api/types/estadistica"
 import { Cabecera, ConDatos, NUMERICA } from "@/features/academic-management/reports/components/estadistica/estadistica-comun"
 import { rankingCompeticion } from "@/features/academic-management/reports/utils/estadistica-graficos"
@@ -27,13 +30,15 @@ export function VistaActividades({
   forma,
   rotulo,
   variosGrupos,
+  origen,
 }: {
   filtros: Record<string, unknown>
   forma: string
   rotulo: string
   variosGrupos: boolean
+  origen?: OrigenEstadistica
 }) {
-  const consulta = useVistaEstadisticaQuery("actividades", filtros, (r: ActividadRow) => toActividad(r))
+  const consulta = useVistaEstadisticaQuery("actividades", filtros, (r: ActividadRow) => toActividad(r), origen)
   const criterio = CRITERIOS[forma]
   return (
     <ConDatos consulta={consulta}>

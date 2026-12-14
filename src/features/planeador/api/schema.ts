@@ -15,6 +15,14 @@ export const planeadorUnidadCrearSearchSchema = z.object({
 })
 export type PlaneadorUnidadCrearSearch = z.infer<typeof planeadorUnidadCrearSearchSchema>
 
+/** Estadística de mis actividades: períodos de evaluación, grupos y «Mostrar» (el `VALOR` de la lista) viven en la URL. */
+export const planeadorEstadisticaSearchSchema = z.object({
+  periodos: z.array(z.coerce.number()).optional().catch(undefined),
+  grupos: z.array(z.coerce.number()).optional().catch(undefined),
+  mostrar: z.string().optional().catch(undefined),
+})
+export type PlaneadorEstadisticaSearch = z.infer<typeof planeadorEstadisticaSearchSchema>
+
 /** Edición de unidad: `instrumento` solo alimenta la miga de pan (el rótulo
  *  de la pestaña desde la que se entró) — la página resuelve el suyo
  *  desde la unidad misma. */

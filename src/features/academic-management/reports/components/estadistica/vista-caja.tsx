@@ -3,7 +3,10 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { toCaja, type CajaRow } from "@/features/academic-management/reports/api/query/estadistica-mappers"
-import { useVistaEstadisticaQuery } from "@/features/academic-management/reports/api/query/use-estadistica-query"
+import {
+  useVistaEstadisticaQuery,
+  type OrigenEstadistica,
+} from "@/features/academic-management/reports/api/query/use-estadistica-query"
 import type { FilaCaja } from "@/features/academic-management/reports/api/types/estadistica"
 import { ConDatos, Mensaje } from "@/features/academic-management/reports/components/estadistica/estadistica-comun"
 import { maximoEscala, posicion } from "@/features/academic-management/reports/utils/estadistica-graficos"
@@ -52,8 +55,8 @@ function Caja({ fila, maximo }: { fila: FilaCaja; maximo: number }) {
 }
 
 /** Diagrama de caja horizontal sobre un eje común, con la mediana escrita y leyenda fija. */
-export function VistaCaja({ filtros }: { filtros: Record<string, unknown> }) {
-  const consulta = useVistaEstadisticaQuery("caja", filtros, (r: CajaRow) => toCaja(r))
+export function VistaCaja({ filtros, origen }: { filtros: Record<string, unknown>; origen?: OrigenEstadistica }) {
+  const consulta = useVistaEstadisticaQuery("caja", filtros, (r: CajaRow) => toCaja(r), origen)
   return (
     <ConDatos consulta={consulta}>
       {(filas) => {
