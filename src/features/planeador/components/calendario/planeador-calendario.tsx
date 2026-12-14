@@ -2,7 +2,6 @@ import type { SelectOption } from "@/lib/catalog-options"
 import { todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
 import type { ActividadStatus } from "@/features/planeador/api/types/actividad"
-import { usePlaneadorPeriodosEvaluacionQuery } from "@/features/planeador/api/query/use-planeador-periodos-evaluacion-query"
 import { CalendarioBarraHerramientas } from "@/features/planeador/components/calendario/calendario-barra-herramientas"
 import { CalendarioContadores } from "@/features/planeador/components/calendario/calendario-contadores"
 import { CalendarioMes } from "@/features/planeador/components/calendario/calendario-mes"
@@ -15,12 +14,26 @@ import { contenidoVisible } from "@/features/planeador/lib/calendario-contenido"
 import { anclaParaPeriodo } from "@/features/planeador/lib/calendario-fechas"
 import { primeraMayuscula, rotuloPorReferente } from "@/features/planeador/lib/calendario-niveles"
 
+/** Período del filtro; sin fechas el calendario no se mueve al elegirlo. */
+export interface PeriodoCalendario {
+  id: number
+  nombre: string
+  startDate?: string
+  endDate?: string
+}
+
 interface PlaneadorCalendarioProps {
   vista: PlaneadorCalendarioVista
   datos: PlaneadorCalendarioDatos
   /** Estado elegido en el filtro rápido (vive en `?estado=`). */
   estado: ActividadStatus | undefined
   onEstado: (estado: ActividadStatus | undefined) => void
+  /** Periodos de evaluación del filtro; sin ellos no hay filtro por periodo. */
+  periodos: PeriodoCalendario[]
+  /** Rótulo de la fila de barras y texto del estado vacío, cuando quien lo usa no los saca de `datos.rotulosPlural`. */
+  etiquetaActividades?: string
+  textoVacio?: string
+  ayuda?: string
   onAbrirActividad?: (id: number) => void
   onPrefetchActividad?: (id: number) => void
   onAbrirClase?: (clase: SesionCalendario) => void
@@ -33,13 +46,16 @@ export function PlaneadorCalendario({
   datos,
   estado,
   onEstado,
+  periodos,
+  etiquetaActividades: etiquetaPropia,
+  textoVacio,
+  ayuda,
   onAbrirActividad,
   onPrefetchActividad,
   onAbrirClase,
   onCrearRango,
 }: PlaneadorCalendarioProps) {
   const hoy = todayDateOnly()
-  const { data: periodos = [] } = usePlaneadorPeriodosEvaluacionQuery()
 
   const { actividades, clases } = contenidoVisible({
     actividades: datos.actividades,
@@ -65,7 +81,8 @@ export function PlaneadorCalendario({
   const opcionesPeriodo: SelectOption<number>[] = periodos.map((p) => ({ value: p.id, label: p.nombre }))
 
   const vacio = actividades.length === 0 && clases.length === 0
-  const etiquetaActividades = datos.rotulosPlural ? primeraMayuscula(datos.rotulosPlural) : "Actividades"
+  const etiquetaActividades =
+    etiquetaPropia ?? (datos.rotulosPlural ? primeraMayuscula(datos.rotulosPlural) : "Actividades")
   const propsVista = {
     actividades,
     clasesPorDia: porDia,
@@ -84,7 +101,7 @@ export function PlaneadorCalendario({
   const cambiarFiltros: PlaneadorCalendarioVista["setFiltros"] = (filtros) => {
     vista.setFiltros(filtros)
     const periodo = periodos.find((p) => p.id === filtros.periodoId)
-    if (periodo && filtros.periodoId !== vista.filtros.periodoId) {
+    if (periodo?.startDate && periodo.endDate && filtros.periodoId !== vista.filtros.periodoId) {
       vista.setAncla(anclaParaPeriodo(periodo.startDate, periodo.endDate, hoy))
     }
   }
@@ -109,6 +126,7 @@ export function PlaneadorCalendario({
         opcionesGrupo={opcionesGrupo}
         opcionesArea={opcionesArea}
         opcionesPeriodo={opcionesPeriodo}
+        ayuda={ayuda}
       />
 
       {vista.vista === "semana" ? (
@@ -119,7 +137,7 @@ export function PlaneadorCalendario({
 
       {vacio && (
         <p className="text-muted-foreground text-center text-sm">
-          No tiene {datos.rotulosPlural || "actividades"} ni clases en estas fechas.
+          {textoVacio ?? `No tiene ${datos.rotulosPlural || "actividades"} ni clases en estas fechas.`}
         </p>
       )}
     </div>

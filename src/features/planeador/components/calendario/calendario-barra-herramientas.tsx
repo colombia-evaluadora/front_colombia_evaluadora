@@ -17,6 +17,8 @@ interface CalendarioBarraHerramientasProps {
   opcionesGrupo: SelectOption<number>[]
   opcionesArea: SelectOption<number>[]
   opcionesPeriodo: SelectOption<number>[]
+  /** Texto del (i) del rango; la agenda de solo lectura no ofrece registrar ni crear. */
+  ayuda?: string
 }
 
 interface Chip {
@@ -30,6 +32,7 @@ export function CalendarioBarraHerramientas({
   opcionesGrupo,
   opcionesArea,
   opcionesPeriodo,
+  ayuda = AYUDA,
 }: CalendarioBarraHerramientasProps) {
   const { vista, ancla, filtros, setFiltros } = estado
   const nombre = (opciones: SelectOption<number>[], id: number | undefined) =>
@@ -78,7 +81,7 @@ export function CalendarioBarraHerramientas({
         ))}
       </div>
       <span className="text-sm font-semibold">
-        <TituloConAyuda titulo="calendario" ayuda={AYUDA}>
+        <TituloConAyuda titulo="calendario" ayuda={ayuda}>
           {etiquetaRango(vista, ancla)}
         </TituloConAyuda>
       </span>
