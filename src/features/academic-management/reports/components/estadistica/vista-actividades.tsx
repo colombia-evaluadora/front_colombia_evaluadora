@@ -1,0 +1,77 @@
+"use no memo"
+
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { cn } from "@/lib/utils"
+
+import { toActividad, type ActividadRow } from "@/features/academic-management/reports/api/query/estadistica-mappers"
+import { useVistaEstadisticaQuery } from "@/features/academic-management/reports/api/query/use-estadistica-query"
+import type { FilaActividad } from "@/features/academic-management/reports/api/types/estadistica"
+import { Cabecera, ConDatos, NUMERICA } from "@/features/academic-management/reports/components/estadistica/estadistica-comun"
+import { rankingCompeticion } from "@/features/academic-management/reports/utils/estadistica-graficos"
+import {
+  formatoEntero,
+  formatoPorcentaje,
+  formatoPromedio,
+} from "@/features/academic-management/reports/utils/estadistica-tabla"
+
+const decimal = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 2 })
+
+const CRITERIOS: Partial<Record<string, (f: FilaActividad) => number | null>> = {
+  RANKING_REPROBACION: (f) => f.pctReprobacion,
+  RANKING_PROMEDIO: (f) => f.promedio,
+}
+
+/** Por actividad evaluativa; con un ranking se ordena aquí porque `ranking` no agrupa por actividad. */
+export function VistaActividades({
+  filtros,
+  forma,
+  rotulo,
+  variosGrupos,
+}: {
+  filtros: Record<string, unknown>
+  forma: string
+  rotulo: string
+  variosGrupos: boolean
+}) {
+  const consulta = useVistaEstadisticaQuery("actividades", filtros, (r: ActividadRow) => toActividad(r))
+  const criterio = CRITERIOS[forma]
+  return (
+    <ConDatos consulta={consulta}>
+      {(filas) => {
+        const ordenadas = criterio ? rankingCompeticion(filas, criterio) : filas.map((fila) => ({ puesto: null, fila }))
+        return (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {criterio && <Cabecera titulo="Pto." ayuda="Puesto de competición." />}
+                <TableHead>{rotulo}</TableHead>
+                <Cabecera titulo="N" ayuda="Estudiantes con nota." />
+                <Cabecera titulo="Promedio" />
+                <Cabecera titulo="Desviación" ayuda="Desviación estándar; requiere al menos dos notas." />
+                <Cabecera titulo="% aprob." ayuda="Porcentaje de aprobación." />
+                <Cabecera titulo="% reprob." ayuda="Porcentaje de reprobación." />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ordenadas.map(({ puesto, fila }) => (
+                <TableRow key={fila.id}>
+                  {criterio && <TableCell className={cn(NUMERICA, "font-bold")}>{puesto ?? "—"}</TableCell>}
+                  <TableCell className="font-bold">
+                    {variosGrupos ? `${fila.titulo} - ${fila.grupo}` : fila.titulo}
+                  </TableCell>
+                  <TableCell className={NUMERICA}>{formatoEntero(fila.n)}</TableCell>
+                  <TableCell className={cn(NUMERICA, "font-bold")}>{formatoPromedio(fila)}</TableCell>
+                  <TableCell className={NUMERICA}>
+                    {fila.desviacion == null ? "—" : decimal.format(fila.desviacion)}
+                  </TableCell>
+                  <TableCell className={NUMERICA}>{formatoPorcentaje(fila.pctAprobacion)}</TableCell>
+                  <TableCell className={NUMERICA}>{formatoPorcentaje(fila.pctReprobacion)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )
+      }}
+    </ConDatos>
+  )
+}
