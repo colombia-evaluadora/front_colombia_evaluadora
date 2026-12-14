@@ -44,6 +44,8 @@ import { InscripcionesCerradas } from "@/features/publico/inscribir/components/i
 import { PasoConfirmacion, type FilaResumen } from "@/features/publico/inscribir/components/paso-confirmacion"
 import { PasoOpciones } from "@/features/publico/inscribir/components/paso-opciones"
 import { PasosAsistente } from "@/features/publico/inscribir/components/pasos-asistente"
+import { useValorEstable } from "@/features/publico/inscribir/hooks/use-valor-estable"
+import { useComprobarHermano } from "@/features/publico/inscribir/api/inscripcion-publica"
 import {
   MAX_INTENTOS_CODIGO,
   SIGLA_DOCUMENTO,
@@ -65,7 +67,7 @@ const ULTIMO = PASOS.length - 1
 
 const obligatorio = { requerido: true, visible: true }
 // En la inscripción pública el acudiente recibe el código: su nombre, documento,
-// género, teléfono y correo son obligatorios (en matrícula los decide la configuración).
+// género y correo son obligatorios (en matrícula los decide la configuración).
 // Obligatorios del paso 2 que marca el prototipo (U.2.PAS.2); ¿Cuál? lo exige la sección con Sí.
 const AJUSTES_MAS_DATOS: MatriculaFieldSettingsMap = {
   "benefits-head-household-student": obligatorio,
@@ -77,7 +79,6 @@ const AJUSTES_ACUDIENTE: MatriculaFieldSettingsMap = {
   "guardian-last-name": obligatorio,
   "guardian-document-number": obligatorio,
   "guardian-gender": obligatorio,
-  "guardian-contact-phone": obligatorio,
   "guardian-contact-email": obligatorio,
 }
 
@@ -194,7 +195,6 @@ function AsistenteInscripcion({
         ["guardian-first-name", g.firstName, "acudiente"],
         ["guardian-last-name", g.lastName, "acudiente"],
         ["guardian-gender", g.gender, "acudiente"],
-        ["guardian-contact-phone", contacto.phone, "contacto-acudiente"],
         ["guardian-contact-email", CORREO.test(contacto.email), "contacto-acudiente"],
       ])
     if (p === 3)
@@ -213,6 +213,23 @@ function AsistenteInscripcion({
   const invalidos = intentado ? pendientes.map(([id]) => id) : []
   // El documento del hermano mal escrito bloquea el avance sin esperar al clic (prototipo).
   const hermanoMalEscrito = paso === 3 && hermano.tiene === true && hermano.documento !== "" && !hermanoValido(hermano)
+
+  // U.2.PAS.5: con el documento bien escrito y las opciones completas, el back comprueba al hermano.
+  const periodosOpciones = opciones.map((o) => resolverOpcionPublica(periodos, grado, o)?.periodo).filter((x) => x != null)
+  const consultaHermano =
+    hermano.tiene === true && hermanoValido(hermano) && periodosOpciones.length === opciones.length
+      ? `${hermano.documento}|${periodosOpciones.join(",")}`
+      : ""
+  const consultaEstable = useValorEstable(consultaHermano)
+  const [docConsultado, periodosConsultados = ""] = consultaEstable.split("|")
+  const hermanoQuery = useComprobarHermano(
+    docConsultado,
+    periodosConsultados.split(",").filter(Boolean).map(Number),
+    paso === 3 && consultaEstable !== "" && consultaEstable === consultaHermano,
+  )
+  const comprobandoHermano = consultaHermano !== "" && (consultaEstable !== consultaHermano || hermanoQuery.isFetching)
+  const hermanoNoEncontrado =
+    consultaHermano !== "" && consultaEstable === consultaHermano && hermanoQuery.data?.verificado === true && !hermanoQuery.data.encontrado
 
   function irA(p: number) {
     setPaso(p)
@@ -310,7 +327,7 @@ function AsistenteInscripcion({
         </Button>
       )}
       {paso < ULTIMO ? (
-        <Button type="button" onClick={siguiente} disabled={hermanoMalEscrito}>
+        <Button type="button" onClick={siguiente} disabled={hermanoMalEscrito || (paso === 3 && (comprobandoHermano || hermanoNoEncontrado))}>
           Siguiente
           <ArrowRightIcon data-icon="inline-end" />
         </Button>
@@ -477,6 +494,7 @@ function AsistenteInscripcion({
             onOpcionesChange={setOpciones}
             hermano={hermano}
             onHermanoChange={setHermano}
+            hermanoNoEncontrado={hermanoNoEncontrado}
             intentado={intentado}
           />
           {nota}
