@@ -577,6 +577,10 @@ export const paths = {
       path: "planeador/actividades",
       getHref: () => "/app/planeador/actividades",
     },
+    planeadorEstadistica: {
+      path: "planeador/estadistica",
+      getHref: () => "/app/planeador/estadistica",
+    },
     planeadorActividadCrear: {
       path: "planeador/actividades/agregar",
       getHref: () => "/app/planeador/actividades/agregar",
@@ -640,6 +644,16 @@ export const paths = {
       path: "gestion-academica/referentes-curriculares/detalle/$curricularReferenceId",
       getHref: (curricularReferenceId: number | string) =>
         `/app/gestion-academica/referentes-curriculares/detalle/${curricularReferenceId}`,
+    },
+    // Cuelga de la URL del ítem de menú SEGUIMIENTO_ENSENANZA (sso V838), que es la que abre el guard.
+    seguimientoEnsenanza: {
+      path: "gestion-academica/seguimiento-ensenanza",
+      getHref: () => "/app/gestion-academica/seguimiento-ensenanza",
+    },
+    seguimientoEnsenanzaAgenda: {
+      path: "gestion-academica/seguimiento-ensenanza/$funcionarioId/agenda",
+      getHref: (funcionarioId: number | string) =>
+        `/app/gestion-academica/seguimiento-ensenanza/${funcionarioId}/agenda`,
     },
     asistencia: {
       path: "asistencia",

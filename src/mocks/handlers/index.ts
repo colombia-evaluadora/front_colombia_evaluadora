@@ -91,7 +91,9 @@ import { continuidadHandlers } from "@/mocks/handlers/continuidad"
 import { estudianteExistenteHandlers } from "@/mocks/handlers/estudiante-existente"
 import { curricularReferencesHandlers } from "@/mocks/handlers/academic-management/curricular-references"
 import { curricularStatementsHandlers } from "@/mocks/handlers/academic-management/curricular-statements"
+import { seguimientoEnsenanzaHandlers } from "@/mocks/handlers/academic-management/seguimiento-ensenanza"
 import { planeadorHandlers } from "@/mocks/handlers/planeador"
+import { planeadorEstadisticaHandlers } from "@/mocks/handlers/planeador/estadistica"
 import { planeadorDocentesHandlers } from "@/mocks/handlers/planeador/docentes"
 import { planeadorPlanillaHandlers } from "@/mocks/handlers/planeador/planilla"
 import { planillasAuxiliaresHandlers } from "@/mocks/handlers/planeador/planillas-auxiliares"
@@ -215,6 +217,7 @@ export const handlers = [
   ...planeadorCuestionarioHandlers,
   ...planeadorValidacionCoordinadorHandlers,
   ...planillasAuxiliaresHandlers,
+  ...planeadorEstadisticaHandlers,
   ...planeadorHandlers,
   ...planeadorDocentesHandlers,
   ...planeadorPlanillaHandlers,
@@ -230,6 +233,7 @@ export const handlers = [
   ...matriculaHandlers,
   ...curricularReferencesHandlers,
   ...curricularStatementsHandlers,
+  ...seguimientoEnsenanzaHandlers,
   ...asistenciaHandlers,
   ...estadisticaHandlers,
   ...informesHandlers,

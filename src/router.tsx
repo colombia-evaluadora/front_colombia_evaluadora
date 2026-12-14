@@ -54,6 +54,7 @@ import {
 import { academicPeriodsSearchSchema, gradeSearchSchema } from "@/features/establishment/academic-period/api/schema"
 import {
   planeadorActividadCrearSearchSchema,
+  planeadorEstadisticaSearchSchema,
   planeadorRecursoPreviewSearchSchema,
   planeadorSearchSchema,
   planeadorSeguimientoAdaptacionesSearchSchema,
@@ -76,6 +77,7 @@ import {
   asistenciaManualSearchSchema,
   asistenciaSearchSchema,
 } from "@/features/academic-management/asistencia/api/schema"
+import { seguimientoAgendaSearchSchema, seguimientoSearchSchema } from "@/features/academic-management/seguimiento-ensenanza/api/schema"
 import { listasValorSearchSchema } from "@/features/administration/listas-valor/api/schema"
 import { catalogoSearchSchema } from "@/features/gestion-estudiantil/catalogo-anotaciones/api/schema"
 import { guardarPestanaConfiguracion } from "@/features/gestion-estudiantil/configuracion/utils/pestana"
@@ -2133,6 +2135,38 @@ export const gestionAcademicaReferentesCurricularesDetalleRoute = createRoute({
   component: CurricularReferenceDetailPage,
 })
 
+const SeguimientoEnsenanzaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/seguimiento-ensenanza/pages/seguimiento-ensenanza-page"),
+  "SeguimientoEnsenanzaPage",
+)
+
+export const seguimientoEnsenanzaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.seguimientoEnsenanza.path,
+  validateSearch: seguimientoSearchSchema,
+  staticData: { breadcrumb: [GESTION_ACADEMICA_CRUMB, { label: "Seguimiento de la enseñanza" }] },
+  component: SeguimientoEnsenanzaPage,
+})
+
+const SeguimientoAgendaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/seguimiento-ensenanza/pages/seguimiento-agenda-page"),
+  "SeguimientoAgendaPage",
+)
+
+export const seguimientoEnsenanzaAgendaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.seguimientoEnsenanzaAgenda.path,
+  validateSearch: seguimientoAgendaSearchSchema,
+  staticData: {
+    breadcrumb: [
+      GESTION_ACADEMICA_CRUMB,
+      { label: "Seguimiento de la enseñanza", to: paths.app.seguimientoEnsenanza.getHref() },
+      { label: "Agenda" },
+    ],
+  },
+  component: SeguimientoAgendaPage,
+})
+
 const PLANEADOR_CRUMB = {
   label: "Planeador",
   to: paths.app.planeadorActividades.getHref(),
@@ -2144,6 +2178,19 @@ export const planeadorRoute = createRoute({
   validateSearch: planeadorSearchSchema,
   staticData: { breadcrumb: [PLANEADOR_CRUMB] },
   component: PlaneadorPage,
+})
+
+const PlaneadorEstadisticaPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-estadistica-page"),
+  "PlaneadorEstadisticaPage",
+)
+
+export const planeadorEstadisticaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorEstadistica.path,
+  validateSearch: planeadorEstadisticaSearchSchema,
+  staticData: { breadcrumb: [PLANEADOR_CRUMB, { label: "Estadística de mis actividades" }] },
+  component: PlaneadorEstadisticaPage,
 })
 
 export const planeadorActividadCrearRoute = createRoute({
@@ -3680,6 +3727,9 @@ const routeTree = rootRoute.addChildren([
     planeadorAprobacionRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,
+    planeadorEstadisticaRoute,
+    seguimientoEnsenanzaRoute,
+    seguimientoEnsenanzaAgendaRoute,
     asistenciaRoute,
     catalogoAnotacionesRoute,
     configuracionGeRoute,
