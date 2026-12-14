@@ -9,7 +9,7 @@ import type { PeriodoOpcionCupo } from "@/features/coverage/inscripcion-reservas
  * constantes de límites reflejan las del backend (5 intentos, reenvío por minuto).
  */
 
-export const ANIO_INSCRIPCION = 2028
+export const ANIO_INSCRIPCION = new Date().getFullYear() + 1
 export const MAX_OPCIONES = 3
 export const MAX_INTENTOS_CODIGO = 5
 export const SEGUNDOS_REENVIO = 60
