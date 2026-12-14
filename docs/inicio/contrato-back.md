@@ -98,6 +98,7 @@ Saludo, rol y filtros que la persona puede usar. Cada filtro trae solo las opcio
 ```jsonc
 {
   "codigo": "GE_RIESGO_EXTRAEDAD",                // estable: lo usan Personalizar, Ampliar, desglose y configuración
+  "calculo": null,                                // solo en una tarjeta propia de la Bitácora: el código de la base con que el front la completa
   "titulo": "Riesgo de extraedad intervenido antes de materializarse",
   "patron": "CIFRA_LINEA",                         // CIFRA | CIFRA_LINEA | CIFRA_TENDENCIA | CIFRA_BARRAS | CIFRA_LISTA | CIFRA_MAPA_CALOR
   "ficha": { "que_mide": "…", "como_se_lee": "…", "como_se_calcula": "…" },   // ⓘ; null en las de pendientes
@@ -115,7 +116,8 @@ Saludo, rol y filtros que la persona puede usar. Cada filtro trae solo las opcio
     "valor": 88.6, "unidad": "PORCENTAJE",        // PORCENTAJE | CANTIDAD | RANGO | DIAS
     "texto": null,                                // para RANGO: «5 a 29»
     "estilo": "GRANDE",                           // GRANDE | ANILLO
-    "mensaje": "intervenidos con plan 62 de 70 estudiantes con riesgo exigible"
+    "mensaje": "intervenidos con plan 62 de 70 estudiantes con riesgo exigible",
+    "variacion": null                              // solo con dos cifras: la de la segunda (la de la primera es la de la tarjeta)
   }],
   "variacion": null,                              // { valor: -12, porcentaje: null, mostrar_como: "CANTIDAD", lectura: "MAYOR_PEOR", base: "PA_ANTERIOR", texto: "12 menos que en el período académico anterior" }
   "nivel": {                                      // null sin umbrales (Regla 47)

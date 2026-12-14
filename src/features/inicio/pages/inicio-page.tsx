@@ -11,11 +11,12 @@ import { useConnectivity } from "@/lib/offline/use-connectivity"
 import { Button } from "@/components/ui/button"
 import { CheckCircleIcon, InfoIcon, SlidersHorizontalIcon, WarningIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
+import { Spinner } from "@/components/ui/spinner"
 
 import { inicioKeys } from "@/features/inicio/api/query-keys"
 import { useContextoInicioQuery, useTarjetasInicioQuery } from "@/features/inicio/api/query/use-inicio-query"
 import { filtrosDesdeSearch, searchDesdeFiltros } from "@/features/inicio/api/schema"
+import { filtrosEnAlcance } from "@/features/inicio/lib/filtros-alcance"
 import type { FiltrosInicio, Tarjeta } from "@/features/inicio/api/types/inicio"
 import { CeldaMamposteria } from "@/features/inicio/components/celda-mamposteria"
 import { CabeceraInicio } from "@/features/inicio/components/cabecera-inicio"
@@ -45,10 +46,12 @@ const SPAN = {
  */
 function Rejilla({
   tarjetas,
+  filtros,
   onAmpliar,
   onEngranaje,
 }: {
   tarjetas: Tarjeta[]
+  filtros: FiltrosInicio
   onAmpliar: (t: Tarjeta) => void
   onEngranaje: (t: Tarjeta) => void
 }) {
@@ -57,7 +60,7 @@ function Rejilla({
       <div className="grid auto-rows-[4px] grid-flow-row-dense gap-x-4 @min-[520px]/zona:grid-cols-2 @min-[700px]/zona:grid-cols-3">
         {tarjetas.map((t) => (
           <CeldaMamposteria key={t.codigo} className={SPAN[columnasDe(t)]}>
-            <TarjetaInicio tarjeta={t} onAmpliar={onAmpliar} onEngranaje={onEngranaje} />
+            <TarjetaInicio tarjeta={t} filtros={filtros} onAmpliar={onAmpliar} onEngranaje={onEngranaje} />
           </CeldaMamposteria>
         ))}
       </div>
@@ -108,12 +111,13 @@ function InicioPageContent() {
   const search = inicioRoute.useSearch()
   const navigate = inicioRoute.useNavigate()
   const queryClient = useQueryClient()
-  const filtros = filtrosDesdeSearch(search)
-
   const contexto = useContextoInicioQuery()
+  const filtros = contexto.data
+    ? filtrosEnAlcance(filtrosDesdeSearch(search), contexto.data.filtros)
+    : filtrosDesdeSearch(search)
   // El Inicio se calcula en el servidor al abrirlo (Regla 42): sin conexión y sin cifras ya cargadas no hay qué mostrar.
   const { status: conectividad } = useConnectivity()
-  const tarjetas = useTarjetasInicioQuery(filtros)
+  const tarjetas = useTarjetasInicioQuery(filtros, Boolean(contexto.data))
 
   const cambiarFiltros = (f: FiltrosInicio) => navigate({ search: searchDesdeFiltros(f), replace: true })
   const actualizar = () => queryClient.invalidateQueries({ queryKey: inicioKeys.tarjetas })
@@ -173,7 +177,13 @@ function InicioPageContent() {
       <TableScreenBody>
       <div className="@container/inicio">
         <div className="grid gap-6 @min-[900px]/inicio:grid-cols-[minmax(0,1fr)_300px]">
-          <div className={cn("flex min-w-0 flex-col gap-6", tarjetas.isFetching && datos && "opacity-70")} aria-busy={tarjetas.isFetching}>
+          <div className="flex min-w-0 flex-col gap-6" aria-busy={tarjetas.isFetching}>
+            {tarjetas.isFetching && datos && (
+              <Alert variant="info" role="status">
+                <Spinner aria-hidden="true" />
+                <AlertDescription>Calculando las cifras con los filtros elegidos…</AlertDescription>
+              </Alert>
+            )}
             {conectividad === "offline" && !datos ? (
               <OfflineEmptyState kind="soloEnLinea" onRetry={() => tarjetas.refetch()} />
             ) : tarjetas.isError ? (
@@ -219,12 +229,12 @@ function InicioPageContent() {
                       </div>
                     </div>
                   ) : (
-                    <Rejilla tarjetas={datos.atencion} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
+                    <Rejilla tarjetas={datos.atencion} filtros={filtros} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
                   )}
                 </Zona>
                 {datos.indicadores.length > 0 && (
                   <Zona titulo="Indicadores y gráficas" id="inicio-indicadores">
-                    <Rejilla tarjetas={datos.indicadores} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
+                    <Rejilla tarjetas={datos.indicadores} filtros={filtros} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
                   </Zona>
                 )}
               </>

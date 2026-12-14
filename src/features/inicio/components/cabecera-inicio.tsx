@@ -3,9 +3,11 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { ArrowCounterClockwiseIcon } from "@/components/ui/icons"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
+import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { saludo } from "@/features/inicio/lib/formato"
 import type { ContextoInicio, FiltrosInicio, OpcionFiltro, PeriodoInicio } from "@/features/inicio/api/types/inicio"
 
@@ -47,6 +49,22 @@ function Filtro({ id, rotulo, todos, opciones, valor, onChange }: FiltroProps) {
         </SelectContent>
       </Select>
     </Field>
+  )
+}
+
+/** Establecimiento: combobox ancho con búsqueda, porque los nombres son largos y pueden ser cientos. */
+function FiltroEstablecimiento({ opciones, valor, onChange }: Pick<FiltroProps, "opciones" | "valor" | "onChange">) {
+  return (
+    <ComboOpciones
+      id="inicio-establecimiento"
+      label="Establecimiento"
+      todos="Todos"
+      size="default"
+      className="w-full sm:w-80"
+      options={opciones.map((o) => ({ value: String(o.id), label: o.nombre }))}
+      value={valor == null ? "" : String(valor)}
+      onChange={(v) => onChange(v ? Number(v) : null)}
+    />
   )
 }
 
@@ -108,10 +126,7 @@ export function CabeceraInicio({
       <TableScreenToolbar>
       <div className="flex min-w-0 flex-1 flex-wrap items-end gap-4">
         {f.establecimiento && (
-          <Filtro
-            id="inicio-establecimiento"
-            rotulo="Establecimiento"
-            todos="Todos"
+          <FiltroEstablecimiento
             opciones={f.establecimiento}
             valor={filtros.establecimiento}
             onChange={(v) => set({ establecimiento: v })}
@@ -159,8 +174,8 @@ export function CabeceraInicio({
               <Button type="button" variant="outline" color="neutral" size="sm" disabled={actualizando} onClick={onActualizar} />
             }
           >
-            <ArrowCounterClockwiseIcon data-icon="inline-start" className={actualizando ? "animate-spin" : undefined} />
-            Actualizar
+            {actualizando ? <Spinner data-icon="inline-start" /> : <ArrowCounterClockwiseIcon data-icon="inline-start" />}
+            {actualizando ? "Actualizando…" : "Actualizar"}
           </TooltipTrigger>
           <TooltipContent>{calculadoEn ? `Calculado a las ${horaDe(calculadoEn)}` : "Calcular de nuevo las cifras"}</TooltipContent>
         </Tooltip>

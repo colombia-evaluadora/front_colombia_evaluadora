@@ -622,6 +622,10 @@ export const paths = {
       path: "gestion-academica/informes",
       getHref: () => "/app/gestion-academica/informes",
     },
+    gestionAcademicaInformesEstadistica: {
+      path: "gestion-academica/informes/estadistica",
+      getHref: () => "/app/gestion-academica/informes/estadistica",
+    },
     // Por (grupo, asignatura, período): una asignatura puede tener varios docentes.
     gestionAcademicaInformesPlanilla: {
       path: "gestion-academica/informes/planilla/$grupoId/$asignaturaId/$periodoId",

@@ -14,8 +14,10 @@ import { ClockCountdownIcon } from "@/components/ui/icons"
 import { useHistorialQuery } from "@/features/academic-management/reports/api/query/use-historial-query"
 import { useInformeGrupoQuery } from "@/features/academic-management/reports/api/query/use-informe-grupo-query"
 import { PERIODO_FINAL_ID } from "@/features/academic-management/reports/api/types"
+import { BotonEstadistica } from "@/features/academic-management/reports/components/estadistica/boton-estadistica"
 import { AvisosInforme } from "@/features/academic-management/reports/components/avisos/avisos-informe"
 import { AccionesGenerarInforme } from "@/features/academic-management/reports/components/dialogs/acciones-generar-informe"
+import { BotonDescargarConsolidado } from "@/features/academic-management/reports/components/dialogs/boton-descargar-consolidado"
 import { DialogGuardarDefinitivas } from "@/features/academic-management/reports/components/dialogs/dialog-guardar-definitivas"
 import {
   DialogDescargarTabla,
@@ -48,7 +50,7 @@ function ReportsPageContent() {
   const { filtros, periodos, periodosReales, gruposAbiertosIds, activeTab } = url
   const contexto = useInformeContexto({ ...url })
   const { grupoActivoId, grupoActivo, gruposAbiertos, periodosDisponibles } = contexto
-  const { soloSusGrupos, puedeEscribir, puedeObservar } = usePermisosInforme(grupoActivo)
+  const { soloSusGrupos, puedeVerInformes, puedeEscribir, puedeObservar } = usePermisosInforme(grupoActivo, filtros)
   const seleccion = useSeleccionInforme(grupoActivoId, periodosReales)
   const { seleccionActiva, marcasActivas } = seleccion
 
@@ -99,8 +101,6 @@ function ReportsPageContent() {
   const definitivas = useAccionesDefinitivas({
     grupos: contexto.grupos,
     periodos,
-    periodosReales,
-    periodosDisponibles,
     gruposAbiertosIds,
     topeAlcanzado: contexto.topeAlcanzado,
     setPeriodos: url.setPeriodos,
@@ -112,10 +112,30 @@ function ReportsPageContent() {
   const hayGrupoActivo = gruposAbiertos.length > 0
   const grupoIdActivo = hayGrupoActivo ? grupoActivoId : null
 
+  if (!puedeVerInformes) {
+    return (
+      <TableScreen>
+        <TableScreenHeader>
+          <TableScreenTitle description="Consulta, sincroniza y genera boletines del período">
+            Informes y consolidados
+          </TableScreenTitle>
+        </TableScreenHeader>
+        <TableScreenBody>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            No tienes grupos asignados como Responsable de grupo en esta sede y jornada
+          </p>
+        </TableScreenBody>
+      </TableScreen>
+    )
+  }
+
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle description="Consulta, sincroniza y genera boletines del período">
+        <TableScreenTitle
+          description="Consulta, sincroniza y genera boletines del período"
+          action={<BotonEstadistica sede={filtros.sedeId} anio={filtros.anio} jornada={filtros.jornadaId} />}
+        >
           Informes y consolidados
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
@@ -240,6 +260,7 @@ function ReportsPageContent() {
                       texto="Historial de cambios"
                       onClick={() => setHistorialAbierto(true)}
                     />
+                    <BotonDescargarConsolidado grupoId={grupoIdActivo} periodos={periodos} />
                     <DialogDescargarTabla
                       grupoId={grupoIdActivo}
                       periodos={periodos}

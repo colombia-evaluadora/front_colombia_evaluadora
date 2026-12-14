@@ -101,6 +101,8 @@ export interface CifraTarjeta {
   texto: string | null
   estilo: "GRANDE" | "ANILLO"
   mensaje: string | null
+  /** Solo con varias cifras: la de la primera es la de la tarjeta. */
+  variacion?: VariacionTarjeta | null
 }
 
 export interface VariacionTarjeta {
@@ -158,6 +160,8 @@ export interface GraficaTarjeta {
    * nivel de la tarjeta (p. ej. eficiencia por sede) y hay umbrales. Cada barra toma el color de su nivel.
    */
   niveles?: (ValorNivel | null)[] | null
+  /** Los valores son porcentajes (tarjetas propias agrupadas): se escriben con «%». */
+  porcentaje?: boolean
 }
 
 export interface ItemListaTarjeta {
@@ -226,8 +230,8 @@ export interface ColumnaTabla {
   ayuda?: string | null
   /** Serie de la gráfica a la que corresponde (cuadrito de color y mini barra). */
   serie?: string | null
-  /** La cifra abre la lista de estudiantes (H.1.IND.3). */
-  enlace?: "ESTUDIANTES" | null
+  /** ESTUDIANTES: la cifra abre la lista de estudiantes (H.1.IND.3); ESTABLECIMIENTO: el nombre abre su ficha (fila con id). */
+  enlace?: "ESTUDIANTES" | "ESTABLECIMIENTO" | null
 }
 
 export type FilaTabla = Record<string, string | number | null>

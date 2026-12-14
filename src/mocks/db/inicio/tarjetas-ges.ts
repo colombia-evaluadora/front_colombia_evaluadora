@@ -37,12 +37,11 @@ const ATENCION_GES: TarjetaRow[] = [
     codigo: "CO_TRASLADOS_EN_TRAMITE",
     titulo: "Traslados entrantes y salientes en trámite",
     patron: "CIFRA",
-    ver: verVista("/app/cobertura/matricula", "Matrícula", { traslado: "EN_TRAMITE" }),
+    ver: verVista("/app/cobertura/inscritos", "Inscripción y reservas"),
     cifras: [cant(7, "traslados entrantes y salientes en trámite")],
   }),
   deAdm("CO_CORRECCION_DATOS"),
   deAdm("CO_INSCRIPCIONES_PENDIENTES"),
-  deAdm("GA_PERIODOS_POR_CERRAR"),
 ]
 
 const GRADOS_RESERVA = ["Sexto", "Séptimo", "Octavo", "Noveno"]
@@ -53,7 +52,7 @@ const COBERTURA_GES: TarjetaRow[] = [
     titulo: "Inscripciones por estado",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Inscripciones del período, por estado de la admisión.", "Sin juicio.", "Conteo de inscripciones por estado."),
-    ver: verVista("/app/cobertura/inscritos", "Inscripciones"),
+    ver: verVista("/app/cobertura/informes-reportes", "Informes y reportes"),
     ampliar: true,
     cifras: [cant(258, "inscripciones del período")],
     grafica: barras(["Pendientes", "Admitidas", "Rechazadas"], ["Inscripciones"], [[37], [212], [9]]),

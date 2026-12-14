@@ -53,6 +53,11 @@ export interface JornadaInforme {
   fechaInicio: string
   fechaFin: string
   enCurso: boolean
+  /** Regla 80: quien consulta solo ve los grupos que dirige en esta jornada. */
+  soloSusGrupos: boolean
+  dirigeGrupo: boolean
+  /** `false`: no tiene grupos asignados en la sede y jornada, sin informes que mostrar. */
+  puedeVerInformes: boolean
 }
 
 export interface GrupoPeriodo {
@@ -114,6 +119,8 @@ export interface AsignaturaInforme {
   marca: MarcaNota | null
   /** `pk` de la nota homologada por cambio de grupo; `null` si la nota no es homologada. */
   notaHomologadaId: number | null
+  /** La nota homologada se corrigió después de su primera versión. */
+  corregida: boolean
   /** Regla 102: «Externa — [institución]» cuando la nota vigente es externa; `null` si no. */
   externa: string | null
   /** Regla 70 (fila Final): área promovida con áreas pendientes. `nota` sigue siendo la final original. */
@@ -236,6 +243,10 @@ export interface CeldaPlanilla {
   instrumento: string | null
   fechaInicio: string | null
   fechaCierre: string | null
+  /** Secuencia de Actividades (unidad temática) que agrupa la columna. */
+  unidad: string | null
+  estadoResultado: string | null
+  estadoResultadoNombre: string | null
 }
 
 export interface FilaPlanilla {
@@ -245,6 +256,9 @@ export interface FilaPlanilla {
   /** Homologadas: la flecha compara lo que se dibuja, no los porcentajes. */
   definitivaGuardada: number | null
   definitivaProyectada: number | null
+  /** Rótulos del referente ya resueltos por el back; vienen en cada fila. */
+  rotuloUnidad: string | null
+  rotuloActividad: string | null
   actividades: CeldaPlanilla[]
 }
 
@@ -364,6 +378,7 @@ export interface CierreDefinitivaPendiente {
   periodo: string
   estudiantes: number
   noCalificableDesde: string | null
+  grupoEtiqueta: string
 }
 
 export type EstadoHabilitacion = "SIN_NOTA" | "SIN_ENVIAR" | "PENDIENTE"
@@ -383,6 +398,11 @@ export interface CierreHabilitacionPendiente {
   estado: EstadoHabilitacion
   /** Texto del estado como lo manda el backend. */
   estadoTexto: string
+  grupoEtiqueta: string
+  /** `null`: la actividad de recuperación no tiene período resuelto. */
+  periodoEvaluacionId: number | null
+  periodoEvaluacion: string | null
+  total: number
 }
 
 export interface CierreSinNotaFinal {
@@ -401,6 +421,8 @@ export interface CierreSinNotaFinal {
   causa: string
   puedeCerrar: boolean
   total: number
+  grupoEtiqueta: string
+  periodos: { id: number; nombre: string }[]
 }
 
 export interface CierreSinCalificar {
