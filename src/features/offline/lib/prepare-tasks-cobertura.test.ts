@@ -11,7 +11,6 @@ import { postulacionKeys } from "@/features/coverage/matricula-complementaria/ap
 import { matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
 import { promocionKeys } from "@/features/coverage/promocion-nivelacion/api/promocion"
 import { employeeKeys } from "@/features/establishment/employees/api/query-keys"
-import { establishmentKeys } from "@/features/establishment/institution/api/query-keys"
 import { navigationKeys } from "@/features/navigation/api/query-keys"
 import type { PrepareContext, PrepareTask } from "@/features/offline/lib/prepare-engine"
 import { coberturaTasks } from "@/features/offline/lib/prepare-tasks-cobertura"
@@ -117,7 +116,7 @@ describe("coberturaTasks: keys de las pantallas con sus valores por defecto", ()
   it("funcionarios: lista, ficha, roles y permisos", async () => {
     const lista = employeeKeys.lista({ establishmentId: 1, filters: { search: undefined }, sorting: [], ...PAG })
     const { get } = await sembradas("/app/establecimiento-educativo/funcionarios", [
-      [establishmentKeys.options(), { rows: [{ id: 1, name: "IE" }] }],
+      [employeeKeys.opcionesEstablecimientos, [{ id: 1, name: "IE" }]],
       [lista, pagina([{ id: 9 }])],
       [employeeKeys.roles(9, 1), [{ id: 50, canRestrict: true }, { id: 51, canRestrict: false }]],
     ])
