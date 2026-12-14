@@ -16,16 +16,24 @@ import type {
 } from "@/features/academic-management/reports/api/types/estadistica"
 import type { EndpointEstadistica } from "@/features/academic-management/reports/utils/estadistica-vista"
 
+/** De quién es la estadística: Informes (coordinación) o el Planeador (mis actividades, con otro prefijo de ruta). */
+export type OrigenEstadistica = "informes" | "planeador"
+
 const RAIZ = ["informes", "estadistica"] as const
 
 export const estadisticaKeys = {
   all: RAIZ,
   opciones: (f: FiltrosOpcionesEstadistica) => [...RAIZ, "opciones", f] as const,
   contexto: (s: SeleccionEstadistica) => [...RAIZ, "contexto", s] as const,
-  vista: (endpoint: EndpointEstadistica, filtros: Record<string, unknown>) => [...RAIZ, endpoint, filtros] as const,
+  vista: (endpoint: EndpointEstadistica, filtros: Record<string, unknown>, origen: OrigenEstadistica = "informes") =>
+    [origen, "estadistica", endpoint, filtros] as const,
 }
 
-interface OpcionRow {
+/** El Planeador llama «actividad» (singular) a lo que Informes llama «actividades». */
+export const rutaEstadistica = (origen: OrigenEstadistica, endpoint: EndpointEstadistica) =>
+  `/${origen}/estadistica/${origen === "planeador" && endpoint === "actividades" ? "actividad" : endpoint}`
+
+export interface OpcionRow {
   tipo: TipoOpcionEstadistica
   pk: number
   valor: string | null
@@ -177,11 +185,12 @@ export function useVistaEstadisticaQuery<Row, T>(
   endpoint: EndpointEstadistica,
   filtros: Record<string, unknown>,
   mapear: (row: Row) => T,
+  origen: OrigenEstadistica = "informes",
 ) {
   return useQuery({
-    queryKey: estadisticaKeys.vista(endpoint, filtros),
+    queryKey: estadisticaKeys.vista(endpoint, filtros, origen),
     queryFn: async () => {
-      const rows = await evalCol.postRows<Row>(`/informes/estadistica/${endpoint}`, { FILTERS: filtros })
+      const rows = await evalCol.postRows<Row>(rutaEstadistica(origen, endpoint), { FILTERS: filtros })
       return rows.map(mapear)
     },
     placeholderData: keepPreviousData,

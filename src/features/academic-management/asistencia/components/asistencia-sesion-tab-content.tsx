@@ -69,6 +69,7 @@ export function AsistenciaSesionTabContent({
   fecha,
   controlRef,
   soloLectura = false,
+  sinJustificar = false,
   accionesSlot = null,
 }: {
   sesion: SesionTab
@@ -76,6 +77,8 @@ export function AsistenciaSesionTabContent({
   controlRef: React.RefObject<SesionControl | null>
   /** Regla 76: quien no dicta la clase la consulta sin Guardar, sin Todos asistieron ni excusas. */
   soloLectura?: boolean
+  /** Consulta desde Seguimiento de la enseñanza: ni siquiera la justificación de la Regla 109. */
+  sinJustificar?: boolean
   /** Encabezado de la página: ahí van Cancelar y Guardar. */
   accionesSlot?: HTMLElement | null
 }) {
@@ -84,7 +87,7 @@ export function AsistenciaSesionTabContent({
   const puedeEditar = puedeEditarMenu && !soloLectura
   // Regla 109: en solo lectura lo único que queda es justificar sin archivo, sin cambiar la asistencia.
   const { isDirectorGrupo } = useAsistenciaAccess()
-  const puedeJustificar = soloLectura || puedeEditar || isDirectorGrupo
+  const puedeJustificar = !sinJustificar && (soloLectura || puedeEditar || isDirectorGrupo)
   const [justificando, setJustificando] = React.useState<RosterEstudiante | null>(null)
   const {
     porBloque: rosterOficial,

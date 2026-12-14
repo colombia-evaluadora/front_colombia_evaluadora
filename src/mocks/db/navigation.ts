@@ -547,6 +547,17 @@ export const navigationMenu: MockMenu[] = [
     idParent: 23,
     roleIds: [1, 2, 3],
   },
+  // Menú SEGUIMIENTO_ENSENANZA (sso V838): último hijo de Gestión académica.
+  {
+    id: 97,
+    name: "Seguimiento de la enseñanza",
+    icon: "",
+    path: "/app/gestion-academica/seguimiento-ensenanza",
+    menuOrder: 4,
+    type: "ITEM",
+    idParent: 23,
+    roleIds: [1, 2],
+  },
   {
     id: 41,
     name: "Gestión comunicaciones",

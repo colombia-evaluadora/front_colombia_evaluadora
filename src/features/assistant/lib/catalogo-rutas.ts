@@ -357,6 +357,44 @@ export const CATALOGO_RUTAS: RutaCatalogo[] = [
     descripcion: "Estadística de rendimiento: promedio y distribución por valoración, por grupo, grado, nivel o asignatura.",
     accion: "ver",
   },
+  {
+    codigo: "planeador.estadistica",
+    menu: "PLANEADOR",
+    ruta: "/app/planeador/estadistica",
+    descripcion:
+      "Estadística de mis actividades (Responsable de enseñanza): tabla, ranking por reprobación y diagrama de caja de sus propias actividades, por período de evaluación y grado/grupo.",
+    accion: "ver",
+  },
+  // ─── Seguimiento de la enseñanza ─────────────────────────────────────────
+  {
+    codigo: "seguimiento.ensenanza",
+    menu: "SEGUIMIENTO_ENSENANZA",
+    ruta: "/app/gestion-academica/seguimiento-ensenanza",
+    descripcion:
+      "Seguimiento de la enseñanza (Supervisor de sede y Administrador del establecimiento): una fila por Responsable de enseñanza con sus actividades programadas, en curso, por calificar y retrasadas, los resultados registrados y las asistencias pendientes.",
+    accion: "ver",
+    search: {
+      ...PAGINACION,
+      search: "Texto libre (nombre del Responsable de enseñanza)",
+      sede: "PK_TSEDE de la sede",
+      jornada: "Id de la jornada",
+      grupo: "PK_TGRUPO del grado/grupo",
+      asignatura: "PK_TASIGNATURA del área",
+      periodo: "Id del período de evaluación",
+      desde: "Fecha inicial del rango (AAAA-MM-DD; por defecto la semana en curso)",
+      hasta: "Fecha final del rango (AAAA-MM-DD)",
+    },
+  },
+  {
+    codigo: "seguimiento.ensenanza.agenda",
+    menu: "SEGUIMIENTO_ENSENANZA",
+    ruta: "/app/gestion-academica/seguimiento-ensenanza/$funcionarioId/agenda",
+    descripcion:
+      "Agenda de un Responsable de enseñanza en solo lectura: sus actividades y clases de la semana o del mes, con los contadores del tablero.",
+    accion: "ver",
+    params: { funcionarioId: "PK_TFUNCIONARIO del Responsable de enseñanza" },
+    search: { docente: "Nombre del Responsable de enseñanza (para el título)" },
+  },
   // ─── Asistencia ──────────────────────────────────────────────────────────
   {
     codigo: "asistencia.por-grupo",

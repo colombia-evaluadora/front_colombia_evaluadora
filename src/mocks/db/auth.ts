@@ -2,7 +2,7 @@ import type { User } from "@/types/api"
 
 export const authUsers: (User & {
   password: string
-  /** Documento de identidad: con esto se recupera el usuario. */
+  /** Documento de identidad: con esto también se ingresa y se recupera la contraseña. */
   document: string
 })[] = [
   {
@@ -118,10 +118,6 @@ export const authUsers: (User & {
 ]
 
 /** El usuario con el que se ingresa es el correo. */
-export function findUserByDocument(document: string) {
-  return authUsers.find((u) => u.document === document.trim())
-}
-
 export function findUserByCredentials(email: string, password: string) {
   return authUsers.find((u) => u.email === email && u.password === password)
 }

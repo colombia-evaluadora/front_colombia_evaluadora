@@ -3,7 +3,7 @@
 import * as React from "react"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
 import type { AsistenciaSearch } from "@/features/academic-management/asistencia/api/schema"
-import { Link, useBlocker, Navigate } from "@tanstack/react-router"
+import { Link, useBlocker, useCanGoBack, useRouter, Navigate } from "@tanstack/react-router"
 
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
@@ -69,6 +69,7 @@ export function AsistenciaManualPage() {
       sede={sede}
       grupoInicial={grupoInicial}
       asignaturaInicial={asignaturaInicial}
+      desdeSeguimiento={desde === "seguimiento"}
       volver={
         desde === "grupo"
           ? { sede, vista: "grupo", grupo: grupoInicial, asignatura: asignaturaInicial, periodo }
@@ -84,6 +85,7 @@ function AsistenciaManualContent({
   grupoInicial,
   asignaturaInicial,
   volver,
+  desdeSeguimiento,
 }: {
   fecha: string
   sede: number
@@ -92,7 +94,11 @@ function AsistenciaManualContent({
   asignaturaInicial?: number
   /** Búsqueda de la pestaña de Asistencias a la que regresa Volver. */
   volver: AsistenciaSearch
+  /** Abierta desde «Ver agenda»: solo lectura para cualquier rol y Volver regresa allí. */
+  desdeSeguimiento: boolean
 }) {
+  const router = useRouter()
+  const canGoBack = useCanGoBack()
   const [anio, mes] = fecha.split("-").map(Number)
 
   const { isDocente: esDocente, esAdminEstablecimiento } = useAsistenciaAccess()
@@ -111,7 +117,8 @@ function AsistenciaManualContent({
   const idsPropios = new Set(aSesionesDelDia(propias ?? [], fecha).map((s) => s.id))
   // Sin clase elegida, las pestañas son las propias del docente (o todas, en solo lectura).
   const sesionesDelDia = isDocente ? sesionesVisibles.filter((s) => idsPropios.has(s.id)) : sesionesVisibles
-  const esSoloLectura = (s: SesionTab) => !esAdminEstablecimiento && (!isDocente || !idsPropios.has(s.id))
+  const esSoloLectura = (s: SesionTab) =>
+    desdeSeguimiento || (!esAdminEstablecimiento && (!isDocente || !idsPropios.has(s.id)))
 
   const [activeTab, setActiveTab] = React.useState<string | undefined>(undefined)
   const [accionesSlot, setAccionesSlot] = React.useState<HTMLDivElement | null>(null)
@@ -195,8 +202,15 @@ function AsistenciaManualContent({
                   variant="outline"
                   color="neutral"
                   size="sm"
-                  render={<Link to={paths.app.asistencia.getHref()} search={volver} />}
-                  nativeButton={false}
+                  {...(desdeSeguimiento
+                    ? {
+                        onClick: () =>
+                          canGoBack ? router.history.back() : router.navigate({ to: paths.app.seguimientoEnsenanza.getHref() }),
+                      }
+                    : {
+                        render: <Link to={paths.app.asistencia.getHref()} search={volver} />,
+                        nativeButton: false,
+                      })}
                 >
                   <ArrowLeftIcon data-icon="inline-start" />
                   Volver
@@ -241,6 +255,7 @@ function AsistenciaManualContent({
               fecha={fecha}
               controlRef={controlRef}
               soloLectura={esSoloLectura(sesionElegida)}
+              sinJustificar={desdeSeguimiento}
               accionesSlot={accionesSlot}
             />
           </div>
@@ -263,6 +278,7 @@ function AsistenciaManualContent({
                   fecha={fecha}
                   controlRef={controlRef}
                   soloLectura={esSoloLectura(sesion)}
+                  sinJustificar={desdeSeguimiento}
                   accionesSlot={sesion.id === currentTab ? accionesSlot : null}
                 />
               </TabsContent>

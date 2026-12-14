@@ -35,6 +35,8 @@ interface PaginationProps {
   pageSize: number
   onPageChange: (pageIndex: number) => void
   onPageSizeChange: (pageSize: number) => void
+  /** Lo que se cuenta en «de N …» (por defecto «registros»). */
+  unidad?: string
 }
 
 function buildPageRange(current: number, total: number): (number | "ellipsis")[] {
@@ -66,6 +68,7 @@ export function Pagination({
   pageSize,
   onPageChange,
   onPageSizeChange,
+  unidad = "registros",
 }: PaginationProps) {
   const range = buildPageRange(pageIndex + 1, pageCount)
   const rangeStart = totalCount === 0 ? 0 : pageIndex * pageSize + 1
@@ -81,7 +84,7 @@ export function Pagination({
     <div className="@container/pagination">
       <div className="relative flex flex-wrap items-center justify-center gap-3 px-2 py-4 sm:gap-6">
         <span className="order-last w-full text-center text-sm text-muted-foreground @5xl/pagination:absolute @5xl/pagination:left-2 @5xl/pagination:order-none @5xl/pagination:w-auto @5xl/pagination:text-left">
-          Mostrando {rangeStart}-{rangeEnd} de {totalCount} registros
+          Mostrando {rangeStart}-{rangeEnd} de {totalCount} {unidad}
         </span>
         <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6">
           <UIPagination className="mx-0 w-auto justify-center">

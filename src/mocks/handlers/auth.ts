@@ -9,7 +9,6 @@ import {
   createPasswordResetToken,
   expirePasswordResetToken,
   findUserByCredentials,
-  findUserByDocument,
   findUserByEmail,
   getActivationTokenStatus,
   getPasswordResetTokenStatus,
@@ -186,23 +185,6 @@ export const authHandlers = [
       console.info(`[mock] Link de reseteo para ${email}: /restore-password?token=${token}`)
     }
     return HttpResponse.json({ expiresIn: 60 * 60 })
-  }),
-
-  // Recuperar usuario a partir del documento: el usuario es el correo, así
-  // que pedirlo por correo no tendría sentido.
-  http.get("/api/sso-admin/forgotUsername", async ({ request }) => {
-    await delay(300)
-    const document = new URL(request.url).searchParams.get("document") ?? ""
-    const user = findUserByDocument(document)
-
-    if (!user) {
-      return HttpResponse.json(
-        { message: "No encontramos una cuenta con ese número de documento." },
-        { status: 404 },
-      )
-    }
-
-    return HttpResponse.json({ username: user.email })
   }),
 
   // Endpoint solo-mock: la pantalla de confirmación lo consulta para saber
