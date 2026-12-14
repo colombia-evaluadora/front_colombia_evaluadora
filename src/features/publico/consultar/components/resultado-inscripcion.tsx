@@ -48,7 +48,6 @@ import {
 import { ESTADO_OPCION_UI } from "@/features/coverage/inscripcion-reservas/api/ui-mappings-inscripcion"
 import { MatriculaSelectField } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import {
-  type EstadoInscripcionPublica,
   type InscripcionConsulta,
   type OpcionConsulta,
 } from "@/features/publico/consultar/datos-demo"
@@ -76,12 +75,12 @@ function EstadoOpcionBadge({ opcion }: { opcion: OpcionConsulta }) {
 export function ResultadoInscripcion({
   inicial,
   credenciales,
-  onEstadoChange,
+  onActualizada,
 }: {
   inicial: InscripcionConsulta
   /** Número, documento y código con los que se consultó: las acciones los reusan. */
   credenciales: CredencialesConsulta | null
-  onEstadoChange: (estado: EstadoInscripcionPublica) => void
+  onActualizada: (inscripcion: InscripcionConsulta) => void
 }) {
   const [insc, setInsc] = useState(inicial)
   const [elegir, setElegir] = useState<OpcionConsulta | null>(null)
@@ -111,7 +110,7 @@ export function ResultadoInscripcion({
 
   function actualizar(nueva: InscripcionConsulta) {
     setInsc(nueva)
-    onEstadoChange(nueva.estado)
+    onActualizada(nueva)
   }
 
   // Un error de axios ya lo muestra el toast global; el de código vencido lo lanzamos nosotros.
@@ -353,7 +352,7 @@ export function ResultadoInscripcion({
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <WarningIcon className="text-red size-5 shrink-0" aria-hidden />
+              <WarningIcon className="text-orange size-5 shrink-0" aria-hidden />
               Rechazar la ubicación propuesta
             </DialogTitle>
             <DialogDescription>
