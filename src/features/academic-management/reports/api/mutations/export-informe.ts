@@ -134,3 +134,52 @@ export function useExportTabla({
 }: { mutationConfig?: MutationConfig<typeof exportTabla> } = {}) {
   return useMutation({ mutationFn: exportTabla, ...mutationConfig })
 }
+
+export type AccionLibroCalificaciones = "IMPRIMIR" | "EXPORTAR_PDF" | "EXPORTAR_EXCEL"
+
+interface ExportLibroInput {
+  accion: AccionLibroCalificaciones
+  grupoId: number
+  asignaturaId: number
+  periodoId: number
+  /** El mismo texto del buscador del Libro: lo que se ve es lo que baja. */
+  search?: string
+}
+
+function exportLibroCalificaciones(input: ExportLibroInput): Promise<ExportResult> {
+  return downloadReport("informes-libro-calificaciones", {
+    format: input.accion === "EXPORTAR_EXCEL" ? "excel" : "pdf",
+    filters: {
+      FK_TGRUPO: input.grupoId,
+      FK_TASIGNATURA: input.asignaturaId,
+      FK_TPERIODO_EVALUACION: input.periodoId,
+      SEARCH: input.search?.trim() || null,
+      ACCION: input.accion,
+    },
+  })
+}
+
+export function useExportLibroCalificaciones({
+  mutationConfig,
+}: { mutationConfig?: MutationConfig<typeof exportLibroCalificaciones> } = {}) {
+  return useMutation({ mutationFn: exportLibroCalificaciones, ...mutationConfig })
+}
+
+interface ExportConsolidadoInput {
+  grupoId: number
+  /** `null` = informe final del año. */
+  periodoId: number | null
+}
+
+function exportConsolidadoGrupo(input: ExportConsolidadoInput): Promise<ExportResult> {
+  return downloadReport("informes-consolidado-documento", {
+    format: "pdf",
+    filters: { FK_TGRUPO: input.grupoId, FK_TPERIODO_EVALUACION: input.periodoId },
+  })
+}
+
+export function useExportConsolidadoGrupo({
+  mutationConfig,
+}: { mutationConfig?: MutationConfig<typeof exportConsolidadoGrupo> } = {}) {
+  return useMutation({ mutationFn: exportConsolidadoGrupo, ...mutationConfig })
+}

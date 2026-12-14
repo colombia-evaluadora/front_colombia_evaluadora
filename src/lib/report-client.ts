@@ -71,6 +71,8 @@ export type ReportKey =
   | "informes-graduacion"
   | "informes"
   | "informes-tabla"
+  | "informes-libro-calificaciones"
+  | "informes-consolidado-documento"
   | "informes-narrativo-periodo"
   | "informes-narrativo-final"
   | "informes-final-documento"

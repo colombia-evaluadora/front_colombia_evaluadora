@@ -243,6 +243,10 @@ export interface CeldaPlanilla {
   instrumento: string | null
   fechaInicio: string | null
   fechaCierre: string | null
+  /** Secuencia de Actividades (unidad temática) que agrupa la columna. */
+  unidad: string | null
+  estadoResultado: string | null
+  estadoResultadoNombre: string | null
 }
 
 export interface FilaPlanilla {
@@ -252,6 +256,9 @@ export interface FilaPlanilla {
   /** Homologadas: la flecha compara lo que se dibuja, no los porcentajes. */
   definitivaGuardada: number | null
   definitivaProyectada: number | null
+  /** Rótulos del referente ya resueltos por el back; vienen en cada fila. */
+  rotuloUnidad: string | null
+  rotuloActividad: string | null
   actividades: CeldaPlanilla[]
 }
 

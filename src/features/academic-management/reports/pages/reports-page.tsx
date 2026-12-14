@@ -16,6 +16,7 @@ import { useInformeGrupoQuery } from "@/features/academic-management/reports/api
 import { PERIODO_FINAL_ID } from "@/features/academic-management/reports/api/types"
 import { AvisosInforme } from "@/features/academic-management/reports/components/avisos/avisos-informe"
 import { AccionesGenerarInforme } from "@/features/academic-management/reports/components/dialogs/acciones-generar-informe"
+import { BotonDescargarConsolidado } from "@/features/academic-management/reports/components/dialogs/boton-descargar-consolidado"
 import { DialogGuardarDefinitivas } from "@/features/academic-management/reports/components/dialogs/dialog-guardar-definitivas"
 import {
   DialogDescargarTabla,
@@ -255,6 +256,7 @@ function ReportsPageContent() {
                       texto="Historial de cambios"
                       onClick={() => setHistorialAbierto(true)}
                     />
+                    <BotonDescargarConsolidado grupoId={grupoIdActivo} periodos={periodos} />
                     <DialogDescargarTabla
                       grupoId={grupoIdActivo}
                       periodos={periodos}
