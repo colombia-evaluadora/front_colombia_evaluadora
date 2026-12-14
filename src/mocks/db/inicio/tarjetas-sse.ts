@@ -22,7 +22,7 @@ const ATENCION_SSE: TarjetaRow[] = [
     codigo: "GA_INASISTENCIA_UMBRAL",
     titulo: "Inasistencia que alcanzó el umbral de intervención",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/asistencia", "Asistencias", { umbral: "INTERVENCION" }),
+    ver: verVista("/app/gestion-estudiantil/prevencion-retencion", "Prevención y retención"),
     ampliar: true,
     cifras: [cant(6, null)],
     lista: lista(6, [
@@ -38,6 +38,7 @@ const ATENCION_SSE: TarjetaRow[] = [
     titulo: "Situaciones Tipo II o III abiertas",
     patron: "CIFRA_LISTA",
     ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia", { tipo: ["II", "III"], estado: "ABIERTA" }),
+    ampliar: true,
     cifras: [cant(5, null)],
     lista: lista(5, [
       { texto: "Situación 2026-041 · Tipo II", detalle: "Abierta" },
@@ -62,7 +63,7 @@ const INDICADORES_SEDE: TarjetaRow[] = [
   tarjeta({
     codigo: "CO_DESERCION_SEDE",
     titulo: "Deserción escolar de la sede",
-    patron: "CIFRA",
+    patron: "CIFRA_LINEA",
     ficha: ficha("Estudiantes matriculados en la sede que la dejaron sin traslado.", "Más alto es peor.", "Con deserción ÷ matriculados × 100."),
     ver: verVista("/app/cobertura/informes-reportes", "Estudiantes fuera de matrícula"),
     engranaje: { tipo: "INDICADOR", modo: "CONSULTAR" },

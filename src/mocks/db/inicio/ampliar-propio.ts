@@ -40,10 +40,10 @@ function ordenar(filas: FilaTabla[], orden: OrdenAmpliar, desc: boolean, valor: 
 
 export function tablaAmpliarPropia(t: TarjetaRow, orden: OrdenAmpliar, desc: boolean, territorial: boolean): TablaRow | null {
   if (t.codigo === "ES_INFORMACION_PENDIENTE") {
-    const filas = PENDIENTES_SUP.map((p) => ({ nombre: p.establecimiento, pendientes: p.falta.length, falta: p.falta.join("\n") }))
+    const filas = PENDIENTES_SUP.map((p, i) => ({ id: i + 1, nombre: p.establecimiento, pendientes: p.falta.length, falta: p.falta.join("\n") }))
     return {
       columnas: [
-        { id: "nombre", rotulo: "Establecimiento", tipo: "TEXTO" },
+        { id: "nombre", rotulo: "Establecimiento", tipo: "TEXTO", enlace: "ESTABLECIMIENTO" },
         { id: "pendientes", rotulo: "Pendientes", tipo: "CANTIDAD" },
         { id: "falta", rotulo: "Qué falta", tipo: "TEXTO" },
       ],
@@ -63,7 +63,7 @@ export function tablaAmpliarPropia(t: TarjetaRow, orden: OrdenAmpliar, desc: boo
     })
     return {
       columnas: [
-        { id: "nombre", rotulo: "Establecimiento", tipo: "TEXTO" },
+        { id: "nombre", rotulo: "Establecimiento", tipo: "TEXTO", enlace: "ESTABLECIMIENTO" },
         { id: "avance", rotulo: "Avance", tipo: "PORCENTAJE" },
         { id: "en_firme", rotulo: "Evaluaciones en firme", tipo: "TEXTO" },
       ],

@@ -25,7 +25,7 @@ export const ATENCION_RES: TarjetaRow[] = [
     codigo: "GA_BAJO_POR_NIVELAR",
     titulo: "Estudiantes con bajo o por nivelar en mis áreas",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/gestion-academica/informes", "Informes y consolidados"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     ampliar: true,
     cifras: [cant(7, null)],
     lista: lista(7, [
@@ -60,7 +60,7 @@ export const ATENCION_RES: TarjetaRow[] = [
     codigo: "GA_ACTIVIDADES_POR_CALIFICAR",
     titulo: "Actividades por calificar",
     patron: "CIFRA",
-    ver: verVista("/app/planeador/planilla", "Planilla de calificaciones"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones", estado: "por-calificar" }),
     cifras: [cant(6, "actividades por calificar · la más antigua: Taller 1 · 7°A · hace 9 días")],
   }),
   // «Mi agenda de hoy» no es un pendiente con urgencia: se arma como cifra con lista (patrón 4) con la hora a la derecha.
@@ -68,7 +68,7 @@ export const ATENCION_RES: TarjetaRow[] = [
     codigo: "GA_MI_AGENDA_HOY",
     titulo: "Mi agenda de hoy",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/planeador/actividades", "Planeador"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Calendario"),
     cifras: [cant(3, null)],
     lista: lista(3, [
       { texto: "7°A · Matemáticas", detalle: "07:00" },
@@ -81,7 +81,7 @@ export const ATENCION_RES: TarjetaRow[] = [
     codigo: "GA_CIERRE_PERIODO",
     titulo: "Cierre del período en 12 días",
     patron: "CIFRA",
-    ver: verVista("/app/planeador/planilla", "Planilla de calificaciones"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     cifras: [
       {
         valor: 12,
@@ -167,7 +167,7 @@ export const INDICADORES_RES: TarjetaRow[] = [
     titulo: "Entregas en línea a tiempo",
     patron: "CIFRA_LINEA",
     ficha: ficha("Entregas en línea de sus actividades hechas dentro del plazo.", "Más alto es mejor.", "Entregas a tiempo ÷ entregas en línea × 100."),
-    ver: verVista("/app/planeador/actividades", "Planeador"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     cifras: [pct(91, "entregas a tiempo 182 de 200 entregas en línea")],
     nivel: nivel("Nivel de entregas a tiempo", "ALTO", "Alto = más entregas a tiempo", "MAYOR_MEJOR", 70, 85),
   }),
@@ -176,7 +176,7 @@ export const INDICADORES_RES: TarjetaRow[] = [
     titulo: "Mis registros a tiempo",
     patron: "CIFRA_LINEA",
     ficha: ficha("Sus registros de asistencia y evaluaciones hechos dentro del plazo, sin compararlos con colegas.", "Más alto es mejor.", "Registros a tiempo ÷ registros esperados × 100."),
-    ver: verVista("/app/gestion-academica/informes", "Informes y consolidados"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     cifras: [pct(88, "registros a tiempo 176 de 200 de asistencia y evaluaciones")],
     nivel: nivel("Nivel de registros a tiempo", "ALTO", "Alto = mejor cumplimiento oportuno", "MAYOR_MEJOR", 70, 85),
   }),
