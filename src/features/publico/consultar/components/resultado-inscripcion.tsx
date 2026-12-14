@@ -270,12 +270,13 @@ export function ResultadoInscripcion({
                   )}
                   {insc.estado === "UBICACION_PROPUESTA" && o.numero == null && (
                     <div className="flex justify-end gap-2">
-                      <Button size="sm" disabled={trabajando} onClick={() => void responderPropuesta(true)}>
+                      <Button size="sm" className="h-8" disabled={trabajando} onClick={() => void responderPropuesta(true)}>
                         <CheckIcon data-icon="inline-start" />
                         Confirmar
                       </Button>
                       <Button
                         size="sm"
+                        className="h-8"
                         variant="outline"
                         color="destructive"
                         disabled={trabajando}
