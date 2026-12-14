@@ -23,6 +23,10 @@ interface FiltroMultipleProps {
   opciones: OpcionFiltro[]
   valor: number[]
   onChange: (valor: number[]) => void
+  /** Texto sin elección: «Todos» en filtros opcionales; en los obligatorios, la invitación a elegir. */
+  vacio?: string
+  /** Marca el campo como obligatorio con el `*` rojo. */
+  obligatorio?: boolean
 }
 
 /**
@@ -30,7 +34,7 @@ interface FiltroMultipleProps {
  * no cabe (`ChipsSeleccion`, CLAUDE.md §13); sin elegir, «Todos». Con más de 8 opciones suma el buscador común y
  * «Seleccionar todos». Se aplica al cambiar (no hay botón Buscar).
  */
-export function FiltroMultiple({ id, rotulo, opciones, valor, onChange }: FiltroMultipleProps) {
+export function FiltroMultiple({ id, rotulo, opciones, valor, onChange, vacio = "Todos", obligatorio }: FiltroMultipleProps) {
   const [texto, setTexto] = useState("")
   const largo = opciones.length > 8
   const visibles = largo && texto ? opciones.filter((o) => normalizar(o.nombre).includes(normalizar(texto))) : opciones
@@ -41,7 +45,10 @@ export function FiltroMultiple({ id, rotulo, opciones, valor, onChange }: Filtro
 
   return (
     <Field variant="outlined" className="w-full sm:w-auto sm:min-w-40 sm:flex-1">
-      <FieldLabel htmlFor={id}>{rotulo}</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        {rotulo}
+        {obligatorio && <span className="text-destructive"> *</span>}
+      </FieldLabel>
       <Popover onOpenChange={(abierto) => !abierto && setTexto("")}>
         <div
           className={cn(
@@ -55,13 +62,13 @@ export function FiltroMultiple({ id, rotulo, opciones, valor, onChange }: Filtro
               <button
                 id={id}
                 type="button"
-                aria-label={`${rotulo}: ${valor.length === 0 ? "Todos" : `${valor.length} elegidos`}`}
+                aria-label={`${rotulo}: ${valor.length === 0 ? vacio : `${valor.length} elegidos`}`}
                 className="absolute inset-0 z-0 cursor-pointer bg-transparent outline-none"
               />
             }
           />
           {valor.length === 0 ? (
-            <span className="pointer-events-none relative z-10 flex-1">Todos</span>
+            <span className="pointer-events-none relative z-10 flex-1">{vacio}</span>
           ) : (
             <ChipsSeleccion
               className="relative z-10 min-w-0 flex-1"

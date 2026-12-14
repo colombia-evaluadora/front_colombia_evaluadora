@@ -14,6 +14,7 @@ import { ClockCountdownIcon } from "@/components/ui/icons"
 import { useHistorialQuery } from "@/features/academic-management/reports/api/query/use-historial-query"
 import { useInformeGrupoQuery } from "@/features/academic-management/reports/api/query/use-informe-grupo-query"
 import { PERIODO_FINAL_ID } from "@/features/academic-management/reports/api/types"
+import { BotonEstadistica } from "@/features/academic-management/reports/components/estadistica/boton-estadistica"
 import { AvisosInforme } from "@/features/academic-management/reports/components/avisos/avisos-informe"
 import { AccionesGenerarInforme } from "@/features/academic-management/reports/components/dialogs/acciones-generar-informe"
 import { BotonDescargarConsolidado } from "@/features/academic-management/reports/components/dialogs/boton-descargar-consolidado"
@@ -131,7 +132,10 @@ function ReportsPageContent() {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle description="Consulta, sincroniza y genera boletines del período">
+        <TableScreenTitle
+          description="Consulta, sincroniza y genera boletines del período"
+          action={<BotonEstadistica sede={filtros.sedeId} anio={filtros.anio} jornada={filtros.jornadaId} />}
+        >
           Informes y consolidados
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />

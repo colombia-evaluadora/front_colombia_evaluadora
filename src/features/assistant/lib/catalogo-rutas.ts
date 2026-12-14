@@ -350,6 +350,13 @@ export const CATALOGO_RUTAS: RutaCatalogo[] = [
       periodoId: "Id del periodo de evaluación (-1 = Final)",
     },
   },
+  {
+    codigo: "informes.estadistica",
+    menu: "INFORMES",
+    ruta: "/app/gestion-academica/informes/estadistica",
+    descripcion: "Estadística de rendimiento: promedio y distribución por valoración, por grupo, grado, nivel o asignatura.",
+    accion: "ver",
+  },
   // ─── Asistencia ──────────────────────────────────────────────────────────
   {
     codigo: "asistencia.por-grupo",

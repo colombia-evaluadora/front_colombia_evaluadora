@@ -20,6 +20,28 @@ export const informesSearchSchema = z.object({
 
 export type InformesSearch = z.infer<typeof informesSearchSchema>
 
+/** Estadística de rendimiento: filtros, forma de mostrar y toggles, todo en la URL. `agrupar` y `mostrar` llevan el
+ *  `VALOR` de la lista que devuelve el backend, no su nombre. */
+export const estadisticaSearchSchema = z.object({
+  establecimientos: z.array(z.coerce.number()).optional().catch(undefined),
+  sedes: z.array(z.coerce.number()).optional().catch(undefined),
+  anio: z.coerce.number().optional().catch(undefined),
+  jornadas: z.array(z.coerce.number()).optional().catch(undefined),
+  academicos: z.array(z.coerce.number()).optional().catch(undefined),
+  periodos: z.array(z.coerce.number()).optional().catch(undefined),
+  grupos: z.array(z.coerce.number()).optional().catch(undefined),
+  agrupar: z.string().optional().catch(undefined),
+  mostrar: z.string().optional().catch(undefined),
+  estudiantes: z.boolean().optional().catch(undefined),
+  genero: z.boolean().optional().catch(undefined),
+  desglosar: z.boolean().optional().catch(undefined),
+  niveles: z.coerce.number().optional().catch(undefined),
+  /** Matrículas cuya evolución está abierta; vacío = se ve la estadística. */
+  evolucion: z.array(z.coerce.number()).optional().catch(undefined),
+})
+
+export type EstadisticaSearch = z.infer<typeof estadisticaSearchSchema>
+
 /** La planilla recibe el mismo estado para devolverlo al volver, más el
  *  rótulo del filtro (grupo / asignatura / periodo) que muestra. */
 export const planillaInformeSearchSchema = informesSearchSchema.extend({
