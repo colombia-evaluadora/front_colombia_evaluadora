@@ -47,6 +47,7 @@ import {
 } from "@/mocks/db/evaluacion-desempeno/ficha"
 import { funcionActiva } from "@/mocks/db/evaluacion-desempeno/funciones"
 import { LISTAS_DESEMPENO } from "@/mocks/db/evaluacion-desempeno/listas"
+import { noPdfNiImagen, soportesDe } from "@/mocks/db/evaluacion-desempeno/soportes"
 import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
 
 /**
@@ -56,7 +57,6 @@ import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
  * del ciclo anterior en el plan de D.2.FIC.1a, que solo reciben el evaluador y el evaluado.
  */
 const BASE = "*/api/eval-col/evaluacion-desempeno"
-const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 export const rows = <T>(data: T[], init?: ResponseInit) => HttpResponse.json({ rows: data }, init)
 export const error = (message: string, status = 400) => HttpResponse.json({ message }, { status })
 export const SN = (v: boolean) => (v ? ("S" as const) : ("N" as const))
@@ -279,17 +279,6 @@ export function largo(texto: unknown, etiquetaCampo: string, min: number, max: n
   return null
 }
 
-/** Soporte de la anulación por autoridad: de 1 a 3 archivos de 10 MB, PDF e imágenes (D.2.LIS.6). */
-function validarSoportes(archivos: File[]) {
-  if (!archivos.length) return "Adjunte el soporte de la decisión."
-  if (archivos.length > 3) return "Puede adjuntar hasta 3 archivos."
-  for (const a of archivos) {
-    if (a.size > 10 * 1024 * 1024) return `${a.name} supera los 10 MB.`
-    if (!/\.(pdf|png|jpe?g)$/i.test(a.name)) return `${a.name} no es un PDF ni una imagen.`
-  }
-  return null
-}
-
 export const archivosDe = (form: FormData, campo: string) => form.getAll(campo).filter((x): x is File => typeof x !== "string")
 
 /** La evaluación con la función de quien consulta, o la respuesta de error. */
@@ -445,21 +434,23 @@ export const evaluacionDesempenoEvaluacionesHandlers = [
     return rows([{ id: e.id }])
   }),
 
-  http.put(`${FILES}/evaluaciones/:id/anular-autoridad`, async ({ params, request }) => {
+  // Soporte de la decisión: de 1 a 3 ids subidos antes con POST /soporte, PDF e imágenes (D.2.LIS.6).
+  http.put(`${BASE}/evaluaciones/:id/anular-autoridad`, async ({ params, request }) => {
     await delay(300)
     if (!esAdmTerritorial()) return error("Solo el Administrador territorial anula por decisión de autoridad.", 403)
     const e = buscarEvaluacion(Number(params.id))
     if (!e) return error("Evaluación no encontrada.", 404)
     if (e.estado !== "EN_FIRME") return error("Solo se anula por decisión de autoridad una evaluación En firme.", 409)
-    const form = await request.formData()
-    const motivo = String(form.get("MOTIVO") ?? "")
-    const malo = largo(motivo, "El motivo", MOTIVO_MIN, MOTIVO_MAX) ?? validarSoportes(archivosDe(form, "SOPORTES"))
-    if (malo) return error(malo)
+    const b = (await request.json()) as { MOTIVO?: string; SOPORTES?: unknown }
+    const motivo = String(b.MOTIVO ?? "")
+    const soportes = soportesDe(b.SOPORTES, 1, 3, "Adjunte el soporte de la decisión.")
+    const malo = largo(motivo, "El motivo", MOTIVO_MIN, MOTIVO_MAX) ?? ("error" in soportes ? soportes.error : noPdfNiImagen(soportes.archivos))
+    if (malo || "error" in soportes) return error(malo ?? "Adjunte el soporte de la decisión.")
     e.anulacion = {
       fecha: HOY_DESEMPENO,
       motivo: motivo.trim(),
       por: persona(),
-      soportes: archivosDe(form, "SOPORTES").map((a) => a.name),
+      soportes: soportes.archivos.map((a) => a.nombre),
       autoridad: true,
       estadoAnterior: e.estado,
     }
@@ -564,20 +555,20 @@ export const evaluacionDesempenoEvaluacionesHandlers = [
     )
   }),
 
-  // Multipart por el file-service: TIPO, FECHA, COMPETENCIAS[i], DESCRIPCION y ARCHIVOS.
-  http.post(`${FILES}/evaluaciones/:id/evidencias`, async ({ params, request }) => {
+  // JSON: TIPO, FECHA, COMPETENCIAS y ARCHIVOS (hasta 5 ids subidos antes con POST /soporte).
+  http.post(`${BASE}/evaluaciones/:id/evidencias`, async ({ params, request }) => {
     await delay(300)
     const r = conFuncion(params.id)
     if ("respuesta" in r) return r.respuesta
     const { e, f } = r
     if (f === "SUPERIOR") return error("El superior jerárquico no aporta evidencias.", 403)
     if (e.estado !== "EN_SEGUIMIENTO") return error("Solo se aportan evidencias con la evaluación En seguimiento.", 409)
-    const form = await request.formData()
-    const tipo = String(form.get("TIPO") ?? "")
-    const fecha = String(form.get("FECHA") ?? "")
-    const descripcion = String(form.get("DESCRIPCION") ?? "")
-    const ids = [...form.keys()].filter((k) => k.startsWith("COMPETENCIAS[")).map((k) => Number(form.get(k)))
-    const archivos = archivosDe(form, "ARCHIVOS")
+    const b = (await request.json()) as { TIPO?: string; FECHA?: string; COMPETENCIAS?: unknown; DESCRIPCION?: string; ARCHIVOS?: unknown }
+    const tipo = String(b.TIPO ?? "")
+    const fecha = String(b.FECHA ?? "")
+    const descripcion = String(b.DESCRIPCION ?? "")
+    const ids = Array.isArray(b.COMPETENCIAS) ? b.COMPETENCIAS.map(Number) : []
+    const subidos = soportesDe(b.ARCHIVOS ?? [], 0, MAX_ARCHIVOS_EVIDENCIA)
     if (!LISTAS_DESEMPENO.ED_TIPO_EVIDENCIA.some(([v]) => v === tipo)) return error("Elija el tipo de evidencia.")
     const rango = rangoCiclo(cicloDe(e))
     if (!fecha || fecha < rango.desde || fecha > rango.hasta) return error("La fecha va dentro del año escolar del ciclo.")
@@ -587,10 +578,10 @@ export const evaluacionDesempenoEvaluacionesHandlers = [
     if (!competencias.length || competencias.some((c) => !c)) return error("Elija una o más competencias del protocolo.")
     const malo =
       largo(descripcion, "La descripción", DESCRIPCION_EVIDENCIA_MIN, DESCRIPCION_EVIDENCIA_MAX) ??
-      (archivos.length > MAX_ARCHIVOS_EVIDENCIA ? `Puede adjuntar hasta ${MAX_ARCHIVOS_EVIDENCIA} archivos.` : null) ??
-      archivos.map(problemaArchivoEvidencia).find(Boolean) ??
+      ("error" in subidos ? subidos.error : null) ??
+      ("archivos" in subidos ? subidos.archivos.map((a) => problemaArchivoEvidencia({ name: a.nombre, size: 0 })).find(Boolean) : null) ??
       null
-    if (malo) return error(malo)
+    if (malo || "error" in subidos) return error(malo ?? "Un archivo no se subió correctamente.")
     const nueva: EvidenciaMock = {
       id: nuevoIdEvidencia(),
       fecha,
@@ -598,7 +589,7 @@ export const evaluacionDesempenoEvaluacionesHandlers = [
       competencias: competencias.map((c) => ({ id: c!.id, nombre: c!.nombre })),
       descripcion: descripcion.trim(),
       aportadaPor: { nombre: persona(), funcion: f },
-      archivos: archivos.map((a) => a.name),
+      archivos: subidos.archivos.map((a) => a.nombre),
       aportadaEl: HOY_DESEMPENO,
       retirada: null,
     }

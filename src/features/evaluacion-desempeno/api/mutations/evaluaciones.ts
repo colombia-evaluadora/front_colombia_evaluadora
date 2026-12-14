@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient, type QueryKey, type UseMutationOptions } from "@tanstack/react-query"
 
-import { api } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
-import { MULTIPART_TIMEOUT_MS, postMultipart, toMultipart } from "@/lib/files"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"
+import { subirSoportesDesempeno } from "@/features/evaluacion-desempeno/api/mutations/soporte"
 import { BASE_DESEMPENO } from "@/features/evaluacion-desempeno/api/query/use-configuracion-query"
 
 /**
@@ -40,10 +39,14 @@ export const anularEvaluacion = (v: { id: number; motivo: string }) => evalCol.p
 export const useAnularEvaluacion = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof anularEvaluacion> } = {}) =>
   useMutacion(anularEvaluacion, desempenoKeys.all, mutationConfig)
 
-/** Anula una evaluación En firme por decisión de autoridad (D.2.LIS.6, Regla 25): multipart con el soporte. */
-export const anularPorAutoridad = (v: { id: number; motivo: string; soportes: File[] }) =>
-  api.put(`/files/eval-col${EVAL}/${v.id}/anular-autoridad`, toMultipart({ MOTIVO: v.motivo.trim() }, { SOPORTES: v.soportes }), {
-    timeout: MULTIPART_TIMEOUT_MS,
+/**
+ * Anula una evaluación En firme por decisión de autoridad (D.2.LIS.6, Regla 25). Sube cada soporte con `POST /soporte`
+ * y manda sus ids (patrón de dos pasos: query-service no admite varios archivos en un campo).
+ */
+export const anularPorAutoridad = async (v: { id: number; motivo: string; soportes: File[] }) =>
+  evalCol.putRow<{ id: number }>(`${EVAL}/${v.id}/anular-autoridad`, {
+    MOTIVO: v.motivo.trim(),
+    SOPORTES: await subirSoportesDesempeno(v.soportes),
   })
 
 export const useAnularPorAutoridad = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof anularPorAutoridad> } = {}) =>
@@ -103,13 +106,15 @@ export interface AportarEvidenciaValores {
   archivos: File[]
 }
 
-/** Aportar evidencia (D.2.FIC.12 y 12a): multipart por el file-service, hasta 5 archivos de 10 MB. */
-export const aportarEvidencia = (v: { evaluacionId: number; valores: AportarEvidenciaValores }) =>
-  postMultipart<{ rows: { id: number }[] }>(
-    `/eval-col${EVAL}/${v.evaluacionId}/evidencias`,
-    { TIPO: v.valores.tipo, FECHA: v.valores.fecha, COMPETENCIAS: v.valores.competencias, DESCRIPCION: v.valores.descripcion.trim() },
-    { ARCHIVOS: v.valores.archivos },
-  )
+/** Aportar evidencia (D.2.FIC.12 y 12a): sube cada archivo con `POST /soporte` (hasta 5 de 10 MB) y manda sus ids. */
+export const aportarEvidencia = async (v: { evaluacionId: number; valores: AportarEvidenciaValores }) =>
+  evalCol.postRow<{ id: number }>(`${EVAL}/${v.evaluacionId}/evidencias`, {
+    TIPO: v.valores.tipo,
+    FECHA: v.valores.fecha,
+    COMPETENCIAS: v.valores.competencias,
+    DESCRIPCION: v.valores.descripcion.trim(),
+    ARCHIVOS: await subirSoportesDesempeno(v.valores.archivos),
+  })
 
 export const useAportarEvidencia = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof aportarEvidencia> } = {}) =>
   useMutacion(aportarEvidencia, desempenoKeys.evaluaciones.all, mutationConfig)

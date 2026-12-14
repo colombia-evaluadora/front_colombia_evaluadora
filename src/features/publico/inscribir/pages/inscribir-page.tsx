@@ -349,7 +349,9 @@ function AsistenteInscripcion({
   )
 
   const nota = <p className="text-muted-foreground text-xs">Los campos marcados con * son obligatorios</p>
-  const titulo = `Inscripción ${periodos[0]?.grupoAdmision.split(" · ")[0] ?? ""}`.trim()
+  // El año sale de los grupos de admisión en Inscripciones («2028 · Anual · Ciclo 1»).
+  const anios = [...new Set(periodos.map((p) => p.grupoAdmision.split(" · ")[0]))].sort()
+  const titulo = `Inscripción ${anios.join(" y ")}`.trim()
 
   if (registrada) {
     return (

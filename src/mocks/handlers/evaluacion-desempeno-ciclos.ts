@@ -44,6 +44,7 @@ import {
 } from "@/mocks/db/evaluacion-desempeno/evaluaciones"
 import { funcionActiva } from "@/mocks/db/evaluacion-desempeno/funciones"
 import { LISTAS_DESEMPENO } from "@/mocks/db/evaluacion-desempeno/listas"
+import { noPdfNiImagen, soportesDe as soportesSubidos } from "@/mocks/db/evaluacion-desempeno/soportes"
 import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
 
 /**
@@ -52,7 +53,6 @@ import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
  * (Regla 3): las cantidades de los ciclos se cuentan en las evaluaciones sin mirar resultados.
  */
 const BASE = "*/api/eval-col/evaluacion-desempeno"
-const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 const rows = <T>(data: T[], init?: ResponseInit) => HttpResponse.json({ rows: data }, init)
 const error = (message: string, status = 400) => HttpResponse.json({ message }, { status })
 
@@ -340,18 +340,13 @@ const aFuncionarioRow = (f: FuncionarioMock): FuncionarioRow => ({
   cargo: f.cargo,
 })
 
-/** Soportes de excluir y reincorporar: de 1 a 3 archivos de 10 MB, PDF e imágenes. */
-function validarSoportes(archivos: File[]) {
-  if (!archivos.length) return "Adjunte al menos un soporte."
-  if (archivos.length > 3) return "Puede adjuntar hasta 3 archivos."
-  for (const a of archivos) {
-    if (a.size > 10 * 1024 * 1024) return `${a.name} supera los 10 MB.`
-    if (!/\.(pdf|png|jpe?g)$/i.test(a.name)) return `${a.name} no es un PDF ni una imagen.`
-  }
-  return null
+/** Soportes de excluir y reincorporar: de 1 a 3 ids subidos antes, PDF e imágenes; devuelve sus nombres o el error. */
+function soportesDe(ids: unknown): { nombres: string[] } | { error: string } {
+  const r = soportesSubidos(ids, 1, 3)
+  if ("error" in r) return r
+  const malo = noPdfNiImagen(r.archivos)
+  return malo ? { error: malo } : { nombres: r.archivos.map((a) => a.nombre) }
 }
-
-const archivosDe = (form: FormData) => form.getAll("SOPORTES").filter((x): x is File => typeof x !== "string")
 
 function validarMotivo(motivo: string | undefined | null) {
   const m = (motivo ?? "").trim()
@@ -586,43 +581,41 @@ export const evaluacionDesempenoCiclosHandlers = [
     return rows([{ ok: true }])
   }),
 
-  // Multipart por el file-service (contrato §3.2): MOTIVO y SOPORTES.
-  http.put(`${FILES}/evaluaciones/:id/excluir`, async ({ params, request }) => {
+  // Excluir y reincorporar (contrato §3.2): MOTIVO y SOPORTES con los ids subidos antes.
+  http.put(`${BASE}/evaluaciones/:id/excluir`, async ({ params, request }) => {
     await delay(300)
     const e = buscarEvaluacion(Number(params.id))
     const c = e ? cicloAdministrado(e.cicloId) : null
     if (!e || !c) return error("Evaluación no encontrada.", 404)
     if (c.estado !== "ABIERTO") return error("El ciclo está cerrado.", 409)
     if (e.estado !== "EN_SEGUIMIENTO") return error("Solo se excluye una evaluación En seguimiento.", 409)
-    const form = await request.formData()
-    const motivo = String(form.get("MOTIVO") ?? "")
+    const body = (await request.json()) as { MOTIVO?: string; SOPORTES?: unknown }
+    const motivo = String(body.MOTIVO ?? "")
     if (!LISTAS_DESEMPENO.ED_MOTIVO_EXCLUSION.some(([v]) => v === motivo)) return error("Elija el motivo de exclusión.")
-    const soportes = archivosDe(form)
-    const malSoporte = validarSoportes(soportes)
-    if (malSoporte) return error(malSoporte)
+    const soportes = soportesDe(body.SOPORTES)
+    if ("error" in soportes) return error(soportes.error)
     e.estado = "EXCLUIDA"
-    e.exclusion = { fecha: HOY_DESEMPENO, motivo, soportes: soportes.map((s) => s.name) }
-    e.historial.push({ fecha: HOY_DESEMPENO, tipo: "EXCLUSION", motivo, soportes: soportes.map((s) => s.name), por: persona() })
+    e.exclusion = { fecha: HOY_DESEMPENO, motivo, soportes: soportes.nombres }
+    e.historial.push({ fecha: HOY_DESEMPENO, tipo: "EXCLUSION", motivo, soportes: soportes.nombres, por: persona() })
     return rows([{ id: e.id }])
   }),
 
-  http.put(`${FILES}/evaluaciones/:id/reincorporar`, async ({ params, request }) => {
+  http.put(`${BASE}/evaluaciones/:id/reincorporar`, async ({ params, request }) => {
     await delay(300)
     const e = buscarEvaluacion(Number(params.id))
     const c = e ? cicloAdministrado(e.cicloId) : null
     if (!e || !c) return error("Evaluación no encontrada.", 404)
     if (c.estado !== "ABIERTO") return error("Solo se reincorpora con el ciclo Abierto.", 409)
     if (e.estado !== "EXCLUIDA") return error("La evaluación no está excluida del ciclo.", 409)
-    const form = await request.formData()
-    const motivo = String(form.get("MOTIVO") ?? "")
+    const body = (await request.json()) as { MOTIVO?: string; SOPORTES?: unknown }
+    const motivo = String(body.MOTIVO ?? "")
     const malMotivo = validarMotivo(motivo)
     if (malMotivo) return error(malMotivo)
-    const soportes = archivosDe(form)
-    const malSoporte = validarSoportes(soportes)
-    if (malSoporte) return error(malSoporte)
+    const soportes = soportesDe(body.SOPORTES)
+    if ("error" in soportes) return error(soportes.error)
     e.estado = "EN_SEGUIMIENTO"
     e.exclusion = null
-    e.historial.push({ fecha: HOY_DESEMPENO, tipo: "REINCORPORACION", motivo: motivo.trim(), soportes: soportes.map((s) => s.name), por: persona() })
+    e.historial.push({ fecha: HOY_DESEMPENO, tipo: "REINCORPORACION", motivo: motivo.trim(), soportes: soportes.nombres, por: persona() })
     return rows([{ id: e.id }])
   }),
 
