@@ -146,8 +146,14 @@ interface ExportLibroInput {
   search?: string
 }
 
-function exportLibroCalificaciones(input: ExportLibroInput): Promise<ExportResult> {
-  return downloadReport("informes-libro-calificaciones", {
+const MENSAJE_LIBRO: Record<AccionLibroCalificaciones, string> = {
+  IMPRIMIR: "Libro de calificaciones generado para imprimir.",
+  EXPORTAR_PDF: "Libro de calificaciones exportado a PDF.",
+  EXPORTAR_EXCEL: "Libro de calificaciones exportado a Excel.",
+}
+
+async function exportLibroCalificaciones(input: ExportLibroInput): Promise<ExportResult> {
+  const resultado = await downloadReport("informes-libro-calificaciones", {
     format: input.accion === "EXPORTAR_EXCEL" ? "excel" : "pdf",
     filters: {
       FK_TGRUPO: input.grupoId,
@@ -157,6 +163,11 @@ function exportLibroCalificaciones(input: ExportLibroInput): Promise<ExportResul
       ACCION: input.accion,
     },
   })
+  // El documento llega en formato largo (una fila por celda): el conteo de
+  // registros de downloadReport no son estudiantes y confunde.
+  return resultado.status === "ok" && resultado.filas !== 0
+    ? { ...resultado, message: MENSAJE_LIBRO[input.accion] }
+    : resultado
 }
 
 export function useExportLibroCalificaciones({
@@ -171,11 +182,15 @@ interface ExportConsolidadoInput {
   periodoId: number | null
 }
 
-function exportConsolidadoGrupo(input: ExportConsolidadoInput): Promise<ExportResult> {
-  return downloadReport("informes-consolidado-documento", {
+async function exportConsolidadoGrupo(input: ExportConsolidadoInput): Promise<ExportResult> {
+  const resultado = await downloadReport("informes-consolidado-documento", {
     format: "pdf",
     filters: { FK_TGRUPO: input.grupoId, FK_TPERIODO_EVALUACION: input.periodoId },
   })
+  // Formato largo (estudiante x asignatura): el conteo de filas no son estudiantes.
+  return resultado.status === "ok" && resultado.filas !== 0
+    ? { ...resultado, message: "Consolidado del grupo descargado en PDF." }
+    : resultado
 }
 
 export function useExportConsolidadoGrupo({
