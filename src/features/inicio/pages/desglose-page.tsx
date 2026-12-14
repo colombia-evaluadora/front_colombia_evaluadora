@@ -26,7 +26,12 @@ import { FiltroMultiple } from "@/features/inicio/components/desglose/filtro-mul
 import { TablaDesglose } from "@/features/inicio/components/desglose/tabla-desglose"
 import { desgloseRoute, estudiantesDesgloseRoute } from "@/router"
 
-const fechaCorte = (iso: string) => new Intl.DateTimeFormat("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(`${iso}T00:00:00`))
+// El back puede mandar la fecha sola, con hora o null.
+const fechaCorte = (iso: string | null) => {
+  const fecha = iso ? new Date(`${iso.slice(0, 10)}T00:00:00`) : null
+  if (!fecha || Number.isNaN(fecha.getTime())) return ""
+  return new Intl.DateTimeFormat("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" }).format(fecha)
+}
 
 /**
  * Desglose de un indicador del Inicio (H.1.IND.*; Guía, Sección 24). Vista aparte, no modal: título
