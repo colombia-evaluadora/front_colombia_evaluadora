@@ -248,7 +248,8 @@ function AsistenteInscripcion({
     setErrorCodigo(null)
     try {
       const aviso = await pedirCodigoRegistro(contacto.email, captcha.consume())
-      if (aviso) setErrorCodigo(aviso)
+      if (aviso?.bloqueado) setBloqueo(true)
+      else if (aviso) setErrorCodigo(aviso.mensaje)
     } catch (error) {
       setErrorCodigo(getErrorMessage(error))
     }
@@ -553,7 +554,7 @@ function AsistenteInscripcion({
               Superó el número de intentos
             </DialogTitle>
             <DialogDescription>
-              Por seguridad, el código quedó anulado. Pida uno nuevo con «Reenviar código» (como mucho uno por minuto y 5 por hora).
+              Por seguridad, el acceso se bloqueó 15 minutos. Intente de nuevo pasado ese tiempo.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
