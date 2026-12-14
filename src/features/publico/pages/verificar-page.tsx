@@ -4,7 +4,6 @@ import { useNavigate } from "@tanstack/react-router"
 import { PublicBand } from "@/components/public/public-page"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import {
   ArrowLeftIcon,
   InfoIcon,
@@ -12,10 +11,10 @@ import {
   ShieldCheckIcon,
   XCircleIcon,
 } from "@/components/ui/icons"
-import { Input } from "@/components/ui/input"
 import { env } from "@/config/env"
 import { paths } from "@/config/paths"
 
+import { FormularioCodigo } from "@/features/verificacion/components/formulario-codigo"
 import { ComprobarArchivo } from "@/features/publico/verificar/components/comprobar-archivo"
 import { CopiaDocumento } from "@/features/publico/verificar/components/copia-documento"
 import {
@@ -47,21 +46,15 @@ type Vista =
 export function VerificarPage() {
   const navigate = useNavigate()
   const [vista, setVista] = useState<Vista>({ tipo: "formulario" })
-  const [codigo, setCodigo] = useState("")
-  const [intentado, setIntentado] = useState(false)
   /** Código de la vista previa que no corresponde a ningún documento. */
   const [noEncontrado, setNoEncontrado] = useState<string | null>(null)
-  const limpio = codigo.trim()
 
   function ir(v: Vista) {
     setVista(v)
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
-  function verificar(e: React.FormEvent) {
-    e.preventDefault()
-    setIntentado(true)
-    if (!limpio) return
+  function verificar(limpio: string) {
     // Los datos de ejemplo solo existen con mocks: en test/prod nunca se muestran.
     if (!env.ENABLE_API_MOCKING || !esCodigoDemo(limpio.toUpperCase())) {
       navigate({ to: paths.verificarDocumento.getHref(limpio) })
@@ -98,8 +91,6 @@ export function VerificarPage() {
                 variant="outline"
                 color="neutral"
                 onClick={() => {
-                  setCodigo("")
-                  setIntentado(false)
                   ir({ tipo: "formulario" })
                 }}
               >
@@ -148,7 +139,7 @@ export function VerificarPage() {
     <PublicBand
       icon={ShieldCheckIcon}
       title="Verificar un documento"
-      subtitle="Compruebe que un documento lo emitió la plataforma."
+      subtitle="Escriba el código que aparece debajo del código QR del documento."
       points={[
         "Autenticidad en segundos",
         "Sin mostrar datos personales",
@@ -158,7 +149,7 @@ export function VerificarPage() {
       width="md"
       backToHome
     >
-      <form noValidate className="flex flex-col gap-5" onSubmit={verificar}>
+      <div className="flex flex-col gap-5">
         {noEncontrado ? (
           // Mismo estilo de alerta que el resto de avisos (caja con borde).
           <Alert variant="destructive" role="alert">
@@ -179,35 +170,8 @@ export function VerificarPage() {
           )
         )}
 
-        <Field variant="outlined" data-invalid={(intentado && !limpio) || undefined}>
-          <FieldLabel htmlFor="codigo-verificacion">
-            Código de verificación{" "}
-            <span aria-hidden="true" data-required-mark="">
-              *
-            </span>
-          </FieldLabel>
-          <Input
-            id="codigo-verificacion"
-            required
-            aria-invalid={intentado && !limpio}
-            value={codigo}
-            onChange={(e) => setCodigo(e.target.value)}
-            placeholder="K7QM-4XPA-9TRB"
-            autoComplete="off"
-            spellCheck={false}
-            className="font-mono tracking-wider"
-          />
-          <FieldDescription className={intentado && !limpio ? "text-red" : undefined}>
-            {intentado && !limpio
-              ? "Escriba el código de verificación."
-              : "Escriba el código que aparece debajo del código QR del documento."}
-          </FieldDescription>
-        </Field>
-        <Button type="submit" className="w-full">
-          <MagnifyingGlassIcon data-icon="inline-start" />
-          Verificar
-        </Button>
-      </form>
+        <FormularioCodigo onVerificar={verificar} />
+      </div>
     </PublicBand>
   )
 }
