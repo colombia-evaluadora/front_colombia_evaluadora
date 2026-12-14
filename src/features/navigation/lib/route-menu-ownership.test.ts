@@ -206,6 +206,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
 
   "/app/gestion-academica/informes": MENU.informes,
   "/app/gestion-academica/informes/planilla/$grupoId/$asignaturaId/$periodoId": MENU.informes,
+  "/app/gestion-academica/informes/estadistica": MENU.informes,
   "/app/gestion-academica/referentes-curriculares": MENU.referentes,
   "/app/gestion-academica/referentes-curriculares/detalle/$curricularReferenceId": MENU.referentes,
 

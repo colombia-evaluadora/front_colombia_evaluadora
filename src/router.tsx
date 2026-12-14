@@ -66,6 +66,7 @@ import { campusEditSearchSchema, campusesSearchSchema } from "@/features/establi
 import { employeeFormSearchSchema, employeesSearchSchema } from "@/features/establishment/employees/api/schema"
 import { curricularReferencesSearchSchema } from "@/features/academic-management/curricular-references/api/schema"
 import {
+  estadisticaSearchSchema,
   informesSearchSchema,
   planillaInformeSearchSchema,
 } from "@/features/academic-management/reports/api/schema"
@@ -2067,6 +2068,10 @@ const PlanillaInformePage = lazyRouteComponent(
   () => import("@/features/academic-management/reports/pages/planilla-informe-page"),
   "PlanillaInformePage",
 )
+const EstadisticaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/reports/pages/estadistica-page"),
+  "EstadisticaPage",
+)
 const CurricularReferencesPage = lazyRouteComponent(
   () => import("@/features/academic-management/curricular-references/pages/curricular-references-page"),
   "CurricularReferencesPage",
@@ -2095,6 +2100,14 @@ export const planillaInformeRoute = createRoute({
   validateSearch: planillaInformeSearchSchema,
   staticData: { breadcrumb: [GESTION_ACADEMICA_CRUMB, INFORMES_CRUMB, { label: "Planilla de calificación" }] },
   component: PlanillaInformePage,
+})
+
+export const estadisticaRendimientoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.gestionAcademicaInformesEstadistica.path,
+  validateSearch: estadisticaSearchSchema,
+  staticData: { breadcrumb: [GESTION_ACADEMICA_CRUMB, INFORMES_CRUMB, { label: "Estadística de rendimiento" }] },
+  component: EstadisticaPage,
 })
 
 export const gestionAcademicaReferentesCurricularesRoute = createRoute({
@@ -3637,6 +3650,7 @@ const routeTree = rootRoute.addChildren([
     periodosGrupoEditarRoute,
     gestionAcademicaInformesRoute,
     planillaInformeRoute,
+    estadisticaRendimientoRoute,
     gestionAcademicaReferentesCurricularesRoute,
     gestionAcademicaReferentesCurricularesDetalleRoute,
     establishmentLayoutRoute.addChildren([
