@@ -5,9 +5,9 @@ import { MagnifyingGlassIcon } from "@/components/ui/icons"
 
 import { FormularioConsulta } from "@/features/publico/consultar/components/formulario-consulta"
 import { ResultadoInscripcion } from "@/features/publico/consultar/components/resultado-inscripcion"
-import { SUBTITULO_ESTADO } from "@/features/publico/consultar/ui-mappings"
+import { subtituloDe } from "@/features/publico/consultar/ui-mappings"
 import type { CredencialesConsulta } from "@/features/publico/consultar/api/consulta-publica"
-import type { EstadoInscripcionPublica, InscripcionConsulta } from "@/features/publico/consultar/datos-demo"
+import type { InscripcionConsulta } from "@/features/publico/consultar/datos-demo"
 
 const BREADCRUMB = ["Consultar inscripción"]
 const PUNTOS = ["Estado de cada opción de cupo", "Elija o anule su inscripción", "Código a su correo, válido 15 minutos"]
@@ -20,7 +20,6 @@ const PUNTOS = ["Estado de cada opción de cupo", "Elija o anule su inscripción
 export function ConsultarInscripcionPage() {
   const [inscripcion, setInscripcion] = useState<InscripcionConsulta | null>(null)
   const [credenciales, setCredenciales] = useState<CredencialesConsulta | null>(null)
-  const [estado, setEstado] = useState<EstadoInscripcionPublica | null>(null)
 
   if (!inscripcion) {
     return (
@@ -37,7 +36,6 @@ export function ConsultarInscripcionPage() {
           onEncontrada={(i, c) => {
             setInscripcion(i)
             setCredenciales(c)
-            setEstado(i.estado)
             window.scrollTo({ top: 0, behavior: "smooth" })
           }}
         />
@@ -49,7 +47,7 @@ export function ConsultarInscripcionPage() {
     <PublicBand
       icon={MagnifyingGlassIcon}
       title="Consultar inscripción"
-      subtitle={SUBTITULO_ESTADO[estado ?? inscripcion.estado]}
+      subtitle={subtituloDe(inscripcion)}
       breadcrumb={BREADCRUMB}
       width="xl"
       backToHome
@@ -57,7 +55,7 @@ export function ConsultarInscripcionPage() {
       <ResultadoInscripcion
         inicial={inscripcion}
         credenciales={credenciales}
-        onEstadoChange={setEstado}
+        onActualizada={setInscripcion}
       />
     </PublicBand>
   )
