@@ -131,10 +131,6 @@ const ForgotPasswordPage = lazyRouteComponent(
   () => import("@/features/auth/pages/forgot-password-page"),
   "ForgotPasswordPage",
 )
-const ForgotUsernamePage = lazyRouteComponent(
-  () => import("@/features/auth/pages/forgot-username-page"),
-  "ForgotUsernamePage",
-)
 const CheckEmailPage = lazyRouteComponent(
   () => import("@/features/auth/pages/check-email-page"),
   "CheckEmailPage",
@@ -630,18 +626,6 @@ export const elegirPerfilRoute = createRoute({
     ],
   }),
   component: lazyRouteComponent(() => import("@/features/navigation/pages/elegir-perfil-page"), "ElegirPerfilPage"),
-})
-
-const forgotUsernameRoute = createRoute({
-  getParentRoute: () => authLayoutRoute,
-  path: paths.auth.forgotUsername.path,
-  head: () => ({
-    meta: [
-      { title: `Recuperar correo · ${APP_NAME}` },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
-  component: ForgotUsernamePage,
 })
 
 const checkEmailRoute = createRoute({
@@ -3590,7 +3574,6 @@ const routeTree = rootRoute.addChildren([
     verificacionRoute,
     configurarVerificacionRoute,
     elegirPerfilRoute,
-    forgotUsernameRoute,
     checkEmailRoute,
     restorePasswordRoute,
     activateRoute,

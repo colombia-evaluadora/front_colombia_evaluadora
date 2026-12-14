@@ -83,7 +83,7 @@ Convención de un feature (`api/{query,mutations,types}`, `components/`, `hooks/
 
 ### Árbol
 - `/` → siempre redirige a `/login` (no hay landing).
-- `_auth` (pathless, `AuthLayout`): `/login` (si ya hay sesión redirige a `redirectTo || /app`), `/forgot-password`, `/forgot-username`, `/check-email?token`, `/restore-password?token`, `/activate?token`.
+- `_auth` (pathless, `AuthLayout`): `/login` (si ya hay sesión redirige a `redirectTo || /app`), `/forgot-password`, `/check-email?token`, `/restore-password?token`, `/activate?token`.
 - `/app` (`ProtectedLayout`): `beforeLoad` → `hasSession(queryClient)`; sin sesión → `redirect({ to: "/login", search: { redirectTo } })`.
   - `/app/` (index): carga el menú del usuario y redirige al **primer ítem del sidebar** (`getLandingNavUrl`), que es **Inicio** (`/app/inicio`) cuando el rol lo tiene en su menú; sin red y sin menú, fallback `/app/planeador/actividades`; sin ningún ítem, `/app/sin-acceso`. (`/app/cobertura/reserva-de-cupo` solo redirige a `/app/cobertura/inscritos`, para no romper enlaces viejos.)
   - `cobertura/*` → `features/coverage`
@@ -173,7 +173,7 @@ Un sub-feature por subdominio: `matricula/`, `reservations/`, `pre-matricula/`, 
 - No hay pantalla de usuarios acá: los funcionarios están en `establishment/employees`.
 
 ### `auth`
-Login email/contraseña contra el SSO (**no hay login Microsoft ni selección de rol**). Recuperación de contraseña (`forgotPassword` → `check-email` → `restorePassword`; compatible con dos versiones del backend, ambas terminan en `EmailNotRegisteredError`), recuperar usuario por documento, activación de cuenta (reusa el form de restore). `passwordRules` en `api/schema.ts` es la fuente única de reglas y del checklist visual.
+Login email/contraseña contra el SSO (**no hay login Microsoft ni selección de rol**). Recuperación de contraseña (`forgotPassword` → `check-email` → `restorePassword`; compatible con dos versiones del backend, ambas terminan en `EmailNotRegisteredError`), activación de cuenta (reusa el form de restore). `passwordRules` en `api/schema.ts` es la fuente única de reglas y del checklist visual.
 
 ### `inicio` — Inicio (módulo H)
 Primera vista del menú de todos los roles (Administración del Sistema, Sección 4.5; Guía, Secciones 23 y 24). Contrato con el back en `docs/inicio/contrato-back.md`; plan e inventario en `docs/inicio/PLAN-inicio.md`.
