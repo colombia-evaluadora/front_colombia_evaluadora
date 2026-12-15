@@ -1,8 +1,8 @@
 import { evalCol } from "@/lib/eval-col-client"
-import { postMultipart } from "@/lib/files"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { useMutacion } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
+import { subirSoportesDesempeno } from "@/features/evaluacion-desempeno/api/mutations/soporte"
 import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"
 import { BASE_DESEMPENO } from "@/features/evaluacion-desempeno/api/query/use-configuracion-query"
 import { toResultadoResolucion, type ResultadoResolucionRow } from "@/features/evaluacion-desempeno/api/rows"
@@ -47,13 +47,16 @@ export interface ImpedimentoValores {
   soportes: File[]
 }
 
-/** Presenta un impedimento (D.3.SOL.3): multipart; marca la evaluación «Con solicitud sobre el evaluador». */
-export const presentarImpedimento = (v: ImpedimentoValores) =>
-  postMultipart<{ rows: { id: number }[] }>(
-    `/eval-col${BASE_DESEMPENO}/solicitudes`,
-    { FK_EVALUACION: v.evaluacionId, CAUSAL: v.causal.trim() },
-    { SOPORTES: v.soportes },
-  ).then((r) => r.rows[0])
+/**
+ * Presenta un impedimento (D.3.SOL.3): sube cada soporte con `POST /soporte` y manda sus ids; marca la evaluación
+ * «Con solicitud sobre el evaluador».
+ */
+export const presentarImpedimento = async (v: ImpedimentoValores) =>
+  evalCol.postRow<{ id: number }>(`${BASE_DESEMPENO}/solicitudes`, {
+    FK_EVALUACION: v.evaluacionId,
+    CAUSAL: v.causal.trim(),
+    SOPORTES: await subirSoportesDesempeno(v.soportes),
+  })
 
 export const usePresentarImpedimento = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof presentarImpedimento> } = {}) =>
   useMutacion(presentarImpedimento, desempenoKeys.all, mutationConfig)
