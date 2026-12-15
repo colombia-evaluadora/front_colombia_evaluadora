@@ -33,7 +33,7 @@ export function PublicLayout() {
   )
 }
 
-function PublicHeader() {
+export function PublicHeader() {
   const [open, setOpen] = useState(false)
 
   return (
@@ -108,7 +108,7 @@ function LoginButton({ className }: { className?: string }) {
   )
 }
 
-function PublicFooter() {
+export function PublicFooter() {
   return (
     <footer className="bg-card text-muted-foreground border-t print:hidden">
       <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
