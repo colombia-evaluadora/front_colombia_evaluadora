@@ -50,7 +50,7 @@ export function EleccionConvocada({ convocatoria: c }: { convocatoria: Convocato
       {c.resultados ? (
         <ResultadosPublicados resultados={c.resultados} />
       ) : (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <CalendarioConvocatoria calendario={c.calendario} />
           <CandidaturasHabilitadas candidaturas={c.candidaturas} />
         </div>

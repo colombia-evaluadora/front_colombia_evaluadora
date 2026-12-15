@@ -4,10 +4,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { ConvocatoriaPublica, EstadoEtapa } from "@/features/publico/convocatoria/api/convocatoria"
 import { formatoRango } from "@/features/publico/convocatoria/lib/formato"
 
-const ESTADO_ETAPA: Record<EstadoEtapa, { label: string; color: "neutral" | "info"; variant: "soft" | "outline" }> = {
-  FINALIZADA: { label: "Finalizada", color: "neutral", variant: "soft" },
-  EN_CURSO: { label: "En curso", color: "info", variant: "soft" },
-  PROXIMA: { label: "Próxima", color: "info", variant: "outline" },
+const ESTADO_ETAPA: Record<EstadoEtapa, { label: string; color: "neutral" | "info" }> = {
+  FINALIZADA: { label: "Finalizada", color: "neutral" },
+  EN_CURSO: { label: "En curso", color: "info" },
+  PROXIMA: { label: "Próxima", color: "info" },
 }
 
 export function CalendarioConvocatoria({ calendario }: { calendario: ConvocatoriaPublica["calendario"] }) {
@@ -18,7 +18,7 @@ export function CalendarioConvocatoria({ calendario }: { calendario: Convocatori
   )
   return (
     <section className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">Calendario</h2>
         {calendario.cambio ? (
           <Tooltip>
@@ -29,12 +29,12 @@ export function CalendarioConvocatoria({ calendario }: { calendario: Convocatori
           version
         )}
       </div>
-      <Table>
-        <TableHeader>
+      <Table containerClassName="rounded-none border-0 border-b">
+        <TableHeader className="bg-muted-22">
           <TableRow>
-            <TableHead className="max-sm:px-2">Etapa</TableHead>
-            <TableHead className="max-sm:px-2">Fecha</TableHead>
-            <TableHead className="max-sm:px-2">Estado</TableHead>
+            <TableHead className="px-2">Etapa</TableHead>
+            <TableHead className="px-2">Fecha</TableHead>
+            <TableHead className="px-2">Estado</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -42,10 +42,10 @@ export function CalendarioConvocatoria({ calendario }: { calendario: Convocatori
             const estado = ESTADO_ETAPA[e.estado]
             return (
               <TableRow key={e.etapa}>
-                <TableCell className="font-medium whitespace-normal max-sm:px-2">{e.etapa}</TableCell>
-                <TableCell className="whitespace-normal max-sm:px-2">{formatoRango(e.desde, e.hasta)}</TableCell>
-                <TableCell className="max-sm:px-2">
-                  <Badge variant={estado.variant} color={estado.color}>
+                <TableCell className="font-medium whitespace-normal px-2">{e.etapa}</TableCell>
+                <TableCell className="whitespace-normal px-2">{formatoRango(e.desde, e.hasta)}</TableCell>
+                <TableCell className="px-2">
+                  <Badge variant="soft" color={estado.color}>
                     {estado.label}
                   </Badge>
                 </TableCell>
