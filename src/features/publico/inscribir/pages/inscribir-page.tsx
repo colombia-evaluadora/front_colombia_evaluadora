@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Turnstile } from "@/components/captcha/turnstile"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ClipboardTextIcon, FloppyDiskIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
-import { MENSAJE_ALTA_DEMANDA } from "@/lib/alta-demanda"
+import { esAltaDemanda, MENSAJE_ALTA_DEMANDA } from "@/lib/alta-demanda"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { CatalogosFijosContext, type CatalogosFijos } from "@/features/coverage/matricula/api/query/catalogos-fijos"
@@ -94,11 +94,14 @@ export function InscribirPage() {
   const contexto = useContextoInscripcionQuery()
 
   if (contexto.isPending || !contexto.data?.habilitada) {
+    const saturado = esAltaDemanda(contexto.error)
     return (
       <PublicBand
         icon={ClipboardTextIcon}
         title="Inscripciones"
-        subtitle={contexto.isPending ? "Consultando inscripciones abiertas" : "Aún no hay inscripciones abiertas"}
+        subtitle={
+          contexto.isPending ? "Consultando inscripciones abiertas" : saturado ? undefined : "Aún no hay inscripciones abiertas"
+        }
         breadcrumb={BREADCRUMB}
         width="xl"
         backToHome
@@ -108,6 +111,8 @@ export function InscribirPage() {
             <SpinnerIcon className="size-4 animate-spin" aria-hidden />
             Cargando…
           </p>
+        ) : saturado ? (
+          <HighDemandBanner />
         ) : (
           <InscripcionesCerradas />
         )}
