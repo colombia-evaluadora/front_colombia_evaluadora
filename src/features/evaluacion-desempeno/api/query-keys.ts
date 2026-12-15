@@ -1,6 +1,7 @@
 import type {
   CiclosParams,
   ConsolidadoParams,
+  ExportacionParams,
   ResultadosConsolidadoParams,
   EvaluacionesParams,
   ParticipantesParams,
@@ -104,5 +105,7 @@ export const desempenoKeys = {
     all: consolidado,
     avance: (params: ConsolidadoParams) => [...consolidado, "avance", params] as const,
     resultados: (params: ResultadosConsolidadoParams) => [...consolidado, "resultados", params] as const,
+    exportacionOpciones: [...consolidado, "exportacion-opciones"] as const,
+    exportacion: (params: ExportacionParams) => [...consolidado, "exportacion", params] as const,
   },
 } as const

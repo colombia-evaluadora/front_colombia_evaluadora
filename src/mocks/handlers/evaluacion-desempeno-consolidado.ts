@@ -137,6 +137,30 @@ export function resultadosConsolidado(b: Cuerpo): Omit<ResultadoConsolidadoRow, 
     })
 }
 
+/** Exportación estructurada (D.8): solo el Administrador y el Supervisor territorial. */
+function sinExportacion() {
+  return sinPermiso() ?? (funcionActiva().contexto.nivel === "TERRITORIAL" ? null : error("La exportación estructurada es de la entidad territorial.", 403))
+}
+
+/** Una fila por establecimiento y agrupación, con las mismas celdas reservadas de los resultados. */
+function filasExportacion(anio: number, ees: number[], agrupar: AgruparConsolidado) {
+  const ids = [...new Set(ciclosDb.filter((c) => c.tipo === "ESTABLECIMIENTO" && c.anio === anio).map((c) => c.establecimientoId!))]
+    .filter((id) => ees.length === 0 || ees.includes(id))
+    .sort((a, z) => (establecimiento(a)?.nombre ?? "").localeCompare(establecimiento(z)?.nombre ?? "", "es"))
+  return ids.flatMap((id) => {
+    const nombre = establecimiento(id)?.nombre ?? ""
+    return resultadosConsolidado({ CICLO: anio, BUSCAR: nombre, AGRUPAR_POR: agrupar })
+      .filter((r) => agrupar !== "ESTABLECIMIENTO" || r.grupo === nombre)
+      .map((r) => ({
+        ...r,
+        grupo: agrupar === "SEDE" ? r.grupo.slice(nombre.length + 3) : r.grupo,
+        ciclo: anio,
+        codigo_dane: `1680010001${id}`,
+        establecimiento: nombre,
+      }))
+  })
+}
+
 /** Contrato: docs/evaluacion-desempeno/contrato-back.md §6. */
 export const evaluacionDesempenoConsolidadoHandlers = [
   http.post(`${BASE}/consolidado/avance`, async ({ request }) => {
@@ -145,6 +169,28 @@ export const evaluacionDesempenoConsolidadoHandlers = [
     if (no) return no
     const b = (await request.json()) as Cuerpo
     return rows(paginar(ciclosDelAlcance(b).map((c) => filaAvance(c.id)), b))
+  }),
+
+  http.get(`${BASE}/consolidado/exportacion/opciones`, async () => {
+    await delay(150)
+    const no = sinExportacion()
+    if (no) return no
+    const anios = new Set(
+      evaluacionesDb.filter((e) => e.estado === "EN_FIRME" && !anulada(e)).map((e) => ciclosDb.find((c) => c.id === e.cicloId)?.anio),
+    )
+    const ciclos = [...anios].filter((a): a is number => a != null).sort((a, z) => z - a)
+    const ids = new Set(ciclosDb.map((c) => c.establecimientoId).filter((id): id is number => id != null))
+    const establecimientos = [...ids].map((id) => ({ id, nombre: establecimiento(id)?.nombre ?? "" })).sort((a, z) => a.nombre.localeCompare(z.nombre))
+    return rows([{ ciclos, establecimientos, grupo_minimo: parametrosDb.grupo_minimo_resultados }])
+  }),
+
+  http.post(`${BASE}/consolidado/exportacion`, async ({ request }) => {
+    await delay(250)
+    const no = sinExportacion()
+    if (no) return no
+    const b = (await request.json()) as { CICLO?: number; ESTABLECIMIENTOS?: number[]; AGRUPAR_POR?: AgruparConsolidado }
+    if (!b.CICLO) return error("Elija el ciclo.", 400)
+    return rows(filasExportacion(Number(b.CICLO), b.ESTABLECIMIENTOS ?? [], b.AGRUPAR_POR ?? "ESTABLECIMIENTO"))
   }),
 
   http.post(`${BASE}/consolidado/resultados`, async ({ request }) => {

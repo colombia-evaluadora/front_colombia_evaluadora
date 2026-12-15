@@ -7,6 +7,8 @@ import type {
   AlcanceApoyo,
   AvanceConsolidado,
   ResultadoConsolidado,
+  FilaExportacion,
+  OpcionesExportacion,
   AperturaCiclo,
   AperturaCicloRectores,
   ArchivoEvidencia,
@@ -1418,6 +1420,31 @@ export interface ResultadoConsolidadoRow {
   grupo_minimo: number
   total_count: number
 }
+
+export interface OpcionesExportacionRow {
+  ciclos: number[] | null
+  establecimientos: { id: number; nombre: string }[] | null
+  grupo_minimo: number
+}
+
+export const toOpcionesExportacion = (r: OpcionesExportacionRow): OpcionesExportacion => ({
+  ciclos: r.ciclos ?? [],
+  establecimientos: r.establecimientos ?? [],
+  grupoMinimo: r.grupo_minimo,
+})
+
+export interface FilaExportacionRow extends Omit<ResultadoConsolidadoRow, "total_count"> {
+  ciclo: number
+  codigo_dane: string | null
+  establecimiento: string
+}
+
+export const toFilaExportacion = (r: FilaExportacionRow): FilaExportacion => ({
+  ...toResultadoConsolidado({ ...r, total_count: 0 }),
+  ciclo: r.ciclo,
+  codigoDane: r.codigo_dane,
+  establecimiento: r.establecimiento,
+})
 
 export const toResultadoConsolidado = (r: ResultadoConsolidadoRow): ResultadoConsolidado => ({
   grupo: r.grupo,

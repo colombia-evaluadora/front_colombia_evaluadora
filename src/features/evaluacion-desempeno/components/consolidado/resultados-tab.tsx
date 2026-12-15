@@ -13,9 +13,11 @@ import { getErrorMessage } from "@/lib/api-client"
 import { downloadReport } from "@/lib/report-client"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
+import { useContextoDesempenoQuery } from "@/features/evaluacion-desempeno/api/query/use-configuracion-query"
 import { toResultadosBody, useResultadosConsolidadoQuery } from "@/features/evaluacion-desempeno/api/query/use-consolidado-query"
 import type { AgruparConsolidado, ResultadoConsolidado, ResultadosConsolidadoParams } from "@/features/evaluacion-desempeno/api/types"
 import { BuscadorFiltros } from "@/features/evaluacion-desempeno/components/buscador-filtros"
+import { ExportacionEstructurada } from "@/features/evaluacion-desempeno/components/consolidado/exportacion-estructurada"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { textoReserva, type CeldaNivel } from "@/features/evaluacion-desempeno/lib/consolidado"
 import { opcionesCiclo } from "@/features/evaluacion-desempeno/lib/formato"
@@ -39,6 +41,7 @@ export function ResultadosConsolidadoTab({ tabs }: { tabs: ReactNode }) {
   const search = desempenoConsolidadoRoute.useSearch()
   const navegar = desempenoConsolidadoRoute.useNavigate()
   const agrupaciones = useLista("ED_AGRUPAR_CONSOLIDADO")
+  const territorial = useContextoDesempenoQuery().data?.nivel === "TERRITORIAL"
   const params: ResultadosConsolidadoParams = {
     buscar: search.buscar ?? "",
     ciclo: search.ciclo ?? null,
@@ -145,6 +148,10 @@ export function ResultadosConsolidadoTab({ tabs }: { tabs: ReactNode }) {
             />
           </div>
           <TableScreenActions>
+            {/* La entidad territorial exporta el archivo estructurado (D.8.EXP.1, informe §2.2). */}
+            {territorial ? (
+              <ExportacionEstructurada agruparInicial={params.agrupar} />
+            ) : (
             <ExportDialog
               label="Exportar resultados agregados"
               description="Exporta los resultados agregados con los filtros aplicados, con las mismas celdas reservadas."
@@ -157,6 +164,7 @@ export function ResultadosConsolidadoTab({ tabs }: { tabs: ReactNode }) {
                 })
               }
             />
+            )}
           </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>

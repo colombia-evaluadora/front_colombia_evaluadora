@@ -134,3 +134,26 @@ describe("Resultados agregados (D.4.CON.2)", () => {
     expect((await resultados({ ciclo: 2026, buscar: "central" }))[0].enFirme).toBe(antes - 1)
   })
 })
+
+describe("Exportación estructurada (D.8.EXP.1 y 2)", () => {
+  it("una fila por establecimiento con su código DANE, igual a Resultados agregados", async () => {
+    const filas = await q.fetchExportacion({ ciclo: 2026, establecimientos: [], agrupar: "ESTABLECIMIENTO" })
+    const agregados = await resultados({ ciclo: 2026 })
+    expect(filas.map((f) => f.establecimiento)).toEqual(agregados.map((r) => r.grupo))
+    const central = filas.find((f) => f.establecimiento === "IE Central")!
+    expect(central).toMatchObject({ ciclo: 2026, codigoDane: "168001000112", enFirme: agregados.find((r) => r.grupo === "IE Central")!.enFirme })
+  })
+
+  it("filtra por establecimientos y agrupa dentro de cada uno, con las mismas celdas reservadas", async () => {
+    const filas = await q.fetchExportacion({ ciclo: 2026, establecimientos: [12], agrupar: "TIPO_EVALUADO" })
+    expect(new Set(filas.map((f) => f.establecimiento))).toEqual(new Set(["IE Central"]))
+    for (const f of filas) expect(f.reservadas.length > 0).toBe([f.sobresaliente, f.satisfactorio, f.noSatisfactorio].includes(null))
+  })
+
+  it("solo la entidad territorial: el Administrador del establecimiento recibe 403", async () => {
+    forzarFuncionMock("STE")
+    expect((await q.fetchExportacion({ ciclo: 2026, establecimientos: [], agrupar: "ESTABLECIMIENTO" })).length).toBeGreaterThan(0)
+    forzarFuncionMock("ADM")
+    await expect(q.fetchExportacion({ ciclo: 2026, establecimientos: [], agrupar: "ESTABLECIMIENTO" })).rejects.toSatisfy((e) => status(e) === 403)
+  })
+})

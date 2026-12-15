@@ -1003,3 +1003,27 @@ export interface ResultadoConsolidado {
   reservadas: CeldaReservada[]
   grupoMinimo: number
 }
+
+/** Formato de la exportación estructurada (`ED_FORMATO_EXPORTACION`). */
+export type FormatoExportacion = "XLSX" | "CSV"
+
+/** Opciones de Exportar resultados (estructurada) (D.8.EXP.1): ciclos con evaluaciones En firme y establecimientos del alcance. */
+export interface OpcionesExportacion {
+  ciclos: number[]
+  establecimientos: { id: number; nombre: string }[]
+  grupoMinimo: number
+}
+
+/** Ciclo, establecimientos (vacío = todos los del alcance) y agrupación de la exportación estructurada. */
+export interface ExportacionParams {
+  ciclo: number
+  establecimientos: number[]
+  agrupar: AgruparConsolidado
+}
+
+/** Una fila de la vista previa (D.8.EXP.2): un establecimiento y una agrupación, solo En firme. */
+export interface FilaExportacion extends ResultadoConsolidado {
+  ciclo: number
+  codigoDane: string | null
+  establecimiento: string
+}
