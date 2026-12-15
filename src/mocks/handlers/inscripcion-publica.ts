@@ -20,6 +20,8 @@ import {
 } from "@/features/publico/consultar/api/consulta-publica"
 import {
   UUID_CONTEXTO,
+  UUID_HERMANO,
+  UUID_REGISTRO_AUTORIZAR,
   UUID_REGISTRAR,
   UUID_REGISTRO_CODIGO,
 } from "@/features/publico/inscribir/api/inscripcion-publica"
@@ -147,6 +149,9 @@ export const inscripcionPublicaHandlers = [
     await delay(300)
     if (uuid === UUID_CODIGO || uuid === UUID_REGISTRO_CODIGO) return responder({ enviado: true })
     if (uuid === UUID_CONTEXTO) return responder(contexto())
+    // Demo: los documentos que terminan en 111 no tienen hermano matriculado (U.2.PAS.5).
+    if (uuid === UUID_REGISTRO_AUTORIZAR) return responder({ encontrada: true, autorizaciones: [] })
+    if (uuid === UUID_HERMANO) return responder({ verificado: true, encontrado: !String(params["BODY.DOCUMENTO"]).endsWith("111") })
 
     if (uuid === UUID_REGISTRAR) {
       const codigo = String(params["BODY.CODIGO"] ?? "")

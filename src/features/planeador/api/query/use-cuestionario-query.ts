@@ -57,6 +57,7 @@ interface CuestionarioRaw {
   estado?: CuestionarioConfig["estado"]
   habilitadoEn?: string | null
   tieneIntentos?: boolean
+  intentosIniciados?: number
   preguntas?: PreguntaRaw[]
   adaptaciones?: AdaptacionRaw[]
   puedeGuardar?: boolean
@@ -107,6 +108,7 @@ export function toCuestionario(raw: CuestionarioRaw): Cuestionario {
         estado: raw.estado ?? "BORRADOR",
         habilitadoEn: raw.habilitadoEn ?? null,
         tieneIntentos: raw.tieneIntentos === true,
+        intentosIniciados: raw.intentosIniciados ?? 0,
         preguntas: (raw.preguntas ?? []).map(toPregunta),
         adaptaciones: (raw.adaptaciones ?? []).map(toAdaptacion),
       }
@@ -146,6 +148,7 @@ export function toRevisionCuestionario(row: RevisionCuestionarioRow): RevisionCu
     porcentajeVigente: row.porcentaje_vigente == null ? null : Number(row.porcentaje_vigente),
     notaHomologada: row.nota_homologada == null ? null : Number(row.nota_homologada),
     valoracion: row.valoracion ?? null,
+    evidencia: row.evidencia ?? null,
   }
 }
 

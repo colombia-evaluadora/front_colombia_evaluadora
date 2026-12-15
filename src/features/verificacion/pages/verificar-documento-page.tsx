@@ -1,17 +1,19 @@
-import { Navigate } from "@tanstack/react-router"
+import { Link, Navigate, useNavigate } from "@tanstack/react-router"
 import { format, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
 
-import { PublicBreadcrumb } from "@/components/public/public-page"
+import { PublicBand } from "@/components/public/public-page"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { CheckCircleIcon, WarningIcon, XCircleIcon } from "@/components/ui/icons"
+import { ArrowCounterClockwiseIcon, CheckCircleIcon, MagnifyingGlassIcon, ShieldCheckIcon, WarningIcon, XCircleIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { paths } from "@/config/paths"
 import { cn } from "@/lib/utils"
 import { verificarDocumentoRoute } from "@/router"
 import { isOfflineVerificationError } from "@/features/verificacion/api/boletin-verificacion"
+import { FormularioCodigo } from "@/features/verificacion/components/formulario-codigo"
 import {
+  NOMBRE_DOCUMENTO_GE,
   useDocumentoVerificacion,
   type CarneVerificacion,
   type DocumentoGeVerificacion,
@@ -57,10 +59,19 @@ function Resultado({ tono, titulo, texto }: { tono: Tono; titulo: string; texto:
   )
 }
 
-const NO_ENCONTRADO = {
-  tono: "red" as const,
-  titulo: "No encontrado",
-  texto: "No encontramos un documento con este código. Verifique que esté completo o contacte al establecimiento.",
+/** U.4.RES.4: sin datos y con el campo para volver a escribir el código. */
+function NoEncontrado({ codigo }: { codigo: string }) {
+  const navigate = useNavigate()
+  return (
+    <>
+      <Resultado
+        tono="red"
+        titulo="Documento no encontrado"
+        texto={`No hay ningún documento con el código ${codigo}. Revise que lo haya escrito bien.`}
+      />
+      <FormularioCodigo onVerificar={(nuevo) => navigate({ to: paths.verificarDocumento.getHref(nuevo) })} />
+    </>
+  )
 }
 
 /** Resultado del carné (Cobertura Educativa, Sección 2.18): el documento y si la matrícula sigue Cursando. */
@@ -74,10 +85,7 @@ function Carne({ c }: { c: CarneVerificacion }) {
             titulo: "Reemplazado",
             texto: `Este carné es auténtico, pero se generó uno más reciente${c.reemplazadoEn ? ` el ${fecha(c.reemplazadoEn)}` : ""}.`,
           }
-        : c.estado === "ANULADO"
-          ? { tono: "red" as const, titulo: "Anulado", texto: "La matrícula de este carné fue anulada: el documento ya no es válido." }
-          : NO_ENCONTRADO
-  if (c.estado === "NO_VALIDO") return <Resultado {...resultado} />
+        : { tono: "red" as const, titulo: "Documento anulado", texto: "La matrícula de este carné fue anulada: este documento ya no es válido." }
 
   const filas: [string, string][] = [
     ["Tipo de documento", "Carné estudiantil"],
@@ -113,17 +121,10 @@ function Carne({ c }: { c: CarneVerificacion }) {
   )
 }
 
-const NOMBRE_GE = {
-  SERVICIO_SOCIAL_CERTIFICADO: "Certificado de servicio social",
-  MENCION_HONOR: "Mención de honor",
-  CONSTANCIA_ESTUDIO: "Constancia de estudio",
-  CERTIFICADO_CALIFICACIONES: "Certificado de calificaciones",
-} as const
-
-/** Certificado de servicio social y mención de honor (Gestión Estudiantil): mismo resultado y tabla que el carné. */
+/** Certificados, constancias, diplomas, actas y folios: mismo resultado y tabla que el carné. */
 function DocumentoGe({ d }: { d: DocumentoGeVerificacion }) {
-  const nombre = NOMBRE_GE[d.tipo]
-  if (d.estado === "NO_VALIDO") return <Resultado {...NO_ENCONTRADO} />
+  if (d.estado === "NO_VALIDO") return null
+  const nombre = NOMBRE_DOCUMENTO_GE[d.tipo]
   const resultado = {
     VIGENTE: { tono: "green" as const, titulo: "Documento auténtico", texto: `${nombre} emitido el ${fecha(d.emitidoEn)}.` },
     ACTUALIZADO: {
@@ -136,7 +137,7 @@ function DocumentoGe({ d }: { d: DocumentoGeVerificacion }) {
       titulo: "Reemplazado",
       texto: `Este documento es auténtico, pero se generó uno más reciente${d.reemplazadoEn ? ` el ${fecha(d.reemplazadoEn)}` : ""}.`,
     },
-    ANULADO: { tono: "red" as const, titulo: "Anulado", texto: "Este documento fue anulado: ya no es válido." },
+    ANULADO: { tono: "red" as const, titulo: "Documento anulado", texto: "Este documento ya no es válido." },
   }[d.estado]
   const color = resultado.tono === "green" ? "success" : resultado.tono === "yellow" ? "warning" : "destructive"
   const filas: [string, React.ReactNode][] = [
@@ -177,36 +178,52 @@ export function VerificarDocumentoPage() {
 
   if (query.data?.tipo === "BOLETIN") return <Navigate to={paths.verificarBoletin.getHref(codigo)} replace />
 
+  const noEncontrado =
+    query.data != null &&
+    (query.data.tipo === null ||
+      ("carne" in query.data && query.data.carne.estado === "NO_VALIDO") ||
+      ("ge" in query.data && query.data.ge.estado === "NO_VALIDO"))
+
   return (
-    // El encabezado y el pie los pone PublicLayout.
-    <div className="text-foreground">
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-        <PublicBreadcrumb items={["Verificar un documento", "Resultado"]} className="text-muted-foreground" />
-        <h1 className="text-navy dark:text-foreground text-2xl font-bold">Verificación de documento</h1>
-        <p className="text-sm text-muted-foreground">
-          Código <span className="font-mono font-semibold text-foreground">{codigo}</span>
-        </p>
+    <PublicBand
+      icon={ShieldCheckIcon}
+      title="Verificar un documento"
+      subtitle={`Código ${codigo}`}
+      breadcrumb={["Verificar un documento", "Resultado"]}
+      width="lg"
+      backToHome
+      actions={
+        noEncontrado ? undefined : (
+          <Button variant="outline" color="neutral" nativeButton={false} render={<Link to={paths.publico.verificar.getHref()} />}>
+            <MagnifyingGlassIcon data-icon="inline-start" />
+            Verificar otro código
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-col gap-4">
         {query.isPending && (
           <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
             <Spinner /> Verificando documento…
           </div>
         )}
         {query.isError && (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-6 text-center">
+          <div className="flex flex-col items-center gap-3 py-6 text-center">
             <p className="text-sm">
               {isOfflineVerificationError(query.error)
                 ? "No pudimos verificar el documento porque no hay conexión. Intente de nuevo cuando tenga internet."
                 : "No pudimos verificar el documento en este momento. Intente de nuevo en unos minutos."}
             </p>
-            <Button variant="outline" onClick={() => query.refetch()}>
+            <Button variant="outline" color="neutral" onClick={() => query.refetch()}>
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
               Reintentar
             </Button>
           </div>
         )}
-        {query.data?.tipo === "CARNE" ? <Carne c={query.data.carne} /> : null}
-        {query.data && "ge" in query.data ? <DocumentoGe d={query.data.ge} /> : null}
-        {query.data?.tipo === null ? <Resultado {...NO_ENCONTRADO} /> : null}
+        {noEncontrado && <NoEncontrado key={codigo} codigo={codigo} />}
+        {!noEncontrado && query.data?.tipo === "CARNE" && <Carne c={query.data.carne} />}
+        {!noEncontrado && query.data && "ge" in query.data && <DocumentoGe d={query.data.ge} />}
       </div>
-    </div>
+    </PublicBand>
   )
 }

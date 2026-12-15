@@ -46,6 +46,8 @@ const MENU = {
   planeador: "/app/planeador/actividades",
   informes: "/app/gestion-academica/informes",
   referentes: "/app/gestion-academica/referentes-curriculares",
+  // Menú SEGUIMIENTO_ENSENANZA (sso V838).
+  seguimientoEnsenanza: "/app/gestion-academica/seguimiento-ensenanza",
   asistencia: "/app/asistencia",
   convivencia: "/app/gestion-estudiantil/convivencia",
   observador: "/app/gestion-estudiantil/observador",
@@ -206,8 +208,11 @@ const ROUTE_OWNERS: Record<string, Owner> = {
 
   "/app/gestion-academica/informes": MENU.informes,
   "/app/gestion-academica/informes/planilla/$grupoId/$asignaturaId/$periodoId": MENU.informes,
+  "/app/gestion-academica/informes/estadistica": MENU.informes,
   "/app/gestion-academica/referentes-curriculares": MENU.referentes,
   "/app/gestion-academica/referentes-curriculares/detalle/$curricularReferenceId": MENU.referentes,
+  "/app/gestion-academica/seguimiento-ensenanza": MENU.seguimientoEnsenanza,
+  "/app/gestion-academica/seguimiento-ensenanza/$funcionarioId/agenda": MENU.seguimientoEnsenanza,
 
   "/app/planeador/actividades": MENU.planeador,
   "/app/planeador/actividades/agregar": MENU.planeador,
@@ -219,6 +224,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/planeador/unidades/editar/$unidadId": MENU.planeador,
   "/app/planeador/unidades/$unidadId": MENU.planeador,
   "/app/planeador/planilla": MENU.planeador,
+  "/app/planeador/estadistica": MENU.planeador,
   "/app/planeador/recursos/vista-previa": MENU.planeador,
 
   "/app/asistencia": MENU.asistencia,

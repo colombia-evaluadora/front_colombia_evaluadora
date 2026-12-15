@@ -48,7 +48,6 @@ import {
 import { ESTADO_OPCION_UI } from "@/features/coverage/inscripcion-reservas/api/ui-mappings-inscripcion"
 import { MatriculaSelectField } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import {
-  type EstadoInscripcionPublica,
   type InscripcionConsulta,
   type OpcionConsulta,
 } from "@/features/publico/consultar/datos-demo"
@@ -76,12 +75,12 @@ function EstadoOpcionBadge({ opcion }: { opcion: OpcionConsulta }) {
 export function ResultadoInscripcion({
   inicial,
   credenciales,
-  onEstadoChange,
+  onActualizada,
 }: {
   inicial: InscripcionConsulta
   /** Número, documento y código con los que se consultó: las acciones los reusan. */
   credenciales: CredencialesConsulta | null
-  onEstadoChange: (estado: EstadoInscripcionPublica) => void
+  onActualizada: (inscripcion: InscripcionConsulta) => void
 }) {
   const [insc, setInsc] = useState(inicial)
   const [elegir, setElegir] = useState<OpcionConsulta | null>(null)
@@ -111,7 +110,7 @@ export function ResultadoInscripcion({
 
   function actualizar(nueva: InscripcionConsulta) {
     setInsc(nueva)
-    onEstadoChange(nueva.estado)
+    onActualizada(nueva)
   }
 
   // Un error de axios ya lo muestra el toast global; el de código vencido lo lanzamos nosotros.
@@ -270,12 +269,13 @@ export function ResultadoInscripcion({
                   )}
                   {insc.estado === "UBICACION_PROPUESTA" && o.numero == null && (
                     <div className="flex justify-end gap-2">
-                      <Button size="sm" disabled={trabajando} onClick={() => void responderPropuesta(true)}>
+                      <Button size="sm" className="h-8" disabled={trabajando} onClick={() => void responderPropuesta(true)}>
                         <CheckIcon data-icon="inline-start" />
                         Confirmar
                       </Button>
                       <Button
                         size="sm"
+                        className="h-8"
                         variant="outline"
                         color="destructive"
                         disabled={trabajando}
@@ -326,7 +326,7 @@ export function ResultadoInscripcion({
       )}
 
       <Dialog open={elegir != null} onOpenChange={(open) => !open && setElegir(null)}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <WarningIcon className="text-orange size-5 shrink-0" aria-hidden />
@@ -349,10 +349,10 @@ export function ResultadoInscripcion({
 
       {/* U.3.UBI.4: rechazar pide confirmación; la opción queda Descartada y vuelve a En redistribución. */}
       <Dialog open={rechazar} onOpenChange={(open) => !open && !trabajando && setRechazar(false)}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <WarningIcon className="text-red size-5 shrink-0" aria-hidden />
+              <WarningIcon className="text-orange size-5 shrink-0" aria-hidden />
               Rechazar la ubicación propuesta
             </DialogTitle>
             <DialogDescription>
@@ -383,7 +383,7 @@ export function ResultadoInscripcion({
           }
         }}
       >
-        <DialogContent showCloseButton={false}>
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <WarningIcon className="text-orange size-5 shrink-0" aria-hidden />

@@ -9,7 +9,10 @@ import {
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ExportDialog } from "@/components/export-dialog"
+import { AccionBarra } from "@/components/layout/acciones-secundarias"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,6 +41,7 @@ import {
   ClipboardTextIcon,
   DotsThreeIcon,
   MagnifyingGlassIcon,
+  PrinterIcon,
   ProhibitIcon,
   SpinnerIcon,
   WarningCircleIcon,
@@ -58,6 +62,16 @@ import type {
 } from "@/features/academic-management/reports/api/types"
 import { NOTA_MINIMA_APROBATORIA } from "@/features/planeador/api/types/calificacion"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import {
+  ROTULO_ACTIVIDAD_FALLBACK,
+  rotuloEnMinuscula,
+} from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
+import {
+  pluralizarRotulo,
+  terminacionRotulo,
+} from "@/features/academic-management/commons/utils/rotulos"
+import { useExportLibroCalificaciones } from "@/features/academic-management/reports/api/mutations/export-informe"
 import { NotaRefuerzo } from "@/features/academic-management/reports/components/table/nota-recuperada"
 
 function formatNota(valor: number | null): string {
@@ -68,6 +82,23 @@ function formatNota(valor: number | null): string {
  *  las mismas actividades y en el mismo orden, incluidas las `NO_ASIGNADA`. */
 function columnasDe(filas: FilaPlanilla[]): CeldaPlanilla[] {
   return [...(filas[0]?.actividades ?? [])].sort((a, b) => a.orden - b.orden)
+}
+
+/** Columnas contiguas de la misma unidad temática; sin ninguna unidad no hay fila de grupos. */
+function gruposPorUnidad(columnas: CeldaPlanilla[]): { unidad: string | null; span: number }[] {
+  if (!columnas.some((c) => c.unidad)) return []
+  const grupos: { unidad: string | null; span: number }[] = []
+  for (const columna of columnas) {
+    const ultimo = grupos.at(-1)
+    if (ultimo && ultimo.unidad === columna.unidad) ultimo.span += 1
+    else grupos.push({ unidad: columna.unidad, span: 1 })
+  }
+  return grupos
+}
+
+/** `2026-09-25` → `25/09`, sin pasar por Date para no correr el día por la zona horaria. */
+function fechaCorta(fecha: string | null): string | null {
+  return fecha ? `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}` : null
 }
 
 function cambioDefinitiva(fila: FilaPlanilla): boolean {
@@ -148,9 +179,27 @@ function CambioNota({ anterior, nueva }: { anterior: number | null; nueva: numbe
   )
 }
 
-function CeldaActividad({ celda }: { celda: CeldaPlanilla | undefined }) {
-  if (!celda || celda.estado === "NO_ASIGNADA") {
-    return <span className="text-muted-foreground">·</span>
+function CeldaActividad({
+  celda,
+  rotuloActividad,
+}: {
+  celda: CeldaPlanilla | undefined
+  rotuloActividad: string
+}) {
+  if (!celda || celda.estado === "NO_ASIGNADA") return null
+  if (celda.estadoResultado === "NO_PRESENTO") {
+    return (
+      <Badge variant="soft" color="neutral">
+        No presentó
+      </Badge>
+    )
+  }
+  if (celda.estadoResultado?.startsWith("NO_ASISTIO")) {
+    return (
+      <Badge variant="soft" color="neutral">
+        {celda.estadoResultadoNombre ?? "No asistió"}
+      </Badge>
+    )
   }
   if (celda.estado === "NO_CALIFICABLE") {
     // Corrección de observación pendiente: se aprueba con la planilla. Popover
@@ -194,12 +243,18 @@ function CeldaActividad({ celda }: { celda: CeldaPlanilla | undefined }) {
         <TooltipTrigger className="text-muted-foreground outline-none">
           <ProhibitIcon className="size-4" />
         </TooltipTrigger>
-        <TooltipContent>Actividad no calificable</TooltipContent>
+        <TooltipContent>
+          {rotuloActividad} no calificable
+        </TooltipContent>
       </Tooltip>
     )
   }
   if (celda.estado === "PENDIENTE") {
-    return <span className="text-muted-foreground">Sin calificar</span>
+    return (
+      <Badge variant="soft" color="warning">
+        Pend.
+      </Badge>
+    )
   }
   if (celda.solicitudPendiente) {
     return (
@@ -237,7 +292,19 @@ function CeldaActividad({ celda }: { celda: CeldaPlanilla | undefined }) {
  * columna vacía, una sola celda junto a los estudiantes dice por qué. La ven
  * docente y coordinador, así que no le habla a ninguno de los dos.
  */
-function AvisoSinActividades({ filas, busqueda }: { filas: number; busqueda: string }) {
+function AvisoSinActividades({
+  filas,
+  busqueda,
+  rotuloActividad,
+}: {
+  filas: number
+  busqueda: string
+  rotuloActividad: string
+}) {
+  const singular = rotuloEnMinuscula(rotuloActividad)
+  const plural = rotuloEnMinuscula(pluralizarRotulo(rotuloActividad))
+  const a = terminacionRotulo(rotuloActividad)
+  const articuloPlural = a === "a" ? "las" : "los"
   return (
     <td rowSpan={filas} className="border-l border-input bg-muted/20 px-6 py-6 align-top">
       <div className="sticky top-4 flex max-w-prose items-start gap-3 text-sm">
@@ -249,16 +316,23 @@ function AvisoSinActividades({ filas, busqueda }: { filas: number; busqueda: str
         <div className="grid gap-1">
           {busqueda ? (
             <>
-              <p className="font-semibold">Ninguna actividad coincide con «{busqueda}»</p>
-              <p className="text-muted-foreground">Pruebe con otro nombre de actividad o de estudiante.</p>
+              <p className="font-semibold">
+                Ningun{a} {singular} coincide con «{busqueda}»
+              </p>
+              <p className="text-muted-foreground">
+                Pruebe con otro nombre de {singular} o de estudiante.
+              </p>
             </>
           ) : (
             <>
-              <p className="font-semibold">Sin actividades registradas en este periodo</p>
+              <p className="font-semibold">
+                Sin {plural} registrad{a}s en este periodo
+              </p>
               <p className="text-muted-foreground">
-                La asignatura no tiene actividades en el Planeador para este grupo y periodo, por eso
-                ningún estudiante tiene notas ni definitiva proyectada. Las actividades aparecen aquí
-                como columnas en cuanto el docente las registre.
+                La asignatura no tiene {plural} en el Planeador para este grupo y periodo, por eso
+                ningún estudiante tiene notas ni nota proyectada. {articuloPlural.charAt(0).toUpperCase()}
+                {articuloPlural.slice(1)} {plural} aparecen aquí como columnas en cuanto el docente{" "}
+                {articuloPlural} registre.
               </p>
             </>
           )}
@@ -271,6 +345,9 @@ function AvisoSinActividades({ filas, busqueda }: { filas: number; busqueda: str
 function PlanillaTable({ filas, busqueda }: { filas: FilaPlanilla[]; busqueda: string }) {
   const columnas = columnasDe(filas)
   const sinActividades = columnas.length === 0
+  const grupos = gruposPorUnidad(columnas)
+  const rotuloUnidad = filas[0]?.rotuloUnidad ?? ROTULO_UNIDAD_FALLBACK
+  const rotuloActividad = filas[0]?.rotuloActividad ?? ROTULO_ACTIVIDAD_FALLBACK
 
   if (filas.length === 0) {
     return (
@@ -284,22 +361,43 @@ function PlanillaTable({ filas, busqueda }: { filas: FilaPlanilla[]; busqueda: s
     <div className="overflow-auto rounded-md border border-input">
       <table className="w-full min-w-max text-sm">
         <thead className="border-b bg-muted/10">
+          {grupos.length > 0 && (
+            <tr>
+              <th />
+              {grupos.map((grupo, i) => (
+                <th
+                  key={`${i}-${grupo.unidad}`}
+                  colSpan={grupo.span}
+                  className="border-l border-input px-4 py-2 text-center font-semibold"
+                >
+                  {grupo.unidad ? `${rotuloUnidad}: ${grupo.unidad}` : `Sin ${rotuloEnMinuscula(rotuloUnidad)}`}
+                </th>
+              ))}
+              <th />
+            </tr>
+          )}
           <tr>
             <th className="w-80 px-4 py-3 text-left font-semibold uppercase">Nombres</th>
-            {sinActividades ? (
-              <th className="border-l border-input px-6 py-3 text-left font-semibold uppercase">Actividades</th>
-            ) : (
-              <th className="w-28 bg-muted/40 px-4 py-3 text-left font-semibold uppercase">
-                Definit. Proy.
+            {sinActividades && (
+              <th className="border-l border-input px-6 py-3 text-left font-semibold uppercase">
+                {pluralizarRotulo(rotuloActividad)}
               </th>
             )}
             {columnas.map((columna) => (
-              <th key={columna.actividadId} className="w-40 px-4 py-3 text-left font-semibold uppercase">
+              <th key={columna.actividadId} className="w-40 px-4 py-3 text-center font-semibold">
                 <span className="line-clamp-2" title={columna.titulo}>
                   {columna.titulo}
                 </span>
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {[fechaCorta(columna.fechaCierre), columna.ponderacion != null ? `${columna.ponderacion} %` : null]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
               </th>
             ))}
+            {!sinActividades && (
+              <th className="w-28 bg-muted/40 px-4 py-3 text-right font-semibold">Nota proyectada</th>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -313,20 +411,32 @@ function PlanillaTable({ filas, busqueda }: { filas: FilaPlanilla[]; busqueda: s
               >
                 {fila.nombreCompleto}
               </td>
-              {sinActividades ? (
-                i === 0 && <AvisoSinActividades filas={filas.length} busqueda={busqueda} />
-              ) : (
-                <td className="bg-muted/40 px-4 py-1.5 align-middle">
+              {sinActividades && i === 0 && (
+                <AvisoSinActividades
+                  filas={filas.length}
+                  busqueda={busqueda}
+                  rotuloActividad={rotuloActividad}
+                />
+              )}
+              {columnas.map((columna) => {
+                const celda = fila.actividades.find((c) => c.actividadId === columna.actividadId)
+                return (
+                  <td
+                    key={columna.actividadId}
+                    className={cn(
+                      "px-4 py-1.5 text-center align-middle",
+                      (!celda || celda.estado === "NO_ASIGNADA") && "bg-muted/40",
+                    )}
+                  >
+                    <CeldaActividad celda={celda} rotuloActividad={rotuloActividad} />
+                  </td>
+                )
+              })}
+              {!sinActividades && (
+                <td className="bg-muted/40 px-4 py-1.5 text-right align-middle">
                   <DefinitivaCelda fila={fila} />
                 </td>
               )}
-              {columnas.map((columna) => (
-                <td key={columna.actividadId} className="px-4 py-1.5 align-middle">
-                  <CeldaActividad
-                    celda={fila.actividades.find((c) => c.actividadId === columna.actividadId)}
-                  />
-                </td>
-              ))}
             </tr>
           ))}
         </tbody>
@@ -357,6 +467,14 @@ function PlanillaInformeContent() {
   const { puedeEditar } = useMenuPermission("INFORMES")
 
   const filas = planilla.data ?? []
+  const rotuloActividad = filas[0]?.rotuloActividad ?? ROTULO_ACTIVIDAD_FALLBACK
+  const exportarLibro = useExportLibroCalificaciones()
+  const parametrosLibro = {
+    grupoId: Number(grupoId),
+    asignaturaId: Number(asignaturaId),
+    periodoId: Number(periodoId),
+    search: busquedaDiferida,
+  }
   const hayCambios = filas.some(filaConCambios)
   const hayCorrecciones = filas.some((f) => f.actividades.some((c) => c.solicitudPendiente))
   const [rechazando, setRechazando] = React.useState(false)
@@ -388,6 +506,32 @@ function PlanillaInformeContent() {
         <TableScreenTitle
           action={
             <div className="flex gap-2">
+              <AccionBarra
+                icono={<PrinterIcon />}
+                texto="Imprimir"
+                disabled={exportarLibro.isPending}
+                soloEnLinea
+                onClick={() =>
+                  exportarLibro.mutate(
+                    { ...parametrosLibro, accion: "IMPRIMIR" },
+                    {
+                      onSuccess: (r) => notify(r.message, { variant: r.status === "error" ? "error" : "success" }),
+                      onError: (e) => notify(getErrorMessage(e), { variant: "error" }),
+                    },
+                  )
+                }
+              />
+              <ExportDialog
+                label="Exportar el libro de calificaciones"
+                description="El libro de calificaciones del grupo, asignatura y periodo, con la búsqueda aplicada."
+                disabled={exportarLibro.isPending}
+                onExport={(format) =>
+                  exportarLibro.mutateAsync({
+                    ...parametrosLibro,
+                    accion: format === "excel" ? "EXPORTAR_EXCEL" : "EXPORTAR_PDF",
+                  })
+                }
+              />
               {/* Solo lectura en el menú: puede ver la planilla pero no aprobar. */}
               {puedeEditar && (
                 <div className="flex gap-0">
@@ -466,15 +610,15 @@ function PlanillaInformeContent() {
 
         <TableScreenToolbar>
           <div className="grid flex-1 gap-4 sm:grid-cols-3">
-            {/* La planilla de Informes no trae las unidades: solo por actividad. */}
+            {/* Las columnas se agrupan por unidad en el encabezado; el selector sigue siendo por ejecución. */}
             <Field variant="outlined">
               <FieldLabel>Ver por</FieldLabel>
               <Select value="actividad" disabled>
                 <SelectTrigger>
-                  <SelectValue>{() => "Actividad"}</SelectValue>
+                  <SelectValue>{() => rotuloActividad}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="actividad">Actividad</SelectItem>
+                  <SelectItem value="actividad">{rotuloActividad}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
@@ -485,7 +629,7 @@ function PlanillaInformeContent() {
                 <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="planilla-informe-search"
-                  placeholder="Buscar estudiante o actividad"
+                  placeholder={`Buscar estudiante o ${rotuloEnMinuscula(rotuloActividad)}`}
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                   className="pl-9"

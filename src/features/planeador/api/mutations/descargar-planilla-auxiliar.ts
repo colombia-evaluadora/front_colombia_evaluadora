@@ -5,8 +5,8 @@ import { AUDIT_API_PREFIX } from "@/lib/api-routes"
 import { downloadReport } from "@/lib/report-client"
 import type { ExportResult } from "@/features/establishment/institution/api/types/export"
 
-/** Tipos que el back ya genera; Calificaciones y Rúbricas siguen pendientes (Regla 96). */
-export type TipoPlanillaAuxiliar = "LISTADO" | "ASISTENCIA"
+/** Los cuatro tipos de la Regla 96; Calificaciones y Rúbricas solo en grados Evaluativos. */
+export type TipoPlanillaAuxiliar = "LISTADO" | "ASISTENCIA" | "CALIFICACIONES" | "RUBRICAS"
 
 export interface PlanillaAuxiliarInput {
   tipo: TipoPlanillaAuxiliar
@@ -22,15 +22,15 @@ export interface PlanillaAuxiliarInput {
 
 /** Filtros de `POST /reportes/planilla-auxiliar` (sso V753, `BODY.FILTERS.*`). */
 export function filtrosPlanillaAuxiliar(input: PlanillaAuxiliarInput) {
-  return input.tipo === "LISTADO"
-    ? { TIPO: "LISTADO", GRUPO: input.grupo, COLUMNAS: input.columnas }
-    : {
-        TIPO: "ASISTENCIA",
-        GRUPO: input.grupo,
-        ASIGNATURA: input.asignatura ?? undefined,
-        PERIODO: input.periodo,
-        CONTENIDO: input.contenido,
-      }
+  if (input.tipo === "LISTADO") return { TIPO: "LISTADO", GRUPO: input.grupo, COLUMNAS: input.columnas }
+  return {
+    TIPO: input.tipo,
+    GRUPO: input.grupo,
+    ASIGNATURA: input.asignatura ?? undefined,
+    PERIODO: input.periodo,
+    // Rúbricas reproduce los criterios: no tiene «en blanco / con lo registrado».
+    CONTENIDO: input.tipo === "RUBRICAS" ? undefined : input.contenido,
+  }
 }
 
 /**

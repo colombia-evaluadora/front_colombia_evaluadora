@@ -41,6 +41,8 @@ interface CamposAdaptacionCuestionarioProps {
   duracionBase: number | null | undefined
   /** Total del cuestionario general, para «general 12,0» de la versión alternativa. */
   totalGeneral: number
+  /** Puntaje de cada pregunta del cuestionario general, en orden. */
+  puntajesGenerales: (number | undefined)[]
   ventana: VentanaActividad
   /** Intento de guardar el formulario: muestra los errores aunque el campo no se haya tocado. */
   intentoGuardar: boolean
@@ -57,6 +59,7 @@ export function CamposAdaptacionCuestionario({
   disabled,
   duracionBase,
   totalGeneral,
+  puntajesGenerales,
   ventana,
   intentoGuardar,
   onChange,
@@ -230,6 +233,7 @@ export function CamposAdaptacionCuestionario({
             bloqueado={disabled}
             error={intentoGuardar || tocados.preguntas ? errores.preguntas : undefined}
             totalGeneral={totalGeneral}
+            puntajesGenerales={puntajesGenerales}
             onChange={(preguntas) => {
               cambiar({ preguntas })
               tocar("preguntas")

@@ -26,13 +26,15 @@ const FORM_ID = "form-planillas-auxiliares"
 /** Valor del selector de [Área] que significa «Todas» (una hoja por [Área]). */
 const TODAS = -1
 /**
- * Regla 96: el back genera Listado y Asistencia. Calificaciones y Rúbricas se
- * muestran deshabilitadas: en grados Formativos no aplican (A.2.PLA.7) y en los
- * Evaluativos su PDF aún no existe.
+ * Regla 96: Calificaciones y Rúbricas solo en grados de enfoque Evaluativo; en
+ * los Formativos se muestran deshabilitadas con el motivo (A.2.PLA.7).
  */
-const TIPOS_DISPONIBLES: TipoPlanillaAuxiliar[] = ["LISTADO", "ASISTENCIA"]
+const SOLO_EVALUATIVO: TipoPlanillaAuxiliar[] = ["CALIFICACIONES", "RUBRICAS"]
 const MOTIVO_FORMATIVO = "Calificaciones y Rúbricas solo en grados de enfoque Evaluativo."
-const MOTIVO_PENDIENTE = "Disponible próximamente."
+/** Tipos con [Área] y período (todos menos Listado). */
+const conPeriodo = (tipo: string) => tipo !== "" && tipo !== "LISTADO"
+/** Contenido «en blanco / con lo registrado»: Asistencia y Calificaciones. */
+const conContenido = (tipo: string) => tipo === "ASISTENCIA" || tipo === "CALIFICACIONES"
 
 const schema = z
   .object({
@@ -51,10 +53,10 @@ const schema = z
       if (!Number.isInteger(v.columnas) || v.columnas < 1 || v.columnas > 10) {
         falta("columnas", range(1, 10, "El número de columnas en blanco"))
       }
-    } else if (v.tipo === "ASISTENCIA") {
+    } else if (conPeriodo(v.tipo)) {
       if (!v.area) falta("area", required("El área"))
       if (!v.periodo) falta("periodo", required("El período de evaluación"))
-      if (!v.contenido) falta("contenido", required("El contenido"))
+      if (conContenido(v.tipo) && !v.contenido) falta("contenido", required("El contenido"))
     }
   })
 
@@ -126,7 +128,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
   const opcionesTipo = tipos.map((t) => ({
     value: t.valor,
     label: t.nombre,
-    disponible: TIPOS_DISPONIBLES.includes(t.valor as TipoPlanillaAuxiliar),
+    soloEvaluativo: SOLO_EVALUATIVO.includes(t.valor as TipoPlanillaAuxiliar),
   }))
   const opcionesGrupo = grupos.map((g) => ({
     value: g.pk_tgrupo,
@@ -178,7 +180,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
                         onValueChange={(v) => field.handleChange(String(v))}
                       >
                         {opcionesTipo.map((t) =>
-                          t.disponible ? (
+                          !(formativo && t.soloEvaluativo) ? (
                             <label key={t.value} className="flex cursor-pointer items-center gap-2">
                               <RadioGroupItem value={t.value} />
                               {t.label}
@@ -191,7 +193,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
                                 <RadioGroupItem value={t.value} disabled />
                                 {t.label}
                               </TooltipTrigger>
-                              <TooltipContent>{formativo ? MOTIVO_FORMATIVO : MOTIVO_PENDIENTE}</TooltipContent>
+                              <TooltipContent>{MOTIVO_FORMATIVO}</TooltipContent>
                             </Tooltip>
                           ),
                         )}
@@ -213,6 +215,9 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
                 form.setFieldValue("periodo", enCurso?.pk_tperiodo_evaluacion ?? 0)
                 form.setFieldValue("area", TODAS)
                 if (!form.getFieldValue("contenido")) form.setFieldValue("contenido", contenidoInicial)
+                // Un grado Formativo no admite Calificaciones ni Rúbricas: se quita la elección.
+                const tipo = form.getFieldValue("tipo") as TipoPlanillaAuxiliar
+                if (g?.es_formativo && SOLO_EVALUATIVO.includes(tipo)) form.setFieldValue("tipo", "")
               },
             }}
           >
@@ -229,7 +234,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
 
           <form.Subscribe selector={(s) => [s.values.tipo, s.values.grupo] as const}>
             {([tipo, grupoId]) => {
-              if (tipo !== "ASISTENCIA") {
+              if (!conPeriodo(tipo)) {
                 return tipo === "LISTADO" ? (
                   <form.AppField name="columnas">
                     {(f) => (
@@ -264,7 +269,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
                         options={opcionesArea}
                         emptyValue={0}
                         description={
-                          grupo?.modo_asistencia === "DIARIA"
+                          tipo === "ASISTENCIA" && grupo?.modo_asistencia === "DIARIA"
                             ? "El grupo registra asistencia diaria: sale una hoja con un día por columna."
                             : `«Todas» genera una hoja por ${rotulo.toLowerCase()}.`
                         }
@@ -276,6 +281,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
                       <f.SelectField label="Período de evaluación" required options={opcionesPeriodo} emptyValue={0} />
                     )}
                   </form.AppField>
+                  {conContenido(tipo) && (
                   <form.Field name="contenido">
                     {(field) => (
                       <MarcoOpciones
@@ -304,6 +310,7 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
                       </MarcoOpciones>
                     )}
                   </form.Field>
+                  )}
                 </>
               )
             }}

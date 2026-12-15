@@ -11,7 +11,19 @@ import { env } from "@/config/env"
  * `fetch` directo, como en el boletín: página pública, sin Bearer ni el manejo
  * de sesión vencida del interceptor de axios.
  */
-export type TipoDocumentoGe = "SERVICIO_SOCIAL_CERTIFICADO" | "MENCION_HONOR" | "CONSTANCIA_ESTUDIO" | "CERTIFICADO_CALIFICACIONES"
+/** Tipos que emite el SSO (CHK_TGE_DOCUMENTO_EMISION_TIPO, V740): uno que falte aquí sale como «No encontrado». */
+export const NOMBRE_DOCUMENTO_GE = {
+  SERVICIO_SOCIAL_CERTIFICADO: "Certificado de servicio social",
+  MENCION_HONOR: "Mención de honor",
+  CONSTANCIA_ESTUDIO: "Constancia de estudio",
+  CERTIFICADO_CALIFICACIONES: "Certificado de calificaciones",
+  LIBRO_REGISTRO_ESTUDIANTE: "Folio del libro de registro",
+  LIBRO_REGISTRO_GRUPO: "Folio de grupo del libro de registro",
+  DIPLOMA: "Diploma",
+  ACTA_GRADUACION: "Acta de graduación",
+  CERTIFICADO_CULMINACION: "Certificado de culminación",
+} as const
+export type TipoDocumentoGe = keyof typeof NOMBRE_DOCUMENTO_GE
 export type TipoDocumento = "CARNE" | "BOLETIN" | TipoDocumentoGe | null
 export type EstadoCarne = "VIGENTE" | "REEMPLAZADO" | "ANULADO" | "NO_VALIDO"
 
@@ -51,7 +63,7 @@ export type DocumentoVerificacion =
   | { tipo: TipoDocumentoGe; ge: DocumentoGeVerificacion }
   | { tipo: null }
 
-const TIPOS_GE: string[] = ["SERVICIO_SOCIAL_CERTIFICADO", "MENCION_HONOR", "CONSTANCIA_ESTUDIO", "CERTIFICADO_CALIFICACIONES"]
+const TIPOS_GE = Object.keys(NOMBRE_DOCUMENTO_GE)
 const ESTADOS_GE: EstadoDocumentoGe[] = ["VIGENTE", "ACTUALIZADO", "REEMPLAZADO", "ANULADO", "NO_VALIDO"]
 
 const ESTADOS: EstadoCarne[] = ["VIGENTE", "REEMPLAZADO", "ANULADO", "NO_VALIDO"]

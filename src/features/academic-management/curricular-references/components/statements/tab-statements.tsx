@@ -209,7 +209,9 @@ export function TabStatements({ reference }: TabStatementsProps) {
     <div className="flex flex-col gap-4">
       <div className={cn("grid grid-cols-1 gap-4", hasAreas && "md:grid-cols-2")}>
         <Field orientation="vertical" variant="outlined" className="w-full">
-          <FieldLabel htmlFor="statement-grade">Grado</FieldLabel>
+          <FieldLabel htmlFor="statement-grade">
+            Grado<span className="text-red"> *</span>
+          </FieldLabel>
           <ComboboxField
             items={gradeLabels}
             value={gradeId}
@@ -229,7 +231,10 @@ export function TabStatements({ reference }: TabStatementsProps) {
         </Field>
         {hasAreas ? (
           <Field orientation="vertical" variant="outlined" className="w-full">
-            <FieldLabel htmlFor="statement-area">Área o dimensión</FieldLabel>
+            <FieldLabel htmlFor="statement-area">
+              {reference.areaLabel.trim() || "Área o dimensión"}
+              <span className="text-red"> *</span>
+            </FieldLabel>
             <ComboboxField
               items={areaLabels}
               value={areaId}
@@ -249,6 +254,7 @@ export function TabStatements({ reference }: TabStatementsProps) {
           </Field>
         ) : null}
       </div>
+      <p className="text-muted-foreground -mt-2 text-xs">Los campos marcados con * son obligatorios.</p>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[22rem_1fr]">
         <div className="flex min-w-0 flex-col gap-3">

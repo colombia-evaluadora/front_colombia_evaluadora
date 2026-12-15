@@ -69,8 +69,22 @@ export type ReportKey =
   | "reservas-cupo"
   | "informes-culminacion"
   | "informes-graduacion"
+  | "informes-estadistica-tabla"
+  | "informes-estadistica-ranking"
+  | "informes-estadistica-caja"
+  | "informes-estadistica-actividades"
+  | "informes-estadistica-dispersion"
+  | "informes-estadistica-evolucion"
+  | "planeador-estadistica-actividad"
+  | "planeador-estadistica-ranking"
+  | "planeador-estadistica-caja"
   | "informes"
   | "informes-tabla"
+  | "informes-libro-calificaciones"
+  | "informes-consolidado-documento"
+  | "informes-narrativo-periodo"
+  | "informes-narrativo-final"
+  | "informes-final-documento"
   // Desglose de un indicador del Inicio (H.1.IND.*): la agrupación y los filtros elegidos.
   | "inicio-desglose"
   | "boletin"
@@ -82,6 +96,7 @@ export type ReportKey =
   | "auditoria-sesion-operaciones"
   | "bitacora"
   | "observador"
+  | "seguimiento-ensenanza"
   | "orientacion-remision"
   | "remision-externa"
   | "orientacion-ficha"
@@ -178,9 +193,13 @@ export async function downloadReport(
       filas: Number.isFinite(filas) ? filas : undefined,
     }
   } catch (error) {
-    return { status: "error", message: await mensajeDeError(error) }
+    const codigo = Axios.isAxiosError(error) ? error.response?.status : undefined
+    return { status: "error", message: await mensajeDeError(error), codigo }
   }
 }
+
+/** Lo que dice `mensajeDeError` ante un 422 sin cuerpo legible. */
+export const MENSAJE_REPORTE_DEMASIADOS = "El reporte tiene demasiados registros. Agrega filtros para acotarlo."
 
 /** `attachment; filename="x.pdf"; filename*=UTF-8''x.pdf` → `x.pdf`. */
 function nombreDeArchivo(contentDisposition: unknown): string | null {
@@ -230,7 +249,7 @@ async function mensajeDeError(error: unknown): Promise<string> {
   }
 
   if (respuesta?.status === 422) {
-    return "El reporte tiene demasiados registros. Agrega filtros para acotarlo."
+    return MENSAJE_REPORTE_DEMASIADOS
   }
   return "No se pudo generar el reporte."
 }

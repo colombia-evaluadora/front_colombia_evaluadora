@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react"
 import { Link } from "@tanstack/react-router"
 
+import { Turnstile } from "@/components/captcha/turnstile"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { EnvelopeIcon, InfoIcon, MagnifyingGlassIcon, WarningIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { env } from "@/config/env"
+import { useCaptcha } from "@/hooks/use-captcha"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
 import { toDigitsOnly } from "@/lib/text-input"
@@ -34,7 +35,7 @@ export function FormularioConsulta({
   const [numero, setNumero] = useState("")
   const [documento, setDocumento] = useState("")
   const [codigo, setCodigo] = useState("")
-  const [robot, setRobot] = useState(false)
+  const captcha = useCaptcha()
   const [enviado, setEnviado] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [consultando, setConsultando] = useState(false)
@@ -48,14 +49,14 @@ export function FormularioConsulta({
     return () => window.clearTimeout(t)
   }, [espera])
 
-  const puedeEnviar = Boolean(numero && documento.length >= 3) && espera === 0 && !enviando
+  const puedeEnviar = Boolean(numero && documento.length >= 3) && espera === 0 && !enviando && captcha.ready
   const reloj = `${Math.floor(espera / 60)}:${String(espera % 60).padStart(2, "0")}`
 
   async function enviarCodigo() {
     setError(null)
     setEnviando(true)
     try {
-      await pedirCodigoConsulta(numero, documento)
+      await pedirCodigoConsulta(numero, documento, captcha.consume())
       setEnviado(true)
       // Un código por minuto (sso): el botón espera lo mismo que en Inscribir.
       setEspera(SEGUNDOS_REENVIO)
@@ -70,7 +71,7 @@ export function FormularioConsulta({
     e.preventDefault()
     setIntentado(true)
     setError(null)
-    if (!numero || !documento || codigo.length !== 6 || !robot) return
+    if (!numero || !documento || codigo.length !== 6) return
     const credenciales = { numero, documento, codigo }
     setConsultando(true)
     try {
@@ -175,12 +176,7 @@ export function FormularioConsulta({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        {/* Lugar del captcha del sitio público (pendiente de conectar). */}
-        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-          <Checkbox checked={robot} onCheckedChange={(c) => setRobot(Boolean(c))} aria-invalid={invalido(robot)} />
-          No soy un robot
-        </label>
-        {invalido(robot) && <p className="text-red text-xs">Confirme que no es un robot.</p>}
+        <Turnstile {...captcha.widget} action="consultar-inscripcion" className="items-start" />
       </div>
 
       <Button type="submit" className="w-full" disabled={consultando}>

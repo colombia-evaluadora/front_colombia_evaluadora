@@ -12,8 +12,10 @@ import {
 } from "@/mocks/db/evaluacion-desempeno/configuracion"
 import { FUNCIONES_MOCK, funcionActiva } from "@/mocks/db/evaluacion-desempeno/funciones"
 import { LISTAS_DESEMPENO } from "@/mocks/db/evaluacion-desempeno/listas"
+import { MAX_MB_SOPORTE, registrarSoporte } from "@/mocks/db/evaluacion-desempeno/soportes"
 
 const BASE = "*/api/eval-col/evaluacion-desempeno"
+const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 const rows = <T>(data: T[], init?: ResponseInit) => HttpResponse.json({ rows: data }, init)
 const error = (message: string, status = 400) => HttpResponse.json({ message }, { status })
 /** Fecha de hoy del prototipo (04/12/2026): decide qué etapas ya cerraron. */
@@ -117,6 +119,16 @@ function guardarCronograma(b: CronogramaBody, id: number | null): Resultado {
 
 /** Contrato: docs/evaluacion-desempeno/contrato-back.md (Configuración y contexto). */
 export const evaluacionDesempenoHandlers = [
+  // Paso 1 de un soporte o archivo (file-service, campo SOPORTE): uno de hasta 10 MB; devuelve pk_tarchivo. Los
+  // formularios mandan después los ids (excluir, reincorporar, anular por autoridad, evidencias...).
+  http.post(`${FILES}/soporte`, async ({ request }) => {
+    await delay(200)
+    const archivo = (await request.formData()).get("SOPORTE")
+    if (!(archivo instanceof File)) return error("Adjunte el archivo en el campo SOPORTE.")
+    if (archivo.size > MAX_MB_SOPORTE * 1024 * 1024) return error(`${archivo.name} supera los ${MAX_MB_SOPORTE} MB.`)
+    return rows([{ pk_tarchivo: registrarSoporte(archivo.name) }])
+  }),
+
   // Listas de valores del módulo (antes que el genérico de /select/:categoria).
   ...Object.entries(LISTAS_DESEMPENO).map(([categoria, valores], k) =>
     http.get(`*/api/eval-col/select/${categoria}`, async () => {

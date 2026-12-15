@@ -111,13 +111,15 @@ async function publicarCuestionario(input: PublicarCuestionarioInput): Promise<R
 
 /** `POST .../estudiantes/:ESTUDIANTE/valoracion-alternativa`. */
 async function valoracionAlternativa(input: ValoracionAlternativaInput): Promise<number> {
-  const pkArchivo = input.archivo ? await subirArchivoActividad(input.actividadId, input.archivo) : (input.pkArchivo ?? null)
+  const archivos: number[] = []
+  for (const archivo of input.archivos ?? []) archivos.push(await subirArchivoActividad(input.actividadId, archivo))
   const respuesta = await api.post<
     RowsEnvelope<{ fn_cuestionario_valoracion_alternativa: number }> | { fn_cuestionario_valoracion_alternativa: number }
   >(`${base(input.actividadId)}/estudiantes/${input.pkTactividadEstudiante}/valoracion-alternativa`, {
     PORCENTAJE: input.porcentaje,
     MOTIVO: input.motivo.trim(),
-    FK_TARCHIVO: pkArchivo,
+    ARCHIVOS: archivos,
+    ENLACE: input.enlace?.trim() || null,
   })
   return Number(unwrapRow(respuesta).fn_cuestionario_valoracion_alternativa)
 }

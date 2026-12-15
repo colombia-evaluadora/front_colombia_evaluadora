@@ -8,7 +8,7 @@ import { ControlPointIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import type { SelectOption } from "@/lib/catalog-options"
 import type { CuestionarioBorradorPregunta } from "@/features/planeador/api/types/cuestionario"
-import { createPreguntasColumns } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/components/columns-preguntas-cuestionario"
+import { ContextoVersionPreguntas, createPreguntasColumns } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/components/columns-preguntas-cuestionario"
 import { DialogPreguntaCuestionario } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/components/dialog-pregunta-cuestionario"
 import { PREGUNTAS_MAX, totalPuntaje } from "@/features/planeador/lib/cuestionario-validaciones"
 import { formatoPuntaje } from "@/features/planeador/lib/instrumento-faltantes"
@@ -35,6 +35,8 @@ interface CuestionarioPreguntasProps {
   error?: string
   /** Total del cuestionario general: con él se muestra «Total posible de esta versión X · general Y» (versión alternativa). */
   totalGeneral?: number
+  /** Puntaje de cada pregunta general, en orden: con él la tabla es la de la versión (Gral. y Esta versión). */
+  puntajesGenerales?: (number | undefined)[]
   onChange: (preguntas: CuestionarioBorradorPregunta[]) => void
 }
 
@@ -43,12 +45,30 @@ interface CuestionarioPreguntasProps {
  * pregunta. No reutiliza `ListaAgregableField` (solo ítems de texto) ni `AdaptacionesSection` (tarjetas por
  * estudiante con archivos): ninguno modela una fila con tipo, puntaje y opciones correctas.
  */
-export function CuestionarioPreguntas({ preguntas, tipos, bloqueado, error, totalGeneral, onChange }: CuestionarioPreguntasProps) {
+export function CuestionarioPreguntas({
+  preguntas,
+  tipos,
+  bloqueado,
+  error,
+  totalGeneral,
+  puntajesGenerales,
+  onChange,
+}: CuestionarioPreguntasProps) {
   const [editando, setEditando] = useState<{ indice: number | null } | null>(null)
+
+  const version = puntajesGenerales
+    ? {
+        puntajesGenerales,
+        bloqueado,
+        onPuntaje: (indice: number, puntaje: number | undefined) =>
+          onChange(preguntas.map((p, i) => (i === indice ? { ...p, puntajeMax: puntaje } : p))),
+      }
+    : undefined
 
   const columns = createPreguntasColumns({
     bloqueado,
     total: preguntas.length,
+    version,
     onEditar: (indice) => setEditando({ indice }),
     onMover: (indice, delta) => {
       const destino = indice + delta
@@ -97,13 +117,15 @@ export function CuestionarioPreguntas({ preguntas, tipos, bloqueado, error, tota
         </Button>
       </div>
       {error && <p className="text-red text-xs">{error}</p>}
-      <DataTable
-        table={table}
-        isPending={false}
-        isError={false}
-        onRetry={noop}
-        emptyMessage="Aún no hay preguntas. Use «Agregar pregunta» para crear la primera."
-      />
+      <ContextoVersionPreguntas value={version ?? null}>
+        <DataTable
+          table={table}
+          isPending={false}
+          isError={false}
+          onRetry={noop}
+          emptyMessage="Aún no hay preguntas. Use «Agregar pregunta» para crear la primera."
+        />
+      </ContextoVersionPreguntas>
       {llena && <p className="text-muted-foreground text-xs">El cuestionario admite hasta {PREGUNTAS_MAX} preguntas.</p>}
       {editando && (
         <DialogPreguntaCuestionario

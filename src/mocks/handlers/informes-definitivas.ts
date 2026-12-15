@@ -129,7 +129,8 @@ export const informesDefinitivasHandlers = [
     await delay(150)
     const body = (await request.json()) as AlcanceBody
     if (sinAlcance(body)) return error(400, "Indique los grupos o la sede, el año y la jornada")
-    return HttpResponse.json({ rows: CIERRE_HABILITACIONES_PENDIENTES.filter((r) => enGrupos(body.GRUPOS, r.fk_tgrupo)) })
+    const filas = CIERRE_HABILITACIONES_PENDIENTES.filter((r) => enGrupos(body.GRUPOS, r.fk_tgrupo))
+    return HttpResponse.json({ rows: pagina(filas, body).map((r) => ({ ...r, total: filas.length })) })
   }),
 
   http.post(URL("cierre/sin-nota-final"), async ({ request }) => {

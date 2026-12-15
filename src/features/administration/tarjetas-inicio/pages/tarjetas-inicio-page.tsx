@@ -17,6 +17,7 @@ import {
 import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import {
   ArchiveIcon,
@@ -28,6 +29,7 @@ import {
   TrashIcon,
   UnarchiveIcon,
   UsersIcon,
+  WarningIcon,
 } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -233,9 +235,22 @@ function TarjetasInicioContent() {
       meta: { label: "Estado" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
       cell: ({ row }) => (
-        <Badge variant="soft" color={ESTADO_COLOR[row.original.estado]}>
-          {ESTADO_LABELS[row.original.estado]}
-        </Badge>
+        <span className="inline-flex items-center gap-1.5">
+          <Badge variant="soft" color={ESTADO_COLOR[row.original.estado]}>
+            {ESTADO_LABELS[row.original.estado]}
+          </Badge>
+          {/* Publicada antes de poder calcularse: nadie la ve en su Inicio. */}
+          {row.original.estado === "PUBLICADA" && row.original.noPublicable && (
+            <Tooltip>
+              <TooltipTrigger
+                render={<span tabIndex={0} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />}
+              >
+                <WarningIcon className="size-4 text-yellow" aria-label="No se muestra en el Inicio" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">No se muestra en el Inicio. {row.original.noPublicable}</TooltipContent>
+            </Tooltip>
+          )}
+        </span>
       ),
     },
     {

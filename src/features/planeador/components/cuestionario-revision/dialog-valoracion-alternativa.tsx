@@ -3,11 +3,11 @@ import { useState } from "react"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
 import { SoportesUpload } from "@/features/gestion-estudiantil/commons/components/soportes-upload"
 import { useValoracionAlternativaMutation } from "@/features/planeador/api/mutations/use-cuestionario-mutaciones"
 import { AvisoAmbar } from "@/features/planeador/components/cuestionario-revision/aviso-ambar"
@@ -15,7 +15,13 @@ import { avisarCuestionario } from "@/features/planeador/lib/aviso-cuestionario"
 import { TEXTAREA_OUTLINED } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/constants"
 import { Textarea } from "@/features/planeador/components/forms/textarea-planeador"
 import { parsePuntaje } from "@/features/planeador/lib/cuestionario-validaciones"
-import { MOTIVO_ALTERNATIVA_MAX, validarResultadoAlternativa } from "@/features/planeador/lib/revision-cuestionario"
+import {
+  EVIDENCIA_ARCHIVOS_MAX,
+  EVIDENCIA_ENLACE_MAX,
+  MOTIVO_ALTERNATIVA_MAX,
+  validarEvidenciaAlternativa,
+  validarResultadoAlternativa,
+} from "@/features/planeador/lib/revision-cuestionario"
 
 interface DialogValoracionAlternativaProps {
   actividadId: number
@@ -35,6 +41,7 @@ export function DialogValoracionAlternativa({
   const [resultado, setResultado] = useState("")
   const [motivo, setMotivo] = useState("")
   const [evidencia, setEvidencia] = useState<File[]>([])
+  const [enlace, setEnlace] = useState("")
   const [intentoGuardar, setIntentoGuardar] = useState(false)
 
   const registrar = useValoracionAlternativaMutation({
@@ -48,8 +55,8 @@ export function DialogValoracionAlternativa({
 
   const errorResultado = validarResultadoAlternativa(resultado)
   const errorMotivo = motivo.trim() ? null : "Escriba el motivo."
-  const errorEvidencia = evidencia.length > 0 ? null : "Adjunte la evidencia."
-  const sucio = resultado !== "" || motivo !== "" || evidencia.length > 0
+  const errorEvidencia = validarEvidenciaAlternativa(evidencia.length, enlace)
+  const sucio = resultado !== "" || motivo !== "" || evidencia.length > 0 || enlace !== ""
 
   function guardar() {
     setIntentoGuardar(true)
@@ -59,7 +66,8 @@ export function DialogValoracionAlternativa({
       pkTactividadEstudiante,
       porcentaje: parsePuntaje(resultado) ?? 0,
       motivo,
-      archivo: evidencia[0],
+      archivos: evidencia,
+      enlace,
     })
   }
 
@@ -69,7 +77,7 @@ export function DialogValoracionAlternativa({
         <DialogHeader>
           <DialogTitle>Valoración por medio alternativo — {estudiante}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           <AvisoAmbar>
             Reemplaza el resultado del instrumento para este estudiante, no suma otra nota y cierra sus oportunidades
             digitales. Se publica con las mismas reglas.
@@ -79,27 +87,45 @@ export function DialogValoracionAlternativa({
             <FieldLabel htmlFor="alternativa-resultado">
               Resultado (%)<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input
-              id="alternativa-resultado"
-              inputMode="decimal"
-              maxLength={5}
-              value={resultado}
-              aria-invalid={intentoGuardar && !!errorResultado}
-              onChange={(e) => setResultado(e.target.value.replace(/[^\d.,]/g, ""))}
-            />
+            <InputGroup>
+              <InputGroupInput
+                id="alternativa-resultado"
+                inputMode="decimal"
+                maxLength={5}
+                value={resultado}
+                aria-invalid={intentoGuardar && !!errorResultado}
+                onChange={(e) => setResultado(e.target.value.replace(/[^\d.,]/g, ""))}
+              />
+              <InputGroupAddon align="inline-end">
+                <InputGroupText>%</InputGroupText>
+              </InputGroupAddon>
+            </InputGroup>
             {intentoGuardar && errorResultado && <FieldError errors={[{ message: errorResultado }]} />}
           </Field>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-3">
             <SoportesUpload
               label="Evidencia *"
               archivos={evidencia}
               onChange={setEvidencia}
-              max={1}
+              max={EVIDENCIA_ARCHIVOS_MAX}
               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-              ayuda="PDF, DOC, DOCX, JPG o PNG · un archivo · 10 MB"
+              ayuda="PDF, DOC, DOCX, JPG o PNG · hasta 3 archivos · 10 MB cada uno"
               disabled={registrar.isPending}
             />
+            <Field variant="outlined">
+              <FieldLabel htmlFor="alternativa-enlace">Enlace</FieldLabel>
+              <Input
+                id="alternativa-enlace"
+                type="url"
+                maxLength={EVIDENCIA_ENLACE_MAX}
+                value={enlace}
+                disabled={registrar.isPending}
+                aria-invalid={intentoGuardar && !!errorEvidencia}
+                onChange={(e) => setEnlace(e.target.value)}
+              />
+            </Field>
+            <p className="text-muted-foreground text-xs">Adjuntar archivo o pegar un enlace</p>
             {intentoGuardar && errorEvidencia && <p className="text-red text-xs">{errorEvidencia}</p>}
           </div>
 
@@ -109,7 +135,7 @@ export function DialogValoracionAlternativa({
             </FieldLabel>
             <Textarea
               id="alternativa-motivo"
-              className={TEXTAREA_OUTLINED}
+              className={`${TEXTAREA_OUTLINED} field-sizing-fixed min-w-0 break-words [overflow-wrap:anywhere]`}
               rows={3}
               maxLength={MOTIVO_ALTERNATIVA_MAX}
               value={motivo}
@@ -117,7 +143,9 @@ export function DialogValoracionAlternativa({
               onChange={(e) => setMotivo(e.target.value)}
             />
             {intentoGuardar && errorMotivo && <FieldError errors={[{ message: errorMotivo }]} />}
-            <CharacterCounter value={motivo} max={MOTIVO_ALTERNATIVA_MAX} />
+            <span className="text-muted-foreground block text-right text-xs">
+              {motivo.length} / {MOTIVO_ALTERNATIVA_MAX}
+            </span>
           </Field>
           <ErrorNoticeBanner error={registrar.error} />
         </div>
@@ -125,7 +153,7 @@ export function DialogValoracionAlternativa({
           <p className="text-muted-foreground mr-auto text-xs">Los campos marcados con * son obligatorios</p>
           <Button variant="outline" color="neutral" type="button" disabled={registrar.isPending} onClick={onCerrar}>
             <XIcon data-icon="inline-start" />
-            {sucio ? "Cancelar" : "Cerrar"}
+            Cancelar
           </Button>
           <Button color="primary" type="button" disabled={!sucio || registrar.isPending} onClick={guardar}>
             {registrar.isPending ? (

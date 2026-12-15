@@ -25,20 +25,25 @@ const TIPO_LEGIBLE: Record<string, string> = {
   RECUPERACION_HABILITACION: "Habilitación",
   CORRECCION_RESULTADO: "Corrección de resultado",
   CORRECCION_OBSERVACION: "Corrección de observación",
+  CORRECCION_NOTA_EXTERNA: "Corrección de nota externa",
+  NIVELACION_AREA_PENDIENTE: "Nivelación de área pendiente",
 }
+
+/** Cambios que se registran directamente, sin solicitud de aprobación. */
+const SIN_APROBACION = new Set(["CORRECCION_NOTA_EXTERNA", "NIVELACION_AREA_PENDIENTE"])
 
 function detalleCambio(cambio: CambioDesactualizado): string {
   const tipo = TIPO_LEGIBLE[cambio.tipo] ?? cambio.tipo
   const fecha = cambio.fechaAprobacion ? format(new Date(cambio.fechaAprobacion), "dd/MM/yyyy") : null
-  return [cambio.asignatura ?? "Todo el grupo", tipo, fecha && `aprobada el ${fecha}`]
+  return [cambio.asignatura ?? "Todo el grupo", tipo, fecha && `${SIN_APROBACION.has(cambio.tipo) ? "registrada" : "aprobada"} el ${fecha}`]
     .filter(Boolean)
     .join(" · ")
 }
 
 /**
  * Regla 71: aviso ESTÁTICO en la cabecera cuando el informe/consolidado que
- * se está mostrando se emitió antes de una aprobación (p. ej. una
- * Recuperación). No se cierra ni regenera nada: desaparece cuando alguien
+ * se está mostrando se emitió antes de un cambio en las notas o la
+ * asistencia. No se cierra ni regenera nada: desaparece cuando alguien
  * vuelve a consolidar, que es lo que limpia la marca en el backend.
  */
 export function InformeDesactualizadoAviso({
@@ -68,10 +73,10 @@ export function InformeDesactualizadoAviso({
         <p>{MENSAJE_INFORME_DESACTUALIZADO}</p>
         <ul className="mt-1 list-disc pl-5 text-xs">
           {marcados.flatMap((informe) =>
-            informe.cambios.map((cambio) => {
+            informe.cambios.map((cambio, i) => {
               const periodo = nombrePeriodo?.(informe.periodoId)
               return (
-                <li key={`${informe.periodoId}-${cambio.solicitudId}`}>
+                <li key={`${informe.periodoId}-${cambio.solicitudId ?? `${cambio.tipo}-${cambio.fechaAprobacion}-${i}`}`}>
                   {periodo ? `${periodo}: ` : ""}
                   {detalleCambio(cambio)}
                 </li>

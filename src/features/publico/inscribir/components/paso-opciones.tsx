@@ -33,12 +33,14 @@ interface PasoOpcionesProps {
   onOpcionesChange: (opciones: OpcionCupo[]) => void
   hermano: Hermano
   onHermanoChange: (hermano: Hermano) => void
+  /** El back no lo encontró con matrícula vigente en ningún establecimiento de las opciones. */
+  hermanoNoEncontrado: boolean
   /** Ya se intentó avanzar: marca los obligatorios vacíos. */
   intentado: boolean
 }
 
 /** Paso 4 · Grado y opciones de cupo (hasta 3, en orden de preferencia; se reordenan arrastrando). */
-export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opciones, onOpcionesChange, hermano, onHermanoChange, intentado }: PasoOpcionesProps) {
+export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opciones, onOpcionesChange, hermano, onHermanoChange, hermanoNoEncontrado, intentado }: PasoOpcionesProps) {
   const [arrastrando, setArrastrando] = useState<number | null>(null)
   const setOpcion = (i: number, patch: Partial<OpcionCupo>) =>
     onOpcionesChange(opciones.map((o, j) => (j === i ? { ...o, ...patch } : o)))
@@ -53,6 +55,7 @@ export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opci
   }
 
   const errorHermano = hermano.tiene === true && hermano.documento !== "" && !DOCUMENTO_HERMANO.test(hermano.documento)
+  const hermanoEnRojo = errorHermano || hermanoNoEncontrado || (intentado && !hermanoValido(hermano))
 
   return (
     <div className="flex flex-col gap-6">
@@ -224,10 +227,12 @@ export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opci
               maxLength={20}
               value={hermano.documento}
               onChange={(documento) => onHermanoChange({ ...hermano, documento: documento.replace(/[^A-Za-z0-9]/g, "") })}
-              invalid={errorHermano || (intentado && !hermanoValido(hermano))}
+              invalid={hermanoEnRojo}
             />
-            <p className={cn("text-xs", errorHermano || (intentado && !hermanoValido(hermano)) ? "text-red" : "text-muted-foreground")}>
-              Entre 5 y 20 letras o dígitos, sin puntos ni espacios. Se verifica en los establecimientos de las opciones.
+            <p className={cn("text-xs", hermanoEnRojo ? "text-red" : "text-muted-foreground")}>
+              {hermanoNoEncontrado
+                ? "El documento del hermano no corresponde a un estudiante con matrícula vigente en ninguno de los establecimientos de las opciones."
+                : "Entre 5 y 20 letras o dígitos, sin puntos ni espacios. Se verifica en los establecimientos de las opciones."}
             </p>
           </div>
         )}

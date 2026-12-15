@@ -23,4 +23,17 @@ export const informesKeys = {
   cierreHabilitacionesPendientes: (params: object) =>
     [...informesKeys.cierre(), "habilitaciones-pendientes", params] as const,
   cierreSinNotaFinal: (params: object) => [...informesKeys.cierre(), "sin-nota-final", params] as const,
+
+  formativo: () => [...informesKeys.all, "formativo"] as const,
+  formativoListado: (params: object) => [...informesKeys.formativo(), "listado", params] as const,
+
+  observacion: () => [...informesKeys.all, "observacion"] as const,
+  observacionFuentes: (params: object) => [...informesKeys.observacion(), "fuentes", params] as const,
+
+  adscripcion: () => [...informesKeys.all, "adscripcion"] as const,
+  adscripcionGrupo: (params: object) => [...informesKeys.adscripcion(), params] as const,
+
+  externa: () => [...informesKeys.all, "externa"] as const,
+  externaPlanilla: (params: object) => [...informesKeys.externa(), "planilla", params] as const,
+  externaHistorial: (params: object) => [...informesKeys.externa(), "historial", params] as const,
 }

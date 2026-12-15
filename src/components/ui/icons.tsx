@@ -199,6 +199,7 @@ import {
   MdOutlineUndo,
   MdOutlineUnfoldMore,
   MdOutlineVerifiedUser,
+  MdOutlineQrCode2,
   MdOutlineVideocam,
   MdOutlineViewColumn,
   MdOutlineViewHeadline,
@@ -368,6 +369,7 @@ export const QuestionIcon = makeIcon(MdHelpOutline)
 export const QuestionFillIcon = makeIcon(MdHelp)
 export const RemoveCircleOutlineIcon = makeIcon(MdRemoveCircleOutline)
 export const ShieldCheckIcon = makeIcon(MdOutlineVerifiedUser)
+export const QrCodeIcon = makeIcon(MdOutlineQrCode2)
 export const ShieldIcon = makeIcon(MdOutlineShield)
 export const ShieldOffIcon = makeIcon(MdOutlineRemoveModerator)
 export const ShieldLockIcon = makeIcon(GoShieldLock)

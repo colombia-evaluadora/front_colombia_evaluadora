@@ -29,6 +29,9 @@ export interface JornadaRow {
   fecha_inicio: string
   fecha_fin: string
   en_curso: boolean
+  solo_sus_grupos: boolean
+  dirige_grupo: boolean
+  puede_ver_informes: boolean
 }
 
 // Keys y fetchers exportados: "Preparar sin conexión" baja la cascada con las
@@ -60,6 +63,9 @@ export const toJornada = (row: JornadaRow): JornadaInforme => ({
   fechaInicio: row.fecha_inicio,
   fechaFin: row.fecha_fin,
   enCurso: row.en_curso,
+  soloSusGrupos: row.solo_sus_grupos,
+  dirigeGrupo: row.dirige_grupo,
+  puedeVerInformes: row.puede_ver_informes,
 })
 
 export async function fetchAniosInforme(sedeId: number | null): Promise<AnioInforme[]> {

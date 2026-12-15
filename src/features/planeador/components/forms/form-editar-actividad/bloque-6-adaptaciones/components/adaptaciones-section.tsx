@@ -85,6 +85,8 @@ const OPCIONES_INSTRUMENTO_MODIFICADO = [
 interface ContextoCuestionario {
   duracionBase: number | null | undefined
   totalGeneral: number
+  /** Puntaje de cada pregunta del cuestionario general, en orden (columna «Gral.» de la versión). */
+  puntajesGenerales: (number | undefined)[]
   ventana: VentanaActividad
 }
 
@@ -127,6 +129,7 @@ export function AdaptacionesSection({
         ? {
             duracionBase: cuestionarioDefinicion?.duracionMin,
             totalGeneral: totalPuntaje(cuestionarioDefinicion?.preguntas ?? []),
+            puntajesGenerales: (cuestionarioDefinicion?.preguntas ?? []).map((p) => p.puntajeMax),
             ventana: { inicio: fechaInicio?.slice(0, 10) ?? "", fin: fechaCierre?.slice(0, 10) ?? "" },
           }
         : undefined,
@@ -544,6 +547,7 @@ function AdaptacionItem({
             disabled={disabled}
             duracionBase={cuestionario.duracionBase}
             totalGeneral={cuestionario.totalGeneral}
+            puntajesGenerales={cuestionario.puntajesGenerales}
             ventana={cuestionario.ventana}
             intentoGuardar={submissionAttempts > 0}
             onChange={(siguiente) => onChange({ ...adaptacion, cuestionario: siguiente })}

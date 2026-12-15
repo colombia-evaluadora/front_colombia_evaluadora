@@ -24,6 +24,40 @@ import { aSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/ty
 export const UUID_CONTEXTO = "eval-col-inscripcion-publica-contexto-v1"
 export const UUID_REGISTRO_CODIGO = "eval-col-inscripcion-publica-registro-codigo-v1"
 export const UUID_REGISTRAR = "eval-col-inscripcion-publica-registrar-v1"
+export const UUID_HERMANO = "eval-col-inscripcion-publica-hermano-v1"
+export const UUID_REGISTRO_AUTORIZAR = "eval-col-inscripcion-publica-registro-autorizar-v1"
+
+/** Autorizar ahora justo después de guardar (U.2.CON.1b): mismo correo y código del registro (30 min). */
+export async function autorizarTrasRegistro(correo: string, codigo: string, establecimientos: number[]) {
+  const d = await publicService<{ encontrada: boolean; mensaje?: string }>(UUID_REGISTRO_AUTORIZAR, {
+    "BODY.CORREO": correo.trim().toLowerCase(),
+    "BODY.CODIGO": codigo,
+    "BODY.ESTABLECIMIENTOS": establecimientos,
+  })
+  if (!d?.encontrada) throw new Error(d?.mensaje || "El código ya no es válido. Autorice desde Consultar inscripción.")
+}
+
+/** `verificado: false` = límite por IP superado: el registro lo vuelve a comprobar al guardar. */
+export type ResultadoHermano = { verificado: true; encontrado: boolean } | { verificado: false; mensaje: string }
+
+/** Paso 4 (U.2.PAS.5): ¿el hermano tiene matrícula vigente en algún establecimiento de las opciones? */
+export async function comprobarHermano(documento: string, periodos: number[]): Promise<ResultadoHermano> {
+  const d = await publicService<{ verificado: boolean; encontrado?: boolean; mensaje?: string }>(UUID_HERMANO, {
+    "BODY.DOCUMENTO": documento,
+    "BODY.OPCIONES": JSON.stringify(periodos.map((periodo) => ({ periodo }))),
+  })
+  if (!d?.verificado) return { verificado: false, mensaje: d?.mensaje ?? "" }
+  return { verificado: true, encontrado: Boolean(d.encontrado) }
+}
+
+export function useComprobarHermano(documento: string, periodos: number[], habilitado: boolean) {
+  return useQuery({
+    queryKey: ["inscripcion-publica", "hermano", documento, periodos],
+    queryFn: () => comprobarHermano(documento, periodos),
+    enabled: habilitado,
+    staleTime: Infinity,
+  })
+}
 
 export interface CatalogosPublicosRow {
   listas?: Record<string, MatriculaCatalogOption[]>
@@ -72,12 +106,13 @@ export function toDepartamentos(municipios: CatalogosPublicosRow["municipios"]):
   return Array.from(porDepto, ([name, municipalities]) => ({ name, municipalities }))
 }
 
-/** Pide el código al correo del acudiente. Devuelve el mensaje si el backend no lo envió (límites). */
-export async function pedirCodigoRegistro(correo: string): Promise<string | null> {
-  const d = await publicService<{ enviado: boolean; mensaje?: string }>(UUID_REGISTRO_CODIGO, {
+/** Pide el código al correo del acudiente. Devuelve el mensaje si el backend no lo envió (límites o bloqueo de 15 min). */
+export async function pedirCodigoRegistro(correo: string, captchaToken?: string | null): Promise<{ mensaje: string; bloqueado: boolean } | null> {
+  const d = await publicService<{ enviado: boolean; mensaje?: string; bloqueado?: boolean }>(UUID_REGISTRO_CODIGO, {
     "BODY.CORREO": correo.trim().toLowerCase(),
-  })
-  return d?.enviado ? null : d?.mensaje || "No fue posible enviar el código. Intente de nuevo."
+  }, captchaToken)
+  if (d?.enviado) return null
+  return { mensaje: d?.mensaje || "No fue posible enviar el código. Intente de nuevo.", bloqueado: d?.bloqueado === true }
 }
 
 interface PersonaPublica {

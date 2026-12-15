@@ -107,6 +107,38 @@ export function validarPuntosManual(texto: string, maximo: number): string | nul
   return null
 }
 
+/** El puntaje escrito difiere del que tenía la pregunta (en una valoración automática, eso es una corrección). */
+export function puntajeCorregido(texto: string, original: number | null): boolean {
+  const valor = parsePuntaje(texto)
+  return valor == null ? texto.trim() !== "" || original != null : valor !== original
+}
+
+export const MENSAJE_CORRECCION_SIN_MOTIVO = "Corregir una valoración automática exige un motivo"
+
+/** Corregir una valoración automática exige el motivo en el comentario. */
+export function validarMotivoCorreccion(hayCorreccion: boolean, comentario: string): string | null {
+  return hayCorreccion && !comentario.trim() ? MENSAJE_CORRECCION_SIN_MOTIVO : null
+}
+
+export const EVIDENCIA_ARCHIVOS_MAX = 3
+export const EVIDENCIA_ENLACE_MAX = 500
+export const MENSAJE_EVIDENCIA_REQUERIDA = "Adjunte la evidencia: de uno a tres archivos o un enlace"
+
+/** Evidencia de una valoración alternativa: de 1 a 3 archivos o un enlace http(s) de hasta 500 caracteres. */
+export function validarEvidenciaAlternativa(archivos: number, enlace: string): string | null {
+  const texto = enlace.trim()
+  if (archivos === 0 && !texto) return MENSAJE_EVIDENCIA_REQUERIDA
+  if (archivos > EVIDENCIA_ARCHIVOS_MAX) return MENSAJE_EVIDENCIA_REQUERIDA
+  if (!texto) return null
+  if (texto.length > EVIDENCIA_ENLACE_MAX) return `Máximo ${EVIDENCIA_ENLACE_MAX} caracteres.`
+  try {
+    const { protocol } = new URL(texto)
+    return protocol === "http:" || protocol === "https:" ? null : "Escriba un enlace que empiece por http:// o https://"
+  } catch {
+    return "Escriba un enlace que empiece por http:// o https://"
+  }
+}
+
 /** Resultado de una valoración alternativa: un decimal, entre 0 y 100. */
 export function validarResultadoAlternativa(texto: string): string | null {
   const valor = parsePuntaje(texto)

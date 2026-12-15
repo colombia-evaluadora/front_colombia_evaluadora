@@ -8,6 +8,7 @@ import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/comp
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
@@ -22,6 +23,7 @@ import { colorSerie } from "@/features/inicio/lib/colores"
 import { formatValor } from "@/features/inicio/lib/formato"
 import { enColumnas } from "@/features/inicio/lib/graficas"
 import { verDisponible } from "@/features/inicio/lib/rejilla"
+import { searchDeVer } from "@/features/inicio/lib/ver"
 
 /** Tabla de valores del panel: cabecera y fila Total fijas, desplazamiento interno, mini barra por serie. */
 function TablaAmpliar({ tabla, tarjeta }: { tabla: TablaDatos; tarjeta: Tarjeta }) {
@@ -84,6 +86,11 @@ function TablaAmpliar({ tabla, tarjeta }: { tabla: TablaDatos; tarjeta: Tarjeta 
                         </span>
                         <span className="min-w-8 text-right">{celda(v, c.tipo)}</span>
                       </span>
+                    ) : c.enlace === "ESTABLECIMIENTO" && f.id != null ? (
+                      // El informe pide el nombre como enlace a la ficha del establecimiento (en consulta).
+                      <Link to={paths.app.establishments.detail.getHref(f.id)} className="text-primary underline-offset-4 hover:underline">
+                        {celda(v, c.tipo)}
+                      </Link>
                     ) : (
                       celda(v, c.tipo)
                     )}
@@ -249,7 +256,7 @@ export function PanelAmpliar({
                         size="icon-sm"
                         aria-label={`Ver ${tarjeta.ver!.destino}`}
                         nativeButton={false}
-                        render={<Link to={tarjeta.ver!.ruta} />}
+                        render={<Link to={tarjeta.ver!.ruta} search={searchDeVer(tarjeta.ver!, filtros) as never} />}
                       />
                     }
                   >

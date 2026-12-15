@@ -6,15 +6,15 @@ import { PERIODO_FINAL_ID } from "@/features/academic-management/reports/api/typ
 import { informeGrupoQueryKeyPrefix } from "@/features/academic-management/reports/api/query/use-informe-grupo-query"
 
 /**
- * Texto estático de la Regla 71. Es el mismo que devuelve el backend en
- * `mensaje` (sso V496.19 `fn_informe_desactualizado_interno`); se fija aquí
+ * Texto estático de la Regla 73. Es el mismo que devuelve el backend en
+ * `mensaje` (`fn_informe_desactualizado_interno`); se fija aquí
  * para que el aviso no dependa de que llegue y no cambie por redacción.
  */
 export const MENSAJE_INFORME_DESACTUALIZADO =
-  "Este informe fue emitido antes de que se aprobara una actividad de Recuperación; los valores mostrados pueden no reflejar la nota final o el resultado más reciente del estudiante."
+  "Este informe se emitió antes de un cambio en las notas o la asistencia del estudiante; los valores mostrados pueden no ser los vigentes. Vuelva a generarlo."
 
 interface CambioDesactualizadoRow {
-  pkSolicitud: number
+  pkSolicitud: number | null
   tipo: string
   asignatura: string | null
   fechaAprobacion: string | null
@@ -29,7 +29,8 @@ interface InformeDesactualizadoRow {
 }
 
 export interface CambioDesactualizado {
-  solicitudId: number
+  /** `null` en los cambios sin solicitud de aprobación (nota externa, nivelación). */
+  solicitudId: number | null
   tipo: string
   /** `null` = la aprobación tocó el informe del grupo entero, no una asignatura. */
   asignatura: string | null

@@ -24,6 +24,7 @@ export interface GrupoPeriodoRow {
   fk_tperiodo_academico: number
   /** Solo `/informes/grupos-periodo` la trae; las opciones de GE no. */
   puede_observar?: boolean | null
+  es_formativo?: boolean | null
 }
 
 export function toGrupo(row: GrupoPeriodoRow): GrupoPeriodo {
@@ -46,6 +47,7 @@ export function toGrupo(row: GrupoPeriodoRow): GrupoPeriodo {
     periodoAcademicoId: row.fk_tperiodo_academico,
     // Sin la columna no se recorta: la base vuelve a validar al guardar.
     puedeObservar: row.puede_observar ?? true,
+    esFormativo: row.es_formativo ?? false,
   }
 }
 
