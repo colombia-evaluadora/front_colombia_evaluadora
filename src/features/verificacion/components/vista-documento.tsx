@@ -194,6 +194,9 @@ function DetalleDocumento({ detalle }: { detalle: DocumentoResultado["detalle"] 
   )
 }
 
+const intentosQuedan = (n: number) =>
+  `El número no corresponde. ${n === 1 ? "Queda 1 intento" : `Quedan ${n} intentos`}.`
+
 /** U.4.CNT.1 y U.4.CNT.3: el número completo del estudiante; al quinto intento errado, 24 horas bloqueado. */
 function VerContenido({
   bloqueadoInicial,
@@ -211,7 +214,7 @@ function VerContenido({
   const captcha = useCaptcha()
   const bloqueado = bloqueadoHasta != null
 
-  async function enviar(e: React.FormEvent) {
+  function enviar(e: React.FormEvent) {
     e.preventDefault()
     if (bloqueado || consultando || !captcha.ready) return
     if (!numero) {
@@ -220,23 +223,20 @@ function VerContenido({
     }
     setConsultando(true)
     setError(null)
-    try {
-      const r = await ver(numero, captcha.consume())
-      if (r.autorizado) {
-        onAutorizado(r.paginas)
-        return
-      }
-      setNumero("")
-      if (r.bloqueadoHasta) setBloqueadoHasta(r.bloqueadoHasta)
-      else
-        setError(
-          `El número no corresponde. ${r.intentosRestantes === 1 ? "Queda 1 intento" : `Quedan ${r.intentosRestantes} intentos`}.`,
-        )
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No fue posible consultar. Intente de nuevo.")
-    } finally {
-      setConsultando(false)
-    }
+    ver(numero, captcha.consume())
+      .then((r) => {
+        if (r.autorizado) {
+          onAutorizado(r.paginas)
+          return
+        }
+        setNumero("")
+        if (r.bloqueadoHasta) setBloqueadoHasta(r.bloqueadoHasta)
+        else setError(intentosQuedan(r.intentosRestantes))
+      })
+      .catch((err: unknown) =>
+        setError(err instanceof Error ? err.message : "No fue posible consultar. Intente de nuevo."),
+      )
+      .finally(() => setConsultando(false))
   }
 
   return (
@@ -309,8 +309,7 @@ function Copia({ documento, paginas }: { documento: DocumentoResultado; paginas:
       <div className="flex flex-col gap-4 print:hidden">
         {paginas.map((p, i) => (
           <img
-            // Páginas fijas, en orden: nunca se reordenan.
-            key={i}
+            key={p.slice(-48)}
             src={`data:image/png;base64,${p}`}
             alt={`Página ${i + 1} de ${paginas.length} del documento`}
             draggable={false}

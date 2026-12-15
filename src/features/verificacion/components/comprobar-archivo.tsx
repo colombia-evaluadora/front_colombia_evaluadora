@@ -37,20 +37,19 @@ export function ComprobarArchivo({ comprobar }: { comprobar: (archivo: File) => 
     setArchivo(f)
   }
 
-  async function enviar() {
+  function enviar() {
     if (!archivo) {
       setError("Seleccione el PDF que quiere comprobar.")
       return
     }
     setComprobando(true)
     setResultado(null)
-    try {
-      setResultado((await comprobar(archivo)) ? "coincide" : "no-coincide")
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No fue posible comprobar el archivo. Intente de nuevo.")
-    } finally {
-      setComprobando(false)
-    }
+    comprobar(archivo)
+      .then((ok) => setResultado(ok ? "coincide" : "no-coincide"))
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : "No fue posible comprobar el archivo. Intente de nuevo."),
+      )
+      .finally(() => setComprobando(false))
   }
 
   return (
