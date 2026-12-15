@@ -97,6 +97,15 @@ function sembrar(roleId: number, semillas: Semilla[], soloBloqueos: [number, "G"
   roleMenuLocks.set(roleId, bloqueos)
 }
 
+// Grupo «Académico» del portal (sso: PORTAL_ACADEMICO con PORTAL_AGENDA, PORTAL_ASISTENCIA, PORTAL_HORARIO y PORTAL_INFORMES).
+const MENU_ACADEMICO_PORTAL = [
+  { id: 9020, name: "Académico", icon: "Book-Open-Icon", path: "/app/portal/agenda", menuOrder: 10, type: "GROUP", idParent: null },
+  { id: 9021, name: "Agenda", icon: "", path: "/app/portal/agenda", menuOrder: 1, type: "ITEM", idParent: 9020 },
+  { id: 9022, name: "Asistencia", icon: "", path: "/app/portal/asistencia", menuOrder: 2, type: "ITEM", idParent: 9020 },
+  { id: 9023, name: "Horario", icon: "", path: "/app/portal/horario", menuOrder: 3, type: "ITEM", idParent: 9020 },
+  { id: 9024, name: "Informes de período", icon: "", path: "/app/portal/informes-de-periodo", menuOrder: 4, type: "ITEM", idParent: 9020 },
+]
+
 const hijosDe = (padre: number): number[] =>
   navigationMenu.filter((it) => it.idParent === padre).map((it) => it.id)
 const soloAcceso = (...modulos: number[]): Semilla[] =>
@@ -338,6 +347,7 @@ export const rolesHandlers = [
         { id: 9001, name: "Matrícula", icon: "user", path: "/app/portal/prematricula", menuOrder: 30, type: "GROUP", idParent: null },
         { id: 9002, name: "Prematrícula", icon: "", path: "/app/portal/prematricula", menuOrder: 1, type: "ITEM", idParent: 9001 },
         { id: 9003, name: "Encuestas", icon: "", path: "/app/portal/encuestas", menuOrder: 90, type: "ITEM", idParent: null, visible: false },
+        ...MENU_ACADEMICO_PORTAL,
       ] as MenuNode[])
     }
 

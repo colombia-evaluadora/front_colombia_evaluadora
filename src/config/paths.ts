@@ -1021,6 +1021,27 @@ export const paths = {
       path: "portal/prematricula",
       getHref: () => "/app/portal/prematricula",
     },
+    // Portal › Académico (W.1 a W.4): Agenda, Asistencia, Horario e Informes de período.
+    portalAgenda: {
+      path: "portal/agenda",
+      getHref: () => "/app/portal/agenda",
+    },
+    portalAsistencia: {
+      path: "portal/asistencia",
+      getHref: () => "/app/portal/asistencia",
+    },
+    portalHorario: {
+      path: "portal/horario",
+      getHref: () => "/app/portal/horario",
+    },
+    portalInformes: {
+      path: "portal/informes-de-periodo",
+      getHref: () => "/app/portal/informes-de-periodo",
+    },
+    portalInformesPerfil: {
+      path: "portal/informes-de-periodo/perfil",
+      getHref: () => "/app/portal/informes-de-periodo/perfil",
+    },
     // Encuesta anónima de Evaluación del Desempeño (D.7.ENC.4, etapa 2): se llega por el aviso de la campana.
     portalEncuesta: {
       path: "portal/encuestas/$id",

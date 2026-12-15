@@ -255,7 +255,7 @@ const rolAcudiente = (clave: string, etiqueta: string, pantalla: string, cuantos
     indicadores: INDICADORES_ACU,
     estudiantes: estudiantes.map(({ matricula_id, nombre, grado_grupo }) => ({ matricula_id, nombre, grado_grupo })),
     resumenes: Object.fromEntries(estudiantes.map((e) => [e.matricula_id, resumen(e)])),
-    rutasPendientes: Object.values(PORTAL),
+    rutasPendientes: [PORTAL.anotaciones, PORTAL.observaciones, PORTAL.citaciones],
   }
 }
 

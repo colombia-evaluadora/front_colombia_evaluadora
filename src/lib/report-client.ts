@@ -151,6 +151,8 @@ interface ReportInput {
   omitirVacio?: boolean
   /** Nombre del fichero guardado; sin él, el del servidor (`content-disposition`). */
   nombreArchivo?: string
+  /** Abre el archivo en una pestaña nueva en vez de guardarlo (visor de PDF del navegador). */
+  abrir?: boolean
 }
 
 const ETIQUETA_FORMATO: Record<ExportFormat, string> = {
@@ -161,7 +163,7 @@ const ETIQUETA_FORMATO: Record<ExportFormat, string> = {
 /** Pide el reporte, dispara la descarga y devuelve `{ status, message }`. */
 export async function downloadReport(
   key: ReportKey,
-  { format, filters, sorting, columns, filtersLabel, columnLabels, params, omitirVacio, nombreArchivo }: ReportInput,
+  { format, filters, sorting, columns, filtersLabel, columnLabels, params, omitirVacio, nombreArchivo, abrir }: ReportInput,
 ): Promise<ExportResult> {
   try {
     // Genérico explícito: la augmentación global de axios en `api-client` lo retipa.
@@ -179,7 +181,10 @@ export async function downloadReport(
     const nombre = nombreArchivo ?? nombreDeArchivo(response.headers["content-disposition"]) ?? `${key}.${format === "pdf" ? "pdf" : "xlsx"}`
 
     const vacio = Number.isFinite(filas) && filas === 0
-    if (!(vacio && omitirVacio)) guardar(blob, nombre)
+    if (!(vacio && omitirVacio)) {
+      if (abrir) abrirEnPestana(blob)
+      else guardar(blob, nombre)
+    }
 
     // Vacío se descarga igual (salvo `omitirVacio`), pero se avisa.
     if (vacio) {
@@ -217,6 +222,12 @@ function nombreDeArchivo(contentDisposition: unknown): string | null {
 
   const simple = /filename="?([^";]+)"?/i.exec(contentDisposition)
   return simple?.[1] ?? null
+}
+
+function abrirEnPestana(blob: Blob) {
+  const url = URL.createObjectURL(blob)
+  window.open(url, "_blank", "noopener")
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 function guardar(blob: Blob, nombre: string) {

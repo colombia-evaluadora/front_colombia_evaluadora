@@ -36,6 +36,11 @@ import {
 import {
   matriculaSearchSchema,
 } from "@/features/coverage/shared/api/schema"
+import {
+  portalAgendaSearchSchema,
+  portalAsistenciaSearchSchema,
+  portalPerfilSearchSchema,
+} from "@/features/portal/academico/api/schema"
 import { inscripcionReservasSearchSchema } from "@/features/coverage/inscripcion-reservas/api/schema"
 import { inscribirSearchSchema } from "@/features/publico/inscribir/schema"
 import {
@@ -3583,6 +3588,50 @@ export const portalEncuestaRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/encuesta-page"), "EncuestaPage"),
 })
 
+// Portal › Académico (W.1 a W.4): el ítem de menú de cada pantalla lo da el back (PORTAL_AGENDA, PORTAL_ASISTENCIA, PORTAL_HORARIO, PORTAL_INFORMES).
+export const portalAgendaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalAgenda.path,
+  validateSearch: portalAgendaSearchSchema,
+  staticData: { breadcrumb: [{ label: "Agenda", to: paths.app.portalAgenda.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/agenda/pages/agenda-page"), "AgendaPage"),
+})
+
+export const portalAsistenciaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalAsistencia.path,
+  validateSearch: portalAsistenciaSearchSchema,
+  staticData: { breadcrumb: [{ label: "Asistencia", to: paths.app.portalAsistencia.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/asistencia/pages/asistencia-portal-page"), "AsistenciaPortalPage"),
+})
+
+export const portalHorarioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalHorario.path,
+  staticData: { breadcrumb: [{ label: "Horario", to: paths.app.portalHorario.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/horario/pages/horario-page"), "HorarioPage"),
+})
+
+export const portalInformesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalInformes.path,
+  staticData: { breadcrumb: [{ label: "Informes de período", to: paths.app.portalInformes.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/informes/pages/informes-page"), "InformesPage"),
+})
+
+export const portalInformesPerfilRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalInformesPerfil.path,
+  validateSearch: portalPerfilSearchSchema,
+  staticData: {
+    breadcrumb: [
+      { label: "Informes de período", to: paths.app.portalInformes.getHref() },
+      { label: "Perfil por tipo de actividad", to: paths.app.portalInformesPerfil.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/informes/pages/perfil-page"), "PerfilPage"),
+})
+
 export const misDispositivosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.misDispositivos.path,
@@ -3864,6 +3913,11 @@ const routeTree = rootRoute.addChildren([
     miCuentaRoute,
     portalPrematriculaRoute,
     portalEncuestaRoute,
+    portalAgendaRoute,
+    portalAsistenciaRoute,
+    portalHorarioRoute,
+    portalInformesRoute,
+    portalInformesPerfilRoute,
     ayudaRoute,
     ayudaModuloRoute,
     ayudaArticuloRoute,
