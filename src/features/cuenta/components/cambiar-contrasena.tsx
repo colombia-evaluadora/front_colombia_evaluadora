@@ -86,13 +86,13 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
             <FieldLabel htmlFor="pwd-actual">
               Contraseña actual<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input id="pwd-actual" size="sm" type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} />
+            <Input placeholder="Agregar" id="pwd-actual" size="sm" type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} />
           </Field>
           <Field variant="outlined" className="gap-1.5">
             <FieldLabel htmlFor="pwd-nueva">
               Nueva contraseña<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input id="pwd-nueva" size="sm" type="password" autoComplete="new-password" maxLength={64} value={nueva} onChange={(e) => setNueva(e.target.value)} />
+            <Input placeholder="Agregar" id="pwd-nueva" size="sm" type="password" autoComplete="new-password" maxLength={64} value={nueva} onChange={(e) => setNueva(e.target.value)} />
             {/* Reglas visibles (S.8.PAS.1), las mismas de Establecer contraseña. */}
             <ReglasContrasena valor={nueva} documento={documento} nombres={nombres} />
           </Field>
@@ -100,7 +100,7 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
             <FieldLabel htmlFor="pwd-confirmar">
               Confirmar contraseña<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input id="pwd-confirmar" size="sm" type="password" autoComplete="new-password" maxLength={64} value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
+            <Input placeholder="Agregar" id="pwd-confirmar" size="sm" type="password" autoComplete="new-password" maxLength={64} value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
             {noCoinciden ? <FieldError>Las contraseñas no coinciden.</FieldError> : null}
           </Field>
         </div>

@@ -269,7 +269,7 @@ function VerContenido({
         <FieldLabel htmlFor="documento-completo">
           Número de documento completo del estudiante <span data-required-mark="">*</span>
         </FieldLabel>
-        <Input
+        <Input placeholder="Agregar"
           id="documento-completo"
           kind="documento-alfanumerico"
           maxLength={20}

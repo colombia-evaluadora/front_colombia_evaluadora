@@ -496,7 +496,7 @@ export function ConversacionAcciones({
               <FieldLabel htmlFor={`renombrar-${c.id}`}>
                 {c.tipo === "GRUPO" ? "Nombre del grupo" : "Nombre del foro"}*
               </FieldLabel>
-              <Input
+              <Input placeholder="Agregar"
                 id={`renombrar-${c.id}`}
                 autoFocus
                 value={nombre}

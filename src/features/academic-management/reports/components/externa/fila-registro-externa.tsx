@@ -113,7 +113,7 @@ export function FilaRegistroExterna({ fila, borrador, errores, archivoDeOtraArea
         )}
       </td>
       <td className="min-w-56 px-3 py-2 align-top">
-        <Textarea
+        <Textarea placeholder="Agregar"
           id={`${id}-observacion`}
           aria-label={`Observación de ${fila.estudiante} en ${fila.asignatura}`}
           aria-invalid={errores?.observacion ? true : undefined}

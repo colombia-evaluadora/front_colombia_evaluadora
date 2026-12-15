@@ -31,7 +31,7 @@ function CeldaPuntajeVersion({ row }: { row: Row<CuestionarioBorradorPregunta> }
   if (!version) return null
   return (
     <div className="flex flex-col items-center gap-1">
-      <Input
+      <Input placeholder="Agregar"
         aria-label={`Puntaje de la pregunta ${row.index + 1} en esta versión`}
         inputMode="decimal"
         maxLength={7}

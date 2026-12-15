@@ -17,7 +17,7 @@ function CampoLectura({ id, label, value }: { id: string; label: string; value: 
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input id={id} readOnly value={value} />
+      <Input placeholder="Agregar" id={id} readOnly value={value} />
     </Field>
   )
 }

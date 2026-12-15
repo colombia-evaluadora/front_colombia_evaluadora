@@ -88,7 +88,7 @@ export function DialogValoracionAlternativa({
               Resultado (%)<span data-required-mark="">*</span>
             </FieldLabel>
             <InputGroup>
-              <InputGroupInput
+              <InputGroupInput placeholder="Agregar"
                 id="alternativa-resultado"
                 inputMode="decimal"
                 maxLength={5}
@@ -115,7 +115,7 @@ export function DialogValoracionAlternativa({
             />
             <Field variant="outlined">
               <FieldLabel htmlFor="alternativa-enlace">Enlace</FieldLabel>
-              <Input
+              <Input placeholder="Agregar"
                 id="alternativa-enlace"
                 type="url"
                 maxLength={EVIDENCIA_ENLACE_MAX}
@@ -133,7 +133,7 @@ export function DialogValoracionAlternativa({
             <FieldLabel htmlFor="alternativa-motivo">
               Motivo<span data-required-mark="">*</span>
             </FieldLabel>
-            <Textarea
+            <Textarea placeholder="Agregar"
               id="alternativa-motivo"
               className={`${TEXTAREA_OUTLINED} field-sizing-fixed min-w-0 break-words [overflow-wrap:anywhere]`}
               rows={3}

@@ -106,7 +106,7 @@ function PinUnlock() {
           <>
         <Field variant="outlined" data-invalid={error ? true : undefined}>
           <FieldLabel htmlFor="vault-pin">PIN</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="vault-pin"
             type="password"
             inputMode="numeric"

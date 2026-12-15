@@ -262,7 +262,7 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(intento && errorTelefono) || undefined}>
               <FieldLabel htmlFor="contacto-telefono">Teléfono</FieldLabel>
-              <Input
+              <Input placeholder="Agregar"
                 kind="telefono"
                 id="contacto-telefono"
                 size="sm"
@@ -275,7 +275,7 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
             </Field>
             <Field variant="outlined" className="gap-1.5">
               <FieldLabel htmlFor="contacto-direccion">Dirección</FieldLabel>
-              <Input kind="direccion" id="contacto-direccion" size="sm" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+              <Input placeholder="Agregar" kind="direccion" id="contacto-direccion" size="sm" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
               <CharacterCounter value={direccion} max={DIRECCION_MAX} className="self-end" />
             </Field>
           </div>
@@ -342,7 +342,7 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
           <Field variant="outlined" className="gap-1.5">
             <FieldLabel htmlFor="correo-actual">Correo actual</FieldLabel>
             <div className="relative">
-              <Input id="correo-actual" size="sm" value={correoActual} disabled readOnly className="pr-9" />
+              <Input placeholder="Agregar" id="correo-actual" size="sm" value={correoActual} disabled readOnly className="pr-9" />
               <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
           </Field>
@@ -350,7 +350,7 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             <FieldLabel htmlFor="correo-nuevo">
               Correo nuevo<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               kind="correo"
               id="correo-nuevo"
               size="sm"
@@ -366,7 +366,7 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             <FieldLabel htmlFor="correo-password">
               Contraseña actual<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id="correo-password"
               size="sm"
               type="password"

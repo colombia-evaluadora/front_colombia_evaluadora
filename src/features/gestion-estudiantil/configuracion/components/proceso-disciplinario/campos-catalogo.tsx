@@ -28,7 +28,7 @@ export function CampoNombre({ id, label, value, max, required = true, error, onC
           {required && <span data-required-mark="">*</span>}
         </span>
       </FieldLabel>
-      <Input id={id} maxLength={max} value={value} aria-invalid={Boolean(error) || undefined} onChange={(e) => onChange(e.target.value)} />
+      <Input placeholder="Agregar" id={id} maxLength={max} value={value} aria-invalid={Boolean(error) || undefined} onChange={(e) => onChange(e.target.value)} />
       <div className="flex justify-between gap-2">
         {error ? <FieldError>{error}</FieldError> : <span />}
         <CharacterCounter value={value} max={max} />
@@ -42,7 +42,7 @@ export function CampoDescripcion({ id, label, value, max, error, onChange }: Tex
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Textarea kind="texto-largo"
+      <Textarea placeholder="Agregar" kind="texto-largo"
         id={id}
         rows={3}
         className={TEXTAREA_OUTLINED}

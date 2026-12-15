@@ -77,7 +77,7 @@ export function FilaOtroInvolucrado({ fila: v, todas, mostrarErrores, roles, tip
         />
         <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(err?.nombre) || undefined}>
           <FieldLabel htmlFor={`inv-nombre-${v.key}`}>Nombre*</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id={`inv-nombre-${v.key}`}
             maxLength={150}
             disabled={soloLectura}
@@ -100,7 +100,7 @@ export function FilaOtroInvolucrado({ fila: v, todas, mostrarErrores, roles, tip
         />
         <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(err?.numDoc) || undefined}>
           <FieldLabel htmlFor={`inv-ndoc-${v.key}`}>Número de documento{v.tipoDoc && "*"}</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id={`inv-ndoc-${v.key}`}
             maxLength={20}
             disabled={soloLectura || !v.tipoDoc}

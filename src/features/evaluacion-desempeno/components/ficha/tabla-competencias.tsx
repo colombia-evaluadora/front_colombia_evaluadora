@@ -85,7 +85,7 @@ export function TablaCompetenciasEditable({
             </TableCell>
             <TableCell>
               <form.AppField name={`competencias[${i}].puntaje`}>
-                {(f) => <f.NumberField label={`Puntaje de ${c.nombre}`} hideLabel maxDigits={3} placeholder="" disabled={deshabilitado} />}
+                {(f) => <f.NumberField label={`Puntaje de ${c.nombre}`} hideLabel maxDigits={3} placeholder="Agregar" disabled={deshabilitado} />}
               </form.AppField>
             </TableCell>
             <TableCell className="whitespace-normal">
@@ -96,7 +96,7 @@ export function TablaCompetenciasEditable({
                     hideLabel
                     rows={2}
                     maxLength={SUSTENTO_MAX}
-                    placeholder=""
+                    placeholder="Agregar"
                     disabled={deshabilitado}
                   />
                 )}

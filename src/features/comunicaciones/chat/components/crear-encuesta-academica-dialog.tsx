@@ -180,7 +180,7 @@ export function CrearEncuestaAcademicaDialog({
               {opciones.map((o, i) => (
                 <Field key={i} data-invalid={(intentado && !!errores.porOpcion[i]) || undefined}>
                   <div className="flex items-center gap-2">
-                    <Input
+                    <Input placeholder="Agregar"
                       aria-label={`Opción ${i + 1}`}
                       value={o}
                       maxLength={MAX_OPCION}

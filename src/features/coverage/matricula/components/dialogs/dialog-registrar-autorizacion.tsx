@@ -64,7 +64,7 @@ export function DialogRegistrarAutorizacion({
           <FieldLabel htmlFor="autorizacion-acudiente">
             Acudiente que autoriza<span data-required-mark="">*</span>
           </FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="autorizacion-acudiente"
             kind="nombre"
             size="sm"

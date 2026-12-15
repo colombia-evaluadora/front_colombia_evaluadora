@@ -23,7 +23,7 @@ export function CampoBloqueado({
         {ayuda ? <TituloConAyuda titulo={label} ayuda={ayuda} /> : label}
       </FieldLabel>
       <div className="relative">
-        <Input id={id} readOnly disabled value={valor} />
+        <Input placeholder="Agregar" id={id} readOnly disabled value={valor} />
         <LockIcon
           aria-hidden
           className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"

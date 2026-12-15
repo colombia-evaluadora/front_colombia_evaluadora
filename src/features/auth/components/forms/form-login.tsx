@@ -66,7 +66,7 @@ export function LoginForm({ id, onSubmit }: LoginFormProps) {
                   <InputGroupAddon align="inline-start" className="ml-2">
                     <UserIcon className="size-4 text-muted-foreground" />
                   </InputGroupAddon>
-                  <InputGroupInput
+                  <InputGroupInput placeholder="Agregar"
                     id={field.name}
                     name={field.name}
                     type="text"
@@ -103,7 +103,7 @@ export function LoginForm({ id, onSubmit }: LoginFormProps) {
                     name={field.name}
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
-                    placeholder="Ingresar tu contraseña"
+                    placeholder="Agregar"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}

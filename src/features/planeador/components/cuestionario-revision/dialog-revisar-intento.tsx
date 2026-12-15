@@ -209,7 +209,7 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
                   <TableCell className="text-right whitespace-nowrap tabular-nums">
                     <Field variant="outlined" data-invalid={intentoGuardar && !!errores[pregunta.pkPregunta]}>
                         <div className="flex items-center justify-end gap-2">
-                          <Input
+                          <Input placeholder="Agregar"
                             aria-label={`Puntaje de la pregunta ${pregunta.orden}`}
                             inputMode="decimal"
                             maxLength={7}
@@ -239,7 +239,7 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
             Comentario
             {corregidas.length > 0 && <span className="text-red"> *</span>}
           </FieldLabel>
-          <Textarea
+          <Textarea placeholder="Agregar"
             id="revision-comentario"
             className={TEXTAREA_OUTLINED}
             rows={2}

@@ -327,7 +327,7 @@ function DialogValoracionAjustada({
                         <TableCell className="pt-5 text-center tabular-nums">{c.puntaje ?? "—"}</TableCell>
                         <TableCell>
                           <form.AppField name={`ajustes[${i}].competencias[${j}].puntaje`}>
-                            {(f) => <f.NumberField label={`Puntaje ajustado de ${c.nombre}`} hideLabel maxDigits={3} placeholder="" disabled={resolver.isPending} />}
+                            {(f) => <f.NumberField label={`Puntaje ajustado de ${c.nombre}`} hideLabel maxDigits={3} placeholder="Agregar" disabled={resolver.isPending} />}
                           </form.AppField>
                         </TableCell>
                         <TableCell className="whitespace-normal">
@@ -338,7 +338,7 @@ function DialogValoracionAjustada({
                                 hideLabel
                                 rows={2}
                                 maxLength={SUSTENTO_AJUSTE_MAX}
-                                placeholder=""
+                                placeholder="Agregar"
                                 disabled={resolver.isPending}
                               />
                             )}

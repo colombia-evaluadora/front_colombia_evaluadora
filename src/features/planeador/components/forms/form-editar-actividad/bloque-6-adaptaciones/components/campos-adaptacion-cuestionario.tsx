@@ -130,7 +130,7 @@ export function CamposAdaptacionCuestionario({
               <Field variant="outlined" data-invalid={!!mensajeDe("tiempoAdicionalMin") || undefined}>
                 <FieldLabel htmlFor={`${idBase}-tiempo`}>Tiempo adicional *</FieldLabel>
                 <div className="relative">
-                  <Input
+                  <Input placeholder="Agregar"
                     id={`${idBase}-tiempo`}
                     inputMode="numeric"
                     className="pr-12"
@@ -152,7 +152,7 @@ export function CamposAdaptacionCuestionario({
               </Field>
               <Field variant="outlined">
                 <FieldLabel htmlFor={`${idBase}-duracion`}>Duración para este estudiante</FieldLabel>
-                <Input
+                <Input placeholder="Agregar"
                   id={`${idBase}-duracion`}
                   readOnly
                   disabled
@@ -213,7 +213,7 @@ export function CamposAdaptacionCuestionario({
           <h5 className="text-sm font-semibold">Versión alternativa de preguntas e instrucciones</h5>
           <Field variant="outlined" data-invalid={!!mensajeDe("instrucciones") || undefined}>
             <FieldLabel htmlFor={`${idBase}-instrucciones`}>Instrucciones de la versión *</FieldLabel>
-            <Textarea
+            <Textarea placeholder="Agregar"
               id={`${idBase}-instrucciones`}
               className={TEXTAREA_OUTLINED}
               rows={3}
