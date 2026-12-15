@@ -4,6 +4,7 @@ import { format } from "date-fns"
 import { Turnstile } from "@/components/captcha/turnstile"
 import { PublicBand } from "@/components/public/public-page"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import {
@@ -123,6 +124,7 @@ function EstadoDocumento({ documento }: { documento: DocumentoResultado }) {
       tono: "green",
       Icono: CheckCircleFillIcon,
       titulo: documento.carne ? "Carné vigente" : "Documento auténtico",
+      etiqueta: "Vigente",
       texto: documento.carne
         ? `${PLATAFORMA} y el estudiante tiene matrícula vigente en el establecimiento.`
         : `${PLATAFORMA} y es la versión vigente.`,
@@ -131,24 +133,28 @@ function EstadoDocumento({ documento }: { documento: DocumentoResultado }) {
       tono: "yellow",
       Icono: WarningCircleIcon,
       titulo: "El estudiante ya no tiene matrícula vigente",
+      etiqueta: "Sin matrícula",
       texto: `${PLATAFORMA}, pero hoy el estudiante no tiene matrícula vigente en el establecimiento.`,
     },
     ACTUALIZADO: {
       tono: "yellow",
       Icono: WarningCircleIcon,
       titulo: "Documento auténtico, con datos que cambiaron",
+      etiqueta: "Actualizado",
       texto: `${PLATAFORMA}, pero la información cambió después de generarlo. Pida el documento actualizado al establecimiento.`,
     },
     REEMPLAZADO: {
       tono: "yellow",
       Icono: WarningCircleIcon,
       titulo: "Documento reemplazado",
+      etiqueta: "Reemplazado",
       texto: `Existe una versión más reciente${documento.reemplazadoEl ? `, generada el ${documento.reemplazadoEl}` : ""}. Pida el documento actualizado al establecimiento.`,
     },
     ANULADO: {
       tono: "red",
       Icono: XCircleIcon,
       titulo: "Documento anulado",
+      etiqueta: "Anulado",
       texto: "Este documento ya no es válido. Pida al establecimiento un documento vigente.",
     },
   }[documento.estado]
@@ -174,7 +180,12 @@ function EstadoDocumento({ documento }: { documento: DocumentoResultado }) {
         )}
       />
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">{ui.titulo}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-base font-semibold">{ui.titulo}</h2>
+          <Badge variant="soft" color={ui.tono === "green" ? "success" : ui.tono === "yellow" ? "warning" : "destructive"}>
+            {ui.etiqueta}
+          </Badge>
+        </div>
         <p className="text-sm">{ui.texto}</p>
       </div>
     </section>
