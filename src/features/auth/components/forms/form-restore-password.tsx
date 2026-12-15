@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
+import type { EnlaceContrasena, RequisitosServidor } from "@/features/auth/api/requisitos-contrasena"
 import { ReglasContrasena } from "@/features/auth/components/reglas-contrasena"
+import { useRequisitosServidor } from "@/features/auth/hooks/use-requisitos-servidor"
 import {
   EyeIcon,
   EyeSlashIcon,
@@ -16,16 +18,27 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 
-import { restorePasswordFormSchema } from "@/features/auth/api/schema"
+import { restorePasswordFormSchema, type RestorePasswordFormValues } from "@/features/auth/api/schema"
 
 interface RestorePasswordFormProps {
   id: string
   onSubmit: (values: { password: string; confirmPassword: string }) => void
+  /** Enlace del correo: con él el SSO comprueba los requisitos que el front no puede. */
+  enlace?: EnlaceContrasena
   /** Avisa si se cumplen todos los requisitos y la confirmación coincide (U.6.OLV.1). */
   onListoChange?: (listo: boolean) => void
 }
 
-export function RestorePasswordForm({ id, onSubmit, onListoChange }: RestorePasswordFormProps) {
+/** Un requisito sin comprobar no bloquea: al guardar, el SSO los revisa todos. */
+function estaListo(values: RestorePasswordFormValues, servidor: RequisitosServidor | undefined) {
+  return (
+    restorePasswordFormSchema.safeParse(values).success &&
+    servidor?.sinDatosPersonales !== false &&
+    servidor?.distintaDeUltimas !== false
+  )
+}
+
+export function RestorePasswordForm({ id, onSubmit, enlace, onListoChange }: RestorePasswordFormProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -39,9 +52,13 @@ export function RestorePasswordForm({ id, onSubmit, onListoChange }: RestorePass
     },
     onSubmit: ({ value }) => onSubmit(value),
     listeners: {
-      onChange: ({ formApi }) => onListoChange?.(restorePasswordFormSchema.safeParse(formApi.state.values).success),
+      onChange: ({ formApi }) =>
+        onListoChange?.(estaListo(formApi.state.values, servidor.requisitosDe(formApi.state.values.password))),
     },
   })
+  const servidor = useRequisitosServidor(enlace, (requisitos) =>
+    onListoChange?.(estaListo(form.state.values, requisitos)),
+  )
 
   return (
     <form
@@ -70,7 +87,10 @@ export function RestorePasswordForm({ id, onSubmit, onListoChange }: RestorePass
                     placeholder="Agregar"
                     value={field.state.value}
                     onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
+                    onChange={(e) => {
+                      field.handleChange(e.target.value)
+                      servidor.consultar(e.target.value)
+                    }}
                     aria-invalid={isInvalid}
                     aria-describedby={isInvalid ? `${field.name}-error` : undefined}
                   />
@@ -91,7 +111,11 @@ export function RestorePasswordForm({ id, onSubmit, onListoChange }: RestorePass
                 {isInvalid && !field.state.value ? (
                   <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
                 ) : null}
-                <ReglasContrasena valor={field.state.value} id={isInvalid ? `${field.name}-error` : undefined} />
+                <ReglasContrasena
+                  valor={field.state.value}
+                  id={isInvalid ? `${field.name}-error` : undefined}
+                  servidor={servidor.requisitosDe(field.state.value)}
+                />
               </Field>
             )
           }}
