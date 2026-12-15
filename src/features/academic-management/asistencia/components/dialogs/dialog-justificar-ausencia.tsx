@@ -68,7 +68,10 @@ export function DialogJustificarAusencia({
     ...selectCategoryQueryOptions("FUENTE_JUSTIFICACION"),
     enabled: open,
   })
-  const opciones = fuentes.map((f) => ({ value: f.pk_lista_valor, label: f.nombre }))
+  // Esa fuente es la del aviso del acudiente: la pone el back al aceptarlo, no se elige.
+  const opciones = fuentes
+    .filter((f) => f.valor !== "AVISO_ACUDIENTE_PORTAL")
+    .map((f) => ({ value: f.pk_lista_valor, label: f.nombre }))
   const justificar = useAsistenciaJustificarMutation()
   const noticeIdRef = useRef(0)
   const [notice, setNotice] = useState<{ id: number; message: string; variant: NoticeVariant } | null>(null)

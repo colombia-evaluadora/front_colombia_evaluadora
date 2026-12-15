@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { FileUploadOutlinedIcon, InfoIcon, PaperclipIcon, XIcon } from "@/components/ui/icons"
+import { FileUploadOutlinedIcon, InfoIcon, LockIcon, PaperclipIcon, XIcon } from "@/components/ui/icons"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { FileUpload, FileUploadTrigger } from "@/components/ui/file-upload"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -41,6 +41,33 @@ function ConAyuda({ titulo, ayuda, className }: { titulo: string; ayuda: string;
           <InfoIcon className="size-4" />
         </TooltipTrigger>
         <TooltipContent className="max-w-64 normal-case tracking-normal">{ayuda}</TooltipContent>
+      </Tooltip>
+    </span>
+  )
+}
+
+const ddMmAaaa = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
+
+/** Regla 36: la suspensión en firme ocupa la columna Excusa; el (i) dice las fechas y el proceso. */
+function Sancion({ fila }: { fila: RosterEstudiante }) {
+  const fechas =
+    fila.sancion_desde && fila.sancion_hasta
+      ? `Del ${ddMmAaaa(fila.sancion_desde)} al ${ddMmAaaa(fila.sancion_hasta)}`
+      : null
+  return (
+    <span className="flex items-center gap-1.5 text-sm">
+      <LockIcon className="size-4 text-muted-foreground" />
+      Sanción
+      <Tooltip>
+        <TooltipTrigger
+          render={<button type="button" aria-label="Detalle de la sanción" className="text-muted-foreground" />}
+        >
+          <InfoIcon className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent className="max-w-64">
+          {[fechas, fila.proceso && `Proceso: ${fila.proceso}`].filter(Boolean).join(". ") ||
+            `Suspensión en firme (${fila.sancion}): queda como No asistió.`}
+        </TooltipContent>
       </Tooltip>
     </span>
   )
@@ -165,13 +192,8 @@ export function buildColumnsAsistenciaManual({
       cell: ({ row }) => (
         <span className="flex items-center gap-2">
           <span className="font-semibold">{row.original.estudiante}</span>
-          {row.original.sancion && (
-            <Tooltip>
-              <TooltipTrigger render={<Badge variant="soft" color="destructive" />}>Sanción</TooltipTrigger>
-              <TooltipContent className="max-w-64">
-                Suspensión en firme ({row.original.sancion}): queda como No asistió.
-              </TooltipContent>
-            </Tooltip>
+          {row.original.solo_lectura && (
+            <span className="text-xs text-muted-foreground">No estaba en el grupo en esa fecha</span>
           )}
           {conPendiente.has(row.original.fk_tmatricula) && (
             <Badge variant="soft" color="warning">
@@ -197,7 +219,7 @@ export function buildColumnsAsistenciaManual({
               aria-label={`${label}: ${row.original.estudiante}`}
               checked={seleccion[fk] === tipo}
               // Regla 36: con suspensión en firme la marca es fija.
-              disabled={soloLectura || Boolean(row.original.sancion)}
+              disabled={soloLectura || Boolean(row.original.sancion) || Boolean(row.original.solo_lectura)}
               onChange={() => onChange(fk, tipo)}
               className="size-4 cursor-pointer accent-primary disabled:cursor-not-allowed"
             />
@@ -227,7 +249,7 @@ export function buildColumnsAsistenciaManual({
           <Select
             items={bloqueItems}
             value={bloqueTarde[fk]?.toString() ?? ""}
-            disabled={soloLectura}
+            disabled={soloLectura || Boolean(row.original.solo_lectura)}
             onValueChange={(next) => onBloqueTardeChange(fk, Number(next))}
           >
             <SelectTrigger variant="outlined" size="sm" className="h-8 w-40" aria-label="Bloque de llegada">
@@ -261,7 +283,8 @@ export function buildColumnsAsistenciaManual({
         const r = row.original
         const fk = r.fk_tmatricula
         const tipo = seleccion[fk]
-        if ((tipo !== NO_ASISTIO && tipo !== LLEGO_TARDE) || r.sancion) {
+        if (r.sancion) return <Sancion fila={r} />
+        if (tipo !== NO_ASISTIO && tipo !== LLEGO_TARDE) {
           return <span className="text-muted-foreground">—</span>
         }
 

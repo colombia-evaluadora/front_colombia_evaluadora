@@ -7,7 +7,7 @@ import { Link, Navigate, useBlocker } from "@tanstack/react-router"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, CheckCircleFillIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ArrowLeftIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { DataTable } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -47,12 +47,11 @@ import { DialogGuardarCambioSesion } from "@/features/academic-management/asiste
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import {
   ASISTIO,
-  AYUDA_TODOS_ASISTIERON,
   LLEGO_TARDE,
   NO_ASISTIO,
   textoActividades,
 } from "@/features/academic-management/asistencia/utils/asistencia-manual"
-import { TituloConAyuda } from "@/components/titulo-con-ayuda"
+import { CasillaTodosAsistieron } from "@/features/academic-management/asistencia/components/casilla-todos-asistieron"
 import { Badge } from "@/components/ui/badge"
 import { etiquetaGrupo, opcionesBloqueLlegada } from "@/features/academic-management/asistencia/utils/asistencia-diaria"
 
@@ -384,24 +383,6 @@ function PlanillaDiaria({
           </p>
         ) : (
           <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4">
-            {!soloLectura && (
-              <div className="flex justify-end">
-                <TituloConAyuda titulo="Todos asistieron" ayuda={AYUDA_TODOS_ASISTIERON}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    color="primary"
-                    size="sm"
-                    disabled={roster.length === 0 || guardando}
-                    onClick={marcarTodos}
-                  >
-                    <CheckCircleFillIcon data-icon="inline-start" />
-                    Todos asistieron
-                  </Button>
-                </TituloConAyuda>
-              </div>
-            )}
-
             {periodoCerrado && !soloLectura && (
               <div
                 role="status"
@@ -512,6 +493,11 @@ function PlanillaDiaria({
           !soloLectura &&
           createPortal(
             <>
+              <CasillaTodosAsistieron
+                completa={roster.length > 0 && sinMarcar === 0}
+                disabled={roster.length === 0 || guardando}
+                onMarcar={marcarTodos}
+              />
               <Button
                 type="button"
                 variant="outline"
