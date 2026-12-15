@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Link } from "@tanstack/react-router"
 
 import { Turnstile } from "@/components/captcha/turnstile"
+import { HighDemandBanner } from "@/components/public/public-page"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -11,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { env } from "@/config/env"
 import { useCaptcha } from "@/hooks/use-captcha"
 import { paths } from "@/config/paths"
+import { MENSAJE_ALTA_DEMANDA } from "@/lib/alta-demanda"
 import { getErrorMessage } from "@/lib/api-client"
 import { toDigitsOnly } from "@/lib/text-input"
 
@@ -102,7 +104,8 @@ export function FormularioConsulta({
         </Alert>
       )}
 
-      {error && (
+      {error === MENSAJE_ALTA_DEMANDA && <HighDemandBanner />}
+      {error && error !== MENSAJE_ALTA_DEMANDA && (
         <Alert variant="destructive">
           <WarningIcon />
           <AlertDescription>{error}</AlertDescription>

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 
 import { ArrowLeftIcon, CheckCircleIcon, HouseIcon, WarningIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
+import { MENSAJE_ALTA_DEMANDA } from "@/lib/alta-demanda"
 import { cn } from "@/lib/utils"
 
 type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean }>
@@ -39,7 +40,7 @@ export function HighDemandBanner() {
   return (
     <div role="alert" className="bg-yellow-22 text-yellow-foreground border-yellow-stroke flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
       <WarningIcon className="text-yellow size-4 shrink-0" aria-hidden="true" />
-      Hay mucha demanda. Intente de nuevo en unos minutos.
+      {MENSAJE_ALTA_DEMANDA}
     </div>
   )
 }

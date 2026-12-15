@@ -2,12 +2,13 @@ import { useState } from "react"
 
 import { useCaptcha } from "@/hooks/use-captcha"
 
-import { PublicBand } from "@/components/public/public-page"
+import { HighDemandBanner, PublicBand } from "@/components/public/public-page"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Turnstile } from "@/components/captcha/turnstile"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ClipboardTextIcon, FloppyDiskIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
+import { MENSAJE_ALTA_DEMANDA } from "@/lib/alta-demanda"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { CatalogosFijosContext, type CatalogosFijos } from "@/features/coverage/matricula/api/query/catalogos-fijos"
@@ -160,6 +161,8 @@ function AsistenteInscripcion({
   const [guardando, setGuardando] = useState(false)
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [registrada, setRegistrada] = useState<{ numero: string; autorizacionPendiente: boolean } | null>(null)
+
+  const altaDemanda = errorGeneral === MENSAJE_ALTA_DEMANDA || errorCodigo === MENSAJE_ALTA_DEMANDA
 
   const s = datos.student
   const g = datos.guardian
@@ -515,7 +518,8 @@ function AsistenteInscripcion({
 
         {paso === ULTIMO && (
           <>
-            {errorGeneral && (
+            {altaDemanda && <HighDemandBanner />}
+            {errorGeneral && errorGeneral !== MENSAJE_ALTA_DEMANDA && (
               <Alert variant="destructive" role="alert">
                 <WarningIcon />
                 <AlertDescription>{errorGeneral}</AlertDescription>
@@ -534,7 +538,7 @@ function AsistenteInscripcion({
               intentosRestantes={intentos}
               bloqueado={intentos <= 0}
               intentado={intentado}
-              errorCodigo={errorCodigo}
+              errorCodigo={errorCodigo === MENSAJE_ALTA_DEMANDA ? null : errorCodigo}
               onReenviar={() => {
                 // Un código nuevo anula el anterior y trae otros 5 intentos.
                 setIntentos(MAX_INTENTOS_CODIGO)
