@@ -1,8 +1,8 @@
 import Axios from "axios"
 import { Link } from "@tanstack/react-router"
-import { ArrowLeftIcon, ArrowRightIcon, EnvelopeIcon, PasswordIcon, ShieldIcon } from "@/components/ui/icons"
+import { ArrowLeftIcon, ArrowRightIcon, InfoIcon, PasswordIcon, ShieldIcon } from "@/components/ui/icons"
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
@@ -49,28 +49,14 @@ export function ForgotPasswordPage() {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {enviado ? (
-          <Alert>
-            <EnvelopeIcon aria-hidden="true" />
-            <AlertTitle>Revise su correo</AlertTitle>
-            <AlertDescription>
-              Si el número corresponde a una cuenta activa, enviamos un enlace al correo registrado.
-              Revise también el correo no deseado.
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <>
-            {Axios.isAxiosError(forgotPasswordMutation.error) &&
-              forgotPasswordMutation.error.response?.status === 429 && <HighDemandBanner />}
-            <ForgotPasswordForm id={FORGOT_PASSWORD_FORM_ID} onSubmit={handleSubmit} />
-            <Turnstile {...captcha.widget} action="forgot-password" />
-          </>
-        )}
+        {Axios.isAxiosError(forgotPasswordMutation.error) &&
+          forgotPasswordMutation.error.response?.status === 429 && <HighDemandBanner />}
+        <ForgotPasswordForm id={FORGOT_PASSWORD_FORM_ID} onSubmit={handleSubmit} />
+        <Turnstile {...captcha.widget} action="forgot-password" />
       </CardContent>
 
       <CardFooter className="flex flex-col gap-2">
-        {!enviado && (
-          <Button
+        <Button
             type="submit"
             color="primary"
             form={FORGOT_PASSWORD_FORM_ID}
@@ -84,6 +70,14 @@ export function ForgotPasswordPage() {
               <ArrowRightIcon data-icon="inline-end" />
             )}
           </Button>
+        {enviado && (
+          <Alert variant="info">
+            <InfoIcon aria-hidden="true" />
+            <AlertDescription>
+              Si el número corresponde a una cuenta activa, enviamos un enlace al correo registrado. Revise también el
+              correo no deseado.
+            </AlertDescription>
+          </Alert>
         )}
         <Button
           render={<Link to={paths.auth.login.path} />}
