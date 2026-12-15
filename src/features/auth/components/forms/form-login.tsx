@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
 import { Link } from "@tanstack/react-router"
-import { EnvelopeIcon, EyeIcon, EyeSlashIcon, LockIcon } from "@/components/ui/icons"
+import { UserIcon, EyeIcon, EyeSlashIcon, LockIcon } from "@/components/ui/icons"
 import { toEmailInput } from "@/lib/text-input"
 import { isInstalledPersonalDevice } from "@/lib/offline/device-policy"
 
@@ -12,7 +12,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   InputGroup,
   InputGroupAddon,
@@ -62,18 +61,17 @@ export function LoginForm({ id, onSubmit }: LoginFormProps) {
             const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
             return (
               <Field variant="outlined" data-invalid={isInvalid}>
-                <FieldLabel htmlFor={field.name}>Correo o número de documento</FieldLabel>
+                <FieldLabel htmlFor={field.name}>Número de documento</FieldLabel>
                 <InputGroup className="rounded-sm border-input has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20 has-[[data-slot][aria-invalid=true]]:border-red">
                   <InputGroupAddon align="inline-start" className="ml-2">
-                    <EnvelopeIcon className="size-4 text-muted-foreground" />
+                    <UserIcon className="size-4 text-muted-foreground" />
                   </InputGroupAddon>
                   <InputGroupInput
                     id={field.name}
                     name={field.name}
                     type="text"
-                    inputMode="email"
+                    inputMode="text"
                     autoComplete="username"
-                    placeholder="usuario@institucion.edu.co o 1023456789"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(toEmailInput(e.target.value))}
@@ -83,7 +81,7 @@ export function LoginForm({ id, onSubmit }: LoginFormProps) {
                 {isInvalid ? (
                   <FieldError errors={field.state.meta.errors} />
                 ) : (
-                  <FieldDescription>Usa tu correo electrónico.</FieldDescription>
+                  <FieldDescription>Sin puntos ni espacios.</FieldDescription>
                 )}
               </Field>
             )
@@ -133,31 +131,9 @@ export function LoginForm({ id, onSubmit }: LoginFormProps) {
           }}
         </form.Field>
 
-        <form.Field name="rememberMe">
-          {(field) => (
-            // `Field` en horizontal: el checkbox va pegado a la izquierda y
-            // el label a la derecha, alineados con el inicio de los inputs. El
-            // enlace de contraseña olvidada cierra la fila por el otro extremo.
-            <Field orientation="horizontal" className="justify-between">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id={field.name}
-                  checked={field.state.value}
-                  onCheckedChange={(checked) => field.handleChange(checked === true)}
-                />
-                <FieldLabel htmlFor={field.name} className="text-sm font-normal tracking-normal normal-case text-muted-foreground">
-                  Mantener sesión iniciada
-                </FieldLabel>
-              </div>
-              <Link
-                to={paths.auth.forgotPassword.path}
-                className="text-sm text-primary hover:underline"
-              >
-                ¿Olvidaste tu contraseña?
-              </Link>
-            </Field>
-          )}
-        </form.Field>
+        <Link to={paths.auth.forgotPassword.path} className="text-sm text-primary hover:underline">
+          ¿Olvidó su contraseña?
+        </Link>
 
         {instalada ? (
           // App instalada (D-12): equipo personal, guarda los datos.

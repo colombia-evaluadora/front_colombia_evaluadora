@@ -143,10 +143,10 @@ export const loginInputSchema = z.object({
   email: z
     .string()
     .transform(toEmailInput)
-    .refine((v) => (v.includes("@") ? z.email().safeParse(v).success : /^[0-9A-Za-z.\- ]{4,40}$/.test(v)), {
-      message: "Escriba su correo o su número de documento",
+    .refine((v) => (v.includes("@") ? z.email().safeParse(v).success : /^[0-9A-Za-z]{5,20}$/.test(v)), {
+      message: "Escriba su número de documento, sin puntos ni espacios (5 a 20 caracteres).",
     }),
-  password: z.string().min(1, "Requerido"),
+  password: z.string().min(1, "Requerido").max(64, "Máximo 64 caracteres."),
 })
 export type LoginInput = z.infer<typeof loginInputSchema>
 

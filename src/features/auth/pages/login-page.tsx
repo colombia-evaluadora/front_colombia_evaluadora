@@ -1,8 +1,8 @@
 import Axios from "axios"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { ArrowLeftIcon, ArrowRightIcon, KeyIcon, LockIcon, ShieldLockIcon, ShieldIcon } from "@/components/ui/icons"
+import { useNavigate, useSearch } from "@tanstack/react-router"
+import { ArrowRightIcon, ShieldLockIcon, ShieldIcon, XCircleIcon } from "@/components/ui/icons"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -50,8 +50,6 @@ export function LoginPage() {
   // fallidos (la cuenta se bloquea a los 5, U.5.BLO.1). Se cuentan en la pestaña: sobreviven a recargar.
   const [fallidos, setFallidos] = useState(leerFallidos)
   const conDesafio = fallidos >= INTENTOS_PARA_DESAFIO
-  // U.5.BLO.1: «Cuenta bloqueada» con su propia pantalla, no un mensaje bajo el formulario.
-  const [bloqueada, setBloqueada] = useState(false)
 
   // "Continuar sin conexión como {nombre}": solo con red caída, equipo
   // personal y una `session` vigente (lo decide `getOfflineContinueInfo`).
@@ -126,7 +124,6 @@ export function LoginPage() {
     loginMutation.mutate({ ...values, captchaToken }, {
       onError: (error) => {
         if (esBloqueo(error)) {
-          setBloqueada(true)
           guardarFallidos(0)
           setFallidos(0)
         } else if (esCredencialIncorrecta(error)) {
@@ -166,16 +163,6 @@ export function LoginPage() {
     else offlineCopy = "Necesitas conexión para iniciar sesión."
   }
 
-  if (bloqueada)
-    return (
-      <CuentaBloqueada
-        onVolver={() => {
-          setBloqueada(false)
-          loginMutation.reset()
-        }}
-      />
-    )
-
   return (
     <>
       <CardHeader className="text-center">
@@ -183,10 +170,16 @@ export function LoginPage() {
           <ShieldLockIcon className="text-primary size-7" aria-hidden="true" />
         </div>
         <CardTitle>Iniciar sesión</CardTitle>
-        <CardDescription>Accede con tu cuenta institucional.</CardDescription>
+        <CardDescription>Ingrese con su número de documento y su contraseña.</CardDescription>
       </CardHeader>
 
       <CardContent>
+        {loginMutation.isError && (
+          <p role="alert" className="border-red-stroke bg-red-22 mb-4 flex items-start gap-2 rounded-md border px-3 py-2 text-sm">
+            <XCircleIcon aria-hidden="true" className="text-red mt-0.5 size-4 shrink-0" />
+            {mensajeLogin(loginMutation.error)}
+          </p>
+        )}
         <LoginForm id={LOGIN_FORM_ID} onSubmit={handleSubmit} />
         {!isOffline && conDesafio ? (
           // U.5.BLO.2: después de varios intentos fallidos, la verificación se ve y se explica.
@@ -201,11 +194,6 @@ export function LoginPage() {
         {offlineCopy && (
           <p role="status" className="text-muted-foreground text-center text-sm">
             {offlineCopy}
-          </p>
-        )}
-        {loginMutation.isError && (
-          <p role="alert" className="text-red text-center text-sm">
-            {mensajeLogin(loginMutation.error)}
           </p>
         )}
         {unlockError && (
@@ -263,6 +251,7 @@ export function LoginPage() {
  */
 function mensajeLogin(error: unknown): string {
   const r = Axios.isAxiosError(error) ? error.response : undefined
+  if (esBloqueo(error)) return "Por seguridad, la cuenta quedó bloqueada 15 minutos. Puede esperar o usar ¿Olvidó su contraseña?"
   if (r?.status === 429) return "Hay mucha demanda. Intente de nuevo en unos minutos."
   if (r?.status === 401 || r?.status === 400) {
     return "El número de documento o la contraseña no son correctos."
@@ -300,33 +289,3 @@ function esCredencialIncorrecta(error: unknown) {
   return r?.status === 401 || r?.status === 400
 }
 
-/**
- * U.5.BLO.1 · Iniciar sesión — cuenta bloqueada (Administración del Sistema §13.2): tras varios intentos fallidos, la
- * cuenta se bloquea 15 minutos y se avisa por correo (S.8.COR.1b). Se puede esperar o recuperar la contraseña.
- */
-function CuentaBloqueada({ onVolver }: { onVolver: () => void }) {
-  return (
-    <>
-      <CardHeader className="text-center">
-        <div className="bg-red/10 mx-auto flex size-14 items-center justify-center rounded-full">
-          <LockIcon className="text-red size-7" aria-hidden="true" />
-        </div>
-        <CardTitle role="alert">Cuenta bloqueada</CardTitle>
-        <CardDescription>
-          Por seguridad, después de varios intentos fallidos la cuenta quedó bloqueada 15 minutos. Le enviamos un correo con
-          el aviso. Puede esperar o recuperar su contraseña.
-        </CardDescription>
-      </CardHeader>
-      <CardFooter className="flex flex-col gap-2">
-        <Button render={<Link to={paths.auth.forgotPassword.path} />} nativeButton={false} color="primary" className="w-full">
-          <KeyIcon data-icon="inline-start" />
-          ¿Olvidó su contraseña?
-        </Button>
-        <Button type="button" variant="ghost" color="primary" className="w-full" onClick={onVolver}>
-          <ArrowLeftIcon data-icon="inline-start" />
-          Volver a intentar
-        </Button>
-      </CardFooter>
-    </>
-  )
-}
