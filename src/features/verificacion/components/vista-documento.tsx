@@ -301,15 +301,23 @@ function VerContenido({
   )
 }
 
+function resumenCopia({ detalle }: DocumentoResultado) {
+  const dato = (etiqueta: string) => detalle.find((d) => d.etiqueta === etiqueta)?.valor
+  const titular = (dato("Titular") ?? dato("Estudiante"))?.replace(/ \(.*\)$/, "")
+  const generado = dato("Generado")?.split(" ")[0]
+  return [dato("Documento"), titular, generado && `emitido el ${generado}`].filter(Boolean).join(" · ")
+}
+
 /** U.4.CNT.2 y U.4.CNT.4: la copia emitida en pantalla, sin descargar ni imprimir. */
 function Copia({ documento, paginas }: { documento: DocumentoResultado; paginas: string[] }) {
   return (
     <div className="flex flex-col gap-4">
-      <Alert variant="info">
-        <ShieldCheckIcon />
-        <AlertTitle>Copia verificada · solo lectura</AlertTitle>
-        <AlertDescription>Compárela con el documento que tiene: los datos deben ser iguales.</AlertDescription>
-      </Alert>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Badge variant="soft" color="success">
+          Copia verificada · solo lectura
+        </Badge>
+        <p className="text-muted-foreground text-sm">{resumenCopia(documento)}</p>
+      </div>
       {documento.estado === "REEMPLAZADO" && (
         <Alert variant="warning">
           <WarningCircleIcon />
