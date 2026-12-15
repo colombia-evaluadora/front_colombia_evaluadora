@@ -15,6 +15,10 @@ export interface SesionCalendario {
   grupo: string
   grado: string
   grado_nombre: string
+  /** Rótulo completo del grupo («6A») cuando quien arma la sesión lo trae ya armado (la agenda del seguimiento). */
+  grado_grupo?: string
+  /** Sede de la clase, si quien la arma la conoce; la planilla de asistencia la exige. */
+  fk_tsede?: number
   jornada: string
   jornada_nombre: string
   fk_asignatura: number

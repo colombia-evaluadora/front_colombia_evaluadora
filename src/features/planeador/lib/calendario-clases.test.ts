@@ -6,6 +6,7 @@ import {
   clasesPorDia,
   diasConClase,
   estadoDeClase,
+  etiquetaGrupoClase,
   horaCorta,
   resumenDeDia,
 } from "@/features/planeador/lib/calendario-clases"
@@ -52,5 +53,16 @@ describe("clases del calendario", () => {
     expect(horaCorta("2027-03-11 13:45:00")).toBe("13:45")
     expect(horaCorta("7:05:00")).toBe("07:05")
     expect(horaCorta(null)).toBe("")
+  })
+
+  it("sin cero a la izquierda solo cuando se pide («7:00»)", () => {
+    expect(horaCorta("2026-12-02T07:00:00.000Z", true)).toBe("7:00")
+    expect(horaCorta("2027-03-11 13:45:00", true)).toBe("13:45")
+    expect(horaCorta(null, true)).toBe("")
+  })
+
+  it("el grupo de la clase es el rótulo del backend si llega y «grado-grupo» si no", () => {
+    expect(etiquetaGrupoClase({ grado: "6", grupo: "A", grado_grupo: "6A" })).toBe("6A")
+    expect(etiquetaGrupoClase({ grado: "6", grupo: "A" })).toBe("6-A")
   })
 })
