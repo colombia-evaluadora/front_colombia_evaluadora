@@ -359,6 +359,8 @@ const UNAUTHENTICATED_ENDPOINTS = [
   "/sso-admin/activateAccount",
   "/sso-admin/activationTokenStatus",
   "/sso-admin/passwordRequirements",
+  // Enlaces de los correos de cambio de correo (U.6.COR): sin sesión, y la página muestra sus errores.
+  "/sso-admin/emailChange/",
   // Verificación pública de boletines (QR): la página usa fetch directo, pero
   // si algo la llamara por axios no debe llevar Bearer.
   "/reportes/public/",
@@ -431,6 +433,8 @@ const PUBLIC_ENDPOINTS = [
   "/sso-admin/activateAccount",
   "/sso-admin/activationTokenStatus",
   "/sso-admin/passwordRequirements",
+  // Enlaces de los correos de cambio de correo (U.6.COR): sin sesión, y la página muestra sus errores.
+  "/sso-admin/emailChange/",
   // Consultar inscripción pública: un 401/403 ahí no es "sesión vencida" (no hay sesión).
   "/eval-col/public/service",
   // Segundo paso del login: un 401 es desafío vencido, no sesión vencida.
@@ -467,6 +471,8 @@ const PROBE_ENDPOINTS = [
   "/sso-admin/resetTokenStatus",
   "/sso-admin/activationTokenStatus",
   "/sso-admin/passwordRequirements",
+  // Enlaces de los correos de cambio de correo (U.6.COR): sin sesión, y la página muestra sus errores.
+  "/sso-admin/emailChange/",
   "/coverage/reservations/catalogs",
   "/eval-col/planeador/actividad/calificaciones",
   // Estado de cuenta de los funcionarios (tabla de funcionarios): si falla,
