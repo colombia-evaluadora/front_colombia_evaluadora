@@ -99,7 +99,7 @@ export function NoFuiYoPage() {
         <EnlaceNoValido>El enlace No fui yo vale 7 días. Avise a su establecimiento.</EnlaceNoValido>
       ) : revertir.isSuccess ? (
         <PublicResult centrado icon={ArrowUUpLeftIcon} tone="success" title="Se devolvió su correo anterior" actions={<IrAlLogin />}>
-          Se cerraron todas las sesiones de su cuenta.
+          Se cerraron todas las sesiones de su cuenta. El cambio quedó registrado.
         </PublicResult>
       ) : (
         <PublicResult
