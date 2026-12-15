@@ -107,7 +107,8 @@ export interface DiariaPorGrupoRow {
   bloque_llegada: number | null
 }
 
-export type ModoAsistencia = "POR_CLASE" | "DIARIA"
+/** VALOR de la lista MODO_ASISTENCIA; solo DIARIA cambia el registro, el resto va por clase. */
+export type ModoAsistencia = "POR_CLASE" | "DIARIA" | (string & {})
 
 /** `GET|PATCH /grupos/:ID/modo-asistencia` (Regla 117). */
 export interface ModoAsistenciaGrupo {
