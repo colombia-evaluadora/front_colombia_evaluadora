@@ -1,7 +1,6 @@
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  ClockCountdownIcon,
   LinkBreakIcon,
   PasswordIcon,
   ShieldIcon,
@@ -44,7 +43,7 @@ export function RestorePasswordPage() {
   // Un solo widget para la pantalla: la consulta del estado consume el primer
   // token y el envío del formulario el siguiente (cada uno reinicia el widget).
   const captcha = useCaptcha()
-  const { isChecking, isInvalid, isExpired, remainingLabel, ttlLabel } = usePasswordResetLink(
+  const { isChecking, isInvalid, isExpired, remainingLabel } = usePasswordResetLink(
     token,
     captcha,
   )
@@ -68,8 +67,8 @@ export function RestorePasswordPage() {
   return (
     <>
       {establecida ? (
-        <ContrasenaEstablecida descripcion="Ya puede iniciar sesión con su contraseña nueva. Por seguridad, se cerraron las sesiones que tenía abiertas." />
-      ) : isInvalid ? (
+        <ContrasenaEstablecida descripcion="Ya puede iniciar sesión." />
+      ) : isInvalid || isExpired ? (
         <>
           <CardHeader className="text-center">
             <div className="relative mx-auto size-20">
@@ -82,12 +81,10 @@ export function RestorePasswordPage() {
                 aria-hidden="true"
               />
             </div>
-            <CardTitle>Enlace inválido</CardTitle>
-            <CardDescription>
-              Este enlace ya no es válido. Use ¿Olvidó su contraseña? para recibir uno nuevo.
-            </CardDescription>
+            <CardTitle>Este enlace ya no es válido</CardTitle>
+            <CardDescription>Pida uno nuevo con ¿Olvidó su contraseña?</CardDescription>
           </CardHeader>
-          <CardFooter>
+          <CardFooter className="flex flex-col gap-2">
             <Button
               render={<Link to={paths.auth.forgotPassword.path} />}
               nativeButton={false}
@@ -96,35 +93,8 @@ export function RestorePasswordPage() {
             >
               ¿Olvidó su contraseña?
             </Button>
-          </CardFooter>
-        </>
-      ) : isExpired ? (
-        <>
-          <CardHeader className="text-center">
-            <div className="relative mx-auto size-20">
-              <div className="bg-red/10 flex size-20 items-center justify-center rounded-full">
-                <ClockCountdownIcon className="text-red size-9" aria-hidden="true" />
-              </div>
-              <WarningCircleIcon
-                weight="fill"
-                className="text-red bg-card absolute right-0 bottom-0 size-7 rounded-full"
-                aria-hidden="true"
-              />
-            </div>
-            <CardTitle>El enlace expiró</CardTitle>
-            <CardDescription>
-              Por seguridad, los enlaces de recuperación vencen
-              {ttlLabel === null ? "" : ` a los ${ttlLabel}`}. Solicite uno nuevo para continuar.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <Button
-              render={<Link to={paths.auth.forgotPassword.path} />}
-              nativeButton={false}
-              color="primary"
-              className="w-full"
-            >
-              ¿Olvidó su contraseña?
+            <Button render={<Link to={paths.auth.login.path} />} nativeButton={false} variant="ghost" color="primary">
+              Volver a iniciar sesión
             </Button>
           </CardFooter>
         </>
