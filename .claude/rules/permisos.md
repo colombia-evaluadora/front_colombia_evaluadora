@@ -30,5 +30,9 @@ Reglas:
 - Una pantalla de solo consulta sin red usa `useMenuPermission(código, { onlineOnlyWrites: true })`.
 - El token vive solo en memoria; no leer permisos del JWT.
 - Una acción prohibida que el usuario aún ve es un bug de la capa 2-4, no se tapa con un `if` de rol.
+- **Una pantalla solo llama endpoints que pasan con su propio menú.** No reutilices selectores de otro
+  módulo con gate propio (`useEstablishmentsOptionsQuery` pide ESTABLECIMIENTO; `useCampusesOptionsQuery`,
+  SEDES_EDUCATIVAS): a un rol con solo tu menú le dan 403. Pide al back las opciones de tu pantalla
+  (ej.: `use-funcionarios-opciones.ts`) y pruébala con una cuenta que tenga **solo** ese menú.
 - Los códigos de menú nuevos y sus ids de rol se coordinan con el back (roles-menus), no se
   siembran desde el front.
