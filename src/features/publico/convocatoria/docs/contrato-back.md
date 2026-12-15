@@ -1,0 +1,1 @@
+Contrato pendiente de back: `GET /eval-col/comunicaciones/procesos/publico/:id` (sin sesión) devuelve `ConvocatoriaPublica` (`api/convocatoria.ts`); hoy solo existe en MSW (`src/mocks/handlers/convocatoria-publica.ts`), sin padrón, soportes ni participación individual.
