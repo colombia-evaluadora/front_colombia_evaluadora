@@ -41,6 +41,7 @@ import { evaluacionDesempenoRecursosHandlers } from "@/mocks/handlers/evaluacion
 import { evaluacionDesempenoConsolidadoHandlers } from "@/mocks/handlers/evaluacion-desempeno-consolidado"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
 import { politicaDatosHandlers } from "@/mocks/handlers/politica-datos"
+import { convocatoriaPublicaHandlers } from "@/mocks/handlers/convocatoria-publica"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
 import { inicioHandlers } from "@/mocks/handlers/inicio"
@@ -181,6 +182,7 @@ export const handlers = [
   ...evaluacionDesempenoConsolidadoHandlers,
   ...textosPublicosHandlers,
   ...politicaDatosHandlers,
+  ...convocatoriaPublicaHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,
   // Antes que Reconocimientos: los dos leen GET /gestion-estudiantil/actividades.

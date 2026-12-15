@@ -14,6 +14,11 @@ export const paths = {
     noFuiYo: { path: "/no-fui-yo", getHref: () => "/no-fui-yo" },
     // Página pública de la política de tratamiento de datos (la enlaza U.5.ACE.1).
     politicaDatos: { path: "/politica-de-datos", getHref: () => "/politica-de-datos" },
+    // U.9.CON: convocatoria y resultados de un proceso de Comunicaciones, sin sesión.
+    convocatoria: {
+      path: "/convocatoria/$procesoId",
+      getHref: (procesoId: string) => `/convocatoria/${encodeURIComponent(procesoId)}`,
+    },
   },
 
   // Ruta común del QR de los documentos (Adm. §12.4); el boletín redirige a la suya.
