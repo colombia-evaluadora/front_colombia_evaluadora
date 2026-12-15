@@ -193,6 +193,7 @@ export const ROL_SSE_APOYO: RolInicioMock = {
     tarjeta({
       codigo: "ED_EVIDENCIAS_PENDIENTES",
       titulo: "Evidencias y comentarios pendientes",
+      ver: verVista("/app/evaluacion-desempeno/evaluaciones", "Evaluaciones"),
       patron: "CIFRA_LISTA",
       ampliar: true,
       cifras: [cant(6, null)],

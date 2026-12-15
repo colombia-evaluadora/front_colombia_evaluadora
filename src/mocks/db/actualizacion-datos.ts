@@ -173,10 +173,6 @@ export function rechazarSolicitud(id: number, motivo: string): string | null {
 // de datos, cambia lo que ve el acudiente.
 
 const ACUDIENTE = "Rosa Rojas Díaz"
-const UBICACIONES = [
-  { value: "URBANA", label: "Urbana" },
-  { value: "RURAL", label: "Rural" },
-]
 const MUNICIPIOS = [
   { value: "68001", label: "Bucaramanga (Santander)" },
   { value: "68276", label: "Floridablanca (Santander)" },
@@ -192,17 +188,17 @@ const GENEROS = [
   { value: "F", label: "Femenino" },
   { value: "M", label: "Masculino" },
 ]
-const OPCIONES: Record<string, { value: string; label: string }[]> = {
-  UBICACION_DOMICILIO: UBICACIONES,
-  MUNICIPIO_ESTUDIANTE: MUNICIPIOS,
-  MUNICIPIO_ACUDIENTE: MUNICIPIOS,
-  TIPO_DOCUMENTO: TIPOS_DOCUMENTO,
-  MUNICIPIO_NACIMIENTO: MUNICIPIOS,
-  GENERO: GENEROS,
+const CATALOGOS = { municipios: MUNICIPIOS, tipos_documento: TIPOS_DOCUMENTO, generos: GENEROS }
+const CATALOGO_DE: Record<string, keyof typeof CATALOGOS> = {
+  MUNICIPIO_ESTUDIANTE: "municipios",
+  MUNICIPIO_ACUDIENTE: "municipios",
+  TIPO_DOCUMENTO: "tipos_documento",
+  MUNICIPIO_NACIMIENTO: "municipios",
+  GENERO: "generos",
 }
 const TELEFONOS = new Set(["TELEFONO_ESTUDIANTE", "TELEFONO_ACUDIENTE", "ENTIDAD_TELEFONO"])
 const tipoDe = (codigo: string) =>
-  OPCIONES[codigo] ? "LISTA" : TELEFONOS.has(codigo) ? "TELEFONO" : codigo === "FECHA_NACIMIENTO" ? "FECHA" : "TEXTO"
+  CATALOGO_DE[codigo] ? "LISTA" : codigo === "UBICACION_DOMICILIO" ? "UBICACION" : TELEFONOS.has(codigo) ? "TELEFONO" : codigo === "FECHA_NACIMIENTO" ? "FECHA" : "TEXTO"
 
 const IDENTIDAD: [string, string][] = [
   ["TIPO_DOCUMENTO", "Tipo de documento"],
@@ -235,7 +231,7 @@ const hijos = [
     valores: {
       DIRECCION_ESTUDIANTE: "Calle 45 # 12-30",
       BARRIO_ESTUDIANTE: "La Concordia",
-      UBICACION_DOMICILIO: "URBANA",
+      UBICACION_DOMICILIO: "7.119300,-73.122700",
       MUNICIPIO_ESTUDIANTE: "68001",
       TELEFONO_ESTUDIANTE: "3105551234",
       ...DATOS_ACUDIENTE,
@@ -259,7 +255,7 @@ const hijos = [
     valores: {
       DIRECCION_ESTUDIANTE: "Calle 45 # 12-30",
       BARRIO_ESTUDIANTE: "La Concordia",
-      UBICACION_DOMICILIO: "URBANA",
+      UBICACION_DOMICILIO: "7.119300,-73.122700",
       MUNICIPIO_ESTUDIANTE: "68001",
       TELEFONO_ESTUDIANTE: "",
       ...DATOS_ACUDIENTE,
@@ -278,7 +274,7 @@ const hijos = [
   },
 ]
 
-const etiquetaOpcion = (codigo: string, valor: string) => OPCIONES[codigo]?.find((o) => o.value === valor)?.label ?? valor
+const etiquetaOpcion = (codigo: string, valor: string) => CATALOGOS[CATALOGO_DE[codigo]]?.find((o) => o.value === valor)?.label ?? valor
 
 /** Abierta: interruptor encendido y hoy dentro de las fechas (vacías = sin límite). */
 const ventanaAbierta = () => {
@@ -293,7 +289,7 @@ const aCampo = (c: CampoRow, valores: Record<string, string>) => ({
   bloque: c.bloque,
   tipo: tipoDe(c.codigo),
   valor: valores[c.codigo] ?? "",
-  opciones: OPCIONES[c.codigo] ?? null,
+  catalogo: CATALOGO_DE[c.codigo] ?? null,
 })
 
 export function portalActualizacion() {
@@ -304,29 +300,24 @@ export function portalActualizacion() {
     fecha_inicio: config.fecha_inicio,
     fecha_cierre: config.fecha_cierre,
     // Como W.18.DAT.2: un bloque del acudiente y uno por estudiante.
-    acudiente: { nombre: ACUDIENTE, campos: habilitados.filter((c) => delAcudiente(c.codigo)).map((c) => aCampo(c, DATOS_ACUDIENTE)) },
+    acudiente: { nombre: ACUDIENTE, abierta: ventanaAbierta(), campos: habilitados.filter((c) => delAcudiente(c.codigo)).map((c) => aCampo(c, DATOS_ACUDIENTE)) },
     estudiantes: hijos.map((h) => ({
       matricula: h.matricula,
       nombre: h.nombre,
       grupo: h.grupo,
-      campos: habilitados.filter((c) => !delAcudiente(c.codigo)).map((c) => ({
-        codigo: c.codigo,
-        nombre: c.nombre,
-        bloque: c.bloque,
-        tipo: tipoDe(c.codigo),
-        valor: h.valores[c.codigo] ?? "",
-        opciones: OPCIONES[c.codigo] ?? null,
-      })),
+      abierta: ventanaAbierta(),
+      campos: habilitados.filter((c) => !delAcudiente(c.codigo)).map((c) => aCampo(c, h.valores)),
       identidad: IDENTIDAD.map(([campo, nombre]) => ({
         campo,
         nombre,
         tipo: tipoDe(campo),
         valor: h.identidad[campo] ?? "",
-        opciones: OPCIONES[campo] ?? null,
+        catalogo: CATALOGO_DE[campo] ?? null,
         solicitud_pendiente:
           solicitudes.find((s) => s.estado === "PENDIENTE" && s.estudiante === h.nombre && s.dato === nombre)?.valor_solicitado ?? null,
       })),
     })),
+    catalogos: CATALOGOS,
   }
 }
 

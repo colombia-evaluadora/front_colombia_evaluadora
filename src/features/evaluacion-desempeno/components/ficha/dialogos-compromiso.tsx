@@ -10,7 +10,8 @@ import { CheckIcon, PaperPlaneTiltIcon, XIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 
-import { useDecidirCompromiso, useProponerCompromiso } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
+import { useDecidirCompromiso, useProponerCompromiso, useReproponerCompromiso } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
+import { CampoSoloLectura } from "@/features/evaluacion-desempeno/components/campos"
 import { useCompetenciasEvaluacionQuery } from "@/features/evaluacion-desempeno/api/query/use-evaluaciones-query"
 import { decisionCompromisoFormSchema, makeCompromisoFormSchema } from "@/features/evaluacion-desempeno/api/schema"
 import type { Compromiso, EstadoCompromiso, FichaEvaluacion } from "@/features/evaluacion-desempeno/api/types"
@@ -49,14 +50,30 @@ const datosCompromiso = (c: Compromiso) => [
  * En seguimiento; nace En concertación y lo acepta o devuelve la otra parte. La competencia sale del protocolo
  * congelado en el ciclo y aplica al tipo de evaluado.
  */
-export function DialogProponerCompromiso({ ficha, onClose, onHecho }: { ficha: FichaEvaluacion; onClose: () => void; onHecho: () => void }) {
+/** Proponer un compromiso o, con `original` (uno Devuelto), ajustarlo y volver a proponerlo. */
+export function DialogProponerCompromiso({
+  ficha,
+  original,
+  onClose,
+  onHecho,
+}: {
+  ficha: FichaEvaluacion
+  original?: Compromiso
+  onClose: () => void
+  onHecho: () => void
+}) {
   const competencias = useCompetenciasEvaluacionQuery(ficha.id)
-  const proponer = useProponerCompromiso()
-  const inicial = { competenciaId: 0, fechaRevision: "", compromiso: "", evidenciaEsperada: "" }
+  const nuevo = useProponerCompromiso()
+  const ajuste = useReproponerCompromiso()
+  const proponer = original ? ajuste : nuevo
+  const inicial = original
+    ? { competenciaId: original.competenciaId, fechaRevision: original.fechaRevision ?? "", compromiso: original.compromiso, evidenciaEsperada: original.evidenciaEsperada }
+    : { competenciaId: 0, fechaRevision: "", compromiso: "", evidenciaEsperada: "" }
   const form = useAppForm({
     defaultValues: inicial,
     validators: { onSubmit: makeCompromisoFormSchema(ficha.rangoCiclo) },
-    onSubmit: ({ value }) => proponer.mutate({ evaluacionId: ficha.id, valores: value }, { onSuccess: onHecho }),
+    onSubmit: ({ value }) =>
+      original ? ajuste.mutate({ id: original.id, valores: value }, { onSuccess: onHecho }) : nuevo.mutate({ evaluacionId: ficha.id, valores: value }, { onSuccess: onHecho }),
   })
   const cambios = useStore(form.store, (s) => JSON.stringify(s.values) !== JSON.stringify(inicial))
   const cerrar = () => !proponer.isPending && onClose()
@@ -65,9 +82,10 @@ export function DialogProponerCompromiso({ ficha, onClose, onHecho }: { ficha: F
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
       <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Proponer compromiso</DialogTitle>
+          <DialogTitle>{original ? "Ajustar y volver a proponer el compromiso" : "Proponer compromiso"}</DialogTitle>
         </DialogHeader>
         {proponer.error ? <ErrorNoticeBanner error={proponer.error} /> : null}
+        {original?.observaciones ? <CampoSoloLectura id="compromiso-devolucion" label="Observaciones de la devolución" valor={original.observaciones} /> : null}
         <form
           id="desempeno-compromiso"
           noValidate
