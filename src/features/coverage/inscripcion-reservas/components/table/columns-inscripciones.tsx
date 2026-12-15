@@ -21,6 +21,7 @@ import type { OpcionInscripcion } from "@/features/coverage/inscripcion-reservas
 import {
   ESTADO_OPCION_UI,
   SITUACION_EDAD_UI,
+  etiquetaOpcion,
 } from "@/features/coverage/inscripcion-reservas/api/ui-mappings-inscripcion"
 
 export type AccionInscripcion =
@@ -196,9 +197,12 @@ export function createInscripcionesColumns({
         const ui = ESTADO_OPCION_UI[row.original.estadoOpcion]
         return (
           <div className="flex flex-wrap items-center gap-1">
-            <Marca {...ui} label={`${row.original.preferencia} · ${ui.label}`} />
+            <Marca {...ui} label={`${row.original.preferencia} · ${etiquetaOpcion(row.original)}`} />
             {row.original.desdeListaEspera ? (
               <Badge variant="soft" color="info" className="text-xs">Desde lista de espera</Badge>
+            ) : null}
+            {row.original.otroEstablecimiento && row.original.estadoOpcion !== "DESCARTADA" ? (
+              <Badge variant="soft" color="info" className="text-xs">Admitida en otro establecimiento</Badge>
             ) : null}
           </div>
         )

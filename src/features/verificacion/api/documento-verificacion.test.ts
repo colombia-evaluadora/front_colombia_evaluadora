@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { toDocumentoVerificacion } from "@/features/verificacion/api/documento-verificacion"
+import { NOMBRE_DOCUMENTO_GE, toDocumentoVerificacion } from "@/features/verificacion/api/documento-verificacion"
 
 describe("toDocumentoVerificacion", () => {
   it("el boletín solo dice su tipo: su página hace el resto", () => {
@@ -55,5 +55,13 @@ describe("toDocumentoVerificacion", () => {
   it("un estado que no conoce cae en NO_VALIDO", () => {
     const r = toDocumentoVerificacion({ tipo: "CARNE", estado: "RARO" })
     expect(r.tipo === "CARNE" && r.carne.estado).toBe("NO_VALIDO")
+  })
+
+  it.each(Object.keys(NOMBRE_DOCUMENTO_GE))("reconoce %s, que emite el SSO", (tipo) => {
+    expect(toDocumentoVerificacion({ tipo, estado: "VIGENTE" }).tipo).toBe(tipo)
+  })
+
+  it("un diploma auténtico no sale como No encontrado", () => {
+    expect(toDocumentoVerificacion({ tipo: "DIPLOMA", estado: "VIGENTE" }).tipo).toBe("DIPLOMA")
   })
 })

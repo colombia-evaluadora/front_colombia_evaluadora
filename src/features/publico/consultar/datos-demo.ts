@@ -67,8 +67,8 @@ export interface InscripcionConsulta {
 /** Lista MOTIVO_ANULACION_INSCRIPCION de ejemplo (el backend la manda en la consulta). */
 export const MOTIVOS_ANULACION = [
   { id: 1, nombre: "La familia desiste" },
-  { id: 2, nombre: "Inscripción duplicada" },
-  { id: 3, nombre: "Error en el registro" },
+  { id: 2, nombre: "Error de registro" },
+  { id: 3, nombre: "Otro" },
 ]
 
 const INSCRIPCIONES: InscripcionConsulta[] = [

@@ -21,6 +21,7 @@ export const ESTADOS_INSCRIPCION = [
   "EN_LISTA_ESPERA",
   "POR_ELEGIR",
   "ADMITIDA",
+  "NO_ADMITIDA",
   "ANULADA",
 ] as const
 export type EstadoInscripcion = (typeof ESTADOS_INSCRIPCION)[number]
@@ -64,6 +65,10 @@ export interface OpcionInscripcion {
   sinAutorizacion: boolean
   /** Admitida al liberarse un cupo (C.3.INS.1a; Regla 28): marca «Desde lista de espera». */
   desdeListaEspera?: boolean
+  /** Estado de la reserva de una opción Admitida (3.3). */
+  estadoReserva?: "RESERVADA" | "LIBERADA" | "MATRICULADA" | null
+  /** La inscripción tiene una opción Admitida en otro establecimiento (3.3). */
+  otroEstablecimiento?: boolean
 }
 
 export interface InscripcionesFilters {
