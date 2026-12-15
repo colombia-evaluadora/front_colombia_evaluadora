@@ -1106,6 +1106,7 @@ export interface MiEvaluacionRow extends Omit<FichaEvaluacionRow, "puede"> {
   recurso_resuelto?: { id: number; tipo: TipoRecurso; resuelto: string; decision: "CONFIRMA" | "MODIFICA" } | null
   solicitud_presentada_el: string | null
   evaluacion_solicitada_el: string | null
+  dias_resolver_recursos?: number | null
   puede: PermisosFichaRow & { presentar_recurso: SN; recusar: SN; solicitar_evaluacion: SN; autorizar_notificacion: SN }
   motivos: { presentar_recurso: string | null; recusar: string | null; solicitar_evaluacion: string | null }
 }
@@ -1135,6 +1136,7 @@ export const toMiEvaluacion = (r: MiEvaluacionRow): MiEvaluacion => ({
   recursoResuelto: r.recurso_resuelto ?? null,
   solicitudPresentadaEl: r.solicitud_presentada_el,
   evaluacionSolicitadaEl: r.evaluacion_solicitada_el,
+  diasResolverRecursos: r.dias_resolver_recursos ?? null,
   puede: {
     presentarRecurso: sn(r.puede.presentar_recurso),
     recusar: sn(r.puede.recusar),

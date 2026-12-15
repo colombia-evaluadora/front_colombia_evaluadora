@@ -778,6 +778,8 @@ export interface MiEvaluacion {
   solicitudPresentadaEl: string | null
   /** Ya pidió la evaluación tras vencer la etapa de valoración (D.6.MIE.5). */
   evaluacionSolicitadaEl: string | null
+  /** Parámetro «Días para resolver recursos» (Sección 8.3), para el texto de Presentar recurso. */
+  diasResolverRecursos: number | null
   puede: PermisosMiEvaluacion
   /** Por qué no puede (tooltip del botón deshabilitado); null si puede. */
   motivos: { presentarRecurso: string | null; recusar: string | null; solicitarEvaluacion: string | null }

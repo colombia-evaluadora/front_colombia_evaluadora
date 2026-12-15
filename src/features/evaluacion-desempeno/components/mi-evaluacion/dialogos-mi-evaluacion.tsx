@@ -47,6 +47,8 @@ export function DialogPresentarRecurso({ mi, onClose, onHecho }: { mi: MiEvaluac
     onSubmit: ({ value }) => presentar.mutate(value, { onSuccess: (r) => onHecho(r.plazo) }),
   })
   const cambios = useStore(form.store, (s) => s.values.tipo !== inicial.tipo || s.values.motivos !== "" || s.values.soportes.length > 0)
+  const tipo = useStore(form.store, (s) => s.values.tipo)
+  const dias = mi.diasResolverRecursos ?? DIAS_RESOLVER_RECURSO
   const intentos = useStore(form.store, (s) => s.submissionAttempts)
   const cerrar = () => !presentar.isPending && onClose()
   const opciones = tipos.opciones.filter((o) => mi.tiposRecurso.includes(o.value as TipoRecurso))
@@ -55,9 +57,9 @@ export function DialogPresentarRecurso({ mi, onClose, onHecho }: { mi: MiEvaluac
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
       <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Presentar recurso</DialogTitle>
+          <DialogTitle>{tipo ? `Presentar ${tipos.etiqueta(tipo).toLowerCase()}` : "Presentar recurso"}</DialogTitle>
           <DialogDescription>
-            Se resolverá en <strong>{DIAS_RESOLVER_RECURSO} días hábiles</strong> desde su presentación.
+            Se resolverá en <strong>{dias} días hábiles</strong> desde su presentación.
           </DialogDescription>
         </DialogHeader>
         {presentar.error ? <ErrorNoticeBanner error={presentar.error} /> : null}
