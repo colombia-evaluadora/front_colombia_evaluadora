@@ -348,6 +348,8 @@ export function __resetAuthRefreshForTests() {
  * usuario (no hay cookie que mandar).
  */
 const UNAUTHENTICATED_ENDPOINTS = [
+  // Convocatoria pública (U.9.CON): sin sesión, y la página muestra sus errores.
+  "/comms/convocatorias/",
   "/auth/login",
   "/sso-admin/forgotPassword",
   "/sso-admin/restorePassword",
@@ -416,6 +418,8 @@ export const SESSION_TOAST_ID = "sesion-invalida"
 // /restore-password?token=... con un token que el backend rechaza terminaba
 // en un redirect duro a /login.
 const PUBLIC_ENDPOINTS = [
+  // Convocatoria pública (U.9.CON): sin sesión, y la página muestra sus errores.
+  "/comms/convocatorias/",
   "/auth/refresh",
   // Equipo de votación del puesto: un 401 es «equipo retirado», no sesión vencida.
   "/comms/puesto-equipo/",
@@ -460,6 +464,8 @@ const PUBLIC_ENDPOINTS = [
 // 404 la primera vez — ya degrada a lista vacía (`estudiantes = []`), no
 // hace falta alarmar con un toast por algo esperado.
 const PROBE_ENDPOINTS = [
+  // Convocatoria pública (U.9.CON): sin sesión, y la página muestra sus errores.
+  "/comms/convocatorias/",
   "/auth/refresh",
   "/auth/device/refresh",
   "/auth/device/wipe-ack",
