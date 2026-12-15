@@ -156,6 +156,7 @@ export function filaMiEvaluacion(e: EvaluacionMock): MiEvaluacionRow {
       : null,
     solicitud_presentada_el: solicitudPresentada(e)?.presentada ?? null,
     evaluacion_solicitada_el: e.solicitudEvaluacion?.fecha ?? null,
+    dias_resolver_recursos: parametrosDb.dias_resolver_recursos,
     puede: {
       ...ficha.puede,
       presentar_recurso: SN(motivos.presentar_recurso == null),

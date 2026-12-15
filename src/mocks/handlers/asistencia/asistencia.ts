@@ -181,8 +181,16 @@ export const asistenciaHandlers = [
     const mes = Number(url.searchParams.get("MES") ?? new Date().getMonth() + 1)
 
     const mias = url.searchParams.get("MIAS") === "true"
+    // Como el back (p_fk_tgrupo, p_fk_tasignatura): la planilla pide solo su grupo y su [Área].
+    const grupo = url.searchParams.get("GRUPO")
+    const asignatura = url.searchParams.get("ASIGNATURA")
     // fn_asistencia_calendario deja fuera los grupos en modo Diaria (Regla 115).
-    const todas = generarSesionesMes(sede, anio, mes).filter((s) => !esGrupoDiario(s.fk_grupo))
+    const todas = generarSesionesMes(sede, anio, mes).filter(
+      (s) =>
+        !esGrupoDiario(s.fk_grupo) &&
+        (grupo == null || s.fk_grupo === Number(grupo)) &&
+        (asignatura == null || s.fk_asignatura === Number(asignatura)),
+    )
     const sesiones: SesionCalendario[] = mias ? soloMisClases(todas) : todas
     // El backend manda el NOMBRE en `grado`/`jornada` y el código en
     // `grado_valor`/`jornada_valor`; el front los reacomoda al normalizar.

@@ -40,9 +40,16 @@ function escribir(clave: string, valor: number) {
   }
 }
 
+/** Donde empieza el contenido: el aviso no tapa el menú lateral, abierto o contraído. */
+function inicioDelContenido(): number {
+  const contenido = document.querySelector<HTMLElement>("[data-slot=app-content]")
+  if (!contenido) return 0
+  return contenido.getBoundingClientRect().left + parseFloat(getComputedStyle(contenido).paddingLeft)
+}
+
 /**
  * Aviso de inactividad (Guía de Diseño UX §8.5, regla 27) como franja fija
- * arriba. No bloquea la pantalla, así que escribir o hacer clic también renueva:
+ * bajo la cabecera, al ancho del contenido. No bloquea la pantalla, así que escribir o hacer clic también renueva:
  * a quien sigue trabajando no se le cierra la sesión. La actividad de cualquier pestaña cuenta
  * (localStorage).
  *
@@ -64,6 +71,7 @@ export function AvisoInactividad() {
   const cerrando = useRef(false)
   const abiertoRef = useRef(false)
   const [restanteMs, setRestanteMs] = useState<number | null>(null)
+  const [izquierda, setIzquierda] = useState(0)
   const [renovando, setRenovando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -106,6 +114,7 @@ export function AvisoInactividad() {
     }
     abiertoRef.current = fase === "aviso"
     setRestanteMs(fase === "aviso" ? resta : null)
+    if (fase === "aviso") setIzquierda(inicioDelContenido())
     if (fase !== "aviso") setError(null)
   }
 
@@ -167,24 +176,31 @@ export function AvisoInactividad() {
   if (restanteMs == null) return null
 
   // Por encima de los modales (z-50): se tiene que ver también con uno abierto.
-  return createPortal(
+  const aviso = (
     <div
       role="alert"
       data-aviso-inactividad
-      className="border-yellow-stroke bg-card fixed inset-x-0 top-0 z-[60] border-b shadow-md motion-safe:animate-in motion-safe:slide-in-from-top"
+      style={{ left: izquierda }}
+      className="border-yellow-stroke bg-card fixed top-16 right-4 z-[60] overflow-hidden rounded-lg border shadow-md motion-safe:animate-in motion-safe:fade-in"
     >
-      <div className="bg-yellow-22 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+      <div className="bg-yellow-22 flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 text-sm">
         <WarningIcon className="text-yellow size-5 shrink-0" aria-hidden />
         <p className="min-w-0 flex-1 basis-60">
           {mensajeInactividad(restanteMs)}
           {error ? <span className="text-red block">{error}</span> : null}
         </p>
-        <Button color="primary" disabled={renovando} aria-busy={renovando} onClick={() => void seguirConectado()}>
+        <Button color="primary" size="sm" disabled={renovando} aria-busy={renovando} onClick={() => void seguirConectado()}>
           {renovando ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
           {renovando ? "Renovando…" : "Seguir conectado"}
         </Button>
       </div>
-    </div>,
-    document.body,
+    </div>
+  )
+  return (
+    <>
+      {/* Reserva el alto de la franja fija para que no tape el título de la pantalla. */}
+      <div aria-hidden className="h-18 shrink-0 max-sm:h-30" />
+      {createPortal(aviso, document.body)}
+    </>
   )
 }

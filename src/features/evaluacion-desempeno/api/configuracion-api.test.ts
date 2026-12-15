@@ -38,8 +38,8 @@ describe("protocolos (D.5.PRO)", () => {
   it("lista los dos protocolos del prototipo y filtra por estado", async () => {
     const todos = await q.fetchProtocolos({ buscar: "", estado: "", page: 0, pageSize: 50 })
     expect(todos.rows.map((p) => [p.version, p.estado, p.usadoEnCiclos])).toEqual([
-      [1, "ACTIVO", 1],
-      [0, "INACTIVO", 2],
+      ["1", "ACTIVO", 1],
+      ["0", "INACTIVO", 2],
     ])
     expect((await q.fetchProtocolos({ buscar: "", estado: "INACTIVO", page: 0, pageSize: 50 })).rows).toHaveLength(1)
     expect((await q.fetchProtocolos({ buscar: "2026-0412", estado: "", page: 0, pageSize: 50 })).totalCount).toBe(1)
@@ -49,20 +49,20 @@ describe("protocolos (D.5.PRO)", () => {
     const usado = await q.fetchProtocolo(2)
     const valores = { nombre: usado.nombre, version: usado.version, actoAdopcion: "X", vigenteDesde: "2027-01-01", competencias: usado.competencias }
     await expect(m.guardarProtocolo({ id: 2, versionDe: null, valores })).rejects.toSatisfy((e) => mensaje(e)?.includes("ya se usó") ?? false)
-    const { id } = await m.guardarProtocolo({ id: null, versionDe: 2, valores: { ...valores, version: 2, actoAdopcion: "Resolución CNSC 2027-0101" } })
+    const { id } = await m.guardarProtocolo({ id: null, versionDe: 2, valores: { ...valores, version: "2", actoAdopcion: "Resolución CNSC 2027-0101" } })
     const nueva = await q.fetchProtocolo(id)
-    expect(nueva.version).toBe(2)
+    expect(nueva.version).toBe("2")
     expect(nueva.puedeEditar).toBe(true)
     expect(nueva.competencias).toHaveLength(usado.competencias.length)
   })
 
   it("rechaza un protocolo incompleto o con la versión repetida", async () => {
     const usado = await q.fetchProtocolo(2)
-    const base = { nombre: "Protocolo CNSC", version: 1, actoAdopcion: "X", vigenteDesde: "2027-01-01", competencias: usado.competencias }
+    const base = { nombre: "Protocolo CNSC", version: "1", actoAdopcion: "X", vigenteDesde: "2027-01-01", competencias: usado.competencias }
     await expect(m.guardarProtocolo({ id: null, versionDe: null, valores: base })).rejects.toSatisfy(
       (e) => mensaje(e) === "Ya existe el Protocolo CNSC versión 1.",
     )
-    const incompleto = { ...base, version: 9, competencias: usado.competencias.filter((c) => c.tipo === "FUNCIONAL") }
+    const incompleto = { ...base, version: "9", competencias: usado.competencias.filter((c) => c.tipo === "FUNCIONAL") }
     await expect(m.guardarProtocolo({ id: null, versionDe: null, valores: incompleto })).rejects.toSatisfy(
       (e) => mensaje(e)?.includes("falta una competencia comportamental") ?? false,
     )
@@ -96,6 +96,7 @@ describe("cronograma (D.5.CRO)", () => {
       etapas: [
         { id: null, tipo: "SEGUIMIENTO" as const, nombre: "Seguimiento I", inicio: "2027-06-01", fin: "2027-06-30", peso: null },
         { id: null, tipo: "VALORACION_FINAL" as const, nombre: null, inicio: "2027-11-01", fin: "2027-11-20", peso: 90 },
+        { id: null, tipo: "NOTIFICACION_RECURSOS" as const, nombre: null, inicio: "2027-11-21", fin: "2027-12-05", peso: null },
       ],
     }
     await expect(m.publicarCronograma(borrador)).rejects.toSatisfy((e) => mensaje(e)?.includes("deben sumar 100") ?? false)

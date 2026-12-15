@@ -6,7 +6,7 @@ import { camelizar } from "@/features/coverage/matricula-complementaria/api/conv
 
 // Mi cuenta › Autorizaciones (W.18.AUT.1; Regla 81): el acudiente autoriza a cada establecimiento a tratar los datos de
 // su estudiante. Sin la autorización, el establecimiento ve los datos enmascarados y no puede modificarlos.
-// Pendiente en el back (docs/matricula/pendientes-back.md, «Mi cuenta · Autorizaciones»).
+// Servidor: sso V579.4–V579.6.
 
 const BASE = "/portal/autorizaciones-datos"
 

@@ -8,7 +8,7 @@ export interface SesionActiva {
   inicio: string
   ultimoUso: string
   app: string | null
-  /** «Windows · Edge», «Android · Chrome» (S.8.CTA.1b). Pendiente en el back: sin él se muestra la app. */
+  /** «Windows · Edge», «Android · Chrome» (S.8.CTA.1b). Null en las sesiones abiertas antes de guardarlo. */
   equipo?: string | null
   /** La sesión de este navegador. */
   actual: boolean

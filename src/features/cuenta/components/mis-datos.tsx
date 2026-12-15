@@ -3,32 +3,33 @@ import { useState, type ReactNode } from "react"
 import { FichaDatos } from "@/components/ficha-datos"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
-import { SeccionPlegable } from "@/components/seccion-plegable"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { EnvelopeIcon, FloppyDiskIcon, LockIcon, PaperPlaneTiltIcon, PencilIcon, ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { EnvelopeIcon, FloppyDiskIcon, LockIcon, PaperPlaneTiltIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useUser } from "@/lib/auth"
 import { toDigitsOnly, toEmailInput } from "@/lib/text-input"
 
-import { useAutorizacionesPendientesQuery, useAutorizarDatos } from "@/features/autorizacion-datos/api/autorizaciones"
-import { DialogAutorizarDatos } from "@/features/autorizacion-datos/components/dialog-autorizar-datos"
-import { listarNombres, mensajeAutorizados, pendientesDe } from "@/features/autorizacion-datos/lib/autorizaciones"
+import { SeccionCuenta } from "@/features/cuenta/components/seccion-cuenta"
 import { useSolicitarCambioCorreo } from "@/features/cuenta/api/cambio-correo"
-import { miCuentaKeys, useGuardarContacto, useMiCuentaQuery, type MiCuenta } from "@/features/cuenta/api/mi-cuenta"
-import { Aviso } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
+import { miCuentaKeys, useGuardarContacto, useMiCuentaQuery, type ContactoCuenta, type MiCuenta } from "@/features/cuenta/api/mi-cuenta"
 import { PERFIL_LABEL, perfilesDeRoles } from "@/features/navigation/lib/perfil"
 import { useQueryClient } from "@tanstack/react-query"
 
-const TELEFONO_MAX = 10
+const TELEFONO_MAX = 15
+const TELEFONO_VALIDO = /^\+?\d{7,15}$/
+
+/** Solo dígitos, con «+» al inicio si es internacional (Regla 37). */
+function aTelefono(texto: string) {
+  return (texto.trimStart().startsWith("+") ? "+" : "") + toDigitsOnly(texto, TELEFONO_MAX)
+}
+
 const DIRECCION_MAX = 150
-const DESCRIPCION_FUNCIONARIO =
-  "Marque los establecimientos que lo agregaron como funcionario y pueden consultar sus datos personales (Ley 1581 de 2012)."
 
 /** «06/11/2026 09:12» */
 function fechaHora(iso: string) {
@@ -39,13 +40,13 @@ function fechaHora(iso: string) {
 
 /**
  * Mi cuenta › Mis datos (S.8.CTA.1, W.18.DAT.1): datos de la cuenta con Cambiar correo (en diálogo, W.18.COR.1) y
- * el correo pendiente de confirmar (W.18.DAT.2a); para el funcionario, el aviso de autorización pendiente
- * (S.8.CTA.1c–1e), sus datos de contacto (S.8.CTA.1f–1g) y las autorizaciones que dio.
+ * el correo pendiente de confirmar (W.18.DAT.2a); para el funcionario, sus datos de contacto (S.8.CTA.1f–1g) y las
+ * autorizaciones que dio (S.8.CTA.1e).
  */
 export function MisDatos() {
   const { data: user } = useUser()
   const cuenta = useMiCuentaQuery()
-  // Sin el servicio de la cuenta (pendiente en el back), lo del token: nombre, correo y perfiles.
+  // Si el servicio de la cuenta no responde, lo del token: nombre, correo y perfiles.
   const c: MiCuenta = cuenta.data ?? {
     nombre: user?.name ?? "",
     documento: null,
@@ -56,28 +57,29 @@ export function MisDatos() {
     autorizaciones: [],
   }
   const [cambiarCorreo, setCambiarCorreo] = useState(false)
-  const sinAcordeon = !c.contacto && c.autorizaciones.length === 0
 
   return (
-    <div className="flex flex-col gap-4">
-      <AvisoAutorizacionFuncionario />
-
-      <SeccionPlegable
-        variante="tarjeta"
+    <div className="flex flex-col gap-6">
+      <SeccionCuenta
         titulo={<TituloConAyuda titulo="Datos de la cuenta" ayuda="Los datos con los que ingresa. Solo se consultan aquí." />}
-        // Sin datos de contacto ni autorizaciones es el único bloque: sin acordeón (CLAUDE.md §13).
-        sinAcordeon={sinAcordeon}
       >
         <div className="flex flex-col gap-4">
-          {sinAcordeon ? (
-            <h2 className="text-base font-semibold">
-              <TituloConAyuda titulo="Datos de la cuenta" ayuda="Los datos con los que ingresa. Solo se consultan aquí." />
-            </h2>
-          ) : null}
           <dl className="grid gap-4 sm:grid-cols-3">
             <DatoCuenta etiqueta="Nombre">{c.nombre || "—"}</DatoCuenta>
             <DatoCuenta etiqueta="Documento">{c.documento || "—"}</DatoCuenta>
-            <DatoCuenta etiqueta="Perfiles">{c.perfiles.length ? c.perfiles.join(" · ") : "—"}</DatoCuenta>
+            <DatoCuenta etiqueta="Perfiles">
+              {c.perfiles.length ? (
+                <span className="flex flex-wrap gap-1.5">
+                  {c.perfiles.map((p) => (
+                    <Badge key={p} variant="soft" color="neutral" className="h-auto whitespace-normal text-foreground">
+                      <span data-sin-punto>{p}</span>
+                    </Badge>
+                  ))}
+                </span>
+              ) : (
+                "—"
+              )}
+            </DatoCuenta>
           </dl>
           <dl className="flex flex-wrap gap-x-8 gap-y-4">
             <DatoCuenta etiqueta="Correo">
@@ -101,12 +103,12 @@ export function MisDatos() {
             ) : null}
           </dl>
         </div>
-      </SeccionPlegable>
+      </SeccionCuenta>
 
       {c.contacto ? <DatosContacto contacto={c.contacto} /> : null}
 
       {c.autorizaciones.length ? (
-        <SeccionPlegable variante="tarjeta" titulo="Autorizaciones de establecimientos" defaultAbierto={false}>
+        <SeccionCuenta titulo="Autorizaciones de establecimientos">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -129,7 +131,7 @@ export function MisDatos() {
               ))}
             </TableBody>
           </Table>
-        </SeccionPlegable>
+        </SeccionCuenta>
       ) : null}
 
       {cambiarCorreo ? <DialogCambiarCorreo correoActual={c.correo} onClose={() => setCambiarCorreo(false)} /> : null}
@@ -146,64 +148,21 @@ function DatoCuenta({ etiqueta, children }: { etiqueta: string; children: ReactN
   )
 }
 
-/** S.8.CTA.1c: un establecimiento que agregó al usuario como funcionario le pide autorización (opcional). */
-function AvisoAutorizacionFuncionario() {
-  const { notify } = useNotify()
-  const queryClient = useQueryClient()
-  const { data } = useAutorizacionesPendientesQuery()
-  const autorizarMut = useAutorizarDatos()
-  const [abierto, setAbierto] = useState(false)
-  const pendiente = data?.find((p) => p.tipo === "FUNCIONARIO")
-  const faltan = pendiente ? pendientesDe(pendiente.establecimientos) : []
-  if (!pendiente || faltan.length === 0) return null
-  const nombres = listarNombres(faltan.map((e) => e.establecimiento))
-
-  async function autorizar(ids: number[]) {
-    if (!pendiente) return
-    const despues = await autorizarMut.mutateAsync({ pendiente, establecimientos: ids })
-    // S.8.CTA.1e: «Autorización registrada: IE San José ya puede consultar su información.»
-    notify(`Autorización registrada: ${mensajeAutorizados(pendiente.establecimientos, despues, ids)}`, { variant: "success" })
-    queryClient.invalidateQueries({ queryKey: miCuentaKeys.all })
-    setAbierto(false)
-  }
-
-  return (
-    <>
-      <Aviso tono="info" titulo={`${nombres} le ${faltan.length === 1 ? "pide" : "piden"} autorización para consultar su información.`}>
-        <span className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            Lo agregaron como funcionario. Sin su autorización, el establecimiento no ve sus datos de contacto. Es opcional y
-            puede autorizar cuando quiera.
-          </span>
-          <Button type="button" variant="outline" color="neutral" size="sm" className="shrink-0" onClick={() => setAbierto(true)}>
-            <ShieldCheckIcon data-icon="inline-start" />
-            Autorizar ahora
-          </Button>
-        </span>
-      </Aviso>
-      <DialogAutorizarDatos
-        establecimientos={abierto ? pendiente.establecimientos : null}
-        onOpenChange={(open) => !open && setAbierto(false)}
-        onAutorizar={autorizar}
-        descripcion={DESCRIPCION_FUNCIONARIO}
-      />
-    </>
-  )
-}
-
 /** S.8.CTA.1f–1g: datos de contacto del funcionario, en solo lectura con «Editar»; al editar, Cancelar y Guardar. */
-function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: string } }) {
+function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
   const { notify } = useNotify()
   const guardar = useGuardarContacto()
   const [editando, setEditando] = useState(false)
-  const [abierto, setAbierto] = useState(false)
   const [telefono, setTelefono] = useState(contacto.telefono ?? "")
   const [direccion, setDireccion] = useState(contacto.direccion ?? "")
   const [intento, setIntento] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
   const hayCambios = telefono !== (contacto.telefono ?? "") || direccion !== (contacto.direccion ?? "")
-  const errorTelefono = telefono && telefono.length < 7 ? "Entre 7 y 10 dígitos." : undefined
+  const errorTelefono = telefono && !TELEFONO_VALIDO.test(telefono) ? "Entre 7 y 15 dígitos, con + al inicio si es internacional." : undefined
+  const direccionLimpia = direccion.trim()
+  const errorDireccion =
+    contacto.conDireccion && direccionLimpia && direccionLimpia.length < 8 ? "Al menos 8 caracteres." : undefined
 
   function salir() {
     setTelefono(contacto.telefono ?? "")
@@ -215,9 +174,9 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
   function onGuardar() {
     setIntento(true)
     setError(null)
-    if (errorTelefono) return
+    if (errorTelefono || errorDireccion) return
     guardar.mutate(
-      { telefono, direccion: direccion.trim() },
+      { telefono, direccion: direccionLimpia },
       {
         onSuccess: () => {
           notify("Se guardaron sus datos de contacto.", { variant: "success" })
@@ -230,11 +189,8 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
   }
 
   return (
-    <SeccionPlegable
-      variante="tarjeta"
+    <SeccionCuenta
       titulo="Datos de contacto"
-      abierto={abierto || editando}
-      onAlternar={() => !editando && setAbierto((a) => !a)}
       accion={
         editando ? (
           <div className="flex gap-2">
@@ -266,29 +222,32 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
                 kind="telefono"
                 id="contacto-telefono"
                 size="sm"
-                inputMode="numeric"
+                inputMode="tel"
                 className="tabular-nums"
                 value={telefono}
-                onChange={(e) => setTelefono(toDigitsOnly(e.target.value, TELEFONO_MAX))}
+                onChange={(e) => setTelefono(aTelefono(e.target.value))}
               />
               {intento && errorTelefono ? <FieldError>{errorTelefono}</FieldError> : null}
             </Field>
-            <Field variant="outlined" className="gap-1.5">
+            {contacto.conDireccion ? (
+            <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(intento && errorDireccion) || undefined}>
               <FieldLabel htmlFor="contacto-direccion">Dirección</FieldLabel>
               <Input placeholder="Agregar" kind="direccion" id="contacto-direccion" size="sm" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+              {intento && errorDireccion ? <FieldError>{errorDireccion}</FieldError> : null}
               <CharacterCounter value={direccion} max={DIRECCION_MAX} className="self-end" />
             </Field>
+            ) : null}
           </div>
         </div>
       ) : (
         <FichaDatos
           datos={[
             { etiqueta: "Teléfono", valor: contacto.telefono || "—" },
-            { etiqueta: "Dirección", valor: contacto.direccion || "—" },
+            ...(contacto.conDireccion ? [{ etiqueta: "Dirección", valor: contacto.direccion || "—" }] : []),
           ]}
         />
       )}
-    </SeccionPlegable>
+    </SeccionCuenta>
   )
 }
 

@@ -12,9 +12,8 @@ export function useEsCoordinador(): boolean {
 }
 
 export interface AsistenciaAccess {
+  /** Regla 76: la captura por clase es solo de quien la dicta; los demás roles consultan sin capturar. */
   isDocente: boolean
-  /** Regla 76: puede registrar sin ser docente; registra cualquier clase de su alcance. */
-  esAdminEstablecimiento: boolean
   isDirectorGrupo: boolean
   isCoordinador: boolean
   puedeRegistrar: boolean
@@ -42,12 +41,9 @@ export function useAsistenciaAccess(): AsistenciaAccess {
   const isCoordinador = roles.includes(COORDINADOR_ROLE)
   // Regla 76: quién escribe lo decide el menú ASISTENCIAS en Vistas base por rol (mismo permiso que el back).
   const { puedeCrear } = useMenuPermission("ASISTENCIAS")
-  // Sin rol docente ni de director de grupo (categoría de sede), el back no lo acota a sus clases.
-  const esAdminEstablecimiento = puedeCrear && !isDocente && !isDirectorGrupo
 
   return {
     isDocente: isDocente && puedeCrear,
-    esAdminEstablecimiento,
     isDirectorGrupo,
     isCoordinador,
     puedeRegistrar: puedeCrear,

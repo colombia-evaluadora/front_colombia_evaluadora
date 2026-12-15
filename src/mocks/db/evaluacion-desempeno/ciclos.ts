@@ -88,7 +88,7 @@ export interface CicloMock {
   estado: EstadoCiclo
   /** Cronograma y protocolo congelados al abrir (Regla 6). */
   cronograma: { version: number; publicadoEl: string; etapas: EtapaCongelada[] }
-  protocolo: { id: number; nombre: string; version: number }
+  protocolo: { id: number; nombre: string; version: string }
   abiertoEl: string
   cerradoEl: string | null
   /**
@@ -114,8 +114,8 @@ export function etapasDelAnio(anio: number, base = 0): EtapaCongelada[] {
   ]
 }
 
-const PROTOCOLO_V1 = { id: 2, nombre: "Protocolo CNSC", version: 1 }
-const PROTOCOLO_V0 = { id: 1, nombre: "Protocolo CNSC", version: 0 }
+const PROTOCOLO_V1 = { id: 2, nombre: "Protocolo CNSC", version: "1" }
+const PROTOCOLO_V0 = { id: 1, nombre: "Protocolo CNSC", version: "0" }
 
 function ciclo(id: number, establecimientoId: number | null, anio: number, estado: EstadoCiclo, extra: Partial<CicloMock> = {}): CicloMock {
   const cerrado = estado === "CERRADO"

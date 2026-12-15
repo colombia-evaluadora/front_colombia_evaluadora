@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { pendingStatusOf, useOfflineWritable, useOutboxOps } from "@/lib/offline/outbox/hooks"
 import { PendingStatusBadge } from "@/features/offline/components/pending-badge"
 import { isOutboxEnabled, OutboxRejectedError, QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
-import { CheckCircleFillIcon,
+import {
   CheckIcon,
   FloppyDiskIcon,
   InfoIcon,
@@ -32,7 +32,7 @@ import {
   type SolicitudAprobacion,
 } from "@/features/academic-management/asistencia/components/dialogs/dialog-solicitar-aprobacion"
 import { DialogJustificarAusencia } from "@/features/academic-management/asistencia/components/dialogs/dialog-justificar-ausencia"
-import { useAsistenciaAccess } from "@/features/academic-management/asistencia/hooks/use-es-docente"
+import { CasillaTodosAsistieron } from "@/features/academic-management/asistencia/components/casilla-todos-asistieron"
 import type {
   AsistenciaRegistroManual,
   JustificacionLocal,
@@ -48,6 +48,7 @@ import {
   nombreSesion,
   registroAutoritativo,
   registrosPorBloque,
+  textoActividades,
   tipoBase,
   type SesionControl,
   type SesionTab,
@@ -85,9 +86,6 @@ export function AsistenciaSesionTabContent({
   const { notify } = useNotify()
   const { puedeEditar: puedeEditarMenu } = useMenuPermission("ASISTENCIAS")
   const puedeEditar = puedeEditarMenu && !soloLectura
-  // Regla 109: en solo lectura lo único que queda es justificar sin archivo, sin cambiar la asistencia.
-  const { isDirectorGrupo } = useAsistenciaAccess()
-  const puedeJustificar = !sinJustificar && (soloLectura || puedeEditar || isDirectorGrupo)
   const [justificando, setJustificando] = React.useState<RosterEstudiante | null>(null)
   const {
     porBloque: rosterOficial,
@@ -114,6 +112,10 @@ export function AsistenciaSesionTabContent({
   const periodoCerrado = [...rosterOficial.values()].some((rows) =>
     rows.some((r) => r.periodo_calificable === false),
   )
+  // Regla 109: el back dice quién puede justificar sin archivo; en solo lectura es lo único que queda.
+  const puedeJustificar =
+    !sinJustificar && [...rosterOficial.values()].some((rows) => rows.some((r) => r.puede_justificar))
+  const periodoNombre = [...rosterOficial.values()].flat().find((r) => r.periodo_nombre)?.periodo_nombre
   // Lo que el PATCH devolvió pendiente en esta sesión: hoy es la única señal para el badge.
   const [pendientesLocales, setPendientesLocales] = React.useState<Set<number>>(new Set())
   // String estable para no rearmar las columnas en cada render.
@@ -323,10 +325,13 @@ export function AsistenciaSesionTabContent({
   }, [seleccion, bloqueTarde, sesion.bloques.length, roster_, soporte, soporteEliminado, justificacionLocal])
   const pendientesPorBloqueTarde =
     Object.keys(seleccion).length - Object.keys(seleccionLista).length
+  // Quien no estaba Cursando ese día se ve, pero no se marca ni cuenta.
+  const marcables = roster_.filter((r) => !r.solo_lectura)
+  const totalEstudiantes = roster_[0]?.total_estudiantes ?? marcables.length
   // La sesión se guarda completa: todos marcados (el back lo exige igual).
-  const sinMarcar = roster_.filter((r) => seleccion[r.fk_tmatricula] == null).length
+  const sinMarcar = marcables.filter((r) => seleccion[r.fk_tmatricula] == null).length
   // Llegó tarde cuenta como asistencia.
-  const asistieron = roster_.filter((r) => {
+  const asistieron = marcables.filter((r) => {
     const tipo = seleccion[r.fk_tmatricula]
     return tipo === ASISTIO || tipo === LLEGO_TARDE
   }).length
@@ -355,7 +360,7 @@ export function AsistenciaSesionTabContent({
   function handleMarcarTodoAsistio() {
     setSeleccion((prev) => {
       const next = { ...prev }
-      for (const est of roster_) next[est.fk_tmatricula] ??= est.sancion ? NO_ASISTIO : ASISTIO
+      for (const est of marcables) next[est.fk_tmatricula] ??= est.sancion ? NO_ASISTIO : ASISTIO
       return next
     })
   }
@@ -432,6 +437,7 @@ export function AsistenciaSesionTabContent({
           ? {
               tipo: "correccion",
               fecha: fechaCorta(fecha),
+              periodo: periodoNombre,
               cambios: correcciones.map(({ fkMatricula, registro }) => ({
                 estudiante: roster_.find((r) => r.fk_tmatricula === fkMatricula)?.estudiante ?? "",
                 antes: NOMBRE_TIPO[baseline.current[fkMatricula]] ?? "Sin marca",
@@ -441,6 +447,7 @@ export function AsistenciaSesionTabContent({
           : {
               tipo: "pendiente",
               fecha: fechaCorta(fecha),
+              periodo: periodoNombre,
               sesion: `${sesion.grado}${sesion.grupo} · ${nombreSesion(sesion)}`,
             },
       )
@@ -563,9 +570,7 @@ export function AsistenciaSesionTabContent({
       if (encolados.length === 0 && quedaronPendientes.length === 0) {
         const avisar = avisarSiNada ? notify : queueNotice
         avisar(
-          `Asistencia guardada. Se marcó No asistido en ${actividadesMarcadas.size} ${
-            actividadesMarcadas.size === 1 ? "actividad" : "actividades"
-          } del ${fechaCorta(fecha)}.`,
+          `Asistencia guardada. Se marcó No asistido en ${textoActividades(actividadesMarcadas.size)} del ${fechaCorta(fecha)}.`,
           { variant: "success" },
         )
       }
@@ -615,20 +620,6 @@ export function AsistenciaSesionTabContent({
           <span className="font-medium">{nombreSesion(sesion)}</span>
           <PendingStatusBadge status={pendienteSesion} />
         </div>
-        {!soloLectura && (
-          <Button
-            type="button"
-            variant="outline"
-            color="primary"
-            size="sm"
-            disabled={roster_.length === 0 || !puedeEditar || soloEnLinea.disabled}
-            title={soloEnLinea.tooltip ?? undefined}
-            onClick={handleMarcarTodoAsistio}
-          >
-            <CheckCircleFillIcon data-icon="inline-start" />
-            Todos asistieron
-          </Button>
-        )}
       </div>
 
       {periodoCerrado && !soloLectura && (
@@ -639,7 +630,7 @@ export function AsistenciaSesionTabContent({
           <InfoIcon className="mt-0.5 size-4 shrink-0 text-orange" />
           <p className="text-muted-foreground">
             <span className="font-semibold text-foreground">El período ya no es calificable.</span>{" "}
-            Lo que registres o corrijas queda pendiente hasta que el coordinador académico lo
+            Lo que registres o corrijas queda pendiente hasta que el Supervisor de sede lo
             apruebe.
           </p>
         </div>
@@ -671,7 +662,7 @@ export function AsistenciaSesionTabContent({
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="text-xs text-muted-foreground">
-            Asistieron {asistieron} de {roster_.length}
+            Asistieron {asistieron} de {totalEstudiantes}
             {sinMarcar > 0 && ` · ${sinMarcar} sin marcar`}
           </span>
           {guardando ? (
@@ -725,6 +716,9 @@ export function AsistenciaSesionTabContent({
                 open
                 onOpenChange={(open) => !open && setJustificando(null)}
                 estudiante={justificando.estudiante}
+                estado={NOMBRE_TIPO[seleccion[fk] ?? justificando.tipo_asistencia_valor]}
+                fecha={fecha}
+                sesion={`${sesion.grado}${sesion.grupo} · ${nombreSesion(sesion)}`}
                 pks={pks}
                 justificacion={enPantalla ? enPantalla.justificacion : (justificando.justificacion ?? null)}
                 fuente={enPantalla ? enPantalla.fuente : (justificando.fk_tlv_fuente_justificacion ?? null)}
@@ -753,6 +747,12 @@ export function AsistenciaSesionTabContent({
           accionesSlot &&
           createPortal(
             <>
+              <CasillaTodosAsistieron
+                completa={marcables.length > 0 && sinMarcar === 0}
+                disabled={marcables.length === 0 || guardando || soloEnLinea.disabled}
+                title={soloEnLinea.tooltip ?? undefined}
+                onMarcar={handleMarcarTodoAsistio}
+              />
               <Button
                 type="button"
                 variant="outline"

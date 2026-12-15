@@ -521,8 +521,8 @@ export const ATENCION_ATE: TarjetaRow[] = [
   tarjeta({
     codigo: "ED_CICLOS_RECTORES",
     titulo: "Ciclos de rectores y recursos que le corresponden",
+    ver: verVista("/app/evaluacion-desempeno/ciclos", "Ciclos"),
     patron: "CIFRA_LISTA",
-    // Evaluación del desempeño todavía no tiene vista en el front: sin Ver hasta que exista.
     cifras: [cant(2, null)],
     lista: lista(2, [
       { texto: "Ciclo de rectores 2026 · evaluaciones en seguimiento", detalle: "Vence 30/11", fecha: "2026-11-30" },
@@ -536,6 +536,7 @@ const ATENCION_EVALUADOR: TarjetaRow[] = [
   tarjeta({
     codigo: "ED_EVALUACIONES_RECTORES_ASIGNADOS",
     titulo: "Evaluaciones de los rectores asignados",
+    ver: verVista("/app/evaluacion-desempeno/evaluaciones", "Evaluaciones"),
     patron: "CIFRA_LISTA",
     cifras: [cant(5, "Valoradas 2 de 5")],
     lista: lista(5, [
@@ -549,6 +550,7 @@ const ATENCION_EVALUADOR: TarjetaRow[] = [
   tarjeta({
     codigo: "ED_APELACIONES_POR_RESOLVER",
     titulo: "Apelaciones, impedimentos y recusaciones por resolver",
+    ver: verVista("/app/evaluacion-desempeno/recursos-solicitudes", "Recursos y solicitudes"),
     patron: "CIFRA",
     cifras: [cant(2, "apelaciones, impedimentos y recusaciones por resolver · plazo más próximo: 18/11")],
   }),

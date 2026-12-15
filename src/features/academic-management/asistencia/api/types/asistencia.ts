@@ -121,6 +121,15 @@ export interface RosterEstudiante {
   fuente_justificacion?: string | null
   /** Regla 36 (Gestión Estudiantil): sanción de suspensión en firme ese día; queda No asistió (sso V141). */
   sancion?: string | null
+  sancion_desde?: string | null
+  sancion_hasta?: string | null
+  /** Proceso disciplinario de la sanción. */
+  proceso?: string | null
+  /** Quien ya no estaba Cursando ese día: la fila se ve sin poder marcarse. */
+  solo_lectura?: boolean | null
+  /** Regla 109: el back dice si quien consulta puede justificar sin archivo. */
+  puede_justificar?: boolean | null
+  periodo_nombre?: string | null
   total_estudiantes: number
   registrados: number
 }

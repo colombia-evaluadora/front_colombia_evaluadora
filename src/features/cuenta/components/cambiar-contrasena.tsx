@@ -2,7 +2,6 @@ import { useState } from "react"
 
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
-import { SeccionPlegable } from "@/components/seccion-plegable"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
@@ -14,30 +13,23 @@ import { ReglasContrasena } from "@/features/auth/components/reglas-contrasena"
 import { contieneDatosPersonales } from "@/features/auth/lib/datos-personales"
 import { useCambiarContrasena } from "@/features/cuenta/api/cuenta"
 import { useMiCuentaQuery } from "@/features/cuenta/api/mi-cuenta"
+import { SeccionCuenta } from "@/features/cuenta/components/seccion-cuenta"
 
 
 /** Mi cuenta › Seguridad › Contraseña (S.8.CTA.1a): «La contraseña no vence.» y «Cambiar contraseña» en diálogo. */
-export function SeguridadContrasena({ sinAcordeon = false }: { sinAcordeon?: boolean }) {
+export function SeguridadContrasena() {
   const [abierto, setAbierto] = useState(false)
-  const boton = (
-    <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setAbierto(true)}>
-      <KeyIcon data-icon="inline-start" />
-      Cambiar contraseña
-    </Button>
-  )
   return (
-    // Sin la verificación en dos pasos (acudiente, estudiante) es el único bloque: sin acordeón (CLAUDE.md §13).
-    <SeccionPlegable variante="tarjeta" titulo="Contraseña" sinAcordeon={sinAcordeon} accion={sinAcordeon ? undefined : boton}>
-      {sinAcordeon ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">La contraseña no vence.</p>
-          {boton}
-        </div>
-      ) : (
+    <SeccionCuenta titulo="Contraseña">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">La contraseña no vence.</p>
-      )}
+        <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setAbierto(true)}>
+          <KeyIcon data-icon="inline-start" />
+          Cambiar contraseña
+        </Button>
+      </div>
       {abierto ? <DialogCambiarContrasena onClose={() => setAbierto(false)} /> : null}
-    </SeccionPlegable>
+    </SeccionCuenta>
   )
 }
 

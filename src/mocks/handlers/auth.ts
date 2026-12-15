@@ -67,7 +67,7 @@ export const authHandlers = [
   // Verificación en dos pasos (U.5.DOS) en Mi cuenta. El login del mock nunca
   // pide el segundo paso; esto solo deja usar la sección Seguridad.
   http.get("/api/auth/segundo-factor", () =>
-    HttpResponse.json({ activo: false, disponible: true, obligatorio: false, codigosRestantes: 0 }),
+    HttpResponse.json({ activo: true, disponible: true, obligatorio: true, codigosRestantes: 8 }),
   ),
   http.post("/api/auth/segundo-factor/activar", () =>
     HttpResponse.json({

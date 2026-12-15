@@ -25,8 +25,8 @@ export interface CambioCorreccion {
 }
 
 export type SolicitudAprobacion =
-  | { tipo: "correccion"; fecha: string; cambios: CambioCorreccion[] }
-  | { tipo: "pendiente"; fecha: string; sesion: string }
+  | { tipo: "correccion"; fecha: string; periodo?: string | null; cambios: CambioCorreccion[] }
+  | { tipo: "pendiente"; fecha: string; periodo?: string | null; sesion: string }
 
 interface DialogSolicitarAprobacionProps {
   solicitud: SolicitudAprobacion | null
@@ -66,7 +66,7 @@ export function DialogSolicitarAprobacion({ solicitud, enviando, onCancelar, onE
 
         {solicitud && (
           <p className="text-sm">
-            El período ya está No calificable.{" "}
+            {solicitud.periodo ?? "El período"} ya está No calificable.{" "}
             {solicitud.tipo === "correccion" ? (
               <>
                 La corrección de la asistencia de <TextoCambios cambios={solicitud.cambios} /> del {solicitud.fecha}{" "}
