@@ -188,7 +188,7 @@ export function ConfigurarVerificacionPage() {
         <CardDescription>Su cuenta la necesita para entrar.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <PasosConfiguracion activo={codigos ? 3 : 1} />
+        <PasosConfiguracion activo={codigos ? 3 : 2} />
         {config.isError && <AvisoError error={config.error} />}
         {config.isPending && (
           <div className="flex justify-center py-6">

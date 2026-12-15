@@ -3,8 +3,9 @@ import { useNavigate } from "@tanstack/react-router"
 
 import { Badge } from "@/components/ui/badge"
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChalkboardTeacherIcon, UsersIcon, UserIcon } from "@/components/ui/icons"
+import { CaretRightIcon, ChalkboardTeacherIcon, UsersIcon, UserIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
+import { cn } from "@/lib/utils"
 import { paths } from "@/config/paths"
 import { useUser } from "@/lib/auth"
 import { navigationKeys } from "@/features/navigation/api/query-keys"
@@ -75,26 +76,28 @@ export function ElegirPerfilPage() {
               key={perfil}
               type="button"
               onClick={() => elegir(perfil)}
-              className="bg-card hover:border-primary focus-visible:ring-ring/40 flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className={cn(
+                "bg-card hover:border-primary focus-visible:ring-ring/40 flex items-center gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                ultimo === perfil && "border-primary bg-primary/5 border-2",
+              )}
             >
               <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
                 <Icon className="size-5" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2 font-semibold">
-                  {PERFIL_LABEL[perfil]}
-                  {ultimo === perfil && (
-                    <Badge variant="soft" color="info">
-                      Último usado
-                    </Badge>
-                  )}
-                </span>
+                <span className="block font-semibold">{PERFIL_LABEL[perfil]}</span>
                 <span className="text-muted-foreground block text-sm">{DESCRIPCION[perfil]}</span>
               </span>
+              {ultimo === perfil && (
+                <Badge variant="soft" color="info">
+                  Último usado
+                </Badge>
+              )}
+              <CaretRightIcon className="text-muted-foreground size-5 shrink-0" aria-hidden />
             </button>
           )
         })}
-        <p className="text-muted-foreground text-center text-xs">
+        <p className="text-muted-foreground text-xs">
           Puede cambiar de perfil en cualquier momento desde el menú del usuario, en la cabecera.
         </p>
       </CardContent>
