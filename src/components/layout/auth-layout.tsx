@@ -31,7 +31,7 @@ export function AuthLayout() {
         </div>
         <PublicBreadcrumb
           items={[RUTAS_CONTRASENA.includes(pathname) ? "Contraseña" : "Iniciar sesión"]}
-          className="relative z-10 mx-auto w-full max-w-7xl px-0 sm:px-4"
+          className="relative z-10 mx-auto w-full max-w-7xl sm:px-4 xl:px-8"
         />
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-8 px-4 py-6">
           <Link to={paths.home.getHref()}>
