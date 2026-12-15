@@ -250,7 +250,7 @@ describe("notificación (D.2.FIC.7 a 7b y 16 a 16b)", () => {
   it("el protocolo firmado es un PDF de hasta 10 MB", async () => {
     const pdf = new File(["%PDF-1.4"], "protocolo-firmado.pdf", { type: "application/pdf" })
     await m.cargarProtocoloFirmado({ evaluacionId: CARMEN, archivo: pdf })
-    expect((await q.fetchNotificacion(CARMEN)).protocoloFirmado).toEqual({ id: null, nombre: "protocolo-firmado.pdf" })
+    expect((await q.fetchNotificacion(CARMEN)).protocoloFirmado).toMatchObject({ nombre: "protocolo-firmado.pdf" })
     const png = new File(["x"], "foto.png", { type: "image/png" })
     expect(mensaje(await m.cargarProtocoloFirmado({ evaluacionId: CARMEN, archivo: png }).catch((e) => e))).toMatch(/no es un PDF/)
   })

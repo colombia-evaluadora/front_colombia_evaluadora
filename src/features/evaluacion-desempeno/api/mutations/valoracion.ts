@@ -1,8 +1,8 @@
 import { evalCol } from "@/lib/eval-col-client"
-import { postMultipart } from "@/lib/files"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { useMutacion } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
+import { subirSoporteDesempeno } from "@/features/evaluacion-desempeno/api/mutations/soporte"
 import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"
 import { BASE_DESEMPENO } from "@/features/evaluacion-desempeno/api/query/use-configuracion-query"
 import { toResultadoRegistro, type CompetenciaBorradorBody, type RegistroValoracionRow } from "@/features/evaluacion-desempeno/api/rows"
@@ -126,9 +126,9 @@ export const registrarAsistencia = (v: { notificacionId: number; asistio: boolea
 export const useRegistrarAsistencia = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof registrarAsistencia> } = {}) =>
   useMutacion(registrarAsistencia, TODO, mutationConfig)
 
-/** Carga el protocolo firmado (un PDF de 10 MB) por el file-service. */
-export const cargarProtocoloFirmado = (v: { evaluacionId: number; archivo: File }) =>
-  postMultipart<{ rows: { id: number }[] }>(`/eval-col${EVAL}/${v.evaluacionId}/protocolo-firmado`, {}, { ARCHIVO: v.archivo })
+/** Carga el protocolo firmado (un PDF de 10 MB): lo sube con `POST /soporte` y manda su id en `ARCHIVO`. */
+export const cargarProtocoloFirmado = async (v: { evaluacionId: number; archivo: File }) =>
+  evalCol.postRow<{ id: number }>(`${EVAL}/${v.evaluacionId}/protocolo-firmado`, { ARCHIVO: await subirSoporteDesempeno(v.archivo) })
 
 export const useCargarProtocoloFirmado = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof cargarProtocoloFirmado> } = {}) =>
   useMutacion(cargarProtocoloFirmado, TODO, mutationConfig)

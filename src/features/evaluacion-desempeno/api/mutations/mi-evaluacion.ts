@@ -1,8 +1,8 @@
 import { evalCol } from "@/lib/eval-col-client"
-import { postMultipart } from "@/lib/files"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { useMutacion } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
+import { subirSoportesDesempeno } from "@/features/evaluacion-desempeno/api/mutations/soporte"
 import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"
 import { BASE_DESEMPENO } from "@/features/evaluacion-desempeno/api/query/use-configuracion-query"
 import type { TipoRecurso } from "@/features/evaluacion-desempeno/api/types"
@@ -28,13 +28,16 @@ export interface RecursoValores {
   soportes: File[]
 }
 
-/** Presenta un recurso (D.6.MIE.3): multipart; la evaluación pasa a En recurso. Devuelve el texto del plazo. */
-export const presentarRecurso = (v: RecursoValores) =>
-  postMultipart<{ rows: { id: number; plazo: string; resolver_hasta: string }[] }>(
-    `/eval-col${MI}/recursos`,
-    { TIPO: v.tipo, MOTIVOS: v.motivos.trim() },
-    { SOPORTES: v.soportes },
-  ).then((r) => r.rows[0])
+/**
+ * Presenta un recurso (D.6.MIE.3): sube cada soporte con `POST /soporte` y manda sus ids; la evaluación pasa a En
+ * recurso. Devuelve el texto del plazo.
+ */
+export const presentarRecurso = async (v: RecursoValores) =>
+  evalCol.postRow<{ id: number; plazo: string; resolver_hasta: string }>(`${MI}/recursos`, {
+    TIPO: v.tipo,
+    MOTIVOS: v.motivos.trim(),
+    SOPORTES: await subirSoportesDesempeno(v.soportes),
+  })
 
 export const usePresentarRecurso = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof presentarRecurso> } = {}) =>
   useMutacion(presentarRecurso, desempenoKeys.all, mutationConfig)
@@ -45,8 +48,8 @@ export interface RecusacionValores {
 }
 
 /** Presenta la solicitud sobre el evaluador (recusación, D.6.MIE.4): marca «Con solicitud sobre el evaluador». */
-export const presentarRecusacion = (v: RecusacionValores) =>
-  postMultipart<{ rows: { id: number }[] }>(`/eval-col${MI}/recusacion`, { CAUSAL: v.causal.trim() }, { SOPORTES: v.soportes }).then((r) => r.rows[0])
+export const presentarRecusacion = async (v: RecusacionValores) =>
+  evalCol.postRow<{ id: number }>(`${MI}/recusacion`, { CAUSAL: v.causal.trim(), SOPORTES: await subirSoportesDesempeno(v.soportes) })
 
 export const usePresentarRecusacion = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof presentarRecusacion> } = {}) =>
   useMutacion(presentarRecusacion, desempenoKeys.all, mutationConfig)
@@ -56,3 +59,10 @@ export const solicitarEvaluacion = () => evalCol.postRow<{ avisados: string[] }>
 
 export const useSolicitarEvaluacion = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof solicitarEvaluacion> } = {}) =>
   useMutacion(solicitarEvaluacion, desempenoKeys.evaluaciones.all, mutationConfig)
+
+/**
+ * Abre la notificación electrónica pendiente (el enlace del correo lleva a Mi evaluación): si hay una dentro del
+ * plazo, la evaluación queda Notificada hoy. Idempotente: sin pendiente responde `abierta: "N"`.
+ */
+export const abrirNotificacionElectronica = () =>
+  evalCol.postRow<{ abierta: "S" | "N"; notificada_el: string | null }>(`${MI}/notificacion-electronica/abrir`, {})

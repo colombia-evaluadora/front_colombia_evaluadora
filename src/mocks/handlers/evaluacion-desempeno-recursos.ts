@@ -1,4 +1,5 @@
 import { delay, http } from "msw"
+import { soportesDe } from "@/mocks/db/evaluacion-desempeno/soportes"
 
 import type {
   EvaluacionImpedimentoRow,
@@ -43,7 +44,6 @@ import {
 import { calculoDe, valoracionesDe, type ValoracionMock } from "@/mocks/db/evaluacion-desempeno/valoracion"
 import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
 import {
-  archivosDe,
   candidatosEvaluador,
   cicloDe,
   error,
@@ -72,7 +72,6 @@ import {
  * llegan solo a quien puede resolverlo, y las versiones de la valoración, solo a quien lo resolvió y al evaluado.
  */
 const BASE = "*/api/eval-col/evaluacion-desempeno"
-const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 
 /** Hora local `HH:mm` (la fecha la fija HOY_DESEMPENO). */
 const ahora = () => `${HOY_DESEMPENO}T${new Date().toTimeString().slice(0, 5)}`
@@ -418,23 +417,24 @@ export const evaluacionDesempenoRecursosHandlers = [
     return rows(sustitutos(hallado.e, hallado.s))
   }),
 
-  // Multipart por el file-service: FK_EVALUACION, CAUSAL y SOPORTES (impedimento, D.3.SOL.3).
-  http.post(`${FILES}/solicitudes`, async ({ request }) => {
+  // JSON: FK_EVALUACION, CAUSAL y SOPORTES (ids subidos antes con POST /soporte; impedimento, D.3.SOL.3).
+  http.post(`${BASE}/solicitudes`, async ({ request }) => {
     await delay(350)
-    const form = await request.formData()
-    const e = evaluacionesImpedimento().find((x) => x.id === Number(form.get("FK_EVALUACION")))
+    const b = (await request.json()) as { FK_EVALUACION?: number; CAUSAL?: string; SOPORTES?: unknown }
+    const e = evaluacionesImpedimento().find((x) => x.id === Number(b.FK_EVALUACION))
     if (!e) return error("Elija una evaluación a su cargo, en curso y sin otro impedimento por decidir.")
-    const malo = largo(form.get("CAUSAL"), "La causal y los hechos", 1, CAUSAL_SOLICITUD_MAX)
+    const malo = largo(b.CAUSAL, "La causal y los hechos", 1, CAUSAL_SOLICITUD_MAX)
     if (malo) return error(malo)
-    const soportes = archivosDe(form, "SOPORTES")
-    if (soportes.length > MAX_SOPORTES_SOLICITUD) return error(`Puede adjuntar hasta ${MAX_SOPORTES_SOLICITUD} archivos.`)
+    const subidos = soportesDe(b.SOPORTES ?? [], 0, MAX_SOPORTES_SOLICITUD)
+    if ("error" in subidos) return error(subidos.error)
+    const soportes = subidos.archivos.map((a) => ({ name: a.nombre, size: 0 }))
     for (const archivo of soportes) {
       const p = problemaSoporte(archivo, EXTENSIONES_SOPORTE_SOLICITUD)
       if (p) return error(p)
     }
     const s = presentarSolicitud(e, {
       tipo: "IMPEDIMENTO",
-      causal: String(form.get("CAUSAL")).trim(),
+      causal: String(b.CAUSAL).trim(),
       soportes: soportes.map((x) => x.name),
       presentada: ahora(),
       presentadaPor: { nombre: persona(), funcion: "EVALUADOR" },
