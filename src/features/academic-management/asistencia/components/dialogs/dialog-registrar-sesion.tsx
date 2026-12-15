@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 
+import { DatePicker } from "@/components/date-picker"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { ArrowRightIcon, ClipboardCheckIcon, XIcon } from "@/components/ui/icons"
@@ -33,13 +34,27 @@ function mesesHastaHoy(): { anio: number; mes: number }[] {
   })
 }
 
-const fechaLarga = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("es-CO", {
-    weekday: "long",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
+/** `yyyy-mm-dd` → fecha local (sin el corrimiento de huso de `new Date("yyyy-mm-dd")`). */
+const aFechaLocal = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number)
+  return new Date(y, m - 1, d)
+}
+
+const aIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
+/** Los días entre la primera y la última clase que no tienen clase: quedan deshabilitados en el calendario. */
+function diasSinClase(conClase: string[]): { from: Date; to: Date }[] {
+  if (conClase.length === 0) return []
+  const set = new Set(conClase)
+  const ordenadas = [...conClase].sort()
+  const huecos: { from: Date; to: Date }[] = []
+  const fin = aFechaLocal(ordenadas[ordenadas.length - 1])
+  for (let d = aFechaLocal(ordenadas[0]); d <= fin; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    if (!set.has(aIso(d))) huecos.push({ from: d, to: d })
+  }
+  return huecos
+}
 
 /**
  * Sección 7, "Registrar sesión" (solo el Responsable de enseñanza): abre la planilla
@@ -89,7 +104,6 @@ export function DialogRegistrarSesion({ sede, grupoInicial, asignaturaInicial }:
 
   const opcionesGrupo = [...grupos].map(([value, label]) => ({ value, label }))
   const opcionesAsignatura = [...asignaturas].map(([value, label]) => ({ value, label }))
-  const opcionesFecha = fechas.map((f) => ({ value: f, label: fechaLarga(f) }))
 
   const nombreGrupo = gruposCortos.get(grupo)
   const nombreAsignatura = asignaturas.get(asignatura)
@@ -184,18 +198,18 @@ export function DialogRegistrarSesion({ sede, grupoInicial, asignaturaInicial }:
           </Field>
           <Field variant="outlined">
           <FieldLabel htmlFor="registrar-sesion-fecha">Fecha*</FieldLabel>
-          <Select items={toSelectItemsMap(opcionesFecha)} value={fecha} disabled={!asignatura} onValueChange={(next) => setFecha(next ?? "")}>
-            <SelectTrigger id="registrar-sesion-fecha" variant="outlined">
-              <SelectValue placeholder="Seleccione" />
-            </SelectTrigger>
-            <SelectContent>
-              {opcionesFecha.map((o) => (
-                <SelectItem key={o.value} value={o.value} className="capitalize">
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <DatePicker
+            id="registrar-sesion-fecha"
+            variant="outlined"
+            placeholder="dd/mm/aaaa"
+            dateFormat="dd/MM/yyyy"
+            disabled={!asignatura || fechas.length === 0}
+            value={fecha ? aFechaLocal(fecha) : undefined}
+            minDate={fechas.length > 0 ? aFechaLocal(fechas[fechas.length - 1]) : undefined}
+            maxDate={fechas.length > 0 ? aFechaLocal(fechas[0]) : undefined}
+            disabledRanges={diasSinClase(fechas)}
+            onChange={(date) => setFecha(date ? aIso(date) : "")}
+          />
           </Field>
           <p className="-mt-2 text-sm text-muted-foreground">{ayudaFecha}</p>
         </div>
