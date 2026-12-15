@@ -30,6 +30,8 @@ const ICONO: Record<Perfil, typeof UserIcon> = {
 }
 
 /** U.5.PER.1 Iniciar sesión — elegir perfil. */
+const NUMEROS: Record<number, string> = { 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco" }
+
 export function ElegirPerfilPage() {
   const { redirectTo } = elegirPerfilRoute.useSearch()
   const navigate = useNavigate()
@@ -62,7 +64,7 @@ export function ElegirPerfilPage() {
       <CardHeader className="text-center">
         <CardTitle>¿Con qué perfil desea entrar?</CardTitle>
         <CardDescription>
-          {user.name ? `${user.name}, su` : "Su"} cuenta tiene {perfiles.length} perfiles.
+          {user.name ? `${user.name}, su` : "Su"} cuenta tiene {NUMEROS[perfiles.length] ?? perfiles.length} perfiles.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

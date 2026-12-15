@@ -10,9 +10,7 @@ export const loginFormSchema = loginInputSchema.extend({
   // `z.string({ message: ... })` deja a Zod pintar el "Requerido" cuando el
   // string es `undefined`; después `.min(8)` corre solo si hay valor. Encadenar
   // dos `.min` dejaba al segundo mensaje tapando al primero en el caso vacío.
-  password: z
-    .string({ message: "Requerido" })
-    .min(8, "Debe tener al menos 8 caracteres."),
+  password: z.string({ message: "Requerido" }).min(1, "Requerido").max(64, "Máximo 64 caracteres."),
   // Sin marcar: la sesión dura lo que indique el backend (unos minutos).
   // Marcada: el backend devuelve un token de larga duración — la sesión
   // sobrevive a cerrar y reabrir el navegador.

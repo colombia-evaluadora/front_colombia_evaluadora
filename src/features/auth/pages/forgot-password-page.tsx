@@ -43,7 +43,7 @@ export function ForgotPasswordPage() {
         </div>
         <CardTitle>¿Olvidó su contraseña?</CardTitle>
         <CardDescription>
-          Escriba su correo o su número de documento y le enviaremos un enlace para crear una
+          Escriba su número de documento y le enviaremos un enlace para crear una
           contraseña nueva.
         </CardDescription>
       </CardHeader>
