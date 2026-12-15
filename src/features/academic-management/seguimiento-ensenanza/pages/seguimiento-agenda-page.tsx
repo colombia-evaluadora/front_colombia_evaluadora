@@ -12,7 +12,7 @@ import {
   usePlaneadorCalendarioVista,
   type PlaneadorCalendarioVista,
 } from "@/features/planeador/hooks/use-planeador-calendario-vista"
-import type { ActividadStatus } from "@/features/planeador/api/types/actividad"
+import { todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
 import { seguimientoEnsenanzaAgendaRoute } from "@/router"
 
@@ -24,24 +24,34 @@ import {
   vacioAgenda,
 } from "@/features/academic-management/seguimiento-ensenanza/lib/rotulos-seguimiento"
 
+// Las tarjetas de la agenda no filtran: no hay estado elegido ni quien lo cambie.
+const sinFiltroDeEstado = () => undefined
+
 /** A.3.AGE.1: agenda de un Responsable de enseñanza, solo lectura: sin crear; abre el detalle de la actividad y la planilla de la clase. */
 export function SeguimientoAgendaPage() {
   const { funcionarioId } = seguimientoEnsenanzaAgendaRoute.useParams()
-  const { docente, sede, periodo } = seguimientoEnsenanzaAgendaRoute.useSearch()
+  const { sede, periodo, fecha, vista: vistaUrl } = seguimientoEnsenanzaAgendaRoute.useSearch()
   const navigate = useNavigate()
   const navigateAgenda = seguimientoEnsenanzaAgendaRoute.useNavigate()
   const router = useRouter()
   const canGoBack = useCanGoBack()
-  const vistaLocal = usePlaneadorCalendarioVista()
+  // Período, semana o mes y vista siembran el estado desde la URL; el efecto de abajo los devuelve a ella.
+  const vistaLocal = usePlaneadorCalendarioVista({ vista: vistaUrl, ancla: fecha, filtros: { periodoId: periodo } })
   const opciones = useSeguimientoOpcionesQuery()
-  const [estado, setEstado] = React.useState<ActividadStatus | undefined>()
 
-  // El período vive en la URL: sobrevive a abrir una actividad o una clase y volver.
+  const { ancla, vista: vistaActual } = vistaLocal
+  const periodoActual = vistaLocal.filtros.periodoId
+  // Sobreviven a abrir una actividad o una clase y volver (`replace`: no llenan el historial). Una URL sin `fecha` es la semana de hoy.
+  React.useEffect(() => {
+    const enUrl = (fecha ?? todayDateOnly()) === ancla && (vistaUrl ?? "semana") === vistaActual && periodo === periodoActual
+    if (enUrl) return
+    navigateAgenda({ search: (prev) => ({ ...prev, fecha: ancla, vista: vistaActual, periodo: periodoActual }), replace: true })
+  }, [ancla, vistaActual, periodoActual, fecha, vistaUrl, periodo, navigateAgenda])
+
   // Las opciones de Grado/Grupo y Área salen de lo visible: al cambiar de ventana o de período se quitan.
   const soltarGrupoYArea = () => vistaLocal.setFiltros({ ...vistaLocal.filtros, grupoId: undefined, asignaturaId: undefined })
   const vista: PlaneadorCalendarioVista = {
     ...vistaLocal,
-    filtros: { ...vistaLocal.filtros, periodoId: periodo },
     setVista: (v) => {
       soltarGrupoYArea()
       vistaLocal.setVista(v)
@@ -54,27 +64,33 @@ export function SeguimientoAgendaPage() {
       soltarGrupoYArea()
       vistaLocal.mover(sentido)
     },
-    setFiltros: (filtros) => {
-      if (filtros.periodoId === periodo) return vistaLocal.setFiltros(filtros)
-      vistaLocal.setFiltros({ periodoId: filtros.periodoId })
-      navigateAgenda({ search: (prev) => ({ ...prev, periodo: filtros.periodoId }), replace: true })
-    },
+    setFiltros: (filtros) =>
+      vistaLocal.setFiltros(filtros.periodoId === periodoActual ? filtros : { periodoId: filtros.periodoId }),
   }
   const periodos = periodosDeSede(opciones.data?.periodos ?? [], sede)
   const datos = useSeguimientoAgendaDatos(Number(funcionarioId), vista)
-  const error = datos.errores.find((e) => e != null)
   const plural = datos.rotulosPlural || undefined
+  const etiquetaActividades = etiquetaFilaAgenda(plural)
+  const errores = [
+    { consulta: etiquetaActividades, error: datos.errores[0] },
+    { consulta: "Clases", error: datos.errores[1] },
+    { consulta: "Contadores", error: datos.errores[2] },
+  ].filter((e) => e.error != null)
 
   const abrirActividad = (id: number) =>
     navigate({
       to: paths.app.planeadorActividades.getHref(),
       search: { pestana: "ejecuciones", actividad: String(id), docente: Number(funcionarioId), sede },
     } as never)
-  const abrirClase = (clase: SesionCalendario) =>
+  // La planilla exige la sede de la clase (un Responsable puede dictar en varias); la de la URL solo cubre un backend que no la mande.
+  const abrirClase = (clase: SesionCalendario) => {
+    const sedeClase = clase.fk_tsede ?? sede
+    if (sedeClase == null) return
     navigate({
       to: paths.app.asistenciaManual.getHref(),
-      search: { fecha: clase.fecha, sede, grupo: clase.fk_grupo, asignatura: clase.fk_asignatura, desde: "seguimiento" },
+      search: { fecha: clase.fecha, sede: sedeClase, grupo: clase.fk_grupo, asignatura: clase.fk_asignatura, desde: "seguimiento" },
     } as never)
+  }
 
   // Vuelve al listado tal como se dejó (filtros y página); con enlace directo, al listado sin filtros.
   const volver = () => (canGoBack ? router.history.back() : navigate({ to: paths.app.seguimientoEnsenanza.getHref() }))
@@ -92,7 +108,7 @@ export function SeguimientoAgendaPage() {
           }
         >
           <span className="inline-flex flex-wrap items-center gap-2">
-            {docente || "Responsable de enseñanza"}
+            {datos.docenteNombre || "Responsable de enseñanza"}
             <Badge variant="soft" color="neutral">
               Solo lectura
             </Badge>
@@ -100,23 +116,26 @@ export function SeguimientoAgendaPage() {
         </TableScreenTitle>
       </TableScreenHeader>
       <TableScreenBody>
-        {error != null && (
-          <p role="alert" className="text-destructive mb-4 text-sm">
-            {getErrorMessage(error)}
+        {errores.map(({ consulta, error }) => (
+          <p key={consulta} role="alert" className="text-destructive mb-4 text-sm">
+            {consulta}: {getErrorMessage(error)}
           </p>
-        )}
+        ))}
         <PlaneadorCalendario
           vista={vista}
           datos={datos}
           periodos={periodos}
-          estado={estado}
-          onEstado={setEstado}
-          etiquetaActividades={etiquetaFilaAgenda(plural)}
+          estado={undefined}
+          onEstado={sinFiltroDeEstado}
+          contadoresInformativos
+          periodoEfectivo={datos.periodoNombre}
+          cargando={datos.cargando}
+          horaSinCero
+          etiquetaActividades={etiquetaActividades}
           textoVacio={vacioAgenda(plural)}
           ayuda="Pulse una barra para ver su detalle y una clase para ver su asistencia. Los días sin clase o inhábiles se ven atenuados."
           onAbrirActividad={abrirActividad}
-          // La planilla exige la sede; una URL sin ella (enlace directo) deja la clase sin acción.
-          onAbrirClase={sede == null ? undefined : abrirClase}
+          onAbrirClase={abrirClase}
         />
       </TableScreenBody>
     </TableScreen>

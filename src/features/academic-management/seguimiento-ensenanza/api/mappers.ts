@@ -59,6 +59,8 @@ const opcion = (dto: OpcionDto): OpcionSeguimiento => ({
   label: dto.nombre,
   sede: dto.fk_tsede == null ? "" : String(dto.fk_tsede),
   jornada: dto.fk_tlv_jornada == null ? "" : String(dto.fk_tlv_jornada),
+  inicio: dto.fecha_inicio?.slice(0, 10) ?? "",
+  fin: dto.fecha_fin?.slice(0, 10) ?? "",
 })
 
 export function mapOpciones(dtos: OpcionDto[]): OpcionesSeguimiento {

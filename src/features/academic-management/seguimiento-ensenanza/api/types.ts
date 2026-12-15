@@ -79,6 +79,9 @@ export interface OpcionDto {
   fk_tsede: number | null
   sede_nombre: string | null
   fk_tlv_jornada: number | null
+  /** Solo en las filas PERIODO. */
+  fecha_inicio?: string | null
+  fecha_fin?: string | null
 }
 
 export interface OpcionSeguimiento {
@@ -88,6 +91,9 @@ export interface OpcionSeguimiento {
   sede: string
   /** Jornada del grupo. */
   jornada: string
+  /** Fechas `yyyy-MM-dd` del período; vacías en las demás opciones. */
+  inicio: string
+  fin: string
 }
 
 export interface OpcionesSeguimiento {
@@ -155,22 +161,31 @@ export interface AgendaClaseDto {
   hora_fin: string | null
   bloque: number | null
   fk_tgrupo: number
+  fk_tsede: number | null
   grupo: string
   grado_grupo: string | null
   fk_tasignatura: number
   asignatura: string
   area: string | null
+  /** NULL en los grupos de asistencia Diaria: la clase no tiene sesión y no lleva badge. */
   estado_sesion: "REGISTRADA" | "PENDIENTE" | "SIN_ESTADO" | null
   dia_inhabil: boolean
+  dia_inhabil_tipo?: string | null
+  dia_inhabil_motivo?: string | null
 }
 
-/** Fila de `.../agenda/resumen`. */
+/** Fila de `.../agenda/resumen`: los contadores y el período efectivo (el elegido o el vigente por omisión). */
 export interface AgendaResumenDto {
   programadas: number
   en_curso: number
   por_calificar: number
   retrasadas: number
   asistencias_pendientes: number
+  docente_nombre: string | null
+  fk_tperiodo_evaluacion: number | null
+  periodo_nombre: string | null
+  periodo_inicio: string | null
+  periodo_fin: string | null
 }
 
 export interface ParametrosEficiencia {
