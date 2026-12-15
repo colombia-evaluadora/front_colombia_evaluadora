@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useIsFetching, useQueryClient } from "@tanstack/react-query"
 
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -14,11 +14,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 
 import { inicioKeys } from "@/features/inicio/api/query-keys"
-import { useContextoInicioQuery, useTarjetasInicioQuery } from "@/features/inicio/api/query/use-inicio-query"
+import { useContextoInicioQuery, useListaTarjetasInicioQuery } from "@/features/inicio/api/query/use-inicio-query"
 import { filtrosDesdeSearch, searchDesdeFiltros } from "@/features/inicio/api/schema"
 import { filtrosEnAlcance } from "@/features/inicio/lib/filtros-alcance"
 import type { FiltrosInicio, Tarjeta } from "@/features/inicio/api/types/inicio"
-import { CeldaMamposteria } from "@/features/inicio/components/celda-mamposteria"
 import { CabeceraInicio } from "@/features/inicio/components/cabecera-inicio"
 import { ColumnaAvisos } from "@/features/inicio/components/columna-avisos"
 import { PanelAmpliar } from "@/features/inicio/components/panel-ampliar"
@@ -28,41 +27,16 @@ import { ModalConfigurarIndicador } from "@/features/inicio/components/configura
 import { AccesosDirectos } from "@/features/inicio/components/accesos-directos"
 import { SelectorRolMock } from "@/features/inicio/components/selector-rol-mock"
 import { PanelPersonalizar } from "@/features/inicio/components/panel-personalizar"
-import { TarjetaInicio } from "@/features/inicio/components/tarjeta/tarjeta-inicio"
-import { columnasDe } from "@/features/inicio/lib/rejilla"
+import { RejillaTarjetas } from "@/features/inicio/components/rejilla-tarjetas"
 import { inicioRoute } from "@/router"
 
-/** Clases literales del ancho de cada tarjeta en la rejilla (1, 2 o 3 columnas). */
-const SPAN = {
-  1: "",
-  2: "@min-[520px]/zona:col-span-2",
-  3: "@min-[520px]/zona:col-span-2 @min-[700px]/zona:col-span-3",
-} as const
-
-/**
- * Rejilla de una zona: tres tarjetas por fila; dos con el área principal por debajo de 700 px y una por debajo de
- * 520 px. Cada tarjeta toma el alto de su contenido y las siguientes suben a llenar el espacio libre (mampostería:
- * filas de 4 px sin separación vertical; la separación la suma cada celda a su alto).
- */
-function Rejilla({
-  tarjetas,
-  filtros,
-  onAmpliar,
-  onEngranaje,
-}: {
-  tarjetas: Tarjeta[]
-  filtros: FiltrosInicio
-  onAmpliar: (t: Tarjeta) => void
-  onEngranaje: (t: Tarjeta) => void
-}) {
+function TodoAlDia() {
   return (
-    <div className="@container/zona">
-      <div className="grid auto-rows-[4px] grid-flow-row-dense gap-x-4 @min-[520px]/zona:grid-cols-2 @min-[700px]/zona:grid-cols-3">
-        {tarjetas.map((t) => (
-          <CeldaMamposteria key={t.codigo} className={SPAN[columnasDe(t)]}>
-            <TarjetaInicio tarjeta={t} filtros={filtros} onAmpliar={onAmpliar} onEngranaje={onEngranaje} />
-          </CeldaMamposteria>
-        ))}
+    <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-4">
+      <CheckCircleIcon className="size-6 shrink-0 text-green" aria-hidden="true" />
+      <div>
+        <p className="text-sm font-semibold">Todo al día</p>
+        <p className="text-xs text-muted-foreground">No tiene pendientes que atender.</p>
       </div>
     </div>
   )
@@ -117,7 +91,9 @@ function InicioPageContent() {
     : filtrosDesdeSearch(search)
   // El Inicio se calcula en el servidor al abrirlo (Regla 42): sin conexión y sin cifras ya cargadas no hay qué mostrar.
   const { status: conectividad } = useConnectivity()
-  const tarjetas = useTarjetasInicioQuery(filtros, Boolean(contexto.data))
+  const tarjetas = useListaTarjetasInicioQuery(filtros, Boolean(contexto.data))
+  // La lista y cada tarjeta calculada aparte (y sus paneles Ampliar): «Actualizar» las recalcula todas.
+  const actualizando = useIsFetching({ queryKey: inicioKeys.tarjetas }) > 0
 
   const cambiarFiltros = (f: FiltrosInicio) => navigate({ search: searchDesdeFiltros(f), replace: true })
   const actualizar = () => queryClient.invalidateQueries({ queryKey: inicioKeys.tarjetas })
@@ -149,7 +125,7 @@ function InicioPageContent() {
           filtros={filtros}
           onFiltrosChange={cambiarFiltros}
           calculadoEn={datos?.calculadoEn ?? null}
-          actualizando={tarjetas.isFetching}
+          actualizando={actualizando}
           onActualizar={actualizar}
           personalizar={
             contexto.data.puedePersonalizar && (
@@ -177,8 +153,8 @@ function InicioPageContent() {
       <TableScreenBody>
       <div className="@container/inicio">
         <div className="grid gap-6 @min-[900px]/inicio:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="flex min-w-0 flex-col gap-6" aria-busy={tarjetas.isFetching}>
-            {tarjetas.isFetching && datos && (
+          <div className="flex min-w-0 flex-col gap-6" aria-busy={actualizando}>
+            {actualizando && datos && (
               <Alert variant="info" role="status">
                 <Spinner aria-hidden="true" />
                 <AlertDescription>Calculando las cifras con los filtros elegidos…</AlertDescription>
@@ -220,21 +196,18 @@ function InicioPageContent() {
             ) : (
               <>
                 <Zona titulo="Requiere su atención" id="inicio-atencion">
-                  {datos.atencion.length === 0 ? (
-                    <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-4">
-                      <CheckCircleIcon className="size-6 shrink-0 text-green" aria-hidden="true" />
-                      <div>
-                        <p className="text-sm font-semibold">Todo al día</p>
-                        <p className="text-xs text-muted-foreground">No tiene pendientes que atender.</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <Rejilla tarjetas={datos.atencion} filtros={filtros} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
-                  )}
+                  <RejillaTarjetas
+                    pendientes={datos.atencion}
+                    filtros={filtros}
+                    ocultarSinCasos
+                    vacio={<TodoAlDia />}
+                    onAmpliar={setAmpliada}
+                    onEngranaje={setConfigurada}
+                  />
                 </Zona>
                 {datos.indicadores.length > 0 && (
                   <Zona titulo="Indicadores y gráficas" id="inicio-indicadores">
-                    <Rejilla tarjetas={datos.indicadores} filtros={filtros} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
+                    <RejillaTarjetas pendientes={datos.indicadores} filtros={filtros} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
                   </Zona>
                 )}
               </>
