@@ -41,7 +41,7 @@ export function datosDePublicService<T>(body: unknown): T | null {
 }
 
 export const MENSAJE_ALTA_DEMANDA =
-  "En este momento hay muchas personas usando el servicio. Espere un minuto e intente de nuevo."
+  "Hay mucha demanda. Intente de nuevo en unos minutos."
 
 export async function publicService<T>(
   uuid: string,
