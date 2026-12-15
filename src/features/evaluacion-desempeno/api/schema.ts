@@ -278,10 +278,16 @@ export const makeAgregarParticipanteSchema = (rango: { desde: string; hasta: str
       })
     })
 
-export const designarApoyoFormSchema = z.object({
-  funcionarios: z.array(z.number()).min(1, "Elija al menos un funcionario."),
-  alcance: z.enum(["CICLO", "EVALUACION"]),
-})
+export const designarApoyoFormSchema = z
+  .object({
+    funcionarios: z.array(z.number()).min(1, "Elija al menos un funcionario."),
+    alcance: z.enum(["CICLO", "EVALUACION", "SEDE_JORNADA"]),
+    sedeJornada: z.string(),
+  })
+  .refine((v) => v.alcance !== "SEDE_JORNADA" || v.sedeJornada !== "", {
+    path: ["sedeJornada"],
+    message: required("La sede y jornada", { femenino: true }),
+  })
 
 export const evaluadorRectoresFormSchema = z
   .object({

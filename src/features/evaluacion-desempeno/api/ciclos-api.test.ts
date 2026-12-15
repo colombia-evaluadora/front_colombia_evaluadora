@@ -191,9 +191,9 @@ describe("participantes (D.1.PAR)", () => {
     const candidatos = await q.fetchCandidatosApoyo(CICLO_2026)
     expect(candidatos.map((c) => c.nombre)).toEqual(expect.arrayContaining(["Carmen Medina", "Andrés Lozano", "Luis Herrera"]))
     await expect(
-      m.designarApoyo({ cicloId: CICLO_2026, funcionarios: [202], alcance: "EVALUACION", idEvaluacion: EVALUACION.CARMEN_MEDINA }),
+      m.designarApoyo({ cicloId: CICLO_2026, funcionarios: [202], alcance: "EVALUACION", idEvaluacion: EVALUACION.CARMEN_MEDINA, sedeId: null, jornada: null }),
     ).rejects.toSatisfy((e) => mensaje(e) === "Carmen Medina no puede ser apoyo de su propia evaluación.")
-    await m.designarApoyo({ cicloId: CICLO_2026, funcionarios: [207], alcance: "CICLO", idEvaluacion: null })
+    await m.designarApoyo({ cicloId: CICLO_2026, funcionarios: [207], alcance: "CICLO", idEvaluacion: null, sedeId: null, jornada: null })
     const marcela = await q.fetchParticipante(CICLO_2026, EVALUACION.MARCELA_TORRES)
     expect(marcela.apoyos.map((a) => [a.nombre, a.alcance])).toEqual([
       ["Luis Herrera", "EVALUACION"],

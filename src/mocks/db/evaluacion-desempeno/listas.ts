@@ -61,6 +61,7 @@ export const LISTAS_DESEMPENO: Record<string, [valor: string, nombre: string][]>
   ED_ALCANCE_APOYO: [
     ["CICLO", "Todo el ciclo"],
     ["EVALUACION", "Solo esta evaluación"],
+    ["SEDE_JORNADA", "Por sede y jornada"],
   ],
   ED_TIPO_EVIDENCIA: [
     ["PLANEACION", "Planeación"],

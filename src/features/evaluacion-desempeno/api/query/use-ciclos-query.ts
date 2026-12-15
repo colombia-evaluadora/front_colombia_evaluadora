@@ -36,6 +36,7 @@ import type {
   ParticipantesParams,
   PeriodoServicio,
   RectoresParams,
+  SedeJornadaApoyo,
 } from "@/features/evaluacion-desempeno/api/types"
 
 // --- Ciclos del establecimiento (D.1.CIC; contrato §3.1) ----------------------------------------------------
@@ -149,7 +150,28 @@ export function useCandidatosApoyoQuery(cicloId: number) {
   return useQuery({ queryKey: desempenoKeys.ciclos.candidatosApoyo(cicloId), queryFn: () => fetchCandidatosApoyo(cicloId) })
 }
 
-export const calcularParticipanteRemoto = (cicloId: number, periodos: PeriodoServicio[], condicion: string) =>
+interface SedeJornadaApoyoRow {
+  sede_id: number
+  sede: string
+  jornada: string
+  jornada_nombre: string
+}
+
+export const fetchSedesJornadasApoyo = (cicloId: number) =>
+  evalCol
+    .getRows<SedeJornadaApoyoRow>(`${BASE_DESEMPENO}/ciclos/${cicloId}/apoyos/sedes-jornadas`)
+    .then((rows) => rows.map((r): SedeJornadaApoyo => ({ sedeId: r.sede_id, sede: r.sede, jornada: r.jornada, jornadaNombre: r.jornada_nombre })))
+
+/** Sedes y jornadas para el alcance «Por sede y jornada» de D.1.PAR.5. */
+export function useSedesJornadasApoyoQuery(cicloId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: desempenoKeys.ciclos.sedesJornadasApoyo(cicloId),
+    queryFn: () => fetchSedesJornadasApoyo(cicloId),
+    enabled,
+  })
+}
+
+export const calcularParticipanteRemoto =(cicloId: number, periodos: PeriodoServicio[], condicion: string) =>
   evalCol
     .postRow<CalculoParticipanteRow>(`${BASE_DESEMPENO}/ciclos/${cicloId}/participantes/calcular`, {
       PERIODOS: toPeriodosBody(periodos),

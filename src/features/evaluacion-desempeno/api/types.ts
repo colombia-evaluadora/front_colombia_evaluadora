@@ -112,7 +112,15 @@ export type EstadoEtapa = "PROGRAMADA" | "EN_CURSO" | "TERMINADA"
 /** `ED_ESTADO_EVALUACION`. Un participante del ciclo ES una evaluación: su estado es el de la evaluación. */
 export type EstadoEvaluacion = "EN_SEGUIMIENTO" | "VALORADA" | "NOTIFICADA" | "EN_RECURSO" | "EN_FIRME" | "EXCLUIDA" | "ANULADA"
 /** `ED_ALCANCE_APOYO`. */
-export type AlcanceApoyo = "CICLO" | "EVALUACION"
+export type AlcanceApoyo = "CICLO" | "EVALUACION" | "SEDE_JORNADA"
+
+/** Sede y jornada con docentes del ciclo, para designar apoyo por sede y jornada (D.1.PAR.5). */
+export interface SedeJornadaApoyo {
+  sedeId: number
+  sede: string
+  jornada: string
+  jornadaNombre: string
+}
 
 /** Fila del listado de ciclos (D.1.CIC.1 y D.1.REC.2): solo cantidades, nunca nombres ni calificaciones (Regla 3). */
 export interface CicloResumen {

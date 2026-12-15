@@ -50,6 +50,7 @@ export const desempenoKeys = {
     participante: (id: number | "none", idEvaluacion: number | "none") => [...ciclo(id), "participante", idEvaluacion] as const,
     candidatos: (id: number | "none") => [...ciclo(id), "candidatos"] as const,
     candidatosApoyo: (id: number | "none") => [...ciclo(id), "candidatos-apoyo"] as const,
+    sedesJornadasApoyo: (id: number | "none") => [...ciclo(id), "sedes-jornadas-apoyo"] as const,
     rectores: {
       all: rectores,
       actual: [...rectores, "actual"] as const,
