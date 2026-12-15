@@ -8,7 +8,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
-import { EnvelopeIcon } from "@/components/ui/icons"
+import { UserIcon } from "@/components/ui/icons"
 import { toEmailInput } from "@/lib/text-input"
 
 import { forgotPasswordFormSchema, type ForgotPasswordFormValues } from "@/features/auth/api/schema"
@@ -41,18 +41,17 @@ export function ForgotPasswordForm({ id, onSubmit }: ForgotPasswordFormProps) {
             const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
             return (
               <Field variant="outlined" data-invalid={isInvalid}>
-                <FieldLabel htmlFor={field.name}>Correo o número de documento</FieldLabel>
+                <FieldLabel htmlFor={field.name}>Número de documento</FieldLabel>
                 <InputGroup className="rounded-sm border-input has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20 has-[[data-slot][aria-invalid=true]]:border-red">
                   <InputGroupAddon align="inline-start" className="ml-2">
-                    <EnvelopeIcon className="size-4 text-muted-foreground" />
+                    <UserIcon className="size-4 text-muted-foreground" />
                   </InputGroupAddon>
                   <InputGroupInput
                     id={field.name}
                     name={field.name}
                     type="text"
-                    inputMode="email"
+                    inputMode="text"
                     autoComplete="username"
-                    placeholder="usuario@institucion.edu.co o 1023456789"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(toEmailInput(e.target.value))}
@@ -63,7 +62,7 @@ export function ForgotPasswordForm({ id, onSubmit }: ForgotPasswordFormProps) {
                   <FieldError errors={field.state.meta.errors} />
                 ) : (
                   <FieldDescription>
-                    El correo o el documento con el que ingresa
+                    Sin puntos ni espacios.
                   </FieldDescription>
                 )}
               </Field>

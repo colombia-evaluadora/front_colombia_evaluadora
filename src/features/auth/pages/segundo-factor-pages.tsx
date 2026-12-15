@@ -1,4 +1,5 @@
 import { useState, type ComponentProps } from "react"
+import Axios from "axios"
 import { Link, useNavigate } from "@tanstack/react-router"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { ArrowLeftIcon, KeyIcon, ShieldLockIcon, WarningIcon } from "@/components/ui/icons"
+import { ArrowLeftIcon, CheckCircleIcon, KeyIcon, ShieldLockIcon, WarningIcon } from "@/components/ui/icons"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
 import { paths } from "@/config/paths"
@@ -20,7 +21,7 @@ import {
   useConfirmarConfiguracionInicial,
   type TipoCodigo,
 } from "@/features/auth/api/segundo-factor"
-import { CodigosRespaldo, QrApp } from "@/features/auth/components/segundo-factor"
+import { CodigosRespaldo, PasosConfiguracion, QrApp } from "@/features/auth/components/segundo-factor"
 
 function destino(redirectTo?: string) {
   return redirectTo?.startsWith("/app") ? redirectTo : paths.app.root.getHref()
@@ -42,11 +43,19 @@ function SinDesafio() {
   )
 }
 
+const MENSAJE_BLOQUEO =
+  "Por seguridad, la cuenta quedó bloqueada 15 minutos. Puede esperar o usar ¿Olvidó su contraseña?"
+
+function esBloqueo(error: unknown) {
+  const r = Axios.isAxiosError(error) ? error.response : undefined
+  return r?.status === 429 && (r.data as { error?: string } | undefined)?.error === "too_many_attempts"
+}
+
 function AvisoError({ error }: { error: unknown }) {
   return (
     <Alert variant="destructive">
       <WarningIcon aria-hidden="true" />
-      <AlertDescription>{getErrorMessage(error)}</AlertDescription>
+      <AlertDescription>{esBloqueo(error) ? MENSAJE_BLOQUEO : getErrorMessage(error)}</AlertDescription>
     </Alert>
   )
 }
@@ -78,7 +87,7 @@ export function VerificacionPage() {
     tipo === "RESPALDO"
       ? "Escriba uno de sus códigos de respaldo. Cada código sirve una sola vez."
       : tipo === "CORREO"
-        ? `Escriba el código de 6 dígitos que enviamos a ${alCorreo.data?.maskedEmail ?? "su correo"}. Vale 10 minutos.`
+        ? "Escriba el código de 6 dígitos que enviamos a su correo."
         : "Escriba el código de 6 dígitos de su app de autenticación."
 
   return (
@@ -94,8 +103,16 @@ export function VerificacionPage() {
         <form id="form-segundo-factor" onSubmit={verificar} className="flex flex-col gap-4">
           {completar.isError && <AvisoError error={completar.error} />}
           {alCorreo.isError && <AvisoError error={alCorreo.error} />}
+          {alCorreo.isSuccess && (
+            <Alert className="border-green-stroke bg-green-22 *:[svg]:text-green">
+              <CheckCircleIcon aria-hidden="true" />
+              <AlertDescription>
+                Enviamos un código de 6 dígitos a {alCorreo.data?.maskedEmail ?? "su correo"}. Vale 10 minutos.
+              </AlertDescription>
+            </Alert>
+          )}
           <Field variant="outlined">
-            <FieldLabel htmlFor="codigo-2fa">{tipo === "RESPALDO" ? "Código de respaldo" : "Código"}</FieldLabel>
+            <FieldLabel htmlFor="codigo-2fa">{tipo === "RESPALDO" ? "* Código de respaldo" : "* Código"}</FieldLabel>
             <CampoCodigo
               id="codigo-2fa"
               value={codigo}
@@ -109,7 +126,7 @@ export function VerificacionPage() {
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={recordar} onCheckedChange={(v) => setRecordar(v === true)} />
-            Recordar este equipo por 30 días
+            {tipo === "RESPALDO" ? "Recordar 30 días" : "Recordar este equipo por 30 días"}
           </label>
         </form>
       </CardContent>
@@ -168,11 +185,10 @@ export function ConfigurarVerificacionPage() {
     <>
       <CardHeader className="text-center">
         <CardTitle>Configure la verificación en dos pasos</CardTitle>
-        <CardDescription>
-          Su cuenta la necesita para entrar. 1. Escanear · 2. Confirmar · 3. Códigos de respaldo
-        </CardDescription>
+        <CardDescription>Su cuenta la necesita para entrar.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
+        <PasosConfiguracion activo={codigos ? 3 : 1} />
         {config.isError && <AvisoError error={config.error} />}
         {config.isPending && (
           <div className="flex justify-center py-6">
@@ -191,7 +207,7 @@ export function ConfigurarVerificacionPage() {
             >
               {confirmar.isError && <AvisoError error={confirmar.error} />}
               <Field variant="outlined">
-                <FieldLabel htmlFor="codigo-config">2. Código de 6 dígitos de la app</FieldLabel>
+                <FieldLabel htmlFor="codigo-config">* 2. Código de 6 dígitos de la app</FieldLabel>
                 <CampoCodigo
                   id="codigo-config"
                   value={codigo}
@@ -210,7 +226,10 @@ export function ConfigurarVerificacionPage() {
         )}
         {codigos && (
           <>
-            <p className="font-semibold">3. Códigos de respaldo</p>
+            <Alert className="border-green-stroke bg-green-22 *:[svg]:text-green">
+              <CheckCircleIcon aria-hidden="true" />
+              <AlertDescription>Verificación en dos pasos activada.</AlertDescription>
+            </Alert>
             <CodigosRespaldo codigos={codigos} guardados={guardados} onGuardadosChange={setGuardados} />
             {completar.isError && <AvisoError error={completar.error} />}
           </>
