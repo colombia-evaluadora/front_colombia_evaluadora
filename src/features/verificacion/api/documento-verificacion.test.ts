@@ -2,66 +2,54 @@ import { describe, expect, it } from "vitest"
 
 import { NOMBRE_DOCUMENTO_GE, toDocumentoVerificacion } from "@/features/verificacion/api/documento-verificacion"
 
+const CODIGO = "K7QM-4XPA-9TRB"
+const doc = (raw: object) => {
+  const r = toDocumentoVerificacion(raw, CODIGO)
+  if (r.tipo !== "DOCUMENTO") throw new Error(r.tipo)
+  return r.documento
+}
+const valor = (raw: object, etiqueta: string) => doc(raw).detalle.find((d) => d.etiqueta === etiqueta)?.valor
+
 describe("toDocumentoVerificacion", () => {
-  it("el boletín solo dice su tipo: su página hace el resto", () => {
-    expect(toDocumentoVerificacion({ tipo: "BOLETIN", estado: "VIGENTE" })).toEqual({ tipo: "BOLETIN" })
+  it.each([null, { tipo: null, estado: "NO_VALIDO" }, { tipo: "OTRO", estado: "VIGENTE" }, { tipo: "CARNE", estado: "NO_VALIDO" }])(
+    "%j es No encontrado",
+    (raw) => {
+      expect(toDocumentoVerificacion(raw, CODIGO)).toEqual({ tipo: "NO_ENCONTRADO" })
+    },
+  )
+
+  it.each(Object.entries(NOMBRE_DOCUMENTO_GE))("reconoce %s, que emite el SSO", (tipo, nombre) => {
+    expect(valor({ tipo, estado: "VIGENTE" }, "Documento")).toBe(nombre)
   })
 
-  it("un tipo desconocido o vacío es No encontrado", () => {
-    expect(toDocumentoVerificacion({ tipo: null, estado: "NO_VALIDO" })).toEqual({ tipo: null })
-    expect(toDocumentoVerificacion(null)).toEqual({ tipo: null })
+  it("muestra los datos básicos enmascarados y lo que se puede hacer (U.4.RES.1)", () => {
+    const raw = {
+      tipo: "BOLETIN", tipoDocumento: "BOLETIN", estado: "REEMPLAZADO", emitidoEn: "2027-04-15T10:42:00",
+      actualizadoEn: "2027-05-02T08:00:00", institucion: "IE Central", dane: "168001000123", titular: "Valentina R. P.",
+      documentoTipo: "TI", documentoUltimos4: "5432", grado: "10°", grupo: "10°A", anio: "2027", periodoNombre: "Período 2",
+      conContenido: true, conArchivo: true,
+    }
+    expect(doc(raw)).toMatchObject({ estado: "REEMPLAZADO", reemplazadoEl: "02/05/2027", conContenido: true, conArchivo: true })
+    expect(doc(raw).detalle).toEqual([
+      { etiqueta: "Documento", valor: "Informe de período" },
+      { etiqueta: "Establecimiento", valor: "IE Central · DANE 168001000123" },
+      { etiqueta: "Titular", valor: "Valentina R. P." },
+      { etiqueta: "Documento de identidad", valor: "TI …5432" },
+      { etiqueta: "Grado", valor: "10° · 10°A" },
+      { etiqueta: "Período", valor: "2027 · Período 2" },
+      { etiqueta: "Generado", valor: "15/04/2027 10:42" },
+    ])
   })
 
-  it("el carné trae estado, vigencia de la matrícula y datos básicos", () => {
-    const r = toDocumentoVerificacion({
-      tipo: "CARNE",
-      estado: "reemplazado",
-      emitidoEn: "2027-02-10",
-      reemplazadoEn: "2027-05-03",
-      matriculaVigente: true,
-      titular: "Ana S. P. G.",
-      documentoUltimos4: "4321",
+  it("un boletín sin copia guardada sigue en su página", () => {
+    expect(toDocumentoVerificacion({ tipo: "BOLETIN", estado: "VIGENTE" }, CODIGO)).toEqual({ tipo: "BOLETIN_SIN_COPIA" })
+  })
+
+  it("el carné avisa si el estudiante ya no tiene matrícula vigente (U.4.RES.5)", () => {
+    expect(doc({ tipo: "CARNE", estado: "VIGENTE", matriculaVigente: true }).estado).toBe("VIGENTE")
+    expect(doc({ tipo: "CARNE", estado: "VIGENTE", matriculaVigente: false })).toMatchObject({
+      estado: "SIN_MATRICULA",
+      conContenido: false,
     })
-    expect(r.tipo).toBe("CARNE")
-    if (r.tipo !== "CARNE") return
-    expect(r.carne.estado).toBe("REEMPLAZADO")
-    expect(r.carne.matriculaVigente).toBe(true)
-    expect(r.carne.titular).toBe("Ana S. P. G.")
-    expect(r.carne.sede).toBeNull()
-  })
-
-  it("el certificado de servicio social y la mención de honor traen estado y datos básicos", () => {
-    const r = toDocumentoVerificacion({
-      tipo: "MENCION_HONOR",
-      estado: "reemplazado",
-      emitidoEn: "2027-03-15",
-      reemplazadoEn: "2027-06-01",
-      institucion: "IE Prueba",
-      dane: "105001000123",
-      titular: "Ana S. P. G.",
-    })
-    expect(r.tipo).toBe("MENCION_HONOR")
-    if (r.tipo !== "MENCION_HONOR") return
-    expect(r.ge).toMatchObject({ estado: "REEMPLAZADO", reemplazadoEn: "2027-06-01", dane: "105001000123" })
-  })
-
-  it("ACTUALIZADO se conserva y un estado raro de un documento GE cae en NO_VALIDO", () => {
-    const a = toDocumentoVerificacion({ tipo: "SERVICIO_SOCIAL_CERTIFICADO", estado: "ACTUALIZADO" })
-    expect(a.tipo === "SERVICIO_SOCIAL_CERTIFICADO" && a.ge.estado).toBe("ACTUALIZADO")
-    const b = toDocumentoVerificacion({ tipo: "SERVICIO_SOCIAL_CERTIFICADO", estado: "RARO" })
-    expect(b.tipo === "SERVICIO_SOCIAL_CERTIFICADO" && b.ge.estado).toBe("NO_VALIDO")
-  })
-
-  it("un estado que no conoce cae en NO_VALIDO", () => {
-    const r = toDocumentoVerificacion({ tipo: "CARNE", estado: "RARO" })
-    expect(r.tipo === "CARNE" && r.carne.estado).toBe("NO_VALIDO")
-  })
-
-  it.each(Object.keys(NOMBRE_DOCUMENTO_GE))("reconoce %s, que emite el SSO", (tipo) => {
-    expect(toDocumentoVerificacion({ tipo, estado: "VIGENTE" }).tipo).toBe(tipo)
-  })
-
-  it("un diploma auténtico no sale como No encontrado", () => {
-    expect(toDocumentoVerificacion({ tipo: "DIPLOMA", estado: "VIGENTE" }).tipo).toBe("DIPLOMA")
   })
 })

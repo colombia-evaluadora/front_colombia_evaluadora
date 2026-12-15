@@ -8,8 +8,14 @@ import { Input } from "@/components/ui/input"
 import { useCaptcha } from "@/hooks/use-captcha"
 
 /** Escribir el código de verificación (U.4.COD.1 y, tras un código que no existe, U.4.RES.4). */
-export function FormularioCodigo({ onVerificar }: { onVerificar: (codigo: string) => void }) {
-  const [codigo, setCodigo] = useState("")
+export function FormularioCodigo({
+  inicial = "",
+  onVerificar,
+}: {
+  inicial?: string
+  onVerificar: (codigo: string) => void
+}) {
+  const [codigo, setCodigo] = useState(inicial)
   const [intentado, setIntentado] = useState(false)
   const captcha = useCaptcha()
   const limpio = codigo.trim()
