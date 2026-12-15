@@ -73,7 +73,7 @@ export function ActivatePage() {
   return (
     <>
       {establecida ? (
-        <ContrasenaEstablecida descripcion="Su cuenta quedó activa. Ya puede iniciar sesión con la contraseña que eligió." />
+        <ContrasenaEstablecida descripcion="Ya puede iniciar sesión." />
       ) : isInvalid ? (
         <>
           <CardHeader className="text-center">
