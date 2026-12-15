@@ -51,6 +51,15 @@ export const miCuentaHandlers = [
     return HttpResponse.json({ rows: [{ ok: true }] })
   }),
   // W.18.COR.1: el correo nuevo queda pendiente hasta que se abra el enlace (W.18.DAT.2a).
+  // Enlaces de los correos (U.6.COR). Demo: un token que contiene «vencido» ya no sirve.
+  http.post("*/api/sso-admin/emailChange/:accion", async ({ request, params }) => {
+    const { token } = (await request.json()) as { token: string }
+    const valid = !token.includes("vencido")
+    const maskedEmail = valid ? "r•••••@correo.com" : null
+    if (params.accion === "status") return HttpResponse.json({ valid, maskedEmail })
+    if (!valid) return HttpResponse.json({ message: "Este enlace ya no es válido." }, { status: 400 })
+    return HttpResponse.json({ maskedEmail })
+  }),
   http.post("*/api/sso-admin/me/email-change", async ({ request }) => {
     await delay(500)
     const b = (await request.json()) as { correoNuevo: string; password: string }
