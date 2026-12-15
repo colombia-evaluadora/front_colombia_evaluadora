@@ -7,7 +7,7 @@ import { Link, Navigate, useBlocker } from "@tanstack/react-router"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, CheckCircleFillIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ArrowLeftIcon, FloppyDiskIcon, InfoIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { DataTable } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -45,7 +45,14 @@ import {
 import { DialogJustificarAusencia } from "@/features/academic-management/asistencia/components/dialogs/dialog-justificar-ausencia"
 import { DialogGuardarCambioSesion } from "@/features/academic-management/asistencia/components/dialogs/dialog-guardar-cambio-sesion"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
-import { ASISTIO, LLEGO_TARDE, NO_ASISTIO } from "@/features/academic-management/asistencia/utils/asistencia-manual"
+import {
+  ASISTIO,
+  LLEGO_TARDE,
+  NO_ASISTIO,
+  textoActividades,
+} from "@/features/academic-management/asistencia/utils/asistencia-manual"
+import { CasillaTodosAsistieron } from "@/features/academic-management/asistencia/components/casilla-todos-asistieron"
+import { Badge } from "@/components/ui/badge"
 import { etiquetaGrupo, opcionesBloqueLlegada } from "@/features/academic-management/asistencia/utils/asistencia-diaria"
 
 const NOMBRE_TIPO: Record<number, string> = { 1: "Asistió", 2: "No asistió", 5: "Llegó tarde" }
@@ -103,6 +110,8 @@ function PlanillaDiaria({
   const { data: calendario } = useAsistenciaDiariaCalendarioQuery({ SEDE: sede, ANIO: anio, MES: mes })
   const { data: gruposDiarios } = useAsistenciaDiariaGruposQuery(sede)
   const grupoDiario = gruposDiarios?.find((g) => g.fk_tgrupo === grupo)
+  // Regla 115: quien no registra la planilla diaria (docente, Gestor…) la consulta en solo lectura.
+  const soloLectura = grupoDiario != null && !grupoDiario.puede_registrar
   const etiqueta = grupoDiario ? etiquetaGrupo(grupoDiario) : (calendario?.find((d) => d.fkGrupo === grupo)?.etiqueta ?? "")
   const futura = esFechaFutura(fecha)
   const params = futura ? null : { GRUPO: grupo, FECHA: fecha }
@@ -195,15 +204,15 @@ function PlanillaDiaria({
         onBloqueTardeChange: (fk, b) => setBloqueTarde((prev) => ({ ...prev, [fk]: b })),
         tieneExcusa,
         conPendiente,
-        soloLectura: false,
-        puedeJustificar: true,
+        soloLectura,
+        puedeJustificar: !soloLectura,
         onJustificar: setJustificando,
         justificacionLocal,
         onSoporteRechazado: (m) => notify(m, { variant: "error" }),
         opcionesBloque,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [seleccion, soporte, soporteEliminado, bloqueTarde, conPendiente, justificacionLocal, opcionesBloque],
+    [seleccion, soporte, soporteEliminado, bloqueTarde, conPendiente, justificacionLocal, opcionesBloque, soloLectura],
   )
 
   const [pageIndex, setPageIndex] = React.useState(0)
@@ -315,7 +324,7 @@ function PlanillaDiaria({
       avisar(
         r.solicitud
           ? "Guardado. Queda pendiente de aprobación del supervisor de sede; no se ve como definitivo hasta que lo apruebe. Mientras tanto sigue vigente lo registrado antes."
-          : `Asistencia diaria guardada. Se marcó No asistido en ${r.actividades_no_asistido} actividades del ${fechaCorta(fecha)}.`,
+          : `Asistencia diaria guardada. Se marcó No asistido en ${textoActividades(r.actividades_no_asistido)} del ${fechaCorta(fecha)}.`,
         { variant: r.solicitud ? "info" : "success" },
       )
       return true
@@ -355,7 +364,14 @@ function PlanillaDiaria({
             </div>
           }
         >
-          {`${etiqueta ? `${etiqueta} · ` : ""}Asistencia diaria · ${fechaTitulo(fecha)}`}
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {`${etiqueta ? `${etiqueta} · ` : ""}Asistencia diaria · ${fechaTitulo(fecha)}`}
+            {soloLectura && (
+              <Badge variant="soft" color="neutral">
+                Solo lectura
+              </Badge>
+            )}
+          </span>
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       </TableScreenHeader>
@@ -367,21 +383,7 @@ function PlanillaDiaria({
           </p>
         ) : (
           <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4">
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                color="primary"
-                size="sm"
-                disabled={roster.length === 0 || guardando}
-                onClick={marcarTodos}
-              >
-                <CheckCircleFillIcon data-icon="inline-start" />
-                Todos asistieron
-              </Button>
-            </div>
-
-            {periodoCerrado && (
+            {periodoCerrado && !soloLectura && (
               <div
                 role="status"
                 className="flex items-start gap-2 rounded-md border border-orange-stroke bg-orange-22 px-4 py-3 text-sm"
@@ -449,6 +451,9 @@ function PlanillaDiaria({
                 open
                 onOpenChange={(open) => !open && setJustificando(null)}
                 estudiante={justificando.estudiante}
+                estado={NOMBRE_TIPO[seleccion[fk] ?? justificando.tipo_asistencia_valor]}
+                fecha={fecha}
+                sesion={`${etiqueta ? `${etiqueta} · ` : ""}Asistencia diaria`}
                 pks={pk != null ? [pk] : []}
                 justificacion={enPantalla ? enPantalla.justificacion : (justificando.justificacion ?? null)}
                 fuente={enPantalla ? enPantalla.fuente : (justificando.fk_tlv_fuente_justificacion ?? null)}
@@ -485,8 +490,14 @@ function PlanillaDiaria({
 
         {accionesSlot &&
           !futura &&
+          !soloLectura &&
           createPortal(
             <>
+              <CasillaTodosAsistieron
+                completa={roster.length > 0 && sinMarcar === 0}
+                disabled={roster.length === 0 || guardando}
+                onMarcar={marcarTodos}
+              />
               <Button
                 type="button"
                 variant="outline"
