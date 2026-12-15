@@ -150,7 +150,14 @@ export const inscripcionPublicaHandlers = [
     if (uuid === UUID_CODIGO || uuid === UUID_REGISTRO_CODIGO) return responder({ enviado: true })
     if (uuid === UUID_CONTEXTO) return responder(contexto())
     if (uuid === "eval-col-texto-publico-vigente-v1")
-      return responder({ version: 1, vigenteDesde: "2026-01-01", contenido: "<h2>Responsable del tratamiento</h2><p>Texto de ejemplo de la política.</p>" })
+      return responder({
+        version: 1,
+        vigenteDesde: "2026-01-01",
+        contenido:
+          params["BODY.TEXTO"] === "ayuda"
+            ? "<p>Ayuda.</p>"
+            : "<h2>Responsable del tratamiento</h2><p>Texto de ejemplo de la política.</p><h2>Datos que se recogen</h2><p>Datos de identificación y contacto.</p><h2>Sus derechos</h2><p>Conocer, actualizar y rectificar sus datos.</p>",
+      })
     // Demo: los documentos que terminan en 111 no tienen hermano matriculado (U.2.PAS.5).
     if (uuid === UUID_REGISTRO_AUTORIZAR) return responder({ encontrada: true, autorizaciones: [] })
     if (uuid === UUID_HERMANO) return responder({ verificado: true, encontrado: !String(params["BODY.DOCUMENTO"]).endsWith("111") })
