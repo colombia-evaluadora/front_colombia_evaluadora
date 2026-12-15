@@ -45,7 +45,7 @@ export function AyudaPage() {
           </TabsList>
           {TEMAS_AYUDA.map((tema) => (
             <TabsContent key={tema.id} value={tema.id} className="pt-2">
-              <Accordion multiple defaultValue={tema.preguntas.map((p) => p.pregunta)} className="border">
+              <Accordion multiple defaultValue={[tema.preguntas[0].pregunta]} className="border">
                 {tema.preguntas.map((p) => (
                   <AccordionItem key={p.pregunta} value={p.pregunta}>
                     <AccordionTrigger>{p.pregunta}</AccordionTrigger>
