@@ -8,9 +8,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { FloppyDiskIcon, KeyIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
+import { useUser } from "@/lib/auth"
 import { passwordRules } from "@/features/auth/api/schema"
 import { ReglasContrasena } from "@/features/auth/components/reglas-contrasena"
+import { contieneDatosPersonales } from "@/features/auth/lib/datos-personales"
 import { useCambiarContrasena } from "@/features/cuenta/api/cuenta"
+import { useMiCuentaQuery } from "@/features/cuenta/api/mi-cuenta"
 
 
 /** Mi cuenta › Seguridad › Contraseña (S.8.CTA.1a): «La contraseña no vence.» y «Cambiar contraseña» en diálogo. */
@@ -45,22 +48,20 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
   const [actual, setActual] = useState("")
   const [nueva, setNueva] = useState("")
   const [confirmar, setConfirmar] = useState("")
-  const [intento, setIntento] = useState(false)
+  const user = useUser()
+  const cuenta = useMiCuentaQuery()
+  const nombreCompleto = cuenta.data?.nombre || user.data?.name || ""
+  const documento = cuenta.data?.documento?.trim().split(/\s+/).pop()
+  const nombres = nombreCompleto ? [nombreCompleto] : []
 
-  const fallas = passwordRules.filter((r) => !r.test(nueva))
+  const cumpleReglas = passwordRules.every((r) => r.test(nueva)) && !contieneDatosPersonales(nueva, documento, nombres)
   const noCoinciden = confirmar.length > 0 && confirmar !== nueva
-  const errores = {
-    actual: !actual ? "Escriba su contraseña actual." : undefined,
-    nueva: fallas.length ? fallas[0].message : undefined,
-    confirmar: !confirmar ? "Confirme la contraseña nueva." : noCoinciden ? "Las contraseñas no coinciden." : undefined,
-  }
-  const ver = (k: keyof typeof errores) => (intento ? errores[k] : undefined)
+  const puedeGuardar = Boolean(actual) && cumpleReglas && Boolean(confirmar) && !noCoinciden
   // Sin nada escrito: Cerrar y Guardar deshabilitado; con algo, Cancelar lo borra (CLAUDE.md §13).
   const hayCambios = Boolean(actual || nueva || confirmar)
 
   function guardar() {
-    setIntento(true)
-    if (Object.values(errores).some(Boolean)) return
+    if (!puedeGuardar) return
     cambiar.mutate(
       { actual, nueva },
       {
@@ -81,27 +82,26 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
         </DialogHeader>
         <ErrorNoticeBanner error={cambiar.error} />
         <div className="grid gap-4">
-          <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(ver("actual")) || undefined}>
+          <Field variant="outlined" className="gap-1.5">
             <FieldLabel htmlFor="pwd-actual">
               Contraseña actual<span data-required-mark="">*</span>
             </FieldLabel>
             <Input id="pwd-actual" size="sm" type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} />
-            {ver("actual") ? <FieldError>{ver("actual")}</FieldError> : null}
           </Field>
-          <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(ver("nueva")) || undefined}>
+          <Field variant="outlined" className="gap-1.5">
             <FieldLabel htmlFor="pwd-nueva">
               Nueva contraseña<span data-required-mark="">*</span>
             </FieldLabel>
             <Input id="pwd-nueva" size="sm" type="password" autoComplete="new-password" maxLength={64} value={nueva} onChange={(e) => setNueva(e.target.value)} />
             {/* Reglas visibles (S.8.PAS.1), las mismas de Establecer contraseña. */}
-            <ReglasContrasena valor={nueva} />
+            <ReglasContrasena valor={nueva} documento={documento} nombres={nombres} />
           </Field>
-          <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(ver("confirmar") || noCoinciden) || undefined}>
+          <Field variant="outlined" className="gap-1.5" data-invalid={noCoinciden || undefined}>
             <FieldLabel htmlFor="pwd-confirmar">
               Confirmar contraseña<span data-required-mark="">*</span>
             </FieldLabel>
             <Input id="pwd-confirmar" size="sm" type="password" autoComplete="new-password" maxLength={64} value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
-            {ver("confirmar") || noCoinciden ? <FieldError>{ver("confirmar") ?? "Las contraseñas no coinciden."}</FieldError> : null}
+            {noCoinciden ? <FieldError>Las contraseñas no coinciden.</FieldError> : null}
           </Field>
         </div>
         <DialogFooter>
@@ -117,13 +117,12 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
               setActual("")
               setNueva("")
               setConfirmar("")
-              setIntento(false)
-            }}
+                    }}
           >
             <XIcon data-icon="inline-start" />
             {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
-          <Button type="button" size="sm" disabled={!hayCambios || cambiar.isPending} onClick={guardar}>
+          <Button type="button" size="sm" disabled={!puedeGuardar || cambiar.isPending} onClick={guardar}>
             {cambiar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FloppyDiskIcon data-icon="inline-start" />}
             Guardar contraseña
           </Button>

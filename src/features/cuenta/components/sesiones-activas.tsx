@@ -1,9 +1,7 @@
 import { format, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
-import { cn } from "@/lib/utils"
+import { AccionesFila } from "@/components/acciones-fila"
 import { useNotify } from "@/components/notice/notice-context"
 import { SeccionPlegable } from "@/components/seccion-plegable"
 
@@ -95,26 +93,21 @@ export function SesionesActivas() {
                 <TableCell className="tabular-nums">{s.actual ? "Ahora" : fecha(s.ultimoUso)}</TableCell>
                 <TableCell className="text-right">
                   {!s.actual && (
-                    <div className={cn("flex justify-end", ACTIONS_BUTTON_HOVER_CLASS)}>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              color="destructive"
-                              size="icon-sm"
-                              aria-label="Cerrar sesión"
-                              disabled={cerrar.isPending}
-                              // S.8.SES.1: al cerrarla, «Sesión cerrada.»
-                              onClick={() => cerrar.mutate(s.id, { onSuccess: () => notify("Sesión cerrada.", { variant: "success" }) })}
-                            />
-                          }
-                        >
-                          <SignOutIcon />
-                        </TooltipTrigger>
-                        <TooltipContent>Cerrar sesión</TooltipContent>
-                      </Tooltip>
-                    </div>
+                    <AccionesFila
+                      modo="menu"
+                      etiqueta={`Acciones de la sesión ${s.equipo || "sin nombre"}`}
+                      acciones={[
+                        {
+                          id: "cerrar",
+                          label: "Cerrar sesión",
+                          icon: <SignOutIcon />,
+                          destructiva: true,
+                          disabled: cerrar.isPending,
+                          // S.8.SES.1: al cerrarla, «Sesión cerrada.»
+                          onSelect: () => cerrar.mutate(s.id, { onSuccess: () => notify("Sesión cerrada.", { variant: "success" }) }),
+                        },
+                      ]}
+                    />
                   )}
                 </TableCell>
               </TableRow>
