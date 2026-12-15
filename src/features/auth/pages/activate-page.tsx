@@ -60,6 +60,7 @@ export function ActivatePage() {
     },
   })
 
+  const [listo, setListo] = useState(false)
   function handleSubmit(values: RestorePasswordFormValues) {
     if (!token || !captcha.ready) return
     activateAccountMutation.mutate({
@@ -141,7 +142,7 @@ export function ActivatePage() {
           </CardHeader>
 
           <CardContent>
-            <RestorePasswordForm id={ACTIVATE_FORM_ID} onSubmit={handleSubmit} />
+            <RestorePasswordForm id={ACTIVATE_FORM_ID} onSubmit={handleSubmit} onListoChange={setListo} />
             <Turnstile {...captcha.widget} action="activate" className="mt-4" />
           </CardContent>
 
@@ -150,10 +151,10 @@ export function ActivatePage() {
               type="submit"
               color="primary"
               form={ACTIVATE_FORM_ID}
-              disabled={activateAccountMutation.isPending || !captcha.ready}
+              disabled={!listo || activateAccountMutation.isPending || !captcha.ready}
               className="w-full"
             >
-              Activar cuenta
+              Guardar contraseña
               {activateAccountMutation.isPending ? (
                 <Spinner data-icon="inline-end" />
               ) : (

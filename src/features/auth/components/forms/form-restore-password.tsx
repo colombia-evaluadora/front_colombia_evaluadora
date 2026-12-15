@@ -21,9 +21,11 @@ import { restorePasswordFormSchema } from "@/features/auth/api/schema"
 interface RestorePasswordFormProps {
   id: string
   onSubmit: (values: { password: string; confirmPassword: string }) => void
+  /** Avisa si se cumplen todos los requisitos y la confirmación coincide (U.6.OLV.1). */
+  onListoChange?: (listo: boolean) => void
 }
 
-export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) {
+export function RestorePasswordForm({ id, onSubmit, onListoChange }: RestorePasswordFormProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -36,6 +38,9 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
       onChange: restorePasswordFormSchema,
     },
     onSubmit: ({ value }) => onSubmit(value),
+    listeners: {
+      onChange: ({ formApi }) => onListoChange?.(restorePasswordFormSchema.safeParse(formApi.state.values).success),
+    },
   })
 
   return (
@@ -62,7 +67,7 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
                     name={field.name}
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="Ingresar tu contraseña"
+                    placeholder=""
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -99,7 +104,7 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
             const matches = !isInvalid && field.state.value.length > 0
             return (
               <Field variant="outlined" data-invalid={isInvalid}>
-                <FieldLabel htmlFor={field.name}>Confirma tu nueva contraseña</FieldLabel>
+                <FieldLabel htmlFor={field.name}>Confirmar contraseña</FieldLabel>
                 <InputGroup className="rounded-sm border-input has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20 has-[[data-slot][aria-invalid=true]]:border-red">
                   <InputGroupAddon align="inline-start" className="ml-2">
                     <LockIcon className="size-4 text-muted-foreground" />
@@ -109,7 +114,7 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
                     name={field.name}
                     type={showConfirmPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="Ingresar tu contraseña"
+                    placeholder=""
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
