@@ -142,7 +142,12 @@ export function ActivatePage() {
           </CardHeader>
 
           <CardContent>
-            <RestorePasswordForm id={ACTIVATE_FORM_ID} onSubmit={handleSubmit} onListoChange={setListo} />
+            <RestorePasswordForm
+              id={ACTIVATE_FORM_ID}
+              onSubmit={handleSubmit}
+              enlace={token ? { token, activacion: true } : undefined}
+              onListoChange={setListo}
+            />
             <Turnstile {...captcha.widget} action="activate" className="mt-4" />
           </CardContent>
 

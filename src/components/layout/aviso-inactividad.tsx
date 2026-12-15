@@ -1,23 +1,16 @@
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { CheckIcon, ClockIcon, SignOutIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
 import {
   CLAVE_ACTIVIDAD,
   CLAVE_CIERRE,
   calcularFase,
-  formatearCuentaRegresiva,
+  mensajeInactividad,
 } from "@/components/layout/aviso-inactividad-estado"
 import { paths } from "@/config/paths"
 import { setAuthToken } from "@/lib/api-client"
@@ -48,8 +41,9 @@ function escribir(clave: string, valor: number) {
 }
 
 /**
- * Aviso de inactividad (Guía de Diseño UX §8.5, regla 27) como modal: la franja
- * amarilla pasaba desapercibida. La actividad de cualquier pestaña cuenta
+ * Aviso de inactividad (Guía de Diseño UX §8.5, regla 27) como franja fija
+ * arriba. No bloquea la pantalla, así que escribir o hacer clic también renueva:
+ * a quien sigue trabajando no se le cierra la sesión. La actividad de cualquier pestaña cuenta
  * (localStorage).
  *
  * «Seguir conectado» renueva la sesión con `POST /auth/refresh`. Si el servidor
@@ -117,10 +111,16 @@ export function AvisoInactividad() {
 
   useEffect(() => {
     registrarActividad()
-    const marcar = () => {
-      // Con el aviso abierto solo cuenta «Seguir conectado»: mover el mouse
-      // sobre el modal no debe renovar a escondidas.
-      if (cerrando.current || abiertoRef.current) return
+    const marcar = (e: Event) => {
+      if (cerrando.current) return
+      if (abiertoRef.current) {
+        // Mover el mouse o desplazarse no alcanza con el aviso a la vista.
+        if (e.type !== "keydown" && e.type !== "pointerdown") return
+        if (e.target instanceof Element && e.target.closest("[data-aviso-inactividad]")) return
+        registrarActividad()
+        revisar()
+        return
+      }
       if (Date.now() - ultimo.current < ESCRITURA_MS) return
       registrarActividad()
     }
@@ -164,38 +164,27 @@ export function AvisoInactividad() {
     }
   }
 
-  // Controlado y sin `onOpenChange`: ni Escape ni un clic afuera lo cierran.
-  return (
-    <AlertDialog open={restanteMs != null}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2">
-            <ClockIcon className="size-5 shrink-0 text-yellow" aria-hidden />
-            Su sesión está por cerrarse
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            Por inactividad, la sesión se cerrará en{" "}
-            <strong className="text-foreground tabular-nums">{formatearCuentaRegresiva(restanteMs ?? 0)}</strong>. Lo que
-            no haya guardado se perderá.
-          </AlertDialogDescription>
-          {error ? (
-            <p role="alert" className="text-sm text-red">
-              {error}
-            </p>
-          ) : null}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <Button variant="outline" color="neutral" disabled={renovando} onClick={() => void cerrarSesion("Cerró la sesión.")}>
-            <SignOutIcon data-icon="inline-start" />
-            Cerrar sesión
-          </Button>
-          <Button color="primary" disabled={renovando} aria-busy={renovando} onClick={() => void seguirConectado()}>
-            {/* Todo botón con texto lleva su ícono (CLAUDE.md §13). */}
-            {renovando ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
-            {renovando ? "Renovando…" : "Seguir conectado"}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+  if (restanteMs == null) return null
+
+  // Por encima de los modales (z-50): se tiene que ver también con uno abierto.
+  return createPortal(
+    <div
+      role="alert"
+      data-aviso-inactividad
+      className="border-yellow-stroke bg-card fixed inset-x-0 top-0 z-[60] border-b shadow-md motion-safe:animate-in motion-safe:slide-in-from-top"
+    >
+      <div className="bg-yellow-22 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+        <WarningIcon className="text-yellow size-5 shrink-0" aria-hidden />
+        <p className="min-w-0 flex-1 basis-60">
+          {mensajeInactividad(restanteMs)}
+          {error ? <span className="text-red block">{error}</span> : null}
+        </p>
+        <Button color="primary" disabled={renovando} aria-busy={renovando} onClick={() => void seguirConectado()}>
+          {renovando ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
+          {renovando ? "Renovando…" : "Seguir conectado"}
+        </Button>
+      </div>
+    </div>,
+    document.body,
   )
 }
