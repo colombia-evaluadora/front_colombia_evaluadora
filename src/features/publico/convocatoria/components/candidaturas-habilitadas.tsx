@@ -9,10 +9,10 @@ export function CandidaturasHabilitadas({ candidaturas }: { candidaturas: Candid
       {candidaturas.length === 0 ? (
         <p className="text-muted-foreground text-sm">Aún no hay candidaturas habilitadas.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y border-b">
           {candidaturas.map((c, i) => (
-            <li key={`${i}-${c.nombre}`} className="flex items-start gap-3">
-              <Avatar size="lg">
+            <li key={`${i}-${c.nombre}`} className="flex items-center gap-3 py-2.5">
+              <Avatar size="lg" className="data-[size=lg]:size-12">
                 {c.fotoUrl && <AvatarImage src={c.fotoUrl} alt="" />}
                 <AvatarFallback>{iniciales(c.nombre)}</AvatarFallback>
               </Avatar>
