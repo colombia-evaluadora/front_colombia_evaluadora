@@ -76,7 +76,7 @@ const ATENCION_ACU: TarjetaRow[] = [
     ]),
   }),
   tarjeta({
-    codigo: "CM_ACU_MENSAJES_SIN_LEER",
+    codigo: "CM_MENSAJES_SIN_LEER",
     titulo: "Mensajes sin leer",
     patron: "CIFRA",
     ficha: ficha(
@@ -171,7 +171,7 @@ const INDICADORES_ACU: TarjetaRow[] = [
   }),
   tarjeta({
     codigo: "GA_ACU_ENTREGAS_A_TIEMPO",
-    titulo: "Entregas en línea a tiempo",
+    titulo: "Entregas en línea del estudiante a tiempo",
     patron: "CIFRA",
     ficha: ficha(
       "Entregas en línea del estudiante hechas dentro del plazo.",
