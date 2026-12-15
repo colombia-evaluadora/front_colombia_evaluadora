@@ -37,7 +37,7 @@ function PublicHeader() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="bg-background/80 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b border-border/60 backdrop-blur-xl">
+    <header className="bg-background/80 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b border-border/60 backdrop-blur-xl print:hidden">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-8">
         <Link to={paths.home.getHref()} className="flex items-center gap-2">
           <img src={logo} alt={PUBLIC_SITE_NAME} width={1500} height={413} className="h-9 w-auto" />
@@ -110,12 +110,15 @@ function LoginButton({ className }: { className?: string }) {
 
 function PublicFooter() {
   return (
-    <footer className="bg-card text-muted-foreground border-t">
+    <footer className="bg-card text-muted-foreground border-t print:hidden">
       <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="flex flex-wrap gap-x-5 gap-y-1">
           <span>Tratamos sus datos conforme a la Ley 1581 de 2012.</span>
           <Link to={paths.publico.politicaDatos.path} className="text-primary hover:underline">
             Política de tratamiento de datos
+          </Link>
+          <Link to={paths.publico.ayuda.path} className="text-primary hover:underline">
+            Ayuda
           </Link>
         </p>
         <p>Plataforma {PUBLIC_SITE_NAME} · Solinces</p>
