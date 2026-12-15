@@ -1,9 +1,10 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import { FichaDatos } from "@/components/ficha-datos"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { SeccionPlegable } from "@/components/seccion-plegable"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
@@ -55,6 +56,7 @@ export function MisDatos() {
     autorizaciones: [],
   }
   const [cambiarCorreo, setCambiarCorreo] = useState(false)
+  const sinAcordeon = !c.contacto && c.autorizaciones.length === 0
 
   return (
     <div className="flex flex-col gap-4">
@@ -62,39 +64,43 @@ export function MisDatos() {
 
       <SeccionPlegable
         variante="tarjeta"
-        titulo="Datos de la cuenta"
+        titulo={<TituloConAyuda titulo="Datos de la cuenta" ayuda="Los datos con los que ingresa. Solo se consultan aquí." />}
         // Sin datos de contacto ni autorizaciones es el único bloque: sin acordeón (CLAUDE.md §13).
-        sinAcordeon={!c.contacto && c.autorizaciones.length === 0}
-        accion={
-          <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setCambiarCorreo(true)}>
-            <EnvelopeIcon data-icon="inline-start" />
-            Cambiar correo
-          </Button>
-        }
+        sinAcordeon={sinAcordeon}
       >
-        <FichaDatos
-          datos={[
-            { etiqueta: "Nombre", valor: c.nombre || "—" },
-            { etiqueta: "Documento", valor: c.documento || "—" },
-            { etiqueta: "Perfiles", valor: c.perfiles.length ? c.perfiles.join(" · ") : "—", ancho: true },
-            { etiqueta: "Correo", valor: c.correo || "—", ancho: !c.correoPendiente },
-            ...(c.correoPendiente
-              ? [
-                  {
-                    etiqueta: "Correo pendiente de confirmar",
-                    valor: (
-                      <span className="flex flex-wrap items-center gap-2">
-                        {c.correoPendiente}
-                        <Badge variant="soft" color="warning">
-                          Sin confirmar
-                        </Badge>
-                      </span>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
+        <div className="flex flex-col gap-4">
+          {sinAcordeon ? (
+            <h2 className="text-base font-semibold">
+              <TituloConAyuda titulo="Datos de la cuenta" ayuda="Los datos con los que ingresa. Solo se consultan aquí." />
+            </h2>
+          ) : null}
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <DatoCuenta etiqueta="Nombre">{c.nombre || "—"}</DatoCuenta>
+            <DatoCuenta etiqueta="Documento">{c.documento || "—"}</DatoCuenta>
+            <DatoCuenta etiqueta="Perfiles">{c.perfiles.length ? c.perfiles.join(" · ") : "—"}</DatoCuenta>
+          </dl>
+          <dl className="flex flex-wrap gap-x-8 gap-y-4">
+            <DatoCuenta etiqueta="Correo">
+              <span className="flex flex-wrap items-center gap-3">
+                {c.correo || "—"}
+                <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setCambiarCorreo(true)}>
+                  <EnvelopeIcon data-icon="inline-start" />
+                  Cambiar correo
+                </Button>
+              </span>
+            </DatoCuenta>
+            {c.correoPendiente ? (
+              <DatoCuenta etiqueta="Correo pendiente de confirmar">
+                <span className="flex flex-wrap items-center gap-2">
+                  {c.correoPendiente}
+                  <Badge variant="soft" color="warning">
+                    Sin confirmar
+                  </Badge>
+                </span>
+              </DatoCuenta>
+            ) : null}
+          </dl>
+        </div>
       </SeccionPlegable>
 
       {c.contacto ? <DatosContacto contacto={c.contacto} /> : null}
@@ -127,6 +133,15 @@ export function MisDatos() {
       ) : null}
 
       {cambiarCorreo ? <DialogCambiarCorreo correoActual={c.correo} onClose={() => setCambiarCorreo(false)} /> : null}
+    </div>
+  )
+}
+
+function DatoCuenta({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
+      <dd className="text-sm [overflow-wrap:anywhere]">{children}</dd>
     </div>
   )
 }
@@ -247,7 +262,7 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(intento && errorTelefono) || undefined}>
               <FieldLabel htmlFor="contacto-telefono">Teléfono</FieldLabel>
-              <Input
+              <Input placeholder="Agregar"
                 kind="telefono"
                 id="contacto-telefono"
                 size="sm"
@@ -260,7 +275,7 @@ function DatosContacto({ contacto }: { contacto: { telefono: string; direccion: 
             </Field>
             <Field variant="outlined" className="gap-1.5">
               <FieldLabel htmlFor="contacto-direccion">Dirección</FieldLabel>
-              <Input kind="direccion" id="contacto-direccion" size="sm" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+              <Input placeholder="Agregar" kind="direccion" id="contacto-direccion" size="sm" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
               <CharacterCounter value={direccion} max={DIRECCION_MAX} className="self-end" />
             </Field>
           </div>
@@ -327,7 +342,7 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
           <Field variant="outlined" className="gap-1.5">
             <FieldLabel htmlFor="correo-actual">Correo actual</FieldLabel>
             <div className="relative">
-              <Input id="correo-actual" size="sm" value={correoActual} disabled readOnly className="pr-9" />
+              <Input placeholder="Agregar" id="correo-actual" size="sm" value={correoActual} disabled readOnly className="pr-9" />
               <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
           </Field>
@@ -335,7 +350,7 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             <FieldLabel htmlFor="correo-nuevo">
               Correo nuevo<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               kind="correo"
               id="correo-nuevo"
               size="sm"
@@ -351,7 +366,7 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             <FieldLabel htmlFor="correo-password">
               Contraseña actual<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id="correo-password"
               size="sm"
               type="password"

@@ -153,7 +153,7 @@ export function EscalaValoracionSection({
               {permiteNumerica !== permiteCualitativa ? (
                 <Field variant="outlined" className="sm:max-w-xs">
                   <FieldLabel htmlFor="escala-tipo">Tipo de escala</FieldLabel>
-                  <Input id="escala-tipo" value={nombreTipoEscala ?? escala.tipo} readOnly disabled />
+                  <Input placeholder="Agregar" id="escala-tipo" value={nombreTipoEscala ?? escala.tipo} readOnly disabled />
                   <FieldDescription>Por el Tipo de evaluación del Referente.</FieldDescription>
                 </Field>
               ) : (

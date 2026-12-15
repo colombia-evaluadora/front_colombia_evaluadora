@@ -27,7 +27,7 @@ export function CampoObservacion({ id, value, onChange, etiqueta, ariaLabel, dis
           <span className="text-red">*</span>
         </FieldLabel>
       )}
-      <Textarea
+      <Textarea placeholder="Agregar"
         id={id}
         value={value}
         maxLength={MAX_OBSERVACION_PERIODO}

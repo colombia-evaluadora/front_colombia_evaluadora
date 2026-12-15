@@ -144,7 +144,7 @@ export function DialogoSeleccionMotivada({ e, onCerrar, onHecho }: { e: Eleccion
           </div>
           <Field variant="outlined" data-invalid={(intento && faltaMotivo) || undefined}>
             <FieldLabel htmlFor="seleccion-motivacion">Motivación <span className="text-red">*</span></FieldLabel>
-            <Textarea
+            <Textarea placeholder="Agregar"
               id="seleccion-motivacion"
               className={TEXTAREA_OUTLINED}
               value={motivacion}

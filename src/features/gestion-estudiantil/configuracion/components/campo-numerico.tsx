@@ -43,7 +43,7 @@ export function CampoNumerico({ id, label, value, inputMode, ayuda, ayudaTitulo,
           etiqueta
         )}
       </FieldLabel>
-      <Input
+      <Input placeholder="Agregar"
         id={id}
         inputMode={inputMode}
         autoComplete="off"

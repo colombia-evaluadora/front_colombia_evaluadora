@@ -34,7 +34,7 @@ export function SelectorColumnasSiuce({ grupos, seleccionadas, onAlternar, onTod
       </div>
       <Field orientation="vertical" variant="outlined" className="gap-2">
         <FieldLabel htmlFor="siuce-buscar-columna">Buscar columna</FieldLabel>
-        <Input id="siuce-buscar-columna" value={busqueda} onChange={(e) => onBusqueda(e.target.value)} />
+        <Input placeholder="Buscar" id="siuce-buscar-columna" value={busqueda} onChange={(e) => onBusqueda(e.target.value)} />
       </Field>
       <div className="flex max-h-64 flex-col gap-4 overflow-y-auto rounded-lg border border-border px-4 py-3">
         {grupos.length === 0 && <p className="text-sm text-muted-foreground">Ninguna columna coincide con la búsqueda.</p>}

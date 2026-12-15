@@ -176,7 +176,7 @@ function TarjetaEvaluador({ v }: { v: Valoracion }) {
         <FieldLabel htmlFor={`fundamento-${v.eleccion}`}>
           Fundamento de la valoración <span className="text-red">*</span>
         </FieldLabel>
-        <Textarea
+        <Textarea placeholder="Agregar"
           id={`fundamento-${v.eleccion}`}
           className={TEXTAREA_OUTLINED}
           value={fundamento}

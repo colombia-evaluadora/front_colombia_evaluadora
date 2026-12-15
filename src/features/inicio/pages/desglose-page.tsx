@@ -151,7 +151,7 @@ function DesgloseContent() {
                 <Field variant="outlined" data-disabled className="w-[calc(50%-0.5rem)] sm:w-40">
                   <FieldLabel htmlFor="desglose-corte">Corte</FieldLabel>
                   <div className="relative">
-                    <Input id="desglose-corte" value={fechaCorte(o.corte)} disabled readOnly className="pr-9" />
+                    <Input placeholder="Agregar" id="desglose-corte" value={fechaCorte(o.corte)} disabled readOnly className="pr-9" />
                     <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
                   </div>
                 </Field>

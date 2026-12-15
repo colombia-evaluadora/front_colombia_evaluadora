@@ -79,7 +79,7 @@ export function DialogProgramarCitacion({ citacion: c, onClose }: Props) {
       {c.texto_fijo ? (
         <Field orientation="vertical" variant="outlined" className="gap-2">
           <FieldLabel htmlFor="programar-texto">Texto para el acudiente</FieldLabel>
-          <Textarea id="programar-texto" rows={3} className={TEXTAREA_OUTLINED} readOnly disabled value={texto} />
+          <Textarea placeholder="Agregar" id="programar-texto" rows={3} className={TEXTAREA_OUTLINED} readOnly disabled value={texto} />
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <LockIcon aria-hidden className="size-3.5" />
             Texto fijo del sistema; no se puede editar.
@@ -122,7 +122,7 @@ export function DialogProgramarCitacion({ citacion: c, onClose }: Props) {
           data-invalid={Boolean(s.intento && errores.lugar) || undefined}
         >
           <FieldLabel htmlFor="programar-lugar">Lugar*</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="programar-lugar"
             maxLength={150}
             value={lugar}

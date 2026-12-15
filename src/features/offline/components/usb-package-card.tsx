@@ -98,7 +98,7 @@ export function UsbPackageCard() {
       </ol>
       <Field variant="outlined" data-invalid={error ? true : undefined}>
         <FieldLabel htmlFor="usb-frase">Frase del paquete ({PASSPHRASE_MIN_LENGTH}+ caracteres)</FieldLabel>
-        <Input id="usb-frase" type="password" autoComplete="off" value={frase} onChange={(e) => setFrase(e.target.value)} />
+        <Input placeholder="Agregar" id="usb-frase" type="password" autoComplete="off" value={frase} onChange={(e) => setFrase(e.target.value)} />
       </Field>
       <CampoArchivo
         id="usb-archivo"

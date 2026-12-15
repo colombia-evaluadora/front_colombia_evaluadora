@@ -467,7 +467,7 @@ function AdaptacionItem({
       {/* Visible siempre; solo con Tipo = Otro se habilita y es obligatoria (spec Bloque 6). */}
       <Field variant="outlined" data-invalid={especificacionTipoInvalida}>
         <FieldLabel>{adaptacion.tipo === TIPO_ADAPTACION_OTRO ? "Especificación *" : "Especificación"}</FieldLabel>
-        <Input
+        <Input placeholder="Agregar"
           maxLength={100}
           value={adaptacion.especificacionTipo}
           onChange={(e) => onChange({ ...adaptacion, especificacionTipo: e.target.value })}

@@ -71,7 +71,7 @@ function CampoBloqueado({ id, etiqueta, valor }: { id: string; etiqueta: string;
     <Field variant="outlined" className="min-w-0">
       <FieldLabel htmlFor={id}>{etiqueta}</FieldLabel>
       <div className="relative">
-        <Input id={id} value={valor} disabled readOnly className="pr-9" />
+        <Input placeholder="Agregar" id={id} value={valor} disabled readOnly className="pr-9" />
         <LockIcon aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
       </div>
     </Field>

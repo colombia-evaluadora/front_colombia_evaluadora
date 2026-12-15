@@ -203,7 +203,7 @@ function ItemFavorito({
             renombrar()
           }}
         >
-          <Input
+          <Input placeholder="Agregar"
             aria-label={`Nuevo nombre de ${f.nombre}`}
             size="sm"
             variant="outlined"

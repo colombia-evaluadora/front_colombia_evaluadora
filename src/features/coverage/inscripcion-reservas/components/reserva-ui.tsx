@@ -199,7 +199,7 @@ export function CampoLectura({
         {label}
         {required && <span className="text-red">*</span>}
       </FieldLabel>
-      <Input
+      <Input placeholder="Agregar"
         id={id}
         size="sm"
         readOnly

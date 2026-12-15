@@ -505,6 +505,13 @@ const convocatoriaRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/publico/convocatoria/pages/convocatoria-page"), "ConvocatoriaPage"),
 })
 
+const ayudaPublicaRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: paths.publico.ayuda.path,
+  head: publicHead("Ayuda", true),
+  component: lazyRouteComponent(() => import("@/features/publico/ayuda/pages/ayuda-page"), "AyudaPage"),
+})
+
 export const inscribirRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: paths.publico.inscribir.path,
@@ -3615,6 +3622,7 @@ const routeTree = rootRoute.addChildren([
     noFuiYoRoute,
     politicaDatosRoute,
     convocatoriaRoute,
+    ayudaPublicaRoute,
   ]),
   authLayoutRoute.addChildren([
     loginRoute,

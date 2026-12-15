@@ -19,6 +19,7 @@ export const paths = {
       path: "/convocatoria/$procesoId",
       getHref: (procesoId: string) => `/convocatoria/${encodeURIComponent(procesoId)}`,
     },
+    ayuda: { path: "/ayuda", getHref: () => "/ayuda" },
   },
 
   // Ruta común del QR de los documentos (Adm. §12.4); el boletín redirige a la suya.

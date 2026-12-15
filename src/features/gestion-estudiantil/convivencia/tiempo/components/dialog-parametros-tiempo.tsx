@@ -51,7 +51,7 @@ function Formulario({ establecimiento, puedeEditar, onClose }: { establecimiento
       <ErrorNoticeBanner error={parametros.error ?? guardar.error} />
       <Field orientation="vertical" variant="outlined" data-invalid={Boolean(error) || undefined} className="gap-2">
         <FieldLabel htmlFor="tiempo-llamados">Situaciones para llamado repetido*</FieldLabel>
-        <Input
+        <Input placeholder="Agregar"
           id="tiempo-llamados"
           type="text"
           inputMode="numeric"

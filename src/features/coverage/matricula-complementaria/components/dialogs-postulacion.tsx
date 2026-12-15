@@ -103,7 +103,7 @@ function Lectura({ id, label, valor }: { id: string; label: string; valor: strin
     <Field variant="outlined" className="gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
-        <Input id={id} size="sm" value={valor} disabled readOnly className="pr-9" />
+        <Input placeholder="Agregar" id={id} size="sm" value={valor} disabled readOnly className="pr-9" />
         <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
       </div>
     </Field>

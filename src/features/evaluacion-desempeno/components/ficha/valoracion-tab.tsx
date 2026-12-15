@@ -244,7 +244,7 @@ function BorradorValoracion({
         />
         <Resultados data={data} valoracion={valoracion} calculo={calculo} />
         <form.AppField name="observaciones">
-          {(f) => <f.TextareaField label="Observaciones generales" rows={3} maxLength={OBSERVACIONES_GENERALES_MAX} placeholder="" />}
+          {(f) => <f.TextareaField label="Observaciones generales" rows={3} maxLength={OBSERVACIONES_GENERALES_MAX} placeholder="Agregar" />}
         </form.AppField>
       </form>
       {registrar ? (

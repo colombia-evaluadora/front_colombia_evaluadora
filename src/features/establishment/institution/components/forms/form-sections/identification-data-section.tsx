@@ -137,7 +137,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                         onChange={(event) => setNit(toDigitsOnly(event.target.value, 10), nitDv)}
                     />
                     <span className="flex items-center border-y border-input px-2 text-muted-foreground">-</span>
-                    <Input
+                    <Input placeholder="Agregar"
                         aria-label="Dígito de verificación del NIT"
                         inputMode="numeric"
                         maxLength={1}

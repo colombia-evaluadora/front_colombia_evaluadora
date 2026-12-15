@@ -362,7 +362,7 @@ const EvaluationCriteriaForm = forwardRef<EvaluationCriteriaHandle, EvaluationCr
                         }}
                       >
                         <ComboboxFieldTrigger id={field.name}>
-                          <ComboboxFieldValue placeholder="Seleccionar" />
+                          <ComboboxFieldValue placeholder="Seleccione" />
                         </ComboboxFieldTrigger>
                         <ComboboxFieldContent>
                           <ComboboxGroup>
