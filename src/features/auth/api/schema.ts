@@ -68,19 +68,14 @@ export const PASSWORD_MAX_LENGTH = 64
 
 export const passwordRules: readonly PasswordRule[] = [
   {
-    label: `Entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres`,
+    label: `De ${PASSWORD_MIN_LENGTH} a ${PASSWORD_MAX_LENGTH} caracteres`,
     message: `Debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres.`,
     test: (v) => v.length >= PASSWORD_MIN_LENGTH && v.length <= PASSWORD_MAX_LENGTH,
   },
   {
-    label: "Al menos una letra",
-    message: "Debe incluir al menos una letra.",
-    test: (v) => /\p{L}/u.test(v),
-  },
-  {
-    label: "Al menos un número",
-    message: "Debe incluir al menos un número.",
-    test: (v) => /\d/.test(v),
+    label: "Al menos una letra y un número",
+    message: "Debe incluir al menos una letra y un número.",
+    test: (v) => /\p{L}/u.test(v) && /\d/.test(v),
   },
 ] as const
 
