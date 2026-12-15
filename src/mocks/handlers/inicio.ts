@@ -57,6 +57,39 @@ export const inicioHandlers = [
     return rows([rolActivo().contexto])
   }),
 
+  // Antes que /tarjetas/:codigo/...: MSW usa el primer match.
+  http.post(`${BASE}/tarjetas/lista`, async ({ request }) => {
+    await delay(150)
+    const body = (await request.json()) as { GRADO_GRUPO?: number | null }
+    const visibles = tarjetasVisibles()
+    const indicadores = visibles.indicadores.filter(
+      (t) => t.codigo !== "GA_HORAS_EFECTIVAS" || indicadoresApagadosDb.horas_efectivas === "S",
+    )
+    const sinResultados = body.GRADO_GRUPO === 71
+    const pendiente = (t: { codigo: string; titulo: string }) => ({ codigo: t.codigo, titulo: t.titulo })
+    return rows([
+      {
+        calculado_en: new Date().toISOString(),
+        sin_resultados_filtros: sinResultados,
+        atencion: sinResultados ? [] : visibles.atencion.map(pendiente),
+        indicadores: sinResultados ? [] : indicadores.map(pendiente),
+        accesos_directos: rolActivo().accesosDirectos ?? null,
+        hay_tarjetas_nuevas: hayTarjetasNuevas(),
+      },
+    ])
+  }),
+
+  http.post(`${BASE}/tarjetas/:codigo/calculo`, async ({ params, request }) => {
+    await delay(250 + Math.random() * 600)
+    const t = tarjetaPorCodigo(String(params.codigo))
+    if (!t) return noEncontrada()
+    // Como en POST /tarjetas: las de Requiere su atención van tal cual; los indicadores, con umbrales y aviso.
+    if (tarjetasVisibles().atencion.some((a) => a.codigo === t.codigo)) return rows([{ tarjeta: t }])
+    const body = (await request.json()) as { PERIODO?: string }
+    const aviso = body.PERIODO === "PE2" ? "1 período académico no tiene un Segundo período y no se incluye." : null
+    return rows([{ tarjeta: { ...conUmbrales(t), aviso_periodo: t.ver ? aviso : null } }])
+  }),
+
   http.post(`${BASE}/tarjetas`, async ({ request }) => {
     await delay(400)
     const body = (await request.json()) as { GRADO_GRUPO?: number | null; PERIODO?: string }

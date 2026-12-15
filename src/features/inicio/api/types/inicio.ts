@@ -218,6 +218,17 @@ export interface TarjetasInicio {
   hayTarjetasNuevas: boolean
 }
 
+/** Tarjeta del catálogo aún sin calcular: cada una se pide aparte. */
+export interface TarjetaPendiente {
+  codigo: string
+  titulo: string
+}
+
+export interface ListaTarjetasInicio extends Omit<TarjetasInicio, "atencion" | "indicadores"> {
+  atencion: TarjetaPendiente[]
+  indicadores: TarjetaPendiente[]
+}
+
 /** Panel Ampliar. */
 export type OrdenAmpliar = "VALOR" | "NOMBRE" | "URGENCIA"
 

@@ -11,6 +11,7 @@ export const inicioKeys = {
   contexto: [...all, "contexto"] as const,
   tarjetas,
   lista: (filtros: FiltrosInicio) => [...tarjetas, "lista", filtros] as const,
+  tarjeta: (codigo: string, filtros: FiltrosInicio) => [...tarjetas, "tarjeta", codigo, filtros] as const,
   ampliar: (codigo: string, filtros: FiltrosInicio, orden: OrdenAmpliar, desc: boolean) =>
     [...tarjetas, "ampliar", codigo, filtros, orden, desc] as const,
   personalizacion: [...all, "personalizacion"] as const,

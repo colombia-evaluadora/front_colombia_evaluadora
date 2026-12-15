@@ -40,6 +40,7 @@ import {
   useCambiarModoAsistencia,
   useGrupoModoAsistenciaQuery,
 } from "@/features/establishment/academic-period/api/query/use-grupo-modo-asistencia"
+import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { useAssignmentTeachersQuery } from "@/features/establishment/academic-period/api/query/use-assignment-teachers"
 import { useAcademicAssignmentsQuery } from "@/features/establishment/academic-period/api/query/use-academic-assignments"
 import { useCreateGradeGroup } from "@/features/establishment/academic-period/api/mutations/create-grade-group"
@@ -145,6 +146,7 @@ export function GroupScreen({
   const modoElegido = modo ?? modoInicial
   const modoBloqueado = Boolean(modoActual?.bloqueado)
   const cambiarModo = useCambiarModoAsistencia()
+  const { data: modosAsistencia = [] } = useListaValores("MODO_ASISTENCIA")
 
   /** Tras guardar el grupo: el modo solo se manda si cambió. El grupo ya quedó guardado aunque falle. */
   async function guardarModo(grupoId: number, base: ModoAsistencia): Promise<string | null> {
@@ -450,7 +452,7 @@ export function GroupScreen({
                   )}
                 </form.AppField>
 
-                {/* Regla 117: Por clase o Diaria; solo lectura si ya hay asistencia en el período en curso. */}
+                {/* Regla 117: opciones de la lista MODO_ASISTENCIA; solo lectura si ya hay asistencia en el período en curso. */}
                 <div className="sm:col-span-2">
                   <MarcoOpciones
                     id="grade-group-modo-asistencia"
@@ -470,14 +472,12 @@ export function GroupScreen({
                           onValueChange={(v) => setModo(v as ModoAsistencia)}
                           aria-labelledby="grade-group-modo-asistencia-label"
                         >
-                          <label className="flex items-center gap-2 text-sm">
-                            <RadioGroupItem value="POR_CLASE" disabled={modoBloqueado || readOnly} />
-                            Por clase
-                          </label>
-                          <label className="flex items-center gap-2 text-sm">
-                            <RadioGroupItem value="DIARIA" disabled={modoBloqueado || readOnly} />
-                            Diaria
-                          </label>
+                          {modosAsistencia.map((op) => (
+                            <label key={op.value} className="flex items-center gap-2 text-sm">
+                              <RadioGroupItem value={op.value} disabled={modoBloqueado || readOnly} />
+                              {op.label}
+                            </label>
+                          ))}
                         </RadioGroup>
                       )
                       if (!modoBloqueado) return radios

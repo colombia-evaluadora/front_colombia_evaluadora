@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { queryOptions, useQueries, useQuery } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 
@@ -7,12 +7,17 @@ import { inicioKeys } from "@/features/inicio/api/query-keys"
 import {
   toAmpliar,
   toContexto,
+  toListaTarjetas,
+  toTarjeta,
   toTarjetas,
   type AmpliarRow,
   type ContextoRow,
+  type ListaTarjetasRow,
+  type TarjetaCalculoRow,
   type TarjetasRow,
 } from "@/features/inicio/api/rows"
 import type { FiltrosInicio, OrdenAmpliar } from "@/features/inicio/api/types/inicio"
+import { crearLimitador } from "@/features/inicio/lib/limitador"
 
 export const BASE_INICIO = "/inicio"
 
@@ -52,19 +57,56 @@ export const fetchTarjetasInicio = async (filtros: FiltrosInicio) => {
   return toTarjetas({ ...row, atencion, indicadores })
 }
 
+export const fetchListaTarjetasInicio = async (filtros: FiltrosInicio) =>
+  toListaTarjetas(
+    primera(await evalCol.postRows<ListaTarjetasRow>(`${BASE_INICIO}/tarjetas/lista`, toFiltrosBody(filtros)), "tarjetas/lista"),
+  )
+
 /**
- * `POST /inicio/tarjetas`: las dos zonas con las tarjetas visibles en el orden de la persona.
- * Se calculan al abrir y con «Actualizar» (Regla 42): sin `refetchInterval` ni recarga al volver a la ventana.
+ * `POST /inicio/tarjetas/lista`: las dos zonas con las tarjetas visibles en el orden de la persona, sin calcular.
+ * Se piden al abrir y con «Actualizar» (Regla 42): sin `refetchInterval` ni recarga al volver a la ventana.
  */
-export function useTarjetasInicioQuery(filtros: FiltrosInicio, enabled = true) {
+export function useListaTarjetasInicioQuery(filtros: FiltrosInicio, enabled = true) {
   return useQuery({
     enabled,
     queryKey: inicioKeys.lista(filtros),
-    queryFn: () => fetchTarjetasInicio(filtros),
+    queryFn: () => fetchListaTarjetasInicio(filtros),
     placeholderData: (prev) => prev,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   })
+}
+
+// El query-service atiende pocas consultas a la vez (bulkhead de 8, compartido por todos): más en paralelo darían 503.
+const calcularTarjeta = crearLimitador(4)
+
+export const fetchTarjetaInicio = (codigo: string, filtros: FiltrosInicio) =>
+  calcularTarjeta(async () => {
+    const row = primera(
+      await evalCol.postRows<TarjetaCalculoRow>(
+        `${BASE_INICIO}/tarjetas/${encodeURIComponent(codigo)}/calculo`,
+        toFiltrosBody(filtros),
+      ),
+      "tarjeta",
+    )
+    const [tarjeta] = await completarBitacora([row.tarjeta], filtros.establecimiento)
+    return toTarjeta(tarjeta)
+  })
+
+const tarjetaInicioQuery = (codigo: string, filtros: FiltrosInicio) =>
+  queryOptions({
+    queryKey: inicioKeys.tarjeta(codigo, filtros),
+    queryFn: () => fetchTarjetaInicio(codigo, filtros),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  })
+
+/**
+ * `POST /inicio/tarjetas/:codigo/calculo`, una consulta por tarjeta: cada una aparece en cuanto llega, sin esperar
+ * a las demás ni sumar sus tiempos en una sola consulta (que en el territorio pasaba del límite del servidor).
+ */
+export function useTarjetasInicioQueries(codigos: string[], filtros: FiltrosInicio) {
+  return useQueries({ queries: codigos.map((codigo) => tarjetaInicioQuery(codigo, filtros)) })
 }
 
 export const fetchAmpliarTarjeta = (codigo: string, filtros: FiltrosInicio, orden: OrdenAmpliar, desc: boolean) =>

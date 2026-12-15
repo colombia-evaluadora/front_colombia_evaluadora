@@ -16,7 +16,7 @@ export function DeleteEstablishmentDialog({
   const navigate = establishmentsRoute.useNavigate()
   const deleteMutation = useDelete()
   // Dar de baja un EE es del Superadministrador o del nivel territorial (V574).
-  const { data: puedeGestionar } = usePuedeGestionarEstablecimientosQuery()
+  const { data: puedeGestionar } = usePuedeGestionarEstablecimientosQuery("eliminar")
 
   return (
     <DeleteEntityDialog

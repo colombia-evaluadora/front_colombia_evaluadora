@@ -20,8 +20,9 @@ export interface AnotacionRow {
   tipo_nombre: string
   fk_tlv_situacion: number | null
   situacion_nombre: string | null
-  /** Tipo II/III (Regla 1): solo la ven el autor, el director del grupo, orientación y la sede. */
+  /** Tipo II/III (Regla 1): la Observación solo la reciben el autor y los roles de convivencia. */
   confidencial: boolean
+  /** `null` en una Tipo II/III ajena: ver `esObservacionReservada`. */
   observacion: string | null
   preocupa_permanencia: boolean
   requiere_mediacion: boolean

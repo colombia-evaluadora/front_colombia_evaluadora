@@ -13,6 +13,9 @@ export const employeeKeys = {
   /** Roles asignados del funcionario en un establecimiento (Sección 4.2). */
   roles: (id: number | null, establishmentId: number | null) => [...detalle(id), "roles", establishmentId] as const,
   sedesAsignables: (establishmentId: number | null) => [...all, "sedes-asignables", establishmentId] as const,
+  /** EE y sedes de los filtros, validados con Funcionarios y no con los menús Establecimiento o Sedes. */
+  opcionesEstablecimientos: [...all, "opciones", "establecimientos"] as const,
+  opcionesSedes: [...all, "opciones", "sedes"] as const,
   /** Permisos de un rol asignado: cuelga del funcionario para invalidarse con él. */
   permisosRol: (id: number | null, asignacionId: number | null) => [...detalle(id), "permisos-rol", asignacionId] as const,
 } as const

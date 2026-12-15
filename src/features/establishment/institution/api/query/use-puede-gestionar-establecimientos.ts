@@ -9,36 +9,33 @@ interface PermisoGestionRow {
   puede_gestionar: boolean
 }
 
-/** Con mocks no hay niveles: decide solo Eliminar del menú, como antes. */
+/** Con mocks no hay niveles: decide solo la acción del menú. */
 export async function fetchPuedeGestionarEstablecimientos(): Promise<boolean> {
   if (env.ENABLE_API_MOCKING) return true
   const rows = await evalCol.getRows<PermisoGestionRow>("/establecimientos/permisos/gestion")
   return rows[0]?.puede_gestionar === true
 }
 
+/** Crear el EE, cambiar su rector o secretaria (Guardar) o darlo de baja (Eliminar). */
+export type AccionGestion = "crear" | "editar" | "eliminar"
+
 /**
- * ¿El usuario puede crear y dar de baja establecimientos y cambiar su rector y
- * su secretaria? Hacen falta las dos cosas que exige el back
- * (`fn_est_assert_gestion`, V574): Eliminar en el menú ESTABLECIMIENTO —lo que
- * se configura en Roles y menús— y ser Superadministrador o de nivel
- * territorial. Un rector, jefe de sistema o auxiliar ve y edita los datos de su
- * EE, nada más, aunque su rol tenga Eliminar.
- *
- * Sin Eliminar no se pregunta al back: la respuesta ya es no. `data` es
- * `false` mientras carga o si la consulta falla.
+ * Como `fn_est_assert_gestion` (V574): la acción en el menú ESTABLECIMIENTO y nivel territorial o
+ * Superadministrador (Regla 1); un rector edita su EE aunque tenga Guardar. `false` mientras carga.
  */
-export function usePuedeGestionarEstablecimientosQuery() {
-  const { puedeEliminar, isLoading: permisoCargando } = useMenuPermission("ESTABLECIMIENTO")
+export function usePuedeGestionarEstablecimientosQuery(accion: AccionGestion = "editar") {
+  const permiso = useMenuPermission("ESTABLECIMIENTO")
+  const tieneAccion = { crear: permiso.puedeCrear, editar: permiso.puedeEditar, eliminar: permiso.puedeEliminar }[accion]
   const query = useQuery({
     queryKey: establishmentKeys.permisoGestion(),
     queryFn: fetchPuedeGestionarEstablecimientos,
-    enabled: puedeEliminar,
+    enabled: tieneAccion,
     // Depende de los roles del usuario, que no cambian sin volver a iniciar sesión.
     staleTime: Infinity,
   })
 
   return {
-    data: puedeEliminar && query.data === true,
-    isLoading: permisoCargando || (puedeEliminar && query.isLoading),
+    data: tieneAccion && query.data === true,
+    isLoading: permiso.isLoading || (tieneAccion && query.isLoading),
   }
 }

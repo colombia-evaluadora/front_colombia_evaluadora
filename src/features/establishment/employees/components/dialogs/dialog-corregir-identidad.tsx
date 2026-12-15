@@ -123,12 +123,14 @@ export function DialogCorregirIdentidad({
       ? `El documento ${[documentTypeCode, numero].filter(Boolean).join(" ")} ya está registrado para otra persona. Verifique el número.`
       : null
   useEffect(() => {
+    // Con el diálogo cerrado (o recién abierto) el campo no está montado y su meta no existe: tocarlo tumba la página.
+    if (!open || !form.getFieldMeta("identification")) return
     form.setFieldMeta("identification", (meta) => ({
       ...meta,
       isTouched: meta.isTouched || duplicado != null,
       errorMap: { ...meta.errorMap, onServer: duplicado ?? undefined },
     }))
-  }, [duplicado, form])
+  }, [duplicado, form, open])
 
   return (
     <Dialog

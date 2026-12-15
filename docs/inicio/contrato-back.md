@@ -93,6 +93,12 @@ Saludo, rol y filtros que la persona puede usar. Cada filtro trae solo las opcio
 }] }
 ```
 
+**Carga por tarjeta (2026-12-14).** La página ya no usa `POST /inicio/tarjetas`: con toda la entidad territorial la
+consulta pasaba del límite del query-service (`QUERY_TIMEOUT`). Pide `POST /eval-col/inicio/tarjetas/lista` (mismo
+cuerpo y forma, pero `atencion` e `indicadores` son `[{ codigo, titulo }]` sin calcular) y luego, de a 4 a la vez,
+`POST /eval-col/inicio/tarjetas/:CODIGO/calculo` (mismo cuerpo) → `{ "rows": [{ "tarjeta": Tarjeta }] }`. Las de
+Requiere su atención que llegan con `estado: "SIN_CASOS"` no se muestran; si no queda ninguna, «Todo al día».
+
 ### Tarjeta
 
 ```jsonc

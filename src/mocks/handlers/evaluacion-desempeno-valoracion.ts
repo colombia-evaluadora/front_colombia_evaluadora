@@ -23,7 +23,6 @@ import {
   estadoPlan,
   LUGAR_MAX,
   LUGAR_MIN,
-  MAX_MB_PROTOCOLO_FIRMADO,
   nivelDe,
   OBSERVACIONES_ACCION_MAX,
   OBSERVACIONES_ACCION_MIN,
@@ -52,7 +51,8 @@ import {
   type ValoracionMock,
 } from "@/mocks/db/evaluacion-desempeno/valoracion"
 import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
-import { archivosDe, cicloDe, conFuncion, error, largo, persona, rows, SN } from "@/mocks/handlers/evaluacion-desempeno-evaluaciones"
+import { soportesDe } from "@/mocks/db/evaluacion-desempeno/soportes"
+import { cicloDe, conFuncion, error, largo, persona, rows, SN } from "@/mocks/handlers/evaluacion-desempeno-evaluaciones"
 
 /**
  * Valoración, valoración preliminar, notificación y plan de desarrollo (D.2.FIC.5 a 20, fase 3b; contrato §4.6 a §4.9).
@@ -61,7 +61,6 @@ import { archivosDe, cicloDe, conFuncion, error, largo, persona, rows, SN } from
  * establecimiento no los reciben, ni en la notificación ni en el plan.
  */
 const BASE = "*/api/eval-col/evaluacion-desempeno"
-const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 
 const DESDE_VALORADA: EstadoEvaluacion[] = ["VALORADA", "NOTIFICADA", "EN_RECURSO", "EN_FIRME"]
 const DESDE_NOTIFICADA: EstadoEvaluacion[] = ["NOTIFICADA", "EN_RECURSO", "EN_FIRME"]
@@ -569,18 +568,19 @@ export const evaluacionDesempenoValoracionHandlers = [
     return rows([{ id: hallada.n.id }])
   }),
 
-  // Multipart por el file-service: ARCHIVO (un PDF de 10 MB).
-  http.post(`${FILES}/evaluaciones/:id/protocolo-firmado`, async ({ params, request }) => {
+  // JSON: ARCHIVO = id de un PDF de 10 MB subido antes con POST /soporte.
+  http.post(`${BASE}/evaluaciones/:id/protocolo-firmado`, async ({ params, request }) => {
     await delay(300)
     const r = conFuncion(params.id)
     if ("respuesta" in r) return r.respuesta
     const { e, f } = r
     if (filaNotificacion(e, f, null).puede_cargar_protocolo !== "S") return error("El protocolo firmado lo carga el evaluador, después de la valoración final.", 403)
-    const [archivo] = archivosDe(await request.formData(), "ARCHIVO")
-    if (!archivo) return error("Adjunte el protocolo firmado.")
-    if (!/\.pdf$/i.test(archivo.name)) return error(`${archivo.name} no es un PDF.`)
-    if (archivo.size > MAX_MB_PROTOCOLO_FIRMADO * 1024 * 1024) return error(`${archivo.name} supera los ${MAX_MB_PROTOCOLO_FIRMADO} MB.`)
-    e.protocoloFirmado = archivo.name
+    const b = (await request.json()) as { ARCHIVO?: unknown }
+    const subido = soportesDe(b.ARCHIVO == null ? [] : [b.ARCHIVO], 1, 1, "Adjunte el protocolo firmado.")
+    if ("error" in subido) return error(subido.error)
+    const [archivo] = subido.archivos
+    if (!/\.pdf$/i.test(archivo.nombre)) return error(`${archivo.nombre} no es un PDF.`)
+    e.protocoloFirmado = archivo.nombre
     return rows([{ id: e.id }])
   }),
 

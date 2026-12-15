@@ -1,4 +1,5 @@
 import { delay, http } from "msw"
+import { soportesDe } from "@/mocks/db/evaluacion-desempeno/soportes"
 
 import type { EvaluacionAnteriorRow, MiEvaluacionRow } from "@/features/evaluacion-desempeno/api/rows"
 import type { EstadoEvaluacion, TipoRecurso } from "@/features/evaluacion-desempeno/api/types"
@@ -31,7 +32,6 @@ import {
 import { calculoDe, resultadoDe, sumarDiasHabiles, valoracionesDe } from "@/mocks/db/evaluacion-desempeno/valoracion"
 import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
 import {
-  archivosDe,
   cicloDe,
   error,
   etapasDe,
@@ -52,7 +52,6 @@ import {
  * nulo); desde Notificada, solo lo registrado. Los recursos y la recusación quedan en `recursos.ts` para la fase 5.
  */
 const BASE = "*/api/eval-col/evaluacion-desempeno"
-const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 
 const DESDE_NOTIFICADA: EstadoEvaluacion[] = ["NOTIFICADA", "EN_RECURSO", "EN_FIRME"]
 /** Estados en que el evaluado puede recusar al evaluador (D.6.MIE.1 y 2 ofrecen la solicitud en seguimiento y notificada). */
@@ -217,18 +216,20 @@ export const evaluacionDesempenoMiEvaluacionHandlers = [
     return rows([{ autoriza: b.AUTORIZA, autorizada_el: e.autorizacionElectronica.autorizadaEl }])
   }),
 
-  http.post(`${FILES}/mi-evaluacion/recursos`, async ({ request }) => {
+  // JSON: TIPO, MOTIVOS y SOPORTES (ids subidos antes con POST /soporte).
+  http.post(`${BASE}/mi-evaluacion/recursos`, async ({ request }) => {
     await delay(400)
     const r = mia()
     if ("respuesta" in r) return r.respuesta
     const { e } = r
-    const form = await request.formData()
-    const tipo = String(form.get("TIPO") ?? "") as TipoRecurso
+    const b = (await request.json()) as { TIPO?: string; MOTIVOS?: string; SOPORTES?: unknown }
+    const tipo = String(b.TIPO ?? "") as TipoRecurso
     if (tipo !== "REPOSICION" && tipo !== "APELACION") return error("Elija el tipo de recurso.")
-    const malo = largo(form.get("MOTIVOS"), "Los motivos", 1, MOTIVOS_RECURSO_MAX)
+    const malo = largo(b.MOTIVOS, "Los motivos", 1, MOTIVOS_RECURSO_MAX)
     if (malo) return error(malo)
-    const soportes = archivosDe(form, "SOPORTES")
-    if (soportes.length > MAX_SOPORTES_RECURSO) return error(`Puede adjuntar hasta ${MAX_SOPORTES_RECURSO} archivos.`)
+    const subidos = soportesDe(b.SOPORTES ?? [], 0, MAX_SOPORTES_RECURSO)
+    if ("error" in subidos) return error(subidos.error)
+    const soportes = subidos.archivos.map((a) => ({ name: a.nombre, size: 0 }))
     for (const f of soportes) {
       const p = problemaSoporte(f, EXTENSIONES_SOPORTE_RECURSO)
       if (p) return error(p)
@@ -238,20 +239,22 @@ export const evaluacionDesempenoMiEvaluacionHandlers = [
     if (!tiposDe(e).includes(tipo)) {
       return error(tipo === "APELACION" ? "La apelación solo procede con la evaluación notificada." : "Ya presentó un recurso de reposición.", 409)
     }
-    const nuevo = presentarRecurso(e, { tipo, motivos: String(form.get("MOTIVOS")).trim(), soportes: soportes.map((f) => f.name), presentado: ahora() })
+    const nuevo = presentarRecurso(e, { tipo, motivos: String(b.MOTIVOS).trim(), soportes: soportes.map((f) => f.name), presentado: ahora() })
     return rows([{ id: nuevo.id, plazo: TEXTO_PLAZO_RECURSO, resolver_hasta: nuevo.resolverHasta }], { status: 201 })
   }),
 
-  http.post(`${FILES}/mi-evaluacion/recusacion`, async ({ request }) => {
+  // JSON: CAUSAL y SOPORTES (ids subidos antes con POST /soporte).
+  http.post(`${BASE}/mi-evaluacion/recusacion`, async ({ request }) => {
     await delay(400)
     const r = mia()
     if ("respuesta" in r) return r.respuesta
     const { e } = r
-    const form = await request.formData()
-    const malo = largo(form.get("CAUSAL"), "La causal y los hechos", 1, CAUSAL_SOLICITUD_MAX)
+    const b = (await request.json()) as { CAUSAL?: string; SOPORTES?: unknown }
+    const malo = largo(b.CAUSAL, "La causal y los hechos", 1, CAUSAL_SOLICITUD_MAX)
     if (malo) return error(malo)
-    const soportes = archivosDe(form, "SOPORTES")
-    if (soportes.length > MAX_SOPORTES_SOLICITUD) return error(`Puede adjuntar hasta ${MAX_SOPORTES_SOLICITUD} archivos.`)
+    const subidos = soportesDe(b.SOPORTES ?? [], 0, MAX_SOPORTES_SOLICITUD)
+    if ("error" in subidos) return error(subidos.error)
+    const soportes = subidos.archivos.map((a) => ({ name: a.nombre, size: 0 }))
     for (const f of soportes) {
       const p = problemaSoporte(f, EXTENSIONES_SOPORTE_SOLICITUD)
       if (p) return error(p)
@@ -260,12 +263,18 @@ export const evaluacionDesempenoMiEvaluacionHandlers = [
     if (motivo) return error(motivo, 409)
     const s = presentarSolicitud(e, {
       tipo: "RECUSACION",
-      causal: String(form.get("CAUSAL")).trim(),
+      causal: String(b.CAUSAL).trim(),
       soportes: soportes.map((f) => f.name),
       presentada: ahora(),
       presentadaPor: { nombre: e.funcionario.nombre, funcion: "EVALUADO" },
     })
     return rows([{ id: s.id }], { status: 201 })
+  }),
+
+  // Apertura de la notificación electrónica: el mock no simula el correo; responde que no había nada por abrir.
+  http.post(`${BASE}/mi-evaluacion/notificacion-electronica/abrir`, async () => {
+    await delay(100)
+    return rows([{ abierta: "N", notificada_el: null }])
   }),
 
   http.post(`${BASE}/mi-evaluacion/solicitar-evaluacion`, async () => {

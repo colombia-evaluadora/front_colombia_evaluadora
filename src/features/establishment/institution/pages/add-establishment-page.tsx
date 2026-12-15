@@ -130,8 +130,8 @@ export function AddEstablishmentPage() {
   const isEditMode = establishmentId !== null && !Number.isNaN(establishmentId)
   // Sin Guardar, entrar por URL lleva al detalle (editar) o a la lista (agregar).
   const { puedeEditar, isLoading: permisoCargando } = useMenuPermission("ESTABLECIMIENTO")
-  // Rector/secretaria solo los cambia quien tiene Eliminar y nivel territorial (V574).
-  const { data: puedeGestionarDirectivos, isLoading: directivosCargando } = usePuedeGestionarEstablecimientosQuery()
+  // Crear y cambiar rector o secretaria: Guardar y nivel territorial (V574, Regla 1).
+  const { data: puedeGestionarDirectivos, isLoading: directivosCargando } = usePuedeGestionarEstablecimientosQuery(isEditMode ? "editar" : "crear")
   const directivosSoloLectura = puedeGestionarDirectivos !== true
   useEffect(() => {
     if (permisoCargando || directivosCargando) return
