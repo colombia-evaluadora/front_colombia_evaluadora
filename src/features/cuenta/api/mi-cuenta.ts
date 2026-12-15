@@ -4,9 +4,7 @@ import { evalCol } from "@/lib/eval-col-client"
 
 import { camelizar } from "@/features/coverage/matricula-complementaria/api/convocatorias"
 
-// Mi cuenta › Mis datos (S.8.CTA.1, S.8.CTA.1e–1g, W.18.DAT.1, W.18.DAT.2a). Pendiente en el back
-// (docs/matricula/pendientes-back.md, «Mi cuenta · Mis datos»): hasta que exista, la pestaña muestra el nombre y
-// el correo del token y oculta lo demás.
+// Mi cuenta › Mis datos (S.8.CTA.1, S.8.CTA.1e–1g, W.18.DAT.1, W.18.DAT.2a; sso V579.6).
 
 const BASE = "/usuarios/mi-cuenta"
 
@@ -15,6 +13,13 @@ export interface AutorizacionEstablecimientoCuenta {
   establecimiento: string
   /** yyyy-MM-ddTHH:mm */
   autorizoEl: string
+}
+
+export interface ContactoCuenta {
+  telefono: string
+  direccion: string
+  /** Solo el sector Oficial pide la dirección (Regla 93). */
+  conDireccion: boolean
 }
 
 export interface MiCuenta {
@@ -27,7 +32,7 @@ export interface MiCuenta {
   /** Correo nuevo que espera la confirmación del enlace (W.18.DAT.2a). */
   correoPendiente: string | null
   /** Solo el funcionario tiene datos de contacto (S.8.CTA.1f). */
-  contacto: { telefono: string; direccion: string } | null
+  contacto: ContactoCuenta | null
   autorizaciones: AutorizacionEstablecimientoCuenta[]
 }
 
