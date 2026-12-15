@@ -39,6 +39,7 @@ import { evaluacionDesempenoValoracionHandlers } from "@/mocks/handlers/evaluaci
 import { evaluacionDesempenoMiEvaluacionHandlers } from "@/mocks/handlers/evaluacion-desempeno-mi-evaluacion"
 import { evaluacionDesempenoRecursosHandlers } from "@/mocks/handlers/evaluacion-desempeno-recursos"
 import { evaluacionDesempenoConsolidadoHandlers } from "@/mocks/handlers/evaluacion-desempeno-consolidado"
+import { evaluacionDesempenoInstrumentosHandlers } from "@/mocks/handlers/evaluacion-desempeno-instrumentos"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
 import { politicaDatosHandlers } from "@/mocks/handlers/politica-datos"
 import { convocatoriaPublicaHandlers } from "@/mocks/handlers/convocatoria-publica"
@@ -180,6 +181,7 @@ export const handlers = [
   ...evaluacionDesempenoMiEvaluacionHandlers,
   ...evaluacionDesempenoRecursosHandlers,
   ...evaluacionDesempenoConsolidadoHandlers,
+  ...evaluacionDesempenoInstrumentosHandlers,
   ...textosPublicosHandlers,
   ...politicaDatosHandlers,
   ...convocatoriaPublicaHandlers,

@@ -20,7 +20,7 @@ import {
 import { establecimiento } from "@/mocks/db/evaluacion-desempeno/ciclos"
 import { parametrosDb } from "@/mocks/db/evaluacion-desempeno/configuracion"
 import { evaluacionesDb, type EvaluacionMock } from "@/mocks/db/evaluacion-desempeno/evaluaciones"
-import { fichaDe } from "@/mocks/db/evaluacion-desempeno/ficha"
+import { competenciasDe, fichaDe, nuevoIdEvidencia } from "@/mocks/db/evaluacion-desempeno/ficha"
 import {
   presentarRecurso,
   presentarSolicitud,
@@ -174,7 +174,84 @@ function mia(): { e: EvaluacionMock } | { respuesta: Response } {
   return e ? { e } : { respuesta: error("No tiene una evaluación de desempeño en curso.", 404) }
 }
 
+/** Evidencia del sistema (D.7.SIS): decisión por evaluación; el resumen, con las cifras del prototipo (Período 2). */
+const decisionesSistema = new Map<number, "ADJUNTADA" | "DESCARTADA">()
+const PERIODO_SISTEMA = "Período 2"
+const INDICADORES_SISTEMA = [
+  { id: "programadas", indicador: "Ejecuciones programadas", valor: 4, unidad: "CANTIDAD" },
+  { id: "en_curso", indicador: "Ejecuciones en curso", valor: 6, unidad: "CANTIDAD" },
+  { id: "por_calificar", indicador: "Ejecuciones por calificar", valor: 1, unidad: "CANTIDAD" },
+  { id: "retrasadas", indicador: "Ejecuciones retrasadas", valor: 0, unidad: "CANTIDAD" },
+  { id: "resultados", indicador: "Resultados registrados (de los esperados)", valor: 96, unidad: "PORCENTAJE" },
+  { id: "asistencias", indicador: "Asistencias pendientes", valor: 2, unidad: "CANTIDAD" },
+] as const
+
+function filaSistema(e: EvaluacionMock) {
+  const decision = decisionesSistema.get(e.id) ?? null
+  return {
+    disponible: true,
+    periodo: PERIODO_SISTEMA,
+    indicadores: INDICADORES_SISTEMA,
+    decision,
+    descripcion_sugerida: `Resumen de Seguimiento de la enseñanza, ${PERIODO_SISTEMA}`,
+    puede_decidir: decision == null && e.estado === "EN_SEGUIMIENTO",
+  }
+}
+
+/** null si el evaluado puede decidir sobre el resumen; si no, la respuesta de error. */
+function noDecide(e: EvaluacionMock) {
+  if (e.estado !== "EN_SEGUIMIENTO") return error("Solo se aportan evidencias con la evaluación En seguimiento.", 409)
+  if (decisionesSistema.has(e.id)) return error("Ya decidió sobre el resumen de este período.")
+  return null
+}
+
 export const evaluacionDesempenoMiEvaluacionHandlers = [
+  http.get(`${BASE}/mi-evaluacion/evidencia-sistema`, async () => {
+    await delay(200)
+    const e = miEvaluacionActual()
+    return rows(e ? [filaSistema(e)] : [])
+  }),
+
+  http.post(`${BASE}/mi-evaluacion/evidencia-sistema`, async ({ request }) => {
+    await delay(300)
+    const r = mia()
+    if ("respuesta" in r) return r.respuesta
+    const { e } = r
+    const no = noDecide(e)
+    if (no) return no
+    const b = (await request.json()) as { COMPETENCIAS?: unknown; DESCRIPCION?: string }
+    const ids = Array.isArray(b.COMPETENCIAS) ? b.COMPETENCIAS.map(Number) : []
+    const propias = competenciasDe(e)
+    const competencias = ids.map((id) => propias.find((c) => c.id === id))
+    if (!competencias.length || competencias.some((c) => !c)) return error("Elija una o más competencias del protocolo.")
+    const malo = largo(b.DESCRIPCION, "La descripción", 10, 300)
+    if (malo) return error(malo)
+    const id = nuevoIdEvidencia()
+    fichaDe(e).evidencias.push({
+      id,
+      fecha: HOY_DESEMPENO,
+      tipo: "REGISTRO_ACADEMICO",
+      competencias: competencias.map((c) => ({ id: c!.id, nombre: c!.nombre })),
+      descripcion: String(b.DESCRIPCION).trim(),
+      aportadaPor: { nombre: persona(), funcion: "EVALUADO" },
+      archivos: [],
+      aportadaEl: HOY_DESEMPENO,
+      retirada: null,
+    })
+    decisionesSistema.set(e.id, "ADJUNTADA")
+    return rows([{ id }], { status: 201 })
+  }),
+
+  http.put(`${BASE}/mi-evaluacion/evidencia-sistema/descartar`, async () => {
+    await delay(200)
+    const r = mia()
+    if ("respuesta" in r) return r.respuesta
+    const no = noDecide(r.e)
+    if (no) return no
+    decisionesSistema.set(r.e.id, "DESCARTADA")
+    return rows([{ id: r.e.id }])
+  }),
+
   http.get(`${BASE}/mi-evaluacion`, async () => {
     await delay(250)
     const e = miEvaluacionActual()

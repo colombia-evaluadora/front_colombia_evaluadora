@@ -1,11 +1,13 @@
 "use no memo"
 
 import { useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { useNotify } from "@/components/notice/notice-context"
 import { EyeIcon, PaperclipIcon, TrashIcon } from "@/components/ui/icons"
+import { paths } from "@/config/paths"
 
 import { useEvidenciasQuery } from "@/features/evaluacion-desempeno/api/query/use-evaluaciones-query"
 import type { Evidencia, FichaEvaluacion } from "@/features/evaluacion-desempeno/api/types"
@@ -18,6 +20,7 @@ import {
 } from "@/features/evaluacion-desempeno/components/ficha/dialogos-evidencia"
 import type { PestanaFichaProps } from "@/features/evaluacion-desempeno/components/ficha/mapa-pestanas"
 import { TablaFicha } from "@/features/evaluacion-desempeno/components/ficha/tabla-ficha"
+import { EvidenciaSistemaBloque } from "@/features/evaluacion-desempeno/components/mi-evaluacion/evidencia-sistema"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { autoria, nombresCompetencias } from "@/features/evaluacion-desempeno/lib/ficha"
 import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
@@ -39,6 +42,7 @@ export function EvidenciasTab({ ficha }: PestanaFichaProps) {
   const q = useEvidenciasQuery(ficha.id)
   const tipos = useLista("ED_TIPO_EVIDENCIA")
   const [modal, setModal] = useState<Modal | null>(null)
+  const navigate = useNavigate()
 
   const columnas: ColumnDef<Evidencia>[] = [
     {
@@ -120,7 +124,24 @@ export function EvidenciasTab({ ficha }: PestanaFichaProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <EvidenciaSistemaBloque ficha={ficha} />
       <BarraPestana>
+        <BotonAccionPestana
+          visible={ficha.funcion === "EVALUADOR"}
+          disabled={false}
+          motivo=""
+          onClick={() => navigate({ to: paths.app.desempenoEncuestasResultados.getHref(ficha.id) })}
+        >
+          Ver encuestas
+        </BotonAccionPestana>
+        <BotonAccionPestana
+          visible={ficha.funcion === "EVALUADOR" || ficha.funcion === "APOYO"}
+          disabled={ficha.estado !== "EN_SEGUIMIENTO"}
+          motivo="La pauta se registra con la evaluación En seguimiento."
+          onClick={() => navigate({ to: paths.app.desempenoPautaObservacion.getHref(ficha.id) })}
+        >
+          Pauta de observación
+        </BotonAccionPestana>
         <BotonAccionPestana
           visible={ficha.funcion !== "SUPERIOR"}
           disabled={!ficha.puede.aportarEvidencia}

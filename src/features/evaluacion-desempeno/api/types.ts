@@ -1003,3 +1003,29 @@ export interface ResultadoConsolidado {
   reservadas: CeldaReservada[]
   grupoMinimo: number
 }
+
+/** Un indicador del resumen de Seguimiento de la enseñanza (D.7.SIS.1); `valor` nulo sin datos. */
+export interface IndicadorSistema {
+  id: string
+  indicador: string
+  valor: number | null
+  unidad: "CANTIDAD" | "PORCENTAJE"
+}
+
+/** Evidencia del sistema (D.7.SIS.1 y 2): el resumen del período vigente que el evaluado adjunta o descarta una vez. */
+export interface EvidenciaSistema {
+  disponible: boolean
+  periodo: string | null
+  indicadores: IndicadorSistema[]
+  decision: "ADJUNTADA" | "DESCARTADA" | null
+  descripcionSugerida: string | null
+  puedeDecidir: boolean
+}
+
+/** Filtros del listado de encuestas del ciclo (D.7.ENC.1). */
+export interface EncuestasCicloParams {
+  buscar: string
+  estado: "" | "ABIERTO" | "CERRADO"
+  page: number
+  pageSize: number
+}
