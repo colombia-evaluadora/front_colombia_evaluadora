@@ -126,7 +126,7 @@ export function VerificacionPage() {
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={recordar} onCheckedChange={(v) => setRecordar(v === true)} />
-            {tipo === "RESPALDO" ? "Recordar 30 días" : "Recordar este equipo por 30 días"}
+            Recordar este equipo por 30 días
           </label>
         </form>
       </CardContent>
