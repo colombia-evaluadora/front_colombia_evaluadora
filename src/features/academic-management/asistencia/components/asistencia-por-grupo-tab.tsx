@@ -54,6 +54,11 @@ import {
   useAsistenciaDiariaGruposQuery,
   useAsistenciaDiariaPorGrupoQuery,
 } from "@/features/academic-management/asistencia/api/query/use-asistencia-diaria-query"
+import {
+  useAvisosAusenciaQuery,
+  type AvisoAusencia,
+} from "@/features/academic-management/asistencia/api/query/use-avisos-ausencia-query"
+import { AvisosAusenciaBloque } from "@/features/academic-management/asistencia/components/avisos-ausencia-bloque"
 import { etiquetaGrupo, totalesPorDia } from "@/features/academic-management/asistencia/utils/asistencia-diaria"
 import { textoElijaGrupoYArea } from "@/features/academic-management/asistencia/utils/rotulo-asignatura"
 import {
@@ -205,11 +210,33 @@ export function AsistenciaPorGrupoTab({
       : null,
   )
 
+  // El back devuelve vacío a quien no es Responsable de grupo: sin filas, el bloque no aparece.
+  const { data: avisosData } = useAvisosAusenciaQuery(
+    filtros.grupo != null ? { GRUPO: filtros.grupo } : null,
+  )
+  const avisos = avisosData?.avisos ?? []
+  const [resaltado, setResaltado] = React.useState<AvisoAusencia | null>(null)
+
   const filtro = texto.trim().toLocaleLowerCase("es")
   const estudiantes = (data?.estudiantes ?? []).filter(
     (e) =>
       !filtro || e.nombre.toLocaleLowerCase("es").includes(filtro) || e.documento.includes(filtro),
   )
+
+  function verAviso(aviso: AvisoAusencia) {
+    setResaltado(aviso)
+    setTexto("")
+    const indice = (data?.estudiantes ?? []).findIndex((e) => e.fkMatricula === aviso.matricula)
+    if (indice >= 0) setPagina(Math.floor(indice / porPagina))
+    // La celda de la ausencia solo existe en el período de su fecha y, por clase, en la asignatura del aviso.
+    const delPeriodo = periodos
+      .filter((p) => p.fechaInicio <= aviso.fecha)
+      .sort((a, b) => b.fechaInicio.localeCompare(a.fechaInicio))[0]
+    const nuevaAsignatura = aviso.asignaturaId != null && !soloSuAsignatura ? aviso.asignaturaId : filtros.asignatura
+    if (nuevaAsignatura !== filtros.asignatura || (delPeriodo && delPeriodo.id !== periodo)) {
+      onFiltros({ ...filtros, asignatura: nuevaAsignatura, periodo: delPeriodo?.id ?? filtros.periodo })
+    }
+  }
   const paginas = Math.max(1, Math.ceil(estudiantes.length / porPagina))
   const paginaActual = Math.min(pagina, paginas - 1)
   const visibles = estudiantes.slice(paginaActual * porPagina, (paginaActual + 1) * porPagina)
@@ -303,6 +330,10 @@ export function AsistenciaPorGrupoTab({
         <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
       </div>
 
+      {avisos.length > 0 && (
+        <AvisosAusenciaBloque avisos={avisos} total={avisosData?.total ?? avisos.length} onVerAviso={verAviso} />
+      )}
+
       <div className="flex items-center gap-3">
         <label className="relative block min-w-0 flex-1">
           <span className="sr-only">Buscar estudiante</span>
@@ -378,6 +409,8 @@ export function AsistenciaPorGrupoTab({
                 sesiones={data.sesiones}
                 estudiantes={visibles}
                 totales={totales}
+                avisos={avisos}
+                resaltado={resaltado}
                 planilla={
                   puedeAbrirPlanilla && sede != null && !lecturaDiaria
                     ? { sede, grupo: filtros.grupo!, periodo, diaria: esDiaria }
@@ -532,15 +565,33 @@ function NombreEstudiante({ estudiante }: { estudiante: EstudianteGrupo }) {
   )
 }
 
+/** La celda es la ausencia del aviso: mismo estudiante y día (y asignatura, salvo en un grupo Diaria). */
+function avisoDeCelda(aviso: AvisoAusencia, e: EstudianteGrupo, s: SesionGrupo): boolean {
+  return (
+    aviso.matricula === e.fkMatricula &&
+    aviso.fecha === s.fecha.slice(0, 10) &&
+    (aviso.asignaturaId == null || aviso.asignaturaId === s.fkAsignatura)
+  )
+}
+
+function llevarAVista(el: HTMLElement | null) {
+  el?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" })
+}
+
 function MatrizSesiones({
   sesiones,
   estudiantes,
   totales,
+  avisos,
+  resaltado,
   planilla,
 }: {
   sesiones: SesionGrupo[]
   estudiantes: EstudianteGrupo[]
   totales: typeof TOTALES
+  avisos: AvisoAusencia[]
+  /** «Ver aviso»: la celda de esta ausencia se resalta y se lleva a la vista. */
+  resaltado: AvisoAusencia | null
   /** `diaria`: el grupo registra por día y la fecha abre la planilla diaria (Regla 115). */
   planilla: { sede: number; grupo: number; periodo?: number; diaria?: boolean } | null
 }) {
@@ -623,14 +674,18 @@ function MatrizSesiones({
             {sesiones.map((s) => {
               const celda = e.celdas.get(s.id)
               const l = s.registrada ? letra(celda) : ""
+              const conAviso = avisos.some((a) => avisoDeCelda(a, e, s))
+              const esResaltada = resaltado != null && avisoDeCelda(resaltado, e, s)
               return (
                 <TableCell
                   key={s.id}
+                  ref={esResaltada ? llevarAVista : undefined}
                   className={cn(
                     TD,
                     "text-center font-semibold group-hover:bg-muted/60",
                     !s.registrada && SIN_REGISTRAR,
                     COLOR_LETRA[l],
+                    esResaltada && "ring-2 ring-primary ring-inset",
                   )}
                   title={
                     // Bloque de llegada: solo con Llegó tarde sin excusa (lo manda el back).
@@ -640,6 +695,11 @@ function MatrizSesiones({
                   }
                 >
                   {l}
+                  {conAviso && (
+                    <span role="img" aria-label="Aviso por revisar" title="Aviso por revisar" className="ml-0.5 text-primary">
+                      ●
+                    </span>
+                  )}
                 </TableCell>
               )
             })}
