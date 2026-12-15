@@ -1,50 +1,87 @@
 import * as React from "react"
+import { addMonths } from "date-fns"
 
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { CaretDownIcon } from "@/components/ui/icons"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { CaretLeftIcon, CaretRightIcon } from "@/components/ui/icons"
+import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 
 interface AsistenciaMonthDayPickerProps {
   selected: Date
   onSelect: (date: Date) => void
 }
 
+/** «Marzo de 2027». */
+function tituloMes(fecha: Date): string {
+  const texto = fecha.toLocaleDateString("es-CO", { month: "long", year: "numeric" })
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+/** Flechas de mes anterior y siguiente y el título del mes, que abre el calendario para saltar a otra fecha. */
 export function AsistenciaMonthDayPicker({ selected, onSelect }: AsistenciaMonthDayPickerProps) {
   const [open, setOpen] = React.useState(false)
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button type="button" variant="ghost" color="neutral" size="sm" className="gap-2 px-1">
-            <span className="flex w-11 flex-col items-center rounded-md bg-muted-22 py-0.5 leading-none">
-              <span className="text-[0.625rem] font-bold tracking-wide text-muted-foreground uppercase">
-                {selected.toLocaleDateString("es-CO", { month: "short" }).slice(0, 3)}
-              </span>
-              <span className="text-sm font-bold text-foreground">
-                {selected.toLocaleDateString("es-CO", { day: "numeric" })}
-              </span>
-            </span>
-            <span className="flex items-center gap-1 text-lg font-bold text-foreground capitalize">
-              {selected.toLocaleDateString("es-CO", { month: "long" })}
-              <CaretDownIcon className="size-5 text-muted-foreground" />
-            </span>
-          </Button>
-        }
-      />
-      <PopoverContent className="w-auto p-0">
-        <Calendar
-          mode="single"
-          selected={selected}
-          month={selected}
-          onSelect={(date: Date | undefined) => {
-            if (!date) return
-            onSelect(date)
-            setOpen(false)
-          }}
-        />
-      </PopoverContent>
-    </Popover>
+    <div className="flex items-center gap-1">
+      <div className={`flex items-center ${ACTIONS_BUTTON_HOVER_CLASS}`}>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                color="neutral"
+                size="icon-sm"
+                aria-label="Mes anterior"
+                onClick={() => onSelect(addMonths(selected, -1))}
+              />
+            }
+          >
+            <CaretLeftIcon />
+          </TooltipTrigger>
+          <TooltipContent>Mes anterior</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                color="neutral"
+                size="icon-sm"
+                aria-label="Mes siguiente"
+                onClick={() => onSelect(addMonths(selected, 1))}
+              />
+            }
+          >
+            <CaretRightIcon />
+          </TooltipTrigger>
+          <TooltipContent>Mes siguiente</TooltipContent>
+        </Tooltip>
+      </div>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button type="button" variant="ghost" color="neutral" size="sm" className="px-2 text-lg font-bold" />
+          }
+        >
+          {tituloMes(selected)}
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0">
+          <Calendar
+            mode="single"
+            selected={selected}
+            month={selected}
+            onSelect={(date: Date | undefined) => {
+              if (!date) return
+              onSelect(date)
+              setOpen(false)
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
   )
 }
