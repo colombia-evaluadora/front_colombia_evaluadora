@@ -3,23 +3,22 @@ import { useId, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { CheckCircleFillIcon, FileTextIcon, PaperclipIcon, UploadSimpleIcon, XCircleIcon } from "@/components/ui/icons"
+import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 
 const MAX_MB = 10
 
 /**
- * "¿Tiene el PDF?": compara el archivo con el original emitido por la
- * plataforma (con el servicio, por su huella; ningún dato sale del PDF).
- *
- * Vista previa: coincide si el nombre del archivo trae el código del
- * documento (p. ej. `K7QM-4XPA-9TRB.pdf`); cualquier otro archivo no coincide.
+ * "¿Tiene el PDF?": compara el archivo con los que entregó la plataforma por su
+ * huella. Se calcula aquí: el archivo no sale del equipo de la persona.
  */
-export function ComprobarArchivo({ codigo }: { codigo: string }) {
+export function ComprobarArchivo({ comprobar }: { comprobar: (archivo: File) => Promise<boolean> }) {
   const inputId = useId()
   const [archivo, setArchivo] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [resultado, setResultado] = useState<"coincide" | "no-coincide" | null>(null)
   const [arrastrando, setArrastrando] = useState(false)
+  const [comprobando, setComprobando] = useState(false)
 
   function elegir(f: File | undefined) {
     setResultado(null)
@@ -38,12 +37,19 @@ export function ComprobarArchivo({ codigo }: { codigo: string }) {
     setArchivo(f)
   }
 
-  function comprobar() {
+  function enviar() {
     if (!archivo) {
       setError("Seleccione el PDF que quiere comprobar.")
       return
     }
-    setResultado(archivo.name.toUpperCase().includes(codigo.toUpperCase()) ? "coincide" : "no-coincide")
+    setComprobando(true)
+    setResultado(null)
+    comprobar(archivo)
+      .then((ok) => setResultado(ok ? "coincide" : "no-coincide"))
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : "No fue posible comprobar el archivo. Intente de nuevo."),
+      )
+      .finally(() => setComprobando(false))
   }
 
   return (
@@ -92,8 +98,8 @@ export function ComprobarArchivo({ codigo }: { codigo: string }) {
       )}
 
       <div className="flex justify-end">
-        <Button onClick={comprobar}>
-          <FileTextIcon data-icon="inline-start" />
+        <Button onClick={enviar} disabled={comprobando}>
+          {comprobando ? <Spinner data-icon="inline-start" /> : <FileTextIcon data-icon="inline-start" />}
           Comprobar
         </Button>
       </div>
