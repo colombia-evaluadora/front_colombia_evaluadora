@@ -224,7 +224,7 @@ function CampoEditable({
   return (
     <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>{c.nombre}</FieldLabel>
-      <Input
+      <Input placeholder="Agregar"
         id={id}
         size="sm"
         inputMode={telefono ? "numeric" : undefined}
@@ -331,7 +331,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
             <Field variant="outlined" className="gap-1.5">
               <FieldLabel htmlFor="correccion-estudiante">Estudiante</FieldLabel>
               <div className="relative">
-                <Input id="correccion-estudiante" size="sm" value={`${e.nombre} · ${e.grupo}`} disabled readOnly className="pr-9" />
+                <Input placeholder="Agregar" id="correccion-estudiante" size="sm" value={`${e.nombre} · ${e.grupo}`} disabled readOnly className="pr-9" />
                 <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
               </div>
             </Field>
@@ -354,7 +354,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
             <FieldLabel htmlFor="correccion-actual">Valor actual</FieldLabel>
             {/* Solo lectura con candado (CLAUDE.md §13). */}
             <div className="relative">
-              <Input id="correccion-actual" size="sm" value={dato ? etiquetaDe(dato) : ""} disabled readOnly className="pr-9" />
+              <Input placeholder="Agregar" id="correccion-actual" size="sm" value={dato ? etiquetaDe(dato) : ""} disabled readOnly className="pr-9" />
               <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
           </Field>
@@ -364,7 +364,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
               Motivo<span data-required-mark="">*</span>
             </FieldLabel>
             <div className="relative">
-              <Textarea
+              <Textarea placeholder="Agregar"
                 kind="texto-largo"
                 id="correccion-motivo"
                 rows={3}

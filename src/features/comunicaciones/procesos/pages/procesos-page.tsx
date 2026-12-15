@@ -387,7 +387,7 @@ function DialogoPostular({ eleccion, onCerrar, onCreada }: { eleccion: MiProceso
         )}
         <Field variant="outlined">
           <FieldLabel>* Propuesta o presentación</FieldLabel>
-          <Textarea className={TEXTAREA_OUTLINED} maxLength={2000} value={propuesta} onChange={(e) => setPropuesta(e.target.value)} />
+          <Textarea placeholder="Agregar" className={TEXTAREA_OUTLINED} maxLength={2000} value={propuesta} onChange={(e) => setPropuesta(e.target.value)} />
         </Field>
         <DialogFooter>
           <Button variant="outline" color="neutral" onClick={onCerrar}><XIcon data-icon="inline-start" />Cancelar</Button>
@@ -447,7 +447,7 @@ function DialogoTramite({ id, onCerrar, onHecho }: { id: number; onCerrar: () =>
             ))}
             <Field variant="outlined">
               <FieldLabel>* Propuesta o presentación</FieldLabel>
-              <Textarea className={TEXTAREA_OUTLINED} maxLength={2000} value={propuesta ?? p.propuesta} onChange={(e) => setPropuesta(e.target.value)} />
+              <Textarea placeholder="Agregar" className={TEXTAREA_OUTLINED} maxLength={2000} value={propuesta ?? p.propuesta} onChange={(e) => setPropuesta(e.target.value)} />
             </Field>
             <CampoAdjunto
               id="tramite-soporte"

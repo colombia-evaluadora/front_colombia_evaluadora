@@ -136,7 +136,7 @@ export function DialogoGestionRemision({ remision: r, onClose, invalidar }: Prop
         </div>
         <Field orientation="vertical" variant="outlined" className="gap-2">
           <FieldLabel htmlFor="gestion-remision-registrada-por">Registrado por</FieldLabel>
-          <Input id="gestion-remision-registrada-por" value={user?.name ?? ""} readOnly disabled />
+          <Input placeholder="Agregar" id="gestion-remision-registrada-por" value={user?.name ?? ""} readOnly disabled />
         </Field>
         <div className="sm:col-span-2">
           <TextoLargo

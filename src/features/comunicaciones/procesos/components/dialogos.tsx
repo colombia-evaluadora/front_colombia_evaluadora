@@ -125,7 +125,7 @@ export function DialogoTexto({ titulo, etiqueta, descripcion, accion, metodo, on
       {etiqueta && (
         <Field variant="outlined">
           <FieldLabel>{etiqueta}</FieldLabel>
-          <Textarea className={TEXTAREA_OUTLINED} value={texto} maxLength={1000} onChange={(e) => setTexto(e.target.value)} />
+          <Textarea placeholder="Agregar" className={TEXTAREA_OUTLINED} value={texto} maxLength={1000} onChange={(e) => setTexto(e.target.value)} />
         </Field>
       )}
     </Marco>
@@ -908,11 +908,11 @@ function CampoCriterio({ label, valor, max, numerico, congelado, invalido, onCha
   return (
     congelado ? (
       <div className="relative">
-        <Input aria-label={label} value={valor} readOnly
+        <Input placeholder="Agregar" aria-label={label} value={valor} readOnly
           className={cn("bg-muted text-muted-foreground", numerico ? "text-center tabular-nums" : "pr-8")} />
         {!numerico && <LockIcon className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />}
       </div>
-    ) : <Input
+    ) : <Input placeholder="Agregar"
       aria-label={label}
       value={valor}
       maxLength={max}
@@ -1196,7 +1196,7 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
   const fecha = (k: "POSTULACION_DESDE" | "POSTULACION_HASTA" | "VOTACION_INICIO" | "VOTACION_CIERRE", etiqueta: string, req?: boolean) => (
     <Field variant="outlined">
       <FieldLabel htmlFor={`eleccion-${k}`}>{req ? <Requerido>{etiqueta}</Requerido> : etiqueta}</FieldLabel>
-      <Input id={`eleccion-${k}`} type="datetime-local" disabled={bloqueado} value={v[k]} onChange={(e) => set(k, e.target.value)} />
+      <Input placeholder="Agregar" id={`eleccion-${k}`} type="datetime-local" disabled={bloqueado} value={v[k]} onChange={(e) => set(k, e.target.value)} />
     </Field>
   )
   const opcionesPoblacion = Object.entries(POBLACION_LABEL).map(([value, label]) => ({ value, label }))
@@ -1242,24 +1242,24 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
         </Field>
         <Field variant="outlined">
           <FieldLabel htmlFor="eleccion-titulares"><Requerido>Titulares</Requerido></FieldLabel>
-          <Input id="eleccion-titulares" inputMode="numeric" disabled={bloqueado} value={v.TITULARES} onChange={(e) => set("TITULARES", toDigitsOnly(e.target.value, 3))} />
+          <Input placeholder="Agregar" id="eleccion-titulares" inputMode="numeric" disabled={bloqueado} value={v.TITULARES} onChange={(e) => set("TITULARES", toDigitsOnly(e.target.value, 3))} />
         </Field>
         <Field variant="outlined">
           <FieldLabel htmlFor="eleccion-suplentes">Suplentes</FieldLabel>
-          <Input id="eleccion-suplentes" inputMode="numeric" disabled={bloqueado} value={v.SUPLENTES} onChange={(e) => set("SUPLENTES", toDigitsOnly(e.target.value, 3))} />
+          <Input placeholder="Agregar" id="eleccion-suplentes" inputMode="numeric" disabled={bloqueado} value={v.SUPLENTES} onChange={(e) => set("SUPLENTES", toDigitsOnly(e.target.value, 3))} />
         </Field>
         <Field variant="outlined">
           <FieldLabel htmlFor="eleccion-ejercicio-desde">Ejercicio desde</FieldLabel>
-          <Input id="eleccion-ejercicio-desde" type="date" disabled={bloqueado} value={v.EJERCICIO_DESDE} onChange={(e) => set("EJERCICIO_DESDE", e.target.value)} />
+          <Input placeholder="Agregar" id="eleccion-ejercicio-desde" type="date" disabled={bloqueado} value={v.EJERCICIO_DESDE} onChange={(e) => set("EJERCICIO_DESDE", e.target.value)} />
         </Field>
         <Field variant="outlined">
           <FieldLabel htmlFor="eleccion-ejercicio-hasta">Ejercicio hasta</FieldLabel>
-          <Input id="eleccion-ejercicio-hasta" type="date" disabled={bloqueado} value={v.EJERCICIO_HASTA} onChange={(e) => set("EJERCICIO_HASTA", e.target.value)} />
+          <Input placeholder="Agregar" id="eleccion-ejercicio-hasta" type="date" disabled={bloqueado} value={v.EJERCICIO_HASTA} onChange={(e) => set("EJERCICIO_HASTA", e.target.value)} />
         </Field>
         {v.CARGO === CARGO_OTRO && (
           <Field variant="outlined" className="sm:col-span-6">
             <FieldLabel htmlFor="eleccion-nombre"><Requerido>Nombre del cargo, representación o cupo</Requerido></FieldLabel>
-            <Input id="eleccion-nombre" maxLength={100} disabled={bloqueado} value={v.NOMBRE} onChange={(e) => set("NOMBRE", e.target.value)} />
+            <Input placeholder="Agregar" id="eleccion-nombre" maxLength={100} disabled={bloqueado} value={v.NOMBRE} onChange={(e) => set("NOMBRE", e.target.value)} />
           </Field>
         )}
       </div>
@@ -1365,11 +1365,11 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
             <SiNoRadios id="eleccion-blanco" label="Voto en blanco" valor soloSi disabled={bloqueado} />
             <Field variant="outlined">
               <FieldLabel htmlFor="eleccion-min-opciones">Mín. de opciones</FieldLabel>
-              <Input id="eleccion-min-opciones" value="1" disabled readOnly />
+              <Input placeholder="Agregar" id="eleccion-min-opciones" value="1" disabled readOnly />
             </Field>
             <Field variant="outlined">
               <FieldLabel htmlFor="eleccion-max-opciones">Máx. de opciones</FieldLabel>
-              <Input id="eleccion-max-opciones" value="1" disabled readOnly />
+              <Input placeholder="Agregar" id="eleccion-max-opciones" value="1" disabled readOnly />
             </Field>
             <MarcoOpciones id="eleccion-canales" label="Canales de votación">
               {/* Solo en Preparación: publicada la convocatoria los canales quedan fijos (el servidor lo exige). */}
@@ -1382,7 +1382,7 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
             </MarcoOpciones>
             <Field variant="outlined">
               <FieldLabel htmlFor="eleccion-participacion">Participación mínima (%)</FieldLabel>
-              <Input id="eleccion-participacion" inputMode="decimal" disabled={bloqueado} value={v.PARTICIPACION_MINIMA_PCT} onChange={(e) => set("PARTICIPACION_MINIMA_PCT", pct(e.target.value))} />
+              <Input placeholder="Agregar" id="eleccion-participacion" inputMode="decimal" disabled={bloqueado} value={v.PARTICIPACION_MINIMA_PCT} onChange={(e) => set("PARTICIPACION_MINIMA_PCT", pct(e.target.value))} />
             </Field>
             {fecha("VOTACION_INICIO", "Votación desde", true)}
             {fecha("VOTACION_CIERRE", "Votación hasta", true)}
@@ -1406,18 +1406,18 @@ export function DialogoEleccion({ proceso, eleccion, onCerrar, onHecho }: {
           {votacion && (
             <Field variant="outlined">
               <FieldLabel htmlFor="eleccion-umbral">Umbral para elegir (%)</FieldLabel>
-              <Input id="eleccion-umbral" inputMode="decimal" disabled={bloqueado} value={v.UMBRAL_PCT} onChange={(e) => set("UMBRAL_PCT", pct(e.target.value))} />
+              <Input placeholder="Agregar" id="eleccion-umbral" inputMode="decimal" disabled={bloqueado} value={v.UMBRAL_PCT} onChange={(e) => set("UMBRAL_PCT", pct(e.target.value))} />
             </Field>
           )}
           {fecha("POSTULACION_DESDE", "Postulaciones desde")}
           {fecha("POSTULACION_HASTA", "Postulaciones hasta")}
           <Field variant="outlined">
             <FieldLabel htmlFor="eleccion-reclamacion">Días para reclamar (vacío: sin reclamaciones)</FieldLabel>
-            <Input id="eleccion-reclamacion" inputMode="numeric" disabled={bloqueado} value={v.RECLAMACION_DIAS} onChange={(e) => set("RECLAMACION_DIAS", toDigitsOnly(e.target.value, 3))} />
+            <Input placeholder="Agregar" id="eleccion-reclamacion" inputMode="numeric" disabled={bloqueado} value={v.RECLAMACION_DIAS} onChange={(e) => set("RECLAMACION_DIAS", toDigitsOnly(e.target.value, 3))} />
           </Field>
           <Field variant="outlined" className="sm:col-span-2">
             <FieldLabel htmlFor="eleccion-requisitos">Requisitos (uno por línea)</FieldLabel>
-            <Textarea id="eleccion-requisitos" className={TEXTAREA_OUTLINED} disabled={bloqueado} value={v.REQUISITOS} onChange={(e) => set("REQUISITOS", e.target.value)} />
+            <Textarea placeholder="Agregar" id="eleccion-requisitos" className={TEXTAREA_OUTLINED} disabled={bloqueado} value={v.REQUISITOS} onChange={(e) => set("REQUISITOS", e.target.value)} />
           </Field>
         </div>
       </Seccion>

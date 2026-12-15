@@ -74,7 +74,7 @@ function Formulario({ comite, periodo, convocatoria, onClose }: FormProps) {
         </Field>
         <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(errores.lugar) || undefined}>
           <FieldLabel htmlFor="convocatoria-lugar">Lugar*</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="convocatoria-lugar"
             maxLength={LIM.lugar}
             value={v.lugar}

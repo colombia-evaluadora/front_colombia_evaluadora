@@ -47,7 +47,7 @@ export function CampoEstudiante({ id, value, nombre, error, soloLectura, onChang
     return (
       <Field orientation="vertical" variant="outlined" className="gap-2">
         <FieldLabel htmlFor={id}>Estudiante</FieldLabel>
-        <Input id={id} readOnly value={nombre || (value ? `Matrícula ${value}` : "")} />
+        <Input placeholder="Agregar" id={id} readOnly value={nombre || (value ? `Matrícula ${value}` : "")} />
       </Field>
     )
   }

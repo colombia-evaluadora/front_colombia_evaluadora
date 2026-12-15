@@ -44,7 +44,7 @@ export function SeccionDatosApertura({ form }: { form: ProcesoFormState }) {
       />
       <Field orientation="vertical" variant="outlined" className="gap-2">
         <FieldLabel htmlFor="proceso-plazo">Plazo para descargos</FieldLabel>
-        <Input id="proceso-plazo" readOnly value={plazoTexto} />
+        <Input placeholder="Agregar" id="proceso-plazo" readOnly value={plazoTexto} />
         <p className="text-xs text-muted-foreground">
           {plazo.data ? `${plazo.data.dias_habiles} días hábiles desde la apertura.` : "Días hábiles desde la apertura."}
         </p>

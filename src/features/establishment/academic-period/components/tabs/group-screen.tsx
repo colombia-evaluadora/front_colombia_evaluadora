@@ -322,7 +322,7 @@ export function GroupScreen({
                       required
                       maxLength={10}
                       showCounter
-                      placeholder=""
+                      placeholder="Agregar"
                     />
                   )}
                 </form.AppField>
@@ -351,7 +351,7 @@ export function GroupScreen({
                     <field.SelectField
                       label="Metodología"
                       required
-                      placeholder="Seleccione..."
+                      placeholder="Seleccione"
                       options={metodologiaOptions.map((o) => ({ value: o.key, label: o.label }))}
                     />
                   )}
@@ -365,7 +365,7 @@ export function GroupScreen({
                         required
                         valueAs="number"
                         maxDigits={2}
-                        placeholder=""
+                        placeholder="Agregar"
                         // Regla 56: advierte sin bloquear; recortada a dos líneas, completa al pasar el mouse.
                         description={
                           cupoWarning ? (
@@ -388,7 +388,7 @@ export function GroupScreen({
                   <Field variant="outlined">
                     <FieldLabel htmlFor="grade-group-cupo-contratado">Cupo contratado</FieldLabel>
                     <InputGroup className="h-10 rounded-sm border border-input bg-muted/50 px-3">
-                      <InputGroupInput
+                      <InputGroupInput placeholder="Agregar"
                         id="grade-group-cupo-contratado"
                         readOnly
                         disabled
