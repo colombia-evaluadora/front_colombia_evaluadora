@@ -212,7 +212,7 @@ export function SoloLectura({ id, label, value }: { id: string; label: string; v
     <Field variant="outlined">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
-        <Input id={id} readOnly disabled value={value} className="pr-9" />
+        <Input placeholder="Agregar" id={id} readOnly disabled value={value} className="pr-9" />
         <LockIcon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
       </div>
     </Field>
@@ -427,7 +427,7 @@ function DialogoResolver({ r, onCerrar, onHecho }: { r: Reclamacion; onCerrar: (
         </MarcoOpciones>
         <Field variant="outlined">
           <FieldLabel htmlFor="resolver-respuesta">Respuesta <span className="text-red">*</span></FieldLabel>
-          <Textarea id="resolver-respuesta" className={TEXTAREA_OUTLINED} maxLength={1000} value={respuesta} disabled={m.isPending} onChange={(x) => setRespuesta(x.target.value)} />
+          <Textarea placeholder="Agregar" id="resolver-respuesta" className={TEXTAREA_OUTLINED} maxLength={1000} value={respuesta} disabled={m.isPending} onChange={(x) => setRespuesta(x.target.value)} />
           <CharacterCounter value={respuesta} max={1000} />
         </Field>
         <MarcoOpciones id="resolver-efecto" label="Efecto sobre el resultado" required contentClassName="flex-col items-start">
@@ -671,7 +671,7 @@ function CampoTexto({ id, label, required, value, onChange, disabled }: { id: st
   return (
     <Field variant="outlined">
       <FieldLabel htmlFor={id}>{label}{required && <> <span className="text-red">*</span></>}</FieldLabel>
-      <Textarea id={id} className={TEXTAREA_OUTLINED} maxLength={500} value={value} disabled={disabled} onChange={(x) => onChange(x.target.value)} />
+      <Textarea placeholder="Agregar" id={id} className={TEXTAREA_OUTLINED} maxLength={500} value={value} disabled={disabled} onChange={(x) => onChange(x.target.value)} />
       <CharacterCounter value={value} max={500} />
     </Field>
   )

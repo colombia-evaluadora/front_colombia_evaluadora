@@ -322,7 +322,7 @@ export function DialogoPresentarReclamacion({ elecciones, inicial, onCerrar, onH
         </div>
         <Field variant="outlined" data-invalid={motivoInvalido || undefined}>
           <FieldLabel htmlFor="reclamar-motivo">Motivo <span className="text-red">*</span></FieldLabel>
-          <Textarea
+          <Textarea placeholder="Agregar"
             id="reclamar-motivo"
             className={TEXTAREA_OUTLINED}
             maxLength={MAX_MOTIVO}

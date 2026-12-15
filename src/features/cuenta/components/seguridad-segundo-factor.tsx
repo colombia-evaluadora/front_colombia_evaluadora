@@ -187,7 +187,7 @@ function DialogSegundoFactor({ accion, onClose }: { accion: Accion; onClose: () 
               <FieldLabel htmlFor="password-2fa">
                 Contraseña actual<span data-required-mark="">*</span>
               </FieldLabel>
-              <Input id="password-2fa" size="sm" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Input placeholder="Agregar" id="password-2fa" size="sm" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
               {intento && !password ? <FieldError>Escriba su contraseña actual.</FieldError> : null}
             </Field>
           </div>
@@ -198,7 +198,7 @@ function DialogSegundoFactor({ accion, onClose }: { accion: Accion; onClose: () 
               <FieldLabel htmlFor="codigo-activar">
                 Código de 6 dígitos de la app<span data-required-mark="">*</span>
               </FieldLabel>
-              <Input id="codigo-activar" size="sm" inputMode="numeric" className="tabular-nums" value={codigo} onChange={(e) => setCodigo(toDigitsOnly(e.target.value, 6))} />
+              <Input placeholder="Agregar" id="codigo-activar" size="sm" inputMode="numeric" className="tabular-nums" value={codigo} onChange={(e) => setCodigo(toDigitsOnly(e.target.value, 6))} />
               {intento && codigo.length !== 6 ? <FieldError>Escriba los 6 dígitos que muestra la app.</FieldError> : null}
             </Field>
           </div>

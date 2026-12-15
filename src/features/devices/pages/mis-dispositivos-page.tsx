@@ -164,7 +164,7 @@ function AdminDevicesSection({ onRevoke }: { onRevoke: (device: Device) => void 
       >
         <Field variant="outlined" className="min-w-0 flex-1">
           <FieldLabel htmlFor="dispositivos-correo">Correo del usuario</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="dispositivos-correo"
             type="email"
             value={input}

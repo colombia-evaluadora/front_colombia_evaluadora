@@ -167,7 +167,7 @@ function CampoEnmascarado({ id, label, value }: { id: string; label: string; val
     <CampoBuscable label={label}>
       <Field orientation="vertical" variant="outlined" className="w-full gap-2">
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Input id={id} size="sm" value={value ? enmascarar(value) : ""} readOnly disabled />
+        <Input placeholder="Agregar" id={id} size="sm" value={value ? enmascarar(value) : ""} readOnly disabled />
       </Field>
     </CampoBuscable>
   )

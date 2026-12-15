@@ -238,7 +238,7 @@ export function FiltrosCalidad() {
       <ComboOpciones id="cal-estado" label="Estado" size="sm" value={search.estadoHallazgo ?? ""} options={ESTADOS_HALLAZGO} onChange={(v) => set("estadoHallazgo", v)} />
       <Field variant="outlined" className="gap-1.5">
         <FieldLabel htmlFor="cal-buscar">Buscar estudiante</FieldLabel>
-        <Input id="cal-buscar" variant="outlined" value={search.q ?? ""} onChange={(e) => set("q", e.target.value)} />
+        <Input placeholder="Buscar" id="cal-buscar" variant="outlined" value={search.q ?? ""} onChange={(e) => set("q", e.target.value)} />
       </Field>
     </>
   )
@@ -271,7 +271,7 @@ export function GenerarCalidad() {
               <FieldLabel htmlFor="cal-corte">
                 Fecha de corte<span data-required-mark="">*</span>
               </FieldLabel>
-              <Input id="cal-corte" type="date" variant="outlined" value={corte} onChange={(e) => setCorte(e.target.value)} />
+              <Input placeholder="Agregar" id="cal-corte" type="date" variant="outlined" value={corte} onChange={(e) => setCorte(e.target.value)} />
               <FieldDescription>La edad atípica se calcula a esta fecha. Una generación nueva hereda el estado de lo que sigue fallando igual.</FieldDescription>
             </Field>
             <DialogFooter>
@@ -392,7 +392,7 @@ function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onC
             {t.campo}
             <span data-required-mark="">*</span>
           </FieldLabel>
-          <Textarea kind="texto-largo" id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Textarea placeholder="Agregar" kind="texto-largo" id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
           <FieldDescription>{texto.length} / 500 · Mínimo 10 caracteres. No cambia el dato: para ajustarlo use la acción de su bloque.</FieldDescription>
         </Field>
         {errorEnvio ? <p className="text-sm text-red">{errorEnvio}</p> : null}

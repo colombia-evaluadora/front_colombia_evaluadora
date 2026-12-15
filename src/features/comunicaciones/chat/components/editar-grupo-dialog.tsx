@@ -96,7 +96,7 @@ function Formulario({
       <div className="max-h-[60dvh] space-y-4 overflow-y-auto pr-1">
         <Field variant="outlined">
           <FieldLabel htmlFor={`editar-grupo-${c.id}-nombre`}>Nombre del grupo*</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id={`editar-grupo-${c.id}-nombre`}
             autoFocus
             value={nombre}

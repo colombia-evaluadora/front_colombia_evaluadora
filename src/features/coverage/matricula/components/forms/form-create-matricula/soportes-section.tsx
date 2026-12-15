@@ -435,7 +435,7 @@ export function DialogRevisarSoporte({
         <NoticeBanner notice={aviso} onClose={() => setAviso(null)} variant="error" />
         <Field variant="outlined" className="gap-1.5">
           <FieldLabel htmlFor="revisar-soporte-archivo">Soporte</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="revisar-soporte-archivo"
             variant="outlined"
             readOnly
@@ -465,7 +465,7 @@ export function DialogRevisarSoporte({
         </MarcoOpciones>
         <Field variant="outlined" className="gap-1.5">
           <FieldLabel htmlFor="revisar-soporte-revisado">Revisado por y fecha</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="revisar-soporte-revisado"
             variant="outlined"
             readOnly
@@ -477,7 +477,7 @@ export function DialogRevisarSoporte({
             Observación{pideObservacion ? <span data-required-mark="">*</span> : null}
           </FieldLabel>
           <div className="relative">
-            <Textarea kind="texto-largo"
+            <Textarea placeholder="Agregar" kind="texto-largo"
               id="observacion-soporte"
               rows={3}
               maxLength={OBS_MAX}

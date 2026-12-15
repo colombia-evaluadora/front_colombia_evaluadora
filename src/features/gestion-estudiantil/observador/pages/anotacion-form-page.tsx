@@ -203,7 +203,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
             <FieldLabel htmlFor="anotacion-estudiantes">{editar ? "Estudiante" : "Estudiantes*"}</FieldLabel>
             {editar ? (
               // La anotación es de un estudiante: no se cambia al modificar.
-              <Input id="anotacion-estudiantes" value={`${v.estudiantes[0]?.estudiante_nombre ?? ""} (no se cambia)`} readOnly disabled />
+              <Input placeholder="Agregar" id="anotacion-estudiantes" value={`${v.estudiantes[0]?.estudiante_nombre ?? ""} (no se cambia)`} readOnly disabled />
             ) : (
               <SelectorChips
                 items={estudiantesQuery.data ?? []}
@@ -299,7 +299,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
             <FieldLabel htmlFor="anotacion-observacion">
               Observación*
             </FieldLabel>
-            <Textarea kind="texto-largo"
+            <Textarea placeholder="Agregar" kind="texto-largo"
               id="anotacion-observacion"
               rows={3}
               className={TEXTAREA_OUTLINED}

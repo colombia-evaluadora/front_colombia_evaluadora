@@ -333,7 +333,7 @@ export function CreateStudyPlanDialog({
                       }}
                     >
                       <ComboboxFieldTrigger id={field.name} aria-invalid={invalid || undefined}>
-                        <ComboboxFieldValue placeholder="Seleccione..." />
+                        <ComboboxFieldValue placeholder="Seleccione" />
                       </ComboboxFieldTrigger>
                       <ComboboxFieldContent>
                         <ComboboxGroup>
@@ -428,7 +428,7 @@ export function CreateStudyPlanDialog({
                     valueAs="number"
                     maxDigits={2}
                     suffix="bloques/semana"
-                    placeholder=""
+                    placeholder="Agregar"
                   />
                 )}
               </form.AppField>

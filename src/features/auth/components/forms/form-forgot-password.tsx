@@ -46,7 +46,7 @@ export function ForgotPasswordForm({ id, onSubmit }: ForgotPasswordFormProps) {
                   <InputGroupAddon align="inline-start" className="ml-2">
                     <UserIcon className="size-4 text-muted-foreground" />
                   </InputGroupAddon>
-                  <InputGroupInput
+                  <InputGroupInput placeholder="Agregar"
                     id={field.name}
                     name={field.name}
                     type="text"

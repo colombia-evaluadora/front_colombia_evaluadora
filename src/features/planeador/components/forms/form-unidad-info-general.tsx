@@ -596,7 +596,7 @@ export function UnidadInfoGeneralFields({
           {formatoMaximo != null && (
             <Field variant="outlined" className="sm:max-w-64" data-invalid={Boolean(errorDe(unidadCampoId.notaMaxima)) || undefined}>
               <FieldLabel htmlFor={unidadCampoId.notaMaxima}>Nota máxima</FieldLabel>
-              <Input
+              <Input placeholder="Agregar"
                 id={unidadCampoId.notaMaxima}
                 type="number"
                 inputMode="decimal"

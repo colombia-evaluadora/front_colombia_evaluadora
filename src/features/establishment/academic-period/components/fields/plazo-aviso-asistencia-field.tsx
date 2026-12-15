@@ -99,7 +99,7 @@ export const PlazoAvisoAsistenciaField = forwardRef<
           Plazo del aviso de asistencia sin registrar (días hábiles)*
         </FieldLabel>
         {/* Se guardan con el Guardar del período. `type="number"` vale aquí: son SMALLINT, no VARCHAR. */}
-        <Input
+        <Input placeholder="Agregar"
           id="plazo-aviso-asistencia"
           type="number"
           min={MIN}
@@ -146,7 +146,7 @@ export const PlazoAvisoAsistenciaField = forwardRef<
         <FieldLabel htmlFor="plazo-ausencia-acudiente">
           Plazo para que el acudiente informe una ausencia (días hábiles)*
         </FieldLabel>
-        <Input
+        <Input placeholder="Agregar"
           id="plazo-ausencia-acudiente"
           type="number"
           min={MIN}

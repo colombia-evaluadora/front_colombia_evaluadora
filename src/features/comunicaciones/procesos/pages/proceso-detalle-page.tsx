@@ -411,7 +411,7 @@ function DialogoDecision({ e, tipo, onCerrar, onHecho }: { e: EleccionProceso; t
         {intento && !personas.length && <p className="text-xs text-red">Seleccione al menos una persona.</p>}
         <Field variant="outlined" data-invalid={(intento && !motivacion.trim()) || undefined}>
           <FieldLabel htmlFor="decision-motivacion">Motivación <span className="text-red">*</span></FieldLabel>
-          <Textarea
+          <Textarea placeholder="Agregar"
             id="decision-motivacion"
             className={TEXTAREA_OUTLINED}
             value={motivacion}

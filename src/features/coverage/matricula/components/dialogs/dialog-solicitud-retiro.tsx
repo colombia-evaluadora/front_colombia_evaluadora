@@ -180,7 +180,7 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
           <FieldLabel htmlFor="objecion-motivo">
             Motivo<span data-required-mark="">*</span>
           </FieldLabel>
-          <Textarea kind="texto-largo"
+          <Textarea placeholder="Agregar" kind="texto-largo"
             id="objecion-motivo"
             rows={3}
             maxLength={MOTIVO_MAX}

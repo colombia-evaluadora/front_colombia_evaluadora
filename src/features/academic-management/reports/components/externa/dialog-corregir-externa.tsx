@@ -122,7 +122,7 @@ function ContenidoCorregir({ objetivo, onOpenChange }: { objetivo: NotaExternaAC
           <span className="text-red">*</span>
         </FieldLabel>
         {numerica ? (
-          <Input
+          <Input placeholder="Agregar"
             id="corregir-externa-nota"
             variant="outlined"
             inputMode="decimal"
@@ -150,7 +150,7 @@ function ContenidoCorregir({ objetivo, onOpenChange }: { objetivo: NotaExternaAC
         <FieldLabel htmlFor="corregir-externa-motivo">
           Motivo<span className="text-red">*</span>
         </FieldLabel>
-        <Textarea
+        <Textarea placeholder="Agregar"
           id="corregir-externa-motivo"
           value={motivo}
           maxLength={MAX_TEXTO_EXTERNA}

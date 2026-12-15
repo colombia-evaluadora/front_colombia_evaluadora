@@ -218,7 +218,7 @@ export function TabStatements({ reference }: TabStatementsProps) {
             onValueChange={(value) => setPickedGradeId(value == null ? null : (value as number))}
           >
             <ComboboxFieldTrigger id="statement-grade" size="sm" className="h-12 w-full [&_svg]:size-5">
-              <ComboboxFieldValue placeholder="Seleccionar" />
+              <ComboboxFieldValue placeholder="Seleccione" />
             </ComboboxFieldTrigger>
             <ComboboxFieldContent>
               {grades.map((grade) => (
@@ -241,7 +241,7 @@ export function TabStatements({ reference }: TabStatementsProps) {
               onValueChange={(value) => setPickedAreaId(value == null ? null : (value as number))}
             >
               <ComboboxFieldTrigger id="statement-area" size="sm" className="h-12 w-full [&_svg]:size-5">
-                <ComboboxFieldValue placeholder="Seleccionar" />
+                <ComboboxFieldValue placeholder="Seleccione" />
               </ComboboxFieldTrigger>
               <ComboboxFieldContent>
                 {reference.areas.map((area) => (

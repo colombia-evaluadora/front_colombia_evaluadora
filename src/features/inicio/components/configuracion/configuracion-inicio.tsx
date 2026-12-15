@@ -94,7 +94,7 @@ function FormCorte({ actual, modo }: { actual: CorteIndicadores; modo: ModoConfi
       <div className="flex flex-col gap-4 pt-2">
         <Field variant="outlined" data-invalid={Boolean(errorMeses) || undefined}>
           <FieldLabel htmlFor="inicio-corte-meses">Meses entre cortes</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="inicio-corte-meses"
             inputMode="numeric"
             disabled={consulta}
@@ -106,7 +106,7 @@ function FormCorte({ actual, modo }: { actual: CorteIndicadores; modo: ModoConfi
         </Field>
         <Field variant="outlined" data-invalid={Boolean(errorDia) || undefined}>
           <FieldLabel htmlFor="inicio-corte-dia">Día del corte</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="inicio-corte-dia"
             inputMode="numeric"
             disabled={consulta}

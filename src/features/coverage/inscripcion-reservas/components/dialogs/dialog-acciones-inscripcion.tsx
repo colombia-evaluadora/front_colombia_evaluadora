@@ -212,7 +212,7 @@ function NoAdmitirContenido({ opciones, onOpenChange, onDone }: AccionProps) {
             <f.SelectField
               label="Motivo de no admisión"
               required
-              placeholder="Seleccionar"
+              placeholder="Seleccione"
               options={motivos.noAdmision}
               description={
                 n > 1
@@ -299,7 +299,7 @@ export function AnularInscripcionDialog({
               <f.SelectField
                 label="Motivo de anulación"
                 required
-                placeholder="Seleccionar"
+                placeholder="Seleccione"
                 options={motivos.anulacion}
               />
             )}
