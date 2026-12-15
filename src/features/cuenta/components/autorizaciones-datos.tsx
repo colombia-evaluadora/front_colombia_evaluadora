@@ -26,8 +26,8 @@ const fecha = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse
 
 /**
  * Mi cuenta › Autorizaciones (W.18.AUT.1; Regla 81): una fila por estudiante y establecimiento, con su estado y
- * «Autorizar». Debajo, las inscripciones que esperan la autorización (U.3.EST.1c). La del funcionario va como aviso en
- * Mis datos (S.8.CTA.1c).
+ * «Autorizar». Debajo, las inscripciones que esperan la autorización (U.3.EST.1c). La del funcionario va como aviso sobre
+ * las pestañas (S.8.CTA.1c).
  */
 export function AutorizacionesDatos() {
   const estudiantes = useAutorizacionesEstudiantesQuery()

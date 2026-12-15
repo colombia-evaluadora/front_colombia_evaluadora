@@ -10,6 +10,7 @@ import { usePortalActualizacionQuery } from "@/features/cuenta/api/actualizar-da
 import type { SeccionCuenta } from "@/features/cuenta/api/schema"
 import { ActualizarDatos } from "@/features/cuenta/components/actualizar-datos"
 import { AutorizacionesDatos } from "@/features/cuenta/components/autorizaciones-datos"
+import { AvisoAutorizacionFuncionario } from "@/features/cuenta/components/aviso-autorizacion-funcionario"
 import { MisDatos } from "@/features/cuenta/components/mis-datos"
 import { SeguridadContrasena } from "@/features/cuenta/components/cambiar-contrasena"
 import { SeguridadSegundoFactor } from "@/features/cuenta/components/seguridad-segundo-factor"
@@ -36,7 +37,7 @@ export function MiCuentaPage() {
     return () => window.cancelAnimationFrame(t)
   }, [seccion])
   const perfiles = perfilesDeRoles(user?.roles)
-  // Autorizaciones (W.18.AUT.1) es del acudiente; la del funcionario va como aviso en Mis datos (S.8.CTA.1c).
+  // Autorizaciones (W.18.AUT.1) es del acudiente; la del funcionario va como aviso sobre las pestañas (S.8.CTA.1c).
   const conAutorizaciones = perfiles.includes("ACUDIENTE") || seccion === "autorizaciones"
   // Datos que puedo actualizar (W.18.DAT.2): solo para el acudiente y el estudiante (el back responde su perfil; a los
   // demás, error o nada, y la pestaña no aparece).
@@ -51,6 +52,7 @@ export function MiCuentaPage() {
           <TableScreenTitle description="Los datos con los que ingresa a la plataforma y su seguridad.">
             Mi cuenta
           </TableScreenTitle>
+          <AvisoAutorizacionFuncionario />
           <TableScreenTabs>
             <Tabs
               value={seccion}
