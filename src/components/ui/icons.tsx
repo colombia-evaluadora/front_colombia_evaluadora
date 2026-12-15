@@ -20,6 +20,7 @@ import {
   MdOutlineAccountCircle,
   MdOutlineAdd,
   MdOutlineAdminPanelSettings,
+  MdOutlineAlarm,
   MdOutlineAlternateEmail,
   MdOutlineApartment,
   MdOutlineApps,
@@ -153,6 +154,7 @@ import {
   MdOutlinePermMedia,
   MdOutlinePersonAddAlt,
   MdOutlineHowToReg,
+  MdOutlinePlayArrow,
   MdPlaylistAdd,
   MdOutlinePersonRemove,
   MdOutlinePhotoLibrary,
@@ -496,3 +498,5 @@ export const StarFillIcon = makeIcon(MdStar)
 export const ChecksIcon = makeIcon(MdOutlineDoneAll)
 export const PauseCircleIcon = makeIcon(MdPauseCircleOutline)
 export const PlayCircleIcon = makeIcon(MdPlayCircleOutline)
+export const PlayArrowIcon = makeIcon(MdOutlinePlayArrow)
+export const AlarmIcon = makeIcon(MdOutlineAlarm)

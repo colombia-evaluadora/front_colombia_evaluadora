@@ -1,10 +1,14 @@
-import type { DiaInhabil } from "@/features/academic-management/asistencia/api/query/use-asistencia-dias-inhabiles-query"
+import type {
+  DiaInhabil,
+  TipoDiaInhabil,
+} from "@/features/academic-management/asistencia/api/query/use-asistencia-dias-inhabiles-query"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
 import {
   toActividadCalendario,
   type ActividadCalendario,
 } from "@/features/planeador/api/query/use-actividades-calendario-query"
 import type { ActividadesStatsCounts } from "@/features/planeador/api/query/use-actividades-stats-query"
+import { sumarDias } from "@/features/planeador/lib/calendario-fechas"
 import type {
   AgendaActividadDto,
   AgendaClaseDto,
@@ -32,6 +36,8 @@ export function toSesionCalendario(row: AgendaClaseDto): SesionCalendario {
     grupo: row.grupo,
     grado: separarGrado(row.grado_grupo, row.grupo),
     grado_nombre: row.grado_grupo ?? "",
+    grado_grupo: row.grado_grupo ?? undefined,
+    fk_tsede: row.fk_tsede ?? undefined,
     jornada: "",
     jornada_nombre: "",
     fk_asignatura: row.fk_tasignatura,
@@ -54,10 +60,26 @@ export function clasesDeAgenda(rows: AgendaClaseDto[]): SesionCalendario[] {
   return rows.filter((r) => !r.dia_inhabil).map(toSesionCalendario)
 }
 
-/** El backend no dice el tipo ni el motivo del día inhábil: se rotula como suspensión sin motivo. */
+const TIPOS_INHABIL: readonly string[] = ["FESTIVO", "SUSPENSION", "VACACIONES"]
+
+/** Tipo y motivo del backend; un tipo que no se conoce se rotula «Suspensión». */
 export function diasInhabilesDeAgenda(rows: AgendaClaseDto[]): DiaInhabil[] {
-  const fechas = new Set(rows.filter((r) => r.dia_inhabil).map((r) => dia(r.fecha)))
-  return [...fechas].map((fecha) => ({ fecha, jornada: null, tipo: "SUSPENSION", motivo: null }))
+  const dias = new Map<string, DiaInhabil>()
+  for (const r of rows) {
+    if (!r.dia_inhabil || dias.has(dia(r.fecha))) continue
+    const tipo = TIPOS_INHABIL.includes(r.dia_inhabil_tipo ?? "") ? (r.dia_inhabil_tipo as TipoDiaInhabil) : "SUSPENSION"
+    dias.set(dia(r.fecha), { fecha: dia(r.fecha), jornada: null, tipo, motivo: r.dia_inhabil_motivo ?? null })
+  }
+  return [...dias.values()]
+}
+
+/** Tope del backend para una consulta de la agenda (más de 62 días responde 400). */
+export const MAX_DIAS_AGENDA = 62
+
+/** Recorta `hasta` para que el rango no pase de `MAX_DIAS_AGENDA` días: la vista Mes más larga son 42. */
+export function acotarRangoAgenda(desde: string, hasta: string): { desde: string; hasta: string } {
+  const tope = sumarDias(desde, MAX_DIAS_AGENDA - 1)
+  return { desde, hasta: hasta > tope ? tope : hasta }
 }
 
 interface FiltroAgenda {
