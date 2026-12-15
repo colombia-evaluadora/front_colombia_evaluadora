@@ -13,8 +13,8 @@ interface CampusesOptionsResult {
   rows: Campus[]
 }
 
-/** Fila de `fn_sed_listar_todos`: ya trae el `Campus` completo. */
-interface RealCampusOptionRow {
+/** Fila de `fn_sed_listar_todos` (y de `fn_fun_opciones_sedes`): ya trae el `Campus` completo. */
+export interface RealCampusOptionRow {
   pk_sede: number
   codigo: string
   nombre: string
@@ -29,7 +29,7 @@ interface RealCampusOptionRow {
   jornadas: { id: number; nombre: string; valor: string }[] | null
 }
 
-function toCampus(row: RealCampusOptionRow): Campus {
+export function toCampus(row: RealCampusOptionRow): Campus {
   return {
     id: row.pk_sede,
     name: row.nombre,
