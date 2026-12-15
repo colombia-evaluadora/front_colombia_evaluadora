@@ -39,8 +39,10 @@ import type {
   RosterEstudiante,
   TipoAsistencia,
 } from "@/features/academic-management/asistencia/api/types/asistencia"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import {
   ASISTIO,
+  AYUDA_TODOS_ASISTIERON,
   cambiaRegistro,
   conCambioPendiente,
   LLEGO_TARDE,
@@ -48,6 +50,7 @@ import {
   nombreSesion,
   registroAutoritativo,
   registrosPorBloque,
+  textoActividades,
   tipoBase,
   type SesionControl,
   type SesionTab,
@@ -563,9 +566,7 @@ export function AsistenciaSesionTabContent({
       if (encolados.length === 0 && quedaronPendientes.length === 0) {
         const avisar = avisarSiNada ? notify : queueNotice
         avisar(
-          `Asistencia guardada. Se marcó No asistido en ${actividadesMarcadas.size} ${
-            actividadesMarcadas.size === 1 ? "actividad" : "actividades"
-          } del ${fechaCorta(fecha)}.`,
+          `Asistencia guardada. Se marcó No asistido en ${textoActividades(actividadesMarcadas.size)} del ${fechaCorta(fecha)}.`,
           { variant: "success" },
         )
       }
@@ -616,18 +617,20 @@ export function AsistenciaSesionTabContent({
           <PendingStatusBadge status={pendienteSesion} />
         </div>
         {!soloLectura && (
-          <Button
-            type="button"
-            variant="outline"
-            color="primary"
-            size="sm"
-            disabled={roster_.length === 0 || !puedeEditar || soloEnLinea.disabled}
-            title={soloEnLinea.tooltip ?? undefined}
-            onClick={handleMarcarTodoAsistio}
-          >
-            <CheckCircleFillIcon data-icon="inline-start" />
-            Todos asistieron
-          </Button>
+          <TituloConAyuda titulo="Todos asistieron" ayuda={AYUDA_TODOS_ASISTIERON}>
+            <Button
+              type="button"
+              variant="outline"
+              color="primary"
+              size="sm"
+              disabled={roster_.length === 0 || !puedeEditar || soloEnLinea.disabled}
+              title={soloEnLinea.tooltip ?? undefined}
+              onClick={handleMarcarTodoAsistio}
+            >
+              <CheckCircleFillIcon data-icon="inline-start" />
+              Todos asistieron
+            </Button>
+          </TituloConAyuda>
         )}
       </div>
 
@@ -725,6 +728,9 @@ export function AsistenciaSesionTabContent({
                 open
                 onOpenChange={(open) => !open && setJustificando(null)}
                 estudiante={justificando.estudiante}
+                estado={NOMBRE_TIPO[seleccion[fk] ?? justificando.tipo_asistencia_valor]}
+                fecha={fecha}
+                sesion={`${sesion.grado}${sesion.grupo} · ${nombreSesion(sesion)}`}
                 pks={pks}
                 justificacion={enPantalla ? enPantalla.justificacion : (justificando.justificacion ?? null)}
                 fuente={enPantalla ? enPantalla.fuente : (justificando.fk_tlv_fuente_justificacion ?? null)}

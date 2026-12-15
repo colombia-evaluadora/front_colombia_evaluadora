@@ -127,6 +127,8 @@ export interface PeriodoEvaluacionOpcion {
   id: number
   nombre: string
   enCurso: boolean
+  /** `yyyy-MM-dd`. */
+  fechaInicio: string
 }
 
 async function fetchPeriodosGrupo(grupo: number): Promise<PeriodoEvaluacionOpcion[]> {
@@ -135,7 +137,12 @@ async function fetchPeriodosGrupo(grupo: number): Promise<PeriodoEvaluacionOpcio
     { params: { GRUPO: grupo } },
   )
   const rows = Array.isArray(raw) ? raw : (raw.rows ?? [])
-  return rows.map((r) => ({ id: r.pk_tperiodo_evaluacion, nombre: r.nombre, enCurso: r.en_curso }))
+  return rows.map((r) => ({
+    id: r.pk_tperiodo_evaluacion,
+    nombre: r.nombre,
+    enCurso: r.en_curso,
+    fechaInicio: r.fecha_inicio.slice(0, 10),
+  }))
 }
 
 export function usePeriodosGrupoQuery(grupo: number | undefined) {

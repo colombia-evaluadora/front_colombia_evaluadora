@@ -1,3 +1,6 @@
+"use no memo"
+
+import { useEffect, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
@@ -53,7 +56,15 @@ function EnlaceSoporte({
   fkSoporteArchivo: number | null
   nombre: string
 }) {
-  const { data: url } = useArchivoViewUrl(archivoLocal ? null : fkSoporteArchivo)
+  // El token de vista se pide al hacer clic, no al montar la fila.
+  const [abriendo, setAbriendo] = useState(false)
+  const { data: url, isError } = useArchivoViewUrl(archivoLocal || !abriendo ? null : fkSoporteArchivo)
+
+  useEffect(() => {
+    if (!abriendo || !(url || isError)) return
+    if (url) window.open(url, "_blank", "noopener,noreferrer")
+    setAbriendo(false)
+  }, [abriendo, url, isError])
 
   function abrir() {
     if (archivoLocal) {
@@ -61,15 +72,15 @@ function EnlaceSoporte({
       window.open(objectUrl, "_blank", "noopener,noreferrer")
       // La pestaña ya cargó el archivo: se libera después para no acumular blobs.
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
-    } else if (url) {
-      window.open(url, "_blank", "noopener,noreferrer")
+    } else if (fkSoporteArchivo != null) {
+      setAbriendo(true)
     }
   }
 
   return (
     <button
       type="button"
-      disabled={!archivoLocal && !url}
+      disabled={!archivoLocal && (fkSoporteArchivo == null || abriendo)}
       onClick={abrir}
       className="flex min-w-0 items-center gap-1.5 text-sm text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
     >
@@ -239,7 +250,7 @@ export function buildColumnsAsistenciaManual({
       header: () => (
         <ConAyuda
           titulo="Excusa"
-          ayuda="Con No asistió o Llegó tarde, adjunte el soporte o justifique sin archivo con una explicación breve y su fuente. Las dos cuentan como Justificada."
+          ayuda="PDF, JPG o PNG de hasta 10 MB. Con No asistió o Llegó tarde, también puede justificar sin archivo, con una explicación breve y su fuente; las dos cuentan como Justificada."
           // Cabe "Adjuntar" + "Justificar sin archivo": la tabla no cambia de ancho al pedir excusa.
           className="min-w-72"
         />

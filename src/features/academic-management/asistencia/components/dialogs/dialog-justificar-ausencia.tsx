@@ -13,6 +13,7 @@ import { maxLength, minLength, required } from "@/lib/forms/messages"
 import { selectCategoryQueryOptions } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import { useAsistenciaJustificarMutation } from "@/features/academic-management/asistencia/api/mutations/use-asistencia-justificar-mutation"
 import type { JustificacionLocal } from "@/features/academic-management/asistencia/api/types/asistencia"
+import { fechaConDia } from "@/features/academic-management/asistencia/lib/fechas"
 
 const FORM_ID = "form-justificar-ausencia"
 
@@ -20,8 +21,8 @@ const schema = z.object({
   justificacion: z
     .string()
     .trim()
-    .min(5, minLength(5, "La justificación"))
-    .max(200, maxLength(200, "La justificación")),
+    .min(5, minLength(5, "La explicación"))
+    .max(200, maxLength(200, "La explicación")),
   fuente: z.number({ message: required("La fuente", { femenino: true }) }).min(1, required("La fuente", { femenino: true })),
 })
 
@@ -29,6 +30,10 @@ interface DialogJustificarAusenciaProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   estudiante: string
+  /** Estado de la fila («No asistió»), la fecha (`yyyy-MM-dd`) y la sesión («6°A · Geometría») que se justifican. */
+  estado?: string
+  fecha?: string
+  sesion?: string
   /** Registros de la fila (una corrida de bloques se justifica entera). */
   pks: number[]
   justificacion: string | null
@@ -49,6 +54,9 @@ export function DialogJustificarAusencia({
   open,
   onOpenChange,
   estudiante,
+  estado,
+  fecha,
+  sesion,
   pks,
   justificacion,
   fuente,
@@ -113,7 +121,10 @@ export function DialogJustificarAusencia({
         <DialogHeader>
           <DialogTitle>Justificar sin archivo</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">{estudiante}</p>
+        <p className="text-sm">
+          {[estudiante, estado, fecha && fechaConDia(fecha)].filter(Boolean).join(" · ")}
+          {sesion && ` (${sesion})`}. Cuenta como <b>Justificada</b>, igual que una excusa con archivo.
+        </p>
 
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant={notice?.variant} autoCloseMs={12000} />
 
@@ -128,8 +139,9 @@ export function DialogJustificarAusencia({
           <form.AppField name="justificacion">
             {(f) => (
               <f.TextareaField kind="texto-largo"
-                label="Justificación"
+                label="Explicación"
                 required
+                description="De 5 a 200 caracteres."
                 maxLength={200}
                 placeholder="Explicación breve de la ausencia"
               />
@@ -156,7 +168,7 @@ export function DialogJustificarAusencia({
             ) : (
               <FloppyDiskIcon data-icon="inline-start" />
             )}
-            Guardar
+            Justificar
           </Button>
         </DialogFooter>
       </DialogContent>
