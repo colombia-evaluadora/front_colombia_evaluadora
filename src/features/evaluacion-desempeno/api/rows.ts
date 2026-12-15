@@ -124,7 +124,7 @@ export const toContexto = (r: ContextoRow): ContextoDesempeno => ({
 export interface ProtocoloRow {
   id: number
   nombre: string
-  version: number
+  version: string
   acto_adopcion: string
   vigente_desde: string
   usado_en_ciclos: number
@@ -176,7 +176,7 @@ export const toProtocolo = (r: ProtocoloDetalleRow): Protocolo => ({
 /** Datos que se guardan de un protocolo (crear, editar o versión nueva). */
 export interface ProtocoloValores {
   nombre: string
-  version: number
+  version: string
   actoAdopcion: string
   vigenteDesde: string
   competencias: Competencia[]
@@ -215,7 +215,7 @@ export interface CronogramaRow {
   calendario: string
   version: number
   estado: "BORRADOR" | "PUBLICADO"
-  protocolo: { id: number; nombre: string; version: number } | null
+  protocolo: { id: number; nombre: string; version: string } | null
   etapas: EtapaRow[]
   /** Fecha de la última publicación (la de la versión anterior si esta va en borrador); null si nunca se publicó. */
   publicado_el?: string | null
@@ -1042,6 +1042,7 @@ export interface AccionPlanRow {
   avances: { fecha: string; estado: EstadoAccionPlan; avance: string; por: AutoriaRow }[]
   puede_registrar_avance: SN
   puede_decidir: SN
+  puede_reproponer?: SN
 }
 
 export interface PlanRow {
@@ -1068,6 +1069,7 @@ export const toAccionPlan = (a: AccionPlanRow): AccionPlan => ({
   avances: (a.avances ?? []).map((x): AvanceAccion => ({ fecha: x.fecha, estado: x.estado, avance: x.avance, por: x.por })),
   puedeRegistrarAvance: sn(a.puede_registrar_avance),
   puedeDecidir: sn(a.puede_decidir),
+  puedeReproponer: sn(a.puede_reproponer ?? "N"),
 })
 
 export const toPlanDesarrollo = (r: PlanRow): PlanDesarrollo => ({
@@ -1104,6 +1106,7 @@ export interface MiEvaluacionRow extends Omit<FichaEvaluacionRow, "puede"> {
   recurso_resuelto?: { id: number; tipo: TipoRecurso; resuelto: string; decision: "CONFIRMA" | "MODIFICA" } | null
   solicitud_presentada_el: string | null
   evaluacion_solicitada_el: string | null
+  dias_resolver_recursos?: number | null
   puede: PermisosFichaRow & { presentar_recurso: SN; recusar: SN; solicitar_evaluacion: SN; autorizar_notificacion: SN }
   motivos: { presentar_recurso: string | null; recusar: string | null; solicitar_evaluacion: string | null }
 }
@@ -1133,6 +1136,7 @@ export const toMiEvaluacion = (r: MiEvaluacionRow): MiEvaluacion => ({
   recursoResuelto: r.recurso_resuelto ?? null,
   solicitudPresentadaEl: r.solicitud_presentada_el,
   evaluacionSolicitadaEl: r.evaluacion_solicitada_el,
+  diasResolverRecursos: r.dias_resolver_recursos ?? null,
   puede: {
     presentarRecurso: sn(r.puede.presentar_recurso),
     recusar: sn(r.puede.recusar),
