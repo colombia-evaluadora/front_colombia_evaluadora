@@ -15,7 +15,6 @@ import { SeguridadContrasena } from "@/features/cuenta/components/cambiar-contra
 import { SeguridadSegundoFactor } from "@/features/cuenta/components/seguridad-segundo-factor"
 import { SesionesActivas } from "@/features/cuenta/components/sesiones-activas"
 import { perfilesDeRoles } from "@/features/navigation/lib/perfil"
-import { useEstadoSegundoFactor } from "@/features/auth/api/segundo-factor"
 
 /**
  * Mi cuenta (Administración del Sistema §13.5): pestañas Mis datos,
@@ -44,8 +43,6 @@ export function MiCuentaPage() {
   const portal = usePortalActualizacionQuery()
   const conActualizar = Boolean(portal.data?.perfil)
   const verAutorizaciones = conAutorizaciones || conActualizar
-  // Sin verificación en dos pasos, Contraseña es el único bloque de Seguridad.
-  const dosPasos = useEstadoSegundoFactor()
   return (
     // Diseño de la plataforma (CLAUDE.md §13): encabezado con título y pestañas, cuerpo a todo el ancho.
     <NoticeProvider>
@@ -76,8 +73,8 @@ export function MiCuentaPage() {
           {seccion === "datos" ? <MisDatos /> : null}
           {seccion === "actualizar" && conActualizar && portal.data ? <ActualizarDatos portal={portal.data} /> : null}
           {seccion === "seguridad" ? (
-            <div className="flex flex-col gap-4">
-              <SeguridadContrasena sinAcordeon={!dosPasos.data?.disponible} />
+            <div className="flex flex-col gap-6">
+              <SeguridadContrasena />
               <SeguridadSegundoFactor />
             </div>
           ) : null}
