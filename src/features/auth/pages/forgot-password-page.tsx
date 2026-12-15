@@ -1,4 +1,3 @@
-import Axios from "axios"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeftIcon, ArrowRightIcon, EnvelopeIcon, PasswordIcon, ShieldIcon } from "@/components/ui/icons"
 
@@ -12,6 +11,7 @@ import { useCaptcha } from "@/hooks/use-captcha"
 
 import { useForgotPassword } from "@/features/auth/api/mutations/forgot-password"
 import { HighDemandBanner } from "@/components/public/public-page"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { ForgotPasswordForm } from "@/features/auth/components/forms/form-forgot-password"
 import type { ForgotPasswordFormValues } from "@/features/auth/api/schema"
 
@@ -60,8 +60,7 @@ export function ForgotPasswordPage() {
           </Alert>
         ) : (
           <>
-            {Axios.isAxiosError(forgotPasswordMutation.error) &&
-              forgotPasswordMutation.error.response?.status === 429 && <HighDemandBanner />}
+            {esAltaDemanda(forgotPasswordMutation.error) && <HighDemandBanner />}
             <ForgotPasswordForm id={FORGOT_PASSWORD_FORM_ID} onSubmit={handleSubmit} />
             <Turnstile {...captcha.widget} action="forgot-password" />
           </>

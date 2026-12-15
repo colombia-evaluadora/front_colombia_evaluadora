@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { ArrowRightIcon, ShieldLockIcon, ShieldIcon, XCircleIcon } from "@/components/ui/icons"
 
+import { HighDemandBanner } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
 import {
   CardContent,
@@ -19,6 +20,7 @@ import { paths } from "@/config/paths"
 import { useCaptcha } from "@/hooks/use-captcha"
 import { enterOfflineSession, getOfflineContinueInfo, unlockOfflineSession, useLogin } from "@/lib/auth"
 import { guardarDesafio } from "@/features/auth/api/segundo-factor"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { getErrorMessage } from "@/lib/api-client"
 import { toAuthUserFromToken } from "@/lib/auth-mapper"
 import { canUsePersonalDevice, isInstalledPersonalDevice, isPersonalDeviceAllowed } from "@/lib/offline/device-policy"
@@ -174,7 +176,12 @@ export function LoginPage() {
       </CardHeader>
 
       <CardContent>
-        {loginMutation.isError && (
+        {esAltaDemanda(loginMutation.error) && (
+          <div className="mb-4">
+            <HighDemandBanner />
+          </div>
+        )}
+        {loginMutation.isError && !esAltaDemanda(loginMutation.error) && (
           <p role="alert" className="border-red-stroke bg-red-22 mb-4 flex items-start gap-2 rounded-md border px-3 py-2 text-sm">
             <XCircleIcon aria-hidden="true" className="text-red mt-0.5 size-4 shrink-0" />
             {mensajeLogin(loginMutation.error)}
@@ -252,7 +259,6 @@ export function LoginPage() {
 function mensajeLogin(error: unknown): string {
   const r = Axios.isAxiosError(error) ? error.response : undefined
   if (esBloqueo(error)) return "Por seguridad, la cuenta quedó bloqueada 15 minutos. Puede esperar o usar ¿Olvidó su contraseña?"
-  if (r?.status === 429) return "Hay mucha demanda. Intente de nuevo en unos minutos."
   if (r?.status === 401 || r?.status === 400) {
     return "El número de documento o la contraseña no son correctos."
   }
