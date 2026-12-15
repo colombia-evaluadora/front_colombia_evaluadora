@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import type { AgendaClaseDto } from "@/features/academic-management/seguimiento-ensenanza/api/types"
+import type {
+  AgendaClaseDto,
+  AgendaResumenDto,
+} from "@/features/academic-management/seguimiento-ensenanza/api/types"
 import {
   acotarRangoAgenda,
   areasDeAgenda,
@@ -25,6 +28,19 @@ const clase: AgendaClaseDto = {
   area: "Matemáticas",
   estado_sesion: "PENDIENTE",
   dia_inhabil: false,
+}
+
+const resumen: AgendaResumenDto = {
+  programadas: 1,
+  en_curso: 2,
+  por_calificar: 3,
+  retrasadas: 4,
+  asistencias_pendientes: 5,
+  docente_nombre: "Rosa Pérez",
+  fk_tperiodo_evaluacion: 70,
+  periodo_nombre: "Período 1",
+  periodo_inicio: "2026-12-01",
+  periodo_fin: "2026-12-20",
 }
 
 describe("agenda-adaptadores", () => {
@@ -87,9 +103,14 @@ describe("agenda-adaptadores", () => {
   })
 
   it("traduce el resumen a los estados del Planeador", () => {
-    expect(
-      toConteos({ programadas: 1, en_curso: 2, por_calificar: 3, retrasadas: 4, asistencias_pendientes: 5 }),
-    ).toEqual({ programada: 1, "en-curso": 2, "por-calificar": 3, retrasada: 4, completada: 0, asistenciasPendientes: 5 })
+    expect(toConteos(resumen)).toEqual({
+      programada: 1,
+      "en-curso": 2,
+      "por-calificar": 3,
+      retrasada: 4,
+      completada: 0,
+      asistenciasPendientes: 5,
+    })
     expect(toConteos(undefined)).toBeUndefined()
   })
 })
