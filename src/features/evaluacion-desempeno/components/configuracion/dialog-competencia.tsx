@@ -75,7 +75,7 @@ export function DialogCompetencia({
         >
           <div className="sm:col-span-2">
             <form.AppField name="nombre">
-              {(f) => <f.TextField label="Nombre" required maxLength={150} showCounter placeholder="Agregar" />}
+              {(f) => <f.TextField label="Nombre" required maxLength={100} showCounter placeholder="Agregar" />}
             </form.AppField>
           </div>
           <form.AppField

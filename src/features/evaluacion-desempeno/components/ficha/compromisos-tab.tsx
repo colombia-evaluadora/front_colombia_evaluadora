@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { useNotify } from "@/components/notice/notice-context"
-import { ArrowUUpLeftIcon, CheckIcon, EyeIcon } from "@/components/ui/icons"
+import { ArrowUUpLeftIcon, CheckIcon, EyeIcon, PencilSimpleIcon } from "@/components/ui/icons"
 
 import { useCompromisosQuery } from "@/features/evaluacion-desempeno/api/query/use-evaluaciones-query"
 import type { Compromiso, FichaEvaluacion } from "@/features/evaluacion-desempeno/api/types"
@@ -22,7 +22,15 @@ import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { autoria, FUNCION_CORTA } from "@/features/evaluacion-desempeno/lib/ficha"
 import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
 
-type Modal = { tipo: "proponer" } | { tipo: "ver"; c: Compromiso } | { tipo: "decidir"; c: Compromiso; decision: "ACEPTAR" | "DEVOLVER" }
+type Modal =
+  | { tipo: "proponer" }
+  | { tipo: "ajustar"; c: Compromiso }
+  | { tipo: "ver"; c: Compromiso }
+  | { tipo: "decidir"; c: Compromiso; decision: "ACEPTAR" | "DEVOLVER" }
+
+/** Quien propuso un compromiso Devuelto lo ajusta y lo vuelve a proponer (informe, Sección 4.2). */
+const puedeAjustar = (ficha: FichaEvaluacion, c: Compromiso) =>
+  c.estado === "DEVUELTO" && ficha.estado === "EN_SEGUIMIENTO" && c.propuestoPor.funcion === ficha.funcion
 
 /** Por qué no se puede decidir un compromiso (tooltip del ícono deshabilitado). */
 function motivoNoDecide(ficha: FichaEvaluacion, c: Compromiso, estados: (codigo: string) => string) {
@@ -89,7 +97,7 @@ export function CompromisosTab({ ficha }: PestanaFichaProps) {
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(3),
+      size: anchoAccionesFila(4),
       cell: ({ row }) => {
         const c = row.original
         const motivo = c.puedeDecidir ? null : motivoNoDecide(ficha, c, estados.etiqueta)
@@ -113,6 +121,14 @@ export function CompromisosTab({ ficha }: PestanaFichaProps) {
                 disabled: !c.puedeDecidir,
                 motivo,
                 onSelect: () => setModal({ tipo: "decidir", c, decision: "DEVOLVER" }),
+              },
+              {
+                id: "ajustar",
+                label: "Ajustar y volver a proponer",
+                icon: <PencilSimpleIcon />,
+                disabled: !puedeAjustar(ficha, c),
+                motivo: puedeAjustar(ficha, c) ? null : "Lo ajusta quien lo propuso, cuando está Devuelto.",
+                onSelect: () => setModal({ tipo: "ajustar", c }),
               },
             ]}
           />
@@ -152,6 +168,17 @@ export function CompromisosTab({ ficha }: PestanaFichaProps) {
           onHecho={() => {
             setModal(null)
             notify("Compromiso propuesto. Queda En concertación hasta que la otra parte lo acepte o lo devuelva.", { variant: "success" })
+          }}
+        />
+      )}
+      {modal?.tipo === "ajustar" && (
+        <DialogProponerCompromiso
+          ficha={ficha}
+          original={modal.c}
+          onClose={() => setModal(null)}
+          onHecho={() => {
+            setModal(null)
+            notify("Compromiso propuesto de nuevo. Queda En concertación.", { variant: "success" })
           }}
         />
       )}

@@ -84,12 +84,15 @@ function ProtocoloPantalla({ id, modo }: { id: number | null; modo: Modo }) {
   )
 }
 
+/** Si la versión es un número, propone el siguiente; si es texto libre, la deja para escribirla. */
+const versionSiguiente = (v: string) => (/^\d+$/.test(v) ? String(Number(v) + 1) : "")
+
 const valoresIniciales = (modo: Modo, origen: Protocolo | null): ProtocoloFormValues =>
   !origen
-    ? { nombre: "", version: 1, actoAdopcion: "", vigenteDesde: "" }
+    ? { nombre: "", version: "1", actoAdopcion: "", vigenteDesde: "" }
     : modo === "version"
       ? // La versión nueva parte del protocolo usado, con la versión siguiente y sin acto ni fecha propios.
-        { nombre: origen.nombre, version: origen.version + 1, actoAdopcion: "", vigenteDesde: "" }
+        { nombre: origen.nombre, version: versionSiguiente(origen.version), actoAdopcion: "", vigenteDesde: "" }
       : { nombre: origen.nombre, version: origen.version, actoAdopcion: origen.actoAdopcion, vigenteDesde: origen.vigenteDesde }
 
 /**
@@ -313,7 +316,7 @@ function FormProtocolo({
           <FormDisabledProvider disabled={soloLectura}>
             <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
               <form.AppField name="nombre">{(f) => <f.TextField label="Nombre" required maxLength={100} placeholder="Agregar" />}</form.AppField>
-              <form.AppField name="version">{(f) => <f.NumberField label="Versión" required valueAs="number" maxDigits={3} />}</form.AppField>
+              <form.AppField name="version">{(f) => <f.TextField label="Versión" required maxLength={20} />}</form.AppField>
               <form.AppField name="actoAdopcion">
                 {(f) => <f.TextField label="Acto de adopción" required maxLength={200} placeholder="Agregar" />}
               </form.AppField>

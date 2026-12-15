@@ -519,6 +519,40 @@ export const evaluacionDesempenoEvaluacionesHandlers = [
     return rows([{ id: nuevo.id }])
   }),
 
+  http.put(`${BASE}/compromisos/:id`, async ({ params, request }) => {
+    await delay(250)
+    const hallado = compromisoPorId(Number(params.id))
+    if (!hallado) return error("Compromiso no encontrado.", 404)
+    const r = conFuncion(hallado.e.id)
+    if ("respuesta" in r) return r.respuesta
+    const { e, f } = r
+    const c = hallado.c
+    if (e.estado !== "EN_SEGUIMIENTO") return error("Solo se ajustan compromisos con la evaluación En seguimiento.", 409)
+    if (c.estado !== "DEVUELTO") return error("Solo se vuelve a proponer un compromiso Devuelto.", 409)
+    if (c.propuestoPor.funcion !== f) return error("Ajusta el compromiso quien lo propuso.", 403)
+    const b = (await request.json()) as { FK_COMPETENCIA?: number; COMPROMISO?: string; EVIDENCIA_ESPERADA?: string; FECHA_REVISION?: string | null }
+    const comp = competenciasDe(e).find((x) => x.id === b.FK_COMPETENCIA)
+    if (!comp) return error("Elija una competencia del protocolo que aplique al tipo de evaluado.")
+    const malo =
+      largo(b.COMPROMISO, "El compromiso", COMPROMISO_MIN, COMPROMISO_MAX) ??
+      largo(b.EVIDENCIA_ESPERADA, "La evidencia esperada", EVIDENCIA_ESPERADA_MIN, EVIDENCIA_ESPERADA_MAX)
+    if (malo) return error(malo)
+    const rango = rangoCiclo(cicloDe(e))
+    if (b.FECHA_REVISION && (b.FECHA_REVISION < rango.desde || b.FECHA_REVISION > rango.hasta)) {
+      return error("La fecha de revisión va dentro del año escolar del ciclo.")
+    }
+    Object.assign(c, {
+      competenciaId: comp.id,
+      competencia: comp.nombre,
+      compromiso: b.COMPROMISO!.trim(),
+      evidenciaEsperada: b.EVIDENCIA_ESPERADA!.trim(),
+      fechaRevision: b.FECHA_REVISION || null,
+      estado: "EN_CONCERTACION",
+      decidido: null,
+    })
+    return rows([{ id: c.id }])
+  }),
+
   http.put(`${BASE}/compromisos/:id/decision`, async ({ params, request }) => {
     await delay(250)
     const hallado = compromisoPorId(Number(params.id))

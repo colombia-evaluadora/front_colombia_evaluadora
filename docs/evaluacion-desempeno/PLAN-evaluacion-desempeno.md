@@ -98,3 +98,15 @@ Las 105 pantallas de la Etapa 1 están hechas; las 11 de las Etapas 2 y 3 (D.7 y
 - **Dependencias de otros módulos:** funcionarios con ficha (participantes y sede), Configuración de Reportes (`ed-protocolo`, `ed-edicto`, `ed-evaluaciones`, `ed-consolidado`), Bitácora › Evaluación del Desempeño, la campana de avisos y las tarjetas del Inicio (arriba).
 - **Decisiones tomadas en el front que el back debe confirmar:** Consolidado y Recursos abren sin filtro (preguntas 54 y 57); el 0 también se reserva (56); el ciclo de rectores no entra en el consolidado (58); el área de gestión se calcula por competencias (59).
 - **Pruebas:** reglas puras y contrato de cada área en `src/features/evaluacion-desempeno/**/*.test.ts`; recorrido principal en `e2e/evaluacion-desempeno.spec.ts` (no corre en CI, como los demás e2e).
+
+## Ajustes por la auditoría contra el informe (15/12/2026)
+
+- Meses acumulados en meses de 30 días (Sección 3.2); antes 365/12. Las cifras de D.1.PAR.1 del mock cambian una décima.
+- Tipo de evaluado con encargo: Coordinador tres meses o más, el cargo al evaluar; menos, Docente (Sección 3.2).
+- Protocolo: nombre 3–100, acto de adopción 5–200, versión desde 1; competencia: nombre 3–100, descriptor 10–1000, peso 1–100 y área de gestión obligatoria en las funcionales salvo las solo de Docente orientador (Sección 8.1).
+- Cronograma: Notificación y recursos obligatoria y de 2 a 8 etapas (Sección 8.2). Parámetros de 1 a 30 días, notificación electrónica hasta 15 y recordatorio no mayor que los días para resolver (Sección 8.3).
+- Lugar de la citación hasta 150; motivos, motivación y causal con mínimo 20 (Secciones 5.1 a 5.3).
+- Versión del protocolo como texto de 1 a 20 (Sección 8.1); la versión nueva propone el número siguiente si la anterior es numérica.
+- Compromiso y acción del plan Devueltos: quien los propuso los ajusta y los vuelve a proponer (`PUT /compromisos/:id`, `PUT /acciones/:id`; Secciones 4.2 y 6). Las acciones se proponen desde Notificada.
+- Acto de designación (evaluador de rectores y superior): opcional, de 5 a 200 si se llena (Sección 7.1).
+- Cambio de rector (Regla 28, Sección 3.4): al cambiar el rector del establecimiento, el back traspasa al nuevo las evaluaciones En seguimiento de los ciclos abiertos, deja la reasignación en el historial y le avisa (`ED_EVALUACIONES_TRASPASADAS`). Sin rector nuevo o si el nuevo participa en el ciclo, reasigna la entidad territorial.

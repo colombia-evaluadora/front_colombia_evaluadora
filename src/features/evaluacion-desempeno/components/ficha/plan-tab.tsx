@@ -7,7 +7,7 @@ import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
-import { ArrowUUpLeftIcon, CheckIcon, ControlPointIcon, EyeIcon, LockIcon, NotebookIcon } from "@/components/ui/icons"
+import { ArrowUUpLeftIcon, CheckIcon, ControlPointIcon, EyeIcon, LockIcon, NotebookIcon, PencilSimpleIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { usePlanQuery } from "@/features/evaluacion-desempeno/api/query/use-valoracion-query"
@@ -29,6 +29,7 @@ import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
 
 type Modal =
   | { tipo: "proponer" }
+  | { tipo: "ajustar"; a: AccionPlan }
   | { tipo: "avance"; a: AccionPlan }
   | { tipo: "ver"; a: AccionPlan }
   | { tipo: "decidir"; a: AccionPlan; decision: "ACEPTAR" | "DEVOLVER" }
@@ -102,7 +103,7 @@ export function PlanTab({ ficha }: PestanaFichaProps) {
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(evaluado ? 4 : 2),
+      size: anchoAccionesFila(evaluado ? 4 : 3),
       cell: ({ row }) => {
         const a = row.original
         const motivoDecide = a.concertacion !== "EN_CONCERTACION" ? "La acción ya está decidida." : "No se puede decidir ahora."
@@ -138,7 +139,16 @@ export function PlanTab({ ficha }: PestanaFichaProps) {
                       onSelect: () => setModal({ tipo: "decidir", a, decision: "DEVOLVER" }),
                     },
                   ]
-                : []),
+                : [
+                    {
+                      id: "ajustar",
+                      label: "Ajustar y volver a proponer",
+                      icon: <PencilSimpleIcon />,
+                      disabled: !a.puedeReproponer,
+                      motivo: a.puedeReproponer ? null : "Se ajusta una acción Devuelta, con el plan abierto.",
+                      onSelect: () => setModal({ tipo: "ajustar", a }),
+                    },
+                  ]),
             ]}
           />
         )
@@ -201,6 +211,18 @@ export function PlanTab({ ficha }: PestanaFichaProps) {
           onHecho={() => {
             setModal(null)
             notify("Acción propuesta. Queda En concertación hasta que el evaluado la acepte.", { variant: "success" })
+          }}
+        />
+      ) : null}
+      {modal?.tipo === "ajustar" ? (
+        <DialogProponerAccion
+          ficha={ficha}
+          fechaMinima={plan.fechaMinima}
+          original={modal.a}
+          onClose={() => setModal(null)}
+          onHecho={() => {
+            setModal(null)
+            notify("Acción propuesta de nuevo. Queda En concertación hasta que el evaluado la acepte.", { variant: "success" })
           }}
         />
       ) : null}

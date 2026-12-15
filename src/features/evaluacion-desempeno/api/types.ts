@@ -36,7 +36,7 @@ export interface ContextoDesempeno {
 export interface ProtocoloResumen {
   id: number
   nombre: string
-  version: number
+  version: string
   actoAdopcion: string
   vigenteDesde: string
   usadoEnCiclos: number
@@ -703,6 +703,8 @@ export interface AccionPlan {
   puedeRegistrarAvance: boolean
   /** El evaluado acepta o devuelve (Mi evaluación, D.6.MIE.10a). */
   puedeDecidir: boolean
+  /** El evaluador ajusta una acción Devuelta y la vuelve a proponer. */
+  puedeReproponer: boolean
 }
 
 /** Plan de desarrollo (D.2.FIC.8; contrato §4.9). Solo evaluador y evaluado. */

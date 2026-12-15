@@ -79,8 +79,8 @@ export const agregarProtocoloSearchSchema = z.object({
 
 export const protocoloFormSchema = z.object({
   nombre: z.string().trim().min(1, required("El nombre")).max(100, maxLength(100, "El nombre")),
-  version: z.number({ error: required("La versión", { femenino: true }) }).int().min(0, "La versión no puede ser negativa."),
-  actoAdopcion: z.string().trim().min(1, required("El acto de adopción")).max(200, maxLength(200, "El acto de adopción")),
+  version: z.string().trim().min(1, required("La versión", { femenino: true })).max(20, maxLength(20, "La versión")),
+  actoAdopcion: z.string().trim().min(1, required("El acto de adopción")).min(5, "Entre 5 y 200 caracteres.").max(200, maxLength(200, "El acto de adopción")),
   vigenteDesde: z.string().min(1, required("La fecha de vigencia", { femenino: true })),
 })
 export type ProtocoloFormValues = z.infer<typeof protocoloFormSchema>
@@ -96,16 +96,19 @@ export interface CompetenciaFormValues {
 
 export const competenciaFormSchema = z
   .object({
-    nombre: z.string().trim().min(1, required("El nombre")).max(150, maxLength(150, "El nombre")),
+    nombre: z.string().trim().min(1, required("El nombre")).min(3, "Entre 3 y 100 caracteres.").max(100, maxLength(100, "El nombre")),
     tipo: z.enum(["FUNCIONAL", "COMPORTAMENTAL", ""]),
     aplicaA: z.array(z.string()),
     areaGestion: z.string(),
-    descriptor: z.string().max(1000, maxLength(1000, "El descriptor")),
+    descriptor: z.string().trim().min(10, "Entre 10 y 1000 caracteres.").max(1000, maxLength(1000, "El descriptor")),
     peso: z.number({ error: required("El peso") }),
   })
   .superRefine((v, ctx) => {
     if (!v.tipo) ctx.addIssue({ code: "custom", path: ["tipo"], message: required("El tipo de competencia") })
     if (v.aplicaA.length === 0) ctx.addIssue({ code: "custom", path: ["aplicaA"], message: "Elija al menos un tipo de evaluado." })
+    const soloOrientador = v.aplicaA.length === 1 && v.aplicaA[0] === "DOCENTE_ORIENTADOR"
+    if (v.tipo === "FUNCIONAL" && !v.areaGestion && !soloOrientador)
+      ctx.addIssue({ code: "custom", path: ["areaGestion"], message: required("El área de gestión") })
     if (Number.isNaN(v.peso)) ctx.addIssue({ code: "custom", path: ["peso"], message: required("El peso") })
     else if (!Number.isInteger(v.peso) || v.peso < 1 || v.peso > 100) ctx.addIssue({ code: "custom", path: ["peso"], message: "Entre 1 y 100." })
   })
@@ -148,18 +151,22 @@ export const makeEtapaFormSchema = (otras: Etapa[], etiquetas: Partial<Record<Ti
     })
 
 const dias = (etiqueta: string) =>
-  z.number({ error: required(etiqueta) }).int("Debe ser un número entero.").min(1, "Debe ser mayor que cero.").max(365, "Hasta 365 días.")
+  z.number({ error: required(etiqueta) }).int("Debe ser un número entero.").min(1, "Debe ser mayor que cero.").max(30, "Hasta 30 días.")
 
 export const parametrosFormSchema = z.object({
   diasResolverRecursos: dias("Los días para resolver recursos"),
   diasDecidirImpedimento: dias("Los días para decidir un impedimento"),
   diasDecidirRecusacion: dias("Los días para decidir una recusación"),
   plazoInterponerRecursos: dias("El plazo para interponer recursos"),
-  diasAbrirNotificacionElectronica: dias("Los días para abrir la notificación electrónica"),
+  diasAbrirNotificacionElectronica: dias("Los días para abrir la notificación electrónica").max(15, "Hasta 15 días."),
   diasFijacionEdicto: dias("Los días de fijación del edicto"),
   diasRecordatorioRecurso: dias("Los días del recordatorio de recurso"),
   grupoMinimoResultados: z.number({ error: required("El grupo mínimo") }).int().min(3, "Entre 3 y 20.").max(20, "Entre 3 y 20."),
 })
+  .refine((v) => v.diasRecordatorioRecurso <= v.diasResolverRecursos, {
+    path: ["diasRecordatorioRecurso"],
+    message: "No puede superar los días para resolver recursos.",
+  })
 
 // --- Ciclos y participantes (D.1) ---------------------------------------------------------------------------
 
@@ -289,7 +296,7 @@ export const evaluadorRectoresFormSchema = z
     establecimientos: z.array(z.number()),
     evaluaciones: z.array(z.number()),
     usuarioId: z.number().min(1, required("El evaluador de rectores")),
-    acto: z.string().max(200, maxLength(200, "El acto de designación")),
+    acto: z.string().max(200, maxLength(200, "El acto de designación")).refine((v) => !v.trim() || v.trim().length >= 5, "Entre 5 y 200 caracteres."),
   })
   .superRefine((v, ctx) => {
     if (v.asignarPor === "GRUPO" && v.establecimientos.length === 0) {
@@ -303,7 +310,7 @@ export const evaluadorRectoresFormSchema = z
 export const superiorJerarquicoFormSchema = z.object({
   aplicaA: z.enum(["CICLO_RECTORES", "ESTABLECIMIENTOS"]),
   usuarioId: z.number().min(1, required("El superior jerárquico")),
-  acto: z.string().max(200, maxLength(200, "El acto de designación")),
+  acto: z.string().max(200, maxLength(200, "El acto de designación")).refine((v) => !v.trim() || v.trim().length >= 5, "Entre 5 y 200 caracteres."),
 })
 
 // --- Evaluaciones y ficha (D.2) -------------------------------------------------------------------------------
@@ -525,13 +532,13 @@ const soportesOpcionales = (max: number, extensiones: string[], tipos: string) =
 /** Presentar recurso (D.6.MIE.3): tipo, motivos (hasta 3000) y hasta 5 soportes (PDF, imágenes y documentos de oficina). */
 export const recursoFormSchema = z.object({
   tipo: z.enum(["REPOSICION", "APELACION", ""]).refine((v) => v !== "", required("El tipo de recurso")),
-  motivos: z.string().trim().min(1, "Escriba los motivos del recurso.").max(MOTIVOS_RECURSO_MAX, maxLength(MOTIVOS_RECURSO_MAX)),
+  motivos: z.string().trim().min(1, "Escriba los motivos del recurso.").min(20, "Mínimo 20 caracteres.").max(MOTIVOS_RECURSO_MAX, maxLength(MOTIVOS_RECURSO_MAX)),
   soportes: soportesOpcionales(MAX_SOPORTES_RECURSO, EXTENSIONES_SOPORTE_RECURSO, "PDF, imágenes o documentos de oficina"),
 })
 
 /** Presentar solicitud sobre el evaluador (recusación, D.6.MIE.4): causal y hechos (hasta 1000) y hasta 3 soportes. */
 export const recusacionFormSchema = z.object({
-  causal: z.string().trim().min(1, "Escriba la causal y los hechos.").max(CAUSAL_SOLICITUD_MAX, maxLength(CAUSAL_SOLICITUD_MAX)),
+  causal: z.string().trim().min(1, "Escriba la causal y los hechos.").min(20, "Mínimo 20 caracteres.").max(CAUSAL_SOLICITUD_MAX, maxLength(CAUSAL_SOLICITUD_MAX)),
   soportes: soportesOpcionales(MAX_SOPORTES_SOLICITUD, EXTENSIONES_SOPORTE_SOLICITUD, "PDF, JPG o PNG"),
 })
 
@@ -566,7 +573,7 @@ export const recursosSolicitudesSearchSchema = z.object({
 })
 
 const motivacion = (max: number) =>
-  z.string().trim().min(1, "Escriba la motivación de la decisión.").max(max, maxLength(max, "La motivación"))
+  z.string().trim().min(1, "Escriba la motivación de la decisión.").min(20, "Mínimo 20 caracteres.").max(max, maxLength(max, "La motivación"))
 
 /** Resolver recurso (D.3.REC.2 y 2a): ninguna decisión marcada al abrir; motivación hasta 3000. */
 export const resolverRecursoFormSchema = z.object({
@@ -617,7 +624,7 @@ export const makeAjusteFormSchema = (valoraciones: ValoracionAjuste[]) =>
 /** Presentar impedimento (D.3.SOL.3): evaluación de su lista, causal y hechos hasta 1000 y hasta 3 soportes. */
 export const impedimentoFormSchema = z.object({
   evaluacionId: z.number().min(1, required("La evaluación", { femenino: true })),
-  causal: z.string().trim().min(1, "Escriba la causal y los hechos.").max(CAUSAL_SOLICITUD_MAX, maxLength(CAUSAL_SOLICITUD_MAX)),
+  causal: z.string().trim().min(1, "Escriba la causal y los hechos.").min(20, "Mínimo 20 caracteres.").max(CAUSAL_SOLICITUD_MAX, maxLength(CAUSAL_SOLICITUD_MAX)),
   soportes: soportesOpcionales(MAX_SOPORTES_SOLICITUD, EXTENSIONES_SOPORTE_SOLICITUD, "PDF, JPG o PNG"),
 })
 

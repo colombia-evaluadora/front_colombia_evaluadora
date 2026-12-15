@@ -30,7 +30,7 @@ const sinPermiso = () =>
 
 interface ProtocoloBody {
   NOMBRE: string
-  VERSION: number
+  VERSION: string
   ACTO_ADOPCION: string
   DESDE: string
   COMPETENCIAS: { NOMBRE: string; TIPO: CompetenciaRow["tipo"]; APLICA_A: CompetenciaRow["aplica_a"]; AREA_GESTION: string | null; DESCRIPTOR: string | null; PESO: number }[]
@@ -50,7 +50,7 @@ const aCompetencias = (b: ProtocoloBody): CompetenciaRow[] =>
 /** Las mismas reglas que el formulario (Sección 8.1), más la versión repetida. */
 function validarProtocolo(b: ProtocoloBody, propioId: number | null) {
   if (!b.NOMBRE?.trim() || !b.ACTO_ADOPCION?.trim() || !b.DESDE) return "Complete los campos obligatorios."
-  if (protocolosDb.some((p) => p.id !== propioId && p.nombre.toLowerCase() === b.NOMBRE.trim().toLowerCase() && p.version === b.VERSION)) {
+  if (protocolosDb.some((p) => p.id !== propioId && p.nombre.toLowerCase() === b.NOMBRE.trim().toLowerCase() && p.version.toLowerCase() === b.VERSION.trim().toLowerCase())) {
     return `Ya existe el ${b.NOMBRE.trim()} versión ${b.VERSION}.`
   }
   const competencias: Competencia[] = aCompetencias(b).map((c) => ({ ...c, aplicaA: c.aplica_a, areaGestion: c.area_gestion, descriptor: c.descriptor ?? "" }))
@@ -178,7 +178,7 @@ export const evaluacionDesempenoHandlers = [
     const nuevo: ProtocoloDetalleRow = {
       id: nuevoId(),
       nombre: b.NOMBRE.trim(),
-      version: b.VERSION,
+      version: b.VERSION.trim(),
       acto_adopcion: b.ACTO_ADOPCION.trim(),
       vigente_desde: b.DESDE,
       usado_en_ciclos: 0,
@@ -202,7 +202,7 @@ export const evaluacionDesempenoHandlers = [
     const nuevo: ProtocoloDetalleRow = {
       id: nuevoId(),
       nombre: b.NOMBRE.trim(),
-      version: b.VERSION,
+      version: b.VERSION.trim(),
       acto_adopcion: b.ACTO_ADOPCION.trim(),
       vigente_desde: b.DESDE,
       usado_en_ciclos: 0,
@@ -226,7 +226,7 @@ export const evaluacionDesempenoHandlers = [
     if (mensaje) return error(mensaje)
     Object.assign(p, {
       nombre: b.NOMBRE.trim(),
-      version: b.VERSION,
+      version: b.VERSION.trim(),
       acto_adopcion: b.ACTO_ADOPCION.trim(),
       vigente_desde: b.DESDE,
       competencias: aCompetencias(b),

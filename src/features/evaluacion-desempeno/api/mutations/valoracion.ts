@@ -154,6 +154,18 @@ export const proponerAccion = (v: { evaluacionId: number; valores: ProponerAccio
 export const useProponerAccion = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof proponerAccion> } = {}) =>
   useMutacion(proponerAccion, TODO, mutationConfig)
 
+/** El evaluador ajusta una acción Devuelta y la vuelve a proponer (informe, Sección 6). */
+export const reproponerAccion = (v: { id: number; valores: ProponerAccionValores }) =>
+  evalCol.putRow<{ id: number }>(`${BASE_DESEMPENO}/acciones/${v.id}`, {
+    FK_COMPETENCIA: v.valores.competenciaId,
+    ACCION: v.valores.accion.trim(),
+    RESPONSABLE: v.valores.responsable.trim(),
+    FECHA_LIMITE: v.valores.fechaLimite,
+  })
+
+export const useReproponerAccion = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof reproponerAccion> } = {}) =>
+  useMutacion(reproponerAccion, TODO, mutationConfig)
+
 /** El evaluado acepta o devuelve una acción (D.6.MIE.10a, fase 4). El plan queda Concertado al aceptar todas. */
 export const decidirAccion = (v: { id: number; decision: "ACEPTAR" | "DEVOLVER"; observaciones: string }) =>
   evalCol.putRow<{ id: number }>(`${BASE_DESEMPENO}/acciones/${v.id}/decision`, {
