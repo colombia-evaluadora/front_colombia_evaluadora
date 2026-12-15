@@ -331,11 +331,13 @@ export const rolesHandlers = [
       )
     }
 
-    // Perfil Acudiente (sso V502): su portal, por ahora solo Matrícula › Prematrícula (W.5).
+    // Perfil Acudiente (sso V502): Inicio, Matrícula › Prematrícula (W.5) y la encuesta oculta (D.7.ENC.4).
     if (user?.roles.includes("CEVAL-ACUDIENTE")) {
       return rows<MenuNode>([
+        { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
         { id: 9001, name: "Matrícula", icon: "user", path: "/app/portal/prematricula", menuOrder: 30, type: "GROUP", idParent: null },
         { id: 9002, name: "Prematrícula", icon: "", path: "/app/portal/prematricula", menuOrder: 1, type: "ITEM", idParent: 9001 },
+        { id: 9003, name: "Encuestas", icon: "", path: "/app/portal/encuestas", menuOrder: 90, type: "ITEM", idParent: null, visible: false },
       ] as MenuNode[])
     }
 

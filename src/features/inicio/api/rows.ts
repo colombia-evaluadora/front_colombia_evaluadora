@@ -82,6 +82,7 @@ export interface GraficaRow {
   escala_mapa: "RANGO" | "ASISTENCIA" | "DESFAVORABLE" | null
   niveles?: (ValorNivel | null)[] | null
   porcentaje?: boolean
+  valoraciones?: ({ nombre: string; tipo: "APROBATORIA" | "NO_APROBATORIA"; posicion: number } | null)[] | null
 }
 
 export interface ListaRowItem {
@@ -157,6 +158,7 @@ const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   escalaMapa: g.escala_mapa,
   niveles: g.niveles ?? null,
   ...(g.porcentaje ? { porcentaje: true } : {}),
+  ...(g.valoraciones ? { valoraciones: g.valoraciones } : {}),
 })
 
 export const toTarjeta = (r: TarjetaRow): Tarjeta => ({
@@ -204,6 +206,9 @@ export interface TarjetasRow {
 export interface ListaTarjetasRow extends Omit<TarjetasRow, "atencion" | "indicadores"> {
   atencion: { codigo: string; titulo: string }[]
   indicadores: { codigo: string; titulo: string }[]
+  /** Solo el portal del acudiente. */
+  estudiantes?: { matricula_id: number; nombre: string; grado_grupo: string | null }[] | null
+  resumen_estudiante?: string | null
 }
 
 export const toListaTarjetas = (r: ListaTarjetasRow): ListaTarjetasInicio => ({
@@ -213,6 +218,9 @@ export const toListaTarjetas = (r: ListaTarjetasRow): ListaTarjetasInicio => ({
   indicadores: r.indicadores,
   accesosDirectos: r.accesos_directos,
   hayTarjetasNuevas: r.hay_tarjetas_nuevas,
+  estudiantes:
+    r.estudiantes?.map((e) => ({ matriculaId: e.matricula_id, nombre: e.nombre, gradoGrupo: e.grado_grupo ?? "" })) ?? null,
+  resumenEstudiante: r.resumen_estudiante ?? null,
 })
 
 export interface TarjetaCalculoRow {

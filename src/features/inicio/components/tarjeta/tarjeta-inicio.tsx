@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { Link } from "@tanstack/react-router"
 
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
@@ -63,6 +64,7 @@ export function TarjetaInicio({
   className,
   onAmpliar,
   onEngranaje,
+  onVer,
 }: {
   tarjeta: Tarjeta
   /** Filtros de la cabecera: Ver ↗ los lleva a la vista de origen. */
@@ -72,7 +74,10 @@ export function TarjetaInicio({
   onAmpliar?: (t: Tarjeta) => void
   /** Abre Configurar indicador / Ver configuración, o la comparación, según el engranaje de la tarjeta. */
   onEngranaje?: (t: Tarjeta) => void
+  /** Se llama al seguir Ver ↗, antes de navegar. */
+  onVer?: () => void
 }) {
+  const idTitulo = useId()
   const cifra = t.cifras[0]
   const sinDatos = t.estado === "SIN_DATOS_PERIODO"
   const sinValor = t.estado === "SIN_CASOS" || t.estado === "FALTA_INSUMO"
@@ -81,13 +86,13 @@ export function TarjetaInicio({
 
   return (
     <article
-      aria-labelledby={`tarjeta-${t.codigo}`}
+      aria-labelledby={idTitulo}
       className={cn("flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground", className)}
     >
       {/* Título y botones en la misma fila: el título toma el ancho que sobra y se parte en líneas; los botones,
           compactos (28 px) para no apretarlo, quedan arriba a la derecha, centrados con la primera línea. */}
       <header className="flex items-start gap-2">
-        <h3 id={`tarjeta-${t.codigo}`} className="min-w-0 flex-1 text-sm font-semibold">
+        <h3 id={idTitulo} className="min-w-0 flex-1 text-sm font-semibold">
           {t.titulo}
         </h3>
         <div className={cn("-mt-1 -mr-1.5 flex shrink-0 items-center [&>*]:size-7 [&_svg]:size-4", ACTIONS_BUTTON_HOVER_CLASS)}>
@@ -104,7 +109,7 @@ export function TarjetaInicio({
             </BotonIcono>
           )}
           {verDisponible(t) && (
-            <BotonIcono texto={`Ver ${t.ver!.destino}`} render={<Link to={t.ver!.ruta} search={searchDeVer(t.ver!, filtros) as never} />}>
+            <BotonIcono texto={`Ver ${t.ver!.destino}`} render={<Link to={t.ver!.ruta} search={searchDeVer(t.ver!, filtros) as never} onClick={onVer} />}>
               <ArrowSquareOutIcon />
             </BotonIcono>
           )}

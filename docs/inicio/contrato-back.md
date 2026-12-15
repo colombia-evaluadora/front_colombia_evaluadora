@@ -281,6 +281,19 @@ Solo datos no sensibles, y solo para los roles con acceso a la vista de origen (
 
 `GET /eval-col/inicio/consulta-acudientes` → `{ "grupo": "7°A", "filas": [{ "estudiante", "acudiente", "semanas": 0-4, "ultima_consulta": "2026-11-12" | null, "situacion": "3_4" | "1_2" | "SIN" }] }`. Solo el Responsable de grupo (403 para los demás). Cuenta consultas efectivas en el portal, no el inicio de sesión.
 
+## 9. Inicio del portal del acudiente (H.1.ACU.1, 1a y 1b)
+
+Mismo Inicio y mismos endpoints. Lo propio del portal (2026-12-15):
+
+- `POST /inicio/tarjetas/lista` añade `estudiantes: [{ matricula_id, nombre, grado_grupo }] | null` (los que tiene a cargo, con matrícula activa; `null` para los roles del establecimiento) y `resumen_estudiante: "PO_RESUMEN_ESTUDIANTE" | null`.
+- *Requiere su atención* es común a todos sus estudiantes (cada ítem de la Lista puede traer `matricula`). *Indicadores y gráficas* se piden **una vez por estudiante**: `…/:CODIGO/calculo` y `…/:CODIGO/ampliar` aceptan `MATRICULA` (opcional; el front solo lo manda cuando lo hay, porque el validador rechaza hojas no declaradas).
+- Con 1 a 3 estudiantes, una zona por estudiante («Nombre · grado·grupo») con las mismas tarjetas; con 4 o más, la zona «Mis estudiantes a cargo» con una tarjeta Cifra por estudiante (`resumen_estudiante`, calculada con su `MATRICULA`) y su Ver abre la vista con ese estudiante elegido en la cabecera.
+- Personalizar trata cada tipo de tarjeta como una sola entrada para todos los estudiantes. Sin alertas, salud mental ni BAP. Solo el filtro Período.
+- Valoraciones por área (`CIFRA_BARRAS`): la Gráfica añade `valoraciones: [{ nombre, tipo: "APROBATORIA" | "NO_APROBATORIA", posicion }]` alineado con `categorias`; el front colorea cada barra por su valoración (Regla 46) y escribe «· Alto» junto al valor.
+- Códigos de las tarjetas: atención `CO_ACU_RESERVAS_DATOS`, `CM_ACU_COMUNICADOS_NUEVOS`, `GE_ACU_COMPROMISOS_CITACIONES`, `GA_ACU_AUSENCIAS_POR_INFORMAR`, `CM_ACU_MENSAJES_SIN_LEER`, `AS_ACU_AUTORIZACION_DATOS`, `CO_ACU_PREMATRICULA_POSTULACION`; indicadores `GA_ACU_ASISTENCIA`, `GA_ACU_VALORACIONES_AREA`, `GE_ACU_ANOTACIONES_TIPO`, `GE_ACU_RECONOCIMIENTOS`, `GA_ACU_PROXIMAS_ACTIVIDADES`, `GA_ACU_ENTREGAS_A_TIEMPO`, `GA_ACU_HORARIO_HOY`, `GA_ACU_NIVELACIONES`, `GE_ACU_OBSERVACIONES`.
+- Rutas de Ver que aún no existen en el front (el mock las marca en `rutasPendientes`): `/app/portal/{asistencia,informes-de-periodo,anotaciones-y-reconocimientos,agenda,horario,observaciones-y-sugerencias,citaciones}`.
+- El menú del acudiente necesita el ítem **Inicio** (`/app/inicio`).
+
 ## Estado del back (SSO, CU-1dfvn9hag95)
 
 - 2026-12-09: implementados las secciones 1 a 6 y las listas `PERIODO_INICIO`, `ORDEN_AMPLIAR` y `COMPARAR_CON`, con el catálogo del Superadministrador (`AS_*` y `ES_INFORMACION_PENDIENTE`). Los filtros de la cabecera solo aplican Establecimiento por ahora; Licencia y Solicitudes de ampliación del cupo esperan el modelo de la licencia.

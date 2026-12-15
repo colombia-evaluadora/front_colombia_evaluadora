@@ -13,14 +13,20 @@ const SERIES = ["var(--primary)", "var(--orange)", "var(--purple)", "var(--green
 const APROBATORIAS = ["var(--navy)", "var(--primary)", "var(--green)"]
 const NO_APROBATORIAS = ["var(--orange)", "var(--red)"]
 
+/**
+ * Color de una valoración por su tipo y su posición dentro del tipo (0 = la mejor). La no aprobatoria más lejana
+ * del aprobado (la última) va en rojo; las anteriores, en naranja.
+ */
+export function colorValoracion(tipo: "APROBATORIA" | "NO_APROBATORIA", posicion: number, cuantasDelTipo: number) {
+  if (tipo === "APROBATORIA") return APROBATORIAS[Math.min(posicion, APROBATORIAS.length - 1)]
+  return posicion >= cuantasDelTipo - 1 ? NO_APROBATORIAS[1] : NO_APROBATORIAS[0]
+}
+
 /** Color de una serie: por su tipo de valoración si lo tiene; si no, por su posición en el orden fijo. */
 export function colorSerie(serie: SerieGrafica, series: SerieGrafica[]) {
   if (serie.tipo) {
     const delTipo = series.filter((s) => s.tipo === serie.tipo)
-    const i = delTipo.indexOf(serie)
-    if (serie.tipo === "APROBATORIA") return APROBATORIAS[Math.min(i, APROBATORIAS.length - 1)]
-    // La no aprobatoria más lejana del aprobado (la última) va en rojo; las anteriores, en naranja.
-    return i === delTipo.length - 1 ? NO_APROBATORIAS[1] : NO_APROBATORIAS[0]
+    return colorValoracion(serie.tipo, delTipo.indexOf(serie), delTipo.length)
   }
   return SERIES[(Math.max(1, serie.tono) - 1) % SERIES.length]
 }

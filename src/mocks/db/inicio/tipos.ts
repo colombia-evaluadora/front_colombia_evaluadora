@@ -24,4 +24,10 @@ export interface RolInicioMock {
   editaPlazos?: boolean
   /** Desglose territorial (por Establecimiento u Oferente) o del establecimiento (por Sede y Jornada). */
   nivelDesglose?: "TERRITORIAL" | "ESTABLECIMIENTO"
+  /** Portal del acudiente: sus estudiantes a cargo; los `indicadores` se repiten por cada uno. */
+  estudiantes?: { matricula_id: number; nombre: string; grado_grupo: string }[]
+  /** Portal del acudiente: la tarjeta compacta de cada estudiante (4 o más a cargo), por matrícula. */
+  resumenes?: Record<number, TarjetaRow>
+  /** Ver ↗ hacia vistas del portal que aún no existen (se construyen por subsección). */
+  rutasPendientes?: string[]
 }

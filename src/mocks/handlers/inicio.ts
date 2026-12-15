@@ -20,6 +20,7 @@ import {
   guardarUmbrales,
 } from "@/mocks/db/inicio/inicio"
 import { rolActivo, ROLES_INICIO_MOCK } from "@/mocks/db/inicio/roles"
+import { RESUMEN_ESTUDIANTE } from "@/mocks/db/inicio/tarjetas-acu"
 import { CONSULTA_ACUDIENTES_7A } from "@/mocks/db/inicio/consulta-acudientes"
 import { estudiantesDesglose } from "@/mocks/db/inicio/desgloses"
 
@@ -75,12 +76,19 @@ export const inicioHandlers = [
         indicadores: sinResultados ? [] : indicadores.map(pendiente),
         accesos_directos: rolActivo().accesosDirectos ?? null,
         hay_tarjetas_nuevas: hayTarjetasNuevas(),
+        estudiantes: rolActivo().estudiantes ?? null,
+        resumen_estudiante: rolActivo().resumenes ? RESUMEN_ESTUDIANTE : null,
       },
     ])
   }),
 
   http.post(`${BASE}/tarjetas/:codigo/calculo`, async ({ params, request }) => {
     await delay(250 + Math.random() * 600)
+    if (params.codigo === RESUMEN_ESTUDIANTE) {
+      const { MATRICULA } = (await request.clone().json()) as { MATRICULA?: number }
+      const resumen = MATRICULA == null ? undefined : rolActivo().resumenes?.[MATRICULA]
+      return resumen ? rows([{ tarjeta: resumen }]) : noEncontrada()
+    }
     const t = tarjetaPorCodigo(String(params.codigo))
     if (!t) return noEncontrada()
     // Como en POST /tarjetas: las de Requiere su atención van tal cual; los indicadores, con umbrales y aviso.

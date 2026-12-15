@@ -1021,6 +1021,11 @@ export const paths = {
       path: "portal/prematricula",
       getHref: () => "/app/portal/prematricula",
     },
+    // Encuesta anónima de Evaluación del Desempeño (D.7.ENC.4, etapa 2): se llega por el aviso de la campana.
+    portalEncuesta: {
+      path: "portal/encuestas/$id",
+      getHref: (id: number | string) => `/app/portal/encuestas/${id}`,
+    },
     // Destino del guard de `/app`; lleva `?desde=<ruta pedida>`.
     sinAcceso: {
       path: "sin-acceso",

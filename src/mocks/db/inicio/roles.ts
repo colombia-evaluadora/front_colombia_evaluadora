@@ -1,4 +1,5 @@
 import { CLAVE_ROL_MOCK } from "@/features/inicio/lib/rol-mock"
+import { ROL_ACU, ROL_ACU_4 } from "@/mocks/db/inicio/tarjetas-acu"
 import { ROL_ADM } from "@/mocks/db/inicio/tarjetas-adm"
 import { ROL_ADM_EVALUADOR } from "@/mocks/db/inicio/tarjetas-adm-evaluador"
 import { ROL_ADM_ESCALAS, ROL_ADM_PRUEBA, ROL_ADM_VACIO } from "@/mocks/db/inicio/tarjetas-adm-variantes"
@@ -43,6 +44,8 @@ export const ROLES_INICIO_MOCK: RolInicioMock[] = [
   ROL_ORI,
   ROL_ORI_EVALUADO,
   ROL_TSO,
+  ROL_ACU,
+  ROL_ACU_4,
 ]
 
 export { CLAVE_ROL_MOCK }

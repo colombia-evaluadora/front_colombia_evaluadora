@@ -29,6 +29,8 @@ export const toFiltrosBody = (f: FiltrosInicio) => ({
   NIVEL_EDUCATIVO: f.nivelEducativo,
   GRADO_GRUPO: f.gradoGrupo,
   PERIODO: f.periodo,
+  // Solo en las zonas por estudiante del portal: los demás roles no declaran MATRICULA en el endpoint.
+  ...(f.matricula != null ? { MATRICULA: f.matricula } : {}),
 })
 
 const primera = <T>(rows: T[], url: string) => {
@@ -105,8 +107,8 @@ const tarjetaInicioQuery = (codigo: string, filtros: FiltrosInicio) =>
  * `POST /inicio/tarjetas/:codigo/calculo`, una consulta por tarjeta: cada una aparece en cuanto llega, sin esperar
  * a las demás ni sumar sus tiempos en una sola consulta (que en el territorio pasaba del límite del servidor).
  */
-export function useTarjetasInicioQueries(codigos: string[], filtros: FiltrosInicio) {
-  return useQueries({ queries: codigos.map((codigo) => tarjetaInicioQuery(codigo, filtros)) })
+export function useTarjetasInicioQueries(tarjetas: { codigo: string; filtros: FiltrosInicio }[]) {
+  return useQueries({ queries: tarjetas.map(({ codigo, filtros }) => tarjetaInicioQuery(codigo, filtros)) })
 }
 
 export const fetchAmpliarTarjeta = (codigo: string, filtros: FiltrosInicio, orden: OrdenAmpliar, desc: boolean) =>

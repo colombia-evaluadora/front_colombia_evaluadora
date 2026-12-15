@@ -12,6 +12,7 @@ const MENU = {
   inicio: "/app/inicio",
   // Portal del acudiente (sso V502, menú PORTAL_PREMATRICULA).
   portalPrematricula: "/app/portal/prematricula",
+  portalEncuestas: "/app/portal/encuestas",
   inscritos: "/app/cobertura/inscritos",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
@@ -92,6 +93,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/inicio/desglose/$codigo/estudiantes": MENU.inicio,
   "/app/inicio/consulta-acudientes": MENU.inicio,
   "/app/portal/prematricula": MENU.portalPrematricula,
+  "/app/portal/encuestas/$id": MENU.portalEncuestas,
   // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
   "/app/ayuda": ALWAYS,
   "/app/ayuda/$modulo": ALWAYS,

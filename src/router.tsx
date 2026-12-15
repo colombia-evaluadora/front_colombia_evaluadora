@@ -3570,6 +3570,19 @@ export const portalPrematriculaRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/portal/prematricula/pages/prematricula-page"), "PrematriculaPage"),
 })
 
+// Encuesta anónima del portal (D.7.ENC.4). Etapa 2: la abre solo el ítem oculto PORTAL_ENCUESTAS, que el back da al habilitarla.
+export const portalEncuestaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalEncuesta.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      { label: "Inicio", to: paths.app.inicio.getHref() },
+      { label: "Encuesta", to: paths.app.portalEncuesta.getHref(params.id) },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/encuesta-page"), "EncuestaPage"),
+})
+
 export const misDispositivosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.misDispositivos.path,
@@ -3850,6 +3863,7 @@ const routeTree = rootRoute.addChildren([
     sincronizarRoute,
     miCuentaRoute,
     portalPrematriculaRoute,
+    portalEncuestaRoute,
     ayudaRoute,
     ayudaModuloRoute,
     ayudaArticuloRoute,
