@@ -1021,6 +1021,15 @@ export const paths = {
       path: "portal/prematricula",
       getHref: () => "/app/portal/prematricula",
     },
+    // Portal › Matrícula (W.6 y W.7): Postulación a especialidades y Constancia de estudio.
+    portalPostulacion: {
+      path: "portal/postulacion",
+      getHref: () => "/app/portal/postulacion",
+    },
+    portalConstancia: {
+      path: "portal/constancia",
+      getHref: () => "/app/portal/constancia",
+    },
     // Portal › Académico (W.1 a W.4): Agenda, Asistencia, Horario e Informes de período.
     portalAgenda: {
       path: "portal/agenda",

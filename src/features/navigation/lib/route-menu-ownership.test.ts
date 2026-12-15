@@ -12,6 +12,8 @@ const MENU = {
   inicio: "/app/inicio",
   // Portal del acudiente (sso V502, menú PORTAL_PREMATRICULA).
   portalPrematricula: "/app/portal/prematricula",
+  portalPostulacion: "/app/portal/postulacion",
+  portalConstancia: "/app/portal/constancia",
   portalEncuestas: "/app/portal/encuestas",
   // Portal › Académico (PORTAL_AGENDA, PORTAL_ASISTENCIA, PORTAL_HORARIO, PORTAL_INFORMES).
   portalAgenda: "/app/portal/agenda",
@@ -98,6 +100,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/inicio/desglose/$codigo/estudiantes": MENU.inicio,
   "/app/inicio/consulta-acudientes": MENU.inicio,
   "/app/portal/prematricula": MENU.portalPrematricula,
+  "/app/portal/postulacion": MENU.portalPostulacion,
+  "/app/portal/constancia": MENU.portalConstancia,
   "/app/portal/encuestas/$id": MENU.portalEncuestas,
   "/app/portal/agenda": MENU.portalAgenda,
   "/app/portal/asistencia": MENU.portalAsistencia,

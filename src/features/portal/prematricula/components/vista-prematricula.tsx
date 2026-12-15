@@ -190,7 +190,7 @@ export function VistaPrematricula({
 
       <DialogConfirmarAccion
         open={confirmar === "prematricula"}
-        titulo={`Cancelar prematrícula — ${p.estudiante}`}
+        titulo="Cancelar prematrícula"
         accion="Cancelar prematrícula"
         icono={<ProhibitIcon data-icon="inline-start" />}
         pending={cancelar.isPending}
@@ -211,8 +211,8 @@ export function VistaPrematricula({
           )
         }
       >
-        Se liberará el cupo. Puede volver a prematricular mientras la etapa de reservas esté
-        abierta.
+        Se cancelará la prematrícula de {p.estudiante} y se liberará el cupo reservado. Puede volver
+        a prematricular mientras la etapa de reservas esté abierta.
       </DialogConfirmarAccion>
 
       <DialogConfirmarAccion

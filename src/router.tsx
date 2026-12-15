@@ -3575,6 +3575,21 @@ export const portalPrematriculaRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/portal/prematricula/pages/prematricula-page"), "PrematriculaPage"),
 })
 
+// Portal › Matrícula › Postulación a especialidades (W.6) y Constancia de estudio (W.7): PORTAL_POSTULACION y PORTAL_CONSTANCIA.
+export const portalPostulacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalPostulacion.path,
+  staticData: { breadcrumb: [{ label: "Postulación a especialidades", to: paths.app.portalPostulacion.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/postulacion/pages/postulacion-page"), "PostulacionPage"),
+})
+
+export const portalConstanciaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalConstancia.path,
+  staticData: { breadcrumb: [{ label: "Constancia de estudio", to: paths.app.portalConstancia.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/constancia/pages/constancia-page"), "ConstanciaPage"),
+})
+
 // Encuesta anónima del portal (D.7.ENC.4). Etapa 2: la abre solo el ítem oculto PORTAL_ENCUESTAS, que el back da al habilitarla.
 export const portalEncuestaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
@@ -3912,6 +3927,8 @@ const routeTree = rootRoute.addChildren([
     sincronizarRoute,
     miCuentaRoute,
     portalPrematriculaRoute,
+    portalPostulacionRoute,
+    portalConstanciaRoute,
     portalEncuestaRoute,
     portalAgendaRoute,
     portalAsistenciaRoute,

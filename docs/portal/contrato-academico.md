@@ -98,4 +98,4 @@ Informes «Aún no hay períodos de evaluación.».
 
 ## Pendiente del back
 
-- 2026-12-15: se implementa en V872 a V875 sobre la rama de asistencias (V864 a V870).
+- 2026-12-15: se implementa en V873 a V876 sobre la rama de asistencias (V864 a V870).

@@ -346,6 +346,8 @@ export const rolesHandlers = [
         { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
         { id: 9001, name: "Matrícula", icon: "user", path: "/app/portal/prematricula", menuOrder: 30, type: "GROUP", idParent: null },
         { id: 9002, name: "Prematrícula", icon: "", path: "/app/portal/prematricula", menuOrder: 1, type: "ITEM", idParent: 9001 },
+        { id: 9004, name: "Postulación a especialidades", icon: "", path: "/app/portal/postulacion", menuOrder: 2, type: "ITEM", idParent: 9001 },
+        { id: 9005, name: "Constancia de estudio", icon: "", path: "/app/portal/constancia", menuOrder: 3, type: "ITEM", idParent: 9001 },
         { id: 9003, name: "Encuestas", icon: "", path: "/app/portal/encuestas", menuOrder: 90, type: "ITEM", idParent: null, visible: false },
         ...MENU_ACADEMICO_PORTAL,
       ] as MenuNode[])
