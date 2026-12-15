@@ -2,12 +2,11 @@ import { useState } from "react"
 
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
-import { SeccionPlegable } from "@/components/seccion-plegable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { ArrowCounterClockwiseIcon, ArrowRightIcon, CheckIcon, ListNumbersIcon, ProhibitIcon, ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ArrowCounterClockwiseIcon, ArrowRightIcon, CheckIcon, DeviceMobileIcon, ListNumbersIcon, ProhibitIcon, ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { useUser } from "@/lib/auth"
 import { toDigitsOnly } from "@/lib/text-input"
@@ -19,6 +18,7 @@ import {
   useRegenerarCodigos,
 } from "@/features/auth/api/segundo-factor"
 import { CodigosRespaldo, QrApp } from "@/features/auth/components/segundo-factor"
+import { SeccionCuenta } from "@/features/cuenta/components/seccion-cuenta"
 import { Aviso } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 
 type Accion = "ACTIVAR" | "CONFIGURAR" | "DESACTIVAR" | "CODIGOS"
@@ -66,25 +66,18 @@ export function SeguridadSegundoFactor() {
       : "Opcional para los funcionarios."
 
   return (
-    // Segundo acordeón de Seguridad (después de Contraseña): contraído.
-    <SeccionPlegable
-      variante="tarjeta"
-      defaultAbierto={false}
-      titulo={
-        <span className="flex flex-wrap items-center gap-3">
-          Verificación en dos pasos
+    <SeccionCuenta titulo="Verificación en dos pasos">
+      <div className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Badge variant="soft" color={activo ? "success" : "neutral"}>
             {activo ? "Activa" : "Inactiva"}
           </Badge>
-        </span>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
-          Además de la contraseña, al entrar se pide un código de su app de autenticación. {politica}
-          {activo ? ` Le quedan ${codigosRestantes} códigos de respaldo.` : ""}
-        </p>
-        <div className="flex flex-wrap gap-2">
+          <p className="text-sm text-muted-foreground">
+            {politica}
+            {activo ? ` Le quedan ${codigosRestantes} códigos de respaldo.` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 lg:shrink-0">
           {!activo ? (
             <Button size="sm" onClick={() => setAccion("ACTIVAR")}>
               <ShieldCheckIcon data-icon="inline-start" />
@@ -93,11 +86,11 @@ export function SeguridadSegundoFactor() {
           ) : (
             <>
               <Button variant="outline" color="neutral" size="sm" onClick={() => setAccion("CONFIGURAR")}>
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                <DeviceMobileIcon data-icon="inline-start" />
                 Configurar de nuevo la app
               </Button>
               <Button variant="outline" color="neutral" size="sm" onClick={() => setAccion("CODIGOS")}>
-                <ListNumbersIcon data-icon="inline-start" />
+                <ArrowCounterClockwiseIcon data-icon="inline-start" />
                 Generar códigos de respaldo nuevos
               </Button>
               {obligatorio ? null : (
@@ -111,7 +104,7 @@ export function SeguridadSegundoFactor() {
         </div>
       </div>
       {accion ? <DialogSegundoFactor accion={accion} onClose={() => setAccion(null)} /> : null}
-    </SeccionPlegable>
+    </SeccionCuenta>
   )
 }
 

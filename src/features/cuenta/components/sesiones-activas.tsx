@@ -3,7 +3,6 @@ import { es } from "date-fns/locale"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { AccionesFila } from "@/components/acciones-fila"
 import { useNotify } from "@/components/notice/notice-context"
-import { SeccionPlegable } from "@/components/seccion-plegable"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -32,13 +31,8 @@ export function SesionesActivas() {
   const hayOtras = (sesiones.data ?? []).some((s) => !s.actual)
 
   return (
-    // Único bloque de la pestaña: sin acordeón (CLAUDE.md §13). Texto y acción en la misma línea.
-    <SeccionPlegable variante="tarjeta" titulo="Sesiones activas" sinAcordeon>
-      <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-muted-foreground text-sm">
-          Las sesiones se cierran tras 30 minutos sin actividad y duran como máximo 12 horas.
-        </p>
+    <div className="flex flex-col gap-4">
+      <div className="flex justify-end">
         <Button
           size="sm"
           variant="outline"
@@ -68,7 +62,7 @@ export function SesionesActivas() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>Equipo y navegador</TableHead>
+              <TableHead className="w-full">Equipo y navegador</TableHead>
               <TableHead>Inicio</TableHead>
               <TableHead>Último uso</TableHead>
               <TableHead className="w-16">
@@ -89,8 +83,8 @@ export function SesionesActivas() {
                     )}
                   </span>
                 </TableCell>
-                <TableCell className="tabular-nums">{fecha(s.inicio)}</TableCell>
-                <TableCell className="tabular-nums">{s.actual ? "Ahora" : fecha(s.ultimoUso)}</TableCell>
+                <TableCell className="whitespace-nowrap tabular-nums">{fecha(s.inicio)}</TableCell>
+                <TableCell className="whitespace-nowrap tabular-nums">{s.actual ? "Ahora" : fecha(s.ultimoUso)}</TableCell>
                 <TableCell className="text-right">
                   {!s.actual && (
                     <AccionesFila
@@ -115,7 +109,6 @@ export function SesionesActivas() {
           </TableBody>
         </Table>
       )}
-      </div>
-    </SeccionPlegable>
+    </div>
   )
 }

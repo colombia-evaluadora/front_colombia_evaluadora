@@ -3,7 +3,6 @@ import { useState, type ReactNode } from "react"
 import { FichaDatos } from "@/components/ficha-datos"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
-import { SeccionPlegable } from "@/components/seccion-plegable"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -19,6 +18,7 @@ import { toDigitsOnly, toEmailInput } from "@/lib/text-input"
 import { useAutorizacionesPendientesQuery, useAutorizarDatos } from "@/features/autorizacion-datos/api/autorizaciones"
 import { DialogAutorizarDatos } from "@/features/autorizacion-datos/components/dialog-autorizar-datos"
 import { listarNombres, mensajeAutorizados, pendientesDe } from "@/features/autorizacion-datos/lib/autorizaciones"
+import { SeccionCuenta } from "@/features/cuenta/components/seccion-cuenta"
 import { useSolicitarCambioCorreo } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaKeys, useGuardarContacto, useMiCuentaQuery, type ContactoCuenta, type MiCuenta } from "@/features/cuenta/api/mi-cuenta"
 import { Aviso } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
@@ -63,27 +63,15 @@ export function MisDatos() {
     autorizaciones: [],
   }
   const [cambiarCorreo, setCambiarCorreo] = useState(false)
-  const sinAcordeon = !c.contacto && c.autorizaciones.length === 0
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <AvisoAutorizacionFuncionario />
 
-      <SeccionPlegable
-        variante="tarjeta"
+      <SeccionCuenta
         titulo={<TituloConAyuda titulo="Datos de la cuenta" ayuda="Los datos con los que ingresa. Solo se consultan aquí." />}
-        // Sin datos de contacto ni autorizaciones es el único bloque: sin acordeón (CLAUDE.md §13).
-        sinAcordeon={sinAcordeon}
       >
         <div className="flex flex-col gap-4">
-          {sinAcordeon ? (
-            <div className="flex items-center gap-4">
-              <h2 className="text-base font-semibold">
-                <TituloConAyuda titulo="Datos de la cuenta" ayuda="Los datos con los que ingresa. Solo se consultan aquí." />
-              </h2>
-              <span aria-hidden className="h-px flex-1 bg-border" />
-            </div>
-          ) : null}
           <dl className="grid gap-4 sm:grid-cols-3">
             <DatoCuenta etiqueta="Nombre">{c.nombre || "—"}</DatoCuenta>
             <DatoCuenta etiqueta="Documento">{c.documento || "—"}</DatoCuenta>
@@ -123,12 +111,12 @@ export function MisDatos() {
             ) : null}
           </dl>
         </div>
-      </SeccionPlegable>
+      </SeccionCuenta>
 
       {c.contacto ? <DatosContacto contacto={c.contacto} /> : null}
 
       {c.autorizaciones.length ? (
-        <SeccionPlegable variante="tarjeta" titulo="Autorizaciones de establecimientos" defaultAbierto={false}>
+        <SeccionCuenta titulo="Autorizaciones de establecimientos">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -151,7 +139,7 @@ export function MisDatos() {
               ))}
             </TableBody>
           </Table>
-        </SeccionPlegable>
+        </SeccionCuenta>
       ) : null}
 
       {cambiarCorreo ? <DialogCambiarCorreo correoActual={c.correo} onClose={() => setCambiarCorreo(false)} /> : null}
@@ -218,7 +206,6 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
   const { notify } = useNotify()
   const guardar = useGuardarContacto()
   const [editando, setEditando] = useState(false)
-  const [abierto, setAbierto] = useState(false)
   const [telefono, setTelefono] = useState(contacto.telefono ?? "")
   const [direccion, setDireccion] = useState(contacto.direccion ?? "")
   const [intento, setIntento] = useState(false)
@@ -255,11 +242,8 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
   }
 
   return (
-    <SeccionPlegable
-      variante="tarjeta"
+    <SeccionCuenta
       titulo="Datos de contacto"
-      abierto={abierto || editando}
-      onAlternar={() => !editando && setAbierto((a) => !a)}
       accion={
         editando ? (
           <div className="flex gap-2">
@@ -316,7 +300,7 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
           ]}
         />
       )}
-    </SeccionPlegable>
+    </SeccionCuenta>
   )
 }
 

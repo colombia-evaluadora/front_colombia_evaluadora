@@ -181,6 +181,7 @@ import {
   MdOutlineShield,
   MdOutlineShuffle,
   MdOutlineSmartDisplay,
+  MdOutlineSmartphone,
   MdOutlineStop,
   MdOutlineStrikethroughS,
   MdOutlineSupport,
@@ -388,6 +389,7 @@ export const AccessibilityIcon = makeIcon(MdAccessible)
 export const TreeIcon = makeIcon(MdOutlinePark)
 export const TrophyIcon = makeIcon(MdOutlineEmojiEvents)
 export const VideoIcon = makeIcon(MdOutlineSmartDisplay)
+export const DeviceMobileIcon = makeIcon(MdOutlineSmartphone)
 export const PersonIcon = makeIcon(MdPersonOutline)
 export const PersonAddIcon = makeIcon(MdOutlinePersonAddAlt)
 /** Persona con visto: "Por confirmar" de Reservas de cupo. */
