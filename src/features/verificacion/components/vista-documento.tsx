@@ -312,19 +312,22 @@ function resumenCopia({ detalle }: DocumentoResultado) {
 function Copia({ documento, paginas }: { documento: DocumentoResultado; paginas: string[] }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Badge variant="soft" color="success">
-          Copia verificada · solo lectura
-        </Badge>
-        <p className="text-muted-foreground text-sm">{resumenCopia(documento)}</p>
-      </div>
       {documento.estado === "REEMPLAZADO" && (
         <Alert variant="warning">
           <WarningCircleIcon />
           <AlertTitle>Existe una versión más reciente</AlertTitle>
-          {documento.reemplazadoEl && <AlertDescription>Se generó el {documento.reemplazadoEl}.</AlertDescription>}
+          <AlertDescription>
+            Este documento se reemplazó por uno generado{documento.reemplazadoEl ? ` el ${documento.reemplazadoEl}` : " después"}. Pida
+            el documento actualizado al establecimiento.
+          </AlertDescription>
         </Alert>
       )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Badge variant="soft" color={documento.estado === "REEMPLAZADO" ? "warning" : "success"}>
+          {documento.estado === "REEMPLAZADO" ? "Copia reemplazada" : "Copia verificada"} · solo lectura
+        </Badge>
+        <p className="text-muted-foreground text-sm">{resumenCopia(documento)}</p>
+      </div>
       <div className="flex flex-col gap-4 print:hidden">
         {paginas.map((p, i) => (
           <img
