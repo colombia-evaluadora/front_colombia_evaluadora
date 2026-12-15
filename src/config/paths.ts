@@ -12,6 +12,8 @@ export const paths = {
     // U.6.COR: enlaces de los correos de cambio de correo.
     confirmarCorreo: { path: "/confirmar-correo", getHref: () => "/confirmar-correo" },
     noFuiYo: { path: "/no-fui-yo", getHref: () => "/no-fui-yo" },
+    // Página pública de la política de tratamiento de datos (la enlaza U.5.ACE.1).
+    politicaDatos: { path: "/politica-de-datos", getHref: () => "/politica-de-datos" },
   },
 
   // Ruta común del QR de los documentos (Adm. §12.4); el boletín redirige a la suya.
@@ -35,6 +37,11 @@ export const paths = {
         `/login${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ""}`,
     },
     verificacion: { path: "/verificacion", getHref: () => "/verificacion" },
+    aceptarPolitica: {
+      path: "/aceptar-politica",
+      getHref: (redirectTo?: string | null) =>
+        `/aceptar-politica${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ""}`,
+    },
     configurarVerificacion: { path: "/configurar-verificacion", getHref: () => "/configurar-verificacion" },
     elegirPerfil: {
       path: "/elegir-perfil",

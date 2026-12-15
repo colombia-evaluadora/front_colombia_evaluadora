@@ -113,6 +113,7 @@ import {
 } from "@/features/navigation/api/query/use-nav-items-query"
 import { connectivityStore } from "@/lib/offline/connectivity"
 import { debeElegirPerfil } from "@/features/navigation/lib/perfil"
+import { politicaPendienteQueryOptions } from "@/features/politica-datos/api/politica-pendiente"
 import { tokenSearchSchema } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
 import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
@@ -490,6 +491,13 @@ const verificarRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/publico/pages/verificar-page"), "VerificarPage"),
 })
 
+const politicaDatosRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: paths.publico.politicaDatos.path,
+  head: publicHead("Política de tratamiento de datos", true),
+  component: lazyRouteComponent(() => import("@/features/publico/politica/pages/politica-datos-page"), "PoliticaDatosPage"),
+})
+
 export const inscribirRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: paths.publico.inscribir.path,
@@ -609,6 +617,30 @@ const configurarVerificacionRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/auth/pages/segundo-factor-pages"), "ConfigurarVerificacionPage"),
 })
 
+async function hayPoliticaPendiente(queryClient: QueryClient) {
+  const politica = await queryClient.ensureQueryData(politicaPendienteQueryOptions)
+  return politica.pendiente
+}
+
+// U.5.ACE.1: política de datos por aceptar antes de entrar. Requiere sesión.
+export const aceptarPoliticaRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: paths.auth.aceptarPolitica.path,
+  validateSearch: loginSearchSchema,
+  beforeLoad: async ({ context, location }) => {
+    if (!(await hasSession(context.queryClient))) {
+      throw redirect({ to: paths.auth.login.path, search: { redirectTo: location.href } })
+    }
+  },
+  head: () => ({
+    meta: [
+      { title: `Aceptar la política · ${APP_NAME}` },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: lazyRouteComponent(() => import("@/features/politica-datos/pages/aceptar-politica-page"), "AceptarPoliticaPage"),
+})
+
 // U.5.PER.1: una cuenta con varios perfiles elige con cuál entra. Requiere sesión.
 export const elegirPerfilRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
@@ -617,6 +649,9 @@ export const elegirPerfilRoute = createRoute({
   beforeLoad: async ({ context, location }) => {
     if (!(await hasSession(context.queryClient))) {
       throw redirect({ to: paths.auth.login.path, search: { redirectTo: location.href } })
+    }
+    if (await hayPoliticaPendiente(context.queryClient)) {
+      throw redirect({ to: paths.auth.aceptarPolitica.path, search: { redirectTo: location.href } })
     }
   },
   head: () => ({
@@ -683,6 +718,10 @@ const appLayoutRoute = createRoute({
         to: paths.auth.login.path,
         search: { redirectTo: location.href },
       })
+    }
+
+    if (await hayPoliticaPendiente(context.queryClient)) {
+      throw redirect({ to: paths.auth.aceptarPolitica.path, search: { redirectTo: location.href } })
     }
 
     // Varios perfiles y ninguno elegido en esta sesión: primero se elige (U.5.PER.1).
@@ -3567,6 +3606,7 @@ const routeTree = rootRoute.addChildren([
     consultarInscripcionRoute,
     confirmarCorreoRoute,
     noFuiYoRoute,
+    politicaDatosRoute,
   ]),
   authLayoutRoute.addChildren([
     loginRoute,
@@ -3574,6 +3614,7 @@ const routeTree = rootRoute.addChildren([
     verificacionRoute,
     configurarVerificacionRoute,
     elegirPerfilRoute,
+    aceptarPoliticaRoute,
     checkEmailRoute,
     restorePasswordRoute,
     activateRoute,
