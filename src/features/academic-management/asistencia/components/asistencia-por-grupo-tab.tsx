@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import * as React from "react"
 
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { GearIcon, InfoIcon, MagnifyingGlassIcon } from "@/components/ui/icons"
+import { ColumnsIcon, InfoIcon, MagnifyingGlassIcon } from "@/components/ui/icons"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -54,6 +55,7 @@ import {
   useAsistenciaDiariaPorGrupoQuery,
 } from "@/features/academic-management/asistencia/api/query/use-asistencia-diaria-query"
 import { etiquetaGrupo, totalesPorDia } from "@/features/academic-management/asistencia/utils/asistencia-diaria"
+import { textoElijaGrupoYArea } from "@/features/academic-management/asistencia/utils/rotulo-asignatura"
 import {
   armarReportePorGrupo,
   type ReportePorGrupo,
@@ -132,6 +134,8 @@ interface AsistenciaPorGrupoTabProps {
   /** El docente abre la planilla de una sesión desde su fecha. */
   puedeAbrirPlanilla: boolean
   onReporte: (reporte: ReportePorGrupo | null) => void
+  /** La vista elegida es de consulta (grupo Diaria de otra persona o todas las asignaturas): la página rotula «Solo lectura». */
+  onSoloLectura?: (soloLectura: boolean) => void
 }
 
 /** Pestaña "Asistencia por grupo" (Sección 7): un estudiante por fila; con una
@@ -144,6 +148,7 @@ export function AsistenciaPorGrupoTab({
   soloLasQueDicta,
   puedeAbrirPlanilla,
   onReporte,
+  onSoloLectura,
 }: AsistenciaPorGrupoTabProps) {
   const [texto, setTexto] = React.useState("")
   const [pagina, setPagina] = React.useState(0)
@@ -240,23 +245,23 @@ export function AsistenciaPorGrupoTab({
     onReporte(claveReporte ? (JSON.parse(claveReporte) as ReportePorGrupo) : null)
   }, [claveReporte, onReporte])
 
+  // GRU.1a y GRU.2: el badge «Solo lectura» va junto al título de la página.
+  const soloLectura = lecturaDiaria || todas
+  React.useEffect(() => {
+    onSoloLectura?.(soloLectura)
+  }, [soloLectura, onSoloLectura])
+
   return (
     <div className="flex flex-col gap-4">
       {lecturaDiaria && (
-        <div
-          role="status"
-          className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-4 py-3 text-sm"
-        >
-          <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" />
-          <p className="flex-1">
+        <Alert variant="info">
+          <InfoIcon />
+          <AlertDescription>
             <b>{nombreGrupo}</b> registra la asistencia por día (modo Diaria): la registra el Responsable de grupo.
             Usted la consulta en solo lectura, solo con su asignatura ({nombreAsignatura ?? rotuloAsignatura}), sin
             abrir la planilla.
-          </p>
-          <Badge variant="soft" color="neutral">
-            Solo lectura
-          </Badge>
-        </div>
+          </AlertDescription>
+        </Alert>
       )}
       <div className="flex flex-col gap-1.5">
         <div className="grid gap-4 sm:grid-cols-3">
@@ -298,8 +303,8 @@ export function AsistenciaPorGrupoTab({
         <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
       </div>
 
-      <div>
-        <label className="relative block w-full">
+      <div className="flex items-center gap-3">
+        <label className="relative block min-w-0 flex-1">
           <span className="sr-only">Buscar estudiante</span>
           <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -314,10 +319,40 @@ export function AsistenciaPorGrupoTab({
             className="pl-9"
           />
         </label>
+        {/* Columnas visibles: a la derecha del buscador (los totales se pueden ocultar). */}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button variant="outline" color="neutral" size="icon" aria-label="Columnas visibles" title="Columnas visibles" />}
+          >
+            <ColumnsIcon />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Columnas visibles</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {TOTALES.map((c) => (
+                <DropdownMenuCheckboxItem
+                  key={c.id}
+                  checked={!ocultos.has(c.id)}
+                  onCheckedChange={(checked) =>
+                    setOcultos((prev) => {
+                      const next = new Set(prev)
+                      if (checked) next.delete(c.id)
+                      else next.add(c.id)
+                      return next
+                    })
+                  }
+                >
+                  {c.largo}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {!listo ? (
-        <Vacio>Elija el grado/grupo y la {rotuloAsignatura.toLocaleLowerCase("es")} para ver la asistencia.</Vacio>
+        <Vacio>{textoElijaGrupoYArea(rotuloAsignatura)}</Vacio>
       ) : isError ? (
         <Vacio className="text-red">{getErrorMessage(error)}</Vacio>
       ) : isPending ? (
@@ -364,38 +399,7 @@ export function AsistenciaPorGrupoTab({
               setPorPagina(size)
               setPagina(0)
             }}
-            // Como en las demás tablas: las columnas visibles van junto a la paginación.
-            viewOptions={
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={<Button variant="ghost" color="muted" size="icon" aria-label="Columnas visibles" />}
-                >
-                  <GearIcon />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>Columnas visibles</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {TOTALES.map((c) => (
-                      <DropdownMenuCheckboxItem
-                        key={c.id}
-                        checked={!ocultos.has(c.id)}
-                        onCheckedChange={(checked) =>
-                          setOcultos((prev) => {
-                            const next = new Set(prev)
-                            if (checked) next.delete(c.id)
-                            else next.add(c.id)
-                            return next
-                          })
-                        }
-                      >
-                        {c.largo}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            }
+            unidad="estudiantes"
           />
         </>
       )}
@@ -456,9 +460,11 @@ function Vacio({ children, className }: { children: React.ReactNode; className?:
 
 // Encabezado fijo al hacer scroll vertical dentro de la tabla.
 const TH = "sticky top-0 z-20 border-b border-border bg-card"
-// Sesión sin registrar: rayado tenue, como una casilla de planilla sin llenar.
-const SIN_REGISTRAR =
-  "bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--color-border)_6px_7px)]"
+// Sesión sin registrar: fondo ámbar suave en toda su columna. El encabezado es fijo, así que el tinte
+// (translúcido) va sobre el fondo de la tarjeta para que no se transparenten las filas al desplazar.
+const SIN_REGISTRAR = "bg-yellow-22"
+const SIN_REGISTRAR_ENCABEZADO =
+  "bg-[linear-gradient(var(--color-yellow-22),var(--color-yellow-22)),linear-gradient(var(--color-card),var(--color-card))]"
 const TD = "border-b border-border"
 const ANCHO_TOTAL = 96
 // Los totales quedan fijos a la derecha mientras se recorren las sesiones.
@@ -476,14 +482,19 @@ function EncabezadoTotales({ totales }: { totales: typeof TOTALES }) {
       style={fijoDerecha(i, totales.length)}
       className={cn(TH, "z-30 text-center", i === 0 && "border-l")}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={<span className="cursor-help underline decoration-dotted underline-offset-4" />}
-        >
-          {t.corto}
-        </TooltipTrigger>
-        <TooltipContent>{t.ayuda}</TooltipContent>
-      </Tooltip>
+      {/* Solo Justif., Retra. y % asist. llevan subrayado punteado y su ayuda; Fallas va como texto. */}
+      {t.id === "fallas" ? (
+        t.corto
+      ) : (
+        <Tooltip>
+          <TooltipTrigger
+            render={<span className="cursor-help underline decoration-dotted underline-offset-4" />}
+          >
+            {t.corto}
+          </TooltipTrigger>
+          <TooltipContent>{t.ayuda}</TooltipContent>
+        </Tooltip>
+      )}
     </TableHead>
   ))
 }
@@ -551,7 +562,7 @@ function MatrizSesiones({
               <TableHead
                 key={s.id}
                 scope="col"
-                className={cn(TH, "w-[75px] px-2 text-center", !s.registrada && "bg-muted")}
+                className={cn(TH, "w-[75px] px-2 text-center", !s.registrada && SIN_REGISTRAR_ENCABEZADO)}
               >
                 {planilla ? (
                   <Tooltip>
@@ -595,7 +606,7 @@ function MatrizSesiones({
                   etiqueta
                 )}
                 {!s.registrada && (
-                  <Badge variant="soft" color="neutral" className="mx-auto mt-1 w-fit">
+                  <Badge variant="soft" color="warning" className="mx-auto mt-1 w-fit">
                     Pendiente
                   </Badge>
                 )}
@@ -743,7 +754,7 @@ function Leyenda({ todas }: { todas: boolean }) {
         </li>
       ))}
       <li className="flex items-center gap-1.5">
-        <span className={cn("inline-block h-3 w-4 rounded-sm ring-1 ring-border", SIN_REGISTRAR)} />{" "}
+        <span className={cn("inline-block h-3 w-4 rounded-sm ring-1 ring-yellow-stroke", SIN_REGISTRAR)} />{" "}
         Sesión sin registrar
       </li>
     </ul>
