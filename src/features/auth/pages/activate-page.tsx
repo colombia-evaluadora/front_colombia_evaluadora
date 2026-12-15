@@ -10,6 +10,7 @@ import {
 import { useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
 
+import { HighDemandBanner } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
 import {
   CardContent,
@@ -21,6 +22,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Turnstile } from "@/components/captcha/turnstile"
 import { paths } from "@/config/paths"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { useCaptcha } from "@/hooks/use-captcha"
 
 import { useActivateAccount } from "@/features/auth/api/mutations/activate-account"
@@ -142,6 +144,11 @@ export function ActivatePage() {
           </CardHeader>
 
           <CardContent>
+            {esAltaDemanda(activateAccountMutation.error) && (
+              <div className="mb-4">
+                <HighDemandBanner />
+              </div>
+            )}
             <RestorePasswordForm
               id={ACTIVATE_FORM_ID}
               onSubmit={handleSubmit}

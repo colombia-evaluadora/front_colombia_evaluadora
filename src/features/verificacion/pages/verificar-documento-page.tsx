@@ -1,10 +1,11 @@
 import { Navigate, useNavigate } from "@tanstack/react-router"
 
-import { PublicBand } from "@/components/public/public-page"
+import { HighDemandBanner, PublicBand } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
 import { ArrowCounterClockwiseIcon, ShieldCheckIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { paths } from "@/config/paths"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { verificarDocumentoRoute } from "@/router"
 
 import { isOfflineVerificationError } from "@/features/verificacion/api/boletin-verificacion"
@@ -13,6 +14,7 @@ import {
   useDocumentoVerificacion,
   verContenido,
 } from "@/features/verificacion/api/documento-verificacion"
+import { FormularioCodigo } from "@/features/verificacion/components/formulario-codigo"
 import { NoEncontrado } from "@/features/verificacion/components/no-encontrado"
 import { VistaDocumento } from "@/features/verificacion/components/vista-documento"
 
@@ -22,11 +24,16 @@ export function VerificarDocumentoPage() {
   const navigate = useNavigate()
   const query = useDocumentoVerificacion(codigo)
 
+  function verificar(nuevo: string) {
+    if (nuevo === codigo) void query.refetch()
+    else void navigate({ to: paths.verificarDocumento.getHref(nuevo) })
+  }
+
   if (query.data?.tipo === "BOLETIN_SIN_COPIA")
     return <Navigate to={paths.verificarBoletin.getHref(codigo)} replace />
   if (query.data?.tipo === "NO_ENCONTRADO")
     return (
-      <NoEncontrado codigo={codigo} onVerificar={(c) => navigate({ to: paths.verificarDocumento.getHref(c) })} />
+      <NoEncontrado codigo={codigo} onVerificar={verificar} />
     )
   if (query.data)
     return (
@@ -37,6 +44,25 @@ export function VerificarDocumentoPage() {
         ver={(numero, token) => verContenido(codigo, numero, token)}
         comprobar={(archivo) => comprobarArchivo(codigo, archivo)}
       />
+    )
+
+  // U.7.ALT.1: la banda sobre el formulario, sin botón propio; la persona vuelve a intentar.
+  if (esAltaDemanda(query.error))
+    return (
+      <PublicBand
+        icon={ShieldCheckIcon}
+        title="Verificar un documento"
+        subtitle="Escriba el código que aparece debajo del código QR del documento."
+        points={["Autenticidad en segundos", "Sin mostrar datos personales", "Con el código o el código QR"]}
+        breadcrumb={["Verificar un documento"]}
+        width="md"
+        backToHome
+      >
+        <div className="flex flex-col gap-5">
+          <HighDemandBanner />
+          <FormularioCodigo key={codigo} inicial={codigo} onVerificar={verificar} />
+        </div>
+      </PublicBand>
     )
 
   return (

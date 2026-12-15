@@ -4,7 +4,7 @@ import { es } from "date-fns/locale"
 
 import { Link, Navigate } from "@tanstack/react-router"
 
-import { PublicBand } from "@/components/public/public-page"
+import { HighDemandBanner, PublicBand } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -22,6 +22,7 @@ import {
   XCircleIcon,
 } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { toDigitsOnly } from "@/lib/text-input"
 import { cn } from "@/lib/utils"
 import { verificarBoletinRoute } from "@/router"
@@ -242,7 +243,8 @@ export function VerificarBoletinPage() {
             <Spinner /> Verificando boletín…
           </div>
         )}
-        {query.isError && (
+        {esAltaDemanda(query.error) && <HighDemandBanner />}
+        {query.isError && !esAltaDemanda(query.error) && (
           <div className="flex flex-col items-center gap-3 py-6 text-center">
             <p className="text-sm">
               {isOfflineVerificationError(query.error)
