@@ -112,8 +112,12 @@ function PublicFooter() {
   return (
     <footer className="bg-card text-muted-foreground border-t">
       <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        {/* La política de tratamiento de datos y la ayuda aún no tienen página. */}
-        <p>Tratamos sus datos conforme a la Ley 1581 de 2012.</p>
+        <p className="flex flex-wrap gap-x-5 gap-y-1">
+          <span>Tratamos sus datos conforme a la Ley 1581 de 2012.</span>
+          <Link to={paths.publico.politicaDatos.path} className="text-primary hover:underline">
+            Política de tratamiento de datos
+          </Link>
+        </p>
         <p>Plataforma {PUBLIC_SITE_NAME} · Solinces</p>
       </div>
     </footer>
