@@ -195,10 +195,11 @@ export const INDICADORES_RES: TarjetaRow[] = [
   }),
 ]
 
-/** Evaluado (Evaluación del desempeño): Mi evaluación va en Requiere su atención. Sin vista de origen en el front aún. */
+/** Evaluado (Evaluación del desempeño): Mi evaluación va en Requiere su atención. */
 export const MI_EVALUACION: TarjetaRow = tarjeta({
   codigo: "ED_MI_EVALUACION",
   titulo: "Mi evaluación",
+  ver: verVista("/app/evaluacion-desempeno/mi-evaluacion", "Mi evaluación"),
   patron: "CIFRA_LISTA",
   cifras: [cant(2, "pasos pendientes en su evaluación")],
   lista: lista(3, [
@@ -212,6 +213,7 @@ export const MI_EVALUACION: TarjetaRow = tarjeta({
 export const MI_NIVEL_PUNTAJE: TarjetaRow = tarjeta({
   codigo: "ED_MI_NIVEL_PUNTAJE",
   titulo: "Mi nivel y mi puntaje",
+  ver: verVista("/app/evaluacion-desempeno/mi-evaluacion", "Mi evaluación"),
   patron: "CIFRA_BARRAS",
   ficha: ficha("Puntaje de su evaluación de desempeño notificada, por tipo de competencia, y su nivel.", "Más alto es mejor.", "Puntaje ponderado de las competencias funcionales y comportamentales."),
   ampliar: true,
