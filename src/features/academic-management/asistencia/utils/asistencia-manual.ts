@@ -21,6 +21,15 @@ export function tipoBase(tipo: TipoAsistencia): TipoAsistencia {
   return BASE_DE_JUSTIFICADO[tipo] ?? tipo
 }
 
+/** (i) de «Todos asistieron» (Sección 7). */
+export const AYUDA_TODOS_ASISTIERON =
+  "Marca Asistió a los estudiantes que aún no tienen marca; no cambia a quienes ya tienen No asistió o Llegó tarde."
+
+/** «1 actividad», «2 actividades». */
+export function textoActividades(cantidad: number): string {
+  return `${cantidad} ${cantidad === 1 ? "actividad" : "actividades"}`
+}
+
 export interface SesionTab {
   id: string
   fkGrupo: number

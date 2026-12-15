@@ -9,19 +9,15 @@ import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { EnvelopeIcon, FloppyDiskIcon, LockIcon, PaperPlaneTiltIcon, PencilIcon, ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { EnvelopeIcon, FloppyDiskIcon, LockIcon, PaperPlaneTiltIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useUser } from "@/lib/auth"
 import { toDigitsOnly, toEmailInput } from "@/lib/text-input"
 
-import { useAutorizacionesPendientesQuery, useAutorizarDatos } from "@/features/autorizacion-datos/api/autorizaciones"
-import { DialogAutorizarDatos } from "@/features/autorizacion-datos/components/dialog-autorizar-datos"
-import { listarNombres, mensajeAutorizados, pendientesDe } from "@/features/autorizacion-datos/lib/autorizaciones"
 import { SeccionCuenta } from "@/features/cuenta/components/seccion-cuenta"
 import { useSolicitarCambioCorreo } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaKeys, useGuardarContacto, useMiCuentaQuery, type ContactoCuenta, type MiCuenta } from "@/features/cuenta/api/mi-cuenta"
-import { Aviso } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 import { PERFIL_LABEL, perfilesDeRoles } from "@/features/navigation/lib/perfil"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -34,8 +30,6 @@ function aTelefono(texto: string) {
 }
 
 const DIRECCION_MAX = 150
-const DESCRIPCION_FUNCIONARIO =
-  "Marque los establecimientos que lo agregaron como funcionario y pueden consultar sus datos personales (Ley 1581 de 2012)."
 
 /** «06/11/2026 09:12» */
 function fechaHora(iso: string) {
@@ -46,8 +40,8 @@ function fechaHora(iso: string) {
 
 /**
  * Mi cuenta › Mis datos (S.8.CTA.1, W.18.DAT.1): datos de la cuenta con Cambiar correo (en diálogo, W.18.COR.1) y
- * el correo pendiente de confirmar (W.18.DAT.2a); para el funcionario, el aviso de autorización pendiente
- * (S.8.CTA.1c–1e), sus datos de contacto (S.8.CTA.1f–1g) y las autorizaciones que dio.
+ * el correo pendiente de confirmar (W.18.DAT.2a); para el funcionario, sus datos de contacto (S.8.CTA.1f–1g) y las
+ * autorizaciones que dio (S.8.CTA.1e).
  */
 export function MisDatos() {
   const { data: user } = useUser()
@@ -66,8 +60,6 @@ export function MisDatos() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AvisoAutorizacionFuncionario />
-
       <SeccionCuenta
         titulo={<TituloConAyuda titulo="Datos de la cuenta" ayuda="Los datos con los que ingresa. Solo se consultan aquí." />}
       >
@@ -153,51 +145,6 @@ function DatoCuenta({ etiqueta, children }: { etiqueta: string; children: ReactN
       <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
       <dd className="text-sm [overflow-wrap:anywhere]">{children}</dd>
     </div>
-  )
-}
-
-/** S.8.CTA.1c: un establecimiento que agregó al usuario como funcionario le pide autorización (opcional). */
-function AvisoAutorizacionFuncionario() {
-  const { notify } = useNotify()
-  const queryClient = useQueryClient()
-  const { data } = useAutorizacionesPendientesQuery()
-  const autorizarMut = useAutorizarDatos()
-  const [abierto, setAbierto] = useState(false)
-  const pendiente = data?.find((p) => p.tipo === "FUNCIONARIO")
-  const faltan = pendiente ? pendientesDe(pendiente.establecimientos) : []
-  if (!pendiente || faltan.length === 0) return null
-  const nombres = listarNombres(faltan.map((e) => e.establecimiento))
-
-  async function autorizar(ids: number[]) {
-    if (!pendiente) return
-    const despues = await autorizarMut.mutateAsync({ pendiente, establecimientos: ids })
-    // S.8.CTA.1e: «Autorización registrada: IE San José ya puede consultar su información.»
-    notify(`Autorización registrada: ${mensajeAutorizados(pendiente.establecimientos, despues, ids)}`, { variant: "success" })
-    queryClient.invalidateQueries({ queryKey: miCuentaKeys.all })
-    setAbierto(false)
-  }
-
-  return (
-    <>
-      <Aviso tono="info" titulo={`${nombres} le ${faltan.length === 1 ? "pide" : "piden"} autorización para consultar su información.`}>
-        <span className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            Lo agregaron como funcionario. Sin su autorización, el establecimiento no ve sus datos de contacto. Es opcional y
-            puede autorizar cuando quiera.
-          </span>
-          <Button type="button" variant="outline" color="neutral" size="sm" className="shrink-0" onClick={() => setAbierto(true)}>
-            <ShieldCheckIcon data-icon="inline-start" />
-            Autorizar ahora
-          </Button>
-        </span>
-      </Aviso>
-      <DialogAutorizarDatos
-        establecimientos={abierto ? pendiente.establecimientos : null}
-        onOpenChange={(open) => !open && setAbierto(false)}
-        onAutorizar={autorizar}
-        descripcion={DESCRIPCION_FUNCIONARIO}
-      />
-    </>
   )
 }
 

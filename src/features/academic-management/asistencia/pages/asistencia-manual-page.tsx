@@ -101,14 +101,22 @@ function AsistenciaManualContent({
   const canGoBack = useCanGoBack()
   const [anio, mes] = fecha.split("-").map(Number)
 
-  const { isDocente: esDocente, esAdminEstablecimiento } = useAsistenciaAccess()
-  // El administrador del establecimiento registra cualquier clase: no se acota a las que dicta.
-  const isDocente = esDocente && !esAdminEstablecimiento
-  // Regla 76: todos los de su alcance abren la planilla; solo marcan las clases que dictan
-  // (MIAS), aunque además sean directores de grupo (Regla 74).
-  const { data: todas, isPending: cargandoTodas } = useAsistenciaCalendarioQuery({ SEDE: sede, ANIO: anio, MES: mes })
+  const { isDocente } = useAsistenciaAccess()
+  // Regla 76: todos los de su alcance abren la planilla; solo el docente marca las clases que dicta
+  // (MIAS), aunque además sea director de grupo (Regla 74). Con la clase elegida se piden solo
+  // su grupo y su área, no el calendario de toda la sede.
+  const acotar = {
+    ...(grupoInicial != null && { GRUPO: grupoInicial }),
+    ...(grupoInicial != null && asignaturaInicial != null && { ASIGNATURA: asignaturaInicial }),
+  }
+  const { data: todas, isPending: cargandoTodas } = useAsistenciaCalendarioQuery({
+    SEDE: sede,
+    ANIO: anio,
+    MES: mes,
+    ...acotar,
+  })
   const { data: propias, isPending: cargandoPropias } = useAsistenciaCalendarioQuery(
-    { SEDE: sede, ANIO: anio, MES: mes, MIAS: true },
+    { SEDE: sede, ANIO: anio, MES: mes, ...acotar, MIAS: true },
     isDocente,
   )
   const isPending = cargandoTodas || (isDocente && cargandoPropias)
@@ -117,8 +125,7 @@ function AsistenciaManualContent({
   const idsPropios = new Set(aSesionesDelDia(propias ?? [], fecha).map((s) => s.id))
   // Sin clase elegida, las pestañas son las propias del docente (o todas, en solo lectura).
   const sesionesDelDia = isDocente ? sesionesVisibles.filter((s) => idsPropios.has(s.id)) : sesionesVisibles
-  const esSoloLectura = (s: SesionTab) =>
-    desdeSeguimiento || (!esAdminEstablecimiento && (!isDocente || !idsPropios.has(s.id)))
+  const esSoloLectura = (s: SesionTab) => desdeSeguimiento || !isDocente || !idsPropios.has(s.id)
 
   const [activeTab, setActiveTab] = React.useState<string | undefined>(undefined)
   const [accionesSlot, setAccionesSlot] = React.useState<HTMLDivElement | null>(null)
