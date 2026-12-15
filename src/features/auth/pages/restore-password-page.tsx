@@ -55,6 +55,7 @@ export function RestorePasswordPage() {
     },
   })
 
+  const [listo, setListo] = useState(false)
   function handleSubmit(values: RestorePasswordFormValues) {
     if (!token || !captcha.ready) return
     restorePasswordMutation.mutate({
@@ -83,7 +84,7 @@ export function RestorePasswordPage() {
             </div>
             <CardTitle>Enlace inválido</CardTitle>
             <CardDescription>
-              Este enlace no es válido o ya se usó. Solicite uno nuevo para establecer su contraseña.
+              Este enlace ya no es válido. Use ¿Olvidó su contraseña? para recibir uno nuevo.
             </CardDescription>
           </CardHeader>
           <CardFooter>
@@ -93,7 +94,7 @@ export function RestorePasswordPage() {
               color="primary"
               className="w-full"
             >
-              Solicitar nuevo enlace
+              ¿Olvidó su contraseña?
             </Button>
           </CardFooter>
         </>
@@ -123,7 +124,7 @@ export function RestorePasswordPage() {
               color="primary"
               className="w-full"
             >
-              Solicitar nuevo enlace
+              ¿Olvidó su contraseña?
             </Button>
           </CardFooter>
         </>
@@ -159,7 +160,7 @@ export function RestorePasswordPage() {
           </CardHeader>
 
           <CardContent>
-            <RestorePasswordForm id={RESTORE_PASSWORD_FORM_ID} onSubmit={handleSubmit} />
+            <RestorePasswordForm id={RESTORE_PASSWORD_FORM_ID} onSubmit={handleSubmit} onListoChange={setListo} />
             <Turnstile {...captcha.widget} action="restore-password" className="mt-4" />
           </CardContent>
 
@@ -168,10 +169,10 @@ export function RestorePasswordPage() {
               type="submit"
               color="primary"
               form={RESTORE_PASSWORD_FORM_ID}
-              disabled={restorePasswordMutation.isPending || !captcha.ready}
+              disabled={!listo || restorePasswordMutation.isPending || !captcha.ready}
               className="w-full"
             >
-              Establecer contraseña
+              Guardar contraseña
               {restorePasswordMutation.isPending ? (
                 <Spinner data-icon="inline-end" />
               ) : (

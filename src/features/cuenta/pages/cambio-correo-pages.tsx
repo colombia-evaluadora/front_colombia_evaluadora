@@ -40,8 +40,9 @@ export function ConfirmarCorreoPage() {
     <PublicBand
       icon={EnvelopeIcon}
       title="Confirmar correo nuevo"
-      subtitle="Enlace de un solo uso. Vale 24 horas. Avisamos al correo anterior."
-      breadcrumb={["Cuenta", "Confirmar correo"]}
+      subtitle="El cambio de correo de su cuenta."
+      points={["Enlace de un solo uso", "Vale 24 horas", "Avisamos al correo anterior"]}
+      breadcrumb={["Correo"]}
       width="md"
     >
       {!token || confirmar.isError ? (
@@ -57,7 +58,7 @@ export function ConfirmarCorreoPage() {
       ) : (
         <PublicResult
           icon={EnvelopeIcon}
-          title="¿Confirma el cambio de correo?"
+          title="Confirme su correo nuevo"
           actions={
             <Button color="primary" disabled={confirmar.isPending} onClick={() => confirmar.mutate(token)}>
               {confirmar.isPending && <Spinner data-icon="inline-start" />}
@@ -65,7 +66,7 @@ export function ConfirmarCorreoPage() {
             </Button>
           }
         >
-          Al confirmar, su cuenta usará este correo para ingresar y para los avisos.
+          Pulse el botón para que su correo nuevo sea el correo de su cuenta.
         </PublicResult>
       )}
     </PublicBand>
@@ -81,29 +82,29 @@ export function NoFuiYoPage() {
     <PublicBand
       icon={ShieldLockIcon}
       title="No fui yo"
-      subtitle="Devuelva el correo anterior a su cuenta. Enlace de un solo uso, vale 7 días. Cierra todas sus sesiones."
-      breadcrumb={["Cuenta", "No fui yo"]}
+      subtitle="Devuelva el correo anterior a su cuenta."
+      points={["Enlace de un solo uso", "Vale 7 días", "Cierra todas sus sesiones"]}
+      breadcrumb={["Correo"]}
       width="md"
     >
       {!token || revertir.isError ? (
         <EnlaceNoValido>El enlace No fui yo vale 7 días. Avise a su establecimiento.</EnlaceNoValido>
       ) : revertir.isSuccess ? (
         <PublicResult icon={CheckCircleIcon} tone="success" title="Se devolvió su correo anterior" actions={<IrAlLogin />}>
-          Se cerraron todas las sesiones de su cuenta. El cambio quedó registrado. Le recomendamos cambiar
-          su contraseña con ¿Olvidó su contraseña?
+          Se cerraron todas las sesiones de su cuenta.
         </PublicResult>
       ) : (
         <PublicResult
           icon={ShieldLockIcon}
-          title="¿Devolver su correo anterior?"
+          title="¿No fue usted?"
           actions={
             <Button color="primary" disabled={revertir.isPending} onClick={() => revertir.mutate(token)}>
               {revertir.isPending && <Spinner data-icon="inline-start" />}
-              No fui yo: devolver mi correo
+              No fui yo
             </Button>
           }
         >
-          Si usted no cambió el correo de su cuenta, devolvemos el anterior y cerramos todas las sesiones abiertas.
+          Pulse el botón para devolver su correo anterior y cerrar todas las sesiones de su cuenta.
         </PublicResult>
       )}
     </PublicBand>

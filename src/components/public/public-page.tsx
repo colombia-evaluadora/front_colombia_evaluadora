@@ -74,7 +74,7 @@ export function PublicBand({
   const max = { md: "max-w-3xl", lg: "max-w-4xl", xl: "max-w-5xl" }[width]
   return (
     <div className="flex-1 pb-10">
-      <section className="from-navy to-primary text-navy-foreground relative overflow-hidden bg-linear-to-br pb-24">
+      <section className="from-navy to-primary text-navy-foreground relative overflow-hidden bg-linear-to-br pb-24 print:hidden">
         <Decoration />
         <div className={cn("relative mx-auto flex flex-col gap-4 px-4 pt-8", max)}>
           <PublicBreadcrumb items={breadcrumb} />
@@ -105,7 +105,7 @@ export function PublicBand({
           <div className="p-6">{children}</div>
         </div>
         {backToHome && (
-          <div className="mt-6">
+          <div className="mt-6 print:hidden">
             <BackToHomeLink />
           </div>
         )}

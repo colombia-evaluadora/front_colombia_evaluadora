@@ -1,6 +1,5 @@
 import { useState } from "react"
 
-import { MarcoOpciones } from "@/components/marco-opciones"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { SeccionPlegable } from "@/components/seccion-plegable"
@@ -8,9 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { ArrowCounterClockwiseIcon, ArrowRightIcon, CheckIcon, ListNumbersIcon, ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ArrowCounterClockwiseIcon, ArrowRightIcon, CheckIcon, ListNumbersIcon, ProhibitIcon, ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
-import { Switch } from "@/components/ui/switch"
 import { useUser } from "@/lib/auth"
 import { toDigitsOnly } from "@/lib/text-input"
 import {
@@ -51,8 +49,8 @@ const DIALOGO: Record<Accion, { titulo: string; texto: string; boton: string }> 
 
 /**
  * Mi cuenta › Seguridad › Verificación en dos pasos (S.8.CTA.1a, 1h, 1j; S.8.VER.1–2). Solo cuentas de funcionario:
- * obligatoria para el Superadministrador y el Participante de procesos, opcional para los demás. Activar y desactivar
- * con el interruptor (pedido de diseño); la contraseña, la app y los códigos van en diálogos, como el prototipo.
+ * obligatoria para el Superadministrador y el Participante de procesos, opcional para los demás. Activar, desactivar,
+ * reconfigurar y regenerar códigos son botones; la contraseña, la app y los códigos van en diálogos, como el prototipo.
  */
 export function SeguridadSegundoFactor() {
   const { data: user } = useUser()
@@ -66,8 +64,6 @@ export function SeguridadSegundoFactor() {
     : activo
       ? "Se pide al iniciar sesión, con cualquier perfil."
       : "Opcional para los funcionarios."
-  // Mientras el diálogo de activar o desactivar está abierto, el interruptor muestra el estado al que se va.
-  const encendido = accion === "ACTIVAR" ? true : accion === "DESACTIVAR" ? false : activo
 
   return (
     // Segundo acordeón de Seguridad (después de Contraseña): contraído.
@@ -88,21 +84,14 @@ export function SeguridadSegundoFactor() {
           Además de la contraseña, al entrar se pide un código de su app de autenticación. {politica}
           {activo ? ` Le quedan ${codigosRestantes} códigos de respaldo.` : ""}
         </p>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <MarcoOpciones id="dos-pasos" label="Verificación en dos pasos" className="sm:w-72">
-            <label className="flex w-fit items-center gap-2 text-sm">
-              <Switch
-                aria-label="Verificación en dos pasos"
-                checked={encendido}
-                // Obligatoria y activa: no se puede apagar (no se ofrece Desactivar).
-                disabled={activo && obligatorio}
-                onCheckedChange={(v) => setAccion(v ? (activo ? null : "ACTIVAR") : activo ? "DESACTIVAR" : null)}
-              />
-              {encendido ? "Sí" : "No"}
-            </label>
-          </MarcoOpciones>
-          {activo ? (
-            <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
+          {!activo ? (
+            <Button size="sm" onClick={() => setAccion("ACTIVAR")}>
+              <ShieldCheckIcon data-icon="inline-start" />
+              Activar
+            </Button>
+          ) : (
+            <>
               <Button variant="outline" color="neutral" size="sm" onClick={() => setAccion("CONFIGURAR")}>
                 <ArrowCounterClockwiseIcon data-icon="inline-start" />
                 Configurar de nuevo la app
@@ -111,8 +100,14 @@ export function SeguridadSegundoFactor() {
                 <ListNumbersIcon data-icon="inline-start" />
                 Generar códigos de respaldo nuevos
               </Button>
-            </div>
-          ) : null}
+              {obligatorio ? null : (
+                <Button variant="outline" color="destructive" size="sm" onClick={() => setAccion("DESACTIVAR")}>
+                  <ProhibitIcon data-icon="inline-start" />
+                  Desactivar
+                </Button>
+              )}
+            </>
+          )}
         </div>
       </div>
       {accion ? <DialogSegundoFactor accion={accion} onClose={() => setAccion(null)} /> : null}
