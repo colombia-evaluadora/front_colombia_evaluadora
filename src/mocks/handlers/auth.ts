@@ -205,6 +205,17 @@ export const authHandlers = [
     return new HttpResponse(null, { status: 200 })
   }),
 
+  // Demo: «ana» y «1023456789» cuentan como datos de la persona; «Anterior2026» como una de las últimas 3.
+  http.post("/api/sso-admin/passwordRequirements", async ({ request }) => {
+    const { password } = (await request.json()) as { password: string }
+    await delay(200)
+    const completa = password.length >= 10 && /\p{L}/u.test(password) && /\d/.test(password)
+    return HttpResponse.json({
+      sinDatosPersonales: !/ana|1023456789/i.test(password),
+      distintaDeUltimas: completa ? password !== "Anterior2026" : null,
+    })
+  }),
+
   http.post("/api/sso-admin/restorePassword", async ({ request }) => {
     const rejected = rejectWithoutCaptcha(request)
     if (rejected) return rejected

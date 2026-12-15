@@ -358,6 +358,7 @@ const UNAUTHENTICATED_ENDPOINTS = [
   // Activación de cuenta (también públicos y con captcha, como los de arriba).
   "/sso-admin/activateAccount",
   "/sso-admin/activationTokenStatus",
+  "/sso-admin/passwordRequirements",
   // Verificación pública de boletines (QR): la página usa fetch directo, pero
   // si algo la llamara por axios no debe llevar Bearer.
   "/reportes/public/",
@@ -429,6 +430,7 @@ const PUBLIC_ENDPOINTS = [
   "/sso-admin/forgotPassword",
   "/sso-admin/activateAccount",
   "/sso-admin/activationTokenStatus",
+  "/sso-admin/passwordRequirements",
   // Consultar inscripción pública: un 401/403 ahí no es "sesión vencida" (no hay sesión).
   "/eval-col/public/service",
   // Segundo paso del login: un 401 es desafío vencido, no sesión vencida.
@@ -464,6 +466,7 @@ const PROBE_ENDPOINTS = [
   "/auth/login",
   "/sso-admin/resetTokenStatus",
   "/sso-admin/activationTokenStatus",
+  "/sso-admin/passwordRequirements",
   "/coverage/reservations/catalogs",
   "/eval-col/planeador/actividad/calificaciones",
   // Estado de cuenta de los funcionarios (tabla de funcionarios): si falla,

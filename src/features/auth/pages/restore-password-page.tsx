@@ -130,7 +130,12 @@ export function RestorePasswordPage() {
           </CardHeader>
 
           <CardContent>
-            <RestorePasswordForm id={RESTORE_PASSWORD_FORM_ID} onSubmit={handleSubmit} onListoChange={setListo} />
+            <RestorePasswordForm
+              id={RESTORE_PASSWORD_FORM_ID}
+              onSubmit={handleSubmit}
+              enlace={token ? { token, activacion: false } : undefined}
+              onListoChange={setListo}
+            />
             <Turnstile {...captcha.widget} action="restore-password" className="mt-4" />
           </CardContent>
 
