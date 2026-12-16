@@ -47,10 +47,10 @@ export function MiCuentaPage() {
   return (
     // Diseño de la plataforma (CLAUDE.md §13): encabezado con título y pestañas, cuerpo a todo el ancho.
     <NoticeProvider>
+      <AvisoAutorizacionFuncionario />
       <TableScreen>
         <TableScreenHeader>
           <TableScreenTitle>Mi cuenta</TableScreenTitle>
-          <AvisoAutorizacionFuncionario />
           <TableScreenTabs>
             <Tabs
               value={seccion}
