@@ -4,10 +4,10 @@ import { cn } from "@/lib/utils"
 import { CheckCircleIcon, WarningIcon } from "@/components/ui/icons"
 
 import type { GraficaTarjeta, LecturaCifra, ValorNivel } from "@/features/inicio/api/types/inicio"
-import { CLASE_NIVEL, colorSerie, tonoNivel } from "@/features/inicio/lib/colores"
+import { CLASE_NIVEL, colorSerie, colorValoracion, tonoNivel } from "@/features/inicio/lib/colores"
 
 const TEXTO_NIVEL: Record<ValorNivel, string> = { BAJO: "Bajo", MEDIO: "Medio", ALTO: "Alto" }
-import { formatCantidad, formatPorcentaje } from "@/features/inicio/lib/formato"
+import { formatCantidad, formatPorcentaje, formatPromedio } from "@/features/inicio/lib/formato"
 
 /**
  * Barras horizontales, normales o apiladas (patrón 3). Cada fila va como nombre, barra y valor mientras la barra
@@ -16,7 +16,12 @@ import { formatCantidad, formatPorcentaje } from "@/features/inicio/lib/formato"
  */
 export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarjeta; lectura?: LecturaCifra | null }) {
   const apiladas = grafica.tipo === "BARRAS_APILADAS"
-  const formato = grafica.porcentaje ? formatPorcentaje : formatCantidad
+  const valoraciones = !apiladas && grafica.valoraciones ? grafica.valoraciones : null
+  const esPorcentaje = grafica.porcentaje || (!apiladas && grafica.series[0]?.nombre.startsWith("%"))
+  const formato = valoraciones ? formatPromedio : esPorcentaje ? formatPorcentaje : formatCantidad
+  const valoracionDe = (i: number) => (valoraciones?.[i] ? ` · ${valoraciones[i].nombre}` : "")
+  const colorBarra = (i: number) =>
+    valoraciones ? colorValoracion(i, valoraciones, grafica.valores.map((v) => v[0])) : null
   // Nivel por barra: solo con una serie, con la lectura de la tarjeta (sin umbrales no hay nivel, Regla 47).
   const niveles = !apiladas && lectura && grafica.niveles ? grafica.niveles : null
   const tonoDe = (i: number) => {
@@ -67,14 +72,14 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
                     const tono = tonoDe(i)
                     const texto = apiladas
                       ? `${serie.nombre}: ${formatCantidad(valor)} (${formatPorcentaje(Math.round((valor / total) * 1000) / 10)})`
-                      : `${categoria}: ${formato(valor)}${niveles?.[i] ? ` · Nivel ${TEXTO_NIVEL[niveles[i]!]}` : ""}`
+                      : `${categoria}: ${formato(valor)}${valoracionDe(i)}${niveles?.[i] ? ` · Nivel ${TEXTO_NIVEL[niveles[i]!]}` : ""}`
                     return (
                       <Tooltip key={serie.id}>
                         <TooltipTrigger
                           render={
                             <span
                               className={cn("h-full", tono && CLASE_NIVEL[tono].relleno)}
-                              style={{ width: `${(valor / total) * 100}%`, background: tono ? undefined : colorSerie(serie, grafica.series) }}
+                              style={{ width: `${(valor / total) * 100}%`, background: tono ? undefined : (colorBarra(i) ?? colorSerie(serie, grafica.series)) }}
                             />
                           }
                         />
@@ -93,6 +98,7 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
                 <span className="inline-flex items-center gap-1">
                   {niveles?.[i] && <IconoNivel tono={tonoDe(i)!} nivel={niveles[i]!} />}
                   {formato(total)}
+                  {valoracionDe(i)}
                 </span>
               </span>
             </li>
@@ -105,6 +111,7 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
           <li key={categoria}>
             {categoria}:{" "}
             {grafica.series.map((s, j) => `${s.nombre} ${formato(grafica.valores[i]?.[j] ?? 0)}`).join(", ")}
+            {valoracionDe(i)}
           </li>
         ))}
       </ul>

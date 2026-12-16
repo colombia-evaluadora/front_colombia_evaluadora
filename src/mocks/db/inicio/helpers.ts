@@ -105,6 +105,15 @@ export const cant = (valor: number, mensaje: string | null) => ({
   mensaje,
 })
 
+/** Promedio en la escala del establecimiento («3,8»). */
+export const promedio = (valor: number, mensaje: string) => ({ ...cant(valor, mensaje), unidad: "PROMEDIO" as const })
+
+/** Valoración de cada barra («4,1 · Alto»). */
+export const conValoraciones = (g: GraficaRow, nombres: string[]): GraficaRow => ({
+  ...g,
+  valoraciones: nombres.map((nombre) => ({ nombre, tipo: NO_APROBATORIAS.has(nombre) ? ("NO_APROBATORIA" as const) : ("APROBATORIA" as const) })),
+})
+
 export const nivel = (
   rotulo: string,
   valor: "BAJO" | "MEDIO" | "ALTO",

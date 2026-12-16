@@ -107,7 +107,7 @@ const INDICADORES_ESTABLECIMIENTO: TarjetaRow[] = [
       ["Estudiantes"],
       [[29], [14], [5]],
       "BARRAS",
-      "Profesionales con mayor carga",
+      "Estudiantes por profesional",
     ),
   }),
   tarjeta({
@@ -269,7 +269,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     titulo: "Avance de la planeación, la calificación y la asistencia",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Promedio del avance de planeación, calificación y asistencia por sede.", "Más alto es mejor.", "Promedio de los tres avances."),
-    ver: { ruta: "/app/planeador/actividades", destino: "Planeador", filtros: null },
+    ver: { ruta: "/app/gestion-academica/seguimiento-ensenanza", destino: "Seguimiento de la enseñanza", filtros: null },
     ampliar: true,
     cifras: [pct(67.0, "promedio de avance de las 7 sedes")],
     grafica: barras(SEDES.slice(0, 7), ["% de avance"], [[82], [67], [74], [71], [65], [58], [52]]),
@@ -374,7 +374,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
 export const ATENCION_ADM: TarjetaRow[] = [
   tarjeta({
     codigo: "CO_INSCRIPCIONES_PENDIENTES",
-    titulo: "Inscripciones pendientes por admitir",
+    titulo: "Inscripciones Pendientes por admitir",
     patron: "CIFRA",
     ver: { ruta: "/app/cobertura/inscritos", destino: "Inscripciones", filtros: { estado: "PENDIENTE" } },
     cifras: [cant(37, "inscripciones pendientes por admitir · la inscripción cierra el 30/11/2026")],

@@ -119,7 +119,7 @@ Requiere su atención que llegan con `estado: "SIN_CASOS"` no se muestran; si no
   "aviso_escalas": false,                         // «Escalas distintas: agrupado por tipo» (H.1.ADM.1c)
   "marca": null,                                  // «Plazo distinto del de la entidad territorial»
   "cifras": [{                                    // una; dos en «Establecimientos y funcionarios activos»
-    "valor": 88.6, "unidad": "PORCENTAJE",        // PORCENTAJE | CANTIDAD | RANGO | DIAS
+    "valor": 88.6, "unidad": "PORCENTAJE",        // PORCENTAJE | CANTIDAD | RANGO | DIAS | PROMEDIO (nota en la escala, «3,8»)
     "texto": null,                                // para RANGO: «5 a 29»
     "estilo": "GRANDE",                           // GRANDE | ANILLO
     "mensaje": "intervenidos con plan 62 de 70 estudiantes con riesgo exigible",
@@ -148,6 +148,7 @@ Requiere su atención que llegan con `estado: "SIN_CASOS"` no se muestran; si no
   "columnas": null,                               // solo MAPA_CALOR: ["Preesc.", "Primaria", "Básica", "Media"]
   "valores": [[130, 13], [127, 13]],              // [categoria][serie]; en MAPA_CALOR [fila][columna]
   "escala_mapa": null                             // MAPA_CALOR: "RANGO" | "ASISTENCIA" (cinco tonos fijos, Sección 23) | "DESFAVORABLE" (más es peor: ausentismo, escala naranja)
+  "valoraciones": null,                           // opcional: [{ nombre: "Alto", tipo: "APROBATORIA" | "NO_APROBATORIA" } | null] por categoría; los valores son promedios en la escala («4,1 · Alto»)
   "niveles": null                                 // opcional: nivel de cada categoría ("BAJO" | "MEDIO" | "ALTO" | null), alineado con categorias; solo si la barra es el mismo porcentaje que mide el nivel de la tarjeta (p. ej. eficiencia por sede) y hay umbrales. Cada barra toma el color de su nivel según la lectura de la tarjeta
 }
 ```
@@ -279,7 +280,7 @@ Solo datos no sensibles, y solo para los roles con acceso a la vista de origen (
 
 ## 8. Consulta de los acudientes del grupo (H.1.RGR.1b)
 
-`GET /eval-col/inicio/consulta-acudientes` → `{ "grupo": "7°A", "filas": [{ "estudiante", "acudiente", "semanas": 0-4, "ultima_consulta": "2026-11-12" | null, "situacion": "3_4" | "1_2" | "SIN" }] }`. Solo el Responsable de grupo (403 para los demás). Cuenta consultas efectivas en el portal, no el inicio de sesión.
+`GET /eval-col/inicio/consulta-acudientes` → `{ "grupo": "7°A", "filas": [{ "estudiante", "acudiente", "semanas": 0-4, "ultima_consulta": "2026-11-12" | null, "situacion": "3_4" | "1_2" | "SIN" }] }`. Solo el Responsable de grupo (403 para los demás). Cuenta consultas efectivas en el portal, no el inicio de sesión: las registra el front con `POST /eval-col/portal/consultas` (`{ FK_TMATRICULA, SECCION }` → `{ ok }`) al abrir una sección de `/app/portal/*`, una vez por estudiante, sección y día.
 
 ## Estado del back (SSO, CU-1dfvn9hag95)
 
@@ -296,7 +297,7 @@ Solo datos no sensibles, y solo para los roles con acceso a la vista de origen (
 - 2026-12-10: Inicio territorial, fase T2 (Cobertura). Atención: Proyecciones de cupo por aprobar y Solicitudes de retiro por decidir (solo el Administrador territorial), Demanda no atendida y Establecimientos con demanda no atendida. Indicadores: Cupos frente a reservas, Avance de la matrícula, Estudiantes fuera de matrícula y los cuatro de matrícula contratada, con desglose por Oferente (inicial), Jornada, Nivel de enseñanza, Grado o Grupo; lo que no tiene la dimensión va en «Sin asignar» para que las filas sumen el Total. Concordancia sale de la última carga del SIMAT confirmada; sin carga, `FALTA_INSUMO` con «Falta cargar la matrícula contratada del SIMAT» (`estado_accion` solo para quien configura). Matrícula duplicada abre la lista de estudiantes (IND.4).
 - Diferencias con la spec: Demanda no atendida va sin variación (ningún informe guarda el período anterior) y la proyección usa como plazo el cierre de inscripción más próximo de sus períodos (no tiene fecha propia).
 - 2026-12-10: `POST …/desglose/estudiantes` (H.1.IND.3) hecho: los Faltan por matricular de la fila, con la misma agrupación y filtros del desglose (la lista suma la cifra), de la asignación más antigua a la más reciente.
-- Pendientes: Consulta de los acudientes (sección 8) y los demás roles.
+- 2026-12-16: Avance de la planeación, la calificación y la asistencia por sede (Administrador y Gestor), por docente (Supervisor de sede) y por grupo (Responsable de enseñanza, sin asistencia); Ausencias por justificar y Regularidad de consulta de los acudientes (Responsable de grupo), con la sección 8. El avance de planeación es la parte de las asignaturas con docente que tienen al menos una actividad en el período: el informe no lo define. Rendimiento por área y del grupo llegan en la escala del establecimiento, con su valoración.
 
 ## Solo en los mocks
 
