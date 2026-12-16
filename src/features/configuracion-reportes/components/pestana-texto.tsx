@@ -29,7 +29,7 @@ export function PestanaTexto({
   onChange,
   soloLectura,
   error,
-  obligatorios = etiquetasObligatorias(texto.campos),
+  obligatorios: obligatoriosProp,
   grupos,
 }: {
   /** Sus `campos` deben conservar la referencia: al cambiar, el editor se vuelve a llenar. */
@@ -44,6 +44,7 @@ export function PestanaTexto({
   grupos?: readonly GrupoCampos[]
 }) {
   const id = useId()
+  const obligatorios = obligatoriosProp ?? etiquetasObligatorias(texto.campos)
   const editor = useEditorTexto({ valorInicial: valor, campos: texto.campos, onChange })
   const excedido = valor.length > MAX_TEXTO
 
