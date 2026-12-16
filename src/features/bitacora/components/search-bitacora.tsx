@@ -24,6 +24,7 @@ import { useBitacoraSedesQuery } from "@/features/bitacora/api/query/use-bitacor
 import { useBitacoraEntidadesQuery } from "@/features/bitacora/api/query/use-bitacora-entidades-query"
 import {
   BITACORA_ACCIONES,
+  BITACORA_ACCION_IDS,
   BITACORA_MODULOS,
   BITACORA_MODULO_IDS,
   accionesDe,
@@ -40,6 +41,8 @@ interface SearchBitacoraProps {
   activeFilterCount: number
   /** Solo el Superadministrador elige establecimiento; el resto queda fijo en el suyo. */
   esSuperAdmin: boolean
+  /** Resumen por módulo: cuenta todos los módulos, con sede y jornada, y admite todos los establecimientos. */
+  resumen: boolean
 }
 
 /** Texto libre = usuario (nombre o documento); el resto en el panel de filtros. */
@@ -49,6 +52,7 @@ export function SearchBitacora({
   clearAllFilters,
   activeFilterCount,
   esSuperAdmin,
+  resumen,
 }: SearchBitacoraProps) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(filters)
@@ -71,6 +75,7 @@ export function SearchBitacora({
     rows.map((e) => ({ value: e.codigo, label: e.nombre }))
   const entidadOptions = toEntidades(useBitacoraEntidadesQuery(filters.modulo).data)
   const entidadesDraft = toEntidades(useBitacoraEntidadesQuery(draft.modulo).data)
+  const acciones = resumen ? BITACORA_ACCION_IDS : accionesDe(filters.modulo)
   const syntax: QuerySyntax<BitacoraFilters> = {
     empty: {
       ...filtrosVacios(),
@@ -89,7 +94,7 @@ export function SearchBitacora({
       optionsTerm(
         "accion",
         "accion",
-        accionesDe(filters.modulo).map((a) => ({ value: a, label: BITACORA_ACCIONES[a] })),
+        acciones.map((a) => ({ value: a, label: BITACORA_ACCIONES[a] })),
       ),
     ],
   }
@@ -104,7 +109,7 @@ export function SearchBitacora({
   const rangoInvalido = draft.desde && draft.hasta && draft.hasta < draft.desde
   const set = (patch: Partial<BitacoraFilters>) => setDraft((d) => ({ ...d, ...patch }))
   const modulos = BITACORA_MODULO_IDS.map((m) => ({ value: m, label: BITACORA_MODULOS[m] }))
-  const conSedeJornada = moduloConSedeJornada(draft.modulo)
+  const conSedeJornada = resumen || moduloConSedeJornada(draft.modulo)
 
   function toggleAccion(accion: string, checked: boolean) {
     set({ accion: checked ? [...draft.accion, accion] : draft.accion.filter((a) => a !== accion) })
@@ -177,15 +182,15 @@ export function SearchBitacora({
         size="sm"
       >
         <div className="flex flex-col gap-3 px-4">
-          {esSuperAdmin && draft.modulo !== "ADMINISTRACION" && (
+          {esSuperAdmin && (resumen || draft.modulo !== "ADMINISTRACION") && (
             <Combo
               id="bitacora-establecimiento"
-              label="Establecimiento *"
+              label={resumen ? "Establecimiento" : "Establecimiento *"}
               options={establecimientos}
               value={draft.establecimiento}
               // Otro establecimiento, otras sedes: se quita la elegida.
-              onChange={(v) => v && set({ establecimiento: v, sede: "", jornada: "" })}
-              obligatorio
+              onChange={(v) => (v || resumen) && set({ establecimiento: v, sede: "", jornada: "" })}
+              obligatorio={!resumen}
             />
           )}
           {/* Alcance de mayor a menor; la sede va a todo el ancho: sus nombres son largos. */}
@@ -202,13 +207,15 @@ export function SearchBitacora({
                 onChange={(v) => set({ jornada: v })}
               />
             )}
-            <Combo
-              id="bitacora-entidad"
-              label="Entidad"
-              options={entidadesDraft}
-              value={draft.entidad}
-              onChange={(v) => set({ entidad: v })}
-            />
+            {!resumen && (
+              <Combo
+                id="bitacora-entidad"
+                label="Entidad"
+                options={entidadesDraft}
+                value={draft.entidad}
+                onChange={(v) => set({ entidad: v })}
+              />
+            )}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field orientation="vertical" variant="outlined" className="gap-2">
@@ -236,7 +243,7 @@ export function SearchBitacora({
           </div>
           {rangoInvalido && <FieldError>{RANGO_INVALIDO}</FieldError>}
           <MarcoOpciones id="bitacora-accion" label="Acción" contentClassName="grid grid-cols-2 gap-x-3 gap-y-2">
-            {accionesDe(draft.modulo).map((accion) => (
+            {acciones.map((accion) => (
               <label key={accion} className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={draft.accion.includes(accion)}

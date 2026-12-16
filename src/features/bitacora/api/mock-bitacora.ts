@@ -1,6 +1,8 @@
+import { AxiosError, AxiosHeaders } from "axios"
 import { subDays, subMinutes } from "date-fns"
 
 import {
+  BITACORA_MODULOS,
   moduloConSedeJornada,
   type BitacoraAccion,
   type BitacoraCambio,
@@ -48,6 +50,7 @@ export const ENTIDADES_MOCK: Record<BitacoraModulo, BitacoraEntidad[]> = {
     { codigo: "CONVERSACION", nombre: "Grupo, foro o actividad" },
     { codigo: "PARTICIPANTE", nombre: "Participante" },
     { codigo: "MENSAJE", nombre: "Mensaje" },
+    { codigo: "MENSAJERIA_INTERNA", nombre: "Mensajería interna" },
   ],
 }
 
@@ -135,7 +138,7 @@ function generar(modulo: BitacoraModulo): EventoMock[] {
         motivo: null,
         tipoRestauracion: tipoDe(accion),
         motivoBloqueoEvento: esSistema
-          ? "Es un cambio hecho por el sistema."
+          ? "Es un cambio hecho por Sistema."
           : accion === "CREAR"
             ? "Las creaciones no tienen un valor anterior al que volver."
             : null,
@@ -150,7 +153,7 @@ function generar(modulo: BitacoraModulo): EventoMock[] {
       estado: {
         id,
         cambios,
-        vista: `${entidad.nombre}s`,
+        vista: `${BITACORA_MODULOS[modulo]} › ${entidad.nombre}s`,
         puede: !esSistema && accion !== "CREAR" && accion !== "CAMBIO_ESTADO",
         creado: accion === "ELIMINAR" ? { fecha: "2025-02-12T09:00:00", por: "Claudia Patricia Díaz" } : null,
         motivoBloqueo:
@@ -372,13 +375,62 @@ function especialesEvaluacion(): EventoMock[] {
       tipoRestauracion: "RESTAURAR_VALOR",
     }, {
       cambios: [{ campo: "Fin de la valoración", anterior: "12/11/2026", nuevo: "19/11/2026", actual: "19/11/2026" }],
-      vista: "Configuración de evaluación del desempeño",
+      vista: "Evaluación del Desempeño › Configuración",
       puede: true,
     }),
   ]
 }
 
+const campo = (nombre: string, nuevo: string): BitacoraCambio => ({ campo: nombre, anterior: null, nuevo })
+
+/** B.1.COM.1: moderación de la mensajería interna; nunca guarda mensajes ni asuntos. */
+function especialesComunicaciones(): EventoMock[] {
+  const marta = { nombre: "Marta Rojas", documento: "39222111", rol: "Administrador del establecimiento" }
+  const entidad = "Mensajería interna"
+  const sinLugar = { sede: null, jornada: null }
+  return [
+    ejemplo("670-0", 1, { usuario: marta, entidad, registro: "Pedro Gil (acudiente)", accion: "LEVANTAR", ...sinLugar }, {
+      cambios: [
+        campo("Persona", "Pedro Gil (acudiente)"),
+        campo("Sedes", "Sede Norte"),
+        campo("Motivo", "Se acordó un trato respetuoso con el acudiente."),
+      ],
+    }),
+    ejemplo("671-0", 74, {
+      usuario: { nombre: "Luisa Mora", documento: "43111222", rol: "Supervisor de sede" },
+      entidad,
+      registro: "Pedro Gil (acudiente)",
+      accion: "SUSPENDER",
+      ...sinLugar,
+    }, {
+      cambios: [
+        campo("Persona", "Pedro Gil (acudiente)"),
+        campo("Sedes", "Sede Norte"),
+        campo("Origen", "Reporte de conversación"),
+        campo("Motivo", "Mensajes ofensivos reiterados a un docente."),
+      ],
+    }),
+    ejemplo("672-0", 160, { usuario: marta, entidad, registro: "Mariana Quintero (funcionaria)", accion: "SUSPENDER", ...sinLugar }, {
+      cambios: [
+        campo("Persona", "Mariana Quintero (funcionaria)"),
+        campo("Sedes", "Sede Norte, Sede Sur"),
+        campo("Origen", "Directa"),
+        campo("Motivo", "Acoso a un compañero."),
+      ],
+    }),
+    ejemplo("673-0", 190, {
+      usuario: { nombre: "Javier Ramírez", documento: "80222444", rol: "Responsable de enseñanza" },
+      entidad,
+      registro: "Conversación reportada",
+      accion: "REPORTAR",
+      descripcion: "Reporte enviado al Supervisor de sede",
+      ...sinLugar,
+    }),
+  ]
+}
+
 function especiales(modulo: BitacoraModulo): EventoMock[] {
+  if (modulo === "COMUNICACIONES") return especialesComunicaciones()
   if (modulo === "ADMINISTRACION") return accesos()
   if (modulo === "GESTION_ESTUDIANTIL") return especialesGestionEstudiantil()
   if (modulo === "EVALUACION_DESEMPENO") return especialesEvaluacion()
@@ -410,11 +462,17 @@ export function estadoMock(ids: string[]): BitacoraEstado[] {
   })
 }
 
+/** El 409 que devuelve el back cuando el registro cambió después del evento. */
+function conflicto(message: string) {
+  const config = { headers: new AxiosHeaders() }
+  return new AxiosError(message, undefined, config, null, { status: 409, statusText: "", headers: {}, config, data: { message } })
+}
+
 /** La restauración es un evento nuevo; la bitácora no se modifica. */
 export function restaurarMock(id: string, motivo: string, vistaPrevia: boolean) {
   const r = buscar(id)
   if (!r) throw new Error("El evento no existe.")
-  if (!r.e.evento.vigente) throw new Error("El valor actual cambió después del evento.")
+  if (!r.e.evento.vigente) throw conflicto("El valor actual cambió después del evento.")
   if (vistaPrevia) return
   const { evento, estado } = r.e
   const nuevoId = `${Date.now()}-0`
