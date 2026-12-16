@@ -77,12 +77,21 @@ export const useReincorporarParticipante = ({
   mutationConfig,
 }: { mutationConfig?: MutationConfig<typeof reincorporarParticipante> } = {}) => useMutacionCiclos(reincorporarParticipante, mutationConfig)
 
-/** Designa apoyo del evaluador (D.1.PAR.5) para una evaluación o para todo el ciclo. */
-export const designarApoyo = (v: { cicloId: number; funcionarios: number[]; alcance: AlcanceApoyo; idEvaluacion: number | null }) =>
+/** Designa apoyo del evaluador (D.1.PAR.5) para una evaluación, para todo el ciclo o por sede y jornada. */
+export const designarApoyo = (v: {
+  cicloId: number
+  funcionarios: number[]
+  alcance: AlcanceApoyo
+  idEvaluacion: number | null
+  sedeId: number | null
+  jornada: string | null
+}) =>
   evalCol.postRow<{ ok: boolean }>(`${BASE_DESEMPENO}/ciclos/${v.cicloId}/apoyos`, {
     FUNCIONARIOS: v.funcionarios,
     ALCANCE: v.alcance,
     FK_EVALUACION: v.alcance === "EVALUACION" ? v.idEvaluacion : null,
+    FK_SEDE: v.alcance === "SEDE_JORNADA" ? v.sedeId : null,
+    JORNADA: v.alcance === "SEDE_JORNADA" ? v.jornada : null,
   })
 
 export const useDesignarApoyo = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof designarApoyo> } = {}) =>

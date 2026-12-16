@@ -215,3 +215,25 @@ describe("datos de recursos y solicitudes para la fase 5", () => {
     expect(sandra.solicitudes).toMatchObject([{ tipo: "RECUSACION", evaluador: "Martha López", estado: "PRESENTADA" }])
   })
 })
+
+describe("Evidencia del sistema (D.7.SIS.1 y 2)", async () => {
+  const qs = await import("@/features/evaluacion-desempeno/api/query/use-evidencia-sistema-query")
+  const ms = await import("@/features/evaluacion-desempeno/api/mutations/evidencia-sistema")
+
+  it("ofrece el resumen sin datos de estudiantes y lo adjunta una sola vez como evidencia del evaluado", async () => {
+    const r = (await qs.fetchEvidenciaSistema())!
+    expect(r).toMatchObject({ disponible: true, decision: null, puedeDecidir: true })
+    expect(r.indicadores.map((i) => i.id)).toEqual(["programadas", "en_curso", "por_calificar", "retrasadas", "resultados", "asistencias"])
+    const id = (await mia()).ficha.id
+    const competencia = (await qf.fetchCompetenciasEvaluacion(id))[0].id
+    await ms.adjuntarEvidenciaSistema({ competencias: [competencia], descripcion: r.descripcionSugerida! })
+    const evidencias = await qf.fetchEvidencias(id)
+    expect(evidencias.at(-1)).toMatchObject({ tipo: "REGISTRO_ACADEMICO", aportadaPor: { funcion: "EVALUADO" } })
+    expect(await qs.fetchEvidenciaSistema()).toMatchObject({ decision: "ADJUNTADA", puedeDecidir: false })
+    await expect(ms.descartarEvidenciaSistema()).rejects.toSatisfy((e) => status(e) === 400)
+  })
+
+  it("sin competencias no adjunta", async () => {
+    await expect(ms.adjuntarEvidenciaSistema({ competencias: [], descripcion: "Resumen del período" })).rejects.toSatisfy((e) => status(e) === 400)
+  })
+})

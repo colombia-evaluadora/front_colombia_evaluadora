@@ -7,6 +7,9 @@ import type {
   AlcanceApoyo,
   AvanceConsolidado,
   ResultadoConsolidado,
+  EvidenciaSistema,
+  FilaExportacion,
+  OpcionesExportacion,
   AperturaCiclo,
   AperturaCicloRectores,
   ArchivoEvidencia,
@@ -1423,6 +1426,31 @@ export interface ResultadoConsolidadoRow {
   total_count: number
 }
 
+export interface OpcionesExportacionRow {
+  ciclos: number[] | null
+  establecimientos: { id: number; nombre: string }[] | null
+  grupo_minimo: number
+}
+
+export const toOpcionesExportacion = (r: OpcionesExportacionRow): OpcionesExportacion => ({
+  ciclos: r.ciclos ?? [],
+  establecimientos: r.establecimientos ?? [],
+  grupoMinimo: r.grupo_minimo,
+})
+
+export interface FilaExportacionRow extends Omit<ResultadoConsolidadoRow, "total_count"> {
+  ciclo: number
+  codigo_dane: string | null
+  establecimiento: string
+}
+
+export const toFilaExportacion = (r: FilaExportacionRow): FilaExportacion => ({
+  ...toResultadoConsolidado({ ...r, total_count: 0 }),
+  ciclo: r.ciclo,
+  codigoDane: r.codigo_dane,
+  establecimiento: r.establecimiento,
+})
+
 export const toResultadoConsolidado = (r: ResultadoConsolidadoRow): ResultadoConsolidado => ({
   grupo: r.grupo,
   enFirme: r.en_firme,
@@ -1431,4 +1459,22 @@ export const toResultadoConsolidado = (r: ResultadoConsolidadoRow): ResultadoCon
   noSatisfactorio: r.no_satisfactorio,
   reservadas: r.reservadas ?? [],
   grupoMinimo: r.grupo_minimo,
+})
+
+export interface EvidenciaSistemaRow {
+  disponible: boolean
+  periodo: string | null
+  indicadores: EvidenciaSistema["indicadores"] | null
+  decision: EvidenciaSistema["decision"]
+  descripcion_sugerida: string | null
+  puede_decidir: boolean
+}
+
+export const toEvidenciaSistema = (r: EvidenciaSistemaRow): EvidenciaSistema => ({
+  disponible: r.disponible,
+  periodo: r.periodo,
+  indicadores: r.indicadores ?? [],
+  decision: r.decision,
+  descripcionSugerida: r.descripcion_sugerida,
+  puedeDecidir: r.puede_decidir,
 })

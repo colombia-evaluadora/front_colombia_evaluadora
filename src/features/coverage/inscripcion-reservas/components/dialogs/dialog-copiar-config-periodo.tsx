@@ -1,9 +1,9 @@
 import { useState } from "react"
 import { format, parseISO } from "date-fns"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
@@ -12,7 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { CheckCircleIcon, CopyIcon, XIcon } from "@/components/ui/icons"
+import { Badge } from "@/components/ui/badge"
+import { CopyIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -63,6 +64,7 @@ function Contenido({
   const copiar = useCopiarConfigPeriodo()
   const [marcados, setMarcados] = useState(() => destinos.map((p) => p.id))
   const [intentado, setIntentado] = useState(false)
+  const [aviso, setAviso] = useState<Notice | null>(null)
   const [resultado, setResultado] = useState<ResultadoCopia | null>(null)
   const sinDestino = marcados.length === 0
 
@@ -72,18 +74,8 @@ function Contenido({
     copiar.mutate(
       { id: origen.id, destinos: marcados },
       {
-        onSuccess: (r) => {
-          // Todo copiado: basta un aviso. Si alguno falló, el resultado se muestra en el modal (Sección 3.8).
-          if (r.noCopiados.length === 0) {
-            toast.success(
-              `Se copió la configuración a ${r.copiados.length} ${r.copiados.length === 1 ? "período" : "períodos"}.`,
-            )
-            onClose()
-          } else {
-            setResultado(r)
-          }
-        },
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onSuccess: setResultado,
+        onError: (e) => setAviso({ id: Date.now(), message: getErrorMessage(e) }),
       },
     )
   }
@@ -107,6 +99,7 @@ function Contenido({
       <DialogHeader>
         <DialogTitle>Copiar configuración de {nombrePeriodo(origen)}</DialogTitle>
       </DialogHeader>
+      <NoticeBanner notice={aviso} onClose={() => setAviso(null)} variant="error" />
 
       <div className="grid gap-5 text-sm">
         <section className="grid gap-2">
@@ -180,40 +173,50 @@ function Resultado({
   resultado: ResultadoCopia
   onClose: () => void
 }) {
+  const filas = [
+    ...resultado.copiados.map((p) => ({ ...p, copiada: true })),
+    ...resultado.noCopiados.map((p) => ({ ...p, copiada: false })),
+  ]
   return (
     <DialogContent className="sm:max-w-xl">
       <DialogHeader>
-        <DialogTitle>Resultado de copiar {nombrePeriodo(origen)}</DialogTitle>
+        <DialogTitle>Resultado de copiar la configuración</DialogTitle>
       </DialogHeader>
       <div className="grid gap-4 text-sm">
-        {resultado.copiados.length > 0 && (
-          <section className="grid gap-2">
-            <h3 className="font-medium">Se copió a</h3>
-            <ul className="grid gap-1.5">
-              {resultado.copiados.map((p) => (
-                <li key={p.id} className="flex items-center gap-2">
-                  <CheckCircleIcon className="size-4 shrink-0 text-green" aria-hidden />
-                  {p.periodo}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <section className="grid gap-2">
-          <h3 className="font-medium">No se copió</h3>
-          <ul className="grid gap-2">
-            {resultado.noCopiados.map((p) => (
-              <li key={p.id}>
-                <Aviso tono="warning">
-                  La configuración no se copió a {p.periodo} porque {p.motivo}.
-                </Aviso>
-              </li>
+        <p>
+          Origen: <strong>{nombrePeriodo(origen)}</strong>
+        </p>
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-border text-left">
+              <th className="py-2 pr-4 font-bold">Período destino</th>
+              <th className="py-2 font-bold">Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((p) => (
+              <tr key={p.id} className="border-b border-border last:border-0">
+                <td className="py-2 pr-4">{p.periodo}</td>
+                <td className="py-2">
+                  <Badge variant="soft" color={p.copiada ? "success" : "warning"}>
+                    {p.copiada ? "Copiada" : "No copiada"}
+                  </Badge>
+                </td>
+              </tr>
             ))}
-          </ul>
-        </section>
+          </tbody>
+        </table>
+        {resultado.noCopiados.map((p) => (
+          <Aviso key={p.id} tono="warning">
+            La configuración no se copió a {p.periodo} porque {p.motivo}.
+          </Aviso>
+        ))}
       </div>
       <DialogFooter>
-        <Button onClick={onClose}>Entendido</Button>
+        <Button variant="outline" color="neutral" onClick={onClose}>
+          <XIcon data-icon="inline-start" />
+          Cerrar
+        </Button>
       </DialogFooter>
     </DialogContent>
   )

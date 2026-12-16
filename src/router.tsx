@@ -19,6 +19,8 @@ import {
   fichaEvaluacionSearchSchema,
   miEvaluacionSearchSchema,
   recursosSolicitudesSearchSchema,
+  encuestasCicloSearchSchema,
+  portalEncuestaSearchSchema,
 } from "@/features/evaluacion-desempeno/api/schema"
 import { documentoConfigurarSearchSchema, documentosSearchSchema } from "@/features/configuracion-reportes/api/schema"
 import { humanizeSlug } from "@/config/breadcrumbs"
@@ -1675,6 +1677,34 @@ export const desempenoEvaluacionDetalleRoute = createRoute({
     breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Ficha de la evaluación", to: paths.app.desempenoEvaluaciones.getHref() }],
   },
   component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ficha-evaluacion-page"), "FichaEvaluacionPage"),
+})
+
+export const desempenoPautaObservacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoPautaObservacion.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Pauta de observación de clase", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/pauta-observacion-page"), "PautaObservacionPage"),
+})
+
+export const desempenoEncuestasResultadosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEncuestasResultados.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Encuestas", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/encuestas-resultados-page"), "EncuestasResultadosPage"),
+})
+
+export const desempenoEncuestasCicloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEncuestasCiclo.path,
+  validateSearch: encuestasCicloSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB, { label: "Encuestas", to: paths.app.desempenoEncuestasCiclo.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/encuestas-ciclo-page"), "EncuestasCicloPage"),
 })
 
 const DESEMPENO_RECURSOS_CRUMB = { label: "Recursos y solicitudes", to: paths.app.desempenoRecursosSolicitudes.getHref() }
@@ -3590,6 +3620,26 @@ export const miCuentaRoute = createRoute({
 })
 
 // Portal del acudiente › Matrícula › Prematrícula (W.5). Llega por el menú del perfil Acudiente (PORTAL_PREMATRICULA).
+export const portalEncuestasRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalEncuestas.path,
+  staticData: { breadcrumb: [{ label: "Encuestas", to: paths.app.portalEncuestas.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/encuestas-portal-page"), "EncuestasPortalPage"),
+})
+
+export const portalEncuestaResponderRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalEncuestaResponder.path,
+  validateSearch: portalEncuestaSearchSchema,
+  staticData: {
+    breadcrumb: [
+      { label: "Encuestas", to: paths.app.portalEncuestas.getHref() },
+      { label: "Responder", to: paths.app.portalEncuestas.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/responder-encuesta-page"), "ResponderEncuestaPage"),
+})
+
 export const portalPrematriculaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.portalPrematricula.path,
@@ -3742,6 +3792,9 @@ const routeTree = rootRoute.addChildren([
     desempenoCicloDetalleRoute,
     desempenoEvaluacionesRoute,
     desempenoEvaluacionDetalleRoute,
+    desempenoPautaObservacionRoute,
+    desempenoEncuestasResultadosRoute,
+    desempenoEncuestasCicloRoute,
     desempenoRecursosSolicitudesRoute,
     desempenoRecursoDetalleRoute,
     desempenoConsolidadoRoute,
@@ -3878,6 +3931,8 @@ const routeTree = rootRoute.addChildren([
     pendientesRoute,
     sincronizarRoute,
     miCuentaRoute,
+    portalEncuestasRoute,
+    portalEncuestaResponderRoute,
     portalPrematriculaRoute,
     ayudaRoute,
     ayudaModuloRoute,

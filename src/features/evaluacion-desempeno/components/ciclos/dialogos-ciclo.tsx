@@ -100,11 +100,12 @@ function bloqueoApertura(
   hoy: string,
   donde: string,
   en?: string,
+  antesDeApertura = false,
 ): string | null {
   if (anio.length !== 4 || !calendario) return null
   if (existe) return `Ya hay un ${donde} ${anio} · calendario ${calendario}${en ? ` en ${en}` : ""}.`
   if (!cron) return `No hay un cronograma publicado para ${anio} · calendario ${calendario}.`
-  if (cron.desde > hoy) return `El cronograma ${anio} · calendario ${calendario} se puede abrir desde el ${fecha(cron.desde)}.`
+  if (cron.desde > hoy && !antesDeApertura) return `El cronograma ${anio} · calendario ${calendario} se puede abrir desde el ${fecha(cron.desde)}.`
   return null
 }
 
@@ -399,7 +400,7 @@ export function DialogAbrirCicloRectores({ onClose, onAbierto }: { onClose: () =
   const a = q.data
   const cron = a?.cronogramas.find((c) => String(c.anio) === valores.anio && c.calendario === valores.calendario)
   const existe = Boolean(a?.existentes.some((e) => String(e.anio) === valores.anio && e.calendario === valores.calendario))
-  const bloqueo = a ? bloqueoApertura(cron, valores.anio, valores.calendario, existe, a.hoy, "ciclo de rectores") : null
+  const bloqueo = a ? bloqueoApertura(cron, valores.anio, valores.calendario, existe, a.hoy, "ciclo de rectores", undefined, true) : null
   const cerrar = () => !abrir.isPending && onClose()
 
   return (

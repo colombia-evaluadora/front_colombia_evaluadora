@@ -132,6 +132,7 @@ export type ReportKey =
   | "ed-edicto"
   | "ed-consolidado"
   | "documento-vista-previa"
+  | "ed-exportacion"
 
 interface ReportInput {
   format: ExportFormat
