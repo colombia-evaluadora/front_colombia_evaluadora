@@ -566,7 +566,7 @@ export function indicadoresSinDatos(indicadores: TarjetaRow[], conCarga: boolean
     CO_CONCORDANCIA: {
       estado: "FALTA_INSUMO",
       estado_mensaje: "Falta cargar la matrícula contratada del SIMAT",
-      estado_accion: conCarga ? { texto: "Cargar matrícula del SIMAT", ruta: "/app/cobertura/matricula" } : null,
+      estado_accion: conCarga ? { texto: "Cargar matrícula del SIMAT", ruta: "/app/cobertura/matricula/importaciones/simat" } : null,
       cifras: [{ valor: null, unidad: "PORCENTAJE", texto: null, estilo: "GRANDE", mensaje: "Sin carga no se mide la concordancia" }],
       nivel: null,
     },
