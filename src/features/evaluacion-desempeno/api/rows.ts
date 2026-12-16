@@ -7,6 +7,7 @@ import type {
   AlcanceApoyo,
   AvanceConsolidado,
   ResultadoConsolidado,
+  EvidenciaSistema,
   FilaExportacion,
   OpcionesExportacion,
   AperturaCiclo,
@@ -1458,4 +1459,22 @@ export const toResultadoConsolidado = (r: ResultadoConsolidadoRow): ResultadoCon
   noSatisfactorio: r.no_satisfactorio,
   reservadas: r.reservadas ?? [],
   grupoMinimo: r.grupo_minimo,
+})
+
+export interface EvidenciaSistemaRow {
+  disponible: boolean
+  periodo: string | null
+  indicadores: EvidenciaSistema["indicadores"] | null
+  decision: EvidenciaSistema["decision"]
+  descripcion_sugerida: string | null
+  puede_decidir: boolean
+}
+
+export const toEvidenciaSistema = (r: EvidenciaSistemaRow): EvidenciaSistema => ({
+  disponible: r.disponible,
+  periodo: r.periodo,
+  indicadores: r.indicadores ?? [],
+  decision: r.decision,
+  descripcionSugerida: r.descripcion_sugerida,
+  puedeDecidir: r.puede_decidir,
 })

@@ -12,6 +12,7 @@ const MENU = {
   inicio: "/app/inicio",
   // Portal del acudiente (sso V502, menú PORTAL_PREMATRICULA).
   portalPrematricula: "/app/portal/prematricula",
+  portalEncuestas: "/app/portal/encuestas",
   inscritos: "/app/cobertura/inscritos",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
@@ -92,6 +93,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/inicio/desglose/$codigo/estudiantes": MENU.inicio,
   "/app/inicio/consulta-acudientes": MENU.inicio,
   "/app/portal/prematricula": MENU.portalPrematricula,
+  "/app/portal/encuestas": MENU.portalEncuestas,
+  "/app/portal/encuestas/responder/$id": MENU.portalEncuestas,
   // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
   "/app/ayuda": ALWAYS,
   "/app/ayuda/$modulo": ALWAYS,
@@ -162,8 +165,11 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/administracion/tarjetas-inicio/detalle/$tarjetaId": MENU.tarjetasInicio,
   "/app/evaluacion-desempeno/ciclos": MENU.desempenoCiclos,
   "/app/evaluacion-desempeno/ciclos/detalle/$id": MENU.desempenoCiclos,
+  "/app/evaluacion-desempeno/ciclos/encuestas": MENU.desempenoCiclos,
   "/app/evaluacion-desempeno/evaluaciones": MENU.desempenoEvaluaciones,
   "/app/evaluacion-desempeno/evaluaciones/detalle/$id": MENU.desempenoEvaluaciones,
+  "/app/evaluacion-desempeno/evaluaciones/detalle/$id/pauta": MENU.desempenoEvaluaciones,
+  "/app/evaluacion-desempeno/evaluaciones/detalle/$id/encuestas": MENU.desempenoEvaluaciones,
   "/app/evaluacion-desempeno/recursos-solicitudes": MENU.desempenoRecursosSolicitudes,
   "/app/evaluacion-desempeno/recursos-solicitudes/detalle/$id": MENU.desempenoRecursosSolicitudes,
   "/app/evaluacion-desempeno/consolidado": MENU.desempenoConsolidado,

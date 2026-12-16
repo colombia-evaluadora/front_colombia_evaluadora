@@ -243,7 +243,7 @@ function datosConNombre(e: EvaluacionMock) {
         compromiso(4, "Coordinar el proyecto de lectura del grado sexto.", "Informe del proyecto de lectura", "2026-10-30", evaluado(e), "CONCERTADO"),
       ]
       e.evidencias = [
-        evidencia("2026-04-20", "PLANEACION_REGISTRO", [3], "Registro de asistencia y notas del primer período", evaluado(e), ["registro-primer-periodo.xlsx"]),
+        evidencia("2026-04-20", "REGISTRO_ACADEMICO", [3], "Registro de asistencia y notas del primer período", evaluado(e), ["registro-primer-periodo.xlsx"]),
       ]
       registrar(s, 0, "2026-06-15", "Avanza en la planeación de aula; requiere acompañamiento en la evaluación formativa.", "Acompañamiento de clase entre pares en julio.")
       registrar(

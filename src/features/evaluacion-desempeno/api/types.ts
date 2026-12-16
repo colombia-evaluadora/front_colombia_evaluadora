@@ -112,7 +112,15 @@ export type EstadoEtapa = "PROGRAMADA" | "EN_CURSO" | "TERMINADA"
 /** `ED_ESTADO_EVALUACION`. Un participante del ciclo ES una evaluación: su estado es el de la evaluación. */
 export type EstadoEvaluacion = "EN_SEGUIMIENTO" | "VALORADA" | "NOTIFICADA" | "EN_RECURSO" | "EN_FIRME" | "EXCLUIDA" | "ANULADA"
 /** `ED_ALCANCE_APOYO`. */
-export type AlcanceApoyo = "CICLO" | "EVALUACION"
+export type AlcanceApoyo = "CICLO" | "EVALUACION" | "SEDE_JORNADA"
+
+/** Sede y jornada con docentes del ciclo, para designar apoyo por sede y jornada (D.1.PAR.5). */
+export interface SedeJornadaApoyo {
+  sedeId: number
+  sede: string
+  jornada: string
+  jornadaNombre: string
+}
 
 /** Fila del listado de ciclos (D.1.CIC.1 y D.1.REC.2): solo cantidades, nunca nombres ni calificaciones (Regla 3). */
 export interface CicloResumen {
@@ -1006,6 +1014,32 @@ export interface ResultadoConsolidado {
   noSatisfactorio: number | null
   reservadas: CeldaReservada[]
   grupoMinimo: number
+}
+
+/** Un indicador del resumen de Seguimiento de la enseñanza (D.7.SIS.1); `valor` nulo sin datos. */
+export interface IndicadorSistema {
+  id: string
+  indicador: string
+  valor: number | null
+  unidad: "CANTIDAD" | "PORCENTAJE"
+}
+
+/** Evidencia del sistema (D.7.SIS.1 y 2): el resumen del período vigente que el evaluado adjunta o descarta una vez. */
+export interface EvidenciaSistema {
+  disponible: boolean
+  periodo: string | null
+  indicadores: IndicadorSistema[]
+  decision: "ADJUNTADA" | "DESCARTADA" | null
+  descripcionSugerida: string | null
+  puedeDecidir: boolean
+}
+
+/** Filtros del listado de encuestas del ciclo (D.7.ENC.1). */
+export interface EncuestasCicloParams {
+  buscar: string
+  estado: "" | "ABIERTO" | "CERRADO"
+  page: number
+  pageSize: number
 }
 
 /** Formato de la exportación estructurada (`ED_FORMATO_EXPORTACION`). */

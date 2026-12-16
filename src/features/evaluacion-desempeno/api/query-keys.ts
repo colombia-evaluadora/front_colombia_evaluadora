@@ -1,6 +1,7 @@
 import type {
   CiclosParams,
   ConsolidadoParams,
+  EncuestasCicloParams,
   ExportacionParams,
   ResultadosConsolidadoParams,
   EvaluacionesParams,
@@ -50,6 +51,7 @@ export const desempenoKeys = {
     participante: (id: number | "none", idEvaluacion: number | "none") => [...ciclo(id), "participante", idEvaluacion] as const,
     candidatos: (id: number | "none") => [...ciclo(id), "candidatos"] as const,
     candidatosApoyo: (id: number | "none") => [...ciclo(id), "candidatos-apoyo"] as const,
+    sedesJornadasApoyo: (id: number | "none") => [...ciclo(id), "sedes-jornadas-apoyo"] as const,
     rectores: {
       all: rectores,
       actual: [...rectores, "actual"] as const,
@@ -83,6 +85,17 @@ export const desempenoKeys = {
     // observaciones) también refrescan su resumen («1 concertado, 1 por aceptar»).
     miEvaluacion: [...evaluaciones, "mi-evaluacion"] as const,
     anteriores: [...evaluaciones, "mi-evaluacion", "anteriores"] as const,
+    evidenciaSistema: [...evaluaciones, "mi-evaluacion", "evidencia-sistema"] as const,
+    // Etapa 2 (D.7.OBS y D.7.ENC.5): la pauta entra a la carpeta, así que cuelga del detalle como las evidencias.
+    pautaFormulario: (id: number | "none") => [...evaluacion(id), "pauta-formulario"] as const,
+    pautas: (id: number | "none") => [...evaluacion(id), "pautas"] as const,
+    encuestas: (id: number | "none") => [...evaluacion(id), "encuestas"] as const,
+  },
+  /** Encuestas del ciclo (D.7.ENC.1 y 2): aplicar una invalida el prefijo del ciclo. */
+  encuestasCiclo: {
+    all: (cicloId: number | "none") => [...ciclo(cicloId), "encuestas"] as const,
+    lista: (cicloId: number | "none", params: EncuestasCicloParams) => [...ciclo(cicloId), "encuestas", "lista", params] as const,
+    opciones: (cicloId: number | "none") => [...ciclo(cicloId), "encuestas", "opciones"] as const,
   },
   /**
    * Recursos y solicitudes sobre el evaluador (D.3). Resolver un recurso o decidir una solicitud cambia el estado, la
