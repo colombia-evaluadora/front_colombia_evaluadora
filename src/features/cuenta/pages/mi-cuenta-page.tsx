@@ -49,9 +49,7 @@ export function MiCuentaPage() {
     <NoticeProvider>
       <TableScreen>
         <TableScreenHeader>
-          <TableScreenTitle description="Los datos con los que ingresa a la plataforma y su seguridad.">
-            Mi cuenta
-          </TableScreenTitle>
+          <TableScreenTitle>Mi cuenta</TableScreenTitle>
           <AvisoAutorizacionFuncionario />
           <TableScreenTabs>
             <Tabs

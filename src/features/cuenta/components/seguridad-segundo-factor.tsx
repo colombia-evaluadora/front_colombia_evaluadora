@@ -58,7 +58,7 @@ export function SeguridadSegundoFactor() {
   const [accion, setAccion] = useState<Accion | null>(null)
 
   if (estado.isPending || estado.isError || !estado.data.disponible) return null
-  const { activo, obligatorio, codigosRestantes } = estado.data
+  const { activo, obligatorio } = estado.data
   const politica = obligatorio
     ? `Obligatoria para el ${user?.isSuperAdmin ? "Superadministrador" : "Participante de procesos"}.`
     : activo
@@ -72,10 +72,7 @@ export function SeguridadSegundoFactor() {
           <Badge variant="soft" color={activo ? "success" : "neutral"}>
             {activo ? "Activa" : "Inactiva"}
           </Badge>
-          <p className="text-sm text-muted-foreground">
-            {politica}
-            {activo ? ` Le quedan ${codigosRestantes} códigos de respaldo.` : ""}
-          </p>
+          <p className="text-sm text-muted-foreground">{politica}</p>
         </div>
         <div className="flex flex-wrap gap-2 lg:shrink-0">
           {!activo ? (
