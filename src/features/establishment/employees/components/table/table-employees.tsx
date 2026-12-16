@@ -25,7 +25,10 @@ import { employeesRoute } from "@/router"
 import { useCatalogQuery } from "@/features/establishment/employees/api/query/use-catalogs"
 import { useEmployeeRolesQuery } from "@/features/establishment/employees/api/query/use-employee-roles"
 import { useFuncionariosQuery } from "@/features/establishment/employees/api/query/use-funcionarios"
-import { ESTADO_FUNCIONARIO_OPTIONS } from "@/features/establishment/employees/api/ui-mappings"
+import { useDocumentosCreadosQuery } from "@/features/configuracion-reportes/api/query/use-documentos-creados-query"
+import { DialogGenerarDocumento } from "@/features/configuracion-reportes/components/dialog-generar-documento"
+import { useGenerarDocumento } from "@/features/configuracion-reportes/hooks/use-generar-documento"
+import { ESTADO_FUNCIONARIO_LABELS, ESTADO_FUNCIONARIO_OPTIONS } from "@/features/establishment/employees/api/ui-mappings"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import { useEmployeesFilters } from "@/features/establishment/employees/hooks/use-filters"
 import { useEstablecimientoFuncionarios } from "@/features/establishment/employees/hooks/use-establecimiento-funcionarios"
@@ -64,7 +67,23 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
   const { notify } = useNotify()
   const restablecer = useRestablecerSegundoFactorFuncionario()
   const [aRestablecer, setARestablecer] = useState<FuncionarioListItem | null>(null)
-  const columns = createColumns({ establishmentId: establecimiento.id, onRestablecerSegundoFactor: setARestablecer })
+  const { data: documentosCreados } = useDocumentosCreadosQuery("FUNCIONARIO")
+  const { generar, enModal, cerrarModal } = useGenerarDocumento()
+  const columns = createColumns({
+    establishmentId: establecimiento.id,
+    onRestablecerSegundoFactor: setARestablecer,
+    documentosCreados,
+    onGenerarDocumento: (documento, f) =>
+      generar({
+        documento,
+        registro: { fuente: "FUNCIONARIO", id: f.id },
+        nombre: f.name,
+        detalle: [f.name, f.dataRestricted ? "" : `${f.documentType} ${f.documentNumber}`.trim(), ESTADO_FUNCIONARIO_LABELS[f.status]]
+          .filter(Boolean)
+          .join(" · "),
+        establecimiento: establecimiento.id,
+      }),
+  })
 
   const { table } = useDataTable({
     columns,
@@ -178,6 +197,7 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
           )
         }
       />
+      {enModal && <DialogGenerarDocumento {...enModal} onClose={cerrarModal} />}
     </TableScreen>
   )
 }

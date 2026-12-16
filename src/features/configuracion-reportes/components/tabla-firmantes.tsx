@@ -6,6 +6,7 @@ import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { DataTable } from "@/components/data-table"
 import { LockIcon, PencilIcon, TrashIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
+import type { SelectOption } from "@/lib/catalog-options"
 
 import { ETIQUETA_ORIGEN_FIRMANTE, type Encargado, type Firmante } from "@/features/configuracion-reportes/api/types"
 import { tieneEncargado } from "@/features/configuracion-reportes/lib/firmas"
@@ -36,7 +37,10 @@ export function TablaFirmantes({
   editable,
   onModificar,
   onQuitar,
+  origenes,
 }: {
+  /** En la plantilla base: en lugar del funcionario, de dónde sale el nombre de cada firmante. */
+  origenes?: readonly SelectOption<string>[]
   firmantes: Firmante[]
   encargados: readonly Encargado[]
   editable: boolean
@@ -59,14 +63,22 @@ export function TablaFirmantes({
       meta: { label: "Cargo" },
       enableSorting: false,
     },
-    {
-      id: "funcionario",
-      accessorFn: (f) => f.funcionario ?? "",
-      header: "Funcionario",
-      meta: { label: "Funcionario" },
-      enableSorting: false,
-      cell: ({ row }) => <FuncionarioDelFirmante firmante={row.original} />,
-    },
+    origenes
+      ? {
+          id: "origen",
+          accessorFn: (f) => origenes.find((o) => o.value === f.origen)?.label ?? "",
+          header: "Origen",
+          meta: { label: "Origen" },
+          enableSorting: false,
+        }
+      : {
+          id: "funcionario",
+          accessorFn: (f) => f.funcionario ?? "",
+          header: "Funcionario",
+          meta: { label: "Funcionario" },
+          enableSorting: false,
+          cell: ({ row }) => <FuncionarioDelFirmante firmante={row.original} />,
+        },
     {
       id: "cargoMostrado",
       accessorKey: "cargoMostrado",

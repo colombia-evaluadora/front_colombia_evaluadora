@@ -23,6 +23,11 @@ import {
   portalEncuestaSearchSchema,
 } from "@/features/evaluacion-desempeno/api/schema"
 import { documentoConfigurarSearchSchema, documentosSearchSchema } from "@/features/configuracion-reportes/api/schema"
+import {
+  avisoConfigurarSearchSchema,
+  plantillaConfigurarSearchSchema,
+  plantillasBaseSearchSchema,
+} from "@/features/configuracion-reportes/api/schema-plantillas"
 import { humanizeSlug } from "@/config/breadcrumbs"
 import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
@@ -1806,6 +1811,60 @@ export const configuracionReportesDocumentoConfigurarRoute = createRoute({
     ],
   },
   component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/documento-configurar-page"), "DocumentoConfigurarPage"),
+})
+
+const PLANTILLAS_BASE_CRUMB = { label: "Plantillas base", to: paths.app.configuracionReportesPlantillas.getHref() }
+// Quien solo tiene Plantillas base no abre Documentos: la miga del módulo lleva a su propia vista.
+const PLANTILLAS_MODULO_CRUMB = { ...PLANTILLAS_BASE_CRUMB, label: "Configuración de reportes" }
+
+export const configuracionReportesPlantillasRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesPlantillas.path,
+  validateSearch: plantillasBaseSearchSchema,
+  staticData: { breadcrumb: [PLANTILLAS_MODULO_CRUMB, PLANTILLAS_BASE_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/plantillas-base-page"), "PlantillasBasePage"),
+})
+
+export const configuracionReportesPlantillaNuevaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesPlantillaNueva.path,
+  validateSearch: plantillaConfigurarSearchSchema,
+  staticData: {
+    breadcrumb: [
+      PLANTILLAS_MODULO_CRUMB,
+      PLANTILLAS_BASE_CRUMB,
+      { label: "Nuevo documento", to: paths.app.configuracionReportesPlantillaNueva.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/plantilla-nueva-page"), "PlantillaNuevaPage"),
+})
+
+export const configuracionReportesPlantillaConfigurarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesPlantillaConfigurar.path,
+  validateSearch: plantillaConfigurarSearchSchema,
+  staticData: {
+    breadcrumb: [
+      PLANTILLAS_MODULO_CRUMB,
+      PLANTILLAS_BASE_CRUMB,
+      { label: "Configurar documento", to: paths.app.configuracionReportesPlantillas.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/plantilla-configurar-page"), "PlantillaConfigurarPage"),
+})
+
+export const configuracionReportesAvisoConfigurarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesAvisoConfigurar.path,
+  validateSearch: avisoConfigurarSearchSchema,
+  staticData: {
+    breadcrumb: [
+      PLANTILLAS_MODULO_CRUMB,
+      PLANTILLAS_BASE_CRUMB,
+      { label: "Configurar aviso por correo", to: paths.app.configuracionReportesPlantillas.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/aviso-configurar-page"), "AvisoConfigurarPage"),
 })
 
 const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
@@ -3805,6 +3864,10 @@ const routeTree = rootRoute.addChildren([
     desempenoProtocoloDetalleRoute,
     configuracionReportesDocumentosRoute,
     configuracionReportesDocumentoConfigurarRoute,
+    configuracionReportesPlantillasRoute,
+    configuracionReportesPlantillaNuevaRoute,
+    configuracionReportesPlantillaConfigurarRoute,
+    configuracionReportesAvisoConfigurarRoute,
     textosPublicosRoute,
     textosPublicosNuevaRoute,
     textosPublicosEditarRoute,

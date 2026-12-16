@@ -459,6 +459,23 @@ export const paths = {
       path: "configuracion-reportes/documentos/configurar/$id",
       getHref: (id: number | string) => `/app/configuracion-reportes/documentos/configurar/${id}`,
     },
+    // Plantillas base (R.2): el listado con sus pestañas, el documento (nuevo o existente) y un aviso por correo.
+    configuracionReportesPlantillas: {
+      path: "configuracion-reportes/plantillas-base",
+      getHref: () => "/app/configuracion-reportes/plantillas-base",
+    },
+    configuracionReportesPlantillaNueva: {
+      path: "configuracion-reportes/plantillas-base/nuevo",
+      getHref: () => "/app/configuracion-reportes/plantillas-base/nuevo",
+    },
+    configuracionReportesPlantillaConfigurar: {
+      path: "configuracion-reportes/plantillas-base/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/plantillas-base/configurar/${id}`,
+    },
+    configuracionReportesAvisoConfigurar: {
+      path: "configuracion-reportes/plantillas-base/avisos/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/plantillas-base/avisos/configurar/${id}`,
+    },
     textosPublicos: {
       path: "administracion/textos-publicos",
       getHref: () => "/app/administracion/textos-publicos",

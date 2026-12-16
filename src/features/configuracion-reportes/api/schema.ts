@@ -38,8 +38,11 @@ export interface EncargadoFormValues {
 
 const cargoMostradoValido = (texto: string) => texto.trim().length >= MIN_CARGO_MOSTRADO && texto.length <= MAX_CARGO_MOSTRADO
 
-/** Agregar o modificar un firmante (R.1.FIR.2): mismas reglas y mensajes que el back (V830.4). `otros` son los demás firmantes del documento. */
-export const firmanteFormSchema = (otros: readonly Firmante[], maximo = MAXIMO_FIRMANTES) =>
+/**
+ * Agregar o modificar un firmante (R.1.FIR.2): mismas reglas y mensajes que el back (V830.4). `otros` son los demás firmantes del
+ * documento. En la plantilla base (`deBase`) no se elige funcionario: lo pone cada establecimiento.
+ */
+export const firmanteFormSchema = (otros: readonly Firmante[], maximo = MAXIMO_FIRMANTES, deBase = false) =>
   z
     .object({
       cargo: z.string(),
@@ -51,7 +54,7 @@ export const firmanteFormSchema = (otros: readonly Firmante[], maximo = MAXIMO_F
       const error = (path: keyof FirmanteFormValues, message: string) => ctx.addIssue({ code: "custom", path: [path], message })
       if (!v.cargo) error("cargo", "Elija el cargo del firmante.")
       else if (otros.some((f) => f.cargo === v.cargo)) error("cargo", "Cada cargo solo puede aparecer una vez en el documento.")
-      if (requiereFuncionario(v.cargo) && !v.fkFuncionario) error("fkFuncionario", "Elija el funcionario que firma.")
+      if (!deBase && requiereFuncionario(v.cargo) && !v.fkFuncionario) error("fkFuncionario", "Elija el funcionario que firma.")
       if (!cargoMostradoValido(v.cargoMostrado)) {
         error("cargoMostrado", `El cargo que se muestra debe tener entre ${MIN_CARGO_MOSTRADO} y ${MAX_CARGO_MOSTRADO} caracteres.`)
       }

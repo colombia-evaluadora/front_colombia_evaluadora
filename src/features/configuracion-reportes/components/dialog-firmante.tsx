@@ -4,6 +4,7 @@ import { useStore } from "@tanstack/react-form"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { CheckIcon, ControlPointIcon } from "@/components/ui/icons"
+import type { SelectOption } from "@/lib/catalog-options"
 import { isFieldInvalid, toFieldErrors } from "@/lib/forms/field-state"
 import { useAppForm } from "@/lib/forms"
 
@@ -21,7 +22,16 @@ import {
   requiereFuncionario,
   siguienteOrden,
 } from "@/features/configuracion-reportes/lib/firmas"
+import { firmanteBase, origenDeCargo } from "@/features/configuracion-reportes/lib/plantilla-borrador"
 import { unirEtiquetas } from "@/features/configuracion-reportes/lib/texto-campos"
+import { CampoSoloLectura } from "@/features/evaluacion-desempeno/components/campos"
+
+export interface FirmantesDeBase {
+  cargos: readonly SelectOption<string>[]
+  /** Los que firman sin cargo: Matrícula, Quien genera y Participantes del acta. */
+  origenes: readonly SelectOption<string>[]
+  todosLosOrigenes: readonly SelectOption<string>[]
+}
 
 const FORM_ID = "documento-firmante"
 const CARGOS_DEL_ESTABLECIMIENTO: readonly string[] = ["RECTOR", "SECRETARIO"]
@@ -42,7 +52,10 @@ export function DialogFirmante({
   cargoFijo,
   onGuardar,
   onClose,
+  base,
 }: {
+  /** Plantilla base (R.2): los cargos y los orígenes sin cargo que ofrece el back; el funcionario lo pone cada establecimiento. */
+  base?: FirmantesDeBase
   documento: DocumentoRef
   /** null = agregar. */
   firmante: Firmante | null
@@ -54,6 +67,8 @@ export function DialogFirmante({
   onClose: () => void
 }) {
   const otros = firmantes.filter((f) => f !== firmante)
+  const etiquetasDeBase = new Map([...(base?.cargos ?? []), ...(base?.origenes ?? [])].map((o) => [o.value, o.label]))
+  const etiqueta = (valor: string) => (base ? (etiquetasDeBase.get(valor) ?? valor) : etiquetaCargo(valor))
   const [elegido, setElegido] = useState<FuncionarioElegido | null>(
     firmante?.fkFuncionario != null ? { id: firmante.fkFuncionario, nombre: firmante.funcionario ?? "" } : null,
   )
@@ -61,7 +76,7 @@ export function DialogFirmante({
 
   const inicial: FirmanteFormValues = firmante
     ? {
-        cargo: firmante.cargo ?? "",
+        cargo: firmante.cargo ?? (base ? (firmante.origen ?? "") : ""),
         fkFuncionario: firmante.fkFuncionario != null ? String(firmante.fkFuncionario) : "",
         cargoMostrado: firmante.cargoMostrado,
         orden: String(firmante.orden),
@@ -70,8 +85,21 @@ export function DialogFirmante({
 
   const form = useAppForm({
     defaultValues: inicial,
-    validators: { onSubmit: firmanteFormSchema(otros, maximo) },
+    validators: { onSubmit: firmanteFormSchema(otros, maximo, Boolean(base)) },
     onSubmit: ({ value }) => {
+      if (base) {
+        const esCargo = base.cargos.some((c) => c.value === value.cargo)
+        onGuardar(
+          firmanteBase({
+            cargo: esCargo ? value.cargo : null,
+            nombre: etiqueta(value.cargo),
+            origen: esCargo ? origenDeCargo(value.cargo) : value.cargo,
+            orden: Number(value.orden),
+            cargoMostrado: value.cargoMostrado.trim(),
+          }),
+        )
+        return
+      }
       const cargo = value.cargo as CargoFirmante
       const eligeFuncionario = requiereFuncionario(cargo)
       const fijo = CARGOS_DEL_ESTABLECIMIENTO.includes(cargo)
@@ -92,15 +120,18 @@ export function DialogFirmante({
   const intentos = useStore(form.store, (s) => s.submissionAttempts)
   const cambios = JSON.stringify(valores) !== JSON.stringify(inicial)
   const cargo = esCargoFirmante(valores.cargo) ? valores.cargo : ""
-  const eligeFuncionario = requiereFuncionario(cargo)
-  const fijo = CARGOS_DEL_ESTABLECIMIENTO.includes(cargo)
+  const eligeFuncionario = !base && requiereFuncionario(cargo)
+  const fijo = !base && CARGOS_DEL_ESTABLECIMIENTO.includes(cargo)
   const delEstablecimiento = useFuncionariosOpcionesQuery({ ...documento, cargo: cargo || "", buscar: "" }, fijo).data?.[0]
 
   const usados = cargosUsados(firmantes, firmante)
-  const opcionesCargo = cargosDisponibles(firmantes, firmante)
-    .filter((c) => !cargoFijo || c === firmante?.cargo)
-    .map((c) => ({ value: c, label: ETIQUETA_CARGO_FIRMANTE[c] }))
-  const aviso = usados.length > 0 ? `${unirEtiquetas(usados.map(etiquetaCargo))} ya ${usados.length > 1 ? "están" : "está"} en el documento.` : undefined
+  const opcionesCargo: SelectOption<string>[] = base
+    ? [...base.cargos.filter((c) => !otros.some((f) => f.cargo === c.value)), ...base.origenes]
+    : cargosDisponibles(firmantes, firmante)
+        .filter((c) => !cargoFijo || c === firmante?.cargo)
+        .map((c) => ({ value: c, label: ETIQUETA_CARGO_FIRMANTE[c] }))
+  const origenElegido = base?.cargos.some((c) => c.value === valores.cargo) ? origenDeCargo(valores.cargo) : valores.cargo
+  const aviso = usados.length > 0 ? `${unirEtiquetas(usados.map(etiqueta))} ya ${usados.length > 1 ? "están" : "está"} en el documento.` : undefined
   const cerrar = () => (cambios ? setConfirmarDescarte(true) : onClose())
 
   return (
@@ -125,12 +156,21 @@ export function DialogFirmante({
                   form.setFieldValue("fkFuncionario", "")
                   setElegido(null)
                   const mostrado = form.getFieldValue("cargoMostrado")
-                  if (!mostrado || ETIQUETAS_POR_DEFECTO.has(mostrado)) form.setFieldValue("cargoMostrado", cargoMostradoPorDefecto(value))
+                  const porDefecto = ETIQUETAS_POR_DEFECTO.has(mostrado) || [...etiquetasDeBase.values()].includes(mostrado)
+                  if (!mostrado || porDefecto) form.setFieldValue("cargoMostrado", base ? etiqueta(value) : cargoMostradoPorDefecto(value))
                 },
               }}
             >
-              {(f) => <f.SelectField label="Cargo" required options={opcionesCargo} description={aviso} />}
+              {(f) => <f.SelectField label={base ? "Cargo u origen" : "Cargo"} required options={opcionesCargo} description={aviso} />}
             </form.AppField>
+            {base ? (
+              <CampoSoloLectura
+                id="firmante-origen"
+                label="Origen del firmante"
+                valor={valores.cargo ? (base.todosLosOrigenes.find((o) => o.value === origenElegido)?.label ?? origenElegido) : ""}
+                descripcion="De dónde sale su nombre al generar el documento."
+              />
+            ) : (
             <form.Field name="fkFuncionario">
               {(f) => (
                 <CampoFuncionario
@@ -151,6 +191,7 @@ export function DialogFirmante({
                 />
               )}
             </form.Field>
+            )}
             <form.AppField name="cargoMostrado">{(f) => <f.TextField label="Cargo que se muestra" required maxLength={60} showCounter />}</form.AppField>
             <form.AppField name="orden">{(f) => <f.NumberField label="Orden" required maxDigits={1} placeholder="1 a 3" />}</form.AppField>
           </form>

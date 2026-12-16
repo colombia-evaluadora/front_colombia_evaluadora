@@ -76,6 +76,7 @@ import { reportesHandlers } from "@/mocks/handlers/reportes"
 import { configuracionReportesHandlers } from "@/mocks/handlers/configuracion-reportes"
 import { configuracionReportesDetalleHandlers } from "@/mocks/handlers/configuracion-reportes-detalle"
 import { configuracionReportesEncabezadoHandlers } from "@/mocks/handlers/configuracion-reportes-encabezado"
+import { configuracionReportesPlantillasHandlers } from "@/mocks/handlers/configuracion-reportes-plantillas"
 import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-boletin"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
@@ -152,6 +153,7 @@ export const handlers = [
   ...configuracionReportesHandlers,
   ...configuracionReportesDetalleHandlers,
   ...configuracionReportesEncabezadoHandlers,
+  ...configuracionReportesPlantillasHandlers,
   ...reportesHandlers,
   ...auditsHandlers,
   ...auditTablesHandlers,
