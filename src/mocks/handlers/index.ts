@@ -39,6 +39,7 @@ import { evaluacionDesempenoValoracionHandlers } from "@/mocks/handlers/evaluaci
 import { evaluacionDesempenoMiEvaluacionHandlers } from "@/mocks/handlers/evaluacion-desempeno-mi-evaluacion"
 import { evaluacionDesempenoRecursosHandlers } from "@/mocks/handlers/evaluacion-desempeno-recursos"
 import { evaluacionDesempenoConsolidadoHandlers } from "@/mocks/handlers/evaluacion-desempeno-consolidado"
+import { evaluacionDesempenoInstrumentosHandlers } from "@/mocks/handlers/evaluacion-desempeno-instrumentos"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
 import { politicaDatosHandlers } from "@/mocks/handlers/politica-datos"
 import { convocatoriaPublicaHandlers } from "@/mocks/handlers/convocatoria-publica"
@@ -72,6 +73,10 @@ import { entidadTerritorialHandlers } from "@/mocks/handlers/entidad-territorial
 import { rolesHandlers } from "@/mocks/handlers/roles"
 import { plansHandlers } from "@/mocks/handlers/plans"
 import { reportesHandlers } from "@/mocks/handlers/reportes"
+import { configuracionReportesHandlers } from "@/mocks/handlers/configuracion-reportes"
+import { configuracionReportesDetalleHandlers } from "@/mocks/handlers/configuracion-reportes-detalle"
+import { configuracionReportesEncabezadoHandlers } from "@/mocks/handlers/configuracion-reportes-encabezado"
+import { configuracionReportesPlantillasHandlers } from "@/mocks/handlers/configuracion-reportes-plantillas"
 import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-boletin"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
@@ -144,6 +149,11 @@ export const handlers = [
   ...agenteHandlers,
   ...healthHandlers,
   ...verificacionBoletinHandlers,
+  // Antes de `reportesHandlers`: su vista previa es una clave de `POST /reportes/:clave`.
+  ...configuracionReportesHandlers,
+  ...configuracionReportesDetalleHandlers,
+  ...configuracionReportesEncabezadoHandlers,
+  ...configuracionReportesPlantillasHandlers,
   ...reportesHandlers,
   ...auditsHandlers,
   ...auditTablesHandlers,
@@ -180,6 +190,7 @@ export const handlers = [
   ...evaluacionDesempenoMiEvaluacionHandlers,
   ...evaluacionDesempenoRecursosHandlers,
   ...evaluacionDesempenoConsolidadoHandlers,
+  ...evaluacionDesempenoInstrumentosHandlers,
   ...textosPublicosHandlers,
   ...politicaDatosHandlers,
   ...convocatoriaPublicaHandlers,

@@ -39,8 +39,8 @@ export function PublicHeader() {
   return (
     <header className="bg-background/80 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b border-border/60 backdrop-blur-xl print:hidden">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-8">
-        <Link to={paths.home.getHref()} className="flex items-center gap-2">
-          <img src={logo} alt={PUBLIC_SITE_NAME} width={1500} height={413} className="h-9 w-auto" />
+        <Link to={paths.home.getHref()} className="flex items-center gap-2 font-extrabold">
+          <img src={logo} alt={PUBLIC_SITE_NAME} width={1500} height={413} className="h-10 w-auto" />
         </Link>
 
         <nav aria-label="Sitio público" className="ml-auto hidden items-center gap-8 md:flex">

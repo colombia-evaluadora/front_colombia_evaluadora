@@ -218,6 +218,7 @@ import {
   MdPauseCircleOutline,
   MdPersonOutline,
   MdPlayCircleOutline,
+  MdPowerSettingsNew,
   MdPushPin,
   MdRemoveCircleOutline,
   MdStar,
@@ -503,4 +504,5 @@ export const ChecksIcon = makeIcon(MdOutlineDoneAll)
 export const PauseCircleIcon = makeIcon(MdPauseCircleOutline)
 export const PlayCircleIcon = makeIcon(MdPlayCircleOutline)
 export const PlayArrowIcon = makeIcon(MdOutlinePlayArrow)
+export const PowerIcon = makeIcon(MdPowerSettingsNew)
 export const AlarmIcon = makeIcon(MdOutlineAlarm)

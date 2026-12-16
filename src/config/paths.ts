@@ -402,6 +402,19 @@ export const paths = {
       path: "evaluacion-desempeno/evaluaciones/detalle/$id",
       getHref: (id: number | string) => `/app/evaluacion-desempeno/evaluaciones/detalle/${id}`,
     },
+    // Etapa 2 (D.7): pauta de observación y resultados de las encuestas, desde la ficha; encuestas del ciclo.
+    desempenoPautaObservacion: {
+      path: "evaluacion-desempeno/evaluaciones/detalle/$id/pauta",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/evaluaciones/detalle/${id}/pauta`,
+    },
+    desempenoEncuestasResultados: {
+      path: "evaluacion-desempeno/evaluaciones/detalle/$id/encuestas",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/evaluaciones/detalle/${id}/encuestas`,
+    },
+    desempenoEncuestasCiclo: {
+      path: "evaluacion-desempeno/ciclos/encuestas",
+      getHref: () => "/app/evaluacion-desempeno/ciclos/encuestas",
+    },
     // Recursos y solicitudes sobre el evaluador (D.3): listado con pestañas (`?pestana=`) y el detalle de un recurso.
     desempenoRecursosSolicitudes: {
       path: "evaluacion-desempeno/recursos-solicitudes",
@@ -436,6 +449,32 @@ export const paths = {
     desempenoProtocoloDetalle: {
       path: "evaluacion-desempeno/configuracion/protocolos/detalle/$id",
       getHref: (id: number | string) => `/app/evaluacion-desempeno/configuracion/protocolos/detalle/${id}`,
+    },
+    // Configuración de reportes (módulo R): Documentos (R.1) y el documento por pestañas (`configurar/$id`).
+    configuracionReportesDocumentos: {
+      path: "configuracion-reportes/documentos",
+      getHref: () => "/app/configuracion-reportes/documentos",
+    },
+    configuracionReportesDocumentoConfigurar: {
+      path: "configuracion-reportes/documentos/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/documentos/configurar/${id}`,
+    },
+    // Plantillas base (R.2): el listado con sus pestañas, el documento (nuevo o existente) y un aviso por correo.
+    configuracionReportesPlantillas: {
+      path: "configuracion-reportes/plantillas-base",
+      getHref: () => "/app/configuracion-reportes/plantillas-base",
+    },
+    configuracionReportesPlantillaNueva: {
+      path: "configuracion-reportes/plantillas-base/nuevo",
+      getHref: () => "/app/configuracion-reportes/plantillas-base/nuevo",
+    },
+    configuracionReportesPlantillaConfigurar: {
+      path: "configuracion-reportes/plantillas-base/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/plantillas-base/configurar/${id}`,
+    },
+    configuracionReportesAvisoConfigurar: {
+      path: "configuracion-reportes/plantillas-base/avisos/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/plantillas-base/avisos/configurar/${id}`,
     },
     textosPublicos: {
       path: "administracion/textos-publicos",
@@ -1017,6 +1056,14 @@ export const paths = {
       getHref: () => "/app/mis-dispositivos",
     },
     // Portal del acudiente (W.*): sus pantallas cuelgan de /app/portal; el estudiante lo elige la cabecera.
+    portalEncuestas: {
+      path: "portal/encuestas",
+      getHref: () => "/app/portal/encuestas",
+    },
+    portalEncuestaResponder: {
+      path: "portal/encuestas/responder/$id",
+      getHref: (id: number | string) => `/app/portal/encuestas/responder/${id}`,
+    },
     portalPrematricula: {
       path: "portal/prematricula",
       getHref: () => "/app/portal/prematricula",

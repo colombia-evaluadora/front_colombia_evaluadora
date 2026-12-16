@@ -206,6 +206,8 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
   95: "TARJETAS_INICIO",
   96: "TEXTOS_PUBLICOS",
   97: "SEGUIMIENTO_ENSENANZA",
+  311: "CONFIG_REPORTES_DOCUMENTOS",
+  312: "CONFIG_REPORTES_PLANTILLAS",
   61: "CITACIONES_COMPROMISOS",
   62: "RECONOCIMIENTOS",
   63: "OBSERVACIONES_SUGERENCIAS",
@@ -376,16 +378,20 @@ export const rolesHandlers = [
 
     const permisos: MenuPermission[] = navigationMenu
       .filter((menu) => menu.roleIds.includes(roleId) && menu.path)
-      .map((menu) => ({
-        pk_tmenu: menu.id,
-        codigo: menuCodigo(menu),
-        nombre: menu.name,
-        path: menu.path!,
-        puede_crear: true,
-        puede_editar: true,
-        puede_eliminar: true,
-        puede_ver: true,
-      }))
+      .map((menu) => {
+        // Configuración de reportes: el Superadministrador solo lee (sso V830.2).
+        const soloLee = menuCodigo(menu) === "CONFIG_REPORTES_DOCUMENTOS" && Boolean(user?.roles.includes("CEVAL-SUPER_ADMINISTRADOR"))
+        return {
+          pk_tmenu: menu.id,
+          codigo: menuCodigo(menu),
+          nombre: menu.name,
+          path: menu.path!,
+          puede_crear: !soloLee,
+          puede_editar: !soloLee,
+          puede_eliminar: !soloLee,
+          puede_ver: true,
+        }
+      })
 
     // Menú sin pantalla del asistente (SSO #696): todos los roles mock lo
     // tienen, igual que en el sembrado del backend.

@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { format, parseISO } from "date-fns"
 import { useStore } from "@tanstack/react-form"
-import { toast } from "sonner"
 import { z } from "zod"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
+import { useNotify } from "@/components/notice/notice-context"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { Button } from "@/components/ui/button"
 import {
@@ -88,6 +89,9 @@ function ConfigPeriodoForm({
 }) {
   const modificar = useModificarPeriodoInscripcion()
   const [descartando, setDescartando] = useState(false)
+  // Éxito en la pantalla; el error queda dentro del modal mientras sigue abierto.
+  const { notify } = useNotify()
+  const [aviso, setAviso] = useState<Notice | null>(null)
 
   const desde = periodo.fechaCierreInscripcion
   const hasta = periodo.fechaLimiteMatricula
@@ -119,10 +123,10 @@ function ConfigPeriodoForm({
         { id: periodo.id, ...value },
         {
           onSuccess: () => {
-            toast.success(`Se guardó la configuración de ${nombrePeriodo(periodo)}.`)
+            notify(`Se guardó la configuración de ${nombrePeriodo(periodo)}.`, { variant: "success" })
             onClose()
           },
-          onError: (e) => toast.error(getErrorMessage(e)),
+          onError: (e) => setAviso({ id: Date.now(), message: getErrorMessage(e) }),
         },
       ),
   })
@@ -142,6 +146,7 @@ function ConfigPeriodoForm({
           <DialogTitle>Modificar período</DialogTitle>
           <DialogDescription>{nombrePeriodo(periodo)}</DialogDescription>
         </DialogHeader>
+        <NoticeBanner notice={aviso} onClose={() => setAviso(null)} variant="error" />
         <form
           id={FORM_ID}
           noValidate

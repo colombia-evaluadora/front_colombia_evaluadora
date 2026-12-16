@@ -77,7 +77,7 @@ function DialogAutorizar({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !autorizar.isPending && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-[540px]">
         <DialogHeader>
           <DialogTitle>Autorizar a {establecimiento}</DialogTitle>
           <DialogDescription>

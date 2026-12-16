@@ -285,10 +285,16 @@ export const makeAgregarParticipanteSchema = (rango: { desde: string; hasta: str
       })
     })
 
-export const designarApoyoFormSchema = z.object({
-  funcionarios: z.array(z.number()).min(1, "Elija al menos un funcionario."),
-  alcance: z.enum(["CICLO", "EVALUACION"]),
-})
+export const designarApoyoFormSchema = z
+  .object({
+    funcionarios: z.array(z.number()).min(1, "Elija al menos un funcionario."),
+    alcance: z.enum(["CICLO", "EVALUACION", "SEDE_JORNADA"]),
+    sedeJornada: z.string(),
+  })
+  .refine((v) => v.alcance !== "SEDE_JORNADA" || v.sedeJornada !== "", {
+    path: ["sedeJornada"],
+    message: required("La sede y jornada", { femenino: true }),
+  })
 
 export const evaluadorRectoresFormSchema = z
   .object({
@@ -656,4 +662,18 @@ export const consolidadoSearchSchema = z.object({
   agrupar: z.enum(["ESTABLECIMIENTO", "SEDE", "TIPO_EVALUADO", "AREA_GESTION"]).optional().catch(undefined),
   page: z.coerce.number().int().min(0).catch(0).default(0),
   pageSize: z.coerce.number().int().min(1).catch(50).default(50),
+})
+
+/** Encuestas del ciclo (D.7.ENC.1): `?ciclo=` elige el ciclo; sin él, el más reciente. */
+export const encuestasCicloSearchSchema = z.object({
+  ciclo: z.coerce.number().optional().catch(undefined),
+  buscar: z.string().optional().catch(undefined),
+  estado: z.enum(["ABIERTO", "CERRADO"]).optional().catch(undefined),
+  page: z.coerce.number().catch(0).default(0),
+  pageSize: z.coerce.number().catch(10).default(10),
+})
+
+/** Respuesta en el portal (D.7.ENC.3 y 4): el estudiante por quien se responde. */
+export const portalEncuestaSearchSchema = z.object({
+  estudiante: z.coerce.number().optional().catch(undefined),
 })
