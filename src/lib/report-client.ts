@@ -131,6 +131,7 @@ export type ReportKey =
   | "ed-protocolo"
   | "ed-edicto"
   | "ed-consolidado"
+  | "ed-exportacion"
 
 interface ReportInput {
   format: ExportFormat

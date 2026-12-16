@@ -120,6 +120,10 @@ export const LISTAS_DESEMPENO: Record<string, [valor: string, nombre: string][]>
     ["TIPO_EVALUADO", "Tipo de evaluado"],
     ["AREA_GESTION", "Área de gestión evaluada"],
   ],
+  ED_FORMATO_EXPORTACION: [
+    ["XLSX", "Excel (.xlsx)"],
+    ["CSV", "CSV (.csv)"],
+  ],
   // El calendario académico del cronograma (el prototipo solo muestra A).
   ED_CALENDARIO: [
     ["A", "A"],
