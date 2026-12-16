@@ -3,6 +3,7 @@ import { useState } from "react"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { TableScreenBody } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
+import { NoticeOutlet } from "@/components/notice/notice-context"
 import { configuracionReportesDocumentoConfigurarRoute } from "@/router"
 
 import type { DocumentoDetalle, DocumentoRef, PestanaDocumento } from "@/features/configuracion-reportes/api/types"
@@ -52,6 +53,7 @@ export function DocumentoConfigurarContenido({ detalle, documento, onVolver }: {
         onVistaPrevia={vistaPrevia}
         onRestablecer={() => setDialogo({ tipo: "restablecer" })}
       />
+      <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       <TableScreenBody>
         <ErrorNoticeBanner error={form.errorGuardar} />
         {pestana === "TEXTO" && (

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { TableScreenBody } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
+import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -82,6 +83,7 @@ function EncabezadoPieFormulario({ encabezado, referencia, onPestana, soloLectur
           ) : undefined
         }
       />
+      <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       <TableScreenBody>
         <ErrorNoticeBanner error={form.errorGuardar} />
         <PestanaEncabezadoPie

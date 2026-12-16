@@ -45,10 +45,26 @@ describe("mock del detalle de un documento", () => {
     expect(d.firmas).toMatchObject({ soloLectura: true, ajustable: false, encargados: [] })
   })
 
-  it("el informe de período no tiene Texto", async () => {
+  it("el informe de período admite Texto, Firmas y Opciones, sin Numeración", async () => {
     const d = await leer(await fetch(`${BASE}/5`))
-    expect(d.pestanas).not.toContain("TEXTO")
-    expect(d.texto.admite).toBe(false)
+    expect(d.pestanas).toEqual(["TEXTO", "FIRMAS", "PRESENTACION", "OPCIONES"])
+    expect(d.texto.admite).toBe(true)
+    expect(d.numeracion.admite).toBe(false)
+  })
+
+  it("el informe final admite Opciones con Foto del estudiante No y Puesto Sí", async () => {
+    const d = await leer(await fetch(`${BASE}/6`))
+    expect(d.pestanas).toContain("OPCIONES")
+    expect(d.opciones.opciones.map((o) => [o.codigo, o.valor])).toEqual([
+      ["FOTO_ESTUDIANTE", false],
+      ["PUESTO", true],
+    ])
+  })
+
+  it("el reporte de la unidad no admite Presentación", async () => {
+    const d = await leer(await fetch(`${BASE}/7`))
+    expect(d.pestanas).toEqual(["OPCIONES"])
+    expect(d.presentacion.admite).toBe(false)
   })
 
   it("404 con un documento que no existe", async () => {

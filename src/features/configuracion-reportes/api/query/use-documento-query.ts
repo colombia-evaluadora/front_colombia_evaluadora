@@ -21,6 +21,9 @@ export function useDocumentoQuery(ref: DocumentoRef, enabled = true) {
     queryFn: () => fetchDocumento(ref),
     // Lo que se edita vive en el formulario: un refetch al volver a la ventana no debe pisar el borrador.
     refetchOnWindowFocus: false,
+    // Sin caché entre visitas: al abrir el detalle se muestra la carga y no un estado viejo del listado
+    // mientras se refresca.
+    gcTime: 0,
     enabled,
   })
 }

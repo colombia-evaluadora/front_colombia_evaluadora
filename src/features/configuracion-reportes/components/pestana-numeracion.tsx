@@ -10,9 +10,6 @@ import {
 import { CampoEntrada, CampoLista, TituloPestana } from "@/features/configuracion-reportes/components/campos-documento"
 import {
   formatoFolio,
-  FOLIO_MAX,
-  LIBRO_MAX,
-  NUMERO_MAX,
   type CampoNumeracion,
   type ErroresPestana,
 } from "@/features/configuracion-reportes/lib/validacion-pestanas"
@@ -55,7 +52,6 @@ function NumeracionLibro({ numeracion, valor, onChange, soloLectura, errores }: 
         label="Libro en curso"
         required
         entero
-        maxDigits={String(LIBRO_MAX).length}
         value={valor.libroEnCurso}
         onChange={(v) => onChange({ libroEnCurso: v })}
         disabled={soloLectura}
@@ -66,7 +62,6 @@ function NumeracionLibro({ numeracion, valor, onChange, soloLectura, errores }: 
         label="Siguiente folio"
         required
         entero
-        maxDigits={String(FOLIO_MAX).length}
         value={valor.siguienteFolio}
         onChange={(v) => onChange({ siguienteFolio: v })}
         description={ayudaFolio}
@@ -98,7 +93,6 @@ function NumeracionNumero({ numeracion, valor, onChange, soloLectura, errores }:
         label="Siguiente número"
         required
         entero
-        maxDigits={String(NUMERO_MAX).length}
         value={valor.siguienteNumero}
         onChange={(v) => onChange({ siguienteNumero: v })}
         description={ultimo ? `Último número emitido: ${ultimo}.` : undefined}

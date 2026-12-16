@@ -179,7 +179,11 @@ export const definicionesDocumentosDb: Record<number, DefinicionDocumentoMock> =
     },
   },
   5: {
-    pestanas: ["FIRMAS", "PRESENTACION", "OPCIONES"],
+    pestanas: ["TEXTO", "FIRMAS", "PRESENTACION", "OPCIONES"],
+    texto: {
+      base: "[Establecimiento] entrega a [Estudiante], identificado(a) con [Documento del estudiante], el informe de período del grado [Grado] del año [Año].",
+      campos: CAMPOS_GENERALES,
+    },
     firmas: {
       fijas: false,
       firmantes: [
@@ -205,9 +209,21 @@ export const definicionesDocumentosDb: Record<number, DefinicionDocumentoMock> =
       opcion("RECONOCIMIENTOS", "Reconocimientos", true),
     ],
   },
-  7: {
-    pestanas: ["PRESENTACION", "OPCIONES"],
+  6: {
+    pestanas: ["TEXTO", "FIRMAS", "PRESENTACION", "OPCIONES"],
+    texto: {
+      base: "[Establecimiento] entrega a [Estudiante], identificado(a) con [Documento del estudiante], el informe final del grado [Grado] del año [Año].",
+      campos: CAMPOS_GENERALES,
+    },
+    firmas: { fijas: false, firmantes: [rector, secretario] },
     presentacion: { margenes: true, margenBase: 20, modelos: [] },
+    opciones: [
+      opcion("FOTO_ESTUDIANTE", "Foto del estudiante", false),
+      opcion("PUESTO", "Puesto", true),
+    ],
+  },
+  7: {
+    pestanas: ["OPCIONES"],
     opciones: OPCIONES_REPORTE_UNIDAD,
   },
   8: {

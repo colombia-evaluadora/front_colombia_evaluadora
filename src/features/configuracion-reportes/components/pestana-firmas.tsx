@@ -46,6 +46,9 @@ export function PestanaFirmas({
   const hoy = hoyISO()
   const vigente = encargadoVigente(encargados, hoy)
   const titular = vigente ? firmantes.find((f) => f.cargo === vigente.cargo) : undefined
+  const cargoTitular = titular?.cargoMostrado ?? vigente?.cargoNombre ?? ""
+  // «la Rectora firma como…», como el prototipo; los cargos masculinos van con «el».
+  const articulo = (cargo: string) => (/a$/i.test(cargo.trim()) ? "la" : "el")
 
   const guardarFirmante = (nuevo: Firmante) => {
     const reemplazado = dialogo?.tipo === "firmante" ? dialogo.firmante : null
@@ -121,8 +124,8 @@ export function PestanaFirmas({
         <Alert variant="info">
           <InfoIcon aria-hidden="true" />
           <AlertDescription>
-            <strong>Encargado vigente:</strong> en lugar de {titular?.cargoMostrado ?? vigente.cargoNombre}, firma {vigente.funcionario} como «
-            {vigente.cargoMostrado}», del {fechaCorta(vigente.desde)} al {fechaCorta(vigente.hasta)}.
+            <strong>Encargado vigente:</strong> {articulo(cargoTitular)} {cargoTitular} firma como {vigente.funcionario}, «{vigente.cargoMostrado}», del{" "}
+            {fechaCorta(vigente.desde)} al {fechaCorta(vigente.hasta)}.
           </AlertDescription>
         </Alert>
       )}
