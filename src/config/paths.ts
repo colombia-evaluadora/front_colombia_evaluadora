@@ -450,6 +450,15 @@ export const paths = {
       path: "evaluacion-desempeno/configuracion/protocolos/detalle/$id",
       getHref: (id: number | string) => `/app/evaluacion-desempeno/configuracion/protocolos/detalle/${id}`,
     },
+    // Configuración de reportes (módulo R): Documentos (R.1) y el documento por pestañas (`configurar/$id`).
+    configuracionReportesDocumentos: {
+      path: "configuracion-reportes/documentos",
+      getHref: () => "/app/configuracion-reportes/documentos",
+    },
+    configuracionReportesDocumentoConfigurar: {
+      path: "configuracion-reportes/documentos/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/documentos/configurar/${id}`,
+    },
     textosPublicos: {
       path: "administracion/textos-publicos",
       getHref: () => "/app/administracion/textos-publicos",
