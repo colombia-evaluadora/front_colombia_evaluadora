@@ -125,7 +125,7 @@ const INDICADORES_SEDE: TarjetaRow[] = [
     titulo: "Avance de la enseñanza por docente",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Avance de cada docente en la planeación, la calificación y la asistencia.", "Más alto es mejor.", "Promedio de los tres avances de cada docente."),
-    ver: verVista("/app/planeador/actividades", "Planeador"),
+    ver: verVista("/app/gestion-academica/seguimiento-ensenanza", "Seguimiento de la enseñanza"),
     ampliar: true,
     cifras: [pct(78.3, "promedio de avance en planeación, calificación y asistencia de 4 docentes")],
     grafica: barras(["Docente A", "Docente B", "Docente C", "Docente D"], ["% de avance"], [[86], [64], [72], [91]]),
