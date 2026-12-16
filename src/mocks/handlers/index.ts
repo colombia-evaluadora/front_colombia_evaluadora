@@ -72,6 +72,8 @@ import { entidadTerritorialHandlers } from "@/mocks/handlers/entidad-territorial
 import { rolesHandlers } from "@/mocks/handlers/roles"
 import { plansHandlers } from "@/mocks/handlers/plans"
 import { reportesHandlers } from "@/mocks/handlers/reportes"
+import { configuracionReportesHandlers } from "@/mocks/handlers/configuracion-reportes"
+import { configuracionReportesDetalleHandlers } from "@/mocks/handlers/configuracion-reportes-detalle"
 import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-boletin"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
@@ -144,6 +146,9 @@ export const handlers = [
   ...agenteHandlers,
   ...healthHandlers,
   ...verificacionBoletinHandlers,
+  // Antes de `reportesHandlers`: su vista previa es una clave de `POST /reportes/:clave`.
+  ...configuracionReportesHandlers,
+  ...configuracionReportesDetalleHandlers,
   ...reportesHandlers,
   ...auditsHandlers,
   ...auditTablesHandlers,

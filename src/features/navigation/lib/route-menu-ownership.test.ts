@@ -38,6 +38,8 @@ const MENU = {
   desempenoConsolidado: "/app/evaluacion-desempeno/consolidado",
   desempenoConfiguracion: "/app/evaluacion-desempeno/configuracion",
   desempenoMiEvaluacion: "/app/evaluacion-desempeno/mi-evaluacion",
+  // Menú CONFIG_REPORTES_DOCUMENTOS (sso V830.2).
+  configuracionReportesDocumentos: "/app/configuracion-reportes/documentos",
   textosPublicos: "/app/administracion/textos-publicos",
   establecimiento: "/app/establecimiento-educativo/general",
   sedes: "/app/establecimiento-educativo/sedes",
@@ -172,6 +174,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/evaluacion-desempeno/configuracion/protocolos/agregar": MENU.desempenoConfiguracion,
   "/app/evaluacion-desempeno/configuracion/protocolos/editar/$id": MENU.desempenoConfiguracion,
   "/app/evaluacion-desempeno/configuracion/protocolos/detalle/$id": MENU.desempenoConfiguracion,
+  "/app/configuracion-reportes/documentos": MENU.configuracionReportesDocumentos,
+  "/app/configuracion-reportes/documentos/configurar/$id": MENU.configuracionReportesDocumentos,
   "/app/administracion/textos-publicos": MENU.textosPublicos,
   "/app/administracion/textos-publicos/$texto/nueva": MENU.textosPublicos,
   "/app/administracion/textos-publicos/$texto/editar/$versionId": MENU.textosPublicos,
