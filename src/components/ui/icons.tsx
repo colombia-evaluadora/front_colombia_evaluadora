@@ -170,6 +170,7 @@ import {
   MdOutlineRefresh,
   MdOutlineRemove,
   MdOutlineRemoveModerator,
+  MdOutlineSync,
   MdOutlineReply,
   MdOutlineRule,
   MdOutlineSave,
@@ -181,6 +182,7 @@ import {
   MdOutlineShield,
   MdOutlineShuffle,
   MdOutlineSmartDisplay,
+  MdOutlineSmartphone,
   MdOutlineStop,
   MdOutlineStrikethroughS,
   MdOutlineSupport,
@@ -246,6 +248,7 @@ function makeIcon(Base: IconType): Icon {
 export const AddressBookIcon = makeIcon(MdOutlineContacts)
 export const AdminPanelSettingsIcon = makeIcon(MdOutlineAdminPanelSettings)
 export const ArrowCounterClockwiseIcon = makeIcon(MdOutlineRefresh)
+export const ArrowsClockwiseIcon = makeIcon(MdOutlineSync)
 export const ArrowDownIcon = makeIcon(MdOutlineArrowDownward)
 export const ArrowLeftIcon = makeIcon(MdOutlineArrowBack)
 export const ArrowRightIcon = makeIcon(MdOutlineArrowForward)
@@ -388,6 +391,7 @@ export const AccessibilityIcon = makeIcon(MdAccessible)
 export const TreeIcon = makeIcon(MdOutlinePark)
 export const TrophyIcon = makeIcon(MdOutlineEmojiEvents)
 export const VideoIcon = makeIcon(MdOutlineSmartDisplay)
+export const DeviceMobileIcon = makeIcon(MdOutlineSmartphone)
 export const PersonIcon = makeIcon(MdPersonOutline)
 export const PersonAddIcon = makeIcon(MdOutlinePersonAddAlt)
 /** Persona con visto: "Por confirmar" de Reservas de cupo. */

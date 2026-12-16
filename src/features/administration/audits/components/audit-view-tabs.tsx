@@ -8,6 +8,7 @@ const viewLinks = [
   { label: "Por sesión", to: paths.app.auditoriaSesiones.getHref() },
   { label: "Por tablas", to: paths.app.auditoriaTablas.getHref() },
   { label: "Bitácora", to: paths.app.bitacora.getHref() },
+  { label: "Documentos emitidos", to: paths.app.bitacoraDocumentos.getHref() },
 ]
 
 /** Pestañas de Registro de actividad: cada una es un enlace a su vista. */

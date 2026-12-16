@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from "@tanstack/react-query"
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
 
@@ -53,11 +53,18 @@ export async function fetchAsistenciaCalendario(
 }
 
 export function useAsistenciaCalendarioQuery(params: AsistenciaCalendarioParams, enabled = true) {
+  const queryClient = useQueryClient()
+  const { GRUPO, ASIGNATURA, ...deSede } = params
   return useQuery({
     meta: offlineMeta(TTL_OFFLINE.grupo),
     queryKey: asistenciaKeys.calendario(params),
     queryFn: () => fetchAsistenciaCalendario(params),
     enabled,
+    // Acotado a un grupo o una [Área] (la planilla): mientras llega, o sin red, sirve el calendario de la sede si ya está en caché.
+    placeholderData:
+      GRUPO != null || ASIGNATURA != null
+        ? () => queryClient.getQueryData<SesionCalendario[]>(asistenciaKeys.calendario(deSede))
+        : undefined,
   })
 }
 

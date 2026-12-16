@@ -117,11 +117,11 @@ describe("participantes (D.1.PAR)", () => {
     const r = await q.fetchParticipantes(CICLO_2026, { ...participantesTodos, pageSize: 5 })
     expect(r.totalCount).toBe(38)
     expect(r.rows.map((p) => [p.funcionario.nombre, p.funcionario.documento, p.tipoEvaluado, p.mesesAcumulados, p.elegible, p.estado])).toEqual([
-      ["Juan Ramírez", "79445120", "DOCENTE", 10, true, "EN_SEGUIMIENTO"],
-      ["Carmen Medina", "52118904", "COORDINADOR", 10, true, "VALORADA"],
-      ["Luisa Duarte", "41330762", "DOCENTE", 7.5, true, "EN_RECURSO"],
-      ["Marcela Torres", "52733618", "DOCENTE_ORIENTADOR", 9, true, "EN_SEGUIMIENTO"],
-      ["Pedro Gómez", "80221447", "DOCENTE", 5, false, "EXCLUIDA"],
+      ["Juan Ramírez", "79445120", "DOCENTE", 10.1, true, "EN_SEGUIMIENTO"],
+      ["Carmen Medina", "52118904", "COORDINADOR", 10.1, true, "VALORADA"],
+      ["Luisa Duarte", "41330762", "DOCENTE", 7.6, true, "EN_RECURSO"],
+      ["Marcela Torres", "52733618", "DOCENTE_ORIENTADOR", 9.1, true, "EN_SEGUIMIENTO"],
+      ["Pedro Gómez", "80221447", "DOCENTE", 5.1, false, "EXCLUIDA"],
     ])
     expect(r.rows[0]).toMatchObject({ puedeExcluir: true, puedeReincorporar: false, puedeDesignarApoyo: true })
     expect(r.rows[4]).toMatchObject({ puedeExcluir: false, puedeReincorporar: true, puedeDesignarApoyo: false })
@@ -148,7 +148,7 @@ describe("participantes (D.1.PAR)", () => {
     const periodos = [{ inicio: "2026-02-03", fin: "2026-11-30", tipo: "DOCENTE" as const }]
     expect(await q.calcularParticipanteRemoto(CICLO_2026, periodos, "PROPIEDAD_CARRERA")).toEqual({
       tipoEvaluado: "DOCENTE",
-      mesesAcumulados: 9.9,
+      mesesAcumulados: 10,
       elegible: true,
     })
     const valores = { funcionarioId: 301, condicionVinculacion: "PROPIEDAD_CARRERA", motivo: "corto", periodos }
@@ -160,7 +160,7 @@ describe("participantes (D.1.PAR)", () => {
     const diana = await q.fetchParticipante(CICLO_2026, id_evaluacion)
     expect([diana.funcionario.nombre, diana.mesesAcumulados, diana.elegible, diana.estado, diana.origen]).toEqual([
       "Diana Rojas",
-      9.9,
+      10,
       true,
       "EN_SEGUIMIENTO",
       "MANUAL",

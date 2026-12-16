@@ -95,6 +95,8 @@ export type ReportKey =
   | "auditoria-tabla-operaciones"
   | "auditoria-sesion-operaciones"
   | "bitacora"
+  | "bitacora-resumen"
+  | "bitacora-documentos"
   | "observador"
   | "seguimiento-ensenanza"
   | "orientacion-remision"
@@ -129,6 +131,7 @@ export type ReportKey =
   | "ed-protocolo"
   | "ed-edicto"
   | "ed-consolidado"
+  | "ed-exportacion"
 
 interface ReportInput {
   format: ExportFormat

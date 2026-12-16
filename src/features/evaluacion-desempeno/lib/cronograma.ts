@@ -71,6 +71,8 @@ export const sumaPesos = (etapas: Etapa[]) => etapas.filter((e) => esValoracion(
 export function erroresPublicacion(etapas: Etapa[], etiquetas: Partial<Record<TipoEtapa, string>> = {}): string[] {
   const errores: string[] = []
   if (!etapas.some((e) => e.tipo === "VALORACION_FINAL")) errores.push("Falta la etapa Valoración final.")
+  if (!etapas.some((e) => e.tipo === "NOTIFICACION_RECURSOS")) errores.push("Falta la etapa Notificación y recursos.")
+  if (etapas.length < 2 || etapas.length > 8) errores.push("El cronograma lleva de 2 a 8 etapas.")
   const suma = sumaPesos(etapas)
   if (suma !== 100) errores.push(`Los pesos de las valoraciones deben sumar 100 (ahora suman ${suma}).`)
   for (let i = 0; i < etapas.length; i++) {

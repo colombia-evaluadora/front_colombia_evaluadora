@@ -13,7 +13,7 @@ import { CheckIcon, ControlPointIcon, LockIcon, WarningIcon, XIcon } from "@/com
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 
-import { useCerrarPlan, useDecidirAccion, useProponerAccion, useRegistrarAvance } from "@/features/evaluacion-desempeno/api/mutations/valoracion"
+import { useCerrarPlan, useDecidirAccion, useProponerAccion, useRegistrarAvance, useReproponerAccion } from "@/features/evaluacion-desempeno/api/mutations/valoracion"
 import { useCompetenciasEvaluacionQuery } from "@/features/evaluacion-desempeno/api/query/use-evaluaciones-query"
 import { decisionCompromisoFormSchema, makeAccionFormSchema, makeAvanceFormSchema } from "@/features/evaluacion-desempeno/api/schema"
 import type { AccionPlan, AvanceAccion, ConcertacionAccion, EstadoAccionPlan, FichaEvaluacion } from "@/features/evaluacion-desempeno/api/types"
@@ -63,21 +63,29 @@ export function ConcertacionBadge({ concertacion }: { concertacion: Concertacion
 export function DialogProponerAccion({
   ficha,
   fechaMinima,
+  original,
   onClose,
   onHecho,
 }: {
   ficha: FichaEvaluacion
   fechaMinima: string
+  /** Acción Devuelta que se ajusta y se vuelve a proponer. */
+  original?: AccionPlan
   onClose: () => void
   onHecho: () => void
 }) {
   const competencias = useCompetenciasEvaluacionQuery(ficha.id)
-  const proponer = useProponerAccion()
-  const inicial = { competenciaId: 0, fechaLimite: "", accion: "", responsable: "" }
+  const nueva = useProponerAccion()
+  const ajuste = useReproponerAccion()
+  const proponer = original ? ajuste : nueva
+  const inicial = original
+    ? { competenciaId: original.competenciaId, fechaLimite: original.fechaLimite, accion: original.accion, responsable: original.responsable }
+    : { competenciaId: 0, fechaLimite: "", accion: "", responsable: "" }
   const form = useAppForm({
     defaultValues: inicial,
     validators: { onSubmit: makeAccionFormSchema(fechaMinima) },
-    onSubmit: ({ value }) => proponer.mutate({ evaluacionId: ficha.id, valores: value }, { onSuccess: onHecho }),
+    onSubmit: ({ value }) =>
+      original ? ajuste.mutate({ id: original.id, valores: value }, { onSuccess: onHecho }) : nueva.mutate({ evaluacionId: ficha.id, valores: value }, { onSuccess: onHecho }),
   })
   const cambios = useStore(form.store, (s) => JSON.stringify(s.values) !== JSON.stringify(inicial))
   const cerrar = () => !proponer.isPending && onClose()
@@ -85,9 +93,10 @@ export function DialogProponerAccion({
     <Dialog open onOpenChange={(o) => !o && cerrar()}>
       <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Proponer acción</DialogTitle>
+          <DialogTitle>{original ? "Ajustar y volver a proponer la acción" : "Proponer acción"}</DialogTitle>
         </DialogHeader>
         {proponer.error ? <ErrorNoticeBanner error={proponer.error} /> : null}
+        {original?.observaciones ? <CampoSoloLectura id="accion-devolucion" label="Observaciones de la devolución" valor={original.observaciones} /> : null}
         <form
           id="desempeno-accion"
           noValidate

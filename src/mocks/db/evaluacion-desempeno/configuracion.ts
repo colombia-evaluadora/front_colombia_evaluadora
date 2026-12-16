@@ -25,7 +25,7 @@ export const protocolosDb: ProtocoloDetalleRow[] = [
   {
     id: 2,
     nombre: "Protocolo CNSC",
-    version: 1,
+    version: "1",
     acto_adopcion: "Resolución CNSC 2026-0412",
     vigente_desde: "2026-01-01",
     usado_en_ciclos: 1,
@@ -36,7 +36,7 @@ export const protocolosDb: ProtocoloDetalleRow[] = [
   {
     id: 1,
     nombre: "Protocolo CNSC",
-    version: 0,
+    version: "0",
     acto_adopcion: "Circular 2024-15",
     vigente_desde: "2024-01-01",
     usado_en_ciclos: 2,
@@ -54,7 +54,7 @@ export const cronogramasDb: CronogramaRow[] = [
     calendario: "A",
     version: 2,
     estado: "BORRADOR",
-    protocolo: { id: 2, nombre: "Protocolo CNSC", version: 1 },
+    protocolo: { id: 2, nombre: "Protocolo CNSC", version: "1" },
     etapas: [
       { id: 10, tipo: "PLANEACION", nombre: null, inicio: "2026-02-03", fin: "2026-02-28", peso: null },
       { id: 11, tipo: "SEGUIMIENTO", nombre: "Seguimiento I", inicio: "2026-06-01", fin: "2026-06-30", peso: null },
@@ -74,7 +74,7 @@ export const cronogramasDb: CronogramaRow[] = [
     calendario: "B",
     version: 1,
     estado: "PUBLICADO",
-    protocolo: { id: 2, nombre: "Protocolo CNSC", version: 1 },
+    protocolo: { id: 2, nombre: "Protocolo CNSC", version: "1" },
     etapas: [
       { id: 20, tipo: "PLANEACION", nombre: null, inicio: "2026-08-03", fin: "2026-08-28", peso: null },
       { id: 21, tipo: "SEGUIMIENTO", nombre: "Seguimiento I", inicio: "2026-11-02", fin: "2026-11-27", peso: null },

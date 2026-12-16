@@ -53,7 +53,7 @@ export function createDocumentosColumns({
       id: "codigo",
       meta: { label: "Código" },
       header: "Código",
-      cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.codigo}</span>,
+      cell: ({ row }) => <span className="font-mono text-xs font-medium whitespace-nowrap">{row.original.codigo}</span>,
     },
     { id: "tipo", meta: { label: "Tipo de documento", className: "min-w-32 whitespace-normal" }, header: "Tipo de documento", accessorKey: "tipo" },
     {

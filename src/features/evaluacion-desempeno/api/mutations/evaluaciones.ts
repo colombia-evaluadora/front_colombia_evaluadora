@@ -86,6 +86,18 @@ export const proponerCompromiso = (v: { evaluacionId: number; valores: ProponerC
 export const useProponerCompromiso = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof proponerCompromiso> } = {}) =>
   useMutacion(proponerCompromiso, desempenoKeys.evaluaciones.all, mutationConfig)
 
+/** Quien propuso un compromiso Devuelto lo ajusta y lo vuelve a proponer (informe, Sección 4.2). */
+export const reproponerCompromiso = (v: { id: number; valores: ProponerCompromisoValores }) =>
+  evalCol.putRow<{ id: number }>(`${BASE_DESEMPENO}/compromisos/${v.id}`, {
+    FK_COMPETENCIA: v.valores.competenciaId,
+    COMPROMISO: v.valores.compromiso.trim(),
+    EVIDENCIA_ESPERADA: v.valores.evidenciaEsperada.trim(),
+    FECHA_REVISION: v.valores.fechaRevision || null,
+  })
+
+export const useReproponerCompromiso = ({ mutationConfig }: { mutationConfig?: MutationConfig<typeof reproponerCompromiso> } = {}) =>
+  useMutacion(reproponerCompromiso, desempenoKeys.evaluaciones.all, mutationConfig)
+
 /** Aceptar o devolver con observaciones (D.2.FIC.11 y 11a): la parte que no propuso el compromiso. */
 export const decidirCompromiso = (v: { id: number; decision: "ACEPTAR" | "DEVOLVER"; observaciones: string }) =>
   evalCol.putRow<{ id: number }>(`${BASE_DESEMPENO}/compromisos/${v.id}/decision`, {

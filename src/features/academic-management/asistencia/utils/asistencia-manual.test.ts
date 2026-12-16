@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
 
-import { registrosPorBloque } from "@/features/academic-management/asistencia/utils/asistencia-manual"
+import { registrosPorBloque, textoActividades } from "@/features/academic-management/asistencia/utils/asistencia-manual"
+
+describe("textoActividades", () => {
+  it("pluraliza solo cuando no es una", () => {
+    expect(textoActividades(0)).toBe("0 actividades")
+    expect(textoActividades(1)).toBe("1 actividad")
+    expect(textoActividades(2)).toBe("2 actividades")
+  })
+})
 
 const JUSTIFICACION = { justificacion: "Cita médica", fuente: 7, fuenteNombre: "Llamada del acudiente" }
 

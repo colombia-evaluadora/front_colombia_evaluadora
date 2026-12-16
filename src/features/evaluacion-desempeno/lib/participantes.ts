@@ -15,8 +15,8 @@ export const MOTIVO_MIN = 10
 export const MOTIVO_MAX = 500
 
 const DIA = 86_400_000
-/** Duración media de un mes (365/12 días): 03/02 a 30/11 son 301 días = 9,9 meses, como en D.1.PAR.3. */
-const DIAS_POR_MES = 365 / 12
+/** Meses de 30 días (informe, Sección 3.2). */
+const DIAS_POR_MES = 30
 
 const aDia = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / DIA
 
@@ -46,18 +46,17 @@ export function mesesAcumulados(periodos: Partial<PeriodoServicio>[]): number {
 }
 
 /**
- * Tipo de evaluado: el del cargo con más días de servicio en el año; si empatan, el del período más reciente
- * (propuesta del front: la guía solo dice que se calcula).
+ * Tipo de evaluado (Sección 3.2): encargado de Coordinador tres meses o más, el cargo del período más reciente;
+ * si fue por menos, su cargo titular (Docente).
  */
 export function tipoEvaluadoDe(periodos: Partial<PeriodoServicio>[]): TipoEvaluado | null {
   const validos = periodos.filter(completo)
   if (!validos.length) return null
-  const dias = new Map<TipoEvaluado, { dias: number; ultimo: string }>()
-  for (const p of validos) {
-    const actual = dias.get(p.tipo) ?? { dias: 0, ultimo: "" }
-    dias.set(p.tipo, { dias: actual.dias + diasPeriodo(p), ultimo: p.fin > actual.ultimo ? p.fin : actual.ultimo })
-  }
-  return [...dias.entries()].sort((a, b) => b[1].dias - a[1].dias || b[1].ultimo.localeCompare(a[1].ultimo))[0][0]
+  const reciente = [...validos].sort((a, b) => b.fin.localeCompare(a.fin) || b.inicio.localeCompare(a.inicio))[0].tipo
+  const coord = validos.filter((p) => p.tipo === "COORDINADOR")
+  if (!coord.length) return reciente
+  if (coord.length === validos.length) return "COORDINADOR"
+  return diasServidos(coord) >= MESES_MINIMOS * DIAS_POR_MES ? reciente : "DOCENTE"
 }
 
 /** Elegible: en propiedad y en carrera y con al menos tres meses de servicio en el año. */

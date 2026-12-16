@@ -1,13 +1,13 @@
 import { useState } from "react"
 
+import { PasswordInput } from "@/components/password-input"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
-import { SeccionPlegable } from "@/components/seccion-plegable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { ArrowCounterClockwiseIcon, ArrowRightIcon, CheckIcon, ListNumbersIcon, ProhibitIcon, ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ArrowsClockwiseIcon, ArrowRightIcon, CheckIcon, DeviceMobileIcon, ListNumbersIcon, ShieldCheckIcon, ShieldOffIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { useUser } from "@/lib/auth"
 import { toDigitsOnly } from "@/lib/text-input"
@@ -19,6 +19,7 @@ import {
   useRegenerarCodigos,
 } from "@/features/auth/api/segundo-factor"
 import { CodigosRespaldo, QrApp } from "@/features/auth/components/segundo-factor"
+import { SeccionCuenta } from "@/features/cuenta/components/seccion-cuenta"
 import { Aviso } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 
 type Accion = "ACTIVAR" | "CONFIGURAR" | "DESACTIVAR" | "CODIGOS"
@@ -58,7 +59,7 @@ export function SeguridadSegundoFactor() {
   const [accion, setAccion] = useState<Accion | null>(null)
 
   if (estado.isPending || estado.isError || !estado.data.disponible) return null
-  const { activo, obligatorio, codigosRestantes } = estado.data
+  const { activo, obligatorio } = estado.data
   const politica = obligatorio
     ? `Obligatoria para el ${user?.isSuperAdmin ? "Superadministrador" : "Participante de procesos"}.`
     : activo
@@ -66,25 +67,15 @@ export function SeguridadSegundoFactor() {
       : "Opcional para los funcionarios."
 
   return (
-    // Segundo acordeón de Seguridad (después de Contraseña): contraído.
-    <SeccionPlegable
-      variante="tarjeta"
-      defaultAbierto={false}
-      titulo={
-        <span className="flex flex-wrap items-center gap-3">
-          Verificación en dos pasos
+    <SeccionCuenta titulo="Verificación en dos pasos">
+      <div className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Badge variant="soft" color={activo ? "success" : "neutral"}>
             {activo ? "Activa" : "Inactiva"}
           </Badge>
-        </span>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
-          Además de la contraseña, al entrar se pide un código de su app de autenticación. {politica}
-          {activo ? ` Le quedan ${codigosRestantes} códigos de respaldo.` : ""}
-        </p>
-        <div className="flex flex-wrap gap-2">
+          <p className="text-sm text-muted-foreground">{politica}</p>
+        </div>
+        <div className="flex flex-wrap gap-2 lg:shrink-0">
           {!activo ? (
             <Button size="sm" onClick={() => setAccion("ACTIVAR")}>
               <ShieldCheckIcon data-icon="inline-start" />
@@ -93,16 +84,16 @@ export function SeguridadSegundoFactor() {
           ) : (
             <>
               <Button variant="outline" color="neutral" size="sm" onClick={() => setAccion("CONFIGURAR")}>
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                <DeviceMobileIcon data-icon="inline-start" />
                 Configurar de nuevo la app
               </Button>
               <Button variant="outline" color="neutral" size="sm" onClick={() => setAccion("CODIGOS")}>
-                <ListNumbersIcon data-icon="inline-start" />
+                <ArrowsClockwiseIcon data-icon="inline-start" />
                 Generar códigos de respaldo nuevos
               </Button>
               {obligatorio ? null : (
-                <Button variant="outline" color="destructive" size="sm" onClick={() => setAccion("DESACTIVAR")}>
-                  <ProhibitIcon data-icon="inline-start" />
+                <Button variant="outline" color="neutral" size="sm" onClick={() => setAccion("DESACTIVAR")}>
+                  <ShieldOffIcon data-icon="inline-start" />
                   Desactivar
                 </Button>
               )}
@@ -111,7 +102,7 @@ export function SeguridadSegundoFactor() {
         </div>
       </div>
       {accion ? <DialogSegundoFactor accion={accion} onClose={() => setAccion(null)} /> : null}
-    </SeccionPlegable>
+    </SeccionCuenta>
   )
 }
 
@@ -182,7 +173,7 @@ function DialogSegundoFactor({ accion, onClose }: { accion: Accion; onClose: () 
               <FieldLabel htmlFor="password-2fa">
                 Contraseña actual<span data-required-mark="">*</span>
               </FieldLabel>
-              <Input placeholder="Agregar" id="password-2fa" size="sm" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <PasswordInput placeholder="Agregar" id="password-2fa" size="sm" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
               {intento && !password ? <FieldError>Escriba su contraseña actual.</FieldError> : null}
             </Field>
           </div>

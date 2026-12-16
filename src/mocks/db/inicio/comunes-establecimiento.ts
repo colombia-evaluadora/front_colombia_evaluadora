@@ -79,12 +79,12 @@ export const CONVIVENCIA_TIPO_SEDE = tarjeta({
 })
 
 /**
- * Evaluación del desempeño (Guía, Sección 23 «Por función»). No hay todavía una vista del módulo en `paths.ts`,
- * por eso estas tarjetas van sin Ver ↗.
+ * Evaluación del desempeño (Guía, Sección 23 «Por función»): Ver ↗ abre Mi evaluación.
  */
 export const MI_EVALUACION = tarjeta({
   codigo: "ED_MI_EVALUACION",
   titulo: "Mi evaluación",
+  ver: verVista("/app/evaluacion-desempeno/mi-evaluacion", "Mi evaluación"),
   patron: "CIFRA_LISTA",
   cifras: [{ valor: 2, unidad: "CANTIDAD", texto: null, estilo: "GRANDE", mensaje: "pasos pendientes en su evaluación" }],
   lista: lista(3, [
@@ -98,6 +98,7 @@ export const MI_EVALUACION = tarjeta({
 export const MI_NIVEL_PUNTAJE = tarjeta({
   codigo: "ED_MI_NIVEL_PUNTAJE",
   titulo: "Mi nivel y mi puntaje",
+  ver: verVista("/app/evaluacion-desempeno/mi-evaluacion", "Mi evaluación"),
   patron: "CIFRA_BARRAS",
   ficha: ficha(
     "El puntaje de su evaluación de desempeño notificada, por tipo de competencia.",

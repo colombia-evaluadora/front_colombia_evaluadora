@@ -6,7 +6,7 @@ import { unwrapRows, type RowsEnvelope } from "@/lib/response-envelope"
 
 import { estadoMock } from "@/features/bitacora/api/mock-bitacora"
 import { bitacoraKeys } from "@/features/bitacora/api/query-keys"
-import type { BitacoraCambio, BitacoraEstado } from "@/features/bitacora/api/types/bitacora"
+import type { BitacoraCambio, BitacoraEstado, EventoOriginal } from "@/features/bitacora/api/types/bitacora"
 
 /** Fila de `POST /sso-admin/audit/bitacora/estado`. */
 interface EstadoRow {
@@ -14,8 +14,10 @@ interface EstadoRow {
   cambios: BitacoraCambio[] | null
   vista: string | null
   restauracion: { puede: "S" | "N"; motivo_bloqueo: string | null } | null
-  /** Pendiente de backend: cuándo y quién creó el registro eliminado (B.1.DET.1). */
   creado?: { fecha: string; por: string } | null
+  acceso?: { documento: string; tipo_cuenta: string; evento: string; ip: string | null; navegador: string | null } | null
+  registro?: string | null
+  evento_original?: EventoOriginal | null
 }
 
 const toEstado = (row: EstadoRow): BitacoraEstado => ({
@@ -25,7 +27,21 @@ const toEstado = (row: EstadoRow): BitacoraEstado => ({
   puede: row.restauracion?.puede === "S",
   motivoBloqueo: row.restauracion?.motivo_bloqueo ?? null,
   creado: row.creado ?? null,
+  acceso: row.acceso
+    ? {
+        documento: row.acceso.documento,
+        tipoCuenta: row.acceso.tipo_cuenta,
+        evento: row.acceso.evento,
+        ip: row.acceso.ip,
+        navegador: row.acceso.navegador,
+      }
+    : null,
+  registro: row.registro ?? null,
+  eventoOriginal: row.evento_original ?? null,
 })
+
+// Las exportaciones van en el listado con un id propio: no son filas auditadas y /estado no las admite.
+const esEventoAuditado = (id: string) => /^\d+-\d+$/.test(id)
 
 export async function fetchEstado(ids: string[], establecimiento: string): Promise<BitacoraEstado[]> {
   if (env.ENABLE_API_MOCKING) return estadoMock(ids)
@@ -40,7 +56,8 @@ export async function fetchEstado(ids: string[], establecimiento: string): Promi
  * Lo que el listado de ClickHouse no trae, para los eventos de la página:
  * campos legibles con su valor actual, la vista dueña y si se puede restaurar.
  */
-export function useBitacoraEstadoQuery(ids: string[], establecimiento: string) {
+export function useBitacoraEstadoQuery(idsDeLaPagina: string[], establecimiento: string) {
+  const ids = idsDeLaPagina.filter(esEventoAuditado)
   return useQuery({
     queryKey: bitacoraKeys.estado(ids),
     queryFn: () => fetchEstado(ids, establecimiento),

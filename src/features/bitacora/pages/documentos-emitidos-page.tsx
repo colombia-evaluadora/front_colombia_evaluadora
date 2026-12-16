@@ -1,42 +1,57 @@
 "use no memo"
 
 import { useState } from "react"
-import { format } from "date-fns"
+import { format, subDays } from "date-fns"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { DatePicker } from "@/components/date-picker"
 import {
   TableScreen,
+  TableScreenActions,
   TableScreenBody,
   TableScreenHeader,
   TableScreenTitle,
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
+import { ExportDialog } from "@/components/export-dialog"
 import { Pagination } from "@/components/pagination"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { InfoIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 import { env } from "@/config/env"
-import { getErrorMessage, isNotFoundError } from "@/lib/api-client"
+import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
+import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
+import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
+import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
+import { exportarDocumentos } from "@/features/bitacora/api/mutations/exportar-bitacora"
+import { useBitacoraSedesQuery } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
 import { useDocumentosEmitidosQuery } from "@/features/bitacora/api/query/use-documentos-emitidos-query"
 import {
   ESTADOS_DOCUMENTO,
   TIPOS_DOCUMENTO,
   type DocumentoEmitido,
+  type EstadoDocumento,
   type DocumentosFiltros,
 } from "@/features/bitacora/api/types/documentos"
 import { createDocumentosColumns } from "@/features/bitacora/components/columns-documentos"
 import { DetalleDocumento } from "@/features/bitacora/components/detalle-documento"
 import { Combo } from "@/features/bitacora/components/search-bitacora"
 
-const VACIOS: DocumentosFiltros = { q: "", tipo: "", estado: "", desde: "", hasta: "" }
+/** Por defecto, los documentos de los últimos 30 días (Administración del Sistema, 12.4). */
+const filtrosIniciales = (): DocumentosFiltros => ({
+  q: "",
+  sede: "",
+  jornada: "",
+  tipo: "",
+  estado: "",
+  desde: formatDateValue(subDays(new Date(), 30)),
+  hasta: formatDateValue(new Date()),
+})
 const TIPO_OPTIONS = TIPOS_DOCUMENTO.map((t) => ({ value: t, label: t }))
 const ESTADO_OPTIONS = Object.entries(ESTADOS_DOCUMENTO).map(([value, label]) => ({ value, label }))
 const RANGO_INVALIDO = "La fecha Hasta no puede ser anterior a la fecha Desde."
@@ -66,9 +81,9 @@ function DocumentosContent() {
   const [establecimientoElegido, setEstablecimiento] = useState("")
   const establecimiento = establecimientoElegido || (esSuperAdmin ? String(establecimientos[0]?.id ?? "") : "")
 
-  const [filters, setFilters] = useState<DocumentosFiltros>(VACIOS)
+  const [filters, setFilters] = useState(filtrosIniciales)
   const [busqueda, setBusqueda] = useState("")
-  const [draft, setDraft] = useState<DocumentosFiltros>(VACIOS)
+  const [draft, setDraft] = useState(filtrosIniciales)
   const [abierto, setAbierto] = useState(false)
   const [expandido, setExpandido] = useState<string | null>(null)
   const paginacion = useTablePagination()
@@ -78,7 +93,14 @@ function DocumentosContent() {
     paginacion.goToPage(0)
   }
   const rangoInvalido = Boolean(draft.desde && draft.hasta && draft.hasta < draft.desde)
-  const activos = [filters.tipo, filters.estado, filters.desde, filters.hasta].filter(Boolean).length
+  const activos = [filters.sede, filters.jornada, filters.tipo, filters.estado].filter(Boolean).length
+
+  const { data: sedes = [] } = useBitacoraSedesQuery(establecimiento)
+  const { data: jornadas = [] } = useJornadasQuery()
+  const { data: jornadasSede = [] } = useSedeJornadasActivasQuery(draft.sede ? Number(draft.sede) : null)
+  const jornadaOptions = jornadasSede.length
+    ? jornadasSede.map((j) => ({ value: String(j.id), label: j.nombre }))
+    : jornadas.map((j) => ({ value: String(j.id), label: j.name }))
 
   const { data, isPending, isError, error, refetch } = useDocumentosEmitidosQuery(
     { filters, establecimiento, pageIndex: paginacion.pageIndex, pageSize: paginacion.pageSize },
@@ -98,36 +120,26 @@ function DocumentosContent() {
   })
 
   const nombreEstablecimiento = establecimientos.find((e) => String(e.id) === establecimiento)?.name
-  const rango =
-    filters.desde || filters.hasta
-      ? `generados ${filters.desde ? `desde el ${fechaCorta(filters.desde)}` : ""}${filters.hasta ? ` hasta el ${fechaCorta(filters.hasta)}` : ""}`
-      : "todas las fechas"
-  const alcance = [nombreEstablecimiento, rango].filter(Boolean).join(", ")
-
-  // Vista previa: el servicio no existe aún en el backend; solo con mocks se ven datos (de ejemplo).
-  if (!env.ENABLE_API_MOCKING || (isError && isNotFoundError(error))) {
-    return (
-      <TableScreen>
-        <TableScreenHeader>
-          <TableScreenTitle>Bitácora · Documentos emitidos</TableScreenTitle>
-        </TableScreenHeader>
-        <TableScreenBody>
-          <Alert variant="info">
-            <InfoIcon aria-hidden />
-            <AlertDescription>
-              Vista previa: Documentos emitidos todavía no está disponible porque falta el servicio en el
-              backend (<code>/bitacora/documentos/query</code>).
-            </AlertDescription>
-          </Alert>
-        </TableScreenBody>
-      </TableScreen>
-    )
-  }
+  const sede = sedes.find((s) => String(s.id) === filters.sede)?.nombre
+  const jornada = jornadas.find((j) => String(j.id) === filters.jornada)?.name
+  // B.8.LIS.1: «Establecimiento: IE Central · Generados desde 01/04/2027 · hasta 10/09/2027».
+  const alcance = [
+    nombreEstablecimiento && `Establecimiento: ${nombreEstablecimiento}`,
+    sede && `Sede: ${sede}`,
+    jornada && `Jornada: ${jornada}`,
+    filters.tipo && `Tipo de documento: ${filters.tipo}`,
+    filters.estado && `Estado: ${ESTADOS_DOCUMENTO[filters.estado as EstadoDocumento]}`,
+    `Generados desde ${fechaCorta(filters.desde)}`,
+    `hasta ${fechaCorta(filters.hasta)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   return (
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle description={alcance}>Bitácora · Documentos emitidos</TableScreenTitle>
+        {!env.ENABLE_API_MOCKING && <AuditViewTabs />}
         <TableScreenToolbar>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <SearchQueryBar
@@ -140,12 +152,12 @@ function DocumentosContent() {
               }}
               onClearAll={() => {
                 setBusqueda("")
-                setDraft(VACIOS)
-                aplicar(VACIOS)
+                setDraft(filtrosIniciales())
+                aplicar(filtrosIniciales())
                 setAbierto(false)
               }}
               onClearFilters={() => {
-                const next = { ...VACIOS, q: busqueda }
+                const next = { ...filtrosIniciales(), q: busqueda }
                 setDraft(next)
                 aplicar(next)
               }}
@@ -171,10 +183,29 @@ function DocumentosContent() {
                     label="Establecimiento *"
                     options={establecimientos.map((e) => ({ value: String(e.id), label: e.name }))}
                     value={establecimiento}
-                    onChange={setEstablecimiento}
+                    onChange={(v) => {
+                      if (!v) return
+                      setEstablecimiento(v)
+                      setDraft({ ...draft, sede: "", jornada: "" })
+                      aplicar({ ...filters, sede: "", jornada: "" })
+                    }}
                     obligatorio
                   />
                 )}
+                <Combo
+                  id="documentos-sede"
+                  label="Sede"
+                  options={sedes.map((s) => ({ value: String(s.id), label: s.nombre }))}
+                  value={draft.sede}
+                  onChange={(v) => setDraft({ ...draft, sede: v, jornada: "" })}
+                />
+                <Combo
+                  id="documentos-jornada"
+                  label="Jornada"
+                  options={jornadaOptions}
+                  value={draft.jornada}
+                  onChange={(v) => setDraft({ ...draft, jornada: v })}
+                />
                 <Combo
                   id="documentos-tipo"
                   label="Tipo de documento"
@@ -191,17 +222,17 @@ function DocumentosContent() {
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <Field orientation="vertical" variant="outlined" className="gap-2">
-                    <FieldLabel htmlFor="documentos-desde">Generados desde</FieldLabel>
+                    <FieldLabel htmlFor="documentos-desde">Generados desde *</FieldLabel>
                     <DatePicker
                       id="documentos-desde"
                       size="sm"
                       value={parseDateValue(draft.desde)}
                       maxDate={new Date()}
-                      onChange={(d) => setDraft({ ...draft, desde: d ? formatDateValue(d) : "" })}
+                      onChange={(d) => d && setDraft({ ...draft, desde: formatDateValue(d) })}
                     />
                   </Field>
                   <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={rangoInvalido || undefined}>
-                    <FieldLabel htmlFor="documentos-hasta">Hasta</FieldLabel>
+                    <FieldLabel htmlFor="documentos-hasta">Hasta *</FieldLabel>
                     <DatePicker
                       id="documentos-hasta"
                       size="sm"
@@ -209,7 +240,7 @@ function DocumentosContent() {
                       minDate={parseDateValue(draft.desde)}
                       maxDate={new Date()}
                       aria-invalid={rangoInvalido}
-                      onChange={(d) => setDraft({ ...draft, hasta: d ? formatDateValue(d) : "" })}
+                      onChange={(d) => d && setDraft({ ...draft, hasta: formatDateValue(d) })}
                     />
                   </Field>
                 </div>
@@ -217,6 +248,15 @@ function DocumentosContent() {
               </div>
             </SearchQueryBar>
           </div>
+          <TableScreenActions>
+            <ExportDialog
+              label="Exportar documentos emitidos"
+              description="Exporta los documentos emitidos que coinciden con la búsqueda y los filtros."
+              texto="Exportar"
+              disabled={!data?.rows.length}
+              onExport={(formato) => exportarDocumentos(formato, { filters, establecimiento }, alcance)}
+            />
+          </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>
 
