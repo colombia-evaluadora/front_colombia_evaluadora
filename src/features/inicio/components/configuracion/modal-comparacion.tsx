@@ -59,11 +59,11 @@ function Formulario({ codigo, comparacion, onCerrar }: { codigo: string; compara
               ))}
             </SelectContent>
           </Select>
-          {!consulta && <FieldDescription>Elija con qué período se compara la cifra de esta tarjeta.</FieldDescription>}
+          <FieldDescription>Elija con qué período se compara la cifra de esta tarjeta.</FieldDescription>
         </Field>
         <p className="text-xs text-muted-foreground">
           {consulta
-            ? "La comparación la ven todas las personas que usan esta tarjeta."
+            ? "El cambio lo ven todas las personas que usan esta tarjeta."
             : "El cambio lo verán todas las personas que usan esta tarjeta y queda en la Bitácora."}
         </p>
       </div>
@@ -106,7 +106,7 @@ export function ModalComparacion({ codigo, titulo, onCerrar }: { codigo: string 
       <DialogContent className="sm:max-w-lg" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>
-            {consulta ? "Ver la comparación" : "Configurar la comparación"} — {titulo}
+            {consulta ? "Ver configuración de la comparación" : "Configurar la comparación"} — {titulo}
           </DialogTitle>
           <DialogDescription className="sr-only">Base de la variación frente al período anterior.</DialogDescription>
         </DialogHeader>

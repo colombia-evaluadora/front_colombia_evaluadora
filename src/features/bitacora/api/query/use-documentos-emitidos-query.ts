@@ -3,8 +3,7 @@ import { endOfDay, startOfDay } from "date-fns"
 
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
-import { AUDIT_API_PREFIX } from "@/lib/api-routes"
-import { parseDateValue } from "@/lib/date-value"
+import { formatDateValue, parseDateValue } from "@/lib/date-value"
 import { toPageCount } from "@/lib/pagination"
 import { unwrapRows, type RowsEnvelope } from "@/lib/response-envelope"
 
@@ -24,23 +23,28 @@ export interface DocumentosParams {
   pageSize: number
 }
 
-/** Fila de `POST /audit-cval/bitacora/documentos/query` (pendiente de backend). */
+/** Fila de `POST /eval-col/bitacora/documentos/query`. */
 interface DocumentoRow extends DocumentoEmitido {
   total_count: number | string
 }
 
+export function toDocumentosFilters({ filters: f, establecimiento }: Pick<DocumentosParams, "filters" | "establecimiento">) {
+  return {
+    FK_ESTABLECIMIENTO: establecimiento ? Number(establecimiento) : undefined,
+    FK_SEDE: f.sede ? Number(f.sede) : undefined,
+    FK_JORNADA: f.jornada ? Number(f.jornada) : undefined,
+    BUSQUEDA: f.q.trim() || undefined,
+    TIPO: f.tipo || undefined,
+    ESTADO: f.estado || undefined,
+    DESDE: f.desde,
+    HASTA: f.hasta,
+  }
+}
+
 async function fetchDocumentos(params: DocumentosParams): Promise<DocumentosPagina> {
   if (env.ENABLE_API_MOCKING) return documentosMock(params)
-  const { filters: f } = params
-  const response = await api.query<RowsEnvelope<DocumentoRow>>(`${AUDIT_API_PREFIX}/bitacora/documentos/query`, {
-    filters: {
-      FK_ESTABLECIMIENTO: params.establecimiento || undefined,
-      BUSQUEDA: f.q.trim() || undefined,
-      TIPO: f.tipo || undefined,
-      ESTADO: f.estado || undefined,
-      DESDE: f.desde,
-      HASTA: f.hasta,
-    },
+  const response = await api.query<RowsEnvelope<DocumentoRow>>("/eval-col/bitacora/documentos/query", {
+    filters: toDocumentosFilters(params),
     pageIndex: params.pageIndex,
     pageSize: params.pageSize,
   })
@@ -55,9 +59,7 @@ export function useDocumentosEmitidosQuery(params: DocumentosParams, enabled = t
     queryKey: bitacoraKeys.documentos(params),
     queryFn: () => fetchDocumentos(params),
     placeholderData: keepPreviousData,
-    // Sin servicio en el backend todavía: con mocks apagados (test/prod) no se consulta, para no
-    // pedir un endpoint inexistente. La pantalla muestra el aviso de «Vista previa».
-    enabled: enabled && env.ENABLE_API_MOCKING,
+    enabled,
   })
 }
 
@@ -69,12 +71,30 @@ const normalizar = (t: string) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
 
+const DIA_MS = 86_400_000
+
+/** Junta los ejemplos (cinco meses) en los últimos 30 días, el rango por defecto, sin cambiar su orden. */
+function documentosRecientes(): DocumentoEmitido[] {
+  const ultimo = Math.max(...DOCUMENTOS_MOCK.map((d) => startOfDay(new Date(d.generadoEn)).getTime()))
+  const mover = (iso: string) => {
+    const dia = startOfDay(new Date(`${iso.slice(0, 10)}T00:00:00`))
+    const atras = Math.round((ultimo - dia.getTime()) / DIA_MS / 6)
+    return formatDateValue(new Date(startOfDay(new Date()).getTime() - atras * DIA_MS)) + iso.slice(10)
+  }
+  return DOCUMENTOS_MOCK.map((d) => ({
+    ...d,
+    generadoEn: mover(d.generadoEn),
+    historial: d.historial.map((h) => ({ ...h, fecha: h.fecha && mover(h.fecha) })),
+    consultasDetalle: d.consultasDetalle.map((c) => ({ ...c, fecha: mover(c.fecha) })),
+  }))
+}
+
 async function documentosMock({ filters: f, pageIndex, pageSize }: DocumentosParams): Promise<DocumentosPagina> {
   await new Promise((r) => setTimeout(r, 250))
   const q = normalizar(f.q.trim())
   const desde = parseDateValue(f.desde)
   const hasta = parseDateValue(f.hasta)
-  const filtrados = DOCUMENTOS_MOCK.filter((d) => {
+  const filtrados = documentosRecientes().filter((d) => {
     const generado = new Date(d.generadoEn)
     return (
       (!q || normalizar(`${d.codigo} ${d.estudiante} ${d.documentoEstudiante}`).includes(q)) &&
