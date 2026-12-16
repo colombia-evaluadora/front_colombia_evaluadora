@@ -6,6 +6,7 @@ import type { ExportFormat, ExportResult } from "@/features/establishment/instit
 
 import { BITACORA_MODULOS, moduloConSedeJornada } from "@/features/bitacora/api/types/bitacora"
 import { toResumenFilters } from "@/features/bitacora/api/query/use-bitacora-resumen-query"
+import { toDocumentosFilters, type DocumentosParams } from "@/features/bitacora/api/query/use-documentos-emitidos-query"
 import type { BitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
 
 import {
@@ -48,10 +49,21 @@ export async function exportarResumen(format: ExportFormat, filters: BitacoraFil
   return exportar("bitacora-resumen", format, filters, { filters: toResumenFilters(filters), filtersLabel: alcance })
 }
 
+export async function exportarDocumentos(
+  format: ExportFormat,
+  params: Pick<DocumentosParams, "filters" | "establecimiento">,
+  alcance: string,
+): Promise<ExportResult> {
+  return exportar("bitacora-documentos", format, { modulo: "ADMINISTRACION" }, {
+    filters: toDocumentosFilters(params),
+    filtersLabel: alcance,
+  })
+}
+
 async function exportar(
   clave: ReportKey,
   format: ExportFormat,
-  { modulo }: BitacoraFilters,
+  { modulo }: Pick<BitacoraFilters, "modulo">,
   reporte: Omit<Parameters<typeof downloadReport>[1], "format">,
 ): Promise<ExportResult> {
   if (env.ENABLE_API_MOCKING) return SIN_BACK

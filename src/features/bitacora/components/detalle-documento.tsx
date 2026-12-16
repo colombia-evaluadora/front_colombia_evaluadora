@@ -62,10 +62,14 @@ export function DetalleDocumento({
         <ol className="flex flex-col text-sm">
           {d.historial.map((h) => {
             return (
-              <li key={h.fecha} className="flex gap-3 pb-4 last:pb-0">
+              <li key={h.texto} className="flex gap-3 pb-4 last:pb-0">
                 <span aria-hidden className={`mt-1 size-3 shrink-0 rounded-full border-[3px] bg-background ${puntoDe(h.texto)}`} />
                 <p>
-                  <span className="tabular-nums">{fechaHoraDoc(h.fecha)}</span> ·{" "}
+                  {h.fecha && (
+                    <>
+                      <span className="tabular-nums">{fechaHoraDoc(h.fecha)}</span> ·{" "}
+                    </>
+                  )}
                   <TextoHito texto={h.texto} onVerCodigo={onVerCodigo} />
                 </p>
               </li>

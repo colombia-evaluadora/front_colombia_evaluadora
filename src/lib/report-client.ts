@@ -96,6 +96,7 @@ export type ReportKey =
   | "auditoria-sesion-operaciones"
   | "bitacora"
   | "bitacora-resumen"
+  | "bitacora-documentos"
   | "observador"
   | "seguimiento-ensenanza"
   | "orientacion-remision"
