@@ -5,7 +5,7 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { SpinnerIcon } from "@/components/ui/icons"
 
 import { useAutorizacionesPendientesQuery, useAutorizarDatos } from "@/features/autorizacion-datos/api/autorizaciones"
 import type { AutorizacionEstablecimiento, AutorizacionPendiente } from "@/features/autorizacion-datos/api/types"
@@ -38,7 +38,6 @@ export function AvisoAutorizacionFuncionario() {
               </p>
             </div>
             <Button type="button" color="primary" size="sm" className="shrink-0" onClick={() => setElegido(e)}>
-              <ShieldCheckIcon data-icon="inline-start" />
               Autorizar ahora
             </Button>
           </div>
@@ -80,23 +79,22 @@ function DialogAutorizar({
     <Dialog open onOpenChange={(o) => !o && !autorizar.isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheckIcon className="size-5 text-primary" aria-hidden />
-            Autorizar a {establecimiento}
-          </DialogTitle>
+          <DialogTitle>Autorizar a {establecimiento}</DialogTitle>
           <DialogDescription>
-            Al autorizar, {establecimiento} podrá consultar su documento, sus datos de contacto y los demás datos de su ficha de
-            funcionario (Ley 1581 de 2012). Es opcional: sus roles en el establecimiento siguen igual sin ella.
+            Al autorizar, <strong className="font-semibold text-foreground">{establecimiento}</strong> podrá consultar su información
+            —nombre, documento, correo y teléfono— para gestionar su vinculación como funcionario.
           </DialogDescription>
         </DialogHeader>
+        <Aviso tono="info">
+          Es opcional. Sin su autorización, el establecimiento sigue viendo su documento y sus nombres, pero no sus datos de contacto.
+        </Aviso>
         <ErrorNoticeBanner error={autorizar.error} />
         <DialogFooter>
           <Button type="button" variant="outline" color="neutral" size="sm" disabled={autorizar.isPending} onClick={onClose}>
-            <XIcon data-icon="inline-start" />
             Ahora no
           </Button>
           <Button type="button" size="sm" disabled={autorizar.isPending} onClick={onAutorizar}>
-            {autorizar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <ShieldCheckIcon data-icon="inline-start" />}
+            {autorizar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : null}
             Autorizar
           </Button>
         </DialogFooter>

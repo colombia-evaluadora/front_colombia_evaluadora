@@ -1,12 +1,13 @@
 import { useState } from "react"
 
+import { PasswordInput } from "@/components/password-input"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { ArrowCounterClockwiseIcon, ArrowRightIcon, CheckIcon, DeviceMobileIcon, ListNumbersIcon, ProhibitIcon, ShieldCheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ArrowsClockwiseIcon, ArrowRightIcon, CheckIcon, DeviceMobileIcon, ListNumbersIcon, ShieldCheckIcon, ShieldOffIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { useUser } from "@/lib/auth"
 import { toDigitsOnly } from "@/lib/text-input"
@@ -87,12 +88,12 @@ export function SeguridadSegundoFactor() {
                 Configurar de nuevo la app
               </Button>
               <Button variant="outline" color="neutral" size="sm" onClick={() => setAccion("CODIGOS")}>
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                <ArrowsClockwiseIcon data-icon="inline-start" />
                 Generar códigos de respaldo nuevos
               </Button>
               {obligatorio ? null : (
-                <Button variant="outline" color="destructive" size="sm" onClick={() => setAccion("DESACTIVAR")}>
-                  <ProhibitIcon data-icon="inline-start" />
+                <Button variant="outline" color="neutral" size="sm" onClick={() => setAccion("DESACTIVAR")}>
+                  <ShieldOffIcon data-icon="inline-start" />
                   Desactivar
                 </Button>
               )}
@@ -172,7 +173,7 @@ function DialogSegundoFactor({ accion, onClose }: { accion: Accion; onClose: () 
               <FieldLabel htmlFor="password-2fa">
                 Contraseña actual<span data-required-mark="">*</span>
               </FieldLabel>
-              <Input placeholder="Agregar" id="password-2fa" size="sm" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <PasswordInput placeholder="Agregar" id="password-2fa" size="sm" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
               {intento && !password ? <FieldError>Escriba su contraseña actual.</FieldError> : null}
             </Field>
           </div>
