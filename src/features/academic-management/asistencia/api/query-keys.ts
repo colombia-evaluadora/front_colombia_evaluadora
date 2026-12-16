@@ -20,6 +20,8 @@ export const asistenciaKeys = {
   porGrupoPeriodos: <P>(grupo: P) => [...all, "por-grupo", "periodos", grupo] as const,
   porGrupoGrupos: (sede: number | "none") => [...all, "por-grupo", "grupos", sede] as const,
   porGrupoRotulo: <P>(grupo: P) => [...all, "por-grupo", "rotulo", grupo] as const,
+  // Regla 123: la cola de avisos del grupo, sin período ni asignatura.
+  avisosPorGrupo: (grupo: number | "none") => [...all, "por-grupo", "avisos", grupo] as const,
   resumenHoras: <P>(params: P) => [...all, "resumen-horas", params] as const,
   sesionEstudiantes: <P>(params: P) => [...all, "sesion-estudiantes", params] as const,
 } as const

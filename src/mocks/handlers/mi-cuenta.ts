@@ -2,7 +2,6 @@ import { delay, http, HttpResponse } from "msw"
 
 // Mi cuenta › Mis datos y Seguridad (S.8.CTA.1, 1e–1g; S.8.PAS.1; W.18.COR.1, W.18.DAT.2a), como el usuario de
 // prueba `admin@example.com` (funcionario y Superadministrador). La contraseña de prueba es `password`.
-// Pendientes en el back: `GET/PUT /eval-col/usuarios/mi-cuenta[/contacto]` (docs/matricula/pendientes-back.md).
 
 const cuenta = {
   nombre: "Admin Demo",
@@ -10,7 +9,7 @@ const cuenta = {
   perfiles: ["Funcionario · IE Central (Administrador del establecimiento)", "Superadministrador"],
   correo: "admin@example.com",
   correo_pendiente: null as string | null,
-  contacto: { telefono: "3104445566", direccion: "Carrera 27 # 45-12, Bucaramanga" },
+  contacto: { telefono: "3104445566", direccion: "Carrera 27 # 45-12, Bucaramanga", con_direccion: true },
   autorizaciones: [{ establecimiento: "IE Norte", autorizo_el: "2026-11-06T09:12" }],
 }
 
@@ -24,6 +23,7 @@ const autorizacionesEstudiantes = [
 ]
 
 export const miCuentaHandlers = [
+  http.post("*/api/eval-col/acceso/perfil", () => HttpResponse.json({ rows: [{ ok: true }] })),
   http.get("*/api/eval-col/portal/autorizaciones-datos", async () => {
     await delay(200)
     return HttpResponse.json({ rows: autorizacionesEstudiantes })
@@ -44,13 +44,22 @@ export const miCuentaHandlers = [
   http.put("*/api/eval-col/usuarios/mi-cuenta/contacto", async ({ request }) => {
     await delay(350)
     const b = (await request.json()) as { TELEFONO: string; DIRECCION: string }
-    if (b.TELEFONO && !/^\d{7,10}$/.test(b.TELEFONO))
-      return HttpResponse.json({ message: "El teléfono debe tener entre 7 y 10 dígitos." }, { status: 400 })
+    if (b.TELEFONO && !/^\+?\d{7,15}$/.test(b.TELEFONO))
+      return HttpResponse.json({ message: "El teléfono debe tener de 7 a 15 dígitos; admite + al inicio." }, { status: 400 })
     if ((b.DIRECCION ?? "").length > 150) return HttpResponse.json({ message: "La dirección admite hasta 150 caracteres." }, { status: 400 })
-    cuenta.contacto = { telefono: b.TELEFONO, direccion: b.DIRECCION }
+    cuenta.contacto = { ...cuenta.contacto, telefono: b.TELEFONO, direccion: b.DIRECCION }
     return HttpResponse.json({ rows: [{ ok: true }] })
   }),
   // W.18.COR.1: el correo nuevo queda pendiente hasta que se abra el enlace (W.18.DAT.2a).
+  // Enlaces de los correos (U.6.COR). Demo: un token que contiene «vencido» ya no sirve.
+  http.post("*/api/sso-admin/emailChange/:accion", async ({ request, params }) => {
+    const { token } = (await request.json()) as { token: string }
+    const valid = !token.includes("vencido")
+    const maskedEmail = valid ? "r•••••@correo.com" : null
+    if (params.accion === "status") return HttpResponse.json({ valid, maskedEmail })
+    if (!valid) return HttpResponse.json({ message: "Este enlace ya no es válido." }, { status: 400 })
+    return HttpResponse.json({ maskedEmail })
+  }),
   http.post("*/api/sso-admin/me/email-change", async ({ request }) => {
     await delay(500)
     const b = (await request.json()) as { correoNuevo: string; password: string }

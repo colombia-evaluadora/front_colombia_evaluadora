@@ -18,12 +18,17 @@ const errorDeParametro = (message: string) => HttpResponse.json({ status: "error
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
 
-/** Agenda del docente `:id` en el rango pedido; sin fechas válidas, el backend real responde 400. */
+const MAX_DIAS_AGENDA = 62
+
+/** Agenda del docente `:id` en el rango pedido; sin fechas válidas o con más de 62 días, el backend real responde 400. */
 function agendaDe(request: Request, id: unknown) {
   const q = new URL(request.url).searchParams
   const [desde, hasta] = [q.get("FECHA_DESDE") ?? "", q.get("FECHA_HASTA") ?? ""]
-  if (!FECHA.test(desde) || !FECHA.test(hasta)) return null
-  return agendaMock(Number(id), desde, hasta, q.get("PERIODO") ? Number(q.get("PERIODO")) : undefined)
+  if (!FECHA.test(desde) || !FECHA.test(hasta)) return { error: "Las fechas desde y hasta son obligatorias." }
+  if ((Date.parse(hasta) - Date.parse(desde)) / 86_400_000 > MAX_DIAS_AGENDA) {
+    return { error: `El rango de la agenda no puede pasar de ${MAX_DIAS_AGENDA} días.` }
+  }
+  return { agenda: agendaMock(Number(id), desde, hasta, q.get("PERIODO") ? Number(q.get("PERIODO")) : undefined) }
 }
 
 const sinTildes =(texto: string) =>
@@ -63,8 +68,8 @@ export const seguimientoEnsenanzaHandlers = [
     http.get(`*/api/eval-col/seguimiento-ensenanza/docentes/:id/agenda${sufijo}`, async ({ request, params }) => {
       await delay(200)
       if (!tieneRol(request, ROLES_VEN)) return sinPermiso()
-      const agenda = agendaDe(request, params.id)
-      if (!agenda) return errorDeParametro("Las fechas desde y hasta son obligatorias.")
+      const { agenda, error } = agendaDe(request, params.id)
+      if (!agenda) return errorDeParametro(error)
       const rows = sufijo === "" ? agenda.actividades : sufijo === "/clases" ? agenda.clases : [agenda.resumen]
       return HttpResponse.json({ rows })
     }),

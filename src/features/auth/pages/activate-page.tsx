@@ -10,6 +10,7 @@ import {
 import { useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
 
+import { HighDemandBanner } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
 import {
   CardContent,
@@ -21,6 +22,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Turnstile } from "@/components/captcha/turnstile"
 import { paths } from "@/config/paths"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { useCaptcha } from "@/hooks/use-captcha"
 
 import { useActivateAccount } from "@/features/auth/api/mutations/activate-account"
@@ -73,7 +75,7 @@ export function ActivatePage() {
   return (
     <>
       {establecida ? (
-        <ContrasenaEstablecida descripcion="Su cuenta quedó activa. Ya puede iniciar sesión con la contraseña que eligió." />
+        <ContrasenaEstablecida descripcion="Ya puede iniciar sesión." />
       ) : isInvalid ? (
         <>
           <CardHeader className="text-center">
@@ -142,7 +144,17 @@ export function ActivatePage() {
           </CardHeader>
 
           <CardContent>
-            <RestorePasswordForm id={ACTIVATE_FORM_ID} onSubmit={handleSubmit} onListoChange={setListo} />
+            {esAltaDemanda(activateAccountMutation.error) && (
+              <div className="mb-4">
+                <HighDemandBanner />
+              </div>
+            )}
+            <RestorePasswordForm
+              id={ACTIVATE_FORM_ID}
+              onSubmit={handleSubmit}
+              enlace={token ? { token, activacion: true } : undefined}
+              onListoChange={setListo}
+            />
             <Turnstile {...captcha.widget} action="activate" className="mt-4" />
           </CardContent>
 

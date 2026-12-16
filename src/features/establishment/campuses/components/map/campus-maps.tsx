@@ -32,6 +32,17 @@ const PIN_ICON = L.divIcon({
 
 const AREA_STYLE: L.PathOptions = { color: "var(--primary)", weight: 2, fillColor: "var(--primary)", fillOpacity: 0.18 }
 
+/** Leaflet mide el contenedor una sola vez: en una sección plegada mide 0 y el mapa queda gris al abrirla. */
+function FollowContainerSize() {
+  const map = useMap()
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }))
+    observer.observe(map.getContainer())
+    return () => observer.disconnect()
+  }, [map])
+  return null
+}
+
 /** Mapa base: mosaicos de OSM (o del proveedor de `MAP_TILES_URL`) con su crédito, zoom arriba a la derecha. */
 function BaseMap({
   center,
@@ -52,6 +63,7 @@ function BaseMap({
       <MapContainer center={center} zoom={zoom} zoomControl={false} scrollWheelZoom={false} className="size-full">
         <TileLayer url={env.MAP_TILES_URL} attribution={env.MAP_TILES_ATTRIBUTION} />
         <ZoomControl position="topright" />
+        <FollowContainerSize />
         {children}
       </MapContainer>
       {hint ? (

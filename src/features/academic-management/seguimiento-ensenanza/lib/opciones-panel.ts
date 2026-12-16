@@ -4,14 +4,19 @@ import type {
   SeguimientoPanel,
 } from "@/features/academic-management/seguimiento-ensenanza/api/types"
 
-/** Períodos de `/opciones` que ofrece el filtro de la agenda: los de la sede del Responsable, o todos si no se conoce. */
+/** Períodos de `/opciones` que ofrece el filtro de la agenda: los de la sede del Responsable, o todos si no se conoce. Con fechas, el calendario salta al elegirlo. */
 export function periodosDeSede(
   periodos: OpcionSeguimiento[],
   sede: number | undefined,
-): Array<{ id: number; nombre: string }> {
+): Array<{ id: number; nombre: string; startDate?: string; endDate?: string }> {
   return periodos
     .filter((p) => sede == null || p.sede === String(sede))
-    .map((p) => ({ id: Number(p.value), nombre: p.label }))
+    .map((p) => ({
+      id: Number(p.value),
+      nombre: p.label,
+      startDate: p.inicio || undefined,
+      endDate: p.fin || undefined,
+    }))
 }
 
 export interface OpcionesPanel {

@@ -67,7 +67,7 @@ export const authHandlers = [
   // Verificación en dos pasos (U.5.DOS) en Mi cuenta. El login del mock nunca
   // pide el segundo paso; esto solo deja usar la sección Seguridad.
   http.get("/api/auth/segundo-factor", () =>
-    HttpResponse.json({ activo: false, disponible: true, obligatorio: false, codigosRestantes: 0 }),
+    HttpResponse.json({ activo: true, disponible: true, obligatorio: true, codigosRestantes: 8 }),
   ),
   http.post("/api/auth/segundo-factor/activar", () =>
     HttpResponse.json({
@@ -203,6 +203,17 @@ export const authHandlers = [
     const { token } = (await request.json()) as { token: string }
     expirePasswordResetToken(token)
     return new HttpResponse(null, { status: 200 })
+  }),
+
+  // Demo: «ana» y «1023456789» cuentan como datos de la persona; «Anterior2026» como una de las últimas 3.
+  http.post("/api/sso-admin/passwordRequirements", async ({ request }) => {
+    const { password } = (await request.json()) as { password: string }
+    await delay(200)
+    const completa = password.length >= 10 && /\p{L}/u.test(password) && /\d/.test(password)
+    return HttpResponse.json({
+      sinDatosPersonales: !/ana|1023456789/i.test(password),
+      distintaDeUltimas: completa ? password !== "Anterior2026" : null,
+    })
   }),
 
   http.post("/api/sso-admin/restorePassword", async ({ request }) => {

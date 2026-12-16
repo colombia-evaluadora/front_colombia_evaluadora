@@ -21,6 +21,8 @@ export interface DocenteGrupo {
   gradoNombre: string
   nivelEnsenanzaId: number
   nivelEnsenanzaNombre: string
+  /** Rótulo ya armado («6A»); sin él el filtro de grupo lo arma «grado-grupo». */
+  etiqueta?: string
 }
 
 interface DocenteGrupoRow {

@@ -19,7 +19,10 @@ import {
   fichaEvaluacionSearchSchema,
   miEvaluacionSearchSchema,
   recursosSolicitudesSearchSchema,
+  encuestasCicloSearchSchema,
+  portalEncuestaSearchSchema,
 } from "@/features/evaluacion-desempeno/api/schema"
+import { documentoConfigurarSearchSchema, documentosSearchSchema } from "@/features/configuracion-reportes/api/schema"
 import { humanizeSlug } from "@/config/breadcrumbs"
 import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
@@ -1686,6 +1689,34 @@ export const desempenoEvaluacionDetalleRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ficha-evaluacion-page"), "FichaEvaluacionPage"),
 })
 
+export const desempenoPautaObservacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoPautaObservacion.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Pauta de observación de clase", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/pauta-observacion-page"), "PautaObservacionPage"),
+})
+
+export const desempenoEncuestasResultadosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEncuestasResultados.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Encuestas", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/encuestas-resultados-page"), "EncuestasResultadosPage"),
+})
+
+export const desempenoEncuestasCicloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEncuestasCiclo.path,
+  validateSearch: encuestasCicloSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB, { label: "Encuestas", to: paths.app.desempenoEncuestasCiclo.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/encuestas-ciclo-page"), "EncuestasCicloPage"),
+})
+
 const DESEMPENO_RECURSOS_CRUMB = { label: "Recursos y solicitudes", to: paths.app.desempenoRecursosSolicitudes.getHref() }
 
 export const desempenoRecursosSolicitudesRoute = createRoute({
@@ -1759,6 +1790,32 @@ export const desempenoProtocoloDetalleRoute = createRoute({
     breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Detalle del protocolo", to: paths.app.desempenoConfiguracion.getHref() }],
   },
   component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloDetallePage"),
+})
+
+// Configuración de reportes (módulo R). La miga del módulo lleva a su primer ítem del menú (Documentos).
+const CONFIGURACION_REPORTES_CRUMB = { label: "Configuración de reportes", to: paths.app.configuracionReportesDocumentos.getHref() }
+const CONFIGURACION_REPORTES_DOCUMENTOS_CRUMB = { label: "Documentos", to: paths.app.configuracionReportesDocumentos.getHref() }
+
+export const configuracionReportesDocumentosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesDocumentos.path,
+  validateSearch: documentosSearchSchema,
+  staticData: { breadcrumb: [CONFIGURACION_REPORTES_CRUMB, CONFIGURACION_REPORTES_DOCUMENTOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/documentos-page"), "DocumentosPage"),
+})
+
+export const configuracionReportesDocumentoConfigurarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesDocumentoConfigurar.path,
+  validateSearch: documentoConfigurarSearchSchema,
+  staticData: {
+    breadcrumb: [
+      CONFIGURACION_REPORTES_CRUMB,
+      CONFIGURACION_REPORTES_DOCUMENTOS_CRUMB,
+      { label: "Configurar documento", to: paths.app.configuracionReportesDocumentos.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/documento-configurar-page"), "DocumentoConfigurarPage"),
 })
 
 const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
@@ -3573,6 +3630,26 @@ export const miCuentaRoute = createRoute({
 })
 
 // Portal del acudiente › Matrícula › Prematrícula (W.5). Llega por el menú del perfil Acudiente (PORTAL_PREMATRICULA).
+export const portalEncuestasRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalEncuestas.path,
+  staticData: { breadcrumb: [{ label: "Encuestas", to: paths.app.portalEncuestas.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/encuestas-portal-page"), "EncuestasPortalPage"),
+})
+
+export const portalEncuestaResponderRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalEncuestaResponder.path,
+  validateSearch: portalEncuestaSearchSchema,
+  staticData: {
+    breadcrumb: [
+      { label: "Encuestas", to: paths.app.portalEncuestas.getHref() },
+      { label: "Responder", to: paths.app.portalEncuestas.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/responder-encuesta-page"), "ResponderEncuestaPage"),
+})
+
 export const portalPrematriculaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.portalPrematricula.path,
@@ -3879,6 +3956,9 @@ const routeTree = rootRoute.addChildren([
     desempenoCicloDetalleRoute,
     desempenoEvaluacionesRoute,
     desempenoEvaluacionDetalleRoute,
+    desempenoPautaObservacionRoute,
+    desempenoEncuestasResultadosRoute,
+    desempenoEncuestasCicloRoute,
     desempenoRecursosSolicitudesRoute,
     desempenoRecursoDetalleRoute,
     desempenoConsolidadoRoute,
@@ -3887,6 +3967,8 @@ const routeTree = rootRoute.addChildren([
     desempenoProtocoloAgregarRoute,
     desempenoProtocoloEditarRoute,
     desempenoProtocoloDetalleRoute,
+    configuracionReportesDocumentosRoute,
+    configuracionReportesDocumentoConfigurarRoute,
     textosPublicosRoute,
     textosPublicosNuevaRoute,
     textosPublicosEditarRoute,
@@ -4013,6 +4095,8 @@ const routeTree = rootRoute.addChildren([
     pendientesRoute,
     sincronizarRoute,
     miCuentaRoute,
+    portalEncuestasRoute,
+    portalEncuestaResponderRoute,
     portalPrematriculaRoute,
     portalPostulacionRoute,
     portalConstanciaRoute,

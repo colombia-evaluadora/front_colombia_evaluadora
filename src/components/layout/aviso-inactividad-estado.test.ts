@@ -4,7 +4,7 @@ import {
   AVISO_MS,
   INACTIVIDAD_MS,
   calcularFase,
-  formatearCuentaRegresiva,
+  mensajeInactividad,
 } from "@/components/layout/aviso-inactividad-estado"
 
 describe("calcularFase", () => {
@@ -31,13 +31,13 @@ describe("calcularFase", () => {
   })
 })
 
-describe("formatearCuentaRegresiva", () => {
-  it("formatea m:ss redondeando hacia arriba", () => {
-    expect(formatearCuentaRegresiva(AVISO_MS)).toBe("2:00")
-    expect(formatearCuentaRegresiva(65_000)).toBe("1:05")
-    expect(formatearCuentaRegresiva(400)).toBe("0:01")
-    expect(formatearCuentaRegresiva(0)).toBe("0:00")
-    expect(formatearCuentaRegresiva(-50)).toBe("0:00")
+describe("mensajeInactividad", () => {
+  it("usa el texto de la regla 27", () => {
+    expect(mensajeInactividad(AVISO_MS)).toBe(
+      "Su sesión se cerrará en 2 minutos por inactividad. Lo que no haya guardado se perderá.",
+    )
+    expect(mensajeInactividad(61_000)).toContain("en 2 minutos")
+    expect(mensajeInactividad(60_000)).toContain("en 1 minuto por")
+    expect(mensajeInactividad(400)).toContain("en 1 minuto por")
   })
 })
-

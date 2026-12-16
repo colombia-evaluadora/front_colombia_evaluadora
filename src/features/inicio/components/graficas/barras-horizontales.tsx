@@ -7,7 +7,7 @@ import type { GraficaTarjeta, LecturaCifra, ValorNivel } from "@/features/inicio
 import { CLASE_NIVEL, colorSerie, colorValoracion, tonoNivel } from "@/features/inicio/lib/colores"
 
 const TEXTO_NIVEL: Record<ValorNivel, string> = { BAJO: "Bajo", MEDIO: "Medio", ALTO: "Alto" }
-import { formatCantidad, formatPorcentaje } from "@/features/inicio/lib/formato"
+import { formatCantidad, formatPorcentaje, formatPromedio } from "@/features/inicio/lib/formato"
 
 /**
  * Barras horizontales, normales o apiladas (patrón 3). Cada fila va como nombre, barra y valor mientras la barra
@@ -16,20 +16,18 @@ import { formatCantidad, formatPorcentaje } from "@/features/inicio/lib/formato"
  */
 export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarjeta; lectura?: LecturaCifra | null }) {
   const apiladas = grafica.tipo === "BARRAS_APILADAS"
-  const formato = grafica.porcentaje ? formatPorcentaje : formatCantidad
+  const valoraciones = !apiladas && grafica.valoraciones ? grafica.valoraciones : null
+  const esPorcentaje = grafica.porcentaje || (!apiladas && grafica.series[0]?.nombre.startsWith("%"))
+  const formato = valoraciones ? formatPromedio : esPorcentaje ? formatPorcentaje : formatCantidad
+  const valoracionDe = (i: number) => (valoraciones?.[i] ? ` · ${valoraciones[i].nombre}` : "")
+  const colorBarra = (i: number) =>
+    valoraciones ? colorValoracion(i, valoraciones, grafica.valores.map((v) => v[0])) : null
   // Nivel por barra: solo con una serie, con la lectura de la tarjeta (sin umbrales no hay nivel, Regla 47).
   const niveles = !apiladas && lectura && grafica.niveles ? grafica.niveles : null
   const tonoDe = (i: number) => {
     const n = niveles?.[i]
     return n ? tonoNivel(n, lectura!) : null
   }
-  const valoracion = (i: number) => grafica.valoraciones?.[i] ?? null
-  // Sin la escala completa, la no aprobatoria se toma como la última de su tipo (rojo).
-  const colorDe = (i: number, serie: GraficaTarjeta["series"][number]) => {
-    const v = valoracion(i)
-    return v ? colorValoracion(v.tipo, v.posicion, v.posicion + 1) : colorSerie(serie, grafica.series)
-  }
-  const conValoracion = (i: number, texto: string) => (valoracion(i) ? `${texto} · ${valoracion(i)!.nombre}` : texto)
   const totales = grafica.valores.map((fila) => fila.reduce<number>((acc, v) => acc + (v ?? 0), 0))
   const maximo = Math.max(1, ...totales)
 
@@ -74,14 +72,14 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
                     const tono = tonoDe(i)
                     const texto = apiladas
                       ? `${serie.nombre}: ${formatCantidad(valor)} (${formatPorcentaje(Math.round((valor / total) * 1000) / 10)})`
-                      : conValoracion(i, `${categoria}: ${formato(valor)}${niveles?.[i] ? ` · Nivel ${TEXTO_NIVEL[niveles[i]!]}` : ""}`)
+                      : `${categoria}: ${formato(valor)}${valoracionDe(i)}${niveles?.[i] ? ` · Nivel ${TEXTO_NIVEL[niveles[i]!]}` : ""}`
                     return (
                       <Tooltip key={serie.id}>
                         <TooltipTrigger
                           render={
                             <span
                               className={cn("h-full", tono && CLASE_NIVEL[tono].relleno)}
-                              style={{ width: `${(valor / total) * 100}%`, background: tono ? undefined : colorDe(i, serie) }}
+                              style={{ width: `${(valor / total) * 100}%`, background: tono ? undefined : (colorBarra(i) ?? colorSerie(serie, grafica.series)) }}
                             />
                           }
                         />
@@ -99,7 +97,8 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
               >
                 <span className="inline-flex items-center gap-1">
                   {niveles?.[i] && <IconoNivel tono={tonoDe(i)!} nivel={niveles[i]!} />}
-                  {conValoracion(i, formato(total))}
+                  {formato(total)}
+                  {valoracionDe(i)}
                 </span>
               </span>
             </li>
@@ -111,7 +110,8 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
         {grafica.categorias.map((categoria, i) => (
           <li key={categoria}>
             {categoria}:{" "}
-            {conValoracion(i, grafica.series.map((s, j) => `${s.nombre} ${formato(grafica.valores[i]?.[j] ?? 0)}`).join(", "))}
+            {grafica.series.map((s, j) => `${s.nombre} ${formato(grafica.valores[i]?.[j] ?? 0)}`).join(", ")}
+            {valoracionDe(i)}
           </li>
         ))}
       </ul>

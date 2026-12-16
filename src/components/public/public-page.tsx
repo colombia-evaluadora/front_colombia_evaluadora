@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 
 import { ArrowLeftIcon, CheckCircleIcon, HouseIcon, WarningIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
+import { MENSAJE_ALTA_DEMANDA } from "@/lib/alta-demanda"
 import { cn } from "@/lib/utils"
 
 type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean }>
@@ -39,7 +40,7 @@ export function HighDemandBanner() {
   return (
     <div role="alert" className="bg-yellow-22 text-yellow-foreground border-yellow-stroke flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
       <WarningIcon className="text-yellow size-4 shrink-0" aria-hidden="true" />
-      Hay mucha demanda. Intente de nuevo en unos minutos.
+      {MENSAJE_ALTA_DEMANDA}
     </div>
   )
 }
@@ -120,19 +121,21 @@ interface PublicResultProps {
   title: string
   children?: ReactNode
   actions?: ReactNode
+  /** Centrado y con los botones a todo el ancho (U.6.COR). */
+  centrado?: boolean
 }
 
 /** Resultados que no son formulario: ícono grande, título, texto y botones. */
-export function PublicResult({ icon: Icon, tone = "info", title, children, actions }: PublicResultProps) {
+export function PublicResult({ icon: Icon, tone = "info", title, children, actions, centrado }: PublicResultProps) {
   const toneClass = { success: "bg-green-22 text-green", error: "bg-red-22 text-red", info: "bg-primary/10 text-primary" }[tone]
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className={cn("flex flex-col items-start gap-3", centrado && "mx-auto max-w-md items-center py-4 text-center")}>
       <span className={cn("flex size-14 items-center justify-center rounded-full", toneClass)}>
         <Icon className="size-7" aria-hidden />
       </span>
       <h2 className="text-xl font-bold">{title}</h2>
       {children && <div className="text-muted-foreground">{children}</div>}
-      {actions && <div className="mt-2 flex flex-wrap items-center gap-3">{actions}</div>}
+      {actions && <div className={cn("mt-2 flex flex-wrap items-center gap-3", centrado && "w-full flex-col items-stretch")}>{actions}</div>}
     </div>
   )
 }

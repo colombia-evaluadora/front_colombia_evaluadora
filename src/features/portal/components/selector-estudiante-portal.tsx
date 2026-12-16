@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/select"
 
 import { useEsAcudiente, useEstudiantePortal } from "@/features/portal/hooks/use-estudiante-portal"
+import { useRegistrarConsulta } from "@/features/portal/hooks/use-registrar-consulta"
 
 const etiqueta = (nombre: string, gradoGrupo: string) =>
   [nombre, gradoGrupo].filter(Boolean).join(" · ")
@@ -18,6 +19,7 @@ const etiqueta = (nombre: string, gradoGrupo: string) =>
 export function SelectorEstudiantePortal() {
   const esAcudiente = useEsAcudiente()
   const { estudiantes, estudiante, elegir } = useEstudiantePortal()
+  useRegistrarConsulta(esAcudiente && estudiante ? estudiante.matriculaId : null)
   if (!esAcudiente || estudiantes.length === 0) return null
 
   return (

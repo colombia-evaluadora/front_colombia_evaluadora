@@ -58,7 +58,7 @@ function SeguimientoEnsenanzaContent() {
     onVerAgenda: (row) =>
       navigate({
         to: paths.app.seguimientoEnsenanzaAgenda.getHref(row.fkTfuncionario),
-        search: { docente: row.docenteNombre, sede: row.fkTsede },
+        search: { sede: row.fkTsede },
       } as never),
   })
 

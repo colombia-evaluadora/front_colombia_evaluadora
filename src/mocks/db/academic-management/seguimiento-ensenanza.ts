@@ -102,6 +102,16 @@ const PLANES: Plan[] = [
 
 const NOMBRE_JORNADA: Record<number, string> = { [MANANA]: "Mañana", [TARDE]: "Tarde" }
 
+const PERIODOS = [
+  { pk: 701, nombre: "Período 1", inicio: "2026-01-19", fin: "2026-06-12" },
+  { pk: 702, nombre: "Período 2", inicio: "2026-06-15", fin: "2026-12-18" },
+]
+
+/** Grupos en modo de asistencia Diaria: sus clases llegan sin estado de sesión. */
+const GRUPOS_DIARIA = new Set([106, 107])
+/** Festivo del mock: en cualquier rango que lo contenga el día sale inhábil con su motivo. */
+const FESTIVO_MMDD = "12-08"
+
 export const seguimientoDb: SeguimientoRowDto[] = PLANES.map((p) => {
   const [programadas, enCurso, porCalificar, retrasadas, pct, asistencias] = p.cifras
   return {
@@ -163,13 +173,27 @@ export const seguimientoOpciones: OpcionDto[] = [
   { tipo: "JORNADA", pk: TARDE, nombre: "Tarde", fk_tsede: null, sede_nombre: null, fk_tlv_jornada: TARDE },
   ...[...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
   ...[...asignaturas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
-  { tipo: "PERIODO", pk: 701, nombre: "Período 1", fk_tsede: SEDE, sede_nombre: "IE Central", fk_tlv_jornada: null },
-  { tipo: "PERIODO", pk: 702, nombre: "Período 2", fk_tsede: SEDE, sede_nombre: "IE Central", fk_tlv_jornada: null },
+  ...PERIODOS.map((p) => ({
+    tipo: "PERIODO" as const,
+    pk: p.pk,
+    nombre: p.nombre,
+    fk_tsede: SEDE,
+    sede_nombre: "IE Central",
+    fk_tlv_jornada: null,
+    fecha_inicio: `${p.inicio}T00:00:00.000Z`,
+    fecha_fin: `${p.fin}T00:00:00.000Z`,
+  })),
 ]
 
 const ESTADOS_ACTIVIDAD = ["VENCIDA", "PENDIENTE_POR_EVALUAR", "EN_EVALUACION", "PROGRAMADA", "FINALIZADA"]
 const DIA_MS = 86_400_000
 const diaIso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+/** Como el backend: el grupo es la letra y el rótulo del grupo va armado sin «°» («10A»). */
+const grupoDeCarga = (gradoGrupo: string) => ({
+  grupo: gradoGrupo.slice(-1),
+  grado_grupo: gradoGrupo.replace("°", ""),
+})
 
 export interface AgendaMock {
   actividades: AgendaActividadDto[]
@@ -192,6 +216,26 @@ export function agendaMock(funcionario: number, desde: string, hasta: string, pe
     const dia = new Date(ms).getUTCDay()
     if (dia === 0 || dia === 6) continue
     const fecha = `${diaIso(ms)}T00:00:00.000Z`
+    if (carga.length > 0 && diaIso(ms).endsWith(`-${FESTIVO_MMDD}`)) {
+      const [c] = carga
+      clases.push({
+        fecha,
+        hora_inicio: null,
+        hora_fin: null,
+        bloque: null,
+        fk_tgrupo: c.fk_tgrupo,
+        fk_tsede: SEDE,
+        ...grupoDeCarga(c.grado_grupo),
+        fk_tasignatura: c.fk_tasignatura,
+        asignatura: c.asignatura,
+        area: c.area,
+        estado_sesion: null,
+        dia_inhabil: true,
+        dia_inhabil_tipo: "FESTIVO",
+        dia_inhabil_motivo: "Inmaculada Concepción",
+      })
+      continue
+    }
     carga.forEach((c, i) => {
       const hora = 7 + i
       const futura = ms > Date.now()
@@ -201,19 +245,31 @@ export function agendaMock(funcionario: number, desde: string, hasta: string, pe
         hora_fin: `${diaIso(ms)}T${String(hora + 1).padStart(2, "0")}:00:00.000Z`,
         bloque: i + 1,
         fk_tgrupo: c.fk_tgrupo,
-        grupo: c.grado_grupo,
-        grado_grupo: c.grado_grupo,
+        fk_tsede: SEDE,
+        ...grupoDeCarga(c.grado_grupo),
         fk_tasignatura: c.fk_tasignatura,
         asignatura: c.asignatura,
         area: c.area,
-        estado_sesion: futura ? "SIN_ESTADO" : (ms / DIA_MS + i) % 3 === 0 ? "PENDIENTE" : "REGISTRADA",
+        estado_sesion: GRUPOS_DIARIA.has(c.fk_tgrupo)
+          ? null
+          : futura
+            ? "SIN_ESTADO"
+            : (ms / DIA_MS + i) % 3 === 0
+              ? "PENDIENTE"
+              : "REGISTRADA",
         dia_inhabil: false,
+        dia_inhabil_tipo: null,
+        dia_inhabil_motivo: null,
       })
     })
   }
 
+  // Sin período elegido el backend aplica el último iniciado.
+  const efectivo =
+    PERIODOS.find((p) => p.pk === periodo) ?? [...PERIODOS].reverse().find((p) => p.inicio <= diaIso(Date.now())) ?? PERIODOS[0]
+
   carga.slice(0, ESTADOS_ACTIVIDAD.length).forEach((c, i) => {
-    // Los períodos del mock no traen fechas: elegir uno deja la mitad de las actividades, para ver el filtro.
+    // Elegir un período deja la mitad de las actividades, para ver el filtro.
     if (periodo != null && i % 2 !== periodo % 2) return
     const inicioAct = inicio + i * DIA_MS
     actividades.push({
@@ -223,12 +279,11 @@ export function agendaMock(funcionario: number, desde: string, hasta: string, pe
       pk_tactividad: funcionario * 100 + i,
       titulo: `${rotuloDe(i)} de ${c.asignatura}`,
       fk_tgrupo: c.fk_tgrupo,
-      grupo: c.grado_grupo,
+      ...grupoDeCarga(c.grado_grupo),
       fk_tasignatura: c.fk_tasignatura,
       asignatura: c.asignatura,
       area: c.area,
       estado: ESTADOS_ACTIVIDAD[i],
-      grado_grupo: c.grado_grupo,
       fk_treferente_curricular: 1,
       rotulo_ejecucion: rotuloDe(i),
       nivel: "Educación básica y media",
@@ -244,6 +299,11 @@ export function agendaMock(funcionario: number, desde: string, hasta: string, pe
       por_calificar: fila?.por_calificar ?? 0,
       retrasadas: fila?.retrasadas ?? 0,
       asistencias_pendientes: fila?.asistencias_pendientes ?? 0,
+      docente_nombre: fila?.docente_nombre ?? null,
+      fk_tperiodo_evaluacion: efectivo.pk,
+      periodo_nombre: efectivo.nombre,
+      periodo_inicio: `${efectivo.inicio}T00:00:00.000Z`,
+      periodo_fin: `${efectivo.fin}T00:00:00.000Z`,
     },
   }
 }

@@ -95,6 +95,8 @@ export type ReportKey =
   | "auditoria-tabla-operaciones"
   | "auditoria-sesion-operaciones"
   | "bitacora"
+  | "bitacora-resumen"
+  | "bitacora-documentos"
   | "observador"
   | "seguimiento-ensenanza"
   | "orientacion-remision"
@@ -129,6 +131,8 @@ export type ReportKey =
   | "ed-protocolo"
   | "ed-edicto"
   | "ed-consolidado"
+  | "documento-vista-previa"
+  | "ed-exportacion"
 
 interface ReportInput {
   format: ExportFormat
@@ -200,6 +204,17 @@ export async function downloadReport(
   } catch (error) {
     const codigo = Axios.isAxiosError(error) ? error.response?.status : undefined
     return { status: "error", message: await mensajeDeError(error), codigo }
+  }
+}
+
+/** Pide un reporte en PDF y devuelve el archivo sin guardarlo (vista previa en un modal). */
+export async function fetchReportPdf(key: ReportKey, { filters }: { filters?: unknown }): Promise<Blob> {
+  try {
+    const response = await reportApi.post<AxiosResponse<Blob>>(`/reportes/${key}`, { format: "pdf", filters })
+    const blob = response.data as Blob
+    return blob.type ? blob : new Blob([blob], { type: "application/pdf" })
+  } catch (error) {
+    throw new Error(await mensajeDeError(error))
   }
 }
 

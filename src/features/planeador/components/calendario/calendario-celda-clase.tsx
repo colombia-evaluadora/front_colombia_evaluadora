@@ -2,15 +2,16 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ClockIcon } from "@/components/ui/icons"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
-import { estadoDeClase, horaCorta } from "@/features/planeador/lib/calendario-clases"
+import { estadoDeClase, etiquetaGrupoClase, horaCorta } from "@/features/planeador/lib/calendario-clases"
 
 interface CalendarioCeldaClaseProps {
   clase: SesionCalendario
   hoy: string
   onAbrir?: (clase: SesionCalendario) => void
+  horaSinCero?: boolean
 }
 
-export function CalendarioCeldaClase({ clase, hoy, onAbrir }: CalendarioCeldaClaseProps) {
+export function CalendarioCeldaClase({ clase, hoy, onAbrir, horaSinCero }: CalendarioCeldaClaseProps) {
   const estado = estadoDeClase(clase, hoy)
   return (
     <Button
@@ -23,7 +24,7 @@ export function CalendarioCeldaClase({ clase, hoy, onAbrir }: CalendarioCeldaCla
       <span className="flex items-center justify-between gap-1">
         <span className="flex items-center gap-1 font-bold">
           <ClockIcon className="size-3.5" />
-          {horaCorta(clase.hora_inicio)}
+          {horaCorta(clase.hora_inicio, horaSinCero)}
         </span>
         {estado && (
           <Badge variant="soft" color={estado === "registrada" ? "success" : "warning"}>
@@ -32,7 +33,7 @@ export function CalendarioCeldaClase({ clase, hoy, onAbrir }: CalendarioCeldaCla
         )}
       </span>
       <span className="text-muted-foreground truncate">
-        {clase.grado}-{clase.grupo} · {clase.asignatura}
+        {etiquetaGrupoClase(clase)} · {clase.asignatura}
       </span>
     </Button>
   )

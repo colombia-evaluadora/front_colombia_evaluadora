@@ -121,11 +121,7 @@ export function LoginForm({ id, onSubmit }: LoginFormProps) {
                     </InputGroupButton>
                   </InputGroupAddon>
                 </InputGroup>
-                {isInvalid ? (
-                  <FieldError errors={field.state.meta.errors} />
-                ) : (
-                  <FieldDescription>Debe contener al menos 8 caracteres.</FieldDescription>
-                )}
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
               </Field>
             )
           }}

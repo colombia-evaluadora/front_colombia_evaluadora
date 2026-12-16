@@ -393,7 +393,12 @@ export const CATALOGO_RUTAS: RutaCatalogo[] = [
       "Agenda de un Responsable de enseñanza en solo lectura: sus actividades y clases de la semana o del mes, con los contadores del tablero.",
     accion: "ver",
     params: { funcionarioId: "PK_TFUNCIONARIO del Responsable de enseñanza" },
-    search: { docente: "Nombre del Responsable de enseñanza (para el título)" },
+    search: {
+      sede: "PK_TSEDE de la sede del Responsable de enseñanza",
+      periodo: "PK del período de evaluación (sin él, el vigente)",
+      fecha: "Un día de la semana o del mes visibles (yyyy-MM-dd)",
+      vista: "semana o mes",
+    },
   },
   // ─── Asistencia ──────────────────────────────────────────────────────────
   {

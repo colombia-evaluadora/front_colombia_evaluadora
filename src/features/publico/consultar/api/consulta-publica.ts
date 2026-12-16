@@ -1,5 +1,5 @@
-import { isAxiosError } from "axios"
 
+import { AltaDemandaError, esAltaDemanda } from "@/lib/alta-demanda"
 import { api } from "@/lib/api-client"
 
 import type { AutorizacionEstablecimiento } from "@/features/autorizacion-datos/api/types"
@@ -40,9 +40,6 @@ export function datosDePublicService<T>(body: unknown): T | null {
   return fila?.datos ?? null
 }
 
-export const MENSAJE_ALTA_DEMANDA =
-  "Hay mucha demanda. Intente de nuevo en unos minutos."
-
 export async function publicService<T>(
   uuid: string,
   params: Record<string, unknown>,
@@ -52,8 +49,7 @@ export async function publicService<T>(
   try {
     return datosDePublicService<T>(await api.post<unknown>(PUBLIC_SERVICE_PATH, { uuid, params }, { headers }))
   } catch (error) {
-    if (isAxiosError(error) && (error.response?.status === 429 || error.response?.status === 503))
-      throw new Error(MENSAJE_ALTA_DEMANDA)
+    if (esAltaDemanda(error)) throw new AltaDemandaError()
     throw error
   }
 }

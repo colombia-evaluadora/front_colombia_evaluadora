@@ -4,7 +4,6 @@ import { AccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { format, parseISO } from "date-fns"
-import { toast } from "sonner"
 
 import { DataTable } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
@@ -25,6 +24,7 @@ import type {
   GrupoAdmisionConfig,
   PeriodoInscripcionConfig,
 } from "@/features/coverage/inscripcion-reservas/api/types/configuracion"
+import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { CopiarConfigPeriodoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-copiar-config-periodo"
 import { ConfigGrupoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-config-grupo"
 import { ConfigPeriodoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-config-periodo"
@@ -37,6 +37,14 @@ const wrap = "whitespace-normal"
 
 /** Pestaña Configuración (Sección 3.7): grupos de admisión y períodos. */
 export function ConfiguracionTab({ encabezado }: { encabezado: ReactNode }) {
+  return (
+    <NoticeProvider>
+      <ConfiguracionContenido encabezado={encabezado} />
+    </NoticeProvider>
+  )
+}
+
+function ConfiguracionContenido({ encabezado }: { encabezado: ReactNode }) {
   const { conf = "grupos" } = coberturaInscritosRoute.useSearch()
   const navigate = coberturaInscritosRoute.useNavigate()
 
@@ -67,6 +75,7 @@ export function ConfiguracionTab({ encabezado }: { encabezado: ReactNode }) {
               ? "Un grupo por año, modalidad y ciclo, con sus períodos en Inscripciones: se crean solos. Aquí se configura la admisión: cierre, modo, criterios y sorteo."
               : "Uno por sede y jornada: se crea solo con el período. Aquí se define cuándo se liberan las reservas y cómo se aceptan los traslados."}
           </p>
+          <NoticeOutlet className="mt-3" />
         </div>
       </TableScreenHeader>
       <TableScreenBody>{conf === "grupos" ? <GruposTable /> : <PeriodosTable />}</TableScreenBody>
@@ -77,7 +86,7 @@ export function ConfiguracionTab({ encabezado }: { encabezado: ReactNode }) {
 function Acciones({
   etiqueta,
   onModificar,
-  onCopiar = () => toast.info("Copiar configuración: próximamente."),
+  onCopiar,
   resultado,
 }: {
   etiqueta: string
@@ -100,7 +109,7 @@ function Acciones({
         ]
       : []),
     { id: "modificar", label: "Modificar", icon: <PencilIcon />, onSelect: onModificar },
-    { id: "copiar", label: "Copiar configuración", icon: <CopyIcon />, onSelect: onCopiar },
+    ...(onCopiar ? [{ id: "copiar", label: "Copiar configuración", icon: <CopyIcon />, onSelect: onCopiar }] : []),
   ]
   return <AccionesFila etiqueta={`Acciones de ${etiqueta}`} acciones={acciones} />
 }

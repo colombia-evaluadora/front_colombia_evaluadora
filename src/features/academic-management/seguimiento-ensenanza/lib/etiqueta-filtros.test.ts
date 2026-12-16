@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { PANEL_VACIO, type OpcionesSeguimiento } from "@/features/academic-management/seguimiento-ensenanza/api/types"
 import { etiquetaFiltros } from "@/features/academic-management/seguimiento-ensenanza/lib/etiqueta-filtros"
 
-const op = (value: string, label: string) => ({ value, label, sede: "", jornada: "" })
+const op = (value: string, label: string) => ({ value, label, sede: "", jornada: "", inicio: "", fin: "" })
 const opciones: OpcionesSeguimiento = {
   sedes: [op("1", "IE Central")],
   jornadas: [op("501", "Mañana")],

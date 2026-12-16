@@ -120,7 +120,7 @@ export function TarjetaInicio({
                 t.engranaje.tipo === "COMPARACION"
                   ? t.engranaje.modo === "EDITAR"
                     ? "Configurar la comparación"
-                    : "Ver la comparación"
+                    : "Ver configuración de la comparación"
                   : t.engranaje.modo === "EDITAR"
                     ? "Configurar indicador"
                     : "Ver configuración"

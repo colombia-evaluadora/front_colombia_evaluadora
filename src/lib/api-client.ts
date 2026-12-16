@@ -348,6 +348,8 @@ export function __resetAuthRefreshForTests() {
  * usuario (no hay cookie que mandar).
  */
 const UNAUTHENTICATED_ENDPOINTS = [
+  // Convocatoria pública (U.9.CON): sin sesión, y la página muestra sus errores.
+  "/comms/convocatorias/",
   "/auth/login",
   "/sso-admin/forgotPassword",
   "/sso-admin/restorePassword",
@@ -358,6 +360,9 @@ const UNAUTHENTICATED_ENDPOINTS = [
   // Activación de cuenta (también públicos y con captcha, como los de arriba).
   "/sso-admin/activateAccount",
   "/sso-admin/activationTokenStatus",
+  "/sso-admin/passwordRequirements",
+  // Enlaces de los correos de cambio de correo (U.6.COR): sin sesión, y la página muestra sus errores.
+  "/sso-admin/emailChange/",
   // Verificación pública de boletines (QR): la página usa fetch directo, pero
   // si algo la llamara por axios no debe llevar Bearer.
   "/reportes/public/",
@@ -413,6 +418,8 @@ export const SESSION_TOAST_ID = "sesion-invalida"
 // /restore-password?token=... con un token que el backend rechaza terminaba
 // en un redirect duro a /login.
 const PUBLIC_ENDPOINTS = [
+  // Convocatoria pública (U.9.CON): sin sesión, y la página muestra sus errores.
+  "/comms/convocatorias/",
   "/auth/refresh",
   // Equipo de votación del puesto: un 401 es «equipo retirado», no sesión vencida.
   "/comms/puesto-equipo/",
@@ -429,6 +436,9 @@ const PUBLIC_ENDPOINTS = [
   "/sso-admin/forgotPassword",
   "/sso-admin/activateAccount",
   "/sso-admin/activationTokenStatus",
+  "/sso-admin/passwordRequirements",
+  // Enlaces de los correos de cambio de correo (U.6.COR): sin sesión, y la página muestra sus errores.
+  "/sso-admin/emailChange/",
   // Consultar inscripción pública: un 401/403 ahí no es "sesión vencida" (no hay sesión).
   "/eval-col/public/service",
   // Segundo paso del login: un 401 es desafío vencido, no sesión vencida.
@@ -454,6 +464,8 @@ const PUBLIC_ENDPOINTS = [
 // 404 la primera vez — ya degrada a lista vacía (`estudiantes = []`), no
 // hace falta alarmar con un toast por algo esperado.
 const PROBE_ENDPOINTS = [
+  // Convocatoria pública (U.9.CON): sin sesión, y la página muestra sus errores.
+  "/comms/convocatorias/",
   "/auth/refresh",
   "/auth/device/refresh",
   "/auth/device/wipe-ack",
@@ -464,6 +476,9 @@ const PROBE_ENDPOINTS = [
   "/auth/login",
   "/sso-admin/resetTokenStatus",
   "/sso-admin/activationTokenStatus",
+  "/sso-admin/passwordRequirements",
+  // Enlaces de los correos de cambio de correo (U.6.COR): sin sesión, y la página muestra sus errores.
+  "/sso-admin/emailChange/",
   "/coverage/reservations/catalogs",
   "/eval-col/planeador/actividad/calificaciones",
   // Estado de cuenta de los funcionarios (tabla de funcionarios): si falla,

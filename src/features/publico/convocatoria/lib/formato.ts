@@ -14,6 +14,16 @@ export function iniciales(nombre: string) {
     .join("")
 }
 
-/** El plazo corre hasta el final del día indicado. */
-export const plazoVigente = (hasta: string | null, ahora = new Date()) =>
-  Boolean(hasta) && parseISO(`${hasta}T23:59:59`) >= ahora
+const formatoHora = (iso: string) => {
+  const fecha = parseISO(iso)
+  return `${format(fecha, "h:mm")} ${fecha.getHours() < 12 ? "a. m." : "p. m."}`
+}
+
+/** «10/05/2027 – 14/05/2027», o «27/05/2027 · 7:00 a. m. – 3:00 p. m.» cuando la etapa lleva hora. */
+export function formatoRango(desde: string, hasta: string | null) {
+  if (!desde.includes("T")) return hasta ? `${formatoFecha(desde)} – ${formatoFecha(hasta)}` : formatoFecha(desde)
+  const inicio = `${formatoFecha(desde)} · ${formatoHora(desde)}`
+  if (!hasta) return inicio
+  const mismoDia = desde.slice(0, 10) === hasta.slice(0, 10)
+  return `${inicio} – ${mismoDia ? formatoHora(hasta) : `${formatoFecha(hasta)} · ${formatoHora(hasta)}`}`
+}

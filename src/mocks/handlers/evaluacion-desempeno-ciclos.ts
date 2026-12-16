@@ -216,16 +216,16 @@ function cronogramasPublicados(): CronogramaAperturaRow[] {
 }
 
 /** Valida año y calendario contra los cronogramas publicados y su fecha de apertura. */
-function cronogramaParaAbrir(anio: number, calendario: string) {
+function cronogramaParaAbrir(anio: number, calendario: string, antesDeApertura = false) {
   const cron = cronogramasPublicados().find((c) => c.anio === anio && c.calendario === calendario)
   if (!cron) return { error: `No hay un cronograma publicado para ${anio} · calendario ${calendario}.` }
-  if (cron.desde > HOY_DESEMPENO) return { error: `El ciclo ${anio} · calendario ${calendario} se puede abrir desde el ${fecha(cron.desde)}.` }
+  if (cron.desde > HOY_DESEMPENO && !antesDeApertura) return { error: `El ciclo ${anio} · calendario ${calendario} se puede abrir desde el ${fecha(cron.desde)}.` }
   const fuente = cronogramasDb.find((c) => c.anio === anio && c.calendario === calendario)!
   return { cron, fuente }
 }
 
 function nuevoCiclo(establecimientoId: number | null, anio: number, calendario: string): CicloMock {
-  const r = cronogramaParaAbrir(anio, calendario)
+  const r = cronogramaParaAbrir(anio, calendario, establecimientoId == null)
   if ("error" in r) throw new Error(r.error)
   const { cron, fuente } = r
   const id = nuevoIdCiclo()
@@ -235,7 +235,7 @@ function nuevoCiclo(establecimientoId: number | null, anio: number, calendario: 
     establecimientoId,
     anio,
     calendario,
-    estado: "ABIERTO",
+    estado: r.cron.desde > HOY_DESEMPENO ? "PROGRAMADO" : "ABIERTO",
     cronograma: {
       version: cron.version,
       publicadoEl: cron.publicado_el,
@@ -290,6 +290,12 @@ function nuevaEvaluacion(
 
 /** Estados en los que el evaluador todavía trabaja la evaluación: se le puede designar apoyo. */
 const CON_APOYO: EstadoEvaluacion[] = ["EN_SEGUIMIENTO", "VALORADA", "NOTIFICADA", "EN_RECURSO"]
+
+const SEDES_JORNADAS_APOYO = [
+  { sede_id: 1, sede: "Sede principal", jornada: "MANANA", jornada_nombre: "Mañana" },
+  { sede_id: 1, sede: "Sede principal", jornada: "TARDE", jornada_nombre: "Tarde" },
+  { sede_id: 2, sede: "Sede El Carmen", jornada: "MANANA", jornada_nombre: "Mañana" },
+]
 
 function filaParticipante(e: EvaluacionMock, c: CicloMock): ParticipanteRow {
   const abierto = c.estado === "ABIERTO"
@@ -357,9 +363,9 @@ function validarMotivo(motivo: string | undefined | null) {
 
 // --- Ciclo de rectores --------------------------------------------------------------------------------------
 
-/** El ciclo de rectores que muestra la vista: el abierto más reciente. */
+/** El ciclo de rectores que muestra la vista: el programado o abierto más reciente. */
 const cicloRectoresActual = () =>
-  ciclosDb.filter((c) => c.tipo === "RECTORES" && c.estado === "ABIERTO").sort((a, b) => b.id - a.id)[0] ?? null
+  ciclosDb.filter((c) => c.tipo === "RECTORES" && c.estado !== "CERRADO").sort((a, b) => b.id - a.id)[0] ?? null
 
 const filaRector = (e: EvaluacionMock): EvaluacionRectorRow => ({
   id_evaluacion: e.id,
@@ -493,6 +499,13 @@ export const evaluacionDesempenoCiclosHandlers = [
     return rows(funcionariosDb.filter((f) => f.establecimientoId === c.establecimientoId && !ya.has(f.id)).map(aFuncionarioRow))
   }),
 
+  http.get(`${BASE}/ciclos/:id/apoyos/sedes-jornadas`, async ({ params }) => {
+    await delay(120)
+    const c = cicloAdministrado(Number(params.id))
+    if (!c) return error("Ciclo no encontrado.", 404)
+    return rows(SEDES_JORNADAS_APOYO)
+  }),
+
   http.get(`${BASE}/ciclos/:id/apoyos/candidatos`, async ({ params }) => {
     await delay(120)
     const c = cicloAdministrado(Number(params.id))
@@ -556,7 +569,13 @@ export const evaluacionDesempenoCiclosHandlers = [
     const c = cicloAdministrado(Number(params.id))
     if (!c) return error("Ciclo no encontrado.", 404)
     if (c.estado !== "ABIERTO") return error("El ciclo está cerrado.", 409)
-    const b = (await request.json()) as { FUNCIONARIOS: number[]; ALCANCE: "CICLO" | "EVALUACION"; FK_EVALUACION: number | null }
+    const b = (await request.json()) as {
+      FUNCIONARIOS: number[]
+      ALCANCE: "CICLO" | "EVALUACION" | "SEDE_JORNADA"
+      FK_EVALUACION: number | null
+      FK_SEDE: number | null
+      JORNADA: string | null
+    }
     const apoyos = (b.FUNCIONARIOS ?? []).map((id) => funcionariosDb.find((f) => f.id === id && f.establecimientoId === c.establecimientoId))
     if (!apoyos.length) return error("Elija al menos un funcionario.")
     if (apoyos.some((a) => !a)) return error("Elija funcionarios del establecimiento.")
@@ -577,6 +596,13 @@ export const evaluacionDesempenoCiclosHandlers = [
     } else if (b.ALCANCE === "CICLO") {
       for (const a of nuevos) if (!c.apoyosCiclo.some((x) => x.id === a.id)) c.apoyosCiclo.push({ id: a.id, nombre: a.nombre, cargo: a.cargo })
       vigentes(c.id).filter((e) => CON_APOYO.includes(e.estado)).forEach((e) => agregar(e, "CICLO"))
+    } else if (b.ALCANCE === "SEDE_JORNADA") {
+      // El mock no tiene asignaciones por sede: aplica a los docentes del ciclo que siguen en curso.
+      if (!SEDES_JORNADAS_APOYO.some((s) => s.sede_id === b.FK_SEDE && s.jornada === b.JORNADA))
+        return error("Elija una sede y una jornada con docentes del ciclo.")
+      vigentes(c.id)
+        .filter((e) => CON_APOYO.includes(e.estado) && e.tipoEvaluado === "DOCENTE")
+        .forEach((e) => agregar(e, "EVALUACION"))
     } else return error("Elija el alcance.")
     return rows([{ ok: true }])
   }),
@@ -706,7 +732,7 @@ export const evaluacionDesempenoCiclosHandlers = [
     if (ciclosDb.some((c) => c.tipo === "RECTORES" && c.anio === b.ANIO && c.calendario === b.CALENDARIO)) {
       return error(`Ya hay un ciclo de rectores ${b.ANIO} · calendario ${b.CALENDARIO}.`, 409)
     }
-    const r = cronogramaParaAbrir(b.ANIO, b.CALENDARIO)
+    const r = cronogramaParaAbrir(b.ANIO, b.CALENDARIO, true)
     if ("error" in r) return error(r.error!)
     const c = nuevoCiclo(null, b.ANIO, b.CALENDARIO)
     ciclosDb.push(c)
@@ -744,8 +770,10 @@ export const evaluacionDesempenoCiclosHandlers = [
         ? evaluacionesDeCiclo(c.id).filter((e) => b.ESTABLECIMIENTOS?.includes(e.establecimientoId))
         : evaluacionesDeCiclo(c.id).filter((e) => b.EVALUACIONES?.includes(e.id))
     if (!objetivo.length) return error(b.ASIGNAR_POR === "GRUPO" ? "Elija al menos un establecimiento." : "Elija al menos un rector.")
-    for (const e of objetivo) e.evaluador = { id: u.id, nombre: u.nombre, cargo: u.rol }
-    return rows([{ actualizadas: objetivo.length }])
+    // Cambiar un evaluador ya asignado es una reasignación (informe, Sección 3.3): aquí solo se llenan los vacíos.
+    const sinEvaluador = objetivo.filter((e) => !e.evaluador)
+    for (const e of sinEvaluador) e.evaluador = { id: u.id, nombre: u.nombre, cargo: u.rol }
+    return rows([{ actualizadas: sinEvaluador.length }])
   }),
 
   http.post(`${BASE}/superiores-jerarquicos`, async ({ request }) => {

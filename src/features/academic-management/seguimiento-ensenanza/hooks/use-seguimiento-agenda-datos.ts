@@ -12,6 +12,7 @@ import type {
   AgendaClaseDto,
 } from "@/features/academic-management/seguimiento-ensenanza/api/types"
 import {
+  acotarRangoAgenda,
   areasDeAgenda,
   clasesDeAgenda,
   diasInhabilesDeAgenda,
@@ -38,6 +39,7 @@ function gruposDeAgenda(actividades: AgendaActividadDto[], clases: AgendaClaseDt
       gradoNombre: grado,
       nivelEnsenanzaId: 0,
       nivelEnsenanzaNombre: "",
+      etiqueta: grado_grupo || undefined,
     })
   }
   return [...grupos.values()].sort((a, b) =>
@@ -45,10 +47,19 @@ function gruposDeAgenda(actividades: AgendaActividadDto[], clases: AgendaClaseDt
   )
 }
 
+/** Lo que la agenda añade al calendario del Planeador: quién es el Responsable, el período efectivo y si aún carga. */
+export interface SeguimientoAgendaDatos extends PlaneadorCalendarioDatos {
+  docenteNombre: string
+  /** Nombre del período que aplicó el backend (el elegido o el vigente por omisión); vacío mientras no llega. */
+  periodoNombre: string
+  /** Primera carga de actividades o clases: sin datos previos que mostrar. */
+  cargando: boolean
+}
+
 /** Misma forma que `usePlaneadorCalendarioDatos`, con los datos de la agenda de un Responsable de enseñanza. */
-export function useSeguimientoAgendaDatos(funcionario: number, vista: PlaneadorCalendarioVista): PlaneadorCalendarioDatos {
+export function useSeguimientoAgendaDatos(funcionario: number, vista: PlaneadorCalendarioVista): SeguimientoAgendaDatos {
   const { grupoId, asignaturaId, periodoId } = vista.filtros
-  const params = { funcionario, desde: vista.rango.desde, hasta: vista.rango.hasta, periodo: periodoId }
+  const params = { funcionario, ...acotarRangoAgenda(vista.rango.desde, vista.rango.hasta), periodo: periodoId }
   const actividadesQuery = useSeguimientoAgendaActividadesQuery(params)
   const clasesQuery = useSeguimientoAgendaClasesQuery(params)
   const resumenQuery = useSeguimientoAgendaResumenQuery(params)
@@ -80,5 +91,8 @@ export function useSeguimientoAgendaDatos(funcionario: number, vista: PlaneadorC
     diasInhabiles: diasInhabilesDeAgenda(clasesRaw),
     grupos: gruposDeAgenda(actividadesRaw, clasesRaw),
     rotulosPlural: pluralComunDeAgenda(actividades.map((a) => a.rotulo_ejecucion)) ?? "",
+    docenteNombre: resumenQuery.data?.docente_nombre ?? "",
+    periodoNombre: resumenQuery.data?.periodo_nombre ?? "",
+    cargando: actividadesQuery.isPending || clasesQuery.isPending,
   }
 }

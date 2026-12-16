@@ -88,9 +88,25 @@ describe("mapOpciones", () => {
       { tipo: "GRUPO", pk: 9, nombre: "10°A", fk_tsede: 1, sede_nombre: "IE Central", fk_tlv_jornada: 501 },
     ]
     const o = mapOpciones(dtos)
-    expect(o.sedes).toEqual([{ value: "1", label: "IE Central", sede: "1", jornada: "" }])
-    expect(o.grupos).toEqual([{ value: "9", label: "10°A", sede: "1", jornada: "501" }])
+    expect(o.sedes).toEqual([{ value: "1", label: "IE Central", sede: "1", jornada: "", inicio: "", fin: "" }])
+    expect(o.grupos).toEqual([{ value: "9", label: "10°A", sede: "1", jornada: "501", inicio: "", fin: "" }])
     expect(o.periodos).toEqual([])
+  })
+
+  it("los períodos traen sus fechas como yyyy-MM-dd", () => {
+    const dto: OpcionDto = {
+      tipo: "PERIODO",
+      pk: 70,
+      nombre: "Período 1",
+      fk_tsede: 1,
+      sede_nombre: "IE Central",
+      fk_tlv_jornada: null,
+      fecha_inicio: "2026-01-20T00:00:00.000Z",
+      fecha_fin: "2026-04-30T00:00:00.000Z",
+    }
+    expect(mapOpciones([dto]).periodos).toEqual([
+      { value: "70", label: "Período 1", sede: "1", jornada: "", inicio: "2026-01-20", fin: "2026-04-30" },
+    ])
   })
 })
 

@@ -14,7 +14,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-import { colorDeTipo } from "@/features/gestion-estudiantil/observador/api/ui-mappings"
+import {
+  colorDeTipo,
+  esObservacionReservada,
+  OBSERVACION_RESERVADA,
+} from "@/features/gestion-estudiantil/observador/api/ui-mappings"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { AnotacionRow } from "@/features/gestion-estudiantil/observador/api/types"
 
@@ -52,7 +56,15 @@ export function DialogDetalleAnotacion({ anotacion, onClose }: { anotacion: Anot
                 ),
                 ancho: true,
               },
-              { etiqueta: "Observación", valor: <span className="whitespace-pre-line">{a.observacion}</span>, ancho: true },
+              {
+                etiqueta: "Observación",
+                valor: esObservacionReservada(a) ? (
+                  <span className="text-muted-foreground">{OBSERVACION_RESERVADA}</span>
+                ) : (
+                  <span className="whitespace-pre-line">{a.observacion}</span>
+                ),
+                ancho: true,
+              },
               { etiqueta: "Responsable de enseñanza", valor: a.responsable_nombre },
               { etiqueta: "Período de evaluación", valor: a.periodo_evaluacion_nombre },
               { etiqueta: "Preocupa la permanencia", valor: a.preocupa_permanencia ? "Sí" : "No" },

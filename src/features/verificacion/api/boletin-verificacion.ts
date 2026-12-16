@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 
 import { env } from "@/config/env"
+import { AltaDemandaError, esEstadoAltaDemanda, MENSAJE_ALTA_DEMANDA } from "@/lib/alta-demanda"
 import { captchaHeaders } from "@/lib/captcha"
 
 /**
@@ -67,6 +68,7 @@ async function fetchBoletin(codigo: string): Promise<BoletinVerificacion> {
   const res = await fetch(basePath(codigo), { credentials: "omit" })
   // Un código inexistente puede llegar como 404 en vez de estado NO_VALIDO.
   if (res.status === 404) return toBoletinVerificacion({ estado: "NO_VALIDO" })
+  if (esEstadoAltaDemanda(res.status)) throw new AltaDemandaError()
   if (!res.ok) throw new Error(`Error ${res.status}`)
   return toBoletinVerificacion(await res.json())
 }
@@ -158,6 +160,6 @@ export function pdfErrorMessage(error: unknown): string {
   const message = error instanceof BoletinPdfError ? error.backendMessage : null
   if (isCaptchaMessage(message)) return message
   if (status === 403) return "Los dígitos no coinciden."
-  if (status === 429) return "Demasiados intentos. Intenta de nuevo en unos minutos."
+  if (status === 429) return MENSAJE_ALTA_DEMANDA
   return "No se pudo cargar el boletín. Intenta de nuevo."
 }

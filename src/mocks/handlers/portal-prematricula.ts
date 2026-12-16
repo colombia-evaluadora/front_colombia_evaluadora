@@ -256,6 +256,12 @@ export const portalPrematriculaHandlers = [
     HttpResponse.json({ rows: MOTIVOS_RETIRO }),
   ),
 
+  http.post("*/api/eval-col/portal/consultas", async ({ request }) => {
+    const { FK_TMATRICULA } = (await request.json()) as { FK_TMATRICULA: number }
+    return ESTUDIANTES.some((e) => e.fk_tmatricula === FK_TMATRICULA)
+      ? HttpResponse.json({ rows: [{ ok: true }] })
+      : HttpResponse.json({ message: "La matrícula no existe." }, { status: 404 })
+  }),
   http.get("*/api/eval-col/portal/mis-estudiantes", async ({ request }) => {
     await delay(150)
     if (usuarioDe(request)?.roles.includes("CEVAL-ESTUDIANTE")) {

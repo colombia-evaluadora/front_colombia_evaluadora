@@ -27,6 +27,7 @@ export function CalendarioSemana({
   onAbrirActividad,
   onPrefetchActividad,
   onAbrirClase,
+  horaSinCero,
   seleccionables,
   arrastre,
   onDia,
@@ -86,7 +87,7 @@ export function CalendarioSemana({
             <ul key={fecha} className="flex min-w-0 flex-col gap-1 p-1">
               {(clasesPorDia.get(fecha) ?? []).map((clase) => (
                 <li key={`${clase.fk_grupo}-${clase.fk_asignatura}-${clase.hora_inicio}-${clase.bloque}`}>
-                  <CalendarioCeldaClase clase={clase} hoy={hoy} onAbrir={onAbrirClase} />
+                  <CalendarioCeldaClase clase={clase} hoy={hoy} onAbrir={onAbrirClase} horaSinCero={horaSinCero} />
                 </li>
               ))}
             </ul>

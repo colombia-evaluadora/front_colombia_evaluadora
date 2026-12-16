@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import { paths } from "@/config/paths"
 import { useUser } from "@/lib/auth"
+import { registrarPerfil } from "@/features/navigation/api/mutations/registrar-perfil"
 import { navigationKeys } from "@/features/navigation/api/query-keys"
 import {
   PERFIL_LABEL,
@@ -53,6 +54,7 @@ export function ElegirPerfilPage() {
 
   function elegir(perfil: Perfil) {
     setPerfilDeSesion(email, perfil)
+    void registrarPerfil(perfil)
     // El menú y los permisos dependen del perfil: se descartan los del anterior.
     queryClient.removeQueries({ queryKey: navigationKeys.menu })
     // Solo rutas internas: un redirectTo externo no se sigue.

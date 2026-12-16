@@ -109,8 +109,6 @@ import { academicPeriodKeys } from "@/features/establishment/academic-period/api
 import { selectCategoryQueryOptions } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import { fetchEspecialidades } from "@/features/establishment/academic-period/api/query/use-especialidades"
 import { fetchSedeOptions } from "@/features/establishment/academic-period/api/query/use-sede-options"
-import { campusKeys } from "@/features/establishment/campuses/api/query-keys"
-import { fetchCampusesOptions } from "@/features/establishment/campuses/api/query/use-campuses-options"
 import { establishmentKeys } from "@/features/establishment/institution/api/query-keys"
 import { fetchDisabilityTypes } from "@/features/establishment/institution/api/query/use-disability-types"
 import { fetchEstablishmentsOptions } from "@/features/establishment/institution/api/query/use-establishments-options"
@@ -119,6 +117,10 @@ import { fetchMunicipalities } from "@/features/establishment/institution/api/qu
 import { employeeKeys } from "@/features/establishment/employees/api/query-keys"
 import { getCatalog } from "@/features/establishment/employees/api/query/use-catalogs"
 import { fetchEmployeeRoles } from "@/features/establishment/employees/api/query/use-employee-roles"
+import {
+  fetchFuncionariosEstablecimientos,
+  fetchFuncionariosSedes,
+} from "@/features/establishment/employees/api/query/use-funcionarios-opciones"
 import { fetchGradosEscalafon, gradosEscalafonQueryKey } from "@/features/establishment/employees/api/query/use-funcionario-contexto"
 import { fetchFuncionarioFicha } from "@/features/establishment/employees/api/query/use-funcionario-ficha"
 import { fetchFuncionarios } from "@/features/establishment/employees/api/query/use-funcionarios"
@@ -539,12 +541,12 @@ function funcionariosTasks(): PrepareTask[] {
   const estatutos = selectCategoryQueryOptions("ESTATUTO_DOCENTE")
   return [
     // Sin las opciones la pantalla no sabe de qué establecimiento listar.
-    seed(establishmentKeys.options(), fetchEstablishmentsOptions, proveedorMeta(), {
+    seed(employeeKeys.opcionesEstablecimientos, fetchFuncionariosEstablecimientos, proveedorMeta(), {
       ...OPCIONAL,
-      then: ({ rows }) => rows.slice(0, MAX_ESTABLECIMIENTOS).map(({ id }) => funcionariosEstablecimiento(id)),
+      then: (rows) => rows.slice(0, MAX_ESTABLECIMIENTOS).map(({ id }) => funcionariosEstablecimiento(id)),
     }),
     seed(["catalogs", "employee-roles"], fetchEmployeeRoles, catalogoMeta(), OPCIONAL),
-    seed(campusKeys.options(), fetchCampusesOptions, proveedorMeta(), OPCIONAL),
+    seed(employeeKeys.opcionesSedes, fetchFuncionariosSedes, proveedorMeta(), OPCIONAL),
     ...CATALOGOS_FUNCIONARIO.map((catalogo) => seed(["catalogs", catalogo], () => getCatalog(catalogo), catalogoMeta(), OPCIONAL)),
     seed(estatutos.queryKey, estatutos.queryFn, estatutos.meta, {
       ...OPCIONAL,

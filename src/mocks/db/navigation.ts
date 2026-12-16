@@ -558,6 +558,28 @@ export const navigationMenu: MockMenu[] = [
     idParent: 23,
     roleIds: [1, 2],
   },
+  // Configuración de reportes (sso V830.2): el Administrador y el Gestor administrativo configuran, el Superadministrador
+  // consulta. El mock no distingue esos roles de establecimiento (rol 3 = USER), así que lo ve también ese rol.
+  {
+    id: 310,
+    name: "Configuración de reportes",
+    icon: "Clipboard-Text-Icon",
+    path: "/app/configuracion-reportes/documentos",
+    menuOrder: 8,
+    type: "GROUP",
+    idParent: null,
+    roleIds: [1, 3],
+  },
+  {
+    id: 311,
+    name: "Documentos",
+    icon: "",
+    path: "/app/configuracion-reportes/documentos",
+    menuOrder: 0,
+    type: "ITEM",
+    idParent: 310,
+    roleIds: [1, 3],
+  },
   {
     id: 41,
     name: "Gestión comunicaciones",

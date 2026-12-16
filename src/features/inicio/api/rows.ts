@@ -27,6 +27,7 @@ import type {
   TarjetasInicio,
   TipoColumna,
   TipoGrafica,
+  ValoracionBarra,
   ValorNivel,
   ZonaTarjeta,
   AgrupacionDesglose,
@@ -81,8 +82,8 @@ export interface GraficaRow {
   valores: (number | null)[][]
   escala_mapa: "RANGO" | "ASISTENCIA" | "DESFAVORABLE" | null
   niveles?: (ValorNivel | null)[] | null
+  valoraciones?: (ValoracionBarra | null)[] | null
   porcentaje?: boolean
-  valoraciones?: ({ nombre: string; tipo: "APROBATORIA" | "NO_APROBATORIA"; posicion: number } | null)[] | null
 }
 
 export interface ListaRowItem {
@@ -120,7 +121,7 @@ export interface TarjetaRow {
   marca: string | null
   cifras: {
     valor: number | null
-    unidad: "PORCENTAJE" | "CANTIDAD" | "RANGO" | "DIAS"
+    unidad: "PORCENTAJE" | "CANTIDAD" | "RANGO" | "DIAS" | "PROMEDIO"
     texto: string | null
     estilo: "GRANDE" | "ANILLO"
     mensaje: string | null
@@ -157,8 +158,8 @@ const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   valores: g.valores,
   escalaMapa: g.escala_mapa,
   niveles: g.niveles ?? null,
-  ...(g.porcentaje ? { porcentaje: true } : {}),
   ...(g.valoraciones ? { valoraciones: g.valoraciones } : {}),
+  ...(g.porcentaje ? { porcentaje: true } : {}),
 })
 
 export const toTarjeta = (r: TarjetaRow): Tarjeta => ({

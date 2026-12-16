@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton"
 import type { SelectOption } from "@/lib/catalog-options"
 import { todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
@@ -39,6 +40,14 @@ interface PlaneadorCalendarioProps {
   onAbrirClase?: (clase: SesionCalendario) => void
   /** Crear con `fechaInicio = desde` y `fechaCierre = hasta` (un clic es un solo día); sin permiso, ausente. */
   onCrearRango?: (desde: string, hasta: string) => void
+  /** Agenda de solo lectura: las tarjetas informan, no filtran. */
+  contadoresInformativos?: boolean
+  /** Período que aplica el backend aunque no se haya elegido: chip azul fijo. */
+  periodoEfectivo?: string
+  /** Primera carga: esqueleto en lugar del calendario. */
+  cargando?: boolean
+  /** Hora de las clases como «7:00» (la agenda del seguimiento); sin ella, «07:00». */
+  horaSinCero?: boolean
 }
 
 export function PlaneadorCalendario({
@@ -54,6 +63,10 @@ export function PlaneadorCalendario({
   onPrefetchActividad,
   onAbrirClase,
   onCrearRango,
+  contadoresInformativos,
+  periodoEfectivo,
+  cargando = false,
+  horaSinCero,
 }: PlaneadorCalendarioProps) {
   const hoy = todayDateOnly()
 
@@ -74,7 +87,7 @@ export function PlaneadorCalendario({
 
   const opcionesGrupo: SelectOption<number>[] = datos.grupos.map((g) => ({
     value: g.grupoId,
-    label: `${g.gradoCodigo}-${g.grupoCodigo}`,
+    label: g.etiqueta ?? `${g.gradoCodigo}-${g.grupoCodigo}`,
   }))
   const areas = new Map(tabsVisibles.flatMap((t) => t.asignaturas).map((a) => [a.id, a.nombre]))
   const opcionesArea: SelectOption<number>[] = [...areas].map(([value, label]) => ({ value, label }))
@@ -93,6 +106,7 @@ export function PlaneadorCalendario({
     onAbrirActividad,
     onPrefetchActividad,
     onAbrirClase,
+    horaSinCero,
     seleccionables,
     arrastre: onCrearRango ? arrastre : undefined,
     onDia: onCrearRango && ((fecha: string) => onCrearRango(fecha, fecha)),
@@ -110,6 +124,7 @@ export function PlaneadorCalendario({
     <div className="flex flex-col gap-4">
       <CalendarioContadores
         conteos={datos.conteos}
+        informativas={contadoresInformativos}
         estado={estado}
         soloAsistenciasPendientes={vista.soloAsistenciasPendientes}
         onEstado={(siguiente) => {
@@ -127,15 +142,18 @@ export function PlaneadorCalendario({
         opcionesArea={opcionesArea}
         opcionesPeriodo={opcionesPeriodo}
         ayuda={ayuda}
+        periodoEfectivo={periodoEfectivo}
       />
 
-      {vista.vista === "semana" ? (
+      {cargando ? (
+        <Skeleton role="status" aria-label="Cargando el calendario" className="h-80 w-full rounded-md" />
+      ) : vista.vista === "semana" ? (
         <CalendarioSemana ancla={vista.ancla} etiquetaActividades={etiquetaActividades} {...propsVista} />
       ) : (
         <CalendarioMes ancla={vista.ancla} {...propsVista} />
       )}
 
-      {vacio && (
+      {vacio && !cargando && (
         <p className="text-muted-foreground text-center text-sm">
           {textoVacio ?? `No tiene ${datos.rotulosPlural || "actividades"} ni clases en estas fechas.`}
         </p>

@@ -23,6 +23,7 @@ export function CalendarioMes({
   onAbrirActividad,
   onPrefetchActividad,
   onAbrirClase,
+  horaSinCero,
   seleccionables,
   arrastre,
   onDia,
@@ -92,6 +93,7 @@ export function CalendarioMes({
                       clases={clasesPorDia.get(fecha) ?? []}
                       hoy={hoy}
                       onAbrirClase={onAbrirClase}
+                      horaSinCero={horaSinCero}
                     />
                   </div>
                 ))}

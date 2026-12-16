@@ -15,6 +15,8 @@ export interface VistaCalendarioProps {
   onAbrirActividad?: (id: number) => void
   onPrefetchActividad?: (id: number) => void
   onAbrirClase?: (clase: SesionCalendario) => void
+  /** Hora de la clase sin cero a la izquierda («7:00»); el Planeador la deja «07:00». */
+  horaSinCero?: boolean
   /** Días con clase y hábiles: los únicos donde se puede crear. */
   seleccionables: ReadonlySet<string>
   /** Arrastre sobre las celdas; sin él (sin permiso de crear) el fondo no es interactivo. */

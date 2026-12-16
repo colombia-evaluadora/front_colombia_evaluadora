@@ -18,11 +18,17 @@ export const seguimientoSearchSchema = z.object({
   hasta: z.string().regex(FECHA).optional().catch(undefined),
 })
 
-/** El listado manda el nombre y la sede del Responsable; sin ellos la agenda funciona, sin abrir clases. `periodo` es el filtro de la barra. */
+const fechaValida = (valor: string) => FECHA.test(valor) && !Number.isNaN(Date.parse(valor))
+
+/**
+ * El listado manda la sede del Responsable (el nombre llega del backend; un `?docente=` viejo se ignora).
+ * `periodo` es el filtro de la barra; `fecha` y `vista` son la semana o el mes visibles, para volver a ellos.
+ */
 export const seguimientoAgendaSearchSchema = z.object({
-  docente: z.string().optional().catch(undefined),
   sede: z.coerce.number().optional().catch(undefined),
   periodo: z.coerce.number().optional().catch(undefined),
+  fecha: z.string().refine(fechaValida).optional().catch(undefined),
+  vista: z.enum(["semana", "mes"]).optional().catch(undefined),
 })
 
 export type SeguimientoSearch =z.infer<typeof seguimientoSearchSchema>

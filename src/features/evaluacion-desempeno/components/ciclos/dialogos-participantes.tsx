@@ -22,6 +22,7 @@ import {
   useCalculoParticipanteQuery,
   useCandidatosApoyoQuery,
   useCandidatosQuery,
+  useSedesJornadasApoyoQuery,
 } from "@/features/evaluacion-desempeno/api/query/use-ciclos-query"
 import {
   designarApoyoFormSchema,
@@ -396,14 +397,31 @@ export function DialogDesignarApoyo({
   onHecho: () => void
 }) {
   const candidatos = useCandidatosApoyoQuery(cicloId)
+  const sedesJornadas = useSedesJornadasApoyoQuery(cicloId, !participante)
   const designar = useDesignarApoyo()
-  const inicial = { funcionarios: [] as number[], alcance: "CICLO" as AlcanceApoyo }
+  const inicial = { funcionarios: [] as number[], alcance: "CICLO" as AlcanceApoyo, sedeJornada: "" }
   const form = useAppForm({
     defaultValues: inicial,
     validators: { onSubmit: designarApoyoFormSchema },
-    onSubmit: ({ value }) =>
-      designar.mutate({ cicloId, funcionarios: value.funcionarios, alcance: value.alcance, idEvaluacion: participante?.idEvaluacion ?? null }, { onSuccess: onHecho }),
+    onSubmit: ({ value }) => {
+      const [sede, jornada] = value.sedeJornada.split("|")
+      designar.mutate(
+        {
+          cicloId,
+          funcionarios: value.funcionarios,
+          alcance: value.alcance,
+          idEvaluacion: participante?.idEvaluacion ?? null,
+          sedeId: sede ? Number(sede) : null,
+          jornada: jornada ?? null,
+        },
+        { onSuccess: onHecho },
+      )
+    },
   })
+  const opcionesSedeJornada = (sedesJornadas.data ?? []).map((s) => ({
+    value: `${s.sedeId}|${s.jornada}`,
+    label: `${s.sede} · ${s.jornadaNombre}`,
+  }))
   const valores = useStore(form.store, (s) => s.values)
   const intentos = useStore(form.store, (s) => s.submissionAttempts)
   const cambios = JSON.stringify(valores) !== JSON.stringify(inicial)
@@ -467,10 +485,26 @@ export function DialogDesignarApoyo({
                     <RadioGroupItem value="EVALUACION" disabled={!participante} />
                     Solo esta evaluación
                   </label>
+                  <label className="flex items-center gap-2 text-sm aria-disabled:opacity-50" aria-disabled={Boolean(participante) || undefined}>
+                    <RadioGroupItem value="SEDE_JORNADA" disabled={Boolean(participante)} />
+                    Por sede y jornada
+                  </label>
                 </RadioGroup>
               </MarcoOpciones>
             )}
           </form.Field>
+          {valores.alcance === "SEDE_JORNADA" ? (
+            <form.AppField name="sedeJornada">
+              {(f) => (
+                <f.SelectField
+                  label="Sede y jornada"
+                  required
+                  options={opcionesSedeJornada}
+                  description="Todas las evaluaciones de los docentes con asignación en esa sede y jornada."
+                />
+              )}
+            </form.AppField>
+          ) : null}
         </form>
         <PieFormulario
           formId="desempeno-apoyo"

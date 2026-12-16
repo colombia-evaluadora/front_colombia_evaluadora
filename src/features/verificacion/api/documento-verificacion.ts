@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { format, isValid, parseISO } from "date-fns"
 
 import { env } from "@/config/env"
+import { AltaDemandaError, esEstadoAltaDemanda } from "@/lib/alta-demanda"
 import { captchaHeaders } from "@/lib/captcha"
 
 /**
@@ -121,6 +122,7 @@ async function fetchDocumento(codigo: string): Promise<DocumentoVerificacion> {
     credentials: "omit",
   })
   if (res.status === 404) return { tipo: "NO_ENCONTRADO" }
+  if (esEstadoAltaDemanda(res.status)) throw new AltaDemandaError()
   if (!res.ok) throw new Error(`Error ${res.status}`)
   return toDocumentoVerificacion(await res.json(), codigo)
 }
@@ -139,7 +141,6 @@ export type ResultadoContenido =
   | { autorizado: true; paginas: string[] }
   | { autorizado: false; intentosRestantes: number; bloqueadoHasta: string | null }
 
-const ALTA_DEMANDA = "Hay mucha demanda. Intente de nuevo en unos minutos."
 const SIN_RESPUESTA = "No fue posible consultar. Revise su conexión e intente de nuevo."
 
 async function post(codigo: string, accion: string, body: unknown, captchaToken?: string | null) {
@@ -167,7 +168,8 @@ export async function verContenido(
   // El 403 del captcha no trae intentos: no es un número errado.
   if (res.status === 403 && typeof datos?.intentosRestantes === "number")
     return { autorizado: false, intentosRestantes: datos.intentosRestantes, bloqueadoHasta: str(datos.bloqueadoHasta) }
-  throw new Error(res.status === 429 ? ALTA_DEMANDA : (str(datos?.message) ?? "No fue posible mostrar el contenido. Intente de nuevo."))
+  if (esEstadoAltaDemanda(res.status)) throw new AltaDemandaError()
+  throw new Error(str(datos?.message) ?? "No fue posible mostrar el contenido. Intente de nuevo.")
 }
 
 /** Solo viaja la huella: el archivo no sale del equipo de la persona. */
@@ -175,6 +177,7 @@ export async function comprobarArchivo(codigo: string, archivo: File): Promise<b
   const huella = await crypto.subtle.digest("SHA-256", await archivo.arrayBuffer())
   const sha256 = Array.from(new Uint8Array(huella), (b) => b.toString(16).padStart(2, "0")).join("")
   const res = await post(codigo, "archivo", { sha256 })
-  if (!res.ok) throw new Error(res.status === 429 ? ALTA_DEMANDA : "No fue posible comprobar el archivo. Intente de nuevo.")
+  if (esEstadoAltaDemanda(res.status)) throw new AltaDemandaError()
+  if (!res.ok) throw new Error("No fue posible comprobar el archivo. Intente de nuevo.")
   return ((await res.json()) as { coincide?: boolean }).coincide === true
 }
