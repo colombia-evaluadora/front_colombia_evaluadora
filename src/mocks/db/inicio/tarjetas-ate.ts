@@ -581,8 +581,9 @@ export function indicadoresSinDatos(indicadores: TarjetaRow[], conCarga: boolean
       grafica: null,
     },
     GE_CONDICION_ORIENTACION: {
-      cifras: [pct(100, "con profesional a cargo 128 de 128 estudiantes con condición especial · todos los estudiantes tienen profesional a cargo")],
+      cifras: [pct(100, "con profesional a cargo 128 de 128 estudiantes con condición especial")],
       grafica: null,
+      marca: "Todos los estudiantes tienen profesional a cargo",
     },
   }
   return indicadores.map((t) => (cambios[t.codigo] ? { ...t, ...cambios[t.codigo] } : t))
