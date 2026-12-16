@@ -23,7 +23,6 @@ import {
   estadoPlan,
   LUGAR_MAX,
   LUGAR_MIN,
-  MAX_MB_PROTOCOLO_FIRMADO,
   nivelDe,
   OBSERVACIONES_ACCION_MAX,
   OBSERVACIONES_ACCION_MIN,
@@ -52,7 +51,8 @@ import {
   type ValoracionMock,
 } from "@/mocks/db/evaluacion-desempeno/valoracion"
 import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
-import { archivosDe, cicloDe, conFuncion, error, largo, persona, rows, SN } from "@/mocks/handlers/evaluacion-desempeno-evaluaciones"
+import { soportesDe } from "@/mocks/db/evaluacion-desempeno/soportes"
+import { cicloDe, conFuncion, error, largo, persona, rows, SN } from "@/mocks/handlers/evaluacion-desempeno-evaluaciones"
 
 /**
  * Valoración, valoración preliminar, notificación y plan de desarrollo (D.2.FIC.5 a 20, fase 3b; contrato §4.6 a §4.9).
@@ -61,7 +61,6 @@ import { archivosDe, cicloDe, conFuncion, error, largo, persona, rows, SN } from
  * establecimiento no los reciben, ni en la notificación ni en el plan.
  */
 const BASE = "*/api/eval-col/evaluacion-desempeno"
-const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 
 const DESDE_VALORADA: EstadoEvaluacion[] = ["VALORADA", "NOTIFICADA", "EN_RECURSO", "EN_FIRME"]
 const DESDE_NOTIFICADA: EstadoEvaluacion[] = ["NOTIFICADA", "EN_RECURSO", "EN_FIRME"]
@@ -310,6 +309,7 @@ function filaAccion(e: EvaluacionMock, a: ReturnType<typeof planDe>["acciones"][
     // El evaluador en toda acción concertada; el evaluado en las que tiene a su cargo (D.2.FIC.18 y 18a).
     puede_registrar_avance: SN(abierto && a.concertacion === "CONCERTADO" && (f === "EVALUADOR" || (f === "EVALUADO" && a.responsable === e.funcionario.nombre))),
     puede_decidir: SN(!planCerrado(e) && f === "EVALUADO" && a.concertacion === "EN_CONCERTACION"),
+    puede_reproponer: SN(!planCerrado(e) && f === "EVALUADOR" && a.concertacion === "DEVUELTO"),
   }
 }
 
@@ -334,7 +334,7 @@ function filaPlan(e: EvaluacionMock, f: FuncionEvaluacion): PlanRow {
     obligatorio: SN(obligatorio),
     fecha_minima: fechaMinimaPlan(e),
     acciones: plan.acciones.map((a) => filaAccion(e, a, f)),
-    puede_proponer: SN(f === "EVALUADOR" && valorada && !cerrado),
+    puede_proponer: SN(f === "EVALUADOR" && DESDE_NOTIFICADA.includes(e.estado) && !cerrado),
     puede_cerrar: SN(motivo == null),
     motivo_no_cierra: motivo,
   }
@@ -569,18 +569,19 @@ export const evaluacionDesempenoValoracionHandlers = [
     return rows([{ id: hallada.n.id }])
   }),
 
-  // Multipart por el file-service: ARCHIVO (un PDF de 10 MB).
-  http.post(`${FILES}/evaluaciones/:id/protocolo-firmado`, async ({ params, request }) => {
+  // JSON: ARCHIVO = id de un PDF de 10 MB subido antes con POST /soporte.
+  http.post(`${BASE}/evaluaciones/:id/protocolo-firmado`, async ({ params, request }) => {
     await delay(300)
     const r = conFuncion(params.id)
     if ("respuesta" in r) return r.respuesta
     const { e, f } = r
     if (filaNotificacion(e, f, null).puede_cargar_protocolo !== "S") return error("El protocolo firmado lo carga el evaluador, después de la valoración final.", 403)
-    const [archivo] = archivosDe(await request.formData(), "ARCHIVO")
-    if (!archivo) return error("Adjunte el protocolo firmado.")
-    if (!/\.pdf$/i.test(archivo.name)) return error(`${archivo.name} no es un PDF.`)
-    if (archivo.size > MAX_MB_PROTOCOLO_FIRMADO * 1024 * 1024) return error(`${archivo.name} supera los ${MAX_MB_PROTOCOLO_FIRMADO} MB.`)
-    e.protocoloFirmado = archivo.name
+    const b = (await request.json()) as { ARCHIVO?: unknown }
+    const subido = soportesDe(b.ARCHIVO == null ? [] : [b.ARCHIVO], 1, 1, "Adjunte el protocolo firmado.")
+    if ("error" in subido) return error(subido.error)
+    const [archivo] = subido.archivos
+    if (!/\.pdf$/i.test(archivo.nombre)) return error(`${archivo.nombre} no es un PDF.`)
+    e.protocoloFirmado = archivo.nombre
     return rows([{ id: e.id }])
   }),
 
@@ -620,6 +621,30 @@ export const evaluacionDesempenoValoracionHandlers = [
     }
     planDe(e).acciones.push(nueva)
     return rows([{ id: nueva.id }])
+  }),
+
+  http.put(`${BASE}/acciones/:id`, async ({ params, request }) => {
+    await delay(250)
+    const hallada = accionPorId(Number(params.id))
+    if (!hallada) return error("Acción no encontrada.", 404)
+    const r = conFuncion(hallada.e.id)
+    if ("respuesta" in r) return r.respuesta
+    if (filaAccion(r.e, hallada.a, r.f).puede_reproponer !== "S") return error("Solo se vuelve a proponer una acción Devuelta, con el plan abierto.", 409)
+    const b = (await request.json()) as { FK_COMPETENCIA?: number; ACCION?: string; RESPONSABLE?: string; FECHA_LIMITE?: string }
+    const comp = competenciasDe(r.e).find((c) => c.id === b.FK_COMPETENCIA)
+    if (!comp) return error("Elija una competencia del protocolo que aplique al tipo de evaluado.")
+    const malo = largo(b.ACCION, "La acción", ACCION_MIN, ACCION_MAX) ?? largo(b.RESPONSABLE, "El responsable", RESPONSABLE_MIN, RESPONSABLE_MAX)
+    if (malo) return error(malo)
+    if (!b.FECHA_LIMITE || !FECHA.test(b.FECHA_LIMITE) || b.FECHA_LIMITE <= fechaMinimaPlan(r.e)) return error("La fecha límite va después de la notificación.")
+    Object.assign(hallada.a, {
+      competenciaId: comp.id,
+      competencia: comp.nombre,
+      accion: b.ACCION!.trim(),
+      responsable: b.RESPONSABLE!.trim(),
+      fechaLimite: b.FECHA_LIMITE,
+      concertacion: "EN_CONCERTACION",
+    })
+    return rows([{ id: hallada.a.id }])
   }),
 
   http.put(`${BASE}/acciones/:id/decision`, async ({ params, request }) => {

@@ -52,7 +52,7 @@ export function BarraBusquedaFiltros({ id, placeholder, estado: s, children }: P
         <div className="px-4 pb-2">
           <Field orientation="vertical" variant="outlined" className="gap-2">
             <FieldLabel htmlFor={`${id}-contiene`}>Contiene las palabras</FieldLabel>
-            <Input
+            <Input placeholder="Buscar"
               id={`${id}-contiene`}
               value={s.draftSearch ?? ""}
               onChange={(e) => s.setDraftSearch?.(e.target.value)}

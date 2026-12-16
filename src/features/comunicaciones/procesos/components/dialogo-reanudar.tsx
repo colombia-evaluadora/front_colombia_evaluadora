@@ -115,7 +115,7 @@ function Formulario({ nombre, elecciones, eleccionId, onCerrar, onHecho }: {
                     return (
                       <Field variant="outlined" data-invalid={msg ? true : undefined}>
                         <FieldLabel htmlFor="reanudar-cierre">Nuevo cierre</FieldLabel>
-                        <Input
+                        <Input placeholder="Agregar"
                           id="reanudar-cierre"
                           type="datetime-local"
                           value={f.state.value}
@@ -138,7 +138,7 @@ function Formulario({ nombre, elecciones, eleccionId, onCerrar, onHecho }: {
                 <Field variant="outlined">
                   <FieldLabel htmlFor="reanudar-votos">Votos conservados</FieldLabel>
                   <div className="relative">
-                    <Input id="reanudar-votos" readOnly disabled value={String(elecciones.find((x) => x.id === id)?.votosRecibidos ?? "")} />
+                    <Input placeholder="Agregar" id="reanudar-votos" readOnly disabled value={String(elecciones.find((x) => x.id === id)?.votosRecibidos ?? "")} />
                     <LockIcon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                   </div>
                 </Field>

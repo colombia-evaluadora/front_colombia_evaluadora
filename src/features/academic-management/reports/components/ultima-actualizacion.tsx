@@ -8,9 +8,9 @@ import type { FilaInforme } from "@/features/academic-management/reports/api/typ
 import { ultimaActualizacionKey } from "@/features/academic-management/reports/api/query/use-ultima-actualizacion-query"
 
 /** Encabezado de la columna, con la explicación en el tooltip. */
-export function EncabezadoUltimaActualizacion({ className }: { className?: string }) {
+export function EncabezadoUltimaActualizacion({ className, rowSpan }: { className?: string; rowSpan?: number }) {
   return (
-    <th className={cn("border-l border-border px-3 py-3 text-center font-semibold uppercase", className)}>
+    <th rowSpan={rowSpan} className={cn("border-l border-border px-3 py-3 text-center font-semibold uppercase", className)}>
       <Tooltip>
         <TooltipTrigger className="inline-flex items-center gap-1 outline-none">
           Actualizado

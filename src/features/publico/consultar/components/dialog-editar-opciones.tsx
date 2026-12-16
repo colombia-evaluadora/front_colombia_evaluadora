@@ -79,7 +79,7 @@ export function DialogEditarOpciones({
 
   return (
     <Dialog open onOpenChange={(next) => !next && !trabajando && onClose()}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Editar opciones de la inscripción {insc.numero}</DialogTitle>
           <DialogDescription>

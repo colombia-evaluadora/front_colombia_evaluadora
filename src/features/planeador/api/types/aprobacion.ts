@@ -1,4 +1,5 @@
 import type { SolicitudAprobacionAsistencia } from "@/features/academic-management/asistencia/api/types/asistencia"
+import type { EvidenciaAlternativa } from "@/features/planeador/api/types/cuestionario"
 
 /** Fila de `GET /aprobaciones/pendientes` (snake_case del back). */
 export type SolicitudPendienteRow = SolicitudAprobacionAsistencia & {
@@ -78,6 +79,9 @@ export interface SolicitudCuestionario {
   intento: number | null
   esAlternativa: boolean
   versionAlternativa: boolean
+  /** Null si es un medio alternativo. */
+  numeroVersion?: number | null
+  evidencia?: EvidenciaAlternativa | null
 }
 
 export interface ModoCalculoSolicitud {

@@ -95,7 +95,7 @@ export function DialogHomologarSnapshot({ matriculaId, snapshot, estudiante, onO
         <Field variant="outlined">
           <FieldLabel htmlFor={idOrigen}>Origen</FieldLabel>
           <div className="relative">
-            <Input id={idOrigen} variant="outlined" readOnly disabled value={origen} className="pr-9" />
+            <Input placeholder="Agregar" id={idOrigen} variant="outlined" readOnly disabled value={origen} className="pr-9" />
             <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
           </div>
         </Field>

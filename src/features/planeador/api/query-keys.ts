@@ -197,6 +197,8 @@ export const planeadorKeys = {
   },
   gradoGrupos: (gradoId: number | undefined) => [...all, "grado-grupos", gradoId ?? "none"] as const,
   periodosEvaluacion: () => [...all, "periodos-evaluacion"] as const,
+  /** Filtros de «Estadística de mis actividades»; las vistas cuelgan de `["planeador", "estadistica", …]`. */
+  estadisticaOpciones: () => [...all, "estadistica", "opciones"] as const,
   referenteCurricular: (gradoId: number | "none", asignaturaId?: number) =>
     [...all, "referente-curricular", gradoId, asignaturaId ?? null] as const,
   rotuloActividad: (gradoId: number | "none", asignaturaId?: number, anio?: number) =>

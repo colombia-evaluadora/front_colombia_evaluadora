@@ -9,7 +9,7 @@ export function CampoOrigen({ id, origen }: { id: string; origen: OrigenManual }
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2">
       <FieldLabel htmlFor={id}>Registro de origen</FieldLabel>
-      <Input id={id} readOnly value={origenEnlace(origen.tipo, origen.id)?.texto ?? ""} />
+      <Input placeholder="Agregar" id={id} readOnly value={origenEnlace(origen.tipo, origen.id)?.texto ?? ""} />
     </Field>
   )
 }

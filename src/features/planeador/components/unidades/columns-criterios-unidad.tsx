@@ -71,7 +71,7 @@ function CeldaNombre({ criterio, esMio }: { criterio: CriterioUnidad; esMio: boo
     <div className="flex min-w-48 flex-col gap-1 whitespace-normal">
       {editando && edicion ? (
         <>
-          <Input
+          <Input placeholder="Agregar"
             variant="outlined"
             aria-label="Criterio"
             value={edicion.borrador.nombre}
@@ -102,7 +102,7 @@ function CeldaNivel({ criterio, indice }: { criterio: CriterioUnidad; indice: nu
   if (edicion?.editandoId !== criterio.id) return <NivelTexto>{criterio.niveles[indice]?.descripcion}</NivelTexto>
   return (
     <div className="flex min-w-48 flex-col gap-1 whitespace-normal">
-      <Textarea
+      <Textarea placeholder="Agregar"
         kind="texto-largo"
         className={TEXTAREA_OUTLINED}
         rows={3}

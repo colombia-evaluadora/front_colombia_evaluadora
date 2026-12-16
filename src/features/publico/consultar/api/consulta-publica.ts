@@ -1,3 +1,5 @@
+
+import { AltaDemandaError, esAltaDemanda } from "@/lib/alta-demanda"
 import { api } from "@/lib/api-client"
 
 import type { AutorizacionEstablecimiento } from "@/features/autorizacion-datos/api/types"
@@ -38,13 +40,23 @@ export function datosDePublicService<T>(body: unknown): T | null {
   return fila?.datos ?? null
 }
 
-export async function publicService<T>(uuid: string, params: Record<string, unknown>): Promise<T | null> {
-  return datosDePublicService<T>(await api.post<unknown>(PUBLIC_SERVICE_PATH, { uuid, params }))
+export async function publicService<T>(
+  uuid: string,
+  params: Record<string, unknown>,
+  captchaToken?: string | null,
+): Promise<T | null> {
+  const headers = captchaToken ? { "X-Captcha-Token": captchaToken } : undefined
+  try {
+    return datosDePublicService<T>(await api.post<unknown>(PUBLIC_SERVICE_PATH, { uuid, params }, { headers }))
+  } catch (error) {
+    if (esAltaDemanda(error)) throw new AltaDemandaError()
+    throw error
+  }
 }
 
 /** Pide el código. Siempre `{enviado:true}`, coincidan o no los datos. */
-export async function pedirCodigoConsulta(numero: string, documento: string): Promise<void> {
-  await publicService(UUID_CODIGO, { "BODY.NUMERO": numero.trim(), "BODY.DOCUMENTO": documento.trim() })
+export async function pedirCodigoConsulta(numero: string, documento: string, captchaToken?: string | null): Promise<void> {
+  await publicService(UUID_CODIGO, { "BODY.NUMERO": numero.trim(), "BODY.DOCUMENTO": documento.trim() }, captchaToken)
 }
 
 const ESTADOS_PUBLICOS: EstadoInscripcionPublica[] = [

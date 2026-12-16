@@ -110,7 +110,7 @@ export function CeldaPuntaje({
   const invalida = (toco || mostrarErrores) && mensaje != null
   return (
     <div>
-      <Input
+      <Input placeholder="Agregar"
         aria-label={etiqueta}
         type="number"
         min={0}

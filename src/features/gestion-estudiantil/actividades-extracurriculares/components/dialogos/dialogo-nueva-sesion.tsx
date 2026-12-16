@@ -205,7 +205,7 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
           </Field>
           <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(error("duracion")) || undefined}>
             <FieldLabel htmlFor="sesion-duracion">Duración (horas)*</FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id="sesion-duracion"
               inputMode="decimal"
               value={duracion}
@@ -249,7 +249,7 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
                     {servicioSocial && marcado && (
                       // Campo con recuadro de 40 px como el resto del proyecto (no el subrayado), con la unidad adentro.
                       <div className="relative w-20 shrink-0">
-                        <Input
+                        <Input placeholder="Agregar"
                           variant="outlined"
                           aria-label={`Horas de ${p.estudiante_nombre}`}
                           className="pr-7 text-right tabular-nums"

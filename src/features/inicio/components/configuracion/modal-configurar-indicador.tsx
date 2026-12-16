@@ -33,7 +33,7 @@ function CampoSoloLectura({ id, label, valor, descripcion }: { id: string; label
     <Field variant="outlined" data-disabled>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
-        <Input id={id} value={valor || "—"} disabled readOnly className="pr-9" />
+        <Input placeholder="Agregar" id={id} value={valor || "—"} disabled readOnly className="pr-9" />
         <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
       </div>
       {descripcion && <FieldDescription>{descripcion}</FieldDescription>}
@@ -139,10 +139,10 @@ function Formulario({ codigo, config, onCerrar }: { codigo: string; config: Conf
               ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 <form.AppField name="medio">
-                  {(f) => <f.TextField label="Nivel Medio desde (%) · opcional" transform={aDecimal} placeholder="" />}
+                  {(f) => <f.TextField label="Nivel Medio desde (%) · opcional" transform={aDecimal} placeholder="Agregar" />}
                 </form.AppField>
                 <form.AppField name="alto">
-                  {(f) => <f.TextField label="Nivel Alto desde (%) · opcional" transform={aDecimal} placeholder="" />}
+                  {(f) => <f.TextField label="Nivel Alto desde (%) · opcional" transform={aDecimal} placeholder="Agregar" />}
                 </form.AppField>
               </div>
               )}

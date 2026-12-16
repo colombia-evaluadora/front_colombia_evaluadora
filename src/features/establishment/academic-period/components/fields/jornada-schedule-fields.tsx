@@ -150,7 +150,7 @@ export const JornadaScheduleFields = withForm({
                       {/* Solo lectura: las calcula el sistema (Regla 32). */}
                       <Field orientation="vertical" variant="outlined" className="w-full">
                         <FieldLabel htmlFor={`breaks-${index}-start`}>Hora de inicio</FieldLabel>
-                        <Input
+                        <Input placeholder="Agregar"
                           id={`breaks-${index}-start`}
                           value={recesoTimes[index]?.startTime ?? "—"}
                           disabled
@@ -159,7 +159,7 @@ export const JornadaScheduleFields = withForm({
                       </Field>
                       <Field orientation="vertical" variant="outlined" className="w-full">
                         <FieldLabel htmlFor={`breaks-${index}-end`}>Hora de fin</FieldLabel>
-                        <Input
+                        <Input placeholder="Agregar"
                           id={`breaks-${index}-end`}
                           value={recesoTimes[index]?.endTime ?? "—"}
                           disabled

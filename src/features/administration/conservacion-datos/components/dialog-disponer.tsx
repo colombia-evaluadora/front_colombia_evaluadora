@@ -110,7 +110,7 @@ export function DialogDisponer({
             <FieldLabel htmlFor="disponer-disposicion">Disposición</FieldLabel>
             <Tooltip>
               <TooltipTrigger render={<div className="relative" />}>
-                <Input
+                <Input placeholder="Agregar"
                   id="disponer-disposicion"
                   value={DISPOSICION_LABELS[vencido.disposicion]}
                   disabled

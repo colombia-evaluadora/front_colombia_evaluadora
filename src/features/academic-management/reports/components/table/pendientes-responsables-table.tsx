@@ -14,12 +14,12 @@ import { toPageCount } from "@/lib/pagination"
 
 import { usePendientesResponsablesQuery } from "@/features/academic-management/reports/api/query/use-pendientes-query"
 import type { PendienteResponsable } from "@/features/academic-management/reports/api/types"
+import { DialogRegistrarExternas } from "@/features/academic-management/reports/components/externa/dialog-registrar-externas"
 import { PiePendientes } from "@/features/academic-management/reports/components/table/pie-pendientes"
 
 const PAGE_SIZE = 20
-const SIN_DESTINO = "El registro de notas externas se habilita en otra pantalla, aún no disponible."
 
-const columnas: ColumnDef<PendienteResponsable>[] = [
+const crearColumnas = (onRegistrar: (fila: PendienteResponsable) => void): ColumnDef<PendienteResponsable>[] => [
   {
     id: "responsable",
     accessorFn: (r) => r.responsable ?? "",
@@ -78,15 +78,10 @@ const columnas: ColumnDef<PendienteResponsable>[] = [
     enableHiding: false,
     cell: ({ row }) =>
       row.original.puedeRegistrarExterna ? (
-        <Tooltip>
-          <TooltipTrigger render={<span className="inline-flex" />}>
-            <Button type="button" variant="link" color="primary" size="xs" disabled>
-              Registrar notas externas
-              <ArrowRightIcon data-icon="inline-end" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{SIN_DESTINO}</TooltipContent>
-        </Tooltip>
+        <Button type="button" variant="link" color="primary" size="xs" onClick={() => onRegistrar(row.original)}>
+          Registrar notas externas
+          <ArrowRightIcon data-icon="inline-end" />
+        </Button>
       ) : null,
   },
 ]
@@ -99,6 +94,8 @@ interface Props {
 /** A.5.PEN.2: pestaña «Por Responsable de enseñanza», paginada en el servidor. */
 export function PendientesResponsablesTable({ grupos, periodoId }: Props) {
   const [pageIndex, setPageIndex] = React.useState(0)
+  const [registrar, setRegistrar] = React.useState<PendienteResponsable | null>(null)
+  const columnas = React.useMemo(() => crearColumnas(setRegistrar), [])
   const periodos = React.useMemo(() => [periodoId], [periodoId])
   const query = usePendientesResponsablesQuery({ grupos, periodos, pageIndex, pageSize: PAGE_SIZE })
   const rows = React.useMemo(() => query.data?.rows ?? [], [query.data])
@@ -136,6 +133,13 @@ export function PendientesResponsablesTable({ grupos, periodoId }: Props) {
         pageIndex={pageIndex}
         pageCount={pageCount}
         onPageChange={setPageIndex}
+      />
+      <DialogRegistrarExternas
+        open={registrar != null}
+        onOpenChange={(open) => !open && setRegistrar(null)}
+        grupoId={registrar?.grupoId ?? 0}
+        grupoEtiqueta={registrar?.grupo ?? ""}
+        periodos={registrar ? [{ id: registrar.periodoId, nombre: registrar.periodo }] : []}
       />
     </>
   )

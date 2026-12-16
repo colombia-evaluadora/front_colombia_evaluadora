@@ -49,7 +49,7 @@ export function SeccionEleccion({ form }: { form: SesionFormState }) {
                     />
                     <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(err?.forma) || undefined}>
                       <FieldLabel htmlFor={`eleccion-forma-${f.key}`}>Forma de elección*</FieldLabel>
-                      <Input
+                      <Input placeholder="Agregar"
                         id={`eleccion-forma-${f.key}`}
                         maxLength={LIM.forma.max}
                         value={f.forma}

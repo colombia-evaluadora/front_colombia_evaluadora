@@ -1,6 +1,7 @@
 import type {
   EstadoInscripcion,
   EstadoOpcion,
+  OpcionInscripcion,
   RevisionSoporte,
   SituacionEdad,
 } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
@@ -16,6 +17,24 @@ export const ESTADO_OPCION_UI: Record<
   ADMITIDA: { label: "Admitida", color: "success", punto: true },
   NO_ADMITIDA: { label: "No admitida", color: "destructive", punto: true },
   DESCARTADA: { label: "Descartada", color: "muted", punto: false },
+}
+
+const ESTADO_RESERVA_LABEL = {
+  RESERVADA: "Reservada",
+  LIBERADA: "Liberada",
+  MATRICULADA: "Matriculada",
+} as const
+
+/** Estado de la opción en la lista, con el de su reserva o el motivo del descarte (3.3). */
+export function etiquetaOpcion(
+  o: Pick<OpcionInscripcion, "estadoOpcion" | "estadoInscripcion" | "estadoReserva" | "otroEstablecimiento">,
+): string {
+  const { label } = ESTADO_OPCION_UI[o.estadoOpcion]
+  const reserva = o.estadoReserva && ESTADO_RESERVA_LABEL[o.estadoReserva]
+  if (o.estadoOpcion === "ADMITIDA" && reserva) return `${label} · ${reserva}`
+  if (o.estadoOpcion === "DESCARTADA" && o.estadoInscripcion === "ADMITIDA" && o.otroEstablecimiento)
+    return `${label} · eligió otro establecimiento`
+  return label
 }
 
 // En edad es la situación normal: va neutra. Las demás llaman la atención.
@@ -43,6 +62,7 @@ export const ESTADO_INSCRIPCION_UI: Record<
   EN_LISTA_ESPERA: { label: "En lista de espera", color: "orange", punto: true },
   POR_ELEGIR: { label: "Por elegir", color: "info", punto: true },
   ADMITIDA: { label: "Admitida", color: "success", punto: true },
+  NO_ADMITIDA: { label: "No admitida", color: "destructive", punto: true },
   ANULADA: { label: "Anulada", color: "muted", punto: false },
 }
 

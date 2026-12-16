@@ -119,7 +119,7 @@ export function DialogRegistrarDescargos({ proceso: p, onClose }: Props) {
           />
           <Field orientation="vertical" variant="outlined" className="gap-2">
             <FieldLabel htmlFor="descargos-otros">Otros asistentes</FieldLabel>
-            <Input id="descargos-otros" maxLength={300} value={v.otros} onChange={(ev) => set({ otros: ev.target.value })} />
+            <Input placeholder="Agregar" id="descargos-otros" maxLength={300} value={v.otros} onChange={(ev) => set({ otros: ev.target.value })} />
             {e.otros && <FieldError>{e.otros}</FieldError>}
           </Field>
           <ConstructorPruebasDescargos pruebas={v.pruebas} onChange={(pruebas) => set({ pruebas })} errores={e} intento={intento} />

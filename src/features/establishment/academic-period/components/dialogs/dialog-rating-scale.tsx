@@ -307,7 +307,7 @@ export function RatingScaleDialog({
                     label="Niveles de enseñanza"
                     required
                     emptyValue={0}
-                    placeholder="Seleccione..."
+                    placeholder="Seleccione"
                     options={levels.map((l) => ({ value: l.id, label: l.nombre }))}
                   />
                 )}
@@ -339,7 +339,7 @@ export function RatingScaleDialog({
                 <field.SelectField
                   label="Tipo de valoración"
                   required
-                  placeholder="Seleccione..."
+                  placeholder="Seleccione"
                   options={tipoOptions.map((o) => ({ value: o.key, label: o.label }))}
                 />
               )}
@@ -349,12 +349,12 @@ export function RatingScaleDialog({
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
             <form.AppField name="nombre">
               {(field) => (
-                <field.TextField label="Nombre" transform={toPeriodoTextInput} required maxLength={50} showCounter placeholder="" />
+                <field.TextField label="Nombre" transform={toPeriodoTextInput} required maxLength={50} showCounter placeholder="Agregar" />
               )}
             </form.AppField>
             <form.AppField name="abreviacion">
               {(field) => (
-                <field.TextField label="Abreviación" transform={toPeriodoLongTextInput} required maxLength={10} showCounter placeholder="" />
+                <field.TextField label="Abreviación" transform={toPeriodoLongTextInput} required maxLength={10} showCounter placeholder="Agregar" />
               )}
             </form.AppField>
             <form.Field name="iconografia">
@@ -381,7 +381,7 @@ export function RatingScaleDialog({
                         value={field.state.value}
                         onChange={(valor) => field.handleChange(valor)}
                         invalid={invalid}
-                        placeholder="Seleccione..."
+                        placeholder="Seleccione"
                       />
                         )}
                       </form.Subscribe>

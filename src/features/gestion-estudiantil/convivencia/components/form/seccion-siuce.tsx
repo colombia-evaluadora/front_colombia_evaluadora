@@ -35,7 +35,7 @@ export function SeccionSiuce({ form, conNumero = true }: Props) {
       {conNumero && (
         <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(errores.numeroSiuce) || undefined}>
           <FieldLabel htmlFor="caso-numero-siuce">Número del caso en el SIUCE</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="caso-numero-siuce"
             maxLength={MAX_NUMERO_SIUCE}
             value={v.numeroSiuce}

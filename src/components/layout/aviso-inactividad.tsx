@@ -1,23 +1,16 @@
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { CheckIcon, ClockIcon, SignOutIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
 import {
   CLAVE_ACTIVIDAD,
   CLAVE_CIERRE,
   calcularFase,
-  formatearCuentaRegresiva,
+  mensajeInactividad,
 } from "@/components/layout/aviso-inactividad-estado"
 import { paths } from "@/config/paths"
 import { setAuthToken } from "@/lib/api-client"
@@ -47,9 +40,17 @@ function escribir(clave: string, valor: number) {
   }
 }
 
+/** Donde empieza el contenido: el aviso no tapa el menú lateral, abierto o contraído. */
+function inicioDelContenido(): number {
+  const contenido = document.querySelector<HTMLElement>("[data-slot=app-content]")
+  if (!contenido) return 0
+  return contenido.getBoundingClientRect().left + parseFloat(getComputedStyle(contenido).paddingLeft)
+}
+
 /**
- * Aviso de inactividad (Guía de Diseño UX §8.5, regla 27) como modal: la franja
- * amarilla pasaba desapercibida. La actividad de cualquier pestaña cuenta
+ * Aviso de inactividad (Guía de Diseño UX §8.5, regla 27) como franja fija
+ * bajo la cabecera, al ancho del contenido. No bloquea la pantalla, así que escribir o hacer clic también renueva:
+ * a quien sigue trabajando no se le cierra la sesión. La actividad de cualquier pestaña cuenta
  * (localStorage).
  *
  * «Seguir conectado» renueva la sesión con `POST /auth/refresh`. Si el servidor
@@ -70,6 +71,7 @@ export function AvisoInactividad() {
   const cerrando = useRef(false)
   const abiertoRef = useRef(false)
   const [restanteMs, setRestanteMs] = useState<number | null>(null)
+  const [izquierda, setIzquierda] = useState(0)
   const [renovando, setRenovando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -112,15 +114,22 @@ export function AvisoInactividad() {
     }
     abiertoRef.current = fase === "aviso"
     setRestanteMs(fase === "aviso" ? resta : null)
+    if (fase === "aviso") setIzquierda(inicioDelContenido())
     if (fase !== "aviso") setError(null)
   }
 
   useEffect(() => {
     registrarActividad()
-    const marcar = () => {
-      // Con el aviso abierto solo cuenta «Seguir conectado»: mover el mouse
-      // sobre el modal no debe renovar a escondidas.
-      if (cerrando.current || abiertoRef.current) return
+    const marcar = (e: Event) => {
+      if (cerrando.current) return
+      if (abiertoRef.current) {
+        // Mover el mouse o desplazarse no alcanza con el aviso a la vista.
+        if (e.type !== "keydown" && e.type !== "pointerdown") return
+        if (e.target instanceof Element && e.target.closest("[data-aviso-inactividad]")) return
+        registrarActividad()
+        revisar()
+        return
+      }
       if (Date.now() - ultimo.current < ESCRITURA_MS) return
       registrarActividad()
     }
@@ -164,38 +173,34 @@ export function AvisoInactividad() {
     }
   }
 
-  // Controlado y sin `onOpenChange`: ni Escape ni un clic afuera lo cierran.
+  if (restanteMs == null) return null
+
+  // Por encima de los modales (z-50): se tiene que ver también con uno abierto.
+  const aviso = (
+    <div
+      role="alert"
+      data-aviso-inactividad
+      style={{ left: izquierda }}
+      className="border-yellow-stroke bg-card fixed top-16 right-4 z-[60] overflow-hidden rounded-lg border shadow-md motion-safe:animate-in motion-safe:fade-in"
+    >
+      <div className="bg-yellow-22 flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 text-sm">
+        <WarningIcon className="text-yellow size-5 shrink-0" aria-hidden />
+        <p className="min-w-0 flex-1 basis-60">
+          {mensajeInactividad(restanteMs)}
+          {error ? <span className="text-red block">{error}</span> : null}
+        </p>
+        <Button color="primary" size="sm" disabled={renovando} aria-busy={renovando} onClick={() => void seguirConectado()}>
+          {renovando ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
+          {renovando ? "Renovando…" : "Seguir conectado"}
+        </Button>
+      </div>
+    </div>
+  )
   return (
-    <AlertDialog open={restanteMs != null}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2">
-            <ClockIcon className="size-5 shrink-0 text-yellow" aria-hidden />
-            Su sesión está por cerrarse
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            Por inactividad, la sesión se cerrará en{" "}
-            <strong className="text-foreground tabular-nums">{formatearCuentaRegresiva(restanteMs ?? 0)}</strong>. Lo que
-            no haya guardado se perderá.
-          </AlertDialogDescription>
-          {error ? (
-            <p role="alert" className="text-sm text-red">
-              {error}
-            </p>
-          ) : null}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <Button variant="outline" color="neutral" disabled={renovando} onClick={() => void cerrarSesion("Cerró la sesión.")}>
-            <SignOutIcon data-icon="inline-start" />
-            Cerrar sesión
-          </Button>
-          <Button color="primary" disabled={renovando} aria-busy={renovando} onClick={() => void seguirConectado()}>
-            {/* Todo botón con texto lleva su ícono (CLAUDE.md §13). */}
-            {renovando ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
-            {renovando ? "Renovando…" : "Seguir conectado"}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      {/* Reserva el alto de la franja fija para que no tape el título de la pantalla. */}
+      <div aria-hidden className="h-18 shrink-0 max-sm:h-30" />
+      {createPortal(aviso, document.body)}
+    </>
   )
 }

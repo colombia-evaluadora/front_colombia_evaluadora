@@ -41,6 +41,8 @@ interface CamposAdaptacionCuestionarioProps {
   duracionBase: number | null | undefined
   /** Total del cuestionario general, para «general 12,0» de la versión alternativa. */
   totalGeneral: number
+  /** Puntaje de cada pregunta del cuestionario general, en orden. */
+  puntajesGenerales: (number | undefined)[]
   ventana: VentanaActividad
   /** Intento de guardar el formulario: muestra los errores aunque el campo no se haya tocado. */
   intentoGuardar: boolean
@@ -57,6 +59,7 @@ export function CamposAdaptacionCuestionario({
   disabled,
   duracionBase,
   totalGeneral,
+  puntajesGenerales,
   ventana,
   intentoGuardar,
   onChange,
@@ -127,7 +130,7 @@ export function CamposAdaptacionCuestionario({
               <Field variant="outlined" data-invalid={!!mensajeDe("tiempoAdicionalMin") || undefined}>
                 <FieldLabel htmlFor={`${idBase}-tiempo`}>Tiempo adicional *</FieldLabel>
                 <div className="relative">
-                  <Input
+                  <Input placeholder="Agregar"
                     id={`${idBase}-tiempo`}
                     inputMode="numeric"
                     className="pr-12"
@@ -149,7 +152,7 @@ export function CamposAdaptacionCuestionario({
               </Field>
               <Field variant="outlined">
                 <FieldLabel htmlFor={`${idBase}-duracion`}>Duración para este estudiante</FieldLabel>
-                <Input
+                <Input placeholder="Agregar"
                   id={`${idBase}-duracion`}
                   readOnly
                   disabled
@@ -210,7 +213,7 @@ export function CamposAdaptacionCuestionario({
           <h5 className="text-sm font-semibold">Versión alternativa de preguntas e instrucciones</h5>
           <Field variant="outlined" data-invalid={!!mensajeDe("instrucciones") || undefined}>
             <FieldLabel htmlFor={`${idBase}-instrucciones`}>Instrucciones de la versión *</FieldLabel>
-            <Textarea
+            <Textarea placeholder="Agregar"
               id={`${idBase}-instrucciones`}
               className={TEXTAREA_OUTLINED}
               rows={3}
@@ -230,6 +233,7 @@ export function CamposAdaptacionCuestionario({
             bloqueado={disabled}
             error={intentoGuardar || tocados.preguntas ? errores.preguntas : undefined}
             totalGeneral={totalGeneral}
+            puntajesGenerales={puntajesGenerales}
             onChange={(preguntas) => {
               cambiar({ preguntas })
               tocar("preguntas")

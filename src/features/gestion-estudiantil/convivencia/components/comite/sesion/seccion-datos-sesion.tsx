@@ -65,7 +65,7 @@ export function SeccionDatosSesion({
       </Field>
       <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(errores.lugar) || undefined}>
         <FieldLabel htmlFor="sesion-lugar">Lugar</FieldLabel>
-        <Input
+        <Input placeholder="Agregar"
           id="sesion-lugar"
           maxLength={LIM.lugar}
           value={v.lugar}

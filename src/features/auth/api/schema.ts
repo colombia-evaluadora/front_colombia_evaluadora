@@ -10,9 +10,7 @@ export const loginFormSchema = loginInputSchema.extend({
   // `z.string({ message: ... })` deja a Zod pintar el "Requerido" cuando el
   // string es `undefined`; después `.min(8)` corre solo si hay valor. Encadenar
   // dos `.min` dejaba al segundo mensaje tapando al primero en el caso vacío.
-  password: z
-    .string({ message: "Requerido" })
-    .min(8, "Debe tener al menos 8 caracteres."),
+  password: z.string({ message: "Requerido" }).min(1, "Requerido").max(64, "Máximo 64 caracteres."),
   // Sin marcar: la sesión dura lo que indique el backend (unos minutos).
   // Marcada: el backend devuelve un token de larga duración — la sesión
   // sobrevive a cerrar y reabrir el navegador.
@@ -36,19 +34,6 @@ export const forgotPasswordFormSchema = z.object({
   email: loginInputSchema.shape.email,
 })
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordFormSchema>
-
-// El usuario es el correo, así que pedirlo por correo sería circular: la
-// identidad se prueba con el documento.
-export const forgotUsernameFormSchema = z.object({
-  document: z
-    .string()
-    .trim()
-    .min(1, "Requerido")
-    .regex(/^\d+$/, "Debe contener solo números, sin puntos ni espacios.")
-    .min(6, "Debe tener al menos 6 dígitos.")
-    .max(15, "Debe tener máximo 15 dígitos."),
-})
-export type ForgotUsernameFormValues = z.infer<typeof forgotUsernameFormSchema>
 
 /**
  * Política de contraseñas: misma que la API mockeada en
@@ -83,19 +68,14 @@ export const PASSWORD_MAX_LENGTH = 64
 
 export const passwordRules: readonly PasswordRule[] = [
   {
-    label: `Entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres`,
+    label: `De ${PASSWORD_MIN_LENGTH} a ${PASSWORD_MAX_LENGTH} caracteres`,
     message: `Debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres.`,
     test: (v) => v.length >= PASSWORD_MIN_LENGTH && v.length <= PASSWORD_MAX_LENGTH,
   },
   {
-    label: "Al menos una letra",
-    message: "Debe incluir al menos una letra.",
-    test: (v) => /\p{L}/u.test(v),
-  },
-  {
-    label: "Al menos un número",
-    message: "Debe incluir al menos un número.",
-    test: (v) => /\d/.test(v),
+    label: "Al menos una letra y un número",
+    message: "Debe incluir al menos una letra y un número.",
+    test: (v) => /\p{L}/u.test(v) && /\d/.test(v),
   },
 ] as const
 

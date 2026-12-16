@@ -19,7 +19,7 @@ import {
 } from "@/features/bitacora/api/types/bitacora"
 import type { BitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
 
-/** Fila de `POST /audit-cval/bitacora/resumen` (pendiente de backend): una por módulo y acción. */
+/** Fila de `POST /audit-cval/bitacora/resumen` (V571): una por módulo y acción. */
 interface ResumenRow {
   modulo: BitacoraModulo
   accion: BitacoraAccion
@@ -28,32 +28,36 @@ interface ResumenRow {
 
 /**
  * Resumen por módulo (B.1.LIS.1a): mismos filtros que la consulta, salvo el módulo, porque la tabla los
- * recorre todos. El orden es el de los módulos y las acciones en la plataforma.
+ * recorre todos. De mayor a menor cantidad (Administración, 12.2).
  */
-async function fetchResumen(filters: BitacoraFilters): Promise<BitacoraResumenFila[]> {
-  if (env.ENABLE_API_MOCKING) return resumenMock(filters)
+export function toResumenFilters(filters: BitacoraFilters) {
   // El resumen recorre todos los módulos: se arma como uno con sede y jornada para no perder esos filtros
   // ni el establecimiento (Administración del Sistema los descarta) y se quita el módulo.
   const { MODULO: _modulo, ...filtros } = toBitacoraFilters({ ...filters, modulo: "ESTABLECIMIENTO", entidad: "" })
-  const response = await api.query<RowsEnvelope<ResumenRow>>(`${AUDIT_API_PREFIX}/bitacora/resumen`, { filters: filtros })
+  return filtros
+}
+
+async function fetchResumen(filters: BitacoraFilters): Promise<BitacoraResumenFila[]> {
+  if (env.ENABLE_API_MOCKING) return resumenMock(filters)
+  const response = await api.query<RowsEnvelope<ResumenRow>>(`${AUDIT_API_PREFIX}/bitacora/resumen`, {
+    filters: toResumenFilters(filters),
+  })
   return ordenar(unwrapRows(response).map((r) => ({ modulo: r.modulo, accion: r.accion, cantidad: Number(r.cantidad) })))
 }
 
 const ordenar = (filas: BitacoraResumenFila[]) =>
   [...filas].sort(
     (a, b) =>
+      b.cantidad - a.cantidad ||
       BITACORA_MODULO_IDS.indexOf(a.modulo) - BITACORA_MODULO_IDS.indexOf(b.modulo) ||
       BITACORA_ACCION_IDS.indexOf(a.accion) - BITACORA_ACCION_IDS.indexOf(b.accion),
   )
 
-export function useBitacoraResumenQuery(filters: BitacoraFilters, enabled = true) {
+export function useBitacoraResumenQuery(filters: BitacoraFilters) {
   return useQuery({
     queryKey: bitacoraKeys.resumen(filters),
     queryFn: () => fetchResumen(filters),
     placeholderData: keepPreviousData,
-    // Sin servicio en el backend todavía: con mocks apagados (test/prod) no se consulta, para no
-    // pedir un endpoint inexistente. La pantalla muestra el aviso de «Vista previa».
-    enabled: enabled && env.ENABLE_API_MOCKING,
   })
 }
 

@@ -98,7 +98,7 @@ export function DialogReprogramarCitacion({ citacion: c, onClose }: Props) {
           data-invalid={Boolean(s.intento && errores.lugar) || undefined}
         >
           <FieldLabel htmlFor="reprogramar-lugar">Lugar</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="reprogramar-lugar"
             maxLength={150}
             value={lugar}

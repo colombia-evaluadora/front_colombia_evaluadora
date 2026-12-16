@@ -12,7 +12,7 @@ interface Props {
   /** Períodos reales a la vista. */
   periodos: number[]
   onIrAlGrupo: (grupoId: number, periodoId: number) => void
-  onIrAPlanilla: (grupoId: number, asignaturaId: number) => void
+  onIrAPlanilla: (grupoId: number, asignaturaId: number, periodoId: number) => void
   onCerrada: (mensaje: string) => void
 }
 

@@ -22,7 +22,7 @@ const ATENCION_SSE: TarjetaRow[] = [
     codigo: "GA_INASISTENCIA_UMBRAL",
     titulo: "Inasistencia que alcanzó el umbral de intervención",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/asistencia", "Asistencias", { umbral: "INTERVENCION" }),
+    ver: verVista("/app/gestion-estudiantil/prevencion-retencion", "Prevención y retención"),
     ampliar: true,
     cifras: [cant(6, null)],
     lista: lista(6, [
@@ -38,6 +38,7 @@ const ATENCION_SSE: TarjetaRow[] = [
     titulo: "Situaciones Tipo II o III abiertas",
     patron: "CIFRA_LISTA",
     ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia", { tipo: ["II", "III"], estado: "ABIERTA" }),
+    ampliar: true,
     cifras: [cant(5, null)],
     lista: lista(5, [
       { texto: "Situación 2026-041 · Tipo II", detalle: "Abierta" },
@@ -62,7 +63,7 @@ const INDICADORES_SEDE: TarjetaRow[] = [
   tarjeta({
     codigo: "CO_DESERCION_SEDE",
     titulo: "Deserción escolar de la sede",
-    patron: "CIFRA",
+    patron: "CIFRA_LINEA",
     ficha: ficha("Estudiantes matriculados en la sede que la dejaron sin traslado.", "Más alto es peor.", "Con deserción ÷ matriculados × 100."),
     ver: verVista("/app/cobertura/informes-reportes", "Estudiantes fuera de matrícula"),
     engranaje: { tipo: "INDICADOR", modo: "CONSULTAR" },
@@ -124,7 +125,7 @@ const INDICADORES_SEDE: TarjetaRow[] = [
     titulo: "Avance de la enseñanza por docente",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Avance de cada docente en la planeación, la calificación y la asistencia.", "Más alto es mejor.", "Promedio de los tres avances de cada docente."),
-    ver: verVista("/app/planeador/actividades", "Planeador"),
+    ver: verVista("/app/gestion-academica/seguimiento-ensenanza", "Seguimiento de la enseñanza"),
     ampliar: true,
     cifras: [pct(78.3, "promedio de avance en planeación, calificación y asistencia de 4 docentes")],
     grafica: barras(["Docente A", "Docente B", "Docente C", "Docente D"], ["% de avance"], [[86], [64], [72], [91]]),
@@ -192,6 +193,7 @@ export const ROL_SSE_APOYO: RolInicioMock = {
     tarjeta({
       codigo: "ED_EVIDENCIAS_PENDIENTES",
       titulo: "Evidencias y comentarios pendientes",
+      ver: verVista("/app/evaluacion-desempeno/evaluaciones", "Evaluaciones"),
       patron: "CIFRA_LISTA",
       ampliar: true,
       cifras: [cant(6, null)],

@@ -31,8 +31,8 @@ export const catalogosInscripcionDb: CatalogosInscripcion = {
   ],
   motivosAnulacion: [
     { id: 31, nombre: "La familia desiste" },
-    { id: 32, nombre: "Inscripción duplicada" },
-    { id: 33, nombre: "Error en el registro" },
+    { id: 32, nombre: "Error de registro" },
+    { id: 33, nombre: "Otro" },
   ],
 }
 

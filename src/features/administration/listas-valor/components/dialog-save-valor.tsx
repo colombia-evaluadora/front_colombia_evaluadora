@@ -211,7 +211,7 @@ export function DialogSaveValor({ categoria, valor, valores, nombreListaPadre, o
       <FieldLabel htmlFor={`${formId}-valor`}>Código*</FieldLabel>
       {isEditing ? (
         <ConCandado>
-          <Input id={`${formId}-valor`} value={draft.valor} disabled readOnly className="pr-9 font-mono" />
+          <Input placeholder="Agregar" id={`${formId}-valor`} value={draft.valor} disabled readOnly className="pr-9 font-mono" />
         </ConCandado>
       ) : (
         <ConContador valor={draft.valor} max={20}>
@@ -254,7 +254,7 @@ export function DialogSaveValor({ categoria, valor, valores, nombreListaPadre, o
           <Field variant="outlined">
             <FieldLabel htmlFor={`${formId}-lista`}>Lista*</FieldLabel>
             <ConCandado>
-              <Input id={`${formId}-lista`} value={categoria.nombre} disabled readOnly className="pr-9" />
+              <Input placeholder="Agregar" id={`${formId}-lista`} value={categoria.nombre} disabled readOnly className="pr-9" />
             </ConCandado>
           </Field>
           {conPadre ? (

@@ -19,7 +19,10 @@ import {
   fichaEvaluacionSearchSchema,
   miEvaluacionSearchSchema,
   recursosSolicitudesSearchSchema,
+  encuestasCicloSearchSchema,
+  portalEncuestaSearchSchema,
 } from "@/features/evaluacion-desempeno/api/schema"
+import { documentoConfigurarSearchSchema, documentosSearchSchema } from "@/features/configuracion-reportes/api/schema"
 import { humanizeSlug } from "@/config/breadcrumbs"
 import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
@@ -54,6 +57,7 @@ import {
 import { academicPeriodsSearchSchema, gradeSearchSchema } from "@/features/establishment/academic-period/api/schema"
 import {
   planeadorActividadCrearSearchSchema,
+  planeadorEstadisticaSearchSchema,
   planeadorRecursoPreviewSearchSchema,
   planeadorSearchSchema,
   planeadorSeguimientoAdaptacionesSearchSchema,
@@ -66,6 +70,7 @@ import { campusEditSearchSchema, campusesSearchSchema } from "@/features/establi
 import { employeeFormSearchSchema, employeesSearchSchema } from "@/features/establishment/employees/api/schema"
 import { curricularReferencesSearchSchema } from "@/features/academic-management/curricular-references/api/schema"
 import {
+  estadisticaSearchSchema,
   informesSearchSchema,
   planillaInformeSearchSchema,
 } from "@/features/academic-management/reports/api/schema"
@@ -75,6 +80,7 @@ import {
   asistenciaManualSearchSchema,
   asistenciaSearchSchema,
 } from "@/features/academic-management/asistencia/api/schema"
+import { seguimientoAgendaSearchSchema, seguimientoSearchSchema } from "@/features/academic-management/seguimiento-ensenanza/api/schema"
 import { listasValorSearchSchema } from "@/features/administration/listas-valor/api/schema"
 import { catalogoSearchSchema } from "@/features/gestion-estudiantil/catalogo-anotaciones/api/schema"
 import { guardarPestanaConfiguracion } from "@/features/gestion-estudiantil/configuracion/utils/pestana"
@@ -110,6 +116,7 @@ import {
 } from "@/features/navigation/api/query/use-nav-items-query"
 import { connectivityStore } from "@/lib/offline/connectivity"
 import { debeElegirPerfil } from "@/features/navigation/lib/perfil"
+import { politicaPendienteQueryOptions } from "@/features/politica-datos/api/politica-pendiente"
 import { tokenSearchSchema } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
 import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
@@ -127,10 +134,6 @@ const LoginPage = lazyRouteComponent(() => import("@/features/auth/pages/login-p
 const ForgotPasswordPage = lazyRouteComponent(
   () => import("@/features/auth/pages/forgot-password-page"),
   "ForgotPasswordPage",
-)
-const ForgotUsernamePage = lazyRouteComponent(
-  () => import("@/features/auth/pages/forgot-username-page"),
-  "ForgotUsernamePage",
 )
 const CheckEmailPage = lazyRouteComponent(
   () => import("@/features/auth/pages/check-email-page"),
@@ -491,6 +494,27 @@ const verificarRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/publico/pages/verificar-page"), "VerificarPage"),
 })
 
+const politicaDatosRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: paths.publico.politicaDatos.path,
+  head: publicHead("Política de tratamiento de datos", true),
+  component: lazyRouteComponent(() => import("@/features/publico/politica/pages/politica-datos-page"), "PoliticaDatosPage"),
+})
+
+const convocatoriaRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: paths.publico.convocatoria.path,
+  head: publicHead("Convocatoria pública"),
+  component: lazyRouteComponent(() => import("@/features/publico/convocatoria/pages/convocatoria-page"), "ConvocatoriaPage"),
+})
+
+const ayudaPublicaRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: paths.publico.ayuda.path,
+  head: publicHead("Ayuda", true),
+  component: lazyRouteComponent(() => import("@/features/publico/ayuda/pages/ayuda-page"), "AyudaPage"),
+})
+
 export const inscribirRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: paths.publico.inscribir.path,
@@ -610,6 +634,30 @@ const configurarVerificacionRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/auth/pages/segundo-factor-pages"), "ConfigurarVerificacionPage"),
 })
 
+async function hayPoliticaPendiente(queryClient: QueryClient) {
+  const politica = await queryClient.ensureQueryData(politicaPendienteQueryOptions)
+  return politica.pendiente
+}
+
+// U.5.ACE.1: política de datos por aceptar antes de entrar. Requiere sesión.
+export const aceptarPoliticaRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: paths.auth.aceptarPolitica.path,
+  validateSearch: loginSearchSchema,
+  beforeLoad: async ({ context, location }) => {
+    if (!(await hasSession(context.queryClient))) {
+      throw redirect({ to: paths.auth.login.path, search: { redirectTo: location.href } })
+    }
+  },
+  head: () => ({
+    meta: [
+      { title: `Aceptar la política · ${APP_NAME}` },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: lazyRouteComponent(() => import("@/features/politica-datos/pages/aceptar-politica-page"), "AceptarPoliticaPage"),
+})
+
 // U.5.PER.1: una cuenta con varios perfiles elige con cuál entra. Requiere sesión.
 export const elegirPerfilRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
@@ -619,6 +667,9 @@ export const elegirPerfilRoute = createRoute({
     if (!(await hasSession(context.queryClient))) {
       throw redirect({ to: paths.auth.login.path, search: { redirectTo: location.href } })
     }
+    if (await hayPoliticaPendiente(context.queryClient)) {
+      throw redirect({ to: paths.auth.aceptarPolitica.path, search: { redirectTo: location.href } })
+    }
   },
   head: () => ({
     meta: [
@@ -627,18 +678,6 @@ export const elegirPerfilRoute = createRoute({
     ],
   }),
   component: lazyRouteComponent(() => import("@/features/navigation/pages/elegir-perfil-page"), "ElegirPerfilPage"),
-})
-
-const forgotUsernameRoute = createRoute({
-  getParentRoute: () => authLayoutRoute,
-  path: paths.auth.forgotUsername.path,
-  head: () => ({
-    meta: [
-      { title: `Recuperar correo · ${APP_NAME}` },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
-  component: ForgotUsernamePage,
 })
 
 const checkEmailRoute = createRoute({
@@ -696,6 +735,10 @@ const appLayoutRoute = createRoute({
         to: paths.auth.login.path,
         search: { redirectTo: location.href },
       })
+    }
+
+    if (await hayPoliticaPendiente(context.queryClient)) {
+      throw redirect({ to: paths.auth.aceptarPolitica.path, search: { redirectTo: location.href } })
     }
 
     // Varios perfiles y ninguno elegido en esta sesión: primero se elige (U.5.PER.1).
@@ -1636,6 +1679,34 @@ export const desempenoEvaluacionDetalleRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/ficha-evaluacion-page"), "FichaEvaluacionPage"),
 })
 
+export const desempenoPautaObservacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoPautaObservacion.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Pauta de observación de clase", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/pauta-observacion-page"), "PautaObservacionPage"),
+})
+
+export const desempenoEncuestasResultadosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEncuestasResultados.path,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_EVALUACIONES_CRUMB, { label: "Encuestas", to: paths.app.desempenoEvaluaciones.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/encuestas-resultados-page"), "EncuestasResultadosPage"),
+})
+
+export const desempenoEncuestasCicloRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.desempenoEncuestasCiclo.path,
+  validateSearch: encuestasCicloSearchSchema,
+  staticData: {
+    breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CICLOS_CRUMB, { label: "Encuestas", to: paths.app.desempenoEncuestasCiclo.getHref() }],
+  },
+  component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/encuestas-ciclo-page"), "EncuestasCicloPage"),
+})
+
 const DESEMPENO_RECURSOS_CRUMB = { label: "Recursos y solicitudes", to: paths.app.desempenoRecursosSolicitudes.getHref() }
 
 export const desempenoRecursosSolicitudesRoute = createRoute({
@@ -1709,6 +1780,32 @@ export const desempenoProtocoloDetalleRoute = createRoute({
     breadcrumb: [DESEMPENO_CRUMB, DESEMPENO_CONFIGURACION_CRUMB, { label: "Detalle del protocolo", to: paths.app.desempenoConfiguracion.getHref() }],
   },
   component: lazyRouteComponent(() => import("@/features/evaluacion-desempeno/pages/protocolo-form-page"), "ProtocoloDetallePage"),
+})
+
+// Configuración de reportes (módulo R). La miga del módulo lleva a su primer ítem del menú (Documentos).
+const CONFIGURACION_REPORTES_CRUMB = { label: "Configuración de reportes", to: paths.app.configuracionReportesDocumentos.getHref() }
+const CONFIGURACION_REPORTES_DOCUMENTOS_CRUMB = { label: "Documentos", to: paths.app.configuracionReportesDocumentos.getHref() }
+
+export const configuracionReportesDocumentosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesDocumentos.path,
+  validateSearch: documentosSearchSchema,
+  staticData: { breadcrumb: [CONFIGURACION_REPORTES_CRUMB, CONFIGURACION_REPORTES_DOCUMENTOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/documentos-page"), "DocumentosPage"),
+})
+
+export const configuracionReportesDocumentoConfigurarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesDocumentoConfigurar.path,
+  validateSearch: documentoConfigurarSearchSchema,
+  staticData: {
+    breadcrumb: [
+      CONFIGURACION_REPORTES_CRUMB,
+      CONFIGURACION_REPORTES_DOCUMENTOS_CRUMB,
+      { label: "Configurar documento", to: paths.app.configuracionReportesDocumentos.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/documento-configurar-page"), "DocumentoConfigurarPage"),
 })
 
 const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
@@ -2067,6 +2164,10 @@ const PlanillaInformePage = lazyRouteComponent(
   () => import("@/features/academic-management/reports/pages/planilla-informe-page"),
   "PlanillaInformePage",
 )
+const EstadisticaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/reports/pages/estadistica-page"),
+  "EstadisticaPage",
+)
 const CurricularReferencesPage = lazyRouteComponent(
   () => import("@/features/academic-management/curricular-references/pages/curricular-references-page"),
   "CurricularReferencesPage",
@@ -2097,6 +2198,14 @@ export const planillaInformeRoute = createRoute({
   component: PlanillaInformePage,
 })
 
+export const estadisticaRendimientoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.gestionAcademicaInformesEstadistica.path,
+  validateSearch: estadisticaSearchSchema,
+  staticData: { breadcrumb: [GESTION_ACADEMICA_CRUMB, INFORMES_CRUMB, { label: "Estadística de rendimiento" }] },
+  component: EstadisticaPage,
+})
+
 export const gestionAcademicaReferentesCurricularesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.gestionAcademicaReferentesCurriculares.path,
@@ -2120,6 +2229,38 @@ export const gestionAcademicaReferentesCurricularesDetalleRoute = createRoute({
   component: CurricularReferenceDetailPage,
 })
 
+const SeguimientoEnsenanzaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/seguimiento-ensenanza/pages/seguimiento-ensenanza-page"),
+  "SeguimientoEnsenanzaPage",
+)
+
+export const seguimientoEnsenanzaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.seguimientoEnsenanza.path,
+  validateSearch: seguimientoSearchSchema,
+  staticData: { breadcrumb: [GESTION_ACADEMICA_CRUMB, { label: "Seguimiento de la enseñanza" }] },
+  component: SeguimientoEnsenanzaPage,
+})
+
+const SeguimientoAgendaPage = lazyRouteComponent(
+  () => import("@/features/academic-management/seguimiento-ensenanza/pages/seguimiento-agenda-page"),
+  "SeguimientoAgendaPage",
+)
+
+export const seguimientoEnsenanzaAgendaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.seguimientoEnsenanzaAgenda.path,
+  validateSearch: seguimientoAgendaSearchSchema,
+  staticData: {
+    breadcrumb: [
+      GESTION_ACADEMICA_CRUMB,
+      { label: "Seguimiento de la enseñanza", to: paths.app.seguimientoEnsenanza.getHref() },
+      { label: "Agenda" },
+    ],
+  },
+  component: SeguimientoAgendaPage,
+})
+
 const PLANEADOR_CRUMB = {
   label: "Planeador",
   to: paths.app.planeadorActividades.getHref(),
@@ -2131,6 +2272,19 @@ export const planeadorRoute = createRoute({
   validateSearch: planeadorSearchSchema,
   staticData: { breadcrumb: [PLANEADOR_CRUMB] },
   component: PlaneadorPage,
+})
+
+const PlaneadorEstadisticaPage = lazyRouteComponent(
+  () => import("@/features/planeador/pages/planeador-estadistica-page"),
+  "PlaneadorEstadisticaPage",
+)
+
+export const planeadorEstadisticaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.planeadorEstadistica.path,
+  validateSearch: planeadorEstadisticaSearchSchema,
+  staticData: { breadcrumb: [PLANEADOR_CRUMB, { label: "Estadística de mis actividades" }] },
+  component: PlaneadorEstadisticaPage,
 })
 
 export const planeadorActividadCrearRoute = createRoute({
@@ -3466,6 +3620,26 @@ export const miCuentaRoute = createRoute({
 })
 
 // Portal del acudiente › Matrícula › Prematrícula (W.5). Llega por el menú del perfil Acudiente (PORTAL_PREMATRICULA).
+export const portalEncuestasRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalEncuestas.path,
+  staticData: { breadcrumb: [{ label: "Encuestas", to: paths.app.portalEncuestas.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/encuestas-portal-page"), "EncuestasPortalPage"),
+})
+
+export const portalEncuestaResponderRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalEncuestaResponder.path,
+  validateSearch: portalEncuestaSearchSchema,
+  staticData: {
+    breadcrumb: [
+      { label: "Encuestas", to: paths.app.portalEncuestas.getHref() },
+      { label: "Responder", to: paths.app.portalEncuestas.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/responder-encuesta-page"), "ResponderEncuestaPage"),
+})
+
 export const portalPrematriculaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.portalPrematricula.path,
@@ -3523,6 +3697,9 @@ const routeTree = rootRoute.addChildren([
     consultarInscripcionRoute,
     confirmarCorreoRoute,
     noFuiYoRoute,
+    politicaDatosRoute,
+    convocatoriaRoute,
+    ayudaPublicaRoute,
   ]),
   authLayoutRoute.addChildren([
     loginRoute,
@@ -3530,7 +3707,7 @@ const routeTree = rootRoute.addChildren([
     verificacionRoute,
     configurarVerificacionRoute,
     elegirPerfilRoute,
-    forgotUsernameRoute,
+    aceptarPoliticaRoute,
     checkEmailRoute,
     restorePasswordRoute,
     activateRoute,
@@ -3615,6 +3792,9 @@ const routeTree = rootRoute.addChildren([
     desempenoCicloDetalleRoute,
     desempenoEvaluacionesRoute,
     desempenoEvaluacionDetalleRoute,
+    desempenoPautaObservacionRoute,
+    desempenoEncuestasResultadosRoute,
+    desempenoEncuestasCicloRoute,
     desempenoRecursosSolicitudesRoute,
     desempenoRecursoDetalleRoute,
     desempenoConsolidadoRoute,
@@ -3623,6 +3803,8 @@ const routeTree = rootRoute.addChildren([
     desempenoProtocoloAgregarRoute,
     desempenoProtocoloEditarRoute,
     desempenoProtocoloDetalleRoute,
+    configuracionReportesDocumentosRoute,
+    configuracionReportesDocumentoConfigurarRoute,
     textosPublicosRoute,
     textosPublicosNuevaRoute,
     textosPublicosEditarRoute,
@@ -3637,6 +3819,7 @@ const routeTree = rootRoute.addChildren([
     periodosGrupoEditarRoute,
     gestionAcademicaInformesRoute,
     planillaInformeRoute,
+    estadisticaRendimientoRoute,
     gestionAcademicaReferentesCurricularesRoute,
     gestionAcademicaReferentesCurricularesDetalleRoute,
     establishmentLayoutRoute.addChildren([
@@ -3666,6 +3849,9 @@ const routeTree = rootRoute.addChildren([
     planeadorAprobacionRoute,
     planeadorRecursoPreviewRoute,
     planeadorPlanillaRoute,
+    planeadorEstadisticaRoute,
+    seguimientoEnsenanzaRoute,
+    seguimientoEnsenanzaAgendaRoute,
     asistenciaRoute,
     catalogoAnotacionesRoute,
     configuracionGeRoute,
@@ -3745,6 +3931,8 @@ const routeTree = rootRoute.addChildren([
     pendientesRoute,
     sincronizarRoute,
     miCuentaRoute,
+    portalEncuestasRoute,
+    portalEncuestaResponderRoute,
     portalPrematriculaRoute,
     ayudaRoute,
     ayudaModuloRoute,

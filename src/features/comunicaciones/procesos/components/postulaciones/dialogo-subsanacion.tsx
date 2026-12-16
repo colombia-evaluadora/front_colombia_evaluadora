@@ -177,7 +177,7 @@ export function DialogoSubsanacion({
               <Field variant="outlined">
                 <FieldLabel htmlFor="subsanar-plazo">Plazo de subsanación del proceso</FieldLabel>
                 <div className="relative">
-                  <Input id="subsanar-plazo" readOnly disabled value={plazo ? `hasta ${format(plazo, "dd/MM/yyyy")}` : "Sin fijar"} />
+                  <Input placeholder="Agregar" id="subsanar-plazo" readOnly disabled value={plazo ? `hasta ${format(plazo, "dd/MM/yyyy")}` : "Sin fijar"} />
                   <LockIcon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 </div>
               </Field>

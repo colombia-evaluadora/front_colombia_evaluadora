@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
+import type { EnlaceContrasena, RequisitosServidor } from "@/features/auth/api/requisitos-contrasena"
 import { ReglasContrasena } from "@/features/auth/components/reglas-contrasena"
+import { useRequisitosServidor } from "@/features/auth/hooks/use-requisitos-servidor"
 import {
   EyeIcon,
   EyeSlashIcon,
@@ -16,14 +18,27 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 
-import { restorePasswordFormSchema } from "@/features/auth/api/schema"
+import { restorePasswordFormSchema, type RestorePasswordFormValues } from "@/features/auth/api/schema"
 
 interface RestorePasswordFormProps {
   id: string
   onSubmit: (values: { password: string; confirmPassword: string }) => void
+  /** Enlace del correo: con él el SSO comprueba los requisitos que el front no puede. */
+  enlace?: EnlaceContrasena
+  /** Avisa si se cumplen todos los requisitos y la confirmación coincide (U.6.OLV.1). */
+  onListoChange?: (listo: boolean) => void
 }
 
-export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) {
+/** Un requisito sin comprobar no bloquea: al guardar, el SSO los revisa todos. */
+function estaListo(values: RestorePasswordFormValues, servidor: RequisitosServidor | undefined) {
+  return (
+    restorePasswordFormSchema.safeParse(values).success &&
+    servidor?.sinDatosPersonales !== false &&
+    servidor?.distintaDeUltimas !== false
+  )
+}
+
+export function RestorePasswordForm({ id, onSubmit, enlace, onListoChange }: RestorePasswordFormProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -36,7 +51,14 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
       onChange: restorePasswordFormSchema,
     },
     onSubmit: ({ value }) => onSubmit(value),
+    listeners: {
+      onChange: ({ formApi }) =>
+        onListoChange?.(estaListo(formApi.state.values, servidor.requisitosDe(formApi.state.values.password))),
+    },
   })
+  const servidor = useRequisitosServidor(enlace, (requisitos) =>
+    onListoChange?.(estaListo(form.state.values, requisitos)),
+  )
 
   return (
     <form
@@ -62,10 +84,13 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
                     name={field.name}
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="Ingresar tu contraseña"
+                    placeholder="Agregar"
                     value={field.state.value}
                     onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
+                    onChange={(e) => {
+                      field.handleChange(e.target.value)
+                      servidor.consultar(e.target.value)
+                    }}
                     aria-invalid={isInvalid}
                     aria-describedby={isInvalid ? `${field.name}-error` : undefined}
                   />
@@ -86,7 +111,11 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
                 {isInvalid && !field.state.value ? (
                   <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
                 ) : null}
-                <ReglasContrasena valor={field.state.value} id={isInvalid ? `${field.name}-error` : undefined} />
+                <ReglasContrasena
+                  valor={field.state.value}
+                  id={isInvalid ? `${field.name}-error` : undefined}
+                  servidor={servidor.requisitosDe(field.state.value)}
+                />
               </Field>
             )
           }}
@@ -99,7 +128,7 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
             const matches = !isInvalid && field.state.value.length > 0
             return (
               <Field variant="outlined" data-invalid={isInvalid}>
-                <FieldLabel htmlFor={field.name}>Confirma tu nueva contraseña</FieldLabel>
+                <FieldLabel htmlFor={field.name}>Confirmar contraseña</FieldLabel>
                 <InputGroup className="rounded-sm border-input has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20 has-[[data-slot][aria-invalid=true]]:border-red">
                   <InputGroupAddon align="inline-start" className="ml-2">
                     <LockIcon className="size-4 text-muted-foreground" />
@@ -109,7 +138,7 @@ export function RestorePasswordForm({ id, onSubmit }: RestorePasswordFormProps) 
                     name={field.name}
                     type={showConfirmPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="Ingresar tu contraseña"
+                    placeholder="Agregar"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}

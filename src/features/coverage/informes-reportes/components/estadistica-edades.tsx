@@ -176,7 +176,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
             {desglosar ? (
               <label htmlFor="eda-niveles" className="flex items-center gap-2 text-sm">
                 Niveles de detalle
-                <Input
+                <Input placeholder="Agregar"
                   id="eda-niveles"
                   variant="outlined"
                   size="sm"

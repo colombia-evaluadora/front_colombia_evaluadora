@@ -19,9 +19,18 @@ function vistaOrigen(t: TarjetaConfig) {
   return catalogosTarjetaDb.listados.find((l) => l.codigo === t.listado)?.nombre.split(" › ").at(-1) ?? ""
 }
 
+/** Como `fn_tarjeta_inicio_motivo`: lo que aún no se puede calcular. */
+function noPublicable(t: TarjetaRecord) {
+  if (t.origen === "BASE") return null
+  const sinConteo = ["INFORMES_COBERTURA", "INFORMES_CONSOLIDADOS", "SEGUIMIENTO_ENSENANZA", "ESPACIOS_ACADEMICOS"]
+  if (t.queMide === "CONTEO" && sinConteo.includes(t.listado ?? "")) return "El conteo de este listado aún no se puede calcular."
+  if (t.queMide === "CONTEO" && t.barras === "APILADAS") return "El conteo de un listado aún no se puede mostrar en barras apiladas."
+  return t.mostrarVariacion ? "La variación de una tarjeta propia aún no se puede calcular." : null
+}
+
 function aJson(t: TarjetaRecord): Tarjeta {
   const personas = t.roles.reduce((s, pk) => s + (catalogosTarjetaDb.roles.find((r) => r.pkRol === pk)?.personas ?? 0), 0)
-  return { ...t, vistaOrigen: vistaOrigen(t), personas }
+  return { ...t, vistaOrigen: vistaOrigen(t), personas, noPublicable: noPublicable(t) }
 }
 
 interface Body {
@@ -162,8 +171,8 @@ export const tarjetasInicioHandlers = [
       (t.estado === "PUBLICADA" && ESTADO === "ARCHIVADA") ||
       (t.estado === "ARCHIVADA" && ESTADO === "PUBLICADA")
     if (!permitido) return error(400, "Ese cambio de estado no es posible.")
-    if (ESTADO === "PUBLICADA" && t.estado === "BORRADOR") {
-      const motivo = motivoNoPublicable(t, catalogosTarjetaDb.listados)
+    if (ESTADO === "PUBLICADA") {
+      const motivo = motivoNoPublicable(aJson(t), catalogosTarjetaDb.listados)
       if (motivo) return error(400, motivo)
       t.publicadaAlgunaVez = true
     }

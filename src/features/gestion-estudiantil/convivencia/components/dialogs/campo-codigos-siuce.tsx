@@ -41,7 +41,7 @@ export function CampoCodigosSiuce({ codigos, onChange, afectados, reportados, to
           />
           <Field orientation="vertical" variant="outlined" className="w-48 flex-none gap-2">
             <FieldLabel htmlFor={`accion-codigo-${i}`}>Código</FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id={`accion-codigo-${i}`}
               maxLength={50}
               value={c.codigo}

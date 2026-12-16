@@ -10,6 +10,7 @@ import {
 import { useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
 
+import { HighDemandBanner } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
 import {
   CardContent,
@@ -21,6 +22,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Turnstile } from "@/components/captcha/turnstile"
 import { paths } from "@/config/paths"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { useCaptcha } from "@/hooks/use-captcha"
 
 import { useActivateAccount } from "@/features/auth/api/mutations/activate-account"
@@ -60,6 +62,7 @@ export function ActivatePage() {
     },
   })
 
+  const [listo, setListo] = useState(false)
   function handleSubmit(values: RestorePasswordFormValues) {
     if (!token || !captcha.ready) return
     activateAccountMutation.mutate({
@@ -72,7 +75,7 @@ export function ActivatePage() {
   return (
     <>
       {establecida ? (
-        <ContrasenaEstablecida descripcion="Su cuenta quedó activa. Ya puede iniciar sesión con la contraseña que eligió." />
+        <ContrasenaEstablecida descripcion="Ya puede iniciar sesión." />
       ) : isInvalid ? (
         <>
           <CardHeader className="text-center">
@@ -141,7 +144,17 @@ export function ActivatePage() {
           </CardHeader>
 
           <CardContent>
-            <RestorePasswordForm id={ACTIVATE_FORM_ID} onSubmit={handleSubmit} />
+            {esAltaDemanda(activateAccountMutation.error) && (
+              <div className="mb-4">
+                <HighDemandBanner />
+              </div>
+            )}
+            <RestorePasswordForm
+              id={ACTIVATE_FORM_ID}
+              onSubmit={handleSubmit}
+              enlace={token ? { token, activacion: true } : undefined}
+              onListoChange={setListo}
+            />
             <Turnstile {...captcha.widget} action="activate" className="mt-4" />
           </CardContent>
 
@@ -150,10 +163,10 @@ export function ActivatePage() {
               type="submit"
               color="primary"
               form={ACTIVATE_FORM_ID}
-              disabled={activateAccountMutation.isPending || !captcha.ready}
+              disabled={!listo || activateAccountMutation.isPending || !captcha.ready}
               className="w-full"
             >
-              Activar cuenta
+              Guardar contraseña
               {activateAccountMutation.isPending ? (
                 <Spinner data-icon="inline-end" />
               ) : (

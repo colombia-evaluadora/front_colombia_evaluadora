@@ -2,9 +2,9 @@ import { useEffect, useState } from "react"
 import { format, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
 
-import { Link } from "@tanstack/react-router"
+import { Link, Navigate } from "@tanstack/react-router"
 
-import { PublicBand } from "@/components/public/public-page"
+import { HighDemandBanner, PublicBand } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -22,6 +22,7 @@ import {
   XCircleIcon,
 } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { toDigitsOnly } from "@/lib/text-input"
 import { cn } from "@/lib/utils"
 import { verificarBoletinRoute } from "@/router"
@@ -32,6 +33,7 @@ import {
   useBoletinVerificacion,
   type BoletinVerificacion,
 } from "@/features/verificacion/api/boletin-verificacion"
+import { useDocumentoVerificacion } from "@/features/verificacion/api/documento-verificacion"
 
 const fecha = (iso: string | null) => {
   if (!iso) return "—"
@@ -214,6 +216,10 @@ function PdfVigente({ codigo }: { codigo: string }) {
 export function VerificarBoletinPage() {
   const { codigo } = verificarBoletinRoute.useParams()
   const query = useBoletinVerificacion(codigo)
+  const documento = useDocumentoVerificacion(codigo)
+
+  if (documento.data?.tipo === "DOCUMENTO")
+    return <Navigate to={paths.verificarDocumento.getHref(codigo)} replace />
 
   return (
     // Mismo marco que el resto del sitio público: franja con título y tarjeta central.
@@ -237,7 +243,8 @@ export function VerificarBoletinPage() {
             <Spinner /> Verificando boletín…
           </div>
         )}
-        {query.isError && (
+        {esAltaDemanda(query.error) && <HighDemandBanner />}
+        {query.isError && !esAltaDemanda(query.error) && (
           <div className="flex flex-col items-center gap-3 py-6 text-center">
             <p className="text-sm">
               {isOfflineVerificationError(query.error)

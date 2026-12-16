@@ -93,7 +93,7 @@ export function EstudianteFijo({ id, nombre }: { id: string; nombre: string }) {
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2">
       <FieldLabel htmlFor={id}>Estudiante</FieldLabel>
-      <Input id={id} readOnly value={nombre} />
+      <Input placeholder="Agregar" id={id} readOnly value={nombre} />
     </Field>
   )
 }

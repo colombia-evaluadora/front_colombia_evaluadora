@@ -153,7 +153,7 @@ export function ListaAgregableField({
                   campo "estándar" (subrayado apenas visible) en vez de un
                   campo con caja propia como el resto del form. */}
               <InputGroup className={cn(FILA_OUTLINED, "bg-card", error && "border-red hover:border-red")}>
-                <InputGroupInput
+                <InputGroupInput placeholder="Agregar"
                   aria-label={`Editar ítem ${index + 1} de "${label}"`}
                   aria-invalid={Boolean(error) || undefined}
                   maxLength={maxLength}
@@ -295,7 +295,7 @@ export function ListaAgregableCaja({
               return (
               <li key={index}>
                 <InputGroup className={cn(FILA_OUTLINED, error && "border-red hover:border-red")}>
-                  <InputGroupInput
+                  <InputGroupInput placeholder="Agregar"
                     id={itemId?.(index)}
                     aria-label={`Editar ${columnLabel.toLowerCase()} ${index + 1}`}
                     aria-invalid={Boolean(error) || undefined}

@@ -96,11 +96,13 @@ export interface EngranajeTarjeta {
 
 export interface CifraTarjeta {
   valor: number | null
-  unidad: "PORCENTAJE" | "CANTIDAD" | "RANGO" | "DIAS"
+  unidad: "PORCENTAJE" | "CANTIDAD" | "RANGO" | "DIAS" | "PROMEDIO"
   /** Texto ya armado para `RANGO` («5 a 29»). */
   texto: string | null
   estilo: "GRANDE" | "ANILLO"
   mensaje: string | null
+  /** Solo con varias cifras: la de la primera es la de la tarjeta. */
+  variacion?: VariacionTarjeta | null
 }
 
 export interface VariacionTarjeta {
@@ -138,6 +140,11 @@ export interface SerieGrafica {
   tipo?: "APROBATORIA" | "NO_APROBATORIA" | null
 }
 
+export interface ValoracionBarra {
+  nombre: string
+  tipo: "APROBATORIA" | "NO_APROBATORIA"
+}
+
 export interface GraficaTarjeta {
   tipo: TipoGrafica
   titulo: string | null
@@ -158,6 +165,10 @@ export interface GraficaTarjeta {
    * nivel de la tarjeta (p. ej. eficiencia por sede) y hay umbrales. Cada barra toma el color de su nivel.
    */
   niveles?: (ValorNivel | null)[] | null
+  /** Valoración de cada barra («4,1 · Alto»), alineada con `categorias`: los valores son promedios en la escala. */
+  valoraciones?: (ValoracionBarra | null)[] | null
+  /** Los valores son porcentajes (tarjetas propias agrupadas): se escriben con «%». */
+  porcentaje?: boolean
 }
 
 export interface ItemListaTarjeta {
@@ -214,10 +225,21 @@ export interface TarjetasInicio {
   hayTarjetasNuevas: boolean
 }
 
+/** Tarjeta del catálogo aún sin calcular: cada una se pide aparte. */
+export interface TarjetaPendiente {
+  codigo: string
+  titulo: string
+}
+
+export interface ListaTarjetasInicio extends Omit<TarjetasInicio, "atencion" | "indicadores"> {
+  atencion: TarjetaPendiente[]
+  indicadores: TarjetaPendiente[]
+}
+
 /** Panel Ampliar. */
 export type OrdenAmpliar = "VALOR" | "NOMBRE" | "URGENCIA"
 
-export type TipoColumna = "TEXTO" | "CANTIDAD" | "PORCENTAJE" | "FECHA"
+export type TipoColumna = "TEXTO" | "CANTIDAD" | "PORCENTAJE" | "PROMEDIO" | "FECHA"
 
 export interface ColumnaTabla {
   id: string
@@ -226,8 +248,8 @@ export interface ColumnaTabla {
   ayuda?: string | null
   /** Serie de la gráfica a la que corresponde (cuadrito de color y mini barra). */
   serie?: string | null
-  /** La cifra abre la lista de estudiantes (H.1.IND.3). */
-  enlace?: "ESTUDIANTES" | null
+  /** ESTUDIANTES: la cifra abre la lista de estudiantes (H.1.IND.3); ESTABLECIMIENTO: el nombre abre su ficha (fila con id). */
+  enlace?: "ESTUDIANTES" | "ESTABLECIMIENTO" | null
 }
 
 export type FilaTabla = Record<string, string | number | null>

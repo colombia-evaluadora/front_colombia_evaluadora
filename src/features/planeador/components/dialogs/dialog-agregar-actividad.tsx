@@ -185,7 +185,7 @@ export function DialogAgregarActividad({ unidad, rotulo, modo, open, onOpenChang
                 <span className="text-red">*</span>
               </FieldLabel>
               <InputGroup>
-                <InputGroupInput
+                <InputGroupInput placeholder="Agregar"
                   id="vincular-valor"
                   inputMode="decimal"
                   value={valor}

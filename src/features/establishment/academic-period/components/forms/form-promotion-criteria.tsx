@@ -205,7 +205,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                       }}
                     >
                       <ComboboxFieldTrigger size="sm">
-                        <ComboboxFieldValue placeholder="Seleccionar" />
+                        <ComboboxFieldValue placeholder="Seleccione" />
                       </ComboboxFieldTrigger>
                       <ComboboxFieldContent>
                         <ComboboxGroup>

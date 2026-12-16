@@ -32,7 +32,7 @@ export function SeccionInvitados({ form }: { form: SesionFormState }) {
                 <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-3 sm:grid-cols-2">
                   <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(err?.nombre) || undefined}>
                     <FieldLabel htmlFor={`inv-nombre-${i.key}`}>Nombre*</FieldLabel>
-                    <Input kind="nombre"
+                    <Input placeholder="Agregar" kind="nombre"
                       id={`inv-nombre-${i.key}`}
                       maxLength={LIM.invitadoNombre.max}
                       value={i.nombre}
@@ -43,7 +43,7 @@ export function SeccionInvitados({ form }: { form: SesionFormState }) {
                   </Field>
                   <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(err?.calidad) || undefined}>
                     <FieldLabel htmlFor={`inv-calidad-${i.key}`}>Calidad*</FieldLabel>
-                    <Input
+                    <Input placeholder="Agregar"
                       id={`inv-calidad-${i.key}`}
                       maxLength={LIM.invitadoCalidad.max}
                       value={i.calidad}

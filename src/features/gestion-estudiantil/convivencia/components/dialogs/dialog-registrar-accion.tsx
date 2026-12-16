@@ -78,7 +78,7 @@ export function DialogRegistrarAccion({ caso, onClose }: Props) {
             </Field>
             <Field orientation="vertical" variant="outlined" className="gap-2">
               <FieldLabel htmlFor="accion-responsable">Responsable*</FieldLabel>
-              <Input id="accion-responsable" value={user?.name ?? ""} readOnly disabled />
+              <Input placeholder="Agregar" id="accion-responsable" value={user?.name ?? ""} readOnly disabled />
             </Field>
           </div>
           <FieldDescription>

@@ -48,7 +48,7 @@ export function FilaIntegranteForm({ fila, periodo, error, hastaEditable, inicio
         ) : (
           <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(error?.cargo) || undefined}>
             <FieldLabel htmlFor={`int-cargo-${fila.key}`}>Cargo*</FieldLabel>
-            <Input id={`int-cargo-${fila.key}`} readOnly title={fila.cargo_nombre} value={fila.cargo_nombre} />
+            <Input placeholder="Agregar" id={`int-cargo-${fila.key}`} readOnly title={fila.cargo_nombre} value={fila.cargo_nombre} />
             {error?.cargo ? (
               <FieldError>{error.cargo}</FieldError>
             ) : (
@@ -59,7 +59,7 @@ export function FilaIntegranteForm({ fila, periodo, error, hastaEditable, inicio
         {guardada ? (
           <Field orientation="vertical" variant="outlined" className="gap-2">
             <FieldLabel htmlFor={`int-persona-${fila.key}`}>Integrante</FieldLabel>
-            <Input id={`int-persona-${fila.key}`} readOnly value={fila.nombre} />
+            <Input placeholder="Agregar" id={`int-persona-${fila.key}`} readOnly value={fila.nombre} />
           </Field>
         ) : (
           <CampoPersona

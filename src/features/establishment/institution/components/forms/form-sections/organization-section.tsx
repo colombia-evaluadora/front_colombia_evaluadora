@@ -63,7 +63,7 @@ export function OrganizationFormSection({ value, onChange }: OrganizationFormSec
                 <TituloConAyuda titulo={label} ayuda={ayuda} />
               </FieldLabel>
               <div className="relative">
-                <Input
+                <Input placeholder="Agregar"
                   id={`establishment-${key}`}
                   readOnly
                   disabled

@@ -209,7 +209,7 @@ function FormCronograma({ inicial, tabs, aviso, puedeEditar }: Props & { inicial
               <FieldLabel htmlFor="cronograma-anio">
                 Año escolar evaluado*
               </FieldLabel>
-              <Input
+              <Input placeholder="Agregar"
                 id="cronograma-anio"
                 inputMode="numeric"
                 value={anioTexto}

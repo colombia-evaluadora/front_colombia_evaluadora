@@ -296,7 +296,7 @@ export function DialogVista({ menus, menu, onClose }: DialogVistaProps) {
 
             <Field variant="outlined" data-invalid={errores.orden ? "true" : undefined}>
               <FieldLabel htmlFor="vista-orden">Orden*</FieldLabel>
-              <Input
+              <Input placeholder="Agregar"
                 id="vista-orden"
                 type="number"
                 min={1}

@@ -1,4 +1,4 @@
-import type { EstadoInscripcionPublica } from "@/features/publico/consultar/datos-demo"
+import type { EstadoInscripcionPublica, InscripcionConsulta } from "@/features/publico/consultar/datos-demo"
 
 type ColorBadge = "success" | "orange" | "info" | "muted" | "destructive" | "neutral"
 
@@ -16,18 +16,23 @@ export const ESTADO_INSCRIPCION: Record<EstadoInscripcionPublica, { label: strin
 
 const ESTADO_Y_ELECCION = "Estado de cada opción y elección del cupo."
 
-/** Subtítulo de la franja según lo que la familia tiene que hacer. */
-export const SUBTITULO_ESTADO: Record<EstadoInscripcionPublica, string> = {
+const SUBTITULO_ESTADO: Record<EstadoInscripcionPublica, string> = {
   INSCRITA: ESTADO_Y_ELECCION,
   EN_LISTA_ESPERA: ESTADO_Y_ELECCION,
   POR_ELEGIR: ESTADO_Y_ELECCION,
   UBICACION_PROPUESTA: "Confirme o rechace la ubicación propuesta.",
-  UBICADO: "Ubicación directa: confirme que recibió la notificación.",
+  UBICADO: ESTADO_Y_ELECCION,
   ADMITIDA: ESTADO_Y_ELECCION,
   SIN_CUPO: ESTADO_Y_ELECCION,
   EN_REDISTRIBUCION: ESTADO_Y_ELECCION,
   ANULADA: ESTADO_Y_ELECCION,
 }
+
+/** Subtítulo de la franja según lo que la familia tiene que hacer. */
+export const subtituloDe = (i: Pick<InscripcionConsulta, "estado" | "ubicacionPorAcusar">) =>
+  i.estado === "UBICADO" && i.ubicacionPorAcusar
+    ? "Ubicación directa: confirme que recibió la notificación."
+    : SUBTITULO_ESTADO[i.estado]
 
 /** Aviso de autorización pendiente del sitio público (U.2.CON.1b, U.3.EST.1b). */
 export const TEXTO_AUTORIZACION_PENDIENTE =

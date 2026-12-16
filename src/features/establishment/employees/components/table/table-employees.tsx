@@ -33,7 +33,7 @@ import { createColumns } from "@/features/establishment/employees/components/tab
 import { ExportEmployeesDialog } from "@/features/establishment/employees/components/dialogs/dialog-export"
 import { EstablishmentSelect } from "@/features/establishment/employees/components/establishment-select"
 import { SearchEmployees } from "@/features/establishment/employees/components/search/search-employees"
-import { useCampusesOptionsQuery } from "@/features/establishment/campuses/api/query/use-campuses-options"
+import { useFuncionariosSedesQuery } from "@/features/establishment/employees/api/query/use-funcionarios-opciones"
 
 interface EmployeesDataTableProps {
   title: ReactNode
@@ -50,7 +50,7 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
 
   const { data: roles = [] } = useEmployeeRolesQuery()
   const { data: workSchedules = [] } = useCatalogQuery<CatalogItem>(CATALOGS.WORK_SCHEDULES)
-  const { data: campuses = [] } = useCampusesOptionsQuery()
+  const { data: campuses = [] } = useFuncionariosSedesQuery()
   const campusesDelEE = campuses.filter(
     (campus) => campus.establishmentId == null || campus.establishmentId === establecimiento.id,
   )

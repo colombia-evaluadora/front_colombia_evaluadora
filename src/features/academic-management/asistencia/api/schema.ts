@@ -22,7 +22,8 @@ export const asistenciaManualSearchSchema = z.object({
   grupo: z.coerce.number().optional().catch(undefined),
   asignatura: z.coerce.number().optional().catch(undefined),
   // Sección 7: Volver regresa a la pestaña desde la que se abrió la planilla.
-  desde: z.enum(["calendario", "grupo"]).optional().catch(undefined),
+  // "seguimiento": abierta desde «Ver agenda», siempre solo lectura.
+  desde: z.enum(["calendario", "grupo", "seguimiento"]).optional().catch(undefined),
   periodo: z.coerce.number().optional().catch(undefined),
 })
 export type AsistenciaManualSearch = z.infer<typeof asistenciaManualSearchSchema>

@@ -98,7 +98,7 @@ export function CertificadoCalificacionesDialog({
           <FieldLabel htmlFor="certificado-dirigida">
             Dirigida a<span data-required-mark="">*</span>
           </FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id="certificado-dirigida"
             kind="texto"
             variant="outlined"

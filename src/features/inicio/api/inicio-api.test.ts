@@ -17,9 +17,8 @@ const { inicioHandlers } = await import("@/mocks/handlers/inicio")
 const { reiniciarPreferencia, umbralesDb, indicadoresApagadosDb } = await import("@/mocks/db/inicio/inicio")
 const { forzarRolMock } = await import("@/mocks/db/inicio/roles")
 const { fetchComparacion } = await import("@/features/inicio/api/query/use-configuracion-query")
-const { fetchContextoInicio, fetchTarjetasInicio, fetchAmpliarTarjeta } = await import(
-  "@/features/inicio/api/query/use-inicio-query"
-)
+const { fetchContextoInicio, fetchTarjetasInicio, fetchAmpliarTarjeta, fetchListaTarjetasInicio, fetchTarjetaInicio } =
+  await import("@/features/inicio/api/query/use-inicio-query")
 const { fetchPersonalizacion } = await import("@/features/inicio/api/query/use-personalizacion-query")
 const { fetchConfiguracionIndicador } = await import("@/features/inicio/api/query/use-configuracion-query")
 const { fetchOpcionesDesglose, fetchDesglose } = await import("@/features/inicio/api/query/use-desglose-query")
@@ -52,6 +51,18 @@ describe("Inicio: contexto y tarjetas", () => {
     const riesgo = t.indicadores.find((x) => x.codigo === "GE_RIESGO_EXTRAEDAD")
     expect(riesgo?.cifras[0]?.valor).toBe(88.6)
     expect(riesgo?.nivel?.valor).toBe("MEDIO")
+  })
+
+  it("la lista trae las mismas tarjetas sin calcular y cada una se calcula aparte igual que en bloque", async () => {
+    const [lista, todas] = await Promise.all([
+      fetchListaTarjetasInicio(FILTROS_INICIO_VACIOS),
+      fetchTarjetasInicio(FILTROS_INICIO_VACIOS),
+    ])
+    expect(lista.atencion.map((x) => x.codigo)).toEqual(todas.atencion.map((x) => x.codigo))
+    expect(lista.indicadores.map((x) => x.codigo)).toEqual(todas.indicadores.map((x) => x.codigo))
+    expect(lista.indicadores[0]?.titulo).toBe(todas.indicadores[0]?.titulo)
+    const riesgo = await fetchTarjetaInicio("GE_RIESGO_EXTRAEDAD", FILTROS_INICIO_VACIOS)
+    expect(riesgo).toEqual(todas.indicadores.find((x) => x.codigo === "GE_RIESGO_EXTRAEDAD"))
   })
 
   it("avisa el período que no existe en algún Período Académico (H.1.ADM.1j)", async () => {

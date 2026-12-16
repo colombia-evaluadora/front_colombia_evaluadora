@@ -2,7 +2,8 @@ import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { DatosDelBadge } from "@/components/offline/datos-del-badge"
-import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
+import { AccionBarra, AccionesSecundarias } from "@/components/layout/acciones-secundarias"
+import { ChartBarIcon } from "@/components/ui/icons"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import {
   TableScreen,
@@ -33,6 +34,7 @@ import { PlaneadorLecturaBanner } from "@/features/planeador/components/planeado
 import { PlaneadorPestanas } from "@/features/planeador/components/planeador-pestanas"
 import { PlaneadorSelectorNivel } from "@/features/planeador/components/planeador-selector-nivel"
 import { SearchPlaneador } from "@/features/planeador/components/search/search-planeador"
+import { usePlaneadorPeriodosEvaluacionQuery } from "@/features/planeador/api/query/use-planeador-periodos-evaluacion-query"
 import { usePlaneadorActividadesTabla } from "@/features/planeador/hooks/use-planeador-actividades-tabla"
 import { usePlaneadorCalendarioDatos } from "@/features/planeador/hooks/use-planeador-calendario-datos"
 import { usePlaneadorCalendarioVista } from "@/features/planeador/hooks/use-planeador-calendario-vista"
@@ -78,7 +80,7 @@ function PlaneadorPageContent() {
   const queryClient = useQueryClient()
   const search = useSearch({ from: planeadorRoute.id })
   const pestana: PestanaPlaneador = search.pestana === "ejecuciones" ? "ejecuciones" : "calendario"
-  const { puedeCrear, viendoOtroDocente } = usePlaneadorSoloLectura()
+  const { puedeCrear, puedeVer, viendoOtroDocente } = usePlaneadorSoloLectura()
   const scope = usePlaneadorDocenteScope()
   // Nombre del docente solo si la vista mezcla varios (Coordinador, toda la sede).
   const paginacion = useTablePagination()
@@ -104,6 +106,7 @@ function PlaneadorPageContent() {
     estadosQuery,
   })
   const { tabActiva, nivelId } = datos
+  const { data: periodos = [] } = usePlaneadorPeriodosEvaluacionQuery()
   const tabla = usePlaneadorActividadesTabla({
     pares: datos.pares,
     buscar,
@@ -239,6 +242,14 @@ function PlaneadorPageContent() {
             {/* Secundarias primero (en celular, en el ⋮ «Más acciones») y el primario al final. */}
             <AccionesSecundarias>
               <PlanillasAuxiliaresButton />
+              {pestana === "ejecuciones" && puedeVer && !viendoOtroDocente && (
+                // La estadística es la de las actividades propias: no se ofrece al mirar el planeador de otro docente.
+                <AccionBarra
+                  icono={<ChartBarIcon data-icon="inline-start" />}
+                  texto="Estadística"
+                  to={paths.app.planeadorEstadistica.getHref()}
+                />
+              )}
               {pestana === "ejecuciones" &&
                 exportar.puedeExportarReporte && (
                   // El reporte filtra por el usuario del token y aún no recibe el docente: se oculta al ver a otro.
@@ -279,6 +290,7 @@ function PlaneadorPageContent() {
                 <PlaneadorCalendario
                   vista={vista}
                   datos={datos}
+                  periodos={periodos}
                   estado={estado}
                   onEstado={(siguiente) => applyFilters({ ...filters, estado: siguiente ?? "" })}
                   onAbrirActividad={(id) => setActividadId(String(id))}

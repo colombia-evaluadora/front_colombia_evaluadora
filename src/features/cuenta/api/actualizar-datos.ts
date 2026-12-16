@@ -8,13 +8,12 @@ import { actualizacionKeys } from "@/features/coverage/actualizacion-datos/api/a
 
 // Mi cuenta › Actualizar mis datos (W.18.DAT.2; Sección 2.19 y 13.5, Reglas 43 y 69): lo que el acudiente o el
 // estudiante puede actualizar según la ventana y la Configuración del establecimiento (C.6.CFG.1), y la solicitud
-// de corrección de datos de identidad. El envío de la solicitud está en el SSO (pendientes-back, tarea 30); la
-// lectura y el guardado del portal están pendientes en el back (tarea 30, «Mi cuenta»).
+// de corrección de datos de identidad. En el SSO: V735–V739 (pendientes-back, tarea 30).
 
 const BASE = "/portal/actualizacion-datos"
 
 export type PerfilPortal = "ACUDIENTE" | "ESTUDIANTE"
-export type TipoCampoPortal = "TEXTO" | "TELEFONO" | "LISTA" | "FECHA"
+export type TipoCampoPortal = "TEXTO" | "TELEFONO" | "LISTA" | "FECHA" | "UBICACION"
 
 export interface OpcionPortal {
   value: string
@@ -29,7 +28,7 @@ export interface CampoPortal {
   bloque: string
   tipo: TipoCampoPortal
   valor: string
-  /** Solo en `LISTA` (ubicación, municipio). */
+  /** Solo en `LISTA` (municipio). */
   opciones: OpcionPortal[] | null
 }
 
@@ -50,6 +49,8 @@ export interface EstudiantePortal {
   nombre: string
   /** Grupo, como en el prototipo: «6°A». */
   grupo: string
+  /** La ventana del establecimiento de este estudiante: con varios establecimientos, cada uno tiene la suya. */
+  abierta: boolean
   /** Los datos del estudiante que el perfil puede actualizar (domicilio y teléfono del estudiante). */
   campos: CampoPortal[]
   identidad: DatoIdentidad[]
@@ -58,6 +59,7 @@ export interface EstudiantePortal {
 /** Los datos propios del acudiente (domicilio, teléfono, información laboral), una vez para todos sus estudiantes. */
 export interface AcudientePortal {
   nombre: string
+  abierta: boolean
   campos: CampoPortal[]
 }
 
@@ -73,6 +75,36 @@ export interface PortalActualizacion {
   estudiantes: EstudiantePortal[]
 }
 
+type ConCatalogo<T> = Omit<T, "opciones"> & { catalogo: string | null }
+
+/** El back manda cada lista una sola vez en `catalogos`; los campos la citan por nombre. */
+interface PortalRaw extends Omit<PortalActualizacion, "acudiente" | "estudiantes"> {
+  acudiente: (Omit<AcudientePortal, "campos"> & { campos: ConCatalogo<CampoPortal>[] }) | null
+  estudiantes: (Omit<EstudiantePortal, "campos" | "identidad"> & {
+    campos: ConCatalogo<CampoPortal>[]
+    identidad: ConCatalogo<DatoIdentidad>[]
+  })[]
+  catalogos: Record<string, OpcionPortal[]>
+}
+
+export function resolverCatalogos(fila: Record<string, unknown>): PortalActualizacion {
+  const { catalogos: _, ...raw } = camelizar<PortalRaw>(fila)
+  const catalogos = (fila.catalogos ?? {}) as PortalRaw["catalogos"]
+  const conOpciones = <T extends { catalogo: string | null }>({ catalogo, ...campo }: T) => ({
+    ...campo,
+    opciones: catalogo ? (catalogos[catalogo] ?? []) : null,
+  })
+  return {
+    ...raw,
+    acudiente: raw.acudiente && { ...raw.acudiente, campos: raw.acudiente.campos.map(conOpciones) },
+    estudiantes: raw.estudiantes.map((e) => ({
+      ...e,
+      campos: e.campos.map(conOpciones),
+      identidad: e.identidad.map(conOpciones),
+    })),
+  }
+}
+
 const all = ["portal-actualizacion-datos"] as const
 export const portalActualizacionKeys = { all }
 
@@ -80,7 +112,7 @@ export const portalActualizacionKeys = { all }
 export function usePortalActualizacionQuery() {
   return useQuery({
     queryKey: portalActualizacionKeys.all,
-    queryFn: async () => camelizar<PortalActualizacion>(await evalCol.getRow(BASE)),
+    queryFn: async () => resolverCatalogos(await evalCol.getRow(BASE)),
     retry: false,
   })
 }

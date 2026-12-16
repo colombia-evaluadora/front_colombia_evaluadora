@@ -2,15 +2,13 @@ import * as React from "react"
 
 import { useNotify } from "@/components/notice/notice-context"
 
-import type { GrupoPeriodo, PeriodoInforme } from "@/features/academic-management/reports/api/types"
+import type { GrupoPeriodo } from "@/features/academic-management/reports/api/types"
 import type { DefinitivasDestino } from "@/features/academic-management/reports/components/dialogs/dialog-guardar-definitivas"
 import type { DestinoPlanilla } from "@/features/academic-management/reports/components/pending-changes-banners"
 
 interface Params {
   grupos: GrupoPeriodo[]
   periodos: number[]
-  periodosReales: number[]
-  periodosDisponibles: PeriodoInforme[]
   gruposAbiertosIds: number[]
   topeAlcanzado: boolean
   setPeriodos: (ids: number[]) => void
@@ -23,8 +21,6 @@ interface Params {
 export function useAccionesDefinitivas({
   grupos,
   periodos,
-  periodosReales,
-  periodosDisponibles,
   gruposAbiertosIds,
   topeAlcanzado,
   setPeriodos,
@@ -52,10 +48,8 @@ export function useAccionesDefinitivas({
     else if (!topeAlcanzado) setGruposAbiertos([...gruposAbiertosIds, grupoId], grupoId)
   }
 
-  // Las alertas de cierre no traen período: la planilla se abre en el primero a la vista.
-  function handleIrAPlanillaDeCierre(grupoId: number, asignaturaId: number) {
-    const periodoId = periodosReales[0] ?? periodosDisponibles[0]?.id
-    if (periodoId != null) irAPlanilla({ grupoId, asignaturaId, periodoId })
+  function handleIrAPlanillaDeCierre(grupoId: number, asignaturaId: number, periodoId: number) {
+    irAPlanilla({ grupoId, asignaturaId, periodoId })
   }
 
   return {

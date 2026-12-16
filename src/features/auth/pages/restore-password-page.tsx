@@ -1,7 +1,6 @@
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  ClockCountdownIcon,
   LinkBreakIcon,
   PasswordIcon,
   ShieldIcon,
@@ -10,6 +9,7 @@ import {
 import { useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
 
+import { HighDemandBanner } from "@/components/public/public-page"
 import { Button } from "@/components/ui/button"
 import {
   CardContent,
@@ -21,6 +21,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Turnstile } from "@/components/captcha/turnstile"
 import { paths } from "@/config/paths"
+import { esAltaDemanda } from "@/lib/alta-demanda"
 import { useCaptcha } from "@/hooks/use-captcha"
 
 import { useRestorePassword } from "@/features/auth/api/mutations/restore-password"
@@ -44,7 +45,7 @@ export function RestorePasswordPage() {
   // Un solo widget para la pantalla: la consulta del estado consume el primer
   // token y el envío del formulario el siguiente (cada uno reinicia el widget).
   const captcha = useCaptcha()
-  const { isChecking, isInvalid, isExpired, remainingLabel, ttlLabel } = usePasswordResetLink(
+  const { isChecking, isInvalid, isExpired, remainingLabel } = usePasswordResetLink(
     token,
     captcha,
   )
@@ -55,6 +56,7 @@ export function RestorePasswordPage() {
     },
   })
 
+  const [listo, setListo] = useState(false)
   function handleSubmit(values: RestorePasswordFormValues) {
     if (!token || !captcha.ready) return
     restorePasswordMutation.mutate({
@@ -67,8 +69,8 @@ export function RestorePasswordPage() {
   return (
     <>
       {establecida ? (
-        <ContrasenaEstablecida descripcion="Ya puede iniciar sesión con su contraseña nueva. Por seguridad, se cerraron las sesiones que tenía abiertas." />
-      ) : isInvalid ? (
+        <ContrasenaEstablecida descripcion="Ya puede iniciar sesión." />
+      ) : isInvalid || isExpired ? (
         <>
           <CardHeader className="text-center">
             <div className="relative mx-auto size-20">
@@ -81,49 +83,20 @@ export function RestorePasswordPage() {
                 aria-hidden="true"
               />
             </div>
-            <CardTitle>Enlace inválido</CardTitle>
-            <CardDescription>
-              Este enlace no es válido o ya se usó. Solicite uno nuevo para establecer su contraseña.
-            </CardDescription>
+            <CardTitle>Este enlace ya no es válido</CardTitle>
+            <CardDescription>Pida uno nuevo con ¿Olvidó su contraseña?</CardDescription>
           </CardHeader>
-          <CardFooter>
+          <CardFooter className="flex flex-col gap-2">
             <Button
               render={<Link to={paths.auth.forgotPassword.path} />}
               nativeButton={false}
               color="primary"
               className="w-full"
             >
-              Solicitar nuevo enlace
+              ¿Olvidó su contraseña?
             </Button>
-          </CardFooter>
-        </>
-      ) : isExpired ? (
-        <>
-          <CardHeader className="text-center">
-            <div className="relative mx-auto size-20">
-              <div className="bg-red/10 flex size-20 items-center justify-center rounded-full">
-                <ClockCountdownIcon className="text-red size-9" aria-hidden="true" />
-              </div>
-              <WarningCircleIcon
-                weight="fill"
-                className="text-red bg-card absolute right-0 bottom-0 size-7 rounded-full"
-                aria-hidden="true"
-              />
-            </div>
-            <CardTitle>El enlace expiró</CardTitle>
-            <CardDescription>
-              Por seguridad, los enlaces de recuperación vencen
-              {ttlLabel === null ? "" : ` a los ${ttlLabel}`}. Solicite uno nuevo para continuar.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <Button
-              render={<Link to={paths.auth.forgotPassword.path} />}
-              nativeButton={false}
-              color="primary"
-              className="w-full"
-            >
-              Solicitar nuevo enlace
+            <Button render={<Link to={paths.auth.login.path} />} nativeButton={false} variant="ghost" color="primary">
+              Volver a iniciar sesión
             </Button>
           </CardFooter>
         </>
@@ -159,7 +132,17 @@ export function RestorePasswordPage() {
           </CardHeader>
 
           <CardContent>
-            <RestorePasswordForm id={RESTORE_PASSWORD_FORM_ID} onSubmit={handleSubmit} />
+            {esAltaDemanda(restorePasswordMutation.error) && (
+              <div className="mb-4">
+                <HighDemandBanner />
+              </div>
+            )}
+            <RestorePasswordForm
+              id={RESTORE_PASSWORD_FORM_ID}
+              onSubmit={handleSubmit}
+              enlace={token ? { token, activacion: false } : undefined}
+              onListoChange={setListo}
+            />
             <Turnstile {...captcha.widget} action="restore-password" className="mt-4" />
           </CardContent>
 
@@ -168,10 +151,10 @@ export function RestorePasswordPage() {
               type="submit"
               color="primary"
               form={RESTORE_PASSWORD_FORM_ID}
-              disabled={restorePasswordMutation.isPending || !captcha.ready}
+              disabled={!listo || restorePasswordMutation.isPending || !captcha.ready}
               className="w-full"
             >
-              Establecer contraseña
+              Guardar contraseña
               {restorePasswordMutation.isPending ? (
                 <Spinner data-icon="inline-end" />
               ) : (

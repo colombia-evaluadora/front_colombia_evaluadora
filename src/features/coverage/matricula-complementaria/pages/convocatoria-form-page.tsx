@@ -431,14 +431,14 @@ function Formulario({
                 <Field variant="outlined" className="gap-1.5">
                   <FieldLabel htmlFor="conv-establecimiento">Establecimiento que recibe</FieldLabel>
                   <div className="relative">
-                    <Input id="conv-establecimiento" size="sm" value={opciones.establecimiento} disabled readOnly className="pr-9" />
+                    <Input placeholder="Agregar" id="conv-establecimiento" size="sm" value={opciones.establecimiento} disabled readOnly className="pr-9" />
                     <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
                   </div>
                 </Field>
                 <Field variant="outlined" className="gap-1.5">
                   <FieldLabel htmlFor="conv-anio">Año</FieldLabel>
                   <div className="relative">
-                    <Input id="conv-anio" size="sm" value={String(anio)} disabled readOnly className="pr-9" />
+                    <Input placeholder="Agregar" id="conv-anio" size="sm" value={String(anio)} disabled readOnly className="pr-9" />
                     <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
                   </div>
                 </Field>
@@ -724,7 +724,7 @@ function Formulario({
                           <FieldLabel htmlFor={`cupo-${c.key}-n`}>
                             Cupo<span data-required-mark="">*</span>
                           </FieldLabel>
-                          <Input
+                          <Input placeholder="Agregar"
                             id={`cupo-${c.key}-n`}
                             size="sm"
                             inputMode="numeric"
@@ -739,7 +739,7 @@ function Formulario({
                         <Field variant="outlined" className="min-w-0 gap-1.5">
                           <FieldLabel htmlFor={`cupo-${c.key}-sel`}>Selecc.</FieldLabel>
                           <div className="relative">
-                            <Input
+                            <Input placeholder="Agregar"
                               id={`cupo-${c.key}-sel`}
                               size="sm"
                               className="pr-9 tabular-nums"

@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -7,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
+import { abrirNotificacionElectronica } from "@/features/evaluacion-desempeno/api/mutations/mi-evaluacion"
+import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"
 import { useMiEvaluacionQuery } from "@/features/evaluacion-desempeno/api/query/use-mi-evaluacion-query"
 import type { PestanaFichaUrl } from "@/features/evaluacion-desempeno/api/schema"
 import type { MiEvaluacion, PestanaFicha } from "@/features/evaluacion-desempeno/api/types"
@@ -39,6 +42,16 @@ export function MiEvaluacionPage() {
 
 function MiEvaluacionContent() {
   const q = useMiEvaluacionQuery()
+  const queryClient = useQueryClient()
+  // Entrar a Mi evaluación abre la notificación electrónica pendiente (el enlace del correo lleva aquí): el back la
+  // marca abierta y la evaluación queda Notificada. Solo si cambió algo se recargan los datos.
+  useEffect(() => {
+    abrirNotificacionElectronica()
+      .then((r) => {
+        if (r?.abierta === "S") void queryClient.invalidateQueries({ queryKey: desempenoKeys.all })
+      })
+      .catch(() => undefined)
+  }, [queryClient])
   if (q.data) return <Vista mi={q.data} />
   return (
     <>

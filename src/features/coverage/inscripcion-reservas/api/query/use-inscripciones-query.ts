@@ -13,6 +13,7 @@ import type {
   InscripcionesQueryRequest,
   InscripcionesQueryResponse,
   ListaSorteo,
+  OpcionInscripcion,
   RevisionSoporte,
   SituacionEdad,
 } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
@@ -141,6 +142,8 @@ export interface OpcionInscripcionRow {
   /** El acudiente no autorizó el tratamiento de datos al establecimiento del body (Regla 81). */
   sin_autorizacion?: boolean | null
   desde_lista_espera?: boolean | null
+  estado_reserva?: OpcionInscripcion["estadoReserva"]
+  otro_establecimiento?: boolean | null
   cupos_disponibles: number
   total_count: number
 }
@@ -185,6 +188,8 @@ export async function fetchInscripciones(
       totalOpciones: Number(r.total_opciones),
       sinAutorizacion: r.sin_autorizacion === true,
       desdeListaEspera: r.desde_lista_espera === true,
+      estadoReserva: r.estado_reserva ?? null,
+      otroEstablecimiento: r.otro_establecimiento === true,
     })),
     pageCount: pageSize > 0 ? Math.ceil(total / pageSize) : 0,
     totalCount: total,

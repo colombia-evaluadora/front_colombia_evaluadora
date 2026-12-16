@@ -61,12 +61,13 @@ export const LISTAS_DESEMPENO: Record<string, [valor: string, nombre: string][]>
   ED_ALCANCE_APOYO: [
     ["CICLO", "Todo el ciclo"],
     ["EVALUACION", "Solo esta evaluación"],
+    ["SEDE_JORNADA", "Por sede y jornada"],
   ],
   ED_TIPO_EVIDENCIA: [
     ["PLANEACION", "Planeación"],
     ["OBSERVACION_CLASE", "Observación de clase"],
     ["SEGUIMIENTO", "Seguimiento"],
-    ["PLANEACION_REGISTRO", "Planeación o registro académico"],
+    ["REGISTRO_ACADEMICO", "Planeación o registro académico"],
   ],
   ED_ESTADO_COMPROMISO: [
     ["EN_CONCERTACION", "En concertación"],
@@ -120,9 +121,30 @@ export const LISTAS_DESEMPENO: Record<string, [valor: string, nombre: string][]>
     ["TIPO_EVALUADO", "Tipo de evaluado"],
     ["AREA_GESTION", "Área de gestión evaluada"],
   ],
+  ED_FORMATO_EXPORTACION: [
+    ["XLSX", "Excel (.xlsx)"],
+    ["CSV", "CSV (.csv)"],
+  ],
   // El calendario académico del cronograma (el prototipo solo muestra A).
   ED_CALENDARIO: [
     ["A", "A"],
     ["B", "B"],
+  ],
+  // Etapa 2 (Anexo A de Administración del Sistema).
+  ED_RESULTADO_PAUTA: [
+    ["SE_OBSERVO", "Se observó"],
+    ["PARCIAL", "Se observó parcialmente"],
+    ["NO_SE_OBSERVO", "No se observó"],
+    ["NO_APLICA", "No aplica"],
+  ],
+  ED_RESPUESTA_ENCUESTA: [
+    ["SIEMPRE", "Siempre"],
+    ["CASI_SIEMPRE", "Casi siempre"],
+    ["A_VECES", "A veces"],
+    ["NUNCA", "Nunca"],
+  ],
+  ED_DESTINATARIO_ENCUESTA: [
+    ["ESTUDIANTES", "Estudiantes de Básica secundaria y Media"],
+    ["ACUDIENTES", "Acudientes de estudiantes menores"],
   ],
 }

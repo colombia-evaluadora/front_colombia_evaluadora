@@ -186,7 +186,7 @@ export function EvaluacionSection({
                           <FieldLabel htmlFor={notaMaximaField.name}>
                             {`Puntaje ${deConArticulo(rotulos.actividad)}`}{ponderacionInfo.requerido ? " *" : ""}
                           </FieldLabel>
-                          <Input
+                          <Input placeholder="Agregar"
                             id={notaMaximaField.name}
                             type="number"
                             min={0}
@@ -240,7 +240,7 @@ export function EvaluacionSection({
                           {`Peso ${deConArticulo(rotulos.actividad)}`}{ponderacionInfo.requerido ? " *" : ""}
                         </FieldLabel>
                         <div className="relative">
-                          <Input
+                          <Input placeholder="Agregar"
                             id={ponderacionField.name}
                             type="number"
                             min={0}

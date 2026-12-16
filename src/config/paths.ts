@@ -12,6 +12,14 @@ export const paths = {
     // U.6.COR: enlaces de los correos de cambio de correo.
     confirmarCorreo: { path: "/confirmar-correo", getHref: () => "/confirmar-correo" },
     noFuiYo: { path: "/no-fui-yo", getHref: () => "/no-fui-yo" },
+    // Página pública de la política de tratamiento de datos (la enlaza U.5.ACE.1).
+    politicaDatos: { path: "/politica-de-datos", getHref: () => "/politica-de-datos" },
+    // U.9.CON: convocatoria y resultados de un proceso de Comunicaciones, sin sesión.
+    convocatoria: {
+      path: "/convocatoria/$procesoId",
+      getHref: (procesoId: string) => `/convocatoria/${encodeURIComponent(procesoId)}`,
+    },
+    ayuda: { path: "/ayuda", getHref: () => "/ayuda" },
   },
 
   // Ruta común del QR de los documentos (Adm. §12.4); el boletín redirige a la suya.
@@ -35,6 +43,11 @@ export const paths = {
         `/login${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ""}`,
     },
     verificacion: { path: "/verificacion", getHref: () => "/verificacion" },
+    aceptarPolitica: {
+      path: "/aceptar-politica",
+      getHref: (redirectTo?: string | null) =>
+        `/aceptar-politica${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ""}`,
+    },
     configurarVerificacion: { path: "/configurar-verificacion", getHref: () => "/configurar-verificacion" },
     elegirPerfil: {
       path: "/elegir-perfil",
@@ -44,10 +57,6 @@ export const paths = {
     forgotPassword: {
       path: "/forgot-password",
       getHref: () => "/forgot-password",
-    },
-    forgotUsername: {
-      path: "/forgot-username",
-      getHref: () => "/forgot-username",
     },
     checkEmail: {
       path: "/check-email",
@@ -393,6 +402,19 @@ export const paths = {
       path: "evaluacion-desempeno/evaluaciones/detalle/$id",
       getHref: (id: number | string) => `/app/evaluacion-desempeno/evaluaciones/detalle/${id}`,
     },
+    // Etapa 2 (D.7): pauta de observación y resultados de las encuestas, desde la ficha; encuestas del ciclo.
+    desempenoPautaObservacion: {
+      path: "evaluacion-desempeno/evaluaciones/detalle/$id/pauta",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/evaluaciones/detalle/${id}/pauta`,
+    },
+    desempenoEncuestasResultados: {
+      path: "evaluacion-desempeno/evaluaciones/detalle/$id/encuestas",
+      getHref: (id: number | string) => `/app/evaluacion-desempeno/evaluaciones/detalle/${id}/encuestas`,
+    },
+    desempenoEncuestasCiclo: {
+      path: "evaluacion-desempeno/ciclos/encuestas",
+      getHref: () => "/app/evaluacion-desempeno/ciclos/encuestas",
+    },
     // Recursos y solicitudes sobre el evaluador (D.3): listado con pestañas (`?pestana=`) y el detalle de un recurso.
     desempenoRecursosSolicitudes: {
       path: "evaluacion-desempeno/recursos-solicitudes",
@@ -427,6 +449,15 @@ export const paths = {
     desempenoProtocoloDetalle: {
       path: "evaluacion-desempeno/configuracion/protocolos/detalle/$id",
       getHref: (id: number | string) => `/app/evaluacion-desempeno/configuracion/protocolos/detalle/${id}`,
+    },
+    // Configuración de reportes (módulo R): Documentos (R.1) y el documento por pestañas (`configurar/$id`).
+    configuracionReportesDocumentos: {
+      path: "configuracion-reportes/documentos",
+      getHref: () => "/app/configuracion-reportes/documentos",
+    },
+    configuracionReportesDocumentoConfigurar: {
+      path: "configuracion-reportes/documentos/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/documentos/configurar/${id}`,
     },
     textosPublicos: {
       path: "administracion/textos-publicos",
@@ -577,6 +608,10 @@ export const paths = {
       path: "planeador/actividades",
       getHref: () => "/app/planeador/actividades",
     },
+    planeadorEstadistica: {
+      path: "planeador/estadistica",
+      getHref: () => "/app/planeador/estadistica",
+    },
     planeadorActividadCrear: {
       path: "planeador/actividades/agregar",
       getHref: () => "/app/planeador/actividades/agregar",
@@ -622,6 +657,10 @@ export const paths = {
       path: "gestion-academica/informes",
       getHref: () => "/app/gestion-academica/informes",
     },
+    gestionAcademicaInformesEstadistica: {
+      path: "gestion-academica/informes/estadistica",
+      getHref: () => "/app/gestion-academica/informes/estadistica",
+    },
     // Por (grupo, asignatura, período): una asignatura puede tener varios docentes.
     gestionAcademicaInformesPlanilla: {
       path: "gestion-academica/informes/planilla/$grupoId/$asignaturaId/$periodoId",
@@ -636,6 +675,16 @@ export const paths = {
       path: "gestion-academica/referentes-curriculares/detalle/$curricularReferenceId",
       getHref: (curricularReferenceId: number | string) =>
         `/app/gestion-academica/referentes-curriculares/detalle/${curricularReferenceId}`,
+    },
+    // Cuelga de la URL del ítem de menú SEGUIMIENTO_ENSENANZA (sso V838), que es la que abre el guard.
+    seguimientoEnsenanza: {
+      path: "gestion-academica/seguimiento-ensenanza",
+      getHref: () => "/app/gestion-academica/seguimiento-ensenanza",
+    },
+    seguimientoEnsenanzaAgenda: {
+      path: "gestion-academica/seguimiento-ensenanza/$funcionarioId/agenda",
+      getHref: (funcionarioId: number | string) =>
+        `/app/gestion-academica/seguimiento-ensenanza/${funcionarioId}/agenda`,
     },
     asistencia: {
       path: "asistencia",
@@ -990,6 +1039,14 @@ export const paths = {
       getHref: () => "/app/mis-dispositivos",
     },
     // Portal del acudiente (W.*): sus pantallas cuelgan de /app/portal; el estudiante lo elige la cabecera.
+    portalEncuestas: {
+      path: "portal/encuestas",
+      getHref: () => "/app/portal/encuestas",
+    },
+    portalEncuestaResponder: {
+      path: "portal/encuestas/responder/$id",
+      getHref: (id: number | string) => `/app/portal/encuestas/responder/${id}`,
+    },
     portalPrematricula: {
       path: "portal/prematricula",
       getHref: () => "/app/portal/prematricula",

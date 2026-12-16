@@ -10,11 +10,45 @@ import {
   mensajePublicacion,
   oportunidadesQueSeCierran,
   pkIntentoARevisar,
+  puntajeCorregido,
   textoResultado,
+  validarEvidenciaAlternativa,
+  validarMotivoCorreccion,
   validarPuntosManual,
   validarResultadoAlternativa,
 } from "@/features/planeador/lib/revision-cuestionario"
 import type { RevisionCuestionario } from "@/features/planeador/api/types/cuestionario"
+
+describe("evidencia de la valoración alternativa", () => {
+  it("exige archivos o enlace", () => {
+    expect(validarEvidenciaAlternativa(0, "  ")).toBe("Adjunte la evidencia: de uno a tres archivos o un enlace")
+    expect(validarEvidenciaAlternativa(1, "")).toBeNull()
+    expect(validarEvidenciaAlternativa(3, "")).toBeNull()
+    expect(validarEvidenciaAlternativa(4, "")).not.toBeNull()
+  })
+
+  it("el enlace es http(s) y de hasta 500", () => {
+    expect(validarEvidenciaAlternativa(0, "https://ejemplo.co/acta")).toBeNull()
+    expect(validarEvidenciaAlternativa(0, "ftp://ejemplo.co")).not.toBeNull()
+    expect(validarEvidenciaAlternativa(0, "no es un enlace")).not.toBeNull()
+    expect(validarEvidenciaAlternativa(0, `https://e.co/${"a".repeat(500)}`)).not.toBeNull()
+  })
+})
+
+describe("corrección de una valoración automática", () => {
+  it("detecta si el puntaje cambió", () => {
+    expect(puntajeCorregido("2,0", 2)).toBe(false)
+    expect(puntajeCorregido("1,5", 2)).toBe(true)
+    expect(puntajeCorregido("", 2)).toBe(true)
+    expect(puntajeCorregido("", null)).toBe(false)
+  })
+
+  it("exige motivo solo si hay corrección", () => {
+    expect(validarMotivoCorreccion(true, "  ")).toBe("Corregir una valoración automática exige un motivo")
+    expect(validarMotivoCorreccion(true, "Error de clave")).toBeNull()
+    expect(validarMotivoCorreccion(false, "")).toBeNull()
+  })
+})
 
 const fila = (over: Partial<RevisionCuestionario>): RevisionCuestionario => ({
   pkTactividadEstudiante: 1,
@@ -33,6 +67,7 @@ const fila = (over: Partial<RevisionCuestionario>): RevisionCuestionario => ({
   porcentajeVigente: null,
   notaHomologada: null,
   valoracion: null,
+  evidencia: null,
   ...over,
 })
 

@@ -27,6 +27,8 @@ interface DialogRechazarSolicitudProps {
   onRechazar: (motivo: string) => void
   /** Icono de alerta junto al título (rechazo de varias notas). */
   conAlerta?: boolean
+  /** El «*» de obligatorio delante de la etiqueta (A.2.APR.5b). */
+  marcaAlInicio?: boolean
   /** Resumen de lo que se rechaza (tabla de notas). */
   children?: React.ReactNode
 }
@@ -42,6 +44,7 @@ export function DialogRechazarSolicitud({
   pendiente,
   onRechazar,
   conAlerta = false,
+  marcaAlInicio = false,
   children,
 }: DialogRechazarSolicitudProps) {
   const [motivo, setMotivo] = React.useState("")
@@ -67,7 +70,9 @@ export function DialogRechazarSolicitud({
         {children}
         <Field variant="outlined">
           <FieldLabel htmlFor="motivo-rechazo">
-            Motivo del rechazo <span className="text-red">*</span>
+            {marcaAlInicio && <span className="text-red">* </span>}
+            Motivo del rechazo
+            {!marcaAlInicio && <span className="text-red"> *</span>}
           </FieldLabel>
           <Textarea
             kind="texto-largo"

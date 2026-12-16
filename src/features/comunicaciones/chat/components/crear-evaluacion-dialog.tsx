@@ -348,7 +348,7 @@ export function CrearEvaluacionDialog({
                       label="Tiempo límite"
                       required
                       emptyValue={SIN_ELEGIR}
-                      placeholder="Seleccionar"
+                      placeholder="Seleccione"
                       options={TIEMPOS}
                       description="Cuenta desde que el estudiante abre la evaluación."
                     />
@@ -360,7 +360,7 @@ export function CrearEvaluacionDialog({
                       label="Puntaje total"
                       required
                       emptyValue={SIN_ELEGIR}
-                      placeholder="Seleccionar"
+                      placeholder="Seleccione"
                       options={PUNTAJES}
                     />
                   )}
@@ -371,7 +371,7 @@ export function CrearEvaluacionDialog({
                       label="Intentos permitidos"
                       required
                       emptyValue={SIN_ELEGIR}
-                      placeholder="Seleccionar"
+                      placeholder="Seleccione"
                       options={INTENTOS}
                     />
                   )}

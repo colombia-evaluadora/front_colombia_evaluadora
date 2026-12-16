@@ -302,7 +302,7 @@ export function GradeScreen({
                       label="Nivel de enseñanza"
                       required
                       emptyValue={0}
-                      placeholder="Seleccione..."
+                      placeholder="Seleccione"
                       options={levels.map((l) => ({ value: l.id, label: l.nombre }))}
                     />
                   )}
@@ -312,7 +312,7 @@ export function GradeScreen({
                     <field.SelectField
                       label="Nombre"
                       required
-                      placeholder="Seleccione..."
+                      placeholder="Seleccione"
                       disabled={!values.teachingLevelId}
                       options={gradeOptions}
                     />
@@ -343,7 +343,7 @@ export function GradeScreen({
                     <field.SelectField
                       label="Grado siguiente"
                       required={values.tieneGradoSiguiente}
-                      placeholder="Seleccione..."
+                      placeholder="Seleccione"
                       disabled={!values.tieneGradoSiguiente}
                       options={gradosCatalog
                         .filter((o) => o.valor !== values.nombre)

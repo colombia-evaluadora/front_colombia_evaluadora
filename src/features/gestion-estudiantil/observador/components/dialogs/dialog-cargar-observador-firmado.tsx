@@ -185,7 +185,7 @@ export function DialogCargarObservadorFirmado({ disabled }: Props) {
           </div>
           <Field variant="outlined" className="gap-2">
             <FieldLabel htmlFor="firmado-cargado-por">Cargado por</FieldLabel>
-            <Input id="firmado-cargado-por" value={user?.name ?? ""} readOnly disabled />
+            <Input placeholder="Agregar" id="firmado-cargado-por" value={user?.name ?? ""} readOnly disabled />
           </Field>
           {(firmados.data?.length ?? 0) > 0 && (
             <div className="flex flex-col gap-2 sm:col-span-2">

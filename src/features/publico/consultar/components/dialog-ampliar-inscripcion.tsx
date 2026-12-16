@@ -51,7 +51,7 @@ export function DialogAmpliarInscripcion({
         }
       }}
     >
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Ampliar inscripción {insc.numero}</DialogTitle>
           <DialogDescription>

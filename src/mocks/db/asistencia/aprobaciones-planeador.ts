@@ -112,7 +112,7 @@ const lotes: LoteMock[] = [
       estudiante(9201, "Luis Mora Díaz", {
         tablaObjeto: "TCUESTIONARIO_RESULTADO",
         primeraIncorporacion: false,
-        cuestionario: { intento: 1, esAlternativa: false, versionAlternativa: false },
+        cuestionario: { intento: 1, esAlternativa: false, versionAlternativa: false, numeroVersion: 1 },
         motivo: "Corrección",
         anterior: nota(86, 8.6),
         propuesto: nota(64, 6.4),
@@ -120,7 +120,7 @@ const lotes: LoteMock[] = [
       estudiante(9202, "Sara Gil Moreno", {
         tablaObjeto: "TCUESTIONARIO_RESULTADO",
         primeraIncorporacion: true,
-        cuestionario: { intento: 2, esAlternativa: false, versionAlternativa: false },
+        cuestionario: { intento: 2, esAlternativa: false, versionAlternativa: false, numeroVersion: 1 },
         motivo: "Primera incorporación del resultado del cuestionario",
         anterior: { nota: null, porcentaje: null, valoracion: null },
         propuesto: nota(85, 8.5),

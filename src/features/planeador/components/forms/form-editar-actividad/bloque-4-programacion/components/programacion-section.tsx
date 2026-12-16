@@ -254,7 +254,7 @@ export function ProgramacionSection({
             return (
               <Field variant="outlined" data-invalid={isInvalid}>
                 <FieldLabel htmlFor={field.name}>Semana del cronograma *</FieldLabel>
-                <Input
+                <Input placeholder="Agregar"
                   id={field.name}
                   inputMode="numeric"
                   maxLength={3}

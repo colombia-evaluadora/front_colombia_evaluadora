@@ -19,6 +19,7 @@ interface DefinitivaPendienteRow {
   periodo: string
   estudiantes: number | string
   no_calificable_desde: string | null
+  grupo_etiqueta: string
 }
 
 interface HabilitacionPendienteRow {
@@ -35,6 +36,10 @@ interface HabilitacionPendienteRow {
   estudiante: string
   estado: EstadoHabilitacion
   estado_texto: string
+  grupo_etiqueta: string
+  fk_tperiodo_evaluacion: number | null
+  periodo_evaluacion: string | null
+  total: number | string
 }
 
 interface SinNotaFinalRow {
@@ -52,6 +57,8 @@ interface SinNotaFinalRow {
   causa: string
   puede_cerrar: boolean | null
   total: number | string
+  grupo_etiqueta: string
+  periodos: { fk_tperiodo_evaluacion: number; nombre: string }[] | null
 }
 
 /** El alcance es una lista de grupos o, sin ellos, sede + año + jornada (22023 si falta alguno). */
@@ -94,6 +101,7 @@ const toDefinitivaPendiente = (row: DefinitivaPendienteRow): CierreDefinitivaPen
   estudiantes: Number(row.estudiantes),
   // El back la manda como timestamp UTC (…T00:00:00.000Z): se corta, sin new Date(), para no cambiar de día.
   noCalificableDesde: row.no_calificable_desde?.slice(0, 10) ?? null,
+  grupoEtiqueta: row.grupo_etiqueta,
 })
 
 const toHabilitacionPendiente = (row: HabilitacionPendienteRow): CierreHabilitacionPendiente => ({
@@ -110,6 +118,10 @@ const toHabilitacionPendiente = (row: HabilitacionPendienteRow): CierreHabilitac
   estudiante: row.estudiante,
   estado: row.estado,
   estadoTexto: row.estado_texto,
+  grupoEtiqueta: row.grupo_etiqueta,
+  periodoEvaluacionId: row.fk_tperiodo_evaluacion,
+  periodoEvaluacion: row.periodo_evaluacion,
+  total: Number(row.total),
 })
 
 const toSinNotaFinal = (row: SinNotaFinalRow): CierreSinNotaFinal => ({
@@ -127,6 +139,8 @@ const toSinNotaFinal = (row: SinNotaFinalRow): CierreSinNotaFinal => ({
   causa: row.causa,
   puedeCerrar: row.puede_cerrar ?? false,
   total: Number(row.total),
+  grupoEtiqueta: row.grupo_etiqueta,
+  periodos: (row.periodos ?? []).map((p) => ({ id: p.fk_tperiodo_evaluacion, nombre: p.nombre })),
 })
 
 /** `POST /informes/cierre/definitivas-pendientes` (CIE.1). */
@@ -146,19 +160,24 @@ export function useCierreDefinitivasPendientesQuery(params: CierreParams) {
   })
 }
 
-/** `POST /informes/cierre/habilitaciones-pendientes` (CIE.2). */
-export function useCierreHabilitacionesPendientesQuery(params: CierreParams) {
+/** `POST /informes/cierre/habilitaciones-pendientes` (CIE.2), paginado con `total` en cada fila. */
+export function useCierreHabilitacionesPendientesQuery(params: CierreSinNotaFinalParams) {
   return useQuery({
     meta: { offlineOptional: true },
     queryKey: informesKeys.cierreHabilitacionesPendientes(params),
-    queryFn: async () =>
-      (
-        await evalCol.postRows<HabilitacionPendienteRow>(
-          "/informes/cierre/habilitaciones-pendientes",
-          bodyAlcance(params),
-        )
-      ).map(toHabilitacionPendiente),
+    queryFn: async () => {
+      const pageSize = params.pageSize ?? PAGE_SIZE_POR_DEFECTO
+      const rows = (
+        await evalCol.postRows<HabilitacionPendienteRow>("/informes/cierre/habilitaciones-pendientes", {
+          ...bodyAlcance(params),
+          LIMITE: pageSize,
+          OFFSET: (params.pageIndex ?? 0) * pageSize,
+        })
+      ).map(toHabilitacionPendiente)
+      return { rows, total: rows[0]?.total ?? 0 }
+    },
     enabled: tieneAlcance(params),
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 30,
   })
 }

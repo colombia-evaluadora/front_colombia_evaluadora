@@ -35,7 +35,7 @@ export function CampoSoloLectura({
         </span>
       </FieldLabel>
       <div className="relative">
-        <Input id={id} readOnly disabled value={valor == null || valor === "" ? "—" : valor} className="pr-9" />
+        <Input placeholder="Agregar" id={id} readOnly disabled value={valor == null || valor === "" ? "—" : valor} className="pr-9" />
         <LockIcon aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
       </div>
       {descripcion ? <FieldDescription>{descripcion}</FieldDescription> : null}
@@ -146,7 +146,7 @@ export function CampoTextoSoloLectura({
     <Field variant="outlined" className="gap-2">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
-        <Textarea id={id} readOnly disabled rows={rows} value={valor ?? ""} className={cn(TEXTAREA_OUTLINED, "resize-none pr-9")} />
+        <Textarea placeholder="Agregar" id={id} readOnly disabled rows={rows} value={valor ?? ""} className={cn(TEXTAREA_OUTLINED, "resize-none pr-9")} />
         <LockIcon aria-hidden className="pointer-events-none absolute top-3 right-3 size-4 text-muted-foreground" />
       </div>
       {descripcion ? <FieldDescription>{descripcion}</FieldDescription> : null}

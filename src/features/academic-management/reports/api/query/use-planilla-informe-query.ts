@@ -32,6 +32,9 @@ interface CeldaRow {
   instrumento: string | null
   fechaInicio: string | null
   fechaCierre: string | null
+  unidad?: string | null
+  estadoResultado?: string | null
+  estadoResultadoNombre?: string | null
 }
 
 interface FilaPlanillaRow {
@@ -41,6 +44,8 @@ interface FilaPlanillaRow {
   definitiva_guardada_homologada: number | null
   definitiva_proyectada_homologada: number | null
   actividades: CeldaRow[] | null
+  rotulo_unidad?: string | null
+  rotulo_actividad?: string | null
 }
 
 function toCelda(row: CeldaRow): CeldaPlanilla {
@@ -65,6 +70,9 @@ function toCelda(row: CeldaRow): CeldaPlanilla {
     instrumento: row.instrumento,
     fechaInicio: row.fechaInicio,
     fechaCierre: row.fechaCierre,
+    unidad: row.unidad ?? null,
+    estadoResultado: row.estadoResultado ?? null,
+    estadoResultadoNombre: row.estadoResultadoNombre ?? null,
   }
 }
 
@@ -75,6 +83,8 @@ function toFila(row: FilaPlanillaRow): FilaPlanilla {
     nombreCompleto: row.estudiante,
     definitivaGuardada: row.definitiva_guardada_homologada,
     definitivaProyectada: row.definitiva_proyectada_homologada,
+    rotuloUnidad: row.rotulo_unidad ?? null,
+    rotuloActividad: row.rotulo_actividad ?? null,
     actividades: (row.actividades ?? []).map(toCelda),
   }
 }

@@ -4,7 +4,7 @@
  * lugar de «Avance de la evaluación de desempeño» —que ve solo cuando no es el evaluador— salen sus tarjetas
  * personales (Guía, Sección 23; Regla 31).
  */
-import { barras, ficha, lista, pct, tarjeta } from "@/mocks/db/inicio/helpers"
+import { barras, ficha, lista, pct, tarjeta, verVista } from "@/mocks/db/inicio/helpers"
 import { MI_EVALUACION, MI_NIVEL_PUNTAJE } from "@/mocks/db/inicio/comunes-establecimiento"
 import { ROL_ADM } from "@/mocks/db/inicio/tarjetas-adm"
 import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
@@ -12,6 +12,7 @@ import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
 const SEGUIMIENTOS_POR_ATENDER = tarjeta({
   codigo: "ED_SEGUIMIENTOS_POR_ATENDER",
   titulo: "Seguimientos, notificaciones y reposiciones por atender",
+  ver: verVista("/app/evaluacion-desempeno/evaluaciones", "Evaluaciones"),
   patron: "CIFRA_LISTA",
   ampliar: true,
   cifras: [{ valor: 6, unidad: "CANTIDAD", texto: null, estilo: "GRANDE", mensaje: null }],
@@ -27,6 +28,7 @@ const SEGUIMIENTOS_POR_ATENDER = tarjeta({
 const EVALUACIONES_A_CARGO = tarjeta({
   codigo: "ED_EVALUACIONES_A_CARGO",
   titulo: "Evaluaciones a mi cargo por etapa",
+  ver: verVista("/app/evaluacion-desempeno/evaluaciones", "Evaluaciones"),
   patron: "CIFRA_BARRAS",
   ficha: ficha(
     "Evaluaciones de desempeño a su cargo como evaluador, por etapa del ciclo.",

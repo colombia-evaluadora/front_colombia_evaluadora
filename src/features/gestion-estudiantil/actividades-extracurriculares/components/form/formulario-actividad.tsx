@@ -75,7 +75,7 @@ function CampoBloqueado({ id, label, value }: { id: string; label: string; value
     <Field orientation="vertical" variant="outlined" className="gap-2">
       <FieldLabel htmlFor={id}>{label}*</FieldLabel>
       <div className="relative">
-        <Input id={id} value={value} readOnly className="pr-9" />
+        <Input placeholder="Agregar" id={id} value={value} readOnly className="pr-9" />
         <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
       </div>
     </Field>

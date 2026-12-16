@@ -12,6 +12,7 @@ const MENU = {
   inicio: "/app/inicio",
   // Portal del acudiente (sso V502, menú PORTAL_PREMATRICULA).
   portalPrematricula: "/app/portal/prematricula",
+  portalEncuestas: "/app/portal/encuestas",
   inscritos: "/app/cobertura/inscritos",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
@@ -38,6 +39,8 @@ const MENU = {
   desempenoConsolidado: "/app/evaluacion-desempeno/consolidado",
   desempenoConfiguracion: "/app/evaluacion-desempeno/configuracion",
   desempenoMiEvaluacion: "/app/evaluacion-desempeno/mi-evaluacion",
+  // Menú CONFIG_REPORTES_DOCUMENTOS (sso V830.2).
+  configuracionReportesDocumentos: "/app/configuracion-reportes/documentos",
   textosPublicos: "/app/administracion/textos-publicos",
   establecimiento: "/app/establecimiento-educativo/general",
   sedes: "/app/establecimiento-educativo/sedes",
@@ -46,6 +49,8 @@ const MENU = {
   planeador: "/app/planeador/actividades",
   informes: "/app/gestion-academica/informes",
   referentes: "/app/gestion-academica/referentes-curriculares",
+  // Menú SEGUIMIENTO_ENSENANZA (sso V838).
+  seguimientoEnsenanza: "/app/gestion-academica/seguimiento-ensenanza",
   asistencia: "/app/asistencia",
   convivencia: "/app/gestion-estudiantil/convivencia",
   observador: "/app/gestion-estudiantil/observador",
@@ -90,6 +95,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/inicio/desglose/$codigo/estudiantes": MENU.inicio,
   "/app/inicio/consulta-acudientes": MENU.inicio,
   "/app/portal/prematricula": MENU.portalPrematricula,
+  "/app/portal/encuestas": MENU.portalEncuestas,
+  "/app/portal/encuestas/responder/$id": MENU.portalEncuestas,
   // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
   "/app/ayuda": ALWAYS,
   "/app/ayuda/$modulo": ALWAYS,
@@ -160,8 +167,11 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/administracion/tarjetas-inicio/detalle/$tarjetaId": MENU.tarjetasInicio,
   "/app/evaluacion-desempeno/ciclos": MENU.desempenoCiclos,
   "/app/evaluacion-desempeno/ciclos/detalle/$id": MENU.desempenoCiclos,
+  "/app/evaluacion-desempeno/ciclos/encuestas": MENU.desempenoCiclos,
   "/app/evaluacion-desempeno/evaluaciones": MENU.desempenoEvaluaciones,
   "/app/evaluacion-desempeno/evaluaciones/detalle/$id": MENU.desempenoEvaluaciones,
+  "/app/evaluacion-desempeno/evaluaciones/detalle/$id/pauta": MENU.desempenoEvaluaciones,
+  "/app/evaluacion-desempeno/evaluaciones/detalle/$id/encuestas": MENU.desempenoEvaluaciones,
   "/app/evaluacion-desempeno/recursos-solicitudes": MENU.desempenoRecursosSolicitudes,
   "/app/evaluacion-desempeno/recursos-solicitudes/detalle/$id": MENU.desempenoRecursosSolicitudes,
   "/app/evaluacion-desempeno/consolidado": MENU.desempenoConsolidado,
@@ -170,6 +180,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/evaluacion-desempeno/configuracion/protocolos/agregar": MENU.desempenoConfiguracion,
   "/app/evaluacion-desempeno/configuracion/protocolos/editar/$id": MENU.desempenoConfiguracion,
   "/app/evaluacion-desempeno/configuracion/protocolos/detalle/$id": MENU.desempenoConfiguracion,
+  "/app/configuracion-reportes/documentos": MENU.configuracionReportesDocumentos,
+  "/app/configuracion-reportes/documentos/configurar/$id": MENU.configuracionReportesDocumentos,
   "/app/administracion/textos-publicos": MENU.textosPublicos,
   "/app/administracion/textos-publicos/$texto/nueva": MENU.textosPublicos,
   "/app/administracion/textos-publicos/$texto/editar/$versionId": MENU.textosPublicos,
@@ -206,8 +218,11 @@ const ROUTE_OWNERS: Record<string, Owner> = {
 
   "/app/gestion-academica/informes": MENU.informes,
   "/app/gestion-academica/informes/planilla/$grupoId/$asignaturaId/$periodoId": MENU.informes,
+  "/app/gestion-academica/informes/estadistica": MENU.informes,
   "/app/gestion-academica/referentes-curriculares": MENU.referentes,
   "/app/gestion-academica/referentes-curriculares/detalle/$curricularReferenceId": MENU.referentes,
+  "/app/gestion-academica/seguimiento-ensenanza": MENU.seguimientoEnsenanza,
+  "/app/gestion-academica/seguimiento-ensenanza/$funcionarioId/agenda": MENU.seguimientoEnsenanza,
 
   "/app/planeador/actividades": MENU.planeador,
   "/app/planeador/actividades/agregar": MENU.planeador,
@@ -219,6 +234,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/planeador/unidades/editar/$unidadId": MENU.planeador,
   "/app/planeador/unidades/$unidadId": MENU.planeador,
   "/app/planeador/planilla": MENU.planeador,
+  "/app/planeador/estadistica": MENU.planeador,
   "/app/planeador/recursos/vista-previa": MENU.planeador,
 
   "/app/asistencia": MENU.asistencia,

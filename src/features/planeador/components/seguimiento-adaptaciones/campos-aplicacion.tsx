@@ -19,7 +19,7 @@ export function CampoSoloLectura({ id, label, value }: { id: string; label: stri
     <Field variant="outlined">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
-        <Input id={id} value={value} readOnly disabled className="pr-9" />
+        <Input placeholder="Agregar" id={id} value={value} readOnly disabled className="pr-9" />
         <LockIcon
           aria-hidden
           className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"

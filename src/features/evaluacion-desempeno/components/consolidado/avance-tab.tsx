@@ -110,7 +110,8 @@ export function AvanceConsolidadoTab({ tabs }: { tabs: ReactNode }) {
                 downloadReport("ed-consolidado", {
                   format,
                   filters: { ...toAvanceBody({ ...params, page: 0 }), VISTA: "AVANCE" },
-                  columns: ["establecimiento", "ciclo", ...CANTIDADES.map((c) => c.id)],
+                  // Columnas de reporting-service: las de la fila del back (snake_case), no los ids de la tabla.
+                  columns: ["establecimiento", "ciclo", "en_seguimiento", "valoradas", "notificadas", "en_recurso", "en_firme", "excluidas"],
                 })
               }
             />

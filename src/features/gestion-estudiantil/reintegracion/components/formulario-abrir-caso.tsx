@@ -39,14 +39,14 @@ export function FormularioAbrirCaso({ f }: { f: ReturnType<typeof useAbrirCasoFo
       <Field orientation="vertical" variant="outlined" className="gap-2">
         <FieldLabel htmlFor="reintegracion-abrir-origen">Origen</FieldLabel>
         <div className="relative">
-          <Input id="reintegracion-abrir-origen" value={f.origenNombre} readOnly disabled className="pr-9" />
+          <Input placeholder="Agregar" id="reintegracion-abrir-origen" value={f.origenNombre} readOnly disabled className="pr-9" />
           <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
         </div>
       </Field>
       <Field orientation="vertical" variant="outlined" className="gap-2">
         <FieldLabel htmlFor="reintegracion-abrir-fecha">Fecha de apertura</FieldLabel>
         <div className="relative">
-          <Input id="reintegracion-abrir-fecha" value={f.fechaApertura} readOnly disabled className="pr-9" />
+          <Input placeholder="Agregar" id="reintegracion-abrir-fecha" value={f.fechaApertura} readOnly disabled className="pr-9" />
           <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
         </div>
       </Field>

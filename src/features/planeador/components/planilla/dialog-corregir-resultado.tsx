@@ -51,7 +51,7 @@ export function DialogCorregirResultado({ open, enviando, descripcion, onEnviar,
           <FieldLabel htmlFor="motivo-correccion">
             Motivo de la corrección<span data-required-mark="">*</span>
           </FieldLabel>
-          <Textarea
+          <Textarea placeholder="Agregar"
             kind="texto-largo"
             id="motivo-correccion"
             rows={3}

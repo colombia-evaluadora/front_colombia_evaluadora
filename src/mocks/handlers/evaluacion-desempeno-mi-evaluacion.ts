@@ -1,4 +1,5 @@
 import { delay, http } from "msw"
+import { soportesDe } from "@/mocks/db/evaluacion-desempeno/soportes"
 
 import type { EvaluacionAnteriorRow, MiEvaluacionRow } from "@/features/evaluacion-desempeno/api/rows"
 import type { EstadoEvaluacion, TipoRecurso } from "@/features/evaluacion-desempeno/api/types"
@@ -19,7 +20,7 @@ import {
 import { establecimiento } from "@/mocks/db/evaluacion-desempeno/ciclos"
 import { parametrosDb } from "@/mocks/db/evaluacion-desempeno/configuracion"
 import { evaluacionesDb, type EvaluacionMock } from "@/mocks/db/evaluacion-desempeno/evaluaciones"
-import { fichaDe } from "@/mocks/db/evaluacion-desempeno/ficha"
+import { competenciasDe, fichaDe, nuevoIdEvidencia } from "@/mocks/db/evaluacion-desempeno/ficha"
 import {
   presentarRecurso,
   presentarSolicitud,
@@ -31,7 +32,6 @@ import {
 import { calculoDe, resultadoDe, sumarDiasHabiles, valoracionesDe } from "@/mocks/db/evaluacion-desempeno/valoracion"
 import { HOY_DESEMPENO } from "@/mocks/handlers/evaluacion-desempeno"
 import {
-  archivosDe,
   cicloDe,
   error,
   etapasDe,
@@ -52,7 +52,6 @@ import {
  * nulo); desde Notificada, solo lo registrado. Los recursos y la recusación quedan en `recursos.ts` para la fase 5.
  */
 const BASE = "*/api/eval-col/evaluacion-desempeno"
-const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 
 const DESDE_NOTIFICADA: EstadoEvaluacion[] = ["NOTIFICADA", "EN_RECURSO", "EN_FIRME"]
 /** Estados en que el evaluado puede recusar al evaluador (D.6.MIE.1 y 2 ofrecen la solicitud en seguimiento y notificada). */
@@ -157,6 +156,7 @@ export function filaMiEvaluacion(e: EvaluacionMock): MiEvaluacionRow {
       : null,
     solicitud_presentada_el: solicitudPresentada(e)?.presentada ?? null,
     evaluacion_solicitada_el: e.solicitudEvaluacion?.fecha ?? null,
+    dias_resolver_recursos: parametrosDb.dias_resolver_recursos,
     puede: {
       ...ficha.puede,
       presentar_recurso: SN(motivos.presentar_recurso == null),
@@ -175,7 +175,84 @@ function mia(): { e: EvaluacionMock } | { respuesta: Response } {
   return e ? { e } : { respuesta: error("No tiene una evaluación de desempeño en curso.", 404) }
 }
 
+/** Evidencia del sistema (D.7.SIS): decisión por evaluación; el resumen, con las cifras del prototipo (Período 2). */
+const decisionesSistema = new Map<number, "ADJUNTADA" | "DESCARTADA">()
+const PERIODO_SISTEMA = "Período 2"
+const INDICADORES_SISTEMA = [
+  { id: "programadas", indicador: "Ejecuciones programadas", valor: 4, unidad: "CANTIDAD" },
+  { id: "en_curso", indicador: "Ejecuciones en curso", valor: 6, unidad: "CANTIDAD" },
+  { id: "por_calificar", indicador: "Ejecuciones por calificar", valor: 1, unidad: "CANTIDAD" },
+  { id: "retrasadas", indicador: "Ejecuciones retrasadas", valor: 0, unidad: "CANTIDAD" },
+  { id: "resultados", indicador: "Resultados registrados (de los esperados)", valor: 96, unidad: "PORCENTAJE" },
+  { id: "asistencias", indicador: "Asistencias pendientes", valor: 2, unidad: "CANTIDAD" },
+] as const
+
+function filaSistema(e: EvaluacionMock) {
+  const decision = decisionesSistema.get(e.id) ?? null
+  return {
+    disponible: true,
+    periodo: PERIODO_SISTEMA,
+    indicadores: INDICADORES_SISTEMA,
+    decision,
+    descripcion_sugerida: `Resumen de Seguimiento de la enseñanza, ${PERIODO_SISTEMA}`,
+    puede_decidir: decision == null && e.estado === "EN_SEGUIMIENTO",
+  }
+}
+
+/** null si el evaluado puede decidir sobre el resumen; si no, la respuesta de error. */
+function noDecide(e: EvaluacionMock) {
+  if (e.estado !== "EN_SEGUIMIENTO") return error("Solo se aportan evidencias con la evaluación En seguimiento.", 409)
+  if (decisionesSistema.has(e.id)) return error("Ya decidió sobre el resumen de este período.")
+  return null
+}
+
 export const evaluacionDesempenoMiEvaluacionHandlers = [
+  http.get(`${BASE}/mi-evaluacion/evidencia-sistema`, async () => {
+    await delay(200)
+    const e = miEvaluacionActual()
+    return rows(e ? [filaSistema(e)] : [])
+  }),
+
+  http.post(`${BASE}/mi-evaluacion/evidencia-sistema`, async ({ request }) => {
+    await delay(300)
+    const r = mia()
+    if ("respuesta" in r) return r.respuesta
+    const { e } = r
+    const no = noDecide(e)
+    if (no) return no
+    const b = (await request.json()) as { COMPETENCIAS?: unknown; DESCRIPCION?: string }
+    const ids = Array.isArray(b.COMPETENCIAS) ? b.COMPETENCIAS.map(Number) : []
+    const propias = competenciasDe(e)
+    const competencias = ids.map((id) => propias.find((c) => c.id === id))
+    if (!competencias.length || competencias.some((c) => !c)) return error("Elija una o más competencias del protocolo.")
+    const malo = largo(b.DESCRIPCION, "La descripción", 10, 300)
+    if (malo) return error(malo)
+    const id = nuevoIdEvidencia()
+    fichaDe(e).evidencias.push({
+      id,
+      fecha: HOY_DESEMPENO,
+      tipo: "REGISTRO_ACADEMICO",
+      competencias: competencias.map((c) => ({ id: c!.id, nombre: c!.nombre })),
+      descripcion: String(b.DESCRIPCION).trim(),
+      aportadaPor: { nombre: persona(), funcion: "EVALUADO" },
+      archivos: [],
+      aportadaEl: HOY_DESEMPENO,
+      retirada: null,
+    })
+    decisionesSistema.set(e.id, "ADJUNTADA")
+    return rows([{ id }], { status: 201 })
+  }),
+
+  http.put(`${BASE}/mi-evaluacion/evidencia-sistema/descartar`, async () => {
+    await delay(200)
+    const r = mia()
+    if ("respuesta" in r) return r.respuesta
+    const no = noDecide(r.e)
+    if (no) return no
+    decisionesSistema.set(r.e.id, "DESCARTADA")
+    return rows([{ id: r.e.id }])
+  }),
+
   http.get(`${BASE}/mi-evaluacion`, async () => {
     await delay(250)
     const e = miEvaluacionActual()
@@ -217,18 +294,20 @@ export const evaluacionDesempenoMiEvaluacionHandlers = [
     return rows([{ autoriza: b.AUTORIZA, autorizada_el: e.autorizacionElectronica.autorizadaEl }])
   }),
 
-  http.post(`${FILES}/mi-evaluacion/recursos`, async ({ request }) => {
+  // JSON: TIPO, MOTIVOS y SOPORTES (ids subidos antes con POST /soporte).
+  http.post(`${BASE}/mi-evaluacion/recursos`, async ({ request }) => {
     await delay(400)
     const r = mia()
     if ("respuesta" in r) return r.respuesta
     const { e } = r
-    const form = await request.formData()
-    const tipo = String(form.get("TIPO") ?? "") as TipoRecurso
+    const b = (await request.json()) as { TIPO?: string; MOTIVOS?: string; SOPORTES?: unknown }
+    const tipo = String(b.TIPO ?? "") as TipoRecurso
     if (tipo !== "REPOSICION" && tipo !== "APELACION") return error("Elija el tipo de recurso.")
-    const malo = largo(form.get("MOTIVOS"), "Los motivos", 1, MOTIVOS_RECURSO_MAX)
+    const malo = largo(b.MOTIVOS, "Los motivos", 1, MOTIVOS_RECURSO_MAX)
     if (malo) return error(malo)
-    const soportes = archivosDe(form, "SOPORTES")
-    if (soportes.length > MAX_SOPORTES_RECURSO) return error(`Puede adjuntar hasta ${MAX_SOPORTES_RECURSO} archivos.`)
+    const subidos = soportesDe(b.SOPORTES ?? [], 0, MAX_SOPORTES_RECURSO)
+    if ("error" in subidos) return error(subidos.error)
+    const soportes = subidos.archivos.map((a) => ({ name: a.nombre, size: 0 }))
     for (const f of soportes) {
       const p = problemaSoporte(f, EXTENSIONES_SOPORTE_RECURSO)
       if (p) return error(p)
@@ -238,20 +317,22 @@ export const evaluacionDesempenoMiEvaluacionHandlers = [
     if (!tiposDe(e).includes(tipo)) {
       return error(tipo === "APELACION" ? "La apelación solo procede con la evaluación notificada." : "Ya presentó un recurso de reposición.", 409)
     }
-    const nuevo = presentarRecurso(e, { tipo, motivos: String(form.get("MOTIVOS")).trim(), soportes: soportes.map((f) => f.name), presentado: ahora() })
+    const nuevo = presentarRecurso(e, { tipo, motivos: String(b.MOTIVOS).trim(), soportes: soportes.map((f) => f.name), presentado: ahora() })
     return rows([{ id: nuevo.id, plazo: TEXTO_PLAZO_RECURSO, resolver_hasta: nuevo.resolverHasta }], { status: 201 })
   }),
 
-  http.post(`${FILES}/mi-evaluacion/recusacion`, async ({ request }) => {
+  // JSON: CAUSAL y SOPORTES (ids subidos antes con POST /soporte).
+  http.post(`${BASE}/mi-evaluacion/recusacion`, async ({ request }) => {
     await delay(400)
     const r = mia()
     if ("respuesta" in r) return r.respuesta
     const { e } = r
-    const form = await request.formData()
-    const malo = largo(form.get("CAUSAL"), "La causal y los hechos", 1, CAUSAL_SOLICITUD_MAX)
+    const b = (await request.json()) as { CAUSAL?: string; SOPORTES?: unknown }
+    const malo = largo(b.CAUSAL, "La causal y los hechos", 1, CAUSAL_SOLICITUD_MAX)
     if (malo) return error(malo)
-    const soportes = archivosDe(form, "SOPORTES")
-    if (soportes.length > MAX_SOPORTES_SOLICITUD) return error(`Puede adjuntar hasta ${MAX_SOPORTES_SOLICITUD} archivos.`)
+    const subidos = soportesDe(b.SOPORTES ?? [], 0, MAX_SOPORTES_SOLICITUD)
+    if ("error" in subidos) return error(subidos.error)
+    const soportes = subidos.archivos.map((a) => ({ name: a.nombre, size: 0 }))
     for (const f of soportes) {
       const p = problemaSoporte(f, EXTENSIONES_SOPORTE_SOLICITUD)
       if (p) return error(p)
@@ -260,12 +341,18 @@ export const evaluacionDesempenoMiEvaluacionHandlers = [
     if (motivo) return error(motivo, 409)
     const s = presentarSolicitud(e, {
       tipo: "RECUSACION",
-      causal: String(form.get("CAUSAL")).trim(),
+      causal: String(b.CAUSAL).trim(),
       soportes: soportes.map((f) => f.name),
       presentada: ahora(),
       presentadaPor: { nombre: e.funcionario.nombre, funcion: "EVALUADO" },
     })
     return rows([{ id: s.id }], { status: 201 })
+  }),
+
+  // Apertura de la notificación electrónica: el mock no simula el correo; responde que no había nada por abrir.
+  http.post(`${BASE}/mi-evaluacion/notificacion-electronica/abrir`, async () => {
+    await delay(100)
+    return rows([{ abierta: "N", notificada_el: null }])
   }),
 
   http.post(`${BASE}/mi-evaluacion/solicitar-evaluacion`, async () => {

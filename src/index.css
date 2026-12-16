@@ -581,9 +581,15 @@
     @apply text-red;
   }
   /* Pegado al texto: el label es flex con gap-2 y separaba «Cupo *»; debe verse «Cupo*». */
-  [data-slot="label"] > [data-required-mark],
-  [data-slot="field-label"] > [data-required-mark] {
+  /* Solo compensa el gap que el label tiene de verdad: con gap-0 se montaba sobre la última letra. */
+  :is([data-slot="label"], [data-slot="field-label"]):is(.gap-2) > [data-required-mark] {
     margin-inline-start: -0.5rem;
+  }
+  :is([data-slot="label"], [data-slot="field-label"]):is(.gap-1\.5) > [data-required-mark] {
+    margin-inline-start: -0.375rem;
+  }
+  :is([data-slot="label"], [data-slot="field-label"]):is(.gap-1) > [data-required-mark] {
+    margin-inline-start: -0.25rem;
   }
   html {
     @apply font-sans;

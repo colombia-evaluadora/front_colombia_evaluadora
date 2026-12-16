@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { ClockIcon } from "@/components/ui/icons"
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
-import { estadoDeClase, horaCorta, resumenDeDia } from "@/features/planeador/lib/calendario-clases"
+import { estadoDeClase, etiquetaGrupoClase, horaCorta, resumenDeDia } from "@/features/planeador/lib/calendario-clases"
 import { formatDate } from "@/features/academic-management/commons/utils/fechas"
 
 interface CalendarioResumenDiaProps {
@@ -11,10 +11,11 @@ interface CalendarioResumenDiaProps {
   clases: SesionCalendario[]
   hoy: string
   onAbrirClase?: (clase: SesionCalendario) => void
+  horaSinCero?: boolean
 }
 
 /** Resumen del día en la vista Mes («N clases» y «Registradas» o «N pendiente(s)»); al pulsarlo abre las clases del día. */
-export function CalendarioResumenDia({ fecha, clases, hoy, onAbrirClase }: CalendarioResumenDiaProps) {
+export function CalendarioResumenDia({ fecha, clases, hoy, onAbrirClase, horaSinCero }: CalendarioResumenDiaProps) {
   if (clases.length === 0) return null
   const resumen = resumenDeDia(clases, hoy)
   return (
@@ -62,7 +63,7 @@ export function CalendarioResumenDia({ fecha, clases, hoy, onAbrirClase }: Calen
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold">
-                      {horaCorta(clase.hora_inicio)} · {clase.grado}-{clase.grupo}
+                      {horaCorta(clase.hora_inicio, horaSinCero)} · {etiquetaGrupoClase(clase)}
                     </span>
                     <span className="text-muted-foreground">{clase.asignatura}</span>
                   </span>

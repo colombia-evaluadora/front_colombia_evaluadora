@@ -26,7 +26,7 @@ export function ReadOnlyValue({
         {required && "*"}
       </FieldLabel>
       <div className="relative">
-        <Input id={id} value={value} readOnly disabled className={locked ? "pr-9" : undefined} />
+        <Input placeholder="Agregar" id={id} value={value} readOnly disabled className={locked ? "pr-9" : undefined} />
         {locked ? (
           <LockIcon aria-hidden className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted-foreground" />
         ) : null}

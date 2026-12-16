@@ -213,10 +213,11 @@ export function CeldaNota({ asignatura, fila, onAbrirHomologada }: CeldaNotaProp
         <Badge
           variant="outline"
           color="info"
+          title={asignatura.corregida ? "Homologada (corregida)" : undefined}
           render={
             <button
               type="button"
-              aria-label={`Ver origen de la definitiva homologada de ${asignatura.nombre}`}
+              aria-label={`Ver origen de la definitiva homologada${asignatura.corregida ? " (corregida)" : ""} de ${asignatura.nombre}`}
               onClick={() =>
                 onAbrirHomologada({
                   matriculaId: fila.matriculaId,
@@ -229,7 +230,7 @@ export function CeldaNota({ asignatura, fila, onAbrirHomologada }: CeldaNotaProp
             />
           }
         >
-          Hom.
+          {asignatura.corregida ? "Hom. (corregida)" : "Hom."}
         </Badge>
       )}
       <CeldaAsignatura asignatura={asignatura} />

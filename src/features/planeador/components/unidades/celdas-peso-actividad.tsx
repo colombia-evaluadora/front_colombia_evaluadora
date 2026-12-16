@@ -102,7 +102,7 @@ export function CeldaPonderacion({
   return (
     <div className="flex flex-col gap-0.5">
     <div className="flex items-center gap-1">
-      <Input
+      <Input placeholder="Agregar"
         variant="outlined"
         type="number"
         min={0}
@@ -205,7 +205,7 @@ export function CeldaPuntaje({ actividad, soloLectura = false }: { actividad: Un
   return (
     <div className="flex flex-col gap-0.5">
     <div className="flex items-center gap-1">
-      <Input
+      <Input placeholder="Agregar"
         variant="outlined"
         type="number"
         min={0}

@@ -25,6 +25,7 @@ export function resultadoPropuestoCuestionario(s: SolicitudEstudiante): { anteri
 export function intentoCuestionario(s: SolicitudEstudiante): string {
   const c = s.cuestionario
   if (!c || c.esAlternativa || c.intento == null) return "Medio alternativo"
+  if (c.numeroVersion != null) return `Intento ${c.intento} · versión ${c.numeroVersion}`
   return c.versionAlternativa ? `Intento ${c.intento} · versión alternativa` : `Intento ${c.intento}`
 }
 
@@ -34,6 +35,16 @@ export const motivoCuestionario = (s: SolicitudEstudiante): string =>
 /** «Período 1 No calificable»; sin esa marca, solo el período. */
 export const contextoCuestionario = (solicitud: Pick<SolicitudAprobacion, "periodo" | "periodoCalificable">): string =>
   `${NOMBRE_INSTRUMENTO_CUESTIONARIO} · ${solicitud.periodo}${solicitud.periodoCalificable ? "" : " No calificable"}`
+
+/** `{actividad} · {grado} {grupo} · {asignatura}`; la pantalla le agrega «› Aprobación». */
+export const tituloAprobacionCuestionario = (s: Pick<SolicitudAprobacion, "actividad" | "grado" | "grupo" | "asignatura">): string =>
+  `${s.actividad} · ${s.grado} ${s.grupo} · ${s.asignatura}`
+
+/** `{responsable} · {grupo} · {asignatura} · Cuestionario · N por decidir · dd/MM/yyyy` */
+export const lineaSolicitudesCuestionario = (
+  s: Pick<SolicitudAprobacion, "solicitante" | "grado" | "grupo" | "asignatura" | "porDecidir">,
+  fecha: string,
+): string => `${s.solicitante || "Sin registro"} · ${s.grado} ${s.grupo} · ${s.asignatura} · Cuestionario · ${s.porDecidir} por decidir · ${fecha}`
 
 const solicitudes = (n: number): string => (n === 1 ? "1 solicitud" : `${n} solicitudes`)
 

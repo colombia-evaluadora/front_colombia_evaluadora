@@ -51,8 +51,14 @@ export function resumenDeDia(clases: SesionCalendario[], hoy: string): ResumenDi
   return { total: clases.length, pendientes, registradas }
 }
 
+/** «6-A» como siempre en el Planeador; la agenda del seguimiento trae el rótulo del backend ya armado («6A»). */
+export function etiquetaGrupoClase(clase: Pick<SesionCalendario, "grado" | "grupo" | "grado_grupo">): string {
+  return clase.grado_grupo || `${clase.grado}-${clase.grupo}`
+}
+
 /** «07:00» de `2026-12-02T07:00:00.000Z`; se lee el texto, no `new Date()` (pasaría a 02:00 en Colombia). */
-export function horaCorta(hora: string | null): string {
+export function horaCorta(hora: string | null, sinCero = false): string {
   const partes = hora?.match(/(\d{1,2}):(\d{2})/)
-  return partes ? `${partes[1].padStart(2, "0")}:${partes[2]}` : ""
+  if (!partes) return ""
+  return `${sinCero ? String(Number(partes[1])) : partes[1].padStart(2, "0")}:${partes[2]}`
 }

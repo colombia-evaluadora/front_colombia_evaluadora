@@ -294,7 +294,7 @@ export function QuickCreateSubjectDialog({
 
           <form.AppField name="nombre">
             {(field) => (
-              <field.TextField label={`Nombre de la ${subjectWord}`} transform={toPeriodoTextInput} required maxLength={100} showCounter placeholder="" />
+              <field.TextField label={`Nombre de la ${subjectWord}`} transform={toPeriodoTextInput} required maxLength={100} showCounter placeholder="Agregar" />
             )}
           </form.AppField>
           <form.AppField name="abreviacion">
@@ -304,14 +304,14 @@ export function QuickCreateSubjectDialog({
                 required
                 maxLength={10}
                 showCounter
-                placeholder=""
+                placeholder="Agregar"
                 transform={(v) => toPeriodoLongTextInput(v).toUpperCase()}
               />
             )}
           </form.AppField>
 
           <form.AppField name="orden">
-            {(field) => <field.NumberField label="Orden" required valueAs="number" maxDigits={2} placeholder="" />}
+            {(field) => <field.NumberField label="Orden" required valueAs="number" maxDigits={2} placeholder="Agregar" />}
           </form.AppField>
           <form.Field name="color">
             {(field) => (
@@ -381,7 +381,7 @@ export function QuickCreateSubjectDialog({
                             }}
                           >
                             <ComboboxFieldTrigger id="quick-subject-area" aria-invalid={invalid || undefined}>
-                              <ComboboxFieldValue placeholder="Seleccione..." />
+                              <ComboboxFieldValue placeholder="Seleccione" />
                             </ComboboxFieldTrigger>
                             <ComboboxFieldContent>
                               <ComboboxGroup>

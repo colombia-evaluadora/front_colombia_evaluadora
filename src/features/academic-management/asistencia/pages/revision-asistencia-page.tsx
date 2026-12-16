@@ -356,7 +356,7 @@ function DialogRechazar({
           <FieldLabel htmlFor="motivo-rechazo">
             Motivo del rechazo<span className="text-red">*</span>
           </FieldLabel>
-          <Textarea
+          <Textarea placeholder="Agregar"
             kind="texto-largo"
             id="motivo-rechazo"
             value={motivo}

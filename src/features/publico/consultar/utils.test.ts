@@ -1,3 +1,4 @@
+import { subtituloDe } from "@/features/publico/consultar/ui-mappings"
 import { describe, expect, it } from "vitest"
 
 import type { PeriodoOpcionCupo } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
@@ -52,5 +53,12 @@ describe("opcionesParaAmpliar (U.3.EST.1a)", () => {
       { periodoId: 30, gradoId: 300, etiqueta: "IE 30 · Sede principal · Mañana" },
       { periodoId: 60, gradoId: 601, etiqueta: "IE 60 · Sede principal · Mañana" },
     ])
+  })
+})
+
+describe("subtituloDe", () => {
+  it("pide confirmar la ubicación directa solo mientras falte el acuse (U.3.UBI.3)", () => {
+    expect(subtituloDe({ estado: "UBICADO", ubicacionPorAcusar: true })).toContain("confirme que recibió")
+    expect(subtituloDe({ estado: "UBICADO", ubicacionPorAcusar: false })).not.toContain("confirme")
   })
 })

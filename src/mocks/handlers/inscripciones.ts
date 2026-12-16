@@ -58,7 +58,10 @@ function opcionesDe(grado: string, jornada: string): OpcionMock[] {
         preferencia: (i % 3) + 1,
         estado_opcion: ESTADOS[i % ESTADOS.length],
         // La 7.ª quedó admitida también en otro establecimiento: Por elegir (Regla 38).
-        estado_inscripcion: i === 6 ? "POR_ELEGIR" : "INSCRITA",
+        // La 10.ª se descartó porque la familia eligió otro establecimiento.
+        estado_inscripcion: i === 6 ? "POR_ELEGIR" : i === 9 ? "ADMITIDA" : "INSCRITA",
+        estado_reserva: i === 6 ? "RESERVADA" : null,
+        otro_establecimiento: i === 6 || i === 9,
         total_opciones: i === 6 ? 2 : (i % 3) + 1,
         situacion_edad: EDADES[i % EDADES.length],
         grado,

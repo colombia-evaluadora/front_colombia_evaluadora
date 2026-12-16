@@ -57,7 +57,7 @@ export function DialogCodigo({ establecimiento, codigo, tipos, situaciones, esNe
                 Código<span data-required-mark="">*</span>
               </span>
             </FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id="codigo-codigo"
               maxLength={LIM.codigo}
               value={f.v.codigo}
@@ -100,7 +100,7 @@ export function DialogCodigo({ establecimiento, codigo, tipos, situaciones, esNe
               Descripción<span data-required-mark="">*</span>
             </span>
           </FieldLabel>
-          <Textarea kind="texto-largo"
+          <Textarea placeholder="Agregar" kind="texto-largo"
             id="codigo-descripcion"
             rows={3}
             className={TEXTAREA_OUTLINED}

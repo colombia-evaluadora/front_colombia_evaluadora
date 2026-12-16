@@ -91,7 +91,7 @@ export function ProgramarMensajeDialog({
           {editaTexto && (
             <Field variant="outlined" data-invalid={(intentado && !!errorTexto) || undefined}>
               <FieldLabel htmlFor="programado-texto">Mensaje</FieldLabel>
-              <Textarea
+              <Textarea placeholder="Agregar"
                 id="programado-texto"
                 value={texto}
                 maxLength={MAX_TEXTO}

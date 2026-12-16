@@ -51,6 +51,7 @@ import {
   MENSAJE_CUESTIONARIO_CON_INTENTOS,
   PREGUNTAS_MAX,
   preguntaValida,
+  textoIntentosIniciados,
   TITULO_MAX,
   totalPuntaje,
   validarConfiguracion,
@@ -245,7 +246,7 @@ export function CuestionarioSection({
           <Field variant="outlined" data-invalid={!!mensajeDe(campo)}>
             <FieldLabel htmlFor={`cuestionario-${campo}`}>{etiqueta} *</FieldLabel>
             <div className="relative">
-              <Input
+              <Input placeholder="Agregar"
                 id={`cuestionario-${campo}`}
                 inputMode="numeric"
                 maxLength={maxLength}
@@ -284,7 +285,7 @@ export function CuestionarioSection({
                     </Badge>
                   )}
                   <Badge variant="soft" color={tieneIntentos ? "warning" : "neutral"}>
-                    {tieneIntentos ? "Con intentos iniciados" : "Sin intentos iniciados"}
+                    {textoIntentosIniciados(config?.intentosIniciados ?? 0)}
                   </Badge>
                   <div className="ml-auto flex flex-wrap gap-2">
                     <Button variant="outline" color="neutral" size="sm" type="button" onClick={() => setDialogo("vista-previa")}>
@@ -317,7 +318,7 @@ export function CuestionarioSection({
               <div className="sm:col-span-2 lg:col-span-6">
                 <Field variant="outlined" data-invalid={!!mensajeDe("titulo")}>
                   <FieldLabel htmlFor="cuestionario-titulo">Título *</FieldLabel>
-                  <Input
+                  <Input placeholder="Agregar"
                     id="cuestionario-titulo"
                     maxLength={TITULO_MAX}
                     value={borrador.titulo}
@@ -400,7 +401,7 @@ export function CuestionarioSection({
               <div className="sm:col-span-2 lg:col-span-12">
                 <Field variant="outlined" data-invalid={!!mensajeDe("instrucciones")}>
                   <FieldLabel htmlFor="cuestionario-instrucciones">Instrucciones *</FieldLabel>
-                  <Textarea
+                  <Textarea placeholder="Agregar"
                     id="cuestionario-instrucciones"
                     className={TEXTAREA_OUTLINED}
                     rows={3}

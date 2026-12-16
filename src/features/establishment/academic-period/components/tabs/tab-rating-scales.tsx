@@ -152,7 +152,7 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
               onValueChange={(value) => value && setPickedLevelId(Number(value))}
             >
               <ComboboxFieldTrigger id="rating-scale-level" size="sm">
-                <ComboboxFieldValue placeholder="Seleccionar" />
+                <ComboboxFieldValue placeholder="Seleccione" />
               </ComboboxFieldTrigger>
               <ComboboxFieldContent>
                 <ComboboxGroup>

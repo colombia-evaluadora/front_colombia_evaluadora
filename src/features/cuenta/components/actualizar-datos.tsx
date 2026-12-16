@@ -27,6 +27,8 @@ import {
 } from "@/features/cuenta/api/actualizar-datos"
 import { formatoFecha } from "@/features/coverage/promocion-nivelacion/api/formato"
 import { Aviso, CampoSelect } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
+import { CampusLocationMap } from "@/features/establishment/campuses/components/map/campus-maps"
+import { formatLocation, parseLocation } from "@/features/establishment/campuses/lib/geo"
 
 const TEXTO_MAX = 100
 const TELEFONO_MIN = 7
@@ -52,6 +54,7 @@ interface BloquePersona {
   titulo: string
   /** `null` = los datos del acudiente. */
   matricula: number | null
+  abierta: boolean
   campos: CampoPortal[]
 }
 
@@ -64,9 +67,9 @@ export function ActualizarDatos({ portal }: { portal: PortalActualizacion }) {
   const [corregir, setCorregir] = useState(false)
   const bloques: BloquePersona[] = [
     ...(portal.acudiente
-      ? [{ clave: "acudiente", titulo: `${portal.acudiente.nombre} (acudiente)`, matricula: null, campos: portal.acudiente.campos }]
+      ? [{ clave: "acudiente", titulo: `${portal.acudiente.nombre} (acudiente)`, matricula: null, abierta: portal.acudiente.abierta, campos: portal.acudiente.campos }]
       : []),
-    ...portal.estudiantes.map((e) => ({ clave: String(e.matricula), titulo: `${e.nombre} · ${e.grupo}`, matricula: e.matricula, campos: e.campos })),
+    ...portal.estudiantes.map((e) => ({ clave: String(e.matricula), titulo: `${e.nombre} · ${e.grupo}`, matricula: e.matricula, abierta: e.abierta, campos: e.campos })),
   ]
   const hasta = portal.fechaCierre ? ` hasta el ${formatoFecha(portal.fechaCierre)}` : ""
   const desde = portal.fechaInicio ? ` desde el ${formatoFecha(portal.fechaInicio)}` : ""
@@ -88,7 +91,7 @@ export function ActualizarDatos({ portal }: { portal: PortalActualizacion }) {
 
       {/* Un bloque por persona; solo el primero desplegado. */}
       {bloques.map((b, i) => (
-        <BloqueDatos key={b.clave} bloque={b} abierta={portal.abierta} defaultAbierto={i === 0} />
+        <BloqueDatos key={b.clave} bloque={b} avisarCierre={portal.abierta && !b.abierta} defaultAbierto={i === 0} />
       ))}
 
       {portal.estudiantes.some((e) => e.identidad.length) ? (
@@ -106,7 +109,15 @@ export function ActualizarDatos({ portal }: { portal: PortalActualizacion }) {
 }
 
 /** Los datos de una persona con su propio Guardar en la cabecera (Cancelar solo con cambios, CLAUDE.md §13). */
-function BloqueDatos({ bloque: b, abierta, defaultAbierto }: { bloque: BloquePersona; abierta: boolean; defaultAbierto: boolean }) {
+function BloqueDatos({
+  bloque: b,
+  avisarCierre,
+  defaultAbierto,
+}: {
+  bloque: BloquePersona
+  avisarCierre: boolean
+  defaultAbierto: boolean
+}) {
   const { notify } = useNotify()
   const guardar = useGuardarDatosPortal()
   const inicial = Object.fromEntries(b.campos.map((c) => [c.codigo, c.valor ?? ""]))
@@ -117,7 +128,7 @@ function BloqueDatos({ bloque: b, abierta, defaultAbierto }: { bloque: BloquePer
   const cambiados = b.campos.filter((c) => (valores[c.codigo] ?? "") !== (inicial[c.codigo] ?? ""))
   const hayCambios = cambiados.length > 0
   const hayErrores = b.campos.some((c) => errorCampo(c, valores[c.codigo] ?? ""))
-  const editable = abierta && b.campos.length > 0
+  const editable = b.abierta && b.campos.length > 0
 
   function onGuardar() {
     setIntento(true)
@@ -170,9 +181,12 @@ function BloqueDatos({ bloque: b, abierta, defaultAbierto }: { bloque: BloquePer
     >
       <div className="flex flex-col gap-4">
         <ErrorNoticeBanner error={errorGuardar} />
+        {avisarCierre ? (
+          <p className="text-sm text-muted-foreground">El establecimiento de este estudiante tiene cerrada la actualización de datos.</p>
+        ) : null}
         {b.campos.length === 0 ? (
           <p className="text-sm text-muted-foreground">El establecimiento no habilitó datos de esta persona para actualizar.</p>
-        ) : abierta ? (
+        ) : b.abierta ? (
           <div className="grid gap-4 sm:grid-cols-2">
             {b.campos.map((c) => (
               <CampoEditable
@@ -219,12 +233,26 @@ function CampoEditable({
         opciones={c.opciones ?? []}
       />
     )
+  if (c.tipo === "UBICACION")
+    return (
+      <div className="flex flex-col gap-2 sm:col-span-2">
+        <span className="text-sm font-medium">{c.nombre}</span>
+        <div className="max-w-xl">
+          <CampusLocationMap
+            value={parseLocation(valor)}
+            onChange={(punto) => onChange(formatLocation(punto))}
+            disabled={disabled}
+            placeLabel="el domicilio"
+          />
+        </div>
+      </div>
+    )
   const telefono = c.tipo === "TELEFONO"
   const max = telefono ? TELEFONO_MAX : TEXTO_MAX
   return (
     <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>{c.nombre}</FieldLabel>
-      <Input
+      <Input placeholder="Agregar"
         id={id}
         size="sm"
         inputMode={telefono ? "numeric" : undefined}
@@ -331,7 +359,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
             <Field variant="outlined" className="gap-1.5">
               <FieldLabel htmlFor="correccion-estudiante">Estudiante</FieldLabel>
               <div className="relative">
-                <Input id="correccion-estudiante" size="sm" value={`${e.nombre} · ${e.grupo}`} disabled readOnly className="pr-9" />
+                <Input placeholder="Agregar" id="correccion-estudiante" size="sm" value={`${e.nombre} · ${e.grupo}`} disabled readOnly className="pr-9" />
                 <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
               </div>
             </Field>
@@ -354,7 +382,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
             <FieldLabel htmlFor="correccion-actual">Valor actual</FieldLabel>
             {/* Solo lectura con candado (CLAUDE.md §13). */}
             <div className="relative">
-              <Input id="correccion-actual" size="sm" value={dato ? etiquetaDe(dato) : ""} disabled readOnly className="pr-9" />
+              <Input placeholder="Agregar" id="correccion-actual" size="sm" value={dato ? etiquetaDe(dato) : ""} disabled readOnly className="pr-9" />
               <LockIcon aria-hidden className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
           </Field>
@@ -364,7 +392,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
               Motivo<span data-required-mark="">*</span>
             </FieldLabel>
             <div className="relative">
-              <Textarea
+              <Textarea placeholder="Agregar"
                 kind="texto-largo"
                 id="correccion-motivo"
                 rows={3}

@@ -5,7 +5,7 @@
  * ausencias por área) llevan valores verosímiles.
  */
 import type { ContextoRow, TarjetaRow } from "@/features/inicio/api/rows"
-import { barras, cant, ficha, linea, lista, nivel, pct, SEMANAS, tarjeta, verVista } from "@/mocks/db/inicio/helpers"
+import { SEMANAS, barras, cant, conValoraciones, ficha, linea, lista, nivel, pct, promedio, tarjeta, verVista } from "@/mocks/db/inicio/helpers"
 import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
 
 /** Requiere su atención del Responsable de enseñanza (fijas), en su orden de origen. */
@@ -23,9 +23,9 @@ export const ATENCION_RES: TarjetaRow[] = [
   }),
   tarjeta({
     codigo: "GA_BAJO_POR_NIVELAR",
-    titulo: "Estudiantes con bajo o por nivelar en mis áreas",
+    titulo: "Estudiantes con Bajo o por nivelar en mis áreas",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/gestion-academica/informes", "Informes y consolidados"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     ampliar: true,
     cifras: [cant(7, null)],
     lista: lista(7, [
@@ -60,7 +60,7 @@ export const ATENCION_RES: TarjetaRow[] = [
     codigo: "GA_ACTIVIDADES_POR_CALIFICAR",
     titulo: "Actividades por calificar",
     patron: "CIFRA",
-    ver: verVista("/app/planeador/planilla", "Planilla de calificaciones"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones", estado: "por-calificar" }),
     cifras: [cant(6, "actividades por calificar · la más antigua: Taller 1 · 7°A · hace 9 días")],
   }),
   // «Mi agenda de hoy» no es un pendiente con urgencia: se arma como cifra con lista (patrón 4) con la hora a la derecha.
@@ -68,7 +68,7 @@ export const ATENCION_RES: TarjetaRow[] = [
     codigo: "GA_MI_AGENDA_HOY",
     titulo: "Mi agenda de hoy",
     patron: "CIFRA_LISTA",
-    ver: verVista("/app/planeador/actividades", "Planeador"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Calendario"),
     cifras: [cant(3, null)],
     lista: lista(3, [
       { texto: "7°A · Matemáticas", detalle: "07:00" },
@@ -81,14 +81,14 @@ export const ATENCION_RES: TarjetaRow[] = [
     codigo: "GA_CIERRE_PERIODO",
     titulo: "Cierre del período en 12 días",
     patron: "CIFRA",
-    ver: verVista("/app/planeador/planilla", "Planilla de calificaciones"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     cifras: [
       {
         valor: 12,
         unidad: "DIAS",
         texto: null,
         estilo: "GRANDE",
-        mensaje: "días hábiles para cerrar el período de evaluación 2 · cierra el 28/11/2027",
+        mensaje: "días hábiles para cerrar el Período de Evaluación 2 · cierra el 28/11/2027",
       },
     ],
   }),
@@ -135,8 +135,8 @@ export const INDICADORES_RES: TarjetaRow[] = [
     ficha: ficha("Promedio de las valoraciones de sus estudiantes en las áreas que dicta, por grupo.", "Más alto es mejor.", "Promedio de las valoraciones del período, por grupo."),
     ver: verVista("/app/gestion-academica/informes", "Informes y consolidados"),
     ampliar: true,
-    cifras: [cant(3.8, "promedio de las valoraciones de sus grupos")],
-    grafica: barras(["7°A", "7°B", "8°B"], ["Promedio"], [[4.1], [3.8], [3.5]]),
+    cifras: [promedio(3.8, "promedio de las valoraciones de sus grupos")],
+    grafica: conValoraciones(barras(["7°A", "7°B", "8°B"], ["Promedio"], [[4.1], [3.8], [3.5]]), ["Alto", "Alto", "Básico"]),
   }),
   tarjeta({
     codigo: DISTRIBUCION_VALORACIONES,
@@ -157,7 +157,7 @@ export const INDICADORES_RES: TarjetaRow[] = [
     titulo: "Avance de la planeación y la calificación por grupo",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Promedio del avance de la planeación y de la calificación en cada uno de sus grupos.", "Más alto es mejor.", "Promedio de los dos avances, por grupo."),
-    ver: verVista("/app/planeador/actividades", "Planeador"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     ampliar: true,
     cifras: [pct(69.5, "promedio de avance en planeación y calificación de sus grupos")],
     grafica: barras(["7°A", "8°B"], ["% de avance"], [[78], [61]]),
@@ -167,7 +167,7 @@ export const INDICADORES_RES: TarjetaRow[] = [
     titulo: "Entregas en línea a tiempo",
     patron: "CIFRA_LINEA",
     ficha: ficha("Entregas en línea de sus actividades hechas dentro del plazo.", "Más alto es mejor.", "Entregas a tiempo ÷ entregas en línea × 100."),
-    ver: verVista("/app/planeador/actividades", "Planeador"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     cifras: [pct(91, "entregas a tiempo 182 de 200 entregas en línea")],
     nivel: nivel("Nivel de entregas a tiempo", "ALTO", "Alto = más entregas a tiempo", "MAYOR_MEJOR", 70, 85),
   }),
@@ -176,7 +176,7 @@ export const INDICADORES_RES: TarjetaRow[] = [
     titulo: "Mis registros a tiempo",
     patron: "CIFRA_LINEA",
     ficha: ficha("Sus registros de asistencia y evaluaciones hechos dentro del plazo, sin compararlos con colegas.", "Más alto es mejor.", "Registros a tiempo ÷ registros esperados × 100."),
-    ver: verVista("/app/gestion-academica/informes", "Informes y consolidados"),
+    ver: verVista("/app/planeador/actividades", "Planeador › Actividades", { pestana: "ejecuciones" }),
     cifras: [pct(88, "registros a tiempo 176 de 200 de asistencia y evaluaciones")],
     nivel: nivel("Nivel de registros a tiempo", "ALTO", "Alto = mejor cumplimiento oportuno", "MAYOR_MEJOR", 70, 85),
   }),
@@ -195,10 +195,11 @@ export const INDICADORES_RES: TarjetaRow[] = [
   }),
 ]
 
-/** Evaluado (Evaluación del desempeño): Mi evaluación va en Requiere su atención. Sin vista de origen en el front aún. */
+/** Evaluado (Evaluación del desempeño): Mi evaluación va en Requiere su atención. */
 export const MI_EVALUACION: TarjetaRow = tarjeta({
   codigo: "ED_MI_EVALUACION",
   titulo: "Mi evaluación",
+  ver: verVista("/app/evaluacion-desempeno/mi-evaluacion", "Mi evaluación"),
   patron: "CIFRA_LISTA",
   cifras: [cant(2, "pasos pendientes en su evaluación")],
   lista: lista(3, [
@@ -212,6 +213,7 @@ export const MI_EVALUACION: TarjetaRow = tarjeta({
 export const MI_NIVEL_PUNTAJE: TarjetaRow = tarjeta({
   codigo: "ED_MI_NIVEL_PUNTAJE",
   titulo: "Mi nivel y mi puntaje",
+  ver: verVista("/app/evaluacion-desempeno/mi-evaluacion", "Mi evaluación"),
   patron: "CIFRA_BARRAS",
   ficha: ficha("Puntaje de su evaluación de desempeño notificada, por tipo de competencia, y su nivel.", "Más alto es mejor.", "Puntaje ponderado de las competencias funcionales y comportamentales."),
   ampliar: true,

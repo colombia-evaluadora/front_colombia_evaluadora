@@ -126,7 +126,7 @@ function Texto({
     <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>{requerido ? <Obligatorio>{label}</Obligatorio> : label}</FieldLabel>
       <div className="relative">
-        <Textarea kind="texto-largo"
+        <Textarea placeholder="Agregar" kind="texto-largo"
           id={id}
           rows={3}
           maxLength={max}
@@ -278,7 +278,7 @@ export function DialogPromover({ reprobados, onClose, onHecho }: { reprobados: R
                 <FieldLabel htmlFor="promover-acta">
                   <Obligatorio>Acta de la Comisión de evaluación y promoción</Obligatorio>
                 </FieldLabel>
-                <Input id="promover-acta" kind="texto"maxLength={30} value={acta} aria-invalid={Boolean(intento && errores.acta) || undefined} onChange={(e) => setActa(e.target.value)} />
+                <Input placeholder="Agregar" id="promover-acta" kind="texto"maxLength={30} value={acta} aria-invalid={Boolean(intento && errores.acta) || undefined} onChange={(e) => setActa(e.target.value)} />
                 {intento && errores.acta ? <FieldError>{errores.acta}</FieldError> : <FieldDescription>Número del acta que decide la promoción.</FieldDescription>}
               </Field>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -458,7 +458,7 @@ function CampoNota({ value, onChange, error, min, max }: { value: string; onChan
       <FieldLabel htmlFor="nivelacion-nota">
         <Obligatorio>Nota</Obligatorio>
       </FieldLabel>
-      <Input
+      <Input placeholder="Agregar"
         id="nivelacion-nota"
         inputMode="decimal"
         value={value}
@@ -665,7 +665,7 @@ export function DialogCorregirNivelacion({ promovido: p, detalle: d, area, onClo
         </div>
         <Field variant="outlined" className="gap-2">
           <FieldLabel htmlFor="corregir-responsable">Responsable de enseñanza que evaluó</FieldLabel>
-          <Input id="corregir-responsable" value={ultimo.responsable} disabled />
+          <Input placeholder="Agregar" id="corregir-responsable" value={ultimo.responsable} disabled />
           <FieldDescription>No se edita: queda quien corrige.</FieldDescription>
         </Field>
         <Motivo id="corregir-motivo" value={motivo} onChange={setMotivo} intento={intento} />

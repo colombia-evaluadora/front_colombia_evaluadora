@@ -242,7 +242,7 @@ function ValorMaximoCriterio({
   return (
     <Field variant="outlined" className="w-52 shrink-0" data-invalid={maximoAusente || maximoLargo || rangoInvertido}>
       <FieldLabel htmlFor={`${idBase}-maximo`}>Valor máximo del criterio *</FieldLabel>
-      <Input
+      <Input placeholder="Agregar"
         id={`${idBase}-maximo`}
         type="number"
         step="any"
@@ -280,7 +280,7 @@ function ValorAsignado({
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Field variant="outlined" data-invalid={minimoAusente || minimoLargo}>
           <FieldLabel htmlFor={`${idBase}-minimo`}>Valor mínimo *</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id={`${idBase}-minimo`}
             type="number"
             step="any"

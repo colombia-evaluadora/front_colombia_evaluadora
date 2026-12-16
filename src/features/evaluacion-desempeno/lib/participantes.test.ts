@@ -10,13 +10,12 @@ import {
 
 describe("meses acumulados", () => {
   it("cuenta como en las pantallas del prototipo", () => {
-    // D.1.PAR.3: 03/02 a 30/11/2026 → 9,9.
-    expect(mesesAcumulados([{ inicio: "2026-02-03", fin: "2026-11-30", tipo: "DOCENTE" }])).toBe(9.9)
-    // D.1.PAR.1: 10,0 · 7,5 · 9,0 · 5,0.
-    expect(mesesAcumulados([{ inicio: "2026-02-01", fin: "2026-11-30", tipo: "DOCENTE" }])).toBe(10)
-    expect(mesesAcumulados([{ inicio: "2026-04-16", fin: "2026-11-29", tipo: "DOCENTE" }])).toBe(7.5)
-    expect(mesesAcumulados([{ inicio: "2026-03-02", fin: "2026-11-30", tipo: "DOCENTE_ORIENTADOR" }])).toBe(9)
-    expect(mesesAcumulados([{ inicio: "2026-07-01", fin: "2026-11-29", tipo: "DOCENTE" }])).toBe(5)
+    // Meses de 30 días (informe, Sección 3.2): 301 días → 10,0.
+    expect(mesesAcumulados([{ inicio: "2026-02-03", fin: "2026-11-30", tipo: "DOCENTE" }])).toBe(10)
+    expect(mesesAcumulados([{ inicio: "2026-02-01", fin: "2026-11-30", tipo: "DOCENTE" }])).toBe(10.1)
+    expect(mesesAcumulados([{ inicio: "2026-04-16", fin: "2026-11-29", tipo: "DOCENTE" }])).toBe(7.6)
+    expect(mesesAcumulados([{ inicio: "2026-03-02", fin: "2026-11-30", tipo: "DOCENTE_ORIENTADOR" }])).toBe(9.1)
+    expect(mesesAcumulados([{ inicio: "2026-07-01", fin: "2026-11-29", tipo: "DOCENTE" }])).toBe(5.1)
   })
 
   it("suma los períodos sin contar dos veces los días que se cruzan e ignora los incompletos", () => {
@@ -24,14 +23,26 @@ describe("meses acumulados", () => {
       { inicio: "2026-02-02", fin: "2026-03-31", tipo: "DOCENTE" as const },
       { inicio: "2026-05-04", fin: "2026-06-30", tipo: "DOCENTE" as const },
     ]
-    expect(mesesAcumulados(dos)).toBe(3.8)
-    expect(mesesAcumulados([...dos, { inicio: "2026-03-01", fin: "2026-03-15", tipo: "DOCENTE" }])).toBe(3.8)
+    expect(mesesAcumulados(dos)).toBe(3.9)
+    expect(mesesAcumulados([...dos, { inicio: "2026-03-01", fin: "2026-03-15", tipo: "DOCENTE" }])).toBe(3.9)
     expect(mesesAcumulados([{ inicio: "2026-02-02", tipo: "DOCENTE" }])).toBe(0)
   })
 })
 
 describe("tipo de evaluado y elegibilidad", () => {
-  it("toma el cargo con más días y, si empatan, el más reciente", () => {
+  it("encargo de Coordinador: tres meses o más, el cargo al evaluar; menos, el titular", () => {
+    expect(
+      tipoEvaluadoDe([
+        { inicio: "2026-02-01", fin: "2026-05-31", tipo: "COORDINADOR" },
+        { inicio: "2026-06-01", fin: "2026-11-30", tipo: "DOCENTE" },
+      ]),
+    ).toBe("DOCENTE")
+    expect(
+      tipoEvaluadoDe([
+        { inicio: "2026-02-01", fin: "2026-09-30", tipo: "DOCENTE" },
+        { inicio: "2026-10-01", fin: "2026-11-30", tipo: "COORDINADOR" },
+      ]),
+    ).toBe("DOCENTE")
     expect(
       tipoEvaluadoDe([
         { inicio: "2026-02-02", fin: "2026-05-29", tipo: "DOCENTE" },
@@ -53,7 +64,7 @@ describe("tipo de evaluado y elegibilidad", () => {
     expect(esElegible(5, "PERIODO_PRUEBA")).toBe(false)
     expect(calcularParticipante([{ inicio: "2026-02-03", fin: "2026-11-30", tipo: "DOCENTE" }], "PROPIEDAD_CARRERA")).toEqual({
       tipoEvaluado: "DOCENTE",
-      mesesAcumulados: 9.9,
+      mesesAcumulados: 10,
       elegible: true,
     })
   })

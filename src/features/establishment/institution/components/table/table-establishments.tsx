@@ -48,7 +48,7 @@ export function EstablishmentsDataTable({ encabezado, action }: EstablishmentsDa
   const { notify } = useNotify()
   const { puedeEliminar } = useMenuPermission("ESTABLECIMIENTO", { onlineOnlyWrites: true })
   // Dar de baja un EE es del Superadministrador o del nivel territorial (V574).
-  const { data: puedeGestionar } = usePuedeGestionarEstablecimientosQuery()
+  const { data: puedeGestionar } = usePuedeGestionarEstablecimientosQuery("eliminar")
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
 
   const { filters, queryFilters, applyFilters, clearAllFilters, activeFilterCount } =

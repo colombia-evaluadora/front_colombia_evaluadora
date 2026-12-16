@@ -104,6 +104,8 @@ export interface Tarjeta extends TarjetaConfig {
   vistaOrigen: string
   /** Personas que reciben la tarjeta: suma de las personas de sus roles. */
   personas: number
+  /** Por qué una propia no se puede mostrar todavía (lo calcula el back); `null` o ausente si se puede. */
+  noPublicable?: string | null
 }
 
 /** Uno de los indicadores del Anexo B. Fija su cálculo, su lectura y su vista de origen. */

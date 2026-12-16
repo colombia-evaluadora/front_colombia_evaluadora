@@ -13,7 +13,7 @@ import {
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon } from "@/components/ui/icons"
+import { ClipboardTextIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { paths } from "@/config/paths"
@@ -131,6 +131,15 @@ function CiclosEstablecimiento({ puedeGestionar }: { puedeGestionar: boolean }) 
             onCambiar={filtrar}
           />
           <TableScreenActions>
+            <Button
+              size="sm"
+              variant="outline"
+              color="neutral"
+              onClick={() => navigate({ to: paths.app.desempenoEncuestasCiclo.getHref(), search: { page: 0, pageSize: 10 } })}
+            >
+              <ClipboardTextIcon data-icon="inline-start" />
+              Encuestas
+            </Button>
             <Button size="sm" disabled={!puedeGestionar} onClick={() => setAbrir(true)}>
               <ControlPointIcon data-icon="inline-start" />
               Abrir ciclo

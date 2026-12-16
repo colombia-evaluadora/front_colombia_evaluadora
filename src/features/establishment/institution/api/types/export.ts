@@ -9,4 +9,6 @@ export interface ExportResult {
   message: string
   /** `X-Report-Rows` del reporting-service, cuando vino. */
   filas?: number
+  /** Estado HTTP del reporting-service cuando falló (p. ej. 422 = el informe aún no se puede emitir). */
+  codigo?: number
 }

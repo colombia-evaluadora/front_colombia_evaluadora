@@ -37,7 +37,7 @@ function SoloLectura({ id, label, valor }: { id: string; label: string; valor: s
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input id={id} readOnly value={valor} />
+      <Input placeholder="Agregar" id={id} readOnly value={valor} />
     </Field>
   )
 }

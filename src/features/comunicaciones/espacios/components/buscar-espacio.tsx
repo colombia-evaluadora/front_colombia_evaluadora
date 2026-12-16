@@ -60,8 +60,8 @@ export function BuscarEspacio({ espacioId, onIr }: { espacioId: number; onIr: (h
                 value={form.autor}
                 onChange={(e) => set("autor", e.target.value)}
               />
-              <Input className="w-36" type="date" aria-label="Desde" value={form.desde} onChange={(e) => set("desde", e.target.value)} />
-              <Input className="w-36" type="date" aria-label="Hasta" value={form.hasta} onChange={(e) => set("hasta", e.target.value)} />
+              <Input placeholder="Agregar" className="w-36" type="date" aria-label="Desde" value={form.desde} onChange={(e) => set("desde", e.target.value)} />
+              <Input placeholder="Agregar" className="w-36" type="date" aria-label="Hasta" value={form.hasta} onChange={(e) => set("hasta", e.target.value)} />
               <Button type="submit" size="sm" variant="outline" color="neutral" disabled={!hayFiltro}>
                 Filtrar
               </Button>

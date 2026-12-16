@@ -16,7 +16,7 @@ export function CountedTextarea({
         maxLength={maxLength}
         // Crece con el texto: con 400 caracteres no hace falta scroll.
         className={cn("field-sizing-content min-h-20", className, "rounded-none border-0 pb-0 hover:border-0 focus-visible:ring-0")}
-        {...props}
+        placeholder="Agregar" {...props}
       />
       <div aria-hidden className="px-3 pb-1.5 text-right text-xs text-muted-foreground tabular-nums">
         {value.length} / {maxLength}

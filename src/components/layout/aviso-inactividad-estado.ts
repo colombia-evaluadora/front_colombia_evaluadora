@@ -23,11 +23,8 @@ export function calcularFase(ahora: number, ultimaActividad: number): { fase: Fa
   return { fase: "activo", restanteMs }
 }
 
-/** `m:ss` redondeando hacia arriba (no muestra 0:00 mientras queda tiempo). */
-export function formatearCuentaRegresiva(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  const minutos = Math.floor(total / 60)
-  const segundos = total % 60
-  return `${minutos}:${String(segundos).padStart(2, "0")}`
+/** Texto de la regla 27; los minutos se redondean hacia arriba. */
+export function mensajeInactividad(restanteMs: number): string {
+  const minutos = Math.max(1, Math.ceil(restanteMs / 60_000))
+  return `Su sesión se cerrará en ${minutos} ${minutos === 1 ? "minuto" : "minutos"} por inactividad. Lo que no haya guardado se perderá.`
 }
-

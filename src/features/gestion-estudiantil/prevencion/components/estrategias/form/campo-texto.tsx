@@ -31,7 +31,7 @@ export function CampoTexto({ id, label, value, onChange, required, max, inputMod
         {label}
         {required && "*"}
       </FieldLabel>
-      <Input
+      <Input placeholder="Agregar"
         id={id}
         value={value}
         maxLength={max}

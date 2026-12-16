@@ -316,7 +316,7 @@ export function CrearEleccionDialog({
                     label="Jornada"
                     required
                     emptyValue={0}
-                    placeholder="Seleccionar"
+                    placeholder="Seleccione"
                     options={jornadas.map((j) => ({ value: j.id, label: j.nombre }))}
                   />
                 )}

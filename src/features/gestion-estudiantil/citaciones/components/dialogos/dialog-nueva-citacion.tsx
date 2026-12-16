@@ -116,7 +116,7 @@ export function DialogNuevaCitacion({ origen, matricula, estudiante, onClose, on
           </Field>
           <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(errores.lugar) || undefined}>
             <FieldLabel htmlFor="citacion-lugar">Lugar*</FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id="citacion-lugar"
               maxLength={150}
               value={v.lugar}

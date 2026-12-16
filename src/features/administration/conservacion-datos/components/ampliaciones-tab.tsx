@@ -126,7 +126,7 @@ export function AmpliacionesTab({
   const inputPlazo = (fila: Ampliacion, etiqueta: string) => (
     <div className="flex flex-col items-center gap-1">
       <div className="flex items-center gap-2">
-        <Input
+        <Input placeholder="Agregar"
           autoFocus={fila.pkPolitica !== NUEVA}
           inputMode="numeric"
           variant="outlined"

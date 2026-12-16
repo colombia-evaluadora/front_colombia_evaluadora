@@ -1,11 +1,14 @@
 import { useState } from "react"
 
-import { PublicBand } from "@/components/public/public-page"
+import { useCaptcha } from "@/hooks/use-captcha"
+
+import { HighDemandBanner, PublicBand } from "@/components/public/public-page"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Turnstile } from "@/components/captcha/turnstile"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ClipboardTextIcon, FloppyDiskIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
+import { esAltaDemanda, MENSAJE_ALTA_DEMANDA } from "@/lib/alta-demanda"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { CatalogosFijosContext, type CatalogosFijos } from "@/features/coverage/matricula/api/query/catalogos-fijos"
@@ -42,6 +45,8 @@ import { InscripcionesCerradas } from "@/features/publico/inscribir/components/i
 import { PasoConfirmacion, type FilaResumen } from "@/features/publico/inscribir/components/paso-confirmacion"
 import { PasoOpciones } from "@/features/publico/inscribir/components/paso-opciones"
 import { PasosAsistente } from "@/features/publico/inscribir/components/pasos-asistente"
+import { useValorEstable } from "@/features/publico/inscribir/hooks/use-valor-estable"
+import { useComprobarHermano } from "@/features/publico/inscribir/api/inscripcion-publica"
 import {
   MAX_INTENTOS_CODIGO,
   SIGLA_DOCUMENTO,
@@ -63,13 +68,18 @@ const ULTIMO = PASOS.length - 1
 
 const obligatorio = { requerido: true, visible: true }
 // En la inscripción pública el acudiente recibe el código: su nombre, documento,
-// género, teléfono y correo son obligatorios (en matrícula los decide la configuración).
+// género y correo son obligatorios (en matrícula los decide la configuración).
+// Obligatorios del paso 2 que marca el prototipo (U.2.PAS.2); ¿Cuál? lo exige la sección con Sí.
+const AJUSTES_MAS_DATOS: MatriculaFieldSettingsMap = {
+  "benefits-head-household-student": obligatorio,
+  "benefits-national-heroes": obligatorio,
+}
+
 const AJUSTES_ACUDIENTE: MatriculaFieldSettingsMap = {
   "guardian-first-name": obligatorio,
   "guardian-last-name": obligatorio,
   "guardian-document-number": obligatorio,
   "guardian-gender": obligatorio,
-  "guardian-contact-phone": obligatorio,
   "guardian-contact-email": obligatorio,
 }
 
@@ -84,11 +94,14 @@ export function InscribirPage() {
   const contexto = useContextoInscripcionQuery()
 
   if (contexto.isPending || !contexto.data?.habilitada) {
+    const saturado = esAltaDemanda(contexto.error)
     return (
       <PublicBand
         icon={ClipboardTextIcon}
         title="Inscripciones"
-        subtitle={contexto.isPending ? "Consultando inscripciones abiertas" : "Aún no hay inscripciones abiertas"}
+        subtitle={
+          contexto.isPending ? "Consultando inscripciones abiertas" : saturado ? undefined : "Aún no hay inscripciones abiertas"
+        }
         breadcrumb={BREADCRUMB}
         width="xl"
         backToHome
@@ -98,6 +111,8 @@ export function InscribirPage() {
             <SpinnerIcon className="size-4 animate-spin" aria-hidden />
             Cargando…
           </p>
+        ) : saturado ? (
+          <HighDemandBanner />
         ) : (
           <InscripcionesCerradas />
         )}
@@ -138,7 +153,7 @@ function AsistenteInscripcion({
   const intentado = intentados.includes(paso)
 
   const [datos, setDatos] = useState(createInitialMatriculaValues)
-  const [robot, setRobot] = useState(false)
+  const captcha = useCaptcha()
   const [grado, setGrado] = useState("")
   const [opciones, setOpciones] = useState<OpcionCupo[]>(() => [opcionVacia()])
   // Sí/No con interruptor (§13): arranca en No.
@@ -151,6 +166,8 @@ function AsistenteInscripcion({
   const [guardando, setGuardando] = useState(false)
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [registrada, setRegistrada] = useState<{ numero: string; autorizacionPendiente: boolean } | null>(null)
+
+  const altaDemanda = errorGeneral === MENSAJE_ALTA_DEMANDA || errorCodigo === MENSAJE_ALTA_DEMANDA
 
   const s = datos.student
   const g = datos.guardian
@@ -168,7 +185,15 @@ function AsistenteInscripcion({
         ["student-last-name", s.lastName, "estudiante"],
         ["student-birth-date", s.birthDate, "estudiante"],
         ["student-gender", s.gender, "estudiante"],
-        ["robot", robot, ""],
+        ["robot", captcha.ready, ""],
+      ])
+    if (p === 1)
+      return vacios([
+        [
+          "origin-which-municipality",
+          datos.originSector.fromAnotherMunicipality !== "Sí" || datos.originSector.whichMunicipality.trim(),
+          "",
+        ],
       ])
     if (p === 2)
       return vacios([
@@ -178,7 +203,6 @@ function AsistenteInscripcion({
         ["guardian-first-name", g.firstName, "acudiente"],
         ["guardian-last-name", g.lastName, "acudiente"],
         ["guardian-gender", g.gender, "acudiente"],
-        ["guardian-contact-phone", contacto.phone, "contacto-acudiente"],
         ["guardian-contact-email", CORREO.test(contacto.email), "contacto-acudiente"],
       ])
     if (p === 3)
@@ -194,9 +218,34 @@ function AsistenteInscripcion({
   }
 
   const pendientes = faltantes(paso)
+  const establecimientosElegidos = [
+    ...new Map(
+      opciones
+        .map((o) => periodos.find((p) => p.periodoId === resolverOpcionPublica(periodos, grado, o)?.periodo))
+        .filter((p) => p != null)
+        .map((p) => [p.establecimientoId, { establecimientoId: p.establecimientoId, establecimiento: p.establecimiento, autorizado: false }]),
+    ).values(),
+  ]
   const invalidos = intentado ? pendientes.map(([id]) => id) : []
   // El documento del hermano mal escrito bloquea el avance sin esperar al clic (prototipo).
   const hermanoMalEscrito = paso === 3 && hermano.tiene === true && hermano.documento !== "" && !hermanoValido(hermano)
+
+  // U.2.PAS.5: con el documento bien escrito y las opciones completas, el back comprueba al hermano.
+  const periodosOpciones = opciones.map((o) => resolverOpcionPublica(periodos, grado, o)?.periodo).filter((x) => x != null)
+  const consultaHermano =
+    hermano.tiene === true && hermanoValido(hermano) && periodosOpciones.length === opciones.length
+      ? `${hermano.documento}|${periodosOpciones.join(",")}`
+      : ""
+  const consultaEstable = useValorEstable(consultaHermano)
+  const [docConsultado, periodosConsultados = ""] = consultaEstable.split("|")
+  const hermanoQuery = useComprobarHermano(
+    docConsultado,
+    periodosConsultados.split(",").filter(Boolean).map(Number),
+    paso === 3 && consultaEstable !== "" && consultaEstable === consultaHermano,
+  )
+  const comprobandoHermano = consultaHermano !== "" && (consultaEstable !== consultaHermano || hermanoQuery.isFetching)
+  const hermanoNoEncontrado =
+    consultaHermano !== "" && consultaEstable === consultaHermano && hermanoQuery.data?.verificado === true && !hermanoQuery.data.encontrado
 
   function irA(p: number) {
     setPaso(p)
@@ -206,8 +255,9 @@ function AsistenteInscripcion({
   async function enviarCodigo() {
     setErrorCodigo(null)
     try {
-      const aviso = await pedirCodigoRegistro(contacto.email)
-      if (aviso) setErrorCodigo(aviso)
+      const aviso = await pedirCodigoRegistro(contacto.email, captcha.consume())
+      if (aviso?.bloqueado) setBloqueo(true)
+      else if (aviso) setErrorCodigo(aviso.mensaje)
     } catch (error) {
       setErrorCodigo(getErrorMessage(error))
     }
@@ -294,7 +344,7 @@ function AsistenteInscripcion({
         </Button>
       )}
       {paso < ULTIMO ? (
-        <Button type="button" onClick={siguiente} disabled={hermanoMalEscrito}>
+        <Button type="button" onClick={siguiente} disabled={hermanoMalEscrito || (paso === 3 && (comprobandoHermano || hermanoNoEncontrado))}>
           Siguiente
           <ArrowRightIcon data-icon="inline-end" />
         </Button>
@@ -308,7 +358,9 @@ function AsistenteInscripcion({
   )
 
   const nota = <p className="text-muted-foreground text-xs">Los campos marcados con * son obligatorios</p>
-  const titulo = `Inscripción ${periodos[0]?.grupoAdmision.split(" · ")[0] ?? ""}`.trim()
+  // El año sale de los grupos de admisión en Inscripciones («2028 · Anual · Ciclo 1»).
+  const anios = [...new Set(periodos.map((p) => p.grupoAdmision.split(" · ")[0]))].sort()
+  const titulo = `Inscripción ${anios.join(" y ")}`.trim()
 
   if (registrada) {
     return (
@@ -317,6 +369,8 @@ function AsistenteInscripcion({
         breadcrumb={BREADCRUMB}
         numero={registrada.numero}
         correo={contacto.email}
+        codigo={codigo}
+        establecimientos={establecimientosElegidos}
         autorizacionPendiente={registrada.autorizacionPendiente}
       />
     )
@@ -375,12 +429,10 @@ function AsistenteInscripcion({
               />
             </MatriculaSectionDefaultOpenContext>
             <div className="flex flex-col gap-1.5">
-              {/* Lugar del captcha del sitio público (pendiente de conectar). */}
-              <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-                <Checkbox checked={robot} onCheckedChange={(c) => setRobot(Boolean(c))} aria-invalid={invalidos.includes("robot")} />
-                No soy un robot
-              </label>
-              {invalidos.includes("robot") && <p className="text-red text-xs">Confirme que no es un robot.</p>}
+              <Turnstile {...captcha.widget} action="inscribir" className="items-start" />
+              {invalidos.includes("robot") && (
+                <p className="text-red text-xs">Espere a que termine la verificación de seguridad.</p>
+              )}
             </div>
             {nota}
           </div>
@@ -393,6 +445,8 @@ function AsistenteInscripcion({
             <MatriculaSectionDefaultOpenContext value={false}>
               <MatriculaOriginSectorSection
                 value={datos.originSector}
+                fieldSettings={AJUSTES_MAS_DATOS}
+                invalidFields={invalidos}
                 onChange={(originSector) => setDatos({ ...datos, originSector })}
               />
               <MatriculaConflictVictimSection
@@ -404,7 +458,12 @@ function AsistenteInscripcion({
                 value={datos.complementary}
                 onChange={(complementary) => setDatos({ ...datos, complementary })}
               />
-              <MatriculaBenefitsSection value={datos.benefits} onChange={(benefits) => setDatos({ ...datos, benefits })} />
+              <MatriculaBenefitsSection
+                value={datos.benefits}
+                fieldSettings={AJUSTES_MAS_DATOS}
+                invalidFields={invalidos}
+                onChange={(benefits) => setDatos({ ...datos, benefits })}
+              />
             </MatriculaSectionDefaultOpenContext>
           </div>
 
@@ -456,6 +515,7 @@ function AsistenteInscripcion({
             onOpcionesChange={setOpciones}
             hermano={hermano}
             onHermanoChange={setHermano}
+            hermanoNoEncontrado={hermanoNoEncontrado}
             intentado={intentado}
           />
           {nota}
@@ -463,7 +523,8 @@ function AsistenteInscripcion({
 
         {paso === ULTIMO && (
           <>
-            {errorGeneral && (
+            {altaDemanda && <HighDemandBanner />}
+            {errorGeneral && errorGeneral !== MENSAJE_ALTA_DEMANDA && (
               <Alert variant="destructive" role="alert">
                 <WarningIcon />
                 <AlertDescription>{errorGeneral}</AlertDescription>
@@ -482,7 +543,7 @@ function AsistenteInscripcion({
               intentosRestantes={intentos}
               bloqueado={intentos <= 0}
               intentado={intentado}
-              errorCodigo={errorCodigo}
+              errorCodigo={errorCodigo === MENSAJE_ALTA_DEMANDA ? null : errorCodigo}
               onReenviar={() => {
                 // Un código nuevo anula el anterior y trae otros 5 intentos.
                 setIntentos(MAX_INTENTOS_CODIGO)
@@ -502,7 +563,7 @@ function AsistenteInscripcion({
               Superó el número de intentos
             </DialogTitle>
             <DialogDescription>
-              Por seguridad, el código quedó anulado. Pida uno nuevo con «Reenviar código» (como mucho uno por minuto y 5 por hora).
+              Por seguridad, el acceso se bloqueó 15 minutos. Intente de nuevo pasado ese tiempo.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

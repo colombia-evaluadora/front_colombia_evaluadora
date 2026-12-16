@@ -117,7 +117,7 @@ export function DialogCorregirNota({ matriculaId, nota, escala, contexto, marca,
           <Field variant="outlined">
             <FieldLabel htmlFor="nota-original">Nota original</FieldLabel>
             <div className="relative">
-              <Input id="nota-original" size="sm" variant="outlined" disabled value={`${formatNota(actual)} · ${nota.valoracion ?? ""}`} />
+              <Input placeholder="Agregar" id="nota-original" size="sm" variant="outlined" disabled value={`${formatNota(actual)} · ${nota.valoracion ?? ""}`} />
               <LockIcon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             </div>
           </Field>
@@ -126,7 +126,7 @@ export function DialogCorregirNota({ matriculaId, nota, escala, contexto, marca,
             <FieldLabel htmlFor="nota-corregida">
               Nota corregida<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id="nota-corregida"
               size="sm"
               variant="outlined"

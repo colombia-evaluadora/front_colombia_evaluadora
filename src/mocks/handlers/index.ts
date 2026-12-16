@@ -39,7 +39,10 @@ import { evaluacionDesempenoValoracionHandlers } from "@/mocks/handlers/evaluaci
 import { evaluacionDesempenoMiEvaluacionHandlers } from "@/mocks/handlers/evaluacion-desempeno-mi-evaluacion"
 import { evaluacionDesempenoRecursosHandlers } from "@/mocks/handlers/evaluacion-desempeno-recursos"
 import { evaluacionDesempenoConsolidadoHandlers } from "@/mocks/handlers/evaluacion-desempeno-consolidado"
+import { evaluacionDesempenoInstrumentosHandlers } from "@/mocks/handlers/evaluacion-desempeno-instrumentos"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
+import { politicaDatosHandlers } from "@/mocks/handlers/politica-datos"
+import { convocatoriaPublicaHandlers } from "@/mocks/handlers/convocatoria-publica"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
 import { inicioHandlers } from "@/mocks/handlers/inicio"
@@ -70,6 +73,9 @@ import { entidadTerritorialHandlers } from "@/mocks/handlers/entidad-territorial
 import { rolesHandlers } from "@/mocks/handlers/roles"
 import { plansHandlers } from "@/mocks/handlers/plans"
 import { reportesHandlers } from "@/mocks/handlers/reportes"
+import { configuracionReportesHandlers } from "@/mocks/handlers/configuracion-reportes"
+import { configuracionReportesDetalleHandlers } from "@/mocks/handlers/configuracion-reportes-detalle"
+import { configuracionReportesEncabezadoHandlers } from "@/mocks/handlers/configuracion-reportes-encabezado"
 import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-boletin"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
@@ -91,7 +97,9 @@ import { continuidadHandlers } from "@/mocks/handlers/continuidad"
 import { estudianteExistenteHandlers } from "@/mocks/handlers/estudiante-existente"
 import { curricularReferencesHandlers } from "@/mocks/handlers/academic-management/curricular-references"
 import { curricularStatementsHandlers } from "@/mocks/handlers/academic-management/curricular-statements"
+import { seguimientoEnsenanzaHandlers } from "@/mocks/handlers/academic-management/seguimiento-ensenanza"
 import { planeadorHandlers } from "@/mocks/handlers/planeador"
+import { planeadorEstadisticaHandlers } from "@/mocks/handlers/planeador/estadistica"
 import { planeadorDocentesHandlers } from "@/mocks/handlers/planeador/docentes"
 import { planeadorPlanillaHandlers } from "@/mocks/handlers/planeador/planilla"
 import { planillasAuxiliaresHandlers } from "@/mocks/handlers/planeador/planillas-auxiliares"
@@ -100,6 +108,7 @@ import { planeadorEscalaPrecargaHandlers } from "@/mocks/handlers/planeador/esca
 import { planeadorCuestionarioHandlers } from "@/mocks/handlers/planeador/cuestionario"
 import { asistenciaHandlers } from "@/mocks/handlers/asistencia/asistencia"
 import { geOpcionesHandlers, informesHandlers } from "@/mocks/handlers/informes"
+import { estadisticaHandlers } from "@/mocks/handlers/estadistica"
 import { comunicacionesHilosAcudientesHandlers } from "@/mocks/handlers/comunicaciones-hilos-acudientes"
 import { geCapacidadesHandlers } from "@/mocks/handlers/ge-capacidades"
 import {
@@ -139,6 +148,10 @@ export const handlers = [
   ...agenteHandlers,
   ...healthHandlers,
   ...verificacionBoletinHandlers,
+  // Antes de `reportesHandlers`: su vista previa es una clave de `POST /reportes/:clave`.
+  ...configuracionReportesHandlers,
+  ...configuracionReportesDetalleHandlers,
+  ...configuracionReportesEncabezadoHandlers,
   ...reportesHandlers,
   ...auditsHandlers,
   ...auditTablesHandlers,
@@ -175,7 +188,10 @@ export const handlers = [
   ...evaluacionDesempenoMiEvaluacionHandlers,
   ...evaluacionDesempenoRecursosHandlers,
   ...evaluacionDesempenoConsolidadoHandlers,
+  ...evaluacionDesempenoInstrumentosHandlers,
   ...textosPublicosHandlers,
+  ...politicaDatosHandlers,
+  ...convocatoriaPublicaHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,
   // Antes que Reconocimientos: los dos leen GET /gestion-estudiantil/actividades.
@@ -214,6 +230,7 @@ export const handlers = [
   ...planeadorCuestionarioHandlers,
   ...planeadorValidacionCoordinadorHandlers,
   ...planillasAuxiliaresHandlers,
+  ...planeadorEstadisticaHandlers,
   ...planeadorHandlers,
   ...planeadorDocentesHandlers,
   ...planeadorPlanillaHandlers,
@@ -229,7 +246,9 @@ export const handlers = [
   ...matriculaHandlers,
   ...curricularReferencesHandlers,
   ...curricularStatementsHandlers,
+  ...seguimientoEnsenanzaHandlers,
   ...asistenciaHandlers,
+  ...estadisticaHandlers,
   ...informesHandlers,
   ...geOpcionesHandlers,
   ...geCapacidadesHandlers,

@@ -126,7 +126,7 @@ export function DialogPreguntaCuestionario({ numero, pregunta, tipos, onGuardar,
 
             <Field variant="outlined" data-invalid={mostrar && !!errores.puntajeMax}>
               <FieldLabel htmlFor="pregunta-puntaje">Puntaje máximo *</FieldLabel>
-              <Input
+              <Input placeholder="Agregar"
                 id="pregunta-puntaje"
                 inputMode="decimal"
                 maxLength={7}
@@ -140,7 +140,7 @@ export function DialogPreguntaCuestionario({ numero, pregunta, tipos, onGuardar,
 
           <Field variant="outlined" data-invalid={mostrar && !!errores.enunciado}>
             <FieldLabel htmlFor="pregunta-enunciado">Enunciado *</FieldLabel>
-            <Textarea
+            <Textarea placeholder="Agregar"
               id="pregunta-enunciado"
               className={TEXTAREA_OUTLINED}
               rows={3}
@@ -167,7 +167,7 @@ export function DialogPreguntaCuestionario({ numero, pregunta, tipos, onGuardar,
                       aria-label={`Opción ${indice + 1} correcta`}
                       aria-invalid={mostrar && !!errores.opciones}
                     />
-                    <Input
+                    <Input placeholder="Agregar"
                       aria-label={`Texto de la opción ${indice + 1}`}
                       maxLength={OPCION_MAX}
                       value={opcion.texto}

@@ -205,7 +205,7 @@ export function DialogCorregirIdentidadEstudiante({ open, onOpenChange, matricul
   const select = (key: keyof Identidad, label: string, options: { value: string; label: string }[], clearable = false) => (
     <Select items={toSelectItemsMap(options)} value={nuevo[key] || null} onValueChange={(v) => set(key, (v as string) ?? "")}>
       <SelectTrigger variant="outlined" size="sm" aria-label={label} aria-invalid={invalido(key)} className="w-full">
-        <SelectValue placeholder="Seleccionar" />
+        <SelectValue placeholder="Seleccione" />
       </SelectTrigger>
       <SelectContent>
         {clearable ? <SelectItem value={null}>Sin dato</SelectItem> : null}
@@ -218,7 +218,7 @@ export function DialogCorregirIdentidadEstudiante({ open, onOpenChange, matricul
     </Select>
   )
   const text = (key: keyof Identidad, label: string, max: number, numeric = false) => (
-    <Input
+    <Input placeholder="Agregar"
       aria-label={label}
       size="sm"
       variant="outlined"
@@ -302,7 +302,7 @@ export function DialogCorregirIdentidadEstudiante({ open, onOpenChange, matricul
           </FieldLabel>
           <Select items={toSelectItemsMap(motivos)} value={motivoId || null} onValueChange={(v) => setMotivoId((v as string) ?? "")}>
             <SelectTrigger id="correccion-motivo-lista" variant="outlined" className="w-full" aria-invalid={intentado && !motivoId}>
-              <SelectValue placeholder="Seleccionar" />
+              <SelectValue placeholder="Seleccione" />
             </SelectTrigger>
             <SelectContent>
               {motivos.map((m) => (

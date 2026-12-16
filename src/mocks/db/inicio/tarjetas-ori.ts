@@ -120,7 +120,7 @@ const INDICADORES_ORI: TarjetaRow[] = [
   }),
   tarjeta({
     codigo: "GE_REINTEGRACION_ACCION_VENCIDA",
-    titulo: "Casos de la ruta de reintegración con acción vencida",
+    titulo: "Casos de la Ruta de Reintegración con acción vencida",
     patron: "CIFRA_BARRAS",
     ficha: ficha("Casos abiertos de la Ruta de Reintegración con una acción vencida, por etapa.", "Más alto es peor.", "Conteo de casos con acción vencida."),
     ver: verVista("/app/gestion-estudiantil/reintegracion", "Ruta de Reintegración", { accion: "VENCIDA" }),

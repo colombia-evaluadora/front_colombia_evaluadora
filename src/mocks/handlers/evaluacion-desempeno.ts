@@ -12,8 +12,10 @@ import {
 } from "@/mocks/db/evaluacion-desempeno/configuracion"
 import { FUNCIONES_MOCK, funcionActiva } from "@/mocks/db/evaluacion-desempeno/funciones"
 import { LISTAS_DESEMPENO } from "@/mocks/db/evaluacion-desempeno/listas"
+import { MAX_MB_SOPORTE, registrarSoporte } from "@/mocks/db/evaluacion-desempeno/soportes"
 
 const BASE = "*/api/eval-col/evaluacion-desempeno"
+const FILES = "*/api/files/eval-col/evaluacion-desempeno"
 const rows = <T>(data: T[], init?: ResponseInit) => HttpResponse.json({ rows: data }, init)
 const error = (message: string, status = 400) => HttpResponse.json({ message }, { status })
 /** Fecha de hoy del prototipo (04/12/2026): decide qué etapas ya cerraron. */
@@ -28,7 +30,7 @@ const sinPermiso = () =>
 
 interface ProtocoloBody {
   NOMBRE: string
-  VERSION: number
+  VERSION: string
   ACTO_ADOPCION: string
   DESDE: string
   COMPETENCIAS: { NOMBRE: string; TIPO: CompetenciaRow["tipo"]; APLICA_A: CompetenciaRow["aplica_a"]; AREA_GESTION: string | null; DESCRIPTOR: string | null; PESO: number }[]
@@ -48,7 +50,7 @@ const aCompetencias = (b: ProtocoloBody): CompetenciaRow[] =>
 /** Las mismas reglas que el formulario (Sección 8.1), más la versión repetida. */
 function validarProtocolo(b: ProtocoloBody, propioId: number | null) {
   if (!b.NOMBRE?.trim() || !b.ACTO_ADOPCION?.trim() || !b.DESDE) return "Complete los campos obligatorios."
-  if (protocolosDb.some((p) => p.id !== propioId && p.nombre.toLowerCase() === b.NOMBRE.trim().toLowerCase() && p.version === b.VERSION)) {
+  if (protocolosDb.some((p) => p.id !== propioId && p.nombre.toLowerCase() === b.NOMBRE.trim().toLowerCase() && p.version.toLowerCase() === b.VERSION.trim().toLowerCase())) {
     return `Ya existe el ${b.NOMBRE.trim()} versión ${b.VERSION}.`
   }
   const competencias: Competencia[] = aCompetencias(b).map((c) => ({ ...c, aplicaA: c.aplica_a, areaGestion: c.area_gestion, descriptor: c.descriptor ?? "" }))
@@ -117,6 +119,16 @@ function guardarCronograma(b: CronogramaBody, id: number | null): Resultado {
 
 /** Contrato: docs/evaluacion-desempeno/contrato-back.md (Configuración y contexto). */
 export const evaluacionDesempenoHandlers = [
+  // Paso 1 de un soporte o archivo (file-service, campo SOPORTE): uno de hasta 10 MB; devuelve pk_tarchivo. Los
+  // formularios mandan después los ids (excluir, reincorporar, anular por autoridad, evidencias...).
+  http.post(`${FILES}/soporte`, async ({ request }) => {
+    await delay(200)
+    const archivo = (await request.formData()).get("SOPORTE")
+    if (!(archivo instanceof File)) return error("Adjunte el archivo en el campo SOPORTE.")
+    if (archivo.size > MAX_MB_SOPORTE * 1024 * 1024) return error(`${archivo.name} supera los ${MAX_MB_SOPORTE} MB.`)
+    return rows([{ pk_tarchivo: registrarSoporte(archivo.name) }])
+  }),
+
   // Listas de valores del módulo (antes que el genérico de /select/:categoria).
   ...Object.entries(LISTAS_DESEMPENO).map(([categoria, valores], k) =>
     http.get(`*/api/eval-col/select/${categoria}`, async () => {
@@ -166,7 +178,7 @@ export const evaluacionDesempenoHandlers = [
     const nuevo: ProtocoloDetalleRow = {
       id: nuevoId(),
       nombre: b.NOMBRE.trim(),
-      version: b.VERSION,
+      version: b.VERSION.trim(),
       acto_adopcion: b.ACTO_ADOPCION.trim(),
       vigente_desde: b.DESDE,
       usado_en_ciclos: 0,
@@ -190,7 +202,7 @@ export const evaluacionDesempenoHandlers = [
     const nuevo: ProtocoloDetalleRow = {
       id: nuevoId(),
       nombre: b.NOMBRE.trim(),
-      version: b.VERSION,
+      version: b.VERSION.trim(),
       acto_adopcion: b.ACTO_ADOPCION.trim(),
       vigente_desde: b.DESDE,
       usado_en_ciclos: 0,
@@ -214,7 +226,7 @@ export const evaluacionDesempenoHandlers = [
     if (mensaje) return error(mensaje)
     Object.assign(p, {
       nombre: b.NOMBRE.trim(),
-      version: b.VERSION,
+      version: b.VERSION.trim(),
       acto_adopcion: b.ACTO_ADOPCION.trim(),
       vigente_desde: b.DESDE,
       competencias: aCompetencias(b),

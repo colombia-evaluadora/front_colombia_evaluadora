@@ -33,7 +33,7 @@ export function FilaCompromiso({ fila: f, numero, error, responsables, desde, ha
       <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_12rem]">
         <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(error?.descripcion) || undefined}>
           <FieldLabel htmlFor={`${id}-descripcion`}>Descripción*</FieldLabel>
-          <Input
+          <Input placeholder="Agregar"
             id={`${id}-descripcion`}
             maxLength={1000}
             value={f.descripcion}

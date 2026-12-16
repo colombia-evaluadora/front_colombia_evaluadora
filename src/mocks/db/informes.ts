@@ -46,6 +46,9 @@ export const JORNADA_INFORME = {
   fecha_inicio: "2026-01-26",
   fecha_fin: "2026-11-27",
   en_curso: true,
+  solo_sus_grupos: false,
+  dirige_grupo: true,
+  puede_ver_informes: true,
 }
 
 interface PeriodoSeed {

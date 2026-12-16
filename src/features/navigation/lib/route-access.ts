@@ -46,6 +46,7 @@ export const NAV_PATH_ALIASES: ReadonlyArray<readonly [from: string, to: string]
   ["/app/planeador/planilla", "/app/planeador/actividades"],
   ["/app/planeador/recursos", "/app/planeador/actividades"],
   ["/app/planeador/aprobaciones", "/app/planeador/actividades"],
+  ["/app/planeador/estadistica", "/app/planeador/actividades"],
   // Espacios académicos cuelgan del único ítem de Comunicaciones (sin menú propio).
   ["/app/comunicaciones/espacios", "/app/comunicaciones/chat"],
   // La URL vieja del catálogo redirige a la pestaña Catálogo de Configuración (menú CONFIGURACION_GE).

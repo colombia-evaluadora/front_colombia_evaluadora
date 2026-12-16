@@ -86,7 +86,7 @@ export function DialogRestablecerSegundoFactor({
           <FieldLabel htmlFor="motivo-2fa">
             Motivo<span data-required-mark="">*</span>
           </FieldLabel>
-          <Textarea
+          <Textarea placeholder="Agregar"
             kind="texto-largo"
             id="motivo-2fa"
             rows={3}

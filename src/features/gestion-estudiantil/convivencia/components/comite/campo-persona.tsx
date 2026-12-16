@@ -54,7 +54,7 @@ export function CampoPersona({ id, dato, periodo, valor, onChange, disabled, err
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>Nombre*</FieldLabel>
-      <Input
+      <Input placeholder="Agregar"
         id={id}
         maxLength={150}
         disabled={disabled || dato == null}

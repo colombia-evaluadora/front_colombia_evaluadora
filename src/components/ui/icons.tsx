@@ -20,6 +20,7 @@ import {
   MdOutlineAccountCircle,
   MdOutlineAdd,
   MdOutlineAdminPanelSettings,
+  MdOutlineAlarm,
   MdOutlineAlternateEmail,
   MdOutlineApartment,
   MdOutlineApps,
@@ -153,6 +154,7 @@ import {
   MdOutlinePermMedia,
   MdOutlinePersonAddAlt,
   MdOutlineHowToReg,
+  MdOutlinePlayArrow,
   MdPlaylistAdd,
   MdOutlinePersonRemove,
   MdOutlinePhotoLibrary,
@@ -168,6 +170,7 @@ import {
   MdOutlineRefresh,
   MdOutlineRemove,
   MdOutlineRemoveModerator,
+  MdOutlineSync,
   MdOutlineReply,
   MdOutlineRule,
   MdOutlineSave,
@@ -179,6 +182,7 @@ import {
   MdOutlineShield,
   MdOutlineShuffle,
   MdOutlineSmartDisplay,
+  MdOutlineSmartphone,
   MdOutlineStop,
   MdOutlineStrikethroughS,
   MdOutlineSupport,
@@ -199,6 +203,7 @@ import {
   MdOutlineUndo,
   MdOutlineUnfoldMore,
   MdOutlineVerifiedUser,
+  MdOutlineQrCode2,
   MdOutlineVideocam,
   MdOutlineViewColumn,
   MdOutlineViewHeadline,
@@ -243,6 +248,7 @@ function makeIcon(Base: IconType): Icon {
 export const AddressBookIcon = makeIcon(MdOutlineContacts)
 export const AdminPanelSettingsIcon = makeIcon(MdOutlineAdminPanelSettings)
 export const ArrowCounterClockwiseIcon = makeIcon(MdOutlineRefresh)
+export const ArrowsClockwiseIcon = makeIcon(MdOutlineSync)
 export const ArrowDownIcon = makeIcon(MdOutlineArrowDownward)
 export const ArrowLeftIcon = makeIcon(MdOutlineArrowBack)
 export const ArrowRightIcon = makeIcon(MdOutlineArrowForward)
@@ -368,6 +374,7 @@ export const QuestionIcon = makeIcon(MdHelpOutline)
 export const QuestionFillIcon = makeIcon(MdHelp)
 export const RemoveCircleOutlineIcon = makeIcon(MdRemoveCircleOutline)
 export const ShieldCheckIcon = makeIcon(MdOutlineVerifiedUser)
+export const QrCodeIcon = makeIcon(MdOutlineQrCode2)
 export const ShieldIcon = makeIcon(MdOutlineShield)
 export const ShieldOffIcon = makeIcon(MdOutlineRemoveModerator)
 export const ShieldLockIcon = makeIcon(GoShieldLock)
@@ -384,6 +391,7 @@ export const AccessibilityIcon = makeIcon(MdAccessible)
 export const TreeIcon = makeIcon(MdOutlinePark)
 export const TrophyIcon = makeIcon(MdOutlineEmojiEvents)
 export const VideoIcon = makeIcon(MdOutlineSmartDisplay)
+export const DeviceMobileIcon = makeIcon(MdOutlineSmartphone)
 export const PersonIcon = makeIcon(MdPersonOutline)
 export const PersonAddIcon = makeIcon(MdOutlinePersonAddAlt)
 /** Persona con visto: "Por confirmar" de Reservas de cupo. */
@@ -494,3 +502,5 @@ export const StarFillIcon = makeIcon(MdStar)
 export const ChecksIcon = makeIcon(MdOutlineDoneAll)
 export const PauseCircleIcon = makeIcon(MdPauseCircleOutline)
 export const PlayCircleIcon = makeIcon(MdPlayCircleOutline)
+export const PlayArrowIcon = makeIcon(MdOutlinePlayArrow)
+export const AlarmIcon = makeIcon(MdOutlineAlarm)

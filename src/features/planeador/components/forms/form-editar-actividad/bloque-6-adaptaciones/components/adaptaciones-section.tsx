@@ -85,6 +85,8 @@ const OPCIONES_INSTRUMENTO_MODIFICADO = [
 interface ContextoCuestionario {
   duracionBase: number | null | undefined
   totalGeneral: number
+  /** Puntaje de cada pregunta del cuestionario general, en orden (columna «Gral.» de la versión). */
+  puntajesGenerales: (number | undefined)[]
   ventana: VentanaActividad
 }
 
@@ -127,6 +129,7 @@ export function AdaptacionesSection({
         ? {
             duracionBase: cuestionarioDefinicion?.duracionMin,
             totalGeneral: totalPuntaje(cuestionarioDefinicion?.preguntas ?? []),
+            puntajesGenerales: (cuestionarioDefinicion?.preguntas ?? []).map((p) => p.puntajeMax),
             ventana: { inicio: fechaInicio?.slice(0, 10) ?? "", fin: fechaCierre?.slice(0, 10) ?? "" },
           }
         : undefined,
@@ -464,7 +467,7 @@ function AdaptacionItem({
       {/* Visible siempre; solo con Tipo = Otro se habilita y es obligatoria (spec Bloque 6). */}
       <Field variant="outlined" data-invalid={especificacionTipoInvalida}>
         <FieldLabel>{adaptacion.tipo === TIPO_ADAPTACION_OTRO ? "Especificación *" : "Especificación"}</FieldLabel>
-        <Input
+        <Input placeholder="Agregar"
           maxLength={100}
           value={adaptacion.especificacionTipo}
           onChange={(e) => onChange({ ...adaptacion, especificacionTipo: e.target.value })}
@@ -544,6 +547,7 @@ function AdaptacionItem({
             disabled={disabled}
             duracionBase={cuestionario.duracionBase}
             totalGeneral={cuestionario.totalGeneral}
+            puntajesGenerales={cuestionario.puntajesGenerales}
             ventana={cuestionario.ventana}
             intentoGuardar={submissionAttempts > 0}
             onChange={(siguiente) => onChange({ ...adaptacion, cuestionario: siguiente })}

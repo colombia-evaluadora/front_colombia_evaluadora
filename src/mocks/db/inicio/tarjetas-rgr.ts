@@ -5,7 +5,7 @@
  * cada tarjeta del grupo lleva la línea «Grupo 7°A». La serie de Convivencia en el tiempo es verosímil.
  */
 import type { ContextoRow, TarjetaRow } from "@/features/inicio/api/rows"
-import { barras, cant, ficha, lista, nivel, pct, SEMANAS, tarjeta, verVista } from "@/mocks/db/inicio/helpers"
+import { SEMANAS, barras, cant, conValoraciones, ficha, lista, nivel, pct, promedio, tarjeta, verVista } from "@/mocks/db/inicio/helpers"
 import { ATENCION_RES, CONTEXTO_RES, INDICADORES_RES, MI_EVALUACION, MI_NIVEL_PUNTAJE } from "@/mocks/db/inicio/tarjetas-res"
 import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
 
@@ -47,7 +47,7 @@ const ATENCION_GRUPO: TarjetaRow[] = [
     titulo: "Observación del período por registrar",
     patron: "CIFRA_LINEA",
     ficha: ficha("Estudiantes del grupo que ya tienen la observación del período registrada.", "Más alto es mejor.", "Con observación del período ÷ estudiantes del grupo × 100."),
-    ver: verVista("/app/gestion-estudiantil/observador", "Observador del estudiante", { grupo: "7°A" }),
+    ver: verVista("/app/gestion-academica/informes", "Informes y consolidados", { grupo: "7°A" }),
     linea_grupo: GRUPO,
     cifras: [pct(67.9, "con observación del período 19 de 28 estudiantes del grupo", "ANILLO")],
   }),
@@ -98,8 +98,13 @@ const INDICADORES_GRUPO: TarjetaRow[] = [
     ver: verVista("/app/gestion-academica/informes", "Informes y consolidados", { grupo: "7°A" }),
     ampliar: true,
     linea_grupo: GRUPO,
-    cifras: [cant(3.5, "promedio de las valoraciones del grupo 7°A por área")],
-    grafica: barras(["Matemáticas", "Lengua", "Ciencias", "Inglés"], ["Promedio"], [[3.9], [4.3], [3.1], [2.7]]),
+    cifras: [promedio(3.5, "promedio de las valoraciones del grupo 7°A por área")],
+    grafica: conValoraciones(barras(["Matemáticas", "Lengua", "Ciencias", "Inglés"], ["Promedio"], [[3.9], [4.3], [3.1], [2.7]]), [
+      "Alto",
+      "Superior",
+      "Básico",
+      "Bajo",
+    ]),
   }),
   tarjeta({
     codigo: "GE_RIESGO_POR_SENAL",
@@ -118,7 +123,6 @@ const INDICADORES_GRUPO: TarjetaRow[] = [
     titulo: "Convivencia por tipo de situación",
     patron: "CIFRA_LINEA",
     ficha: ficha("Estudiantes del grupo involucrados en situaciones Tipo I.", "Más alto es peor.", "Con situaciones Tipo I ÷ estudiantes del grupo × 100."),
-    ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia", { grupo: "7°A", tipo: "I" }),
     linea_grupo: GRUPO,
     cifras: [pct(8.0, "con situaciones Tipo I 2 de 25 estudiantes de su grupo")],
   }),
@@ -127,7 +131,7 @@ const INDICADORES_GRUPO: TarjetaRow[] = [
     titulo: "Convivencia en el tiempo",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Situaciones Tipo I del grupo registradas por semana.", "Más alto es peor.", "Conteo de situaciones Tipo I por semana."),
-    ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia", { grupo: "7°A", tipo: "I" }),
+    ver: verVista("/app/gestion-estudiantil/convivencia", "Convivencia › Convivencia en el tiempo", { tab: "tiempo", grupo: "7°A", tipo: "I" }),
     ampliar: true,
     cifras: [cant(3, "situaciones Tipo I del grupo en la semana 6")],
     grafica: barras(SEMANAS, ["Tipo I"], [[1], [2], [0], [1], [2], [3]]),

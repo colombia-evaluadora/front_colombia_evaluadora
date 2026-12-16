@@ -320,7 +320,7 @@ function FieldFilterSection({ availableFields }: FieldFilterSectionProps) {
             <FieldLabel htmlFor="field-filter-field">Campo</FieldLabel>
             <ComboboxField value={composerField} onValueChange={(value) => setComposerField(value ?? "")}>
               <ComboboxFieldTrigger id="field-filter-field" size="sm" className="w-full">
-                <ComboboxFieldValue placeholder="Seleccionar" />
+                <ComboboxFieldValue placeholder="Seleccione" />
               </ComboboxFieldTrigger>
               <ComboboxFieldContent>
                 {availableFields.map((option) => (
@@ -344,7 +344,7 @@ function FieldFilterSection({ availableFields }: FieldFilterSectionProps) {
               }
             >
               <ComboboxFieldTrigger id="field-filter-condition" size="sm" className="w-full">
-                <ComboboxFieldValue placeholder="Seleccionar" />
+                <ComboboxFieldValue placeholder="Seleccione" />
               </ComboboxFieldTrigger>
               <ComboboxFieldContent>
                 {FIELD_FILTER_CONDITIONS.map((option) => (

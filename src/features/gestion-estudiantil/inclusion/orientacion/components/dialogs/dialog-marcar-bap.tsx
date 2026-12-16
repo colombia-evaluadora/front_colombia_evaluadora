@@ -60,7 +60,7 @@ export function DialogMarcarBap({ objetivo, onClose }: { objetivo: MarcaBap; onC
         <div className="flex flex-col gap-1 sm:col-span-2">
           <Field orientation="vertical" variant="outlined" className="gap-2">
             <FieldLabel htmlFor="bap-estudiante">Estudiante*</FieldLabel>
-            <Input id="bap-estudiante" value={objetivo.estudiante} readOnly disabled />
+            <Input placeholder="Agregar" id="bap-estudiante" value={objetivo.estudiante} readOnly disabled />
           </Field>
           <p className="text-xs text-muted-foreground">Matrículas Cursando de sus Sedes y Jornadas.</p>
         </div>
@@ -79,11 +79,11 @@ export function DialogMarcarBap({ objetivo, onClose }: { objetivo: MarcaBap; onC
         </div>
         <Field orientation="vertical" variant="outlined" className="gap-2">
           <FieldLabel htmlFor="bap-marcada-por">Marcada por</FieldLabel>
-          <Input id="bap-marcada-por" value={user?.name ?? ""} readOnly disabled />
+          <Input placeholder="Agregar" id="bap-marcada-por" value={user?.name ?? ""} readOnly disabled />
         </Field>
         <Field orientation="vertical" variant="outlined" className="gap-2">
           <FieldLabel htmlFor="bap-fecha-hora">Fecha y hora</FieldLabel>
-          <Input id="bap-fecha-hora" value="Automática" readOnly disabled />
+          <Input placeholder="Agregar" id="bap-fecha-hora" value="Automática" readOnly disabled />
         </Field>
       </div>
     </DialogoOperacionShell>

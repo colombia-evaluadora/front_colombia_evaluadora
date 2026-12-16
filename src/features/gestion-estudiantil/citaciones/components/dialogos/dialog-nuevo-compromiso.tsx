@@ -193,7 +193,7 @@ export function DialogNuevoCompromiso({
         {citacion != null && (
           <Field orientation="vertical" variant="outlined" className="gap-2">
             <FieldLabel htmlFor="compromiso-origen">Registro de origen</FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id="compromiso-origen"
               readOnly
               value={

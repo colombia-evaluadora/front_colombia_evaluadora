@@ -49,7 +49,7 @@ function CalculatedField({ id, label, value, className, description = CALCULADO 
         <Field orientation="vertical" variant="outlined" className={className}>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
             <div className="relative">
-                <Input id={id} readOnly disabled value={value} className="pr-9" />
+                <Input placeholder="Agregar" id={id} readOnly disabled value={value} className="pr-9" />
                 <LockIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
             <FieldDescription>{description}</FieldDescription>

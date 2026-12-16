@@ -95,7 +95,7 @@ export function DialogGenerarConstancias({
             <FieldLabel htmlFor="constancia-dirigida">
               Dirigida a<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input
+            <Input placeholder="Agregar"
               id="constancia-dirigida"
               kind="texto"
               variant="outlined"
@@ -112,7 +112,7 @@ export function DialogGenerarConstancias({
             <FieldLabel htmlFor="constancia-expedicion">Fecha de expedición</FieldLabel>
             {/* La fecha la pone el sistema (hoy): campo de solo lectura con candado (§13). */}
             <div className="relative">
-              <Input
+              <Input placeholder="Agregar"
                 id="constancia-expedicion"
                 variant="outlined"
                 value={new Date().toLocaleDateString("es-CO")}

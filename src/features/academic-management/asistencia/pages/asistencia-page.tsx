@@ -4,14 +4,10 @@ import { TableScreen, TableScreenActions, TableScreenBody, TableScreenHeader, Ta
 import { AccionBarra, AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { ExportDialog } from "@/components/export-dialog"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  CheckCircleFillIcon,
-  ClockCountdownIcon,
-  InfoIcon,
-  PrinterIcon,
-} from "@/components/ui/icons"
+import { InfoIcon, PrinterIcon } from "@/components/ui/icons"
 import {
   useAsistenciaDiariaCalendarioQuery,
   useAsistenciaDiariaGruposQuery,
@@ -65,7 +61,7 @@ export function AsistenciaPage() {
 }
 
 function AsistenciaPageContent() {
-  const { isDocente, isDirectorGrupo, esAdminEstablecimiento, puedeRegistrar, puedeAprobar } = useAsistenciaAccess()
+  const { isDocente, isDirectorGrupo, puedeRegistrar, puedeAprobar } = useAsistenciaAccess()
   const { data: sedes } = useSedesOpcionesQuery()
   // A.4.PAR.1: Parámetros (Regla 122) con el menú oculto PARAM_AUSENTISMO; editar lo decide el back.
   const verParametros = useMenuPermission("PARAM_AUSENTISMO").puedeVer
@@ -75,6 +71,8 @@ function AsistenciaPageContent() {
   const [selectedDay, setSelectedDayState] = React.useState(() => fromIsoDate(search.fecha))
   const vista = search.vista ?? "calendario"
   const [reporte, setReporte] = React.useState<ReportePorGrupo | null>(null)
+  // Asistencia por grupo en consulta (grupo Diaria de otra persona o Todas las asignaturas): lo avisa la pestaña.
+  const [grupoSoloLectura, setGrupoSoloLectura] = React.useState(false)
   const { notify } = useNotify()
   const { mutate: exportarReporte, mutateAsync: exportarAsync, isPending: exportando } = useExportarPorGrupo()
   // Imprimir = reporte estructurado en PDF; Exportar = la tabla en PDF o Excel. Ambos quedan en la Bitácora.
@@ -134,10 +132,10 @@ function AsistenciaPageContent() {
     sedeId !== null,
   )
 
-  // Regla 74: lo que se ve no es lo que se marca. Un director de grupo ve todas
-  // las asignaturas de su grupo y un coordinador toda su sede, pero solo marcan
-  // las clases que dictan: esas ("mías", MIAS=true) se piden aparte para no
-  // ofrecer la acción de escritura sobre lo ajeno.
+  // Regla 76: lo que se ve no es lo que se marca. Un director de grupo ve todas
+  // las asignaturas de su grupo y un coordinador toda su sede, pero solo el
+  // docente marca las clases que dicta: esas ("mías", MIAS=true) se piden aparte
+  // para no ofrecer la acción de escritura sobre lo ajeno.
   const { data: misSesiones } = useAsistenciaCalendarioQuery(
     { SEDE: sedeId ?? 0, ANIO: anio, MES: mes, MIAS: true },
     sedeId !== null && isDocente,
@@ -152,7 +150,6 @@ function AsistenciaPageContent() {
   })()
 
   function puedeEditarSesion(s: { fkGrupo: number; fkAsignatura: number; fkActividad: number | null; esFormativa: boolean }): boolean {
-    if (esAdminEstablecimiento) return true
     if (!isDocente) return false
     const clave = s.esFormativa ? `${s.fkGrupo}-act-${s.fkActividad}` : `${s.fkGrupo}-asig-${s.fkAsignatura}`
     return clavesPropias?.has(clave) ?? false
@@ -172,6 +169,10 @@ function AsistenciaPageContent() {
     return map
   })()
   const gruposDiarios = [...new Set((diariasMes ?? []).map((d) => d.etiqueta))]
+  // Regla 76: sin clases propias que marcar ni planilla diaria que registrar, el calendario es solo consulta.
+  const soloLecturaCalendario =
+    !puedeRegistrar || (!isDocente && diariasMes !== undefined && gruposDiarios.length === 0)
+  const tituloSoloLectura = vista === "grupo" ? !puedeRegistrar || grupoSoloLectura : soloLecturaCalendario
   // A.4.GRU.1a: con un grupo Diaria elegido en Asistencia por grupo no hay «Registrar sesión».
   const { data: gruposModoDiaria } = useAsistenciaDiariaGruposQuery(vista === "grupo" ? sedeId : null)
   const grupoDiarioElegido =
@@ -244,7 +245,7 @@ function AsistenciaPageContent() {
         <TableScreenTitle>
           <span className="flex items-center gap-2">
             Asistencias
-            {!puedeRegistrar && (
+            {tituloSoloLectura && (
               <Badge variant="soft" color="neutral">
                 Solo lectura
               </Badge>
@@ -296,14 +297,12 @@ function AsistenciaPageContent() {
                   />
                 </AccionesSecundarias>
               )}
-              {puedeRegistrar && sedeId != null && !grupoDiarioElegido && (
+              {/* Regla 76: «Registrar sesión» es solo del Responsable de enseñanza y solo en Asistencia por grupo. */}
+              {isDocente && vista === "grupo" && sedeId != null && !grupoDiarioElegido && (
                 <DialogRegistrarSesion
                   sede={sedeId}
-                  soloPropias={!esAdminEstablecimiento}
-                  grupoInicial={vista === "grupo" ? search.grupo : undefined}
-                  asignaturaInicial={
-                    vista === "grupo" && typeof search.asignatura === "number" ? search.asignatura : undefined
-                  }
+                  grupoInicial={search.grupo}
+                  asignaturaInicial={typeof search.asignatura === "number" ? search.asignatura : undefined}
                 />
               )}
             </TableScreenActions>
@@ -313,9 +312,10 @@ function AsistenciaPageContent() {
               sede={sedeId}
               filtros={{ grupo: search.grupo, asignatura: search.asignatura, periodo: search.periodo }}
               onFiltros={setFiltrosGrupo}
-              soloLasQueDicta={isDocente && !isDirectorGrupo && !esAdminEstablecimiento}
+              soloLasQueDicta={isDocente && !isDirectorGrupo}
               puedeAbrirPlanilla={puedeRegistrar}
               onReporte={setReporte}
+              onSoloLectura={setGrupoSoloLectura}
             />
           </TabsContent>
           <TabsContent value="calendario">
@@ -326,29 +326,32 @@ function AsistenciaPageContent() {
           </Button>
           <AsistenciaMonthDayPicker selected={selectedDay} onSelect={setSelectedDay} />
           {/* Regla 108: los días inhábiles no generan Pendiente. El back lo cuenta por mes (pendientes_mes). */}
-          <Badge variant="soft" color={resumen?.pendientes_mes ? "warning" : "neutral"} className="ml-auto">
-            Asistencias pendientes: {resumen?.pendientes_mes ?? 0}
-          </Badge>
+          <span className="ml-auto text-sm text-muted-foreground">
+            Asistencias pendientes: <b className="text-foreground">{resumen?.pendientes_mes ?? 0}</b>
+          </span>
         </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Elija un día con clases, hasta hoy, para registrar o corregir su asistencia. En un período No calificable, la
-          corrección y el registro de una sesión pendiente se envían a aprobación.
-        </p>
+        <Alert variant="info" className="mb-4">
+          <InfoIcon />
+          <AlertDescription>
+            {soloLecturaCalendario
+              ? "Elija un día con clases, hasta hoy, para consultar su asistencia en solo lectura."
+              : "Elija un día con clases, hasta hoy, para registrar o corregir su asistencia. En un período No calificable, la corrección y el registro de una sesión pendiente se envían a aprobación."}
+          </AlertDescription>
+        </Alert>
 
         {puedeAprobar && <AsistenciaCambiosPendientesBanner />}
 
         {gruposDiarios.length > 0 && (
-          <div
-            role="status"
-            className="mb-4 flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-4 py-3 text-sm"
-          >
-            <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" />
-            <p>
-              Su grupo <b>{gruposDiarios.join(", ")}</b> registra la asistencia una vez por día, para todo el grupo
+          <Alert variant="info" className="mb-4">
+            <InfoIcon />
+            <AlertDescription>
+              {isDirectorGrupo ? (gruposDiarios.length === 1 ? "Su grupo " : "Sus grupos ") : gruposDiarios.length === 1 ? "El grupo " : "Los grupos "}
+              <b>{gruposDiarios.join(", ")}</b>
+              {gruposDiarios.length === 1 ? " registra" : " registran"} la asistencia una vez por día, para todo el grupo
               (modo Diaria). Elija un día hábil, hasta hoy, para registrar o corregir su planilla; los grupos en modo
               Por clase siguen mostrando sus clases por asignatura.
-            </p>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
 
         <AsistenciaMonthGrid
@@ -358,15 +361,16 @@ function AsistenciaPageContent() {
           manualSede={sedeId ?? 0}
           restrictedView={!puedeRegistrar}
           diarias={diarias}
+          cargando={sesiones === undefined}
         />
         {/* Leyenda de A.4.CAL.1 (y la de la planilla diaria, A.4.CAL.1a, si hay grupos en modo Diaria). */}
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+        <ul className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
             <li className="flex items-center gap-1.5">
-              <CheckCircleFillIcon className="size-3 text-green" /> <b className="text-foreground">Registrada</b>{" "}
+              <Badge variant="soft" color="success" className="px-1.5 py-0 text-[11px]">Registrada</Badge>{" "}
               {gruposDiarios.length > 0 ? "sesión o planilla del día guardada" : "sesión guardada"}
             </li>
             <li className="flex items-center gap-1.5">
-              <ClockCountdownIcon className="size-3 text-yellow" /> <b className="text-foreground">Pendiente</b>{" "}
+              <Badge variant="soft" color="warning" className="px-1.5 py-0 text-[11px]">Pendiente</Badge>{" "}
               {gruposDiarios.length > 0
                 ? "clase dictada sin sesión de asistencia o día hábil sin planilla"
                 : "clase dictada sin sesión de asistencia"}

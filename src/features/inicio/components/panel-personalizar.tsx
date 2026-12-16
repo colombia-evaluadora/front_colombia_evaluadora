@@ -167,9 +167,9 @@ function ContenidoPersonalizar({ catalogo, onCerrar }: { catalogo: TarjetaPerson
           />
         </Seccion>
 
-        <Seccion titulo="En mi inicio">
+        <Seccion titulo="En mi Inicio">
           {estado.enInicio.length === 0 ? (
-            <p className="py-2 text-sm text-muted-foreground">No tiene indicadores en su inicio. Agréguelos desde Disponibles.</p>
+            <p className="py-2 text-sm text-muted-foreground">No tiene indicadores en su Inicio. Agréguelos desde Disponibles.</p>
           ) : (
             <ListaOrdenable
               items={estado.enInicio}
@@ -184,8 +184,10 @@ function ContenidoPersonalizar({ catalogo, onCerrar }: { catalogo: TarjetaPerson
           )}
         </Seccion>
 
-        {estado.disponibles.length > 0 && (
-          <Seccion titulo="Disponibles">
+        <Seccion titulo="Disponibles">
+          {estado.disponibles.length === 0 ? (
+            <p className="py-2 text-sm text-muted-foreground">Todas las tarjetas están en su Inicio.</p>
+          ) : (
             <ul className="divide-y divide-border">
               {estado.disponibles.map((t) => (
                 <li key={t.codigo} className="flex flex-wrap items-center gap-2 py-1.5">
@@ -213,8 +215,8 @@ function ContenidoPersonalizar({ catalogo, onCerrar }: { catalogo: TarjetaPerson
                 </li>
               ))}
             </ul>
-          </Seccion>
-        )}
+          )}
+        </Seccion>
       </div>
     </div>
   )
