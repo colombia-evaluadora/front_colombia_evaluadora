@@ -1,12 +1,12 @@
 /** Módulos auditados, con el código que usa el back (`MODULO`). */
 export const BITACORA_MODULOS = {
   ESTABLECIMIENTO: "Establecimiento",
-  COBERTURA: "Cobertura educativa",
-  GESTION_ACADEMICA: "Gestión académica",
-  GESTION_ESTUDIANTIL: "Gestión estudiantil",
+  COBERTURA: "Cobertura Educativa",
+  GESTION_ACADEMICA: "Gestión Académica",
+  GESTION_ESTUDIANTIL: "Gestión Estudiantil",
   /** B.1.EVA.1: sus valoraciones son información reservada; se registra la consulta de terceros. */
-  EVALUACION_DESEMPENO: "Evaluación del desempeño",
-  ADMINISTRACION: "Administración del sistema",
+  EVALUACION_DESEMPENO: "Evaluación del Desempeño",
+  ADMINISTRACION: "Administración del Sistema",
   COMUNICACIONES: "Comunicaciones",
 } as const
 
@@ -54,15 +54,26 @@ export const BITACORA_ACCIONES = {
   EXPORTAR: "Exportar",
   /** Solo en Administración del Sistema (B.7.LIS.1): inicios de sesión, bloqueos, cambios de contraseña… */
   ACCESO: "Acceso",
+  /** Solo en Comunicaciones (B.1.COM.1): suspensiones de la mensajería y conversaciones reportadas. */
+  SUSPENDER: "Suspender",
+  LEVANTAR: "Levantar",
+  REPORTAR: "Reportar",
 } as const
 
 export type BitacoraAccion = keyof typeof BITACORA_ACCIONES
 
 export const BITACORA_ACCION_IDS = Object.keys(BITACORA_ACCIONES) as BitacoraAccion[]
 
-/** Acciones que se ofrecen en el filtro de un módulo: Acceso solo existe en Administración del Sistema. */
+const ACCIONES_DE_UN_MODULO: Partial<Record<BitacoraAccion, BitacoraModulo>> = {
+  ACCESO: "ADMINISTRACION",
+  SUSPENDER: "COMUNICACIONES",
+  LEVANTAR: "COMUNICACIONES",
+  REPORTAR: "COMUNICACIONES",
+}
+
+/** Acciones que se ofrecen en el filtro de un módulo: algunas solo existen en el suyo. */
 export function accionesDe(modulo: BitacoraModulo): BitacoraAccion[] {
-  return BITACORA_ACCION_IDS.filter((a) => a !== "ACCESO" || modulo === "ADMINISTRACION")
+  return BITACORA_ACCION_IDS.filter((a) => (ACCIONES_DE_UN_MODULO[a] ?? modulo) === modulo)
 }
 
 /** Administración del Sistema con solo la acción Acceso: la tabla de accesos (B.7.LIS.1). */
@@ -70,7 +81,7 @@ export function esVistaAccesos(modulo: BitacoraModulo, acciones: string[]) {
   return modulo === "ADMINISTRACION" && acciones.length === 1 && acciones[0] === "ACCESO"
 }
 
-/** Datos de un evento Acceso (B.7.LIS.1). Pendiente de backend (`acceso` en la fila). */
+/** Datos de un evento Acceso (B.7.LIS.1). */
 export interface AccesoDatos {
   documento: string
   tipoCuenta: string
@@ -143,13 +154,13 @@ export interface BitacoraEvento {
   /** El registro sigue como lo dejó el evento. */
   vigente: boolean
   eventosPosteriores: EventoPosterior[]
-  /** Solo en una Restauración: el evento que deshizo. Pendiente de backend (`evento_original`); sin él no se muestra. */
+  /** Solo en una Restauración: el evento que deshizo. */
   eventoOriginal: EventoOriginal | null
   /** Solo en un evento Acceso. */
   acceso: AccesoDatos | null
   /**
    * Información reservada (B.4.LIS.1, B.1.EVA.2): la bitácora guarda quién y cuándo, no los valores. No se
-   * muestran ni se restauran. Pendiente de backend (`reservado`); sin él, `false`.
+   * muestran ni se restauran.
    */
   reservado: boolean
 }
@@ -169,8 +180,12 @@ export interface BitacoraEstado {
   /** Permisos de Guardar en la vista dueña (Regla 18) y catálogo. */
   puede: boolean
   motivoBloqueo: string | null
-  /** Eliminar: cuándo y quién creó el registro (B.1.DET.1). Pendiente de backend (`creado`). */
+  /** Eliminar: cuándo y quién creó el registro (B.1.DET.1). */
   creado?: { fecha: string; por: string } | null
+  acceso?: AccesoDatos | null
+  /** Nombre legible del registro cuando el listado solo tiene su número. */
+  registro?: string | null
+  eventoOriginal?: EventoOriginal | null
 }
 
 export interface BitacoraPagina {

@@ -23,6 +23,7 @@ const autorizacionesEstudiantes = [
 ]
 
 export const miCuentaHandlers = [
+  http.post("*/api/eval-col/acceso/perfil", () => HttpResponse.json({ rows: [{ ok: true }] })),
   http.get("*/api/eval-col/portal/autorizaciones-datos", async () => {
     await delay(200)
     return HttpResponse.json({ rows: autorizacionesEstudiantes })

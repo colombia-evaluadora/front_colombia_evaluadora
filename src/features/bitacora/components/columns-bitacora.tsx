@@ -1,16 +1,15 @@
 "use no memo"
 
 import type { ColumnDef } from "@tanstack/react-table"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
 
 import { DataTableColumnHeader } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { CaretDownIcon, CaretRightIcon, LockIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-import type { BitacoraCambio, BitacoraEstado, BitacoraEvento } from "@/features/bitacora/api/types/bitacora"
+import type { BitacoraEstado, BitacoraEvento } from "@/features/bitacora/api/types/bitacora"
 import { AccionBadge } from "@/features/bitacora/components/accion-badge"
+import { esModeracion, fechaHora, resumenCambio } from "@/features/bitacora/lib/textos"
 
 export function createBitacoraColumns({
   conSedeJornada,
@@ -64,18 +63,15 @@ export function createBitacoraColumns({
       meta: { label: "Fecha y hora" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha y hora" />,
       cell: ({ row }) => (
-        <span className="flex flex-col tabular-nums">
-          <span>{format(row.original.fecha, "d MMM yyyy", { locale: es })}</span>
-          <span className="text-xs text-muted-foreground">{format(row.original.fecha, "h:mm a")}</span>
-        </span>
+        <span className="whitespace-nowrap tabular-nums">{fechaHora(row.original.fecha)}</span>
       ),
       size: 120,
     },
     {
       id: "usuario",
       accessorFn: (e) => e.usuario.nombre,
-      meta: { label: "Usuario y rol", className: "whitespace-normal" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario y rol" />,
+      meta: { label: "Usuario · rol", className: "whitespace-normal" },
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario · rol" />,
       cell: ({ row }) => (
         <span className="flex flex-col">
           <span className="font-medium">{row.original.usuario.nombre}</span>
@@ -91,13 +87,10 @@ export function createBitacoraColumns({
     columnas.push({
       id: "sede",
       accessorFn: (e) => `${e.sede} ${e.jornada}`,
-      meta: { label: "Sede y jornada", className: "whitespace-normal" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Sede y jornada" />,
+      meta: { label: "Sede · jornada", className: "whitespace-normal" },
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Sede · jornada" />,
       cell: ({ row }) => (
-        <span className="flex flex-col">
-          <span>{row.original.sede ?? "Todas"}</span>
-          <span className="text-xs text-muted-foreground">{row.original.jornada ?? "—"}</span>
-        </span>
+        <span>{[row.original.sede ?? "Todas", row.original.jornada].filter(Boolean).join(" · ")}</span>
       ),
     })
 
@@ -105,8 +98,8 @@ export function createBitacoraColumns({
     {
       id: "entidad",
       accessorFn: (e) => e.entidad,
-      meta: { label: "Entidad y registro", className: "whitespace-normal" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Entidad y registro" />,
+      meta: { label: "Entidad · registro", className: "whitespace-normal" },
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Entidad · registro" />,
       cell: ({ row }) => (
         <span className="flex flex-col">
           <span>{row.original.entidad}</span>
@@ -124,7 +117,7 @@ export function createBitacoraColumns({
         <span className="flex flex-col items-start gap-1">
           <AccionBadge accion={row.original.accion} />
           {/* Sin campos (Consulta, Exportar) la descripción va en la columna Cambio, no aquí. */}
-          {row.original.descripcion && estados?.get(row.original.id)?.cambios.length !== 0 && !row.original.reservado && (
+          {row.original.descripcion && Boolean(estados?.get(row.original.id)?.cambios.length) && !row.original.reservado && !esModeracion(row.original.accion) && (
             <span className="max-w-64 text-xs whitespace-normal text-muted-foreground">{row.original.descripcion}</span>
           )}
         </span>
@@ -145,21 +138,9 @@ export function createBitacoraColumns({
             </span>
           )
         const cambios = estados?.get(row.original.id)?.cambios
-        if (cambios && !cambios.length && row.original.descripcion) return row.original.descripcion
-        if (!cambios) return <span className="text-muted-foreground">{row.original.campos.join(", ") || "—"}</span>
-        const [primero, ...resto] = cambios
-        if (!primero) return "—"
-        return (
-          <span className="block break-words">
-            {cambioTexto(primero, row.original)}
-            {resto.length > 0 && (
-              <span className="text-muted-foreground">
-                {" "}
-                y {resto.length} {resto.length === 1 ? "campo más" : "campos más"}
-              </span>
-            )}
-          </span>
-        )
+        if (!cambios)
+          return <span className="text-muted-foreground">{row.original.campos.join(", ") || row.original.descripcion || "—"}</span>
+        return <span className="block break-words">{resumenCambio(row.original, cambios)}</span>
       },
       enableSorting: false,
       size: 320,
@@ -167,12 +148,4 @@ export function createBitacoraColumns({
   )
 
   return columnas
-}
-
-/** Resumen de un campo: "Teléfono: 607 634 5210 → 607 634 5299". */
-function cambioTexto(c: BitacoraCambio, e: BitacoraEvento) {
-  if (e.accion === "ELIMINAR") return "Registro eliminado (copia guardada)"
-  if (c.anterior == null) return `${c.campo}: ${c.nuevo}`
-  if (c.nuevo == null) return `${c.campo}: ${c.anterior} → sin valor`
-  return `${c.campo}: ${c.anterior} → ${c.nuevo}`
 }

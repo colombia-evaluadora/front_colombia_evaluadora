@@ -1,8 +1,6 @@
 "use no memo"
 
 import { useState } from "react"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import {
@@ -20,21 +18,23 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
-import { parseDateValue } from "@/lib/date-value"
 import { env } from "@/config/env"
 import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
-import { exportarBitacora } from "@/features/bitacora/api/mutations/exportar-bitacora"
+import { exportarBitacora, exportarResumen } from "@/features/bitacora/api/mutations/exportar-bitacora"
 import { ExportDialog } from "@/components/export-dialog"
 import { useBitacoraEstadoQuery } from "@/features/bitacora/api/query/use-bitacora-estado-query"
 import { useBitacoraSedesQuery } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { useBitacoraQuery } from "@/features/bitacora/api/query/use-bitacora-query"
 import {
+  BITACORA_ACCIONES,
   BITACORA_MODULOS,
   esVistaAccesos,
   moduloConSedeJornada,
+  type BitacoraAccion,
+  type BitacoraEstado,
   type BitacoraEvento,
 } from "@/features/bitacora/api/types/bitacora"
 import { createAccesoColumns } from "@/features/bitacora/components/columns-accesos"
@@ -44,6 +44,7 @@ import { DialogRestaurarEvento } from "@/features/bitacora/components/dialog-res
 import { ResumenPorModulo } from "@/features/bitacora/components/resumen-por-modulo"
 import { SearchBitacora } from "@/features/bitacora/components/search-bitacora"
 import { useBitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
+import { fechaDia } from "@/features/bitacora/lib/textos"
 
 /** El `NoticeProvider` lo pone el layout de Registro de actividad. */
 export function BitacoraPage() {
@@ -51,10 +52,13 @@ export function BitacoraPage() {
 }
 
 
-const fechaCorta = (value: string) => {
-  const d = parseDateValue(value)
-  return d ? format(d, "d MMM yyyy", { locale: es }) : ""
-}
+/** Lo que ClickHouse no tiene (persona, evento original, datos del acceso) llega con el estado. */
+const conEstado = (e: BitacoraEvento, estado: BitacoraEstado | undefined): BitacoraEvento => ({
+  ...e,
+  registro: estado?.registro ?? e.registro,
+  eventoOriginal: estado?.eventoOriginal ?? e.eventoOriginal,
+  acceso: estado?.acceso ?? e.acceso,
+})
 
 function BitacoraPageContent() {
   const { notify } = useNotify()
@@ -65,22 +69,21 @@ function BitacoraPageContent() {
   const [expandidoId, setExpandidoId] = useState<string | null>(null)
   const [restaurando, setRestaurando] = useState<BitacoraEvento | null>(null)
 
-  // El Superadministrador consulta un establecimiento: sin elegido, el primero.
+  const accesos = esVistaAccesos(filtrosUrl.modulo, filtrosUrl.accion)
+  const vistaActual = accesos ? "registros" : vista
+  const enResumen = vistaActual === "resumen"
+
+  // El Superadministrador consulta un establecimiento: sin elegido, el primero; el resumen los cuenta todos.
   const { data: establecimientos = [] } = useEstablishmentsOptionsQuery(esSuperAdmin)
   const filters = {
     ...filtrosUrl,
     establecimiento:
-      filtrosUrl.establecimiento || (esSuperAdmin ? String(establecimientos[0]?.id ?? "") : ""),
+      filtrosUrl.establecimiento || (esSuperAdmin && !enResumen ? String(establecimientos[0]?.id ?? "") : ""),
   }
   const { modulo } = filters
-  // Administración del Sistema con la acción Acceso: tabla de accesos, sin pestañas ni detalle (B.7.LIS.1).
-  const accesos = esVistaAccesos(modulo, filters.accion)
-  // «Resumen por módulo» es vista previa (sin `/bitacora/resumen` en el backend): solo con mocks.
-  const conResumen = env.ENABLE_API_MOCKING && !accesos
-  const vistaActual = conResumen ? vista : "registros"
   const { data: sedes = [] } = useBitacoraSedesQuery(filters.establecimiento)
   const { data: jornadas = [] } = useJornadasQuery()
-  const esperaEstablecimiento = esSuperAdmin && modulo !== "ADMINISTRACION" && !filters.establecimiento
+  const esperaEstablecimiento = esSuperAdmin && !enResumen && modulo !== "ADMINISTRACION" && !filters.establecimiento
 
   const params = {
     filters,
@@ -89,13 +92,14 @@ function BitacoraPageContent() {
     pageSize: paginacion.pageSize,
     verSistema: esSuperAdmin,
   }
-  const { data, isPending, isError, error, refetch } = useBitacoraQuery(params, !esperaEstablecimiento && vistaActual === "registros")
-  const eventos = data?.rows ?? []
+  const { data, isPending, isError, error, refetch } = useBitacoraQuery(params, !esperaEstablecimiento && !enResumen)
+  const filas = data?.rows ?? []
   const pageCount = data?.pageCount ?? 0
   const { data: estados } = useBitacoraEstadoQuery(
-    eventos.map((e) => e.id),
+    filas.map((e) => e.id),
     filters.establecimiento,
   )
+  const eventos = filas.map((e) => conEstado(e, estados?.get(e.id)))
 
   const columns = accesos
     ? createAccesoColumns()
@@ -115,36 +119,33 @@ function BitacoraPageContent() {
   })
 
   const establecimiento = establecimientos.find((e) => String(e.id) === filters.establecimiento)?.name
-  // Dónde está parado el usuario: establecimiento, sede y jornada, y el rango.
+  // Dónde está parado el usuario, como en B.1.LIS.1: «Establecimiento: IE Central · Desde … · Hasta …».
   const sede = sedes.find((s) => String(s.id) === filters.sede)?.nombre
   const jornada = jornadas.find((j) => String(j.id) === filters.jornada)?.name
 
-  const rango = `del ${fechaCorta(filters.desde)} al ${fechaCorta(filters.hasta)}`
-  const alcance =
-    modulo === "ADMINISTRACION"
-      ? `Toda la plataforma, ${rango}`
-      : !moduloConSedeJornada(modulo)
-        ? [establecimiento, rango].filter(Boolean).join(", ")
-        : [
-            establecimiento,
-            sede ? `sede ${sede}` : "todas las sedes",
-            jornada ? `jornada ${jornada.toLowerCase()}` : "todas las jornadas",
-            rango,
-          ]
-            .filter(Boolean)
-            .join(", ")
+  const global = modulo === "ADMINISTRACION" && !enResumen
+  const alcance = [
+    !global && esSuperAdmin && `Establecimiento: ${establecimiento ?? "Todos"}`,
+    !global && sede && `Sede: ${sede}`,
+    !global && jornada && `Jornada: ${jornada}`,
+    `Desde ${fechaDia(`${filters.desde}T00:00:00`)}`,
+    `Hasta ${fechaDia(`${filters.hasta}T00:00:00`)}`,
+    filters.accion.length > 0 && `Acción: ${filters.accion.map((a) => BITACORA_ACCIONES[a as BitacoraAccion] ?? a).join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   return (
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle description={alcance}>
-          Bitácora · {vistaActual === "resumen" ? "Resumen por módulo" : BITACORA_MODULOS[modulo]}
+          Bitácora · {BITACORA_MODULOS[modulo]}
         </TableScreenTitle>
         {/* B.1.LIS.1 / B.1.LIS.1a: las pestañas van arriba, antes del buscador (como en el prototipo). */}
         {/* Registro de actividad (Por sesión / Por tablas / Bitácora): en test/prod el menú del backend no
             tiene los submenús de Bitácora y esta es la forma de volver a las otras vistas. */}
         {!env.ENABLE_API_MOCKING && <AuditViewTabs />}
-        {conResumen && (
+        {!accesos && (
           <Tabs className="px-(--screen-spacing)" value={vista} onValueChange={(v) => setVista(v as "registros" | "resumen")}>
             <TabsList>
               <TabsTrigger value="registros">Registros</TabsTrigger>
@@ -159,25 +160,31 @@ function BitacoraPageContent() {
             clearAllFilters={clearAllFilters}
             activeFilterCount={activeFilterCount}
             esSuperAdmin={esSuperAdmin}
+            resumen={enResumen}
           />
           {/* Exportar en la línea del buscador, a la derecha: el menú Excel / PDF común (CLAUDE.md §13), antes dos
-              botones (B.1.LIS.1). Respeta la búsqueda y los filtros activos. En el Resumen no se exporta: el
-              resumen aún no tiene reporte en el backend. */}
+              botones (B.1.LIS.1). Respeta la búsqueda y los filtros activos; en el Resumen, la tabla del resumen. */}
           <TableScreenActions>
             <ExportDialog
-              label="Exportar registros"
-              description="Exporta los registros de la bitácora que coinciden con la búsqueda y los filtros."
+              label={enResumen ? "Exportar resumen" : "Exportar registros"}
+              description={
+                enResumen
+                  ? "Exporta el resumen por módulo con los filtros aplicados."
+                  : "Exporta los registros de la bitácora que coinciden con la búsqueda y los filtros."
+              }
               texto="Exportar"
-              disabled={vistaActual === "resumen" || eventos.length === 0}
-              onExport={(formato) => exportarBitacora(formato, params)}
+              disabled={!enResumen && eventos.length === 0}
+              onExport={(formato) =>
+                enResumen ? exportarResumen(formato, filters, alcance) : exportarBitacora(formato, params, alcance)
+              }
             />
           </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>
 
       <TableScreenBody>
-        {vistaActual === "resumen" ? (
-          <ResumenPorModulo filters={filters} enabled={!esperaEstablecimiento} />
+        {enResumen ? (
+          <ResumenPorModulo filters={filters} />
         ) : (
         <>
         <DataTable

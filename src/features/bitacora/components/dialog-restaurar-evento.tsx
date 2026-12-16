@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useQuery } from "@tanstack/react-query"
-import { format } from "date-fns"
 
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
@@ -16,15 +15,17 @@ import {
 } from "@/components/ui/icons"
 import { FichaDatos } from "@/components/ficha-datos"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
-import { getErrorMessage } from "@/lib/api-client"
+import { getErrorMessage, isConflictError } from "@/lib/api-client"
 
 import { bitacoraKeys } from "@/features/bitacora/api/query-keys"
 import { restaurarEvento, useRestaurarEvento } from "@/features/bitacora/api/mutations/restaurar-evento"
 import { TablaCambios } from "@/features/bitacora/components/tabla-cambios"
+import { fechaHora, lineaEvento } from "@/features/bitacora/lib/textos"
 import {
   BITACORA_ACCIONES,
   BITACORA_MODULOS,
   TIPO_RESTAURACION_LABEL,
+  type BitacoraAccion,
   type BitacoraEstado,
   type BitacoraEvento,
   type BitacoraModulo,
@@ -105,14 +106,14 @@ function Contenido({
           {
             etiqueta: "Evento",
             ancho: true,
-            valor: [
-              format(evento.fecha, "dd/MM/yyyy HH:mm"),
-              evento.usuario.rol ? `${evento.usuario.nombre} (${evento.usuario.rol})` : evento.usuario.nombre,
-              evento.sede,
-              BITACORA_ACCIONES[evento.accion],
-            ]
-              .filter(Boolean)
-              .join(" · "),
+            valor: lineaEvento({
+              fecha: evento.fecha,
+              usuario: evento.usuario.nombre,
+              rol: evento.usuario.rol,
+              // En Evaluación del Desempeño importa el registro de la configuración, no la sede (B.1.EVA.1a).
+              donde: modulo === "EVALUACION_DESEMPENO" ? [evento.entidad, evento.registro] : [evento.sede],
+              accion: evento.accion,
+            }),
           },
           {
             etiqueta: "Tipo de restauración",
@@ -142,7 +143,7 @@ function Contenido({
       {/* B.1.RES.3: al recuperar un eliminado se muestra la copia guardada que se volverá a crear. */}
       {recuperar && estado && (
         <div className="flex flex-col gap-1.5">
-          <p className="text-sm font-medium">Se volverá a crear con la copia guardada</p>
+          <p className="text-sm font-medium">Se volverá a crear con la copia guardada:</p>
           {/* Un par por fila: el modal es angosto y en dos columnas los valores se partían. */}
           <FichaDatos datos={estado.cambios.map((c) => ({ etiqueta: c.campo, valor: c.anterior ?? "—", ancho: true }))} />
         </div>
@@ -177,23 +178,17 @@ function Contenido({
             Comprobando si se puede restaurar…
           </li>
         ) : vistaPrevia.isError ? (
-          <Validacion ok={false}>
-            <span className="font-medium">{getErrorMessage(vistaPrevia.error)}</span>
-            {evento.eventosPosteriores.length > 0 && (
-              <span className="block text-muted-foreground">
-                Eventos posteriores:{" "}
-                {evento.eventosPosteriores
-                  .map((p) => `${p.fecha.replace("T", " ").slice(0, 16)}, ${p.usuario}${p.campo ? ` (${p.campo})` : ""}`)
-                  .join("; ")}
-                . Revise ese evento antes de restaurar.
-              </span>
-            )}
-          </Validacion>
+          <NoSePuede
+            error={vistaPrevia.error}
+            cambioDespues={!recuperar && isConflictError(vistaPrevia.error)}
+            posteriores={evento.eventosPosteriores}
+            modulo={modulo}
+          />
         ) : (
           <>
             <Validacion ok>
               {recuperar
-                ? "Las dependencias del registro siguen existiendo."
+                ? dependencias(estado)
                 : "El valor actual sigue siendo el que dejó el evento."}
             </Validacion>
             <Validacion ok>Se cumplen las reglas vigentes del módulo {BITACORA_MODULOS[modulo]}.</Validacion>
@@ -212,6 +207,46 @@ function Contenido({
         </Button>
       </DialogFooter>
     </DialogContent>
+  )
+}
+
+/** «Sus dependencias siguen existiendo (la Sede IE Central).» (B.1.RES.3). */
+function dependencias(estado: BitacoraEstado | undefined) {
+  const sede = estado?.cambios.find((c) => c.campo === "Sede")?.anterior
+  return `Sus dependencias siguen existiendo${sede ? ` (la Sede ${sede})` : ""}.`
+}
+
+const textoPosterior = (p: BitacoraEvento["eventosPosteriores"][number]) =>
+  [fechaHora(p.fecha), p.usuario, p.sede, BITACORA_ACCIONES[p.accion as BitacoraAccion] ?? p.accion].filter(Boolean).join(" · ") +
+  (p.campo ? ` (${p.campo})` : "")
+
+/** Validación fallida: el valor cambió después del evento (B.1.RES.2) o una regla vigente lo impide (B.1.RES.4). */
+function NoSePuede({
+  error,
+  cambioDespues,
+  posteriores,
+  modulo,
+}: {
+  error: unknown
+  cambioDespues: boolean
+  posteriores: BitacoraEvento["eventosPosteriores"]
+  modulo: BitacoraModulo
+}) {
+  return (
+    <Validacion ok={false}>
+      <span className="font-medium">
+        {cambioDespues
+          ? "El valor actual cambió después del evento."
+          : `No se cumplen las reglas vigentes del módulo ${BITACORA_MODULOS[modulo]}.`}
+      </span>
+      <span className="block text-muted-foreground">
+        {!cambioDespues
+          ? getErrorMessage(error)
+          : posteriores.length > 0
+            ? `Eventos posteriores: ${posteriores.map(textoPosterior).join("; ")}. Revise ese evento antes de restaurar.`
+            : "Revise los eventos posteriores antes de restaurar."}
+      </span>
+    </Validacion>
   )
 }
 
