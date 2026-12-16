@@ -5,15 +5,17 @@ import { useNavigate } from "@tanstack/react-router"
 
 import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { Badge } from "@/components/ui/badge"
-import { EyeIcon, KeyIcon, PencilIcon, ShieldIcon } from "@/components/ui/icons"
+import { EyeIcon, FilePdfIcon, KeyIcon, PencilIcon, ShieldIcon } from "@/components/ui/icons"
 import { DataTableColumnHeader } from "@/components/data-table"
 import { paths } from "@/config/paths"
+import type { DocumentoCreado } from "@/features/configuracion-reportes/api/types-plantillas"
+import { generablesEn } from "@/features/configuracion-reportes/lib/generar"
 
 import {
   ESTADO_FUNCIONARIO_BADGE,
   ESTADO_FUNCIONARIO_LABELS,
 } from "@/features/establishment/employees/api/ui-mappings"
-import type { FuncionarioListItem } from "@/features/establishment/employees/api/types/funcionario"
+import type { EstadoFuncionario, FuncionarioListItem } from "@/features/establishment/employees/api/types/funcionario"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { SinAutorizacionBadge } from "@/features/establishment/employees/components/sin-autorizacion"
 
@@ -21,9 +23,15 @@ interface EmployeeColumnsOptions {
   establishmentId: number | null
   /** E.3.FAC.1: restablecer el segundo factor de un funcionario activo. */
   onRestablecerSegundoFactor?: (employee: FuncionarioListItem) => void
+  /** R.2.CRE.6: los documentos creados con fuente Funcionario que el usuario puede generar. */
+  documentosCreados?: readonly DocumentoCreado[]
+  onGenerarDocumento?: (documento: DocumentoCreado, employee: FuncionarioListItem) => void
 }
 
 const ACCIONES_FUNCIONARIO = 4
+
+/** El estado con que el back ofrece los documentos creados (V830.14). */
+const ESTADO_PARA_GENERAR: Record<EstadoFuncionario, string> = { A: "ACTIVO", I: "INACTIVO" }
 
 /**
  * Acciones de la fila (E.3.LIS.2), con el componente común: Ver detalle primero y las que no aplican deshabilitadas,
@@ -34,6 +42,8 @@ function ActionsCell({
   employee,
   establishmentId,
   onRestablecerSegundoFactor,
+  documentosCreados,
+  onGenerarDocumento,
 }: { employee: FuncionarioListItem } & EmployeeColumnsOptions) {
   const { puedeEditar } = useMenuPermission("FUNCIONARIOS")
   const navigate = useNavigate()
@@ -73,6 +83,13 @@ function ActionsCell({
           onSelect: () => onRestablecerSegundoFactor?.(employee),
           disabled: !employee.canResetSecondFactor || !onRestablecerSegundoFactor,
         },
+        ...generablesEn(documentosCreados, ESTADO_PARA_GENERAR[employee.status]).map((documento, i) => ({
+          id: `generar-${documento.id}`,
+          label: documento.accion,
+          icon: <FilePdfIcon />,
+          separada: i === 0,
+          onSelect: () => onGenerarDocumento?.(documento, employee),
+        })),
       ]}
     />
   )
@@ -144,7 +161,7 @@ export function createColumns(options: EmployeeColumnsOptions): ColumnDef<Funcio
       id: "actions",
       enableHiding: false,
       enableSorting: false,
-      size: anchoAccionesFila(ACCIONES_FUNCIONARIO),
+      size: anchoAccionesFila(ACCIONES_FUNCIONARIO + (options.documentosCreados?.length ?? 0)),
       cell: ({ row }) => <ActionsCell employee={row.original} {...options} />,
     },
   ]

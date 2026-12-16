@@ -26,6 +26,7 @@ import { EDUCATION_LEVEL_LABELS } from "@/features/coverage/shared/api/ui-mappin
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
 import type { AgeSituation, Matricula } from "@/features/coverage/matricula/api/types/matricula"
 import { AccionesDocumentos } from "@/features/coverage/matricula/components/dialogs/acciones/documentos"
+import { AccionesDocumentosCreados } from "@/features/coverage/matricula/components/dialogs/acciones/documentos-creados"
 import { AccionesFila, BotonAccion } from "@/features/coverage/matricula/components/dialogs/acciones/boton-accion"
 import { BadgeComplementaria } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 import { DialogRegistrarAutorizacion } from "@/features/coverage/matricula/components/dialogs/dialog-registrar-autorizacion"
@@ -387,6 +388,7 @@ function ActionsCell({ matricula }: { matricula: Matricula }) {
           </OnlineOnlyAction>
         ) : null}
         <RetiroTrasladoAcciones matricula={matricula} />
+        <AccionesDocumentosCreados matricula={matricula} />
       </AccionesFila>
     )
 
@@ -428,6 +430,7 @@ function ActionsCell({ matricula }: { matricula: Matricula }) {
       <HomologarSnapshotAccion matricula={matricula} />
       <AccionesDocumentos matricula={matricula} />
       <CambiarEspecialidadAccion matricula={matricula} />
+      <AccionesDocumentosCreados matricula={matricula} />
     </AccionesFila>
   )
 }
