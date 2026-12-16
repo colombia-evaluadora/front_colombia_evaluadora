@@ -16,8 +16,6 @@ import {
   type BitacoraAccion,
   type BitacoraEvento,
   type BitacoraPagina,
-  type AccesoDatos,
-  type EventoOriginal,
   type EventoPosterior,
   type TipoRestauracion,
 } from "@/features/bitacora/api/types/bitacora"
@@ -55,12 +53,8 @@ interface BitacoraRow {
   motivo_bloqueo_evento: string | null
   vigente: "S" | "N"
   eventos_posteriores: EventoPosterior[] | null
-  /** Pendiente de backend: el evento que deshizo una Restauración. */
-  evento_original?: EventoOriginal | null
-  /** Pendiente de backend: datos de un evento Acceso (B.7.LIS.1). */
-  /** Pendiente de backend: información reservada (no trae valores). */
+  /** Información reservada: no trae valores. */
   reservado?: "S" | "N"
-  acceso?: { documento: string; tipo_cuenta: string; evento: string; ip: string | null; navegador: string | null } | null
   total_count: number | string
 }
 
@@ -82,17 +76,10 @@ const toEvento = (row: BitacoraRow): BitacoraEvento => ({
   motivoBloqueoEvento: row.motivo_bloqueo_evento,
   vigente: row.vigente === "S",
   eventosPosteriores: row.eventos_posteriores ?? [],
-  eventoOriginal: row.evento_original ?? null,
   reservado: row.reservado === "S",
-  acceso: row.acceso
-    ? ({
-        documento: row.acceso.documento,
-        tipoCuenta: row.acceso.tipo_cuenta,
-        evento: row.acceso.evento,
-        ip: row.acceso.ip,
-        navegador: row.acceso.navegador,
-      } satisfies AccesoDatos)
-    : null,
+  // Estos dos los agrega el estado (sso-admin).
+  eventoOriginal: null,
+  acceso: null,
 })
 
 /** Filtros con los nombres del back. Exportado: lo reusa la exportación. */

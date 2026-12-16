@@ -11,6 +11,9 @@ const COLOR: Record<BitacoraAccion, "success" | "info" | "warning" | "destructiv
   ACCESO: "info",
   CONSULTA: "secondary",
   EXPORTAR: "secondary",
+  SUSPENDER: "destructive",
+  LEVANTAR: "success",
+  REPORTAR: "warning",
 }
 
 export function AccionBadge({ accion }: { accion: BitacoraAccion }) {

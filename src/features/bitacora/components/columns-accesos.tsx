@@ -1,12 +1,11 @@
 "use no memo"
 
 import type { ColumnDef } from "@tanstack/react-table"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
 
 import { DataTableColumnHeader } from "@/components/data-table"
 
 import type { BitacoraEvento } from "@/features/bitacora/api/types/bitacora"
+import { fechaHora } from "@/features/bitacora/lib/textos"
 
 const texto = (v: string | null | undefined) => v || <span className="text-muted-foreground">—</span>
 
@@ -22,10 +21,7 @@ export function createAccesoColumns(): ColumnDef<BitacoraEvento>[] {
       meta: { label: "Fecha y hora" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha y hora" />,
       cell: ({ row }) => (
-        <span className="flex flex-col tabular-nums">
-          <span>{format(row.original.fecha, "d MMM yyyy", { locale: es })}</span>
-          <span className="text-xs text-muted-foreground">{format(row.original.fecha, "h:mm a")}</span>
-        </span>
+        <span className="whitespace-nowrap tabular-nums">{fechaHora(row.original.fecha)}</span>
       ),
     },
     {
