@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { DEEP_LINK_FALLBACK, safeDeepLink } from "@/features/notificaciones/lib/deep-link"
+import { DEEP_LINK_FALLBACK, safeDeepLink, traducirDeepLinkPortal, esAvisoNoDisponible } from "@/features/notificaciones/lib/deep-link"
 
 describe("safeDeepLink › alias", () => {
   it("lleva /app/cuenta (AUTORIZACION_PENDIENTE) a Mi cuenta conservando la sección", () => {
@@ -11,5 +11,33 @@ describe("safeDeepLink › alias", () => {
   it("no toca otras rutas que empiezan igual", () => {
     expect(safeDeepLink("/app/cuentas-x?a=1")).toBe("/app/cuentas-x?a=1")
     expect(safeDeepLink("https://x.com/app/cuenta")).toBe(DEEP_LINK_FALLBACK)
+  })
+})
+
+describe("esAvisoNoDisponible", () => {
+  it("reconoce el aviso de un comunicado anulado", () => {
+    expect(esAvisoNoDisponible({ titulo: "Comunicado no disponible" })).toBe(true)
+    expect(esAvisoNoDisponible({ titulo: "Reunión de padres" })).toBe(false)
+  })
+})
+
+describe("traducirDeepLinkPortal", () => {
+  it("decide comunicado o mensaje por el tipo, no por la URL", () => {
+    const link = "/app/comunicaciones/chat?canal=7&mensaje=3"
+    expect(traducirDeepLinkPortal(link, true, "CHAT_COMUNICADO")).toBe("/app/portal/comunicados?comunicado=7")
+    expect(traducirDeepLinkPortal(link, true, "CHAT_MENSAJE")).toBe("/app/portal/mensajes?conversacion=7&mensaje=3")
+    expect(traducirDeepLinkPortal("/app/comunicaciones/chat", true, "CHAT_SUSPENSION")).toBe("/app/portal/mensajes")
+  })
+
+  it("lleva procesos, complementaria e inscripción admitida al portal", () => {
+    expect(traducirDeepLinkPortal("/app/comunicaciones/procesos/detalle/5", true, "PROCESO_ELECCION")).toBe("/app/portal/mis-procesos?proceso=5")
+    expect(traducirDeepLinkPortal("/app/cuenta", true, "COMPLEMENTARIA_ABIERTA")).toBe("/app/portal/postulacion")
+    expect(traducirDeepLinkPortal(DEEP_LINK_FALLBACK, true, "INSCRIPCION_ADMITIDA_LISTA_ESPERA")).toBe("/consultar-inscripcion")
+  })
+
+  it("no cambia nada sin el menú del portal ni en rutas ajenas", () => {
+    expect(traducirDeepLinkPortal("/app/comunicaciones/chat?canal=1", false, "CHAT_COMUNICADO")).toBe("/app/comunicaciones/chat?canal=1")
+    expect(traducirDeepLinkPortal("/app/mi-cuenta?seccion=autorizaciones", false, "AUTORIZACION_PENDIENTE")).toBe("/app/mi-cuenta?seccion=autorizaciones")
+    expect(traducirDeepLinkPortal("/app/mi-cuenta", true, "AUTORIZACION_PENDIENTE")).toBe("/consultar-inscripcion")
   })
 })

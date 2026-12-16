@@ -41,6 +41,11 @@ import {
   portalAsistenciaSearchSchema,
   portalPerfilSearchSchema,
 } from "@/features/portal/academico/api/schema"
+import {
+  portalComunicadosSearchSchema,
+  portalMensajesSearchSchema,
+  portalMisProcesosSearchSchema,
+} from "@/features/portal/comunicaciones/api/schema"
 import { inscripcionReservasSearchSchema } from "@/features/coverage/inscripcion-reservas/api/schema"
 import { inscribirSearchSchema } from "@/features/publico/inscribir/schema"
 import {
@@ -3704,6 +3709,31 @@ export const portalFamiliaRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/portal/seguimiento/familia/pages/familia-page"), "FamiliaPage"),
 })
 
+// Portal › Comunicaciones (W.16, W.17, M.4): el ítem de cada pantalla lo da el back (PORTAL_COMUNICADOS, PORTAL_MENSAJES, PORTAL_MIS_PROCESOS).
+export const portalComunicadosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalComunicados.path,
+  validateSearch: portalComunicadosSearchSchema,
+  staticData: { breadcrumb: [{ label: "Comunicados", to: paths.app.portalComunicados.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/comunicaciones/comunicados/pages/comunicados-portal-page"), "ComunicadosPortalPage"),
+})
+
+export const portalMensajesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalMensajes.path,
+  validateSearch: portalMensajesSearchSchema,
+  staticData: { breadcrumb: [{ label: "Mensajes", to: paths.app.portalMensajes.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/comunicaciones/mensajes/pages/mensajes-portal-page"), "MensajesPortalPage"),
+})
+
+export const portalMisProcesosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalMisProcesos.path,
+  validateSearch: portalMisProcesosSearchSchema,
+  staticData: { breadcrumb: [{ label: "Mis procesos", to: paths.app.portalMisProcesos.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/comunicaciones/mis-procesos/pages/mis-procesos-portal-page"), "MisProcesosPortalPage"),
+})
+
 export const misDispositivosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.misDispositivos.path,
@@ -4000,6 +4030,9 @@ const routeTree = rootRoute.addChildren([
     portalPlanRoute,
     portalActividadesRoute,
     portalFamiliaRoute,
+    portalComunicadosRoute,
+    portalMensajesRoute,
+    portalMisProcesosRoute,
     ayudaRoute,
     ayudaModuloRoute,
     ayudaArticuloRoute,

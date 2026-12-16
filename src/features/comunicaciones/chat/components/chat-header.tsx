@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { cn } from "@/lib/utils"
 import { SuspenderPersona } from "@/features/comunicaciones/chat/components/moderacion-dialog"
 
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
@@ -20,6 +21,7 @@ import { resumenModo } from "@/features/comunicaciones/chat/lib/modo-grupo"
 import { lineaParticipantesGrupo, tituloConversacion } from "@/features/comunicaciones/chat/lib/asunto"
 import { Badge } from "@/components/ui/badge"
 import { useAuth } from "@/features/auth/hooks/use-auth"
+import { useChatRuta } from "@/features/comunicaciones/chat/hooks/use-chat-ruta"
 
 interface ChatHeaderProps {
   conversacion: Conversacion
@@ -28,6 +30,8 @@ interface ChatHeaderProps {
   onBusqueda: (valor: string) => void
   onIrAMensaje: (id: number) => void
   onVolver: () => void
+  /** Portal: «Hilo del grupo · Moderador: X» en lugar de la insignia «Grupal». */
+  lineaHilo?: string
 }
 
 export function ChatHeader({
@@ -37,10 +41,13 @@ export function ChatHeader({
   onBusqueda,
   onIrAMensaje,
   onVolver,
+  lineaHilo,
 }: ChatHeaderProps) {
   const Icono = ICONO_CATEGORIA[c.categoria]
   const [miembros, setMiembros] = useState(false)
   const directo = c.tipo === "DIRECTO"
+  const { portal } = useChatRuta()
+  const ocultaMiembros = portal && c.tipo === "CANAL"
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-3 border-b px-3 md:px-5">
@@ -48,7 +55,10 @@ export function ChatHeader({
         type="button"
         onClick={onVolver}
         aria-label="Volver a conversaciones"
-        className="grid size-9 shrink-0 place-items-center rounded-full enabled:hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none md:hidden"
+        className={cn(
+          "grid size-9 shrink-0 place-items-center rounded-full enabled:hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
+          portal ? "lg:hidden" : "md:hidden",
+        )}
       >
         <ArrowLeftIcon className="size-5" />
       </button>
@@ -56,7 +66,7 @@ export function ChatHeader({
       {directo ? (
         <EncabezadoDirecto conversacion={c} />
       ) : c.tipo === "GRUPO" && (c.asunto || c.imagenArchivoId != null || c.descripcion || resumenModo(c)) ? (
-        <EncabezadoGrupo conversacion={c} />
+        <EncabezadoGrupo conversacion={c} lineaHilo={lineaHilo} />
       ) : (
         <h2 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold">
           <Icono aria-hidden className="size-5 shrink-0" />
@@ -80,7 +90,7 @@ export function ChatHeader({
       >
         {/* Fondo opaco (bg-card) bajo el tono suave: con el relleno translúcido las iniciales del
             avatar de atrás se transparentaban y se leía "DRMJP". */}
-        <AvatarGroup className="max-sm:hidden">
+        <AvatarGroup className={ocultaMiembros ? "hidden" : "max-sm:hidden"}>
           {c.miembrosDestacados.slice(0, 3).map((nombre) => (
             <Avatar key={nombre} className="bg-card">
               <AvatarFallback className="bg-navy-22 text-[10px] leading-none font-semibold text-navy">
@@ -106,13 +116,13 @@ export function ChatHeader({
  * Grupo con imagen, descripción o modo de escritura: la imagen (si la hay) en lugar del ícono y,
  * debajo del nombre, la descripción o quién escribe ("Solo lectura", "Moderado: Docentes").
  */
-function EncabezadoGrupo({ conversacion: c }: { conversacion: Conversacion }) {
+function EncabezadoGrupo({ conversacion: c, lineaHilo }: { conversacion: Conversacion; lineaHilo?: string }) {
   const Icono = ICONO_CATEGORIA[c.categoria]
   const modo = resumenModo(c)
   // Con asunto (diseño §4.2): "Grupal · J. Ramírez (creador), C. Medina…" bajo el asunto.
   const miembros = useMiembrosQuery(c.asunto ? c.id : undefined).data
   const participantes = c.asunto && miembros ? lineaParticipantesGrupo(miembros) : null
-  const subtitulo = [participantes, c.descripcion, modo].filter(Boolean).join(" · ")
+  const subtitulo = lineaHilo ?? [participantes, c.descripcion, modo].filter(Boolean).join(" · ")
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       {c.imagenArchivoId != null ? (
@@ -128,7 +138,7 @@ function EncabezadoGrupo({ conversacion: c }: { conversacion: Conversacion }) {
       <div className="min-w-0 leading-tight">
         <h2 className="flex items-center gap-2 text-lg leading-tight font-semibold">
           <span className="truncate">{tituloConversacion(c)}</span>
-          {c.asunto && (
+          {c.asunto && !lineaHilo && (
             <Badge variant="soft" color="info" className="shrink-0">
               Grupal
             </Badge>

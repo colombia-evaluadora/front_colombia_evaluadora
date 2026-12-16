@@ -29,6 +29,10 @@ const MENU = {
   portalPlan: "/app/portal/plan-de-acompanamiento",
   portalActividades: "/app/portal/actividades-y-servicio-social",
   portalFamilia: "/app/portal/familia-y-vivienda",
+  // Portal › Comunicaciones (PORTAL_COMUNICADOS, PORTAL_MENSAJES, PORTAL_MIS_PROCESOS).
+  portalComunicados: "/app/portal/comunicados",
+  portalMensajes: "/app/portal/mensajes",
+  portalMisProcesos: "/app/portal/mis-procesos",
   inscritos: "/app/cobertura/inscritos",
   matricula: "/app/cobertura/matricula",
   complementaria: "/app/cobertura/matricula-complementaria",
@@ -125,6 +129,9 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/portal/plan-de-acompanamiento": MENU.portalPlan,
   "/app/portal/actividades-y-servicio-social": MENU.portalActividades,
   "/app/portal/familia-y-vivienda": MENU.portalFamilia,
+  "/app/portal/comunicados": MENU.portalComunicados,
+  "/app/portal/mensajes": MENU.portalMensajes,
+  "/app/portal/mis-procesos": MENU.portalMisProcesos,
   // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
   "/app/ayuda": ALWAYS,
   "/app/ayuda/$modulo": ALWAYS,

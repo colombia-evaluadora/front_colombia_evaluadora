@@ -6,10 +6,11 @@ import {
   CUERPO_ES_ENLACE,
   ENLACE_POR_TIPO,
   ETIQUETA_POR_TIPO,
+  etiquetaPortal,
 } from "@/features/notificaciones/api/ui-mappings"
 import { fechaCorta, horaDelDia } from "@/features/notificaciones/lib/agrupar-por-dia"
 import { lineasAviso } from "@/features/notificaciones/lib/lineas-aviso"
-import { TIPO_INVITACION_GRUPO, tituloNotificacion } from "@/features/notificaciones/lib/deep-link"
+import { TIPO_INVITACION_GRUPO, esAvisoNoDisponible, tituloNotificacion } from "@/features/notificaciones/lib/deep-link"
 import { InvitacionAcciones } from "@/features/notificaciones/components/invitacion-acciones"
 
 interface NotificacionItemProps {
@@ -21,6 +22,8 @@ interface NotificacionItemProps {
    * iguales con un minuto de diferencia no deben verse "a la vez".
    */
   compact?: boolean
+  /** Campana del portal (W.16.ACU.2): «Tipo · fecha», título en negrita, ● azul sin leer y sin «Abrir». */
+  portal?: boolean
   /** Tras aceptar una invitación desde la notificación (la campana se cierra). */
   onAccion?: () => void
 }
@@ -62,6 +65,7 @@ export function NotificacionItem({
   notificacion: n,
   onOpen,
   compact = false,
+  portal = false,
   onAccion,
 }: NotificacionItemProps) {
   const Icono = CATEGORIA_ICONS[n.categoria] ?? CATEGORIA_ICONS.SISTEMA
@@ -71,6 +75,8 @@ export function NotificacionItem({
   const etiqueta = ETIQUETA_POR_TIPO[n.tipo]
   // AUTORIZACION_PENDIENTE: el cuerpo ("Abrir Mi cuenta · Autorizar ahora") es el enlace.
   const cuerpoEnlace = CUERPO_ES_ENLACE.has(n.tipo)
+
+  if (compact && portal) return <AvisoPortal notificacion={n} titulo={titulo} cuerpo={cuerpo} onOpen={onOpen} onAccion={onAccion} />
 
   if (!compact) {
     // Fila de la página (Figma "Notificaciones/Bandeja"): ícono 32px, título
@@ -184,6 +190,54 @@ export function NotificacionItem({
       </button>
       <AccionesLinea notificacion={n} onOpen={onOpen} compact />
       {/* Invitación a un grupo: Aceptar / Rechazar sin salir de la bandeja (fuera del botón). */}
+      {n.tipo === TIPO_INVITACION_GRUPO && <InvitacionAcciones notificacion={n} onAbrir={onAccion} />}
+    </>
+  )
+}
+
+/** Aviso de la campana del portal: el aviso entero es el enlace; el de un comunicado retirado es solo texto. */
+function AvisoPortal({
+  notificacion: n,
+  titulo,
+  cuerpo,
+  onOpen,
+  onAccion,
+}: {
+  notificacion: Notificacion
+  titulo: string
+  cuerpo: string | null
+  onOpen: (notificacion: Notificacion) => void
+  onAccion?: () => void
+}) {
+  const cabecera = (
+    <>
+      <span className="flex w-full items-center gap-2 text-xs text-muted-foreground">
+        <span className="min-w-0 flex-1">
+          {etiquetaPortal(n.tipo)} · <time dateTime={n.creadaEn}>{fechaCorta(n.creadaEn)}</time>
+        </span>
+        {!n.leida && (
+          <>
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />
+            <span className="sr-only">Sin leer</span>
+          </>
+        )}
+      </span>
+      <span className={cn("text-xs text-foreground", !n.leida && "font-semibold")}>{titulo}</span>
+      {cuerpo && <span className="line-clamp-2 text-xs text-muted-foreground">{cuerpo}</span>}
+    </>
+  )
+  if (esAvisoNoDisponible(n)) {
+    return <div className="flex w-full min-w-0 flex-col gap-1 p-3 text-muted-foreground italic">{cabecera}</div>
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => onOpen(n)}
+        className="flex w-full min-w-0 flex-col gap-1 p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
+      >
+        {cabecera}
+      </button>
       {n.tipo === TIPO_INVITACION_GRUPO && <InvitacionAcciones notificacion={n} onAbrir={onAccion} />}
     </>
   )

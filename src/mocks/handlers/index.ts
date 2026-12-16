@@ -129,6 +129,7 @@ import { portalEncuestasHandlers } from "@/mocks/handlers/portal-encuestas"
 import { portalAcademicoHandlers } from "@/mocks/handlers/portal-academico"
 import { portalMatriculaHandlers } from "@/mocks/handlers/portal-matricula"
 import { portalSeguimientoHandlers } from "@/mocks/handlers/portal-seguimiento"
+import { portalComunicacionesHandlers } from "@/mocks/handlers/portal-comunicaciones"
 
 export const handlers = [
   // Portal del acudiente: sus catálogos van antes que el genérico de /select/:categoria.
@@ -138,6 +139,7 @@ export const handlers = [
   ...portalSeguimientoHandlers,
   ...portalAcademicoHandlers,
   ...portalMatriculaHandlers,
+  ...portalComunicacionesHandlers,
   // Antes que las rutas de matrícula con :id: «lote» no es un id.
   ...accionesLoteHandlers,
   ...convocatoriasHandlers,

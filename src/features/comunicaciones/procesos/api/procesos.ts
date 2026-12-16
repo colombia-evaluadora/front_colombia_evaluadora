@@ -245,6 +245,8 @@ export interface MiProceso {
   yaVoto?: boolean | null
   /** Cierre efectivo de la urna (ISO, hora del servidor); null mientras siga abierta. */
   cerradaEn?: string | null
+  /** La elección ya recibió votos (M.4.POS.6a); ausente en servidores anteriores. */
+  hayVotos?: boolean
 }
 
 /** M.4.VOT.2: participación agregada (Regla 5): nunca conteos por candidato. */

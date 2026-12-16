@@ -63,6 +63,15 @@ export const TIPO_AUTORIZACION_PENDIENTE = "AUTORIZACION_PENDIENTE"
  */
 export const TIPO_MATRICULA_INASISTENCIA = "MATRICULA_INASISTENCIA"
 
+/** Etiqueta de la primera línea del aviso en el portal («Comunicado · Hoy, 08:00»). */
+export function etiquetaPortal(tipo: string): string {
+  if (tipo === "CHAT_COMUNICADO") return "Comunicado"
+  if (tipo.startsWith("CHAT_")) return "Mensaje"
+  if (tipo.startsWith("PROCESO_")) return "Proceso"
+  if (tipo.startsWith("COMPLEMENTARIA_") || tipo.startsWith("INSCRIPCION_") || tipo === "AUTORIZACION_PENDIENTE") return "Matrícula"
+  return ETIQUETA_POR_TIPO[tipo] ?? "Aviso"
+}
+
 export const ETIQUETA_POR_TIPO: Record<string, string> = {
   [TIPO_AUTORIZACION_PENDIENTE]: "Autorización pendiente",
   [TIPO_MATRICULA_INASISTENCIA]: "Aviso del sistema",

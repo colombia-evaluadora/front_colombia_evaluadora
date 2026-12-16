@@ -1,3 +1,4 @@
+import { useChatRuta } from "@/features/comunicaciones/chat/hooks/use-chat-ruta"
 import { useRef, useState } from "react"
 import { useStore } from "@tanstack/react-form"
 
@@ -75,6 +76,7 @@ export function NuevoMensajeDialog(props: NuevoMensajeDialogProps) {
 }
 
 function NuevoMensajeContenido({ onClose, onCreado, modoInicial = "INDIVIDUAL", paraInicial = [] }: NuevoMensajeDialogProps) {
+  const { portal } = useChatRuta()
   const { notify } = useNotify()
   const { puedeGestionar, reglaDirectoCon } = useChatAccess()
   const cuerpoRef = useRef<HTMLDivElement>(null)
@@ -271,7 +273,7 @@ function NuevoMensajeContenido({ onClose, onCreado, modoInicial = "INDIVIDUAL", 
                     className="flex flex-wrap gap-x-6 gap-y-2"
                     disabled={pendiente}
                   >
-                    {MODOS_NUEVO_MENSAJE.map((m) => (
+                    {MODOS_NUEVO_MENSAJE.filter((m) => !(portal && m.valor === "GRUPAL")).map((m) => (
                       <label key={m.valor} className="flex items-center gap-2 text-sm">
                         <RadioGroupItem value={m.valor} disabled={m.valor === "GRUPAL" && !puedeGestionar} />
                         {m.etiqueta}

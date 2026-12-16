@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { chatKeys } from "@/features/comunicaciones/chat/api/query-keys"
+import { procesosKeys } from "@/features/comunicaciones/procesos/api/procesos"
 import { conBorrador } from "@/features/comunicaciones/chat/lib/borrador-actividad"
 import type { Conversacion, Eleccion } from "@/features/comunicaciones/chat/api/types"
 import { fotoComoDataUrl } from "@/features/comunicaciones/chat/lib/foto-candidato"
@@ -119,7 +120,10 @@ export function useVotarEleccion(conversacionId: number) {
     onSuccess: (eleccion) => {
       queryClient.setQueryData(chatKeys.eleccion(conversacionId), eleccion)
       // El aviso "entra a votar" vive en la bandeja general (`CHAT_ELECCION`).
-      return queryClient.invalidateQueries({ queryKey: ["notificaciones"] })
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["notificaciones"] }),
+        queryClient.invalidateQueries({ queryKey: procesosKeys.raiz }),
+      ])
     },
   })
 }

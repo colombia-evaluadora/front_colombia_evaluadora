@@ -1084,6 +1084,19 @@ export const paths = {
       path: "portal/familia-y-vivienda",
       getHref: () => "/app/portal/familia-y-vivienda",
     },
+    // Portal › Comunicaciones (W.16, W.17, M.4): Comunicados, Mensajes y Mis procesos del acudiente y del estudiante.
+    portalComunicados: {
+      path: "portal/comunicados",
+      getHref: () => "/app/portal/comunicados",
+    },
+    portalMensajes: {
+      path: "portal/mensajes",
+      getHref: () => "/app/portal/mensajes",
+    },
+    portalMisProcesos: {
+      path: "portal/mis-procesos",
+      getHref: () => "/app/portal/mis-procesos",
+    },
     // Encuesta anónima de Evaluación del Desempeño (D.7.ENC.4, etapa 2): se llega por el aviso de la campana.
     portalEncuesta: {
       path: "portal/encuestas/$id",

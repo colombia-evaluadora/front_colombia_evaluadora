@@ -120,6 +120,14 @@ const MENU_SEGUIMIENTO_PORTAL = [
 ]
 const IDS_SEGUIMIENTO_ESTUDIANTE = [9030, 9031, 9032, 9037]
 
+// Grupo «Comunicaciones» del portal (acudiente y estudiante): Comunicados, Mensajes y Mis procesos, tras Seguimiento.
+const MENU_COMUNICACIONES_PORTAL = [
+  { id: 9050, name: "Comunicaciones", icon: "bullhorn", path: "/app/portal/comunicados", menuOrder: 50, type: "GROUP", idParent: null },
+  { id: 9051, name: "Comunicados", icon: "", path: "/app/portal/comunicados", menuOrder: 1, type: "ITEM", idParent: 9050 },
+  { id: 9052, name: "Mensajes", icon: "", path: "/app/portal/mensajes", menuOrder: 2, type: "ITEM", idParent: 9050 },
+  { id: 9053, name: "Mis procesos", icon: "", path: "/app/portal/mis-procesos", menuOrder: 3, type: "ITEM", idParent: 9050 },
+]
+
 const hijosDe = (padre: number): number[] =>
   navigationMenu.filter((it) => it.idParent === padre).map((it) => it.id)
 const soloAcceso = (...modulos: number[]): Semilla[] =>
@@ -365,6 +373,7 @@ export const rolesHandlers = [
         { id: 9003, name: "Encuestas", icon: "", path: "/app/portal/encuestas", menuOrder: 90, type: "ITEM", idParent: null, visible: false },
         ...MENU_ACADEMICO_PORTAL,
         ...MENU_SEGUIMIENTO_PORTAL,
+        ...MENU_COMUNICACIONES_PORTAL,
       ] as MenuNode[])
     }
 
@@ -372,6 +381,7 @@ export const rolesHandlers = [
       return rows<MenuNode>([
         { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
         ...MENU_SEGUIMIENTO_PORTAL.filter((m) => IDS_SEGUIMIENTO_ESTUDIANTE.includes(m.id)),
+        ...MENU_COMUNICACIONES_PORTAL,
       ] as MenuNode[])
     }
 
