@@ -27,16 +27,17 @@ const guardar = (id: number, body: unknown) =>
 const mensaje = async (r: Response) => ((await r.json()) as { message: string }).message
 
 describe("mock del detalle de un documento", () => {
-  it("la constancia: texto y firmas editables, sin Numeración", async () => {
+  it("la constancia: texto y firmas editables, con Numeración por número y Opciones", async () => {
     const d = await leer(await fetch(`${BASE}/1`))
-    expect(d.pestanas).toEqual(["TEXTO", "FIRMAS", "PRESENTACION", "OPCIONES"])
+    expect(d.pestanas).toEqual(["TEXTO", "FIRMAS", "PRESENTACION", "NUMERACION", "OPCIONES"])
     expect(d.texto.campos.filter((c) => c.obligatorio).map((c) => c.etiqueta)).toEqual(["Estudiante", "Documento del estudiante"])
     expect(d.firmas).toMatchObject({ ajustable: true, soloLectura: false, maximo: 3 })
     expect(d.firmas.firmantes.map((f) => [f.cargo, f.protegido])).toEqual([
       ["RECTOR", true],
       ["SECRETARIO", true],
     ])
-    expect(d.numeracion.admite).toBe(false)
+    expect(d.numeracion).toMatchObject({ admite: true, tipo: "NUMERO", siguienteNumero: 13, ultimoTexto: "CE-2027-0012", prefijo: "CE", reinicio: "CADA_ANIO_LECTIVO" })
+    expect(d.opciones.opciones).toEqual([expect.objectContaining({ codigo: "PORTAL", valor: false, valorBase: false })])
   })
 
   it("el diploma tiene firmas fijas y sin encargados", async () => {

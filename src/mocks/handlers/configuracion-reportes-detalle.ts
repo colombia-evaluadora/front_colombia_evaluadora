@@ -15,6 +15,15 @@ import {
   type EncargadoMock,
   type FirmanteMock,
 } from "@/mocks/db/configuracion-reportes/detalle-documentos"
+import {
+  aplicarPestanas,
+  configuracionReportesPestanasHandlers,
+  filaNumeracion,
+  filaOpciones,
+  filaPresentacion,
+  validarPestanasGuardar,
+  type PestanasBody,
+} from "@/mocks/handlers/configuracion-reportes-pestanas"
 
 /**
  * Configuración de reportes › Documentos: detalle, guardar y funcionarios (sso V830.5 a V830.7). Con las mismas
@@ -76,7 +85,6 @@ function detalleRow(establecimiento: number, pk: number, superadministrador: boo
   const ajuste: AjusteDetalleMock = ajustesDetalleDb[establecimiento]?.[pk] ?? {}
   const fecha = ajustesDb[establecimiento]?.[pk] ?? null
   const hoy = new Date().toISOString().slice(0, 10)
-  const restoDeLaPestana = (admite: boolean) => (admite ? { admite: true, ajustable: true, ajustado: false } : { admite: false })
 
   return {
     pk,
@@ -113,9 +121,9 @@ function detalleRow(establecimiento: number, pk: number, superadministrador: boo
           encargados: def.firmas.fijas ? [] : (ajuste.encargados ?? []).map((e) => filaEncargado(e, hoy)),
         }
       : { admite: false },
-    presentacion: restoDeLaPestana(def.pestanas.includes("PRESENTACION")),
-    numeracion: restoDeLaPestana(def.pestanas.includes("NUMERACION")),
-    opciones: restoDeLaPestana(def.pestanas.includes("OPCIONES")),
+    presentacion: filaPresentacion(def, ajuste),
+    numeracion: filaNumeracion(def, ajuste),
+    opciones: filaOpciones(def, ajuste),
   } as DocumentoDetalleRow
 }
 
@@ -135,7 +143,7 @@ interface EncargadoBody {
   HASTA?: string
 }
 
-interface GuardarBody {
+interface GuardarBody extends PestanasBody {
   ESTABLECIMIENTO?: number
   TEXTO?: string | null
   FIRMAS?: FirmaBody[] | null
@@ -235,11 +243,12 @@ export const configuracionReportesDetalleHandlers = [
     const base = documentosBaseDb.find((d) => d.pk === pk)
     if (!base) return error("El documento no existe", 404)
     const body = (await request.json()) as GuardarBody
-    if (body.TEXTO == null && body.FIRMAS == null && body.ENCARGADOS == null) return error("No hay cambios para guardar.")
+    const sinNada = [body.TEXTO, body.FIRMAS, body.ENCARGADOS, body.PRESENTACION, body.NUMERACION, body.OPCIONES].every((s) => s == null)
+    if (sinNada) return error("No hay cambios para guardar.")
 
     const def = definicionDe(pk)
     const previas = (ajustesDetalleDb[ESTABLECIMIENTO_PROPIO] ??= {})[pk] ?? {}
-    const rechazo = validarGuardar(base.nombre, def, body, previas)
+    const rechazo = validarGuardar(base.nombre, def, body, previas) ?? validarPestanasGuardar(base.nombre, def, body)
     if (rechazo) return error(rechazo.message, rechazo.status)
 
     const nuevas: AjusteDetalleMock = { ...previas }
@@ -261,6 +270,7 @@ export const configuracionReportesDetalleHandlers = [
         hasta: e.HASTA!,
       }))
     }
+    aplicarPestanas(nuevas, def, body)
     ajustesDetalleDb[ESTABLECIMIENTO_PROPIO][pk] = nuevas
     ;(ajustesDb[ESTABLECIMIENTO_PROPIO] ??= {})[pk] = new Date().toISOString().slice(0, 19)
     return rows([detalleRow(ESTABLECIMIENTO_PROPIO, pk, false)])
@@ -288,4 +298,6 @@ export const configuracionReportesDetalleHandlers = [
     }))
     return rows(salida)
   }),
+
+  ...configuracionReportesPestanasHandlers,
 ]

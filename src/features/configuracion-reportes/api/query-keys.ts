@@ -1,4 +1,4 @@
-import type { DocumentoRef, DocumentosParams, FuncionariosOpcionesParams, VistaPreviaRef } from "@/features/configuracion-reportes/api/types"
+import type { DocumentoRef, DocumentosParams, EncabezadoRef, FuncionariosOpcionesParams, VistaPreviaRef } from "@/features/configuracion-reportes/api/types"
 
 const all = ["configuracion-reportes"] as const
 const documentos = [...all, "documentos"] as const
@@ -14,7 +14,9 @@ export const configuracionReportesKeys = {
     detalle: (ref: DocumentoRef) => [...documentos, "detalle", ref.id, establecimientoDe(ref)] as const,
     funcionarios: (params: FuncionariosOpcionesParams) =>
       [...documentos, "funcionarios", params.id, establecimientoDe(params), params.cargo, params.buscar] as const,
+    modelos: (ref: DocumentoRef) => [...documentos, "modelos", ref.id, establecimientoDe(ref)] as const,
     vistaPrevia: (ref: VistaPreviaRef) => [...documentos, "vista-previa", ref.id, establecimientoDe(ref), ref.texto ?? ""] as const,
   },
+  encabezado: (ref: EncabezadoRef) => [...all, "encabezado", ref.establecimiento ?? "none"] as const,
   establecimientos: [...all, "establecimientos"] as const,
 }

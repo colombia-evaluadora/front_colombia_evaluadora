@@ -5,12 +5,14 @@ import { TableScreenBody } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { configuracionReportesDocumentoConfigurarRoute } from "@/router"
 
-import { ETIQUETA_PESTANA, type DocumentoDetalle, type DocumentoRef, type PestanaDocumento } from "@/features/configuracion-reportes/api/types"
+import type { DocumentoDetalle, DocumentoRef, PestanaDocumento } from "@/features/configuracion-reportes/api/types"
 import { CabeceraDocumento } from "@/features/configuracion-reportes/components/cabecera-documento"
 import { DialogRestablecerDocumento } from "@/features/configuracion-reportes/components/dialog-restablecer-documento"
 import { DialogVistaPrevia } from "@/features/configuracion-reportes/components/dialog-vista-previa"
 import { PestanaFirmas } from "@/features/configuracion-reportes/components/pestana-firmas"
-import { PestanaProximamente } from "@/features/configuracion-reportes/components/pestana-proximamente"
+import { PestanaNumeracion } from "@/features/configuracion-reportes/components/pestana-numeracion"
+import { PestanaOpciones } from "@/features/configuracion-reportes/components/pestana-opciones"
+import { PestanaPresentacion } from "@/features/configuracion-reportes/components/pestana-presentacion"
 import { PestanaTexto } from "@/features/configuracion-reportes/components/pestana-texto"
 import { useDocumentoForm } from "@/features/configuracion-reportes/hooks/use-documento-form"
 
@@ -21,8 +23,8 @@ const pestanaActiva = (detalle: DocumentoDetalle, pedida: PestanaDocumento | und
   pedida && detalle.pestanas.includes(pedida) ? pedida : (detalle.pestanas[0] ?? "TEXTO")
 
 /**
- * El documento abierto: cabecera con sus acciones y la pestaña activa sobre un formulario único (R.1.TEX, FIR, ACC). La
- * fase siguiente enchufa Presentación, Numeración y Opciones como secciones del mismo borrador.
+ * El documento abierto: cabecera con sus acciones y la pestaña activa sobre un formulario único (R.1.TEX, FIR, PRE, NUM,
+ * OPC, ACC). Una pestaña que la plantilla base no deja ajustar, o todas si solo se consulta, se ve sin controles.
  */
 export function DocumentoConfigurarContenido({ detalle, documento, onVolver }: { detalle: DocumentoDetalle; documento: DocumentoRef; onVolver: () => void }) {
   const search = configuracionReportesDocumentoConfigurarRoute.useSearch()
@@ -73,8 +75,35 @@ export function DocumentoConfigurarContenido({ detalle, documento, onVolver }: {
             onEncargados={form.setEncargados}
           />
         )}
-        {(pestana === "PRESENTACION" || pestana === "NUMERACION" || pestana === "OPCIONES") && (
-          <PestanaProximamente nombre={ETIQUETA_PESTANA[pestana].toLowerCase()} />
+        {pestana === "PRESENTACION" && (
+          <PestanaPresentacion
+            documento={documento}
+            presentacion={detalle.presentacion}
+            valor={form.valores.presentacion}
+            onChange={form.setPresentacion}
+            soloLectura={soloConsulta || !detalle.presentacion.ajustable}
+            bloqueadaPorBase={!detalle.presentacion.ajustable}
+            errores={form.erroresPresentacion}
+          />
+        )}
+        {pestana === "NUMERACION" && (
+          <PestanaNumeracion
+            numeracion={detalle.numeracion}
+            valor={form.valores.numeracion}
+            onChange={form.setNumeracion}
+            soloLectura={soloConsulta || !detalle.numeracion.ajustable}
+            bloqueadaPorBase={!detalle.numeracion.ajustable}
+            errores={form.erroresNumeracion}
+          />
+        )}
+        {pestana === "OPCIONES" && (
+          <PestanaOpciones
+            opciones={detalle.opciones.opciones}
+            valor={form.valores.opciones}
+            onChange={form.setOpcion}
+            soloLectura={soloConsulta || !detalle.opciones.ajustable}
+            bloqueadaPorBase={!detalle.opciones.ajustable}
+          />
         )}
       </TableScreenBody>
 

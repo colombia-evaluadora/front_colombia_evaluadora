@@ -14,10 +14,15 @@ import {
   type FirmasDocumento,
   type FuncionarioOpcion,
   type FuncionariosOpcionesParams,
-  type PestanaBasica,
+  type ModeloGrafico,
+  type NumeracionDocumento,
+  type OpcionesDocumento,
   type PestanaDocumento,
+  type PresentacionDocumento,
   type TextoDocumento,
+  type TipoNumeracion,
   type VistaPreviaRef,
+  type EnfoqueOpcion,
 } from "@/features/configuracion-reportes/api/types"
 
 /** Fila de `GET /configuracion-reportes/documentos` (V830.6, `fn_reporte_documento_listar`). */
@@ -121,6 +126,51 @@ interface FirmasRow extends PestanaBasicaRow {
   encargados?: EncargadoRow[]
 }
 
+interface PresentacionRow extends PestanaBasicaRow {
+  admite_margenes?: boolean
+  requiere_modelo?: boolean
+  marca_agua?: number | string | null
+  marca_agua_nombre?: string | null
+  margen_mm?: number | string | null
+  fk_modelo?: number | string | null
+  modelo?: string | null
+  modelos?: { id: number | string; nombre: string; predeterminado: boolean }[]
+  tamanio_papel?: string | null
+  orientacion?: string | null
+}
+
+interface NumeracionRow extends PestanaBasicaRow {
+  tipo?: string | null
+  libro_en_curso?: number | string | null
+  siguiente_folio?: number | string | null
+  ultimo_folio?: number | string | null
+  libro_nuevo_cada?: string | null
+  siguiente_numero?: number | string | null
+  ultimo_numero?: number | string | null
+  ultimo_texto?: string | null
+  prefijo?: string | null
+  reinicio?: string | null
+}
+
+interface OpcionRow {
+  codigo: string
+  etiqueta: string
+  enfoque: string | null
+  valor_base: boolean
+  valor: boolean
+}
+
+interface OpcionesRow extends PestanaBasicaRow {
+  opciones?: OpcionRow[]
+}
+
+/** Fila de `GET /configuracion-reportes/documentos/:ID/modelos-opciones`. */
+export interface ModeloOpcionRow {
+  id: number | string
+  nombre: string
+  predeterminado: boolean
+}
+
 /** Fila de `GET /configuracion-reportes/documentos/:ID` y de la respuesta de `PUT` (V830.5, `fn_reporte_documento_detalle_interno`). */
 export interface DocumentoDetalleRow {
   pk: number | string
@@ -137,9 +187,9 @@ export interface DocumentoDetalleRow {
   pestanas: PestanaDocumento[] | string
   texto: TextoRow | string
   firmas: FirmasRow | string
-  presentacion: PestanaBasicaRow | string
-  numeracion: PestanaBasicaRow | string
-  opciones: PestanaBasicaRow | string
+  presentacion: PresentacionRow | string
+  numeracion: NumeracionRow | string
+  opciones: OpcionesRow | string
 }
 
 /** Fila de `GET /configuracion-reportes/documentos/:ID/funcionarios-opciones`. */
@@ -198,9 +248,54 @@ const toFirmas = (row: FirmasRow): FirmasDocumento => ({
   encargados: (row.encargados ?? []).map(toEncargado),
 })
 
-const toPestanaBasica = (row: PestanaBasicaRow): PestanaBasica => ({
+const numeroONulo = (valor: number | string | null | undefined) => (valor != null && valor !== "" ? Number(valor) : null)
+
+export const toModeloGrafico = (row: ModeloOpcionRow): ModeloGrafico => ({
+  id: Number(row.id),
+  nombre: row.nombre,
+  predeterminado: Boolean(row.predeterminado),
+})
+
+const toPresentacion = (row: PresentacionRow): PresentacionDocumento => ({
   admite: Boolean(row.admite),
   ajustable: Boolean(row.ajustable),
+  admiteMargenes: Boolean(row.admite_margenes),
+  requiereModelo: Boolean(row.requiere_modelo),
+  marcaAgua: numeroONulo(row.marca_agua),
+  marcaAguaNombre: row.marca_agua_nombre ?? null,
+  margenMm: numeroONulo(row.margen_mm),
+  fkModelo: numeroONulo(row.fk_modelo),
+  modelo: row.modelo ?? null,
+  modelos: (row.modelos ?? []).map(toModeloGrafico),
+  tamanioPapel: row.tamanio_papel ?? null,
+  orientacion: row.orientacion ?? null,
+})
+
+const toNumeracion = (row: NumeracionRow): NumeracionDocumento => ({
+  admite: Boolean(row.admite),
+  ajustable: Boolean(row.ajustable),
+  tipo: row.tipo === "LIBRO" || row.tipo === "NUMERO" ? (row.tipo as TipoNumeracion) : null,
+  libroEnCurso: numeroONulo(row.libro_en_curso),
+  siguienteFolio: numeroONulo(row.siguiente_folio),
+  ultimoFolio: numeroONulo(row.ultimo_folio),
+  libroNuevoCada: row.libro_nuevo_cada ?? null,
+  siguienteNumero: numeroONulo(row.siguiente_numero),
+  ultimoNumero: numeroONulo(row.ultimo_numero),
+  ultimoTexto: row.ultimo_texto ?? null,
+  prefijo: row.prefijo ?? null,
+  reinicio: row.reinicio ?? null,
+})
+
+const toOpciones = (row: OpcionesRow): OpcionesDocumento => ({
+  admite: Boolean(row.admite),
+  ajustable: Boolean(row.ajustable),
+  opciones: (row.opciones ?? []).map((o) => ({
+    codigo: o.codigo,
+    etiqueta: o.etiqueta,
+    enfoque: (o.enfoque as EnfoqueOpcion | null) || null,
+    valorBase: Boolean(o.valor_base),
+    valor: Boolean(o.valor),
+  })),
 })
 
 export function toDocumentoDetalle(row: DocumentoDetalleRow): DocumentoDetalle {
@@ -220,9 +315,9 @@ export function toDocumentoDetalle(row: DocumentoDetalleRow): DocumentoDetalle {
     pestanas: pestanas.filter((p): p is PestanaDocumento => (PESTANAS_DOCUMENTO as readonly string[]).includes(p)),
     texto: toTexto(jsonDe(row.texto)),
     firmas: toFirmas(jsonDe(row.firmas)),
-    presentacion: toPestanaBasica(jsonDe(row.presentacion)),
-    numeracion: toPestanaBasica(jsonDe(row.numeracion)),
-    opciones: toPestanaBasica(jsonDe(row.opciones)),
+    presentacion: toPresentacion(jsonDe(row.presentacion)),
+    numeracion: toNumeracion(jsonDe(row.numeracion)),
+    opciones: toOpciones(jsonDe(row.opciones)),
   }
 }
 
@@ -259,7 +354,29 @@ export const toEncargadoBody = (e: Encargado) => ({
 })
 
 /** Secciones del borrador que cambiaron: solo ellas viajan en el `PUT`. */
-export type SeccionesModificadas = { texto: boolean; firmas: boolean; encargados: boolean }
+export interface SeccionesModificadas {
+  texto: boolean
+  firmas: boolean
+  encargados: boolean
+  presentacion: boolean
+  numeracion: boolean
+  opciones: boolean
+}
+
+const enteroODeTexto = (texto: string) => (texto.trim() === "" ? null : Number(texto))
+
+/** Marca de agua, márgenes y modelo viajan juntos; el back toma lo que llega NULL como «sin marca», «los de la base» y «sin modelo». */
+export const toPresentacionBody = (p: BorradorDocumento["presentacion"]) => ({
+  MARCA_AGUA: p.marcaAgua,
+  MARGEN_MM: enteroODeTexto(p.margenMm),
+  FK_MODELO: p.fkModelo,
+})
+
+/** Un libro manda libro, folio y cuándo abre otro; un documento numerado, número, prefijo y reinicio: el back rechaza los campos del otro tipo. */
+export const toNumeracionBody = (n: BorradorDocumento["numeracion"]) =>
+  n.tipo === "LIBRO"
+    ? { LIBRO_EN_CURSO: enteroODeTexto(n.libroEnCurso), SIGUIENTE_FOLIO: enteroODeTexto(n.siguienteFolio), LIBRO_NUEVO_CADA: n.libroNuevoCada }
+    : { SIGUIENTE_NUMERO: enteroODeTexto(n.siguienteNumero), PREFIJO: n.prefijo.trim() || null, REINICIO: n.reinicio }
 
 /** Body de `PUT /configuracion-reportes/documentos/:ID`: lo que no se manda no se toca; las listas reemplazan a las guardadas. */
 export function toGuardarBody({ establecimiento }: DocumentoRef, borrador: BorradorDocumento, cambios: SeccionesModificadas) {
@@ -268,5 +385,8 @@ export function toGuardarBody({ establecimiento }: DocumentoRef, borrador: Borra
     ...(cambios.texto ? { TEXTO: borrador.texto } : {}),
     ...(cambios.firmas ? { FIRMAS: borrador.firmas.map(toFirmanteBody) } : {}),
     ...(cambios.encargados ? { ENCARGADOS: borrador.encargados.map(toEncargadoBody) } : {}),
+    ...(cambios.presentacion ? { PRESENTACION: toPresentacionBody(borrador.presentacion) } : {}),
+    ...(cambios.numeracion ? { NUMERACION: toNumeracionBody(borrador.numeracion) } : {}),
+    ...(cambios.opciones ? { OPCIONES: borrador.opciones.map((o) => ({ CODIGO: o.codigo, VALOR: o.valor })) } : {}),
   }
 }

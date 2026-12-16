@@ -77,11 +77,27 @@ const fila = (extra: Partial<DocumentoDetalleRow> = {}): DocumentoDetalleRow => 
       },
     ],
   },
-  presentacion: { admite: true, ajustable: true },
+  presentacion: {
+    admite: true,
+    ajustable: true,
+    admite_margenes: true,
+    requiere_modelo: false,
+    marca_agua: "40",
+    marca_agua_nombre: "escudo.png",
+    margen_mm: "20",
+    fk_modelo: null,
+    modelos: [],
+  },
   numeracion: { admite: false },
-  opciones: { admite: true, ajustable: false },
+  opciones: {
+    admite: true,
+    ajustable: false,
+    opciones: [{ codigo: "PORTAL", etiqueta: "Constancia de estudio en el portal", enfoque: null, valor_base: false, valor: true }],
+  },
   ...extra,
 })
+
+const ninguna = { texto: false, firmas: false, encargados: false, presentacion: false, numeracion: false, opciones: false }
 
 describe("toDocumentoDetalle", () => {
   it("pasa snake_case a camelCase, ids a número y fechas a YYYY-MM-DD", () => {
@@ -136,7 +152,7 @@ describe("toDocumentoDetalle", () => {
       soloLectura: true,
       encargados: [],
     })
-    expect(d.numeracion).toEqual({ admite: false, ajustable: false })
+    expect(d.numeracion).toMatchObject({ admite: false, ajustable: false, tipo: null, libroEnCurso: null, ultimoNumero: null })
   })
 
   it("acepta los JSONB como texto y descarta pestañas desconocidas", () => {
@@ -197,22 +213,23 @@ describe("borrador del documento", () => {
   it("solo marca las secciones que cambiaron", () => {
     const inicial = borradorInicial(toDocumentoDetalle(fila()))
     expect(hayCambios(seccionesModificadas(inicial, inicial))).toBe(false)
-    expect(seccionesModificadas(inicial, { ...inicial, texto: "Otro [Estudiante]" })).toEqual({
-      texto: true,
-      firmas: false,
-      encargados: false,
-    })
+    expect(seccionesModificadas(inicial, { ...inicial, texto: "Otro [Estudiante]" })).toEqual({ ...ninguna, texto: true })
     const sinRector: Firmante[] = inicial.firmas.slice(1)
-    expect(seccionesModificadas(inicial, { ...inicial, firmas: sinRector })).toEqual({
-      texto: false,
-      firmas: true,
-      encargados: false,
+    expect(seccionesModificadas(inicial, { ...inicial, firmas: sinRector })).toEqual({ ...ninguna, firmas: true })
+    expect(seccionesModificadas(inicial, { ...inicial, encargados: [] })).toEqual({ ...ninguna, encargados: true })
+  })
+
+  it("Presentación, Numeración y Opciones también son secciones propias del borrador", () => {
+    const inicial = borradorInicial(toDocumentoDetalle(fila()))
+    expect(inicial.presentacion).toEqual({ marcaAgua: 40, marcaAguaNombre: "escudo.png", margenMm: "20", fkModelo: null })
+    expect(inicial.opciones).toEqual([{ codigo: "PORTAL", valor: true }])
+    expect(seccionesModificadas(inicial, { ...inicial, presentacion: { ...inicial.presentacion, margenMm: "25" } })).toEqual({
+      ...ninguna,
+      presentacion: true,
     })
-    expect(seccionesModificadas(inicial, { ...inicial, encargados: [] })).toEqual({
-      texto: false,
-      firmas: false,
-      encargados: true,
-    })
+    expect(seccionesModificadas(inicial, { ...inicial, numeracion: { ...inicial.numeracion, prefijo: "CE" } })).toEqual({ ...ninguna, numeracion: true })
+    expect(seccionesModificadas(inicial, { ...inicial, opciones: [{ codigo: "PORTAL", valor: false }] })).toEqual({ ...ninguna, opciones: true })
+    expect(hayCambios({ ...ninguna, opciones: true })).toBe(true)
   })
 })
 
@@ -221,17 +238,45 @@ describe("toGuardarBody", () => {
   const ref = { id: 1, establecimiento: null }
 
   it("manda solo las secciones modificadas: lo que no se manda no se toca", () => {
-    expect(toGuardarBody(ref, borrador, { texto: true, firmas: false, encargados: false })).toEqual({ TEXTO: borrador.texto })
+    expect(toGuardarBody(ref, borrador, { ...ninguna, texto: true })).toEqual({ TEXTO: borrador.texto })
   })
 
   it("el establecimiento viaja cuando el documento se abre para uno elegido", () => {
-    expect(
-      toGuardarBody({ id: 1, establecimiento: 5 }, borrador, {
-        texto: true,
-        firmas: false,
-        encargados: false,
-      }).ESTABLECIMIENTO,
-    ).toBe(5)
+    expect(toGuardarBody({ id: 1, establecimiento: 5 }, borrador, { ...ninguna, texto: true }).ESTABLECIMIENTO).toBe(5)
+  })
+
+  it("la presentación manda marca, márgenes y modelo; un margen vacío va como null (los de la base)", () => {
+    const presentacion = { marcaAgua: 41, marcaAguaNombre: "nueva.png", margenMm: "", fkModelo: 2 }
+    expect(toGuardarBody(ref, { ...borrador, presentacion }, { ...ninguna, presentacion: true })).toEqual({
+      PRESENTACION: { MARCA_AGUA: 41, MARGEN_MM: null, FK_MODELO: 2 },
+    })
+    expect(toGuardarBody(ref, { ...borrador, presentacion: { ...presentacion, marcaAgua: null, margenMm: "25" } }, { ...ninguna, presentacion: true }).PRESENTACION).toEqual({
+      MARCA_AGUA: null,
+      MARGEN_MM: 25,
+      FK_MODELO: 2,
+    })
+  })
+
+  it("la numeración de un libro manda libro, folio y cuándo abre otro; la de un número, número, prefijo y reinicio", () => {
+    const base = { tipo: "LIBRO" as const, libroEnCurso: "5", siguienteFolio: "65", libroNuevoCada: "PERIODO_ACADEMICO", siguienteNumero: "", prefijo: "", reinicio: "" }
+    expect(toGuardarBody(ref, { ...borrador, numeracion: base }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({
+      LIBRO_EN_CURSO: 5,
+      SIGUIENTE_FOLIO: 65,
+      LIBRO_NUEVO_CADA: "PERIODO_ACADEMICO",
+    })
+    const numerada = { tipo: "NUMERO" as const, libroEnCurso: "", siguienteFolio: "", libroNuevoCada: "", siguienteNumero: "13", prefijo: " CE ", reinicio: "CADA_ANIO_LECTIVO" }
+    expect(toGuardarBody(ref, { ...borrador, numeracion: numerada }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({
+      SIGUIENTE_NUMERO: 13,
+      PREFIJO: "CE",
+      REINICIO: "CADA_ANIO_LECTIVO",
+    })
+    expect(toGuardarBody(ref, { ...borrador, numeracion: { ...numerada, prefijo: "" } }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({ SIGUIENTE_NUMERO: 13, PREFIJO: null, REINICIO: "CADA_ANIO_LECTIVO" })
+  })
+
+  it("las opciones viajan completas como CODIGO y VALOR", () => {
+    expect(toGuardarBody(ref, { ...borrador, opciones: [{ codigo: "PORTAL", valor: false }] }, { ...ninguna, opciones: true }).OPCIONES).toEqual([
+      { CODIGO: "PORTAL", VALOR: false },
+    ])
   })
 
   it("las firmas llevan cargo, orden y cargo que se muestra; el funcionario solo con Coordinador u Otro funcionario", () => {
@@ -246,7 +291,7 @@ describe("toGuardarBody", () => {
       cargoMostrado: "  Coordinadora académica ",
       sinFuncionario: false,
     }
-    const body = toGuardarBody(ref, { ...borrador, firmas: [...borrador.firmas, coordinador] }, { texto: false, firmas: true, encargados: false })
+    const body = toGuardarBody(ref, { ...borrador, firmas: [...borrador.firmas, coordinador] }, { ...ninguna, firmas: true })
     expect(body.FIRMAS).toEqual([
       { CARGO: "RECTOR", CARGO_MOSTRADO: "Rectora", ORDEN: 1 },
       { CARGO: "SECRETARIO", CARGO_MOSTRADO: "Secretaria", ORDEN: 2 },
@@ -268,12 +313,12 @@ describe("toGuardarBody", () => {
       origen: "QUIEN_GENERA",
       cargoMostrado: "Quien genera",
     }
-    const body = toGuardarBody(ref, { ...borrador, firmas: [porOrigen] }, { texto: false, firmas: true, encargados: false })
+    const body = toGuardarBody(ref, { ...borrador, firmas: [porOrigen] }, { ...ninguna, firmas: true })
     expect(body.FIRMAS).toEqual([{ ORIGEN: "QUIEN_GENERA", CARGO_MOSTRADO: "Quien genera", ORDEN: 1 }])
   })
 
   it("los encargados llevan reemplazo, funcionario, cargo que se muestra y vigencia", () => {
-    expect(toGuardarBody(ref, borrador, { texto: false, firmas: false, encargados: true }).ENCARGADOS).toEqual([
+    expect(toGuardarBody(ref, borrador, { ...ninguna, encargados: true }).ENCARGADOS).toEqual([
       {
         CARGO: "RECTOR",
         FK_FUNCIONARIO: 14,
@@ -281,6 +326,87 @@ describe("toGuardarBody", () => {
         DESDE: "2027-10-15",
         HASTA: "2027-10-30",
       },
+    ])
+  })
+})
+
+describe("presentación, numeración y opciones del detalle", () => {
+  it("la presentación pasa a camelCase con ids y márgenes numéricos y sus modelos", () => {
+    const d = toDocumentoDetalle(
+      fila({
+        presentacion: {
+          admite: true,
+          ajustable: true,
+          admite_margenes: false,
+          requiere_modelo: true,
+          marca_agua: null,
+          fk_modelo: "2",
+          modelo: "Clásico",
+          modelos: [
+            { id: "1", nombre: "Institucional", predeterminado: true },
+            { id: 2, nombre: "Clásico", predeterminado: false },
+          ],
+          tamanio_papel: "Carta",
+          orientacion: "Vertical",
+        },
+      }),
+    )
+    expect(d.presentacion).toMatchObject({
+      admiteMargenes: false,
+      requiereModelo: true,
+      marcaAgua: null,
+      margenMm: null,
+      fkModelo: 2,
+      modelo: "Clásico",
+      tamanioPapel: "Carta",
+    })
+    expect(d.presentacion.modelos).toEqual([
+      { id: 1, nombre: "Institucional", predeterminado: true },
+      { id: 2, nombre: "Clásico", predeterminado: false },
+    ])
+  })
+
+  it("la numeración de un libro y la de un documento numerado", () => {
+    const libro = toDocumentoDetalle(
+      fila({
+        numeracion: { admite: true, ajustable: true, tipo: "LIBRO", libro_en_curso: 5, siguiente_folio: "65", ultimo_folio: 64, libro_nuevo_cada: "PERIODO_ACADEMICO" },
+      }),
+    ).numeracion
+    expect(libro).toMatchObject({ tipo: "LIBRO", libroEnCurso: 5, siguienteFolio: 65, ultimoFolio: 64, libroNuevoCada: "PERIODO_ACADEMICO", siguienteNumero: null })
+
+    const numerado = toDocumentoDetalle(
+      fila({
+        numeracion: {
+          admite: true,
+          ajustable: true,
+          tipo: "NUMERO",
+          siguiente_numero: 13,
+          ultimo_numero: 12,
+          ultimo_texto: "CE-2027-0012",
+          prefijo: "CE",
+          reinicio: "CADA_ANIO_LECTIVO",
+        },
+      }),
+    ).numeracion
+    expect(numerado).toMatchObject({ tipo: "NUMERO", siguienteNumero: 13, ultimoNumero: 12, ultimoTexto: "CE-2027-0012", prefijo: "CE", reinicio: "CADA_ANIO_LECTIVO", libroEnCurso: null })
+  })
+
+  it("las opciones conservan el orden, el enfoque y el valor de la base", () => {
+    const d = toDocumentoDetalle(
+      fila({
+        opciones: {
+          admite: true,
+          ajustable: true,
+          opciones: [
+            { codigo: "RUBRICAS", etiqueta: "Rúbricas", enfoque: "EVALUATIVO", valor_base: true, valor: false },
+            { codigo: "OBSERVACIONES", etiqueta: "Observaciones", enfoque: null, valor_base: true, valor: true },
+          ],
+        },
+      }),
+    )
+    expect(d.opciones.opciones).toEqual([
+      { codigo: "RUBRICAS", etiqueta: "Rúbricas", enfoque: "EVALUATIVO", valorBase: true, valor: false },
+      { codigo: "OBSERVACIONES", etiqueta: "Observaciones", enfoque: null, valorBase: true, valor: true },
     ])
   })
 })

@@ -134,11 +134,74 @@ export interface FirmasDocumento {
   encargados: Encargado[]
 }
 
-/** Pestañas que esta fase no dibuja: solo se sabe si el documento las admite y si se pueden ajustar. */
+/** Toda pestaña dice si el documento la admite y si la plantilla base deja ajustarla. */
 export interface PestanaBasica {
   admite: boolean
   ajustable: boolean
 }
+
+export interface ModeloGrafico {
+  id: number
+  nombre: string
+  predeterminado: boolean
+}
+
+export interface PresentacionDocumento extends PestanaBasica {
+  /** El carné no ofrece márgenes. */
+  admiteMargenes: boolean
+  /** Los documentos de nivel G exigen un modelo gráfico. */
+  requiereModelo: boolean
+  /** `pk_tarchivo` de la marca de agua guardada. */
+  marcaAgua: number | null
+  marcaAguaNombre: string | null
+  margenMm: number | null
+  fkModelo: number | null
+  modelo: string | null
+  modelos: ModeloGrafico[]
+  tamanioPapel: string | null
+  orientacion: string | null
+}
+
+export const TIPOS_NUMERACION = ["LIBRO", "NUMERO"] as const
+export type TipoNumeracion = (typeof TIPOS_NUMERACION)[number]
+
+export interface NumeracionDocumento extends PestanaBasica {
+  tipo: TipoNumeracion | null
+  libroEnCurso: number | null
+  siguienteFolio: number | null
+  ultimoFolio: number | null
+  /** `TLISTA_VALOR.VALOR` de `LIBRO_NUEVO_CADA`. */
+  libroNuevoCada: string | null
+  siguienteNumero: number | null
+  ultimoNumero: number | null
+  /** Último número emitido ya con su formato (p. ej. `CE-2027-0012`). */
+  ultimoTexto: string | null
+  prefijo: string | null
+  /** `TLISTA_VALOR.VALOR` de `REINICIO_NUMERACION`. */
+  reinicio: string | null
+}
+
+export const ENFOQUES_OPCION = ["EVALUATIVO", "FORMATIVO"] as const
+export type EnfoqueOpcion = (typeof ENFOQUES_OPCION)[number]
+
+export interface OpcionDocumento {
+  codigo: string
+  etiqueta: string
+  enfoque: EnfoqueOpcion | null
+  valorBase: boolean
+  valor: boolean
+}
+
+export interface OpcionesDocumento extends PestanaBasica {
+  opciones: OpcionDocumento[]
+}
+
+/** `TLISTA_VALOR` de `LIBRO_NUEVO_CADA` y `REINICIO_NUMERACION`: el catálogo llega por el endpoint de listas, no se fija aquí. */
+export const CATEGORIA_LIBRO_NUEVO_CADA = "LIBRO_NUEVO_CADA"
+export const CATEGORIA_REINICIO_NUMERACION = "REINICIO_NUMERACION"
+/** `REINICIO_NUMERACION.VALOR` con el que el número lleva el año (V830.2). */
+export const REINICIO_CADA_ANIO = "CADA_ANIO_LECTIVO"
+export const REINICIO_CONTINUO = "CONTINUO"
 
 export interface DocumentoDetalle {
   id: number
@@ -155,9 +218,9 @@ export interface DocumentoDetalle {
   pestanas: PestanaDocumento[]
   texto: TextoDocumento
   firmas: FirmasDocumento
-  presentacion: PestanaBasica
-  numeracion: PestanaBasica
-  opciones: PestanaBasica
+  presentacion: PresentacionDocumento
+  numeracion: NumeracionDocumento
+  opciones: OpcionesDocumento
 }
 
 export interface FuncionarioOpcion {
@@ -172,9 +235,143 @@ export interface FuncionariosOpcionesParams extends DocumentoRef {
   buscar: string
 }
 
-/** Lo que el formulario edita del documento: una sección por pestaña (la fase 3 suma las suyas). */
+export interface BorradorPresentacion {
+  marcaAgua: number | null
+  /** Nombre del archivo recién subido, para mostrarlo mientras no se guarda. */
+  marcaAguaNombre: string
+  /** Vacío = los márgenes de la plantilla base. */
+  margenMm: string
+  fkModelo: number | null
+}
+
+/** Los números van como texto (lo que se teclea); `tipo` dice cuáles viajan. */
+export interface BorradorNumeracion {
+  tipo: TipoNumeracion | null
+  libroEnCurso: string
+  siguienteFolio: string
+  libroNuevoCada: string
+  siguienteNumero: string
+  prefijo: string
+  reinicio: string
+}
+
+export interface BorradorOpcion {
+  codigo: string
+  valor: boolean
+}
+
+/** Lo que el formulario edita del documento: una sección por pestaña. */
 export interface BorradorDocumento {
   texto: string
   firmas: Firmante[]
   encargados: Encargado[]
+  presentacion: BorradorPresentacion
+  numeracion: BorradorNumeracion
+  opciones: BorradorOpcion[]
+}
+
+/** Resultado de subir la marca de agua: el `pk_tarchivo` que luego referencia el guardado. */
+export interface MarcaAguaSubida {
+  id: number
+  nombre: string
+}
+
+export interface MarcaAguaSubirVars extends DocumentoRef {
+  archivo: File
+}
+
+/** Las dos pestañas de la página Documentos (R.1.ENC.1): el listado y el encabezado y pie del establecimiento. */
+export const PESTANAS_PAGINA = ["DOCUMENTOS", "ENCABEZADO"] as const
+export type PestanaPagina = (typeof PESTANAS_PAGINA)[number]
+
+export const ETIQUETA_PESTANA_PAGINA: Record<PestanaPagina, string> = {
+  DOCUMENTOS: "Documentos",
+  ENCABEZADO: "Encabezado y pie",
+}
+
+/** `TLISTA_VALOR` de `TIPO_ENCABEZADO`, comparados por texto (V830.2). */
+export const TIPOS_ENCABEZADO = ["ESTANDAR", "MEMBRETE_PROPIO"] as const
+export type TipoEncabezado = (typeof TIPOS_ENCABEZADO)[number]
+
+export const ETIQUETA_TIPO_ENCABEZADO: Record<TipoEncabezado, string> = {
+  ESTANDAR: "Estándar",
+  MEMBRETE_PROPIO: "Membrete propio",
+}
+
+export const LEMA_MAX = 150
+export const TEXTO_PIE_MAX = 200
+
+/** Datos del establecimiento con los que se arma la vista previa del encabezado y el pie. */
+export interface DatosEstablecimientoEncabezado {
+  nombre: string
+  codigoDane: string | null
+  nit: string | null
+  resolucion: string | null
+  municipio: string | null
+  direccion: string | null
+  telefono: string | null
+  correo: string | null
+  paginaWeb: string | null
+  /** `pk_tarchivo` del escudo del establecimiento. */
+  fkEscudo: number | null
+}
+
+export interface EncabezadoPie {
+  establecimientoId: number
+  tipo: TipoEncabezado
+  encCodigoDane: boolean
+  encNit: boolean
+  encResolucion: boolean
+  encSede: boolean
+  encMunicipio: boolean
+  lema: string
+  pieDireccion: boolean
+  pieTelefono: boolean
+  pieCorreo: boolean
+  piePaginaWeb: boolean
+  textoPie: string
+  fkMembrete: number | null
+  membreteNombre: string | null
+  /** Ya hay una configuración guardada; si no, llegan los valores por defecto. */
+  ajustado: boolean
+  soloLectura: boolean
+  ultimaModificacion: string | null
+  establecimiento: DatosEstablecimientoEncabezado
+}
+
+/** Lo que el formulario edita del encabezado y pie. */
+export interface BorradorEncabezado {
+  tipo: TipoEncabezado
+  encCodigoDane: boolean
+  encNit: boolean
+  encResolucion: boolean
+  encSede: boolean
+  encMunicipio: boolean
+  lema: string
+  pieDireccion: boolean
+  pieTelefono: boolean
+  pieCorreo: boolean
+  piePaginaWeb: boolean
+  textoPie: string
+  fkMembrete: number | null
+  /** Nombre del archivo recién subido, para mostrarlo mientras no se guarda. */
+  membreteNombre: string
+}
+
+export interface EncabezadoRef {
+  establecimiento: number | null
+}
+
+export interface GuardarEncabezadoVars extends EncabezadoRef {
+  borrador: BorradorEncabezado
+}
+
+/** Resultado de subir el membrete: el `pk_tarchivo` que luego referencia el guardado. */
+export interface MembreteSubido {
+  id: number
+  nombre: string
+}
+
+export interface MembreteSubirVars extends EncabezadoRef {
+  archivo: File
 }
