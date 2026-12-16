@@ -580,6 +580,17 @@ export const navigationMenu: MockMenu[] = [
     idParent: 310,
     roleIds: [1, 3],
   },
+  // Menú CONFIG_REPORTES_PLANTILLAS (sso V830.12): solo el Superadministrador.
+  {
+    id: 312,
+    name: "Plantillas base",
+    icon: "",
+    path: "/app/configuracion-reportes/plantillas-base",
+    menuOrder: 1,
+    type: "ITEM",
+    idParent: 310,
+    roleIds: [1],
+  },
   {
     id: 41,
     name: "Gestión comunicaciones",

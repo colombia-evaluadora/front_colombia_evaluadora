@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from "msw"
+import { delay, http } from "msw"
 
 import type { DocumentoDetalleRow, FuncionarioOpcionRow } from "@/features/configuracion-reportes/api/rows"
 import { ETIQUETA_CARGO_FIRMANTE } from "@/features/configuracion-reportes/api/types"
@@ -15,6 +15,7 @@ import {
   type EncargadoMock,
   type FirmanteMock,
 } from "@/mocks/db/configuracion-reportes/detalle-documentos"
+import { error, jsonbDelCuerpo, rows, sinTildes } from "@/mocks/handlers/configuracion-reportes-helpers"
 import {
   aplicarPestanas,
   configuracionReportesPestanasHandlers,
@@ -32,14 +33,6 @@ import {
 const BASE = "*/api/eval-col/configuracion-reportes/documentos/:id"
 const ESTABLECIMIENTO_PROPIO = 1
 const CARGOS_CON_FUNCIONARIO = ["COORDINADOR", "OTRO_FUNCIONARIO"]
-
-const rows = <T>(data: T[]) => HttpResponse.json({ rows: data, outParams: {} })
-const error = (message: string, status = 400) => HttpResponse.json({ message }, { status })
-const sinTildes = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
 
 function quienConsulta(request: Request) {
   const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? ""
@@ -242,7 +235,15 @@ export const configuracionReportesDetalleHandlers = [
     const pk = Number(params.id)
     const base = documentosBaseDb.find((d) => d.pk === pk)
     if (!base) return error("El documento no existe", 404)
-    const body = (await request.json()) as GuardarBody
+    const crudo = (await request.json()) as Record<keyof GuardarBody, unknown>
+    const body: GuardarBody = {
+      TEXTO: crudo.TEXTO as string | null | undefined,
+      FIRMAS: jsonbDelCuerpo(crudo.FIRMAS),
+      ENCARGADOS: jsonbDelCuerpo(crudo.ENCARGADOS),
+      PRESENTACION: jsonbDelCuerpo(crudo.PRESENTACION),
+      NUMERACION: jsonbDelCuerpo(crudo.NUMERACION),
+      OPCIONES: jsonbDelCuerpo(crudo.OPCIONES),
+    }
     const sinNada = [body.TEXTO, body.FIRMAS, body.ENCARGADOS, body.PRESENTACION, body.NUMERACION, body.OPCIONES].every((s) => s == null)
     if (sinNada) return error("No hay cambios para guardar.")
 
