@@ -95,7 +95,6 @@ export function SesionesActivas() {
                           id: "cerrar",
                           label: "Cerrar sesión",
                           icon: <SignOutIcon />,
-                          destructiva: true,
                           disabled: cerrar.isPending,
                           // S.8.SES.1: al cerrarla, «Sesión cerrada.»
                           onSelect: () => cerrar.mutate(s.id, { onSuccess: () => notify("Sesión cerrada.", { variant: "success" }) }),

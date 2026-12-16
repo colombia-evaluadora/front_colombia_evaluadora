@@ -170,6 +170,7 @@ import {
   MdOutlineRefresh,
   MdOutlineRemove,
   MdOutlineRemoveModerator,
+  MdOutlineSync,
   MdOutlineReply,
   MdOutlineRule,
   MdOutlineSave,
@@ -247,6 +248,7 @@ function makeIcon(Base: IconType): Icon {
 export const AddressBookIcon = makeIcon(MdOutlineContacts)
 export const AdminPanelSettingsIcon = makeIcon(MdOutlineAdminPanelSettings)
 export const ArrowCounterClockwiseIcon = makeIcon(MdOutlineRefresh)
+export const ArrowsClockwiseIcon = makeIcon(MdOutlineSync)
 export const ArrowDownIcon = makeIcon(MdOutlineArrowDownward)
 export const ArrowLeftIcon = makeIcon(MdOutlineArrowBack)
 export const ArrowRightIcon = makeIcon(MdOutlineArrowForward)

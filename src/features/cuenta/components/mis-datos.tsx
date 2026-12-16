@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react"
 
+import { PasswordInput } from "@/components/password-input"
 import { FichaDatos } from "@/components/ficha-datos"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
@@ -30,6 +31,8 @@ function aTelefono(texto: string) {
 }
 
 const DIRECCION_MAX = 150
+const AYUDA_DIRECCION =
+  "Solo se pide cuando el establecimiento es del sector Oficial. La edita el propio funcionario y también los administradores."
 
 /** «06/11/2026 09:12» */
 function fechaHora(iso: string) {
@@ -61,7 +64,7 @@ export function MisDatos() {
   return (
     <div className="flex flex-col gap-6">
       <SeccionCuenta
-        titulo={<TituloConAyuda titulo="Datos de la cuenta" ayuda="Los datos con los que ingresa. Solo se consultan aquí." />}
+        titulo={<TituloConAyuda titulo="Datos de la cuenta" ayuda="Sus datos y sus perfiles los corrige quien gestiona su ficha." />}
       >
         <div className="flex flex-col gap-4">
           <dl className="grid gap-4 sm:grid-cols-3">
@@ -190,7 +193,12 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
 
   return (
     <SeccionCuenta
-      titulo="Datos de contacto"
+      titulo={
+        <TituloConAyuda
+          titulo="Datos de contacto"
+          ayuda="Son los de su ficha de funcionario, la misma en todos los establecimientos donde tiene roles. Todo cambio queda en la Bitácora."
+        />
+      }
       accion={
         editando ? (
           <div className="flex gap-2">
@@ -215,7 +223,7 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
       {editando ? (
         <div className="flex flex-col gap-4">
           <ErrorNoticeBanner error={error} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
             <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(intento && errorTelefono) || undefined}>
               <FieldLabel htmlFor="contacto-telefono">Teléfono</FieldLabel>
               <Input placeholder="Agregar"
@@ -231,10 +239,14 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
             </Field>
             {contacto.conDireccion ? (
             <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(intento && errorDireccion) || undefined}>
-              <FieldLabel htmlFor="contacto-direccion">Dirección</FieldLabel>
-              <Input placeholder="Agregar" kind="direccion" id="contacto-direccion" size="sm" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+              <FieldLabel htmlFor="contacto-direccion">
+                <TituloConAyuda titulo="Dirección" ayuda={AYUDA_DIRECCION} />
+              </FieldLabel>
+              <div className="relative">
+                <Input placeholder="Agregar" kind="direccion" id="contacto-direccion" size="sm" className="pr-20" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+                <CharacterCounter value={direccion} max={DIRECCION_MAX} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+              </div>
               {intento && errorDireccion ? <FieldError>{errorDireccion}</FieldError> : null}
-              <CharacterCounter value={direccion} max={DIRECCION_MAX} className="self-end" />
             </Field>
             ) : null}
           </div>
@@ -325,10 +337,9 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             <FieldLabel htmlFor="correo-password">
               Contraseña actual<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input placeholder="Agregar"
+            <PasswordInput placeholder="Agregar"
               id="correo-password"
               size="sm"
-              type="password"
               autoComplete="current-password"
               value={password}
               aria-invalid={Boolean(ver("password")) || undefined}
