@@ -74,7 +74,7 @@ function FiltroPeriodo({ valor, onChange }: { valor: PeriodoInicio; onChange: (v
   const items = Object.fromEntries(opciones.map((o) => [o.codigo, o.label]))
   return (
     <Field variant="outlined" className="w-[calc(50%-0.5rem)] sm:w-40">
-      <FieldLabel htmlFor="inicio-periodo">Período del inicio</FieldLabel>
+      <FieldLabel htmlFor="inicio-periodo">Período del Inicio</FieldLabel>
       <Select items={items} value={valor} onValueChange={(v) => v && onChange(v as PeriodoInicio)}>
         <SelectTrigger id="inicio-periodo">
           <SelectValue placeholder="Vigente" />

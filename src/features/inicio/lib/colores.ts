@@ -1,4 +1,4 @@
-import type { LecturaCifra, SerieGrafica, ValorNivel } from "@/features/inicio/api/types/inicio"
+import type { LecturaCifra, SerieGrafica, ValoracionBarra, ValorNivel } from "@/features/inicio/api/types/inicio"
 
 /**
  * Orden de las series, con los colores del tema: azul primario, naranja, morado, verde (validado con el
@@ -23,6 +23,22 @@ export function colorSerie(serie: SerieGrafica, series: SerieGrafica[]) {
     return i === delTipo.length - 1 ? NO_APROBATORIAS[1] : NO_APROBATORIAS[0]
   }
   return SERIES[(Math.max(1, serie.tono) - 1) % SERIES.length]
+}
+
+/**
+ * Color de la barra por su valoración. La no aprobatoria va en rojo; las aprobatorias, de la mejor a la peor según el
+ * valor más alto en que aparecen.
+ */
+export function colorValoracion(i: number, valoraciones: (ValoracionBarra | null)[], valores: (number | null)[]) {
+  const v = valoraciones[i]
+  if (!v) return null
+  if (v.tipo === "NO_APROBATORIA") return NO_APROBATORIAS[1]
+  const nombres = valoraciones
+    .map((x, j) => ({ x, valor: valores[j] ?? 0 }))
+    .filter(({ x }) => x?.tipo === "APROBATORIA")
+    .sort((a, b) => b.valor - a.valor)
+    .map(({ x }) => x!.nombre)
+  return APROBATORIAS[Math.min([...new Set(nombres)].indexOf(v.nombre), APROBATORIAS.length - 1)]
 }
 
 export type TonoNivel = "favorable" | "desfavorable" | "medio" | "neutro"

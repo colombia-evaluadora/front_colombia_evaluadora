@@ -20,7 +20,7 @@ import { Tendencia } from "@/features/inicio/components/graficas/tendencia"
 import { Cifra, Mensaje, Nivel } from "@/features/inicio/components/tarjeta/partes-tarjeta"
 import { Ficha } from "@/features/inicio/components/tarjeta/ficha"
 import { colorSerie } from "@/features/inicio/lib/colores"
-import { formatValor } from "@/features/inicio/lib/formato"
+import { formatPromedio, formatValor } from "@/features/inicio/lib/formato"
 import { enColumnas } from "@/features/inicio/lib/graficas"
 import { verDisponible } from "@/features/inicio/lib/rejilla"
 import { searchDeVer } from "@/features/inicio/lib/ver"
@@ -34,7 +34,7 @@ function TablaAmpliar({ tabla, tarjeta }: { tabla: TablaDatos; tarjeta: Tarjeta 
     tabla.columnas.map((c) => [c.id, Math.max(1, ...tabla.filas.map((f) => Number(f[c.id] ?? 0)))]),
   )
   const celda = (valor: string | number | null, tipo: string) =>
-    typeof valor === "number" ? formatValor(valor, tipo === "PORCENTAJE") : (valor ?? "—")
+    typeof valor !== "number" ? (valor ?? "—") : tipo === "PROMEDIO" ? formatPromedio(valor) : formatValor(valor, tipo === "PORCENTAJE")
 
   return (
     // Mide lo que su contenido (sin espacio en blanco debajo); si no cabe en el panel, se desplaza por dentro.
