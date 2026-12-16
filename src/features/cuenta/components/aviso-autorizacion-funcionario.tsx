@@ -13,7 +13,7 @@ import { pendientesDe } from "@/features/autorizacion-datos/lib/autorizaciones"
 import { Aviso } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 import { miCuentaKeys } from "@/features/cuenta/api/mi-cuenta"
 
-/** S.8.CTA.1c: sobre las pestañas, un aviso fijo por cada establecimiento que agregó al funcionario (Regla 116). */
+/** S.8.CTA.1c: sobre la pantalla, un aviso fijo por cada establecimiento que agregó al funcionario (Regla 116). */
 export function AvisoAutorizacionFuncionario() {
   const { data } = useAutorizacionesPendientesQuery()
   const [elegido, setElegido] = useState<AutorizacionEstablecimiento | null>(null)
@@ -22,21 +22,26 @@ export function AvisoAutorizacionFuncionario() {
   if (!pendiente || faltan.length === 0) return null
 
   return (
-    <div className="mx-(--screen-spacing) mt-4 flex flex-col gap-2">
+    <div className="mb-4 flex flex-col gap-2">
       {faltan.map((e) => (
         <Aviso
           key={e.establecimientoId}
-          tono="info"
+          tono="advertencia"
           className="[&>div]:flex-1"
-          titulo={`${e.establecimiento} le pide autorización para consultar su información.`}
         >
-          <span className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <span>Lo agregaron como funcionario. Es opcional y puede autorizar cuando quiera.</span>
-            <Button type="button" variant="outline" color="neutral" size="sm" className="shrink-0" onClick={() => setElegido(e)}>
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-1">
+              <p className="font-medium">{e.establecimiento} le pide autorización para consultar su información</p>
+              <p>
+                Lo agregaron como funcionario. Sin su autorización, el establecimiento no ve sus datos de contacto. Es opcional y
+                puede autorizar cuando quiera.
+              </p>
+            </div>
+            <Button type="button" color="primary" size="sm" className="shrink-0" onClick={() => setElegido(e)}>
               <ShieldCheckIcon data-icon="inline-start" />
               Autorizar ahora
             </Button>
-          </span>
+          </div>
         </Aviso>
       ))}
       {elegido ? <DialogAutorizar pendiente={pendiente} establecimiento={elegido} onClose={() => setElegido(null)} /> : null}
