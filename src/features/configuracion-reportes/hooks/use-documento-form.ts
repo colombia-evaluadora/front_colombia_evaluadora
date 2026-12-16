@@ -69,8 +69,12 @@ export function useDocumentoForm({ detalle, documento }: { detalle: DocumentoDet
   // Lo que el back rechaza se pinta en el campo del que habla, junto a lo que ya se valida en el cliente.
   const erroresPestanas = erroresDePestanas(detalle, valores, intentos > 0 ? cambios : { ...cambios, presentacion: false, numeracion: false })
   const delBack = campoDelError(errorGuardar)
-  if (delBack?.pestana === "PRESENTACION") erroresPestanas.presentacion[delBack.campo] ??= errorGuardar ?? undefined
-  if (delBack?.pestana === "NUMERACION") erroresPestanas.numeracion[delBack.campo] ??= errorGuardar ?? undefined
+  if (delBack?.pestana === "PRESENTACION" && erroresPestanas.presentacion[delBack.campo] == null) {
+    erroresPestanas.presentacion[delBack.campo] = errorGuardar ?? undefined
+  }
+  if (delBack?.pestana === "NUMERACION" && erroresPestanas.numeracion[delBack.campo] == null) {
+    erroresPestanas.numeracion[delBack.campo] = errorGuardar ?? undefined
+  }
 
   // Editar descarta el rechazo anterior del back: ya no habla de lo que hay en pantalla.
   const editar = (cambiar: () => void) => {

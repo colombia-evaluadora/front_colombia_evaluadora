@@ -48,7 +48,7 @@ export function useEncabezadoForm({ encabezado, referencia }: { encabezado: Enca
   const errores: ErroresEncabezado = intentos > 0 ? validarEncabezado(valores) : {}
   // Lo que el back rechaza se pinta en el campo del que habla; el resto sale en el aviso de la pantalla.
   const delBack = campoDelErrorEncabezado(errorGuardar)
-  if (delBack) errores[delBack] ??= errorGuardar ?? undefined
+  if (delBack && errores[delBack] == null) errores[delBack] = errorGuardar ?? undefined
 
   // Editar descarta el rechazo anterior del back: ya no habla de lo que hay en pantalla.
   const editar = (cambio: Partial<BorradorEncabezado>) => {
