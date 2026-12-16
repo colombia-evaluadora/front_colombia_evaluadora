@@ -84,6 +84,7 @@ export interface GraficaRow {
   niveles?: (ValorNivel | null)[] | null
   valoraciones?: (ValoracionBarra | null)[] | null
   porcentaje?: boolean
+  etiquetas?: (string | null)[] | null
 }
 
 export interface ListaRowItem {
@@ -160,6 +161,7 @@ const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   niveles: g.niveles ?? null,
   ...(g.valoraciones ? { valoraciones: g.valoraciones } : {}),
   ...(g.porcentaje ? { porcentaje: true } : {}),
+  ...(g.etiquetas?.some(Boolean) ? { etiquetas: g.etiquetas } : {}),
 })
 
 export const toTarjeta = (r: TarjetaRow): Tarjeta => ({
