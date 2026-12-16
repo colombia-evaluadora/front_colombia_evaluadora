@@ -58,6 +58,7 @@ export type ReportKey =
   | "reporte-externo"
   | "hoja-apoyo-c600"
   | "informes-fuera-matricula"
+  | "informes-fuera-matricula-establecimientos"
   | "informes-calidad"
   | "informes-certificado-calificaciones"
   | "informes-libro-estudiantes"

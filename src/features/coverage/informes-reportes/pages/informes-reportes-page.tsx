@@ -135,8 +135,13 @@ function Exportar({ informe }: { informe: InformeId }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { notify } = useNotify()
   const [pendiente, setPendiente] = useState(false)
-  const config = DISPONIBLES[informe]
-  if (!config) return null
+  const base = DISPONIBLES[informe]
+  if (!base) return null
+  // La agrupación por Establecimiento exporta su propio reporte (C.4.FUE.1e).
+  const config: typeof base =
+    informe === "fuera-matricula" && search.agruparFuera
+      ? { ...base, reporte: "informes-fuera-matricula-establecimientos" }
+      : base
 
   async function exportar(format: "excel" | "pdf", reporte: ReportKey = config!.reporte) {
     if (informe === "lista-sorteo" && !(search.grupoAdmision && search.grado != null && search.jornada)) {
