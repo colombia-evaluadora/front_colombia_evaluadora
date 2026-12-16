@@ -1,7 +1,9 @@
+import { aJsonb, jsonDe } from "@/features/configuracion-reportes/api/jsonb"
 import {
   CARGOS_CON_FUNCIONARIO,
   PESTANAS_DOCUMENTO,
   type BorradorDocumento,
+  type BorradorOpcion,
   type CargoFirmante,
   type DocumentoDetalle,
   type DocumentoRef,
@@ -74,9 +76,13 @@ export function toDocumentosQuery(p: DocumentosParams): string {
   return query.toString()
 }
 
-/** Body de la vista previa (`POST /reportes/documento-vista-previa`): los filtros viajan bajo `filters`; `TEXTO` solo si hay texto sin guardar. */
-export const toVistaPreviaFilters = ({ id, establecimiento, texto }: VistaPreviaRef) => ({
+/**
+ * Body de la vista previa (`POST /reportes/documento-vista-previa`): los filtros viajan bajo `filters`; `TEXTO` solo si hay texto
+ * sin guardar y `BASE` para la plantilla base, con un establecimiento de ejemplo.
+ */
+export const toVistaPreviaFilters = ({ id, establecimiento, texto, base }: VistaPreviaRef) => ({
   ID: id,
+  ...(base ? { BASE: true } : {}),
   ...(establecimiento != null ? { ESTABLECIMIENTO: establecimiento } : {}),
   ...(texto != null ? { TEXTO: texto } : {}),
 })
@@ -200,9 +206,6 @@ export interface FuncionarioOpcionRow {
   protegido: boolean
 }
 
-/** Los JSONB pueden llegar ya objeto o como texto, según el cliente del gateway. */
-const jsonDe = <T>(valor: T | string): T => (typeof valor === "string" ? (JSON.parse(valor) as T) : valor)
-
 const fechaIso = (valor: string) => valor.slice(0, 10)
 
 const toTexto = (row: TextoRow): TextoDocumento => ({
@@ -248,7 +251,7 @@ const toFirmas = (row: FirmasRow): FirmasDocumento => ({
   encargados: (row.encargados ?? []).map(toEncargado),
 })
 
-const numeroONulo = (valor: number | string | null | undefined) => (valor != null && valor !== "" ? Number(valor) : null)
+export const numeroONulo = (valor: number | string | null | undefined) => (valor != null && valor !== "" ? Number(valor) : null)
 
 export const toModeloGrafico = (row: ModeloOpcionRow): ModeloGrafico => ({
   id: Number(row.id),
@@ -353,6 +356,8 @@ export const toEncargadoBody = (e: Encargado) => ({
   HASTA: e.hasta,
 })
 
+export const toOpcionBody = (o: BorradorOpcion) => ({ CODIGO: o.codigo, VALOR: o.valor })
+
 /** Secciones del borrador que cambiaron: solo ellas viajan en el `PUT`. */
 export interface SeccionesModificadas {
   texto: boolean
@@ -378,15 +383,18 @@ export const toNumeracionBody = (n: BorradorDocumento["numeracion"]) =>
     ? { LIBRO_EN_CURSO: enteroODeTexto(n.libroEnCurso), SIGUIENTE_FOLIO: enteroODeTexto(n.siguienteFolio), LIBRO_NUEVO_CADA: n.libroNuevoCada }
     : { SIGUIENTE_NUMERO: enteroODeTexto(n.siguienteNumero), PREFIJO: n.prefijo.trim() || null, REINICIO: n.reinicio }
 
-/** Body de `PUT /configuracion-reportes/documentos/:ID`: lo que no se manda no se toca; las listas reemplazan a las guardadas. */
+/**
+ * Body de `PUT /configuracion-reportes/documentos/:ID`: lo que no se manda no se toca; las listas reemplazan a las guardadas.
+ * Todo menos el texto y el establecimiento es JSONB y viaja serializado (`aJsonb`).
+ */
 export function toGuardarBody({ establecimiento }: DocumentoRef, borrador: BorradorDocumento, cambios: SeccionesModificadas) {
   return {
     ...(establecimiento != null ? { ESTABLECIMIENTO: establecimiento } : {}),
     ...(cambios.texto ? { TEXTO: borrador.texto } : {}),
-    ...(cambios.firmas ? { FIRMAS: borrador.firmas.map(toFirmanteBody) } : {}),
-    ...(cambios.encargados ? { ENCARGADOS: borrador.encargados.map(toEncargadoBody) } : {}),
-    ...(cambios.presentacion ? { PRESENTACION: toPresentacionBody(borrador.presentacion) } : {}),
-    ...(cambios.numeracion ? { NUMERACION: toNumeracionBody(borrador.numeracion) } : {}),
-    ...(cambios.opciones ? { OPCIONES: borrador.opciones.map((o) => ({ CODIGO: o.codigo, VALOR: o.valor })) } : {}),
+    ...(cambios.firmas ? { FIRMAS: aJsonb(borrador.firmas.map(toFirmanteBody)) } : {}),
+    ...(cambios.encargados ? { ENCARGADOS: aJsonb(borrador.encargados.map(toEncargadoBody)) } : {}),
+    ...(cambios.presentacion ? { PRESENTACION: aJsonb(toPresentacionBody(borrador.presentacion)) } : {}),
+    ...(cambios.numeracion ? { NUMERACION: aJsonb(toNumeracionBody(borrador.numeracion)) } : {}),
+    ...(cambios.opciones ? { OPCIONES: aJsonb(borrador.opciones.map(toOpcionBody)) } : {}),
   }
 }
