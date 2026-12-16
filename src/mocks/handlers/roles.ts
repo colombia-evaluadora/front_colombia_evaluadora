@@ -106,6 +106,20 @@ const MENU_ACADEMICO_PORTAL = [
   { id: 9024, name: "Informes de período", icon: "", path: "/app/portal/informes-de-periodo", menuOrder: 4, type: "ITEM", idParent: 9020 },
 ]
 
+// Grupo «Seguimiento» del portal (sso V881): el acudiente ve los ocho ítems; el estudiante, solo Anotaciones, Observaciones y Actividades.
+const MENU_SEGUIMIENTO_PORTAL = [
+  { id: 9030, name: "Seguimiento", icon: "Book-Open-Icon", path: "/app/portal/anotaciones", menuOrder: 40, type: "GROUP", idParent: null },
+  { id: 9031, name: "Anotaciones y reconocimientos", icon: "", path: "/app/portal/anotaciones", menuOrder: 1, type: "ITEM", idParent: 9030 },
+  { id: 9032, name: "Observaciones y sugerencias", icon: "", path: "/app/portal/observaciones", menuOrder: 2, type: "ITEM", idParent: 9030 },
+  { id: 9033, name: "Citaciones", icon: "", path: "/app/portal/citaciones", menuOrder: 3, type: "ITEM", idParent: 9030 },
+  { id: 9034, name: "Compromisos", icon: "", path: "/app/portal/compromisos", menuOrder: 4, type: "ITEM", idParent: 9030 },
+  { id: 9035, name: "Procesos disciplinarios", icon: "", path: "/app/portal/procesos-disciplinarios", menuOrder: 5, type: "ITEM", idParent: 9030 },
+  { id: 9036, name: "Plan de acompañamiento", icon: "", path: "/app/portal/plan-de-acompanamiento", menuOrder: 6, type: "ITEM", idParent: 9030 },
+  { id: 9037, name: "Actividades y servicio social", icon: "", path: "/app/portal/actividades-y-servicio-social", menuOrder: 7, type: "ITEM", idParent: 9030 },
+  { id: 9038, name: "Familia y vivienda", icon: "", path: "/app/portal/familia-y-vivienda", menuOrder: 8, type: "ITEM", idParent: 9030 },
+]
+const IDS_SEGUIMIENTO_ESTUDIANTE = [9030, 9031, 9032, 9037]
+
 const hijosDe = (padre: number): number[] =>
   navigationMenu.filter((it) => it.idParent === padre).map((it) => it.id)
 const soloAcceso = (...modulos: number[]): Semilla[] =>
@@ -350,6 +364,14 @@ export const rolesHandlers = [
         { id: 9005, name: "Constancia de estudio", icon: "", path: "/app/portal/constancia", menuOrder: 3, type: "ITEM", idParent: 9001 },
         { id: 9003, name: "Encuestas", icon: "", path: "/app/portal/encuestas", menuOrder: 90, type: "ITEM", idParent: null, visible: false },
         ...MENU_ACADEMICO_PORTAL,
+        ...MENU_SEGUIMIENTO_PORTAL,
+      ] as MenuNode[])
+    }
+
+    if (user?.roles.includes("CEVAL-ESTUDIANTE")) {
+      return rows<MenuNode>([
+        { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
+        ...MENU_SEGUIMIENTO_PORTAL.filter((m) => IDS_SEGUIMIENTO_ESTUDIANTE.includes(m.id)),
       ] as MenuNode[])
     }
 

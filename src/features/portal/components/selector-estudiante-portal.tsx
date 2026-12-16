@@ -21,10 +21,10 @@ export function SelectorEstudiantePortal() {
   if (!esAcudiente || estudiantes.length === 0) return null
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2 sm:min-w-32">
       <label
         htmlFor="portal-estudiante"
-        className="hidden shrink-0 text-sm text-muted-foreground sm:inline"
+        className="hidden shrink-0 text-sm text-muted-foreground lg:inline"
       >
         Estudiante
       </label>
@@ -40,7 +40,7 @@ export function SelectorEstudiantePortal() {
         <SelectTrigger
           id="portal-estudiante"
           size="sm"
-          className="w-56 max-w-full sm:w-72"
+          className="w-56 max-w-full lg:w-72"
           aria-label="Estudiante"
         >
           <SelectValue />

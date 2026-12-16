@@ -1051,6 +1051,39 @@ export const paths = {
       path: "portal/informes-de-periodo/perfil",
       getHref: () => "/app/portal/informes-de-periodo/perfil",
     },
+    // Portal › Seguimiento (W.8 a W.14): Anotaciones, Observaciones, Citaciones, Compromisos, Procesos, Plan y Actividades.
+    portalAnotaciones: {
+      path: "portal/anotaciones",
+      getHref: () => "/app/portal/anotaciones",
+    },
+    portalObservaciones: {
+      path: "portal/observaciones",
+      getHref: () => "/app/portal/observaciones",
+    },
+    portalCitaciones: {
+      path: "portal/citaciones",
+      getHref: () => "/app/portal/citaciones",
+    },
+    portalCompromisos: {
+      path: "portal/compromisos",
+      getHref: () => "/app/portal/compromisos",
+    },
+    portalProcesos: {
+      path: "portal/procesos-disciplinarios",
+      getHref: () => "/app/portal/procesos-disciplinarios",
+    },
+    portalPlan: {
+      path: "portal/plan-de-acompanamiento",
+      getHref: () => "/app/portal/plan-de-acompanamiento",
+    },
+    portalActividades: {
+      path: "portal/actividades-y-servicio-social",
+      getHref: () => "/app/portal/actividades-y-servicio-social",
+    },
+    portalFamilia: {
+      path: "portal/familia-y-vivienda",
+      getHref: () => "/app/portal/familia-y-vivienda",
+    },
     // Encuesta anónima de Evaluación del Desempeño (D.7.ENC.4, etapa 2): se llega por el aviso de la campana.
     portalEncuesta: {
       path: "portal/encuestas/$id",

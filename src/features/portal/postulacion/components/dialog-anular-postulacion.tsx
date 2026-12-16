@@ -18,6 +18,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { required } from "@/lib/forms/messages"
 import { useAnularPostulacion } from "@/features/portal/postulacion/api/mutations/acciones-postulacion"
 import { useMotivosAnulacionQuery } from "@/features/portal/postulacion/api/query/use-postulacion-query"
+import { avisarExito } from "@/features/portal/utils/avisos"
 
 interface Props {
   open: boolean
@@ -61,7 +62,7 @@ function Formulario({
       {
         onSuccess: () => {
           onOpenChange(false)
-          notify(`Se anuló la postulación ${numero}.`, { variant: "success" })
+          avisarExito(notify, `Se anuló la postulación ${numero}.`)
         },
       },
     )

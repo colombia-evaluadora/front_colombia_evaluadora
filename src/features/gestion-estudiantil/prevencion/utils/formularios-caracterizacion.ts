@@ -48,7 +48,9 @@ export const CODIGO = {
 export type ListasCaracterizacion = Record<string, OpcionCatalogo[]>
 
 /** Agrupa las filas de `/opciones/caracterizacion` por lista, en el orden del catálogo. */
-export function agruparListas(filas: OpcionListaCaracterizacion[]): ListasCaracterizacion {
+export function agruparListas(
+  filas: Pick<OpcionListaCaracterizacion, "lista" | "id" | "valor" | "nombre" | "orden">[],
+): ListasCaracterizacion {
   const listas: ListasCaracterizacion = {}
   for (const f of [...filas].sort((a, b) => a.orden - b.orden)) {
     ;(listas[f.lista] ??= []).push({ value: String(f.id), label: f.nombre, codigo: f.valor })
@@ -171,9 +173,18 @@ const integranteDesde = (i: IntegranteDetalle): IntegranteForm => ({
 })
 
 /** El acudiente derivado de Cobertura es solo lectura: no entra al formulario ni se envía. */
-export const integrantesReales = (d: CaracterizacionDetalle) => d.hogar.integrantes.filter((i) => !i.derivado)
+export const integrantesReales = (d: Pick<CaracterizacionDetalle, "hogar">) => d.hogar.integrantes.filter((i) => !i.derivado)
 
-export function formDesdeDetalle(d: CaracterizacionDetalle): FormCaracterizacion {
+/** Lo que lee `formDesdeDetalle`: el detalle de funcionario o el del portal, que no trae `establecimiento`. */
+export type DetalleFormulario = Pick<
+  CaracterizacionDetalle,
+  "hogar" | "vivienda" | "socioeconomica" | "situacion" | "estrategias_requeridas"
+> & {
+  trayectoria: Pick<CaracterizacionDetalle["trayectoria"], "declarada">
+  establecimiento?: Pick<CaracterizacionDetalle["establecimiento"], "asistencia_acudiente">
+}
+
+export function formDesdeDetalle(d: DetalleFormulario): FormCaracterizacion {
   const { hogar: h, vivienda: v, socioeconomica: s, situacion: u, trayectoria: t, establecimiento: e } = d
   const dec = t.declarada
   return {
@@ -227,7 +238,7 @@ export function formDesdeDetalle(d: CaracterizacionDetalle): FormCaracterizacion
     dificultadesFuente: texto(dec.dificultades_fuente),
     dificultadesFecha: fecha(dec.dificultades_fecha),
     causasRepitencia: texto(dec.causas_repitencia),
-    asistenciaAcudiente: lista(e.asistencia_acudiente),
+    asistenciaAcudiente: lista(e?.asistencia_acudiente),
   }
 }
 
@@ -355,7 +366,7 @@ export function validarCaracterizacion(v: FormCaracterizacion, c: ContextoCaract
   return e
 }
 
-const esInternet = (L: ListasCaracterizacion, id: string) =>
+export const esInternet = (L: ListasCaracterizacion, id: string) =>
   L.SERVICIO_BASICO_VIVIENDA?.find((o) => o.value === id)?.codigo === CODIGO.internet
 
 /** Sección a la que pertenece una clave de error, para abrirla si está plegada. */

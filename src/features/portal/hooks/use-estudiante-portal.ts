@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react"
 
 import { useUser } from "@/lib/auth"
-import { perfilActivo, perfilesDeRoles } from "@/features/navigation/lib/perfil"
+import { perfilActivo, perfilesDeRoles, type Perfil } from "@/features/navigation/lib/perfil"
+import { perfilDePortal, perfilVeEstudiantes } from "@/features/portal/utils/perfil-portal"
 import {
   useMisEstudiantesQuery,
   type EstudiantePortal,
@@ -41,15 +42,19 @@ function suscribir(oyente: () => void) {
   return () => oyentes.delete(oyente)
 }
 
+function usePerfilPortal(): Perfil | null {
+  const { data: user } = useUser()
+  return perfilDePortal(perfilesDeRoles(user?.roles), perfilActivo())
+}
+
 /** ¿La sesión es la del perfil Acudiente? (una cuenta solo acudiente, o la que eligió ese perfil). */
 export function useEsAcudiente(): boolean {
-  const { data: user } = useUser()
-  const perfiles = perfilesDeRoles(user?.roles)
-  return perfiles.length === 1 ? perfiles[0] === "ACUDIENTE" : perfilActivo() === "ACUDIENTE"
+  return usePerfilPortal() === "ACUDIENTE"
 }
 
 /**
- * Estudiante del portal: el elegido en la cabecera o, si no hay (o ya no está en la lista), el primero.
+ * Estudiante del portal: el elegido en la cabecera o, si no hay (o ya no está en la lista), el primero. El
+ * estudiante con cuenta tiene uno solo (el suyo) y no elige.
  */
 export function useEstudiantePortal(): {
   estudiantes: EstudiantePortal[]
@@ -58,8 +63,8 @@ export function useEstudiantePortal(): {
   isPending: boolean
   isError: boolean
 } {
-  const esAcudiente = useEsAcudiente()
-  const query = useMisEstudiantesQuery(esAcudiente)
+  const veEstudiantes = perfilVeEstudiantes(usePerfilPortal())
+  const query = useMisEstudiantesQuery(veEstudiantes)
   const elegido = useSyncExternalStore(suscribir, leer, () => null)
   const estudiantes = query.data ?? []
   const estudiante = estudiantes.find((e) => e.matriculaId === elegido) ?? estudiantes[0] ?? null
@@ -67,7 +72,7 @@ export function useEstudiantePortal(): {
     estudiantes,
     estudiante,
     elegir: elegirEstudiantePortal,
-    isPending: esAcudiente && query.isPending,
+    isPending: veEstudiantes && query.isPending,
     isError: query.isError,
   }
 }

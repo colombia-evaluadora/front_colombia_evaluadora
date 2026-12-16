@@ -3647,6 +3647,63 @@ export const portalInformesPerfilRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/portal/academico/informes/pages/perfil-page"), "PerfilPage"),
 })
 
+// Portal › Seguimiento (W.8 a W.14): el ítem de cada pantalla lo da el back (PORTAL_ANOTACIONES … PORTAL_ACTIVIDADES).
+export const portalAnotacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalAnotaciones.path,
+  staticData: { breadcrumb: [{ label: "Anotaciones y reconocimientos", to: paths.app.portalAnotaciones.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/anotaciones/pages/anotaciones-page"), "AnotacionesPage"),
+})
+
+export const portalObservacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalObservaciones.path,
+  staticData: { breadcrumb: [{ label: "Observaciones y sugerencias", to: paths.app.portalObservaciones.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/observaciones/pages/observaciones-page"), "ObservacionesPage"),
+})
+
+export const portalCitacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalCitaciones.path,
+  staticData: { breadcrumb: [{ label: "Citaciones", to: paths.app.portalCitaciones.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/citaciones/pages/citaciones-page"), "CitacionesPage"),
+})
+
+export const portalCompromisosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalCompromisos.path,
+  staticData: { breadcrumb: [{ label: "Compromisos", to: paths.app.portalCompromisos.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/compromisos/pages/compromisos-page"), "CompromisosPage"),
+})
+
+export const portalProcesosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalProcesos.path,
+  staticData: { breadcrumb: [{ label: "Procesos disciplinarios", to: paths.app.portalProcesos.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/procesos/pages/procesos-page"), "ProcesosPage"),
+})
+
+export const portalPlanRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalPlan.path,
+  staticData: { breadcrumb: [{ label: "Plan de acompañamiento", to: paths.app.portalPlan.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/plan/pages/plan-page"), "PlanPage"),
+})
+
+export const portalActividadesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalActividades.path,
+  staticData: { breadcrumb: [{ label: "Actividades y servicio social", to: paths.app.portalActividades.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/actividades/pages/actividades-page"), "ActividadesPage"),
+})
+
+export const portalFamiliaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalFamilia.path,
+  staticData: { breadcrumb: [{ label: "Familia y vivienda", to: paths.app.portalFamilia.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/familia/pages/familia-page"), "FamiliaPage"),
+})
+
 export const misDispositivosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.misDispositivos.path,
@@ -3935,6 +3992,14 @@ const routeTree = rootRoute.addChildren([
     portalHorarioRoute,
     portalInformesRoute,
     portalInformesPerfilRoute,
+    portalAnotacionesRoute,
+    portalObservacionesRoute,
+    portalCitacionesRoute,
+    portalCompromisosRoute,
+    portalProcesosRoute,
+    portalPlanRoute,
+    portalActividadesRoute,
+    portalFamiliaRoute,
     ayudaRoute,
     ayudaModuloRoute,
     ayudaArticuloRoute,

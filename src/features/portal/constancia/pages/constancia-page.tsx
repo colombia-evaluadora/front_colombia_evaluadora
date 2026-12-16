@@ -22,6 +22,7 @@ import {
   validarDirigidaA,
 } from "@/features/portal/constancia/utils/constancia"
 import { useEsAcudiente, useEstudiantePortal } from "@/features/portal/hooks/use-estudiante-portal"
+import { avisarExito } from "@/features/portal/utils/avisos"
 
 const TITULO = "Constancia de estudio"
 
@@ -93,7 +94,7 @@ function FormConstancia({ matriculaId, constancia }: { matriculaId: number; cons
     if (validarDirigidaA(dirigidaA)) return
     descargar.mutate(
       { matriculaId, dirigidaA: dirigidaA.trim() },
-      { onSuccess: () => notify("Se descargó la constancia de estudio.", { variant: "success" }) },
+      { onSuccess: () => avisarExito(notify, "Se descargó la constancia de estudio.") },
     )
   }
 

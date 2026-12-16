@@ -34,6 +34,7 @@ import {
   textoAyudaPostular,
   tituloPostulacion,
 } from "@/features/portal/postulacion/utils/estado"
+import { avisarExito } from "@/features/portal/utils/avisos"
 
 interface Props {
   postulacion: Postulacion
@@ -74,7 +75,7 @@ export function FormPostulacion({ postulacion: p, matriculaId, estudiante, onCer
         {
           onSuccess: () => {
             onCerrar?.()
-            notify("Se cambió el cupo de la postulación.", { variant: "success" })
+            avisarExito(notify, "Se cambió el cupo de la postulación.")
           },
         },
       )
@@ -82,7 +83,7 @@ export function FormPostulacion({ postulacion: p, matriculaId, estudiante, onCer
     }
     enviar.mutate(
       { matriculaId, cupoId },
-      { onSuccess: () => notify("Se envió la postulación.", { variant: "success" }) },
+      { onSuccess: () => avisarExito(notify, "Se envió la postulación.") },
     )
   }
 

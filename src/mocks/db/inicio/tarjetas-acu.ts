@@ -9,10 +9,10 @@ import type { RolInicioMock } from "@/mocks/db/inicio/tipos"
 const PORTAL = {
   asistencia: "/app/portal/asistencia",
   informes: "/app/portal/informes-de-periodo",
-  anotaciones: "/app/portal/anotaciones-y-reconocimientos",
+  anotaciones: "/app/portal/anotaciones",
   agenda: "/app/portal/agenda",
   horario: "/app/portal/horario",
-  observaciones: "/app/portal/observaciones-y-sugerencias",
+  observaciones: "/app/portal/observaciones",
   citaciones: "/app/portal/citaciones",
 }
 
@@ -255,7 +255,6 @@ const rolAcudiente = (clave: string, etiqueta: string, pantalla: string, cuantos
     indicadores: INDICADORES_ACU,
     estudiantes: estudiantes.map(({ matricula_id, nombre, grado_grupo }) => ({ matricula_id, nombre, grado_grupo })),
     resumenes: Object.fromEntries(estudiantes.map((e) => [e.matricula_id, resumen(e)])),
-    rutasPendientes: [PORTAL.anotaciones, PORTAL.observaciones, PORTAL.citaciones],
   }
 }
 
