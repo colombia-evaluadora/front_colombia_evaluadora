@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { ESTADOS_DOCUMENTO, MAXIMO_FIRMANTES, PESTANAS_DOCUMENTO, type Firmante } from "@/features/configuracion-reportes/api/types"
+import { ESTADOS_DOCUMENTO, MAXIMO_FIRMANTES, PESTANAS_DOCUMENTO, PESTANAS_PAGINA, type Firmante } from "@/features/configuracion-reportes/api/types"
 import { MAX_CARGO_MOSTRADO, MIN_CARGO_MOSTRADO, requiereFuncionario } from "@/features/configuracion-reportes/lib/firmas"
 
 /** Documentos (R.1.LIS): filtros y paginación en la URL; una URL inválida cae a «sin filtro». */
@@ -11,6 +11,7 @@ export const documentosSearchSchema = z.object({
   establecimiento: z.coerce.number().int().positive().optional().catch(undefined),
   page: z.coerce.number().int().min(0).catch(0).default(0),
   pageSize: z.coerce.number().int().min(1).max(100).catch(10).default(10),
+  pestana: z.enum(PESTANAS_PAGINA).optional().catch(undefined),
 })
 
 /** Configurar un documento: el establecimiento que eligió el Superadministrador (solo lectura), el nombre para el título y la pestaña viajan en la URL. */

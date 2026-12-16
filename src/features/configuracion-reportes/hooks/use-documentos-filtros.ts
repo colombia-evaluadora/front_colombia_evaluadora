@@ -1,6 +1,6 @@
 import { configuracionReportesDocumentosRoute } from "@/router"
 
-import type { EstadoDocumento } from "@/features/configuracion-reportes/api/types"
+import type { EstadoDocumento, PestanaPagina } from "@/features/configuracion-reportes/api/types"
 
 /** Filtros del listado de Documentos en la URL; aplicar vuelve a la página 0. */
 export function useDocumentosFiltros() {
@@ -27,5 +27,7 @@ export function useDocumentosFiltros() {
 
   const paginar = (cambio: { page?: number; pageSize?: number }) => navigate({ search: (prev) => ({ ...prev, ...cambio }), replace: true })
 
-  return { search, filtrar, elegirEstablecimiento, paginar }
+  const elegirPestana = (pestana: PestanaPagina) => navigate({ search: (prev) => ({ ...prev, pestana }), replace: true })
+
+  return { search, filtrar, elegirEstablecimiento, paginar, elegirPestana }
 }
