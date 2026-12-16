@@ -1,12 +1,12 @@
 import { useState } from "react"
 
+import { PasswordInput } from "@/components/password-input"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { FloppyDiskIcon, KeyIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
-import { Input } from "@/components/ui/input"
 import { useUser } from "@/lib/auth"
 import { passwordRules } from "@/features/auth/api/schema"
 import { ReglasContrasena } from "@/features/auth/components/reglas-contrasena"
@@ -70,7 +70,6 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Cambiar contraseña</DialogTitle>
-          <DialogDescription>Al guardar se cierran sus demás sesiones abiertas y le avisamos por correo.</DialogDescription>
         </DialogHeader>
         <ErrorNoticeBanner error={cambiar.error} />
         <div className="grid gap-4">
@@ -78,13 +77,13 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
             <FieldLabel htmlFor="pwd-actual">
               Contraseña actual<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input placeholder="Agregar" id="pwd-actual" size="sm" type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} />
+            <PasswordInput placeholder="Agregar" id="pwd-actual" size="sm" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} />
           </Field>
           <Field variant="outlined" className="gap-1.5">
             <FieldLabel htmlFor="pwd-nueva">
               Nueva contraseña<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input placeholder="Agregar" id="pwd-nueva" size="sm" type="password" autoComplete="new-password" maxLength={64} value={nueva} onChange={(e) => setNueva(e.target.value)} />
+            <PasswordInput placeholder="Agregar" id="pwd-nueva" size="sm" autoComplete="new-password" maxLength={64} value={nueva} onChange={(e) => setNueva(e.target.value)} />
             {/* Reglas visibles (S.8.PAS.1), las mismas de Establecer contraseña. */}
             <ReglasContrasena valor={nueva} documento={documento} nombres={nombres} />
           </Field>
@@ -92,7 +91,7 @@ function DialogCambiarContrasena({ onClose }: { onClose: () => void }) {
             <FieldLabel htmlFor="pwd-confirmar">
               Confirmar contraseña<span data-required-mark="">*</span>
             </FieldLabel>
-            <Input placeholder="Agregar" id="pwd-confirmar" size="sm" type="password" autoComplete="new-password" maxLength={64} value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
+            <PasswordInput placeholder="Agregar" id="pwd-confirmar" size="sm" autoComplete="new-password" maxLength={64} value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
             {noCoinciden ? <FieldError>Las contraseñas no coinciden.</FieldError> : null}
           </Field>
         </div>

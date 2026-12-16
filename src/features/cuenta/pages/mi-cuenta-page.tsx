@@ -47,6 +47,7 @@ export function MiCuentaPage() {
   return (
     // Diseño de la plataforma (CLAUDE.md §13): encabezado con título y pestañas, cuerpo a todo el ancho.
     <NoticeProvider>
+      <NoticeOutlet className="mb-4" />
       <AvisoAutorizacionFuncionario />
       <TableScreen>
         <TableScreenHeader>
@@ -67,7 +68,6 @@ export function MiCuentaPage() {
               </TabsList>
             </Tabs>
           </TableScreenTabs>
-          <NoticeOutlet className="mx-(--screen-spacing) mt-4" />
         </TableScreenHeader>
         <TableScreenBody>
           {seccion === "datos" ? <MisDatos /> : null}
