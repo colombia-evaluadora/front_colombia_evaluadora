@@ -389,7 +389,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
   }),
   tarjeta({
     codigo: "AS_BITACORA_ESTABLECIMIENTOS",
-    titulo: "Actividad de la bitácora por módulo de sus establecimientos",
+    titulo: "Actividad de la Bitácora por módulo de sus establecimientos",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Eventos de la Bitácora de sus establecimientos, por módulo y mes.", "Sin juicio.", "Conteo de eventos."),
     ver: verVista("/app/registro-de-actividad/bitacora", "Bitácora"),

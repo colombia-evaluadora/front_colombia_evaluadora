@@ -193,7 +193,7 @@ export const INDICADORES_SUP: TarjetaRow[] = [
   }),
   tarjeta({
     codigo: "AS_BITACORA_INSTALACION",
-    titulo: "Actividad de la bitácora por módulo",
+    titulo: "Actividad de la Bitácora por módulo",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Eventos de la Bitácora de la instalación, por módulo y mes.", "Sin juicio.", "Conteo de eventos."),
     ver: verVista(BITACORA, "Bitácora", { vista: "resumen" }),
