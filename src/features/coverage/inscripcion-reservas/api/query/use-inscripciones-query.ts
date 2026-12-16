@@ -256,7 +256,10 @@ export interface InscripcionDetalleRow {
     numeroSorteo: number | null
     estado: EstadoOpcion
     hermanoVerificado: boolean | null
+    redistribucion?: boolean
+    motivoNoQuitar?: string | null
   }[]
+  ordenFijo?: boolean
   estudiante: PersonaInscripcionRow | null
   acudiente: PersonaInscripcionRow | null
   soportes: null | { tipoId: number; nombre: string; archivo: string | null; revision: RevisionSoporte }[]
@@ -285,7 +288,10 @@ export function toInscripcionDetalle(d: InscripcionDetalleRow): InscripcionDetal
       numeroSorteo: formatNumeroSorteo(o.numeroSorteo),
       estado: o.estado,
       hermanoVerificado: o.hermanoVerificado,
+      redistribucion: o.redistribucion,
+      motivoNoQuitar: o.motivoNoQuitar,
     })),
+    ordenFijo: d.ordenFijo,
     estudiante: {
       tipoDocumento: e.tipoDocumento ?? "",
       documento: e.documento ?? "",
