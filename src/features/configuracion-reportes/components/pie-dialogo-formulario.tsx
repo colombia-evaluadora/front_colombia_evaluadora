@@ -11,9 +11,12 @@ export function PieDialogoFormulario({
   onCancelar,
   icono,
   accion,
+  pendiente = false,
 }: {
   formId: string
   cambios: boolean
+  /** Guardando: los dos botones quedan deshabilitados. */
+  pendiente?: boolean
   onCancelar: () => void
   icono: ReactNode
   accion: string
@@ -22,11 +25,11 @@ export function PieDialogoFormulario({
     <DialogFooter className="items-center sm:justify-between">
       <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
       <div className="flex gap-2">
-        <Button type="button" variant="outline" color="neutral" onClick={onCancelar}>
+        <Button type="button" variant="outline" color="neutral" disabled={pendiente} onClick={onCancelar}>
           <XIcon data-icon="inline-start" />
           {cambios ? "Cancelar" : "Cerrar"}
         </Button>
-        <Button type="submit" form={formId} disabled={!cambios}>
+        <Button type="submit" form={formId} disabled={!cambios || pendiente}>
           {icono}
           {accion}
         </Button>
