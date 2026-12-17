@@ -89,15 +89,20 @@ function VigenciaContent({ accion, rol, employeeName, onClose, prorrogar, activa
 
   const vence = fechaCorta(rol.validUntil)
   return (
-    <DialogContent className="sm:max-w-md">
+    <DialogContent className="sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>
-          {esProrrogar ? "Prorrogar" : "Activar"} el rol {rol.roleName}
+          {esProrrogar ? `Prorrogar el rol ${rol.roleName}` : `Activar el rol ${rol.roleName} en ${sedeJornada(rol)}`}
         </DialogTitle>
-        <DialogDescription>
-          {esProrrogar
-            ? `El rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)} vence el ${vence}.`
-            : `El rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)} venció el ${vence}. Elija hasta cuándo queda activo o deje la fecha vacía para que no venza.`}
+        {/* Al activar, el título ya lo dice todo: la descripción queda solo para lectores de pantalla. */}
+        <DialogDescription className={esProrrogar ? undefined : "sr-only"}>
+          {esProrrogar ? (
+            <>
+              El rol <strong>{rol.roleName}</strong> de {employeeName} en <strong>{sedeJornada(rol)}</strong> vence el{" "}
+              <strong>{vence}</strong>.
+            </>
+          ) : `El rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)} venció el ${vence}. Elija hasta cuándo queda activo o deje la fecha vacía para que no venza.`
+          }
         </DialogDescription>
       </DialogHeader>
 
@@ -117,7 +122,9 @@ function VigenciaContent({ accion, rol, employeeName, onClose, prorrogar, activa
               label="Vigente hasta"
               required={esProrrogar}
               minDate={primerDiaVigente()}
-              description={esProrrogar ? "Posterior a hoy." : "Posterior a hoy. Vacía: el rol no vence."}
+              description={
+                esProrrogar ? "Posterior a hoy." : `Posterior a hoy; vacía, el rol no vence. La anterior (${vence}) ya pasó.`
+              }
             />
           )}
         </form.AppField>

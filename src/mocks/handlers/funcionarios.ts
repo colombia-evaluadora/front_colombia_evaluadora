@@ -2,6 +2,8 @@ import { delay, http, HttpResponse } from "msw"
 
 import { GENDERS } from "@/mocks/db/catalogs/genders"
 import { employeesDb } from "@/mocks/db/employees"
+import { establishmentsRowsDb } from "@/mocks/db/establishments"
+import { ESTATUTOS_DOCENTES, GRADOS_ESCALAFON } from "@/mocks/handlers/academic-period/select-catalog"
 import { registrarArchivoMaterial } from "@/mocks/db/planeador"
 
 import type { Employee } from "@/features/establishment/employees/api/types/employee"
@@ -9,8 +11,17 @@ import type { Employee } from "@/features/establishment/employees/api/types/empl
 // Funcionarios por establecimiento (sso V579.x). El mock no modela establecimientos por
 // funcionario: todos pertenecen al que se pida y el EE es Oficial. Soporte y anexos viven aquí.
 const soporte = new Set<number>()
-const anexos = new Map<number, { id: number; fileId: number; name: string; description: string; fileName: string; size: number; createdAt: string }[]>()
-let siguienteAnexo = 1
+// Juan Carlos Ramírez Soto (id 1) trae los dos anexos del prototipo (E.3.DOC.2).
+const anexos = new Map<number, { id: number; fileId: number; name: string; description: string; fileName: string; size: number; createdAt: string }[]>([
+  [
+    1,
+    [
+      { id: 1, fileId: 1, name: "Resolución de nombramiento", description: "Nombramiento en propiedad 2027", fileName: "resolucion-nombramiento.pdf", size: 845_000, createdAt: "2027-01-18T10:00:00.000Z" },
+      { id: 2, fileId: 2, name: "Acta de posesión", description: "Posesión en el cargo docente", fileName: "acta-posesion.pdf", size: 612_000, createdAt: "2027-01-20T10:00:00.000Z" },
+    ],
+  ],
+])
+let siguienteAnexo = 3
 
 // Regla 116 (sso V579.4): el último funcionario del mock fue agregado al EE y aún no le autoriza sus
 // datos, así que el EE solo ve su nombre y roles. Exportado para los tests.
@@ -22,6 +33,28 @@ const restringido = (e: Employee) => sinAutorizacion.has(e.id as number)
 export const segundoFactorActivo = new Set<number>(
   employeesDb.map((e) => e.id as number).filter((id) => id % 2 === 0),
 )
+// E.3.AGR.2: el prototipo prueba «agregar uno que ya existe» con el 80123456, como funcionario de otro
+// establecimiento que aún no autoriza sus datos a este (el mock no modela establecimientos por funcionario).
+const PERSONAS_DE_OTRO_EE: Record<string, Record<string, unknown>> = {
+  "80123456": {
+    pk_tusuario: 9001,
+    pk_funcionario: 9001,
+    identificacion: "80123456",
+    primer_nombre: "Juan",
+    segundo_nombre: "Carlos",
+    primer_apellido: "Ramírez",
+    segundo_apellido: "Soto",
+    fecha_nacimiento: "1980-05-12",
+    fk_tlv_genero: null,
+    genero_nombre: "Ma*******",
+    correo_protegido: "ju****@gm***.com",
+    telefono_protegido: "300***4567",
+    correo_cuenta: null,
+    fk_tarchivo_foto: null,
+    vinculado: false,
+    datos_restringidos: true,
+  },
+}
 const oculto = <T,>(e: Employee, valor: T): T | null => (restringido(e) ? null : valor)
 
 const nombreDe = (e: Employee) =>
@@ -49,6 +82,11 @@ function filaListado(e: Employee, total: number) {
   }
 }
 
+function estatutoDe(e: Employee) {
+  const padre = GRADOS_ESCALAFON.find((g) => g.pk_lista_valor === e.grade?.id)?.fk_tlista_valor_padre
+  return ESTATUTOS_DOCENTES.find(([pk]) => pk === padre)
+}
+
 function fichaDe(e: Employee) {
   return {
     pk_empleado: e.id,
@@ -74,8 +112,9 @@ function fichaDe(e: Employee) {
     clase_funcionario_nombre: e.employeeClass?.name ?? null,
     fk_tlv_nivel_esenanza: e.educationLevel?.id ?? null,
     nivel_esenanza_nombre: e.educationLevel?.name ?? null,
-    fk_tlv_estatuto_docente: null,
-    estatuto_docente_nombre: null,
+    // Estatuto docente: el padre del grado escalafón (2A y demás 95xx del 1278, ver `select-catalog.ts`).
+    fk_tlv_estatuto_docente: estatutoDe(e)?.[0] ?? null,
+    estatuto_docente_nombre: estatutoDe(e)?.[1] ?? null,
     fk_tlv_grado_escalafon: e.grade?.id ?? null,
     grado_escalafon_nombre: e.grade?.name ?? null,
     fk_tlv_nivel_educativo: e.highestEducationLevel?.id ?? null,
@@ -109,16 +148,22 @@ export const funcionariosHandlers = [
   http.post("*/api/eval-col/establecimientos/funcionarios/query", async ({ request }) => {
     await delay(200)
     const body = (await request.json()) as {
-      filters?: { search?: string | null; statuses?: string[] }
+      filters?: { search?: string | null; statuses?: string[]; roles?: string[]; workSchedules?: string[]; campusId?: string | number | null }
       pageIndex?: number
       pageSize?: number
     }
     const texto = (body.filters?.search ?? "").toLowerCase()
     const estados = body.filters?.statuses ?? []
+    const roles = body.filters?.roles ?? []
+    const jornadas = body.filters?.workSchedules ?? []
+    const sede = body.filters?.campusId ? Number(body.filters.campusId) : null
     const filtrados = employeesDb.filter(
       (e) =>
         (!texto || nombreDe(e).toLowerCase().includes(texto) || (!restringido(e) && e.person.identification.includes(texto))) &&
-        (estados.length === 0 || estados.includes(estadoDe(e))),
+        (estados.length === 0 || estados.includes(estadoDe(e))) &&
+        (roles.length === 0 || e.permissions.some((p) => roles.includes(p.role.code))) &&
+        (jornadas.length === 0 || e.permissions.some((p) => jornadas.includes(p.workSchedule?.code))) &&
+        (sede == null || e.permissions.some((p) => p.campus.id === sede)),
     )
     const size = body.pageSize || 10
     const page = body.pageIndex ?? 0
@@ -129,13 +174,16 @@ export const funcionariosHandlers = [
   http.get("*/api/eval-col/establecimientos/funcionarios/establecimiento", async ({ request }) => {
     await delay(100)
     const id = Number(new URL(request.url).searchParams.get("establecimiento") ?? 1)
-    return HttpResponse.json({ rows: [{ establecimiento_id: id, nombre: "Establecimiento", oficial: true }] })
+    const nombre = establishmentsRowsDb.find((ee) => ee.id === id)?.name ?? establishmentsRowsDb[0]?.name ?? "IE Central"
+    return HttpResponse.json({ rows: [{ establecimiento_id: id, nombre, oficial: true }] })
   }),
 
   http.get("*/api/eval-col/establecimientos/funcionarios/por-documento", async ({ request }) => {
     await delay(200)
     const numero = new URL(request.url).searchParams.get("identificacion") ?? ""
     const e = employeesDb.find((x) => x.person.identification === numero)
+    const deOtro = PERSONAS_DE_OTRO_EE[numero]
+    if (deOtro) return HttpResponse.json({ rows: [{ ...deOtro, fk_tlv_tipo_documento: e?.person.documentType?.id ?? 1 }] })
     if (!e) return HttpResponse.json({ rows: [] })
     return HttpResponse.json({
       rows: [

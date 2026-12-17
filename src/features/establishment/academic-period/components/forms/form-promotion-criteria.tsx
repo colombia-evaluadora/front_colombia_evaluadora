@@ -23,7 +23,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { InfoIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, InfoIcon, WarningIcon, XIcon } from "@/components/ui/icons"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { Switch } from "@/components/ui/switch"
 
@@ -186,13 +187,14 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
             </p>
           )}
 
+          {readOnly ? null : <NotaObligatorios />}
           <FormSection title="Parámetros de aprobación">
             <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
               <form.Field name="curriculumNode">
                 {(field) => (
                   <Field variant="outlined">
                     <FieldLabel>
-                      Nodo curricular<span className="text-red">*</span>
+                      Nodo curricular<span data-required-mark="">*</span>
                     </FieldLabel>
                     <ComboboxField
                       disabled={readOnly}
@@ -224,7 +226,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
               <form.AppField name="maxFailedRecovery">
                 {(field) => (
                   <field.NumberField
-                    label="Cantidad máxima reprobadas para nivelar"
+                    label="Máx. reprobadas para nivelar"
                     required
                     valueAs="number"
                     maxDigits={2}
@@ -233,7 +235,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                 )}
               </form.AppField>
 
-              <div className="md:col-span-2">
+              <div>
                 <form.Field name="absencePercentage">
                   {(field) => (
                     <DecimalField
@@ -246,14 +248,14 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                 </form.Field>
               </div>
 
-              <div className="md:col-span-2">
+              <div>
                 <form.Field name="complementaryForPromotion">
                   {(field) => (
                     <MarcoOpciones
                       id="complementary-for-promotion"
                       label="Exigir aprobar la formación de la matrícula complementaria para promover"
                       required
-                      descripcion="Con Sí, la matrícula principal de un estudiante que tiene matrícula complementaria espera su resultado y no se promueve si ella quedó Reprobado."
+                      descripcion="Con Sí, la principal espera el resultado de la complementaria y no se promueve si ella quedó Reprobado."
                     >
                       <label className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed has-disabled:opacity-60">
                         <Switch
@@ -273,12 +275,12 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
           </FormSection>
 
           <FormSection title="Aprobación por rendimiento académico">
+            <div className="grid gap-x-4 gap-y-5 md:grid-cols-3">
             <form.Field name="applyAverageApproval">
               {(field) => (
-                <div className="mb-5">
                   <MarcoOpciones
                     id="apply-average-approval"
-                    label="¿Aplica la aprobación por rendimiento académico?"
+                    label="¿Aplica aprobación por rendimiento?"
                     required
                   >
                     <label className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed has-disabled:opacity-60">
@@ -302,11 +304,8 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                       {field.state.value ? "Sí" : "No"}
                     </label>
                   </MarcoOpciones>
-                </div>
               )}
             </form.Field>
-
-            <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
               <form.Field name="basePercentage">
                 {(field) => (
                   <DecimalField
@@ -390,12 +389,15 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
           >
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Cambiar el Nodo curricular</AlertDialogTitle>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  <WarningIcon className="size-5 shrink-0 text-orange" aria-hidden />
+                  Cambiar el Nodo curricular
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  Se quitarán {requiredCount === 1 ? "la" : `las ${requiredCount}`} obligatoria
+                  Se quitarán {requiredCount === 1 ? "la" : <>las <strong>{requiredCount}</strong></>} obligatoria
                   {requiredCount === 1 ? "" : "s"} para la aprobación elegida
                   {requiredCount === 1 ? "" : "s"}, porque ahora se eligen{" "}
-                  {pendingIsArea ? "áreas" : subjectLabelPlural.toLowerCase()}.
+                  <strong>{pendingIsArea ? "áreas" : subjectLabelPlural.toLowerCase()}</strong>.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -407,6 +409,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                   color="primary"
                   onClick={() => pendingNode && changeNode(pendingNode)}
                 >
+                  <CheckIcon data-icon="inline-start" />
                   Cambiar
                 </AlertDialogAction>
               </AlertDialogFooter>

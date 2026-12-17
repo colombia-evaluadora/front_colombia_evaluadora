@@ -12,7 +12,7 @@ import {
   ComboboxFieldValue,
   ComboboxGroup,
 } from "@/components/ui/combobox"
-import { InfoIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, InfoIcon, SpinnerIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -179,6 +179,7 @@ export function GroupSchedule({
             </TooltipContent>
           </Tooltip>
         </h4>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
         {academicPeriodId != null && (
           // Imprime lo guardado, no lo que se está editando.
           <PrintReportButton
@@ -196,8 +197,27 @@ export function GroupSchedule({
             }
           />
         )}
-        {items.length > 0 && (
-          <div className="ml-auto flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+        {isDirty && !readOnly && (
+          <>
+            <Button size="sm" variant="outline" color="neutral" onClick={() => setDraft(null)}>
+              <XIcon data-icon="inline-start" />
+              Descartar cambios
+            </Button>
+            <Button size="sm" color="primary" onClick={save} disabled={updateHorario.isPending}>
+              {updateHorario.isPending ? (
+                <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <FloppyDiskIcon data-icon="inline-start" />
+              )}
+              Guardar horario
+            </Button>
+          </>
+        )}
+        </div>
+      </div>
+
+      {items.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <span>Bloques usados / intensidad horaria:</span>
             {items.map((item) => {
               const count = used.get(item.codigo) ?? 0
@@ -214,8 +234,7 @@ export function GroupSchedule({
               )
             })}
           </div>
-        )}
-      </div>
+      )}
 
       {(affectedCount > 0 || outOfGrid.length > 0) && (
         <div className="flex items-start gap-2 rounded-md border border-orange-stroke bg-orange-22 px-3 py-2 text-sm">
@@ -258,10 +277,11 @@ export function GroupSchedule({
         </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
+          {/* Columnas fijas: las celdas reparten el ancho y el scroll solo aparece en pantallas angostas. */}
+          <table className="w-full min-w-[960px] table-fixed border-collapse text-sm">
             <thead>
               <tr className="bg-muted/40 text-left">
-                <th scope="col" className="w-44 border-r border-border px-3 py-2.5 font-medium">
+                <th scope="col" className="w-36 border-r border-border px-3 py-2.5 font-medium">
                   Bloque
                 </th>
                 {WEEK.map((day) => (
@@ -314,6 +334,7 @@ export function GroupSchedule({
                       return (
                         <td
                           key={day.id}
+                          title={items.find((i) => i.codigo === value)?.asignatura}
                           className={cn(
                             "relative border-r border-border p-1 last:border-r-0",
                             // "Sin clase" con el mismo fondo de la columna del sábado.
@@ -362,7 +383,7 @@ export function GroupSchedule({
                                 // Se ve como texto; al pasar el mouse o abrirlo, como select con borde redondeado.
                                 // Borde neutro también al enfocar o abrir: sin el azul del campo normal.
                                 // La variante standard deja el borde de abajo y px-0: se anulan acá.
-                                "h-8 rounded-md border border-transparent border-b-transparent bg-transparent px-3 py-0 shadow-none hover:border-input hover:border-b-input hover:bg-background focus-within:border-input focus-within:border-b-input focus-within:ring-0 data-[popup-open]:border-input data-[popup-open]:border-b-input data-[popup-open]:bg-background data-[popup-open]:ring-0",
+                                "h-8 w-full min-w-0 [&_input]:min-w-0 rounded-md border border-transparent border-b-transparent bg-transparent px-3 py-0 shadow-none hover:border-input hover:border-b-input hover:bg-background focus-within:border-input focus-within:border-b-input focus-within:ring-0 data-[popup-open]:border-input data-[popup-open]:border-b-input data-[popup-open]:bg-background data-[popup-open]:ring-0",
                                 value == null && "text-muted-foreground",
                               )}
                             >
@@ -391,19 +412,6 @@ export function GroupSchedule({
         </div>
       )}
 
-      {isDirty && !readOnly && (
-        <div className="flex justify-end gap-2">
-          <Button size="sm" variant="outline" color="neutral" onClick={() => setDraft(null)}>
-            Descartar cambios
-          </Button>
-          <Button size="sm" color="primary" onClick={save} disabled={updateHorario.isPending}>
-            {updateHorario.isPending && (
-              <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            )}
-            Guardar horario
-          </Button>
-        </div>
-      )}
     </section>
   )
 }

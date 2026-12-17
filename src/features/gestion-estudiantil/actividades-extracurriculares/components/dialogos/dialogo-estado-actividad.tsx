@@ -37,7 +37,6 @@ export function DialogoEstadoActividad({ actividad: a, onClose }: { actividad: A
       confirmar={{
         label: inactivar ? "Inactivar" : "Activar",
         icon: inactivar ? <ProhibitIcon data-icon="inline-start" /> : <CheckCircleIcon data-icon="inline-start" />,
-        color: inactivar ? "destructive" : undefined,
         onClick: () => {
           s.setError(null)
           mut.mutate({ id: a.id, ESTADO: inactivar ? "INACTIVA" : "ACTIVA" })

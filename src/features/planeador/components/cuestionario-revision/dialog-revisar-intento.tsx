@@ -186,7 +186,7 @@ function FormularioIntento({ actividadId, intento, puedeGuardar, onCerrar }: For
         <DialogTitle>{titulo}</DialogTitle>
       </DialogHeader>
       <div className="flex flex-col gap-4">
-        <div className="border-input overflow-auto rounded-md border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow>

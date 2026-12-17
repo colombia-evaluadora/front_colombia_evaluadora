@@ -20,6 +20,8 @@ import { useNotify } from "@/components/notice/notice-context"
 import { useRestablecerSegundoFactorFuncionario } from "@/features/establishment/employees/api/mutations/restablecer-segundo-factor"
 import type { FuncionarioListItem } from "@/features/establishment/employees/api/types/funcionario"
 import { getErrorMessage } from "@/lib/api-client"
+import { Button } from "@/components/ui/button"
+import { XIcon } from "@/components/ui/icons"
 import { employeesRoute } from "@/router"
 
 import { useCatalogQuery } from "@/features/establishment/employees/api/query/use-catalogs"
@@ -147,9 +149,19 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
           // E.3.LIS.1: la fila de un funcionario Inactivo en el EE (Regla 101) va atenuada.
           isRowMuted={(row) => row.original.status === "I"}
           emptyMessage={
-            !establecimiento.cargando && establecimiento.id == null
-              ? "No tiene establecimientos asignados."
-              : "No hay funcionarios que coincidan con la búsqueda y los filtros aplicados."
+            !establecimiento.cargando && establecimiento.id == null ? (
+              "No tiene establecimientos asignados."
+            ) : activeFilterCount > 0 ? (
+              <div className="flex flex-col items-center gap-2">
+                <span>No hay funcionarios que coincidan con la búsqueda y los filtros aplicados.</span>
+                <Button variant="outline" color="neutral" size="sm" onClick={clearAllFilters}>
+                  <XIcon data-icon="inline-start" />
+                  Limpiar filtros
+                </Button>
+              </div>
+            ) : (
+              "Aún no hay funcionarios en este establecimiento. Use Nuevo funcionario para registrar el primero."
+            )
           }
           errorMessage={error ? getErrorMessage(error) : undefined}
         />

@@ -141,8 +141,9 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <h3 className="text-lg font-semibold">Escalas de valoración</h3>
+      {/* Sin título: ya lo dice la pestaña. Sin selector ni botón (una escala en solo lectura), no hay fila. */}
+      {!(singleScale && readOnly) && (
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         {!singleScale && (
           <Field variant="outlined" className="w-full sm:w-60">
             <FieldLabel htmlFor="rating-scale-level">Nivel de enseñanza</FieldLabel>
@@ -173,6 +174,7 @@ export function TabRatingScales({ academicPeriodId }: TabRatingScalesProps) {
           </Button>
         )}
       </div>
+      )}
 
       <NoticeOutlet />
 

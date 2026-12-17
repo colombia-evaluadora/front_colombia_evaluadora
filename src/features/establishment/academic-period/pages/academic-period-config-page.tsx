@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { toPeriodTitle } from "@/features/establishment/academic-period/utils/period-title"
+import { periodStateKind } from "@/features/establishment/academic-period/utils/period-state"
 import { toJornadaBreaks } from "@/features/establishment/academic-period/utils/recesos"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import {
   ArrowLeftIcon,
+  BookIcon,
+  CalendarIcon,
   CaretDownIcon,
   CaretRightIcon,
   FloppyDiskIcon,
@@ -297,6 +300,7 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
       }
     }
   }
+  const hayCambios = isFormDirty || isCriteriaDirty || isPlazoDirty || isPromotionDirty
   const showTabs = saved || (isEditing && !!detail)
   // Regla 16: Cerrado (o "Ver") deja el período y todas sus pestañas en solo lectura.
   const readOnlyReason = resolvePeriodReadOnlyReason(viewOnly, detail?.status, isEditing ? savePermission : undefined)
@@ -348,6 +352,8 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
       <TableScreenHeader>
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-table-screen-title px-(--screen-spacing) py-4">
           <div className="flex min-w-0 flex-col gap-1">
+            {/* Miga y título en una línea si caben, como `TableScreenTitle ruta`. */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <nav aria-label="Ruta">
               <Link
                 to={paths.app.periodosAcademicos.getHref()}
@@ -360,7 +366,8 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 <CaretRightIcon className="size-4" aria-hidden />
               </Link>
             </nav>
-            <h1 className="font-heading truncate text-2xl font-bold">{title}</h1>
+            <h1 className="font-heading min-w-0 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{title}</h1>
+            </div>
             {detail && (
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 <Badge
@@ -378,7 +385,8 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {detail && academicPeriodId != null && (
+            {/* E.4.PER.CIE.1 y CIE.2: ni un período cerrado ni uno reabierto ofrecen «Generar». */}
+            {detail && detail.status !== "C" && !detail.reopenedUntil && academicPeriodId != null && (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={<Button size="sm" variant="outline" color="neutral" />}
@@ -389,9 +397,11 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-48">
                   <DropdownMenuItem onClick={() => setGenerateKind("planes")}>
+                    <BookIcon />
                     Planes de estudio
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setGenerateKind("horarios")}>
+                    <CalendarIcon />
                     Horarios
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -400,7 +410,6 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
             {/* E.4.PER.CIE.2: en un período reabierto, Cerrar va antes de Cancelar. */}
             {!readOnly && detail && academicPeriodId != null && (
               <PeriodStateAction
-                variant="button"
                 periodId={academicPeriodId}
                 periodTitle={title}
                 status={detail.status}
@@ -416,14 +425,28 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 render={<Link to={paths.app.periodosAcademicos.getHref()} search={(prev) => prev} />}
                 nativeButton={false}
               >
-                <XIcon data-icon="inline-start" />
-                Cancelar
+                {/* Reabierto y sin cambios: «Volver», para no dejar dos «Cerrar» juntos (E.4.PER.CIE.2). */}
+                {hayCambios ? (
+                  <>
+                    <XIcon data-icon="inline-start" />
+                    Cancelar
+                  </>
+                ) : detail && periodStateKind(detail.status, detail.reopenedUntil) === "cerrar" ? (
+                  <>
+                    <ArrowLeftIcon data-icon="inline-start" />
+                    Volver
+                  </>
+                ) : (
+                  <>
+                    <XIcon data-icon="inline-start" />
+                    Cerrar
+                  </>
+                )}
               </Button>
             )}
             {/* Reabrir solo por estado o "Ver", no sin permiso de guardado (Sección 8). */}
             {(readOnlyReason === "cerrado" || readOnlyReason === "ver") && detail && academicPeriodId != null && (
               <PeriodStateAction
-                variant="button"
                 periodId={academicPeriodId}
                 periodTitle={title}
                 status={detail.status}
@@ -439,7 +462,7 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 onClick={handleHeaderSave}
                 // Al editar, con cambios en el período o en Criterios de evaluación;
                 // al agregar, cuando el formulario está completo.
-                disabled={isSaving || (isEditing ? !isFormDirty && !isCriteriaDirty && !isPlazoDirty && !isPromotionDirty : !isFormValid)}
+                disabled={isSaving || (isEditing ? !hayCambios : !isFormValid || !isFormDirty)}
                 aria-busy={isSaving}
               >
                 {isSaving ? (

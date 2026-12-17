@@ -1,4 +1,5 @@
 import { FichaDatos } from "@/components/ficha-datos"
+import { RecuadroSoloLectura } from "@/components/recuadro-solo-lectura"
 import { LockIcon } from "@/components/ui/icons"
 
 import type { AsistenciaCalculada, TrayectoriaCalculada } from "@/features/gestion-estudiantil/prevencion/api/types"
@@ -16,11 +17,7 @@ export function TrayectoriaCalculadaBloque({ c }: { c: TrayectoriaCalculada }) {
   const antecedentes = c.antecedentes_disciplinarios
   const areas = previo?.areas_reprobadas
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4">
-      <p className="flex items-center gap-2 text-sm font-medium">
-        <LockIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-        Calculado por la plataforma
-      </p>
+    <RecuadroSoloLectura icono={<LockIcon />} titulo="Calculado por la plataforma">
       <FichaDatos
         datos={[
           { etiqueta: "Repitente (Cobertura educativa)", valor: siNo(c.repitente) },
@@ -46,6 +43,6 @@ export function TrayectoriaCalculadaBloque({ c }: { c: TrayectoriaCalculada }) {
           { etiqueta: "Procesos disciplinarios", valor: antecedentes ? String(antecedentes.procesos_disciplinarios) : null },
         ]}
       />
-    </div>
+    </RecuadroSoloLectura>
   )
 }

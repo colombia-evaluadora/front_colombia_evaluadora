@@ -294,6 +294,7 @@ export const academicPeriodsHandlers = [
         default_blocks_count: config?.defaultBlocksCount ?? 0,
         schedule_start_time: config?.scheduleStartTime ?? null,
         schedule_end_time: config?.scheduleEndTime ?? null,
+        reopened_until: row.reopenedUntil ?? null,
         total_count: totalCount,
       }
     })
@@ -472,6 +473,7 @@ export const academicPeriodsHandlers = [
           enrollment_modality: config.enrollmentModality,
           cycle: config.cycle,
           previous_period_id: period.previousPeriodId,
+          reopened_until: period.reopenedUntil ?? null,
         },
       ],
     })
@@ -601,6 +603,26 @@ export const academicPeriodsHandlers = [
     }
 
     return HttpResponse.json({ status: "ok", message: "Periodo actualizado." })
+  }),
+
+  // Regla 16: Cerrado → Abierto hasta CERRAR_EL; y de vuelta a Cerrado.
+  http.put("/api/eval-col/periodos-academicos/:id/reabrir", async ({ params, request }) => {
+    await delay(300)
+    const period = academicPeriodsDb.find((p) => String(p.id) === String(params.id))
+    if (!period) return HttpResponse.json({ status: "error", message: "Periodo no encontrado." }, { status: 404 })
+    const { CERRAR_EL } = (await request.json()) as { CERRAR_EL: string }
+    const abierto = academicPeriodStatusesDb.find((s) => s.key === "A")!
+    Object.assign(period, { status: abierto.key, statusId: abierto.id, statusName: abierto.label, reopenedUntil: CERRAR_EL })
+    return HttpResponse.json({ status: "ok", message: "Periodo reabierto." })
+  }),
+
+  http.put("/api/eval-col/periodos-academicos/:id/cerrar", async ({ params }) => {
+    await delay(300)
+    const period = academicPeriodsDb.find((p) => String(p.id) === String(params.id))
+    if (!period) return HttpResponse.json({ status: "error", message: "Periodo no encontrado." }, { status: 404 })
+    const cerrado = academicPeriodStatusesDb.find((s) => s.key === "C")!
+    Object.assign(period, { status: cerrado.key, statusId: cerrado.id, statusName: cerrado.label, reopenedUntil: null })
+    return HttpResponse.json({ status: "ok", message: "Periodo cerrado." })
   }),
 
   // `fn_periodo_bulk_delete`, expuesto como PUT (no POST).

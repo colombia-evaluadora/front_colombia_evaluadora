@@ -1,10 +1,11 @@
-import { FileTextIcon, ImageIcon, LinkIcon } from "@/components/ui/icons"
+import { FileTextIcon, ImageIcon, LinkIcon, FolderOpenIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 import { descargarAdjunto, pesoLegible } from "@/features/comunicaciones/chat/lib/archivo-adjunto"
 import { useMaterialesQuery } from "@/features/comunicaciones/espacios/api/query/use-espacios-query"
 import type { MaterialEspacio } from "@/features/comunicaciones/espacios/api/types"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 const IMAGEN = /\.(png|jpe?g|gif|webp|svg)$/i
 
@@ -25,7 +26,7 @@ export function MaterialesEspacio({ espacioId }: { espacioId: number }) {
     <section className="space-y-2">
       <h2 className="text-sm font-semibold">Materiales de la actividad</h2>
       {materiales.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">La actividad no tiene materiales.</p>
+        <EstadoVacio icono={<FolderOpenIcon />}>La actividad no tiene materiales.</EstadoVacio>
       ) : (
         <ul className="divide-y text-sm">
           {materiales.map((m) => {

@@ -470,7 +470,7 @@ export function UserDetailsForm({
             value={photo}
             onValueChange={setPhoto}
             description={twoColumns ? null : "para cargar la foto del usuario"}
-            title={twoColumns ? "Foto" : undefined}
+            title={twoColumns ? "Foto del usuario" : undefined}
             hint={twoColumns ? "JPG, PNG o SVG · 2 MB" : undefined}
             deleteLabel="Eliminar foto"
             error={errorFor(`${fieldPrefix}.photo`)}
@@ -526,9 +526,8 @@ export function UserDetailsForm({
             <div className="grid grid-cols-1 gap-3">
                 {aviso}
                 {roleName ? <h3 className="text-sm font-semibold">{roleName}</h3> : null}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-[11rem_1fr]">
+                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[11rem_1fr]">
                     <div className="flex flex-col gap-1.5">
-                        <span className="text-xs text-muted-foreground">Foto del usuario</span>
                         {photoField}
                     </div>
                     <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">

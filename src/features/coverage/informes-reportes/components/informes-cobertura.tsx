@@ -2,12 +2,13 @@
 
 import type { ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
-import { SpinnerIcon } from "@/components/ui/icons"
+import { SpinnerIcon, UsersIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -357,7 +358,7 @@ export function InformeListaSorteo({ encabezado }: { encabezado: ReactNode }) {
                 </table>
               </div>
             ) : (
-              <p className="p-10 text-center text-sm text-muted-foreground">No hay inscripciones en este grado y jornada.</p>
+              <EstadoVacio icono={<UsersIcon />}>No hay inscripciones en este grado y jornada.</EstadoVacio>
             )}
           </div>
         )}

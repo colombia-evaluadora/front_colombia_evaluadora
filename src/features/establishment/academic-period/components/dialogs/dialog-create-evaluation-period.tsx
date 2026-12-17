@@ -1,8 +1,9 @@
 import { useRef, useState } from "react"
 import { addDays } from "date-fns"
+import { useSelector } from "@tanstack/react-form"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useAppForm } from "@/lib/forms"
-import { ControlPointIcon, FloppyDiskIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ControlPointIcon, FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
@@ -18,7 +19,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { useCreateEvaluationPeriod } from "@/features/establishment/academic-period/api/mutations/create-evaluation-period"
 import { useUpdateEvaluationPeriod } from "@/features/establishment/academic-period/api/mutations/update-evaluation-period"
@@ -51,6 +51,9 @@ interface CreateEvaluationPeriodDialogProps {
   period?: EvaluationPeriod
   /** Peso porcentual visible y obligatorio solo con el criterio por porcentaje (Regla 35). */
   usaPesos?: boolean
+  /** Controlado desde la fila (Modificar): sin botón propio. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 // Agregar y Modificar período de evaluación (Sección 5.1; Reglas 30, 34, 35 y 36).
@@ -60,9 +63,14 @@ export function CreateEvaluationPeriodDialog({
   academicPeriodId,
   period,
   usaPesos = false,
+  open: openProp,
+  onOpenChange: onOpenChangeProp,
 }: CreateEvaluationPeriodDialogProps) {
   const isEditing = period != null
-  const [open, setOpen] = useState(false)
+  const controlled = openProp !== undefined
+  const [openState, setOpenState] = useState(false)
+  const open = controlled ? openProp : openState
+  const setOpen = (next: boolean) => (controlled ? onOpenChangeProp?.(next) : setOpenState(next))
   const { notify } = useNotify()
 
   const [notice, setNotice] = useState<{
@@ -188,29 +196,22 @@ export function CreateEvaluationPeriodDialog({
     onClose: () => handleOpenChange(false),
   })
 
+  const values = useSelector(form.store, (s) => s.values)
+  const hayCambios = !formValuesEqual(values, defaultValues)
+  // Con pesos, las fechas y el peso van en una fila de tres; sin pesos, de dos.
+  const fechaSpan = usaPesos ? "md:col-span-2" : "md:col-span-3"
+
   const title = isEditing ? "Modificar período de evaluación" : "Agregar período de evaluación"
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {isEditing ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <DialogTrigger render={<Button variant="ghost" color="neutral" size="icon-sm" />} />
-            }
-          >
-            <span className="sr-only">Modificar período de evaluación</span>
-            <PencilIcon />
-          </TooltipTrigger>
-          <TooltipContent>Modificar</TooltipContent>
-        </Tooltip>
-      ) : (
+      {controlled ? null : (
         <DialogTrigger render={<Button color="primary" size="sm" />}>
           <ControlPointIcon data-icon="inline-start" />
           Agregar período de evaluación
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-lg" inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-2xl" inert={confirmDiscardOpen}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -228,7 +229,7 @@ export function CreateEvaluationPeriodDialog({
             e.preventDefault()
             form.handleSubmit()
           }}
-          className="grid gap-x-4 gap-y-5 sm:grid-cols-2"
+          className="grid gap-x-4 gap-y-5 md:grid-cols-6"
         >
           <form.AppField
             name="nombre"
@@ -240,7 +241,9 @@ export function CreateEvaluationPeriodDialog({
             }}
           >
             {(field) => (
+              <div className="md:col-span-3">
               <field.TextField label="Nombre" transform={toPeriodoLongTextInput} required maxLength={100} showCounter placeholder="Primer período" />
+              </div>
             )}
           </form.AppField>
 
@@ -254,7 +257,9 @@ export function CreateEvaluationPeriodDialog({
             }}
           >
             {(field) => (
+              <div className="md:col-span-3">
               <field.TextField label="Abreviación" transform={toPeriodoLongTextInput} required maxLength={10} showCounter placeholder="PE1" />
+              </div>
             )}
           </form.AppField>
 
@@ -275,20 +280,22 @@ export function CreateEvaluationPeriodDialog({
                 }
                 const cruce = overlappingPeriod(value, fieldApi.form.getFieldValue("endDate"))
                 if (cruce) {
-                  return { message: `Las fechas se cruzan con el período de evaluación ${cruce.nombre}.` }
+                  return { message: `Se cruzan con el ${cruce.nombre}: ajuste las fechas.` }
                 }
                 return undefined
               },
             }}
           >
             {(field) => (
-              <field.DateField
-                label="Fecha inicio"
-                required
-                disabledRanges={otherPeriodsDateRanges}
-                minDate={academicPeriodMinDate}
-                maxDate={academicPeriodMaxDate}
-              />
+              <div className={fechaSpan}>
+                <field.DateField
+                  label="Fecha inicio"
+                  required
+                  disabledRanges={otherPeriodsDateRanges}
+                  minDate={academicPeriodMinDate}
+                  maxDate={academicPeriodMaxDate}
+                />
+              </div>
             )}
           </form.AppField>
 
@@ -325,13 +332,15 @@ export function CreateEvaluationPeriodDialog({
                       ? dayBeforeNextStart
                       : academicPeriodMaxDate
                   return (
-                    <field.DateField
-                      label="Fecha fin"
-                      required
-                      disabledRanges={otherPeriodsDateRanges}
-                      minDate={minEndDate}
-                      maxDate={maxEndDate}
-                    />
+                    <div className={fechaSpan}>
+                      <field.DateField
+                        label="Fecha fin"
+                        required
+                        disabledRanges={otherPeriodsDateRanges}
+                        minDate={minEndDate}
+                        maxDate={maxEndDate}
+                      />
+                    </div>
                   )
                 }}
               </form.Subscribe>
@@ -349,24 +358,26 @@ export function CreateEvaluationPeriodDialog({
             }}
           >
             {(field) => (
-              <div className="sm:col-span-2">
-                <DecimalField
-                  field={field}
-                  label="Peso porcentual (%)"
-                  required
-                  suffix="%"
-                  description={`Los demás períodos suman ${otherPeriodsWeightSum.toLocaleString("es-CO")} %.`}
-                />
+              <div className="md:col-span-2">
+                <DecimalField field={field} label="Peso porcentual (%)" required suffix="%" />
               </div>
             )}
           </form.Field>
           )}
         </form>
 
-        <DialogFooter>
-          <Button variant="outline" color="neutral" size="sm" type="button" onClick={requestClose}>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          <Button
+            variant="outline"
+            color="neutral"
+            size="sm"
+            type="button"
+            disabled={isSaving}
+            onClick={hayCambios ? () => form.reset(defaultValues) : requestClose}
+          >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
           <form.Subscribe selector={(state) => state.canSubmit}>
             {(canSubmit) => (
@@ -375,7 +386,7 @@ export function CreateEvaluationPeriodDialog({
                 type="submit"
                 color="primary"
                 form={FORM_ID}
-                disabled={isSaving || !canSubmit}
+                disabled={isSaving || !canSubmit || !hayCambios}
                 aria-busy={isSaving}
               >
                 {isSaving ? (

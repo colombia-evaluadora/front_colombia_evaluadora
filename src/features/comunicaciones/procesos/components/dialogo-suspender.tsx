@@ -155,7 +155,7 @@ function Formulario({ nombre, elecciones, eleccionId, onCerrar, onHecho }: {
             <Button variant="outline" color="neutral" disabled={suspender.isPending} onClick={cerrar}>
               <XIcon data-icon="inline-start" />Cancelar
             </Button>
-            <Button type="submit" form={FORM_ID} color="destructive" disabled={suspender.isPending}>
+            <Button type="submit" form={FORM_ID} color="primary" disabled={suspender.isPending}>
               <PauseCircleIcon data-icon="inline-start" />Suspender elección
             </Button>
           </div>

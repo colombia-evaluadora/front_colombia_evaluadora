@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ArrowCounterClockwiseIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { LockOpenIcon, SpinnerIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 
 import { useReopenAcademicPeriod } from "@/features/establishment/academic-period/api/mutations/reopen-academic-period"
 import { useGuardedDialog } from "@/features/establishment/academic-period/hooks/use-guarded-dialog"
@@ -83,6 +83,7 @@ export function ReopenAcademicPeriodDialog({
   })
 
   const cerrarEl = useSelector(form.store, (s) => s.values.cerrarEl)
+  const hayCambios = useSelector(form.store, (s) => !formValuesEqual(s.values, defaultValues))
 
   function close() {
     onOpenChange(false)
@@ -106,10 +107,19 @@ export function ReopenAcademicPeriodDialog({
     <Dialog open={open} onOpenChange={guardedOpenChange}>
       <DialogContent className="sm:max-w-lg" inert={confirmDiscardOpen}>
         <DialogHeader>
-          <DialogTitle>Reabrir el período académico</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <WarningIcon className="size-5 shrink-0 text-orange" aria-hidden />
+            Reabrir el período académico
+          </DialogTitle>
           <DialogDescription>
-            El período {periodTitle} volverá a Abierto
-            {cerrarEl ? ` hasta el ${formatCalendarRange(cerrarEl, cerrarEl)}` : ""}.
+            El período <strong>{periodTitle}</strong> volverá a <strong>Abierto</strong>
+            {cerrarEl ? (
+              <>
+                {" "}
+                hasta el <strong>{formatCalendarRange(cerrarEl, cerrarEl)}</strong>
+              </>
+            ) : null}
+            .
           </DialogDescription>
           <DialogDescription>Solo se reabre este período.</DialogDescription>
         </DialogHeader>
@@ -147,16 +157,29 @@ export function ReopenAcademicPeriodDialog({
           </form.AppField>
         </form>
 
-        <DialogFooter>
-          <Button variant="outline" color="neutral" type="button" onClick={requestClose}>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          <Button
+            variant="outline"
+            color="neutral"
+            type="button"
+            disabled={isSaving}
+            onClick={hayCambios ? () => form.reset(defaultValues) : requestClose}
+          >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
-          <Button type="submit" color="primary" form={FORM_ID} disabled={isSaving} aria-busy={isSaving}>
+          <Button
+            type="submit"
+            color="primary"
+            form={FORM_ID}
+            disabled={isSaving || !hayCambios}
+            aria-busy={isSaving}
+          >
             {isSaving ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />
             ) : (
-              <ArrowCounterClockwiseIcon data-icon="inline-start" />
+              <LockOpenIcon data-icon="inline-start" />
             )}
             Reabrir
           </Button>

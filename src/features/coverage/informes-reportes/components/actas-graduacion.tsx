@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
@@ -10,7 +11,7 @@ import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { BookOpenIcon, FilePdfIcon, SpinnerIcon, UsersIcon } from "@/components/ui/icons"
+import { BookOpenIcon, FilePdfIcon, SpinnerIcon, UsersIcon, GraduationCapIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -227,7 +228,7 @@ function DialogGraduados({ acta, onClose }: { acta: ActaGraduacion; onClose: () 
         ) : isError ? (
           <p className="py-6 text-center text-sm text-destructive">{getErrorMessage(error)}</p>
         ) : data.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">El acta no tiene graduados vigentes.</p>
+          <EstadoVacio icono={<GraduationCapIcon />}>El acta no tiene graduados vigentes.</EstadoVacio>
         ) : (
           <div className="max-h-[60vh] overflow-auto rounded-md border">
             <table className="w-full text-sm">

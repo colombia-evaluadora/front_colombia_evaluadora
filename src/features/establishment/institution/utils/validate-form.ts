@@ -333,6 +333,40 @@ function makePersonSchema(required: boolean) {
     })
 }
 
+/**
+ * Obligatorios todavía vacíos por sección, para la marca «N pendientes» de cada acordeón (CLAUDE.md §13). Son los
+ * mismos campos que exigen `establishmentSchema` y `makePersonSchema(true)`; el formato no cuenta: un campo lleno
+ * pero mal escrito ya no está pendiente, tiene un error.
+ */
+export function contarPendientesEstablecimiento(values: EstablishmentDetails) {
+  const vacios = (...campos: unknown[]) => campos.filter((c) => (typeof c === "string" ? isBlank(c) : c == null)).length
+  const { basicInfo: b, address: a, additionalInfo: c } = values
+  const rector = values.principal
+  // El NIT se guarda «número-dígito»: borrado el número queda «-7», que también está pendiente.
+  const identificacion = vacios(b.name, b.dane, (b.nit ?? "").split("-")[0], b.ownershipType?.id, b.serviceModality?.id)
+  const domicilio = vacios(a.municipality?.id, a.zone?.id)
+  const complementaria = vacios(c.calendar?.id)
+  // Rector: los mismos mínimos de `makePersonSchema`; persona protegida solo el documento, y correo y género
+  // solo mientras no existe.
+  const directivos = !rector
+    ? 6
+    : vacios(
+        rector.documentType?.name || null,
+        rector.identification,
+        ...(rector.protegida ? [] : [rector.firstName, rector.lastName]),
+        ...(rector.protegida || rector.id ? [] : [rector.email, rector.gender?.name || null]),
+      )
+  return {
+    identificacion,
+    domicilio,
+    contacto: 0,
+    complementaria,
+    organizacion: 0,
+    establecimiento: identificacion + domicilio + complementaria,
+    directivos,
+  }
+}
+
 export interface EstablishmentFormValidationOptions {
   /**
    * `false` cuando el usuario no puede cambiar rector ni secretaria y el panel

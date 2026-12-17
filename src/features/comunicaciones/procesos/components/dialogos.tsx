@@ -578,7 +578,7 @@ function EleccionesDelProceso({ proceso, onAgregar, onModificar, onEliminar, onV
       ) : filas.length === 0 ? (
         <p className="text-xs text-muted-foreground">Aún no hay elecciones ni selecciones.</p>
       ) : (
-        <div className="rounded-md border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">

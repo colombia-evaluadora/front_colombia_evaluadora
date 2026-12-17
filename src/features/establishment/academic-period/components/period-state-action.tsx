@@ -1,76 +1,58 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { ArrowCounterClockwiseIcon, LockIcon } from "@/components/ui/icons"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { CloseAcademicPeriodDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-close-academic-period"
 import { ReopenAcademicPeriodDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-reopen-academic-period"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import {
+  PERIOD_STATE_ICON,
+  periodStateKind,
+  type PeriodStateKind,
+} from "@/features/establishment/academic-period/utils/period-state"
+
+interface PeriodStateDialogProps {
+  kind: PeriodStateKind
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  periodId: number
+  periodTitle: string
+}
+
+export function PeriodStateDialog({ kind, ...props }: PeriodStateDialogProps) {
+  return kind === "reabrir" ? <ReopenAcademicPeriodDialog {...props} /> : <CloseAcademicPeriodDialog {...props} />
+}
 
 interface PeriodStateActionProps {
   periodId: number
   periodTitle: string
   status: string
   reopenedUntil?: string | null
-  // "icon": botón de la fila de la tabla; "button": encabezado del período.
-  variant?: "icon" | "button"
 }
 
-// Regla 16: Cerrado → Reabrir; reabierto → Cerrar. Solo con Guardar sobre
-// PERIODOS_ACADEMICOS (el back hace el mismo gate EDITAR).
-export function PeriodStateAction({
-  periodId,
-  periodTitle,
-  status,
-  reopenedUntil,
-  variant = "icon",
-}: PeriodStateActionProps) {
+// Botón del encabezado del período. Solo con Guardar sobre PERIODOS_ACADEMICOS
+// (el back hace el mismo gate EDITAR).
+export function PeriodStateAction({ periodId, periodTitle, status, reopenedUntil }: PeriodStateActionProps) {
   const { puedeEditar } = useMenuPermission("PERIODOS_ACADEMICOS")
   const [open, setOpen] = useState(false)
-  const action = status === "C" ? "reabrir" : reopenedUntil ? "cerrar" : null
-  if (!puedeEditar || action == null) return null
+  const kind = periodStateKind(status, reopenedUntil)
+  if (!puedeEditar || kind == null) return null
 
-  const label = action === "reabrir" ? "Reabrir" : "Cerrar"
-  const Icon = action === "reabrir" ? ArrowCounterClockwiseIcon : LockIcon
+  const Icon = PERIOD_STATE_ICON[kind]
 
   return (
     <>
-      {variant === "button" ? (
-        <Button size="sm" color="primary" onClick={() => setOpen(true)}>
-          <Icon data-icon="inline-start" />
-          {label}
-        </Button>
-      ) : (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button variant="ghost" color="neutral" size="icon-sm" onClick={() => setOpen(true)} />
-            }
-          >
-            <span className="sr-only">
-              {label} {periodTitle}
-            </span>
-            <Icon />
-          </TooltipTrigger>
-          <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-      )}
-      {action === "reabrir" ? (
-        <ReopenAcademicPeriodDialog
-          open={open}
-          onOpenChange={setOpen}
-          periodId={periodId}
-          periodTitle={periodTitle}
-        />
-      ) : (
-        <CloseAcademicPeriodDialog
-          open={open}
-          onOpenChange={setOpen}
-          periodId={periodId}
-          periodTitle={periodTitle}
-        />
-      )}
+      <Button size="sm" variant="outline" color="neutral" onClick={() => setOpen(true)}>
+        <Icon data-icon="inline-start" />
+        {kind === "reabrir" ? "Reabrir" : "Cerrar"}
+      </Button>
+      <PeriodStateDialog
+        kind={kind}
+        open={open}
+        onOpenChange={setOpen}
+        periodId={periodId}
+        periodTitle={periodTitle}
+      />
     </>
   )
 }

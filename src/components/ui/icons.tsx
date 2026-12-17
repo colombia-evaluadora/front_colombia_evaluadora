@@ -168,6 +168,7 @@ import {
   MdOutlineRadioButtonUnchecked,
   MdOutlineRedo,
   MdOutlineRefresh,
+  MdOutlineSyncProblem,
   MdOutlineRemove,
   MdOutlineRemoveModerator,
   MdOutlineSync,
@@ -273,6 +274,7 @@ export const CalendarPlusIcon = makeIcon(MdOutlineEditCalendar)
 export const CloudAlertIcon = makeIcon(MdOutlineCloudQueue)
 export const CloudCheckIcon = makeIcon(MdOutlineCloudDone)
 export const CloudOffIcon = makeIcon(MdOutlineCloudOff)
+export const SyncProblemIcon = makeIcon(MdOutlineSyncProblem)
 export const CloudSyncIcon = makeIcon(MdOutlineCloudSync)
 export const ChalkboardTeacherIcon = makeIcon(MdOutlineCoPresent)
 export const ChartBarIcon = makeIcon(MdOutlineBarChart)

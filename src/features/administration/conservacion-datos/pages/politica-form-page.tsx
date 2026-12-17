@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useNavigate, useParams } from "@tanstack/react-router"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import {
   TableScreen,
   TableScreenBody,
@@ -119,7 +120,6 @@ function PoliticaForm({ politica }: { politica: Politica | null }) {
           ruta="Conservación de datos"
           action={
             <div className="flex items-center gap-2">
-              <p className="mr-2 hidden text-xs text-muted-foreground sm:block">Los campos marcados con * son obligatorios</p>
               <Button size="sm" variant="outline" color="neutral" onClick={cancelar}>
                 <XIcon data-icon="inline-start" />
                 Cancelar
@@ -140,6 +140,7 @@ function PoliticaForm({ politica }: { politica: Politica | null }) {
       </TableScreenHeader>
       <TableScreenBody>
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant="error" className="mb-4" />
+        <NotaObligatorios className="mb-4" />
         <Card className="rounded-md border border-border py-5">
           <CardContent className="grid gap-5">
             <FormSectionHeading>Datos de la política</FormSectionHeading>

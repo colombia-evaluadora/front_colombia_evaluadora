@@ -131,7 +131,7 @@ export const CampusPlantsFields = withForm({
     return (
       <div className="flex flex-col gap-4 py-4">
         <p className="text-sm text-muted-foreground">
-          Una fila por planta física en la que la sede ofrece el servicio educativo; la cantidad de
+          Solo si el establecimiento es del sector No oficial. Una fila por planta física en la que la sede ofrece el servicio educativo; la cantidad de
           plantas es el número de filas.
         </p>
         {plantas.length === 0 ? (

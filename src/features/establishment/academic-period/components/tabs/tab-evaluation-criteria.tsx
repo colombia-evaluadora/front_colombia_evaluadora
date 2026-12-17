@@ -344,7 +344,7 @@ const EvaluationCriteriaForm = forwardRef<EvaluationCriteriaHandle, EvaluationCr
                       }
                     >
                       <FieldLabel htmlFor={field.name}>
-                        Escala de valoración<span className="text-red">*</span>
+                        Escala de valoración<span data-required-mark="">*</span>
                       </FieldLabel>
                       <ComboboxField
                         disabled={readOnly}

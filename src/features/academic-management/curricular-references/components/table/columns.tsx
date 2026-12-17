@@ -204,7 +204,6 @@ export function createColumns({
                 icon: reference.active ? <ProhibitIcon /> : <CheckCircleIcon />,
                 onSelect: () => onToggle(reference),
                 disabled: !puedeEditar || isBusy || blockedReason(reference) != null,
-                destructiva: reference.active,
               },
             ]}
           />

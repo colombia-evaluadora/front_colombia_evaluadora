@@ -121,7 +121,7 @@ function TarjetaEvaluador({ v }: { v: Valoracion }) {
       {v.filas.length === 0 ? (
         <p className="text-sm text-muted-foreground">No hay candidaturas habilitadas para valorar.</p>
       ) : (
-        <div className="rounded-md border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -254,7 +254,7 @@ function EstadoValoracion({ proceso, v }: { proceso: Proceso; v: Valoracion }) {
           Criterios, pesos y evaluadores congelados desde {new Date(v.congeladaEn).toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Bogota" })}.
         </p>
       )}
-      <div className="rounded-md border">
+      <div>
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -294,7 +294,7 @@ function EstadoValoracion({ proceso, v }: { proceso: Proceso; v: Valoracion }) {
         </Table>
       </div>
       {v.resultados.length > 0 ? (
-        <div className="rounded-md border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">

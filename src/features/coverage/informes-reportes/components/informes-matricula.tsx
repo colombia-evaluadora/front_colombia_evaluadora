@@ -2,12 +2,13 @@
 
 import { Fragment, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
-import { SpinnerIcon } from "@/components/ui/icons"
+import { SpinnerIcon, UsersIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -52,7 +53,7 @@ export function InformeMatricula({ encabezado }: { encabezado: ReactNode }) {
         ) : isError ? (
           <p className="p-10 text-center text-sm text-red">{getErrorMessage(error)}</p>
         ) : !data?.length ? (
-          <p className="p-10 text-center text-sm text-muted-foreground">No hay matrículas para estos filtros.</p>
+          <EstadoVacio icono={<UsersIcon />}>No hay matrículas para estos filtros.</EstadoVacio>
         ) : (
           <div className="overflow-x-auto rounded-md border border-border">
             <table className="w-full text-sm">
