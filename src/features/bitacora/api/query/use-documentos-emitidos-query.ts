@@ -33,7 +33,7 @@ export function toDocumentosFilters({ filters: f, establecimiento }: Pick<Docume
     FK_ESTABLECIMIENTO: establecimiento ? Number(establecimiento) : undefined,
     FK_SEDE: f.sede ? Number(f.sede) : undefined,
     FK_JORNADA: f.jornada ? Number(f.jornada) : undefined,
-    BUSQUEDA: f.q.trim() || undefined,
+    BUSQUEDA: f.q.trim().length >= 3 ? f.q.trim() : undefined,
     TIPO: f.tipo || undefined,
     ESTADO: f.estado || undefined,
     DESDE: f.desde,
@@ -91,7 +91,7 @@ function documentosRecientes(): DocumentoEmitido[] {
 
 async function documentosMock({ filters: f, pageIndex, pageSize }: DocumentosParams): Promise<DocumentosPagina> {
   await new Promise((r) => setTimeout(r, 250))
-  const q = normalizar(f.q.trim())
+  const q = f.q.trim().length >= 3 ? normalizar(f.q.trim()) : ""
   const desde = parseDateValue(f.desde)
   const hasta = parseDateValue(f.hasta)
   const filtrados = documentosRecientes().filter((d) => {

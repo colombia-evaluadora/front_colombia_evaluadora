@@ -141,7 +141,7 @@ function DocumentosContent() {
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <SearchQueryBar
               id="documentos-search"
-              placeholder="Buscar por código o estudiante"
+              placeholder="Buscar por estudiante (nombre o documento) o por código"
               value={busqueda}
               onValueChange={(v) => {
                 setBusqueda(v)
