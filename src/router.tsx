@@ -28,6 +28,7 @@ import {
   plantillaConfigurarSearchSchema,
   plantillasBaseSearchSchema,
 } from "@/features/configuracion-reportes/api/schema-plantillas"
+import { reporteConfigurarSearchSchema, reportesExternosSearchSchema } from "@/features/configuracion-reportes/api/schema-reportes-externos"
 import { humanizeSlug } from "@/config/breadcrumbs"
 import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
 import type { AuthUser } from "@/lib/auth-mapper"
@@ -1603,6 +1604,20 @@ export const festivosRoute = createRoute({
   component: FestivosPage,
 })
 
+const LicenciaPage = lazyRouteComponent(
+  () => import("@/features/administration/licencia/pages/licencia-page"),
+  "LicenciaPage"
+)
+
+export const licenciaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.licencia.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Licencia", to: paths.app.licencia.getHref() }],
+  },
+  component: LicenciaPage,
+})
+
 const TARJETAS_INICIO_CRUMB = { label: "Tarjetas del Inicio", to: paths.app.tarjetasInicio.getHref() }
 
 export const tarjetasInicioRoute = createRoute({
@@ -1865,6 +1880,32 @@ export const configuracionReportesAvisoConfigurarRoute = createRoute({
     ],
   },
   component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/aviso-configurar-page"), "AvisoConfigurarPage"),
+})
+
+const REPORTES_EXTERNOS_CRUMB = { label: "Reportes externos", to: paths.app.configuracionReportesExternos.getHref() }
+// Como Plantillas base: quien solo tiene Reportes externos no abre Documentos.
+const REPORTES_EXTERNOS_MODULO_CRUMB = { ...REPORTES_EXTERNOS_CRUMB, label: "Configuración de reportes" }
+
+export const configuracionReportesExternosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesExternos.path,
+  validateSearch: reportesExternosSearchSchema,
+  staticData: { breadcrumb: [REPORTES_EXTERNOS_MODULO_CRUMB, REPORTES_EXTERNOS_CRUMB] },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/reportes-externos-page"), "ReportesExternosPage"),
+})
+
+export const configuracionReportesExternoConfigurarRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.configuracionReportesExternoConfigurar.path,
+  validateSearch: reporteConfigurarSearchSchema,
+  staticData: {
+    breadcrumb: [
+      REPORTES_EXTERNOS_MODULO_CRUMB,
+      REPORTES_EXTERNOS_CRUMB,
+      { label: "Configurar reporte", to: paths.app.configuracionReportesExternos.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/configuracion-reportes/pages/reporte-externo-configurar-page"), "ReporteExternoConfigurarPage"),
 })
 
 const TEXTOS_PUBLICOS_CRUMB = { label: "Textos públicos", to: paths.app.textosPublicos.getHref() }
@@ -3836,6 +3877,7 @@ const routeTree = rootRoute.addChildren([
     administradorEditarRoute,
     administradorDetalleRoute,
     parametrosEdadRoute,
+    licenciaRoute,
     parametrosInclusionRoute,
     relacionesAlumnoGrupoRoute,
     festivosRoute,
@@ -3868,6 +3910,8 @@ const routeTree = rootRoute.addChildren([
     configuracionReportesPlantillaNuevaRoute,
     configuracionReportesPlantillaConfigurarRoute,
     configuracionReportesAvisoConfigurarRoute,
+    configuracionReportesExternosRoute,
+    configuracionReportesExternoConfigurarRoute,
     textosPublicosRoute,
     textosPublicosNuevaRoute,
     textosPublicosEditarRoute,

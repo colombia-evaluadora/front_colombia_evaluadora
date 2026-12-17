@@ -71,12 +71,12 @@ function BitacoraPageContent() {
   const vistaActual = accesos ? "registros" : vista
   const enResumen = vistaActual === "resumen"
 
-  // El Superadministrador consulta un establecimiento: sin elegido, el primero; el resumen los cuenta todos.
+  // El Superadministrador consulta un establecimiento (obligatorio también en el resumen): sin elegido, el primero.
   const { data: establecimientos = [] } = useEstablishmentsOptionsQuery(esSuperAdmin)
   const filters = {
     ...filtrosUrl,
     establecimiento:
-      filtrosUrl.establecimiento || (esSuperAdmin && !enResumen ? String(establecimientos[0]?.id ?? "") : ""),
+      filtrosUrl.establecimiento || (esSuperAdmin ? String(establecimientos[0]?.id ?? "") : ""),
   }
   const { modulo } = filters
   const { data: sedes = [] } = useBitacoraSedesQuery(filters.establecimiento)

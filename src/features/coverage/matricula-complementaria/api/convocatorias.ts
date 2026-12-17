@@ -12,6 +12,7 @@ import type {
   ResultadoSeleccion,
   SeleccionCupo,
 } from "@/features/coverage/matricula-complementaria/api/types"
+import { getEstablecimientoComplementaria, useEstablecimientoComplementaria } from "@/features/coverage/matricula-complementaria/api/establecimiento"
 
 // Convocatorias de la matrícula complementaria (Sección 2.16.2). Pendiente en
 // el back (docs/matricula/pendientes-back.md, tarea 12). Las filas llegan en
@@ -25,7 +26,7 @@ const detalle = (id: number | "none") => [...all, id] as const
 export const convocatoriaKeys = {
   all,
   lista: <P>(params: P) => [...all, "lista", params] as const,
-  opciones: (anio: number) => [...all, "opciones", anio] as const,
+  opciones: (anio: number, ee: number | undefined) => [...all, "opciones", anio, ee ?? null] as const,
   detalle,
   seleccion: (id: number | "none", cupoId: number | null) => [...detalle(id), "seleccion", cupoId] as const,
   resultado: (id: number) => [...detalle(id), "resultado"] as const,
@@ -46,6 +47,7 @@ export interface ConvocatoriasParams {
   pageIndex: number
   pageSize: number
   sorting: { id: string; desc: boolean }[]
+  establecimientoId?: number
 }
 
 export async function fetchConvocatorias(params: ConvocatoriasParams) {
@@ -53,15 +55,19 @@ export async function fetchConvocatorias(params: ConvocatoriasParams) {
     PAGE_INDEX: params.pageIndex,
     PAGE_SIZE: params.pageSize,
     SORTING: params.sorting[0] ? { ID: params.sorting[0].id, DESC: params.sorting[0].desc } : { ID: "anio", DESC: true },
+    ESTABLECIMIENTO: params.establecimientoId ?? getEstablecimientoComplementaria() ?? null,
   })
   return toPaginated(rows, { pageSize: params.pageSize, map: (r) => camelizar<Convocatoria>(r) })
 }
 
-export function useConvocatoriasQuery(params: ConvocatoriasParams) {
+export function useConvocatoriasQuery(p: ConvocatoriasParams) {
+  const ee = useEstablecimientoComplementaria()
+  const params = { ...p, establecimientoId: ee.id }
   return useQuery({
     queryKey: convocatoriaKeys.lista(params),
     queryFn: () => fetchConvocatorias(params),
     placeholderData: keepPreviousData,
+    enabled: ee.listo,
   })
 }
 
@@ -78,13 +84,17 @@ export function useConvocatoriaQuery(id: number | null) {
 }
 
 export function useOpcionesConvocatoriaQuery(anio: number) {
+  const ee = useEstablecimientoComplementaria()
+  const filtroEe = ee.id == null ? "" : `&ESTABLECIMIENTO=${ee.id}`
   return useQuery({
-    queryKey: convocatoriaKeys.opciones(anio),
-    queryFn: async () => camelizar<OpcionesConvocatoria>(await evalCol.getRow(`${BASE}/opciones?ANIO=${anio}`)),
+    queryKey: convocatoriaKeys.opciones(anio, ee.id),
+    queryFn: async () => camelizar<OpcionesConvocatoria>(await evalCol.getRow(`${BASE}/opciones?ANIO=${anio}${filtroEe}`)),
+    enabled: ee.listo,
   })
 }
 
-const toBody = (v: ConvocatoriaInput) => ({
+const toBody = (v: ConvocatoriaInput, establecimientoId: number | undefined) => ({
+  ESTABLECIMIENTO: establecimientoId ?? null,
   ANIO: v.anio,
   ORIGENES: v.origenIds,
   FORMA_POSTULACION: v.forma,
@@ -107,11 +117,12 @@ const toBody = (v: ConvocatoriaInput) => ({
 
 export function useGuardarConvocatoria() {
   const queryClient = useQueryClient()
+  const ee = useEstablecimientoComplementaria()
   return useMutation({
     mutationFn: ({ id, input }: { id: number | null; input: ConvocatoriaInput }) =>
       id == null
-        ? evalCol.postRow<{ pk_convocatoria: number }>(BASE, toBody(input))
-        : evalCol.putRow<{ pk_convocatoria: number }>(`${BASE}/${id}`, toBody(input)),
+        ? evalCol.postRow<{ pk_convocatoria: number }>(BASE, toBody(input, ee.id))
+        : evalCol.putRow<{ pk_convocatoria: number }>(`${BASE}/${id}`, toBody(input, ee.id)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: convocatoriaKeys.all }),
   })
 }

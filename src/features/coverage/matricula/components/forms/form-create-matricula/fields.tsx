@@ -155,8 +155,14 @@ const VERIFICACION_IDENTIDAD = new Set([
   "student-birth-date",
 ])
 
+/** Persona ya registrada (Regla 8): fuera de los ids de identidad dados, todo enmascarado y en solo lectura. */
+export const MatriculaProtegidoContext = createContext<ReadonlySet<string> | null>(null)
+
 function useEnmascarado(id: string) {
-  return useContext(MatriculaMaskedContext) && !VERIFICACION_IDENTIDAD.has(id)
+  const identidad = useContext(MatriculaProtegidoContext)
+  const sinAutorizacion = useContext(MatriculaMaskedContext)
+  if (identidad) return !identidad.has(id)
+  return sinAutorizacion && !VERIFICACION_IDENTIDAD.has(id)
 }
 
 /** Campo de solo lectura con el valor parcialmente enmascarado (Guía UX §5). */

@@ -29,6 +29,7 @@ const BITACORA_SUBMENUS: [number, string, string][] = [
   [84, "Gestión estudiantil", "gestion-estudiantil"],
   [87, "Evaluación del desempeño", "evaluacion-del-desempeno"],
   [85, "Comunicaciones", "comunicaciones"],
+  [89, "Configuración de reportes", "configuracion-de-reportes"],
   [86, "Administración del sistema", "administracion-del-sistema"],
 ]
 
@@ -376,6 +377,17 @@ export const navigationMenu: MockMenu[] = [
     type: "ITEM",
     idParent: 9,
     roleIds: [1],
+  },
+  // Sección 7.4: Superadministrador y Administrador territorial (este solo consulta). Código LICENCIA. Sin back aún.
+  {
+    id: 98,
+    name: "Licencia",
+    icon: "",
+    path: "/app/administracion/licencia",
+    menuOrder: 20,
+    type: "ITEM",
+    idParent: 9,
+    roleIds: [1, 8],
   },
   // V329.1: Superadministrador y Administrador territorial. Código SUPERVISORES_TERRITORIALES.
   {

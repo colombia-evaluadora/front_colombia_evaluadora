@@ -32,6 +32,7 @@ import { festivosHandlers } from "@/mocks/handlers/festivos"
 import { relacionesAlumnoGrupoHandlers } from "@/mocks/handlers/relaciones-alumno-grupo"
 import { conservacionDatosHandlers } from "@/mocks/handlers/conservacion-datos"
 import { tarjetasInicioHandlers } from "@/mocks/handlers/tarjetas-inicio"
+import { licenciaHandlers } from "@/mocks/handlers/licencia"
 import { evaluacionDesempenoHandlers } from "@/mocks/handlers/evaluacion-desempeno"
 import { evaluacionDesempenoCiclosHandlers } from "@/mocks/handlers/evaluacion-desempeno-ciclos"
 import { evaluacionDesempenoEvaluacionesHandlers } from "@/mocks/handlers/evaluacion-desempeno-evaluaciones"
@@ -182,6 +183,7 @@ export const handlers = [
   // Antes de `planeadorHandlers`: atiende el view-token de las actas de Disponer.
   ...conservacionDatosHandlers,
   ...tarjetasInicioHandlers,
+  ...licenciaHandlers,
   // Evaluación del Desempeño: sus listas de valores van antes del genérico de /select/:categoria.
   ...evaluacionDesempenoHandlers,
   ...evaluacionDesempenoCiclosHandlers,

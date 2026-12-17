@@ -33,6 +33,7 @@ const MENU = {
   festivos: "/app/administracion/festivos",
   conservacionDatos: "/app/administracion/conservacion-datos",
   tarjetasInicio: "/app/administracion/tarjetas-inicio",
+  licencia: "/app/administracion/licencia",
   desempenoCiclos: "/app/evaluacion-desempeno/ciclos",
   desempenoEvaluaciones: "/app/evaluacion-desempeno/evaluaciones",
   desempenoRecursosSolicitudes: "/app/evaluacion-desempeno/recursos-solicitudes",
@@ -43,6 +44,8 @@ const MENU = {
   configuracionReportesDocumentos: "/app/configuracion-reportes/documentos",
   // Menú CONFIG_REPORTES_PLANTILLAS (sso V830.12).
   configuracionReportesPlantillas: "/app/configuracion-reportes/plantillas-base",
+  // Menú CONFIG_REPORTES_EXTERNOS (sso V830.21): solo el Superadministrador.
+  configuracionReportesExternos: "/app/configuracion-reportes/reportes-externos",
   textosPublicos: "/app/administracion/textos-publicos",
   establecimiento: "/app/establecimiento-educativo/general",
   sedes: "/app/establecimiento-educativo/sedes",
@@ -164,6 +167,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/administracion/festivos": MENU.festivos,
   "/app/administracion/conservacion-datos": MENU.conservacionDatos,
   "/app/administracion/tarjetas-inicio": MENU.tarjetasInicio,
+  "/app/administracion/licencia": MENU.licencia,
   "/app/administracion/tarjetas-inicio/nueva": MENU.tarjetasInicio,
   "/app/administracion/tarjetas-inicio/editar/$tarjetaId": MENU.tarjetasInicio,
   "/app/administracion/tarjetas-inicio/detalle/$tarjetaId": MENU.tarjetasInicio,
@@ -188,6 +192,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/configuracion-reportes/plantillas-base/nuevo": MENU.configuracionReportesPlantillas,
   "/app/configuracion-reportes/plantillas-base/configurar/$id": MENU.configuracionReportesPlantillas,
   "/app/configuracion-reportes/plantillas-base/avisos/configurar/$id": MENU.configuracionReportesPlantillas,
+  "/app/configuracion-reportes/reportes-externos": MENU.configuracionReportesExternos,
+  "/app/configuracion-reportes/reportes-externos/configurar/$id": MENU.configuracionReportesExternos,
   "/app/administracion/textos-publicos": MENU.textosPublicos,
   "/app/administracion/textos-publicos/$texto/nueva": MENU.textosPublicos,
   "/app/administracion/textos-publicos/$texto/editar/$versionId": MENU.textosPublicos,

@@ -368,6 +368,10 @@ export const paths = {
       getHref: (politica: number | string, establecimiento: number | string) =>
         `/app/administracion/conservacion-datos/vencidos/detalle/${politica}/${establecimiento}`,
     },
+    licencia: {
+      path: "administracion/licencia",
+      getHref: () => "/app/administracion/licencia",
+    },
     tarjetasInicio: {
       path: "administracion/tarjetas-inicio",
       getHref: () => "/app/administracion/tarjetas-inicio",
@@ -475,6 +479,15 @@ export const paths = {
     configuracionReportesAvisoConfigurar: {
       path: "configuracion-reportes/plantillas-base/avisos/configurar/$id",
       getHref: (id: number | string) => `/app/configuracion-reportes/plantillas-base/avisos/configurar/${id}`,
+    },
+    // Reportes externos (R.3): el listado con sus pestañas y la configuración de una versión (`configurar/$id`).
+    configuracionReportesExternos: {
+      path: "configuracion-reportes/reportes-externos",
+      getHref: () => "/app/configuracion-reportes/reportes-externos",
+    },
+    configuracionReportesExternoConfigurar: {
+      path: "configuracion-reportes/reportes-externos/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/reportes-externos/configurar/${id}`,
     },
     textosPublicos: {
       path: "administracion/textos-publicos",

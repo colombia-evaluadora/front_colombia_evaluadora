@@ -32,6 +32,7 @@ export const estudianteExistenteHandlers = [
           ultimo_acudiente_nombre: acudiente?.[1] ?? null,
           ultimo_acudiente_correo_enmascarado: acudiente ? enmascararCorreo("acudiente@gmail.com") : null,
           ultimo_acudiente_telefono_enmascarado: acudiente ? `******${String(pk + 17).slice(-4)}` : null,
+          ultimo_acudiente_documento: acudiente ? `79${String(pk).padStart(8, "0")}` : null,
           tipo_documento: m.grade >= 7 ? "TI" : "RC",
           // Uno de cada cuatro viene de un traslado (AGR.2), de un grado abajo para forzar el aviso.
           ...(pk % 4 === 0
