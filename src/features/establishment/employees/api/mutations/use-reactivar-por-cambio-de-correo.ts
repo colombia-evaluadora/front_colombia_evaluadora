@@ -12,10 +12,25 @@ export interface CambioCorreoInput {
   correoNuevo: string
 }
 
-/** Tras guardar un cambio de correo, deja la cuenta pendiente y envía la activación al nuevo. */
-export async function reactivarPorCambioDeCorreo(input: CambioCorreoInput, req?: AxiosRequestConfig): Promise<void> {
-  if (env.ENABLE_API_MOCKING) return
-  await api.post("/auth/register/cval/funcionario/reactivar-por-cambio-de-correo", input, req)
+/** Regla 30: con la cuenta ya activada el correo anterior sigue vigente hasta que se confirme el nuevo. */
+export type ResultadoCambioCorreo = "CONFIRMACION_PENDIENTE" | "ACTIVACION_ENVIADA"
+
+export const AVISO_CONFIRMAR_CORREO =
+  "Se envió un enlace al correo nuevo para confirmarlo. Mientras no se confirme, sigue vigente el correo anterior."
+
+/** Tras guardar un cambio de correo: pide confirmarlo (cuenta activada) o reenvía la activación al nuevo. */
+export async function reactivarPorCambioDeCorreo(
+  input: CambioCorreoInput,
+  req?: AxiosRequestConfig,
+): Promise<{ resultado: ResultadoCambioCorreo }> {
+  if (env.ENABLE_API_MOCKING) return { resultado: "ACTIVACION_ENVIADA" }
+  const body: { resultado?: ResultadoCambioCorreo } | "" | undefined = await api.post(
+    "/auth/register/cval/funcionario/reactivar-por-cambio-de-correo",
+    input,
+    req,
+  )
+  const resultado = typeof body === "object" && body?.resultado
+  return { resultado: resultado === "CONFIRMACION_PENDIENTE" ? resultado : "ACTIVACION_ENVIADA" }
 }
 
 export function useReactivarPorCambioDeCorreo({
