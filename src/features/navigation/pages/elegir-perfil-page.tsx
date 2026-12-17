@@ -33,8 +33,9 @@ export function ElegirPerfilPage() {
   const perfiles = perfilesDeRoles(user.roles)
   const ultimo = getUltimoPerfil(email)
 
-  function elegir(perfil: Perfil) {
-    cambiarPerfil(queryClient, email, perfil)
+  async function elegir(perfil: Perfil) {
+    // Primero el token con el perfil (claim prf): la pantalla de destino ya pide con sus permisos.
+    await cambiarPerfil(queryClient, email, perfil)
     // Solo rutas internas: un redirectTo externo no se sigue.
     const destino = redirectTo?.startsWith("/app") ? redirectTo : paths.app.root.getHref()
     navigate({ to: destino })
