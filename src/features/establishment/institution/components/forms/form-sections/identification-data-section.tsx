@@ -22,8 +22,8 @@ import { toTextoInput } from "@/features/establishment/shared/text-field-rules"
 import type { EstablishmentDetails } from "@/features/establishment/institution/api/types/establishment"
 import { esSectorNoOficial } from "@/features/establishment/institution/utils/sector"
 
-// TESTABLECIMIENTO.NOMBRE es VARCHAR(130).
-const NOMBRE_MAX = 130
+// TESTABLECIMIENTO.NOMBRE es VARCHAR(150); informe 2.1: 3 a 150 caracteres.
+const NOMBRE_MAX = 150
 
 interface IdentificationDataFormSectionProps {
     value: EstablishmentDetails["basicInfo"]
