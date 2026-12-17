@@ -73,9 +73,10 @@ describe("exportar", () => {
     await exportarBitacora("pdf", { filters, sorting: [] }, "Desde 01/09/2026")
     const [clave, pedido] = vi.mocked(downloadReport).mock.calls[0]!
     expect(clave).toBe("bitacora")
-    expect(pedido.filtersLabel).toBe("Comunicaciones · Desde 01/09/2026")
-    expect(pedido.columns).toContain("fecha_texto")
-    expect(pedido.columns).not.toContain("sede")
+    // El módulo va en el título del PDF («Bitácora · Comunicaciones»), no en la línea de filtros.
+    expect(pedido.filtersLabel).toBe("Desde 01/09/2026")
+    expect(pedido.filters).toMatchObject({ MODULO: "COMUNICACIONES" })
+    expect(pedido.columns).toEqual(["fecha_texto", "usuario_rol_texto", "entidad_registro_texto", "accion_nombre", "cambio"])
     expect(api.post).toHaveBeenCalledWith(
       "/audit-cval/bitacora/exportaciones",
       expect.objectContaining({ MODULO: "COMUNICACIONES", FORMATO: "PDF", FILAS: "214" }),
