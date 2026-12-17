@@ -3,16 +3,17 @@ import { useState } from "react"
 import { DatePicker } from "@/components/date-picker"
 import { FichaDatos } from "@/components/ficha-datos"
 import { CampoArchivo } from "@/components/campo-archivo"
-import { SeccionPlegable } from "@/components/seccion-plegable"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { FloppyDiskIcon, LockIcon, PaperPlaneTiltIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { FileTextIcon, FloppyDiskIcon, InfoIcon, LockIcon, PaperPlaneTiltIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
 import { toDigitsOnly } from "@/lib/text-input"
 import { cn } from "@/lib/utils"
@@ -50,7 +51,7 @@ const errorCampo = (c: CampoPortal, valor: string) =>
 
 interface BloquePersona {
   clave: string
-  /** «Rosa Rincón Pérez (acudiente)» / «Sara Gil Moreno · 6°A». */
+  /** «Rosa Rincón Pérez» / «Sara Gil Moreno · 6°A». */
   titulo: string
   /** `null` = los datos del acudiente. */
   matricula: number | null
@@ -67,7 +68,7 @@ export function ActualizarDatos({ portal }: { portal: PortalActualizacion }) {
   const [corregir, setCorregir] = useState(false)
   const bloques: BloquePersona[] = [
     ...(portal.acudiente
-      ? [{ clave: "acudiente", titulo: `${portal.acudiente.nombre} (acudiente)`, matricula: null, abierta: portal.acudiente.abierta, campos: portal.acudiente.campos }]
+      ? [{ clave: "acudiente", titulo: portal.acudiente.nombre, matricula: null, abierta: portal.acudiente.abierta, campos: portal.acudiente.campos }]
       : []),
     ...portal.estudiantes.map((e) => ({ clave: String(e.matricula), titulo: `${e.nombre} · ${e.grupo}`, matricula: e.matricula, abierta: e.abierta, campos: e.campos })),
   ]
@@ -77,10 +78,17 @@ export function ActualizarDatos({ portal }: { portal: PortalActualizacion }) {
   return (
     <div className="flex flex-col gap-4">
       {portal.abierta ? (
-        <Aviso tono="info" titulo={`Abierta${hasta}.`}>
-          Puede actualizar los datos de cada persona y guardarlos por separado. Los cambios quedan en la Bitácora como
-          «Actualizado por el titular».
-        </Aviso>
+        <div className="flex items-center gap-2">
+          <Badge variant="soft" color="info">{`Abierta${hasta}`}</Badge>
+          <Tooltip>
+            <TooltipTrigger render={<Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label="Sobre la actualización de datos" />}>
+              <InfoIcon />
+            </TooltipTrigger>
+            <TooltipContent>
+              Guarde los datos de cada persona por separado. Los cambios quedan en la Bitácora como «Actualizado por el titular».
+            </TooltipContent>
+          </Tooltip>
+        </div>
       ) : (
         <Aviso tono="advertencia" titulo="La actualización de datos está cerrada.">
           {portal.fechaInicio
@@ -89,18 +97,18 @@ export function ActualizarDatos({ portal }: { portal: PortalActualizacion }) {
         </Aviso>
       )}
 
-      {/* Un bloque por persona; solo el primero desplegado. */}
-      {bloques.map((b, i) => (
-        <BloqueDatos key={b.clave} bloque={b} avisarCierre={portal.abierta && !b.abierta} defaultAbierto={i === 0} />
+      {bloques.map((b) => (
+        <BloqueDatos key={b.clave} bloque={b} avisarCierre={portal.abierta && !b.abierta} />
       ))}
 
       {portal.estudiantes.some((e) => e.identidad.length) ? (
-        <p className="text-sm text-muted-foreground">
-          ¿Un dato de identidad está mal?{" "}
-          <Button type="button" variant="link" className="h-auto p-0 text-sm" onClick={() => setCorregir(true)}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium">¿Un dato de identidad está mal?</p>
+          <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setCorregir(true)}>
+            <FileTextIcon data-icon="inline-start" />
             Solicitar corrección
           </Button>
-        </p>
+        </div>
       ) : null}
 
       {corregir ? <DialogSolicitarCorreccion estudiantes={portal.estudiantes} onClose={() => setCorregir(false)} /> : null}
@@ -112,11 +120,9 @@ export function ActualizarDatos({ portal }: { portal: PortalActualizacion }) {
 function BloqueDatos({
   bloque: b,
   avisarCierre,
-  defaultAbierto,
 }: {
   bloque: BloquePersona
   avisarCierre: boolean
-  defaultAbierto: boolean
 }) {
   const { notify } = useNotify()
   const guardar = useGuardarDatosPortal()
@@ -138,7 +144,7 @@ function BloqueDatos({
       { matricula: b.matricula, campos: cambiados.map((c) => ({ codigo: c.codigo, valor: valores[c.codigo] ?? "" })) },
       {
         onSuccess: () => {
-          notify(`Se guardaron los datos de ${b.titulo.replace(/ \(acudiente\)$/, "")}.`, { variant: "success" })
+          notify(`Se guardaron los datos de ${b.titulo}.`, { variant: "success" })
           setIntento(false)
         },
         onError: setErrorGuardar,
@@ -147,12 +153,10 @@ function BloqueDatos({
   }
 
   return (
-    <SeccionPlegable
-      variante="tarjeta"
-      titulo={b.titulo}
-      defaultAbierto={defaultAbierto}
-      accion={
-        editable ? (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{b.titulo}</h3>
+        {editable ? (
           <div className="flex gap-2">
             {hayCambios ? (
               <Button
@@ -171,14 +175,13 @@ function BloqueDatos({
                 Cancelar
               </Button>
             ) : null}
-            <Button type="button" variant="fill" color="primary" size="sm" disabled={!hayCambios || guardar.isPending} onClick={onGuardar}>
+            <Button type="button" variant="outline" color="neutral" size="sm" disabled={!hayCambios || guardar.isPending} onClick={onGuardar}>
               {guardar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FloppyDiskIcon data-icon="inline-start" />}
               Guardar
             </Button>
           </div>
-        ) : undefined
-      }
-    >
+        ) : null}
+      </div>
       <div className="flex flex-col gap-4">
         <ErrorNoticeBanner error={errorGuardar} />
         {avisarCierre ? (
@@ -187,7 +190,7 @@ function BloqueDatos({
         {b.campos.length === 0 ? (
           <p className="text-sm text-muted-foreground">El establecimiento no habilitó datos de esta persona para actualizar.</p>
         ) : b.abierta ? (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {b.campos.map((c) => (
               <CampoEditable
                 key={c.codigo}
@@ -200,11 +203,15 @@ function BloqueDatos({
             ))}
           </div>
         ) : (
-          // Ventana cerrada: los datos en la ficha de solo lectura.
-          <FichaDatos datos={b.campos.map((c) => ({ etiqueta: c.nombre, valor: etiquetaDe(c) }))} />
+          <Tooltip>
+            <TooltipTrigger render={<div className="cursor-not-allowed" />}>
+              <FichaDatos datos={b.campos.map((c) => ({ etiqueta: c.nombre, valor: etiquetaDe(c) }))} />
+            </TooltipTrigger>
+            <TooltipContent>La actualización de datos no está abierta.</TooltipContent>
+          </Tooltip>
         )}
       </div>
-    </SeccionPlegable>
+    </section>
   )
 }
 
@@ -264,7 +271,7 @@ function CampoEditable({
         onChange={(ev) => onChange(telefono ? toDigitsOnly(ev.target.value, TELEFONO_MAX) : ev.target.value)}
       />
       {/* Contador «n / máx» solo en los textos; en un teléfono no aporta. */}
-      {error ? <FieldError>{error}</FieldError> : telefono ? null : <CharacterCounter value={valor} max={max} className="self-end" />}
+      {error ? <FieldError>{error}</FieldError> : null}
     </Field>
   )
 }
