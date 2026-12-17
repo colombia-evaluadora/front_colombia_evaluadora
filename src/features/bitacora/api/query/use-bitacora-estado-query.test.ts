@@ -38,6 +38,33 @@ describe("estado de los eventos", () => {
   })
 })
 
+describe("validaciones previas de Recuperar", () => {
+  it("separa dependencias y reglas vigentes", async () => {
+    vi.mocked(api.query).mockResolvedValue({
+      rows: [
+        {
+          pk_tbitacora: "2-1",
+          cambios: [],
+          vista: null,
+          restauracion: {
+            puede: "S",
+            motivo_bloqueo: null,
+            validaciones: {
+              dependencias: { ok: "S", mensaje: "Sus dependencias siguen existiendo (la Sede IE Central)." },
+              reglas: { ok: "N", motivo: "El valor Comercial de la lista Especialidad está inactivo." },
+            },
+          },
+        },
+      ],
+    })
+    const [estado] = await fetchEstado(["2-1"], "")
+    expect(estado!.validaciones).toEqual({
+      dependencias: { ok: true, mensaje: "Sus dependencias siguen existiendo (la Sede IE Central)." },
+      reglas: { ok: false, motivo: "El valor Comercial de la lista Especialidad está inactivo." },
+    })
+  })
+})
+
 describe("exportar", () => {
   it("pide las columnas del reporte con los filtros escritos y deja constancia", async () => {
     vi.mocked(downloadReport).mockResolvedValue({ status: "ok", message: "", filas: 214 })

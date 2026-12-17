@@ -11,6 +11,7 @@ import {
   type BitacoraEvento,
   type BitacoraModulo,
   type TipoRestauracion,
+  type ValidacionesPrevias,
 } from "@/features/bitacora/api/types/bitacora"
 
 // Datos de ejemplo para el modo con mocks (ENABLE_API_MOCKING); el back real va por ClickHouse.
@@ -100,6 +101,25 @@ function cambiosDe(accion: BitacoraAccion, i: number): BitacoraCambio[] {
   return Array.from({ length: (i % 2) + 1 }, (_, k) => MODIFICACIONES[(i + k) % MODIFICACIONES.length]!)
 }
 
+/** Recuperar: uno de cada tres Eliminar falla una validación previa (B.1.RES.4). */
+function validacionesMock(i: number): ValidacionesPrevias {
+  const sede = SEDES[i % SEDES.length]!
+  const caso = Math.floor(i / ACCIONES.length) % 3
+  return {
+    dependencias:
+      caso === 2
+        ? { ok: false, mensaje: `El registro relacionado ya no existe o está inactivo: Sede ${sede}. Recupérelo o actívelo antes.` }
+        : { ok: true, mensaje: `Sus dependencias siguen existiendo (la Sede ${sede}).` },
+    reglas:
+      caso === 1
+        ? {
+            ok: false,
+            motivo: "El valor Comercial de la lista Especialidad está inactivo. Actívelo en la Lista de Valores antes de recuperar.",
+          }
+        : { ok: true, motivo: null },
+  }
+}
+
 function tipoDe(accion: BitacoraAccion): TipoRestauracion | null {
   if (accion === "MODIFICAR") return "RESTAURAR_VALOR"
   if (accion === "ELIMINAR") return "RECUPERAR_REGISTRO"
@@ -158,6 +178,7 @@ function generar(modulo: BitacoraModulo): EventoMock[] {
         creado: accion === "ELIMINAR" ? { fecha: "2025-02-12T09:00:00", por: "Claudia Patricia Díaz" } : null,
         motivoBloqueo:
           accion === "CAMBIO_ESTADO" ? "Es un cambio de estado con efectos de ciclo de vida." : null,
+        validaciones: accion === "ELIMINAR" ? validacionesMock(i) : null,
       },
     }
   })
@@ -473,6 +494,9 @@ export function restaurarMock(id: string, motivo: string, vistaPrevia: boolean) 
   const r = buscar(id)
   if (!r) throw new Error("El evento no existe.")
   if (!r.e.evento.vigente) throw conflicto("El valor actual cambió después del evento.")
+  const v = r.e.estado.validaciones
+  if (v && !v.dependencias.ok) throw new Error(`No se puede recuperar: ${v.dependencias.mensaje}`)
+  if (v && !v.reglas.ok) throw new Error(v.reglas.motivo ?? "No se cumplen las reglas vigentes.")
   if (vistaPrevia) return
   const { evento, estado } = r.e
   const nuevoId = `${Date.now()}-0`
