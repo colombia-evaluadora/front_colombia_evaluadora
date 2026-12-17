@@ -39,11 +39,12 @@ export interface MiCuenta {
 const all = ["mi-cuenta"] as const
 export const miCuentaKeys = { all }
 
-export function useMiCuentaQuery() {
+export function useMiCuentaQuery({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: miCuentaKeys.all,
     queryFn: async () => camelizar<MiCuenta>(await evalCol.getRow(BASE)),
     retry: false,
+    enabled,
   })
 }
 
