@@ -91,6 +91,8 @@ export const informesReportesSearchSchema = z.object({
   estadoHallazgo: z.enum(["PENDIENTE", "AJUSTADO", "JUSTIFICADO"]).optional().catch(undefined),
   // Calidad: fecha (YYYY-MM-DD) de uno de los cortes de la versión Activa de parámetros.
   corte: texto,
+  // Fuera de matrícula agrupado por Establecimiento (C.4.FUE.1e).
+  agruparFuera: z.enum(["ESTABLECIMIENTO"]).optional().catch(undefined),
   situacionFuera: z.enum(["RETIRADO", "SIN_CONTINUIDAD", "SIN_CUPO_PLATAFORMA"]).optional().catch(undefined),
   direccion: z.enum(["ENTRANTE", "SALIENTE"]).optional().catch(undefined),
   estadoTraslado: z.enum(["PENDIENTE", "ACEPTADO", "RECHAZADO", "CANCELADO"]).optional().catch(undefined),

@@ -48,7 +48,7 @@ export function buildMatriculaFieldSettings(config: MatriculaFieldConfig): Matri
         )
       }
       settings[field.id] = campo
-        ? { requerido: campo.requerido, visible: campo.visible }
+        ? { requerido: campo.requerido && !field.optional, visible: campo.visible }
         : { requerido: false, visible: true }
     })
   })

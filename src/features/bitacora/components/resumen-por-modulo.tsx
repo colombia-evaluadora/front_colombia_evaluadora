@@ -24,7 +24,7 @@ export function ResumenPorModulo({ filters }: { filters: BitacoraFilters }) {
           <TableRow className="hover:bg-transparent">
             <TableHead className="text-foreground">Módulo</TableHead>
             <TableHead className="text-foreground">Acción</TableHead>
-            <TableHead className="text-center text-foreground">Cantidad</TableHead>
+            <TableHead className="text-right text-foreground">Cantidad</TableHead>
             <TableHead aria-hidden className="w-full p-0" />
           </TableRow>
         </TableHeader>
@@ -59,7 +59,7 @@ export function ResumenPorModulo({ filters }: { filters: BitacoraFilters }) {
                 <TableCell>
                   <AccionBadge accion={f.accion} />
                 </TableCell>
-                <TableCell className="text-center tabular-nums">{numero.format(f.cantidad)}</TableCell>
+                <TableCell className="text-right tabular-nums">{numero.format(f.cantidad)}</TableCell>
                 <TableCell aria-hidden className="p-0" />
               </TableRow>
             ))

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { MatriculaMaskedContext, MatriculaPrecargaContext, MatriculaSectionDisabledContext } from "@/features/coverage/matricula/components/forms/form-create-matricula/fields"
+import { MatriculaMaskedContext, MatriculaPrecargaContext, MatriculaProtegidoContext, MatriculaSectionDisabledContext } from "@/features/coverage/matricula/components/forms/form-create-matricula/fields"
 import type { CreateMatriculaInput, MatriculaCampusCatalog } from "@/features/coverage/matricula/api/types/matricula"
 import {
   MatriculaAcademicSection,
@@ -18,6 +18,17 @@ import {
 } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import type { MatriculaFieldSettingsMap } from "@/features/coverage/matricula/utils/matricula-field-settings"
 
+// Se ven completos: el parentesco es de esta matrícula y el documento permite cambiar de acudiente.
+const IDENTIDAD_ACUDIENTE: ReadonlySet<string> = new Set([
+  "guardian-relationship",
+  "guardian-document-type",
+  "guardian-document-number",
+  "guardian-first-name",
+  "guardian-second-name",
+  "guardian-last-name",
+  "guardian-second-last-name",
+])
+
 interface MatriculaFormBodyProps {
   values: CreateMatriculaInput
   onChange: (values: CreateMatriculaInput) => void
@@ -34,6 +45,8 @@ interface MatriculaFormBodyProps {
   guardianIdentityDisabled?: boolean
   /** Alta: el documento es de un estudiante ya registrado (Regla 8). */
   studentIdentidadExistente?: boolean
+  /** Alta: el documento es de un acudiente ya registrado (Regla 8). */
+  guardianExistente?: boolean
   tipoMatricula?: string
   especialidadBloqueo?: string
   /**
@@ -68,6 +81,7 @@ export function MatriculaFormBody({
   studentIdentityDisabled,
   guardianIdentityDisabled,
   studentIdentidadExistente,
+  guardianExistente = false,
   tipoMatricula,
   especialidadBloqueo,
   datosProtegidos = false,
@@ -178,7 +192,9 @@ export function MatriculaFormBody({
       </MatriculaSectionDisabledContext.Provider>
       </MatriculaMaskedContext.Provider>
 
+      <MatriculaProtegidoContext.Provider value={guardianExistente ? IDENTIDAD_ACUDIENTE : null}>
       <MatriculaGuardianSection
+        protegido={guardianExistente}
         value={values.guardian}
         onChange={(guardian) => onChange({ ...values, guardian })}
         identityDisabled={guardianIdentityDisabled}
@@ -217,6 +233,7 @@ export function MatriculaFormBody({
         invalidFields={invalidFields}
         fieldSettings={fieldSettings}
       />
+      </MatriculaProtegidoContext.Provider>
       </MatriculaPrecargaContext.Provider>
     </MatriculaSectionDisabledContext.Provider>
   )

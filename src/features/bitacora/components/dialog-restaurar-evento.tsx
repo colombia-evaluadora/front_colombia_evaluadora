@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
+import { format } from "date-fns"
 
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
@@ -10,7 +12,7 @@ import {
   ArrowCounterClockwiseIcon,
   CheckCircleIcon,
   SpinnerIcon,
-  XCircleIcon,
+  WarningCircleIcon,
   XIcon,
 } from "@/components/ui/icons"
 import { FichaDatos } from "@/components/ficha-datos"
@@ -29,6 +31,7 @@ import {
   type BitacoraEstado,
   type BitacoraEvento,
   type BitacoraModulo,
+  type EventoPosterior,
 } from "@/features/bitacora/api/types/bitacora"
 
 const MOTIVO_MIN = 10
@@ -76,7 +79,9 @@ function Contenido({
   })
 
   const recuperar = evento.tipoRestauracion === "RECUPERAR_REGISTRO"
-  const puede = vistaPrevia.isSuccess
+  const validaciones = recuperar ? estado?.validaciones : null
+  const fallaPrevia = validaciones != null && (!validaciones.dependencias.ok || !validaciones.reglas.ok)
+  const puede = vistaPrevia.isSuccess && !fallaPrevia
 
   const largo = motivo.trim().length
   const errorMotivo =
@@ -169,10 +174,24 @@ function Contenido({
       <ul
         className={
           "flex flex-col gap-2 rounded-md border px-3 py-2 text-sm " +
-          (vistaPrevia.isError ? "border-red-stroke bg-red-22/40" : "border-border")
+          (vistaPrevia.isError || fallaPrevia ? "border-red-stroke bg-red-22/40" : "border-border")
         }
       >
-        {vistaPrevia.isPending ? (
+        {validaciones && (fallaPrevia || !vistaPrevia.isError) ? (
+          <>
+            <Validacion ok={validaciones.dependencias.ok}>
+              {validaciones.dependencias.mensaje || dependencias(estado)}
+            </Validacion>
+            {validaciones.reglas.ok ? (
+              <Validacion ok>Se cumplen las reglas vigentes del módulo {BITACORA_MODULOS[modulo]}.</Validacion>
+            ) : (
+              <Validacion ok={false}>
+                <span className="font-semibold">No se cumplen las reglas vigentes del módulo {BITACORA_MODULOS[modulo]}.</span>
+                <span className="block text-muted-foreground">{validaciones.reglas.motivo}</span>
+              </Validacion>
+            )}
+          </>
+        ) : vistaPrevia.isPending ? (
           <li className="flex items-center gap-2 text-muted-foreground">
             <SpinnerIcon className="size-4 animate-spin" aria-hidden />
             Comprobando si se puede restaurar…
@@ -183,6 +202,7 @@ function Contenido({
             cambioDespues={!recuperar && isConflictError(vistaPrevia.error)}
             posteriores={evento.eventosPosteriores}
             modulo={modulo}
+            onIrAEvento={onClose}
           />
         ) : (
           <>
@@ -216,7 +236,7 @@ function dependencias(estado: BitacoraEstado | undefined) {
   return `Sus dependencias siguen existiendo${sede ? ` (la Sede ${sede})` : ""}.`
 }
 
-const textoPosterior = (p: BitacoraEvento["eventosPosteriores"][number]) =>
+const textoPosterior = (p: EventoPosterior) =>
   [fechaHora(p.fecha), p.usuario, p.sede, BITACORA_ACCIONES[p.accion as BitacoraAccion] ?? p.accion].filter(Boolean).join(" · ") +
   (p.campo ? ` (${p.campo})` : "")
 
@@ -226,27 +246,57 @@ function NoSePuede({
   cambioDespues,
   posteriores,
   modulo,
+  onIrAEvento,
 }: {
   error: unknown
   cambioDespues: boolean
   posteriores: BitacoraEvento["eventosPosteriores"]
   modulo: BitacoraModulo
+  onIrAEvento: () => void
 }) {
+  if (!cambioDespues) {
+    return (
+      <Validacion ok={false}>
+        <span className="font-semibold">No se cumplen las reglas vigentes del módulo {BITACORA_MODULOS[modulo]}.</span>
+        <span className="block text-muted-foreground">{getErrorMessage(error)}</span>
+      </Validacion>
+    )
+  }
   return (
     <Validacion ok={false}>
-      <span className="font-medium">
-        {cambioDespues
-          ? "El valor actual cambió después del evento."
-          : `No se cumplen las reglas vigentes del módulo ${BITACORA_MODULOS[modulo]}.`}
-      </span>
+      <span className="font-semibold">El valor actual cambió después del evento.</span>
       <span className="block text-muted-foreground">
-        {!cambioDespues
-          ? getErrorMessage(error)
-          : posteriores.length > 0
-            ? `Eventos posteriores: ${posteriores.map(textoPosterior).join("; ")}. Revise ese evento antes de restaurar.`
-            : "Revise los eventos posteriores antes de restaurar."}
+        {posteriores.length > 0 ? (
+          <>
+            Eventos posteriores:{" "}
+            {posteriores.map((p, i) => (
+              <span key={p.pk}>
+                {i > 0 && "; "}
+                <EnlacePosterior posterior={p} onClick={onIrAEvento} />
+              </span>
+            ))}
+            . Revise ese evento antes de restaurar.
+          </>
+        ) : (
+          "Revise los eventos posteriores antes de restaurar."
+        )}
       </span>
     </Validacion>
+  )
+}
+
+/** Ubica el evento posterior en la Bitácora: filtra el listado por su día. */
+function EnlacePosterior({ posterior, onClick }: { posterior: EventoPosterior; onClick: () => void }) {
+  const dia = format(new Date(posterior.fecha), "yyyy-MM-dd")
+  return (
+    <Link
+      to="."
+      search={(prev: Record<string, unknown>) => ({ ...prev, vista: undefined, desde: dia, hasta: dia, page: 0 })}
+      onClick={onClick}
+      className="text-primary underline-offset-2 hover:underline"
+    >
+      {textoPosterior(posterior)}
+    </Link>
   )
 }
 
@@ -256,7 +306,7 @@ function Validacion({ ok, children }: { ok: boolean; children: ReactNode }) {
       {ok ? (
         <CheckCircleIcon aria-label="Cumple" className="mt-0.5 size-4 shrink-0 text-green" />
       ) : (
-        <XCircleIcon aria-label="No cumple" className="mt-0.5 size-4 shrink-0 text-red" />
+        <WarningCircleIcon aria-label="No cumple" className="mt-0.5 size-4 shrink-0 text-red" />
       )}
       <span>{children}</span>
     </li>

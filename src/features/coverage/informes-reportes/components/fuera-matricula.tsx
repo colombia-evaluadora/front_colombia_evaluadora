@@ -34,7 +34,7 @@ import {
   useTemasOrientacionQuery,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { informesKeys } from "@/features/coverage/informes-reportes/api/informes"
-import { filtrosFuera, SITUACIONES_FUERA, type FueraMatricula } from "@/features/coverage/informes-reportes/api/fuera-matricula"
+import { filtrosFuera, SITUACIONES_FUERA, type FueraMatricula, type FueraPorEstablecimiento } from "@/features/coverage/informes-reportes/api/fuera-matricula"
 
 const COLOR: Record<string, "neutral" | "destructive" | "warning"> = {
   RETIRADO: "neutral",
@@ -201,6 +201,108 @@ const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
 }
 
 export function FueraMatriculaInforme({ encabezado }: { encabezado: ReactNode }) {
+  const { agruparFuera } = coberturaInformesReportesRoute.useSearch()
+  return agruparFuera ? <FueraPorEstablecimientoInforme encabezado={encabezado} /> : <FueraPorEstudiante encabezado={encabezado} />
+}
+
+const COLUMNAS_EXPORT_EE: Record<string, readonly string[]> = {
+  establecimiento: ["establecimiento"],
+  estudiantes: ["estudiantes"],
+  matriculados: ["matriculados"],
+  porcentaje: ["porcentaje"],
+}
+
+function columnaEe(
+  key: keyof FueraPorEstablecimiento,
+  label: string,
+  cell?: (f: FueraPorEstablecimiento) => ReactNode,
+): ColumnDef<FueraPorEstablecimiento> {
+  return {
+    id: key,
+    accessorFn: (f) => f[key],
+    meta: { label },
+    header: ({ column }) => <DataTableColumnHeader column={column} title={label} />,
+    cell: ({ row }) => (cell ? cell(row.original) : <span className="tabular-nums">{row.original[key]}</span>),
+    enableSorting: false,
+  }
+}
+
+const COLUMNAS_EE = [
+  columnaEe("establecimiento", "Establecimiento", (f) => <span className="font-medium">{f.establecimiento}</span>),
+  columnaEe("estudiantes", "Estudiantes"),
+  columnaEe("matriculados", "Matriculados"),
+  columnaEe("porcentaje", "Porcentaje", (f) =>
+    f.porcentaje === null ? "—" : `${Number(f.porcentaje).toLocaleString("es-CO", { maximumFractionDigits: 1 })} %`,
+  ),
+]
+
+/** Agrupación por Establecimiento (C.4.FUE.1e): deserción (Sección 4.1) y su porcentaje sobre los matriculados del año. */
+function FueraPorEstablecimientoInforme({ encabezado }: { encabezado: ReactNode }) {
+  const search = coberturaInformesReportesRoute.useSearch()
+  const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
+  const body = { ...filtrosFuera(search), PAGEINDEX: pageIndex, PAGESIZE: pageSize }
+  const { data, isPending, isError, error, refetch } = useQuery({
+    queryKey: [...informesKeys.all, "fuera-matricula-establecimientos", body] as const,
+    queryFn: async () => {
+      const rows = await evalCol.postRows<Record<string, unknown> & { total_count: number }>(
+        "/informes-reportes/fuera-matricula/establecimientos/query",
+        body,
+      )
+      return toPaginated(rows, { pageSize, map: (r) => camelizar<FueraPorEstablecimiento>(r) })
+    },
+    placeholderData: keepPreviousData,
+  })
+  const { table } = useDataTable({
+    columns: COLUMNAS_EE,
+    data: data?.rows ?? [],
+    pageCount: data?.pageCount ?? -1,
+    getRowId: (f) => String(f.establecimientoId),
+    pageIndex,
+    pageSize,
+    goToPage,
+    setPageSize,
+    sorting,
+    setSorting,
+    columnVisibilityStorageKey: "table-informes-fuera-matricula-ee",
+  })
+  publicarColumnasExport("informes-fuera-matricula-establecimientos", table, COLUMNAS_EXPORT_EE)
+
+  return (
+    <TableScreen>
+      <TableScreenHeader>{encabezado}</TableScreenHeader>
+      <TableScreenBody>
+        {data ? (
+          <p className="mb-3 text-sm font-medium tabular-nums">
+            {data.totalCount === 1 ? "1 establecimiento" : `${data.totalCount} establecimientos`}
+          </p>
+        ) : null}
+        <DataTable
+          table={table}
+          isPending={isPending}
+          isError={isError}
+          onRetry={refetch}
+          errorMessage={error ? getErrorMessage(error) : undefined}
+          emptyMessage="No hay establecimientos con matrícula para estos filtros."
+        />
+        {data ? (
+          <Pagination
+            viewOptions={<DataTableViewOptions table={table} />}
+            pageIndex={pageIndex}
+            pageCount={data.pageCount}
+            canPrev={pageIndex > 0}
+            canNext={pageIndex < data.pageCount - 1}
+            onPageChange={goToPage}
+            totalCount={data.totalCount}
+            pageSize={pageSize}
+            onPageSizeChange={setPageSize}
+          />
+        ) : null}
+      </TableScreenBody>
+    </TableScreen>
+  )
+}
+
+function FueraPorEstudiante({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const [ver, setVer] = useState<FueraMatricula | null>(null)
@@ -407,13 +509,21 @@ export function FiltrosFuera() {
   })
   const anio = new Date().getFullYear()
   const set = (k: string, v: string) =>
-    navigate({ search: (prev) => ({ ...prev, [k]: v === "" ? undefined : k === "situacionFuera" ? v : Number(v), page: 0 }), replace: true })
+    navigate({ search: (prev) => ({ ...prev, [k]: v === "" ? undefined : k === "situacionFuera" || k === "agruparFuera" ? v : Number(v), page: 0 }), replace: true })
+  // Agrupar por Establecimiento: la entidad territorial y quien ve varios.
+  const { data: territorial } = useContextoTerritorialQuery()
+  const puedeAgrupar = Boolean(territorial) || (opciones?.establecimientos.length ?? 0) > 1
   return (
     <>
       <ComboOpciones id="fue-anio" label="Año" size="sm" value={search.anio ? String(search.anio) : ""} options={[0, 1, 2, 3].map((i) => ({ value: String(anio - i), label: String(anio - i) }))} onChange={(v) => set("anio", v)} />
       <ComboOpciones id="fue-municipio" label="Municipio" size="sm" value={search.municipio ? String(search.municipio) : ""} options={opciones?.municipios ?? []} onChange={(v) => set("municipio", v)} />
       <ComboOpciones id="fue-establecimiento" label="Establecimiento" size="sm" value={search.establecimiento ? String(search.establecimiento) : ""} options={opciones?.establecimientos ?? []} onChange={(v) => set("establecimiento", v)} />
-      <ComboOpciones id="fue-situacion" label="Situación" todos="Todas" size="sm" value={search.situacionFuera ?? ""} options={SITUACIONES_FUERA} onChange={(v) => set("situacionFuera", v)} />
+      {search.agruparFuera ? null : (
+        <ComboOpciones id="fue-situacion" label="Situación" todos="Todas" size="sm" value={search.situacionFuera ?? ""} options={SITUACIONES_FUERA} onChange={(v) => set("situacionFuera", v)} />
+      )}
+      {puedeAgrupar || search.agruparFuera ? (
+        <ComboOpciones id="fue-agrupar" label="Agrupar por" todos="Estudiante" size="sm" value={search.agruparFuera ?? ""} options={[{ value: "ESTABLECIMIENTO", label: "Establecimiento" }]} onChange={(v) => set("agruparFuera", v)} />
+      ) : null}
     </>
   )
 }

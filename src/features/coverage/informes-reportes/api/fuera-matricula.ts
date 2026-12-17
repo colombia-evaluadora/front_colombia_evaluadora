@@ -34,6 +34,16 @@ export interface FueraMatricula {
   inscripcionId: number | null
 }
 
+/** Fila de la agrupación por Establecimiento (C.4.FUE.1e). */
+export interface FueraPorEstablecimiento {
+  establecimientoId: number
+  establecimiento: string
+  estudiantes: number
+  matriculados: number
+  /** null sin matriculados en el año. */
+  porcentaje: number | null
+}
+
 /** Filtros del informe; los reusa el export. */
 export const filtrosFuera = (s: InformesSearch) => ({
   ANIO: s.anio ?? null,

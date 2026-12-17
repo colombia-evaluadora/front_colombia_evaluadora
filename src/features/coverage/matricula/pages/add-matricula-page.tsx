@@ -349,12 +349,12 @@ function AddMatriculaPageContent() {
       }))
     }
     const trimmed = guardianDocumentNumber.trim()
-    const documentTypeId = Number(guardianDocumentType)
-    if (!documentTypeId || trimmed.length < 6) return
+    if (trimmed.length < 6) return
 
     let cancelled = false
     const timeout = setTimeout(() => {
-      findMatriculaUsuarioPorDocumento(documentTypeId, trimmed)
+      // Por el número, sin importar el tipo (Regla 3): cambiar el tipo no busca otra persona.
+      findMatriculaUsuarioPorDocumento(Number(guardianDocumentType) || null, trimmed)
         .then((found) => {
           if (cancelled) return
           if (!found) {
@@ -373,6 +373,7 @@ function AddMatriculaPageContent() {
             ...prev,
             guardian: {
               ...prev.guardian,
+              documentType: found.documentType || prev.guardian.documentType,
               firstName: found.firstName,
               secondName: found.secondName,
               lastName: found.lastName,
@@ -396,7 +397,26 @@ function AddMatriculaPageContent() {
       cancelled = true
       clearTimeout(timeout)
     }
-  }, [guardianDocumentType, guardianDocumentNumber])
+  }, [guardianDocumentNumber])
+
+  // Estudiante ya registrado: se precarga el acudiente de su última matrícula, si aún no hay otro.
+  const ultimoAcudiente = estudianteExistente?.ultimoAcudiente ?? null
+  useEffect(() => {
+    if (!ultimoAcudiente?.documento) return
+    setValues((prev) =>
+      prev.guardian.documentNumber.trim()
+        ? prev
+        : {
+            ...prev,
+            guardian: {
+              ...prev.guardian,
+              documentType: ultimoAcudiente.tipoDocumentoId || prev.guardian.documentType,
+              documentNumber: ultimoAcudiente.documento,
+              relationship: ultimoAcudiente.parentescoId || prev.guardian.relationship,
+            },
+          },
+    )
+  }, [ultimoAcudiente])
 
   useEffect(() => {
     if (missingFields.length === 0) {
@@ -663,6 +683,7 @@ function AddMatriculaPageContent() {
             showStatus={false}
             fieldSettings={fieldSettings}
             studentIdentidadExistente={Boolean(estudianteExistente)}
+            guardianExistente={guardianAccountFound === true}
             gradoTraslado={traslado ? { valor: traslado.gradoValor, nombre: traslado.gradoNombre } : null}
           />
 

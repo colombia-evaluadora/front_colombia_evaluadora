@@ -5,6 +5,7 @@
 import { api } from "@/lib/api-client"
 import { AUDIT_API_PREFIX } from "@/lib/api-routes"
 
+import { BITACORA_MODULOS } from "@/features/bitacora/api/types/bitacora"
 import type { AmpliarRow, GraficaRow, TablaRow, TarjetaRow } from "@/features/inicio/api/rows"
 import type { OrdenAmpliar } from "@/features/inicio/api/types/inicio"
 
@@ -32,7 +33,9 @@ interface FilaBitacora {
 const miles = new Intl.NumberFormat("es-CO")
 const nombreMes = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "UTC" })
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-const nombreModulo = (m: string) => mayuscula(m.replaceAll("_", " ").toLowerCase())
+// Como en el prototipo: «Cobertura», no «Cobertura Educativa».
+const NOMBRE_MODULO: Record<string, string> = { ...BITACORA_MODULOS, COBERTURA: "Cobertura" }
+const nombreModulo = (m: string) => NOMBRE_MODULO[m.toUpperCase()] ?? mayuscula(m.replaceAll("_", " ").toLowerCase())
 
 /** Los últimos seis meses como `yyyy-MM-01`, del más antiguo al actual (hora de Bogotá). */
 function ultimosMeses(): string[] {

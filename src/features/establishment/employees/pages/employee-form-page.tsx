@@ -58,7 +58,7 @@ import {
   cancelarFuncionarioPendiente,
   registerFuncionario,
 } from "@/features/establishment/employees/api/mutations/use-register-funcionario"
-import { useReactivarPorCambioDeCorreo } from "@/features/establishment/employees/api/mutations/use-reactivar-por-cambio-de-correo"
+import { AVISO_CONFIRMAR_CORREO, useReactivarPorCambioDeCorreo } from "@/features/establishment/employees/api/mutations/use-reactivar-por-cambio-de-correo"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import type {
   Complementaria,
@@ -361,12 +361,19 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
     })
     if (result.correoCambio && result.correoAnterior) {
       const correoNuevo = toEmailInput(value.email)
+      let pendiente = false
       try {
-        await reactivar.mutateAsync({ correoAnterior: result.correoAnterior, correoNuevo })
+        const { resultado } = await reactivar.mutateAsync({ correoAnterior: result.correoAnterior, correoNuevo })
+        pendiente = resultado === "CONFIRMACION_PENDIENTE"
       } catch (error) {
         notify(`${SUCCESS_MESSAGES.employee.updated} No fue posible enviar el correo de activación: ${getErrorMessage(error)}`, {
           variant: "error",
         })
+        return
+      }
+      if (pendiente) {
+        notify(`${SUCCESS_MESSAGES.employee.updated} ${AVISO_CONFIRMAR_CORREO}`)
+        navigate({ to: paths.app.establishments.officialDetail.getHref(ficha.id), search })
         return
       }
       // Cambió el correo propio: la sesión es de la cuenta anterior.

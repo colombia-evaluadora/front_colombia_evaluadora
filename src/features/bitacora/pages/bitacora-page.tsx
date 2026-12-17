@@ -18,8 +18,6 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
-import { env } from "@/config/env"
-import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
 import { exportarBitacora, exportarResumen } from "@/features/bitacora/api/mutations/exportar-bitacora"
@@ -97,7 +95,7 @@ function BitacoraPageContent() {
   const pageCount = data?.pageCount ?? 0
   const { data: estados } = useBitacoraEstadoQuery(
     filas.map((e) => e.id),
-    filters.establecimiento,
+    modulo === "ADMINISTRACION" ? "" : filters.establecimiento,
   )
   const eventos = filas.map((e) => conEstado(e, estados?.get(e.id)))
 
@@ -142,9 +140,6 @@ function BitacoraPageContent() {
           Bitácora · {BITACORA_MODULOS[modulo]}
         </TableScreenTitle>
         {/* B.1.LIS.1 / B.1.LIS.1a: las pestañas van arriba, antes del buscador (como en el prototipo). */}
-        {/* Registro de actividad (Por sesión / Por tablas / Bitácora): en test/prod el menú del backend no
-            tiene los submenús de Bitácora y esta es la forma de volver a las otras vistas. */}
-        {!env.ENABLE_API_MOCKING && <AuditViewTabs />}
         {!accesos && (
           <Tabs className="px-(--screen-spacing)" value={vista} onValueChange={(v) => setVista(v as "registros" | "resumen")}>
             <TabsList>
@@ -165,6 +160,8 @@ function BitacoraPageContent() {
           {/* Exportar en la línea del buscador, a la derecha: el menú Excel / PDF común (CLAUDE.md §13), antes dos
               botones (B.1.LIS.1). Respeta la búsqueda y los filtros activos; en el Resumen, la tabla del resumen. */}
           <TableScreenActions>
+            {/* B.7.LIS.1: en los accesos, el botón de columnas va junto a la búsqueda. */}
+            {accesos && <DataTableViewOptions table={table} />}
             <ExportDialog
               label={enResumen ? "Exportar resumen" : "Exportar registros"}
               description={
@@ -206,7 +203,7 @@ function BitacoraPageContent() {
           emptyMessage="No hay registros de la bitácora que coincidan con la búsqueda y los filtros aplicados."
         />
         <Pagination
-          viewOptions={<DataTableViewOptions table={table} />}
+          viewOptions={accesos ? undefined : <DataTableViewOptions table={table} />}
           pageIndex={paginacion.pageIndex}
           pageCount={pageCount}
           canPrev={paginacion.pageIndex > 0}

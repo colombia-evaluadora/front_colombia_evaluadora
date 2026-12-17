@@ -169,6 +169,8 @@ export interface GraficaTarjeta {
   valoraciones?: (ValoracionBarra | null)[] | null
   /** Los valores son porcentajes (tarjetas propias agrupadas): se escriben con «%». */
   porcentaje?: boolean
+  /** Texto en lugar del valor de una barra oculta (p. ej. «menos de 5»), alineado con `categorias`. */
+  etiquetas?: (string | null)[] | null
 }
 
 export interface ItemListaTarjeta {

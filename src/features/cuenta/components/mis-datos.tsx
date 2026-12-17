@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react"
 
 import { PasswordInput } from "@/components/password-input"
-import { FichaDatos } from "@/components/ficha-datos"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
@@ -115,7 +114,7 @@ export function MisDatos() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead>Establecimiento</TableHead>
+                <TableHead className="w-full">Establecimiento</TableHead>
                 <TableHead>Autorizó el</TableHead>
                 <TableHead>Estado</TableHead>
               </TableRow>
@@ -124,7 +123,7 @@ export function MisDatos() {
               {c.autorizaciones.map((a) => (
                 <TableRow key={a.establecimiento}>
                   <TableCell>{a.establecimiento}</TableCell>
-                  <TableCell className="tabular-nums">{fechaHora(a.autorizoEl)}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{fechaHora(a.autorizoEl)}</TableCell>
                   <TableCell>
                     <Badge variant="soft" color="success">
                       Autorizada
@@ -174,6 +173,10 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
     setError(null)
     setEditando(false)
   }
+  function editar() {
+    salir()
+    setEditando(true)
+  }
   function onGuardar() {
     setIntento(true)
     setError(null)
@@ -213,26 +216,27 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
             </Button>
           </div>
         ) : (
-          <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setEditando(true)}>
+          <Button type="button" variant="outline" color="neutral" size="sm" onClick={editar}>
             <PencilIcon data-icon="inline-start" />
             Editar
           </Button>
         )
       }
     >
-      {editando ? (
-        <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
           <ErrorNoticeBanner error={error} />
           <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
             <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(intento && errorTelefono) || undefined}>
               <FieldLabel htmlFor="contacto-telefono">Teléfono</FieldLabel>
-              <Input placeholder="Agregar"
+              <Input
+                placeholder={editando ? "Agregar" : "—"}
+                disabled={!editando || guardar.isPending}
                 kind="telefono"
                 id="contacto-telefono"
                 size="sm"
                 inputMode="tel"
                 className="tabular-nums"
-                value={telefono}
+                value={editando ? telefono : (contacto.telefono ?? "")}
                 onChange={(e) => setTelefono(aTelefono(e.target.value))}
               />
               {intento && errorTelefono ? <FieldError>{errorTelefono}</FieldError> : null}
@@ -243,22 +247,16 @@ function DatosContacto({ contacto }: { contacto: ContactoCuenta }) {
                 <TituloConAyuda titulo="Dirección" ayuda={AYUDA_DIRECCION} />
               </FieldLabel>
               <div className="relative">
-                <Input placeholder="Agregar" kind="direccion" id="contacto-direccion" size="sm" className="pr-20" maxLength={DIRECCION_MAX} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
-                <CharacterCounter value={direccion} max={DIRECCION_MAX} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+                <Input placeholder={editando ? "Agregar" : "—"} disabled={!editando || guardar.isPending} kind="direccion" id="contacto-direccion" size="sm" className="pr-20" maxLength={DIRECCION_MAX} value={editando ? direccion : (contacto.direccion ?? "")} onChange={(e) => setDireccion(e.target.value)} />
+                {editando ? (
+                  <CharacterCounter value={direccion} max={DIRECCION_MAX} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+                ) : null}
               </div>
               {intento && errorDireccion ? <FieldError>{errorDireccion}</FieldError> : null}
             </Field>
             ) : null}
           </div>
         </div>
-      ) : (
-        <FichaDatos
-          datos={[
-            { etiqueta: "Teléfono", valor: contacto.telefono || "—" },
-            ...(contacto.conDireccion ? [{ etiqueta: "Dirección", valor: contacto.direccion || "—" }] : []),
-          ]}
-        />
-      )}
     </SeccionCuenta>
   )
 }

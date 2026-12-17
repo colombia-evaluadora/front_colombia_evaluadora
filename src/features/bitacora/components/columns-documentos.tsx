@@ -3,7 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Button } from "@/components/ui/button"
-import { CaretDownIcon, CaretRightIcon, InfoIcon } from "@/components/ui/icons"
+import { InfoIcon, MinusIcon, PlusIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import type { DocumentoEmitido } from "@/features/bitacora/api/types/documentos"
@@ -40,7 +40,7 @@ export function createDocumentosColumns({
                 />
               }
             >
-              {abierto ? <CaretDownIcon /> : <CaretRightIcon />}
+              {abierto ? <MinusIcon /> : <PlusIcon />}
             </TooltipTrigger>
             <TooltipContent>{label}</TooltipContent>
           </Tooltip>
@@ -88,9 +88,9 @@ export function createDocumentosColumns({
     },
     {
       id: "consultas",
-      meta: { label: "Consultas", className: "text-center" },
+      meta: { label: "Consultas", className: "text-right" },
       header: () => (
-        <span className="flex items-center justify-center gap-1">
+        <span className="flex items-center justify-end gap-1">
           Consultas
           <Tooltip>
             <TooltipTrigger
@@ -108,7 +108,7 @@ export function createDocumentosColumns({
           </Tooltip>
         </span>
       ),
-      cell: ({ row }) => <span className="block text-center tabular-nums">{row.original.consultas}</span>,
+      cell: ({ row }) => <span className="block text-right tabular-nums">{row.original.consultas}</span>,
     },
   ]
 }

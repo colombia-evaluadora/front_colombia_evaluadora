@@ -4,6 +4,8 @@ import { DatePicker } from "@/components/date-picker"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { optionTerm, optionsTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { useQuerySearch } from "@/components/search/use-query-search"
+import { Button } from "@/components/ui/button"
+import { XIcon } from "@/components/ui/icons"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -25,12 +27,10 @@ import { useBitacoraEntidadesQuery } from "@/features/bitacora/api/query/use-bit
 import {
   BITACORA_ACCIONES,
   BITACORA_ACCION_IDS,
-  BITACORA_MODULOS,
-  BITACORA_MODULO_IDS,
   accionesDe,
   moduloConSedeJornada,
 } from "@/features/bitacora/api/types/bitacora"
-import { accionPorDefecto, filtrosVacios, type BitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
+import { accionPorDefecto, filtrosVacios, rangoPorDefecto, type BitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
 
 const RANGO_INVALIDO = "La fecha Hasta no puede ser anterior a la fecha Desde."
 
@@ -46,7 +46,121 @@ interface SearchBitacoraProps {
 }
 
 /** Texto libre = usuario (nombre o documento); el resto en el panel de filtros. */
-export function SearchBitacora({
+export function SearchBitacora(props: SearchBitacoraProps) {
+  return props.resumen ? <FiltrosResumen {...props} /> : <BuscadorRegistros {...props} />
+}
+
+/** B.1.LIS.1a: filtros en una fila, sin buscador por usuario; cada cambio se aplica al instante. */
+function FiltrosResumen({ filters, applyFilters, clearAllFilters, esSuperAdmin }: SearchBitacoraProps) {
+  const [fechas, setFechas] = useState({ desde: filters.desde, hasta: filters.hasta })
+  const toOptions = (rows: { id: number; name: string }[] = []) =>
+    rows.map((r) => ({ value: String(r.id), label: r.name }))
+  // Sin ser Superadministrador la lista trae solo el establecimiento propio.
+  const establecimientos = toOptions(useEstablishmentsOptionsQuery().data)
+  const sedes = (useBitacoraSedesQuery(filters.establecimiento).data ?? []).map((s) => ({
+    value: String(s.id),
+    label: s.nombre,
+  }))
+  const catalogoJornadas = toOptions(useJornadasQuery().data)
+  const deSede = useSedeJornadasActivasQuery(filters.sede ? Number(filters.sede) : null).data
+  const jornadas = deSede?.length ? deSede.map((j) => ({ value: String(j.id), label: j.nombre })) : catalogoJornadas
+  const acciones = BITACORA_ACCION_IDS.map((a) => ({ value: a, label: BITACORA_ACCIONES[a] }))
+
+  const rangoInvalido = Boolean(fechas.desde && fechas.hasta && fechas.hasta < fechas.desde)
+  const aplicar = (patch: Partial<BitacoraFilters>) => applyFilters({ ...filters, ...patch })
+  function cambiarFecha(patch: Partial<typeof fechas>) {
+    const next = { ...fechas, ...patch }
+    setFechas(next)
+    if (next.desde && next.hasta && next.hasta < next.desde) return
+    aplicar(next)
+  }
+  function limpiar() {
+    clearAllFilters()
+    setFechas(rangoPorDefecto())
+  }
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-full sm:w-56">
+          <Combo
+            id="bitacora-establecimiento"
+            label="Establecimiento"
+            options={esSuperAdmin ? establecimientos : establecimientos.slice(0, 1)}
+            value={esSuperAdmin ? filters.establecimiento : (establecimientos[0]?.value ?? "")}
+            onChange={(v) => aplicar({ establecimiento: v, sede: "", jornada: "" })}
+            obligatorio={!esSuperAdmin}
+            disabled={!esSuperAdmin}
+          />
+        </div>
+        <Field orientation="vertical" variant="outlined" className="w-full gap-2 sm:w-40">
+          <FieldLabel htmlFor="bitacora-desde">Desde</FieldLabel>
+          <DatePicker
+            id="bitacora-desde"
+            size="sm"
+            value={parseDateValue(fechas.desde)}
+            maxDate={new Date()}
+            onChange={(d) => d && cambiarFecha({ desde: formatDateValue(d) })}
+          />
+        </Field>
+        <Field
+          orientation="vertical"
+          variant="outlined"
+          className="w-full gap-2 sm:w-40"
+          data-invalid={rangoInvalido || undefined}
+        >
+          <FieldLabel htmlFor="bitacora-hasta">Hasta</FieldLabel>
+          <DatePicker
+            id="bitacora-hasta"
+            size="sm"
+            value={parseDateValue(fechas.hasta)}
+            minDate={parseDateValue(fechas.desde)}
+            maxDate={new Date()}
+            aria-invalid={rangoInvalido}
+            onChange={(d) => d && cambiarFecha({ hasta: formatDateValue(d) })}
+          />
+        </Field>
+        <div className="w-full sm:w-56">
+          <Combo
+            id="bitacora-sede"
+            label="Sede"
+            todos="Todas"
+            options={sedes}
+            value={filters.sede}
+            onChange={(v) => aplicar({ sede: v, jornada: "" })}
+          />
+        </div>
+        <div className="w-full sm:w-44">
+          <Combo
+            id="bitacora-jornada"
+            label="Jornada"
+            todos="Todas"
+            options={jornadas}
+            value={filters.jornada}
+            onChange={(v) => aplicar({ jornada: v })}
+          />
+        </div>
+        <div className="w-full sm:w-44">
+          <Combo
+            id="bitacora-accion"
+            label="Acción"
+            todos="Todas"
+            options={acciones}
+            value={filters.accion.length === 1 ? filters.accion[0] : ""}
+            onChange={(v) => aplicar({ accion: v ? [v] : [] })}
+          />
+        </div>
+        <Button type="button" variant="link" size="sm" onClick={limpiar}>
+          <XIcon aria-hidden />
+          Limpiar filtros
+        </Button>
+      </div>
+      {rangoInvalido && <FieldError>{RANGO_INVALIDO}</FieldError>}
+    </div>
+  )
+}
+
+function BuscadorRegistros({
   filters,
   applyFilters,
   clearAllFilters,
@@ -108,7 +222,6 @@ export function SearchBitacora({
 
   const rangoInvalido = draft.desde && draft.hasta && draft.hasta < draft.desde
   const set = (patch: Partial<BitacoraFilters>) => setDraft((d) => ({ ...d, ...patch }))
-  const modulos = BITACORA_MODULO_IDS.map((m) => ({ value: m, label: BITACORA_MODULOS[m] }))
   const conSedeJornada = resumen || moduloConSedeJornada(draft.modulo)
 
   function toggleAccion(accion: string, checked: boolean) {
@@ -140,31 +253,8 @@ export function SearchBitacora({
     setOpen(false)
   }
 
-  // Cambiar de módulo aplica de inmediato: es otra bitácora (otra ruta), con sus entidades y acciones.
-  function cambiarModulo(v: string) {
-    const modulo = v as BitacoraFilters["modulo"]
-    if (!v || modulo === filters.modulo) return
-    applyFilters({
-      ...filters,
-      q: freeText,
-      modulo,
-      entidad: "",
-      accion: accionPorDefecto(modulo),
-      ...(moduloConSedeJornada(modulo) ? {} : { sede: "", jornada: "" }),
-    })
-  }
-
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
-      {/*
-        El módulo también es el submenú de Bitácora (la ruta), pero esos submenús no existen en el
-        menú del backend. Escondido en el embudo, la vista quedaba en Establecimiento y QA no
-        encontraba los eventos de Comunicaciones (reportes, suspensiones, comunicados; QA 93, 97):
-        por eso va a la vista, junto al buscador.
-      */}
-      <div className="w-full sm:w-60">
-        <Combo id="bitacora-modulo" label="Módulo *" options={modulos} value={filters.modulo} onChange={cambiarModulo} obligatorio />
-      </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
       <SearchQueryBar
         id="bitacora-search"
@@ -267,6 +357,8 @@ export function Combo({
   value,
   onChange,
   obligatorio,
+  todos = "Todos",
+  disabled,
 }: {
   id: string
   label: string
@@ -274,9 +366,11 @@ export function Combo({
   value: string
   onChange: (value: string) => void
   obligatorio?: boolean
+  todos?: string
+  disabled?: boolean
 }) {
   // Un obligatorio no ofrece "Todos": se cambia, pero no se quita.
-  const items = obligatorio ? options : [{ value: "", label: "Todos" }, ...options]
+  const items = obligatorio ? options : [{ value: "", label: todos }, ...options]
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -284,9 +378,10 @@ export function Combo({
         items={Object.fromEntries(items.map((item) => [item.value, item.label]))}
         value={value}
         onValueChange={(next) => onChange(next ?? "")}
+        disabled={disabled}
       >
-        <ComboboxFieldTrigger id={id} size="sm" className="w-full">
-          <ComboboxFieldValue placeholder="Todos" />
+        <ComboboxFieldTrigger id={id} size="sm" className="w-full" disabled={disabled}>
+          <ComboboxFieldValue placeholder={todos} />
         </ComboboxFieldTrigger>
         <ComboboxFieldContent>
           {items.map((item) => (

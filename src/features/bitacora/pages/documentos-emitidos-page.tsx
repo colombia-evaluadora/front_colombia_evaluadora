@@ -19,11 +19,9 @@ import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
-import { env } from "@/config/env"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
-import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
@@ -139,12 +137,11 @@ function DocumentosContent() {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle description={alcance}>Bitácora · Documentos emitidos</TableScreenTitle>
-        {!env.ENABLE_API_MOCKING && <AuditViewTabs />}
         <TableScreenToolbar>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <SearchQueryBar
               id="documentos-search"
-              placeholder="Buscar por código o estudiante"
+              placeholder="Buscar por estudiante (nombre o documento) o por código"
               value={busqueda}
               onValueChange={(v) => {
                 setBusqueda(v)
