@@ -19,7 +19,16 @@ export interface EstudianteExistente {
   correoEnmascarado: string
   telefonoEnmascarado: string
   /** Acudiente de su última matrícula, para confirmar que es el estudiante correcto. */
-  ultimoAcudiente: { parentesco: string; nombre: string; correoEnmascarado: string; telefonoEnmascarado: string } | null
+  ultimoAcudiente: {
+    parentesco: string
+    nombre: string
+    correoEnmascarado: string
+    telefonoEnmascarado: string
+    /** Para precargarlo en el formulario; vacíos si el back aún no los manda. */
+    parentescoId: string
+    tipoDocumentoId: string
+    documento: string
+  } | null
   /** Código del tipo de documento (TI, RC…). */
   tipoDocumento: string
   /** Viene de un traslado (AGR.2): matrícula Retirada por traslado en otro establecimiento en el período. */
@@ -38,6 +47,9 @@ interface Row {
   ultimo_acudiente_nombre: string | null
   ultimo_acudiente_correo_enmascarado?: string | null
   ultimo_acudiente_telefono_enmascarado?: string | null
+  ultimo_acudiente_fk_tlv_parentesco?: number | null
+  ultimo_acudiente_fk_tlv_tipo_documento?: number | null
+  ultimo_acudiente_documento?: string | null
   tipo_documento?: string | null
   traslado_institucion?: string | null
   traslado_grado_valor?: number | null
@@ -82,6 +94,9 @@ export function useEstudianteExistenteQuery(documento: string) {
               nombre: r.ultimo_acudiente_nombre,
               correoEnmascarado: r.ultimo_acudiente_correo_enmascarado ?? "",
               telefonoEnmascarado: r.ultimo_acudiente_telefono_enmascarado ?? "",
+              parentescoId: r.ultimo_acudiente_fk_tlv_parentesco != null ? String(r.ultimo_acudiente_fk_tlv_parentesco) : "",
+              tipoDocumentoId: r.ultimo_acudiente_fk_tlv_tipo_documento != null ? String(r.ultimo_acudiente_fk_tlv_tipo_documento) : "",
+              documento: r.ultimo_acudiente_documento ?? "",
             }
           : null,
         tipoDocumento: r.tipo_documento ?? "",
