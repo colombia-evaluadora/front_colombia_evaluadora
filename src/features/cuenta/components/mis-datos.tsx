@@ -115,7 +115,7 @@ export function MisDatos() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead>Establecimiento</TableHead>
+                <TableHead className="w-full">Establecimiento</TableHead>
                 <TableHead>Autorizó el</TableHead>
                 <TableHead>Estado</TableHead>
               </TableRow>
@@ -124,7 +124,7 @@ export function MisDatos() {
               {c.autorizaciones.map((a) => (
                 <TableRow key={a.establecimiento}>
                   <TableCell>{a.establecimiento}</TableCell>
-                  <TableCell className="tabular-nums">{fechaHora(a.autorizoEl)}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{fechaHora(a.autorizoEl)}</TableCell>
                   <TableCell>
                     <Badge variant="soft" color="success">
                       Autorizada
