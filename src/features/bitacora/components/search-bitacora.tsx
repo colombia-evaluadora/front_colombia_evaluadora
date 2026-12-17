@@ -57,7 +57,8 @@ function FiltrosResumen({ filters, applyFilters, clearAllFilters, esSuperAdmin }
   const [fechas, setFechas] = useState({ desde: filters.desde, hasta: filters.hasta })
   const toOptions = (rows: { id: number; name: string }[] = []) =>
     rows.map((r) => ({ value: String(r.id), label: r.name }))
-  const establecimientos = toOptions(useEstablishmentsOptionsQuery(esSuperAdmin).data)
+  // Sin ser Superadministrador la lista trae solo el establecimiento propio.
+  const establecimientos = toOptions(useEstablishmentsOptionsQuery().data)
   const sedes = (useBitacoraSedesQuery(filters.establecimiento).data ?? []).map((s) => ({
     value: String(s.id),
     label: s.nombre,
@@ -83,17 +84,17 @@ function FiltrosResumen({ filters, applyFilters, clearAllFilters, esSuperAdmin }
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
-        {esSuperAdmin && (
-          <div className="w-full sm:w-56">
-            <Combo
-              id="bitacora-establecimiento"
-              label="Establecimiento"
-              options={establecimientos}
-              value={filters.establecimiento}
-              onChange={(v) => aplicar({ establecimiento: v, sede: "", jornada: "" })}
-            />
-          </div>
-        )}
+        <div className="w-full sm:w-56">
+          <Combo
+            id="bitacora-establecimiento"
+            label="Establecimiento"
+            options={esSuperAdmin ? establecimientos : establecimientos.slice(0, 1)}
+            value={esSuperAdmin ? filters.establecimiento : (establecimientos[0]?.value ?? "")}
+            onChange={(v) => aplicar({ establecimiento: v, sede: "", jornada: "" })}
+            obligatorio={!esSuperAdmin}
+            disabled={!esSuperAdmin}
+          />
+        </div>
         <Field orientation="vertical" variant="outlined" className="w-full gap-2 sm:w-40">
           <FieldLabel htmlFor="bitacora-desde">Desde</FieldLabel>
           <DatePicker
@@ -383,6 +384,7 @@ export function Combo({
   onChange,
   obligatorio,
   todos = "Todos",
+  disabled,
 }: {
   id: string
   label: string
@@ -391,6 +393,7 @@ export function Combo({
   onChange: (value: string) => void
   obligatorio?: boolean
   todos?: string
+  disabled?: boolean
 }) {
   // Un obligatorio no ofrece "Todos": se cambia, pero no se quita.
   const items = obligatorio ? options : [{ value: "", label: todos }, ...options]
@@ -401,8 +404,9 @@ export function Combo({
         items={Object.fromEntries(items.map((item) => [item.value, item.label]))}
         value={value}
         onValueChange={(next) => onChange(next ?? "")}
+        disabled={disabled}
       >
-        <ComboboxFieldTrigger id={id} size="sm" className="w-full">
+        <ComboboxFieldTrigger id={id} size="sm" className="w-full" disabled={disabled}>
           <ComboboxFieldValue placeholder={todos} />
         </ComboboxFieldTrigger>
         <ComboboxFieldContent>
