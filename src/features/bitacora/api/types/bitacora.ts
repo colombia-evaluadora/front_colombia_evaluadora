@@ -186,6 +186,13 @@ export interface BitacoraEstado {
   /** Nombre legible del registro cuando el listado solo tiene su número. */
   registro?: string | null
   eventoOriginal?: EventoOriginal | null
+  /** Recuperar (B.1.RES.3/RES.4): validaciones previas que el modal muestra antes de Restaurar. */
+  validaciones?: ValidacionesPrevias | null
+}
+
+export interface ValidacionesPrevias {
+  dependencias: { ok: boolean; mensaje: string }
+  reglas: { ok: boolean; motivo: string | null }
 }
 
 export interface BitacoraPagina {
