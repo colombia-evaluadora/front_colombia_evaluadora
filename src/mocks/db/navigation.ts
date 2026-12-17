@@ -29,6 +29,7 @@ const BITACORA_SUBMENUS: [number, string, string][] = [
   [84, "Gestión estudiantil", "gestion-estudiantil"],
   [87, "Evaluación del desempeño", "evaluacion-del-desempeno"],
   [85, "Comunicaciones", "comunicaciones"],
+  [89, "Configuración de reportes", "configuracion-de-reportes"],
   [86, "Administración del sistema", "administracion-del-sistema"],
 ]
 
