@@ -95,7 +95,7 @@ function BitacoraPageContent() {
   const pageCount = data?.pageCount ?? 0
   const { data: estados } = useBitacoraEstadoQuery(
     filas.map((e) => e.id),
-    filters.establecimiento,
+    modulo === "ADMINISTRACION" ? "" : filters.establecimiento,
   )
   const eventos = filas.map((e) => conEstado(e, estados?.get(e.id)))
 
@@ -160,6 +160,8 @@ function BitacoraPageContent() {
           {/* Exportar en la línea del buscador, a la derecha: el menú Excel / PDF común (CLAUDE.md §13), antes dos
               botones (B.1.LIS.1). Respeta la búsqueda y los filtros activos; en el Resumen, la tabla del resumen. */}
           <TableScreenActions>
+            {/* B.7.LIS.1: en los accesos, el botón de columnas va junto a la búsqueda. */}
+            {accesos && <DataTableViewOptions table={table} />}
             <ExportDialog
               label={enResumen ? "Exportar resumen" : "Exportar registros"}
               description={
@@ -201,7 +203,7 @@ function BitacoraPageContent() {
           emptyMessage="No hay registros de la bitácora que coincidan con la búsqueda y los filtros aplicados."
         />
         <Pagination
-          viewOptions={<DataTableViewOptions table={table} />}
+          viewOptions={accesos ? undefined : <DataTableViewOptions table={table} />}
           pageIndex={paginacion.pageIndex}
           pageCount={pageCount}
           canPrev={paginacion.pageIndex > 0}
