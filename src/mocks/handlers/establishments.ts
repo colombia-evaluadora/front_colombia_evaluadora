@@ -4,7 +4,6 @@ import {
   establishmentsDb,
   establishmentsRowsDb,
   deleteEstablishmentDetails,
-  deleteManyEstablishmentDetails,
   upsertEstablishmentDetails,
 } from "@/mocks/db/establishments"
 import { MUNICIPALITIES } from "@/mocks/db/catalogs/municipalities"
@@ -27,12 +26,6 @@ function asStringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.length > 0) : []
 }
 
-function asIdArray(value: unknown): number[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is number => typeof item === "number" && Number.isFinite(item))
-    : []
-}
-
 function parseEstablishmentsRequest(body: Partial<EstablishmentsQueryRequest> | null): EstablishmentsQueryRequest {
   const pageIndex = Number(body?.pageIndex ?? 0)
   const pageSize = Number(body?.pageSize ?? 10)
@@ -42,6 +35,7 @@ function parseEstablishmentsRequest(body: Partial<EstablishmentsQueryRequest> | 
       search: typeof body?.filters?.search === "string" ? body.filters.search : undefined,
       municipality: asStringArray(body?.filters?.municipality),
       sector: asStringArray(body?.filters?.sector),
+      oferente: typeof body?.filters?.oferente === "boolean" ? body.filters.oferente : undefined,
     },
     sorting: Array.isArray(body?.sorting)
       ? body.sorting
@@ -92,6 +86,13 @@ function applyFilters(
     const sectores = SECTORES.filter((s) => filters.sector?.includes(s.code)).map((s) => s.name)
     if (filters.sector?.length && !sectores.includes(row.sector)) {
       return false
+    }
+
+    if (filters.oferente !== undefined) {
+      const oferente = establishmentsDb.find((item) => item.id === row.id)?.basicInfo.contractedQuotaProvider ?? false
+      if (oferente !== filters.oferente) {
+        return false
+      }
     }
 
     return true
@@ -276,47 +277,12 @@ export const establishmentHandlers = [
     })
   }),
 
-  http.delete("*/api/establishments/bulk-delete", async ({ request }) => {
-    await delay(250)
-
-    let ids: unknown
-    try {
-      ids = await request.json()
-    } catch {
-      return HttpResponse.json(
-        {
-          status: "error",
-          message: "Cuerpo inválido. Se esperaba una lista de identificadores.",
-        },
-        { status: 400 },
-      )
-    }
-
-    if (!Array.isArray(ids) || ids.some((id) => typeof id !== "number")) {
-      return HttpResponse.json(
-        {
-          status: "error",
-          message: "Se esperaba una lista de identificadores (números).",
-        },
-        { status: 400 },
-      )
-    }
-
-    const uniqueIds = Array.from(new Set(asIdArray(ids)))
-    deleteManyEstablishmentDetails(uniqueIds)
-
-    return HttpResponse.json({
-      rows: uniqueIds.map((id) => ({ pk_establecimiento: String(id), status: "eliminado" })),
-    })
-  }),
-
   http.delete("*/api/establishments/:id", async ({ params }) => {
     await delay(250)
 
     const idParam = Array.isArray(params.id) ? params.id[0] : params.id
 
-    // Guard por si cambia el orden de rutas.
-    if (!idParam || idParam === "bulk-delete") {
+    if (!idParam) {
       return HttpResponse.json(
         {
           status: "error",

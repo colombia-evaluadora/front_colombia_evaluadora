@@ -22,6 +22,7 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
+import { fileTooLarge, invalidFileType } from "@/lib/forms/messages"
 import { toPageCount } from "@/lib/pagination"
 import {
   ACCEPT_SOPORTE,
@@ -280,8 +281,8 @@ export function DialogoPresentarReclamacion({ elecciones, inicial, onCerrar, onH
   const agregar = (f: File | undefined) => {
     if (!f) return
     const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase()
-    if (!EXTENSIONES.includes(ext)) { setErrorSoporte("Formato no permitido: use PDF, Word, JPG o PNG."); return }
-    if (f.size > MAX_BYTES) { setErrorSoporte("El archivo supera 10 MB."); return }
+    if (!EXTENSIONES.includes(ext)) { setErrorSoporte(invalidFileType(["PDF", "Word", "JPG", "PNG"])); return }
+    if (f.size > MAX_BYTES) { setErrorSoporte(fileTooLarge(MAX_BYTES / (1024 * 1024), f.size)); return }
     setErrorSoporte(null)
     setSoportes((s) => [...s, f].slice(0, MAX_SOPORTES))
   }

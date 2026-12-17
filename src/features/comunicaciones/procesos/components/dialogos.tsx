@@ -170,7 +170,9 @@ function procesoSchema({ conReglamento, nuevo }: { conReglamento: boolean; nuevo
       .instanceof(File)
       .nullable()
       .refine((f) => f !== null || conReglamento, required("El reglamento"))
-      .refine((f) => !f || f.size <= MAX_ARCHIVO_MB * 1024 * 1024, fileTooLarge(MAX_ARCHIVO_MB)),
+      .superRefine((f, ctx) => {
+        if (f && f.size > MAX_ARCHIVO_MB * 1024 * 1024) ctx.addIssue({ code: "custom", message: fileTooLarge(MAX_ARCHIVO_MB, f.size) })
+      }),
     fechas: fechasSchema,
   })
 }
@@ -291,7 +293,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
   const agregarSoporte = (archivo: File | null) => {
     if (!archivo) return
     if (archivo.size > MAX_ARCHIVO_MB * 1024 * 1024) {
-      setErrorSoportes(fileTooLarge(MAX_ARCHIVO_MB))
+      setErrorSoportes(fileTooLarge(MAX_ARCHIVO_MB, archivo.size))
       return
     }
     setErrorSoportes(null)

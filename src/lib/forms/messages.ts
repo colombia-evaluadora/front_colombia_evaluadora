@@ -79,16 +79,23 @@ export function invalidDate(): string {
   return "Ingresa una fecha válida."
 }
 
-/** `fileTooLarge(25)` → "El archivo supera el máximo de 25 MB." */
-export function fileTooLarge(mb: number): string {
-  return `El archivo supera el máximo de ${mb} MB.`
+/**
+ * `fileTooLarge(10, 12.4 * MB)` → "El archivo pesa 12,4 MB; el máximo es 10 MB."
+ * Sin el peso real (`actualBytes`) → "El máximo es 10 MB.".
+ */
+export function fileTooLarge(mb: number, actualBytes?: number): string {
+  if (actualBytes === undefined) return `El máximo es ${mb} MB.`
+  const peso = (actualBytes / (1024 * 1024)).toFixed(1).replace(".", ",")
+  return `El archivo pesa ${peso} MB; el máximo es ${mb} MB.`
 }
 
 /**
- * `invalidFileType(["PDF", "JPG", "PNG"])` → "Formato no permitido. Usa PDF, JPG, PNG."
- * Acepta también el texto ya armado ("PDF, JPG o PNG").
+ * `invalidFileType(["PDF", "JPG", "PNG"])` → "El archivo debe ser PDF, JPG o PNG."
+ * Acepta también el texto ya armado ("PDF o PNG").
  */
 export function invalidFileType(exts: string | readonly string[]): string {
-  const allowed = typeof exts === "string" ? exts : exts.join(", ")
-  return `Formato no permitido. Usa ${allowed}.`
+  if (typeof exts === "string") return `El archivo debe ser ${exts}.`
+  const last = exts[exts.length - 1]
+  const allowed = exts.length > 1 ? `${exts.slice(0, -1).join(", ")} o ${last}` : (last ?? "")
+  return `El archivo debe ser ${allowed}.`
 }

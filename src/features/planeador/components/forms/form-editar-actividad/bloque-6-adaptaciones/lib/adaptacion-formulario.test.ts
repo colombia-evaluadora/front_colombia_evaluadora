@@ -9,7 +9,7 @@ import {
 
 describe("adaptacion-formulario", () => {
   it("valida tipo y tamaño del archivo", () => {
-    expect(errorArchivoAdaptacion({ type: "text/plain", size: 1 })).toContain("Formato no permitido")
+    expect(errorArchivoAdaptacion({ type: "text/plain", size: 1 })).toContain("El archivo debe ser")
     expect(errorArchivoAdaptacion({ type: "application/pdf", size: 11 * 1024 * 1024 })).toContain("10 MB")
     expect(errorArchivoAdaptacion({ type: "application/pdf", size: 1024 })).toBeNull()
   })

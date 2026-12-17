@@ -225,7 +225,10 @@ export const soportesSchema = (etiqueta: string) =>
     .min(1, `Adjunte ${etiqueta}.`)
     .max(MAX_SOPORTES, `Puede adjuntar hasta ${MAX_SOPORTES} archivos.`)
     .refine((fs) => fs.every((f) => EXTENSIONES_SOPORTE.includes(f.name.split(".").pop()?.toLowerCase() ?? "")), invalidFileType("PDF, JPG o PNG"))
-    .refine((fs) => fs.every((f) => f.size <= MAX_MB_SOPORTE * 1024 * 1024), fileTooLarge(MAX_MB_SOPORTE))
+    .superRefine((fs, ctx) => {
+      const grande = fs.find((f) => f.size > MAX_MB_SOPORTE * 1024 * 1024)
+      if (grande) ctx.addIssue({ code: "custom", message: fileTooLarge(MAX_MB_SOPORTE, grande.size) })
+    })
 
 export interface AbrirCicloFormValues {
   establecimientoId: number
@@ -533,7 +536,10 @@ const soportesOpcionales = (max: number, extensiones: string[], tipos: string) =
     .array(z.custom<File>())
     .max(max, `Puede adjuntar hasta ${max} archivos.`)
     .refine((fs) => fs.every((f) => extensiones.includes(f.name.split(".").pop()?.toLowerCase() ?? "")), invalidFileType(tipos))
-    .refine((fs) => fs.every((f) => f.size <= MAX_MB_SOPORTE_MI_EVALUACION * 1024 * 1024), fileTooLarge(MAX_MB_SOPORTE_MI_EVALUACION))
+    .superRefine((fs, ctx) => {
+      const grande = fs.find((f) => f.size > MAX_MB_SOPORTE_MI_EVALUACION * 1024 * 1024)
+      if (grande) ctx.addIssue({ code: "custom", message: fileTooLarge(MAX_MB_SOPORTE_MI_EVALUACION, grande.size) })
+    })
 
 /** Presentar recurso (D.6.MIE.3): tipo, motivos (hasta 3000) y hasta 5 soportes (PDF, imágenes y documentos de oficina). */
 export const recursoFormSchema = z.object({

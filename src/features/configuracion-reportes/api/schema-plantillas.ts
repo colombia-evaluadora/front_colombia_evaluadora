@@ -71,7 +71,7 @@ export const modeloFormSchema = (modificando: boolean) =>
       }
       if (!v.diseno && !modificando) error("diseno", "Cargue el diseño del modelo.")
       else if (v.diseno && !v.diseno.name.toLowerCase().endsWith(".png")) error("diseno", invalidFileType(["PNG"]))
-      else if (v.diseno && v.diseno.size > DISENO_MAX_MB * 1024 * 1024) error("diseno", fileTooLarge(DISENO_MAX_MB))
+      else if (v.diseno && v.diseno.size > DISENO_MAX_MB * 1024 * 1024) error("diseno", fileTooLarge(DISENO_MAX_MB, v.diseno.size))
       if (v.predeterminado && v.estado === "INACTIVO") {
         error("estado", "El modelo predeterminado debe estar Activo: marque otro como predeterminado antes de inactivarlo.")
       }

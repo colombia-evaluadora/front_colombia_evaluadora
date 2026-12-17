@@ -185,6 +185,8 @@ export interface EstablishmentsQueryFilters {
   municipality?: string[]
   /** `VALOR` de la lista SECTOR: 1 Oficial, 2 No Oficial. */
   sector?: string[]
+  /** Oferente de cupo contratado (Regla 110); sin valor = todos. */
+  oferente?: boolean
 }
 
 export interface EstablishmentsQueryRequest {
