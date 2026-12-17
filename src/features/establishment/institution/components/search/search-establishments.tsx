@@ -41,6 +41,7 @@ export function SearchEstablishments({
   const [open, setOpen] = useState(false)
   const [draftMunicipality, setDraftMunicipality] = useState(filters.municipalities[0] ?? "")
   const [draftSector, setDraftSector] = useState(filters.sectors[0] ?? "")
+  const [draftOferente, setDraftOferente] = useState(filters.oferente)
 
   // El municipio va por su código DANE, que es lo que filtra el backend.
   const municipalityOptions = municipalities.filter((m) => m.code).map((m) => ({
@@ -52,7 +53,7 @@ export function SearchEstablishments({
   // Los filtros se escriben dentro del input —`sector:(Oficial)`— igual que en
   // el resto de los listados. Ver `@/components/search/query-syntax`.
   const syntax: QuerySyntax<EstablishmentFiltersFormInput> = {
-    empty: { search: "", municipalities: [], sectors: [] },
+    empty: { search: "", municipalities: [], sectors: [], oferente: "" },
     freeText: { key: "texto", field: "search" },
     terms: [
       optionsTerm("municipio", "municipalities", municipalityOptions),
@@ -70,8 +71,9 @@ export function SearchEstablishments({
     if (open) {
       setDraftMunicipality(filters.municipalities[0] ?? "")
       setDraftSector(filters.sectors[0] ?? "")
+      setDraftOferente(filters.oferente)
     }
-  }, [open, filters.municipalities, filters.sectors])
+  }, [open, filters.municipalities, filters.sectors, filters.oferente])
 
   function handleApplyAdvanced() {
     // El popover no toca la búsqueda libre; el resto de la consulta se
@@ -81,6 +83,7 @@ export function SearchEstablishments({
       search: freeText,
       municipalities: draftMunicipality ? [draftMunicipality] : [],
       sectors: draftSector ? [draftSector] : [],
+      oferente: draftOferente,
     })
     setOpen(false)
   }
@@ -93,6 +96,11 @@ export function SearchEstablishments({
 
   const municipalityItems = [{ value: "", label: "Todos" }, ...municipalityOptions]
   const sectorItems = [{ value: "", label: "Todos" }, ...sectorOptions]
+  const oferenteItems = [
+    { value: "", label: "Todos" },
+    { value: "si", label: "Sí" },
+    { value: "no", label: "No" },
+  ]
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -143,6 +151,26 @@ export function SearchEstablishments({
                 </ComboboxFieldTrigger>
                 <ComboboxFieldContent>
                   {sectorItems.map((item) => (
+                    <ComboboxFieldItem key={item.value} value={item.value}>
+                      {item.label}
+                    </ComboboxFieldItem>
+                  ))}
+                </ComboboxFieldContent>
+              </ComboboxField>
+            </Field>
+
+            <Field orientation="vertical" variant="outlined" className="col-span-2 gap-2">
+              <FieldLabel htmlFor="establishment-oferente">Oferente de cupo contratado</FieldLabel>
+              <ComboboxField
+                items={toSelectItemsMap(oferenteItems)}
+                value={draftOferente}
+                onValueChange={(value) => setDraftOferente(value ?? "")}
+              >
+                <ComboboxFieldTrigger id="establishment-oferente" size="sm" className="w-full">
+                  <ComboboxFieldValue placeholder="Todos" />
+                </ComboboxFieldTrigger>
+                <ComboboxFieldContent>
+                  {oferenteItems.map((item) => (
                     <ComboboxFieldItem key={item.value} value={item.value}>
                       {item.label}
                     </ComboboxFieldItem>

@@ -15,9 +15,14 @@ import type {
 } from "@/features/establishment/institution/api/types/establishment"
 
 // Municipio y sector viajan como códigos (binds TEXT[]); vacíos, como lista vacía.
-// Exportado: la exportación debe aplicar la misma conversión.
+// Oferente sin valor viaja como null (todos). Exportado: la exportación debe aplicar la misma conversión.
 export function toEstablishmentsQueryFilters(filters: EstablishmentsQueryRequest["filters"]) {
-    return { search: filters.search, municipality: filters.municipality ?? [], sector: filters.sector ?? [] }
+    return {
+        search: filters.search,
+        municipality: filters.municipality ?? [],
+        sector: filters.sector ?? [],
+        oferente: filters.oferente ?? null,
+    }
 }
 
 interface UseEstablishmentsQueryParams {
