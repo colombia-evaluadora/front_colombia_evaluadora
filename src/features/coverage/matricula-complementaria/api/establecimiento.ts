@@ -9,6 +9,7 @@ const CLAVE = "matricula-complementaria-establecimiento"
 const oyentes = new Set<() => void>()
 
 function leer(): number | undefined {
+  if (typeof sessionStorage === "undefined") return undefined
   const valor = Number(sessionStorage.getItem(CLAVE))
   return Number.isFinite(valor) && valor > 0 ? valor : undefined
 }
@@ -17,8 +18,10 @@ let actual = leer()
 
 export function setEstablecimientoComplementaria(id: number | undefined) {
   actual = id
-  if (id == null) sessionStorage.removeItem(CLAVE)
-  else sessionStorage.setItem(CLAVE, String(id))
+  if (typeof sessionStorage !== "undefined") {
+    if (id == null) sessionStorage.removeItem(CLAVE)
+    else sessionStorage.setItem(CLAVE, String(id))
+  }
   oyentes.forEach((o) => o())
 }
 
