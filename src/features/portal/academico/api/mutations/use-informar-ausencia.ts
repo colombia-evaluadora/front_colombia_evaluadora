@@ -22,12 +22,12 @@ export async function informarAusencia({
 }: InformarAusenciaVariables): Promise<{ id: number }> {
   let soporte: number | undefined
   if (excusa) {
-    const subida = await postMultipart<{ pk_tarchivo: number }>(
+    const subida = await postMultipart<{ rows: { pk_tarchivo: number }[] }>(
       "/eval-col/portal/asistencia/soporte",
       { MATRICULA: matriculaId },
       { SOPORTE: excusa },
     )
-    soporte = subida.pk_tarchivo
+    soporte = subida.rows[0].pk_tarchivo
   }
   return evalCol.postRow<{ id: number }>("/asistencias/avisos", {
     MATRICULA: matriculaId,

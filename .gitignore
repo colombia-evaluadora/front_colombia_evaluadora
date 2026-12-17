@@ -35,3 +35,6 @@ storybook-static
 # Playwright E2E
 /test-results/
 /playwright-report/
+
+# Capturas y snapshots del navegador de Playwright MCP (QA local)
+/.playwright-mcp/

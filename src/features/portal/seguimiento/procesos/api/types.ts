@@ -40,6 +40,7 @@ export interface ReciboNotificacion {
 export interface ComunicacionCargos extends ReciboNotificacion {
   comunicadoEl: string
   plazoDescargos: string | null
+  pruebas: PruebaCargo[]
   items: CargoProceso[]
 }
 

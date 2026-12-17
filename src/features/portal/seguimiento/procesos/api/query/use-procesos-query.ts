@@ -32,6 +32,7 @@ interface ProcesoRow {
     | (ReciboRow & {
         comunicado_el: string
         plazo_descargos: string | null
+        pruebas: Array<{ descripcion: string | null } & Partial<ArchivoRow>> | null
         items: Array<{
           orden: number
           codigo: string | null
@@ -101,6 +102,7 @@ const toProceso = (r: ProcesoRow): ProcesoDisciplinario => ({
         ...toRecibo(r.cargos),
         comunicadoEl: dia(r.cargos.comunicado_el),
         plazoDescargos: diaOpcional(r.cargos.plazo_descargos),
+        pruebas: (r.cargos.pruebas ?? []).map((p) => ({ descripcion: p.descripcion ?? "", archivo: toArchivo(p) })),
         items: (r.cargos.items ?? []).map((c) => ({
           orden: c.orden,
           codigo: c.codigo ?? "",

@@ -37,6 +37,17 @@ export function BloqueCargos({ cargos, matriculaId }: { cargos: ComunicacionCarg
           </li>
         ))}
       </ol>
+      {cargos.pruebas.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span>Pruebas de la apertura:</span>
+          {cargos.pruebas.map((p, i) => (
+            <span key={`${p.archivo?.archivoId ?? "sin-archivo"}-${i}`} className="flex flex-wrap items-center gap-1">
+              {p.descripcion}
+              {p.archivo ? <ArchivoDelProceso archivo={p.archivo} /> : null}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {cargos.plazoDescargos ? (
         <p className="text-sm">
           Plazo para descargos: {fechaOGuion(cargos.plazoDescargos)}. Su estudiante puede presentar descargos y

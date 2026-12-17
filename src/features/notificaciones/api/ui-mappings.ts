@@ -68,7 +68,9 @@ export function etiquetaPortal(tipo: string): string {
   if (tipo === "CHAT_COMUNICADO") return "Comunicado"
   if (tipo.startsWith("CHAT_")) return "Mensaje"
   if (tipo.startsWith("PROCESO_")) return "Proceso"
-  if (tipo.startsWith("COMPLEMENTARIA_") || tipo.startsWith("INSCRIPCION_") || tipo === "AUTORIZACION_PENDIENTE") return "Matrícula"
+  if (tipo === "AUTORIZACION_PENDIENTE") return "Autorización pendiente"
+  if (tipo.startsWith("COMPLEMENTARIA_")) return "Postulación"
+  if (tipo.startsWith("INSCRIPCION_")) return "Inscripción"
   return ETIQUETA_POR_TIPO[tipo] ?? "Aviso"
 }
 

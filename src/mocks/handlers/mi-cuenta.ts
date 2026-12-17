@@ -62,8 +62,7 @@ export const miCuentaHandlers = [
   }),
   http.post("*/api/sso-admin/me/email-change", async ({ request }) => {
     await delay(500)
-    const b = (await request.json()) as { correoNuevo: string; password: string }
-    if (b.password !== CONTRASENA) return HttpResponse.json({ message: "La contraseña no es correcta." }, { status: 400 })
+    const b = (await request.json()) as { correoNuevo: string }
     cuenta.correo_pendiente = b.correoNuevo
     return HttpResponse.json({ maskedEmail: enmascarar(b.correoNuevo) })
   }),

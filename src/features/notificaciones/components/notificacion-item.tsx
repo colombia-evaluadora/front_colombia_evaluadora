@@ -76,7 +76,11 @@ export function NotificacionItem({
   // AUTORIZACION_PENDIENTE: el cuerpo ("Abrir Mi cuenta · Autorizar ahora") es el enlace.
   const cuerpoEnlace = CUERPO_ES_ENLACE.has(n.tipo)
 
-  if (compact && portal) return <AvisoPortal notificacion={n} titulo={titulo} cuerpo={cuerpo} onOpen={onOpen} onAccion={onAccion} />
+  // En la campana del portal solo el chat lleva a quien lo envía como prefijo; los avisos de matrícula y procesos van con su título.
+  if (compact && portal) {
+    const tituloPortal = n.tipo.startsWith("CHAT_") ? titulo : n.titulo
+    return <AvisoPortal notificacion={n} titulo={tituloPortal} cuerpo={cuerpo} onOpen={onOpen} onAccion={onAccion} />
+  }
 
   if (!compact) {
     // Fila de la página (Figma "Notificaciones/Bandeja"): ícono 32px, título

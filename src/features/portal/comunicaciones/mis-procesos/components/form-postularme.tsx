@@ -6,7 +6,7 @@ import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } fro
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { FileUploadOutlinedIcon, PaperPlaneTiltIcon, PersonIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -31,6 +31,8 @@ import { avisarExito } from "@/features/portal/utils/avisos"
 
 const EXTENSIONES = ".pdf,.doc,.docx,.jpg,.jpeg,.png"
 const MAX_DOCUMENTOS = 5
+const FOTO_MAX_MB = 5
+const FOTO_TIPOS = ["image/jpeg", "image/png"]
 
 type Adjunto = File | AdjuntoGuardado
 
@@ -58,6 +60,7 @@ function Formulario({ m, borrador, onSalir }: { m: MiProceso; borrador: Postulac
   const [propuesta, setPropuesta] = useState(borrador?.propuesta ?? "")
   const [foto, setFoto] = useState<File | null>(null)
   const [quitarFoto, setQuitarFoto] = useState(false)
+  const [errorFoto, setErrorFoto] = useState<string | null>(null)
   const [documentos, setDocumentos] = useState<Adjunto[]>(guardados(borrador, "SOPORTE"))
   const [autorizacion, setAutorizacion] = useState<Adjunto[]>(guardados(borrador, "AUTORIZACION"))
   const [acepta, setAcepta] = useState(false)
@@ -165,9 +168,19 @@ function Formulario({ m, borrador, onSalir }: { m: MiProceso; borrador: Postulac
                 className="sr-only"
                 aria-label="Elegir fotografía"
                 onChange={(e) => {
-                  setFoto(e.target.files?.[0] ?? null)
-                  setQuitarFoto(false)
+                  const elegida = e.target.files?.[0] ?? null
                   e.target.value = ""
+                  if (elegida && !FOTO_TIPOS.includes(elegida.type)) {
+                    setErrorFoto("La fotografía debe ser JPG o PNG.")
+                    return
+                  }
+                  if (elegida && elegida.size > FOTO_MAX_MB * 1024 * 1024) {
+                    setErrorFoto(`La fotografía no puede superar ${FOTO_MAX_MB} MB.`)
+                    return
+                  }
+                  setErrorFoto(null)
+                  setFoto(elegida)
+                  setQuitarFoto(false)
                 }}
               />
               <Button variant="outline" color="neutral" onClick={() => entrada.current?.click()}>
@@ -180,6 +193,7 @@ function Formulario({ m, borrador, onSalir }: { m: MiProceso; borrador: Postulac
                   color="neutral"
                   onClick={() => {
                     setFoto(null)
+                    setErrorFoto(null)
                     setQuitarFoto(true)
                   }}
                 >
@@ -189,6 +203,7 @@ function Formulario({ m, borrador, onSalir }: { m: MiProceso; borrador: Postulac
               )}
               {fotoActual && <span className="text-sm text-muted-foreground">{fotoActual}</span>}
             </div>
+            {errorFoto ? <FieldError>{errorFoto}</FieldError> : null}
           </section>
 
           <CampoAdjunto
