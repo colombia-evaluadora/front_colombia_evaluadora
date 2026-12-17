@@ -27,7 +27,9 @@ const schema = z.object({
     .custom<File | null>()
     .refine((f) => f != null, "Adjunte el soporte de la suspensión.")
     .refine((f) => f == null || EXTENSIONES.includes(f.name.split(".").pop()?.toLowerCase() ?? ""), invalidFileType("PDF, DOC, DOCX, JPG o PNG"))
-    .refine((f) => f == null || f.size <= MAX_MB * 1024 * 1024, fileTooLarge(MAX_MB)),
+    .superRefine((f, ctx) => {
+      if (f && f.size > MAX_MB * 1024 * 1024) ctx.addIssue({ code: "custom", message: fileTooLarge(MAX_MB, f.size) })
+    }),
 })
 
 /**

@@ -1,3 +1,5 @@
+import { fileTooLarge, invalidFileType } from "@/lib/forms/messages"
+
 /** Largo máximo de una observación de estudiante. Aplica a las superficies
  *  que la escriben (panel lateral, registro narrativo en bloque) para que el
  *  tope no dependa de por dónde se entre. */
@@ -28,10 +30,10 @@ export function validarEvidencia(archivo: File, cantidadActual: number): string 
     return `Máximo ${OBSERVACION_EVIDENCIAS_MAX} evidencias por estudiante.`
   }
   if (!(OBSERVACION_EVIDENCIA_EXTENSIONES as readonly string[]).includes(extension(archivo.name))) {
-    return `Formato no permitido. Solo se aceptan archivos ${OBSERVACION_EVIDENCIA_TIPOS_LABEL}.`
+    return invalidFileType(OBSERVACION_EVIDENCIA_TIPOS_LABEL)
   }
   if (archivo.size > OBSERVACION_EVIDENCIA_MAX_BYTES) {
-    return `El archivo supera el máximo de ${OBSERVACION_EVIDENCIA_MAX_MB} MB.`
+    return fileTooLarge(OBSERVACION_EVIDENCIA_MAX_MB, archivo.size)
   }
   return null
 }
