@@ -5,6 +5,7 @@ import { toPaginated } from "@/lib/pagination"
 import { camelizar } from "@/features/coverage/matricula-complementaria/api/convocatorias"
 import { informesKeys } from "@/features/coverage/informes-reportes/api/informes"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
+import { toCortesCalidad } from "@/features/coverage/informes-reportes/lib/calidad-cortes"
 
 // Calidad de la información de matrícula (C.4.CAL; Sección 3.9, Regla 77).
 
@@ -13,6 +14,17 @@ const calidadKeys = {
   all: [...informesKeys.all, "calidad"] as const,
   lista: (body: unknown) => [...informesKeys.all, "calidad", "lista", body] as const,
   historial: (id: number) => [...informesKeys.all, "calidad", "historial", id] as const,
+  cortes: (periodo: number | undefined) => [...informesKeys.all, "calidad", "cortes", periodo ?? "none"] as const,
+}
+
+/** `GET /informes-reportes/calidad/parametros` (R.3.CAL.4): los cortes de la versión Activa en el año del período, o «sin versión». */
+export function useCortesCalidadQuery(periodo: number | undefined) {
+  return useQuery({
+    queryKey: calidadKeys.cortes(periodo),
+    queryFn: () =>
+      evalCol.getRow<object>(`${BASE}/parametros${periodo ? `?PERIODO=${periodo}` : ""}`).then(toCortesCalidad),
+    staleTime: 60_000,
+  })
 }
 
 export const CONTROLES: Record<string, string> = {
