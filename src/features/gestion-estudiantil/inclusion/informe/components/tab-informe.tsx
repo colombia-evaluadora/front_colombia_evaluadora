@@ -5,7 +5,6 @@ import { usePiarAccess } from "@/features/gestion-estudiantil/inclusion/piar/api
 import { getErrorMessage } from "@/lib/api-client"
 import { useNotify } from "@/components/notice/notice-context"
 import { useExportarInformeInclusion } from "@/features/gestion-estudiantil/inclusion/informe/api/exportar-informe"
-import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
@@ -14,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useDataTable } from "@/hooks/use-data-table"
 
 import { useAniosGeQuery, useSedesGeQuery } from "@/features/gestion-estudiantil/commons/api/use-opciones-ge"
-import { ComboOpciones as Combo } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
+import { FiltrosInforme } from "@/features/gestion-estudiantil/inclusion/informe/components/filtros-informe"
 import { TablaDatos } from "@/features/gestion-estudiantil/inclusion/piar/components/tabla-datos"
 import { useInformeQuery, type InformeInclusion } from "@/features/gestion-estudiantil/inclusion/informe/api/use-informe-query"
 import { porAsignatura } from "@/features/gestion-estudiantil/inclusion/informe/utils/informe"
@@ -75,6 +74,7 @@ export function TabInforme() {
   // `informe_requiere_sede` (fn_inclusion_acceso): un rol de sede consulta y exporta con su sede; sin ella responde 403.
   const deSede = usePiarAccess().informeRequiereSede
   const sedeInicial = sedes.data?.[0]?.id
+  const opcionesSedes = (sedes.data ?? []).map((s) => ({ value: String(s.id), label: s.nombre }))
   useEffect(() => {
     if (deSede && !sede && sedeInicial) setSede(String(sedeInicial))
   }, [deSede, sede, sedeInicial])
@@ -120,15 +120,19 @@ export function TabInforme() {
   const vigentes = data?.vigentes_total ?? 0
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Combo id="inf-sede" label="Sede" todos={deSede ? false : "Todos"} value={sede} options={(sedes.data ?? []).map((s) => ({ value: String(s.id), label: s.nombre }))} onChange={(v) => { setSede(v); setAnio("") }} />
-        <Combo id="inf-anio" label="Año" value={anio} options={(anios.data ?? []).map((a) => ({ value: String(a.anio), label: String(a.anio) }))} onChange={setAnio} />
-        <Combo id="inf-grado" label="Grado" value={grado} options={grados} onChange={setGrado} />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {(anio || grado || (sede && !deSede)) && (
-          <Button size="sm" variant="outline" color="neutral" onClick={() => { setSede(""); setAnio(""); setGrado("") }}>Limpiar filtros</Button>
-        )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <FiltrosInforme
+          filtros={{ sede, anio, grado }}
+          deSede={deSede}
+          sedeInicial={sedeInicial ?? null}
+          sedes={opcionesSedes}
+          grados={grados}
+          onAplicar={(n) => {
+            setSede(n.sede)
+            setAnio(n.anio)
+            setGrado(n.grado)
+          }}
+        />
         <BotonExportar disabled={establecimiento == null || (deSede && !sede)} cargando={exportar.isPending} onClick={onExportar} />
       </div>
       {isPending || !data ? (
