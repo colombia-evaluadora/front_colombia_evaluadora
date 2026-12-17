@@ -21,9 +21,14 @@ const bitacora = (f: FiltrosInicio): Search => ({ establecimiento: f.establecimi
  * Search del enlace Ver ↗ (Regla 40): los filtros de la cabecera que la vista acepta y, encima, los de la tarjeta.
  * Lo que una vista no reconoce lo descarta su propio esquema de URL.
  */
-export function searchDeVer(ver: VerTarjeta, filtros: FiltrosInicio): Search {
+// La tarjeta de deserción de la entidad abre Fuera de matrícula por Establecimiento (C.4.FUE.1e).
+const DE_TARJETA: Record<string, Search> = {
+  CO_DESERCION: { informe: "fuera-matricula", agruparFuera: "ESTABLECIMIENTO" },
+}
+
+export function searchDeVer(ver: VerTarjeta, filtros: FiltrosInicio, codigo?: string): Search {
   const esBitacora = ver.ruta.startsWith("/app/registro-de-actividad/bitacora")
-  const todos = { ...(esBitacora ? bitacora : DE_CABECERA[ver.ruta])?.(filtros), ...ver.filtros }
+  const todos = { ...(esBitacora ? bitacora : DE_CABECERA[ver.ruta])?.(filtros), ...DE_TARJETA[codigo ?? ""], ...ver.filtros }
   return Object.fromEntries(
     Object.entries(todos)
       .filter(([, v]) => v != null)
