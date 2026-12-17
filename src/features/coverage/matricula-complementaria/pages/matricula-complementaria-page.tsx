@@ -15,6 +15,7 @@ import { ContinuidadTab } from "@/features/coverage/matricula-complementaria/com
 import { ConveniosTab } from "@/features/coverage/matricula-complementaria/components/convenios-tab"
 import { DialogNuevoConvenio } from "@/features/coverage/matricula-complementaria/components/dialogs-convenio"
 import { DialogNuevaPostulacion } from "@/features/coverage/matricula-complementaria/components/formulario-postulacion"
+import { SelectorEstablecimientoComplementaria } from "@/features/coverage/matricula-complementaria/components/selector-establecimiento"
 import { PostulacionesTab } from "@/features/coverage/matricula-complementaria/components/postulaciones-tab"
 import { ConvocatoriasTab, MENU_COMPLEMENTARIA } from "@/features/coverage/matricula-complementaria/components/convocatorias-tab"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
@@ -84,7 +85,10 @@ function Contenido() {
 
   const encabezado = (
     <>
-      <TableScreenTitle>Matrícula complementaria</TableScreenTitle>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <TableScreenTitle>Matrícula complementaria</TableScreenTitle>
+        <SelectorEstablecimientoComplementaria />
+      </div>
       <TableScreenTabs>
         <Tabs
           value={tab}
