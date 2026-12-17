@@ -21,9 +21,18 @@ const bitacora = (f: FiltrosInicio): Search => ({ establecimiento: f.establecimi
  * Search del enlace Ver ↗ (Regla 40): los filtros de la cabecera que la vista acepta y, encima, los de la tarjeta.
  * Lo que una vista no reconoce lo descarta su propio esquema de URL.
  */
+// Las de actividad y descargas de la Bitácora abren su pestaña Resumen por módulo (12.2), aunque el back no lo mande.
+const RESUMEN_BITACORA: Search = { vista: "resumen" }
+// Las descargas filtran por sus dos acciones (el filtro Acción de la Bitácora, como `accion` en la URL).
+const RESUMEN_DESCARGAS: Search = { vista: "resumen", accion: ["GENERACION_DESCARGA", "EXPORTAR"] }
 // La tarjeta de deserción de la entidad abre Fuera de matrícula por Establecimiento (C.4.FUE.1e).
 const DE_TARJETA: Record<string, Search> = {
   CO_DESERCION: { informe: "fuera-matricula", agruparFuera: "ESTABLECIMIENTO" },
+  AS_BITACORA_INSTALACION: RESUMEN_BITACORA,
+  AS_BITACORA_ESTABLECIMIENTO: RESUMEN_BITACORA,
+  AS_BITACORA_ESTABLECIMIENTOS: RESUMEN_BITACORA,
+  AS_DESCARGAS_INSTALACION: RESUMEN_DESCARGAS,
+  AS_DESCARGAS_ESTABLECIMIENTO: RESUMEN_DESCARGAS,
 }
 
 export function searchDeVer(ver: VerTarjeta, filtros: FiltrosInicio, codigo?: string): Search {
