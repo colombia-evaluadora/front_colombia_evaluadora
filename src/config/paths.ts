@@ -368,6 +368,10 @@ export const paths = {
       getHref: (politica: number | string, establecimiento: number | string) =>
         `/app/administracion/conservacion-datos/vencidos/detalle/${politica}/${establecimiento}`,
     },
+    licencia: {
+      path: "administracion/licencia",
+      getHref: () => "/app/administracion/licencia",
+    },
     tarjetasInicio: {
       path: "administracion/tarjetas-inicio",
       getHref: () => "/app/administracion/tarjetas-inicio",
