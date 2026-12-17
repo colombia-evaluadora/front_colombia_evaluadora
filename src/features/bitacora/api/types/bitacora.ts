@@ -6,6 +6,8 @@ export const BITACORA_MODULOS = {
   GESTION_ESTUDIANTIL: "Gestión Estudiantil",
   /** B.1.EVA.1: sus valoraciones son información reservada; se registra la consulta de terceros. */
   EVALUACION_DESEMPENO: "Evaluación del Desempeño",
+  /** Regla 28: los roles territoriales no lo ven (V899). */
+  CONFIGURACION_REPORTES: "Configuración de Reportes",
   ADMINISTRACION: "Administración del Sistema",
   COMUNICACIONES: "Comunicaciones",
 } as const
@@ -22,6 +24,7 @@ export const BITACORA_MODULO_SLUG: Record<BitacoraModulo, string> = {
   GESTION_ACADEMICA: "gestion-academica",
   GESTION_ESTUDIANTIL: "gestion-estudiantil",
   EVALUACION_DESEMPENO: "evaluacion-del-desempeno",
+  CONFIGURACION_REPORTES: "configuracion-de-reportes",
   ADMINISTRACION: "administracion-del-sistema",
   COMUNICACIONES: "comunicaciones",
 }
@@ -36,11 +39,12 @@ export const BITACORA_MODULO_IDS = Object.keys(BITACORA_MODULOS) as BitacoraModu
 
 /**
  * Módulos cuyos registros tienen sede y jornada. Administración es global y Comunicaciones (chat,
- * foros y actividades) cuelga del establecimiento del canal, sin sede (V565, ruta CANAL): ahí no se
+ * foros y actividades) cuelga del establecimiento del canal, sin sede (V565, ruta CANAL); Configuración de
+ * Reportes es global o del establecimiento (V899): ahí no se
  * filtra ni se muestra sede/jornada.
  */
 export function moduloConSedeJornada(modulo: BitacoraModulo) {
-  return modulo !== "ADMINISTRACION" && modulo !== "COMUNICACIONES"
+  return modulo !== "ADMINISTRACION" && modulo !== "COMUNICACIONES" && modulo !== "CONFIGURACION_REPORTES"
 }
 
 export const BITACORA_ACCIONES = {

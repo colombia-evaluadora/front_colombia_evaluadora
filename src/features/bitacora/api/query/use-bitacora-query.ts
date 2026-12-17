@@ -138,7 +138,7 @@ const normalizar = (text: string) =>
 
 async function fetchBitacoraMock({ filters: f, sorting, pageIndex, pageSize, verSistema = true }: BitacoraParams) {
   await new Promise((r) => setTimeout(r, 250))
-  const q = normalizar(f.q.trim())
+  const q = f.q.trim().length >= 3 ? normalizar(f.q.trim()) : ""
   const desde = parseDateValue(f.desde)
   const hasta = parseDateValue(f.hasta)
   const filtrados = eventosMock(f.modulo)

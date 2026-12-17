@@ -18,7 +18,8 @@ export function useBitacoraFilters() {
 
   const filters: BitacoraFilters = {
     modulo,
-    q: search.q ?? "",
+    // La búsqueda por usuario admite hasta 100 caracteres; aplica desde 3.
+    q: (search.q ?? "").slice(0, 100),
     establecimiento: search.establecimiento ?? "",
     sede: search.sede ?? "",
     jornada: search.jornada ?? "",
@@ -37,7 +38,7 @@ export function useBitacoraFilters() {
       search: (prev) => ({
         ...prev,
         modulo: undefined,
-        q: values.q || undefined,
+        q: values.q.slice(0, 100) || undefined,
         establecimiento: values.establecimiento || undefined,
         sede: values.sede || undefined,
         jornada: values.jornada || undefined,

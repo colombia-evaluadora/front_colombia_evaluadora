@@ -43,6 +43,13 @@ export const ENTIDADES_MOCK: Record<BitacoraModulo, BitacoraEntidad[]> = {
     { codigo: "PARTICIPANTE", nombre: "Participante" },
     { codigo: "CONFIGURACION", nombre: "Configuración" },
   ],
+  CONFIGURACION_REPORTES: [
+    { codigo: "PLANTILLA_BASE", nombre: "Plantilla base" },
+    { codigo: "DOCUMENTO", nombre: "Documento" },
+    { codigo: "ENCABEZADO_PIE", nombre: "Encabezado y pie" },
+    { codigo: "REPORTE_EXTERNO", nombre: "Reporte externo" },
+    { codigo: "PARAMETRO_CALIDAD", nombre: "Parámetro de calidad" },
+  ],
   ADMINISTRACION: [
     { codigo: "LISTA_VALOR", nombre: "Lista de valores" },
     { codigo: "AREA_OFICIAL", nombre: "Área oficial" },
