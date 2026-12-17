@@ -232,7 +232,7 @@ export function validateMatricula(
   values: CreateMatriculaInput,
   files?: MatriculaSupportFiles,
   fieldSettings?: MatriculaFieldSettingsMap,
-  _accountsFound?: MatriculaAccountsFound,
+  accountsFound?: MatriculaAccountsFound,
   opciones?: MatriculaValidacionOpciones,
 ): string[] {
   const extranjero = (tipo: string) => Boolean(opciones?.tiposDocExtranjero?.has(tipo))
@@ -269,6 +269,8 @@ export function validateMatricula(
 
   for (const [id, getValue] of Object.entries(OPTIONAL_MATRICULA_FIELD_GETTERS)) {
     if (!isFieldRequired(fieldSettings, id) || !isFieldVisible(fieldSettings, id)) continue
+    // Acudiente ya registrado: sus datos vienen protegidos, no se piden (Regla 8).
+    if (accountsFound?.guardian && id.startsWith("guardian-") && id !== "guardian-document-number") continue
     // "¿Cuál?" está deshabilitado mientras no venga de otro municipio.
     if (id === "origin-which-municipality" && values.originSector.fromAnotherMunicipality !== "Sí") continue
     // El municipio expulsor solo aplica a la población víctima (Regla 5).

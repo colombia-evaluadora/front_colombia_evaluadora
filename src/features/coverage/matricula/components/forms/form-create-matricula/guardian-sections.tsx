@@ -15,6 +15,8 @@ interface GuardianSectionProps {
    * (`PATCH /usuarios/:ID`), no de la matrícula -- no se pueden tocar acá.
    * Parentesco sí queda editable, es propio de esta matrícula. */
   identityDisabled?: boolean
+  /** Acudiente ya registrado (Regla 8): nombres fijos; el documento sigue editable para cambiar de acudiente. */
+  protegido?: boolean
 }
 
 export function MatriculaGuardianSection({
@@ -24,6 +26,7 @@ export function MatriculaGuardianSection({
   invalidFields = [],
   fieldSettings,
   identityDisabled,
+  protegido,
 }: GuardianSectionProps) {
   const { data: parentesco } = useMatriculaCatalogQuery("parentesco")
   const { data: tipoDocumento } = useMatriculaCatalogQuery("tipoDocumento")
@@ -43,54 +46,6 @@ export function MatriculaGuardianSection({
         invalid={invalidFields.includes("guardian-relationship")}
         onChange={(relationship) => onChange({ ...value, relationship })}
       />
-      {isFieldVisible(fieldSettings, "guardian-first-name") && (
-        <MatriculaTextField
-          id="guardian-first-name"
-          label="Nombre del acudiente"
-          required={isFieldRequired(fieldSettings, "guardian-first-name")}
-          invalid={invalidFields.includes("guardian-first-name")}
-          value={value.firstName}
-          maxLength={50}
-          kind="nombre"
-          onChange={(firstName) => onChange({ ...value, firstName })}
-        />
-      )}
-      {isFieldVisible(fieldSettings, "guardian-second-name") && (
-        <MatriculaTextField
-          id="guardian-second-name"
-          label="Segundo nombre del acudiente"
-          required={isFieldRequired(fieldSettings, "guardian-second-name")}
-          invalid={invalidFields.includes("guardian-second-name")}
-          value={value.secondName}
-          maxLength={50}
-          kind="nombre"
-          onChange={(secondName) => onChange({ ...value, secondName })}
-        />
-      )}
-      {isFieldVisible(fieldSettings, "guardian-last-name") && (
-        <MatriculaTextField
-          id="guardian-last-name"
-          label="Primer apellido del acudiente"
-          required={isFieldRequired(fieldSettings, "guardian-last-name")}
-          invalid={invalidFields.includes("guardian-last-name")}
-          value={value.lastName}
-          maxLength={50}
-          kind="nombre"
-          onChange={(lastName) => onChange({ ...value, lastName })}
-        />
-      )}
-      {isFieldVisible(fieldSettings, "guardian-second-last-name") && (
-        <MatriculaTextField
-          id="guardian-second-last-name"
-          label="Segundo apellido del acudiente"
-          required={isFieldRequired(fieldSettings, "guardian-second-last-name")}
-          invalid={invalidFields.includes("guardian-second-last-name")}
-          value={value.secondLastName}
-          maxLength={50}
-          kind="nombre"
-          onChange={(secondLastName) => onChange({ ...value, secondLastName })}
-        />
-      )}
       <MatriculaSelectField
         id="guardian-document-type"
         label="Tipo de documento del acudiente"
@@ -112,8 +67,60 @@ export function MatriculaGuardianSection({
           kind={extranjero ? "documento-alfanumerico" : "documento"}
           maxLength={20}
           disabled={identityDisabled}
-          description="Se busca al salir del campo; si ya existe, carga sus datos protegidos."
+          description="Si ya existe, carga sus datos protegidos; escriba otro documento para cambiar de acudiente."
           onChange={(documentNumber) => onChange({ ...value, documentNumber })}
+        />
+      )}
+      {isFieldVisible(fieldSettings, "guardian-first-name") && (
+        <MatriculaTextField
+          id="guardian-first-name"
+          label="Nombre del acudiente"
+          required={isFieldRequired(fieldSettings, "guardian-first-name")}
+          invalid={invalidFields.includes("guardian-first-name")}
+          disabled={protegido}
+          value={value.firstName}
+          maxLength={50}
+          kind="nombre"
+          onChange={(firstName) => onChange({ ...value, firstName })}
+        />
+      )}
+      {isFieldVisible(fieldSettings, "guardian-second-name") && (
+        <MatriculaTextField
+          id="guardian-second-name"
+          label="Segundo nombre del acudiente"
+          required={isFieldRequired(fieldSettings, "guardian-second-name")}
+          invalid={invalidFields.includes("guardian-second-name")}
+          disabled={protegido}
+          value={value.secondName}
+          maxLength={50}
+          kind="nombre"
+          onChange={(secondName) => onChange({ ...value, secondName })}
+        />
+      )}
+      {isFieldVisible(fieldSettings, "guardian-last-name") && (
+        <MatriculaTextField
+          id="guardian-last-name"
+          label="Primer apellido del acudiente"
+          required={isFieldRequired(fieldSettings, "guardian-last-name")}
+          invalid={invalidFields.includes("guardian-last-name")}
+          disabled={protegido}
+          value={value.lastName}
+          maxLength={50}
+          kind="nombre"
+          onChange={(lastName) => onChange({ ...value, lastName })}
+        />
+      )}
+      {isFieldVisible(fieldSettings, "guardian-second-last-name") && (
+        <MatriculaTextField
+          id="guardian-second-last-name"
+          label="Segundo apellido del acudiente"
+          required={isFieldRequired(fieldSettings, "guardian-second-last-name")}
+          invalid={invalidFields.includes("guardian-second-last-name")}
+          disabled={protegido}
+          value={value.secondLastName}
+          maxLength={50}
+          kind="nombre"
+          onChange={(secondLastName) => onChange({ ...value, secondLastName })}
         />
       )}
       <DeptMunicipioFields

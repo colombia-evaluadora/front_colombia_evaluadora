@@ -256,7 +256,7 @@ export function PanelAmpliar({
                         size="icon-sm"
                         aria-label={`Ver ${tarjeta.ver!.destino}`}
                         nativeButton={false}
-                        render={<Link to={tarjeta.ver!.ruta} search={searchDeVer(tarjeta.ver!, filtros) as never} />}
+                        render={<Link to={tarjeta.ver!.ruta} search={searchDeVer(tarjeta.ver!, filtros, tarjeta.codigo) as never} />}
                       />
                     }
                   >

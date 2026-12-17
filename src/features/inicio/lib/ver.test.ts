@@ -32,4 +32,11 @@ describe("searchDeVer", () => {
     expect(searchDeVer(ver("/app/asistencia", { grupo: 3 }), { ...FILTROS_INICIO_VACIOS, gradoGrupo: 9 })).toEqual({ grupo: 3 })
     expect(searchDeVer(ver("/app/administracion/listas-valor"), conEstablecimiento)).toEqual({})
   })
+
+  it("Deserción escolar abre Fuera de matrícula por Establecimiento", () => {
+    expect(searchDeVer(ver("/app/cobertura/informes-reportes"), conEstablecimiento, "CO_DESERCION")).toEqual({
+      informe: "fuera-matricula",
+      agruparFuera: "ESTABLECIMIENTO",
+    })
+  })
 })
