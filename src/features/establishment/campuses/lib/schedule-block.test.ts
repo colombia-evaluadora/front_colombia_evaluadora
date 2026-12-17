@@ -9,6 +9,7 @@ describe("bloqueo de quitar una jornada", () => {
     )
     expect(block).toEqual({
       schedule: "Tarde",
+      campus: "Sede 2",
       intro: "No se puede quitar la jornada Tarde de Sede 2 porque tiene:",
       items: [
         "2 períodos académicos: 2026 - T y 2027 - T",

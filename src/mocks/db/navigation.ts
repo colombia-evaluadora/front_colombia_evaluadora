@@ -498,7 +498,7 @@ export const navigationMenu: MockMenu[] = [
   },
   {
     id: 22,
-    name: "Periodos académicos",
+    name: "Períodos académicos",
     icon: "",
     path: "/app/establecimiento-educativo/periodos",
     menuOrder: 3,

@@ -56,10 +56,10 @@ export function alternatingTypeMessage(
 ): string | undefined {
   const { nombre, notaMinima, nonApproving } = candidate
   if (nonApproving && others.some((o) => !o.nonApproving && o.notaMinima < notaMinima)) {
-    return `${nombre} no puede ser No aprobatoria: queda entre valoraciones Aprobatorias. Las No aprobatorias van juntas en el extremo bajo de la escala.`
+    return `${nombre} no puede ser No aprobatoria: las No aprobatorias van juntas en el extremo bajo de la escala.`
   }
   if (!nonApproving && others.some((o) => o.nonApproving && o.notaMinima > notaMinima)) {
-    return `${nombre} no puede ser Aprobatoria: queda entre valoraciones No aprobatorias. Las Aprobatorias van juntas en el extremo alto de la escala.`
+    return `${nombre} no puede ser Aprobatoria: las Aprobatorias van juntas en el extremo alto de la escala.`
   }
   return undefined
 }

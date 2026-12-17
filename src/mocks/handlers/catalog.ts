@@ -4,7 +4,7 @@ import { DOCUMENT_TYPES } from "@/mocks/db/catalogs/document-types"
 import { EMPLOYEE_ROLES } from "@/mocks/db/catalogs/employee-roles"
 import { GENDERS } from "@/mocks/db/catalogs/genders"
 import { MUNICIPALITIES } from "@/mocks/db/catalogs/municipalities"
-import { EDUCATION_LEVELS } from "@/mocks/db/catalogs/education-levels"
+import { EDUCATION_LEVELS, HIGHEST_EDUCATION_LEVELS } from "@/mocks/db/catalogs/education-levels"
 import { WORK_SCHEDULES } from "@/mocks/db/catalogs/work-schedules"
 import { EMPLOYEE_CLASSES } from "@/mocks/db/catalogs/employee-classes"
 import { EMPLOYEE_GRADES } from "@/mocks/db/catalogs/employee-grades"
@@ -54,10 +54,10 @@ export const catalogHandlers = [
   // Antes compartía el catálogo de arriba con "highestEducationLevel"; el
   // real tiene una categoría distinta para cada campo (NIVEL_ENSENANZA vs
   // ULT_NIVEL — ver CATALOG_CATEGORIAS en use-catalogs.ts), así que acá
-  // también se separan, reusando el mismo fixture (misma data, distinto
-  // catálogo, no hay razón para que difieran en el mock).
+  // también se separan, cada uno con su fixture (el alcanzado trae
+  // Licenciado, Profesional... como el prototipo E.3.DOC.2).
   http.get(`/api/catalogs/${CATALOGS.HIGHEST_EDUCATION_LEVELS}`, () => {
-    return HttpResponse.json(EDUCATION_LEVELS)
+    return HttpResponse.json(HIGHEST_EDUCATION_LEVELS)
   }),
 
   http.get(`/api/catalogs/${CATALOGS.WORK_SCHEDULES}`, () => {

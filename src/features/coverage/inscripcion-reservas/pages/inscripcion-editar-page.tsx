@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { MarcaPendientes } from "@/components/marca-pendientes"
 
 import { conSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
 import { useNavigate } from "@tanstack/react-router"
@@ -75,7 +76,6 @@ import type {
   OpcionCupoInput,
 } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
 import {
-  MarcaPendientes,
   Rejilla,
   Seccion,
   SeccionMatricula,

@@ -12,7 +12,7 @@ export function CampusesPage() {
 
   return (
     <CampusesDataTable
-      title="Sedes educativas"
+      title="Sedes"
       action={
         puedeCrear ? (
           <Button

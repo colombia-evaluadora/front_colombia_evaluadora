@@ -1,4 +1,8 @@
+import { useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
+
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
+import { PencilIcon, TrashIcon } from "@/components/ui/icons"
 
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -26,6 +30,50 @@ const PESO_FORMAT = new Intl.NumberFormat("es-CO", {
 /** "25,0 %": mismo formato en la tabla y en la suma de pesos. */
 export function formatPeso(value: number): string {
   return `${PESO_FORMAT.format(value)} %`
+}
+
+function AccionesPeriodoEvaluacion({
+  period,
+  academicPeriodId,
+  usaPesos,
+}: {
+  period: EvaluationPeriod
+  academicPeriodId?: number
+  usaPesos: boolean
+}) {
+  const [abierto, setAbierto] = useState<"modificar" | "eliminar" | null>(null)
+  return (
+    <>
+      <AccionesFila
+        etiqueta={`Acciones de ${period.nombre}`}
+        acciones={[
+          { id: "modificar", label: "Modificar", icon: <PencilIcon />, onSelect: () => setAbierto("modificar") },
+          {
+            id: "eliminar",
+            label: "Eliminar",
+            icon: <TrashIcon />,
+            destructiva: true,
+            onSelect: () => setAbierto("eliminar"),
+          },
+        ]}
+      />
+      {/* Se monta al abrir: el formulario arranca con lo guardado. */}
+      {abierto === "modificar" && (
+        <CreateEvaluationPeriodDialog
+          period={period}
+          academicPeriodId={academicPeriodId}
+          usaPesos={usaPesos}
+          open
+          onOpenChange={(open) => !open && setAbierto(null)}
+        />
+      )}
+      <DeleteEvaluationPeriodDialog
+        period={period}
+        open={abierto === "eliminar"}
+        onOpenChange={(open) => setAbierto(open ? "eliminar" : null)}
+      />
+    </>
+  )
 }
 
 interface CreateEvaluationPeriodColumnsOptions {
@@ -94,8 +142,8 @@ export function createEvaluationPeriodColumns({
       id: "peso",
       accessorKey: "peso",
       meta: { label: "Peso" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Peso" />,
-      cell: ({ row }) => <span className="tabular-nums">{formatPeso(row.original.peso)}</span>,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Peso" className="justify-center" />,
+      cell: ({ row }) => <span className="block text-center tabular-nums">{formatPeso(row.original.peso)}</span>,
     },
     {
       id: "estado",
@@ -117,18 +165,11 @@ export function createEvaluationPeriodColumns({
       id: "actions",
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1">
-          <CreateEvaluationPeriodDialog
-            period={row.original}
-            academicPeriodId={academicPeriodId}
-            usaPesos={usaPesos}
-          />
-          <DeleteEvaluationPeriodDialog period={row.original} />
-        </div>
+        <AccionesPeriodoEvaluacion period={row.original} academicPeriodId={academicPeriodId} usaPesos={usaPesos} />
       ),
       enableSorting: false,
       enableHiding: false,
-      size: 96,
+      size: anchoAccionesFila(2),
     },
   ]
   return usaPesos ? columns : columns.filter((column) => column.id !== "peso")

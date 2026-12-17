@@ -67,8 +67,8 @@ function IconoArchivo({ nombre }: { nombre: string }) {
             ? FileTextIcon
             : PaperclipIcon
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
-      <Icono aria-hidden className="size-4" />
+    <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+      <Icono aria-hidden className="size-5" />
     </span>
   )
 }

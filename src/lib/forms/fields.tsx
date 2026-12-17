@@ -20,6 +20,7 @@ import { CharacterCounter } from "@/components/ui/character-counter"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DatePicker } from "@/components/date-picker"
 import { SELECT_VACIO } from "@/components/select-opciones"
+import { IconoAyuda } from "@/components/titulo-con-ayuda"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -54,6 +55,8 @@ interface BaseFieldProps {
   label: ReactNode
   /** Agrega el `*` de obligatorio al label ("Código*"). */
   required?: boolean
+  /** Texto del ⓘ junto al label (va después del `*`), como en el prototipo. */
+  ayuda?: string
   /** Oculta el label a la vista (queda para lectores de pantalla), p. ej. cuando el título de la
    *  sección que lo contiene ya dice lo mismo. */
   hideLabel?: boolean
@@ -87,9 +90,23 @@ function useRegisteredField<TValue>(disabledProp?: boolean) {
   }
 }
 
+/** Texto del label con su `*` y el ⓘ al final. */
+function TextoLabel({ label, required, ayuda }: { label: ReactNode; required?: boolean; ayuda: string }) {
+  return (
+    <span className="flex items-center gap-1">
+      <span>
+        {label}
+        {required && <span data-required-mark="">*</span>}
+      </span>
+      <IconoAyuda titulo={typeof label === "string" ? label : "este campo"} ayuda={ayuda} />
+    </span>
+  )
+}
+
 function FieldFrame({
   label,
   required,
+  ayuda: textoAyuda,
   hideLabel,
   description,
   variant = "outlined",
@@ -108,6 +125,13 @@ function FieldFrame({
   footer?: ReactNode
   children: ReactNode
 }) {
+  const ayuda = invalid ? (
+    <FieldError errors={errors} />
+  ) : typeof description === "string" ? (
+    <FieldDescription>{description}</FieldDescription>
+  ) : (
+    description
+  )
   return (
     <Field
       variant={variant}
@@ -116,17 +140,18 @@ function FieldFrame({
       data-disabled={disabled || undefined}
     >
       <FieldLabel htmlFor={htmlFor} className={hideLabel ? "sr-only" : undefined}>
-        {label}
-        {required && "*"}
+        {/* Hijos sueltos, sin fragmento: así `Label` encuentra el "*" final y lo pinta en rojo. */}
+        {textoAyuda ? <TextoLabel label={label} required={required} ayuda={textoAyuda} /> : label}
+        {!textoAyuda && required && "*"}
       </FieldLabel>
       {children}
-      {footer}
-      {invalid ? (
-        <FieldError errors={errors} />
-      ) : typeof description === "string" ? (
-        <FieldDescription>{description}</FieldDescription>
+      {footer ? (
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">{ayuda}</div>
+          <div className="shrink-0">{footer}</div>
+        </div>
       ) : (
-        description
+        ayuda
       )}
     </Field>
   )
@@ -559,6 +584,7 @@ type CheckboxFieldProps = Omit<BaseFieldProps, "variant">
 export function CheckboxField({
   label,
   required,
+  ayuda,
   description,
   className,
   ...rest
@@ -584,8 +610,9 @@ export function CheckboxField({
         aria-invalid={invalid}
       />
       <FieldLabel htmlFor={id}>
-        {label}
-        {required && "*"}
+        {/* Hijos sueltos, sin fragmento: así `Label` encuentra el "*" final y lo pinta en rojo. */}
+        {ayuda ? <TextoLabel label={label} required={required} ayuda={ayuda} /> : label}
+        {!ayuda && required && "*"}
       </FieldLabel>
       {invalid ? (
         <FieldError errors={errors} />

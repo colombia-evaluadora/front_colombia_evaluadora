@@ -133,7 +133,7 @@ export function FavoritosFiltrosPopover({
               <p className="truncate text-xs text-muted-foreground" title={describirFiltros(filtros)}>
                 {[filtros.q.trim() && `“${filtros.q.trim()}”`, describirFiltros(filtros)].filter(Boolean).join(" · ")}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex items-end gap-2">
                 <Field variant="outlined" className="flex-1">
                   <FieldLabel htmlFor={`${ids}-nombre`}>Nombre del favorito</FieldLabel>
                   <Input
@@ -146,6 +146,7 @@ export function FavoritosFiltrosPopover({
                   />
                 </Field>
                 <Button type="submit" size="sm" disabled={!nombre.trim() || guardar.isPending}>
+                  <CheckIcon data-icon="inline-start" />
                   Guardar
                 </Button>
               </div>

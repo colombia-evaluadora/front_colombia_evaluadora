@@ -101,7 +101,9 @@ interface LocationMapProps {
   /** Ubicar con la dirección; sin él no se muestra el botón (solo lectura). */
   onLocate?: () => void
   locating?: boolean
+  /** Deshabilitado deja los botones a la vista (sin establecimiento); solo lectura los quita (Ver detalle). */
   disabled?: boolean
+  readOnly?: boolean
   /** Sube cada vez que el punto cambia desde afuera, para recentrar el mapa. */
   recenterVersion?: number
   /** Qué se ubica, para los textos del mapa (matrícula lo usa para el domicilio). */
@@ -115,11 +117,14 @@ export function CampusLocationMap({
   onLocate,
   locating = false,
   disabled = false,
+  readOnly = false,
   recenterVersion = 0,
   placeLabel = "la sede",
 }: LocationMapProps) {
-  const editable = !disabled
-  const hint = !editable ? undefined : value ? "Arrastre el punto para corregirlo" : `Haga clic en el mapa para marcar ${placeLabel}`
+  const editable = !disabled && !readOnly
+  // E.2.PRI.1: «marcarla» para la sede; otros usos (domicilio de matrícula) nombran lo que se marca.
+  const emptyHint = placeLabel === "la sede" ? "Haga clic en el mapa para marcarla" : `Haga clic en el mapa para marcar ${placeLabel}`
+  const hint = !editable ? undefined : value ? "Arrastre el punto para corregirlo" : emptyHint
   return (
     <div className="flex flex-col gap-2">
       <BaseMap center={value ?? COLOMBIA_CENTER} zoom={value ? ZOOM_CAMPUS : ZOOM_COUNTRY} hint={hint} label={`Mapa de la ubicación de ${placeLabel}`}>
@@ -139,9 +144,17 @@ export function CampusLocationMap({
           />
         ) : null}
       </BaseMap>
-      {onLocate && editable ? (
+      {onLocate && !readOnly ? (
         <div>
-          <Button type="button" variant="outline" color="neutral" size="sm" onClick={onLocate} disabled={locating} aria-busy={locating}>
+          <Button
+            type="button"
+            variant="outline"
+            color="neutral"
+            size="sm"
+            onClick={onLocate}
+            disabled={disabled || locating}
+            aria-busy={locating}
+          >
             {locating ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <MapPinIcon data-icon="inline-start" />}
             Ubicar con la dirección
           </Button>
@@ -253,20 +266,16 @@ interface AreaMapProps {
   /** La ubicación de la sede, como referencia (no se mueve desde acá). */
   location: LatLng | null
   disabled?: boolean
+  readOnly?: boolean
 }
 
 /** Área de influencia (Regla 89): un polígono opcional que se dibuja y se ajusta en el mapa. */
-export function CampusAreaMap({ value, onChange, location, disabled = false }: AreaMapProps) {
-  const editable = !disabled
+export function CampusAreaMap({ value, onChange, location, disabled = false, readOnly = false }: AreaMapProps) {
+  const editable = !disabled && !readOnly
   const [drawing, setDrawing] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
-  const hint = !editable
-    ? undefined
-    : drawing
-      ? "Haga clic en los vértices; cierre en el primero"
-      : value
-        ? "Arrastre los vértices para ajustarla"
-        : undefined
+  // E.2.PRI.3: la misma pista al dibujar y con un área ya dibujada.
+  const hint = editable && (drawing || value) ? "Haga clic en los vértices" : undefined
   return (
     <div className="flex flex-col gap-2">
       <BaseMap
@@ -289,29 +298,33 @@ export function CampusAreaMap({ value, onChange, location, disabled = false }: A
         />
       </BaseMap>
       {warning ? <p className={cn("text-xs text-red")}>{warning}</p> : null}
-      {editable ? (
+      {readOnly ? null : (
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             variant={drawing ? "soft" : "outline"}
+            aria-pressed={drawing}
             color={drawing ? "primary" : "neutral"}
             size="sm"
+            disabled={disabled}
             onClick={() => {
               setWarning(null)
               setDrawing((current) => !current)
             }}
           >
             <PencilIcon data-icon="inline-start" />
-            {drawing ? "Cancelar dibujo" : value ? "Dibujar de nuevo" : "Dibujar"}
+            Dibujar
           </Button>
           <Button
             type="button"
             variant="outline"
             color="neutral"
             size="sm"
-            disabled={!value || drawing}
+            // Mientras se dibuja también borra: quita el área guardada y descarta el trazo a medias.
+            disabled={disabled || !value}
             onClick={() => {
               setWarning(null)
+              setDrawing(false)
               onChange(null)
             }}
           >
@@ -319,7 +332,7 @@ export function CampusAreaMap({ value, onChange, location, disabled = false }: A
             Borrar
           </Button>
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

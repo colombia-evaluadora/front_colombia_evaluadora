@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router"
+import { UsersIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { paths } from "@/config/paths"
@@ -9,7 +11,7 @@ import { diaCorto } from "@/features/gestion-estudiantil/convivencia/tiempo/util
 /** Estudiantes con llamados repetidos: Estudiante, Grado/Grupo, Situaciones y Último caso (el orden lo fija el servidor). */
 export function BloqueLlamados({ filas }: { filas: LlamadoRepetido[] }) {
   if (filas.length === 0)
-    return <p className="py-6 text-center text-sm text-muted-foreground">Ningún estudiante supera el número de situaciones del parámetro.</p>
+    return <EstadoVacio icono={<UsersIcon />}>Ningún estudiante supera el número de situaciones del parámetro.</EstadoVacio>
   return (
     <Table>
       <TableHeader>

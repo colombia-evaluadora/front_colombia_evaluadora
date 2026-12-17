@@ -46,7 +46,7 @@ export function DialogPublicarCuestionario({ actividadId, filas, periodoCerrado,
           <DialogTitle>Confirmar y publicar resultados ({filas.length})</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
-          <div className="border-input overflow-auto rounded-md border">
+          <div>
             <Table>
               <TableHeader>
                 <TableRow>

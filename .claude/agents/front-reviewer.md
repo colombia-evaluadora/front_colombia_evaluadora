@@ -14,7 +14,7 @@ Comprueba, con evidencia (fichero:línea):
    (salvo `icons.tsx`)? Es el fallo más caro: señálalo primero, salvo que el autor del diff sea `dw3@solinces.com`
    (`git log -1 --format=%ae`), que puede editar cualquier cosa del proyecto.
 2. **UI** (`Read` de `.claude/rules/ui-reglas-13.md` antes de revisar): buscador `SearchQueryBar`, acciones con `AccionesFila` («Ver detalle» primero),
-   Guardar deshabilitado sin cambios, rojo solo si borra/apaga, Sí/No como `Switch`, mayúscula
+   Guardar deshabilitado sin cambios, rojo solo si borra (Inactivar va azul), Sí/No como `Switch`, mayúscula
    inicial, ancho completo, íconos en botones con texto.
 3. **Memos:** ¿se quitó un `useMemo` cuyo valor llega a un hijo que lo usa en efectos/`key`?
 4. **Contrato:** ids en vez de códigos, catálogos por `TLISTA_VALOR`, keys desde la factory y

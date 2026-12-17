@@ -71,7 +71,8 @@ function toDetailRow(campus: Campus): RealCampusDetailRow {
       .map((j) => ({ id: j.id, nombre: j.name, valor: j.name })),
     georeferenciacion: detail.location,
     area_influencia: detail.influenceArea,
-    atiende_discapacidad: campus.id % 2 === 0,
+    // IE Central y Sede 2 sí, Sede Norte no (E.2.PRI.2, E.2.DET.1, E.2.ESP.1a).
+    atiende_discapacidad: campus.id === 1 || campus.id === 2,
     atiende_victimas_conflicto: campus.id % 3 === 0,
   }
 }
@@ -106,9 +107,9 @@ export function toSedeOptionRow(campus: Campus): SedeOption {
   }
 }
 
-/** En el mock, la sede 4 (anexa) tiene procesos en curso: se advierten al moverla o convertirla. */
+/** En el mock, Sede 2 tiene el período 2027 · Tarde Abierto (E.2.INA.1): se advierte al moverla, convertirla o inactivarla. */
 function processesOf(campusId: number) {
-  return campusId === 4
+  return campusId === 2
     ? { inscripciones: 12, reservas: 0, periodos_abiertos: 1, periodos_inscripciones: 0 }
     : { inscripciones: 0, reservas: 0, periodos_abiertos: 0, periodos_inscripciones: 0 }
 }
@@ -169,11 +170,85 @@ function applyBody(campus: Campus, body: CampusBody): Campus {
   }
 }
 
-/** TIC guardadas por sede, como el JSON del SSO (en memoria: recargar las borra). */
-const ticDb = new Map<number, Record<string, unknown>>()
+/** TIC guardadas por sede, como el JSON del SSO (en memoria: recargar las borra). Vienen con datos de ejemplo. */
+const ticDb = new Map<number, Record<string, unknown>>(
+  campusesDb.map((c, i) => {
+    const conInternet = i % 2 === 0
+    return [
+      c.id,
+      {
+        electricidad: true,
+        tipos_energia: [9200],
+        tv_educativa: false,
+        linea_telefonica: true,
+        cantidad_lineas: 2,
+        radio_educativa: false,
+        lan: true,
+        internet: conInternet,
+        motivos_sin_internet: conInternet ? [] : [9210],
+        presencia_web: [9220, 9221],
+        cantidad_redes: 2,
+        bienes_tic: true,
+        // Bienes TIC y frecuencias del prototipo (E.2.DET.1).
+        bienes: [
+          { tipo: 9230, en_uso: 34, sin_uso: 6, en_prestamo: 0, en_sede: 34 },
+          { tipo: 9231, en_uso: 48, sin_uso: 4, en_prestamo: 8, en_sede: 40 },
+          { tipo: 9232, en_uso: 20, sin_uso: 2, en_prestamo: 5, en_sede: 15 },
+        ],
+        causas_cambio: [9240],
+        aulas_informatica: true,
+        cantidad_aulas: 2,
+        acceso_fuera: false,
+        uso_docentes: true,
+        actividades_uso: [9270, 9271],
+        frecuencias: [
+          { nivel: 9440, frecuencia: 9282 },
+          { nivel: 9441, frecuencia: 9281 },
+          { nivel: 9442, frecuencia: 9281 },
+          { nivel: 9443, frecuencia: 9283 },
+          { nivel: 9444, frecuencia: 9280 },
+        ],
+        actividades_docentes: [9290],
+        entidades: [9300],
+        acciones_seguimiento: [9310],
+        proyectos: [9320],
+        recursos: [9330],
+        comunidad_practica: true,
+        canales_comunidad: [9350],
+        repositorios: [9360],
+        plan_gestion: true,
+        componentes_plan: [9370],
+        estrategias_flexibles: [9381],
+      },
+    ]
+  }),
+)
 
-/** Condiciones guardadas por sede (en memoria: recargar las borra). */
-const condicionesDb = new Map<number, Omit<CampusConditionsRow, "no_oficial">>()
+/** Condiciones guardadas por sede (en memoria: recargar las borra). Vienen con datos de ejemplo. */
+const condicionesDb = new Map<number, Omit<CampusConditionsRow, "no_oficial">>(
+  campusesDb.map((c, i) => [
+    c.id,
+    {
+      // Bueno (E.2.DET.1).
+      fk_tlv_estado_infraestructura: 9101,
+      rampas_accesibles: i % 2 === 0,
+      acceso_seguro: true,
+      encerramiento: true,
+      espacios_recreativos: true,
+      bibliotecas_publicas: i % 2 === 1,
+      biblioteca_escolar: true,
+      huerta_escolar: i % 3 === 0,
+      bienestar_estudiantil: true,
+      bienestar_docente: false,
+      zonas_riesgo: i % 2 === 0 ? [9125] : [9120],
+      servicios: [9140, 9141, 9145, 9146],
+      laboratorios: [9160, 9161],
+      jornadas_complementarias: [9180, 9184],
+      // Solo se ven si el establecimiento es No oficial (E.2.AGR.3b).
+      plantas_fisicas: c.id === 2 ? ["Calle 10 # 4-20, Barrio San Francisco", "Carrera 12 # 8-31, Barrio Los Pinos"] : [],
+    },
+  ]),
+)
 
 const condicionesVacias = (): Omit<CampusConditionsRow, "no_oficial"> => ({
   fk_tlv_estado_infraestructura: null,
@@ -319,7 +394,7 @@ export const campusHandlers = [
     if (SPECIALTIES_IN_USE.has(item.specialtyId)) {
       const name = SPECIALTY_CATALOG.find((c) => c.id === item.specialtyId)?.nombre ?? ""
       return conflict(
-        `No se puede eliminar la especialidad ${name} porque la usan: 2 asignaturas (Contabilidad, Gestión empresarial) y 38 matrículas con Carácter/Especialidad/Énfasis ${name}. Puede inactivarla.`,
+        `No se puede eliminar la especialidad ${name} porque la usan: 2 asignaturas: Contabilidad y Gestión empresarial (IE Central · 2027 · Mañana · Anual · C1); 38 matrículas con Carácter/Especialidad/Énfasis ${name}. Puede inactivarla.`,
       )
     }
     campusSpecialtiesDb.splice(index, 1)
@@ -387,7 +462,11 @@ export const campusHandlers = [
     await delay(150)
     const id = Number(params.id)
     const guardadas = condicionesDb.get(id)
-    return HttpResponse.json({ rows: [{ ...condicionesVacias(), ...guardadas, no_oficial: esNoOficial(establecimientoDeSede(id)) }] })
+    const noOficial = esNoOficial(establecimientoDeSede(id))
+    const plantas = guardadas?.plantas_fisicas?.length || !noOficial ? guardadas?.plantas_fisicas : ["Calle 15 # 8-20, barrio Centro"]
+    return HttpResponse.json({
+      rows: [{ ...condicionesVacias(), ...guardadas, plantas_fisicas: plantas ?? [], no_oficial: noOficial }],
+    })
   }),
   http.put("*/api/eval-col/establecimientos/sedes/:id/condiciones", async ({ params, request }) => {
     await delay(200)
@@ -420,7 +499,7 @@ export const campusHandlers = [
     return HttpResponse.json({ rows: [{ pk_sede: id }] })
   }),
 
-  // TIC de la sede (sso V449): el JSON del formulario, con reemplazo total. Niveles de ejemplo: primaria y media.
+  // TIC de la sede (sso V449): el JSON del formulario, con reemplazo total. Los cinco niveles, como en E.2.DET.1.
   http.get("*/api/eval-col/establecimientos/sedes/:id/tic", async ({ params }) => {
     await delay(150)
     const id = Number(params.id)
@@ -428,7 +507,7 @@ export const campusHandlers = [
       rows: [
         {
           tic: ticDb.get(id) ?? {},
-          niveles_ofrecidos: [9441, 9443],
+          niveles_ofrecidos: [9440, 9441, 9442, 9443, 9444],
           pagina_web: true,
           no_oficial: esNoOficial(establecimientoDeSede(id)),
         },
@@ -448,10 +527,10 @@ export const campusHandlers = [
     const detail = campus ? campusDetailsDb.get(campus.id) : undefined
     if (!campus || !detail) return HttpResponse.json({ message: "No se encontró la sede solicitada" }, { status: 404 })
     const { status } = (await request.json()) as { status: CampusStatus }
-    // En el mock la principal tiene un período abierto: no se puede inactivar (Regla 100).
-    if (status === "I" && detail.consecutive === "1") {
+    // En el mock la sede 2 de cada establecimiento tiene un período abierto: no se puede inactivar (Regla 100, E.2.INA.1).
+    if (status === "I" && detail.consecutive === "2") {
       return conflict(
-        `No se puede inactivar la sede ${campus.name} porque tiene períodos académicos en Inscripciones o Abiertos: 2026 - Mañana (Abierto).`,
+        `No se puede inactivar la sede ${campus.name} porque tiene períodos académicos en Inscripciones o Abiertos: 2027 · Tarde · Anual · C1 · Abierto.`,
       )
     }
     detail.status = status
@@ -550,6 +629,14 @@ export const campusHandlers = [
       campus.id,
     )
     if (error) return error.startsWith("Seleccione") ? badRequest(error) : conflict(error)
+    // En el mock la sede 2 tiene períodos y funcionarios en sus jornadas: no se puede quitar ninguna (Regla 84, E.2.ESP.3).
+    const removed = body.workSchedules ? detail.workScheduleIds.filter((id) => !body.workSchedules?.includes(id)) : []
+    if (detail.consecutive === "2" && removed.length > 0) {
+      const jornada = scheduleNames([removed[0]])[0] ?? ""
+      return conflict(
+        `No se puede quitar la jornada ${jornada} de ${campus.name} porque tiene: 2 períodos académicos: 2026 · ${jornada} · Anual · C1 y 2027 · ${jornada} · Anual · C1; 3 funcionarios con roles asignados: María López Díaz (Responsable de enseñanza), Luis Castro Mejía (Responsable de enseñanza) y Sandra Rojas Gil (Supervisor de sede). Los roles automáticos del Rector y de la Secretaria no impiden quitarla.`,
+      )
+    }
     // La principal no cambia lo que viene del establecimiento (Regla 85).
     upsertCampusDetails(principal ? applyBody(campus, { zone: body.zone }) : applyBody(campus, body))
     if (moveTo != null) detail.establishmentId = moveTo

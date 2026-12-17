@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
 import { maxLength, required } from "@/lib/forms/messages"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -46,6 +47,7 @@ import { useUpdateSubject } from "@/features/establishment/academic-period/api/m
 import { useCreateAreaSubject } from "@/features/establishment/academic-period/api/mutations/create-area-subject"
 import { useCreateSubject } from "@/features/establishment/academic-period/api/mutations/create-subject"
 import { DEFAULT_SUBJECT_COLOR } from "@/features/establishment/academic-period/utils/schedule-data"
+import { formValuesEqual } from "@/features/establishment/academic-period/utils/form-values-equal"
 import { useGuardedDialog } from "@/features/establishment/academic-period/hooks/use-guarded-dialog"
 import { toPeriodoTextInput, toPeriodoLongTextInput } from "@/features/establishment/academic-period/utils/text-input"
 
@@ -216,6 +218,7 @@ export function QuickCreateSubjectDialog({
   })
 
   const crearArea = useSelector(form.store, (s) => s.values.crearArea)
+  const hayCambios = useSelector(form.store, (s) => !formValuesEqual(s.values, defaultValues))
 
   // Al abrir para modificar, los campos se llenan con la asignatura (los catálogos
   // pueden llegar después de montar el diálogo).
@@ -244,7 +247,7 @@ export function QuickCreateSubjectDialog({
       <DialogPortal>
         <DialogOverlay forceRender className="bg-black/30" />
       </DialogPortal>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEditing ? `Modificar ${subjectWord} del catálogo` : `Crear ${subjectWord}`}</DialogTitle>
         </DialogHeader>
@@ -272,7 +275,7 @@ export function QuickCreateSubjectDialog({
                   return (
                     <Field variant="outlined" data-invalid={invalid || undefined}>
                       <FieldLabel>
-                        {subjectLabel} general<span className="text-red">*</span>
+                        {subjectLabel} general<span data-required-mark="">*</span>
                       </FieldLabel>
                       <SelectGeneralAreaDialog
                         value={field.state.value}
@@ -313,19 +316,24 @@ export function QuickCreateSubjectDialog({
           <form.AppField name="orden">
             {(field) => <field.NumberField label="Orden" required valueAs="number" maxDigits={2} placeholder="Agregar" />}
           </form.AppField>
+          {/* Modificar del catálogo (E.4.PLA.CAT.2): sin Color, Especialidad ni Crear área; se conservan los guardados. */}
+          {isEditing ? null : (
           <form.Field name="color">
             {(field) => (
               <Field variant="outlined">
                 <FieldLabel>
-                  Color<span className="text-red">*</span>
+                  Color<span data-required-mark="">*</span>
                 </FieldLabel>
                 <ColorPickerPopover value={field.state.value} onChange={(c) => field.handleChange(c)} />
               </Field>
             )}
           </form.Field>
+          )}
 
           {!isPreescolar && (
             <>
+              {isEditing ? null : (
+              <>
               <form.Field name="especialidad">
                 {(field) => (
                   <Field variant="outlined">
@@ -357,16 +365,19 @@ export function QuickCreateSubjectDialog({
                   </MarcoOpciones>
                 )}
               </form.Field>
+              </>
+              )}
 
               {!crearArea && (
-                <div className="sm:col-span-2">
+                // Al modificar no hay Color ni Especialidad: el Área va junto a Orden.
+                <div className={isEditing ? undefined : "sm:col-span-2"}>
                   <form.Field name="areaId">
                     {(field) => {
                       const invalid = form.state.submissionAttempts > 0 && !field.state.meta.isValid
                       return (
                         <Field variant="outlined" data-invalid={invalid || undefined}>
                           <FieldLabel htmlFor="quick-subject-area">
-                            Área<span className="text-red">*</span>
+                            Área<span data-required-mark="">*</span>
                           </FieldLabel>
                           <ComboboxField
                             items={Object.fromEntries(periodAreas.map((a) => [String(a.id), a.label]))}
@@ -424,11 +435,15 @@ export function QuickCreateSubjectDialog({
         </form>
 
         <DialogFooter>
-          <Button variant="outline" color="neutral" size="sm" type="button" onClick={close} disabled={isSaving}>
+          <NotaObligatorios className="self-center sm:mr-auto" />
+          <Button variant="outline" color="neutral" size="sm" type="button"
+            onClick={hayCambios ? () => form.reset(defaultValues) : close}
+            disabled={isSaving}
+          >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
-          <Button size="sm" type="submit" form={FORM_ID} color="primary" disabled={isSaving} aria-busy={isSaving}>
+          <Button size="sm" type="submit" form={FORM_ID} color="primary" disabled={isSaving || !hayCambios} aria-busy={isSaving}>
             {isSaving ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />
             ) : isEditing ? (

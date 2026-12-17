@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { format } from "date-fns"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { DatePicker } from "@/components/date-picker"
@@ -26,7 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { DotsThreeVerticalIcon, EyeIcon, InfoIcon } from "@/components/ui/icons"
+import { DotsThreeVerticalIcon, EyeIcon, InfoIcon, MegaphoneIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -251,7 +252,7 @@ function TablaTerritorial() {
             </button>
           </p>
         ) : filas.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">No hay comunicados para mostrar.</p>
+          <EstadoVacio icono={<MegaphoneIcon />}>No hay comunicados para mostrar.</EstadoVacio>
         ) : (
           <ul className="flex flex-col gap-2">
             {filas.map((c) => (

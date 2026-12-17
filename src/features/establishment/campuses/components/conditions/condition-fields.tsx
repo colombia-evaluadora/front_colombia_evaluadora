@@ -2,14 +2,9 @@ import { useQuery } from "@tanstack/react-query"
 import { useStore } from "@tanstack/react-form"
 
 import { MarcoOpciones } from "@/components/marco-opciones"
-import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
-import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { XIcon } from "@/components/ui/icons"
 import { Switch } from "@/components/ui/switch"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { isFieldInvalid, toFieldErrors, useFieldContext, useFormDisabled } from "@/lib/forms"
-import { cn } from "@/lib/utils"
 
 import { selectCategoryQueryOptions } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import type { YesNoUnknown } from "@/features/establishment/campuses/api/types/campus"
@@ -31,20 +26,18 @@ function useConditionField<TValue>() {
 }
 
 /**
- * Sí / No con «Sin información» (informe 3.1: sin valor predeterminado, vacío = Sin información). Es el
- * interruptor de las reglas de UI (CLAUDE.md §13) en su `MarcoOpciones`, pero mientras no se toque dice «Sin
- * información» en lugar de «No»; la «×» lo vuelve a dejar sin responder.
+ * Sí / No de condiciones y TIC: el interruptor de las reglas de UI (CLAUDE.md §13) en su `MarcoOpciones`.
+ * Sin tocar cuenta como No (al guardar se manda No); `null` solo llega de sedes guardadas sin responder.
  */
 export function YesNoUnknownField({ label }: { label: string }) {
   const { field, value, disabled } = useConditionField<YesNoUnknown>()
   const id = `campus-${field.name.replace(/\W+/g, "-")}`
   const marcoId = `${id}-marco`
-  const texto = value === true ? "Sí" : value === false ? "No" : "Sin información"
   return (
-    <MarcoOpciones id={marcoId} label={label} contentClassName="relative pr-12">
+    <MarcoOpciones id={marcoId} label={label}>
       <label
         htmlFor={id}
-        className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed has-disabled:opacity-60"
+        className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed"
       >
         <Switch
           round
@@ -57,35 +50,8 @@ export function YesNoUnknownField({ label }: { label: string }) {
             field.handleBlur()
           }}
         />
-        <span className={cn(value == null && "text-muted-foreground")}>{texto}</span>
+        <span>{value === true ? "Sí" : "No"}</span>
       </label>
-      {value != null && !disabled ? (
-        // Fuera del flujo: el botón no agranda el marco de 40 px de alto.
-        <div
-          className={cn("absolute top-1/2 right-1 -translate-y-1/2", ACTIONS_BUTTON_HOVER_CLASS)}
-        >
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  color="neutral"
-                  size="icon-sm"
-                  aria-label={`Dejar ${label} sin información`}
-                  onClick={() => {
-                    field.handleChange(null)
-                    field.handleBlur()
-                  }}
-                />
-              }
-            >
-              <XIcon />
-            </TooltipTrigger>
-            <TooltipContent>Dejar sin información</TooltipContent>
-          </Tooltip>
-        </div>
-      ) : null}
     </MarcoOpciones>
   )
 }

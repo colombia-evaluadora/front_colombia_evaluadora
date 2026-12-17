@@ -10,8 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
-import { CheckIcon,
+import {
+  CheckIcon,
   EyeIcon,
   PauseCircleIcon,
   PencilIcon,
@@ -19,7 +19,8 @@ import { CheckIcon,
   ProhibitIcon,
   SpinnerIcon,
   TrashIcon,
-  XIcon, ControlPointIcon } from "@/components/ui/icons"
+  XIcon,
+} from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { actionsOverlayClass } from "@/components/table-row-actions"
 import { useNotify } from "@/components/notice/notice-context"
@@ -36,13 +37,20 @@ import type { CampusSpecialty } from "@/features/establishment/campuses/api/type
 import { CampusStatusBadge } from "@/features/establishment/campuses/components/campus-badges"
 import { SpecialtyDialog } from "@/features/establishment/campuses/components/specialties/specialty-dialog"
 import { SpecialtyDetailDialog } from "@/features/establishment/campuses/components/specialties/specialty-detail-dialog"
-import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
+import { AccionesFila } from "@/components/acciones-fila"
+import { parseSpecialtyBlock } from "@/features/establishment/campuses/lib/blocks"
 
 interface CampusSpecialtiesSectionProps {
   campusId: number
   /** En Ver detalle se lista sin acciones. */
   readOnly: boolean
+  /** «Agregar especialidad» va en la cabecera del acordeón: abre el diálogo desde afuera. */
+  adding: boolean
+  onAddingChange: (adding: boolean) => void
 }
+
+/** Fila inactiva: texto gris, como `isRowMuted` de DataTable (sin opacidad, por contraste). */
+const MUTED_CELL = "text-muted-foreground [&_*]:text-muted-foreground!"
 
 function DeleteSpecialtyDialog({
   campusId,
@@ -56,6 +64,7 @@ function DeleteSpecialtyDialog({
   const { notify } = useNotify()
   const [blockedMessage, setBlockedMessage] = useState<string | null>(null)
   const label = item ? (item.ownName ?? item.specialtyName) : ""
+  const block = blockedMessage ? parseSpecialtyBlock(blockedMessage) : null
   const mutation = useDeleteCampusSpecialty({
     mutationConfig: {
       onSuccess: () => {
@@ -83,7 +92,7 @@ function DeleteSpecialtyDialog({
         onClose()
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
         {blockedMessage ? (
           <>
             <AlertDialogHeader>
@@ -91,7 +100,22 @@ function DeleteSpecialtyDialog({
                 <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
                 No se puede eliminar la especialidad {label}
               </AlertDialogTitle>
-              <AlertDialogDescription>{blockedMessage}</AlertDialogDescription>
+              {block ? (
+                <AlertDialogDescription render={<div />} className="flex flex-col gap-2">
+                  <p>
+                    No se puede eliminar la especialidad{" "}
+                    <strong className="font-semibold text-foreground">{block.specialty}</strong> porque la usan:
+                  </p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {block.items.map((dependency) => (
+                      <li key={dependency}>{dependency}</li>
+                    ))}
+                  </ul>
+                  <p className="text-muted-foreground">{block.closing}</p>
+                </AlertDialogDescription>
+              ) : (
+                <AlertDialogDescription>{blockedMessage}</AlertDialogDescription>
+              )}
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel variant="fill" color="primary">
@@ -103,7 +127,7 @@ function DeleteSpecialtyDialog({
         ) : (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>Eliminar</AlertDialogTitle>
+              <AlertDialogTitle>Eliminar la especialidad {label}</AlertDialogTitle>
               <AlertDialogDescription>
                 Se eliminará la especialidad {label} del catálogo de la sede. Esta acción no se puede deshacer.
               </AlertDialogDescription>
@@ -183,7 +207,7 @@ function ChangeSpecialtyStatusDialog({
             Cancelar
           </AlertDialogCancel>
           <AlertDialogAction
-            color={inactivar ? "destructive" : "primary"}
+            color="primary"
             disabled={mutation.isPending}
             aria-busy={mutation.isPending}
             onClick={(event) => {
@@ -217,25 +241,16 @@ function ChangeSpecialtyStatusDialog({
  * Catálogo de especialidades de la sede (sección 3.2, Regla 86). Las especialidades por convenio (E.2.ESP.4, Regla
  * 115) muestran el establecimiento que recibe en la columna Convenio y solo se consultan.
  */
-export function CampusSpecialtiesSection({ campusId, readOnly }: CampusSpecialtiesSectionProps) {
+export function CampusSpecialtiesSection({ campusId, readOnly, adding, onAddingChange }: CampusSpecialtiesSectionProps) {
   const { data: items = [], isPending, isError, error } = useCampusSpecialtiesQuery(campusId)
-  const [editing, setEditing] = useState<CampusSpecialty | "new" | null>(null)
+  const [editing, setEditing] = useState<CampusSpecialty | null>(null)
   const [deleting, setDeleting] = useState<CampusSpecialty | null>(null)
   const [changingStatus, setChangingStatus] = useState<CampusSpecialty | null>(null)
   const [viewing, setViewing] = useState<CampusSpecialty | null>(null)
 
   return (
     <div className="flex flex-col gap-3">
-      {readOnly ? null : (
-        <div className="flex justify-end">
-          <Button type="button" variant="fill" color="primary" size="sm" onClick={() => setEditing("new")}>
-            <ControlPointIcon data-icon="inline-start" />
-            Agregar especialidad
-          </Button>
-        </div>
-      )}
-
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <div className="rounded-lg bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -270,14 +285,17 @@ export function CampusSpecialtiesSection({ campusId, readOnly }: CampusSpecialti
                 // Las especialidades por convenio (Regla 115) solo se consultan: lo demás va deshabilitado.
                 const porConvenio = item.agreement != null
                 const nombre = item.ownName ?? item.specialtyName
+                const muted = item.status === "I" ? MUTED_CELL : undefined
                 return (
                   <TableRow key={item.id} className="group/row">
-                    <TableCell>{item.characterName}</TableCell>
-                    <TableCell>{item.specialtyName}</TableCell>
-                    <TableCell>{item.ownName ?? "—"}</TableCell>
-                    <TableCell>{item.agreement ?? "—"}</TableCell>
+                    <TableCell className={muted}>{item.characterName}</TableCell>
+                    <TableCell className={muted}>{item.specialtyName}</TableCell>
+                    <TableCell className={muted}>{item.ownName ?? "—"}</TableCell>
+                    <TableCell className={muted}>{item.agreement ?? "—"}</TableCell>
                     <TableCell className="relative">
-                      <CampusStatusBadge status={item.status} />
+                      <span className={muted}>
+                        <CampusStatusBadge status={item.status} />
+                      </span>
                       <div className={actionsOverlayClass(false, "background")}>
                         <AccionesFila
                           etiqueta={`Acciones de la especialidad ${nombre}`}
@@ -299,7 +317,6 @@ export function CampusSpecialtiesSection({ campusId, readOnly }: CampusSpecialti
                                     icon: item.status === "A" ? <PauseCircleIcon /> : <PlayCircleIcon />,
                                     onSelect: () => setChangingStatus(item),
                                     disabled: porConvenio,
-                                    destructiva: item.status === "A",
                                   },
                                   {
                                     id: "eliminar",
@@ -327,9 +344,13 @@ export function CampusSpecialtiesSection({ campusId, readOnly }: CampusSpecialti
         <>
           <SpecialtyDialog
             campusId={campusId}
-            item={editing === "new" ? null : editing}
-            open={editing != null}
-            onOpenChange={(open) => !open && setEditing(null)}
+            item={editing}
+            open={editing != null || adding}
+            onOpenChange={(open) => {
+              if (open) return
+              setEditing(null)
+              onAddingChange(false)
+            }}
           />
           <DeleteSpecialtyDialog campusId={campusId} item={deleting} onClose={() => setDeleting(null)} />
           <ChangeSpecialtyStatusDialog campusId={campusId} item={changingStatus} onClose={() => setChangingStatus(null)} />

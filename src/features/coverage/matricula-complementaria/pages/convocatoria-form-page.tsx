@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react"
 import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
 import { MarcaPendientes } from "@/components/marca-pendientes"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { MarcoOpciones } from "@/components/marco-opciones"
 
 import { DatePicker } from "@/components/date-picker"
@@ -425,6 +426,7 @@ function Formulario({
       <TableScreenBody>
         <div className="grid gap-4">
           <NoticeBanner notice={aviso} onClose={() => setAviso(null)} variant="error" />
+          <NotaObligatorios />
           <Secciones abiertas={["datos", "postulacion", "fechas", "cupos"]}>
             <Seccion value="datos" titulo="1. Establecimientos" extra={<MarcaPendientes pendientes={pendientes.datos} />}>
               <div className="grid gap-x-4 gap-y-5 md:grid-cols-[1fr_0.5fr_2fr]">
@@ -822,9 +824,6 @@ function Formulario({
             </Seccion>
           </Secciones>
 
-          <p className="text-xs text-muted-foreground">
-            Los campos marcados con * son obligatorios.
-          </p>
         </div>
       </TableScreenBody>
     </TableScreen>

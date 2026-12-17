@@ -36,6 +36,8 @@ export const horarioHandlers = [
           dia: String(entry.diaId),
           dia_name: DIA_SEMANA_NAMES[entry.diaId] ?? "",
           bloque: entry.bloque,
+          afectado: entry.causa != null,
+          causa: entry.causa ?? null,
         }
       })
     return HttpResponse.json({ rows })
