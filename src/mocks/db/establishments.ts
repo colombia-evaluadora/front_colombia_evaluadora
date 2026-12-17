@@ -237,19 +237,3 @@ export function deleteEstablishmentDetails(id: number){
     establishmentsRowsDb.splice(rowIndex, 1)
   }
 }
-
-export function deleteManyEstablishmentDetails(ids: number[]) {
-  const idSet = new Set(ids)
-
-  for (let index = establishmentsDb.length - 1; index >= 0; index -= 1) {
-    if (idSet.has(establishmentsDb[index].id ?? -1)) {
-      establishmentsDb.splice(index, 1)
-    }
-  }
-
-  for (let index = establishmentsRowsDb.length - 1; index >= 0; index -= 1) {
-    if (idSet.has(establishmentsRowsDb[index].id)) {
-      establishmentsRowsDb.splice(index, 1)
-    }
-  }
-}
