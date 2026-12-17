@@ -4,9 +4,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { FichaDatos } from "@/components/ficha-datos"
 
 import {
+  BITACORA_MODULOS,
   type BitacoraEstado,
   type BitacoraEvento,
   type BitacoraModulo,
+  type EventoOriginal,
 } from "@/features/bitacora/api/types/bitacora"
 import { TablaCambios } from "@/features/bitacora/components/tabla-cambios"
 import { enMinuscula, esModeracion, fechaDia, lineaEvento, tituloDetalle } from "@/features/bitacora/lib/textos"
@@ -31,16 +33,25 @@ export function DetalleEvento({
   estado,
   modulo,
   onRestaurar,
+  onVerEventoOriginal,
 }: {
   evento: BitacoraEvento
   estado: BitacoraEstado | undefined
   modulo: BitacoraModulo
   onRestaurar: (evento: BitacoraEvento) => void
+  /** Abre el evento que deshizo una Restauración; sin él, el enlace no se muestra. */
+  onVerEventoOriginal?: (original: EventoOriginal) => void
 }) {
   // Sin permiso (Guardar) no hay motivo que mostrar: simplemente no se ofrece.
   const bloqueo = evento.motivoBloqueoEvento ?? estado?.motivoBloqueo
   const esEliminar = evento.accion === "ELIMINAR"
   const esRestauracion = evento.accion === "RESTAURACION"
+  const original = evento.eventoOriginal
+  const lineaOriginal = original && lineaEvento({ ...original, donde: [original.sede] })
+  // El back da la vista como «Módulo › Vista» en algunos casos: no se repite el módulo.
+  const vistaDueña =
+    estado?.vista &&
+    (estado.vista.startsWith(BITACORA_MODULOS[modulo]) ? estado.vista : `${BITACORA_MODULOS[modulo]} › ${estado.vista}`)
 
   return (
     <section aria-label="Detalle del evento" className="flex flex-col gap-3">
@@ -53,8 +64,16 @@ export function DetalleEvento({
           {esRestauracion && (evento.eventoOriginal || evento.motivo) && (
             <FichaDatos
               datos={[
-                ...(evento.eventoOriginal
-                  ? [{ etiqueta: "Evento original", valor: lineaEvento({ ...evento.eventoOriginal, donde: [evento.eventoOriginal.sede] }), ancho: true }]
+                ...(original && lineaOriginal
+                  ? [{
+                      etiqueta: "Evento original",
+                      valor: onVerEventoOriginal ? (
+                        <Button variant="link" color="primary" size="sm" onClick={() => onVerEventoOriginal(original)}>
+                          {lineaOriginal}
+                        </Button>
+                      ) : lineaOriginal,
+                      ancho: true,
+                    }]
                   : []),
                 ...(evento.motivo ? [{ etiqueta: "Motivo", valor: evento.motivo, ancho: true }] : []),
               ]}
@@ -122,8 +141,7 @@ export function DetalleEvento({
             <p className="flex items-start gap-2 text-sm text-muted-foreground">
               <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-blue" />
               <span>
-                No se puede restaurar: {enMinuscula(bloqueo)}
-                {estado?.vista && ` Para corregirlo use la acción del módulo ${estado.vista}.`}
+                {`No se puede restaurar: ${enMinuscula(bloqueo)}.${vistaDueña ? ` Para corregirlo use la acción del módulo ${vistaDueña}.` : ""}`}
               </span>
             </p>
           ) : null}

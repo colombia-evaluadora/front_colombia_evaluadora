@@ -16,6 +16,8 @@ import {
 import { ExportDialog } from "@/components/export-dialog"
 import { Pagination } from "@/components/pagination"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { Button } from "@/components/ui/button"
+import { FunnelXIcon } from "@/components/ui/icons"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
@@ -116,6 +118,13 @@ function DocumentosContent() {
     ...paginacion,
     columnVisibilityStorageKey: "bitacora-documentos-column-visibility",
   })
+
+  // Estado vacío: quita los filtros no obligatorios; el Establecimiento, las fechas y la búsqueda se mantienen (12.4).
+  const limpiarFiltrosOpcionales = () => {
+    const next = { ...filters, sede: "", jornada: "", tipo: "", estado: "" }
+    setDraft(next)
+    aplicar(next)
+  }
 
   const nombreEstablecimiento = establecimientos.find((e) => String(e.id) === establecimiento)?.name
   const sede = sedes.find((s) => String(s.id) === filters.sede)?.nombre
@@ -277,7 +286,15 @@ function DocumentosContent() {
               />
             ) : null
           }
-          emptyMessage="No hay documentos emitidos que coincidan con la búsqueda y los filtros aplicados."
+          emptyMessage={
+            <span className="flex flex-col items-center gap-3">
+              No hay documentos emitidos que coincidan con la búsqueda y los filtros aplicados.
+              <Button size="sm" variant="outline" color="neutral" onClick={limpiarFiltrosOpcionales}>
+                <FunnelXIcon data-icon="inline-start" />
+                Limpiar filtros
+              </Button>
+            </span>
+          }
         />
         <Pagination
           viewOptions={<DataTableViewOptions table={table} />}
