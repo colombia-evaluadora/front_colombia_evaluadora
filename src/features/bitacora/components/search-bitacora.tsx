@@ -13,15 +13,16 @@ import {
   ComboboxFieldTrigger,
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
 
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
-import { useBitacoraSedesQuery } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
+import { useBitacoraSedesQuery, type BitacoraSede } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
 import { useBitacoraEntidadesQuery } from "@/features/bitacora/api/query/use-bitacora-entidades-query"
+import { useBitacoraEstablecimientosQuery } from "@/features/bitacora/api/query/use-bitacora-establecimientos-query"
 import {
   BITACORA_ACCIONES,
   accionesDe,
@@ -30,6 +31,12 @@ import {
 import { accionPorDefecto, filtrosVacios, type BitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
 
 const RANGO_INVALIDO = "La fecha Hasta no puede ser anterior a la fecha Desde."
+const BUSQUEDA_MIN = 3
+const BUSQUEDA_MAX = 100
+const AYUDA_BUSQUEDA = "Escriba al menos 3 caracteres."
+const AYUDA_MAXIMO = "Máximo 100 caracteres."
+
+type SedeJornada = { id: number; nombre: string }
 
 interface SearchBitacoraProps {
   filters: BitacoraFilters
@@ -64,14 +71,22 @@ function BuscadorRegistros({
   // Las sedes dependen del establecimiento: las del panel, del que se está eligiendo.
   const toSedes = (rows: { id: number; nombre: string }[] = []) =>
     rows.map((s) => ({ value: String(s.id), label: s.nombre }))
-  const sedes = toSedes(useBitacoraSedesQuery(filters.establecimiento).data)
-  const sedesDraft = toSedes(useBitacoraSedesQuery(draft.establecimiento).data)
-  // Con sede elegida, sus jornadas; sin sede (o sin respuesta), el catálogo general.
+  const sedesAlcance = useBitacoraSedesQuery(filters.establecimiento).data ?? []
+  const sedesDraftAlcance = useBitacoraSedesQuery(draft.establecimiento).data ?? []
+  const sedes = toSedes(sedesAlcance)
+  const sedesDraft = toSedes(sedesDraftAlcance)
   const catalogoJornadas = toOptions(useJornadasQuery().data)
-  const jornadasDe = (rows: { id: number; nombre: string }[] | undefined) =>
-    rows?.length ? rows.map((j) => ({ value: String(j.id), label: j.nombre })) : catalogoJornadas
-  const jornadas = jornadasDe(useSedeJornadasActivasQuery(filters.sede ? Number(filters.sede) : null).data)
-  const jornadasDraft = jornadasDe(useSedeJornadasActivasQuery(draft.sede ? Number(draft.sede) : null).data)
+  const jornadasPorSede = useSedeJornadasActivasQuery(filters.sede ? Number(filters.sede) : null).data
+  const jornadasPorSedeDraft = useSedeJornadasActivasQuery(draft.sede ? Number(draft.sede) : null).data
+  // Sin sede: el Superadministrador ve el catálogo; el resto, solo las jornadas de sus sedes.
+  const jornadasAlcance = jornadasDeSedes(sedesAlcance)
+  const jornadasAlcanceDraft = jornadasDeSedes(sedesDraftAlcance)
+  const jornadasDe = (sede: string, porSede: SedeJornada[] | undefined, alcance: SedeJornada[]) => {
+    if (sede) return toJornadas(porSede)
+    return esSuperAdmin ? catalogoJornadas : toJornadas(alcance)
+  }
+  const jornadas = jornadasDe(filters.sede, jornadasPorSede, jornadasAlcance)
+  const jornadasDraft = jornadasDe(draft.sede, jornadasPorSedeDraft, jornadasAlcanceDraft)
   const toEntidades = (rows: { codigo: string; nombre: string }[] = []) =>
     rows.map((e) => ({ value: e.codigo, label: e.nombre }))
   const entidadOptions = toEntidades(useBitacoraEntidadesQuery(filters.modulo).data)
@@ -100,6 +115,13 @@ function BuscadorRegistros({
     ],
   }
   const { search, setSearch, freeText } = useQuerySearch({ syntax, filters, applyFilters })
+  const largoBusqueda = freeText.trim().length
+  const busquedaCorta = largoBusqueda > 0 && largoBusqueda < BUSQUEDA_MIN
+  // Sin recortar la barra: el término `sede:(…)` puede ser largo; el límite es del texto libre.
+  const ayuda = largoBusqueda > BUSQUEDA_MAX ? AYUDA_MAXIMO : busquedaCorta ? AYUDA_BUSQUEDA : null
+  // Fijo para quien no es Superadministrador: el back ya lo acota a sus establecimientos.
+  const establecimientosPropios = useBitacoraEstablecimientosQuery(!esSuperAdmin).data ?? []
+  const nombresPropios = establecimientosPropios.map((e) => e.nombre).join(" · ")
 
   // Al abrir, el panel arranca con los filtros vigentes.
   function handleOpenChange(next: boolean) {
@@ -147,7 +169,7 @@ function BuscadorRegistros({
         id="bitacora-search"
         placeholder="Buscar por usuario (nombre o documento)"
         value={search}
-        onValueChange={setSearch}
+        onValueChange={(texto) => setSearch(texto)}
         onClearAll={handleClearAll}
         onClearFilters={handleClearFilters}
         activeFilterCount={activeFilterCount}
@@ -168,6 +190,18 @@ function BuscadorRegistros({
               // Otro establecimiento, otras sedes: se quita la elegida.
               onChange={(v) => v && set({ establecimiento: v, sede: "", jornada: "" })}
               obligatorio
+            />
+          )}
+          {!esSuperAdmin && (resumen || draft.modulo !== "ADMINISTRACION") && (
+            <Combo
+              id="bitacora-establecimiento"
+              label="Establecimiento"
+              options={nombresPropios ? [{ value: "propios", label: nombresPropios }] : []}
+              value={nombresPropios ? "propios" : ""}
+              onChange={() => undefined}
+              obligatorio
+              disabled
+              todos="Cargando…"
             />
           )}
           {/* Alcance de mayor a menor; la sede va a todo el ancho: sus nombres son largos. */}
@@ -232,9 +266,19 @@ function BuscadorRegistros({
           </MarcoOpciones>
         </div>
       </SearchQueryBar>
+      {ayuda && <FieldDescription>{ayuda}</FieldDescription>}
       </div>
     </div>
   )
+}
+
+const toJornadas = (rows: SedeJornada[] = []) => rows.map((j) => ({ value: String(j.id), label: j.nombre }))
+
+// Jornadas de las sedes dadas, sin repetir y por nombre; llegan en cada fila de sedes, sin peticiones extra.
+function jornadasDeSedes(sedes: BitacoraSede[]): SedeJornada[] {
+  const unicas = new Map<number, SedeJornada>()
+  for (const sede of sedes) for (const j of sede.jornadas) unicas.set(j.id, j)
+  return [...unicas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
 }
 
 export function Combo({
