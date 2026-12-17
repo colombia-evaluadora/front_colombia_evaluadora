@@ -42,7 +42,7 @@ import { DialogRestaurarEvento } from "@/features/bitacora/components/dialog-res
 import { ResumenPorModulo } from "@/features/bitacora/components/resumen-por-modulo"
 import { SearchBitacora } from "@/features/bitacora/components/search-bitacora"
 import { useBitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
-import { fechaDia } from "@/features/bitacora/lib/textos"
+import { autorReporte, fechaDia } from "@/features/bitacora/lib/textos"
 
 /** El `NoticeProvider` lo pone el layout de Registro de actividad. */
 export function BitacoraPage() {
@@ -172,7 +172,9 @@ function BitacoraPageContent() {
               texto="Exportar"
               disabled={!enResumen && eventos.length === 0}
               onExport={(formato) =>
-                enResumen ? exportarResumen(formato, filters, alcance) : exportarBitacora(formato, params, alcance)
+                enResumen
+                  ? exportarResumen(formato, filters, alcance)
+                  : exportarBitacora(formato, params, alcance, { establecimiento, autor: autorReporte(user) })
               }
             />
           </TableScreenActions>

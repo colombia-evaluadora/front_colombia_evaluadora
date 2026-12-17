@@ -31,17 +31,37 @@ const COLUMNAS = [
 
 const SIN_BACK: ExportResult = { status: "error", message: "La exportación solo está disponible con el back real." }
 
+/** Membrete del PDF (B.1.EXP.1): establecimiento y quién lo generó. */
+export interface MembreteBitacora {
+  establecimiento?: string
+  autor?: string
+}
+
+/** Textos del membrete; en Administración del Sistema va el logo de la plataforma y no el establecimiento. */
+export function encabezadoBitacora(modulo: BitacoraFilters["modulo"], { establecimiento, autor }: MembreteBitacora) {
+  const plataforma = modulo === "ADMINISTRACION"
+  return {
+    ...(!plataforma && establecimiento && { titulo: establecimiento }),
+    subtitulo: `Bitácora · ${BITACORA_MODULOS[modulo]}`,
+    ...(autor && { autor }),
+    ...(plataforma && { plataforma: "S" }),
+  }
+}
+
 /** Descarga la consulta con los mismos filtros (Regla 17). `alcance`: los filtros con nombres, para el membrete. */
 export async function exportarBitacora(
   format: ExportFormat,
   { filters, sorting }: Pick<BitacoraParams, "filters" | "sorting">,
   alcance: string,
+  membrete: MembreteBitacora = {},
 ): Promise<ExportResult> {
   return exportar("bitacora", format, filters, {
     filters: toBitacoraFilters(filters),
     sorting: toBitacoraSorting(sorting),
     columns: moduloConSedeJornada(filters.modulo) ? COLUMNAS : COLUMNAS.filter((c) => c !== "sede" && c !== "jornada"),
-    filtersLabel: `${BITACORA_MODULOS[filters.modulo]} · ${alcance}`,
+    // En el PDF el módulo va en el subtítulo; el Excel no tiene subtítulo.
+    filtersLabel: format === "pdf" ? alcance : `${BITACORA_MODULOS[filters.modulo]} · ${alcance}`,
+    encabezado: encabezadoBitacora(filters.modulo, membrete),
   })
 }
 

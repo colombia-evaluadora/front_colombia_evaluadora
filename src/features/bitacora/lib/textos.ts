@@ -15,6 +15,20 @@ export function fechaHora(valor: Date | string) {
   return Number.isNaN(d.getTime()) ? String(valor) : format(d, "dd/MM/yyyy HH:mm")
 }
 
+/** «CEVAL-SUPER_ADMINISTRADOR» → «Superadministrador»; «CEVAL-JEFE_DE_AREA» → «Jefe de area». */
+export function rolLegible(rol: string) {
+  const base = rol.replace(/^CEVAL-/, "").toLowerCase()
+  const texto = base === "super_administrador" ? "superadministrador" : base.replace(/_/g, " ")
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+/** «Laura Méndez Ortiz (Superadministrador)», para el «por …» del PDF. */
+export function autorReporte(user: { name?: string; roles?: string[] } | null | undefined) {
+  if (!user?.name) return undefined
+  const rol = user.roles?.[0]
+  return rol ? `${user.name} (${rolLegible(rol)})` : user.name
+}
+
 export function fechaDia(valor: string) {
   const d = new Date(valor)
   return Number.isNaN(d.getTime()) ? valor : format(d, "dd/MM/yyyy")

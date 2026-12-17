@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { BitacoraAccion, BitacoraCambio, BitacoraEvento } from "@/features/bitacora/api/types/bitacora"
-import { enMinuscula, fechaHora, lineaEvento, resumenCambio, tituloDetalle } from "@/features/bitacora/lib/textos"
+import { autorReporte, enMinuscula, fechaHora, lineaEvento, resumenCambio, tituloDetalle } from "@/features/bitacora/lib/textos"
 
 const evento = (accion: BitacoraAccion, extra: Partial<BitacoraEvento> = {}) =>
   ({ entidad: "Sede", registro: "Sede 2", accion, descripcion: null, reservado: false, ...extra }) as BitacoraEvento
@@ -48,5 +48,16 @@ describe("textos de la Bitácora (B.1)", () => {
     ).toBe("28/09/2026 16:05 · Martha López (Administrador del establecimiento) · Sede 2 · Modificar")
     expect(fechaHora("no es fecha")).toBe("no es fecha")
     expect(enMinuscula("Es un cambio.")).toBe("es un cambio.")
+  })
+})
+
+describe("autorReporte", () => {
+  it("nombre y rol legible para el «por …» del PDF", () => {
+    expect(autorReporte({ name: "Laura Méndez Ortiz", roles: ["CEVAL-SUPER_ADMINISTRADOR"] })).toBe(
+      "Laura Méndez Ortiz (Superadministrador)",
+    )
+    expect(autorReporte({ name: "Ana", roles: ["CEVAL-JEFE_DE_AREA"] })).toBe("Ana (Jefe de area)")
+    expect(autorReporte({ name: "Ana", roles: [] })).toBe("Ana")
+    expect(autorReporte(null)).toBeUndefined()
   })
 })

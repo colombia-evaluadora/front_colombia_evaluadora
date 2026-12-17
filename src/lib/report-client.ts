@@ -147,6 +147,8 @@ interface ReportInput {
   filtersLabel?: string
   /** Encabezados que reemplazan a los configurados, por clave de columna. */
   columnLabels?: Record<string, string>
+  /** Textos del membrete que solo tiene el front (`titulo`, `subtitulo`, `autor`); la plantilla que no los usa los ignora. */
+  encabezado?: Record<string, string>
   /** Query params de la URL (ej. `nivel` del boletín). */
   params?: Record<string, string>
   /**
@@ -167,7 +169,7 @@ const ETIQUETA_FORMATO: Record<ExportFormat, string> = {
 /** Pide el reporte, dispara la descarga y devuelve `{ status, message }`. */
 export async function downloadReport(
   key: ReportKey,
-  { format, filters, sorting, columns, filtersLabel, columnLabels, params, omitirVacio, nombreArchivo }: ReportInput,
+  { format, filters, sorting, columns, filtersLabel, columnLabels, encabezado, params, omitirVacio, nombreArchivo }: ReportInput,
 ): Promise<ExportResult> {
   try {
     // Genérico explícito: la augmentación global de axios en `api-client` lo retipa.
@@ -178,6 +180,7 @@ export async function downloadReport(
       columns,
       filtersLabel,
       columnLabels,
+      encabezado,
     }, { params })
 
     const blob = response.data as Blob
