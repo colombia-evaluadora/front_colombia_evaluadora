@@ -7,7 +7,11 @@ import type {
   PlantillasParams,
 } from "@/features/configuracion-reportes/api/types-plantillas"
 
+import type { ReportesParams } from "@/features/configuracion-reportes/api/types-reportes-externos"
+
 const all = ["configuracion-reportes"] as const
+const reportesExternos = [...all, "reportes-externos"] as const
+const parametrosCalidad = [...all, "parametros-calidad"] as const
 const documentos = [...all, "documentos"] as const
 const plantillas = [...all, "plantillas-base"] as const
 const avisos = [...all, "avisos-correo"] as const
@@ -47,4 +51,16 @@ export const configuracionReportesKeys = {
     lista: (params: ModelosParams) => [...modelosGraficos, "lista", params] as const,
   },
   documentosCreados: (fuente: FuenteDocumentoCreado) => [...all, "documentos-creados", fuente] as const,
+  reportesExternos: {
+    all: reportesExternos,
+    lista: (params: ReportesParams) => [...reportesExternos, "lista", params] as const,
+    detalle: (id: number) => [...reportesExternos, "detalle", id] as const,
+    datos: (unidad: number) => [...reportesExternos, "datos", unidad] as const,
+    equivalencias: (id: number, columna: number) => [...reportesExternos, "equivalencias", id, columna] as const,
+  },
+  parametrosCalidad: {
+    all: parametrosCalidad,
+    lista: [...parametrosCalidad, "lista"] as const,
+    detalle: (id: number) => [...parametrosCalidad, "detalle", id] as const,
+  },
 }
