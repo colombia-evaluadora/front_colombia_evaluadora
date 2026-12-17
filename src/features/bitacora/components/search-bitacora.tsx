@@ -27,8 +27,6 @@ import { useBitacoraEntidadesQuery } from "@/features/bitacora/api/query/use-bit
 import {
   BITACORA_ACCIONES,
   BITACORA_ACCION_IDS,
-  BITACORA_MODULOS,
-  BITACORA_MODULO_IDS,
   accionesDe,
   moduloConSedeJornada,
 } from "@/features/bitacora/api/types/bitacora"
@@ -224,7 +222,6 @@ function BuscadorRegistros({
 
   const rangoInvalido = draft.desde && draft.hasta && draft.hasta < draft.desde
   const set = (patch: Partial<BitacoraFilters>) => setDraft((d) => ({ ...d, ...patch }))
-  const modulos = BITACORA_MODULO_IDS.map((m) => ({ value: m, label: BITACORA_MODULOS[m] }))
   const conSedeJornada = resumen || moduloConSedeJornada(draft.modulo)
 
   function toggleAccion(accion: string, checked: boolean) {
@@ -256,31 +253,8 @@ function BuscadorRegistros({
     setOpen(false)
   }
 
-  // Cambiar de módulo aplica de inmediato: es otra bitácora (otra ruta), con sus entidades y acciones.
-  function cambiarModulo(v: string) {
-    const modulo = v as BitacoraFilters["modulo"]
-    if (!v || modulo === filters.modulo) return
-    applyFilters({
-      ...filters,
-      q: freeText,
-      modulo,
-      entidad: "",
-      accion: accionPorDefecto(modulo),
-      ...(moduloConSedeJornada(modulo) ? {} : { sede: "", jornada: "" }),
-    })
-  }
-
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
-      {/*
-        El módulo también es el submenú de Bitácora (la ruta), pero esos submenús no existen en el
-        menú del backend. Escondido en el embudo, la vista quedaba en Establecimiento y QA no
-        encontraba los eventos de Comunicaciones (reportes, suspensiones, comunicados; QA 93, 97):
-        por eso va a la vista, junto al buscador.
-      */}
-      <div className="w-full sm:w-60">
-        <Combo id="bitacora-modulo" label="Módulo *" options={modulos} value={filters.modulo} onChange={cambiarModulo} obligatorio />
-      </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
       <SearchQueryBar
         id="bitacora-search"

@@ -18,8 +18,6 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
-import { env } from "@/config/env"
-import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
 import { exportarBitacora, exportarResumen } from "@/features/bitacora/api/mutations/exportar-bitacora"
@@ -142,9 +140,6 @@ function BitacoraPageContent() {
           Bitácora · {BITACORA_MODULOS[modulo]}
         </TableScreenTitle>
         {/* B.1.LIS.1 / B.1.LIS.1a: las pestañas van arriba, antes del buscador (como en el prototipo). */}
-        {/* Registro de actividad (Por sesión / Por tablas / Bitácora): en test/prod el menú del backend no
-            tiene los submenús de Bitácora y esta es la forma de volver a las otras vistas. */}
-        {!env.ENABLE_API_MOCKING && <AuditViewTabs />}
         {!accesos && (
           <Tabs className="px-(--screen-spacing)" value={vista} onValueChange={(v) => setVista(v as "registros" | "resumen")}>
             <TabsList>
