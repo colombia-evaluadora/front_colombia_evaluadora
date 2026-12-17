@@ -55,7 +55,8 @@ export const BITACORA_ACCIONES = {
   RESTAURACION: "Restauración",
   /** Consulta registrada (p. ej. la de quien no es el evaluador ni el evaluado, B.1.EVA.1). */
   CONSULTA: "Consulta",
-  EXPORTAR: "Exportar",
+  GENERACION_DESCARGA: "Generación o descarga",
+  EXPORTAR: "Exportación",
   /** Solo en Administración del Sistema (B.7.LIS.1): inicios de sesión, bloqueos, cambios de contraseña… */
   ACCESO: "Acceso",
   /** Solo en Comunicaciones (B.1.COM.1): suspensiones de la mensajería y conversaciones reportadas. */

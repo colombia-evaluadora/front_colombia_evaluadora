@@ -13,17 +13,21 @@ import {
 } from "@/components/layout/table-screen"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { Button } from "@/components/ui/button"
+import { FunnelXIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
+import { formatDateValue } from "@/lib/date-value"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
 import { exportarBitacora, exportarResumen } from "@/features/bitacora/api/mutations/exportar-bitacora"
 import { ExportDialog } from "@/components/export-dialog"
 import { useBitacoraEstadoQuery } from "@/features/bitacora/api/query/use-bitacora-estado-query"
 import { useBitacoraSedesQuery } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
+import { useBitacoraEstablecimientosQuery } from "@/features/bitacora/api/query/use-bitacora-establecimientos-query"
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { useBitacoraQuery } from "@/features/bitacora/api/query/use-bitacora-query"
 import {
@@ -34,6 +38,7 @@ import {
   type BitacoraAccion,
   type BitacoraEstado,
   type BitacoraEvento,
+  type EventoOriginal,
 } from "@/features/bitacora/api/types/bitacora"
 import { createAccesoColumns } from "@/features/bitacora/components/columns-accesos"
 import { createBitacoraColumns } from "@/features/bitacora/components/columns-bitacora"
@@ -41,7 +46,7 @@ import { DetalleEvento } from "@/features/bitacora/components/detalle-evento"
 import { DialogRestaurarEvento } from "@/features/bitacora/components/dialog-restaurar-evento"
 import { ResumenPorModulo } from "@/features/bitacora/components/resumen-por-modulo"
 import { SearchBitacora } from "@/features/bitacora/components/search-bitacora"
-import { useBitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
+import { accionPorDefecto, useBitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
 import { fechaDia } from "@/features/bitacora/lib/textos"
 
 /** El `NoticeProvider` lo pone el layout de Registro de actividad. */
@@ -117,17 +122,40 @@ function BitacoraPageContent() {
   })
 
   const establecimiento = establecimientos.find((e) => String(e.id) === filters.establecimiento)?.name
+  // Quien no es Superadministrador ve su establecimiento fijo: el nombre (o los nombres) que da el back.
+  const { data: establecimientosPropios = [] } = useBitacoraEstablecimientosQuery(!esSuperAdmin)
+  const nombreEstablecimiento = esSuperAdmin
+    ? (establecimiento ?? "Todos")
+    : establecimientosPropios.map((e) => e.nombre).join(" · ")
   // Dónde está parado el usuario, como en B.1.LIS.1: «Establecimiento: IE Central · Desde … · Hasta …».
   const sede = sedes.find((s) => String(s.id) === filters.sede)?.nombre
   const jornada = jornadas.find((j) => String(j.id) === filters.jornada)?.name
 
+  // Estado vacío: quita los filtros no obligatorios; el Establecimiento y las fechas se mantienen (12.2).
+  const limpiarFiltrosOpcionales = () =>
+    applyFilters({ ...filtrosUrl, sede: "", jornada: "", entidad: "", accion: accionPorDefecto(modulo) })
+
+  // Desde una Restauración: si el original ya está en la lista se expande; si no, se busca su día.
+  const verEventoOriginal = (original: EventoOriginal) => {
+    const fecha = new Date(original.fecha).getTime()
+    const enLista = eventos.find(
+      (e) => e.fecha.getTime() === fecha && e.usuario.nombre === original.usuario && e.accion === original.accion,
+    )
+    if (enLista) {
+      setExpandidoId(enLista.id)
+      return
+    }
+    const dia = formatDateValue(new Date(original.fecha))
+    applyFilters({ ...filtrosUrl, desde: dia, hasta: dia })
+  }
+
   const global = modulo === "ADMINISTRACION" && !enResumen
   const alcance = [
-    !global && esSuperAdmin && `Establecimiento: ${establecimiento ?? "Todos"}`,
-    !global && sede && `Sede: ${sede}`,
-    !global && jornada && `Jornada: ${jornada}`,
+    !global && nombreEstablecimiento && `Establecimiento: ${nombreEstablecimiento}`,
     `Desde ${fechaDia(`${filters.desde}T00:00:00`)}`,
     `Hasta ${fechaDia(`${filters.hasta}T00:00:00`)}`,
+    !global && sede && `Sede: ${sede}`,
+    !global && jornada && `Jornada: ${jornada}`,
     filters.accion.length > 0 && `Acción: ${filters.accion.map((a) => BITACORA_ACCIONES[a as BitacoraAccion] ?? a).join(", ")}`,
   ]
     .filter(Boolean)
@@ -197,10 +225,19 @@ function BitacoraPageContent() {
                 modulo={modulo}
                 estado={estados?.get(row.original.id)}
                 onRestaurar={setRestaurando}
+                onVerEventoOriginal={verEventoOriginal}
               />
             ) : null
           }
-          emptyMessage="No hay registros de la bitácora que coincidan con la búsqueda y los filtros aplicados."
+          emptyMessage={
+            <span className="flex flex-col items-center gap-3">
+              No hay registros de la bitácora que coincidan con la búsqueda y los filtros aplicados.
+              <Button size="sm" variant="outline" color="neutral" onClick={limpiarFiltrosOpcionales}>
+                <FunnelXIcon data-icon="inline-start" />
+                Limpiar filtros
+              </Button>
+            </span>
+          }
         />
         <Pagination
           viewOptions={accesos ? undefined : <DataTableViewOptions table={table} />}
