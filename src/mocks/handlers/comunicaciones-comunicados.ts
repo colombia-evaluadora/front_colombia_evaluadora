@@ -1,4 +1,5 @@
 import { http, HttpResponse, delay } from "msw"
+import { fileTooLarge } from "@/lib/forms/messages"
 import { consumirBorradorActividad } from "@/mocks/handlers/comunicaciones-borradores-actividad"
 
 import type {
@@ -411,7 +412,7 @@ export const comunicacionesComunicadosHandlers = [
     const error = validarAdjunto(archivo)
     if (error) return HttpResponse.json({ message: error }, { status: 400 })
     if (archivo.size > MAX_BYTES_ADJUNTO) {
-      return HttpResponse.json({ message: "El archivo supera el máximo de 10 MB." }, { status: 400 })
+      return HttpResponse.json({ message: fileTooLarge(10, archivo.size) }, { status: 400 })
     }
     c.adjuntos = c.adjuntos ?? []
     if (c.adjuntos.length >= MAX_ADJUNTOS) {

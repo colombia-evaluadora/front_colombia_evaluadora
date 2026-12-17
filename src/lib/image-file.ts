@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { fileTooLarge, invalidFileType } from "@/lib/forms/messages"
+
 /**
  * Validación de las imágenes que suben los formularios (escudo del
  * establecimiento, foto de funcionario) — una sola fuente para las tres
@@ -122,7 +124,7 @@ export function imageFileSchema({
   maxDimension = IMAGE_MAX_DIMENSION,
   minDimension = IMAGE_MIN_DIMENSION,
 }: ImageFileRules = {}) {
-  const allowed = types.map(typeLabel).join(", ")
+  const allowed = types.map(typeLabel)
 
   return z
     .instanceof(File, { message: "Selecciona un archivo de imagen." })
@@ -130,10 +132,10 @@ export function imageFileSchema({
       message: "El archivo está vacío.",
     })
     .refine((file) => types.includes(file.type), {
-      message: `Formato no permitido. Usa ${allowed}.`,
+      message: invalidFileType(allowed),
     })
-    .refine((file) => file.size <= maxSize, {
-      message: `La imagen supera el máximo de ${formatBytes(maxSize)}.`,
+    .superRefine((file, ctx) => {
+      if (file.size > maxSize) ctx.addIssue({ code: "custom", message: fileTooLarge(maxSize / (1024 * 1024), file.size) })
     })
     .superRefine((file, ctx) => {
       const dimensions = measuredDimensions.get(file)
@@ -148,14 +150,12 @@ export function imageFileSchema({
 
 /** El mensaje de "demasiados" o "muy pocos" píxeles, o `null` si las dimensiones sirven. */
 function dimensionsIssue(dimensions: ImageDimensions, maxDimension: number, minDimension: number): string | null {
-  if (dimensions.width < minDimension || dimensions.height < minDimension) {
-    return `La imagen mide ${dimensions.width} × ${dimensions.height} px y el mínimo es ${minDimension} × ${minDimension} px.`
-  }
-  if (dimensions.width <= maxDimension && dimensions.height <= maxDimension) {
-    return null
-  }
+  const fueraDeRango =
+    dimensions.width < minDimension || dimensions.height < minDimension ||
+    dimensions.width > maxDimension || dimensions.height > maxDimension
+  if (!fueraDeRango) return null
 
-  return `La imagen mide ${dimensions.width} × ${dimensions.height} px y el máximo es ${maxDimension} × ${maxDimension} px.`
+  return `La imagen mide ${dimensions.width} × ${dimensions.height} px; debe medir entre ${minDimension} y ${maxDimension} px.`
 }
 
 /** El de siempre: el que usan escudo y foto. */

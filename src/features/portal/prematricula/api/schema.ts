@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { maxLength, minLength, required } from "@/lib/forms/messages"
+import { fileTooLarge, maxLength, minLength, required } from "@/lib/forms/messages"
 import type {
   DecisionPrematricula,
   OpcionCatalogo,
@@ -105,7 +105,7 @@ export const prematriculaSchema = z.custom<PrematriculaFormValues>().superRefine
   if (obs > 0 && obs < 10) issue("observacion", minLength(10, "La observación"))
   if (obs > OBSERVACION_MAX) issue("observacion", maxLength(OBSERVACION_MAX, "La observación"))
   if (v.soporte && v.soporte.size > SOPORTE_MAX_MB * 1024 * 1024) {
-    issue("soporte", `El archivo supera el máximo de ${SOPORTE_MAX_MB} MB.`)
+    issue("soporte", fileTooLarge(SOPORTE_MAX_MB, v.soporte.size))
   }
   // Pendiente con el jefe: el prototipo la marca opcional, pero hoy el back (V505) la exige.
   if (!v.autorizaDatos)

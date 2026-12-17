@@ -1,4 +1,5 @@
 import { fetchArchivoViewUrl } from "@/lib/files"
+import { fileTooLarge } from "@/lib/forms/messages"
 import type { AdjuntoMensaje, FormatoArchivo, Mensaje } from "@/features/comunicaciones/chat/api/types"
 
 /**
@@ -122,7 +123,7 @@ export function validarAdjunto(
   if (COMPRIMIDOS.has(ext) && !MIME_COMPRIMIDOS.has((archivo.type ?? "").toLowerCase())) {
     return "El archivo no parece un ZIP o RAR válido."
   }
-  if (archivo.size > maxMb * 1024 * 1024) return `El archivo supera el máximo de ${maxMb} MB.`
+  if (archivo.size > maxMb * 1024 * 1024) return fileTooLarge(maxMb, archivo.size)
   return null
 }
 
