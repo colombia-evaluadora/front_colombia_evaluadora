@@ -1603,6 +1603,20 @@ export const festivosRoute = createRoute({
   component: FestivosPage,
 })
 
+const LicenciaPage = lazyRouteComponent(
+  () => import("@/features/administration/licencia/pages/licencia-page"),
+  "LicenciaPage"
+)
+
+export const licenciaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.licencia.path,
+  staticData: {
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Licencia", to: paths.app.licencia.getHref() }],
+  },
+  component: LicenciaPage,
+})
+
 const TARJETAS_INICIO_CRUMB = { label: "Tarjetas del Inicio", to: paths.app.tarjetasInicio.getHref() }
 
 export const tarjetasInicioRoute = createRoute({
@@ -3836,6 +3850,7 @@ const routeTree = rootRoute.addChildren([
     administradorEditarRoute,
     administradorDetalleRoute,
     parametrosEdadRoute,
+    licenciaRoute,
     parametrosInclusionRoute,
     relacionesAlumnoGrupoRoute,
     festivosRoute,

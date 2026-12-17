@@ -377,6 +377,17 @@ export const navigationMenu: MockMenu[] = [
     idParent: 9,
     roleIds: [1],
   },
+  // Sección 7.4: Superadministrador y Administrador territorial (este solo consulta). Código LICENCIA. Sin back aún.
+  {
+    id: 98,
+    name: "Licencia",
+    icon: "",
+    path: "/app/administracion/licencia",
+    menuOrder: 20,
+    type: "ITEM",
+    idParent: 9,
+    roleIds: [1, 8],
+  },
   // V329.1: Superadministrador y Administrador territorial. Código SUPERVISORES_TERRITORIALES.
   {
     id: 51,
