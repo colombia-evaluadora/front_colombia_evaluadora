@@ -41,11 +41,11 @@ export function DialogCambiarPerfil({
             marcado={perfilActual}
             etiquetaMarcado="Perfil actual"
             perfilesCuenta={perfilesCuenta}
-            onElegir={(perfil) => {
+            onElegir={async (perfil) => {
               if (perfil !== perfilActual) {
-                cambiarPerfil(queryClient, email, perfil)
+                // Primero el token con el perfil: lo que pida la pantalla nueva ya sale con sus permisos.
                 // Menú y datos cambian por completo: la pantalla actual puede no existir en el perfil nuevo.
-                navigate({ to: paths.app.root.getHref() })
+                if (await cambiarPerfil(queryClient, email, perfil)) navigate({ to: paths.app.root.getHref() })
               }
               onOpenChange(false)
             }}
