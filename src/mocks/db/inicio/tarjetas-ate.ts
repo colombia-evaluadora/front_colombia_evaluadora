@@ -389,7 +389,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
   }),
   tarjeta({
     codigo: "AS_BITACORA_ESTABLECIMIENTOS",
-    titulo: "Actividad de la bitácora por módulo de sus establecimientos",
+    titulo: "Actividad de la Bitácora por módulo de sus establecimientos",
     patron: "CIFRA_TENDENCIA",
     ficha: ficha("Eventos de la Bitácora de sus establecimientos, por módulo y mes.", "Sin juicio.", "Conteo de eventos."),
     ver: verVista("/app/registro-de-actividad/bitacora", "Bitácora"),
@@ -566,7 +566,7 @@ export function indicadoresSinDatos(indicadores: TarjetaRow[], conCarga: boolean
     CO_CONCORDANCIA: {
       estado: "FALTA_INSUMO",
       estado_mensaje: "Falta cargar la matrícula contratada del SIMAT",
-      estado_accion: conCarga ? { texto: "Cargar matrícula del SIMAT", ruta: "/app/cobertura/matricula" } : null,
+      estado_accion: conCarga ? { texto: "Cargar matrícula del SIMAT", ruta: "/app/cobertura/matricula/importaciones/simat" } : null,
       cifras: [{ valor: null, unidad: "PORCENTAJE", texto: null, estilo: "GRANDE", mensaje: "Sin carga no se mide la concordancia" }],
       nivel: null,
     },
@@ -581,8 +581,9 @@ export function indicadoresSinDatos(indicadores: TarjetaRow[], conCarga: boolean
       grafica: null,
     },
     GE_CONDICION_ORIENTACION: {
-      cifras: [pct(100, "con profesional a cargo 128 de 128 estudiantes con condición especial · todos los estudiantes tienen profesional a cargo")],
+      cifras: [pct(100, "con profesional a cargo 128 de 128 estudiantes con condición especial")],
       grafica: null,
+      marca: "Todos los estudiantes tienen profesional a cargo",
     },
   }
   return indicadores.map((t) => (cambios[t.codigo] ? { ...t, ...cambios[t.codigo] } : t))

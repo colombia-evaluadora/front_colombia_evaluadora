@@ -34,6 +34,10 @@ function BotonGuardar({ habilitado, guardando, onClick }: { habilitado: boolean;
   )
 }
 
+function NotaSoloConsulta() {
+  return <p className="text-xs text-muted-foreground">Solo consulta: lo cambia el Administrador territorial.</p>
+}
+
 /** Indicadores apagados (Regla 43): hoy solo Horas efectivas, apagada por defecto; vale para todo el territorio. */
 function FormApagados({ actual, modo }: { actual: IndicadoresApagados; modo: ModoConfiguracion }) {
   const { notify } = useNotify()
@@ -62,6 +66,7 @@ function FormApagados({ actual, modo }: { actual: IndicadoresApagados; modo: Mod
           {horas ? "Sí" : "No"}
         </label>
       </MarcoOpciones>
+      {consulta && <NotaSoloConsulta />}
       {!consulta && (
         <BotonGuardar
           habilitado={horas !== actual.horasEfectivas}
@@ -117,7 +122,11 @@ function FormCorte({ actual, modo }: { actual: CorteIndicadores; modo: ModoConfi
           {errorDia && <FieldError>{errorDia}</FieldError>}
         </Field>
       </div>
-      <p className="text-xs text-muted-foreground">Vale para los 15 indicadores territoriales y queda en la Bitácora.</p>
+      {consulta ? (
+        <NotaSoloConsulta />
+      ) : (
+        <p className="text-xs text-muted-foreground">Vale para los 15 indicadores territoriales y queda en la Bitácora.</p>
+      )}
       {!consulta && (
         <BotonGuardar
           habilitado={cambios && !errorMeses && !errorDia}

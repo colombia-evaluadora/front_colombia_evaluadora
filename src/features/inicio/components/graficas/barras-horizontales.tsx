@@ -97,7 +97,7 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
               >
                 <span className="inline-flex items-center gap-1">
                   {niveles?.[i] && <IconoNivel tono={tonoDe(i)!} nivel={niveles[i]!} />}
-                  {formato(total)}
+                  {grafica.etiquetas?.[i] ?? formato(total)}
                   {valoracionDe(i)}
                 </span>
               </span>
@@ -110,7 +110,7 @@ export function BarrasHorizontales({ grafica, lectura }: { grafica: GraficaTarje
         {grafica.categorias.map((categoria, i) => (
           <li key={categoria}>
             {categoria}:{" "}
-            {grafica.series.map((s, j) => `${s.nombre} ${formato(grafica.valores[i]?.[j] ?? 0)}`).join(", ")}
+            {grafica.etiquetas?.[i] ?? grafica.series.map((s, j) => `${s.nombre} ${formato(grafica.valores[i]?.[j] ?? 0)}`).join(", ")}
             {valoracionDe(i)}
           </li>
         ))}
