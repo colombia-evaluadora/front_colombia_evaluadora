@@ -185,9 +185,9 @@ export function CreateStudyPlanDialog({
     defaultValues,
     validators: { onSubmit: studyPlanFormSchema },
     onSubmit: async ({ value }) => {
-      // Con Personalizar en No usa el Formato y el Criterio del período (Regla 61).
+      // El Criterio de la nota no se captura aquí: siempre el del período (Regla 61).
       const payload: StudyPlanFormValues = personalizar
-        ? value
+        ? { ...value, criterioNota: "" }
         : { ...value, formatoCalificacion: "", criterioNota: "" }
       // Regla 98: agregarla obligatoria, o pasarla de No a Sí, la matricula a los Cursando.
       const matricula =
@@ -253,7 +253,6 @@ export function CreateStudyPlanDialog({
   })
 
   const formatoOptions = (criteriaOptions?.gradingFormat ?? []).map((o) => ({ value: o.key, label: o.label }))
-  const criterioOptions = (criteriaOptions?.subjectGradeCriteria ?? []).map((o) => ({ value: o.key, label: o.label }))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -462,7 +461,7 @@ export function CreateStudyPlanDialog({
                           <QuestionIcon className="size-4" />
                         </TooltipTrigger>
                         <TooltipContent className="max-w-xs">
-                          Con Sí, la {subjectWord} usa su propio Formato de calificación y Criterio solo en este grado.
+                          Con Sí, la {subjectWord} usa su propio Formato de calificación solo en este grado.
                         </TooltipContent>
                       </Tooltip>
                     </span>
@@ -479,7 +478,6 @@ export function CreateStudyPlanDialog({
                         setPersonalizar(checked)
                         if (!checked) {
                           form.setFieldValue("formatoCalificacion", formatoHeredado)
-                          form.setFieldValue("criterioNota", criterioHeredado)
                         }
                       }}
                     />
@@ -498,16 +496,6 @@ export function CreateStudyPlanDialog({
                           : `Con Personalizar en No, la ${subjectWord} usa el Formato de calificación del período (Criterios de evaluación).`
                       }
                       options={formatoOptions}
-                    />
-                  )}
-                </form.AppField>
-                <form.AppField name="criterioNota">
-                  {(field) => (
-                    <field.SelectField
-                      label={`Criterio para calcular la nota de la ${subjectWord}`}
-                      required
-                      disabled={!personalizar}
-                      options={criterioOptions}
                     />
                   )}
                 </form.AppField>
