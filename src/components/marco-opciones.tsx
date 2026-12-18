@@ -21,6 +21,8 @@ interface MarcoOpcionesProps {
   className?: string
   /** Clases del recuadro (p. ej. `flex-col items-start` para casillas en columna). */
   contentClassName?: string
+  /** Opciones deshabilitadas: recuadro gris sólido con borde discontinuo y radios atenuados. */
+  disabled?: boolean
   children: ReactNode
 }
 
@@ -38,6 +40,7 @@ export function MarcoOpciones({
   invalido,
   className,
   contentClassName,
+  disabled,
   children,
 }: MarcoOpcionesProps) {
   const labelId = `${id}-label`
@@ -51,7 +54,7 @@ export function MarcoOpciones({
       data-invalid={Boolean(error) || invalido || undefined}
     >
       {label && (
-        <FieldLabel id={labelId}>
+        <FieldLabel id={labelId} className={cn(disabled && "text-muted-foreground")}>
           {/* Texto y `*` en un solo hijo (el label flotante separa sus hijos) y el `*` en rojo (§13). */}
           <span>
             {label}
@@ -68,8 +71,13 @@ export function MarcoOpciones({
           // El grupo de radios trae `grid w-full gap-3`: adentro del recuadro las opciones van en línea.
           "[&_[data-slot=radio-group]]:flex [&_[data-slot=radio-group]]:w-auto [&_[data-slot=radio-group]]:flex-wrap [&_[data-slot=radio-group]]:items-center [&_[data-slot=radio-group]]:gap-x-6 [&_[data-slot=radio-group]]:gap-y-2",
           label && "pt-2.5",
+          // Deshabilitado bien distinto del activo (blanco, borde continuo): gris sólido, borde discontinuo, radios y
+          // texto atenuados y sin cursor de acción.
+          disabled &&
+            "cursor-not-allowed border-dashed bg-muted text-muted-foreground [&_label]:cursor-not-allowed [&_[data-slot=radio-group-item]]:opacity-50",
           contentClassName,
         )}
+        aria-disabled={disabled || undefined}
       >
         {children}
       </div>
