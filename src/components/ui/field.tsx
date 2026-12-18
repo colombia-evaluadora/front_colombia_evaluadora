@@ -1,11 +1,12 @@
 "use client"
 
-import { useMemo } from "react"
+import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { FieldVariantContext, isFloatingVariant, useFieldVariant } from "@/hooks/use-field-variant"
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
@@ -253,8 +254,41 @@ function FieldError({
       className={cn("text-sm font-normal text-red", className)}
       {...props}
     >
-      {content}
+      {typeof content === "string" ? <MensajeRecortado texto={content} /> : content}
     </div>
+  )
+}
+
+/**
+ * Mensaje de error de un campo (Guía UX 4.4, patrones P.8 y P.8a): como máximo dos líneas; si no cabe, se recorta
+ * con puntos suspensivos y el mensaje completo sale en un texto emergente al pasar el cursor, al enfocarlo o al
+ * tocarlo. El recorte es solo visual: el texto entero sigue en el DOM y el lector de pantalla lo anuncia completo.
+ */
+function MensajeRecortado({ texto }: { texto: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [recortado, setRecortado] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const medir = () => setRecortado(el.scrollHeight > el.clientHeight + 1)
+    medir()
+    const observer = new ResizeObserver(medir)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [texto])
+
+  const mensaje = (
+    <span ref={ref} className="line-clamp-2 [overflow-wrap:anywhere]" tabIndex={recortado ? 0 : undefined}>
+      {texto}
+    </span>
+  )
+  if (!recortado) return mensaje
+  return (
+    <Tooltip>
+      <TooltipTrigger render={mensaje} />
+      <TooltipContent className="max-w-sm">{texto}</TooltipContent>
+    </Tooltip>
   )
 }
 
