@@ -139,6 +139,12 @@ function MatriculaEditPageContent() {
   const { accion } = coberturaMatriculaEditarRoute.useSearch()
   const [corrigiendo, setCorrigiendo] = useState(accion === "corregir-identidad")
   const [autorizando, setAutorizando] = useState(false)
+  const cambiarCorrigiendo = (abierto: boolean) => {
+    setCorrigiendo(abierto)
+    if (!abierto && accion === "corregir-identidad") {
+      navigate({ to: ".", search: (prev) => ({ ...prev, accion: undefined }), replace: true })
+    }
+  }
   const queryClient = useQueryClient()
   const valoresListos = values != null
   // Ícono de la fila en la lista: cambiar de grupo o de grado se hace en su campo; se abre su sección y se enfoca.
@@ -822,13 +828,13 @@ function MatriculaEditPageContent() {
               {corrigiendo ? (
                 <DialogCorregirIdentidadEstudiante
                   open
-                  onOpenChange={setCorrigiendo}
+                  onOpenChange={cambiarCorrigiendo}
                   matriculaId={data.matricula.id}
                   student={values.student}
                   departments={departments}
                   onCorrected={(student) => {
                     setValues((prev) => (prev ? { ...prev, student } : prev))
-                    setCorrigiendo(false)
+                    cambiarCorrigiendo(false)
                     notify("Datos de identidad corregidos.")
                   }}
                 />
