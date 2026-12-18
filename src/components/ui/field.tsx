@@ -278,15 +278,14 @@ function MensajeRecortado({ texto }: { texto: string }) {
     return () => observer.disconnect()
   }, [texto])
 
-  const mensaje = (
-    <span ref={ref} className="line-clamp-2 [overflow-wrap:anywhere]" tabIndex={recortado ? 0 : undefined}>
-      {texto}
-    </span>
-  )
-  if (!recortado) return mensaje
+  // Misma estructura con o sin recorte: cambiarla desmontaría el span que mide el ResizeObserver.
   return (
-    <Tooltip>
-      <TooltipTrigger render={mensaje} />
+    <Tooltip disabled={!recortado}>
+      <TooltipTrigger
+        render={<span ref={ref} className="line-clamp-2 [overflow-wrap:anywhere]" tabIndex={recortado ? 0 : undefined} />}
+      >
+        {texto}
+      </TooltipTrigger>
       <TooltipContent className="max-w-sm">{texto}</TooltipContent>
     </Tooltip>
   )
