@@ -48,6 +48,8 @@ export interface PlaneadorCalendarioDatos {
   unidadTabs: UnidadTab[] | undefined
   /** Rótulo de la secuencia en plural y minúscula: «unidades temáticas». */
   rotulosUnidadPlural: string
+  /** Rótulo de la secuencia en singular de lo que se ve: encabezado de la columna. */
+  rotuloUnidad: string
   errorTabs: unknown
   errores: unknown[]
   niveles: NivelCalendario[]
@@ -88,6 +90,7 @@ export function usePlaneadorCalendarioDatos({
     pares,
     rotulosPlural,
     rotulosUnidadPlural,
+    rotuloUnidad,
   } = usePlaneadorNiveles({ nivel, rotulo, referente })
 
   const { data: conteos, error: errorStats } = useActividadesStatsQuery({
@@ -129,6 +132,7 @@ export function usePlaneadorCalendarioDatos({
     pares,
     unidadTabs,
     rotulosUnidadPlural,
+    rotuloUnidad,
     errorTabs,
     errores: [errorTabs, errorStats, errorCalendario],
     niveles,
