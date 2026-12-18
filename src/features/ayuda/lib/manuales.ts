@@ -1,6 +1,6 @@
 /**
- * Centro de ayuda (S.8.AYU.1, Sección 13.8): la ayuda no se escribe en la plataforma. Sale de los manuales de
- * `features/ayuda/manuales/*.md`, que viajan con cada versión: lo que la persona lee describe lo desplegado.
+ * Centro de ayuda (S.8.AYU.1, Sección 13.8): los manuales se guardan en la base (TMANUAL_AYUDA) y llegan por
+ * `GET /eval-col/ayuda/manuales`; se cargan por migración con cada versión, sin edición en línea.
  *
  * Formato de un manual:
  *   ---
@@ -204,9 +204,8 @@ export function articuloDePantalla(modulos: ModuloAyuda[], pathname: string): Ar
   return modulo?.articulos[0] ?? null
 }
 
-/** Versión y fecha de la ayuda: las de la versión del sistema (`AAAA.MM.DD-sha`). */
-export function pieDeVersion(version: string) {
-  const m = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(version)
-  const valida = m && m[1] !== "0000"
-  return valida ? `Ayuda de la versión ${version} · actualizada el ${m[3]}/${m[2]}/${m[1]}` : `Ayuda de la versión ${version}`
+/** Versión del sistema y fecha de la última carga de manuales (`AAAA-MM-DD`). */
+export function pieDeVersion(version: string, actualizada: string | null) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(actualizada ?? "")
+  return m ? `Ayuda de la versión ${version} · actualizada el ${m[3]}/${m[2]}/${m[1]}` : `Ayuda de la versión ${version}`
 }

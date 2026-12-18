@@ -43,6 +43,7 @@ import { evaluacionDesempenoConsolidadoHandlers } from "@/mocks/handlers/evaluac
 import { evaluacionDesempenoInstrumentosHandlers } from "@/mocks/handlers/evaluacion-desempeno-instrumentos"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
 import { politicaDatosHandlers } from "@/mocks/handlers/politica-datos"
+import { ayudaHandlers } from "@/mocks/handlers/ayuda"
 import { convocatoriaPublicaHandlers } from "@/mocks/handlers/convocatoria-publica"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
@@ -196,6 +197,7 @@ export const handlers = [
   ...evaluacionDesempenoInstrumentosHandlers,
   ...textosPublicosHandlers,
   ...politicaDatosHandlers,
+  ...ayudaHandlers,
   ...convocatoriaPublicaHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,

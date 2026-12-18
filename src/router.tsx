@@ -126,7 +126,7 @@ import { politicaPendienteQueryOptions } from "@/features/politica-datos/api/pol
 import { tokenSearchSchema } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
 import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
-import { MODULOS_AYUDA, buscarArticulo } from "@/features/ayuda/lib/contenido"
+import { buscarArticulo } from "@/features/ayuda/lib/contenido"
 import { menuPermissionsQueryOptions } from "@/features/navigation/api/query/use-menu-permissions-query"
 import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
 import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
@@ -3725,7 +3725,7 @@ export const ayudaModuloRoute = createRoute({
   path: paths.app.ayudaModulo.path,
   staticData: {
     breadcrumb: (params: Record<string, string>) => {
-      const modulo = MODULOS_AYUDA.find((m) => m.slug === params.modulo)
+      const { modulo } = buscarArticulo(params.modulo)
       return [AYUDA_CRUMB, { label: modulo?.nombre ?? "Módulo", to: paths.app.ayudaModulo.getHref(params.modulo) }]
     },
   },
