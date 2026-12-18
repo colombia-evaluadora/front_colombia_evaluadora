@@ -49,6 +49,16 @@ export function DialogVerReporte({ reporte, onClose, onVincular }: Props) {
                 { etiqueta: "Reportado por", valor: abreviarPersona(r.reportado_por) },
                 { etiqueta: "Estado", valor: <BadgeEstadoReporteConsumo estado={r.estado} nombre={r.estado_nombre} /> },
                 { etiqueta: "Fuente", valor: r.fuente },
+                // Bloque «Si lo conoce (opcional)» de quien reporta: solo lo que informó.
+                ...(r.sustancia_nombre
+                  ? [{ etiqueta: "Sustancia presunta", valor: r.otra_sustancia ? `${r.sustancia_nombre}: ${r.otra_sustancia}` : r.sustancia_nombre }]
+                  : []),
+                ...(r.lugar_nombre
+                  ? [{ etiqueta: "Lugar informado", valor: r.otro_lugar ? `${r.lugar_nombre}: ${r.otro_lugar}` : r.lugar_nombre }]
+                  : []),
+                ...(r.semanas_consumo != null
+                  ? [{ etiqueta: "Tiempo de consumo informado", valor: `${r.semanas_consumo} semana${r.semanas_consumo === 1 ? "" : "s"}` }]
+                  : []),
                 ...(r.recibido_en ? [{ etiqueta: "Recibido", valor: formatFechaHora(r.recibido_en) }] : []),
                 ...(r.atendido_en ? [{ etiqueta: "Atendido", valor: formatFechaHora(r.atendido_en) }] : []),
                 { etiqueta: "Lo observado", valor: <span className="whitespace-pre-line">“{r.descripcion}”</span>, ancho: true },

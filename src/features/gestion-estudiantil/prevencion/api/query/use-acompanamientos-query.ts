@@ -13,6 +13,7 @@ import type {
   AcompanamientosQueryFilters,
   AcompHistorialRow,
   ContextoAcompanamiento,
+  EstudianteReporteConsumoOpcion,
   OpcionAcompAbierto,
   OpcionAtencionAcomp,
   OpcionResponsable,
@@ -126,6 +127,33 @@ export function useOpcionesAtencionesAcompQuery(matricula: number | undefined, e
       evalCol.getRows<OpcionAtencionAcomp>(`${BASE_ACOMPANAMIENTOS}/opciones/atenciones${queryString({ MATRICULA: matricula })}`),
     enabled: enabled && matricula != null,
     staleTime: 60_000,
+  })
+}
+
+export interface OpcionesEstudiantesReporteConsumoParams {
+  establecimiento: number | undefined
+  search?: string
+}
+
+/**
+ * `GET /acompanamientos/consumo/opciones/estudiantes`: los estudiantes a los que el usuario puede reportar consumo,
+ * con el mismo gate del POST (carga o grupo; sede y jornada del Supervisor; establecimiento del Administrador y del
+ * Gestor administrativo). No sirve el selector del Observador: exige poder registrar anotaciones.
+ */
+export function useOpcionesEstudiantesReporteConsumoQuery(params: OpcionesEstudiantesReporteConsumoParams, enabled = true) {
+  return useQuery({
+    queryKey: prevencionKeys.opciones.estudiantesReporteConsumo(params),
+    queryFn: () =>
+      evalCol.getRows<EstudianteReporteConsumoOpcion>(
+        `${BASE_ACOMPANAMIENTOS}/consumo/opciones/estudiantes${queryString({
+          ESTABLECIMIENTO: params.establecimiento,
+          SEARCH: params.search?.trim() || null,
+          PAGESIZE: 50,
+        })}`,
+      ),
+    enabled: enabled && params.establecimiento != null,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   })
 }
 
