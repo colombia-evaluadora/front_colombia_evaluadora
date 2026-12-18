@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { GearIcon, InfoIcon, SpeakerHighIcon } from "@/components/ui/icons"
+import { ClipboardCheckIcon, GearIcon, InfoIcon, SpeakerHighIcon } from "@/components/ui/icons"
 import { getRouteApi, Link } from "@tanstack/react-router"
 
 import {
@@ -108,11 +108,23 @@ function Contenido({ id }: { id: number }) {
         <TableScreenTitle
           description={espacio.actividad}
           action={
-            espacio.rol === "PROPIETARIO" && (
+            espacio.rol === "ESTUDIANTE" && detalle.cuestionario ? (
+              <Button
+                variant="outline"
+                color="neutral"
+                render={<Link to={paths.app.comunicacionesCuestionario.getHref(espacio.actividadId)} />}
+                nativeButton={false}
+              >
+                <ClipboardCheckIcon data-icon="inline-start" />
+                Cuestionario en línea
+              </Button>
+            ) : (
+              espacio.rol === "PROPIETARIO" && (
               <Button variant="outline" color="neutral" onClick={() => setVerHerramientas(true)}>
                 <GearIcon data-icon="inline-start" />
                 Herramientas
               </Button>
+              )
             )
           }
         >
@@ -129,6 +141,11 @@ function Contenido({ id }: { id: number }) {
                 </Badge>
               )}
               <BadgeEstadoEspacio estado={espacio.estado} />
+              {detalle.silenciado && (
+                <Badge variant="soft" color="destructive">
+                  Silenciado
+                </Badge>
+              )}
             </span>
           </span>
         </TableScreenTitle>
@@ -141,9 +158,6 @@ function Contenido({ id }: { id: number }) {
           Consulta en solo lectura: un espacio académico es un aula supervisada. Moderan el Responsable de enseñanza
           y los estudiantes participan.
         </p>
-      )}
-      {detalle.silenciado && (
-        <p className="text-sm text-red">Silenciado: no puede escribir en este espacio.</p>
       )}
       <TiraSilenciados detalle={detalle} />
       <Tabs value={pestana ?? visibles[0] ?? "MATERIALES"} onValueChange={(v) => setPestana(String(v))}>
