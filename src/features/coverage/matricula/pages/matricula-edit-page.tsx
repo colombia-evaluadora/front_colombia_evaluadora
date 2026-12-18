@@ -20,7 +20,7 @@ import { DialogRegistrarAutorizacion } from "@/features/coverage/matricula/compo
 import { matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
 import { useQueryClient } from "@tanstack/react-query"
 import { DialogCorregirIdentidadEstudiante } from "@/features/coverage/matricula/components/dialogs/dialog-corregir-identidad-estudiante"
-import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
+import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
@@ -382,7 +382,9 @@ function MatriculaEditPageContent() {
             return
           }
           // Sin conexión quedó en la cola (con las asignaturas detrás): el detalle ya lo muestra.
-          notify(queued ? QUEUED_MESSAGE : SUCCESS_MESSAGES.matricula.updated)
+          // Encolado: el aviso lo muestra el NoticeProvider del detalle al montar (P.1); con `notify` se
+          // perdía al desmontarse el de esta página.
+          queueNotice(queued ? QUEUED_MESSAGE : SUCCESS_MESSAGES.matricula.updated)
           navigate({ to: paths.app.coberturaMatriculaDetalle.getHref(matriculaId), search: (prev) => ({ ...prev, accion: undefined }) })
         },
       },

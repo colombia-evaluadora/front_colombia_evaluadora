@@ -10,7 +10,9 @@ import {
   TableScreenHeader,
   TableScreenTitle,
 } from "@/components/layout/table-screen"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { AGE_SITUATION_LABELS, MatriculaStatusBadge } from "@/features/coverage/matricula/components/table/columns-matricula"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TabNotasHomologadas } from "@/features/coverage/matricula/components/notas-homologadas/tab-notas-homologadas"
 import type { MatriculaStatus } from "@/features/coverage/matricula/api/types/matricula"
@@ -107,6 +109,21 @@ function MatriculaDetailPageContent() {
           }
         >
           {data?.matricula ? `Detalle — ${data.matricula.firstName} ${data.matricula.lastName}` : "Detalle de matrícula"}
+          {/* P.1: los badges del estado del registro junto al título, como en el listado. */}
+          {data?.matricula && (
+            <span className="ml-2 inline-flex gap-2 align-middle">
+              <MatriculaStatusBadge status={data.matricula.status} />
+              {data.matricula.ageSituation && (
+                <Badge
+                  variant="soft"
+                  color={data.matricula.ageSituation === "EXTRAEDAD" ? "orange" : "muted"}
+                  className="rounded-full text-xs font-medium tracking-normal"
+                >
+                  {AGE_SITUATION_LABELS[data.matricula.ageSituation]}
+                </Badge>
+              )}
+            </span>
+          )}
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       </TableScreenHeader>
