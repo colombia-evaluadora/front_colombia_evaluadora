@@ -21,6 +21,13 @@ export async function resolveTipoActividadId(tipo: ActividadTipo): Promise<numbe
   return resolveCatalogId(undefined, "TIPO_ACTIVIDAD", tipo)
 }
 
+// ---- TIPO_JERARQUIA_ACTIVIDAD ----
+
+/** «Actividad» de `TIPO_JERARQUIA_ACTIVIDAD`: su pk cambia entre servidores (no se fija en el código). */
+export async function resolveJerarquiaActividadId(): Promise<number | undefined> {
+  return resolveCatalogId(undefined, "TIPO_JERARQUIA_ACTIVIDAD", "Actividad")
+}
+
 // ---- MOMENTO_REGISTRO ----
 
 const toMomentosRegistro = (rows: SelectCategoryRow[]) =>
