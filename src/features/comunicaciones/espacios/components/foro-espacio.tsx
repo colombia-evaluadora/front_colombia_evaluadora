@@ -15,6 +15,7 @@ import {
 } from "@/features/comunicaciones/espacios/api/query/use-foro-equipos-query"
 import type { EspacioDetalle } from "@/features/comunicaciones/espacios/api/types"
 import { ComposerEspacio } from "@/features/comunicaciones/espacios/components/composer-espacio"
+import { redaccionDeshabilitada } from "@/features/comunicaciones/espacios/components/ui-espacio"
 import { ParticipacionItem } from "@/features/comunicaciones/espacios/components/participacion-item"
 import { NuevoTemaDialog } from "@/features/comunicaciones/espacios/components/nuevo-tema-dialog"
 import { ControlPointIcon } from "@/components/ui/icons"
@@ -61,8 +62,9 @@ function TemaAbierto({
           }
         />
       ))}
-      {puedeEscribir && (
+      {(puedeEscribir || redaccionDeshabilitada(detalle)) && (
         <ComposerEspacio
+          deshabilitado={!puedeEscribir}
           espacioId={id}
           equipo={equipo}
           etiqueta="Escriba su respuesta"

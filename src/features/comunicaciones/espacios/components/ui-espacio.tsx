@@ -43,6 +43,16 @@ export function EncabezadoHerramienta({ herramienta, detalle }: { herramienta: s
           Abierto hasta {fechaDiaMes(espacio.fechaCierre)}
         </Badge>
       )}
+      {espacio.estado === "SOLO_LECTURA" && espacio.fechaCierre && (
+        <Badge variant="soft" color="muted">
+          Cerrado el {fechaDiaMes(espacio.fechaCierre)} · solo lectura
+        </Badge>
+      )}
     </div>
   )
+}
+
+/** W.19.ESP.3: el silenciado ve la redacción deshabilitada; sin el espacio abierto, no la ve. */
+export function redaccionDeshabilitada(detalle: EspacioDetalle) {
+  return detalle.silenciado && detalle.espacio.estado === "ABIERTO"
 }
