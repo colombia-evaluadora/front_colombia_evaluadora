@@ -38,6 +38,8 @@ interface ActividadesTablaProps {
   rotuloPlural: string
   /** Rótulo de la unidad del nivel que se ve («Proyecto pedagógico»), encabezado de su columna. */
   rotuloUnidad: string
+  /** Rótulo de la ejecución del nivel que se ve («Experiencia»); sin él (varios), el de la primera fila. */
+  rotuloEjecucion?: string
   onVer: (actividad: Actividad) => void
   onRegistrar: (actividad: Actividad) => void
   onCalificarMultiple: (actividad: Actividad) => void
@@ -49,6 +51,7 @@ export function ActividadesTabla({
   buscar,
   rotuloPlural,
   rotuloUnidad,
+  rotuloEjecucion,
   onVer,
   onRegistrar,
   onCalificarMultiple,
@@ -85,7 +88,9 @@ export function ActividadesTabla({
         rotuloArea: todasPreescolar ? "Dimensión" : "Asignatura",
         rotuloUnidad,
         conTipo: !todasPreescolar,
-        rotuloEjecucion: rotuloEnMinuscula(actividades[0]?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK),
+        rotuloEjecucion: rotuloEnMinuscula(
+          rotuloEjecucion ?? actividades[0]?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK,
+        ),
         soloLectura,
         rotuloUnidadDe: (actividad) => `Sin ${rotuloUnidadDe(actividad).toLowerCase()}`,
         anioEncabezado: anio ? ` (${anio})` : "",
@@ -98,7 +103,7 @@ export function ActividadesTabla({
         onEliminar: setEliminando,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `exportarJson.mutate` es estable
-    [todasPreescolar, actividades, rotuloUnidad, soloLectura, unidadTabs, anio, onVer, onRegistrar, onCalificarMultiple, navigate],
+    [todasPreescolar, actividades, rotuloUnidad, rotuloEjecucion, soloLectura, unidadTabs, anio, onVer, onRegistrar, onCalificarMultiple, navigate],
   )
 
   const pageCount = Math.max(1, Math.ceil(tabla.totalCount / paginacion.pageSize))

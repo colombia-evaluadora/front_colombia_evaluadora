@@ -176,6 +176,9 @@ function PlaneadorPageContent() {
   const textoAgregar = todosLosNiveles
     ? "Agregar"
     : `Agregar ${rotuloEnMinuscula(tabActiva?.rotulo ?? ROTULO_ACTIVIDAD_FALLBACK)}`
+  // Un solo rótulo visible (un nivel elegido): rotula la tabla aunque esté vacía.
+  const rotulosEjecucion = [...new Set(datos.tabsVisibles.map((t) => t.rotulo))]
+  const rotuloEjecucionVisible = rotulosEjecucion.length === 1 ? rotulosEjecucion[0] : undefined
   const alcance = alcanceSearchDe(scope)
   const pestanas = armarPestanas({
     referentes: datos.referentes,
@@ -325,6 +328,7 @@ function PlaneadorPageContent() {
                   buscar={buscar}
                   rotuloPlural={(datos.rotulosPlural || "actividades").toLowerCase()}
                   rotuloUnidad={datos.rotuloUnidad}
+                  rotuloEjecucion={rotuloEjecucionVisible}
                   onVer={(actividad) => setActividadId(String(actividad.id))}
                   onRegistrar={(actividad) => setMode(String(actividad.id), "grades")}
                   onCalificarMultiple={(actividad) => setMode(String(actividad.id), "approval")}
