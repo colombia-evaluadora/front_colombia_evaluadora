@@ -22,6 +22,7 @@ import { OnlineOnlyRouteGate } from "@/components/offline/online-only-route-gate
 import { ColorThemeToggle } from "@/components/color-theme-toggle"
 import { ModeToggle } from "@/components/mode-toggle"
 import { AvisoInactividad } from "@/components/layout/aviso-inactividad"
+import { AvisoReporteNoConfigurado } from "@/components/aviso-reporte-no-configurado"
 import { SelectorEstudiantePortal } from "@/features/portal/components/selector-estudiante-portal"
 
 export function ProtectedLayout() {
@@ -73,6 +74,7 @@ export function ProtectedLayout() {
         */}
         <div data-slot="app-banners" className="flex flex-col bg-sidebar has-[>*:not(:empty)]:pt-3">
           <AvisoInactividad />
+          <AvisoReporteNoConfigurado />
           <OfflineBanner />
           <FirstPrepareBanner />
           <UpdateRequiredBanner />
