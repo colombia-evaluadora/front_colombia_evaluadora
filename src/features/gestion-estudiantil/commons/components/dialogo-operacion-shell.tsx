@@ -59,7 +59,8 @@ export function DialogoOperacionShell({
     <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent className={className}>
         <DialogHeader>
-          <DialogTitle>{titulo}</DialogTitle>
+          {/* Un nombre de archivo sin espacios no debe ensanchar el modal: se parte donde haga falta. */}
+          <DialogTitle className="[overflow-wrap:anywhere]">{titulo}</DialogTitle>
           {resumen && <DialogDescription render={<div />}>{resumen}</DialogDescription>}
         </DialogHeader>
         <ErrorNoticeBanner error={error} />
