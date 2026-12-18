@@ -318,6 +318,27 @@ const TIPOS_MATRICULA = [
   { tipo: "MATRICULA_INASISTENCIA", categoria: "SISTEMA", etiqueta: "Estudiantes con 30 días sin asistir", push: true, email: false, silenciable: true },
 ] as const
 
+// Avisos del estudiante (M.3.AVI.1, W.19.CUE.4): solo campana, con el destino que se pide al back.
+const avisoEstudiante = (id: string, tipo: string, categoria: "CHAT" | "PLANEADOR", titulo: string, cuerpo: string, deep_link: string, horas: number) =>
+  notificacionesDb.unshift({
+    id,
+    tipo,
+    categoria,
+    titulo,
+    cuerpo_corto: cuerpo,
+    deep_link,
+    prioridad: "NORMAL",
+    creada_en: new Date(Date.now() - horas * 60 * 60_000).toISOString(),
+    leida_en: null,
+    actores: null,
+    conteo: null,
+    contexto: "Ciencias naturales · 7°B",
+    archivada: false,
+  })
+avisoEstudiante("espacio-mencion-1", "ESPACIO_ACADEMICO", "CHAT", "Te mencionaron en Debate: el agua en la ciudad", "@Andrés, ¿traes el mapa de la cuenca?", "/app/comunicaciones/espacios/detalle/1", 1)
+avisoEstudiante("espacio-encuesta-1", "ESPACIO_ACADEMICO", "CHAT", "Encuesta nueva en Debate: el agua en la ciudad", "¿Qué ejemplo prefiere para el informe?", "/app/comunicaciones/espacios/detalle/1", 1.5)
+avisoEstudiante("cuestionario-disponible-1", "CUESTIONARIO_DISPONIBLE", "PLANEADOR", "Ya puede presentar: El ciclo del agua", "Cierra 24/05/2027 18:00 · 2 intentos", "/app/comunicaciones/espacios/cuestionario/101", 3)
+
 matriculaDb.slice(0, 2).forEach((m, i) => {
   const estudiante = `${m.firstName} ${m.lastName}`.trim()
   notificacionesDb.unshift({
