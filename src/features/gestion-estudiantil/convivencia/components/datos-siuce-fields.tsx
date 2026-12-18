@@ -15,10 +15,20 @@ interface DatosSiuceFieldsProps {
   errores: ErroresSiuce
   /** Cambiar tipo no toca el Evento generador. */
   conEvento?: boolean
+  /** Cambiar tipo (G.2.CAS.GES.4) no pide Secuelas físicas: se completa en Modificar. */
+  conSecuelas?: boolean
 }
 
 /** Campos que siguen el formulario del SIUCE: Tipo de daño, agresión, evento, repetitiva y secuelas. */
-export function DatosSiuceFields({ idPrefix, value: v, onChange, required, errores, conEvento = true }: DatosSiuceFieldsProps) {
+export function DatosSiuceFields({
+  idPrefix,
+  value: v,
+  onChange,
+  required,
+  errores,
+  conEvento = true,
+  conSecuelas = true,
+}: DatosSiuceFieldsProps) {
   const danos = useCatalogo("TIPO_DANO")
   const agresiones = useCatalogo("TIPO_AGRESION")
   const eventos = useCatalogo("EVENTO_GENERADOR")
@@ -66,7 +76,7 @@ export function DatosSiuceFields({ idPrefix, value: v, onChange, required, error
           />
         )}
       </div>
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+      <div className={`grid grid-cols-1 items-start gap-3 ${conSecuelas ? "sm:grid-cols-2" : ""}`}>
         <SiNo
           id={`${idPrefix}-repetitiva`}
           label="Situación repetitiva"
@@ -75,17 +85,19 @@ export function DatosSiuceFields({ idPrefix, value: v, onChange, required, error
           error={errores.repetitiva}
           onChange={(repetitiva) => onChange({ ...v, repetitiva })}
         />
-        <SiNo
-          id={`${idPrefix}-secuelas`}
-          label="Secuelas físicas"
-          required={secuelasHabilitadas && required}
-          disabled={!secuelasHabilitadas}
-          value={secuelasHabilitadas ? v.secuelas : null}
-          error={errores.secuelas}
-          onChange={(secuelas) => onChange({ ...v, secuelas })}
-        />
+        {conSecuelas && (
+          <SiNo
+            id={`${idPrefix}-secuelas`}
+            label="Secuelas físicas"
+            required={secuelasHabilitadas && required}
+            disabled={!secuelasHabilitadas}
+            value={secuelasHabilitadas ? v.secuelas : null}
+            error={errores.secuelas}
+            onChange={(secuelas) => onChange({ ...v, secuelas })}
+          />
+        )}
       </div>
-      {!secuelasHabilitadas && (
+      {conSecuelas && !secuelasHabilitadas && (
         <p className="text-xs text-muted-foreground">Secuelas físicas se habilita con Daño físico y Agresión física.</p>
       )}
     </div>

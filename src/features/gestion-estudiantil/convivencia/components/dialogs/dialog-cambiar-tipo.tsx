@@ -12,7 +12,7 @@ import type { CasoDetalle, CasoResumen } from "@/features/gestion-estudiantil/co
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { DatosSiuceFields } from "@/features/gestion-estudiantil/convivencia/components/datos-siuce-fields"
 import type { DatosSiuce } from "@/features/gestion-estudiantil/convivencia/api/form-types"
-import { siuceBody, SIUCE_VACIO, useSecuelasHabilitadas, validarSiuce } from "@/features/gestion-estudiantil/convivencia/api/validaciones"
+import { siuceBody, SIUCE_VACIO, validarSiuce } from "@/features/gestion-estudiantil/convivencia/api/validaciones"
 import { DialogCasoShell } from "@/features/gestion-estudiantil/convivencia/components/dialogs/dialog-caso-shell"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { errorLargo } from "@/features/gestion-estudiantil/commons/utils/validaciones"
@@ -66,7 +66,6 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
 
   const nuevoCodigo = codigoDe(tipos, tipo)
   const grave = esGrave(nuevoCodigo)
-  const secuelasHabilitadas = useSecuelasHabilitadas(siuce)
 
   function cerrar() {
     setTipo("")
@@ -89,7 +88,8 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
   const errores = {
     tipo: !tipo ? "Elija el nuevo tipo." : undefined,
     motivo: errorLargo(motivo, 10, 1000, "El motivo"),
-    ...validarSiuce(siuce, grave, secuelasHabilitadas),
+    // G.2.CAS.GES.4 pide Tipo de daño, Tipo de agresión y Situación repetitiva; Secuelas se completa en Modificar.
+    ...validarSiuce(siuce, grave, false),
   }
   const hayErrores = Object.values(errores).some(Boolean)
   const ver: Partial<typeof errores> = intento ? errores : {}
@@ -108,7 +108,8 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
         onClick: () => {
           setIntento(true)
           if (!caso || hayErrores) return
-          mut.mutate({ casoId: caso.id, FK_TLV_TIPO: Number(tipo), MOTIVO: motivo.trim(), ...siuceBody(siuce, secuelasHabilitadas) })
+          // Sin SECUELAS_FISICAS: el backend conserva la guardada mientras siga aplicando.
+          mut.mutate({ casoId: caso.id, FK_TLV_TIPO: Number(tipo), MOTIVO: motivo.trim(), ...siuceBody(siuce, false) })
         },
       }}
     >
@@ -124,10 +125,18 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
           error={ver.tipo}
           onChange={setTipo}
         />
-        {grave && (
-          <DatosSiuceFields idPrefix="tipo-siuce" value={siuce} onChange={setSiuce} required errores={ver} conEvento={false} />
-        )}
         <TextoLargo id="tipo-motivo" label="Motivo" required max={1000} value={motivo} onChange={setMotivo} error={ver.motivo} />
+        {grave && (
+          <DatosSiuceFields
+            idPrefix="tipo-siuce"
+            value={siuce}
+            onChange={setSiuce}
+            required
+            errores={ver}
+            conEvento={false}
+            conSecuelas={false}
+          />
+        )}
         {nuevoCodigo && (
           <Alert variant="info">
             <InfoIcon aria-hidden="true" />
