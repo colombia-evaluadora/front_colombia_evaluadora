@@ -79,7 +79,9 @@ export function TarjetaInicio({
 }) {
   const idTitulo = useId()
   const cifra = t.cifras[0]
-  const sinDatos = t.estado === "SIN_DATOS_PERIODO"
+  // Las de lista del estudiante sin filas dicen que no hay datos, en vez de una cifra en 0 (prototipo H.1.EST.1).
+  const listaVaciaEstudiante = /_EST_/.test(t.codigo) && t.lista != null && t.lista.total === 0
+  const sinDatos = t.estado === "SIN_DATOS_PERIODO" || listaVaciaEstudiante
   const sinValor = t.estado === "SIN_CASOS" || t.estado === "FALTA_INSUMO"
   const variasCifras = t.cifras.length > 1
   const conGrafica = t.estado === "CON_DATOS" && t.grafica != null

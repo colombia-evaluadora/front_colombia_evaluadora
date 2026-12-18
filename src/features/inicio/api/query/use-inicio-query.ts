@@ -17,12 +17,14 @@ import {
   type TarjetasRow,
 } from "@/features/inicio/api/rows"
 import type { FiltrosInicio, OrdenAmpliar } from "@/features/inicio/api/types/inicio"
+import { perfilActivo } from "@/features/navigation/lib/perfil"
 import { crearLimitador } from "@/features/inicio/lib/limitador"
 
 export const BASE_INICIO = "/inicio"
 
 /** Cuerpo de los filtros de la cabecera, en UPPER_SNAKE (`null` = Todos/Todas). */
 export const toFiltrosBody = (f: FiltrosInicio) => ({
+  ...perfilBody(),
   ESTABLECIMIENTO: f.establecimiento,
   SEDE: f.sede,
   JORNADA: f.jornada,
@@ -33,6 +35,17 @@ export const toFiltrosBody = (f: FiltrosInicio) => ({
   ...(f.matricula != null ? { MATRICULA: f.matricula } : {}),
 })
 
+/** Perfil activo de una cuenta con dos perfiles (contrato §10); sin él el back decide por los roles. */
+export const perfilBody = () => {
+  const perfil = perfilActivo()
+  return perfil ? { PERFIL: perfil } : {}
+}
+
+export const perfilQuery = () => {
+  const perfil = perfilActivo()
+  return perfil ? `?PERFIL=${perfil}` : ""
+}
+
 const primera = <T>(rows: T[], url: string) => {
   const row = rows[0]
   if (row === undefined) throw new Error(`${url}: respuesta sin filas`)
@@ -40,11 +53,11 @@ const primera = <T>(rows: T[], url: string) => {
 }
 
 export const fetchContextoInicio = () =>
-  evalCol.getRows<ContextoRow>(`${BASE_INICIO}/contexto`).then((r) => toContexto(primera(r, "contexto")))
+  evalCol.getRows<ContextoRow>(`${BASE_INICIO}/contexto${perfilQuery()}`).then((r) => toContexto(primera(r, "contexto")))
 
 /** `GET /inicio/contexto`: saludo, rol y filtros de la cabecera del alcance de la persona. */
 export function useContextoInicioQuery() {
-  return useQuery({ queryKey: inicioKeys.contexto, queryFn: fetchContextoInicio, staleTime: Infinity })
+  return useQuery({ queryKey: inicioKeys.contexto(), queryFn: fetchContextoInicio, staleTime: Infinity })
 }
 
 export const fetchTarjetasInicio = async (filtros: FiltrosInicio) => {

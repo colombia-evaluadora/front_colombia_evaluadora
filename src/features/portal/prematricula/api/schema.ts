@@ -107,9 +107,6 @@ export const prematriculaSchema = z.custom<PrematriculaFormValues>().superRefine
   if (v.soporte && v.soporte.size > SOPORTE_MAX_MB * 1024 * 1024) {
     issue("soporte", `El archivo supera el máximo de ${SOPORTE_MAX_MB} MB.`)
   }
-  // Pendiente con el jefe: el prototipo la marca opcional, pero hoy el back (V505) la exige.
-  if (!v.autorizaDatos)
-    issue("autorizaDatos", "Debe autorizar el tratamiento de datos para enviar el traslado.")
 })
 
 /** Cuerpo de `POST /prematricula/:ID`: la decisión por su id y el traslado como texto JSON (JSONB). */

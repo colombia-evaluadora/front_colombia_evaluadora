@@ -433,8 +433,7 @@ export function FormPrematricula({
                       {(f) => (
                         <f.CheckboxField
                           label="Autorizo el tratamiento de datos (Ley 1581 de 2012)"
-                          required
-                          description="Permite que el establecimiento de destino consulte la información del estudiante."
+                          description="Es opcional: permite que el establecimiento consulte la información. Sin ella el proceso continúa, pero solo verá lo no sensible."
                         />
                       )}
                     </form.AppField>

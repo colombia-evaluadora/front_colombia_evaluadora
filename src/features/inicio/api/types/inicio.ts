@@ -171,6 +171,8 @@ export interface GraficaTarjeta {
   valoraciones?: (ValoracionBarra | null)[] | null
   /** Los valores son porcentajes (tarjetas propias agrupadas): se escriben con «%». */
   porcentaje?: boolean
+  /** Tope del eje de una línea de notas (nota máxima de la escala del establecimiento). */
+  maximo?: number
 }
 
 export interface ItemListaTarjeta {

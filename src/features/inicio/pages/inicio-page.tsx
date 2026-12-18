@@ -32,6 +32,8 @@ import { ZonaInicio } from "@/features/inicio/components/zona-inicio"
 import { ZonasEstudiantes } from "@/features/inicio/components/zonas-estudiantes"
 import { inicioRoute } from "@/router"
 
+const ROL_ESTUDIANTE = "Estudiante"
+
 function TodoAlDia() {
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-4">
@@ -86,6 +88,8 @@ function InicioPageContent() {
   // La lista y cada tarjeta calculada aparte (y sus paneles Ampliar): «Actualizar» las recalcula todas.
   const actualizando = useIsFetching({ queryKey: inicioKeys.tarjetas }) > 0
 
+  // El estudiante con cuenta ve solo lo suyo: Inicio plano, sin zona ni título por estudiante (contrato §10).
+  const esEstudiante = contexto.data?.rol === ROL_ESTUDIANTE
   const cambiarFiltros = (f: FiltrosInicio) => navigate({ search: searchDesdeFiltros(f), replace: true })
   const actualizar = () => queryClient.invalidateQueries({ queryKey: inicioKeys.tarjetas })
   const datos = tarjetas.data
@@ -197,7 +201,7 @@ function InicioPageContent() {
                     onEngranaje={setConfigurada}
                   />
                 </ZonaInicio>
-                {datos.estudiantes ? (
+                {datos.estudiantes && !esEstudiante ? (
                   <ZonasEstudiantes lista={datos} filtros={filtros} onAmpliar={ampliar} onEngranaje={setConfigurada} />
                 ) : datos.indicadores.length > 0 && (
                   <ZonaInicio titulo="Indicadores y gráficas" id="inicio-indicadores">

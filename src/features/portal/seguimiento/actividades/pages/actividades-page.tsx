@@ -49,7 +49,7 @@ function ActividadesEstudiante({
             <Aviso tono="info">Esta opción es para el estudiante de Media.</Aviso>
           ) : (
             <>
-              {d.aviso ? (
+              {esAcudiente && d.aviso ? (
                 <Aviso tono="warning">
                   <strong className="block text-base">Servicio social pendiente</strong>
                   {partesAvisoServicio(d.estudiante, d.aviso).map((parte, i) =>
