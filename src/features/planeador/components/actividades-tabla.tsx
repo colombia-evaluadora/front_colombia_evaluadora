@@ -29,13 +29,15 @@ import {
 import type { usePlaneadorActividadesTabla } from "@/features/planeador/hooks/use-planeador-actividades-tabla"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { downloadJson } from "@/features/planeador/lib/download-json"
-import { resolverRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
+import { resolveInstrumentoLabel } from "@/features/planeador/api/query/use-unidades-tabs-query"
 
 interface ActividadesTablaProps {
   tabla: ReturnType<typeof usePlaneadorActividadesTabla>
   buscar: string | undefined
   /** Rótulo plural de la ejecución en minúscula ("actividades"/"experiencias"). */
   rotuloPlural: string
+  /** Rótulo de la unidad del nivel que se ve («Proyecto pedagógico»), encabezado de su columna. */
+  rotuloUnidad: string
   onVer: (actividad: Actividad) => void
   onRegistrar: (actividad: Actividad) => void
   onCalificarMultiple: (actividad: Actividad) => void
@@ -46,6 +48,7 @@ export function ActividadesTabla({
   tabla,
   buscar,
   rotuloPlural,
+  rotuloUnidad,
   onVer,
   onRegistrar,
   onCalificarMultiple,
@@ -71,8 +74,9 @@ export function ActividadesTabla({
 
   const { actividades } = tabla
   const todasPreescolar = actividades.length > 0 && actividades.every(esActividadPreescolar)
-  const rotuloUnidadDe = (actividad: Actividad) => resolverRotuloUnidad(undefined, actividad.gradoId, unidadTabs)
-  const rotuloUnidad = actividades[0] ? rotuloUnidadDe(actividades[0]) : resolverRotuloUnidad(undefined, undefined, unidadTabs)
+  // Por fila, el del referente de su grado; sin grado, el del nivel que se ve (no el genérico).
+  const rotuloUnidadDe = (actividad: Actividad) =>
+    resolveInstrumentoLabel(actividad.gradoId, unidadTabs, "") || rotuloUnidad
   const anio = actividades[0]?.fechaInicio.slice(0, 4)
 
   const columns = useMemo(
@@ -83,7 +87,7 @@ export function ActividadesTabla({
         conTipo: !todasPreescolar,
         rotuloEjecucion: rotuloEnMinuscula(actividades[0]?.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK),
         soloLectura,
-        rotuloUnidadDe: (actividad) => `Sin ${resolverRotuloUnidad(undefined, actividad.gradoId, unidadTabs).toLowerCase()}`,
+        rotuloUnidadDe: (actividad) => `Sin ${rotuloUnidadDe(actividad).toLowerCase()}`,
         anioEncabezado: anio ? ` (${anio})` : "",
         onVer,
         onModificar: (actividad) => void navigate({ to: paths.app.planeadorActividadEditar.getHref(String(actividad.id)) }),

@@ -235,6 +235,7 @@ function PlaneadorPageContent() {
                 applyFilters={applyFilters}
                 clearAllFilters={clearAllFilters}
                 instrumentoOptions={instrumentoOptions}
+                rotuloUnidad={datos.rotuloUnidad}
               />
             )}
           </div>
@@ -323,6 +324,7 @@ function PlaneadorPageContent() {
                   tabla={tabla}
                   buscar={buscar}
                   rotuloPlural={(datos.rotulosPlural || "actividades").toLowerCase()}
+                  rotuloUnidad={datos.rotuloUnidad}
                   onVer={(actividad) => setActividadId(String(actividad.id))}
                   onRegistrar={(actividad) => setMode(String(actividad.id), "grades")}
                   onCalificarMultiple={(actividad) => setMode(String(actividad.id), "approval")}
