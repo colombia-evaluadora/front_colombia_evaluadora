@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { evalCol } from "@/lib/eval-col-client"
 import { toAutorizaciones } from "@/features/autorizacion-datos/lib/autorizaciones"
 import { fetchGrados } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
-import { fetchSedeOptions } from "@/features/establishment/academic-period/api/query/use-sede-options"
+import type { SedeOption } from "@/features/establishment/academic-period/api/types/sede-option"
 import type {
   EstadoInscripcion,
   EstadoOpcion,
@@ -37,13 +37,12 @@ export const inscripcionesKeys = {
 }
 
 /**
- * Establecimiento que consulta: el de la primera de sus sedes. Sale de las sedes
- * asignadas y no de /establecimientos/opciones, que solo ve rector, secretaria y
- * jefe de sistema (fn_est_listar_todos) y da 403 a los roles que reciben
- * Inscritos desde Configuración de roles.
+ * Establecimiento que consulta: el de la primera de sus sedes. Sale de las sedes que lee el usuario en Inscripción
+ * (pide VER sobre INSCRIPCIONES) y no de /establecimientos/sedes/opciones ni de /establecimientos/opciones, que
+ * exigen los menús Sedes y Establecimiento y dan 403 a roles que solo reciben Inscritos (p. ej. el Coordinador).
  */
 export async function fetchEstablecimientoId(): Promise<number | null> {
-  const sedes = await fetchSedeOptions()
+  const sedes = await evalCol.getRows<SedeOption>(`${INSCRIPCIONES_BASE}/sedes/opciones`)
   return sedes[0]?.fk_establecimiento ?? null
 }
 
