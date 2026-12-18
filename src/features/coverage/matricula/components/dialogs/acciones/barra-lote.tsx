@@ -142,7 +142,15 @@ const ACCIONES: Definicion[] = [
  * ofrecen las acciones que sirven para todas las filas marcadas; las demás
  * quedan deshabilitadas con el motivo en el tooltip.
  */
-export function BarraLote({ selected, resetSelection }: { selected: Matricula[]; resetSelection: () => void }) {
+export function BarraLote({
+  selected,
+  resetSelection,
+  exportColumns,
+}: {
+  selected: Matricula[]
+  resetSelection: () => void
+  exportColumns: string[]
+}) {
   const { puedeEditar } = useMenuPermission("MATRICULA")
   const capacidades = useMatriculaCapacidades()
   const { notify } = useNotify()
@@ -227,7 +235,11 @@ export function BarraLote({ selected, resetSelection }: { selected: Matricula[];
           hojasBloqueo,
         )}
         <OnlineOnlyAction>
-          <ExportSelectedMatriculaDialog selectedIds={selected.map((m) => m.id)} resetSelection={resetSelection} />
+          <ExportSelectedMatriculaDialog
+            selectedIds={selected.map((m) => m.id)}
+            columns={exportColumns}
+            resetSelection={resetSelection}
+          />
         </OnlineOnlyAction>
       </div>
 

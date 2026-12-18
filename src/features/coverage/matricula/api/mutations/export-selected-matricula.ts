@@ -3,6 +3,7 @@ import type { ExportFormat, ExportResult } from "@/features/coverage/matricula/a
 
 interface ExportSelectedMatriculaInput {
   ids: string[]
+  columns: string[]
   format: ExportFormat
 }
 
@@ -11,5 +12,6 @@ export function exportSelectedMatricula(input: ExportSelectedMatriculaInput): Pr
   return downloadReport("matricula", {
     format: input.format,
     filters: { IDS: input.ids.map(Number) },
+    columns: input.columns,
   })
 }
