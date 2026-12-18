@@ -35,7 +35,7 @@ export function AccionesDocumentosCreados({ matricula }: { matricula: Matricula 
                 documento,
                 registro: { fuente: "MATRICULA", id: Number(matricula.id) },
                 nombre,
-                detalle: [nombre, gradeLabel(matricula.grade), matricula.group].filter(Boolean).join(" · "),
+                detalle: [nombre, gradeLabel(matricula.grade), matricula.group, matricula.anio].filter(Boolean).join(" · "),
               })
             }
           />
