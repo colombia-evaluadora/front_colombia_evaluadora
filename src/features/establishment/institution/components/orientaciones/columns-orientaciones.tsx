@@ -78,8 +78,9 @@ export function createOrientacionesColumns({ onVer, onResponder, puedeResponder 
       size: anchoAccionesFila(2),
       cell: ({ row }) => {
         const orientacion = row.original
-        // Ver detalle siempre primero; Responder siempre visible y deshabilitado si no aplica (una Atendida
-        // no se modifica y el Superadministrador solo consulta).
+        // Ver detalle siempre primero. Responder solo en las Enviadas y si el usuario puede responder (informe 2.3):
+        // una Atendida no se modifica y el Superadministrador solo consulta, así que no se muestra.
+        const responder = puedeResponder && orientacion.estado === "ENVIADA"
         return (
           <AccionesFila
             etiqueta={`Acciones de la orientación sobre ${orientacion.tema}`}
@@ -90,13 +91,16 @@ export function createOrientacionesColumns({ onVer, onResponder, puedeResponder 
                 icon: <EyeIcon />,
                 onSelect: () => onVer(orientacion),
               },
-              {
-                id: "responder",
-                label: "Responder",
-                icon: <ChatTextIcon />,
-                onSelect: () => onResponder(orientacion),
-                disabled: !puedeResponder || orientacion.estado !== "ENVIADA",
-              },
+              ...(responder
+                ? [
+                    {
+                      id: "responder",
+                      label: "Responder",
+                      icon: <ChatTextIcon />,
+                      onSelect: () => onResponder(orientacion),
+                    },
+                  ]
+                : []),
             ]}
           />
         )

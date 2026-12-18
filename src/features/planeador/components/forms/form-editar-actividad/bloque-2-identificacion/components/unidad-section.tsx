@@ -1,4 +1,5 @@
 import { useSelector } from "@tanstack/react-form"
+import { paths } from "@/config/paths"
 import { useUnidadDetalleQuery } from "@/features/planeador/api/query/use-unidades-query"
 import { useUnidadCriteriosQuery } from "@/features/planeador/api/query/use-unidad-criterios-query"
 import { useUnidadReferenteQuery } from "@/features/planeador/api/query/use-unidad-referente-query"
@@ -102,7 +103,7 @@ function UnidadFichaYEvidencias({
   // `unidad.criterios` llega vacío del backend real: se piden aparte.
   const { data: criterios = [] } = useUnidadCriteriosQuery(unidadId)
   // Árbol de enunciados + evidencias ya acotado a los relacionados con esta unidad.
-  const { data: referente } = useUnidadReferenteQuery(unidadId)
+  const { data: referente, isPending: cargandoReferente } = useUnidadReferenteQuery(unidadId)
   const rotulos = useRotulos()
   const instrumentoLabel = rotulos.unidad
 
@@ -119,6 +120,10 @@ function UnidadFichaYEvidencias({
         onToggle={onToggle}
         disabled={disabled}
         invalid={evidenciasInvalidas}
+        cargando={cargandoReferente}
+        rotuloUnidad={instrumentoLabel}
+        nivel1Etiqueta={referente?.nivel1Etiqueta ?? rotulos.nivel1}
+        editarUnidadHref={disabled ? undefined : paths.app.planeadorUnidadEditar.getHref(String(unidadId))}
       />
       {criterios.length > 0 && (
         <CriteriosUnidadChecklist

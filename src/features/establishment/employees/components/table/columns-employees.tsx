@@ -132,7 +132,6 @@ export function createColumns(options: EmployeeColumnsOptions): ColumnDef<Funcio
       accessorKey: "roles",
       id: "roles",
       meta: { label: "Roles" },
-      enableSorting: false,
       header: ({ column }) => <DataTableColumnHeader column={column} title="Roles" />,
       cell: ({ row }) => <div className="max-w-xs">{row.original.roles.join(", ") || "—"}</div>,
     },

@@ -42,10 +42,10 @@ export function DialogGestor({ caso, onClose }: Props) {
     },
   })
 
-  const opciones = (candidatos.data ?? [])
-    .filter((c) => !c.es_actual)
-    .map((c) => ({ value: String(c.fk_tfuncionario), label: c.es_reportante ? `${c.nombre} (reportó el caso)` : c.nombre }))
-  const error = intento && !gestor ? "Elija el nuevo gestor." : undefined
+  // El backend ya devuelve solo los candidatos válidos (CONVIVENCIA_GESTOR, Regla 27) sin el gestor actual.
+  const opciones = (candidatos.data ?? []).map((c) => ({ value: String(c.fk_tfuncionario), label: c.nombre }))
+  const gestorValido = opciones.some((o) => o.value === gestor)
+  const error = intento && !gestorValido ? "Elija el nuevo gestor." : undefined
 
   return (
     <DialogCasoShell
@@ -57,9 +57,10 @@ export function DialogGestor({ caso, onClose }: Props) {
       confirmar={{
         label: asignar ? "Asignar" : "Reasignar",
         icon: <UserSwitchIcon data-icon="inline-start" />,
+        disabled: !gestorValido,
         onClick: () => {
           setIntento(true)
-          if (!caso || !gestor) return
+          if (!caso || !gestorValido) return
           mut.mutate({ casoId: caso.id, funcionarioId: Number(gestor) })
         },
       }}

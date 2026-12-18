@@ -182,11 +182,11 @@ export function DomicilioDataFormSection({ value, onChange, invalidFields = [], 
                 <Input kind="direccion"
                     id="establishment-address"
                     placeholder="Agregar"
-                    // TESTABLECIMIENTO.DIRECCION es VARCHAR(130).
-                    maxLength={130}
+                    // TESTABLECIMIENTO.DIRECCION es VARCHAR(150).
+                    maxLength={150}
                     value={value.address}
                     aria-invalid={isInvalid("address.address")}
-                    onChange={(event) => onChange({ ...value, address: toDireccionInput(event.target.value) })}
+                    onChange={(event) => onChange({ ...value, address: toDireccionInput(event.target.value, 150) })}
                 />
                 <FieldError>{errorFor("address.address")}</FieldError>
             </Field>

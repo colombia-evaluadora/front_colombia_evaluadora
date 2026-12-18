@@ -100,7 +100,7 @@ export function MatriculaDataTable({ title, action, accionesSecundarias }: Matri
           {hasSelection ? (
             <TableScreenToolbar>
               {/* La selección reemplaza la barra: las acciones por lote quedan solas a la vista (C.1.LOT). */}
-              <BarraLote selected={selectedRows} resetSelection={resetSelection} />
+              <BarraLote selected={selectedRows} resetSelection={resetSelection} exportColumns={exportColumns} />
             </TableScreenToolbar>
           ) : (
             <TableScreenToolbar>

@@ -29,7 +29,7 @@ describe("problemaArchivo (E.3.DOC.2a)", () => {
 
   it("rechaza el tipo no permitido", () => {
     expect(problemaArchivo(archivo("acta.exe", 100), reglas)).toBe(
-      "Formato no permitido. Usa PDF o PNG.",
+      "El archivo debe ser PDF o PNG.",
     )
   })
 

@@ -5,6 +5,7 @@ import { useMatriculaValidacionOpciones } from "@/features/coverage/matricula/ho
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { OPEN_SECTION_EVENT } from "@/features/coverage/matricula/components/forms/form-create-matricula/fields"
+import { enfocarPrimerError } from "@/lib/forms/enfocar-primer-error"
 import { useNavigate } from "@tanstack/react-router"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 
@@ -20,7 +21,7 @@ import { DialogRegistrarAutorizacion } from "@/features/coverage/matricula/compo
 import { matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
 import { useQueryClient } from "@tanstack/react-query"
 import { DialogCorregirIdentidadEstudiante } from "@/features/coverage/matricula/components/dialogs/dialog-corregir-identidad-estudiante"
-import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
+import { NoticeOutlet, NoticeProvider, queueNotice, useNotify } from "@/components/notice/notice-context"
 
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
@@ -382,7 +383,9 @@ function MatriculaEditPageContent() {
             return
           }
           // Sin conexión quedó en la cola (con las asignaturas detrás): el detalle ya lo muestra.
-          notify(queued ? QUEUED_MESSAGE : SUCCESS_MESSAGES.matricula.updated)
+          // Encolado: el aviso lo muestra el NoticeProvider del detalle al montar (P.1); con `notify` se
+          // perdía al desmontarse el de esta página.
+          queueNotice(queued ? QUEUED_MESSAGE : SUCCESS_MESSAGES.matricula.updated)
           navigate({ to: paths.app.coberturaMatriculaDetalle.getHref(matriculaId), search: (prev) => ({ ...prev, accion: undefined }) })
         },
       },
@@ -552,7 +555,14 @@ function MatriculaEditPageContent() {
     setHasSubmitted(true)
     const missing = sinBloqueados(validateMatricula(values, undefined, fieldSettings, undefined, validacion))
     setMissingFields(missing)
-    if (missing.length > 0) return
+    if (missing.length > 0) {
+      // P.2: abre la sección del primer campo con error y lo enfoca.
+      enfocarPrimerError({
+        id: missing[0],
+        abrirSeccion: (id) => window.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: id })),
+      })
+      return
+    }
 
     const originalSede = initialSede
     const currentSede = values.academic.campus

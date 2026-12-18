@@ -9,11 +9,13 @@ import { CheckIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
 import {
   CLAVE_ACTIVIDAD,
   CLAVE_CIERRE,
+  CLAVE_LATIDO,
   calcularFase,
   mensajeInactividad,
+  tocaLatido,
 } from "@/components/layout/aviso-inactividad-estado"
 import { paths } from "@/config/paths"
-import { setAuthToken } from "@/lib/api-client"
+import { refreshAccessToken, setAuthToken } from "@/lib/api-client"
 import { getUser, useLogout } from "@/lib/auth"
 import { NetworkSessionError } from "@/lib/network-error"
 
@@ -60,8 +62,9 @@ function inicioDelContenido(): number {
  * cerraba la sesión por inactividad; `POST /auth/logout` revoca la familia y
  * borra la cookie `sso_refresh` para TODAS las pestañas, y la que quedaba con el
  * aviso abierto hacía un refresh sin cookie (401 `no_refresh_cookie`).
- * auth-center no tiene timeout de inactividad propio: el refresh vive 30 días.
- * Por eso ahora el cierre se difunde a las demás pestañas (`CLAVE_CIERRE`).
+ * El cierre se difunde a las demás pestañas (`CLAVE_CIERRE`). auth-center aplica
+ * también los 30 minutos (`session_idle`), contados desde la última renovación: por
+ * eso la actividad renueva la sesión cada 10 minutos (`LATIDO_MS`).
  */
 export function AvisoInactividad() {
   const logout = useLogout()
@@ -103,6 +106,13 @@ export function AvisoInactividad() {
     const ahora = Date.now()
     ultimo.current = ahora
     escribir(CLAVE_ACTIVIDAD, ahora)
+    // Latido: con actividad, renovar en el servidor cada 10 min para que su corte de 30 no
+    // alcance a quien sigue trabajando (ver LATIDO_MS). Un fallo lo resuelve la siguiente
+    // petición (401) o el aviso; aquí no se cierra nada.
+    if (tocaLatido(ahora, leer(CLAVE_LATIDO))) {
+      escribir(CLAVE_LATIDO, ahora)
+      refreshAccessToken().catch(() => {})
+    }
   }
 
   function revisar() {
