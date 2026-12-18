@@ -44,6 +44,8 @@ export interface EspacioDetalle {
   puedeAdministrar: boolean
   silenciado: boolean
   silenciados: Silenciado[]
+  /** La actividad tiene Cuestionario en línea habilitado (W.19.CUE.1). */
+  cuestionario?: boolean
 }
 
 export interface ConfiguracionEspacio {

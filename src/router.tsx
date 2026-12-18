@@ -3482,6 +3482,43 @@ export const espacioDetalleRoute = createRoute({
   component: EspacioDetallePage,
 })
 
+const CuestionarioInicioPage = lazyRouteComponent(
+  () => import("@/features/comunicaciones/cuestionario/pages/cuestionario-inicio-page"),
+  "CuestionarioInicioPage",
+)
+
+const CuestionarioIntentoPage = lazyRouteComponent(
+  () => import("@/features/comunicaciones/cuestionario/pages/cuestionario-intento-page"),
+  "CuestionarioIntentoPage",
+)
+
+export const cuestionarioInicioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesCuestionario.path,
+  staticData: {
+    breadcrumb: [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Espacios académicos", to: paths.app.comunicacionesEspacios.getHref() },
+      { label: "Cuestionario en línea" },
+    ],
+  },
+  component: CuestionarioInicioPage,
+})
+
+export const cuestionarioIntentoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesCuestionarioIntento.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Espacios académicos", to: paths.app.comunicacionesEspacios.getHref() },
+      { label: "Cuestionario en línea", to: paths.app.comunicacionesCuestionario.getHref(params.actividadId) },
+      { label: "Intento" },
+    ],
+  },
+  component: CuestionarioIntentoPage,
+})
+
 const ChatPage = lazyRouteComponent(
   () => import("@/features/comunicaciones/chat/pages/chat-page"),
   "ChatPage",
@@ -4034,6 +4071,8 @@ const routeTree = rootRoute.addChildren([
     puestoJornadaRoute,
     espaciosRoute,
     espacioDetalleRoute,
+    cuestionarioInicioRoute,
+    cuestionarioIntentoRoute,
     notificacionesRoute,
     pendientesRoute,
     sincronizarRoute,

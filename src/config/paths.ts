@@ -1028,6 +1028,15 @@ export const paths = {
       path: "comunicaciones/espacios/detalle/$id",
       getHref: (id: string) => `/app/comunicaciones/espacios/detalle/${id}`,
     },
+    comunicacionesCuestionario: {
+      path: "comunicaciones/espacios/cuestionario/$actividadId",
+      getHref: (actividadId: number | string) => `/app/comunicaciones/espacios/cuestionario/${actividadId}`,
+    },
+    comunicacionesCuestionarioIntento: {
+      path: "comunicaciones/espacios/cuestionario/$actividadId/intento/$intentoId",
+      getHref: (actividadId: number | string, intentoId: number | string) =>
+        `/app/comunicaciones/espacios/cuestionario/${actividadId}/intento/${intentoId}`,
+    },
     notificaciones: {
       path: "notificaciones",
       getHref: () => "/app/notificaciones",
