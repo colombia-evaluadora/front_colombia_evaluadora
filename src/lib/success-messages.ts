@@ -210,7 +210,7 @@ export const SUCCESS_MESSAGES = {
   },
   matricula: {
     created: "La matrícula se registró correctamente.",
-    updated: "La matrícula se actualizó correctamente.",
+    updated: "Matrícula actualizada.",
     deleted: "El estudiante se eliminó correctamente.",
   },
   // Un Superadministrador no se elimina (Regla 9): `deleted` no se usa.
