@@ -1,5 +1,6 @@
 import { createFormHook } from "@tanstack/react-form"
 
+import { enfocarPrimerError } from "@/lib/forms/enfocar-primer-error"
 import {
   fieldContext,
   formContext,
@@ -27,7 +28,7 @@ import {
  * `field` actual sin recibirlo por props: basta con montarlo dentro de
  * `<form.AppField>`.
  */
-export const { useAppForm, withForm } = createFormHook({
+const { useAppForm: useAppFormBase, withForm } = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: {
@@ -41,6 +42,21 @@ export const { useAppForm, withForm } = createFormHook({
   },
   formComponents: {},
 })
+
+/**
+ * `useAppForm` con el comportamiento común de Guardar con errores (patrón P.2): además del `onSubmitInvalid` propio
+ * del formulario, si lo tiene, lleva el foco al primer campo inválido.
+ */
+const useAppForm = ((opciones: Parameters<typeof useAppFormBase>[0]) =>
+  useAppFormBase({
+    ...opciones,
+    onSubmitInvalid: (props: never) => {
+      ;(opciones.onSubmitInvalid as ((p: never) => void) | undefined)?.(props)
+      enfocarPrimerError()
+    },
+  } as Parameters<typeof useAppFormBase>[0])) as unknown as typeof useAppFormBase
+
+export { useAppForm, withForm }
 
 export { useFieldContext, useFormContext }
 export { isFieldInvalid, toFieldErrors } from "@/lib/forms/field-state"
