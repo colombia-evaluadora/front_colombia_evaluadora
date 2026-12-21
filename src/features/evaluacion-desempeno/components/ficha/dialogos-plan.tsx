@@ -96,7 +96,7 @@ export function DialogProponerAccion({
           <DialogTitle>{original ? "Ajustar y volver a proponer la acción" : "Proponer acción"}</DialogTitle>
         </DialogHeader>
         {proponer.error ? <ErrorNoticeBanner error={proponer.error} /> : null}
-        {original?.observaciones ? <CampoSoloLectura id="accion-devolucion" label="Observaciones de la devolución" valor={original.observaciones} /> : null}
+        {original?.observaciones ? <CampoTextoSoloLectura id="accion-devolucion" label="Observaciones de la devolución" valor={original.observaciones} /> : null}
         <form
           id="desempeno-accion"
           noValidate
@@ -171,7 +171,7 @@ export function DialogRegistrarAvance({ accion, hoy, onClose, onHecho }: { accio
             void form.handleSubmit()
           }}
         >
-          <CampoSoloLectura id="avance-accion" label="Acción" valor={accion.accion} />
+          <CampoTextoSoloLectura id="avance-accion" label="Acción" valor={accion.accion} />
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
             <form.AppField name="fecha">{(f) => <f.DateField label="Fecha" required minDate={aFecha(accion.creada)} maxDate={aFecha(hoy)} />}</form.AppField>
             <form.AppField name="estado">

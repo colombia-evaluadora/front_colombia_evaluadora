@@ -9,6 +9,7 @@ import { TrashIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@/components/ui
 import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 
 import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
+import { PautaRegistrada } from "@/features/evaluacion-desempeno/components/ficha/pauta-registrada"
 import { EnlacesArchivos } from "@/features/evaluacion-desempeno/components/enlaces-archivos"
 import { useAportarEvidencia, useRetirarEvidencia } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
 import { useCompetenciasEvaluacionQuery } from "@/features/evaluacion-desempeno/api/query/use-evaluaciones-query"
@@ -136,12 +137,12 @@ export function DialogAportarEvidencia({ ficha, onClose, onHecho }: { ficha: Fic
   )
 }
 
-/** «Ver detalle» de una evidencia (D.2.FIC.3a). */
-export function DialogVerEvidencia({ evidencia, onClose }: { evidencia: Evidencia; onClose: () => void }) {
+/** «Ver detalle» de una evidencia (D.2.FIC.3a); la de Observación de clase trae la pauta que la originó. */
+export function DialogVerEvidencia({ evaluacionId, evidencia, onClose }: { evaluacionId: number; evidencia: Evidencia; onClose: () => void }) {
   const tipos = useLista("ED_TIPO_EVIDENCIA")
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Detalle de la evidencia</DialogTitle>
         </DialogHeader>
@@ -155,6 +156,7 @@ export function DialogVerEvidencia({ evidencia, onClose }: { evidencia: Evidenci
             { etiqueta: "Archivos", valor: <EnlacesArchivos archivos={evidencia.archivos} vacio="Sin archivos" /> },
           ]}
         />
+        {evidencia.tipo === "OBSERVACION_CLASE" ? <PautaRegistrada evaluacionId={evaluacionId} evidenciaId={evidencia.id} /> : null}
         <DialogFooter>
           <Button type="button" variant="outline" color="neutral" onClick={onClose}>
             <XIcon data-icon="inline-start" />

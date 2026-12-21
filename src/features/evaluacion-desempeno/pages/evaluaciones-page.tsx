@@ -431,7 +431,7 @@ function ListadoEvaluaciones({ territorial, esEvaluador }: { territorial: boolea
       {modal?.tipo === "recordar" && (
         <DialogRecordarCompromisos
           onClose={() => setModal(null)}
-          onHecho={(n) => hecho(n ? `Se envió el recordatorio de compromisos a ${n} ${n === 1 ? "persona" : "personas"}.` : "No hay compromisos por recordar.")}
+          onHecho={(n) => hecho(n ? `Se envió el recordatorio de compromisos a ${n} ${n === 1 ? "persona" : "personas"}.` : "No hay recordatorios por enviar: no quedan compromisos pendientes o ya se enviaron hoy.")}
         />
       )}
     </>
