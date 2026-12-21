@@ -430,7 +430,12 @@ function OrientacionDialog({ id, onCerrar }: { id: number; onCerrar: () => void 
             <section className="grid gap-2">
               <h3 className="text-base font-semibold">Respuesta del establecimiento</h3>
               {o.respuesta ? (
-                <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{o.respuesta}</p>
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    {[o.respondidaPor, o.fechaAtencion && fecha(o.fechaAtencion)].filter(Boolean).join(" · ")}
+                  </p>
+                  <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{o.respuesta}</p>
+                </>
               ) : (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <InboxIcon className="size-5 shrink-0" aria-hidden />
