@@ -8,9 +8,6 @@ vi.mock("@/config/env", () => ({
 }))
 vi.stubGlobal("window", { location: { pathname: "/app", href: "/app" } })
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
-// Las demoras de los handlers (`delay(80…850)`) simulan la red en el navegador; aquí solo alargaban el test
-// a ~170 s (cientos de peticiones en serie) sin probar nada más.
-vi.mock("msw", async (original) => ({ ...(await original<typeof import("msw")>()), delay: async () => {} }))
 
 const { router } = await import("@/router")
 const { inicioHandlers } = await import("@/mocks/handlers/inicio")

@@ -21,9 +21,10 @@ paths:
   cambio en local: necesitan navegadores y tardan minutos. En el PR se piden al CI
   (`tests-navegador.yml`): etiqueta `tests:e2e`/`tests:storybook` o línea `Tests: e2e/x.spec.ts`.
 - **El CI corre `vitest related` de lo cambiado** (`pnpm fe test --plan` dice qué): un test que
-  importa `@/router` lo arrastra casi cualquier PR. En esos, **nada de esperas reales**: anular
-  `delay` de MSW (`vi.mock("msw", … delay: async () => {})`, como `mocks/db/inicio/roles.test.ts`,
-  que pasó de 168 s a 5 s) o relojes falsos.
+  importa `@/router` lo arrastra casi cualquier PR. **Nada de esperas reales**: el proyecto `unit`
+  anula los `delay(n)` de MSW (`src/test/sin-demoras-msw.ts`; `roles.test.ts` pasó de 168 s a 5 s);
+  `delay("infinite")` se conserva. Un test que necesite la demora real: `vi.unmock("msw")`
+  (como `agente.test.ts`). Para timers propios, relojes falsos.
 - No bajar un test para que pase: si falla por un cambio de comportamiento, se dice cuál.
 
 ## Detalle recuperado de CLAUDE.md §1

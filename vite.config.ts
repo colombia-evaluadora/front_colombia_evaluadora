@@ -102,6 +102,8 @@ export default defineConfig(({ mode }) => {
             environment: "node",
             include: ["src/**/*.test.{ts,tsx}"],
             exclude: ["**/node_modules/**", "**/*.stories.*"],
+            // Sin demoras de MSW salvo `delay("infinite")` (ver el fichero).
+            setupFiles: ["./src/test/sin-demoras-msw.ts"],
           },
         },
         {
