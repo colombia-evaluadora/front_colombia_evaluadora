@@ -47,8 +47,9 @@ describe("Pauta de observación (D.7.OBS.1)", () => {
       },
     })
     const evidencias = await fetchEvidencias(ev.id)
-    expect(evidencias.some((x) => x.tipo === "OBSERVACION_CLASE")).toBe(true)
     const [pauta] = await api.fetchPautas(ev.id)
+    // El detalle de la evidencia encuentra su pauta por este id.
+    expect(evidencias.find((x) => x.id === pauta.fkEvidencia)?.tipo).toBe("OBSERVACION_CLASE")
     expect(pauta.resultados).toHaveLength(f.criterios.length)
     expect(JSON.stringify(pauta)).not.toMatch(/puntaje|calificacion/i)
   })
