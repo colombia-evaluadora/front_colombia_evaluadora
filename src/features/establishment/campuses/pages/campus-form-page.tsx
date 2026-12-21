@@ -63,9 +63,10 @@ import { CampusTicFields } from "@/features/establishment/campuses/components/co
 import { EMPTY_TIC, normalizeTic, sameTic, type CampusTicDetail } from "@/features/establishment/campuses/lib/tic"
 import { useTicCodes } from "@/features/establishment/campuses/hooks/use-tic-codes"
 import {
-  describeCampusProcesses,
+  campusProcessParts,
   useCampusProcessesQuery,
 } from "@/features/establishment/campuses/api/query/use-campus-processes"
+import { ProcesosEnCurso } from "@/features/establishment/campuses/components/procesos-en-curso"
 import {
   fetchEstablishmentCampuses,
   useEstablishmentCampusesQuery,
@@ -173,7 +174,7 @@ function MoveCampusConfirm({
   onConfirm: () => void
 }) {
   const { data: processes, isPending } = useCampusProcessesQuery(campus.id, open)
-  const inCourse = describeCampusProcesses(processes)
+  const inCourse = campusProcessParts(processes)
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
       <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
@@ -183,9 +184,9 @@ function MoveCampusConfirm({
             Mover «{campus.name}» a {establishment}
           </AlertDialogTitle>
           <AlertDialogDescription render={<div />} className="flex flex-col gap-3">
-            {inCourse ? (
+            {inCourse.length > 0 ? (
               <p>
-                La sede tiene procesos en curso: {inCourse}. Al moverla, los funcionarios actuales ya no podrán hacerles
+                La sede tiene procesos en curso: <ProcesosEnCurso partes={inCourse} />. Al moverla, los funcionarios actuales ya no podrán hacerles
                 seguimiento.
               </p>
             ) : null}
@@ -193,7 +194,7 @@ function MoveCampusConfirm({
               Sus períodos académicos, grados, asignaciones y especialidades se moverán con ella, y el Rector y la
               Secretaria de {establishment} recibirán sus roles en la sede.
             </p>
-            <p>{inCourse ? "Confirme con el establecimiento antes de continuar. ¿Desea continuar?" : "¿Desea continuar?"}</p>
+            <p>{inCourse.length > 0 ? "Confirme con el establecimiento antes de continuar. ¿Desea continuar?" : "¿Desea continuar?"}</p>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

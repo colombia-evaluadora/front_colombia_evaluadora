@@ -94,7 +94,7 @@ function ActionsCell({
 function Marca({ rol }: { rol: RolAsignado }) {
   if (rol.principalDe) {
     return (
-      <Badge variant="soft" color="neutral">
+      <Badge variant="soft" color="info">
         Asignado desde el Establecimiento
       </Badge>
     )

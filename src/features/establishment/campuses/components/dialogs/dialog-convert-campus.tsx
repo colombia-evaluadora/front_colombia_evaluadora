@@ -14,6 +14,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { BankIcon, InfoIcon, SpinnerIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { IconoAyuda } from "@/components/titulo-con-ayuda"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -24,9 +25,10 @@ import { toDigitsOnly } from "@/lib/text-input"
 
 import { useConvertCampus } from "@/features/establishment/campuses/api/mutations/convert-campus"
 import {
-  describeCampusProcesses,
+  campusProcessParts,
   useCampusProcessesQuery,
 } from "@/features/establishment/campuses/api/query/use-campus-processes"
+import { ProcesosEnCurso } from "@/features/establishment/campuses/components/procesos-en-curso"
 import type { CampusDetail } from "@/features/establishment/campuses/api/types/campus"
 import { useGuardedDialog } from "@/features/establishment/academic-period/hooks/use-guarded-dialog"
 import { findPredeterminado, useCatalogQuery } from "@/features/establishment/employees/api/query/use-catalogs"
@@ -110,6 +112,8 @@ function partirNit(nit: string): [string, string] {
   return [numero, dv]
 }
 
+const RECUADRO_DIRECTIVO = "rounded-lg border border-border p-4"
+
 function CatalogCombobox<T extends { id: number; name: string }>({
   id,
   label,
@@ -118,7 +122,9 @@ function CatalogCombobox<T extends { id: number; name: string }>({
   onChange,
   error,
   itemLabel = (item) => item.name,
+  className,
 }: {
+  className?: string
   id: string
   label: string
   items: T[]
@@ -129,7 +135,7 @@ function CatalogCombobox<T extends { id: number; name: string }>({
 }) {
   const options = items.map((item) => ({ value: item.id, label: itemLabel(item) }))
   return (
-    <Field orientation="vertical" variant="outlined" data-invalid={error ? "true" : undefined}>
+    <Field className={className} orientation="vertical" variant="outlined" data-invalid={error ? "true" : undefined}>
       <FieldLabel htmlFor={id}>{label}*</FieldLabel>
       <ComboboxField
         id={id}
@@ -201,7 +207,8 @@ interface ConvertCampusDialogProps {
 function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDetail; onClose: () => void; onConverted: () => void }) {
   const { notify: notifyPage } = useNotify()
   const [values, setValues] = useState<EstablishmentDetails>(() => fromCampus(campus))
-  const initialRef = useRef(JSON.stringify(values))
+  // Base para saber si hay cambios: lo precargado de la sede y los predeterminados no cuentan.
+  const initialRef = useRef(values)
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notice, setNotice] = useState<{ id: number; message: string; variant: NoticeVariant } | null>(null)
@@ -233,7 +240,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
   const { data: documentTypes } = useCatalogQuery<CatalogItem>(CATALOGS.DOCUMENT_TYPES)
   const { data: genders } = useCatalogQuery<CatalogItem>(CATALOGS.GENDERS)
   const { data: processes } = useCampusProcessesQuery(campus.id)
-  const inCourse = describeCampusProcesses(processes)
+  const inCourse = campusProcessParts(processes)
 
   // Predeterminados de Listas valor, una sola vez y sobre lo vacío, como en el alta del EE.
   const defaultsApplied = useRef(false)
@@ -252,7 +259,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
         secretary: withDefaults(current.secretary),
       }
       // Lo precargado no cuenta como cambio del usuario.
-      initialRef.current = JSON.stringify(next)
+      initialRef.current = next
       return next
     })
   }, [calendars, documentTypes, genders])
@@ -329,9 +336,20 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
     }
   }
 
+  const hayCambios = JSON.stringify(values) !== JSON.stringify(initialRef.current)
+
+  function descartarCambios() {
+    setValues(initialRef.current)
+    setPickedDepartmentId(null)
+    setHasSubmitted(false)
+    setNotice(null)
+    principalMatchRef.current = null
+    secretaryMatchRef.current = null
+  }
+
   const { confirmDiscardOpen, requestClose, onOpenChange, discardDialogProps } = useGuardedDialog({
     isSaving: isSubmitting,
-    isDirty: () => JSON.stringify(values) !== initialRef.current,
+    isDirty: () => hayCambios,
     onOpen: () => {},
     onClose,
   })
@@ -343,13 +361,13 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
           <DialogTitle>Convertir «{campus.name}» en establecimiento</DialogTitle>
         </DialogHeader>
 
-        <div className="flex items-start gap-2 rounded-md bg-primary-22 px-3 py-2 text-sm text-foreground">
-          <InfoIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          <span>
+        <Alert variant="info">
+          <InfoIcon aria-hidden />
+          <AlertDescription>
             Datos precargados desde la sede: nombre, código DANE, zona, barrio, comuna, dirección y teléfono. Complete lo
             que la sede no tiene.
-          </span>
-        </div>
+          </AlertDescription>
+        </Alert>
 
         <NoticeBanner
           notice={notice}
@@ -387,7 +405,10 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
             />
             {/* El NIT se escribe en dos partes; se guarda junto ("900123456-7"). */}
             <Field orientation="vertical" variant="outlined" data-invalid={errors["basicInfo.nit"] ? "true" : undefined}>
-              <FieldLabel htmlFor="convert-nit">NIT*</FieldLabel>
+              <FieldLabel htmlFor="convert-nit">
+                NIT<span data-required-mark="">*</span>
+                <IconoAyuda titulo="NIT" ayuda="Número y dígito de verificación (DV)" />
+              </FieldLabel>
               <div className="flex items-stretch">
                 <Input
                   id="convert-nit"
@@ -400,7 +421,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
                   onChange={(event) => setNit(toDigitsOnly(event.target.value, 10), nitDv)}
                 />
                 <span className="flex items-center border-y border-input px-2 text-muted-foreground">-</span>
-                <Input placeholder="Agregar"
+                <Input placeholder="DV"
                   aria-label="Dígito de verificación del NIT"
                   inputMode="numeric"
                   maxLength={1}
@@ -410,11 +431,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
                   onChange={(event) => setNit(nitNumero, toDigitsOnly(event.target.value, 1))}
                 />
               </div>
-              {errors["basicInfo.nit"] ? (
-                <FieldError>{errors["basicInfo.nit"]}</FieldError>
-              ) : (
-                <FieldDescription>Número y dígito de verificación (DV)</FieldDescription>
-              )}
+              <FieldError>{errors["basicInfo.nit"]}</FieldError>
             </Field>
 
             <CatalogCombobox
@@ -460,6 +477,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
               error={errors["basicInfo.ownershipType"]}
             />
             <CatalogCombobox
+              className="md:col-span-2"
               id="convert-modality"
               label="Modalidad de prestación del servicio"
               items={modalities}
@@ -469,6 +487,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
             />
           </div>
 
+          <div className={RECUADRO_DIRECTIVO}>
           <UserDetailsForm
             role="RECTOR"
             layout="essentials"
@@ -483,6 +502,8 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
               principalMatchRef.current = found && !found.id ? found : null
             }}
           />
+          </div>
+          <div className={RECUADRO_DIRECTIVO}>
           <UserDetailsForm
             role="SECRETARY"
             layout="essentials"
@@ -498,28 +519,37 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
               secretaryMatchRef.current = found && !found.id ? found : null
             }}
           />
+          </div>
 
-          {inCourse ? (
+          {inCourse.length > 0 ? (
             <Alert variant="warning">
               <WarningIcon aria-hidden />
               <AlertDescription>
-                La sede tiene procesos en curso: {inCourse}. Confirme con el establecimiento antes de continuar.
+                La sede tiene procesos en curso: <ProcesosEnCurso partes={inCourse} />. Confirme con el establecimiento antes de continuar.
               </AlertDescription>
             </Alert>
           ) : null}
         </form>
 
-        <DialogFooter>
-          <Button variant="outline" color="neutral" size="sm" type="button" onClick={requestClose}>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          <Button
+            variant="outline"
+            color="neutral"
+            size="sm"
+            type="button"
+            disabled={isSubmitting}
+            onClick={hayCambios ? descartarCambios : requestClose}
+          >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
           <Button
             size="sm"
             type="submit"
             form="convert-campus-form"
             color="primary"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !hayCambios}
             aria-busy={isSubmitting}
           >
             {isSubmitting ? (

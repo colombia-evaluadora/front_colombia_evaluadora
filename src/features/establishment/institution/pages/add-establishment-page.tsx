@@ -585,11 +585,9 @@ export function AddEstablishmentPage() {
                 <div className="-mx-4 px-4 pt-4">
                   {/* Quien no puede cambiar a los directivos los ve en tabla, como en el detalle. */}
                   {directivosEnTabla ? (
-                    <div className="rounded-lg border border-border bg-card p-4">
-                      <DirectivosReadOnly principal={formValues.principal} secretary={formValues.secretary} />
-                    </div>
+                    <DirectivosReadOnly principal={formValues.principal} secretary={formValues.secretary} />
                   ) : (
-                  <div className="space-y-5 rounded-lg border border-border bg-card p-4">
+                  <div className="space-y-5">
                     {isEditMode ? null : (
                       <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
                         <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />

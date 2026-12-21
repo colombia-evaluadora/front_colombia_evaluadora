@@ -122,6 +122,7 @@ export function DialogoNuevaVersion({ proceso, cambios, enDecision, pendiente, e
                     label="Reglamento actualizado"
                     required
                     accept=".pdf,.doc,.docx"
+                    maxMb={MAX_ARCHIVO_MB}
                     archivo={f.state.value}
                     onChange={(a) => f.handleChange(a)}
                     descripcion={`PDF, DOC o DOCX; máximo ${MAX_ARCHIVO_MB} MB. La versión ${proceso.version} conserva el reglamento anterior.`}

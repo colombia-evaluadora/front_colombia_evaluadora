@@ -183,9 +183,12 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
 
       <DialogRestablecerSegundoFactor
         nombre={aRestablecer?.name ?? null}
-        descripcion={(nombre) =>
-          `${nombre} quedará con el segundo factor inactivo y se cerrarán sus sesiones abiertas. Si quiere usarlo, lo activará de nuevo en Mi cuenta.`
-        }
+        descripcion={(nombre) => (
+          <>
+            {nombre} quedará con el segundo factor inactivo y se cerrarán sus sesiones abiertas. Si quiere usarlo, lo
+            activará de nuevo en Mi cuenta.
+          </>
+        )}
         pending={restablecer.isPending}
         error={restablecer.error}
         onClose={() => {

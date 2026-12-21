@@ -420,6 +420,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
             archivo={soporte}
             onChange={setSoporte}
             accept=".pdf,.jpg,.jpeg,.png"
+            maxMb={SOPORTE_MAX_MB}
             textoBoton="Cargar archivo"
             error={ver("soporte")}
             descripcion={`Registro civil o documento de identidad. PDF, JPG o PNG · máx. ${SOPORTE_MAX_MB} MB.`}

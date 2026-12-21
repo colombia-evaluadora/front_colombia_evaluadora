@@ -358,6 +358,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                   label="Reglamento"
                   required
                   accept=".pdf,.doc,.docx"
+                  maxMb={MAX_ARCHIVO_MB}
                   archivo={f.state.value}
                   disabled={publicado}
                   onChange={(archivo) => f.handleChange(archivo)}
@@ -372,6 +373,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                 label="Soportes de la convocatoria"
                 archivo={null}
                 onChange={agregarSoporte}
+                maxMb={MAX_ARCHIVO_MB}
                 disabled={bloqueado || totalSoportes >= MAX_SOPORTES}
                 error={errorSoportes ?? undefined}
                 descripcion={`Hasta ${MAX_SOPORTES} archivos de ${MAX_ARCHIVO_MB} MB cada uno (${totalSoportes} de ${MAX_SOPORTES}).`}

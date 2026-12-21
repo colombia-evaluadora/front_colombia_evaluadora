@@ -1,3 +1,4 @@
+import { useSelector } from "@tanstack/react-form"
 import { useState } from "react"
 import { z } from "zod"
 
@@ -87,6 +88,8 @@ function VigenciaContent({ accion, rol, employeeName, onClose, prorrogar, activa
     },
   })
 
+  // Activar sin fecha es válido (el rol no vence); Prorrogar exige la fecha.
+  const hayCambios = useSelector(form.store, (s) => s.values.validUntil !== "")
   const vence = fechaCorta(rol.validUntil)
   return (
     <DialogContent className="sm:max-w-2xl">
@@ -130,12 +133,29 @@ function VigenciaContent({ accion, rol, employeeName, onClose, prorrogar, activa
         </form.AppField>
       </form>
 
-      <DialogFooter>
-        <Button variant="outline" color="neutral" size="sm" type="button" onClick={onClose} disabled={saving}>
+      <DialogFooter className="sm:items-center">
+        {esProrrogar ? (
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+        ) : null}
+        <Button
+          variant="outline"
+          color="neutral"
+          size="sm"
+          type="button"
+          onClick={hayCambios ? () => form.reset() : onClose}
+          disabled={saving}
+        >
           <XIcon data-icon="inline-start" />
-          Cancelar
+          {hayCambios ? "Cancelar" : "Cerrar"}
         </Button>
-        <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={saving} aria-busy={saving}>
+        <Button
+          size="sm"
+          type="submit"
+          color="primary"
+          form={FORM_ID}
+          disabled={saving || (esProrrogar && !hayCambios)}
+          aria-busy={saving}
+        >
           {saving ? (
             <SpinnerIcon data-icon="inline-start" className="animate-spin" />
           ) : esProrrogar ? (

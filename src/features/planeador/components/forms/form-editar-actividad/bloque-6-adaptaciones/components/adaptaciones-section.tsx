@@ -614,6 +614,7 @@ function AdaptacionItem({
                 label="Archivos de plantilla (hasta 3) *"
                 archivo={null}
                 accept={ADAPTACION_ARCHIVO_ACCEPT}
+                validar={errorArchivoAdaptacion}
                 disabled={disabled}
                 onChange={(file) => {
                   if (!file) return

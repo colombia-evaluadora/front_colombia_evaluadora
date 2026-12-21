@@ -552,7 +552,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
           action={
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               {mode === "edit" && ficha?.canCorrectIdentity ? (
-                <Button type="button" variant="ghost" color="primary" size="sm" onClick={() => setCorrecting(true)}>
+                <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setCorrecting(true)}>
                   <PencilIcon data-icon="inline-start" />
                   Corregir identidad
                 </Button>
@@ -561,8 +561,8 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                 <Button
                   render={<Link to={paths.app.establishments.officialRoles.getHref(ficha.id)} search={search} />}
                   nativeButton={false}
-                  variant="ghost"
-                  color="primary"
+                  variant="outline"
+                  color="neutral"
                   size="sm"
                 >
                   <ShieldIcon data-icon="inline-start" />
@@ -701,9 +701,8 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                         <>
                           {lockedValue("documentTypeId", "Tipo de documento", documentTypeName, true)}
                           {lockedValue("identification", "Número de documento", ficha?.identification ?? "", true)}
-                          {/* E.3.DOC.2: al modificar, Usuario de soporte cierra la primera fila. */}
-                          <div className="hidden xl:block" />
                           {soporteField}
+                          <div className="hidden xl:block" />
                         </>
                       )}
 

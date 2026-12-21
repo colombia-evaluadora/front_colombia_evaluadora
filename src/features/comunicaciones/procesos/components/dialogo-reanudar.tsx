@@ -160,6 +160,7 @@ function Formulario({ nombre, elecciones, eleccionId, onCerrar, onHecho }: {
                     archivo={f.state.value}
                     onChange={(a) => f.handleChange(a)}
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    maxMb={MAX_MB}
                     descripcion={`PDF, DOC, DOCX, JPG o PNG; máximo ${MAX_MB} MB.`}
                     error={isFieldInvalid(f, intentos) ? toFieldErrors(f.state.meta.errors)[0]?.message : undefined}
                     disabled={reanudar.isPending}

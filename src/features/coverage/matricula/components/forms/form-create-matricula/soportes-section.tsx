@@ -562,6 +562,7 @@ export function DialogReemplazarSoporte({
           archivo={archivo}
           onChange={setArchivo}
           accept={acceptDe(fila.tipo)}
+          validar={(f) => validarArchivoSoporte(f, fila.tipo)}
           error={errorArchivo ?? undefined}
           descripcion={fila.tipo === "FOTO" ? "JPG, PNG o SVG · máx. 2 MB." : "PDF, JPG o PNG · máx. 10 MB."}
           disabled={cargar.isPending}
