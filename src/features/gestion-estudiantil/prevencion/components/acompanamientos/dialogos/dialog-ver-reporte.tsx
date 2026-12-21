@@ -18,10 +18,14 @@ import { BloqueContexto } from "@/features/gestion-estudiantil/prevencion/compon
 interface Props {
   reporte: ReporteConsumoRow
   onClose: () => void
-  onVincular: () => void
+  /** Solo orientación vincula: sin él, el Supervisor de sede y el Administrador solo consultan (G.8.CON.7a/7c). */
+  onVincular?: () => void
 }
 
-/** Ver reporte (G.8.CON.8): el texto original sin cambios; abrirlo lo pasa de Pendiente de revisión a Recibido. */
+/**
+ * Ver reporte (G.8.CON.8): el texto original sin cambios. Si lo abre orientación pasa de Pendiente de revisión a
+ * Recibido; los demás lo consultan sin cambiar su estado.
+ */
 export function DialogVerReporte({ reporte, onClose, onVincular }: Props) {
   const q = useReporteConsumoQuery(reporte.id)
   const r = q.data
@@ -72,10 +76,12 @@ export function DialogVerReporte({ reporte, onClose, onVincular }: Props) {
             <XIcon data-icon="inline-start" />
             Cerrar
           </Button>
-          <Button size="sm" type="button" disabled={!r?.puede_vincular} onClick={onVincular}>
-            <LinkIcon data-icon="inline-start" />
-            Vincular reporte
-          </Button>
+          {onVincular && (
+            <Button size="sm" type="button" disabled={!r?.puede_vincular} onClick={onVincular}>
+              <LinkIcon data-icon="inline-start" />
+              Vincular reporte
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

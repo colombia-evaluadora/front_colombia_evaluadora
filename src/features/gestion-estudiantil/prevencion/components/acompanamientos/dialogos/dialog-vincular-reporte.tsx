@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { getErrorMessage, isConflictError } from "@/lib/api-client"
+import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useNotify } from "@/components/notice/notice-context"
 import { LinkIcon } from "@/components/ui/icons"
@@ -8,7 +9,7 @@ import { LinkIcon } from "@/components/ui/icons"
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
-import { MarcoOpciones } from "@/components/marco-opciones"
+import { MarcoOpciones, RADIOS_EN_COLUMNA } from "@/components/marco-opciones"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
 import { abreviarPersona, formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -50,10 +51,17 @@ export function DialogVincularReporte({ reporte, onClose }: { reporte: ReporteCo
   const hayAbiertos = abiertos.length > 0
 
   const [destino, setDestino] = useState("")
-  // Sin abiertos solo se puede abrir uno nuevo; con abiertos, vincular es la opción natural.
+  // Sin abiertos solo se puede abrir uno nuevo; con abiertos, vincular es la opción natural. Se decide con la
+  // respuesta fresca: la lista guardada puede ser anterior al acompañamiento que abrió otra persona.
   useEffect(() => {
-    if (abiertosQ.isSuccess && !destino) setDestino(hayAbiertos ? VINCULAR : ABRIR)
-  }, [abiertosQ.isSuccess, hayAbiertos, destino])
+    if (abiertosQ.isSuccess && !abiertosQ.isFetching && !destino) setDestino(hayAbiertos ? VINCULAR : ABRIR)
+  }, [abiertosQ.isSuccess, abiertosQ.isFetching, hayAbiertos, destino])
+  // La opción deshabilitada siempre dice por qué.
+  const motivoSinVincular = abiertosQ.isError
+    ? `No se pudieron consultar los acompañamientos abiertos del estudiante. ${getErrorMessage(abiertosQ.error)}`
+    : abiertosQ.isSuccess && !abiertosQ.isFetching && !hayAbiertos
+      ? "No se puede vincular a uno existente: el estudiante no tiene acompañamientos por consumo en estado Abierto o En seguimiento dentro de su alcance."
+      : undefined
   const [acomp, setAcomp] = useState("")
   const contextoQ = useContextoMatriculaQuery(reporte.fk_tmatricula, destino === ABRIR)
 
@@ -126,11 +134,23 @@ export function DialogVincularReporte({ reporte, onClose }: { reporte: ReporteCo
           id="vincular-destino"
           label="Destino del reporte"
           required
+          contentClassName={RADIOS_EN_COLUMNA}
           error={s.intento ? errorDestino : undefined}
+          descripcion={
+            motivoSinVincular && (
+              <>
+                {motivoSinVincular}
+                {abiertosQ.isError && (
+                  <Button size="sm" type="button" variant="link" onClick={() => abiertosQ.refetch()}>
+                    Reintentar
+                  </Button>
+                )}
+              </>
+            )
+          }
         >
           <RadioGroup
             aria-labelledby="vincular-destino-label"
-            className="flex-col items-start"
             value={destino}
             onValueChange={(d) => setDestino(String(d))}
           >
