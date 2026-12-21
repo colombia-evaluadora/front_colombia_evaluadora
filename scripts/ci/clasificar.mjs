@@ -200,7 +200,10 @@ export function correrUnit(plan, { shard, extra = [] } = {}) {
     console.log(`> vitest ${a.join(" ")}`)
     return spawnSync("pnpm", ["exec", "vitest", ...a, ...extra], { stdio: "inherit", cwd: ROOT, shell: process.platform === "win32" }).status ?? 1
   }
-  const base = ["--project", "unit", "--passWithNoTests"]
+  // En CI, caché en disco de módulos transformados (node_modules/.experimental-vitest-cache, guardada con
+  // actions/cache): transform 126 s → 10 s acumulados en la suite completa. VITEST_SIN_CACHE=1 la apaga.
+  const cache = process.env.CI && !process.env.VITEST_SIN_CACHE ? ["--experimental.fsModuleCache"] : []
+  const base = ["--project", "unit", "--passWithNoTests", ...cache]
   console.log(`unit: ${plan.unit} — ${plan.motivo}`)
   if (plan.unit === "ninguno") return 0
   if (plan.unit === "completo") return vitest(["run", ...base, ...(shard ? ["--shard", String(shard)] : [])])

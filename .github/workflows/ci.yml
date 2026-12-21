@@ -157,6 +157,15 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      # Módulos ya transformados por Vitest (experimental.fsModuleCache): la
+      # clave por SHA guarda una caché nueva en cada run y restaura la última.
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: node_modules/.experimental-vitest-cache
+          key: vitest-fs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts') }}-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: |
+            vitest-fs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts') }}-${{ matrix.shard }}-
+            vitest-fs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts') }}-
       - name: Vitest
         env:
           PLAN_JSON: ${{ needs.plan.outputs.plan }}
