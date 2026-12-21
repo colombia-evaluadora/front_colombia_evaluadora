@@ -113,6 +113,12 @@ export function GroupScreen({
     pageSize: 200,
   })
   const teachers = assignmentTeachers?.rows ?? []
+  // El responsable guardado se muestra aunque ya no esté en la lista de docentes (p. ej. perdió el rol): si no, el campo
+  // diría «Sin designar» con un responsable asignado.
+  const responsableFueraDeLista =
+    group?.directorId != null && !teachers.some((t) => t.id === group.directorId)
+      ? [{ value: group.directorId, label: group.directorName ?? "Responsable actual" }]
+      : []
   // Regla 110: solo se muestra si el establecimiento es oferente; 0 si no se ha definido.
   const { data: cupoContratadoInfo } = useGradeCupoContratadoQuery(grade.id, true)
   const cupoContratado = group ? (cupoContratadoInfo?.porGrupo.get(group.id) ?? 0) : 0
@@ -424,7 +430,7 @@ export function GroupScreen({
                           ? `Responsables de enseñanza de ${period.sedeName}${jornadaName ? ` · ${jornadaName}` : ""}.`
                           : undefined
                       }
-                      options={teachers.map((t) => ({ value: t.id, label: t.name }))}
+                      options={[...responsableFueraDeLista, ...teachers.map((t) => ({ value: t.id, label: t.name }))]}
                     />
                   )}
                 </form.AppField>
@@ -458,41 +464,26 @@ export function GroupScreen({
                     id="grade-group-modo-asistencia"
                     label="Modo de registro de asistencia"
                     required
+                    soloLectura={modoBloqueado}
                     descripcion={
                       modoBloqueado
-                        ? undefined
+                        ? `Solo lectura: ${modoActual?.motivo?.replace(/^./, (c) => c.toLowerCase()) ?? "el grupo ya tiene asistencia registrada en el Período de Evaluación en curso."}`
                         : "Por defecto, Por clase. Solo se cambia si el grupo no tiene asistencia registrada en el Período de Evaluación en curso."
                     }
                   >
-                    {(() => {
-                      const radios = (
-                        <RadioGroup
-                          value={modoElegido}
-                          disabled={modoBloqueado || readOnly}
-                          onValueChange={(v) => setModo(v as ModoAsistencia)}
-                          aria-labelledby="grade-group-modo-asistencia-label"
-                        >
-                          {modosAsistencia.map((op) => (
-                            <label key={op.value} className="flex items-center gap-2 text-sm">
-                              <RadioGroupItem value={op.value} disabled={modoBloqueado || readOnly} />
-                              {op.label}
-                            </label>
-                          ))}
-                        </RadioGroup>
-                      )
-                      if (!modoBloqueado) return radios
-                      return (
-                        <Tooltip>
-                          <TooltipTrigger render={<span className="flex items-center gap-2 text-muted-foreground" />}>
-                            {radios}
-                            <LockIcon className="size-4" aria-label="Solo lectura" />
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-72">
-                            {modoActual?.motivo ?? "El grupo ya tiene asistencia registrada en este período de evaluación."}
-                          </TooltipContent>
-                        </Tooltip>
-                      )
-                    })()}
+                    <RadioGroup
+                      value={modoElegido}
+                      disabled={modoBloqueado || readOnly}
+                      onValueChange={(v) => setModo(v as ModoAsistencia)}
+                      aria-labelledby="grade-group-modo-asistencia-label"
+                    >
+                      {modosAsistencia.map((op) => (
+                        <label key={op.value} className="flex items-center gap-2 text-sm">
+                          <RadioGroupItem value={op.value} disabled={modoBloqueado || readOnly} />
+                          {op.label}
+                        </label>
+                      ))}
+                    </RadioGroup>
                   </MarcoOpciones>
                 </div>
               </div>
