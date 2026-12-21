@@ -115,6 +115,14 @@ export const funcionariosRolesHandlers = [
     })
   }),
 
+  // El back ya filtra por jerarquía y tipo Rol; el mock solo quita al Administrador del establecimiento (Regla 83).
+  http.get("*/api/eval-col/establecimientos/funcionarios/roles/asignables", async () => {
+    await delay(150)
+    return HttpResponse.json({
+      rows: EMPLOYEE_ROLES.filter((r) => r.code !== "RECTOR").map((r) => ({ id: r.id, codigo: r.code, nombre: r.name })),
+    })
+  }),
+
   http.get("*/api/eval-col/establecimientos/funcionarios/:id/roles", async ({ params }) => {
     await delay(200)
     const e = employeesDb.find((x) => x.id === Number(params.id))

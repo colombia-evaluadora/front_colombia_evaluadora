@@ -14,10 +14,9 @@ import { useAppForm } from "@/lib/forms"
 import { required } from "@/lib/forms/messages"
 
 import { useAsignarRol } from "@/features/establishment/employees/api/mutations/roles-funcionario"
-import { useEmployeeRolesQuery } from "@/features/establishment/employees/api/query/use-employee-roles"
-import { useSedesAsignablesQuery } from "@/features/establishment/employees/api/query/use-roles-funcionario"
+import { useRolesAsignablesQuery, useSedesAsignablesQuery } from "@/features/establishment/employees/api/query/use-roles-funcionario"
 import { useGuardedDialog } from "@/features/establishment/academic-period/hooks/use-guarded-dialog"
-import { ROLES_NO_ASIGNABLES, primerDiaVigente } from "@/features/establishment/employees/utils/rol-asignado"
+import { primerDiaVigente } from "@/features/establishment/employees/utils/rol-asignado"
 
 const FORM_ID = "asignar-rol-form"
 
@@ -51,7 +50,7 @@ export function DialogAsignarRol({ funcionarioId, establishmentId, employeeName 
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
   const asignar = useAsignarRol()
-  const { data: roles = [] } = useEmployeeRolesQuery()
+  const { data: roles = [] } = useRolesAsignablesQuery(establishmentId, open)
   const sedes = useSedesAsignablesQuery(establishmentId, open)
 
   const form = useAppForm({
@@ -93,9 +92,7 @@ export function DialogAsignarRol({ funcionarioId, establishmentId, employeeName 
   const jornadaOptions = pares
     .filter((p) => p.campusId === campusId)
     .map((p) => ({ value: p.workScheduleId, label: p.workScheduleName }))
-  const roleOptions = roles
-    .filter((r) => !ROLES_NO_ASIGNABLES.includes(r.code))
-    .map((r) => ({ value: r.id, label: r.name }))
+  const roleOptions = roles.map((r) => ({ value: r.id, label: r.name }))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
