@@ -33,7 +33,10 @@ export function buildColumnsAtenciones({ onAccion, descargando }: Opciones): Col
     {
       ...columna("accion", "Acción realizada"),
       accessorKey: "accion",
-      cell: ({ row }) => <span className="block max-w-96 whitespace-normal">{row.original.accion}</span>,
+      // `!`: DataTable impone `break-word` en las celdas. El mínimo evita que la columna se apriete letra por letra.
+      cell: ({ row }) => (
+        <span className="block max-w-96 whitespace-normal [overflow-wrap:anywhere]! md:min-w-60">{row.original.accion}</span>
+      ),
     },
     { ...columna("entidad", "Entidad remitida"), accessorFn: (a) => a.entidad_nombre ?? "—" },
     {

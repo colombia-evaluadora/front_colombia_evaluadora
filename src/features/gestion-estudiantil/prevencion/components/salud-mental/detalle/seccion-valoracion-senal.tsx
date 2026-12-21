@@ -30,7 +30,7 @@ export function SeccionValoracionSenal({ senal: s, d }: Props) {
         </p>
       )}
       {s.notas_valoracion && (
-        <p className="text-sm">
+        <p className="text-sm [overflow-wrap:anywhere]">
           <span className="text-muted-foreground">Notas de valoración: </span>
           {s.notas_valoracion}
         </p>
@@ -65,7 +65,7 @@ export function SeccionValoracionSenal({ senal: s, d }: Props) {
       {s.valoraciones.length > 1 && (
         <Field orientation="vertical" className="gap-1">
           <FieldLabel>Historial de valoraciones</FieldLabel>
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex flex-col gap-1 text-sm [overflow-wrap:anywhere]">
             {s.valoraciones.map((v) => (
               <li key={v.id}>
                 {formatFecha(v.fecha)} · {v.severidad_nombre} · {abreviarPersona(v.valorada_por)}: {v.notas}

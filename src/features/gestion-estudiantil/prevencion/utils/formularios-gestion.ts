@@ -84,7 +84,7 @@ export function validarRuta(v: ValoresRuta, propuesta: string | null, hoy = new 
 export const rutaAjustada = (v: Pick<ValoresRuta, "esperada">, propuesta: string | null) =>
   v.esperada != null && propuesta != null && iso(v.esperada) !== propuesta
 
-function errorRecordatorios(fechas: (Date | undefined)[], hoy: Date): string | undefined {
+export function errorRecordatorios(fechas: (Date | undefined)[], hoy: Date): string | undefined {
   if (fechas.length > RECORDATORIOS_MAX) return `Hasta ${RECORDATORIOS_MAX} recordatorios.`
   if (fechas.some((d) => !d)) return "Elija la fecha de cada recordatorio o quite el que sobre."
   const lista = fechas.map((d) => iso(d as Date))
