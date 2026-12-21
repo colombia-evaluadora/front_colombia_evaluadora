@@ -8,6 +8,8 @@ import { getErrorMessage } from "@/lib/api-client"
 import { TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { NoticeOutlet, queueNotice, useNotify } from "@/components/notice/notice-context"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import {
   AlertDialog,
@@ -19,6 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -57,7 +60,6 @@ import type { Grade } from "@/features/establishment/academic-period/api/types/g
 import type { GradeGroup } from "@/features/establishment/academic-period/api/types/grade-group"
 import { gradeGroupFormSchema, type GradeGroupFormValues } from "@/features/establishment/academic-period/api/schema"
 import { DeleteGradeGroupDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-delete-grade-group"
-import { FormSection } from "@/features/establishment/academic-period/components/fields/form-section"
 import {
   GroupSchedule,
   type GroupScheduleSource,
@@ -214,6 +216,13 @@ export function GroupScreen({
   })
 
   const directorId = useSelector(form.store, (s) => s.values.directorId)
+  // Guardar solo con cambios; sin cambios, «Cerrar» en lugar de «Cancelar» (reglas de UI).
+  const formChanged = useSelector(form.store, (s) => !formValuesEqual(s.values, defaultValues))
+  const hayCambios = formChanged || modoElegido !== modoInicial
+  function descartarCambios() {
+    form.reset(defaultValues)
+    setModo(null)
+  }
   const cupo = useSelector(form.store, (s) => s.values.cupo)
   const cupoWarning = cupoMaximoWarning(cupo, maximoGrupo)
 
@@ -229,7 +238,7 @@ export function GroupScreen({
   const [confirmDiscard, setConfirmDiscard] = useState<null | (() => void)>(null)
   function guardedBack(go: () => void) {
     if (isSaving) return
-    if (!formValuesEqual(form.state.values, defaultValues) || modoElegido !== modoInicial) {
+    if (hayCambios) {
       setConfirmDiscard(() => go)
       return
     }
@@ -255,9 +264,10 @@ export function GroupScreen({
   return (
     <>
       <TableScreenHeader>
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-table-screen-title px-(--screen-spacing) py-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <nav aria-label="Ruta" className="flex items-center gap-0.5 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-table-screen-title px-(--screen-spacing) py-4">
+          {/* Una sola línea, como el prototipo (E.4.GRA.GRU.1): miga › título y el período en una etiqueta. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
+            <nav aria-label="Ruta" className="flex items-center gap-0.5 text-base text-muted-foreground">
               <button
                 type="button"
                 onClick={() => guardedBack(onBackToGrades)}
@@ -275,8 +285,13 @@ export function GroupScreen({
                 <CaretRightIcon className="size-4" aria-hidden />
               </button>
             </nav>
-            <h1 className="font-heading truncate text-2xl font-bold">{title}</h1>
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+            <h1 className="font-heading truncate text-lg font-bold">{title}</h1>
+            {subtitle && (
+              <Badge variant="soft" color="info" className="ml-2">
+                {/* En un nodo: el Badge pasa a minúsculas el texto suelto. */}
+                <span>{subtitle}</span>
+              </Badge>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {isEditing && !readOnly && (
@@ -290,12 +305,18 @@ export function GroupScreen({
                 <span aria-hidden className="mx-1 h-6 w-px bg-border" />
               </>
             )}
-            <Button size="sm" variant="outline" color="neutral" onClick={() => guardedBack(onBackToGrade)}>
+            <Button
+              size="sm"
+              variant="outline"
+              color="neutral"
+              disabled={isSaving}
+              onClick={() => (!readOnly && hayCambios ? descartarCambios() : onBackToGrade())}
+            >
               {readOnly ? <ArrowLeftIcon data-icon="inline-start" /> : <XIcon data-icon="inline-start" />}
-              {readOnly ? "Volver" : "Cancelar"}
+              {readOnly ? "Volver" : hayCambios ? "Cancelar" : "Cerrar"}
             </Button>
             {!readOnly && (
-              <Button size="sm" color="primary" type="submit" form={FORM_ID} disabled={isSaving} aria-busy={isSaving}>
+              <Button size="sm" color="primary" type="submit" form={FORM_ID} disabled={isSaving || !hayCambios} aria-busy={isSaving}>
                 {isSaving ? (
                   <SpinnerIcon data-icon="inline-start" className="animate-spin" />
                 ) : (
@@ -320,7 +341,8 @@ export function GroupScreen({
               form.handleSubmit()
             }}
           >
-            <FormSection>
+            {!readOnly && <NotaObligatorios className="mb-4" />}
+            <div>
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
                 <form.AppField name="codigo">
                   {(field) => (
@@ -337,7 +359,7 @@ export function GroupScreen({
 
                 <Field variant="outlined">
                   <FieldLabel htmlFor="grade-group-jornada">
-                    Jornada<span className="text-red">*</span>
+                    Jornada<span data-required-mark="">*</span>
                   </FieldLabel>
                   <InputGroup className="h-10 rounded-sm border border-input bg-muted/50 px-3">
                     <InputGroupInput
@@ -371,6 +393,7 @@ export function GroupScreen({
                       <field.NumberField
                         label="Cupo"
                         required
+                        ayuda="De 1 a 99; no puede ser menor que el Cupo contratado, que los matriculados del grupo ni que las reservas y matrículas del grado."
                         valueAs="number"
                         maxDigits={2}
                         placeholder="Agregar"
@@ -394,7 +417,12 @@ export function GroupScreen({
 
                 {cupoContratadoInfo?.oferente && (
                   <Field variant="outlined">
-                    <FieldLabel htmlFor="grade-group-cupo-contratado">Cupo contratado</FieldLabel>
+                    <FieldLabel htmlFor="grade-group-cupo-contratado">
+                      <TituloConAyuda
+                        titulo="Cupo contratado"
+                        ayuda="Solo en establecimientos oferentes de cupo contratado. Lo define el Administrador territorial desde Cobertura Educativa."
+                      />
+                    </FieldLabel>
                     <InputGroup className="h-10 rounded-sm border border-input bg-muted/50 px-3">
                       <InputGroupInput placeholder="Agregar"
                         id="grade-group-cupo-contratado"
@@ -452,6 +480,7 @@ export function GroupScreen({
                     <div className="flex items-center sm:col-span-2 sm:pt-3">
                       <field.CheckboxField
                         label="El Responsable de grupo dicta todas las asignaturas del plan"
+                        ayuda="Al Guardar, queda con una asignación por cada asignatura del plan de estudio del grado, y las sigue al agregar o quitar asignaturas del plan o cambiar el Responsable de grupo. Desmarcada, las asignaciones se hacen a mano en la pestaña Asignaciones académicas."
                         disabled={directorId == null}
                       />
                     </div>
@@ -464,6 +493,7 @@ export function GroupScreen({
                     id="grade-group-modo-asistencia"
                     label="Modo de registro de asistencia"
                     required
+                    ayuda="Por clase: cada Responsable de enseñanza registra la asistencia de su clase. Diaria: el Responsable de grupo la registra una vez por día para todo el grupo y el grupo no tiene sesiones por clase."
                     soloLectura={modoBloqueado}
                     descripcion={
                       modoBloqueado
@@ -487,10 +517,7 @@ export function GroupScreen({
                   </MarcoOpciones>
                 </div>
               </div>
-              {!readOnly && (
-                <p className="mt-4 text-sm text-muted-foreground">Los campos marcados con * son obligatorios</p>
-              )}
-            </FormSection>
+            </div>
           </form>
         </FormDisabledProvider>
 

@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { useQueries, useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useStore } from "@tanstack/react-form"
 
 import { Button } from "@/components/ui/button"
@@ -31,11 +31,13 @@ import {
   TIC_GOODS_MAX,
   TIC_LISTS,
   TIC_TEXT_MAX,
+  TIC_YES_NO_LABELS,
   ticOptionAllowed,
   ticVisibility,
   type TicContext,
   type TicYesNoKey,
 } from "@/features/establishment/campuses/lib/tic"
+import { useTicCodes } from "@/features/establishment/campuses/hooks/use-tic-codes"
 
 /** Forma del formulario de la sede, solo para tipar `withForm`: los valores reales los da la página. */
 const CAMPUS_FORM_SHAPE: CampusFormValues = {
@@ -55,32 +57,7 @@ const CAMPUS_FORM_SHAPE: CampusFormValues = {
   tic: EMPTY_TIC,
 }
 
-/** Rótulos de los Sí / No de las TIC, con el texto del formulario C600 (prototipo E.2.AGR.3b). */
-const YES_NO_LABELS: Record<TicYesNoKey, string> = {
-  electricity: "Electricidad o planta eléctrica",
-  educationalTv: "Señal de televisión con fines educativos",
-  phoneLine: "Línea telefónica",
-  educationalRadio: "Señal y receptor de radio",
-  lan: "Red de Área Local (LAN)",
-  internet: "Conexión y acceso a internet",
-  ticGoods: "Bienes TIC al servicio de la enseñanza",
-  computerRooms: "Aulas de informática",
-  outsideAccess: "Acceso a bienes y servicios TIC fuera de la sede",
-  teacherUse: "Uso de los bienes y servicios TIC por los docentes",
-  practiceCommunity: "Comunidad de práctica con TIC",
-  managementPlan: "Plan de gestión TIC",
-}
-
 /** `pk_lista_valor` → código interno de todas las listas de TIC (para los pases del formulario). */
-function useTicCodes() {
-  const results = useQueries({
-    queries: Object.values(TIC_LISTS).map((c) => selectCategoryQueryOptions(c)),
-  })
-  const codes = new Map<number, string>()
-  for (const r of results) for (const row of r.data ?? []) codes.set(row.pk_lista_valor, row.valor)
-  return { codes, loaded: results.every((r) => r.isSuccess) }
-}
-
 function useListOptions(categoria: string) {
   const { data = [] } = useQuery({
     ...selectCategoryQueryOptions(categoria),
@@ -112,6 +89,7 @@ export const CampusTicFields = withForm({
       offeredLevelIds,
     }
     const v = ticVisibility(tic, ctx)
+    const ambasCantidades = v.socialNetworks && v.blogs
     const allowed = (code: string) => ticOptionAllowed(code, tic, ctx)
 
     // Lo que deja de aplicar se vacía (p. ej. sin electricidad, sus tipos de energía). Idempotente.
@@ -129,7 +107,7 @@ export const CampusTicFields = withForm({
 
     const siNo = (key: TicYesNoKey) => (
       <form.AppField name={`tic.${key}`}>
-        {() => <YesNoUnknownField label={YES_NO_LABELS[key]} />}
+        {() => <YesNoUnknownField label={TIC_YES_NO_LABELS[key]} />}
       </form.AppField>
     )
     const checks = (
@@ -182,7 +160,7 @@ export const CampusTicFields = withForm({
         {v.energyTypes ? (
           checks("tic.energyTypeIds", "Tipos de energía", TIC_LISTS.energyTypes, {
             span: "md:col-span-2",
-            description: "Pregunta 55a.",
+            description: "Pregunta 55a. Solo con electricidad.",
           })
         ) : (
           <div className="hidden md:col-span-2 md:block" />
@@ -205,31 +183,40 @@ export const CampusTicFields = withForm({
               "tic.noInternetReasonIds",
               "Motivo de no tener internet",
               TIC_LISTS.noInternetReasons,
-              { description: "Pregunta 61." },
+              { description: "Pregunta 61. Solo con Conexión y acceso a internet = No." },
             )
           : null}
 
         {checks("tic.webPresenceIds", "Presencia de la sede en la web", TIC_LISTS.webPresence, {
-          span: "md:col-span-2",
+          span: ambasCantidades ? "md:col-span-3" : "md:col-span-2",
           description: websiteRegistered
             ? "La sede educativa no tiene presencia web no se combina con otra."
             : "Página web solo si el establecimiento registró su página web.",
         })}
-        <div className="flex flex-col gap-5">
-          {v.socialNetworks ? count("tic.socialNetworks", "Cantidad de redes sociales") : null}
-          {v.blogs ? count("tic.blogs", "Cantidad de blogs") : null}
-        </div>
+        {/* Con redes sociales y blogs marcados, las dos cantidades van juntas en la línea siguiente. */}
+        {ambasCantidades ? (
+          <>
+            {count("tic.socialNetworks", "Cantidad de redes sociales")}
+            {count("tic.blogs", "Cantidad de blogs")}
+            <div className="hidden md:block" />
+          </>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {v.socialNetworks ? count("tic.socialNetworks", "Cantidad de redes sociales") : null}
+            {v.blogs ? count("tic.blogs", "Cantidad de blogs") : null}
+          </div>
+        )}
 
         {siNo("ticGoods")}
         {siNo("computerRooms")}
         {v.computerRoomsCount ? (
-          count("tic.computerRoomsCount", "Cantidad de aulas de informática o laboratorios")
+          count("tic.computerRoomsCount", "Cantidad de aulas o laboratorios")
         ) : (
           <div className="hidden md:block" />
         )}
 
         {v.goods ? (
-          <>
+          <div className="flex flex-col gap-5 rounded-lg border border-border p-4 md:col-span-3">
             <SubTitle
               action={
                 disabled ? null : (
@@ -320,7 +307,7 @@ export const CampusTicFields = withForm({
                 )
               })
             )}
-          </>
+          </div>
         ) : null}
 
         {checks(
@@ -384,7 +371,7 @@ export const CampusTicFields = withForm({
           : null}
 
         {v.frequencies ? (
-          <>
+          <div className="flex flex-col gap-5 rounded-lg border border-border p-4 md:col-span-3">
             <SubTitle
               action={
                 disabled || levels.length === 0 ? null : (
@@ -447,7 +434,7 @@ export const CampusTicFields = withForm({
                 </div>
               ))
             )}
-          </>
+          </div>
         ) : null}
 
         {v.teacherActivities

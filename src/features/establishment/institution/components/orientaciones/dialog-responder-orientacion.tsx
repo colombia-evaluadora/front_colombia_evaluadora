@@ -1,7 +1,9 @@
+import { useSelector } from "@tanstack/react-form"
 import { useState } from "react"
 import { z } from "zod"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { FichaDatos } from "@/components/ficha-datos"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
@@ -21,7 +23,6 @@ import { maxLength, minLength, required } from "@/lib/forms/messages"
 
 import { useResponderOrientacion } from "@/features/establishment/institution/api/mutations/responder-orientacion"
 import type { OrientacionRecibida } from "@/features/establishment/institution/api/types/orientacion"
-import { OrientacionResumen } from "@/features/establishment/institution/components/orientaciones/orientacion-resumen"
 import {
   AYUDA_SIN_DATOS_SENSIBLES,
   enviadaTexto,
@@ -83,9 +84,11 @@ function ResponderContent({
     },
   })
 
+  const hayCambios = useSelector(form.store, (s) => s.values.respuesta.trim() !== "")
+
   function requestClose() {
     if (busy) return
-    if (form.state.values.respuesta.trim()) {
+    if (hayCambios) {
       setConfirmDiscardOpen(true)
       return
     }
@@ -101,7 +104,7 @@ function ResponderContent({
           <DialogDescription>{enviadaTexto(orientacion)}</DialogDescription>
         </DialogHeader>
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant="error" />
-        <OrientacionResumen filas={[{ label: "Orientación", value: orientacion.orientacion }]} />
+        <FichaDatos datos={[{ etiqueta: "Orientación", valor: orientacion.orientacion, ancho: true }]} />
         <form
           id={FORM_ID}
           onSubmit={(e) => {
@@ -132,17 +135,17 @@ function ResponderContent({
             variant="outline"
             color="neutral"
             disabled={busy}
-            onClick={requestClose}
+            onClick={hayCambios ? () => form.reset() : requestClose}
           >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
           <Button
             size="sm"
             type="submit"
             color="primary"
             form={FORM_ID}
-            disabled={busy}
+            disabled={busy || !hayCambios}
             aria-busy={busy}
           >
             {busy ? (

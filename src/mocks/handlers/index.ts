@@ -61,6 +61,7 @@ import { establishmentHandlers } from "@/mocks/handlers/establishments"
 import { campusHandlers } from "@/mocks/handlers/campuses"
 import { employeeHandlers } from "@/mocks/handlers/employees"
 import { funcionariosHandlers } from "@/mocks/handlers/funcionarios"
+import { orientacionesRecibidasHandlers } from "@/mocks/handlers/orientaciones-recibidas"
 import { funcionariosRolesHandlers } from "@/mocks/handlers/funcionarios-roles"
 import { selectCatalogHandlers } from "./academic-period/select-catalog"
 import { catalogHandlers } from "@/mocks/handlers/catalog"
@@ -226,6 +227,7 @@ export const handlers = [
   ...establishmentHandlers,
   ...campusHandlers,
   ...funcionariosHandlers,
+  ...orientacionesRecibidasHandlers,
   ...funcionariosRolesHandlers,
   ...employeeHandlers,
   ...catalogHandlers,

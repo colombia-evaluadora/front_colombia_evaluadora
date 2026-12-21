@@ -8,6 +8,8 @@ import type { EspacioDetalle } from "@/features/comunicaciones/espacios/api/type
 import { ComposerEspacio } from "@/features/comunicaciones/espacios/components/composer-espacio"
 import { redaccionDeshabilitada } from "@/features/comunicaciones/espacios/components/ui-espacio"
 import { ParticipacionItem } from "@/features/comunicaciones/espacios/components/participacion-item"
+import { ChatCircleTextIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 /** Chat en orden cronológico, común o de un equipo. Sin redacción si no se puede escribir (Sección 5.2). */
 export function ChatEspacio({
@@ -44,7 +46,7 @@ export function ChatEspacio({
         </section>
       )}
       {mensajes.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay mensajes.</p>
+        <EstadoVacio icono={<ChatCircleTextIcon />}>Todavía no hay mensajes.</EstadoVacio>
       ) : (
         <div className="space-y-3 rounded-md border p-3">
           {mensajes.map((m) => (

@@ -1,7 +1,10 @@
 import type { ReactNode } from "react"
 
+import { IconoAyuda } from "@/components/titulo-con-ayuda"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { LockIcon } from "@/components/ui/icons"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useTruncated } from "@/hooks/use-truncated"
 import { cn } from "@/lib/utils"
 
 /** `contentClassName` para radios largos o con descripción: uno por línea, alineados a la izquierda. */
@@ -14,6 +17,8 @@ interface MarcoOpcionesProps {
   /** Pregunta del grupo, sobre la línea del recuadro. Sin label (un interruptor suelto) el recuadro va solo. */
   label?: ReactNode
   required?: boolean
+  /** Texto del ⓘ junto al label (va después del `*`). */
+  ayuda?: string
   error?: string
   /** Borde y label en rojo sin mensaje propio (el mensaje lo pone otro lugar, p. ej. «Ver pendientes»). */
   invalido?: boolean
@@ -38,6 +43,7 @@ export function MarcoOpciones({
   id,
   label,
   required,
+  ayuda,
   error,
   descripcion,
   invalido,
@@ -57,19 +63,13 @@ export function MarcoOpciones({
       aria-labelledby={label ? labelId : undefined}
       data-invalid={Boolean(error) || invalido || undefined}
     >
-      {label && (
-        <FieldLabel id={labelId} className={cn(disabled && "text-muted-foreground")}>
-          {/* Texto y `*` en un solo hijo (el label flotante separa sus hijos) y el `*` en rojo (§13). */}
-          <span>
-            {label}
-            {required && <span data-required-mark="">*</span>}
-          </span>
-        </FieldLabel>
-      )}
+      {label && <EtiquetaMarco id={labelId} label={label} required={required} ayuda={ayuda} />}
       <div
         className={cn(
           "flex min-h-10 flex-wrap items-center gap-x-6 gap-y-2 rounded-sm border border-input px-3 py-2 text-sm",
           "group-data-[invalid=true]/field:border-red",
+          // Con todas sus opciones deshabilitadas, el recuadro se ve gris como un campo deshabilitado.
+          "[&:has(:is([data-disabled],[aria-disabled=true])):not(:has(:is([role=radio],[role=checkbox],[role=switch]):not([data-disabled]):not([aria-disabled=true])))]:bg-muted-22",
           // Radio elegido relleno (como en el ejemplo del Planeador), solo dentro del recuadro.
           "[&_[data-slot=radio-group-item][data-checked]]:bg-primary",
           // El grupo de radios trae `grid w-full gap-3`: adentro del recuadro las opciones van en línea.
@@ -94,5 +94,41 @@ export function MarcoOpciones({
         <FieldDescription>{descripcion}</FieldDescription>
       ) : null}
     </Field>
+  )
+}
+
+/**
+ * Label en UNA línea sobre el borde: si no cabe se corta con «…» (partido en dos líneas descuadraba el recuadro) y,
+ * solo entonces, al pasar el mouse se ve completo. El `*` rojo queda siempre visible al final.
+ */
+function EtiquetaMarco({ id, label, required, ayuda }: { id: string; label: ReactNode; required?: boolean; ayuda?: string }) {
+  const { ref, isTruncated } = useTruncated<HTMLSpanElement>()
+  return (
+    <Tooltip disabled={!isTruncated}>
+      <TooltipTrigger
+        data-slot="field-label"
+        render={
+          <FieldLabel
+            id={id}
+            className={cn("flex w-max max-w-[calc(100%-1.25rem)] gap-0", isTruncated && "pointer-events-auto cursor-help")}
+          />
+        }
+      >
+        <span ref={ref} className="truncate">
+          {label}
+        </span>
+        {required ? (
+          <span data-required-mark="" className="shrink-0">
+            *
+          </span>
+        ) : null}
+        {ayuda && (
+          <span className="ml-1 inline-flex shrink-0">
+            <IconoAyuda titulo={typeof label === "string" ? label : "este campo"} ayuda={ayuda} />
+          </span>
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }

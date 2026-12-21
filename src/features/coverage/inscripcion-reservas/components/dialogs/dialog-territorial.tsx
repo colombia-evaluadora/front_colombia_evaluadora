@@ -802,7 +802,7 @@ function EnLineaContenido({
         <Button
           type="submit"
           form="inscripcion-en-linea-form"
-          color={accion === "SUSPENDER" ? "destructive" : "primary"}
+          color="primary"
           disabled={cambiar.isPending}
         >
           {cambiar.isPending ? (

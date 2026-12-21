@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/icons"
 
 import { useNotify } from "@/components/notice/notice-context"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { useGuardedDialog } from "@/features/establishment/academic-period/hooks/use-guarded-dialog"
@@ -234,6 +235,14 @@ export function CreateStudyPlanDialog({
       ? promotion.requiredSubjects.includes(selected.areaId)
       : promotion.requiredSubjects.includes(selected.id))
 
+  const formChanged = useSelector(form.store, (s) => !formValuesEqual(s.values, defaultValues))
+  const hayCambios = formChanged || personalizar !== tienePersonalizacion
+
+  function descartarCambios() {
+    form.reset(defaultValues)
+    setPersonalizar(tienePersonalizacion)
+  }
+
   function close() {
     setOpen(false)
     setNotice(null)
@@ -273,7 +282,7 @@ export function CreateStudyPlanDialog({
         </DialogTrigger>
       )}
       <DialogContent
-        className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-2xl"
+        className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-4xl"
         inert={confirmDiscardOpen || createSubjectOpen}
       >
         <DialogHeader className="shrink-0 px-6 pt-6">
@@ -318,7 +327,7 @@ export function CreateStudyPlanDialog({
                   <Field variant="outlined" data-invalid={invalid || undefined}>
                     <FieldLabel htmlFor={field.name}>
                       {subjectLabel}
-                      <span className="text-red">*</span>
+                      <span data-required-mark="">*</span>
                     </FieldLabel>
                     <ComboboxField
                       items={Object.fromEntries(asignaturaOptions.map((o) => [String(o.id), o.label]))}
@@ -365,7 +374,8 @@ export function CreateStudyPlanDialog({
               }}
             </form.Field>
 
-            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+            {/* La primera columna, más ancha: «Influye en el rendimiento académico» no cabe en un tercio. */}
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[1.25fr_1fr_1fr]">
               {/* Preescolar y formativos no se califican: no hay rendimiento que influir. */}
               {!isPreescolar && !isFormativo && (
                 <form.Field name="influyeDesempeno">
@@ -505,11 +515,15 @@ export function CreateStudyPlanDialog({
         </div>
 
         <DialogFooter className="m-0 shrink-0 px-6 pb-6">
-          <Button variant="outline" color="neutral" size="sm" type="button" onClick={requestClose}>
+          <NotaObligatorios className="self-center sm:mr-auto" />
+          <Button variant="outline" color="neutral" size="sm" type="button"
+            onClick={hayCambios ? descartarCambios : requestClose}
+            disabled={isSaving}
+          >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
-          <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={isSaving} aria-busy={isSaving}>
+          <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={isSaving || !hayCambios} aria-busy={isSaving}>
             {isSaving ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />
             ) : isEditing ? (

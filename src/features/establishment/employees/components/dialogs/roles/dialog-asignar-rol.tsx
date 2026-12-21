@@ -4,7 +4,7 @@ import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ControlPointIcon, FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, ControlPointIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
@@ -87,6 +87,7 @@ export function DialogAsignarRol({ funcionarioId, establishmentId, employeeName 
   })
 
   const campusId = useStore(form.store, (s) => s.values.campusId)
+  const sucio = useStore(form.store, (s) => JSON.stringify(s.values) !== JSON.stringify(EMPTY))
   const pares = sedes.data ?? []
   const sedeOptions = [...new Map(pares.map((p) => [p.campusId, { value: p.campusId, label: p.campusName }])).values()]
   const jornadaOptions = pares
@@ -100,10 +101,10 @@ export function DialogAsignarRol({ funcionarioId, establishmentId, employeeName 
         <ControlPointIcon data-icon="inline-start" />
         Asignar permisos
       </Button>
-      <DialogContent className="sm:max-w-lg" inert={confirmDiscardOpen}>
+      <DialogContent className="sm:max-w-xl" inert={confirmDiscardOpen}>
         <DialogHeader>
-          <DialogTitle>Asignar permisos</DialogTitle>
-          <DialogDescription>
+          <DialogTitle>Asignar permisos — {employeeName}</DialogTitle>
+          <DialogDescription className="sr-only">
             Elija el rol de {employeeName} y la sede y jornada donde lo ejerce. Los permisos los da el rol; luego puede restringirlos.
           </DialogDescription>
         </DialogHeader>
@@ -121,7 +122,15 @@ export function DialogAsignarRol({ funcionarioId, establishmentId, employeeName 
         >
           <div className="sm:col-span-2">
             <form.AppField name="roleId">
-              {(f) => <f.SelectField label="Rol" required options={roleOptions} emptyValue={null} />}
+              {(f) => (
+                <f.SelectField
+                  label="Rol"
+                  required
+                  options={roleOptions}
+                  emptyValue={null}
+                  description="Solo los roles que usted puede asignar."
+                />
+              )}
             </form.AppField>
           </div>
           <form.AppField
@@ -147,28 +156,45 @@ export function DialogAsignarRol({ funcionarioId, establishmentId, employeeName 
                 emptyValue={null}
                 disabled={campusId == null}
                 placeholder={campusId == null ? "Elija la sede" : "Seleccione"}
+                description="Jornadas de la sede elegida."
               />
             )}
           </form.AppField>
           <div className="sm:col-span-2">
             <form.AppField name="validUntil">
-              {(f) => <f.DateField label="Vigente hasta" minDate={primerDiaVigente()} description="Posterior a hoy. Vacía: el rol no vence." />}
+              {(f) => <f.DateField label="Vigente hasta" minDate={primerDiaVigente()} description="Opcional; vacío, el rol no vence." />}
             </form.AppField>
           </div>
         </form>
 
-        <DialogFooter>
-          <Button variant="outline" color="neutral" size="sm" type="button" onClick={requestClose}>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          {/* Sin cambios, Cerrar; con cambios, Cancelar vuelve el formulario a vacío. */}
+          <Button
+            variant="outline"
+            color="neutral"
+            size="sm"
+            type="button"
+            disabled={asignar.isPending}
+            onClick={sucio ? () => form.reset() : requestClose}
+          >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {sucio ? "Cancelar" : "Cerrar"}
           </Button>
-          <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={asignar.isPending} aria-busy={asignar.isPending}>
+          <Button
+            size="sm"
+            type="submit"
+            color="primary"
+            form={FORM_ID}
+            disabled={!sucio || asignar.isPending}
+            aria-busy={asignar.isPending}
+          >
             {asignar.isPending ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />
             ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
+              <CheckIcon data-icon="inline-start" />
             )}
-            Guardar
+            Asignar
           </Button>
         </DialogFooter>
       </DialogContent>

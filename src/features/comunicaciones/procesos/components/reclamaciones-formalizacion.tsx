@@ -374,6 +374,7 @@ function CampoSoportes({ id, label, archivos, onChange, disabled }: {
           archivo={null}
           accept={ACCEPT_SOPORTE}
           descripcion={`Hasta ${MAX_SOPORTES} · 10 MB cada uno`}
+          maxMb={MAX_BYTES / 1024 / 1024}
           error={error ?? undefined}
           disabled={disabled}
           onChange={(f) => {
@@ -712,6 +713,7 @@ function DialogoAceptacionRenuncia({ d, e, tipo, onCerrar, onHecho }: {
             archivo={soporte}
             onChange={setSoporte}
             accept={ACCEPT_SOPORTE}
+            maxMb={MAX_BYTES / 1024 / 1024}
             disabled={m.isPending}
           />
         </div>
@@ -784,6 +786,7 @@ function DialogoReemplazoVacancia({ d, e, suplentes, onCerrar, onHecho }: {
             archivo={soporte}
             onChange={setSoporte}
             accept={ACCEPT_SOPORTE}
+            maxMb={MAX_BYTES / 1024 / 1024}
             disabled={m.isPending}
           />
         </div>

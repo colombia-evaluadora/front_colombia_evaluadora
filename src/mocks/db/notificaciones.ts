@@ -29,6 +29,19 @@ interface TipoFixture {
   agrupable?: boolean
 }
 
+// Los dos avisos de E.3.ROL.5, alternados sin gastar números de faker (no cambia el resto de la bandeja).
+const ROLES_POR_VENCER = [
+  {
+    cuerpo: "El rol Supervisor de sede de Juan Carlos Ramírez Soto en IE Central · Tarde vence el 30/06/2027. Puede prorrogarlo desde Roles y permisos.",
+    deepLink: "/app/establecimiento-educativo/funcionarios/roles/1?establecimiento=1",
+  },
+  {
+    cuerpo: "El rol Responsable de enseñanza de Carlos Andrés Peña Ortiz en Sede 2 · Tarde vence el 02/07/2027. Puede prorrogarlo desde Roles y permisos.",
+    deepLink: "/app/establecimiento-educativo/funcionarios/roles/7?establecimiento=1",
+  },
+]
+let turnoRolPorVencer = 0
+
 const TIPOS: TipoFixture[] = [
   {
     tipo: "CHAT_MENCION",
@@ -176,9 +189,8 @@ const TIPOS: TipoFixture[] = [
     push: true,
     email: true,
     titulo: () => "Rol por vencer",
-    cuerpo: () =>
-      "El rol Coordinador de Juan Carlos Ramírez Soto en IE Central · Tarde vence el 30/06/2027. Puede prorrogarlo desde Roles y permisos.",
-    deepLink: () => "/app/establecimiento-educativo/funcionarios/roles/1?establecimiento=1",
+    cuerpo: () => ROLES_POR_VENCER[turnoRolPorVencer % 2].cuerpo,
+    deepLink: () => ROLES_POR_VENCER[turnoRolPorVencer++ % 2].deepLink,
   },
   {
     tipo: "ROL_VENCIDO",
@@ -190,7 +202,7 @@ const TIPOS: TipoFixture[] = [
     email: true,
     titulo: () => "Rol vencido",
     cuerpo: () =>
-      "El rol Coordinador de Juan Carlos Ramírez Soto en IE Central · Tarde venció el 15/02/2027 y quedó inactivo. Puede activarlo o prorrogarlo desde Roles y permisos.",
+      "El rol Responsable de enseñanza de Juan Carlos Ramírez Soto en Sede 2 · Tarde venció el 15/11/2026 y quedó inactivo. Puede activarlo o prorrogarlo desde Roles y permisos.",
     deepLink: () => "/app/establecimiento-educativo/funcionarios/roles/1?establecimiento=1",
   },
   {

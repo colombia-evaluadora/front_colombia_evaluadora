@@ -1,8 +1,8 @@
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 
 export const CALENDARS: CatalogItem[] = [
-  { id: 1, code: "A", name: "Calendario A" },
-  { id: 2, code: "B", name: "Calendario B" },
+  { id: 1, code: "A", name: "A" },
+  { id: 2, code: "B", name: "B" },
 ]
 
 export const SECTORES: CatalogItem[] = [
@@ -38,6 +38,7 @@ export const LEGAL_TYPES: (CatalogItem & { sector: string })[] = [
 export const ZONES: CatalogItem[] = [
     {id: 11, code: "URBANA", name: "Urbana"},
     {id: 12, code: "RURAL", name: "Rural"},
+    {id: 97, code: "3", name: "Urbana/Rural"},
 ]
 
 export const COST_REGIMEN: CatalogItem[] = [

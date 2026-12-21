@@ -1,5 +1,6 @@
 import type { AcademicPeriodStatus } from "@/features/establishment/academic-period/api/types/academic-period"
 import type { EvaluationPeriodStatus } from "@/features/establishment/academic-period/api/types/evaluation-period"
+import { isNonApprovingType } from "@/features/establishment/academic-period/utils/rating-scale-duplicates"
 
 type BadgeColor =
   | "primary"
@@ -30,7 +31,7 @@ export const EVALUATION_PERIOD_STATUS_BADGE: Record<
   BadgeProps
 > = {
   "1": { variant: "soft", color: "success" },
-  "2": { variant: "outline", color: "neutral" },
+  "2": { variant: "soft", color: "neutral" },
 }
 
 export function evaluationPeriodStatusByDates(
@@ -41,7 +42,9 @@ export function evaluationPeriodStatusByDates(
   return startDate <= today && today <= endDate ? "1" : "2"
 }
 
-export const RATING_SCALE_TYPE_BADGE: Record<string, BadgeProps> = {
-  Fortaleza: { variant: "soft", color: "success" },
-  Debilidad: { variant: "soft", color: "destructive" },
+// Por el nombre del tipo: «No aprobatoria» (o «Debilidad» en catálogos viejos) en rojo, el resto en verde.
+export function ratingScaleTypeBadge(label: string | undefined): BadgeProps {
+  return isNonApprovingType(label)
+    ? { variant: "soft", color: "destructive" }
+    : { variant: "soft", color: "success" }
 }

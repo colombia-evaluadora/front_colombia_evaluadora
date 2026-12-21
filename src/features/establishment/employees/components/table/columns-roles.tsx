@@ -90,22 +90,16 @@ function ActionsCell({
   )
 }
 
-/** Marca: el rol del panel del Establecimiento (Regla 83), o que vence pronto o ya venció (Regla 94). */
+/** Marca: el rol del panel del Establecimiento (Regla 83) o que vence pronto (Regla 94); el vencido ya se ve Inactivo. */
 function Marca({ rol }: { rol: RolAsignado }) {
   if (rol.principalDe) {
     return (
-      <Badge variant="soft" color="neutral">
+      <Badge variant="soft" color="info">
         Asignado desde el Establecimiento
       </Badge>
     )
   }
-  if (rol.expired) {
-    return (
-      <Badge variant="soft" color="destructive">
-        Vencido
-      </Badge>
-    )
-  }
+  if (rol.expired) return null
   if (rol.daysToExpire != null && rol.daysToExpire <= DIAS_AVISO_VENCIMIENTO) {
     return (
       <Badge variant="soft" color="warning">
@@ -161,7 +155,7 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
         row.original.validUntil ? (
           <span className="tabular-nums">{fechaCorta(row.original.validUntil)}</span>
         ) : (
-          <span className="text-muted-foreground">Sin vencimiento</span>
+          <span aria-label="Sin vencimiento">—</span>
         ),
     },
     {
@@ -169,7 +163,7 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
       id: "status",
       meta: { label: "Estado" },
       enableSorting: false,
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
+      header: "Estado",
       cell: ({ row }) =>
         row.original.status === "ACTIVO" ? (
           <Badge variant="soft" color="success">
@@ -183,11 +177,11 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
     },
     {
       // Con accessorFn para que salga en «Columnas visibles».
-      accessorFn: (rol) => rol.principalDe ?? (rol.expired ? "Vencido" : ""),
+      accessorFn: (rol) => rol.principalDe ?? "",
       id: "mark",
       meta: { label: "Marca" },
       enableSorting: false,
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Marca" />,
+      header: "Marca",
       cell: ({ row }) => <Marca rol={row.original} />,
     },
     {

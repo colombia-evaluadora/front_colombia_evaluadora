@@ -11,6 +11,14 @@ export function TituloConAyuda({ titulo, ayuda, children }: { titulo: string; ay
   return (
     <span className="flex items-center gap-1">
       {children ?? titulo}
+      <IconoAyuda titulo={titulo} ayuda={ayuda} />
+    </span>
+  )
+}
+
+/** Solo el ⓘ con su tooltip, para ponerlo después del `*` de un label que ya pinta el texto. */
+export function IconoAyuda({ titulo, ayuda }: { titulo: string; ayuda: string }) {
+  return (
       <Tooltip>
         <TooltipTrigger
           render={
@@ -25,6 +33,5 @@ export function TituloConAyuda({ titulo, ayuda, children }: { titulo: string; ay
         </TooltipTrigger>
         <TooltipContent className="max-w-64">{ayuda}</TooltipContent>
       </Tooltip>
-    </span>
   )
 }

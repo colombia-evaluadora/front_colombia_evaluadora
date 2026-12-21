@@ -138,6 +138,7 @@ export function MaterialForm({
               archivo={archivo}
               onChange={elegirArchivo}
               accept={RECURSO_ARCHIVO_ACCEPT_VALIDADO}
+              validar={errorArchivoMaterial}
               disabled={disabled}
             />
           ) : (

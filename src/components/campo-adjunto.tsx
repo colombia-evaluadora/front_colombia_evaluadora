@@ -17,6 +17,7 @@ import { inputTriggerVariants, inputVariants } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useFormDisabled } from "@/lib/forms"
+import { fileTooLarge, invalidFileType } from "@/lib/forms/messages"
 import { cn } from "@/lib/utils"
 
 const MB = 1024 * 1024
@@ -67,8 +68,8 @@ function IconoArchivo({ nombre }: { nombre: string }) {
             ? FileTextIcon
             : PaperclipIcon
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
-      <Icono aria-hidden className="size-4" />
+    <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+      <Icono aria-hidden className="size-5" />
     </span>
   )
 }
@@ -125,8 +126,8 @@ function BotonIcono({
 /**
  * Campo para adjuntar archivos con la forma de un input (label flotante sobre el borde, 40 px). Vacío muestra el
  * texto de ayuda y el ícono de subir; con archivo, su ícono, nombre y peso y la papelera roja, sin cambiar de alto.
- * Con `max` > 1 se ve el último y un «+N» que lista los demás. Valida tipo (`accept`) y tamaño (`maxMb`), y acepta
- * arrastrar los archivos sobre el campo.
+ * Con `max` > 1 se ve el último y un «+N» que lista los demás. Valida tipo (`accept`), tamaño (`maxMb`) y `validar`,
+ * y acepta arrastrar los archivos sobre el campo. Un archivo rechazado no se carga: el motivo va dentro del campo, en rojo.
  */
 export function CampoAdjunto({
   id,
@@ -140,6 +141,7 @@ export function CampoAdjunto({
   placeholder,
   descripcion,
   error,
+  validar,
   disabled: disabledProp,
   className,
 }: {
@@ -156,6 +158,8 @@ export function CampoAdjunto({
   placeholder?: string
   descripcion?: ReactNode
   error?: string
+  /** Validación propia antes de cargarlo: devuelve el motivo del rechazo o `null`. */
+  validar?: (archivo: File) => string | null
   disabled?: boolean
   className?: string
 }) {
@@ -185,8 +189,9 @@ export function CampoAdjunto({
     if (!lista?.length) return
     const nuevos: File[] = []
     for (const f of Array.from(lista)) {
-      if (!aceptado(f)) return setRechazo(`${f.name}: el archivo debe ser ${listaTipos}.`)
-      if (f.size > maxMb * MB) return setRechazo(`${f.name}: pesa más de ${maxMb} MB.`)
+      const problema =
+        validar?.(f) ?? (!aceptado(f) ? invalidFileType(listaTipos) : f.size > maxMb * MB ? fileTooLarge(maxMb, f.size) : null)
+      if (problema) return setRechazo(problema)
       nuevos.push(f)
     }
     setRechazo(max > 1 && archivos.length + nuevos.length > max ? `Máximo ${max} archivos` : null)
@@ -196,6 +201,9 @@ export function CampoAdjunto({
 
   const quitar = (a: Adjunto) => onChange(archivos.filter((x) => x !== a))
   const mensajeError = error ?? rechazo ?? undefined
+  // Sin archivo cargado, el rechazo ocupa el lugar del texto «Adjuntar archivo»; debajo queda el error del formulario o la ayuda.
+  const rechazoDentro = !ultimo ? rechazo : null
+  const errorDebajo = error ?? (rechazoDentro ? undefined : rechazo ?? undefined)
 
   return (
     <Field variant="outlined" className={className} data-invalid={mensajeError ? true : undefined} data-disabled={disabled || undefined}>
@@ -223,6 +231,7 @@ export function CampoAdjunto({
           inputTriggerVariants({ variant: "outlined" }),
           "relative flex h-10 items-center gap-2 py-0 pr-1 text-left",
           ultimo && "pl-1.5",
+          mensajeError && "border-red hover:border-red",
           arrastrando && "border-ring bg-primary-22",
           disabled && "cursor-not-allowed opacity-60",
         )}
@@ -300,13 +309,19 @@ export function CampoAdjunto({
             className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 text-left text-muted-foreground outline-none disabled:cursor-not-allowed"
             onClick={() => input.current?.click()}
           >
-            <span className="min-w-0 flex-1 truncate">{placeholder ?? (max > 1 ? "Adjuntar archivos" : "Adjuntar archivo")}</span>
+            {rechazoDentro ? (
+              <span role="alert" className="min-w-0 flex-1 truncate text-red" title={rechazoDentro}>
+                {rechazoDentro}
+              </span>
+            ) : (
+              <span className="min-w-0 flex-1 truncate">{placeholder ?? (max > 1 ? "Adjuntar archivos" : "Adjuntar archivo")}</span>
+            )}
             <FileUploadOutlinedIcon aria-hidden className="mr-2 size-5 shrink-0" />
           </button>
         )}
       </div>
-      {mensajeError ? (
-        <FieldError>{mensajeError}</FieldError>
+      {errorDebajo ? (
+        <FieldError>{errorDebajo}</FieldError>
       ) : (
         <FieldDescription>{descripcion ?? ayuda}</FieldDescription>
       )}

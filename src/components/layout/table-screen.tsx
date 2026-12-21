@@ -65,7 +65,7 @@ function TableScreen({ children, className }: { children: ReactNode; className?:
  */
 function TableScreenHeader({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <header className={cn("sticky top-14 z-20 bg-sidebar", className)}>
+    <header data-slot="table-screen-header" className={cn("sticky top-14 z-20 bg-sidebar", className)}>
       {/* Sin barra de herramientas el encabezado es solo el título, que ya
           cierra con su propio `border-b`: ahí el `hr` daba línea doble, así que
           se esconde cuando no hay `TableScreenToolbar` dentro. */}
@@ -118,7 +118,8 @@ function TableScreenTitle({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-4 border-b border-border bg-table-screen-title px-(--screen-spacing) py-4",
+        // En celular el título va en su propia línea y las acciones debajo, para no partirlo.
+        "flex flex-col items-start gap-3 border-b border-border bg-table-screen-title px-(--screen-spacing) py-4 md:flex-row md:items-center md:justify-between md:gap-4",
         className,
       )}
     >

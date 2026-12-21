@@ -18,7 +18,7 @@ export function CampusStatusBadge({ status }: { status: CampusStatus }) {
 /** Marca de la sede de consecutivo 1 (Regla 91). */
 export function PrincipalBadge() {
   return (
-    <Badge variant="outline" color="neutral" className="shrink-0">
+    <Badge variant="outline" color="primary" className="shrink-0">
       Sede principal
     </Badge>
   )

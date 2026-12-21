@@ -17,17 +17,13 @@ interface ArchivoFieldProps {
 /** Los tipos que se nombran en el mensaje de formato: lo que va antes del ";" en la ayuda. */
 const tiposDeAyuda = (hint: string) => hint.split(";")[0]
 
-/**
- * Un solo archivo del formulario con el campo común (`CampoAdjunto`). El peso no lo filtra el campo: un archivo que
- * pesa de más se queda a la vista con el error (E.3.DOC.2a) y el schema (`problemaArchivo`) no deja enviar.
- */
+/** Un solo archivo del formulario con el campo común (`CampoAdjunto`): uno que no sirve no se carga (E.3.DOC.2a). */
 export function ArchivoField({ label, hint, extensions, maxMb, required }: ArchivoFieldProps) {
   const field = useFieldContext<File | null>()
   const state = useStore(field.store, (s) => s)
   const submissionAttempts = useStore(field.form.store, (s) => s.submissionAttempts)
   const disabled = useFormDisabled()
   const file = state.value
-  const problema = problemaArchivo(file, { extensions, maxMb, tipos: tiposDeAyuda(hint) })
   const errorSchema = isFieldInvalid({ state }, submissionAttempts) ? toFieldErrors(state.meta.errors)[0]?.message : undefined
 
   return (
@@ -41,9 +37,10 @@ export function ArchivoField({ label, hint, extensions, maxMb, required }: Archi
         field.handleBlur()
       }}
       accept={extensions.map((e) => `.${e}`).join(",")}
-      maxMb={Number.POSITIVE_INFINITY}
+      maxMb={maxMb}
+      validar={(f) => problemaArchivo(f, { extensions, maxMb, tipos: tiposDeAyuda(hint) })}
       descripcion={hint}
-      error={problema ?? errorSchema}
+      error={errorSchema}
       disabled={disabled}
     />
   )

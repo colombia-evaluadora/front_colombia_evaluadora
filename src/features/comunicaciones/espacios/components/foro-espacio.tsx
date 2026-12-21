@@ -1,5 +1,6 @@
 import { format } from "date-fns"
 import { useState } from "react"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -18,7 +19,7 @@ import { ComposerEspacio } from "@/features/comunicaciones/espacios/components/c
 import { redaccionDeshabilitada } from "@/features/comunicaciones/espacios/components/ui-espacio"
 import { ParticipacionItem } from "@/features/comunicaciones/espacios/components/participacion-item"
 import { NuevoTemaDialog } from "@/features/comunicaciones/espacios/components/nuevo-tema-dialog"
-import { ControlPointIcon } from "@/components/ui/icons"
+import { ControlPointIcon, ChatCircleDotsIcon } from "@/components/ui/icons"
 import { fechaCorta } from "@/features/comunicaciones/chat/lib/chat-format"
 
 function TemaAbierto({
@@ -190,7 +191,7 @@ export function ForoEspacio({
       {/* M.3.CHA.4: «Nuevo tema» en un modal con título, mensaje, adjuntos y Dirigido a. */}
       {nuevo && <NuevoTemaDialog espacioId={id} equipo={equipo} onClose={() => setNuevo(false)} />}
       {temas.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay temas.</p>
+        <EstadoVacio icono={<ChatCircleDotsIcon />}>Todavía no hay temas.</EstadoVacio>
       ) : (
         <ul className="space-y-2">
           {temas.map((t) => (

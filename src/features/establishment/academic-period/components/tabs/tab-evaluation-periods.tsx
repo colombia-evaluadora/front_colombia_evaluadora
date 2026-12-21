@@ -133,8 +133,9 @@ export function TabEvaluationPeriods({ academicPeriodId }: TabEvaluationPeriodsP
           </>
         ) : (
           <>
-            <CreateEvaluationPeriodDialog academicPeriodId={academicPeriodId} usaPesos={usaPesos} />
             <ExportEvaluationPeriodsDialog filters={{}} academicPeriodId={academicPeriodId} />
+            {/* El primario va al final del grupo. */}
+            <CreateEvaluationPeriodDialog academicPeriodId={academicPeriodId} usaPesos={usaPesos} />
           </>
         )}
         </div>

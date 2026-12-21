@@ -62,22 +62,17 @@ function seedPeriod(
   }
 }
 
+// Períodos del prototipo (E.4.PER.LIS.1), en su orden. Índice de sede: 0 IE Central, 1 Sede 2.
+// Estado: 1 Abierto, 2 Cerrado, 3 Inscripciones. El 1 (2027 · Mañana · Anual · C1) es el que
+// trae períodos de evaluación, escalas y grados (E.4.EVA.1, E.4.ESC.2). El 7 está reabierto (E.4.PER.LIS.2: Cerrar).
 export const academicPeriodsDb: AcademicPeriod[] = [
-  seedPeriod(1, 0, 2026, 1, "2026-01-26", "2026-11-27", "2026-02-27"),
-  seedPeriod(2, 1, 2026, 3, "2026-02-02", "2026-12-04", "2026-03-06"),
-  // El tercer periodo arranca inactivo — así se ve cómo el badge muestra
-  // "Inactivo" y el botón de la columna Acciones cambia al "activar" (✓)
-  // en lugar del "desactivar" (X). El toggle del listado igual funciona
-  // contra los otros dos.
-  seedPeriod(3, 2, 2025, 2, "2025-01-27", "2025-11-28", "2025-02-28", false),
-  // Nocturna semestral: dos ciclos en orden de la misma Sede + Año + Jornada.
-  seedPeriod(4, 0, 2026, 2, "2026-01-26", "2026-06-19", "2026-02-13"),
-  seedPeriod(5, 0, 2026, 1, "2026-07-13", "2026-11-27", "2026-07-31"),
-  // Trimestral ciclo 1 sin ciclo 2: al crear Trimestral ciclo 2 en la misma Sede +
-  // Año + Jornada aparecen "Generar los grados siguientes" y "Copiar escalas y
-  // criterios" (Regla 96); con ciclo 3 no, porque falta el 2. Jornada Mañana:
-  // es la que la sede ofrece en el formulario.
-  seedPeriod(6, 0, 2026, 2, "2026-01-26", "2026-04-17", "2026-02-13"),
+  seedPeriod(1, 0, 2027, 1, "2027-01-20", "2027-11-30", "2027-02-20"),
+  seedPeriod(4, 0, 2027, 1, "2027-01-20", "2027-06-30", "2027-02-20"),
+  seedPeriod(5, 0, 2027, 3, "2027-07-01", "2027-11-30", "2027-07-20", false),
+  seedPeriod(6, 0, 2027, 1, "2027-01-20", "2027-11-30", "2027-02-20"),
+  seedPeriod(2, 1, 2027, 1, "2027-01-20", "2027-11-30", "2027-02-20"),
+  { ...seedPeriod(7, 0, 2026, 1, "2026-01-20", "2026-11-30", "2026-02-20"), reopenedUntil: "2027-03-31" },
+  seedPeriod(3, 0, 2026, 2, "2026-01-20", "2026-11-30", "2026-02-20"),
 ]
 
 function seedConfig(
@@ -103,15 +98,13 @@ function seedConfig(
   }
 }
 
+// Jornada: 1 Mañana (06:00 a 12:00), 2 Tarde (12:30 a 18:30); 6 bloques y Recreo tras el 3 (E.4.PER.INF.1).
 export const academicPeriodConfigsDb: AcademicPeriodConfig[] = [
-  seedConfig(1, 1, "06:30", "12:30"),
+  seedConfig(1, 1, "06:00", "12:00"),
   seedConfig(2, 2, "12:30", "18:30"),
-  // El tercer periodo arranca con la config de reserva inactiva — para que
-  // el listado muestre el badge "Inactivo" y el botón de la columna
-  // Acciones cambie al "activar" (✓). El toggle del listado funciona
-  // contra los otros dos.
-  seedConfig(3, 1, "06:30", "12:30", false),
-  seedConfig(4, 3, "18:00", "22:00", true, "SEMESTRAL", 1),
-  seedConfig(5, 3, "18:00", "22:00", true, "SEMESTRAL", 2),
-  seedConfig(6, 1, "06:30", "12:30", false, "TRIMESTRAL", 1),
+  seedConfig(3, 1, "06:00", "12:00"),
+  seedConfig(4, 1, "06:00", "12:00", true, "SEMESTRAL", 1),
+  seedConfig(5, 1, "06:00", "12:00", false, "SEMESTRAL", 2),
+  seedConfig(6, 2, "12:30", "18:30"),
+  seedConfig(7, 2, "12:30", "18:30"),
 ]
