@@ -785,6 +785,21 @@ export interface AtencionSenalInput {
   ACCION: string
   FK_ENTIDAD: number | null
   FECHA: string
+  /** Remisión externa (Regla 46): solo con FK_ENTIDAD. */
+  MOTIVO?: string
+  /** Solo si se ajusta la propuesta, con su motivo; sin ella la propone el backend. */
+  FECHA_ESPERADA?: string
+  MOTIVO_AJUSTE?: string
+  FECHA_RESPUESTA?: string
+  RESPUESTA?: string
+  /** Una remisión que nace con respuesta no los admite. */
+  RECORDATORIOS?: string[]
+}
+
+/** `GET /salud-mental/:ID/fecha-esperada`: propuesta del backend según el calendario del estudiante. */
+export interface FechaEsperadaSenal {
+  fecha_propuesta: string
+  plazo_dias_habiles: number
 }
 
 /** Lo que los modales de una señal necesitan para su resumen; lo cumplen la fila del listado y el detalle. */
