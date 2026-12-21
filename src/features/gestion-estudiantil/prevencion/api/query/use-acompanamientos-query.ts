@@ -183,7 +183,10 @@ export function useOpcionesResponsablesAcompQuery(params: OpcionesResponsablesAc
   })
 }
 
-/** `GET /acompanamientos/consumo/opciones/abiertos`: acompañamientos de consumo abiertos del estudiante (Vincular reporte). */
+/**
+ * `GET /acompanamientos/consumo/opciones/abiertos`: acompañamientos de consumo abiertos del estudiante (Vincular
+ * reporte). Se vuelve a pedir en cada apertura: otra persona pudo abrir o cerrar uno.
+ */
 export function useOpcionesAcompAbiertosQuery(matricula: number | undefined, enabled = true) {
   return useQuery({
     queryKey: prevencionKeys.opciones.acompAbiertos(matricula ?? "none"),
@@ -193,6 +196,7 @@ export function useOpcionesAcompAbiertosQuery(matricula: number | undefined, ena
       ),
     enabled: enabled && matricula != null,
     retry: false,
+    staleTime: 0,
   })
 }
 
