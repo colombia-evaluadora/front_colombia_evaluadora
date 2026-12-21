@@ -128,6 +128,10 @@ export function DialogRecusar({ onClose, onHecho }: { onClose: () => void; onHec
       <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Presentar solicitud sobre el evaluador</DialogTitle>
+          <DialogDescription>
+            Su evaluación quedará con la marca «Con solicitud sobre el evaluador»: la valoración final y la notificación se registran cuando el superior
+            jerárquico decida.
+          </DialogDescription>
         </DialogHeader>
         {presentar.error ? <ErrorNoticeBanner error={presentar.error} /> : null}
         <form
