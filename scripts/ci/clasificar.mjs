@@ -252,7 +252,7 @@ function args(argv) {
     } else if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=")
       if (v !== undefined) opt[k] = v
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith("--") && ["base", "titulo", "evento", "pedido", "etiquetas"].includes(k)) opt[k] = argv[++i]
+      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith("--") && ["base", "titulo", "evento", "pedido", "etiquetas", "shard"].includes(k)) opt[k] = argv[++i]
       else opt[k] = true
     } else pos.push(a)
   }
