@@ -19,3 +19,16 @@ export function useLista(categoria: string) {
     codigo == null || codigo === "" ? "—" : (opciones.find((o) => o.value === codigo)?.label ?? codigo)
   return { opciones, etiqueta, cargando: q.isPending }
 }
+
+/** La letra del calendario como la devuelve el back («Calendario A» → «A»; sso `fn_ed_calendario_texto`). */
+export const letraCalendario = (nombre: string) => nombre.replace(/^\s*calendario\s+/i, "").trim()
+
+/** Calendarios de la lista general `CALENDARIO`: ciclos y cronogramas se guardan y comparan por la letra. */
+export function useCalendarios() {
+  const q = useQuery(selectCategoryQueryOptions("CALENDARIO"))
+  const opciones: OpcionLista[] = (q.data ?? []).map((r) => {
+    const letra = letraCalendario(r.nombre)
+    return { value: letra, label: letra }
+  })
+  return { opciones, cargando: q.isPending }
+}

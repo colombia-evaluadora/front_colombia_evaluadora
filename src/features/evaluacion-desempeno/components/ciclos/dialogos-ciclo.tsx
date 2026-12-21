@@ -23,7 +23,7 @@ import { abrirCicloFormSchema, reabrirCicloFormSchema, type AbrirCicloFormValues
 import type { ConteoCierre, CronogramaApertura } from "@/features/evaluacion-desempeno/api/types"
 import { CampoSoloLectura } from "@/features/evaluacion-desempeno/components/campos"
 import { DialogoConfirmar } from "@/features/evaluacion-desempeno/components/dialogo-confirmar"
-import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
+import { useCalendarios } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { fecha, PLURAL_ESTADO } from "@/features/evaluacion-desempeno/lib/formato"
 
 /** Pie de los modales de formulario del módulo: nota de obligatorios, Cancelar o Cerrar y la acción al final. */
@@ -142,7 +142,7 @@ function FormularioAbrirCiclo({
   onClose: () => void
   onAbierto: (id: number) => void
 }) {
-  const calendarios = useLista("ED_CALENDARIO")
+  const calendarios = useCalendarios()
   const abrir = useAbrirCiclo()
   const inicial: AbrirCicloFormValues = {
     establecimientoId: apertura.establecimientos.length === 1 ? apertura.establecimientos[0].id : 0,
@@ -387,7 +387,7 @@ export function DialogReabrirCiclo({
  */
 export function DialogAbrirCicloRectores({ onClose, onAbierto }: { onClose: () => void; onAbierto: () => void }) {
   const q = useAperturaCicloRectoresQuery()
-  const calendarios = useLista("ED_CALENDARIO")
+  const calendarios = useCalendarios()
   const abrir = useAbrirCicloRectores()
   const inicial = { anio: "", calendario: "" }
   const form = useAppForm({
