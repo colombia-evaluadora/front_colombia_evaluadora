@@ -172,8 +172,40 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: node scripts/ci/clasificar.mjs correr-unit --shard "$SHARD"
 
-  # ───────── Build ─────────
+  # ───────── Tipos y bundle, en paralelo ─────────
   #
+  # `pnpm build` es `tsc -b && vite build` en serie (52 s + 72 s en el CI).
+  # Separados en dos jobs, el camino crítico es el más largo de los dos, y un
+  # error de tipos sale con nombre propio en vez de "build roto". Juntos cubren
+  # exactamente lo mismo que `pnpm build`.
+  typecheck:
+    name: typecheck
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      # Caché incremental de `tsc -b` (*.tsbuildinfo en node_modules/.tmp): un
+      # PR que toca pocos ficheros no re-chequea el repo entero. La clave por
+      # SHA guarda una nueva en cada run y restaura la última del mismo lockfile.
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: node_modules/.tmp
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: |
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-
+      - name: tsc -b
+        run: pnpm exec tsc -b
+
   # Variables de relleno: solo interesa que compile; las reales van en deploy.yml.
   build:
     name: build
@@ -191,22 +223,14 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
-      # Caché incremental de `tsc -b` (*.tsbuildinfo): un PR que toca pocos
-      # ficheros no re-chequea el repo entero. La clave cambia con el lockfile.
-      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        with:
-          path: node_modules/.tmp
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-${{ github.sha }}
-          restore-keys: |
-            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-
-      - name: Build
-        run: pnpm build
+      - name: vite build
+        run: pnpm exec vite build
 
   # ───────── Agregador (check requerido) ─────────
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [plan, lint, test, build]
+    needs: [plan, lint, test, typecheck, build]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
