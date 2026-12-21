@@ -497,6 +497,12 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
       valor: nombre,
       accion: null,
     })),
+  // Regla 117: modo de registro de asistencia del grupo (valor = código que guarda el grupo).
+  MODO_ASISTENCIA: () =>
+    [
+      { nombre: "Por clase", valor: "POR_CLASE" },
+      { nombre: "Diaria", valor: "DIARIA" },
+    ].map(({ nombre, valor }, i) => ({ pk_lista_valor: i + 1, nombre, valor, accion: null })),
   DOMINIO_MATERIAL_URL: () =>
     ["classroom.google.com", "youtube.com", "wikipedia.org", "moodle.org", "khanacademy.org"].map(
       (dominio, i) => ({ pk_lista_valor: i + 1, nombre: dominio, valor: dominio, accion: null }),

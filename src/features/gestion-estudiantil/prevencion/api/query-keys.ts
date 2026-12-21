@@ -22,6 +22,7 @@ export const prevencionKeys = {
   historialAcademicoOpciones: (matricula: number | "none") => [...all, "historial-academico-opciones", matricula] as const,
   historialAcademico: <P>(params: P) => [...all, "historial-academico", params] as const,
   senalSM: (id: number | "none") => [...all, "senal-sm", id] as const,
+  fechaEsperadaSM: (id: number, fecha: string) => [...all, "senal-sm-fecha-esperada", id, fecha] as const,
   parametros: (establecimiento: number | "none") => [...all, "parametros", establecimiento] as const,
   indicadores: <P>(params: P) => [...all, "indicadores", params] as const,
   indicadoresExtraedad: <P>(params: P) => [...all, "indicadores-extraedad", params] as const,

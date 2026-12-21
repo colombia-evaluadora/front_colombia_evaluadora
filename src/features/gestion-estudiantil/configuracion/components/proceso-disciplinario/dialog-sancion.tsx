@@ -7,7 +7,7 @@ import type { Opcion } from "@/features/gestion-estudiantil/commons/utils/opcion
 import type { EfectoSancion, SancionRow } from "@/features/gestion-estudiantil/configuracion/api/types"
 import { CampoDescripcion, CampoNombre, CampoRadios } from "@/features/gestion-estudiantil/configuracion/components/proceso-disciplinario/campos-catalogo"
 import { useSancionForm } from "@/features/gestion-estudiantil/configuracion/hooks/use-sancion-form"
-import { ESTADOS_PROCESO, LIM_PROCESO, type ValoresSancion } from "@/features/gestion-estudiantil/configuracion/utils/proceso"
+import { ESTADOS_PROCESO, LIM_PROCESO, AYUDA_DURACION, type ValoresSancion } from "@/features/gestion-estudiantil/configuracion/utils/proceso"
 import { MarcoOpciones } from "@/components/marco-opciones"
 
 interface Props {
@@ -28,7 +28,9 @@ export function DialogSancion({ establecimiento, sancion, instancias, efectos, o
       onClose={onClose}
       error={f.error}
       pending={f.pendiente}
-      confirmar={{ label: "Guardar", icon: <FloppyDiskIcon data-icon="inline-start" />, onClick: f.guardar }}
+      confirmar={{ label: "Guardar", icon: <FloppyDiskIcon data-icon="inline-start" />, onClick: f.guardar, disabled: !f.cambios }}
+      cancelarLabel={f.cambios ? "Cancelar" : "Cerrar"}
+      onCancelar={f.cambios ? f.restablecer : undefined}
       className="sm:max-w-2xl"
     >
       <CampoNombre
@@ -59,7 +61,13 @@ export function DialogSancion({ establecimiento, sancion, instancias, efectos, o
           error={f.errores.instancia}
           onChange={(instancia) => f.set({ instancia })}
         />
-        <MarcoOpciones id="sancion-duracion-marco" label="Tiene duración" error={f.errores.duracion}>
+        {/* El catálogo no guarda fechas: son de cada decisión (informe GE §3.5, «Campos de cada sanción»). */}
+        <MarcoOpciones
+          id="sancion-duracion-marco"
+          label="Tiene duración"
+          error={f.errores.duracion}
+          descripcion={f.valores.duracion ? AYUDA_DURACION : undefined}
+        >
           <label htmlFor="sancion-duracion" className="flex w-fit cursor-pointer items-center gap-3">
             <Switch
               round

@@ -5,10 +5,11 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { FileIcon, TrashIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@/components/ui/icons"
+import { TrashIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 
 import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
+import { EnlacesArchivos } from "@/features/evaluacion-desempeno/components/enlaces-archivos"
 import { useAportarEvidencia, useRetirarEvidencia } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
 import { useCompetenciasEvaluacionQuery } from "@/features/evaluacion-desempeno/api/query/use-evaluaciones-query"
 import { makeEvidenciaFormSchema } from "@/features/evaluacion-desempeno/api/schema"
@@ -151,7 +152,7 @@ export function DialogVerEvidencia({ evidencia, onClose }: { evidencia: Evidenci
             { etiqueta: "Competencias", valor: nombresCompetencias(evidencia), ancho: true },
             { etiqueta: "Descripción", valor: evidencia.descripcion, ancho: true },
             { etiqueta: "Aportada por", valor: autoria(evidencia.aportadaPor) },
-            { etiqueta: "Archivos", valor: evidencia.archivos.length ? evidencia.archivos.map((a) => a.nombre).join(", ") : "Sin archivos" },
+            { etiqueta: "Archivos", valor: <EnlacesArchivos archivos={evidencia.archivos} vacio="Sin archivos" /> },
           ]}
         />
         <DialogFooter>
@@ -166,8 +167,7 @@ export function DialogVerEvidencia({ evidencia, onClose }: { evidencia: Evidenci
 }
 
 /**
- * «Ver archivos» de una evidencia (D.2.FIC.3a). Con el back real cada archivo se abre con su token de vista del
- * file-service (`useArchivoViewUrl`); los datos de prueba solo traen el nombre.
+ * «Ver archivos» de una evidencia (D.2.FIC.3a). Los datos de prueba solo traen el nombre, sin enlace.
  */
 export function DialogArchivosEvidencia({ evidencia, onClose }: { evidencia: Evidencia; onClose: () => void }) {
   return (
@@ -177,18 +177,7 @@ export function DialogArchivosEvidencia({ evidencia, onClose }: { evidencia: Evi
           <DialogTitle>Archivos de la evidencia</DialogTitle>
           <DialogDescription>{evidencia.descripcion}</DialogDescription>
         </DialogHeader>
-        {evidencia.archivos.length ? (
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-            {evidencia.archivos.map((a) => (
-              <li key={a.nombre} className="flex items-center gap-2 px-3 py-2 text-sm">
-                <FileIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{a.nombre}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">La evidencia no tiene archivos.</p>
-        )}
+        <EnlacesArchivos archivos={evidencia.archivos} vacio="La evidencia no tiene archivos." />
         <DialogFooter>
           <Button type="button" variant="outline" color="neutral" onClick={onClose}>
             <XIcon data-icon="inline-start" />

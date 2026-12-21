@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 
 import { IconoAyuda } from "@/components/titulo-con-ayuda"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { LockIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useTruncated } from "@/hooks/use-truncated"
 import { cn } from "@/lib/utils"
@@ -28,6 +29,8 @@ interface MarcoOpcionesProps {
   contentClassName?: string
   /** Opciones deshabilitadas: recuadro gris sólido con borde discontinuo y radios atenuados. */
   disabled?: boolean
+  /** Solo lectura: fondo gris como un input de solo lectura y el candado al final del recuadro (como Jornada). */
+  soloLectura?: boolean
   children: ReactNode
 }
 
@@ -47,6 +50,7 @@ export function MarcoOpciones({
   className,
   contentClassName,
   disabled,
+  soloLectura,
   children,
 }: MarcoOpcionesProps) {
   const labelId = `${id}-label`
@@ -75,11 +79,14 @@ export function MarcoOpciones({
           // texto atenuados y sin cursor de acción.
           disabled &&
             "cursor-not-allowed border-dashed bg-muted text-muted-foreground [&_label]:cursor-not-allowed [&_[data-slot=radio-group-item]]:opacity-50",
+          soloLectura &&
+            "cursor-not-allowed bg-muted-22 text-muted-foreground [&_label]:cursor-not-allowed [&_[data-slot=radio-group-item]]:opacity-50",
           contentClassName,
         )}
-        aria-disabled={disabled || undefined}
+        aria-disabled={disabled || soloLectura || undefined}
       >
         {children}
+        {soloLectura && <LockIcon aria-label="Solo lectura" className="ml-auto size-4 shrink-0 text-muted-foreground" />}
       </div>
       {error ? (
         <FieldError>{error}</FieldError>

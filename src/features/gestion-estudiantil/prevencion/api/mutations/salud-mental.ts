@@ -36,12 +36,8 @@ export const useValorarSenal = ({ mutationConfig }: MutationCfg<typeof valorarSe
   usePrevencionMutation(valorarSenalCola, mutationConfig)
 
 /** `POST /salud-mental/:ID/atenciones`: con FK_ENTIDAD la señal pasa a Remitida; sin ella, a En atención. */
-const registrarAtencion = ({ id, ACCION, FK_ENTIDAD, FECHA }: AtencionSenalInput, req?: AxiosRequestConfig) =>
-  evalCol.postRow<ResultadoEscritura>(`${BASE_PREVENCION}/salud-mental/${id}/atenciones`, {
-    ACCION: ACCION.trim(),
-    FK_ENTIDAD,
-    FECHA,
-  }, req)
+const registrarAtencion = ({ id, ...body }: AtencionSenalInput, req?: AxiosRequestConfig) =>
+  evalCol.postRow<ResultadoEscritura>(`${BASE_PREVENCION}/salud-mental/${id}/atenciones`, body, req)
 
 export const useRegistrarAtencion = ({ mutationConfig }: MutationCfg<typeof registrarAtencionCola> = {}) =>
   usePrevencionMutation(registrarAtencionCola, mutationConfig)

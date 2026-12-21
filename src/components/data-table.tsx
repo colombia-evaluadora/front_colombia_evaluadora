@@ -193,12 +193,22 @@ export function DataTable({
   // Filas recién creadas o modificadas: se resaltan unos segundos (ver `useFilasResaltadas`).
   const resaltadas = useFilasResaltadas(table, isRowActive)
 
+  const hayFilas = table.getRowModel().rows.length > 0
+  // Celular: una tarjeta por fila en vez de la tabla con scroll lateral, que dejaba fuera el estado y las acciones.
+  // Solo con filas y sin piezas propias de la grilla (alta en línea, sub-tablas); cargando, vacío o con error se
+  // sigue usando la tabla, que ya tiene esos estados.
+  const movil = useIsMobile()
+  const enTarjetas =
+    movil && hayFilas && !isPending && !isError && !showOfflineMessage && !footerRow && !insideSubRow
+
   // `ajustarAlContenido`: primero se prueba todo en una línea (nada se parte) con una columna de relleno al
   // final que se lleva el sobrante, así las líneas de las filas llegan al borde. Si así la tabla no cabe, se
   // pasa a «partir»: la tabla ocupa el ancho y el navegador parte solo los textos largos. La prueba se hace en
   // `useLayoutEffect` (antes de pintar, sin salto visible) y se repite al cambiar los datos, las columnas o el
   // ancho del contenedor. Solo CSS no alcanza: un `width: 100%` de relleno encoge las demás columnas a su
   // mínimo, y una tabla `w-max` deja las líneas cortas.
+  // `enTarjetas` va en las dependencias porque las tarjetas desmontan el `<table>`: al volver es otro elemento, y
+  // sin repetir la medición y el observador la tabla se quedaba en «una-linea» y desbordada.
   const tablaRef = useRef<HTMLTableElement>(null)
   const [anchoContenedor, setAnchoContenedor] = useState(0)
   // «partir» parte solo los textos de las celdas (los títulos siguen en una línea); si aun así no cabe,
@@ -214,17 +224,17 @@ export function DataTable({
     const observador = new ResizeObserver(() => setAnchoContenedor(Math.round(contenedor.clientWidth)))
     observador.observe(contenedor)
     return () => observador.disconnect()
-  }, [ajustarAlContenido])
+  }, [ajustarAlContenido, enTarjetas])
   useLayoutEffect(() => {
     if (ajustarAlContenido) setModoAjuste("una-linea")
-  }, [ajustarAlContenido, datosTabla, anchoContenedor, visibleColumns.length])
+  }, [ajustarAlContenido, datosTabla, anchoContenedor, visibleColumns.length, enTarjetas])
   useLayoutEffect(() => {
     if (!ajustarAlContenido || modoAjuste === "partir-titulos") return
     const tabla = tablaRef.current
     const contenedor = tabla?.parentElement
     if (tabla && contenedor && tabla.scrollWidth > contenedor.clientWidth + 1)
       setModoAjuste(modoAjuste === "una-linea" ? "partir" : "partir-titulos")
-  }, [ajustarAlContenido, modoAjuste, datosTabla, anchoContenedor, visibleColumns.length])
+  }, [ajustarAlContenido, modoAjuste, datosTabla, anchoContenedor, visibleColumns.length, enTarjetas])
   const unaLinea = ajustarAlContenido && modoAjuste === "una-linea"
   const numericas = columnasNumericas(table)
 
@@ -291,7 +301,6 @@ export function DataTable({
   // Sin filas (vacío, cargando o error) no hay texto que justifique el ancho:
   // la columna dejaba un hueco grande entre los encabezados y el sobrante se
   // reparte entre todas las columnas.
-  const hayFilas = table.getRowModel().rows.length > 0
   const growCellStyle = (columnId: string) =>
     !ajustarAlContenido && hayFilas && columnId === growColumnId ? { width: "100%" } : undefined
 
@@ -325,11 +334,7 @@ export function DataTable({
   }
   const spacerCell = <td aria-hidden className="p-0" style={spacerStyle} />
 
-  // Celular: una tarjeta por fila en vez de la tabla con scroll lateral, que dejaba fuera el estado y las acciones.
-  // Solo con filas y sin piezas propias de la grilla (alta en línea, sub-tablas); cargando, vacío o con error se
-  // sigue usando la tabla, que ya tiene esos estados.
-  const movil = useIsMobile()
-  if (movil && hayFilas && !isPending && !isError && !showOfflineMessage && !footerRow && !insideSubRow)
+  if (enTarjetas)
     return (
       <div data-slot="tarjetas-tabla" className="flex flex-col gap-3">
         {table.getRowModel().rows.map((row) => {
