@@ -104,6 +104,8 @@ export interface Matricula {
   nuevo?: boolean
   /** Metodología del grupo (columna opcional). */
   metodologiaGrupo?: string
+  /** Año lectivo del periodo (detalle de «Generar [Nombre]», R.2.CRE.5). */
+  anio?: number | null
 }
 
 /** VALOR de la lista SITUACION_EDAD. */

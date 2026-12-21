@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
@@ -15,9 +16,8 @@ import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { ControlPointIcon, EyeIcon, PaperclipIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, ControlPointIcon, EyeIcon, PaperclipIcon, XIcon } from "@/components/ui/icons"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
@@ -98,17 +98,15 @@ function crearColumnas(onVer: (r: MiReclamacion) => void): ColumnDef<MiReclamaci
     },
     {
       id: "actions",
-      size: 48,
+      size: anchoAccionesFila(1),
       enableHiding: false,
       enableSorting: false,
-      header: () => null,
+      header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger render={<Button size="icon-sm" variant="ghost" color="neutral" aria-label="Ver reclamación" onClick={() => onVer(row.original)} />}>
-            <EyeIcon />
-          </TooltipTrigger>
-          <TooltipContent>Ver reclamación</TooltipContent>
-        </Tooltip>
+        <AccionesFila
+          etiqueta={`Opciones de la reclamación de ${row.original.eleccionNombre}`}
+          acciones={[{ id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => onVer(row.original) }]}
+        />
       ),
     },
   ]
@@ -228,7 +226,7 @@ function DialogoVerMiReclamacion({ r, onCerrar }: { r: MiReclamacion; onCerrar: 
   const soportes = r.soportes ?? []
   return (
     <Dialog open onOpenChange={(o) => !o && onCerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader><DialogTitle>Reclamación · {r.eleccionNombre}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <Dato etiqueta="Proceso">{r.procesoNombre}</Dato>
@@ -248,7 +246,12 @@ function DialogoVerMiReclamacion({ r, onCerrar }: { r: MiReclamacion; onCerrar: 
             <Dato etiqueta="Soportes de la decisión"><ListaSoportes soportes={soportes.filter((s) => s.tipo === "DECISION")} /></Dato>
           </>
         )}
-        <DialogFooter><Button onClick={onCerrar}>Cerrar</Button></DialogFooter>
+        <DialogFooter>
+          <Button variant="outline" color="neutral" onClick={onCerrar}>
+            <XIcon data-icon="inline-start" aria-hidden />
+            Cerrar
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
@@ -298,7 +301,7 @@ export function DialogoPresentarReclamacion({ elecciones, inicial, onCerrar, onH
 
   return (
     <Dialog open onOpenChange={(o) => !o && !m.isPending && onCerrar()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader><DialogTitle>Presentar reclamación</DialogTitle></DialogHeader>
         {error && <NoticeBanner onClose={() => setError(null)} variant="error" notice={{ id: 0, message: error }} />}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -391,7 +394,10 @@ export function DialogoPresentarReclamacion({ elecciones, inicial, onCerrar, onH
           {errorSoporte && <p className="text-sm text-red">{errorSoporte}</p>}
         </div>
         <Pie pendiente={m.isPending} onCerrar={onCerrar}>
-          <Button disabled={m.isPending || !eleccion} onClick={enviar}>Presentar reclamación</Button>
+          <Button disabled={m.isPending || !eleccion} onClick={enviar}>
+            <CheckIcon data-icon="inline-start" aria-hidden />
+            Presentar reclamación
+          </Button>
         </Pie>
       </DialogContent>
     </Dialog>

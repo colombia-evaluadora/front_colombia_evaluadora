@@ -43,6 +43,7 @@ import { evaluacionDesempenoConsolidadoHandlers } from "@/mocks/handlers/evaluac
 import { evaluacionDesempenoInstrumentosHandlers } from "@/mocks/handlers/evaluacion-desempeno-instrumentos"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
 import { politicaDatosHandlers } from "@/mocks/handlers/politica-datos"
+import { ayudaHandlers } from "@/mocks/handlers/ayuda"
 import { convocatoriaPublicaHandlers } from "@/mocks/handlers/convocatoria-publica"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
@@ -109,6 +110,7 @@ import { planillasAuxiliaresHandlers } from "@/mocks/handlers/planeador/planilla
 import { planeadorValidacionCoordinadorHandlers } from "@/mocks/handlers/planeador/validacion-coordinador"
 import { planeadorEscalaPrecargaHandlers } from "@/mocks/handlers/planeador/escala-precarga"
 import { planeadorCuestionarioHandlers } from "@/mocks/handlers/planeador/cuestionario"
+import { cuestionarioEstudianteHandlers } from "@/mocks/handlers/planeador/cuestionario-estudiante"
 import { asistenciaHandlers } from "@/mocks/handlers/asistencia/asistencia"
 import { geOpcionesHandlers, informesHandlers } from "@/mocks/handlers/informes"
 import { estadisticaHandlers } from "@/mocks/handlers/estadistica"
@@ -196,6 +198,7 @@ export const handlers = [
   ...evaluacionDesempenoInstrumentosHandlers,
   ...textosPublicosHandlers,
   ...politicaDatosHandlers,
+  ...ayudaHandlers,
   ...convocatoriaPublicaHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,
@@ -233,6 +236,7 @@ export const handlers = [
   ...enrollmentsHandlers,
   // Antes de `planeadorHandlers`: MSW usa el primer match.
   ...planeadorEscalaPrecargaHandlers,
+  ...cuestionarioEstudianteHandlers,
   ...planeadorCuestionarioHandlers,
   ...planeadorValidacionCoordinadorHandlers,
   ...planillasAuxiliaresHandlers,

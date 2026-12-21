@@ -328,6 +328,8 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/comunicaciones/procesos/puesto/$id": MENU.procesos,
   "/app/comunicaciones/espacios": MENU.chat,
   "/app/comunicaciones/espacios/detalle/$id": MENU.chat,
+  "/app/comunicaciones/espacios/cuestionario/$actividadId": MENU.chat,
+  "/app/comunicaciones/espacios/cuestionario/$actividadId/intento/$intentoId": MENU.chat,
 }
 
 interface RouteLike {

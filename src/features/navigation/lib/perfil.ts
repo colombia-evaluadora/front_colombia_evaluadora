@@ -20,6 +20,28 @@ export const PERFIL_LABEL: Record<Perfil, string> = {
 
 const ORDEN: Perfil[] = ["FUNCIONARIO", "ACUDIENTE", "ESTUDIANTE"]
 
+/** Línea «Funcionario · IE Central (…)» de Mi cuenta para ese perfil; sin coincidencia, solo el nombre del perfil. */
+export function lineaPerfil(perfil: Perfil, perfilesCuenta: readonly string[] | null | undefined): string {
+  const prefijo = `${PERFIL_LABEL[perfil]} · `
+  return perfilesCuenta?.find((linea) => linea.startsWith(prefijo)) ?? PERFIL_LABEL[perfil]
+}
+
+/**
+ * Parte la línea del perfil como P.11: «Funcionario · IE Central» y «(Responsable de enseñanza)»
+ * en renglones aparte. Sin paréntesis («Acudiente · Ana y Luis») queda en uno.
+ */
+export function partirLineaPerfil(linea: string): string[] {
+  const i = linea.indexOf(" (")
+  return i > 0 && linea.endsWith(")") ? [linea.slice(0, i), linea.slice(i + 1)] : [linea]
+}
+
+/** Detalle del perfil (lo que sigue a « · »), o `null` si Mi cuenta no lo trae. */
+export function detallePerfil(perfil: Perfil, perfilesCuenta: readonly string[] | null | undefined): string | null {
+  const prefijo = `${PERFIL_LABEL[perfil]} · `
+  const linea = perfilesCuenta?.find((l) => l.startsWith(prefijo))
+  return linea ? linea.slice(prefijo.length) : null
+}
+
 export function perfilesDeRoles(roles: readonly string[] | null | undefined): Perfil[] {
   const encontrados = new Set<Perfil>()
   for (const rol of roles ?? []) {

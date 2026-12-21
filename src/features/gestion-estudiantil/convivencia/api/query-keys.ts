@@ -15,7 +15,6 @@ export const convivenciaKeys = {
   gestorPrevisto: (tipo: number | "none", matriculas: number[], vinculado = false) =>
     [...all, "gestor-previsto", tipo, matriculas, vinculado] as const,
   soportes: (accion: number | "none") => [...all, "soportes", accion] as const,
-  siuce: <P>(params: P) => [...all, "siuce", params] as const,
 } as const
 
 const comiteAll = [...all, "comite"] as const
