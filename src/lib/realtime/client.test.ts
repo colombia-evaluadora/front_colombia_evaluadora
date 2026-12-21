@@ -122,6 +122,43 @@ describe("createRealtimeClient", () => {
     expect(fetchTicket.mock.calls.length).toBe(tickets)
   })
 
+  it("ante 4001 no pide otro ticket hasta tener la sesión renovada", async () => {
+    const { client, refreshSession, fetchTicket } = setup()
+    client.start()
+    await flush()
+    let renovar!: (ok: boolean) => void
+    refreshSession.mockImplementationOnce(() => new Promise((resolve) => (renovar = resolve)))
+    dropAll(4001)
+    await flush(5_000)
+    expect(fetchTicket).toHaveBeenCalledTimes(1)
+    renovar(true)
+    await flush()
+    expect(fetchTicket).toHaveBeenCalledTimes(2)
+    expect(client.getStatus()).toBe("open")
+  })
+
+  it("reconnect abre otro socket con ticket nuevo, conserva las suscripciones y olvida los cursores", async () => {
+    const { client, fetchTicket, refreshSession } = setup()
+    const onEvent = vi.fn()
+    client.subscribe("canal:1", { onEvent })
+    client.start()
+    await flush()
+    publish("canal:1", "a", null)
+    await flush(0)
+    client.reconnect()
+    expect(client.getCursor("canal:1")).toBeUndefined()
+    await flush()
+    expect(fetchTicket).toHaveBeenCalledTimes(2)
+    expect(refreshSession).not.toHaveBeenCalled()
+    publish("canal:1", "b", null)
+    await flush(0)
+    expect(onEvent).toHaveBeenCalledTimes(2)
+    client.stop()
+    client.reconnect()
+    await flush()
+    expect(fetchTicket).toHaveBeenCalledTimes(2)
+  })
+
   it("no reintenta sin red y reconecta al volver", async () => {
     const { client, connectivity, fetchTicket } = setup()
     client.start()

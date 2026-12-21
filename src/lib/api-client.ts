@@ -3,6 +3,7 @@ import { toast } from "sonner"
 
 import { env } from "@/config/env"
 import { paths } from "@/config/paths"
+import { sesionDelToken } from "@/lib/auth-mapper"
 import { isNetworkError, NetworkSessionError } from "@/lib/network-error"
 import { APP_VERSION, noteMinClientVersion } from "@/lib/app-version"
 import { noteServerTime } from "@/lib/offline/clock"
@@ -22,6 +23,7 @@ import {
 import { assertNoTmpIds } from "@/lib/offline/outbox/tmp-id"
 import { queryClient } from "@/lib/query-client"
 import {
+  onSharedToken,
   publishRefreshedToken,
   takeRecentSharedToken,
   withCrossTabLock,
@@ -105,13 +107,31 @@ export function setAuthToken(token: string | null) {
   // Mientras se cierra la sesión nadie la vuelve a abrir (un `getUser` del
   // tiempo real o de la outbox que llegara justo en ese momento).
   if (token != null && logoutInProgress) return
+  const anterior = sesionDelToken(authToken)
   authToken = token
+  const actual = sesionDelToken(token)
   if (token != null) sessionEnded = null
   // Sin sesión se olvida lo aprendido de la anterior: otro usuario puede
   // tener permisos distintos sobre los mismos endpoints.
   if (token == null) {
     forbiddenEndpoints.clear()
     lastRefresh = null
+  }
+  if (anterior?.sub !== actual?.sub || anterior?.perfil !== actual?.perfil) {
+    // Con otro perfil los permisos son otros: un 403 aprendido ya no vale.
+    forbiddenEndpoints.clear()
+    for (const listener of [...sesionListeners]) listener(anterior, actual)
+  }
+}
+
+export type SesionDelToken = ReturnType<typeof sesionDelToken>
+const sesionListeners = new Set<(anterior: SesionDelToken, actual: SesionDelToken) => void>()
+
+/** Avisa cuando el token en memoria pasa a ser de otra cuenta o de otro perfil (claim `prf`). */
+export function onCambioDeSesion(listener: (anterior: SesionDelToken, actual: SesionDelToken) => void): () => void {
+  sesionListeners.add(listener)
+  return () => {
+    sesionListeners.delete(listener)
   }
 }
 
@@ -148,6 +168,7 @@ let lastRefresh: { token: string; at: number } | null = null
  * pedir refresh por él.
  */
 export const REFRESH_COOLDOWN_MS = 30_000
+const REFRESH_LOCK = "ceval:auth-refresh"
 /** Edad máxima del token que otra pestaña acaba de rotar para reusarlo. */
 const SHARED_TOKEN_MAX_AGE_MS = 5_000
 
@@ -180,7 +201,7 @@ function bearerOf(config: InternalAxiosRequestConfig | undefined): string | null
 export function refreshAccessToken(): Promise<string> {
   if (logoutInProgress) return Promise.reject(new Axios.CanceledError("Se está cerrando la sesión"))
   if (!refreshInFlight) {
-    refreshInFlight = withCrossTabLock("ceval:auth-refresh", async () => {
+    refreshInFlight = withCrossTabLock(REFRESH_LOCK, async () => {
       // Otra pestaña rotó mientras esta esperaba el lock: su token sirve y
       // rotar de nuevo enseguida no aporta nada.
       const shared = takeRecentSharedToken(SHARED_TOKEN_MAX_AGE_MS)
@@ -200,6 +221,33 @@ export function refreshAccessToken(): Promise<string> {
   }
   return refreshInFlight
 }
+
+/**
+ * Fija el perfil de la sesión en el servidor (`POST /auth/perfil`, autenticado con la cookie) y deja
+ * en memoria el token que lo trae. Comparte el lock del refresh: uno en vuelo podría terminar después
+ * y volver a poner el token del perfil anterior. `background`: sin toast ni revalidación en el
+ * interceptor (un 403 pediría un refresh, que esperaría este mismo lock); el error lo trata quien llama.
+ */
+export async function pedirTokenConPerfil(perfil: string): Promise<void> {
+  if (refreshInFlight) await refreshInFlight.catch(() => undefined)
+  const token = await withCrossTabLock(REFRESH_LOCK, async () => {
+    const { token }: AuthResponse = await api.post("/auth/perfil", { perfil }, { background: true })
+    if (sesionDelToken(token)?.perfil !== perfil) throw new Error("El token no trae el perfil elegido")
+    publishRefreshedToken(token)
+    return token
+  })
+  setAuthToken(token)
+  lastRefresh = { token, at: Date.now() }
+}
+
+// Otra pestaña cambió de perfil: la sesión es la misma, así que esta toma su token.
+onSharedToken((token) => {
+  const propia = sesionDelToken(authToken)
+  const recibida = sesionDelToken(token)
+  if (!propia || !recibida || propia.sub !== recibida.sub || propia.perfil === recibida.perfil) return
+  setAuthToken(token)
+  lastRefresh = { token, at: Date.now() }
+})
 
 // ---- Fin de sesión: nada más sale con el token viejo --------------------------
 
@@ -375,6 +423,8 @@ const UNAUTHENTICATED_ENDPOINTS = [
   "/eval-col/public/service",
   "/auth/device/refresh",
   "/auth/device/wipe-ack",
+  // Elegir perfil: la credencial es la cookie; un Bearer vencido haría que el gateway lo rechazara.
+  "/auth/perfil",
   // Segundo paso del login (QA 117): se identifica con el `desafio` del body, todavía sin sesión.
   // Si una sesión anterior de la pestaña terminó, el bloqueo de `sessionRequestInterceptor` los
   // cancelaba sin salir a la red («La sesión terminó»). `configurar` cubre también `/confirmar`.
@@ -407,6 +457,16 @@ export function authRequestInterceptor(config: InternalAxiosRequestConfig) {
 }
 
 let isHandlingExpiredSession = false
+
+/** Sesión vencida: limpia lo local y va al login. Una sola vez: la redirección recarga la página. */
+export function cerrarSesionVencida(): void {
+  if (isHandlingExpiredSession) return
+  isHandlingExpiredSession = true
+  endSession("expired")
+  setAuthToken(null)
+  queryClient.clear()
+  window.location.href = paths.auth.login.getHref(window.location.pathname)
+}
 
 /** Id fijo del toast de sesión inválida: sonner lo reemplaza en vez de apilarlo. */
 export const SESSION_TOAST_ID = "sesion-invalida"
@@ -805,14 +865,7 @@ api.interceptors.response.use(
       else toast.error(getErrorMessage(error))
     }
 
-    if (isExpiredSession) {
-      isHandlingExpiredSession = true
-      endSession("expired")
-      setAuthToken(null)
-      queryClient.clear()
-      const redirectTo = window.location.pathname
-      window.location.href = paths.auth.login.getHref(redirectTo)
-    }
+    if (isExpiredSession) cerrarSesionVencida()
 
     return Promise.reject(error)
   },
