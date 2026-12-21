@@ -10,6 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 
+import { EnlacesArchivos } from "@/features/evaluacion-desempeno/components/enlaces-archivos"
 import { useDecidirSolicitud, usePresentarImpedimento } from "@/features/evaluacion-desempeno/api/mutations/recursos"
 import { useEvaluacionesImpedimentoQuery, useSolicitudQuery, useSustitutosQuery } from "@/features/evaluacion-desempeno/api/query/use-recursos-query"
 import { decidirSolicitudFormSchema, impedimentoFormSchema } from "@/features/evaluacion-desempeno/api/schema"
@@ -71,7 +72,7 @@ export function DialogVerSolicitud({ id, onClose }: { id: number; onClose: () =>
                 ...(s.evaluador ? [{ etiqueta: "Evaluador", valor: s.evaluador }] : []),
                 { etiqueta: "Presentada por", valor: `${s.presentadaPor.nombre} (${FUNCION[s.presentadaPor.funcion]})` },
                 { etiqueta: "Causal y hechos", valor: s.causal, ancho: true },
-                { etiqueta: "Soportes", valor: s.soportes.length ? s.soportes.map((x) => x.nombre).join(", ") : "Sin soportes", ancho: true },
+                { etiqueta: "Soportes", valor: <EnlacesArchivos archivos={s.soportes} vacio="Sin soportes" />, ancho: true },
                 ...(s.decision
                   ? [
                       { etiqueta: "Decisión", valor: decisiones.etiqueta(s.decision.decision) },
