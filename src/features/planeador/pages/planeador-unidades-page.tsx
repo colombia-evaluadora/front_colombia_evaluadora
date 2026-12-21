@@ -252,7 +252,7 @@ function PlaneadorUnidadesPageContent() {
         />
 
         <TableScreenToolbar>
-          <div className="flex flex-wrap items-end gap-4">
+          <div className="flex min-w-0 flex-1 flex-wrap items-end gap-4">
             {niveles.hayVariosNiveles && (
               <PlaneadorSelectorNivel niveles={niveles.niveles} nivelId={niveles.nivelId} onNivel={elegirNivel} />
             )}

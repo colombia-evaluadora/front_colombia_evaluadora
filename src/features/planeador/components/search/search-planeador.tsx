@@ -92,11 +92,12 @@ export function SearchPlaneador({
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
+    <div className="flex min-w-72 flex-1 flex-col gap-2 md:min-w-[28rem]">
       <SearchQueryBar
         id={SEARCH_INPUT_ID}
         label={`Buscar por nombre, ${(rotuloUnidad ?? "unidad").toLowerCase()}, estado o instrumento…`}
         placeholder="Buscar por"
+        className="max-w-3xl"
         value={search}
         onValueChange={setSearch}
         onClearAll={handleClearAll}

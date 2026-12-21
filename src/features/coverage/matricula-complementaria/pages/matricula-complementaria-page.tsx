@@ -85,10 +85,7 @@ function Contenido() {
 
   const encabezado = (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <TableScreenTitle>Matrícula complementaria</TableScreenTitle>
-        <SelectorEstablecimientoComplementaria />
-      </div>
+      <TableScreenTitle action={<SelectorEstablecimientoComplementaria />}>Matrícula complementaria</TableScreenTitle>
       <TableScreenTabs>
         <Tabs
           value={tab}
