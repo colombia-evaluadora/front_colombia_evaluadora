@@ -24,7 +24,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { ControlPointIcon, EyeIcon, InfoIcon, PaperPlaneTiltIcon, InboxIcon, XIcon } from "@/components/ui/icons"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -209,15 +211,24 @@ export function OrientacionesSeccion() {
             badgeCount={nFiltros}
             open={abierto}
             onOpenChange={(o) => {
-              if (o) setBorrador(filtros)
+              if (o) setBorrador({ ...filtros, q: busqueda.freeText })
               setAbierto(o)
             }}
             onApply={() => {
-              setFiltros({ ...borrador, q: busqueda.freeText })
+              setFiltros(borrador)
               setAbierto(false)
             }}
           >
             <div className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2">
+              <Field orientation="vertical" variant="outlined" className="sm:col-span-2">
+                <FieldLabel htmlFor="filtro-orientaciones-contiene">Contiene las palabras</FieldLabel>
+                <Input
+                  id="filtro-orientaciones-contiene"
+                  placeholder="Buscar"
+                  value={borrador.q}
+                  onChange={(e) => setBorrador((b) => ({ ...b, q: e.target.value }))}
+                />
+              </Field>
               <MatriculaSelectField
                 id="filtro-orientaciones-establecimiento"
                 label="Establecimiento"
