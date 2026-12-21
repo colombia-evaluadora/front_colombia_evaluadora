@@ -260,11 +260,16 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
   // tiene cuenta, el perfil de funcionario se le crea con el correo de esa cuenta (`accountEmail`).
   const personaProtegida = persona != null
 
-  locks.current.identityLocked = mode !== "create" || persona != null
+  const identityLocked = mode !== "create" || persona != null
   // Regla 116: sin la autorización del funcionario sus datos personales no se ven ni se modifican aquí.
   const restringido = ficha?.dataRestricted === true
-  locks.current.contactLocked =
+  const contactLocked =
     mode === "detail" || personaProtegida || restringido || (mode === "edit" && ficha?.canEdit !== true)
+  // El esquema lee `locks` al validar; se sincroniza fuera del render.
+  useEffect(() => {
+    locks.current.identityLocked = identityLocked
+    locks.current.contactLocked = contactLocked
+  }, [identityLocked, contactLocked])
 
   // Lo que se encontró se vuelca al formulario para que el resto del alta lo use.
   useEffect(() => {
@@ -277,8 +282,6 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
     form.setFieldValue("genderId", persona.genderId)
   }, [persona, form])
 
-  const identityLocked = locks.current.identityLocked
-  const contactLocked = locks.current.contactLocked
   const complementaryEditable = isOfficial && !readOnly && (mode === "create" || ficha?.canEdit === true)
   const canEditPhoto = !readOnly && !personaProtegida && !restringido && (mode === "create" || ficha?.canEdit === true)
 

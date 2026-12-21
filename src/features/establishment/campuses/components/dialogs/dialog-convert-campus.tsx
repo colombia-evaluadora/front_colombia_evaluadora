@@ -208,7 +208,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
   const { notify: notifyPage } = useNotify()
   const [values, setValues] = useState<EstablishmentDetails>(() => fromCampus(campus))
   // Base para saber si hay cambios: lo precargado de la sede y los predeterminados no cuentan.
-  const initialRef = useRef(values)
+  const [initial, setInitial] = useState(values)
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notice, setNotice] = useState<{ id: number; message: string; variant: NoticeVariant } | null>(null)
@@ -251,17 +251,15 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
     const gender = findPredeterminado(genders) ?? null
     const withDefaults = (person: Person | null): Person | null =>
       person ? { ...person, documentType: person.documentType ?? documentType, gender: person.gender ?? gender } : person
-    setValues((current) => {
-      const next = {
-        ...current,
-        additionalInfo: { ...current.additionalInfo, calendar: current.additionalInfo.calendar ?? findPredeterminado(calendars) ?? null },
-        principal: withDefaults(current.principal),
-        secretary: withDefaults(current.secretary),
-      }
-      // Lo precargado no cuenta como cambio del usuario.
-      initialRef.current = next
-      return next
+    const aplicar = (current: EstablishmentDetails): EstablishmentDetails => ({
+      ...current,
+      additionalInfo: { ...current.additionalInfo, calendar: current.additionalInfo.calendar ?? findPredeterminado(calendars) ?? null },
+      principal: withDefaults(current.principal),
+      secretary: withDefaults(current.secretary),
     })
+    setValues(aplicar)
+    // Lo precargado no cuenta como cambio del usuario.
+    setInitial(aplicar)
   }, [calendars, documentTypes, genders])
 
   const validation = hasSubmitted ? validateEstablishmentForm(values, {}, { validarDirectivos: true }) : null
@@ -336,10 +334,10 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
     }
   }
 
-  const hayCambios = JSON.stringify(values) !== JSON.stringify(initialRef.current)
+  const hayCambios = JSON.stringify(values) !== JSON.stringify(initial)
 
   function descartarCambios() {
-    setValues(initialRef.current)
+    setValues(initial)
     setPickedDepartmentId(null)
     setHasSubmitted(false)
     setNotice(null)

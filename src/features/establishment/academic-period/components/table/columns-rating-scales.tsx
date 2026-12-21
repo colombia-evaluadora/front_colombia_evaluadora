@@ -119,11 +119,9 @@ function AccionesValoracion({
 
   async function confirmar() {
     setPending(true)
-    try {
-      if (await onDelete(scale)) setConfirmando(false)
-    } finally {
-      setPending(false)
-    }
+    // Sin try/finally: el React Compiler no compila un try sin catch.
+    const ok = await onDelete(scale).finally(() => setPending(false))
+    if (ok) setConfirmando(false)
   }
 
   return (
