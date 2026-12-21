@@ -20,6 +20,9 @@ export const ESTADOS_PROCESO = [
   { value: "inactivo", label: "Inactivo" },
 ]
 
+/** Con Tiene duración activo: las fechas no van en el catálogo, se piden en cada decisión. */
+export const AYUDA_DURACION = "La Fecha de inicio y la Fecha de fin se piden al registrar la decisión del proceso disciplinario."
+
 export interface ValoresPlazos {
   descargos: string
   recursos: string

@@ -9,6 +9,7 @@ import {
   useCrearSancion,
 } from "@/features/gestion-estudiantil/configuracion/api/mutations/proceso"
 import type { EfectoSancion, SancionRow } from "@/features/gestion-estudiantil/configuracion/api/types"
+import { hayCambios } from "@/features/gestion-estudiantil/configuracion/utils/cambios"
 import {
   errorBackendACampo,
   validarSancion,
@@ -35,7 +36,7 @@ export function efectoPorDefecto(sancion: SancionRow | null, efectos: EfectoSanc
 /** Estado, validación y envío del modal Nueva sanción / Modificar (G.10.PRD.SAN.3). */
 export function useSancionForm({ establecimiento, sancion, efectos, onClose }: Opciones) {
   const { notify } = useNotify()
-  const [valores, setValores] = useState<ValoresSancion>(() => ({
+  const [inicial] = useState<ValoresSancion>(() => ({
     nombre: sancion?.nombre ?? "",
     descripcion: sancion?.descripcion ?? "",
     estado: sancion && !sancion.habilitado ? "inactivo" : "activo",
@@ -43,6 +44,7 @@ export function useSancionForm({ establecimiento, sancion, efectos, onClose }: O
     duracion: sancion?.tiene_duracion ?? false,
     efecto: efectoPorDefecto(sancion, efectos),
   }))
+  const [valores, setValores] = useState(inicial)
   const [intento, setIntento] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [erroresBackend, setErroresBackend] = useState<Errores<ValoresSancion>>({})
@@ -60,6 +62,14 @@ export function useSancionForm({ establecimiento, sancion, efectos, onClose }: O
     setValores((p) => ({ ...p, ...patch }))
     setErroresBackend({})
   }, [])
+
+  /** «Cancelar» con cambios: vuelve a como se abrió el modal. */
+  const restablecer = useCallback(() => {
+    setValores(inicial)
+    setIntento(false)
+    setError(null)
+    setErroresBackend({})
+  }, [inicial])
 
   const alFallar = useCallback((e: Error) => {
     const campo = errorBackendACampo(e)
@@ -112,7 +122,9 @@ export function useSancionForm({ establecimiento, sancion, efectos, onClose }: O
     error,
     efectoOpciones,
     pendiente: crear.isPending || actualizar.isPending || cambiarEstado.isPending,
+    cambios: hayCambios(valores, inicial),
     set,
+    restablecer,
     guardar,
   }
 }

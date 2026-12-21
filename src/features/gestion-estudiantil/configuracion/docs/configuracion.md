@@ -50,6 +50,9 @@ Ruta `/app/gestion-estudiantil/configuracion`, menú `CONFIGURACION_GE`. Todo es
 - Fase 3: Parámetros de riesgo movidos desde Prevención (sin la pestaña ni `puede_parametros` allí), con aviso en
   salud mental y causas reservadas; Servicio social; sanciones con paginación del servidor; Tiene duración como Switch;
   «Columnas visibles» en todas las tablas; lógica extraída a `hooks/`.
+- 2026-12-21 (QA-151): Nueva/Modificar sanción no pide Fecha de inicio ni Fecha de fin: son de cada decisión (informe §3.5,
+  G.10.PRD.SAN.3) y se piden en Registrar decisión y Resolver recurso. Con Tiene duración activo, el modal lo dice bajo
+  el interruptor; además, Guardar va deshabilitado sin cambios.
 
 ## Pendientes
 
