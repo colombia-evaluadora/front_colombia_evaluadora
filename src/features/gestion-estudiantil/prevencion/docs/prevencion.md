@@ -472,6 +472,7 @@ Comprobaciones:
 
 - Salud mental, acciones por fila [CU-1dfvn9h9trz]: en Por valorar solo se habilita Valorar (Regla 19); Cerrar ya no abre desde la fila el modal de bloqueo G.8.SAL.7, que queda como resguardo. «Ver señal» aparece solo cuando Valorar no está disponible.
 - Salud mental, Registrar atención (G.8.SAL.6) [CU-1dfvn9h9ttr]: con Entidad remitida pide también motivo, fecha esperada, fecha de respuesta, respuesta recibida y recordatorios (Regla 46). La fecha esperada la propone `GET /salud-mental/:ID/fecha-esperada` (V656-V657); si no responde, el campo queda vacío y la pone el backend al guardar. Los recordatorios se ocultan con Fecha de respuesta: el backend no los admite en una remisión ya respondida.
+- Señal de salud mental [CU-1dfvn9h9ttj]: lo observado, las notas de valoración, su historial y la acción realizada parten los textos largos sin espacios (`overflow-wrap:anywhere`).
 
 ## Decisiones pendientes
 
