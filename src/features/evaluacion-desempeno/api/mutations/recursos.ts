@@ -1,4 +1,4 @@
-import { evalCol } from "@/lib/eval-col-client"
+import { evalCol } from "@/features/evaluacion-desempeno/api/cliente"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { useMutacion } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"

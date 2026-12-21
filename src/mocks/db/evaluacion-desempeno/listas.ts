@@ -125,8 +125,8 @@ export const LISTAS_DESEMPENO: Record<string, [valor: string, nombre: string][]>
     ["XLSX", "Excel (.xlsx)"],
     ["CSV", "CSV (.csv)"],
   ],
-  // El calendario académico del cronograma (el prototipo solo muestra A).
-  ED_CALENDARIO: [
+  // Lista general del sistema, no propia del módulo (el prototipo solo muestra A).
+  CALENDARIO: [
     ["A", "A"],
     ["B", "B"],
   ],

@@ -26,7 +26,7 @@ import { useCronogramaQuery, useProtocolosActivosQuery } from "@/features/evalua
 import type { Cronograma, Etapa, TipoEtapa } from "@/features/evaluacion-desempeno/api/types"
 import { DialogoConfirmar } from "@/features/evaluacion-desempeno/components/dialogo-confirmar"
 import { DialogEtapa } from "@/features/evaluacion-desempeno/components/configuracion/dialog-etapa"
-import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
+import { useCalendarios, useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { erroresPublicacion, esValoracion, ordenarEtapas, sumaPesos } from "@/features/evaluacion-desempeno/lib/cronograma"
 import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
 import { desempenoConfiguracionRoute } from "@/router"
@@ -75,7 +75,7 @@ function FormCronograma({ inicial, tabs, aviso, puedeEditar }: Props & { inicial
   const [anioTexto, setAnioTexto] = useState(String(inicial.anio))
 
   const tipos = useLista("ED_TIPO_ETAPA")
-  const calendarios = useLista("ED_CALENDARIO")
+  const calendarios = useCalendarios()
   const protocolos = useProtocolosActivosQuery()
   const etiquetas = Object.fromEntries(tipos.opciones.map((o) => [o.value, o.label])) as Partial<Record<TipoEtapa, string>>
   const guardar = useGuardarCronograma()
