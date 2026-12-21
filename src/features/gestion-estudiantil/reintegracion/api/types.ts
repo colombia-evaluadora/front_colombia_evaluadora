@@ -336,6 +336,7 @@ export interface OpcionFuncionario {
   fk_tfuncionario: number
   nombre: string
   documento: string
+  propio: boolean
 }
 
 export interface OpcionRazon {

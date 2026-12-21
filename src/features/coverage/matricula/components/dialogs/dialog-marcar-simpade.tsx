@@ -40,9 +40,9 @@ export function DialogMarcarSimpade({ matricula, onClose }: { matricula: Matricu
   const nombre = `${matricula.firstName} ${matricula.lastName}`
   const retiro = matricula.retiroTraslado
 
-  // Por defecto, el usuario de la sesión: por su id y, sin él, por nombre.
+  // El uid del token es de public.users, no de TUSUARIO: el back marca la fila propia.
   const propio =
-    funcionarios.find((f) => user?.userId != null && f.fk_tusuario === user.userId) ??
+    funcionarios.find((f) => f.propio) ??
     funcionarios.find((f) => user?.name && normalizar(f.nombre) === normalizar(user.name))
   const digitado = elegido ?? (propio ? String(propio.fk_tfuncionario) : "")
 
