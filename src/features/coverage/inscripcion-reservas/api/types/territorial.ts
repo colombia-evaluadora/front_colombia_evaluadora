@@ -300,12 +300,14 @@ export interface Orientacion {
   orientacion: string
   estado: EstadoOrientacion
   fechaEnvio: string
-  /** "Nombre (Supervisora)" o "Nombre (Administrador)". */
+  /** "Nombre (Supervisor territorial)" o "Nombre (Administrador territorial)". */
   enviadaPor: string
   fechaAtencion: string | null
   /** Alerta de Seguimiento que la originó; null = Ninguna. */
   alerta: MotivoOrientacion | null
   respuesta: string | null
+  /** "Nombre (Administrador del establecimiento)"; null si aún no responde. */
+  respondidaPor: string | null
 }
 
 export type EstadoSolicitudRetiro =

@@ -24,7 +24,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { ControlPointIcon, EyeIcon, InfoIcon, PaperPlaneTiltIcon, InboxIcon, XIcon } from "@/components/ui/icons"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -209,15 +211,24 @@ export function OrientacionesSeccion() {
             badgeCount={nFiltros}
             open={abierto}
             onOpenChange={(o) => {
-              if (o) setBorrador(filtros)
+              if (o) setBorrador({ ...filtros, q: busqueda.freeText })
               setAbierto(o)
             }}
             onApply={() => {
-              setFiltros({ ...borrador, q: busqueda.freeText })
+              setFiltros(borrador)
               setAbierto(false)
             }}
           >
             <div className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2">
+              <Field orientation="vertical" variant="outlined" className="sm:col-span-2">
+                <FieldLabel htmlFor="filtro-orientaciones-contiene">Contiene las palabras</FieldLabel>
+                <Input
+                  id="filtro-orientaciones-contiene"
+                  placeholder="Buscar"
+                  value={borrador.q}
+                  onChange={(e) => setBorrador((b) => ({ ...b, q: e.target.value }))}
+                />
+              </Field>
               <MatriculaSelectField
                 id="filtro-orientaciones-establecimiento"
                 label="Establecimiento"
@@ -430,7 +441,12 @@ function OrientacionDialog({ id, onCerrar }: { id: number; onCerrar: () => void 
             <section className="grid gap-2">
               <h3 className="text-base font-semibold">Respuesta del establecimiento</h3>
               {o.respuesta ? (
-                <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{o.respuesta}</p>
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    {[o.respondidaPor, o.fechaAtencion && fecha(o.fechaAtencion)].filter(Boolean).join(" · ")}
+                  </p>
+                  <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{o.respuesta}</p>
+                </>
               ) : (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <InboxIcon className="size-5 shrink-0" aria-hidden />
