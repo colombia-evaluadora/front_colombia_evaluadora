@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { exportarCsv } from "@/lib/csv"
-import { evalCol } from "@/lib/eval-col-client"
+import { evalCol } from "@/features/evaluacion-desempeno/api/cliente"
 import { toPaginated } from "@/lib/pagination"
 import { downloadReport } from "@/lib/report-client"
 import type { ExportResult } from "@/features/establishment/institution/api/types/export"
