@@ -14,6 +14,3 @@ export const primerDiaVigente = () => addDays(startOfDay(new Date()), 1)
 
 /** Desde cuántos días antes la columna Marca avisa "Vence en N días". */
 export const DIAS_AVISO_VENCIMIENTO = 30
-
-/** Roles que no se asignan desde Roles y permisos (Reglas 18 y 83). */
-export const ROLES_NO_ASIGNABLES = ["RECTOR", "DIRECTOR_GRUPO"]
