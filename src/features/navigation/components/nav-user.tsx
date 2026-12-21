@@ -45,7 +45,7 @@ import { getDeviceMode } from "@/lib/offline/query-persister"
 import { LogoutDeviceDialog } from "@/features/offline/components/logout-device-dialog"
 import { LogoutPendingDialog } from "@/features/offline/components/logout-pending-dialog"
 import { WipeDeviceDataDialog } from "@/features/offline/components/wipe-device-data-dialog"
-import { lineaPerfil, partirLineaPerfil, perfilActivo, perfilesDeRoles } from "@/features/navigation/lib/perfil"
+import { lineaPerfil, partirLineaPerfil, perfilesDeRoles, usePerfilActivo } from "@/features/navigation/lib/perfil"
 import { DialogCambiarPerfil } from "@/features/navigation/components/dialog-cambiar-perfil"
 import { useMiCuentaQuery } from "@/features/cuenta/api/mi-cuenta"
 
@@ -62,6 +62,7 @@ export function NavUser() {
   // App instalada (D-12): cerrar sesión conserva y bloquea; borrar es aparte.
   const [logoutDeviceOpen, setLogoutDeviceOpen] = useState(false)
   const [wipeOpen, setWipeOpen] = useState(false)
+  const perfilElegido = usePerfilActivo()
   const personal = getDeviceMode() === "personal"
   const logoutMutation = useLogout({
     mutationConfig: {
@@ -112,7 +113,7 @@ export function NavUser() {
   }
 
   const perfiles = perfilesDeRoles(user.roles)
-  const perfilActual = perfilActivo() ?? (perfiles.length === 1 ? perfiles[0] : null)
+  const perfilActual = perfilElegido ?? (perfiles.length === 1 ? perfiles[0] : null)
 
   return (
     <DropdownMenu open={menuAbierto} onOpenChange={setMenuAbierto}>

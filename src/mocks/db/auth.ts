@@ -115,6 +115,16 @@ export const authUsers: (User & {
     roles: ["ADMIN", "CEVAL-ADM_TER"],
     document: "1088990011",
   },
+  {
+    // Dos perfiles (Funcionario y Acudiente): elegir perfil (U.5.PER.1) y «Cambiar de perfil» (P.11d).
+    id: "12",
+    email: "docente-acudiente@example.com",
+    password: "password",
+    name: "Marta Rincón",
+    role: "USER",
+    roles: ["USER", "CEVAL-DOCENTE", "CEVAL-ACUDIENTE"],
+    document: "1099001122",
+  },
 ]
 
 /** El usuario con el que se ingresa es el correo. */

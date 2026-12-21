@@ -15,6 +15,7 @@ import {
   setUserPassword,
 } from "@/mocks/db/auth"
 import { rejectWithoutCaptcha } from "@/mocks/handlers/_captcha"
+import { PERFIL_LABEL, perfilesDeRoles } from "@/features/navigation/lib/perfil"
 
 // Sin "recordar" el token muere al cerrar la pestaña. Con "recordar" dura
 // 30 días: tiempo suficiente para no obligar a re-loguear seguido y
@@ -53,10 +54,15 @@ function clearRefreshCookie(): string {
   return `${REFRESH_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`
 }
 
-/** El valor de la cookie es `mock-refresh-<email>`: de ahí sale el usuario. */
-function emailFromRefreshCookie(value: string | undefined): string | undefined {
+/**
+ * El valor de la cookie es `mock-refresh-<email>` y, tras elegir perfil, `mock-refresh-<email>|<perfil>`:
+ * hace de sesión del servidor (auth-center guarda el perfil en Redis y no toca la cookie).
+ */
+function sesionDeCookie(value: string | undefined) {
   if (!value?.startsWith("mock-refresh-")) return undefined
-  return value.slice("mock-refresh-".length)
+  const [email, perfil] = value.slice("mock-refresh-".length).split("|")
+  const user = findUserByEmail(email)
+  return user && { user, perfil }
 }
 
 /** Intentos fallidos seguidos por correo y hasta cuándo queda bloqueada la cuenta (en memoria). */
@@ -143,18 +149,31 @@ export const authHandlers = [
   // porque "the cookie itself is the auth". Por eso este endpoint sigue
   // funcionando aunque el access token en memoria se haya perdido al recargar.
   http.post("/api/auth/refresh", ({ cookies }) => {
-    const email = emailFromRefreshCookie(cookies[REFRESH_COOKIE_NAME])
-    const user = email ? findUserByEmail(email) : undefined
-
-    if (!user) {
+    const sesion = sesionDeCookie(cookies[REFRESH_COOKIE_NAME])
+    if (!sesion) {
       return HttpResponse.json({ error: "no_refresh_cookie" }, { status: 401 })
     }
 
     return HttpResponse.json({
-      token: createMockAccessToken(user),
-      refreshToken: `mock-refresh-${user.email}`,
+      token: createMockAccessToken(sesion.user, sesion.perfil ? { prf: sesion.perfil } : {}),
+      refreshToken: `mock-refresh-${sesion.user.email}`,
       expiresIn: SHORT_SESSION_SECONDS,
     })
+  }),
+
+  // Elegir perfil (`PerfilController` en auth-center): cookie como credencial, token nuevo con `prf`.
+  http.post("/api/auth/perfil", async ({ request, cookies }) => {
+    const sesion = sesionDeCookie(cookies[REFRESH_COOKIE_NAME])
+    if (!sesion) return HttpResponse.json({ error: "no_refresh_cookie" }, { status: 401 })
+    const { perfil } = (await request.json()) as { perfil?: string }
+    if (!perfil || !(perfil in PERFIL_LABEL)) return HttpResponse.json({ error: "perfil_invalido" }, { status: 400 })
+    if (!(perfilesDeRoles(sesion.user.roles) as string[]).includes(perfil)) {
+      return HttpResponse.json({ error: "perfil_no_disponible" }, { status: 403 })
+    }
+    return HttpResponse.json(
+      { token: createMockAccessToken(sesion.user, { prf: perfil }), refreshToken: null, expiresIn: SHORT_SESSION_SECONDS },
+      { headers: { "Set-Cookie": buildRefreshCookie(`mock-refresh-${sesion.user.email}|${perfil}`, LONG_SESSION_SECONDS) } },
+    )
   }),
 
   http.post("/api/auth/logout", async () => {
