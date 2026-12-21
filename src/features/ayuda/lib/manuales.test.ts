@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { ARCHIVOS_MANUALES } from "@/features/ayuda/lib/contenido"
+import { manualesAyudaMock } from "@/mocks/db/ayuda"
 import { buscarEnAyuda } from "@/features/ayuda/lib/busqueda"
 import {
   armarModulos,
@@ -30,9 +30,9 @@ Use el menú de la fila.
 La reserva se libera. Vea [la vista](/app/ayuda/cobertura-educativa/que-hace-el-modulo).
 `
 
-describe("manuales del repositorio (paso 2 de la Sección 13.8)", () => {
+describe("manuales de ejemplo", () => {
   it("pasan la validación: si falla, la versión no se publica", () => {
-    expect(validarManuales(ARCHIVOS_MANUALES)).toEqual([])
+    expect(validarManuales(Object.fromEntries(manualesAyudaMock.map((m) => [m.archivo, m.contenido])))).toEqual([])
   })
 })
 
@@ -94,8 +94,8 @@ describe("perfil y pantalla", () => {
 })
 
 describe("pieDeVersion", () => {
-  it("lleva la versión y la fecha de la generación", () => {
-    expect(pieDeVersion("2026.12.04-abc1234")).toBe("Ayuda de la versión 2026.12.04-abc1234 · actualizada el 04/12/2026")
-    expect(pieDeVersion("0000.00.00-dev")).toBe("Ayuda de la versión 0000.00.00-dev")
+  it("lleva la versión y la fecha de la última carga", () => {
+    expect(pieDeVersion("2026.12.04-abc1234", "2026-12-04")).toBe("Ayuda de la versión 2026.12.04-abc1234 · actualizada el 04/12/2026")
+    expect(pieDeVersion("0000.00.00-dev", null)).toBe("Ayuda de la versión 0000.00.00-dev")
   })
 })

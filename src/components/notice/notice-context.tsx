@@ -40,6 +40,7 @@ import { elegirDuenoOutlet, type OutletRegistration } from "@/components/notice/
 import { pendingNoticeStore, type NotifyOptions } from "@/components/notice/pending-notice"
 import { setSuppressGlobalErrorToast } from "@/lib/api-client"
 import { resolveSuccessMessage } from "@/lib/server-message"
+import { esReporteNoConfigurado } from "@/lib/reporte-no-configurado"
 
 interface NoticeDispatch {
   notify: (message: string, options?: NotifyOptions) => void
@@ -55,6 +56,7 @@ const DEFAULT_AUTO_CLOSE: Record<NoticeVariant, number> = {
 
 const FALLBACK: NoticeDispatch = {
   notify: (localMessage, options) => {
+    if (esReporteNoConfigurado(localMessage)) return
     const message = resolveSuccessMessage(localMessage, options?.variant)
     if (options?.variant === "error") toast.error(message, options.action ? { action: options.action } : undefined)
     else if (options?.variant === "warning") toast.warning(message)
@@ -113,6 +115,8 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
   const registry = useMemo(() => ({ duenoId, register }), [duenoId, register])
 
   const notify = useCallback((message: string, options?: NotifyOptions) => {
+    // P.10: ese error ya lo muestra el modal global; no se repite como aviso breve.
+    if (esReporteNoConfigurado(message)) return
     const variant = options?.variant ?? "success"
     idRef.current += 1
     setNotice({

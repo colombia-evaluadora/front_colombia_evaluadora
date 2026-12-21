@@ -104,9 +104,9 @@ export function createComunicadosColumns({
  * Destinatarios, que nunca se muestra) y el punto de no leído junto al título. Única acción: Ver detalle
  * (abrirlo lo marca leído en comms-service).
  */
-export function createBandejaColumns(): ColumnDef<ComunicadoGestion>[] {
+export function createBandejaColumns({ conTipos = true } = {}): ColumnDef<ComunicadoGestion>[] {
   return createComunicadosColumns({ onDialogo: () => undefined })
-    .filter((col) => col.id !== "destinatarios" && col.id !== "actions")
+    .filter((col) => col.id !== "destinatarios" && col.id !== "actions" && (conTipos || col.id !== "tipos"))
     .map((col) =>
       col.id === "titulo"
         ? {

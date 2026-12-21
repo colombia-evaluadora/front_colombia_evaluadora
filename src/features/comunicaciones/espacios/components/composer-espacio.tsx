@@ -23,6 +23,7 @@ export function ComposerEspacio({
   etiqueta,
   textoBoton,
   pendiente,
+  deshabilitado = false,
   onEnviar,
 }: {
   espacioId: number
@@ -30,6 +31,7 @@ export function ComposerEspacio({
   etiqueta: string
   textoBoton: string
   pendiente: boolean
+  deshabilitado?: boolean
   onEnviar: (datos: { texto: string; archivos: File[] }, listo: () => void) => void
 }) {
   const { notify } = useNotify()
@@ -102,6 +104,7 @@ export function ComposerEspacio({
           aria-label={etiqueta}
           placeholder={etiqueta}
           value={texto}
+          disabled={deshabilitado}
           maxLength={4000}
           onChange={(e) => {
             setTexto(e.target.value)
@@ -138,11 +141,11 @@ export function ComposerEspacio({
             e.target.value = ""
           }}
         />
-        <Button variant="ghost" color="neutral" size="sm" onClick={() => archivoRef.current?.click()}>
+        <Button variant="ghost" color="neutral" size="sm" disabled={deshabilitado} onClick={() => archivoRef.current?.click()}>
           <PaperclipIcon data-icon="inline-start" aria-hidden />
           Adjuntar
         </Button>
-        <Button size="sm" disabled={pendiente || (!texto.trim() && archivos.length === 0)} onClick={enviar}>
+        <Button size="sm" disabled={deshabilitado || pendiente || (!texto.trim() && archivos.length === 0)} onClick={enviar}>
           {textoBoton}
         </Button>
       </div>

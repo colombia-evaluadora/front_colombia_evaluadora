@@ -3,9 +3,25 @@ import { describe, expect, it } from "vitest"
 import {
   AVISO_MS,
   INACTIVIDAD_MS,
+  LATIDO_MS,
   calcularFase,
   mensajeInactividad,
+  tocaLatido,
 } from "@/components/layout/aviso-inactividad-estado"
+
+describe("tocaLatido", () => {
+  const t0 = 1_000_000_000
+
+  it("con actividad renueva en el servidor cada 10 minutos, holgado frente al corte de 30", () => {
+    expect(LATIDO_MS).toBeLessThan(INACTIVIDAD_MS / 2)
+    expect(tocaLatido(t0 + LATIDO_MS - 1, t0)).toBe(false)
+    expect(tocaLatido(t0 + LATIDO_MS, t0)).toBe(true)
+  })
+
+  it("sin latido previo (0) renueva enseguida", () => {
+    expect(tocaLatido(t0, 0)).toBe(true)
+  })
+})
 
 describe("calcularFase", () => {
   const base = 1_000_000
