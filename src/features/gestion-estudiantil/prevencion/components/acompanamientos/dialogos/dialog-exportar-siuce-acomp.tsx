@@ -92,6 +92,10 @@ export function DialogExportarSiuceAcomp({ tipo, filters, total, filtrosTexto, o
         onBusqueda={setBusqueda}
         error={s.intento ? errorColumnas : undefined}
       />
+      <p className="text-xs text-muted-foreground">
+        El archivo lleva una hoja con los acompañamientos y otras con sus acciones y remisiones, seguimientos y soportes (solo los datos del
+        archivo), relacionadas por el número de acompañamiento. Una hoja sin columnas elegidas no se incluye.
+      </p>
       <p className="text-xs text-muted-foreground">{AVISO[tipo]}</p>
       <p className="text-xs text-muted-foreground">
         La generación queda en la bitácora con el usuario, la fecha, los filtros, las columnas elegidas, la versión del

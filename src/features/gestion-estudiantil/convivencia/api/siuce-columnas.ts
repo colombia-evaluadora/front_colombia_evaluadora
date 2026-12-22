@@ -8,18 +8,23 @@ export const GRUPOS_SIUCE = [
 ] as const
 
 export interface ColumnaSiuce {
+  /** Columna de la hoja principal, `hoja.columna` de una hoja relacionada, o la clave de la hoja para pedirla entera. */
   clave: string
   rotulo: string
-  grupo: (typeof GRUPOS_SIUCE)[number]
+  grupo: (typeof GRUPOS_SIUCE)[number] | "Soportes" | "Cierre"
 }
 
 const I = "Identificación y contexto"
 const V = "Involucrados"
 const S = "Situación"
 
-/** Claves de `convivencia-siuce` del reporting-service, en el orden del reporte. */
+/**
+ * Claves de `convivencia-siuce` del reporting-service, en el orden del reporte. «Involucrados», «Acciones y remisiones»,
+ * «Seguimientos» y «Soportes» son hojas relacionadas por el número del caso, con una fila por registro (§3.4).
+ */
 export const SIUCE_COLUMNAS: ColumnaSiuce[] = [
   { clave: "numero_caso", rotulo: "Caso", grupo: I },
+  { clave: "numero_siuce", rotulo: "Número del caso en el SIUCE", grupo: I },
   { clave: "tipo_situacion", rotulo: "Tipo de situación", grupo: I },
   { clave: "manifestacion", rotulo: "Manifestación", grupo: I },
   { clave: "estado_caso", rotulo: "Estado del caso", grupo: I },
@@ -46,6 +51,7 @@ export const SIUCE_COLUMNAS: ColumnaSiuce[] = [
   { clave: "fecha_conocimiento", rotulo: "Fecha de conocimiento", grupo: S },
   { clave: "base_fecha", rotulo: "Base de fecha del filtro", grupo: S },
   { clave: "descripcion", rotulo: "Descripción de los hechos", grupo: S },
+  { clave: "involucrados", rotulo: "Involucrados", grupo: V },
   { clave: "acciones", rotulo: "Acciones y remisiones", grupo: "Acciones y remisiones" },
   { clave: "seguimientos", rotulo: "Seguimientos", grupo: "Seguimientos" },
   { clave: "soportes", rotulo: "Soportes", grupo: "Soportes y Cierre" },
