@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import type { MutationConfig } from "@/lib/react-query"
 
-import { citacionesKeys } from "@/features/gestion-estudiantil/citaciones/api/query-keys"
+import { invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 /**
  * Toda escritura invalida la raíz del módulo: una transición de citación o un compromiso nuevo
@@ -17,7 +17,7 @@ export function useCitacionesMutation<F extends (input: any) => Promise<any>>(fn
     networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: citacionesKeys.all })
+      invalidarModulos(queryClient, "citaciones")
       onSuccess?.(...args)
     },
   })

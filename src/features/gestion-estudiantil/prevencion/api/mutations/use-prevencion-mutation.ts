@@ -3,7 +3,7 @@ import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado
 
 import type { MutationConfig } from "@/lib/react-query"
 
-import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
+import { invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 /** Toda escritura invalida la raíz del módulo: tablero, listado, historial y plan cambian juntos. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -16,7 +16,7 @@ export function usePrevencionMutation<F extends (input: any) => Promise<any>>(fn
     networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: prevencionKeys.all })
+      invalidarModulos(queryClient, "prevencion")
       onSuccess?.(...args)
       avisarSiEncolado(args[0])
     },

@@ -2,7 +2,7 @@ import { evalCol } from "@/lib/eval-col-client"
 import { downloadReport } from "@/lib/report-client"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { reintegracionKeys } from "@/features/gestion-estudiantil/reintegracion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { subirSoporteConvivencia } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
 import type { CasoDatosInput } from "@/features/gestion-estudiantil/convivencia/api/types"
@@ -129,7 +129,7 @@ const abrirCasoCola = encolable({
   kind: "reintegracion.abrirCaso",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Abrir caso", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: abrirCaso,
 })
 
@@ -137,7 +137,7 @@ const modificarCasoCola = encolable({
   kind: "reintegracion.modificarCaso",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Modificar caso", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: modificarCaso,
 })
 
@@ -145,7 +145,7 @@ const asignarCasoCola = encolable({
   kind: "reintegracion.asignarCaso",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Asignar caso", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: asignarCaso,
 })
 
@@ -153,7 +153,7 @@ const cambiarEstadoCola = encolable({
   kind: "reintegracion.cambiarEstado",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Cambiar estado", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: cambiarEstado,
 })
 
@@ -161,7 +161,7 @@ const validarCasoCola = encolable({
   kind: "reintegracion.validarCaso",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Validar caso", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: validarCaso,
 })
 
@@ -169,7 +169,7 @@ const aprobarReingresoCola = encolable({
   kind: "reintegracion.aprobarReingreso",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Aprobar reingreso", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: aprobarReingreso,
 })
 
@@ -177,7 +177,7 @@ const cerrarCasoCola = encolable({
   kind: "reintegracion.cerrarCaso",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Cerrar caso", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: cerrarCaso,
 })
 
@@ -185,7 +185,7 @@ const abrirConvivenciaCola = encolable({
   kind: "reintegracion.abrirConvivencia",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Abrir convivencia", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: abrirConvivencia,
 })
 
@@ -194,6 +194,6 @@ const marcarSimpadeCola = encolable({
   kind: "reintegracion.marcarSimpade",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Marcar ingreso al SIMPADE", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: marcarSimpade,
 })

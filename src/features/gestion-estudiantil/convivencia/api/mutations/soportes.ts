@@ -8,6 +8,7 @@ import type { MutationConfig } from "@/lib/react-query"
 
 import { convivenciaKeys } from "@/features/gestion-estudiantil/convivencia/api/query-keys"
 import { subirSoporteConvivencia } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 const BASE = "/gestion-estudiantil/convivencia"
 
@@ -66,7 +67,7 @@ const agregarSoporteCola = encolable({
   kind: "convivencia.agregarSoporte",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Agregar soporte", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: agregarSoporte,
 })
 
@@ -74,7 +75,7 @@ const sustituirSoporteCola = encolable({
   kind: "convivencia.sustituirSoporte",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Sustituir soporte", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: sustituirSoporte,
 })
 
@@ -82,7 +83,7 @@ const retirarSoporteCola = encolable({
   kind: "convivencia.retirarSoporte",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Retirar soporte", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: retirarSoporte,
 })
 

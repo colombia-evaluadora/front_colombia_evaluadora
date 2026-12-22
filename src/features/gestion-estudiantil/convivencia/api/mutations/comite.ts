@@ -9,6 +9,7 @@ import type { MutationConfig } from "@/lib/react-query"
 import type { ConvocatoriaInput, IntegranteInput, SesionInput } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 import { subirSoporteConvivencia } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
 import { comiteKeys, convivenciaKeys } from "@/features/gestion-estudiantil/convivencia/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 const BASE = "/gestion-estudiantil/convivencia/comite"
 
@@ -111,7 +112,7 @@ const crearComiteCola = encolable({
   kind: "convivencia.crearComite",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Crear comité", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all, comiteKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: crearComite,
 })
 
@@ -119,7 +120,7 @@ const actualizarComiteCola = encolable({
   kind: "convivencia.actualizarComite",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Actualizar comité", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all, comiteKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: actualizarComite,
 })
 
@@ -127,7 +128,7 @@ const agregarIntegranteCola = encolable({
   kind: "convivencia.agregarIntegrante",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Agregar integrante", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all, comiteKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: agregarIntegrante,
 })
 
@@ -135,7 +136,7 @@ const reemplazarIntegranteCola = encolable({
   kind: "convivencia.reemplazarIntegrante",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Reemplazar integrante", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all, comiteKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: reemplazarIntegrante,
 })
 
@@ -143,7 +144,7 @@ const quitarIntegranteCola = encolable({
   kind: "convivencia.quitarIntegrante",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Quitar integrante", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all, comiteKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: quitarIntegrante,
 })
 
@@ -151,7 +152,7 @@ const crearSesionCola = encolable({
   kind: "convivencia.crearSesion",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Crear sesión", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all, comiteKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: crearSesion,
 })
 
@@ -159,7 +160,7 @@ const actualizarSesionCola = encolable({
   kind: "convivencia.actualizarSesion",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Actualizar sesión", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all, comiteKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: actualizarSesion,
 })
 

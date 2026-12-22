@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -131,7 +131,7 @@ const crearAcompEmbarazoCola = encolable({
   kind: "prevencion.crearAcompEmbarazo",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Crear acomp embarazo", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: crearAcompEmbarazo,
 })
 
@@ -139,7 +139,7 @@ const modificarAcompEmbarazoCola = encolable({
   kind: "prevencion.modificarAcompEmbarazo",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Modificar acomp embarazo", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: modificarAcompEmbarazo,
 })
 
@@ -147,7 +147,7 @@ const crearAcompConsumoCola = encolable({
   kind: "prevencion.crearAcompConsumo",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Crear acomp consumo", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: crearAcompConsumo,
 })
 
@@ -155,7 +155,7 @@ const modificarAcompConsumoCola = encolable({
   kind: "prevencion.modificarAcompConsumo",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Modificar acomp consumo", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: modificarAcompConsumo,
 })
 
@@ -163,7 +163,7 @@ const guardarAccionAcompCola = encolable({
   kind: "prevencion.guardarAccionAcomp",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Guardar acción acomp", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: guardarAccionAcomp,
 })
 
@@ -171,7 +171,7 @@ const resultadoAccionAcompCola = encolable({
   kind: "prevencion.resultadoAccionAcomp",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Resultado acción acomp", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: resultadoAccionAcomp,
 })
 
@@ -179,7 +179,7 @@ const cerrarAcompCola = encolable({
   kind: "prevencion.cerrarAcomp",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Cerrar acomp", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: cerrarAcomp,
 })
 
@@ -187,7 +187,7 @@ const anularAcompCola = encolable({
   kind: "prevencion.anularAcomp",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Anular acomp", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: anularAcomp,
 })
 
@@ -195,7 +195,7 @@ const vincularReporteCola = encolable({
   kind: "prevencion.vincularReporte",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Vincular reporte", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: vincularReporte,
 })
 
@@ -204,7 +204,7 @@ const reportarConsumoCola = encolable({
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Reportar consumo", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
   // Mis reportes y la pestaña unificada del Observador (remisiones + salud mental + consumo) cambian con el reporte.
-  invalidates: () => [prevencionKeys.all, ["orientacion"]],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: reportarConsumo,
 })
 

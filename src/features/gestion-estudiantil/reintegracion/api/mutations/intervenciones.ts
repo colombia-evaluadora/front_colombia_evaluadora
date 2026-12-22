@@ -2,7 +2,7 @@ import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { reintegracionKeys } from "@/features/gestion-estudiantil/reintegracion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { BASE_REINTEGRACION } from "@/features/gestion-estudiantil/reintegracion/api/query/use-casos-query"
 import {
@@ -53,7 +53,7 @@ const registrarIntervencionCola = encolable({
   kind: "reintegracion.registrarIntervencion",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Registrar intervención", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: registrarIntervencion,
 })
 
@@ -61,6 +61,6 @@ const modificarIntervencionCola = encolable({
   kind: "reintegracion.modificarIntervencion",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Modificar intervención", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: modificarIntervencion,
 })
