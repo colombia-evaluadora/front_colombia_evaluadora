@@ -10,7 +10,8 @@ import { usePeriodosPiarQuery } from "@/features/gestion-estudiantil/inclusion/p
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { Ajuste } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import type { Dialogo } from "@/features/gestion-estudiantil/inclusion/piar/components/dialogos/tipos"
-import { BotonQuitar, BotonSeccion, EnlaceArchivo, ListaDatos, Par } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
+import { BotonQuitar } from "@/features/gestion-estudiantil/commons/components/boton-quitar"
+import { BotonSeccion, EnlaceArchivo, ListaDatos, Par } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
 
 interface Props {
   ajuste: Ajuste
@@ -79,7 +80,7 @@ export function TarjetaAjuste({ ajuste, indice, piarId, editaAjuste, puedeEditar
         {editaAjuste && (
           <span className="ml-auto flex items-center gap-1">
             {ajuste.por_mapear && sensible && <BotonSeccion disabled={bloqueado} onClick={() => onDialogo({ tipo: "asignar", ajuste, indice })}>Asignar asignatura</BotonSeccion>}
-            {sensible && <BotonQuitar disabled={bloqueado} onClick={() => onDialogo({ tipo: "quitarAjuste", ajuste })} />}
+            {sensible && <BotonQuitar label="Quitar ajuste" disabled={bloqueado} onClick={() => onDialogo({ tipo: "quitarAjuste", ajuste })} />}
             {/* FIC.1: Modificar ajuste va en el ⋮ del ajuste; `bloqueado` sale de `puede_modificar` del expediente (FIC.4). */}
             <AccionesFila
               modo="menu"

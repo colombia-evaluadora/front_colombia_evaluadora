@@ -6,7 +6,8 @@ import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/format
 import { descargarActa } from "@/features/gestion-estudiantil/inclusion/piar/api/descargas"
 import type { Participante, VersionActual } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import { TablaDatos } from "@/features/gestion-estudiantil/inclusion/piar/components/tabla-datos"
-import { BotonQuitar, BotonSeccion, EnlaceArchivo } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
+import { BotonQuitar } from "@/features/gestion-estudiantil/commons/components/boton-quitar"
+import { BotonSeccion, EnlaceArchivo } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
 import type { FichaPiar } from "@/features/gestion-estudiantil/inclusion/piar/hooks/use-ficha-piar"
 
 function TablaParticipantes({ version, quitable, bloqueado, onQuitar, onEditar }: { version: VersionActual; quitable: boolean; bloqueado: boolean; onQuitar: (id: number) => void; onEditar: (p: Participante) => void }) {
@@ -30,7 +31,7 @@ function TablaParticipantes({ version, quitable, bloqueado, onQuitar, onEditar }
             quitable && (
               <span className="inline-flex items-center gap-1">
                 <Button size="xs" variant="outline" color="neutral" type="button" disabled={bloqueado} onClick={() => onEditar(row.original)}>Modificar</Button>
-                <BotonQuitar disabled={bloqueado} onClick={() => onQuitar(row.original.id)} />
+                <BotonQuitar label="Quitar participante" disabled={bloqueado} onClick={() => onQuitar(row.original.id)} />
               </span>
             ),
         },

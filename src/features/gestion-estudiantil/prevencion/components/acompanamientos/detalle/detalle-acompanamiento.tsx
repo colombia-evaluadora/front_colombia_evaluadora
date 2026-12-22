@@ -1,6 +1,7 @@
 import { FichaDatos, type DatoFicha } from "@/components/ficha-datos"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { abreviarPersona, formatFecha, formatFechaHora } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -105,7 +106,7 @@ export function DetalleAcompanamiento({ d, onResultado, onEditarAccion }: Props)
         contentClassName="flex flex-col gap-3 px-4 py-4"
       >
         {d.acciones.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Aún no hay acciones registradas.</p>
+          <EstadoVacio>Aún no hay acciones registradas.</EstadoVacio>
         ) : (
           d.acciones.map((a) => (
             <ItemAccion
@@ -128,7 +129,7 @@ export function DetalleAcompanamiento({ d, onResultado, onEditarAccion }: Props)
           contentClassName="flex flex-col gap-3 px-4 py-4"
         >
           {d.reportes_vinculados.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No hay reportes vinculados.</p>
+            <EstadoVacio>No hay reportes vinculados.</EstadoVacio>
           ) : (
             d.reportes_vinculados.map((r) => (
               <div key={r.id} className="flex flex-col gap-1 rounded-md border px-3 py-2 text-sm">
