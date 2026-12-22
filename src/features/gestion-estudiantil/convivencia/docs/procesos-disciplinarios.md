@@ -190,3 +190,7 @@ Ruta base: `src/features/gestion-estudiantil/convivencia/`.
 - Sesiones del Comité con orden por servidor (fecha, tipo; `ORDEN_SESIONES` en `columns-sesiones.tsx`).
 
 - Panel de filtros: el campo «Contiene las palabras» (arriba, ancho completo) vive en `BarraBusquedaFiltros` y se sincroniza con el texto libre de la barra; el gestor del filtro de Casos sale de `GET /casos/opciones/gestores-filtro`.
+
+## Bitácora
+
+- 2026-12-22: Marca «En observación hasta <fecha>» (Regla 36, matrícula en observación): `commons/components/badge-en-observacion.tsx` en el listado y el detalle del Observador y en el historial de Prevención; la fecha (`en_observacion_hasta`) solo llega a quien ve lo sensible.

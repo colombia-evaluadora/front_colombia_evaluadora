@@ -19,6 +19,7 @@ import {
   esObservacionReservada,
   OBSERVACION_RESERVADA,
 } from "@/features/gestion-estudiantil/observador/api/ui-mappings"
+import { BadgeEnObservacion } from "@/features/gestion-estudiantil/commons/components/badge-en-observacion"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { AnotacionRow } from "@/features/gestion-estudiantil/observador/api/types"
 
@@ -69,6 +70,9 @@ export function DialogDetalleAnotacion({ anotacion, onClose }: { anotacion: Anot
               { etiqueta: "Período de evaluación", valor: a.periodo_evaluacion_nombre },
               { etiqueta: "Preocupa la permanencia", valor: a.preocupa_permanencia ? "Sí" : "No" },
               { etiqueta: "Requiere mediación", valor: a.requiere_mediacion ? "Sí" : "No" },
+              ...(a.en_observacion_hasta
+                ? [{ etiqueta: "Matrícula", valor: <BadgeEnObservacion hasta={a.en_observacion_hasta} /> }]
+                : []),
               ...(a.fk_tcaso_convivencia != null
                 ? [
                     {
