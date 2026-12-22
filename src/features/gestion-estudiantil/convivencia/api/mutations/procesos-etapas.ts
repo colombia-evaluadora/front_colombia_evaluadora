@@ -7,8 +7,8 @@ import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { subirSoporteConvivencia } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
-import { convivenciaKeys } from "@/features/gestion-estudiantil/convivencia/api/query-keys"
 import type { ResultadoEtapa, SancionBody } from "@/features/gestion-estudiantil/convivencia/api/procesos-etapas-types"
+import { clavesAfectadas, invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 const BASE = "/gestion-estudiantil/convivencia/procesos"
 
@@ -28,7 +28,7 @@ function useMutacionEtapa<I>(mutationFn: (i: I) => Promise<ResultadoEtapa>, muta
     networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: convivenciaKeys.all })
+      invalidarModulos(queryClient, "convivencia")
       onSuccess?.(...args)
       avisarSiEncolado(args[0])
     },
@@ -219,7 +219,7 @@ const registrarDescargosCola = encolable({
   kind: "convivencia.registrarDescargos",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Registrar descargos", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: registrarDescargos,
 })
 
@@ -227,7 +227,7 @@ const registrarDecisionCola = encolable({
   kind: "convivencia.registrarDecision",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Registrar decisión", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: registrarDecision,
 })
 
@@ -235,7 +235,7 @@ const registrarNotificacionCola = encolable({
   kind: "convivencia.registrarNotificacion",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Registrar notificación", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: registrarNotificacion,
 })
 
@@ -243,7 +243,7 @@ const registrarRecursoCola = encolable({
   kind: "convivencia.registrarRecurso",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Registrar recurso", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: registrarRecurso,
 })
 
@@ -251,7 +251,7 @@ const resolverRecursoCola = encolable({
   kind: "convivencia.resolverRecurso",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Resolver recurso", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: resolverRecurso,
 })
 
@@ -259,7 +259,7 @@ const registrarCumplimientoCola = encolable({
   kind: "convivencia.registrarCumplimiento",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Registrar cumplimiento", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: registrarCumplimiento,
 })
 
@@ -267,6 +267,6 @@ const ajustarFechasCola = encolable({
   kind: "convivencia.ajustarFechas",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Ajustar fechas", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: ajustarFechas,
 })

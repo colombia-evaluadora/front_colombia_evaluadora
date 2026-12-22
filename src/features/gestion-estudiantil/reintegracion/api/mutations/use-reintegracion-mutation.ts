@@ -3,7 +3,7 @@ import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado
 
 import type { MutationConfig } from "@/lib/react-query"
 
-import { reintegracionKeys } from "@/features/gestion-estudiantil/reintegracion/api/query-keys"
+import { invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 /** Toda escritura invalida la raíz del módulo: bandeja, detalle, intervenciones y remisiones cambian juntas. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -16,7 +16,7 @@ export function useReintegracionMutation<F extends (input: any) => Promise<any>>
     networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: reintegracionKeys.all })
+      invalidarModulos(queryClient, "reintegracion")
       onSuccess?.(...args)
       avisarSiEncolado(args[0])
     },

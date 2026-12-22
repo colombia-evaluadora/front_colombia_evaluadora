@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { PaperclipIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { nombreDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { formatFechaHora } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -61,7 +62,7 @@ export function SeccionHistorial({ caso }: { caso: CasoDetalle }) {
           ))}
         </ol>
       ) : (
-        <p className="text-sm text-muted-foreground">Aún no hay acciones registradas.</p>
+        <EstadoVacio>Aún no hay acciones registradas.</EstadoVacio>
       )}
       {soportes && (
         <DialogSoportesAccion

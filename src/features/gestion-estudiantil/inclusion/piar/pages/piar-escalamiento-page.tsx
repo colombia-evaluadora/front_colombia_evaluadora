@@ -1,15 +1,16 @@
 import { useState } from "react"
-import { Link, useNavigate, useParams } from "@tanstack/react-router"
+import { Link, useParams } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon } from "@/components/ui/icons"
+import { ControlPointIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { useEjecutarPiar } from "@/features/gestion-estudiantil/inclusion/piar/api/mutations/piar"
@@ -54,7 +55,7 @@ function DialogoAtencion({ e, onClose }: { e: Escalamiento; onClose: () => void 
 }
 
 function Contenido({ ajusteId }: { ajusteId: number }) {
-  const navigate = useNavigate()
+  const regreso = useRegreso({ ruta: "Inclusión y orientación", to: paths.app.inclusionOrientacion.getHref() })
   const { data: e, isPending, error, refetch } = useEscalamientoQuery(ajusteId)
   const permiso = useMenuPermission("INCLUSION_ESCALAMIENTO")
   const [abierto, setAbierto] = useState(false)
@@ -70,12 +71,8 @@ function Contenido({ ajusteId }: { ajusteId: number }) {
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          action={
-            <Button size="sm" variant="outline" color="neutral" onClick={() => navigate({ to: paths.app.inclusionOrientacion.getHref() })}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              Volver
-            </Button>
-          }
+          ruta={regreso.ruta}
+          onVolver={regreso.volver}
         >
           <span className="flex flex-wrap items-center gap-2">
             PIAR · {e.estudiante} · {e.grado_grupo}
@@ -101,7 +98,8 @@ function Contenido({ ajusteId }: { ajusteId: number }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-medium">Atenciones del escalamiento</h2>
           <Button size="sm" disabled={!permiso.puedeCrear || !e.abierto} onClick={() => setAbierto(true)}>
-            + Registrar atención del escalamiento
+            <ControlPointIcon data-icon="inline-start" />
+            Registrar atención del escalamiento
           </Button>
         </div>
         <TablaDatos id="piar-atenciones-escalamiento" columns={columnas} rows={e.atenciones} rowId={(a) => String(a.id)} emptyMessage="Aún no hay atenciones registradas." growColumnId="accion" />

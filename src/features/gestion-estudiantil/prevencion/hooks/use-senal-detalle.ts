@@ -8,7 +8,6 @@ import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils
 import { useValorarSenal } from "@/features/gestion-estudiantil/prevencion/api/mutations/salud-mental"
 import type { SenalSMDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { useDialogosSaludMental } from "@/features/gestion-estudiantil/prevencion/components/salud-mental/dialogos/use-dialogos-salud-mental"
-import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-navegacion-prevencion"
 import {
   esSeveridadCritica,
   validarValoracionSM,
@@ -17,7 +16,6 @@ import {
 /** Formulario de valoración (G.8.SAL.4-5), advertencia crítica, modales de atención/cierre y navegación del detalle. */
 export function useSenalDetalle(senal: SenalSMDetalle) {
   const { notify } = useNotify()
-  const { volver } = useNavegacionPrevencion()
   const s = useEstadoDialogo()
   const dialogos = useDialogosSaludMental()
   const severidades = useCatalogo("SEVERIDAD_SENAL")
@@ -63,7 +61,6 @@ export function useSenalDetalle(senal: SenalSMDetalle) {
   }
 
   return {
-    volver,
     severidad,
     setSeveridad,
     notas,

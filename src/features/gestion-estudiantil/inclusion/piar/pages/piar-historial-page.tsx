@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link, useParams } from "@tanstack/react-router"
+import { useNavigate, useParams } from "@tanstack/react-router"
 
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -78,6 +78,7 @@ const TEXTO_FIRMANTE: Record<string, string> = { ORIENTACION: "orientación", DO
 /** G.4.PIA.CIC.3: historial de versiones; el docente solo recibe la historia de sus ajustes. */
 export function PiarHistorialPage() {
   const { piarId } = useParams({ strict: false }) as { piarId: string }
+  const navigate = useNavigate()
   const { data, isPending, error, refetch } = usePiarHistorialQuery(Number(piarId))
   const ejecutar = useEjecutarPiar()
   const [soporte, setSoporte] = useState(false)
@@ -95,11 +96,8 @@ export function PiarHistorialPage() {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
-          action={
-            <Button size="sm" variant="outline" color="neutral" render={<Link to={paths.app.piarFicha.getHref(piarId)} />} nativeButton={false}>
-              Volver
-            </Button>
-          }
+          ruta="PIAR"
+          onVolver={() => navigate({ to: paths.app.piarFicha.getHref(piarId) })}
         >
           Historial del PIAR
         </TableScreenTitle>

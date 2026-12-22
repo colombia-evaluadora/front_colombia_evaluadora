@@ -1,7 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { BASE_PREVENCION } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import {
@@ -68,7 +68,7 @@ const crearPlanCola = encolable({
   kind: "prevencion.crearPlan",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Crear plan", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: crearPlan,
 })
 
@@ -76,7 +76,7 @@ const modificarPlanCola = encolable({
   kind: "prevencion.modificarPlan",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Modificar plan", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: modificarPlan,
 })
 
@@ -84,7 +84,7 @@ const aceptarPresencialCola = encolable({
   kind: "prevencion.aceptarPresencial",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Aceptar presencial", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: aceptarPresencial,
 })
 
@@ -92,7 +92,7 @@ const marcarPlanCola = encolable({
   kind: "prevencion.marcarPlan",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Marcar plan", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: marcarPlan,
 })
 
@@ -100,7 +100,7 @@ const anularPlanCola = encolable({
   kind: "prevencion.anularPlan",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Anular plan", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: anularPlan,
 })
 
@@ -108,6 +108,6 @@ const registrarAvanceCola = encolable({
   kind: "prevencion.registrarAvance",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Registrar avance", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: registrarAvance,
 })

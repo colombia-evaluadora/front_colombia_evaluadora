@@ -1,7 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { BASE_PREVENCION } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import {
@@ -55,7 +55,7 @@ const reportarSenalCola = encolable({
   kind: "prevencion.reportarSenal",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Reportar señal", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: reportarSenal,
 })
 
@@ -63,7 +63,7 @@ const valorarSenalCola = encolable({
   kind: "prevencion.valorarSenal",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Valorar señal", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: valorarSenal,
 })
 
@@ -71,7 +71,7 @@ const registrarAtencionCola = encolable({
   kind: "prevencion.registrarAtencion",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Registrar atención", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: registrarAtencion,
 })
 
@@ -79,6 +79,6 @@ const cerrarSenalCola = encolable({
   kind: "prevencion.cerrarSenal",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Cerrar señal", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: cerrarSenal,
 })

@@ -2,7 +2,9 @@ import { TableScreenHeader, TableScreenTitle } from "@/components/layout/table-s
 import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { CheckCircleIcon, CopyIcon, PencilIcon, ControlPointIcon } from "@/components/ui/icons"
+import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import type { EstrategiaDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { BadgeEstadoEstrategia } from "@/features/gestion-estudiantil/prevencion/components/estrategias/badge-estado-estrategia"
@@ -15,10 +17,11 @@ interface Props {
 
 /** Encabezado de la estrategia (G.8.EST.7): título con estado; Agregar beneficiarios, Modificar y el ⋮ con Copiar y Finalizar. */
 export function EncabezadoEstrategia({ estrategia: e, d }: Props) {
+  const regreso = useRegreso({ ruta: "Prevención", to: paths.app.prevencionRetencion.getHref() })
   return (
     <TableScreenHeader>
       <TableScreenTitle
-        ruta="Prevención"
+        ruta={regreso.ruta}
         action={
           <div className="flex shrink-0 items-center gap-2">
             <Button size="sm" type="button" variant="outline" color="neutral" disabled={!e.puede_agregar_beneficiarios} onClick={d.abrirAgregar}>
@@ -51,7 +54,7 @@ export function EncabezadoEstrategia({ estrategia: e, d }: Props) {
             />
           </div>
         }
-        onVolver={d.volver}
+        onVolver={regreso.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           Estrategia · {e.nombre}

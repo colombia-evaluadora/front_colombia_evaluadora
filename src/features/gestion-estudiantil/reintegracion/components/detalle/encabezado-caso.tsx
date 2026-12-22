@@ -1,7 +1,9 @@
 import { TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
+import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import type { CasoDetalle } from "@/features/gestion-estudiantil/reintegracion/api/types"
 import { accionesCaso, type AccionCaso } from "@/features/gestion-estudiantil/reintegracion/components/acciones-caso"
@@ -9,7 +11,6 @@ import { BadgesEstadoCaso } from "@/features/gestion-estudiantil/reintegracion/c
 
 interface Props {
   caso: CasoDetalle
-  onVolver: () => void
   onAccion: (accion: AccionCaso) => void
 }
 
@@ -17,7 +18,8 @@ interface Props {
  * Cabecera del caso (G.9.CAS.1): «Caso · Estudiante · grado/grupo» con los badges de estado, validación y
  * alta complejidad, y un solo ⋮ con todas las acciones guiadas por las banderas del detalle.
  */
-export function EncabezadoCaso({ caso: c, onVolver, onAccion }: Props) {
+export function EncabezadoCaso({ caso: c, onAccion }: Props) {
+  const regreso = useRegreso({ ruta: "Reintegración", to: paths.app.reintegracion.getHref() })
   const { etiqueta, acciones } = accionesCaso(
     { ...c.banderas, profesional_asignado: c.profesional != null },
     `Acciones del caso de ${c.estudiante_nombre}`,
@@ -37,8 +39,8 @@ export function EncabezadoCaso({ caso: c, onVolver, onAccion }: Props) {
             />
           </div>
         }
-        ruta="Reintegración"
-        onVolver={onVolver}
+        ruta={regreso.ruta}
+        onVolver={regreso.volver}
       >
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal">
           Caso · {c.estudiante_nombre} · {c.grado_grupo}

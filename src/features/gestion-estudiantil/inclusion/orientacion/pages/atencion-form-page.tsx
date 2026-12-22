@@ -33,6 +33,7 @@ import { AvisoPiar } from "@/features/gestion-estudiantil/inclusion/piar/compone
 import { esOpcionElegida } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
 import { mensajePiar } from "@/features/gestion-estudiantil/inclusion/piar/utils/errores-piar"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 const etiquetaEstado = (r: RemisionExterna) => (r.estado === "RESPONDIDA" ? "Respondida" : "Enviada")
 
@@ -217,7 +218,7 @@ function AtencionFormContenido({ detalle, estado }: { detalle: AtencionDetalle |
                     <Button size="xs" variant="outline" color="neutral" type="button" disabled={!r.puede_registrar_respuesta} onClick={() => setGestion({ accion: "respuesta", remision: resumen(r) })}>Registrar respuesta</Button>
                   </div>
                 ))}
-                {!a.detalle?.remisiones_externas.length && <p className="text-muted-foreground">Sin remisiones externas.</p>}
+                {!a.detalle?.remisiones_externas.length && <EstadoVacio>Sin remisiones externas.</EstadoVacio>}
               </section>
             )}
             {!a.soloLectura && <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>}

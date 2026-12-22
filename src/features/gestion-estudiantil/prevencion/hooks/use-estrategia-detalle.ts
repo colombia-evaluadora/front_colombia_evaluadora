@@ -18,7 +18,7 @@ const COLUMNAS_OCULTAS = { documento: false, resultado: false, motivo: false }
 /** Consulta de la estrategia, tabla paginada de beneficiarios y diálogos de la página de detalle (G.8.EST.7). */
 export function useEstrategiaDetalle(estrategiaId: number) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
-  const { irHistorial, irEstrategiaEditar, volver } = useNavegacionPrevencion()
+  const { irHistorial, irEstrategiaEditar } = useNavegacionPrevencion()
   const dialogos = useDialogosEstrategias()
   const query = useEstrategiaQuery(estrategiaId, { pageIndex, pageSize })
   const estrategia = query.data
@@ -68,7 +68,6 @@ export function useEstrategiaDetalle(estrategiaId: number) {
     pageSize,
     goToPage,
     setPageSize,
-    volver,
     modificar: () => irEstrategiaEditar(estrategiaId),
     abrirAgregar,
     abrirCopiar,

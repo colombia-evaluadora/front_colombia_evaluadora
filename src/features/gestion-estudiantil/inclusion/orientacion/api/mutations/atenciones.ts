@@ -7,14 +7,14 @@ import { altaNueva, encolable, subirArchivos } from "@/lib/offline/outbox/encola
 import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado"
 
 import { subirSoportePiar } from "@/features/gestion-estudiantil/inclusion/piar/api/mutations/piar"
-import { orientacionKeys } from "@/features/gestion-estudiantil/inclusion/orientacion/api/query-keys"
+import { clavesAfectadas, invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 const BASE = "/gestion-estudiantil/orientacion/atenciones"
 const REMISIONES = "/eval-col/gestion-estudiantil/orientacion/remisiones"
 const RUTA = "/app/gestion-estudiantil/inclusion-orientacion"
 
 // Fase 2 offline: toda escritura de Orientación se encola sin red y se envía sola al reconectar.
-const comun = { invalidates: () => [orientacionKeys.all] }
+const comun = { invalidates: () => clavesAfectadas("orientacion") }
 const describir = (titulo: string) => () => ({ titulo, detalle: "", ruta: RUTA })
 
 const guardarAtencion = encolable({
@@ -92,7 +92,7 @@ function useEscritura<I, R>(mutationFn: (i: I) => Promise<R>) {
     mutationFn,
     networkMode: "always",
     onSuccess: (r) => {
-      queryClient.invalidateQueries({ queryKey: orientacionKeys.all })
+      invalidarModulos(queryClient, "orientacion")
       avisarSiEncolado(r)
     },
   })

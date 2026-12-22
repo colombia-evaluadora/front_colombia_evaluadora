@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
 
 import { FichaDatos } from "@/components/ficha-datos"
 import { TableScreen,TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
@@ -14,6 +13,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { fetchArchivoViewUrl } from "@/lib/files"
 import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { useCompromisoQuery } from "@/features/gestion-estudiantil/citaciones/api/query/use-compromisos-query"
 import type { CompromisoDetalle } from "@/features/gestion-estudiantil/citaciones/api/types"
 import {
@@ -49,8 +49,11 @@ function SoporteFirmado({ archivo }: { archivo: number }) {
 }
 
 function CompromisoDetalleContent({ compromiso: c }: { compromiso: CompromisoDetalle }) {
-  const navigate = useNavigate()
-  const volver = () => navigate({ to: paths.app.citacionesCompromisos.getHref(), search: { tab: "compromisos" } } as never)
+  const regreso = useRegreso({
+    ruta: "Citaciones y compromisos",
+    to: paths.app.citacionesCompromisos.getHref(),
+    search: { tab: "compromisos" },
+  })
   const origen = origenEnlace(c.origen_tipo, c.origen_id)
   const acciones = accionesCompromiso(c)
   const dialogos = useDialogosCompromiso()
@@ -85,8 +88,8 @@ function CompromisoDetalleContent({ compromiso: c }: { compromiso: CompromisoDet
               </Button>
             </div>
           }
-          ruta="Citaciones y compromisos"
-          onVolver={volver}
+          ruta={regreso.ruta}
+          onVolver={regreso.volver}
         >
           <span className="flex flex-wrap items-center gap-2">
             Compromiso de {c.estudiante_nombre}
