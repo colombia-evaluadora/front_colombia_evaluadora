@@ -32,7 +32,12 @@ describe("traducirDeepLinkPortal", () => {
   it("lleva procesos, complementaria e inscripción admitida al portal", () => {
     expect(traducirDeepLinkPortal("/app/comunicaciones/procesos/detalle/5", true, "PROCESO_ELECCION")).toBe("/app/portal/mis-procesos?proceso=5")
     expect(traducirDeepLinkPortal("/app/cuenta", true, "COMPLEMENTARIA_ABIERTA")).toBe("/app/portal/postulacion")
+    expect(traducirDeepLinkPortal("/app/cuenta?matricula=7", true, "COMPLEMENTARIA_RESULTADO")).toBe("/app/portal/postulacion?matricula=7")
     expect(traducirDeepLinkPortal(DEEP_LINK_FALLBACK, true, "INSCRIPCION_ADMITIDA_LISTA_ESPERA")).toBe("/consultar-inscripcion")
+    expect(traducirDeepLinkPortal("/app/mi-cuenta?seccion=autorizaciones", true, "AUTORIZACION_PENDIENTE")).toBe("/consultar-inscripcion")
+    expect(traducirDeepLinkPortal("/app/mi-cuenta?seccion=autorizaciones&proceso=traslado", true, "AUTORIZACION_PENDIENTE")).toBe(
+      "/app/mi-cuenta?seccion=autorizaciones&proceso=traslado",
+    )
   })
 
   it("no cambia nada sin el menú del portal ni en rutas ajenas", () => {

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { OfflineEmptyState } from "@/components/offline/offline-empty-state"
@@ -6,7 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getErrorMessage } from "@/lib/api-client"
 import { Aviso } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
 import { PantallaPortal } from "@/features/portal/components/pantalla-portal"
-import { useEstudiantePortal } from "@/features/portal/hooks/use-estudiante-portal"
+import { portalPostulacionRoute } from "@/router"
+import { elegirEstudiantePortal, useEstudiantePortal } from "@/features/portal/hooks/use-estudiante-portal"
 import { usePostulacionQuery } from "@/features/portal/postulacion/api/query/use-postulacion-query"
 import { FormPostulacion } from "@/features/portal/postulacion/components/form-postulacion"
 import { VistaPostulacion } from "@/features/portal/postulacion/components/vista-postulacion"
@@ -34,6 +35,11 @@ function Cargando() {
 
 function PostulacionContent() {
   const { estudiante, isPending, isError } = useEstudiantePortal()
+  const { matricula } = portalPostulacionRoute.useSearch()
+  // El aviso de la campana trae la matrícula del estudiante al que se refiere.
+  useEffect(() => {
+    if (matricula) elegirEstudiantePortal(matricula)
+  }, [matricula])
   if (isPending) return <Cargando />
   if (isError || !estudiante) {
     return (

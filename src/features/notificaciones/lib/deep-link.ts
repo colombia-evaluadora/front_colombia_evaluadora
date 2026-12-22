@@ -104,7 +104,12 @@ const RUTAS_PORTAL: { origen: RegExp; destino: (m: RegExpMatchArray, query: URLS
  */
 export function traducirDeepLinkPortal(link: string, tienePortal: boolean, tipo?: string): string {
   if (!tienePortal) return link
-  if (tipo?.startsWith("COMPLEMENTARIA_")) return "/app/portal/postulacion"
+  if (tipo?.startsWith("COMPLEMENTARIA_")) {
+    const matricula = link.match(/[?&]matricula=(\d+)/)?.[1]
+    return matricula ? `/app/portal/postulacion?matricula=${matricula}` : "/app/portal/postulacion"
+  }
+  // La autorización de un traslado o de una complementaria no tiene inscripción: se da en Mi cuenta.
+  if (tipo === "AUTORIZACION_PENDIENTE" && /[?&]proceso=/.test(link)) return link
   if (tipo?.startsWith("INSCRIPCION_ADMITIDA") || tipo === "AUTORIZACION_PENDIENTE") return CONSULTAR_INSCRIPCION
   const [pathname, query = ""] = link.split("?")
   const ruta = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname

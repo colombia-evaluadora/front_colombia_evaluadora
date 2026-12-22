@@ -3661,6 +3661,10 @@ export const portalPrematriculaRoute = createRoute({
 export const portalPostulacionRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.portalPostulacion.path,
+  validateSearch: (search: Record<string, unknown>): { matricula?: number } => {
+    const matricula = Number(search.matricula)
+    return Number.isInteger(matricula) && matricula > 0 ? { matricula } : {}
+  },
   staticData: { breadcrumb: [{ label: "Postulación a especialidades", to: paths.app.portalPostulacion.getHref() }] },
   component: lazyRouteComponent(() => import("@/features/portal/postulacion/pages/postulacion-page"), "PostulacionPage"),
 })
