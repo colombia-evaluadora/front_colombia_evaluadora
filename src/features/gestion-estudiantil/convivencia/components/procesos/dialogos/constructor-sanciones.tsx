@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from "react"
 
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon } from "@/components/ui/icons"
+import { ControlPointIcon, WarningIcon } from "@/components/ui/icons"
 
 import type { LimitesSancion, OpcionSancion } from "@/features/gestion-estudiantil/convivencia/api/procesos-etapas-types"
 import { FilaSancion } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/fila-sancion"
@@ -12,6 +13,8 @@ interface Props {
   filas: SancionFila[]
   onChange: (filas: SancionFila[]) => void
   catalogo: OpcionSancion[]
+  /** Por qué no hay sanciones que elegir (`motivoSinSanciones`); con motivo se avisa y no se agregan filas. */
+  sinCatalogo?: string
   limites: LimitesSancion | null | undefined
   errores: Errores
   /** Con error en una fila la sección se abre para que se vea el campo marcado. */
@@ -21,7 +24,7 @@ interface Props {
 }
 
 /** «Sanciones (N)»: constructor repetible; cada una del catálogo de la instancia, con sus fechas si tiene duración. */
-export function ConstructorSanciones({ filas, onChange, catalogo, limites, errores, intento, obligatorio }: Props) {
+export function ConstructorSanciones({ filas, onChange, catalogo, sinCatalogo, limites, errores, intento, obligatorio }: Props) {
   const cambiar = useCallback(
     (key: string, patch: Partial<SancionFila>) => onChange(filas.map((f) => (f.key === key ? { ...f, ...patch } : f))),
     [filas, onChange],
@@ -35,13 +38,19 @@ export function ConstructorSanciones({ filas, onChange, catalogo, limites, error
         forzarAbierta={intento && Object.keys(errores).some((k) => k.startsWith("sancion"))}
         contentClassName="flex flex-col gap-3 p-4"
         accion={
-          <Button type="button" size="sm" variant="outline" color="neutral" onClick={() => onChange([...filas, sancionVacia()])}>
+          <Button type="button" size="sm" variant="outline" color="neutral" disabled={Boolean(sinCatalogo)} onClick={() => onChange([...filas, sancionVacia()])}>
             <ControlPointIcon data-icon="inline-start" />
             Agregar sanción
           </Button>
         }
       >
-        {filas.length === 0 && <p className="text-sm text-muted-foreground">Aún no hay sanciones.</p>}
+        {sinCatalogo && (
+          <Alert variant="warning">
+            <WarningIcon aria-hidden="true" />
+            <AlertDescription>{sinCatalogo}</AlertDescription>
+          </Alert>
+        )}
+        {filas.length === 0 && !sinCatalogo && <p className="text-sm text-muted-foreground">Aún no hay sanciones.</p>}
         {errores.sanciones && (
           <p role="alert" className="text-xs text-red">
             {errores.sanciones}
