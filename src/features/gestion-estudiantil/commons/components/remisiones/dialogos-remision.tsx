@@ -5,12 +5,16 @@ import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { ChatTextIcon, FloppyDiskIcon } from "@/components/ui/icons"
+import { Button } from "@/components/ui/button"
+import { ChatTextIcon, ControlPointIcon, FloppyDiskIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { parseDateValue } from "@/lib/date-value"
 
 import { useAuth } from "@/features/auth/hooks/use-auth"
+import { BotonQuitar } from "@/features/gestion-estudiantil/commons/components/boton-quitar"
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
@@ -20,17 +24,22 @@ import { CampoFecha } from "@/features/gestion-estudiantil/prevencion/components
 import { fechaParaBackend } from "@/features/gestion-estudiantil/prevencion/utils/formularios"
 import {
   GESTION_REMISION_MAX,
+  RECORDATORIOS_MAX,
   RESPUESTA_REMISION_MAX,
   RUTA_TEXTO_MAX,
+  errorRecordatorios,
   validarGestionRemision,
   validarRespuestaRemision,
   type ValoresGestionRemision,
 } from "@/features/gestion-estudiantil/prevencion/utils/formularios-gestion"
 // Remisión externa común (V669): se reutilizan las mutaciones de Reintegración, que ya la gestionan.
 import {
+  useCambiarRecordatorios,
   useRegistrarGestion,
   useResponderRemision,
 } from "@/features/gestion-estudiantil/reintegracion/api/mutations/remisiones"
+import { useRemisionExternaQuery } from "@/features/gestion-estudiantil/reintegracion/api/query/use-remisiones-query"
+import type { RemisionExternaDetalle } from "@/features/gestion-estudiantil/reintegracion/api/types"
 
 /**
  * Lo que muestran los modales de una remisión externa (Prevención G.8.GAL.8, Reintegración G.9.REM.4-5).
@@ -191,6 +200,122 @@ export function DialogoGestionRemision({ remision: r, onClose, invalidar }: Prop
             </div>
           </>
         )}
+      </div>
+    </DialogoOperacionShell>
+  )
+}
+
+/** Cambiar recordatorios (§10.4): agrega, cambia o quita los pendientes mientras la remisión siga Enviada. */
+export function DialogoRecordatoriosRemision(props: PropsDialogo) {
+  const { remision: r, onClose } = props
+  const q = useRemisionExternaQuery(r.id)
+  if (q.data) return <FormularioRecordatorios {...props} recordatorios={q.data.recordatorios} puedeCambiar={q.data.banderas.puede_cambiar_recordatorios} />
+  return (
+    <DialogoOperacionShell
+      titulo={tituloDe("Recordatorios", r)}
+      resumen={<ResumenDeRemision r={r} />}
+      onClose={onClose}
+      error={q.error}
+      pending={false}
+      sinCampos
+      confirmar={{ label: "Guardar", icon: <FloppyDiskIcon data-icon="inline-start" />, disabled: true, onClick: () => {} }}
+    >
+      {q.isPending && <Skeleton className="h-24" />}
+    </DialogoOperacionShell>
+  )
+}
+
+interface FilaRecordatorio {
+  key: string
+  fecha: Date | undefined
+}
+
+function FormularioRecordatorios({
+  remision: r,
+  onClose,
+  invalidar,
+  recordatorios,
+  puedeCambiar,
+}: PropsDialogo & { recordatorios: RemisionExternaDetalle["recordatorios"]; puedeCambiar: boolean }) {
+  const s = useEstadoDialogo()
+  // Los ya avisados no se tocan, pero cuentan para el máximo de cinco (V666).
+  const avisados = recordatorios.filter((x) => x.estado !== "PENDIENTE")
+  const guardadas = recordatorios.filter((x) => x.estado === "PENDIENTE").map((x) => x.fecha.slice(0, 10))
+  const [filas, setFilas] = useState<FilaRecordatorio[]>(() => guardadas.map((f) => ({ key: f, fecha: parseDateValue(f) })))
+  const maximo = RECORDATORIOS_MAX - avisados.length
+  const fechas = filas.map((f) => f.fecha)
+  const enviadas = fechas.filter((d): d is Date => d != null).map(fechaParaBackend)
+  const sinCambios = filas.length === guardadas.length && enviadas.length === guardadas.length && guardadas.every((f) => enviadas.includes(f))
+  const repiteAvisado = avisados.some((x) => enviadas.includes(x.fecha.slice(0, 10)))
+  const error = errorRecordatorios(fechas, new Date()) ?? (repiteAvisado ? "Esa fecha ya se avisó: elija otra." : undefined)
+  const mut = useCambiarRecordatorios({ mutationConfig: useAlTerminar("Recordatorios guardados.", onClose, s.setError, invalidar) })
+  const manana = new Date()
+  manana.setDate(manana.getDate() + 1)
+
+  return (
+    <DialogoOperacionShell
+      titulo={tituloDe("Recordatorios", r)}
+      resumen={<ResumenDeRemision r={r} />}
+      onClose={onClose}
+      error={s.error}
+      pending={mut.isPending}
+      sinCampos
+      confirmar={{
+        label: "Guardar",
+        icon: <FloppyDiskIcon data-icon="inline-start" />,
+        disabled: !puedeCambiar || sinCambios,
+        onClick: () => {
+          s.setIntento(true)
+          s.setError(null)
+          if (error) return enfocarPrimerError()
+          mut.mutate({ id: r.id, FECHAS: enviadas })
+        },
+      }}
+    >
+      <div className="flex flex-col gap-3" data-invalid={Boolean(s.intento && error) || undefined}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            Hasta {RECORDATORIOS_MAX} fechas. Cada una avisa una sola vez, ese día, mientras la remisión siga Enviada.
+          </p>
+          <Button
+            size="sm"
+            type="button"
+            variant="outline"
+            color="neutral"
+            disabled={!puedeCambiar || filas.length >= maximo}
+            onClick={() => setFilas([...filas, { key: crypto.randomUUID(), fecha: undefined }])}
+          >
+            <ControlPointIcon data-icon="inline-start" />
+            Agregar recordatorio
+          </Button>
+        </div>
+        {avisados.map((x) => (
+          <p key={x.id} className="text-sm text-muted-foreground">
+            {formatFecha(x.fecha)} · {x.estado === "AVISADO" ? "Ya avisado" : "Cancelado"}
+          </p>
+        ))}
+        {recordatorios.length === 0 && filas.length === 0 && (
+          <p className="text-sm text-muted-foreground">La remisión no tiene recordatorios.</p>
+        )}
+        {filas.map((f, i) => (
+          <div key={f.key} className="flex items-end gap-2">
+            <Field orientation="vertical" variant="outlined" className="flex-1 gap-2">
+              <FieldLabel htmlFor={`recordatorio-${f.key}`}>Fecha del recordatorio {i + 1}</FieldLabel>
+              <DatePicker
+                id={`recordatorio-${f.key}`}
+                value={f.fecha}
+                minDate={manana}
+                disabled={!puedeCambiar}
+                aria-invalid={Boolean(s.intento && error) || undefined}
+                onChange={(fecha) => setFilas(filas.map((x) => (x.key === f.key ? { ...x, fecha } : x)))}
+              />
+            </Field>
+            {puedeCambiar && (
+              <BotonQuitar label={`Quitar el recordatorio ${i + 1}`} onClick={() => setFilas(filas.filter((x) => x.key !== f.key))} />
+            )}
+          </div>
+        ))}
+        {s.intento && error && <FieldError>{error}</FieldError>}
       </div>
     </DialogoOperacionShell>
   )

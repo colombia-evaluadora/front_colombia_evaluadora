@@ -10,6 +10,7 @@ import { downloadReport } from "@/lib/report-client"
 
 import {
   DialogoGestionRemision,
+  DialogoRecordatoriosRemision,
   DialogoRespuestaRemision,
   type ResumenRemision,
 } from "@/features/gestion-estudiantil/commons/components/remisiones/dialogos-remision"
@@ -31,7 +32,7 @@ interface Props {
 
 const getRowId = (a: SenalSMAtencion) => String(a.id)
 
-type Abierto = { accion: "ver" | "gestion" | "respuesta"; atencion: SenalSMAtencion } | null
+type Abierto = { accion: "ver" | "gestion" | "recordatorios" | "respuesta"; atencion: SenalSMAtencion } | null
 
 /**
  * Atención (G.8.SAL.4, 6, 8 y 9): tabla de acciones en orden cronológico; las que se remitieron a una entidad
@@ -99,6 +100,9 @@ export function SeccionAtencion({ senal: s, d }: Props) {
       )}
       {abierto?.accion === "gestion" && resumen && (
         <DialogoGestionRemision remision={resumen} onClose={cerrar} invalidar={prevencionKeys.all} />
+      )}
+      {abierto?.accion === "recordatorios" && resumen && (
+        <DialogoRecordatoriosRemision remision={resumen} onClose={cerrar} invalidar={prevencionKeys.all} />
       )}
       {abierto?.accion === "respuesta" && resumen && (
         <DialogoRespuestaRemision remision={resumen} onClose={cerrar} invalidar={prevencionKeys.all} />
