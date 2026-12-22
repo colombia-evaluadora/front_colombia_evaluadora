@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { evalCol } from "@/lib/eval-col-client"
+import { evalCol } from "@/features/evaluacion-desempeno/api/cliente"
 
 import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"
 import { BASE_DESEMPENO } from "@/features/evaluacion-desempeno/api/query/use-configuracion-query"

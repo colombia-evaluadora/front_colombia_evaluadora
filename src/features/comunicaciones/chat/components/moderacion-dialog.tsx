@@ -243,7 +243,7 @@ function Reportes({ activo, puedeSuspender, resaltado }: { activo: boolean; pued
                       <DotsThreeVerticalIcon className="size-5" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-72">
-                      <DropdownMenuItem variant="destructive" disabled={lista.length === 0} onClick={() => setDialogo("suspender")}>
+                      <DropdownMenuItem disabled={lista.length === 0} onClick={() => setDialogo("suspender")}>
                         <ProhibitIcon data-icon="inline-start" />
                         Suspender participantes
                       </DropdownMenuItem>
@@ -366,7 +366,7 @@ export function ParticipantesDialog({
             Cancelar
           </Button>
           <Button
-            color={suspendiendo ? "destructive" : "primary"}
+            color="primary"
             disabled={marcados.length === 0 || !motivo.trim() || accion.isPending}
             onClick={() => accion.mutate({ reporteId, usuarios: marcados, motivo: motivo.trim() }, { onSuccess: onClose })}
           >
@@ -505,7 +505,7 @@ function SuspenderMensajeriaDialog({
             Cancelar
           </Button>
           <Button
-            color="destructive"
+            color="primary"
             disabled={!persona || elegidas.length === 0 || !motivo.trim() || suspender.isPending}
             onClick={() =>
               persona &&

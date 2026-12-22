@@ -15,6 +15,7 @@ import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 import { cn } from "@/lib/utils"
 
 import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
+import { EnlacesArchivos } from "@/features/evaluacion-desempeno/components/enlaces-archivos"
 import { useResolverRecurso } from "@/features/evaluacion-desempeno/api/mutations/recursos"
 import { useRecursoQuery } from "@/features/evaluacion-desempeno/api/query/use-recursos-query"
 import { makeAjusteFormSchema, resolverRecursoFormSchema, type AjusteFormValues } from "@/features/evaluacion-desempeno/api/schema"
@@ -113,7 +114,7 @@ function DialogResolverRecurso({
             { etiqueta: "Tipo de recurso", valor: tipos.etiqueta(recurso.tipo) },
             { etiqueta: "Presentado", valor: fechaHora(recurso.presentado, ", ") },
             { etiqueta: "Motivos", valor: recurso.motivos, ancho: true },
-            ...(recurso.soportes.length ? [{ etiqueta: "Soportes", valor: recurso.soportes.map((s) => s.nombre).join(", "), ancho: true }] : []),
+            ...(recurso.soportes.length ? [{ etiqueta: "Soportes", valor: <EnlacesArchivos archivos={recurso.soportes} vacio="Sin soportes" />, ancho: true }] : []),
           ]}
         />
         <form

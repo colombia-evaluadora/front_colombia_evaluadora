@@ -280,6 +280,8 @@ export interface Historial {
   fk_tmatricula: number
   estudiante_nombre: string
   ve_sensible: boolean
+  /** Fin de la matrícula en observación (Regla 36); `null` si no lo está o no ve lo sensible. */
+  en_observacion_hasta?: string | null
   nivel_actual: { valor: NivelRiesgo; nombre: string; fecha: string } | null
   puede_valorar: boolean
   /** Misma regla del tablero (Regla 40). */
@@ -785,6 +787,21 @@ export interface AtencionSenalInput {
   ACCION: string
   FK_ENTIDAD: number | null
   FECHA: string
+  /** Remisión externa (Regla 46): solo con FK_ENTIDAD. */
+  MOTIVO?: string
+  /** Solo si se ajusta la propuesta, con su motivo; sin ella la propone el backend. */
+  FECHA_ESPERADA?: string
+  MOTIVO_AJUSTE?: string
+  FECHA_RESPUESTA?: string
+  RESPUESTA?: string
+  /** Una remisión que nace con respuesta no los admite. */
+  RECORDATORIOS?: string[]
+}
+
+/** `GET /salud-mental/:ID/fecha-esperada`: propuesta del backend según el calendario del estudiante. */
+export interface FechaEsperadaSenal {
+  fecha_propuesta: string
+  plazo_dias_habiles: number
 }
 
 /** Lo que los modales de una señal necesitan para su resumen; lo cumplen la fila del listado y el detalle. */
@@ -1594,6 +1611,11 @@ export interface ReporteConsumoDetalle {
   fecha_conocimiento: string
   fuente: string
   descripcion: string
+  sustancia_nombre: string | null
+  otra_sustancia: string | null
+  lugar_nombre: string | null
+  otro_lugar: string | null
+  semanas_consumo: number | null
   fk_tfuncionario_reporta: number | null
   reportado_por: string | null
   recibido_en: string | null
@@ -1687,6 +1709,25 @@ export interface ReportarConsumoInput {
   FECHA_CONOCIMIENTO: string
   FUENTE: string
   DESCRIPCION: string
+  /** Bloque «Si lo conoce (opcional)»: ausentes si quien reporta no los conoce. */
+  FK_SUSTANCIA?: number
+  OTRA_SUSTANCIA?: string
+  FK_LUGAR?: number
+  OTRO_LUGAR?: string
+  SEMANAS_CONSUMO?: number
+}
+
+/** Fila de `GET /acompanamientos/consumo/opciones/estudiantes`: estudiantes a los que el usuario puede reportar consumo. */
+export interface EstudianteReporteConsumoOpcion {
+  fk_tmatricula: number
+  estudiante_nombre: string
+  estudiante_documento: string | null
+  fk_tgrupo: number
+  grado_grupo: string
+  fk_tsede: number
+  sede_nombre: string | null
+  fk_tlv_jornada: number | null
+  jornada_nombre: string | null
 }
 
 // --- Gestión de la alerta de inasistencia (§9.11) ---

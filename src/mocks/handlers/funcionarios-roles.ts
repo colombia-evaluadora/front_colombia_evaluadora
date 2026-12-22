@@ -1,10 +1,11 @@
-import { addDays, format } from "date-fns"
+import { format } from "date-fns"
 import { delay, http, HttpResponse } from "msw"
 
+import { campusDetailsDb } from "@/mocks/db/campus-details"
 import { campusesDb } from "@/mocks/db/campuses"
 import { EMPLOYEE_ROLES } from "@/mocks/db/catalogs/employee-roles"
 import { WORK_SCHEDULES } from "@/mocks/db/catalogs/work-schedules"
-import { employeesDb } from "@/mocks/db/employees"
+import { employeesDb, VIGENCIAS_SEMILLA } from "@/mocks/db/employees"
 
 import type { Permission } from "@/features/establishment/institution/api/types/permission"
 
@@ -17,34 +18,54 @@ const vigencia = new Map<number, string | null>()
 const restricciones = new Map<number, Map<number, { acceso: boolean; guardar: boolean; eliminar: boolean }>>()
 let siguienteId = 1
 
-// Ids estables para los roles del mock (la base real los da al crear) y algunas fechas para ver
-// "Vence en N días" y un rol vencido.
+// Ids estables para los roles del mock (la base real los da al crear) y las Vigente hasta del
+// prototipo (E.3.ROL.2: Supervisor de sede hasta el 30/06/2027 y el de Sede 2 vencido; en el mock, el 15/11/2026 para que ya haya pasado).
 for (const e of employeesDb) {
   for (const p of e.permissions) {
     p.id = siguienteId++
-    vigencia.set(p.id, null)
+    vigencia.set(p.id, VIGENCIAS_SEMILLA.get(`${e.id}:${p.order}`) ?? null)
   }
 }
-const primero = employeesDb[0]?.permissions
-if (primero?.[0]) vigencia.set(primero[0].id as number, format(addDays(new Date(), 12), "yyyy-MM-dd"))
-if (primero?.[1]) {
-  vigencia.set(primero[1].id as number, format(addDays(new Date(), -3), "yyyy-MM-dd"))
-  primero[1].status = "SUSPENDED"
-}
 
-/** Vistas que da cada rol del mock: [id, padre, nombre, ícono, ver, guardar, eliminar]. */
+/** Vistas que da cada rol del mock (E.3.PER.2): [id, padre, nombre, ícono, ver, guardar, eliminar]. */
 type VistaBase = [number, number | null, string, string | null, boolean, boolean, boolean]
 const VISTAS: VistaBase[] = [
-  [100, null, "Gestión académica", "Book-Open-Icon", true, true, true],
-  [101, 100, "Planeador", null, true, true, true],
-  [102, 100, "Asistencia", null, true, true, false],
-  [103, 100, "Informes", null, true, false, false],
-  [200, null, "Cobertura", "user", true, true, false],
-  [201, 200, "Matrícula", null, true, true, false],
-  [202, 200, "Reserva de cupo", null, true, false, false],
-  [300, null, "Establecimiento educativo", "fas fa-school", true, false, false],
-  [301, 300, "Sedes educativas", null, true, false, false],
+  [100, null, "Gestión Académica", "Book-Open-Icon", true, true, true],
+  [101, 100, "Referentes curriculares", null, true, false, false],
+  [102, 100, "Planeador", null, true, true, true],
+  [103, 100, "Seguimiento de la enseñanza", null, false, false, false],
+  [104, 100, "Asistencias", null, true, true, false],
+  [105, 100, "Informes y consolidados", null, false, false, false],
+  [200, null, "Gestión Estudiantil", "user", true, true, false],
+  [201, 200, "Observador", null, true, true, false],
+  [202, 200, "Convivencia", null, true, true, false],
+  [203, 200, "Citaciones y compromisos", null, true, true, false],
+  [204, 200, "Inclusión y orientación", null, true, true, false],
+  [205, 200, "Actividades extracurriculares", null, true, true, false],
+  [206, 200, "Reconocimientos", null, true, false, false],
+  [207, 200, "Observaciones y sugerencias", null, false, false, false],
+  [208, 200, "Prevención y retención", null, true, false, false],
+  [209, 200, "Reintegración", null, false, false, false],
+  [210, 200, "Configuración", null, false, false, false],
+  [300, null, "Evaluación del Desempeño", "fas fa-school", true, false, false],
+  [301, 300, "Mi evaluación", null, true, false, false],
+  [302, 300, "Evaluaciones", null, false, false, false],
 ]
+
+// E.3.PER.2: Juan Carlos · Responsable de enseñanza · IE Central · Mañana ya trae restringidos
+// Eliminar en Gestión Académica y Guardar en Asistencias.
+{
+  const rol = employeesDb[0]?.permissions.find((p) => p.role.code === "TEACHER" && p.campus.id === 1 && p.workSchedule.id === 1)
+  if (rol?.id != null) {
+    restricciones.set(
+      rol.id,
+      new Map([
+        [100, { acceso: true, guardar: true, eliminar: false }],
+        [104, { acceso: true, guardar: false, eliminar: false }],
+      ]),
+    )
+  }
+}
 
 const buscarRol = (id: unknown) => {
   for (const e of employeesDb) {
@@ -60,7 +81,7 @@ function filaRol(p: Permission) {
   const vigente = vigencia.get(p.id as number) ?? null
   const activo = p.status === "ACTIVE"
   const dias = activo && vigente ? Math.round((new Date(`${vigente}T00:00`).getTime() - new Date(`${hoy()}T00:00`).getTime()) / 86_400_000) : null
-  const principal = p.role.code === "RECTOR" ? "RECTOR" : null
+  const principal = p.principalDe ?? (p.role.code === "RECTOR" ? "RECTOR" : null)
   return {
     id: p.id,
     rol_id: p.role.id,
@@ -107,11 +128,26 @@ const fechaValida = (v: unknown) => v == null || v === "" || String(v) > hoy()
 export const funcionariosRolesHandlers = [
   http.get("*/api/eval-col/establecimientos/funcionarios/roles/sedes-asignables", async () => {
     await delay(150)
-    const jornadas = WORK_SCHEDULES.slice(0, 2)
+    // Solo las sedes activas, cada una con sus jornadas (Regla 84, E.3.PER.1).
     return HttpResponse.json({
-      rows: campusesDb.flatMap((s) =>
-        jornadas.map((j) => ({ sede_id: s.id, sede_nombre: s.name, jornada_id: j.id, jornada_nombre: j.name })),
-      ),
+      rows: campusesDb
+        .filter((s) => campusDetailsDb.get(s.id)?.status !== "I")
+        .flatMap((s) =>
+          WORK_SCHEDULES.filter((j) => campusDetailsDb.get(s.id)?.workScheduleIds.includes(j.id)).map((j) => ({
+            sede_id: s.id,
+            sede_nombre: s.name,
+            jornada_id: j.id,
+            jornada_nombre: j.name,
+          })),
+        ),
+    })
+  }),
+
+  // El back ya filtra por jerarquía y tipo Rol; el mock solo quita al Administrador del establecimiento (Regla 83).
+  http.get("*/api/eval-col/establecimientos/funcionarios/roles/asignables", async () => {
+    await delay(150)
+    return HttpResponse.json({
+      rows: EMPLOYEE_ROLES.filter((r) => r.code !== "RECTOR").map((r) => ({ id: r.id, codigo: r.code, nombre: r.name })),
     })
   }),
 

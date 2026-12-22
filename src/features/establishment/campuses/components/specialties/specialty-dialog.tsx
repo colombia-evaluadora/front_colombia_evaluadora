@@ -89,6 +89,8 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
 
   const characterId = useStore(form.store, (s) => s.values.characterId)
   const isOther = useStore(form.store, (s) => s.values.isOther)
+  // Sin cambios: «Cerrar» y el primario deshabilitado; con cambios, «Cancelar» vuelve a como se abrió.
+  const dirty = useStore(form.store, (s) => !formValuesEqual(s.values, defaultValues))
 
   // Carácter es la lista padre de Especialidad (como en el C600 del DANE).
   const characters = [...new Map(catalog.map((c) => [c.characterId, c.characterName])).entries()].map(([value, label]) => ({
@@ -206,7 +208,7 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
                   label="Descripción"
                   maxLength={1000}
                   rows={3}
-                  description="Qué es la especialidad y qué se aprende en ella."
+                  description="Ficha: la ven los colegios de origen con convenio."
                 />
               )}
             </form.AppField>
@@ -218,7 +220,6 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
                   label="Actividades para conocerla"
                   maxLength={1000}
                   rows={3}
-                  description="Ferias, visitas, muestras u otras actividades para conocer la especialidad."
                 />
               )}
             </form.AppField>
@@ -227,11 +228,25 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
 
         <DialogFooter>
           <p className="text-xs text-muted-foreground sm:mr-auto sm:self-center">Los campos marcados con * son obligatorios</p>
-          <Button size="sm" type="button" variant="outline" color="neutral" onClick={requestClose}>
+          <Button
+            size="sm"
+            type="button"
+            variant="outline"
+            color="neutral"
+            disabled={save.isPending}
+            onClick={dirty ? () => form.reset(defaultValues) : requestClose}
+          >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {dirty ? "Cancelar" : "Cerrar"}
           </Button>
-          <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={save.isPending} aria-busy={save.isPending}>
+          <Button
+            size="sm"
+            type="submit"
+            color="primary"
+            form={FORM_ID}
+            disabled={save.isPending || !dirty}
+            aria-busy={save.isPending}
+          >
             {save.isPending ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />
             ) : item ? (

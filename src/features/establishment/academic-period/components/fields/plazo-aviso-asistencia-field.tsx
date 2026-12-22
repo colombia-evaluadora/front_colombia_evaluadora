@@ -1,6 +1,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from "react"
 
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { WarningIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import type { NotifyOptions } from "@/components/notice/pending-notice"
 import { getErrorMessage } from "@/lib/api-client"
@@ -89,6 +92,8 @@ export const PlazoAvisoAsistenciaField = forwardRef<
   const disabled = readOnly || isPending || save.isPending
 
   return (
+    <section aria-labelledby="plazos-asistencia-titulo" className="flex flex-col gap-4 rounded-md border border-border p-4">
+    <h4 id="plazos-asistencia-titulo" className="text-base font-medium">Plazos de asistencia</h4>
     <div className="grid gap-4 md:grid-cols-2">
       <Field
         variant="outlined"
@@ -96,7 +101,11 @@ export const PlazoAvisoAsistenciaField = forwardRef<
         data-invalid={(invalidoAviso && draftAviso != null) || undefined}
       >
         <FieldLabel htmlFor="plazo-aviso-asistencia">
-          Plazo del aviso de asistencia sin registrar (días hábiles)*
+          <TituloConAyuda titulo="Plazo del aviso de asistencia sin registrar" ayuda="De 1 a 10; por defecto 2. Avisa al Responsable de enseñanza y al Supervisor de sede.">
+            <span>
+              Plazo del aviso de asistencia sin registrar (días hábiles)<span data-required-mark="">*</span>
+            </span>
+          </TituloConAyuda>
         </FieldLabel>
         {/* Se guardan con el Guardar del período. `type="number"` vale aquí: son SMALLINT, no VARCHAR. */}
         <Input placeholder="Agregar"
@@ -113,29 +122,8 @@ export const PlazoAvisoAsistenciaField = forwardRef<
           aria-invalid={invalidoAviso || undefined}
           onChange={(e) => setDraftAviso(toDigitsOnly(e.target.value, 2))}
         />
-        {invalidoAviso && draftAviso != null ? (
+        {invalidoAviso && draftAviso != null && (
           <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>
-        ) : (
-          plazos?.territorial != null &&
-          !invalidoAviso &&
-          Number(aviso) !== plazos.territorial && (
-            // 5.8: solo informa; no bloquea ni cambia el plazo del establecimiento.
-            <div className="flex flex-col gap-1 text-sm text-orange">
-              <p>
-                Su plazo ({aviso} {Number(aviso) === 1 ? "día hábil" : "días hábiles"}) no coincide con el de la
-                entidad territorial para el indicador Cumplimiento del registro de asistencia ({plazos.territorial}{" "}
-                {plazos.territorial === 1 ? "día hábil" : "días hábiles"}).
-              </p>
-              <p className="text-muted-foreground">
-                Las sesiones que se registren después de {plazos.territorial}{" "}
-                {plazos.territorial === 1 ? "día hábil" : "días hábiles"} no cuentan como registradas a tiempo en ese
-                indicador, aunque estén dentro de su plazo.
-              </p>
-            </div>
-          )
-        )}
-        {!(invalidoAviso && draftAviso != null) && (
-          <FieldDescription>De {MIN} a {MAX}.</FieldDescription>
         )}
       </Field>
       <Field
@@ -144,7 +132,11 @@ export const PlazoAvisoAsistenciaField = forwardRef<
         data-invalid={(invalidoAusencia && draftAusencia != null) || undefined}
       >
         <FieldLabel htmlFor="plazo-ausencia-acudiente">
-          Plazo para que el acudiente informe una ausencia (días hábiles)*
+          <TituloConAyuda titulo="Plazo para que el acudiente informe una ausencia" ayuda="De 1 a 10; por defecto 3. Pasado el plazo, el acudiente ya no puede informar esa ausencia en el portal.">
+            <span>
+              Plazo para que el acudiente informe una ausencia (días hábiles)<span data-required-mark="">*</span>
+            </span>
+          </TituloConAyuda>
         </FieldLabel>
         <Input placeholder="Agregar"
           id="plazo-ausencia-acudiente"
@@ -160,12 +152,29 @@ export const PlazoAvisoAsistenciaField = forwardRef<
           aria-invalid={invalidoAusencia || undefined}
           onChange={(e) => setDraftAusencia(toDigitsOnly(e.target.value, 2))}
         />
-        {invalidoAusencia && draftAusencia != null ? (
+        {invalidoAusencia && draftAusencia != null && (
           <FieldError>Entre {MIN} y {MAX} días hábiles.</FieldError>
-        ) : (
-          <FieldDescription>De {MIN} a {MAX}.</FieldDescription>
         )}
       </Field>
+      {plazos?.territorial != null && !invalidoAviso && Number(aviso) !== plazos.territorial && (
+        // 5.8: solo informa; no bloquea ni cambia el plazo del establecimiento.
+        <Alert variant="warning" className="md:col-span-2">
+          <WarningIcon aria-hidden />
+          <AlertDescription className="text-foreground">
+            <p>
+              Su plazo ({aviso} {Number(aviso) === 1 ? "día hábil" : "días hábiles"}) no coincide con el de la
+              entidad territorial para el indicador Cumplimiento del registro de asistencia ({plazos.territorial}{" "}
+              {plazos.territorial === 1 ? "día hábil" : "días hábiles"}).
+            </p>
+            <p className="text-muted-foreground">
+              Las sesiones que se registren después de {plazos.territorial}{" "}
+              {plazos.territorial === 1 ? "día hábil" : "días hábiles"} no cuentan como registradas a tiempo en ese
+              indicador, aunque estén dentro de su plazo.
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
     </div>
+    </section>
   )
 })

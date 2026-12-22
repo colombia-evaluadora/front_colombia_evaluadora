@@ -29,6 +29,7 @@ import {
 import type { EspacioDetalle } from "@/features/comunicaciones/espacios/api/types"
 import { ChatEspacio } from "@/features/comunicaciones/espacios/components/chat-espacio"
 import { ForoEspacio } from "@/features/comunicaciones/espacios/components/foro-espacio"
+import { MiEquipo } from "@/features/comunicaciones/espacios/components/mi-equipo"
 
 const MAX_NOMBRE = 60
 
@@ -277,6 +278,8 @@ export function EquiposEspacio({ detalle }: { detalle: EspacioDetalle }) {
 
   if (isPending) return <Skeleton className="h-40 w-full" />
   if (isError) return <p className="text-sm text-red">No se pudieron cargar los equipos.</p>
+
+  if (espacio.rol === "ESTUDIANTE" && equipos.length === 1) return <MiEquipo detalle={detalle} equipo={equipos[0]} />
 
   const nombres = (lista: Integrante[]) => lista.map((m) => m.nombre).join(" · ")
 

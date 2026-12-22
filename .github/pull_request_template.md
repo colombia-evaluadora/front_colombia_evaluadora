@@ -41,6 +41,11 @@ Antes / Después (si aplica)
 - [ ] Sin errores en consola
 - [ ] Flujo completo validado
 
+<!-- Tests en el CI: por defecto `vitest related` de lo cambiado (`pnpm fe test --plan`). Para pedir otros,
+añade una línea fuera de este comentario, por ejemplo:
+Tests: todo | ninguno | src/features/x csv | storybook | e2e | e2e/planeador-ir-al-error.spec.ts
+También las etiquetas tests:e2e y tests:storybook. -->
+
 ---
 
 ## 📋 Checklist

@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { CheckIcon, ProhibitIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, InfoIcon, ProhibitIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -93,7 +94,7 @@ export function DeleteCatalogSubjectDialog({
       <AlertDialogPortal>
         <AlertDialogOverlay forceRender className="bg-black/30" />
       </AlertDialogPortal>
-      <AlertDialogContent>
+      <AlertDialogContent className="data-[size=default]:sm:max-w-lg">
         {dependencies.isPending ? (
           <div className="flex justify-center py-8 text-muted-foreground">
             <SpinnerIcon className="animate-spin" />
@@ -115,9 +116,12 @@ export function DeleteCatalogSubjectDialog({
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
-                <p>Quítela de esos planes y de las obligatorias antes de eliminarla.</p>
               </AlertDialogDescription>
             </AlertDialogHeader>
+            <Alert variant="info">
+              <InfoIcon />
+              <AlertDescription>Quítela de esos planes y de las obligatorias antes de eliminarla.</AlertDescription>
+            </Alert>
             <AlertDialogFooter>
               <AlertDialogAction onClick={() => setOpen(false)}>
                 <CheckIcon data-icon="inline-start" />

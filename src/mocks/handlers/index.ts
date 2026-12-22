@@ -61,6 +61,7 @@ import { establishmentHandlers } from "@/mocks/handlers/establishments"
 import { campusHandlers } from "@/mocks/handlers/campuses"
 import { employeeHandlers } from "@/mocks/handlers/employees"
 import { funcionariosHandlers } from "@/mocks/handlers/funcionarios"
+import { orientacionesRecibidasHandlers } from "@/mocks/handlers/orientaciones-recibidas"
 import { funcionariosRolesHandlers } from "@/mocks/handlers/funcionarios-roles"
 import { selectCatalogHandlers } from "./academic-period/select-catalog"
 import { catalogHandlers } from "@/mocks/handlers/catalog"
@@ -109,6 +110,7 @@ import { planillasAuxiliaresHandlers } from "@/mocks/handlers/planeador/planilla
 import { planeadorValidacionCoordinadorHandlers } from "@/mocks/handlers/planeador/validacion-coordinador"
 import { planeadorEscalaPrecargaHandlers } from "@/mocks/handlers/planeador/escala-precarga"
 import { planeadorCuestionarioHandlers } from "@/mocks/handlers/planeador/cuestionario"
+import { cuestionarioEstudianteHandlers } from "@/mocks/handlers/planeador/cuestionario-estudiante"
 import { asistenciaHandlers } from "@/mocks/handlers/asistencia/asistencia"
 import { geOpcionesHandlers, informesHandlers } from "@/mocks/handlers/informes"
 import { estadisticaHandlers } from "@/mocks/handlers/estadistica"
@@ -225,6 +227,7 @@ export const handlers = [
   ...establishmentHandlers,
   ...campusHandlers,
   ...funcionariosHandlers,
+  ...orientacionesRecibidasHandlers,
   ...funcionariosRolesHandlers,
   ...employeeHandlers,
   ...catalogHandlers,
@@ -233,6 +236,7 @@ export const handlers = [
   ...enrollmentsHandlers,
   // Antes de `planeadorHandlers`: MSW usa el primer match.
   ...planeadorEscalaPrecargaHandlers,
+  ...cuestionarioEstudianteHandlers,
   ...planeadorCuestionarioHandlers,
   ...planeadorValidacionCoordinadorHandlers,
   ...planillasAuxiliaresHandlers,

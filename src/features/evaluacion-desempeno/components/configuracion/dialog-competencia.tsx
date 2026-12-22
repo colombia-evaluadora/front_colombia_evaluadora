@@ -56,6 +56,7 @@ export function DialogCompetencia({
       }),
   })
   const tipo = useStore(form.store, (s) => s.values.tipo)
+  const soloOrientador = useStore(form.store, (s) => s.values.aplicaA.length === 1 && s.values.aplicaA[0] === "DOCENTE_ORIENTADOR")
   const cambios = useStore(form.store, (s) => JSON.stringify(s.values) !== JSON.stringify(inicial))
   const intentos = useStore(form.store, (s) => s.submissionAttempts)
 
@@ -88,6 +89,7 @@ export function DialogCompetencia({
             {(f) => (
               <f.SelectField
                 label="Área de gestión"
+                required={tipo === "FUNCIONAL" && !soloOrientador}
                 options={areas.opciones}
                 clearable
                 disabled={tipo !== "FUNCIONAL"}
@@ -130,7 +132,7 @@ export function DialogCompetencia({
           </form.AppField>
           <div className="sm:col-span-2">
             <form.AppField name="descriptor">
-              {(f) => <f.TextareaField label="Descriptor" maxLength={1000} showCounter rows={3} placeholder="Agregar" />}
+              {(f) => <f.TextareaField label="Descriptor" required maxLength={1000} showCounter rows={3} placeholder="Agregar" />}
             </form.AppField>
           </div>
         </form>

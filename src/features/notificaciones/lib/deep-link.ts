@@ -28,10 +28,25 @@ export function safeDeepLink(link: string | null | undefined): string {
  */
 const DEEP_LINK_ALIAS: Record<string, string> = {
   "/app/cuenta": "/app/mi-cuenta",
+  "/app/gestion-estudiantil/inclusion/piar": "/app/gestion-estudiantil/inclusion-orientacion",
 }
 
+/**
+ * Igual que `DEEP_LINK_ALIAS`, para rutas con id: el proceso disciplinario conserva el suyo; la
+ * remisión y la próxima cita abren la pestaña Orientación, que no tiene ruta por registro.
+ */
+const DEEP_LINK_ALIAS_PATRON: [RegExp, string][] = [
+  [/^\/app\/gestion-estudiantil\/convivencia\/proceso\/(\d+)$/, "/app/gestion-estudiantil/convivencia/procesos/$1"],
+  [
+    /^\/app\/gestion-estudiantil\/orientacion(?:\/remisiones\/\d+)?$/,
+    "/app/gestion-estudiantil/inclusion-orientacion?tab=orientacion",
+  ],
+]
+
 function conAlias(link: string, pathname: string): string {
-  const destino = DEEP_LINK_ALIAS[pathname.endsWith("/") ? pathname.slice(0, -1) : pathname]
+  const ruta = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname
+  const patron = DEEP_LINK_ALIAS_PATRON.find(([re]) => re.test(ruta))
+  const destino = DEEP_LINK_ALIAS[ruta] ?? (patron && ruta.replace(patron[0], patron[1]))
   return destino ? destino + link.slice(pathname.length) : link
 }
 

@@ -21,8 +21,9 @@ export type DialogoAcomp =
   | { dialogo: "ver-reporte" | "vincular"; reporte: ReporteConsumoRow }
   | ({ dialogo: "siuce"; total: number; filtrosTexto: string[] } & Pick<ExportarSiuceAcompInput, "tipo" | "filters">)
 
-/** Un solo modal de operación abierto a la vez; lo comparten el listado, Reportes recibidos y el detalle. */
-export function useDialogosAcompanamiento() {
+/** Un solo modal de operación abierto a la vez; lo comparten el listado, Reportes recibidos y el detalle.
+ * `puedeVincular`: Ver reporte ofrece Vincular reporte (orientación). */
+export function useDialogosAcompanamiento({ puedeVincular = false }: { puedeVincular?: boolean } = {}) {
   const [abierto, setAbierto] = useState<DialogoAcomp | null>(null)
   const cerrar = useCallback(() => setAbierto(null), [])
   const d = abierto
@@ -36,7 +37,7 @@ export function useDialogosAcompanamiento() {
       <DialogVerReporte
         reporte={d.reporte}
         onClose={cerrar}
-        onVincular={() => setAbierto({ dialogo: "vincular", reporte: d.reporte })}
+        onVincular={puedeVincular ? () => setAbierto({ dialogo: "vincular", reporte: d.reporte }) : undefined}
       />
     )
   else if (d?.dialogo === "vincular") dialogo = <DialogVincularReporte reporte={d.reporte} onClose={cerrar} />

@@ -358,6 +358,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                   label="Reglamento"
                   required
                   accept=".pdf,.doc,.docx"
+                  maxMb={MAX_ARCHIVO_MB}
                   archivo={f.state.value}
                   disabled={publicado}
                   onChange={(archivo) => f.handleChange(archivo)}
@@ -372,6 +373,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                 label="Soportes de la convocatoria"
                 archivo={null}
                 onChange={agregarSoporte}
+                maxMb={MAX_ARCHIVO_MB}
                 disabled={bloqueado || totalSoportes >= MAX_SOPORTES}
                 error={errorSoportes ?? undefined}
                 descripcion={`Hasta ${MAX_SOPORTES} archivos de ${MAX_ARCHIVO_MB} MB cada uno (${totalSoportes} de ${MAX_SOPORTES}).`}
@@ -578,7 +580,7 @@ function EleccionesDelProceso({ proceso, onAgregar, onModificar, onEliminar, onV
       ) : filas.length === 0 ? (
         <p className="text-xs text-muted-foreground">Aún no hay elecciones ni selecciones.</p>
       ) : (
-        <div className="rounded-md border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">

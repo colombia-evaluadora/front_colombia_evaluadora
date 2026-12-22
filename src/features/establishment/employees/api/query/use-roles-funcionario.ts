@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { evalCol } from "@/lib/eval-col-client"
 import { employeeKeys } from "@/features/establishment/employees/api/query-keys"
 
+import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import type {
   EstadoRolAsignado,
   PermisoVista,
@@ -83,6 +84,29 @@ export function useSedesAsignablesQuery(establishmentId: number | null, enabled 
         workScheduleId: Number(row.jornada_id),
         workScheduleName: row.jornada_nombre,
       }))
+    },
+    enabled: enabled && establishmentId != null,
+  })
+}
+
+interface RolAsignableRow {
+  id: number
+  codigo: string
+  nombre: string
+}
+
+/**
+ * Roles que el usuario puede asignar, ya filtrados y ordenados por el back (`fn_fun_roles_asignables`, V579.12):
+ * solo de tipo Rol, de nivel inferior al suyo y nunca Administrador del establecimiento (Reglas 2, 23 y 83).
+ */
+export function useRolesAsignablesQuery(establishmentId: number | null, enabled = true) {
+  return useQuery({
+    queryKey: employeeKeys.rolesAsignables(establishmentId),
+    queryFn: async (): Promise<CatalogItem[]> => {
+      const rows = await evalCol.getRows<RolAsignableRow>(
+        `/establecimientos/funcionarios/roles/asignables?establecimiento=${establishmentId}`,
+      )
+      return rows.map((row) => ({ id: Number(row.id), code: row.codigo, name: row.nombre }))
     },
     enabled: enabled && establishmentId != null,
   })

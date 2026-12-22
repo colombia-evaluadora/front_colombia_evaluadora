@@ -208,8 +208,7 @@ function DialogSegundoFactor({ accion, onClose }: { accion: Accion; onClose: () 
                 Cancelar
               </Button>
               {paso === "contrasena" ? (
-                // Desactivar apaga la verificación: rojo (CLAUDE.md §13).
-                <Button type="button" size="sm" color={accion === "DESACTIVAR" ? "destructive" : "primary"} disabled={pendiente || !password} onClick={enviarContrasena}>
+                <Button type="button" size="sm" color="primary" disabled={pendiente || !password} onClick={enviarContrasena}>
                   {pendiente ? (
                     <SpinnerIcon data-icon="inline-start" className="animate-spin" />
                   ) : accion === "DESACTIVAR" ? (

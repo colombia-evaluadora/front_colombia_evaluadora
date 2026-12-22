@@ -122,7 +122,10 @@ function dirigidoA(r: RecursoExterno, esDocente: boolean) {
 
 /** Columna Detalle: horario de la sesión, propósito del documento o permiso de la pizarra. */
 function detalleColumna(r: RecursoExterno, esDocente: boolean) {
-  if (r.tipo === "SESIONES") return `${diaMes(r.inicio)} ${hora(r.inicio)}–${hora(r.fin)}`
+  if (r.tipo === "SESIONES") {
+    const antes = r.estado === "REPROGRAMADA" && r.inicioAnterior ? ` (antes ${diaMes(r.inicioAnterior)})` : ""
+    return `${diaMes(r.inicio)} ${hora(r.inicio)}–${hora(r.fin)}${antes}`
+  }
   if (r.tipo === "PIZARRA") {
     return esDocente ? `Estudiantes: ${r.estudiantesEditan ? "editan" : "solo consultan"}` : r.estudiantesEditan ? "Puede editar" : "Solo consulta"
   }
@@ -247,7 +250,7 @@ export function ExternosEspacio({ detalle }: { detalle: EspacioDetalle }) {
             {lista.map((r) => {
               const cancelada = r.estado === "CANCELADA"
               return (
-                <TableRow key={r.id} className={cancelada ? "opacity-50" : undefined}>
+                <TableRow key={r.id} className={cancelada ? "text-muted-foreground" : undefined}>
                   <TableCell>
                     <span className="block font-medium">{r.titulo}</span>
                     <Badge variant="soft" color="neutral" className="mt-1">

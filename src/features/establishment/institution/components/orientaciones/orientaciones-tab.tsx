@@ -2,9 +2,11 @@
 
 import { useState, type ReactNode } from "react"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import {
   TableScreen,
+  TableScreenActions,
   TableScreenBody,
   TableScreenHeader,
   TableScreenToolbar,
@@ -13,6 +15,7 @@ import { Pagination } from "@/components/pagination"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
+import { exportarCsv } from "@/lib/csv"
 import { establishmentsRoute } from "@/router"
 
 import { useOrientacionesRecibidasQuery } from "@/features/establishment/institution/api/query/use-orientaciones-recibidas"
@@ -24,6 +27,7 @@ import { SelectorEstablecimiento } from "@/features/establishment/institution/co
 import { SearchOrientaciones } from "@/features/establishment/institution/components/orientaciones/search-orientaciones"
 import type { AccesoPestana } from "@/features/establishment/institution/hooks/use-acceso-pestana"
 import { useOrientacionesFilters } from "@/features/establishment/institution/hooks/use-orientaciones-filters"
+import { ESTADO_ORIENTACION_UI, fechaCorta } from "@/features/establishment/institution/utils/orientaciones"
 
 interface OrientacionesTabProps {
   /** Título y pestañas de la vista: los pone la página. */
@@ -83,6 +87,22 @@ export function OrientacionesTab({ encabezado, acceso }: OrientacionesTabProps) 
     columnVisibilityStorageKey: "table-orientaciones-recibidas-column-visibility",
   })
 
+  // No hay reporte de orientaciones en el servidor: se exportan a CSV las filas cargadas.
+  const filas = falteElegir ? [] : (data?.rows ?? [])
+  const exportar = () =>
+    exportarCsv(
+      "orientaciones-recibidas.csv",
+      ["Fecha de envío", "Tema", "Orientación", "Enviada por", "Estado", "Fecha de atención"],
+      filas.map((o) => [
+        fechaCorta(o.fechaEnvio),
+        o.tema,
+        o.orientacion,
+        o.enviadaPor,
+        ESTADO_ORIENTACION_UI[o.estado].label,
+        fechaCorta(o.fechaAtencion),
+      ]),
+    )
+
   return (
     <TableScreen>
       <TableScreenHeader>
@@ -97,6 +117,9 @@ export function OrientacionesTab({ encabezado, acceso }: OrientacionesTabProps) 
             clearAllFilters={clearAllFilters}
             activeFilterCount={activeFilterCount}
           />
+          <TableScreenActions>
+            <BotonExportar disabled={filas.length === 0} onClick={exportar} />
+          </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>
 

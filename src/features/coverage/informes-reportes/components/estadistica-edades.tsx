@@ -4,6 +4,7 @@ import { useListaValores } from "@/features/coverage/shared/api/use-lista-valore
 import { useState, type ReactNode } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
@@ -12,7 +13,7 @@ import { Pagination } from "@/components/pagination"
 import { SelectOpciones } from "@/components/select-opciones"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { CaretDownIcon, CaretRightIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CaretDownIcon, CaretRightIcon, SpinnerIcon, UsersIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -203,7 +204,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
         ) : isError ? (
           <p className="p-10 text-center text-sm text-red">{getErrorMessage(error)}</p>
         ) : !raiz || !total ? (
-          <p className="p-10 text-center text-sm text-muted-foreground">No hay estudiantes matriculados con los filtros elegidos.</p>
+          <EstadoVacio icono={<UsersIcon />}>No hay estudiantes matriculados con los filtros elegidos.</EstadoVacio>
         ) : (
           <div className="flex flex-col gap-6">
             <Tabla

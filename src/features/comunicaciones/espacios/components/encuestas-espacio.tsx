@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { format } from "date-fns"
 import { z } from "zod"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import {
   AlertDialog,
@@ -17,17 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import {
-  ControlPointIcon,
-  DotsThreeVerticalIcon,
-  InfoIcon,
-  LockIcon,
-  PencilIcon,
-  TrashIcon,
-  UsersIcon,
-  WarningIcon,
-  XIcon,
-} from "@/components/ui/icons"
+import { ControlPointIcon, DotsThreeVerticalIcon, InfoIcon, LockIcon, PencilIcon, TrashIcon, UsersIcon, WarningIcon, XIcon, ChartBarIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -364,7 +355,8 @@ function ParticipanteEncuesta({ encuesta: e, silenciado }: { encuesta: Encuesta;
   const multiple = p.tipo === "MULTIPLE"
   const bloqueado = silenciado || !abierta || responder.isPending
   const sinCambios = elegidas.length === vigente.length && elegidas.every((x) => vigente.includes(x))
-  const ocultarResumen = silenciado || (e.resultados === "AL_CIERRE" && abierta)
+  // W.19.ESP.4a: el silenciado ve el resumen al cierre, como «Solo al cierre».
+  const ocultarResumen = abierta && (silenciado || e.resultados === "AL_CIERRE")
   const verResumen = !ocultarResumen && (e.yaRespondi || !abierta)
 
   return (
@@ -408,7 +400,9 @@ function ParticipanteEncuesta({ encuesta: e, silenciado }: { encuesta: Encuesta;
           </fieldset>
           <ErrorNoticeBanner error={responder.isError ? responder.error : null} />
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <span className="text-sm text-muted-foreground">Puede cambiar su respuesta hasta el cierre.</span>
+            {!silenciado && (
+              <span className="text-sm text-muted-foreground">Puede cambiar su respuesta hasta el cierre.</span>
+            )}
             <Button type="submit" disabled={bloqueado || elegidas.length === 0 || sinCambios} aria-busy={responder.isPending}>
               Guardar respuesta
             </Button>
@@ -531,7 +525,7 @@ export function EncuestasEspacio({ detalle }: { detalle: EspacioDetalle }) {
       ) : isError ? (
         <p className="text-sm text-red">No se pudieron cargar las encuestas.</p>
       ) : encuestas.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay encuestas en este espacio.</p>
+        <EstadoVacio icono={<ChartBarIcon />}>Todavía no hay encuestas en este espacio.</EstadoVacio>
       ) : (
         encuestas.map((item) => (
           <TarjetaEncuesta

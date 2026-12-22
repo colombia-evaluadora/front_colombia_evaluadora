@@ -88,35 +88,47 @@ export function DialogAnexo({ open, onOpenChange, onAdd }: DialogAnexoProps) {
             )}
           </form.AppField>
         </form>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" type="button" size="sm" onClick={() => onOpenChange(false)}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
           <form.Subscribe
             selector={(s) => ({
               submitting: s.isSubmitting,
+              sucio: s.values.name !== "" || s.values.description !== "" || s.values.file != null,
               // E.3.DOC.2a: Agregar queda inactivo mientras el archivo elegido tenga el error.
               archivoInvalido:
                 problemaArchivo(s.values.file, { extensions: ANEXO_EXTENSIONES, maxMb: ANEXO_MAX_MB, tipos: ANEXO_TIPOS }) != null,
             })}
           >
-            {({ submitting, archivoInvalido }) => (
-              <Button
-                type="submit"
-                form={FORM_ID}
-                variant="fill"
-                color="primary"
-                size="sm"
-                disabled={submitting || archivoInvalido}
-              >
-                {submitting ? (
-                  <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-                ) : (
-                  <ControlPointIcon data-icon="inline-start" />
-                )}
-                Agregar
-              </Button>
+            {({ submitting, sucio, archivoInvalido }) => (
+              <>
+                {/* Sin cambios, Cerrar; con cambios, Cancelar vuelve el formulario a vacío. */}
+                <Button
+                  variant="outline"
+                  color="neutral"
+                  type="button"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => (sucio ? form.reset() : onOpenChange(false))}
+                >
+                  <XIcon data-icon="inline-start" />
+                  {sucio ? "Cancelar" : "Cerrar"}
+                </Button>
+                <Button
+                  type="submit"
+                  form={FORM_ID}
+                  variant="fill"
+                  color="primary"
+                  size="sm"
+                  disabled={submitting || !sucio || archivoInvalido}
+                >
+                  {submitting ? (
+                    <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+                  ) : (
+                    <ControlPointIcon data-icon="inline-start" />
+                  )}
+                  Agregar
+                </Button>
+                </>
             )}
           </form.Subscribe>
         </DialogFooter>

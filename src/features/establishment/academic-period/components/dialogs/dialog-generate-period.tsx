@@ -54,6 +54,9 @@ interface GeneratePeriodDialogProps {
   periodTitle: string
 }
 
+// Deshabilitado bien distinto de lo elegible (un control deshabilitado está exento del contraste mínimo).
+const SIN_CONTENIDO = "cursor-not-allowed text-muted-foreground opacity-60"
+
 // "Generar › Horarios" y "Generar › Planes de estudio" (Sección 5.7, Regla 104):
 // se marcan grados (y grupos, en horarios), por defecto todos los que tienen
 // contenido, y sale un solo PDF con una hoja por grado o grupo.
@@ -168,7 +171,7 @@ export function GeneratePeriodDialog({
               Seleccionar todos
             </label>
 
-            <ul className="ml-6 flex max-h-80 flex-col overflow-y-auto">
+            <ul className="flex max-h-80 flex-col overflow-y-auto">
               {grades.map((grade) => {
                 const gradeItems = isHorarios
                   ? grade.groups
@@ -183,8 +186,10 @@ export function GeneratePeriodDialog({
                   >
                     <label
                       className={cn(
-                        "flex w-28 items-center gap-2 text-sm",
-                        ids.length === 0 && "text-muted-foreground",
+                        // Ancho fijo solo en Horarios, para alinear los grupos; en Planes el nombre va en una línea.
+                        "flex items-center gap-2 text-sm",
+                        isHorarios && "w-28",
+                        ids.length === 0 && SIN_CONTENIDO,
                       )}
                     >
                       <Checkbox
@@ -205,7 +210,7 @@ export function GeneratePeriodDialog({
                             key={group.id}
                             className={cn(
                               "flex items-center gap-2 text-sm",
-                              !group.hasContent && "text-muted-foreground",
+                              !group.hasContent && SIN_CONTENIDO,
                             )}
                           >
                             <Checkbox

@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from "react"
+import { useQuery } from "@tanstack/react-query"
 
-import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
+import { evalCol } from "@/lib/eval-col-client"
+import { proveedorMeta } from "@/lib/offline/query-meta"
+
+import type { EstablishmentOption } from "@/features/establishment/campuses/api/types/campus"
 
 // Establecimiento desde el que se gestiona la matrícula complementaria. Solo
 // cuenta si el usuario tiene varios; con uno, el back usa ese.
@@ -33,10 +37,20 @@ function suscribir(oyente: () => void) {
   return () => oyentes.delete(oyente)
 }
 
+function useEstablecimientosComplementariaQuery() {
+  return useQuery({
+    queryKey: ["matricula-complementaria", "establecimientos"] as const,
+    meta: proveedorMeta(),
+    queryFn: () =>
+      evalCol.getRows<EstablishmentOption>("/cobertura-academica/matricula-complementaria/establecimientos/opciones"),
+    staleTime: 5 * 60_000,
+  })
+}
+
 /** El elegido si tiene varios (el primero mientras no elija); undefined con uno solo. */
 export function useEstablecimientoComplementaria() {
   const elegido = useSyncExternalStore(suscribir, getEstablecimientoComplementaria)
-  const { data: opciones = [], isPending } = useEstablishmentsOptionsQuery()
+  const { data: opciones = [], isPending } = useEstablecimientosComplementariaQuery()
   const varios = opciones.length > 1
   const id = varios ? (opciones.find((o) => o.id === elegido)?.id ?? opciones[0].id) : undefined
   return { id, opciones, varios, listo: !isPending }

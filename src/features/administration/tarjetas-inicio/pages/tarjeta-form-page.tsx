@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react"
 import { useNavigate, useParams } from "@tanstack/react-router"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { FormSectionHeading } from "@/components/form-section-heading"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { MarcoOpciones } from "@/components/marco-opciones"
@@ -162,9 +163,6 @@ function TarjetaForm({
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <p className="mr-2 hidden text-xs text-muted-foreground sm:block">
-                      Los campos marcados con * son obligatorios
-                    </p>
                     <Button size="sm" variant="outline" color="neutral" onClick={cancelar}>
                       <XIcon data-icon="inline-start" />
                       {sucio ? "Cancelar" : "Cerrar"}
@@ -188,6 +186,7 @@ function TarjetaForm({
       </TableScreenHeader>
       <TableScreenBody>
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} variant="error" className="mb-4" />
+        {soloLectura ? null : <NotaObligatorios className="mb-4" />}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <Card className="rounded-md border border-border py-5">
             <CardContent>

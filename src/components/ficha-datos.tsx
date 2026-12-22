@@ -1,5 +1,6 @@
 import { Fragment, useContext, type ReactNode } from "react"
 
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { CoincideTodoContext, coincideBusqueda, normalizarBusqueda, Resaltado, useBusquedaDetalle } from "@/components/busqueda-detalle"
 import { cn } from "@/lib/utils"
 
@@ -8,6 +9,8 @@ export interface DatoFicha {
   valor: ReactNode
   /** Ocupa la fila entera (textos largos como el motivo). */
   ancho?: boolean
+  /** Explicación del dato: ⓘ con tooltip junto a la etiqueta. */
+  ayuda?: string
 }
 
 type Fila = { datos: DatoFicha[]; completa: boolean }
@@ -89,7 +92,13 @@ export function FichaDatos({
                 data-par-ficha=""
                 className={cn("flex items-center bg-table-screen-title px-3 text-muted-foreground @md:px-4", compacta ? "py-1.5" : "py-2.5")}
               >
-                <Resaltado texto={d.etiqueta} busqueda={busqueda} />
+                {d.ayuda ? (
+                  <TituloConAyuda titulo={d.etiqueta} ayuda={d.ayuda}>
+                    <Resaltado texto={d.etiqueta} busqueda={busqueda} />
+                  </TituloConAyuda>
+                ) : (
+                  <Resaltado texto={d.etiqueta} busqueda={busqueda} />
+                )}
               </dt>
               <dd
                 className={cn(

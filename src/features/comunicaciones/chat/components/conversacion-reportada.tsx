@@ -85,7 +85,7 @@ export function ConversacionReportada({
           <DropdownMenuContent align="end" className="w-72">
             {puedeSuspender && (
               <>
-                <DropdownMenuItem variant="destructive" disabled={lista.length === 0} onClick={() => setDialogo("suspender")}>
+                <DropdownMenuItem disabled={lista.length === 0} onClick={() => setDialogo("suspender")}>
                   <ProhibitIcon data-icon="inline-start" />
                   Suspender participantes
                 </DropdownMenuItem>

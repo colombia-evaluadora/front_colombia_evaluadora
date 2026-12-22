@@ -8,6 +8,8 @@ export function CampoArchivo({
   archivo,
   onChange,
   accept = "",
+  maxMb,
+  validar,
   descripcion,
   error,
   disabled,
@@ -20,6 +22,10 @@ export function CampoArchivo({
   onChange: (archivo: File | null) => void
   /** p. ej. ".pdf,.jpg,.jpeg,.png" */
   accept?: string
+  /** Peso máximo: uno más pesado no se carga y el motivo va dentro del campo. Sin él, el peso lo valida quien lo usa. */
+  maxMb?: number
+  /** Validación propia antes de cargarlo: devuelve el motivo del rechazo o `null`. */
+  validar?: (archivo: File) => string | null
   descripcion?: string
   error?: string
   disabled?: boolean
@@ -34,7 +40,8 @@ export function CampoArchivo({
       archivos={archivo ? [archivo] : []}
       onChange={(a) => onChange((a[0] as File | undefined) ?? null)}
       accept={accept}
-      maxMb={Number.POSITIVE_INFINITY}
+      maxMb={maxMb ?? Number.POSITIVE_INFINITY}
+      validar={validar}
       placeholder={textoBoton}
       descripcion={descripcion}
       error={error}

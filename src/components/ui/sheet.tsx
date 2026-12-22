@@ -68,7 +68,7 @@ function SheetContent({
                     <Button
                       variant="ghost"
                       color="muted"
-                      className="absolute top-4 right-4"
+                      className="absolute top-4 right-4 hover:bg-transparent aria-expanded:bg-transparent"
                       size="icon-sm"
                     />
                   }

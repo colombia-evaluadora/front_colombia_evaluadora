@@ -172,7 +172,7 @@ export function EvidenciasTab({ ficha }: PestanaFichaProps) {
           }}
         />
       )}
-      {modal?.tipo === "ver" && <DialogVerEvidencia evidencia={modal.e} onClose={() => setModal(null)} />}
+      {modal?.tipo === "ver" && <DialogVerEvidencia evaluacionId={ficha.id} evidencia={modal.e} onClose={() => setModal(null)} />}
       {modal?.tipo === "archivos" && <DialogArchivosEvidencia evidencia={modal.e} onClose={() => setModal(null)} />}
       {modal?.tipo === "retirar" && (
         <DialogRetirarEvidencia

@@ -4,7 +4,7 @@
 import { spawn, spawnSync } from "node:child_process"
 import { existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 // La raíz es el repo (o worktree) del directorio actual: la misma CLI sirve en cualquier worktree.
 const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).stdout.trim()
@@ -61,7 +61,7 @@ function parseArgs(argv0) {
   }
   return { pos, opt }
 }
-const VALUE_OPTS = new Set(["campos", "rango", "fem", "timeout", "interval", "code", "ref", "title", "resumen", "tipo", "pantallas", "probado", "closes", "fase", "endpoint", "out", "method", "fn", "schema", "path", "label", "menu", "after", "owner", "parent", "crumb", "page", "page-file", "key", "port", "file", "sym", "lines", "around", "C", "max", "with", "index", "ruta", "base", "n"])
+const VALUE_OPTS = new Set(["campos", "rango", "fem", "timeout", "interval", "code", "ref", "title", "resumen", "tipo", "pantallas", "probado", "closes", "fase", "endpoint", "out", "method", "fn", "schema", "path", "label", "menu", "after", "owner", "parent", "crumb", "page", "page-file", "key", "port", "file", "sym", "lines", "around", "C", "max", "with", "index", "ruta", "base", "n", "tests"])
 
 function gitGrep(pattern, paths = ["src"], extra = []) {
   const r = git(["grep", "-n", "-I", "-P", ...extra, pattern, "--", ...paths])
@@ -177,6 +177,13 @@ VERIFICAR (salida recortada)
   audit [ficheros|--changed] trampas conocidas (enum, ;, max-w, confirm, type=number, Select items…)
   check [--tsc] [--test] [--doctor] [--base ref]
                              oxlint + (test relacionado) de lo cambiado; --tsc y --doctor opcionales
+  test [filtros|todo|storybook|e2e|e2e/x.spec.ts …] [--plan] [--all] [--base ref] [--verbose]
+                             el plan del CI para este diff (related / suite completa / filtros) y lo corre;
+                             --plan solo lo muestra. Navegador (storybook, e2e) solo si se pide
+  labels [--title "feat(x): …"] [--catalogo]
+                             etiquetas area:/capa:/tipo:/tamano: que pondrá pr-clasificar.yml; --catalogo regenera labels.yml
+  ci [tests…] [--run] [--status] [--ref rama]
+                             workflow_dispatch de ci.yml / tests-navegador.yml con esos tests (sin --run, solo el comando)
 
 Opciones comunes: --max=N (líneas, def. 80). Ejemplos:
   pnpm fe map administration/festivos
@@ -2299,6 +2306,70 @@ function cmdPr({ opt }) {
   if (r.status !== 0) process.exit(1)
 }
 
+// ---------- test / labels / ci (misma lógica que los workflows: scripts/ci/clasificar.mjs) ----------
+const clasificador = () => import(pathToFileURL(join(ROOT, "scripts/ci/clasificar.mjs")).href)
+const NAVEGADOR = (t) => /^(storybook|e2e)$/i.test(t) || /^e2e\//.test(t)
+
+/** Lo que el CI correría para este diff; sin --plan lo corre en local (unit siempre; storybook/e2e solo si se piden). */
+async function cmdTest({ pos, opt }) {
+  const { diff, planTests, correrUnit } = await clasificador()
+  const pedido = opt.all ? "todo" : pos.join(" ")
+  const plan = planTests(diff(opt.base || "origin/dev"), { pedido: `Tests: ${pedido}` })
+  out(`unit: ${plan.unit} — ${plan.motivo}`)
+  for (const f of cap(plan.relacionados, Number(opt.max) || 20, "ficheros")) out(`  related ${f}`)
+  for (const f of plan.filtros) out(`  filtro  ${f}`)
+  out(`build: ${plan.build ? "sí" : "no"} · storybook: ${plan.storybook ? "sí" : "no"} · e2e: ${plan.e2e.length ? plan.e2e.join(" ") : "—"}`)
+  if (!plan.e2e.length && plan.e2eSugeridos.length) out(`  e2e sugeridos (fe test e2e): ${cap(plan.e2eSugeridos, 6, "specs").join(" ")}`)
+  if (opt.plan) return
+  let st = correrUnit(plan, { extra: opt.verbose ? [] : ["--reporter=dot"] })
+  const pideNav = pos.some(NAVEGADOR)
+  if (plan.storybook && pos.some((t) => /^storybook$/i.test(t))) st = spawnSync("pnpm", ["exec", "vitest", "run", "--project", "storybook"], { stdio: "inherit", cwd: ROOT, shell: process.platform === "win32" }).status || st
+  if (plan.e2e.length && pideNav && pos.some((t) => /^e2e/i.test(t))) st = spawnSync("pnpm", ["exec", "playwright", "test", ...plan.e2e], { stdio: "inherit", cwd: ROOT, shell: process.platform === "win32" }).status || st
+  else if (plan.storybook && !pideNav) out("storybook: el diff toca historias; córrelo con `fe test storybook` (Chromium)")
+  process.exit(st ? 1 : 0)
+}
+
+/** Etiquetas que pr-clasificar.yml pondría a este PR; --catalogo regenera .github/labels.yml. */
+async function cmdLabels({ opt }) {
+  const { diff, etiquetas, catalogo } = await clasificador()
+  if (opt.catalogo) {
+    writeFileSync(join(ROOT, ".github/labels.yml"), catalogo())
+    return out("escrito .github/labels.yml (commitéalo; label-sync.yml lo aplica al llegar a dev)")
+  }
+  const base = opt.base || "origin/dev"
+  const titulo = typeof opt.title === "string" ? opt.title : git(["log", "--reverse", "--format=%s", `${base}..HEAD`]).stdout.split("\n")[0] || ""
+  const d = diff(base)
+  out(`título: ${titulo || "(sin commits; --title \"feat(x): …\")"} · ${d.ficheros.length} fichero(s), ${d.lineas} línea(s)`)
+  for (const e of etiquetas(d, titulo)) out(`  ${e}`)
+}
+
+/** Lanza los workflows en GitHub para la rama actual (workflow_dispatch). Sin --run solo imprime el comando. */
+function cmdCi({ pos, opt }) {
+  const rama = opt.ref || git(["branch", "--show-current"]).stdout.trim()
+  if (opt.status) {
+    const r = spawnSync("gh", ["run", "list", "--branch", rama, "--limit", String(opt.max || 8)], { encoding: "utf8", cwd: ROOT, shell: process.platform === "win32" })
+    return out((r.stdout || r.stderr).trim())
+  }
+  const tests = (typeof opt.tests === "string" ? opt.tests : pos.join(" ")).trim()
+  const toks = tests.split(/[\s,]+/).filter(Boolean)
+  const nav = toks.filter(NAVEGADOR)
+  const unit = toks.filter((t) => !NAVEGADOR(t))
+  const cmds = []
+  if (unit.length || !nav.length) cmds.push(["workflow", "run", "ci.yml", "--ref", rama, "-f", `tests=${unit.join(" ")}`])
+  if (nav.length) cmds.push(["workflow", "run", "tests-navegador.yml", "--ref", rama, "-f", `tests=${nav.join(" ")}`])
+  const ahead = git(["rev-list", "--count", `origin/${rama}..HEAD`])
+  if (ahead.status !== 0) out(`aviso: origin/${rama} no existe; haz push antes`)
+  else if (ahead.stdout.trim() !== "0") out(`aviso: ${ahead.stdout.trim()} commit(s) sin push; el CI corre lo que hay en origin`)
+  for (const c of cmds) {
+    out(`gh ${c.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ")}`)
+    if (opt.run) {
+      const r = spawnSync("gh", c, { encoding: "utf8", cwd: ROOT })
+      out(r.status === 0 ? "  lanzado" : `  FALLA: ${(r.stderr || "").trim()}`)
+    }
+  }
+  if (!opt.run) out("(--run para lanzarlo; --status para ver las corridas)")
+}
+
 // ---------- batch ----------
 async function cmdBatch({ pos }) {
   if (!pos.length) fail('uso: fe batch "map admin/x" "outline f.ts" "read f.ts --sym A"')
@@ -2505,6 +2576,9 @@ const CMDS = {
   new: cmdNew,
   audit: cmdAudit,
   check: cmdCheck,
+  test: cmdTest,
+  labels: cmdLabels,
+  ci: cmdCi,
 }
 if (!cmd || cmd === "help" || cmd === "--help") out(HELP)
 else if (CMDS[cmd]) await CMDS[cmd](args)

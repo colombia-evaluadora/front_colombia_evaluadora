@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { SortingState } from "@tanstack/react-table"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Pagination } from "@/components/pagination"
 import { WarningIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -121,6 +122,17 @@ export function TabStudyPlan({
 
       <NoticeOutlet />
 
+      {/* Encima de la tabla, como en E.4.PLA.LIS.8. */}
+      {warnings.map(([area, total]) => (
+        <Alert key={area} variant="warning">
+          <WarningIcon aria-hidden />
+          <AlertDescription className="text-foreground">
+            Los porcentajes de las asignaturas obligatorias de {area} suman {formatPeso(total)}. Se usan como pesos
+            relativos entre las asignaturas que cursa cada estudiante.
+          </AlertDescription>
+        </Alert>
+      ))}
+
       <DataTable
         table={table}
         isPending={isPending}
@@ -132,17 +144,6 @@ export function TabStudyPlan({
 
       <Pagination viewOptions={<DataTableViewOptions table={table} />} {...page.pagination} />
 
-      {warnings.length > 0 && (
-        <ul className="flex flex-col gap-1">
-          {warnings.map(([area, total]) => (
-            <li key={area} className="flex items-start gap-2 text-sm text-orange">
-              <WarningIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Los porcentajes de las asignaturas obligatorias de {area} suman {formatPeso(total)}.
-              Se usan como pesos relativos entre las asignaturas que cursa cada estudiante.
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }

@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 
 import { useDecidirCompromiso, useProponerCompromiso, useReproponerCompromiso } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
-import { CampoSoloLectura } from "@/features/evaluacion-desempeno/components/campos"
+import { CampoTextoSoloLectura } from "@/features/evaluacion-desempeno/components/campos"
 import { useCompetenciasEvaluacionQuery } from "@/features/evaluacion-desempeno/api/query/use-evaluaciones-query"
 import { decisionCompromisoFormSchema, makeCompromisoFormSchema } from "@/features/evaluacion-desempeno/api/schema"
 import type { Compromiso, EstadoCompromiso, FichaEvaluacion } from "@/features/evaluacion-desempeno/api/types"
@@ -85,7 +85,7 @@ export function DialogProponerCompromiso({
           <DialogTitle>{original ? "Ajustar y volver a proponer el compromiso" : "Proponer compromiso"}</DialogTitle>
         </DialogHeader>
         {proponer.error ? <ErrorNoticeBanner error={proponer.error} /> : null}
-        {original?.observaciones ? <CampoSoloLectura id="compromiso-devolucion" label="Observaciones de la devolución" valor={original.observaciones} /> : null}
+        {original?.observaciones ? <CampoTextoSoloLectura id="compromiso-devolucion" label="Observaciones de la devolución" valor={original.observaciones} /> : null}
         <form
           id="desempeno-compromiso"
           noValidate

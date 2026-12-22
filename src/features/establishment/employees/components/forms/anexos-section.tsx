@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { Button } from "@/components/ui/button"
 import { ConfirmRemoveButton } from "@/components/confirm-remove-button"
-import { ControlPointIcon, EyeIcon, FileDownloadOutlinedIcon, FileTextIcon, InfoIcon } from "@/components/ui/icons"
+import { EyeIcon, FileDownloadOutlinedIcon, FileTextIcon, InfoIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { actionsOverlayClass } from "@/components/table-row-actions"
@@ -27,6 +28,9 @@ interface AnexosSectionProps {
   annexes: Anexo[]
   pending: AnexoPendiente[]
   readOnly: boolean
+  /** «Agregar documento» va en la cabecera del acordeón: abre el diálogo desde afuera. */
+  adding: boolean
+  onAddingChange: (adding: boolean) => void
   onAdd: (values: { name: string; description: string; file: File }) => Promise<void>
   onRemove: (annexId: number) => Promise<void>
   onRemovePending: (key: number) => void
@@ -83,12 +87,13 @@ export function AnexosSection({
   annexes,
   pending,
   readOnly,
+  adding,
+  onAddingChange,
   onAdd,
   onRemove,
   onRemovePending,
 }: AnexosSectionProps) {
   const { notify } = useNotify()
-  const [open, setOpen] = useState(false)
   const empty = annexes.length === 0 && pending.length === 0
 
   // La pantalla tiene su NoticeProvider: los errores de axios no salen solos.
@@ -98,23 +103,15 @@ export function AnexosSection({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="flex flex-1 items-center gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
-          <InfoIcon className="size-4 shrink-0 text-blue" aria-hidden />
-          Solo se ven los documentos que cargó {establishmentName || "este establecimiento"}.
-        </div>
-        {readOnly ? null : (
-          <Button type="button" variant="fill" color="primary" size="sm" onClick={() => setOpen(true)}>
-            <ControlPointIcon data-icon="inline-start" />
-            Agregar documento
-          </Button>
-        )}
+      <div className="flex items-center gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
+        <InfoIcon className="size-4 shrink-0 text-blue" aria-hidden />
+        Solo se ven los documentos que cargó {establishmentName || "este establecimiento"}.
       </div>
 
       {empty ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">El funcionario no tiene documentos anexos.</p>
+        <EstadoVacio icono={<FileTextIcon />}>El funcionario no tiene documentos anexos.</EstadoVacio>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -197,7 +194,7 @@ export function AnexosSection({
         </div>
       )}
 
-      <DialogAnexo open={open} onOpenChange={setOpen} onAdd={onAdd} />
+      <DialogAnexo open={adding && !readOnly} onOpenChange={onAddingChange} onAdd={onAdd} />
     </div>
   )
 }

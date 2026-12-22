@@ -57,12 +57,15 @@ export function DialogConfirmarRol({ accion, rol, employeeName, onClose }: Dialo
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-start gap-2">
                 <WarningIcon className={esInactivar ? "mt-0.5 size-6 shrink-0 text-orange" : "mt-0.5 size-6 shrink-0 text-red"} aria-hidden />
-                {esInactivar ? "Inactivar" : "Eliminar"} el rol {rol.roleName}
+                {esInactivar ? `Inactivar el rol ${rol.roleName} en ${sedeJornada(rol)}` : `Eliminar el rol ${rol.roleName}`}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {esInactivar
-                  ? `El rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)} quedará Inactivo y dejará de dar acceso. Puede activarlo de nuevo desde Roles y permisos.`
-                  : `Se eliminará el rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)}, con sus permisos. Esta acción no se puede deshacer.`}
+                {esInactivar ? (
+                  <>
+                    {employeeName} dejará de tener este rol en <strong>{sedeJornada(rol)}</strong> hasta que se active de nuevo. La
+                    asignación y la información registrada se conservan.
+                  </>
+                ) : `Se eliminará el rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)}, con sus permisos. Esta acción no se puede deshacer.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -71,7 +74,7 @@ export function DialogConfirmarRol({ accion, rol, employeeName, onClose }: Dialo
                 Cancelar
               </AlertDialogCancel>
               <AlertDialogAction
-                color="destructive"
+                color={esInactivar ? "primary" : "destructive"}
                 disabled={mutation.isPending}
                 aria-busy={mutation.isPending}
                 onClick={(event) => {

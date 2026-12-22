@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { cn } from "@/lib/utils"
@@ -15,6 +15,39 @@ import { cn } from "@/lib/utils"
  *   Con `contar`, cuenta como «sección» en el contador.
  */
 export const BusquedaDetalleContext = createContext("")
+
+const ALTO_HEADER_APP = 56
+
+/** Alto del header de la app más el título de la pantalla (también pegajoso): ahí se pega el buscador. */
+function useTopBajoEncabezado() {
+  const [top, setTop] = useState(ALTO_HEADER_APP)
+  useEffect(() => {
+    const encabezado = document.querySelector("[data-slot=table-screen-header]")
+    if (!encabezado) return
+    const medir = () => setTop(ALTO_HEADER_APP + encabezado.getBoundingClientRect().height)
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(encabezado)
+    return () => observador.disconnect()
+  }, [])
+  return top
+}
+
+/** Si la barra ya quedó pegada (el contenido pasa por debajo): ahí lleva sombra de división. */
+function usePegada(barra: RefObject<HTMLElement | null>, top: number) {
+  const [pegada, setPegada] = useState(false)
+  useEffect(() => {
+    const revisar = () => setPegada(!!barra.current && window.scrollY > 0 && barra.current.getBoundingClientRect().top <= top + 1)
+    revisar()
+    window.addEventListener("scroll", revisar, { passive: true })
+    window.addEventListener("resize", revisar)
+    return () => {
+      window.removeEventListener("scroll", revisar)
+      window.removeEventListener("resize", revisar)
+    }
+  }, [barra, top])
+  return pegada
+}
 
 export const useBusquedaDetalle = () => useContext(BusquedaDetalleContext)
 
@@ -109,6 +142,9 @@ export function DetalleConBusqueda({
   const contenedor = useRef<HTMLDivElement>(null)
   const [conteo, setConteo] = useState({ datos: 0, secciones: 0 })
   const buscando = normalizarBusqueda(busqueda) !== ""
+  const top = useTopBajoEncabezado()
+  const barra = useRef<HTMLDivElement>(null)
+  const pegada = usePegada(barra, top)
 
   // Después de que fichas y bloques se filtraron: cuántos pares quedan y en cuántas secciones.
   useLayoutEffect(() => {
@@ -120,7 +156,15 @@ export function DetalleConBusqueda({
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      <div className="flex flex-col gap-1.5">
+      {/* Fija al hacer scroll, bajo el título de la pantalla: buscador y acciones siempre a mano. */}
+      <div
+        ref={barra}
+        style={{ top }}
+        className={cn(
+          "sticky z-10 -mx-(--screen-spacing) -mt-2 flex flex-col gap-1.5 bg-card px-(--screen-spacing) pt-2 pb-3 transition-shadow",
+          pegada && "shadow-[0_8px_12px_-6px_rgb(0_0_0/0.18)]",
+        )}
+      >
         {/* Una sola línea desde sm: las acciones no se encogen y el buscador toma lo que queda (no las empuja abajo). */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <SearchQueryBar

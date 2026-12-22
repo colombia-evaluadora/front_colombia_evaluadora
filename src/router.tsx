@@ -794,7 +794,7 @@ const ESTABLECIMIENTO_CRUMB = {
 }
 const CONVIVENCIA_CRUMB = { label: "Convivencia", to: paths.app.convivencia.getHref() }
 const PERIODOS_CRUMB = {
-  label: "Periodos académicos",
+  label: "Períodos académicos",
   to: paths.app.periodosAcademicos.getHref(),
 }
 const GESTION_ESTUDIANTIL_CRUMB = {
@@ -2017,11 +2017,11 @@ export const campusesRoute = createRoute({
   getParentRoute: () => establishmentLayoutRoute,
   path: paths.app.establishments.campuses.path,
   validateSearch: campusesSearchSchema,
-  staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, { label: "Sedes educativas" }] },
+  staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, { label: "Sedes" }] },
   component: CampusesPage,
 })
 
-const SEDES_CRUMB = { label: "Sedes educativas", to: paths.app.establishments.campuses.getHref() }
+const SEDES_CRUMB = { label: "Sedes", to: paths.app.establishments.campuses.getHref() }
 
 export const campusAddRoute = createRoute({
   getParentRoute: () => establishmentLayoutRoute,
@@ -2163,7 +2163,7 @@ export const periodosAcademicosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.periodosAcademicos.path,
   validateSearch: academicPeriodsSearchSchema,
-  staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, { label: "Periodos académicos" }] },
+  staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, { label: "Períodos académicos" }] },
   component: AcademicPeriodsPage,
 })
 
@@ -3482,6 +3482,43 @@ export const espacioDetalleRoute = createRoute({
   component: EspacioDetallePage,
 })
 
+const CuestionarioInicioPage = lazyRouteComponent(
+  () => import("@/features/comunicaciones/cuestionario/pages/cuestionario-inicio-page"),
+  "CuestionarioInicioPage",
+)
+
+const CuestionarioIntentoPage = lazyRouteComponent(
+  () => import("@/features/comunicaciones/cuestionario/pages/cuestionario-intento-page"),
+  "CuestionarioIntentoPage",
+)
+
+export const cuestionarioInicioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesCuestionario.path,
+  staticData: {
+    breadcrumb: [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Espacios académicos", to: paths.app.comunicacionesEspacios.getHref() },
+      { label: "Cuestionario en línea" },
+    ],
+  },
+  component: CuestionarioInicioPage,
+})
+
+export const cuestionarioIntentoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesCuestionarioIntento.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Espacios académicos", to: paths.app.comunicacionesEspacios.getHref() },
+      { label: "Cuestionario en línea", to: paths.app.comunicacionesCuestionario.getHref(params.actividadId) },
+      { label: "Intento" },
+    ],
+  },
+  component: CuestionarioIntentoPage,
+})
+
 const ChatPage = lazyRouteComponent(
   () => import("@/features/comunicaciones/chat/pages/chat-page"),
   "ChatPage",
@@ -4034,6 +4071,8 @@ const routeTree = rootRoute.addChildren([
     puestoJornadaRoute,
     espaciosRoute,
     espacioDetalleRoute,
+    cuestionarioInicioRoute,
+    cuestionarioIntentoRoute,
     notificacionesRoute,
     pendientesRoute,
     sincronizarRoute,

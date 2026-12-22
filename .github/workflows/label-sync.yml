@@ -1,0 +1,36 @@
+# =============================================================================
+# label-sync.yml — aplica .github/labels.yml (generado por
+# `pnpm fe labels --catalogo`) al catálogo de etiquetas del repo, como en el SSO.
+#
+# Trigger: push a `dev` que toque el fichero, o manual. No reacciona a PRs.
+# Permisos: issues: write (la API de labels cuelga de Issues), contents: read.
+# delete-other-labels: false — no borra etiquetas creadas a mano.
+# =============================================================================
+
+name: Label sync
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - .github/labels.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: label-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: EndBug/label-sync@52074158190acb45f3077f9099fea818aa43f97a # v2.3.3
+        with:
+          config-file: .github/labels.yml
+          delete-other-labels: false

@@ -1,168 +1,231 @@
-﻿import { faker } from "@faker-js/faker"
-
-import type {
+﻿import type {
   Establishment,
   EstablishmentDetails,
 } from "@/features/establishment/institution/api/types/establishment"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import type { Municipality } from "@/features/establishment/institution/api/types/location"
 import type { Person } from "@/features/establishment/employees/api/types/person"
-import { CALENDARS, COST_REGIMEN, DISABILITIES, IDIOMAS, LEGAL_TYPES, LICENSE_STATUSES, MODALIDADES_PRESTACION, RANGO_TARIFAS, ZONES } from "@/mocks/db/catalogs/establishment"
+import { CALENDARS, DISABILITIES, IDIOMAS, LEGAL_TYPES, MODALIDADES_PRESTACION, ZONES } from "@/mocks/db/catalogs/establishment"
 import { DOCUMENT_TYPES } from "@/mocks/db/catalogs/document-types"
 import { GENDERS } from "@/mocks/db/catalogs/genders"
-import { POPULATION_GENDERS } from "@/mocks/db/catalogs/population-genders"
 import { MUNICIPALITIES } from "@/mocks/db/catalogs/municipalities"
 
-faker.seed(20260722)
+/**
+ * Datos del prototipo (E.1.LIS.1b, E.1.EST.2): IE Central es el primero del
+ * listado y el que se abre por defecto; IE San José es la otra fila que muestra
+ * el listado. Fijos, sin faker, para que las pantallas coincidan con el prototipo.
+ */
 
 // Autoincremental simulado: la base real asigna el id al crear.
-let nextPersonId = 1
 let nextEstablishmentId = 1
 
-const ESTABLISHMENT_NAMES = [
-  "I.E. JORGE GARCÍA USTA LA SALLE BICENTENARIO",
-  "I.E. NUESTRA SEÑORA DE FÁTIMA",
-  "I.E. CLEMENTE MANUEL ZABALA",
-  "I.E. SAN JOSÉ",
-  "I.E. LA ESPERANZA",
-  "I.E. NUEVO HORIZONTE",
-  "I.E. TÉCNICA INDUSTRIAL",
-  "I.E. JOSÉ CELESTINO MUTIS",
-  "I.E. SIMÓN BOLÍVAR",
-  "I.E. FRANCISCO DE PAULA SANTANDER",
-  "I.E. NUESTRA SEÑORA DEL CARMEN",
-  "I.E. MARÍA AUXILIADORA",
-  "I.E. EL BOSQUE",
-  "I.E. LOS ALPES",
-  "I.E. SAN FRANCISCO",
-  "I.E. LA INMACULADA",
-  "I.E. SANTA TERESITA",
-  "I.E. CIUDADELA EDUCATIVA",
-  "I.E. TÉCNICO COMERCIAL",
-  "I.E. VILLA ESTADIO",
-]
-
-const DISTRICTS = [
-  { code: "01", name: "Distrito 1" },
-  { code: "02", name: "Distrito 2" },
-  { code: "03", name: "Distrito 3" },
-]
-
-const COMMUNES = [
-  { code: "01", name: "Comuna 1" },
-  { code: "02", name: "Comuna 2" },
-  { code: "03", name: "Comuna 3" },
-]
-
-const LOCALITIES = [
-  { code: "01", name: "Localidad 1" },
-  { code: "02", name: "Localidad 2" },
-  { code: "03", name: "Localidad 3" },
-]
-
-function generateDane(): string {
-  return faker.string.numeric({ length: 8, allowLeadingZeros: false })
+/** Toma el ítem del catálogo por su `code` (conserva el `id` real que resuelven los `<Select>`). */
+function catalogItem(items: CatalogItem[], code: string): CatalogItem {
+  const item = items.find((entry) => entry.code === code) ?? items[0]
+  return { id: item.id, code: item.code, name: item.name }
 }
 
-function generateNit(): string {
-  return faker.string.numeric({ length: 9, allowLeadingZeros: false })
+/** Texto libre de barrio, comuna o localidad (el formulario solo usa `name`). */
+function freeText(name: string): CatalogItem {
+  return { id: 0, code: name, name }
 }
 
-/**
- * El `id` del catálogo real se conserva tal cual: los `<Select>` del formulario
- * resuelven la etiqueta buscando ese id entre las opciones de `/api/catalogs/*`,
- * así que inventar un uuid acá hacía que al editar se viera el id crudo en vez
- * del nombre. Solo las listas ad-hoc (sin `id` propio) reciben uno generado.
- */
-function createCatalogItem(items: Array<{ id?: number; code: string; name: string }>): CatalogItem {
-  const item = faker.helpers.arrayElement(items)
-
+function municipality(code: string): Municipality {
+  const item = MUNICIPALITIES.find((entry) => entry.code === code) ?? MUNICIPALITIES[0]
   return {
-    id: item.id ?? faker.number.int({ min: 1000, max: 999999 }),
+    id: item.id,
     code: item.code,
     name: item.name,
-  }
-}
-
-function createMunicipality(): Municipality {
-  const municipality = faker.helpers.arrayElement(MUNICIPALITIES)
-
-  return {
-    id: municipality.id,
-    code: municipality.code,
-    name: municipality.name,
     department: {
-      id: municipality.department.id,
-      code: String(municipality.department.id),
-      name: municipality.department.name,
+      id: item.department.id,
+      code: String(item.department.id),
+      name: item.department.name,
     },
   }
 }
 
-function createPerson(): Person {
-  return {
-    id: nextPersonId++,
-    documentType: createCatalogItem(DOCUMENT_TYPES),
-    identification: faker.string.numeric({ length: 10, allowLeadingZeros: false }),
-    firstName: faker.person.firstName(),
-    lastName: faker.person.lastName(),
-    birthDate: faker.date.birthdate({ min: 25, max: 70, mode: "age" }).toISOString(),
-    gender: createCatalogItem(GENDERS),
-    email: faker.internet.email(),
-    phone: faker.phone.number({ style: "international" }),
-  }
+// Cédula de ciudadanía (id 2 en TIPO_DOCUMENTO).
+const CC: CatalogItem = DOCUMENT_TYPES[1]
+const MASCULINO = catalogItem(GENDERS, "M")
+const FEMENINO = catalogItem(GENDERS, "F")
+
+let nextPersonId = 1
+
+function person(data: Omit<Person, "id" | "documentType">): Person {
+  return { id: nextPersonId++, documentType: CC, ...data }
 }
 
-function createEstablishmentDetails(): EstablishmentDetails {
-  const name = faker.helpers.arrayElement(ESTABLISHMENT_NAMES)
-  const municipality = createMunicipality()
-
+function seedEstablishment(data: {
+  name: string
+  dane: string
+  nit: string
+  neighborhood: string
+  commune: string
+  address: string
+  email: string
+  website: string
+  phone: string
+  approvalResolution: string
+  licenseDate: string
+  principal: Person
+  secretary: Person
+  /** Por defecto Oficial, Bucaramanga y oferente de cupo contratado (los dos del prototipo). */
+  nonOfficial?: boolean
+  municipalityCode?: string
+}): EstablishmentDetails {
   return {
     id: nextEstablishmentId++,
     basicInfo: {
-      name,
-      dane: generateDane(),
-      nit: generateNit(),
-      ownershipType: createCatalogItem(LEGAL_TYPES),
-      // Fija (sin faker) para no correr la secuencia sembrada del resto.
-      serviceModality: MODALIDADES_PRESTACION[0],
-      contractedQuotaProvider: false,
+      name: data.name,
+      dane: data.dane,
+      nit: data.nit,
+      ownershipType: catalogItem(LEGAL_TYPES, data.nonOfficial ? "PRIVATE" : "OFFICIAL"),
+      serviceModality: catalogItem(MODALIDADES_PRESTACION, "PRESTACION_DIRECTA"),
+      contractedQuotaProvider: !data.nonOfficial,
     },
     address: {
-      municipality,
-      zone: createCatalogItem(ZONES),
-      district: createCatalogItem(DISTRICTS),
-      commune: createCatalogItem(COMMUNES),
-      locality: createCatalogItem(LOCALITIES),
-      address: faker.location.streetAddress(),
+      municipality: municipality(data.municipalityCode ?? "68001"),
+      zone: catalogItem(ZONES, "URBANA"),
+      district: freeText(data.neighborhood),
+      commune: freeText(data.commune),
+      locality: null,
+      address: data.address,
     },
     contact: {
-      email: faker.internet.email({ firstName: name.replace(/\s+/g, "").toLowerCase() }),
-      website: faker.internet.url(),
-      phone: faker.phone.number({ style: "international" }),
-      fax: faker.phone.number({ style: "international" }),
+      email: data.email,
+      website: data.website,
+      phone: data.phone,
+      fax: "",
     },
     additionalInfo: {
-      approvalResolution: `RES-${faker.string.numeric({ length: 4, allowLeadingZeros: true })}`,
-      teachingLanguage: createCatalogItem(IDIOMAS),
-      calendar: createCatalogItem(CALENDARS),
-      costRegime: createCatalogItem(COST_REGIMEN),
-      populationGender: createCatalogItem(POPULATION_GENDERS),
-      tuitionRange: createCatalogItem(RANGO_TARIFAS),
-      disabilityType: createCatalogItem(DISABILITIES),
-      operatingLicense: faker.datatype.boolean(),
-      // Texto libre (LICENCIA_FUNCIONAMIENTO es VARCHAR en la base real), no
-      // un catálogo — se rellena con un nombre de LICENSE_STATUSES solo para
-      // que el dato de prueba luzca realista.
-      licenseStatus: faker.helpers.arrayElement(LICENSE_STATUSES).name,
-      licenseDate: faker.datatype.boolean() ? faker.date.recent({ days: 365 }).toISOString() : null,
-      ethnicAttention: faker.datatype.boolean(),
-      giftedAttention: faker.datatype.boolean(),
-      subsidy: faker.datatype.boolean(),
+      approvalResolution: data.approvalResolution,
+      teachingLanguage: catalogItem(IDIOMAS, "ES"),
+      calendar: catalogItem(CALENDARS, "A"),
+      costRegime: null,
+      populationGender: null,
+      tuitionRange: null,
+      disabilityType: catalogItem(DISABILITIES, "NA"),
+      operatingLicense: true,
+      licenseStatus: "Vigente",
+      licenseDate: data.licenseDate,
+      ethnicAttention: false,
+      giftedAttention: false,
+      subsidy: false,
     },
-    principal: createPerson(),
-    secretary: createPerson(),
+    principal: data.principal,
+    secretary: data.secretary,
   }
+}
+
+function seedEstablishments(): EstablishmentDetails[] {
+  return [
+    seedEstablishment({
+      name: "IE Central",
+      dane: "168001000123",
+      nit: "900123456-7",
+      neighborhood: "Centro",
+      commune: "3",
+      address: "Calle 5 # 2-10",
+      email: "contacto@iecentral.edu.co",
+      website: "https://www.iecentral.edu.co",
+      phone: "6076012345",
+      approvalResolution: "Resolución 0456 de 2005",
+      licenseDate: "2005-03-15T00:00:00.000Z",
+      principal: person({
+        identification: "91234567",
+        firstName: "Hernando",
+        lastName: "Suárez",
+        secondLastName: "Pinto",
+        birthDate: "1972-03-14T00:00:00.000Z",
+        gender: MASCULINO,
+        email: "rector@iecentral.edu.co",
+        phone: "3157654321",
+      }),
+      secretary: person({
+        identification: "63456789",
+        firstName: "Gloria",
+        middleName: "Inés",
+        lastName: "Mantilla",
+        secondLastName: "Ardila",
+        birthDate: "1981-11-09T00:00:00.000Z",
+        gender: FEMENINO,
+        email: "secretaria@iecentral.edu.co",
+        phone: "3186543210",
+      }),
+    }),
+    seedEstablishment({
+      name: "IE San José",
+      dane: "168001000412",
+      nit: "900654321-1",
+      neighborhood: "San Francisco",
+      commune: "4",
+      address: "Carrera 22 # 10-45",
+      email: "contacto@iesanjose.edu.co",
+      website: "https://www.iesanjose.edu.co",
+      phone: "6076345678",
+      approvalResolution: "Resolución 0789 de 2008",
+      licenseDate: "2008-06-20T00:00:00.000Z",
+      principal: person({
+        identification: "91345678",
+        firstName: "Jorge",
+        lastName: "Rincón",
+        secondLastName: "Díaz",
+        birthDate: "1968-08-22T00:00:00.000Z",
+        gender: MASCULINO,
+        email: "rector@iesanjose.edu.co",
+        phone: "3163456789",
+      }),
+      secretary: person({
+        identification: "63567890",
+        firstName: "Martha",
+        middleName: "Lucía",
+        lastName: "Gómez",
+        secondLastName: "Rueda",
+        birthDate: "1979-05-03T00:00:00.000Z",
+        gender: FEMENINO,
+        email: "secretaria@iesanjose.edu.co",
+        phone: "3174567890",
+      }),
+    }),
+    // Relleno No oficial fuera de Bucaramanga: con Municipio Bucaramanga y Sector No oficial
+    // el listado queda vacío, como en E.1.LIS.1b.
+    seedEstablishment({
+      name: "Colegio Santa Inés",
+      dane: "311001004578",
+      nit: "860345678-2",
+      neighborhood: "Chapinero",
+      commune: "2",
+      address: "Carrera 7 # 60-25",
+      email: "contacto@colegiosantaines.edu.co",
+      website: "https://www.colegiosantaines.edu.co",
+      phone: "6013456789",
+      approvalResolution: "Resolución 1120 de 1998",
+      licenseDate: "1998-02-10T00:00:00.000Z",
+      nonOfficial: true,
+      municipalityCode: "11001",
+      principal: person({
+        identification: "41567890",
+        firstName: "Claudia",
+        middleName: "Patricia",
+        lastName: "Moreno",
+        secondLastName: "Vega",
+        birthDate: "1970-10-02T00:00:00.000Z",
+        gender: FEMENINO,
+        email: "rectoria@colegiosantaines.edu.co",
+        phone: "3109876543",
+      }),
+      secretary: person({
+        identification: "52678901",
+        firstName: "Adriana",
+        lastName: "Torres",
+        secondLastName: "Silva",
+        birthDate: "1984-04-17T00:00:00.000Z",
+        gender: FEMENINO,
+        email: "secretaria@colegiosantaines.edu.co",
+        phone: "3118765432",
+      }),
+    }),
+  ]
 }
 
 export function createEstablishmentRow(details: EstablishmentDetails): Establishment {
@@ -182,9 +245,7 @@ export function createEstablishmentRow(details: EstablishmentDetails): Establish
   }
 }
 
-const establishmentRecords = Array.from({ length: 3 }, () => {
-  const details = createEstablishmentDetails()
-
+const establishmentRecords = seedEstablishments().map((details) => {
   return {
     details,
     row: createEstablishmentRow(details),

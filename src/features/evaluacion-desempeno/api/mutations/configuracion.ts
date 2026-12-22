@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { evalCol } from "@/lib/eval-col-client"
+import { evalCol } from "@/features/evaluacion-desempeno/api/cliente"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"

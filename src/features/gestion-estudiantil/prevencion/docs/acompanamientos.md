@@ -35,8 +35,8 @@ Prefijo de servicio: `eval-col` (gateway `/api/eval-col`), base `/gestion-estudi
 | Selector Atención de origen | GET …/opciones/atenciones ?MATRICULA | orient |
 | Selector Responsable | GET …/opciones/responsables ?MATRICULA&SOLO_ORIENTACION&SEARCH | orient |
 | Soporte (multipart, campo SOPORTE) | POST …/soporte | los 4 |
-| Reportes recibidos | GET …/consumo/reportes | orient |
-| Ver reporte | GET …/consumo/reportes/:ID | orient |
+| Reportes recibidos | GET …/consumo/reportes | quien tenga el menú CONSUMO_REPORTES_RECIBIDOS (de inicio orient, coord y rector) |
+| Ver reporte (solo orientación lo pasa a Recibido) | GET …/consumo/reportes/:ID | ídem |
 | Vincular reporte (DESTINO + ACOMPANAMIENTO o datos de uno nuevo) | POST …/consumo/reportes/:ID/vincular | orient |
 | Acompañamientos abiertos del estudiante | GET …/consumo/opciones/abiertos ?MATRICULA | orient |
 | Reportar consumo (docente, G.1.REP.4) | POST …/consumo/reportes | docente, orient |

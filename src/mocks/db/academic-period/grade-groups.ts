@@ -33,4 +33,6 @@ export const gradeGroupsDb: GradeGroupRecord[] = [
   seed(6, 3, "8°A", null, "Tradicional", 35),
   seed(7, 3, "8°B", null, "Tradicional", 35),
   seed(8, 4, "11°A", null, "Tradicional", 35),
+  // E.4.ASI.NUE.2: María López Díaz dicta todas las asignaturas del plan en 6°D.
+  { ...seed(9, 1, "6°D", 4, "Tradicional", 30), dictaTodas: true },
 ]

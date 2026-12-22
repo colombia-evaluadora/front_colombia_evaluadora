@@ -41,6 +41,8 @@ export interface AnotacionRow {
   fk_tcaso_convivencia: number | null
   puede_modificar: boolean
   puede_anular: boolean
+  /** Fin de la matrícula en observación (Regla 36); `null` si no lo está o quien consulta no ve lo sensible. */
+  en_observacion_hasta?: string | null
   total_count?: number
 }
 

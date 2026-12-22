@@ -47,6 +47,9 @@ sustituye esos rodeos por una llamada con salida acotada. En un worktree: `node 
 | `npx vite --port …` repetido | `pnpm fe dev --port 5177` (idempotente; puertos del CORS: 5173/4173/3000/5177) |
 | anotar en el `docs/` del feature | `pnpm fe doc <feature> "una línea"` (Bitácora, con fecha) |
 | lint + test + tipos por separado | `pnpm fe check [--tsc] [--doctor]` (solo lo cambiado; imprime solo fallos) · `pnpm fe audit --changed` (trampas conocidas) |
+| ¿qué tests correrá el CI? / correr exactamente eso | `pnpm fe test --plan` (related, suite completa o filtros, con el motivo) · `pnpm fe test [filtros\|todo\|storybook\|e2e\|e2e/x.spec.ts]` lo corre (navegador solo si se pide). Misma lógica que `ci.yml` (`scripts/ci/clasificar.mjs`) |
+| etiquetas del PR | `pnpm fe labels [--title "feat(x): …"]` (las `area:/capa:/tipo:/tamano:` que pondrá `pr-clasificar.yml`) · `--catalogo` regenera `.github/labels.yml` (área nueva en `src/features`) |
+| relanzar CI con otros tests sin push | `pnpm fe ci "csv e2e/planeador-x.spec.ts" [--run]` (workflow_dispatch de `ci.yml` / `tests-navegador.yml`; sin `--run` solo imprime) · `pnpm fe ci --status`. En el PR: línea `Tests: …` en el cuerpo o etiqueta `tests:e2e` / `tests:storybook` |
 
 ## Flujo típico (un cambio en un feature)
 0. Antes de crear: `fe reuse "…"` y `fe use <Componente>`; contrato: `fe endpoint <ruta>`.

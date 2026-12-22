@@ -7,6 +7,8 @@ import {
 } from "../../db/academic-period/subjects"
 import { areasDb } from "../../db/academic-period/areas"
 import { studyPlansDb } from "../../db/academic-period/study-plans"
+import { gradesDb } from "../../db/academic-period/grades"
+import { promotionCriteriaDb } from "../../db/academic-period/promotion-criteria"
 import { campusSpecialtiesDb, SPECIALTY_CATALOG } from "../../db/campus-details"
 
 // Estructura JSONB confirmada de `fn_subject_guardar_bulk` — camelCase,
@@ -126,6 +128,26 @@ export const subjectsHandlers = [
       total_count: scoped.length,
     }))
     return HttpResponse.json({ rows })
+  }),
+
+  // Lo que impide "Eliminar del catálogo" (Regla 41, E.4.PLA.CAT.3): planes que la usan y obligatorias de los criterios.
+  http.get("/api/eval-col/areas/asignaturas/:id/dependencias", async ({ params }) => {
+    await delay(150)
+    const id = Number(params.id)
+    const gradeName = (gradeId: number) => gradesDb.find((g) => g.id === gradeId)?.nombre ?? ""
+    const gradosPlan = [...new Set(studyPlansDb.filter((p) => p.asignaturaId === id).map((p) => p.gradeId))]
+    const conObligatoria = Object.entries(promotionCriteriaDb).filter(([, c]) => c.OBLIGATORIAS.includes(id))
+    return HttpResponse.json({
+      rows: [
+        {
+          grados_plan: gradosPlan.map(gradeName),
+          criterios_periodo: conObligatoria.some(([key]) => key.endsWith(":period")),
+          criterios_grados: conObligatoria
+            .filter(([key]) => !key.endsWith(":period"))
+            .map(([key]) => gradeName(Number(key.split(":")[1]))),
+        },
+      ],
+    })
   }),
 
   http.get("/api/eval-col/areas/:areaId/asignaturas", async ({ params }) => {

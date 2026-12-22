@@ -14,8 +14,8 @@ import {
 import { SpinnerIcon, XIcon } from "@/components/ui/icons"
 
 /**
- * Confirmación del módulo (Publicar cronograma, Inactivar protocolo…). El primario va en rojo solo si borra o apaga
- * un registro (CLAUDE.md §13). Se cierra al terminar, no al pulsar: si el back rechaza, el error se ve aquí mismo.
+ * Confirmación del módulo (Publicar cronograma, Inactivar protocolo…). El primario va en rojo solo si borra o quita
+ * acceso o información (ui-reglas-13); Inactivar va en azul. Se cierra al terminar, no al pulsar: si el back rechaza, el error se ve aquí mismo.
  */
 export function DialogoConfirmar({
   titulo,
