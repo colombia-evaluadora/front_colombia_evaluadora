@@ -5,7 +5,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FloppyDiskIcon, InfoIcon, PencilIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
+import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import type { CaracterizacionDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { BadgeEstadoCaracterizacion } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/badge-estado-caracterizacion"
@@ -36,6 +38,7 @@ interface Props {
  */
 export function PantallaCaracterizacion({ detalle, modo }: Props) {
   const f = useCaracterizacionForm(detalle, modo === "ver")
+  const regreso = useRegreso({ ruta: "Prevención", to: paths.app.prevencionRetencion.getHref() })
   const e = detalle
   // Trabajo social (u otro rol sin escritura) ve el formulario completo, pero solo puede revisar factores.
   const sinPermiso = modo === "editar" && !e.puede_modificar
@@ -44,9 +47,9 @@ export function PantallaCaracterizacion({ detalle, modo }: Props) {
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          ruta="Prevención"
+          ruta={modo === "ver" ? regreso.ruta : "Prevención"}
           // En modo ver, el regreso es la miga («← Prevención»); al editar, «Cancelar».
-          onVolver={modo === "ver" ? f.volver : undefined}
+          onVolver={modo === "ver" ? regreso.volver : undefined}
           action={
             <div className="flex shrink-0 items-center gap-2">
               {modo !== "ver" && (

@@ -3,7 +3,9 @@ import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CheckCircleIcon, GavelIcon, ControlPointIcon, PencilIcon, PencilSimpleIcon, ProhibitIcon, XCircleIcon } from "@/components/ui/icons"
+import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import type { PlanDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { ESTADO_PLAN_COLOR, ESTADO_PLAN_ETIQUETA } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
@@ -16,10 +18,11 @@ interface Props {
 
 /** Encabezado del plan (G.8.VAL.5): título con el estado, Marcar Superado / Incumplido y el ⋮ con sus operaciones. */
 export function EncabezadoPlan({ plan: p, d }: Props) {
+  const regreso = useRegreso({ ruta: "Prevención", to: paths.app.prevencionRetencion.getHref() })
   return (
     <TableScreenHeader>
       <TableScreenTitle
-        ruta="Prevención"
+        ruta={regreso.ruta}
         action={
           <div className="flex shrink-0 items-center gap-2">
             <Button size="sm" type="button" variant="outline" color="neutral" disabled={!p.puede_marcar} onClick={() => d.marcar("SUPERADO")}>
@@ -80,7 +83,7 @@ export function EncabezadoPlan({ plan: p, d }: Props) {
             />
           </div>
         }
-        onVolver={d.volver}
+        onVolver={regreso.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           Plan de acompañamiento · {d.estudiante} · {p.grado_grupo}

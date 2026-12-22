@@ -89,6 +89,7 @@ import {
 import { seguimientoAgendaSearchSchema, seguimientoSearchSchema } from "@/features/academic-management/seguimiento-ensenanza/api/schema"
 import { listasValorSearchSchema } from "@/features/administration/listas-valor/api/schema"
 import { catalogoSearchSchema } from "@/features/gestion-estudiantil/catalogo-anotaciones/api/schema"
+import { registrarRecorrido } from "@/features/gestion-estudiantil/commons/utils/regreso"
 import { guardarPestanaConfiguracion } from "@/features/gestion-estudiantil/configuracion/utils/pestana"
 import { comitePeriodoSearchSchema, convivenciaSearchSchema, sesionNuevaSearchSchema } from "@/features/gestion-estudiantil/convivencia/api/schema"
 import { citacionesSearchSchema, origenDeSearch, origenSearchSchema } from "@/features/gestion-estudiantil/citaciones/api/schema"
@@ -4101,6 +4102,9 @@ export const router = createRouter({
   defaultPendingMs: 400,
   defaultPendingMinMs: 300,
 })
+
+// Para que «Volver» de los detalles de Gestión estudiantil nombre la pantalla de la que se vino.
+registrarRecorrido(router)
 
 declare module "@tanstack/react-router" {
   interface Register {

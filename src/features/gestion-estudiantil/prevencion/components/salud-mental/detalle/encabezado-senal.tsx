@@ -2,7 +2,9 @@ import { TableScreenHeader, TableScreenTitle } from "@/components/layout/table-s
 import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
+import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import type { SenalSMDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
@@ -20,6 +22,7 @@ interface Props {
  * valorada, el ⋮ con Registrar atención y Cerrar.
  */
 export function EncabezadoSenal({ senal: s, d }: Props) {
+  const regreso = useRegreso({ ruta: "Prevención", to: paths.app.prevencionRetencion.getHref() })
   const menu = accionesSenal(s, `Acciones de la señal de ${s.estudiante_nombre}`, (accion) => {
     if (accion === "atencion") d.abrirAtencion()
     else if (accion === "cerrar") d.abrirCierre()
@@ -29,12 +32,12 @@ export function EncabezadoSenal({ senal: s, d }: Props) {
   return (
     <TableScreenHeader>
       <TableScreenTitle
-        ruta="Prevención"
+        ruta={regreso.ruta}
         action={
           <div className="flex shrink-0 items-center gap-2">
             {s.puede_valorar && (
               <>
-                <Button size="sm" type="button" variant="outline" color="neutral" disabled={d.pending} onClick={d.volver}>
+                <Button size="sm" type="button" variant="outline" color="neutral" disabled={d.pending} onClick={regreso.volver}>
                   <XIcon data-icon="inline-start" />
                   Cancelar
                 </Button>
@@ -51,7 +54,7 @@ export function EncabezadoSenal({ senal: s, d }: Props) {
             )}
           </div>
         }
-        onVolver={d.volver}
+        onVolver={regreso.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           Señal de salud mental · {s.estudiante_nombre} · {s.grado_grupo}
