@@ -39,8 +39,10 @@ const COLOR_ESTADO: Record<string, BadgeColor> = {
   ...ESTADO_REPORTE_CONSUMO_COLOR,
 }
 
+const REMISION = "REMISION_ORIENTACION"
+
 const ETIQUETA_TIPO: Record<string, string> = {
-  REMISION_ORIENTACION: "Remisión a orientación",
+  [REMISION]: "Remisión a orientación",
   SENAL_SALUD_MENTAL: "Señal de salud mental",
   // Rótulo del prototipo G.1.REP.4.
   REPORTE_CONSUMO: "Reporte de consumo",
@@ -71,7 +73,7 @@ export function TabMisRemisiones({
   const estados = useCatalogo("ESTADO_REMISION_ORIENTACION")
   const { data, isPending, isError, error, refetch } = useMisRemisionesQuery({ estado, pageIndex: pag.i, pageSize: pag.s })
 
-  // Hoy solo hay remisiones; los reportes de 9.6 traerán su filtro de servidor.
+  // El servicio no filtra por tipo: las opciones salen de la página cargada.
   const filas = data?.rows ?? []
   const tipos = [...new Set(filas.map((f) => f.tipo))].map((t) => ({ value: t, label: ETIQUETA_TIPO[t] ?? t }))
   // El servicio no busca por texto: se filtra la página cargada por estudiante o grado/grupo.
@@ -129,13 +131,15 @@ export function TabMisRemisiones({
               id: "corregir",
               label: "Corregir",
               icon: <PencilIcon />,
-              disabled: row.original.estado_codigo !== "RECIBIDA",
+              disabled: row.original.tipo !== REMISION || row.original.estado_codigo !== "RECIBIDA",
               onSelect: () => setCorregir(row.original.id),
             },
             {
               id: "descargar",
               label: "Descargar remisión",
               icon: <FilePdfIcon />,
+              // El id de una señal o de un reporte de consumo no es el de una remisión: descargaría otro documento.
+              disabled: row.original.tipo !== REMISION,
               onSelect: async () => {
                 const r = await descargarRemision(row.original.id)
                 setAviso(r.status === "error" ? "No pudimos generar el documento. Inténtelo de nuevo en unos minutos." : null)
@@ -172,7 +176,8 @@ export function TabMisRemisiones({
         sinTitulo
         columns={columns}
         rows={visibles}
-        rowId={(r) => String(r.id)}
+        // Los ids se repiten entre remisiones, señales y reportes de consumo.
+        rowId={(r) => `${r.tipo}-${r.id}`}
         pageIndex={pag.i}
         pageSize={pag.s}
         pageCount={data?.pageCount ?? 1}
