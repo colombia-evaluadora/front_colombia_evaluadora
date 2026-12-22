@@ -280,6 +280,8 @@ export interface Historial {
   fk_tmatricula: number
   estudiante_nombre: string
   ve_sensible: boolean
+  /** Fin de la matrícula en observación (Regla 36); `null` si no lo está o no ve lo sensible. */
+  en_observacion_hasta?: string | null
   nivel_actual: { valor: NivelRiesgo; nombre: string; fecha: string } | null
   puede_valorar: boolean
   /** Misma regla del tablero (Regla 40). */

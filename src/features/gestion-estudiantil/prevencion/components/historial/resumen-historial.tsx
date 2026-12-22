@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge"
 
+import { BadgeEnObservacion } from "@/features/gestion-estudiantil/commons/components/badge-en-observacion"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { Historial } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { ESTADO_PLAN_COLOR, ESTADO_PLAN_ETIQUETA, NIVEL_COLOR } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
@@ -27,6 +28,12 @@ export function ResumenHistorial({ historial: h }: { historial: Historial }) {
         </Badge>
       ) : (
         <span>Sin plan abierto</span>
+      )}
+      {h.en_observacion_hasta && (
+        <>
+          <span>· Matrícula:</span>
+          <BadgeEnObservacion hasta={h.en_observacion_hasta} />
+        </>
       )}
     </p>
   )
