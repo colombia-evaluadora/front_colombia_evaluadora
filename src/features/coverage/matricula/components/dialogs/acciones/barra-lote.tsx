@@ -24,16 +24,19 @@ import { ESTADOS_REACTIVABLES } from "@/features/coverage/matricula/api/reactiva
 import type { Matricula } from "@/features/coverage/matricula/api/types/matricula"
 import { DialogRetirar } from "@/features/coverage/matricula/components/dialogs/dialog-retirar-matricula"
 import { DialogReingresar } from "@/features/coverage/matricula/components/dialogs/dialog-reingresar-matricula"
-import { DialogReactivarMatricula } from "@/features/coverage/matricula/components/dialogs/dialog-reactivar-matricula"
-import { DialogCambiarGrupo } from "@/features/coverage/matricula/components/dialogs/acciones/dialog-cambiar-grupo"
 import {
   useMatriculaCapacidades,
   type MatriculaCapacidades,
 } from "@/features/coverage/matricula/api/query/use-matricula-capacidades"
-import { DialogCambiarGrado } from "@/features/coverage/matricula/components/dialogs/acciones/dialog-cambiar-grado"
-import { DialogReactivarLote } from "@/features/coverage/matricula/components/dialogs/acciones/dialog-reactivar-lote"
 import { DialogGenerarCarnes, DialogGenerarConstancias } from "@/features/coverage/matricula/components/dialogs/acciones/documentos"
 import { ExportSelectedMatriculaDialog } from "@/features/coverage/matricula/components/dialogs/dialog-export-selected-matricula"
+import { dialogoDiferido } from "@/features/coverage/shared/components/dialogo-diferido"
+
+// Se abren con un clic: no deben pesar en la carga de la lista.
+const DialogReactivarMatricula = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-reactivar-matricula"), "DialogReactivarMatricula")
+const DialogCambiarGrupo = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/acciones/dialog-cambiar-grupo"), "DialogCambiarGrupo")
+const DialogCambiarGrado = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/acciones/dialog-cambiar-grado"), "DialogCambiarGrado")
+const DialogReactivarLote = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/acciones/dialog-reactivar-lote"), "DialogReactivarLote")
 
 type Accion = "retirar" | "reingresar" | "reactivar" | "cambiar-grupo" | "cambiar-grado" | "constancias" | "carnes"
 

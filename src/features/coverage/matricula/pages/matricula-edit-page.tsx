@@ -74,7 +74,7 @@ import {
 import { applyGradeFieldRules, buildMatriculaFieldSettings } from "@/features/coverage/matricula/utils/matricula-field-settings"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { Badge } from "@/components/ui/badge"
-import { BadgeComplementaria } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
+import { BadgeComplementaria } from "@/features/coverage/matricula/components/insignias-matricula"
 
 const EDIT_MATRICULA_FORM_ID = "edit-matricula-form"
 
