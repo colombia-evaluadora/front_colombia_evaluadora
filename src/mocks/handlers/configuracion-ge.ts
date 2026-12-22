@@ -320,7 +320,7 @@ const procesoHandlers = [
 /** Rangos de §9.5 (los mismos de CAMPOS_ENTEROS en prevencion/utils/parametros.ts). */
 const RANGOS_PARAMETROS: [clave: string, etiqueta: string, min: number, max: number][] = [
   ["INASIST_CONSEC_ALERTA", "Inasistencias consecutivas para alerta", 2, 30],
-  ["AREAS_REPROBADAS_ALERTA", "Asignaturas reprobadas para alerta", 1, 20],
+  ["AREAS_REPROBADAS_ALERTA", "Áreas reprobadas para alerta", 1, 20],
   ["INASIST_CONSEC_INTERVENCION", "Inasistencias consecutivas de intervención", 3, 60],
   ["INASIST_CONSEC_REINTEGRACION", "Inasistencias consecutivas de reintegración", 3, 60],
   ["INASIST_ALTERNADAS_REINTEGRACION", "Inasistencias alternadas de reintegración", 2, 100],

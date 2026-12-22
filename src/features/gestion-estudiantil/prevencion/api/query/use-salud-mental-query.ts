@@ -7,7 +7,7 @@ import { desenvolver, queryString } from "@/features/gestion-estudiantil/commons
 import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
 import { BASE_PREVENCION } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import type {
-  FechaEsperadaSenal,
+  FechaEsperadaRemision,
   SaludMentalFiltros,
   SaludMentalQueryFilters,
   SenalSMDetalle,
@@ -67,7 +67,7 @@ export const fetchSenalSM = (senalId: number) =>
 
 export const fetchFechaEsperadaSenal = (senalId: number, fecha: string) =>
   evalCol
-    .getRows<FechaEsperadaSenal>(`${BASE_PREVENCION}/salud-mental/${senalId}/fecha-esperada${queryString({ FECHA: fecha })}`)
+    .getRows<FechaEsperadaRemision>(`${BASE_PREVENCION}/salud-mental/${senalId}/fecha-esperada${queryString({ FECHA: fecha })}`)
     .then((r) => r[0] ?? null)
 
 /** `GET /salud-mental/:ID/fecha-esperada`: fecha esperada de respuesta que se propone para una atención en `fecha`. */

@@ -2,12 +2,14 @@ import { useState } from "react"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { CheckCircleIcon } from "@/components/ui/icons"
+import { parseDateValue } from "@/lib/date-value"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import { useResolverGestion } from "@/features/gestion-estudiantil/prevencion/api/mutations/gestion-alertas"
+import { useGestionAlertaQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-gestion-alertas-query"
 import type { ResumenGestion } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { CampoFecha } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-fecha"
 import { ResumenGestionDialogo } from "@/features/gestion-estudiantil/prevencion/components/gestion-alertas/dialogos/resumen-gestion"
@@ -23,7 +25,8 @@ export function DialogResolverGestion({ gestion, onClose }: { gestion: ResumenGe
   const s = useEstadoDialogo()
   const [fecha, setFecha] = useState<Date | undefined>(() => new Date())
   const [resultado, setResultado] = useState(RESULTADO_VOLVIO)
-  const errorFecha = validarResolver(fecha)
+  const activacion = useGestionAlertaQuery(gestion.id).data?.fecha_activacion?.slice(0, 10) ?? null
+  const errorFecha = validarResolver(fecha, activacion)
   const errorResultado = resultado ? undefined : "El resultado es obligatorio."
 
   const mut = useResolverGestion({
@@ -61,10 +64,11 @@ export function DialogResolverGestion({ gestion, onClose }: { gestion: ResumenGe
             label="Verificación de la reincorporación"
             required
             value={fecha}
+            min={activacion ? parseDateValue(activacion) : undefined}
             error={s.intento ? errorFecha : undefined}
             onChange={setFecha}
           />
-          <p className="text-xs text-muted-foreground">Fecha en que volvió a asistir.</p>
+          <p className="text-xs text-muted-foreground">Fecha en que volvió a asistir, desde la activación de la alerta.</p>
         </div>
         <ComboOpciones
           id="resolver-resultado"
