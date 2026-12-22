@@ -1,12 +1,19 @@
 import { isFieldRequired, isFieldVisible, type MatriculaFieldSettingsMap } from "@/features/coverage/matricula/utils/matricula-field-settings"
 import type { MatriculaContact, MatriculaResidence } from "@/features/coverage/matricula/api/types/matricula"
-import { useContext, useState } from "react"
+import { Suspense, useContext, useState } from "react"
+import { lazyRouteComponent } from "@tanstack/react-router"
+import { Skeleton } from "@/components/ui/skeleton"
 import { normalizarBusqueda, useBusquedaDetalle } from "@/components/busqueda-detalle"
 import { geocodeCampusAddress } from "@/features/establishment/campuses/api/query/geocode"
-import { CampusLocationMap } from "@/features/establishment/campuses/components/map/campus-maps"
 import { formatLocation, parseLocation } from "@/features/establishment/campuses/lib/geo"
 import { anySettingVisible } from "./catalog-utils"
 import { type DepartmentOption, DeptMunicipioFields, MatriculaFormSection, MatriculaTextField, MatriculaLecturaContext, ParFicha } from "./fields"
+
+// Leaflet pesa ~430 KB: solo se baja si se muestra el mapa.
+const CampusLocationMap = lazyRouteComponent(
+  () => import("@/features/establishment/campuses/components/map/campus-maps"),
+  "CampusLocationMap",
+)
 
 interface ResidenceSectionProps {
   title: string
@@ -130,14 +137,16 @@ export function MatriculaResidenceSection({
         <div className="flex flex-col gap-2 md:col-span-3">
           <span className="text-sm font-medium">{locationLabel}</span>
           <div className="max-w-xl">
-            <CampusLocationMap
-              value={parseLocation(value.location)}
-              onChange={(point) => onChange({ ...value, location: formatLocation(point) })}
-              onLocate={locateWithAddress}
-              locating={locating}
-              recenterVersion={recenterVersion}
-              placeLabel="el domicilio"
-            />
+            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+              <CampusLocationMap
+                value={parseLocation(value.location)}
+                onChange={(point) => onChange({ ...value, location: formatLocation(point) })}
+                onLocate={locateWithAddress}
+                locating={locating}
+                recenterVersion={recenterVersion}
+                placeLabel="el domicilio"
+              />
+            </Suspense>
           </div>
           <p className="text-xs text-muted-foreground">Puede arrastrar el punto para corregirlo.</p>
           {locateMessage ? (

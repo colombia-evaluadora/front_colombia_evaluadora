@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
 import type { Emparejamiento, EmparejamientoElegido, ResultadoLote } from "@/features/coverage/matricula/api/acciones-lote"
 import { resumirLote } from "@/features/coverage/matricula/api/acciones-lote"
 import type { Matricula } from "@/features/coverage/matricula/api/types/matricula"
-import { MatriculaStatusBadge } from "@/features/coverage/matricula/components/table/columns-matricula"
+import { MatriculaStatusBadge } from "@/features/coverage/matricula/components/insignias-matricula"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
 
 // Piezas comunes de los modales de acción de fila y de lote (C.1.LOT).
@@ -59,14 +59,6 @@ export function MatriculasAfectadas({ matriculas, extra }: { matriculas: Matricu
       ) : null}
       {extra}
     </div>
-  )
-}
-
-export function BadgeComplementaria() {
-  return (
-    <Badge variant="soft" color="info" className="rounded-full text-xs font-medium tracking-normal">
-      Con matrícula complementaria
-    </Badge>
   )
 }
 

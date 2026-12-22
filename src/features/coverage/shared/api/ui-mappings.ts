@@ -4,6 +4,7 @@ import type {
   ReservationStatus,
   Shift,
 } from "@/features/coverage/reservations/api/types/reservation"
+import type { AgeSituation } from "@/features/coverage/matricula/api/types/matricula"
 
 export type BadgeColor = "primary" | "secondary" | "destructive" | "info" | "warning" | "success"
 export interface BadgeProps {
@@ -25,6 +26,14 @@ export const EDUCATION_LEVEL_SHORT_LABELS: Record<EducationLevel, string> = {
   BASICA_PRIMARIA: "Primaria",
   BASICA_SECUNDARIA: "Secundaria",
   MEDIA: "Media",
+}
+
+export const AGE_SITUATION_LABELS: Record<AgeSituation, string> = {
+  EN_EDAD: "En edad",
+  PREEXTRAEDAD: "Preextraedad",
+  EXTRAEDAD: "Extraedad",
+  BAJA_EDAD: "Baja edad",
+  SIN_CALCULAR: "Sin calcular",
 }
 
 export const SHIFT_LABELS: Record<Shift, string> = {

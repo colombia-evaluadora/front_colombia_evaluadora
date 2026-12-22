@@ -6,38 +6,39 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DataTableColumnHeader } from "@/components/data-table"
 import { ArrowsDownUpIcon, ArrowsLeftRightIcon, EyeIcon, IdentificationCardIcon, PencilIcon, UserSwitchIcon, EnvelopeIcon, ProhibitIcon, ArrowCounterClockwiseIcon, CloudSyncIcon, ShieldCheckIcon, StackIcon, FilePdfIcon, ClipboardCheckIcon } from "@/components/ui/icons"
 import { downloadReport } from "@/lib/report-client"
-import { DialogMarcarSimpade } from "@/features/coverage/matricula/components/dialogs/dialog-marcar-simpade"
 import { useEffect, useState } from "react"
 import { useNotify } from "@/components/notice/notice-context"
-import { DialogUnificarEstudiantes } from "@/features/coverage/matricula/components/dialogs/dialog-unificar-estudiantes"
-import {
-  DialogAccionBloqueada,
-  DialogAnularMatricula,
-  DialogResponderSolicitudRetiro,
-} from "@/features/coverage/matricula/components/dialogs/dialog-solicitud-retiro"
-import { DialogReactivarMatricula } from "@/features/coverage/matricula/components/dialogs/dialog-reactivar-matricula"
 import { ESTADOS_REACTIVABLES } from "@/features/coverage/matricula/api/reactivar"
 import { useSnapshotPendienteQuery } from "@/features/coverage/matricula/api/query/use-snapshot-pendiente"
-import { DialogHomologarSnapshot } from "@/features/coverage/matricula/components/notas-homologadas/dialog-homologar-snapshot"
 
 import { paths } from "@/config/paths"
 import { OnlineOnlyAction } from "@/components/offline/online-only-action"
-import { EDUCATION_LEVEL_LABELS } from "@/features/coverage/shared/api/ui-mappings"
+import { AGE_SITUATION_LABELS, EDUCATION_LEVEL_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
-import type { AgeSituation, Matricula } from "@/features/coverage/matricula/api/types/matricula"
+import type { Matricula } from "@/features/coverage/matricula/api/types/matricula"
 import { AccionesDocumentos } from "@/features/coverage/matricula/components/dialogs/acciones/documentos"
 import { AccionesDocumentosCreados } from "@/features/coverage/matricula/components/dialogs/acciones/documentos-creados"
 import { AccionesFila, BotonAccion } from "@/features/coverage/matricula/components/dialogs/acciones/boton-accion"
-import { BadgeComplementaria } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
-import { DialogRegistrarAutorizacion } from "@/features/coverage/matricula/components/dialogs/dialog-registrar-autorizacion"
-import { DialogAgregarComplementaria } from "@/features/coverage/matricula/components/dialogs/dialog-agregar-complementaria"
-import { DialogCambiarEspecialidad } from "@/features/coverage/matricula-complementaria/components/dialogs-postulacion"
-import { DialogCambiarGrupo } from "@/features/coverage/matricula/components/dialogs/acciones/dialog-cambiar-grupo"
+import { MarcaComplementaria, MatriculaStatusBadge } from "@/features/coverage/matricula/components/insignias-matricula"
 import { useMatriculaCapacidades } from "@/features/coverage/matricula/api/query/use-matricula-capacidades"
-import { DialogCambiarGrado } from "@/features/coverage/matricula/components/dialogs/acciones/dialog-cambiar-grado"
 import { RetirarMatriculaDialog } from "@/features/coverage/matricula/components/dialogs/dialog-retirar-matricula"
 import { ReingresarMatriculaDialog } from "@/features/coverage/matricula/components/dialogs/dialog-reingresar-matricula"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import { dialogoDiferido } from "@/features/coverage/shared/components/dialogo-diferido"
+
+// Se abren con un clic: no deben pesar en la carga de la lista.
+const DialogMarcarSimpade = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-marcar-simpade"), "DialogMarcarSimpade")
+const DialogUnificarEstudiantes = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-unificar-estudiantes"), "DialogUnificarEstudiantes")
+const DialogAccionBloqueada = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-solicitud-retiro"), "DialogAccionBloqueada")
+const DialogAnularMatricula = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-solicitud-retiro"), "DialogAnularMatricula")
+const DialogResponderSolicitudRetiro = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-solicitud-retiro"), "DialogResponderSolicitudRetiro")
+const DialogReactivarMatricula = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-reactivar-matricula"), "DialogReactivarMatricula")
+const DialogHomologarSnapshot = dialogoDiferido(() => import("@/features/coverage/matricula/components/notas-homologadas/dialog-homologar-snapshot"), "DialogHomologarSnapshot")
+const DialogRegistrarAutorizacion = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-registrar-autorizacion"), "DialogRegistrarAutorizacion")
+const DialogAgregarComplementaria = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/dialog-agregar-complementaria"), "DialogAgregarComplementaria")
+const DialogCambiarEspecialidad = dialogoDiferido(() => import("@/features/coverage/matricula-complementaria/components/dialogs-postulacion"), "DialogCambiarEspecialidad")
+const DialogCambiarGrupo = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/acciones/dialog-cambiar-grupo"), "DialogCambiarGrupo")
+const DialogCambiarGrado = dialogoDiferido(() => import("@/features/coverage/matricula/components/dialogs/acciones/dialog-cambiar-grado"), "DialogCambiarGrado")
 
 // El back manda medianoche UTC («2026-09-16T00:00:00.000Z»): con `new Date` en hora de Bogotá salía el día anterior.
 function formatFecha(iso: string | null | undefined): string {
@@ -50,27 +51,6 @@ function MatriculaGradeCell({ grade }: { grade: number }) {
 }
 
 // Editar solo con la matrícula Cursando (tabla de acciones de la lista).
-
-type BadgeColor = "info" | "muted" | "success" | "destructive" | "orange" | "warning"
-
-// Colores del prototipo C.1.LIS; un estado nuevo cae en gris.
-const STATUS_COLORS: Partial<Record<string, BadgeColor>> = {
-  Cursando: "info",
-  Promovido: "info",
-  Retirado: "muted",
-  Aprobado: "success",
-  Reprobado: "destructive",
-  Reubicado: "orange",
-}
-
-export function MatriculaStatusBadge({ status }: { status: string }) {
-  const color = STATUS_COLORS[status] ?? "muted"
-  return (
-    <Badge variant="soft" color={color} className="text-xs font-medium tracking-normal">
-      <>{status}</>
-    </Badge>
-  )
-}
 
 /** Columnas que el prototipo deja fuera de la vista inicial; siguen en el menú de columnas. */
 export const MATRICULA_INITIAL_VISIBILITY = {
@@ -110,14 +90,6 @@ export const MATRICULA_EXPORT_COLUMN_KEYS: Partial<Record<string, string | strin
   guardian: "guardian",
   status: "status",
   ageSituation: "age_situation",
-}
-
-export const AGE_SITUATION_LABELS: Record<AgeSituation, string> = {
-  EN_EDAD: "En edad",
-  PREEXTRAEDAD: "Preextraedad",
-  EXTRAEDAD: "Extraedad",
-  BAJA_EDAD: "Baja edad",
-  SIN_CALCULAR: "Sin calcular",
 }
 
 export const columnsMatricula: ColumnDef<Matricula>[] = [
@@ -481,25 +453,6 @@ function RetiroTrasladoAcciones({ matricula }: { matricula: Matricula }) {
       </OnlineOnlyAction>
     </>
   )
-}
-
-/**
- * Marca de la matrícula complementaria (Sección 2.16): la principal muestra
- * «Con matrícula complementaria»; la complementaria, «Complementaria» o, por
- * adscripción, «Complementaria de [Establecimiento de origen]».
- */
-export function MarcaComplementaria({
-  matricula,
-}: {
-  matricula: Pick<Matricula, "tipo" | "origenAdscripcion" | "tieneComplementaria">
-}) {
-  if (matricula.tipo === "COMPLEMENTARIA")
-    return (
-      <Badge variant="soft" color="secondary" className="rounded-full text-xs font-medium tracking-normal">
-        {matricula.origenAdscripcion ? `Complementaria de ${matricula.origenAdscripcion}` : "Complementaria"}
-      </Badge>
-    )
-  return matricula.tieneComplementaria ? <BadgeComplementaria /> : null
 }
 
 /**
