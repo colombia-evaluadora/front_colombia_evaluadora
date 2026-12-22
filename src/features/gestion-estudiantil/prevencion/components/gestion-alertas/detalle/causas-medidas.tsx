@@ -13,7 +13,7 @@ import {
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, LockIcon, XIcon } from "@/components/ui/icons"
 import { parseDateValue } from "@/lib/date-value"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
@@ -30,7 +30,9 @@ import { causasParaBackend, MEDIDAS_MAX } from "@/features/gestion-estudiantil/p
 type CausaElegida = { causa: number; estado: string }
 
 const inicialCausas = (d: GestionAlertaDetalle): CausaElegida[] =>
-  d.causas.map((c) => ({ causa: c.fk_tlv_causa ?? 0, estado: c.fk_tlv_estado_causa ? String(c.fk_tlv_estado_causa) : "" }))
+  d.causas
+    .filter((c) => c.fk_tlv_causa != null)
+    .map((c) => ({ causa: c.fk_tlv_causa as number, estado: c.fk_tlv_estado_causa ? String(c.fk_tlv_estado_causa) : "" }))
 
 const mismoConjunto = (a: CausaElegida[], b: CausaElegida[]) =>
   a.length === b.length && a.every((x, i) => x.causa === b[i].causa && x.estado === b[i].estado)
@@ -38,14 +40,14 @@ const mismoConjunto = (a: CausaElegida[], b: CausaElegida[]) =>
 /**
  * Causas (cada una con su Estado de la causa), Medidas adoptadas y Fecha prevista (G.8.GAL.2). Se editan con
  * `puede_editar_causas` / `puede_editar_medidas`; al guardar solo viaja lo que cambió (NULL no toca, vacío vacía).
- * Las causas reservadas llegan enmascaradas para quien no ve lo sensible: se muestran como «Información reservada».
+ * Las causas reservadas llegan enmascaradas (sin pk) para quien no ve lo sensible: se muestran como «Información reservada» y el
+ * backend las conserva al guardar, así que las demás se editan igual.
  */
 export function CausasMedidas({ d }: { d: GestionAlertaDetalle }) {
   const { notify } = useNotify()
   const op = useOpcionesGestion()
-  // Enmascarada = sin pk de la causa: quien no ve lo sensible no puede reescribir la lista sin borrarla.
-  const reservadas = d.causas.some((c) => c.fk_tlv_causa == null)
-  const editaCausas = d.banderas.puede_editar_causas && !reservadas
+  const reservadas = d.causas.filter((c) => c.fk_tlv_causa == null)
+  const editaCausas = d.banderas.puede_editar_causas
   const editaMedidas = d.banderas.puede_editar_medidas
 
   const [causas, setCausas] = useState<CausaElegida[]>(() => inicialCausas(d))
@@ -58,8 +60,7 @@ export function CausasMedidas({ d }: { d: GestionAlertaDetalle }) {
   const fechaIso = fecha ? fechaParaBackend(fecha) : ""
   const cambioCausas = !mismoConjunto(causas, original)
   const cambioMedidas = medidas.trim() !== (d.medidas ?? "").trim()
-  // El backend no vacía la fecha prevista (COALESCE): limpiarla no se envía.
-  const cambioFecha = fechaIso !== "" && fechaIso !== (d.fecha_prevista ?? "").slice(0, 10)
+  const cambioFecha = fechaIso !== (d.fecha_prevista ?? "").slice(0, 10)
   const sucio = (editaCausas && cambioCausas) || (editaMedidas && (cambioMedidas || cambioFecha))
   const faltaEstado = causas.some((c) => !c.estado)
 
@@ -91,7 +92,8 @@ export function CausasMedidas({ d }: { d: GestionAlertaDetalle }) {
       id: d.id,
       ...c,
       MEDIDAS: editaMedidas && cambioMedidas ? medidas.trim() : null,
-      FECHA_PREVISTA: editaMedidas && cambioFecha ? fechaIso : null,
+      FECHA_PREVISTA: editaMedidas && cambioFecha && fechaIso ? fechaIso : null,
+      QUITAR_FECHA_PREVISTA: editaMedidas && cambioFecha && !fechaIso,
     })
   }
 
@@ -107,13 +109,7 @@ export function CausasMedidas({ d }: { d: GestionAlertaDetalle }) {
     <div className="flex flex-col gap-4">
       <ErrorNoticeBanner error={error} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {reservadas ? (
-          <Field orientation="vertical" variant="plain" className="gap-2">
-            <FieldLabel>Causas</FieldLabel>
-            <p className="text-sm">{d.causas.map((c) => c.etiqueta).join(", ")}</p>
-            <FieldDescription>Hay causas reservadas: solo las edita quien ve la información sensible.</FieldDescription>
-          </Field>
-        ) : (
+        <div className="flex flex-col gap-3">
           <Field orientation="vertical" variant="outlined" className="gap-2">
             <FieldLabel htmlFor="gestion-causas">Causas</FieldLabel>
             <ComboboxField<number, true>
@@ -147,10 +143,18 @@ export function CausasMedidas({ d }: { d: GestionAlertaDetalle }) {
             </ComboboxField>
             <FieldDescription>Varias por gestión; cada una lleva su estado.</FieldDescription>
           </Field>
-        )}
+          {reservadas.length > 0 && (
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+              <LockIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {reservadas.length === 1
+                ? "Hay además una causa con información reservada: se conserva al guardar y solo la ve quien accede a la información sensible."
+                : `Hay además ${reservadas.length} causas con información reservada: se conservan al guardar y solo las ve quien accede a la información sensible.`}
+            </p>
+          )}
+        </div>
         <div className="flex flex-col gap-4">
           <span className="text-sm font-medium">Estado de cada causa</span>
-          {causas.length === 0 ? (
+          {causas.length === 0 && (editaCausas || reservadas.length === 0) ? (
             <p className="text-sm text-muted-foreground">—</p>
           ) : editaCausas ? (
             <div className="grid grid-cols-1 gap-4">
@@ -202,6 +206,12 @@ export function CausasMedidas({ d }: { d: GestionAlertaDetalle }) {
           value={fecha}
           onChange={setFecha}
         />
+        {editaMedidas && fecha && (
+          <Button size="xs" type="button" variant="ghost" color="neutral" className="justify-self-end lg:col-start-2" onClick={() => setFecha(undefined)}>
+            <XIcon data-icon="inline-start" />
+            Quitar la fecha prevista
+          </Button>
+        )}
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         <Button size="sm" type="button" variant="outline" color="neutral" disabled={!sucio || mut.isPending} onClick={cancelar}>

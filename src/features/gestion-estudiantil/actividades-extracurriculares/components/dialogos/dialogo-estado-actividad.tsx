@@ -10,7 +10,6 @@ import { abreviarPersona } from "@/features/gestion-estudiantil/commons/utils/fo
 import { useCambiarEstadoActividad } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/mutations/actividades"
 import type { ActividadResumen } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
 import { ESTADO_ACTIVIDAD_COLOR } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/ui-mappings"
-import { avisarExito } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/avisos"
 
 /** Inactivar [Actividad] (con sus datos y el texto de la especificación) o Activar (confirmación simple). */
 export function DialogoEstadoActividad({ actividad: a, onClose }: { actividad: ActividadResumen; onClose: () => void }) {
@@ -20,7 +19,7 @@ export function DialogoEstadoActividad({ actividad: a, onClose }: { actividad: A
   const mut = useCambiarEstadoActividad({
     mutationConfig: {
       onSuccess: (r) => {
-        avisarExito(notify, r?.queued ? QUEUED_MESSAGE : inactivar ? "Actividad inactivada." : "Actividad activada.")
+        notify(r?.queued ? QUEUED_MESSAGE : inactivar ? "Actividad inactivada." : "Actividad activada.", { variant: "success" })
         onClose()
       },
       onError: (e: Error) => s.setError(e),

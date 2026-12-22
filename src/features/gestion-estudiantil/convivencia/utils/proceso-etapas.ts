@@ -72,6 +72,13 @@ export function unirOpcionesSancion(catalogo: OpcionSancion[], precargadas: Sanc
   return [...catalogo, ...precargadas.filter((s) => !ids.has(s.fk_tsancion)).map(opcionDeSancion)]
 }
 
+/** Qué hacer cuando el selector de sanciones no tiene opciones; `undefined` mientras carga o si las hay. */
+export function motivoSinSanciones(instancia: string | undefined, catalogo: OpcionSancion[] | undefined): string | undefined {
+  if (!instancia) return "Elija primero la Instancia que decide: las sanciones que se ofrecen dependen de ella."
+  if (!catalogo || catalogo.length > 0) return undefined
+  return `El catálogo no tiene sanciones activas que decida ${instancia}. El Administrador o el Gestor administrativo del establecimiento las registra en Configuración › Proceso disciplinario.`
+}
+
 export function validarSanciones(
   filas: SancionFila[],
   catalogo: OpcionSancion[],

@@ -183,7 +183,7 @@ Ruta base: `src/features/gestion-estudiantil/convivencia/`.
 - Descargos «No» sin probar en navegador (requiere plazo vencido).
 - Documentos (comunicación de cargos, acta de descargos, resolución): ya tienen endpoint (V721, V722) y `items-documentos.tsx` los habilita según `documentos` del detalle.
 - Confirmación del acudiente en el portal (no existe en el backend).
-- Mensaje de X-Mensaje del backend genérico (etiquetas V590) que pisa el mensaje del contrato.
+- Resuelto: en Gestión Estudiantil gana el texto de la pantalla (`usaTextoDeLaPantalla`, `src/lib/server-message.ts`).
 - Opciones de sanciones vacías sin mensaje.
 - Candidatos fuera de esta rama con `Field outlined` envolviendo controles que no lo son (`siuce/*`, `si-no.tsx`, `datos-siuce-fields.tsx`).
 - Menús de casos y comité con `w-72 nowrap`.

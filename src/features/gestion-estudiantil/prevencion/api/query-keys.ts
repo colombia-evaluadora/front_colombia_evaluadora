@@ -35,6 +35,7 @@ export const prevencionKeys = {
   reporteConsumo: (id: number | "none") => [...all, "reporte-consumo", id] as const,
   gestionAlertas: <P>(params: P) => [...all, "gestion-alertas", params] as const,
   gestionAlerta: (id: number | "none") => [...all, "gestion-alerta", id] as const,
+  fechaEsperadaRuta: (id: number, fecha: string) => [...all, "ruta-proteccion-fecha-esperada", id, fecha] as const,
   gestionAlertasContador: [...all, "gestion-alertas-contador"] as const,
   opciones: {
     gestionAlertas: (establecimiento: number | "none") => [...all, "opciones", "gestion-alertas", establecimiento] as const,

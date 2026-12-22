@@ -17,7 +17,6 @@ import { useInscribirEstudiante } from "@/features/gestion-estudiantil/actividad
 import { useCandidatosQuery } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
 import type { CandidatoRow } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
 import { mensajeCupoCompleto } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/errores-actividad"
-import { avisarExito } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/avisos"
 import {
   dateAFechaIso,
   fechaIsoADate,
@@ -80,7 +79,7 @@ export function DialogoInscribir({ actividad: a, onClose }: Props) {
   const mut = useInscribirEstudiante({
     mutationConfig: {
       onSuccess: (r) => {
-        avisarExito(notify, r?.queued ? QUEUED_MESSAGE : "Estudiante inscrito.")
+        notify(r?.queued ? QUEUED_MESSAGE : "Estudiante inscrito.", { variant: "success" })
         onClose()
       },
       onError: (e: Error) => {

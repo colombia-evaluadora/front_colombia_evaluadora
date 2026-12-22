@@ -83,6 +83,7 @@ export function GestionAlertaDetallePage({ gestionId }: { gestionId: number }) {
                 onContacto={() => abrir({ dialogo: "contacto", gestion: q.data! })}
                 onVerAnterior={irGestionAlerta}
                 onRegistrarGestion={(remision) => abrir({ dialogo: "remision-gestion", remision })}
+                onCambiarRecordatorios={(remision) => abrir({ dialogo: "remision-recordatorios", remision })}
                 onRegistrarRespuesta={(remision) => abrir({ dialogo: "remision-respuesta", remision })}
               />
             </TableScreenBody>

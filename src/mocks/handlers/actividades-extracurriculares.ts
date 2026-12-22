@@ -292,6 +292,8 @@ const toRow = (a: ActividadMock, total: number): ActividadRow => ({
   puede_editar: true,
   puede_cambiar_estado: true,
   puede_inscribir: a.activa,
+  puede_retirar: true,
+  puede_registrar_sesion: a.activa && a.registraAsistencia,
   total_count: total,
 })
 

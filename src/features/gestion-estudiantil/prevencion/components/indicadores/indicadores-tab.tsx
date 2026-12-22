@@ -37,12 +37,12 @@ import { etiquetaAgrupacion } from "@/features/gestion-estudiantil/prevencion/ut
 const idFila = (r: IndicadorRow) => `${r.tipo}-${r.clave ?? "resumen"}`
 const idGestion = (r: IndicadorGestionRow) => `${r.nivel}-${r.fk_tsede ?? r.fk_testablecimiento}`
 
-/** Pestaña «Indicadores» (§9.4): filtros, cifras del resumen, agrupamiento, efectividad de estrategias e IE-01. */
+/** Pestaña «Indicadores» (§9.4): filtros, cifras del resumen, agrupamiento, efectividad de estrategias e indicadores de gestión de alertas. */
 export function IndicadoresTab({ tabs }: { tabs: ReactNode }) {
   const { notify } = useNotify()
   const f = useIndicadoresFiltros()
   const { data, isPending, isError, error, refetch } = useIndicadoresQuery(f.queryFilters)
-  // IE-01: solo con `puede_indicadores_gestion`.
+  // Gestión de alertas (Regla 42): solo con `puede_indicadores_gestion`.
   const acceso = useAccesoPrevencionQuery(f.establecimientoId).data
   const gestion = useIndicadoresGestionQuery({ establecimiento: f.establecimientoId }, acceso?.puede_indicadores_gestion === true)
   const exportar = useExportarIndicadores({
@@ -170,6 +170,10 @@ export function IndicadoresTab({ tabs }: { tabs: ReactNode }) {
           )}
           {acceso?.puede_indicadores_gestion && gestion.isSuccess && gestion.data.length > 0 && (
             <Seccion titulo="Indicadores de gestión de alertas">
+              <p className="text-sm text-muted-foreground">
+                Cumplimiento del registro: sesiones de los últimos 30 días registradas dentro del plazo que fija la entidad territorial, sobre las
+                esperadas. Alertas de inasistencia: las que ya tienen la valoración del Profesional de orientación, sobre todas las generadas.
+              </p>
               <TablaSimple columns={COLUMNAS_GESTION} data={gestion.data} getRowId={idGestion} />
             </Seccion>
           )}

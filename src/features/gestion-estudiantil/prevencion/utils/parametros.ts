@@ -40,7 +40,7 @@ interface DefCampoEntero {
 export const CAMPOS_ENTEROS: DefCampoEntero[] = [
   { campo: "inasistAlerta", label: "Inasistencias consecutivas para alerta", min: 2, max: 30, predeterminado: 3, ayuda: "Inasistencias injustificadas." },
   { campo: "inasistAlertaExtraedad", label: "Inasistencias consecutivas para alerta en extraedad", min: 1, max: 30, predeterminado: 1, ayuda: "Solo para estudiantes en extraedad." },
-  { campo: "areas", label: "Asignaturas reprobadas para alerta", min: 1, max: 20, predeterminado: 2 },
+  { campo: "areas", label: "Áreas reprobadas para alerta", min: 1, max: 20, predeterminado: 2 },
   { campo: "intervencion", label: "Inasistencias consecutivas de intervención", min: 3, max: 60, predeterminado: 5, ayuda: "Mayor que las inasistencias para alerta." },
   { campo: "reintConsec", label: "Inasistencias consecutivas de reintegración", min: 3, max: 60, predeterminado: 10, ayuda: "Mayor que las de intervención." },
   { campo: "reintAlt", label: "Inasistencias alternadas de reintegración", min: 2, max: 100, predeterminado: 15, ayuda: "En el período de evaluación." },

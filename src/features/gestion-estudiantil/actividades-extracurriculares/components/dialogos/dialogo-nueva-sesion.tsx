@@ -20,7 +20,6 @@ import {
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/mutations/actividades"
 import { useParticipantesQuery } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
 import type { ActividadDetalle } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
-import { avisarExito } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/avisos"
 import {
   dateAFechaIso,
   fechaIsoADate,
@@ -119,13 +118,13 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
   const mut = useRegistrarSesion({
     mutationConfig: {
       onSuccess: (r) => {
-        avisarExito(
-          notify,
+        notify(
           r.queued
             ? QUEUED_MESSAGE
             : servicioSocial
             ? `Sesión guardada; se sumaron las horas de ${r.asistentes} ${r.asistentes === 1 ? "estudiante" : "estudiantes"} a su servicio social.`
             : "Sesión guardada.",
+          { variant: "success" },
         )
         onClose()
       },

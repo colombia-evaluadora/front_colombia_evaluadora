@@ -43,8 +43,6 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
   const onVerSesion = useCallback((id: number) => setDialogo({ tipo: "ver-sesion", id }), [])
   // Sesiones solo existe si la actividad registra asistencia.
   const activa: PestanaActividad = pestana === "sesiones" && actividad.registra_asistencia ? "sesiones" : "participantes"
-  // Inscribir y registrar sesiones comparten gate (puede_inscribir) y piden la actividad Activa.
-  const puedeOperar = actividad.puede_inscribir && actividad.esta_activa
   // Cupo completo o actividad terminada: se avisa en la pantalla y no se deja abrir el modal (solo en una activa).
   const sinInscripcion = actividad.esta_activa ? motivoSinInscripcion(actividad) : null
 
@@ -77,7 +75,7 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
               )}
               <TabParticipantes
                 actividadId={actividad.id}
-                puedeRetirar={actividad.puede_inscribir}
+                puedeRetirar={actividad.puede_retirar}
                 onRetirar={onRetirar}
                 acciones={
                   // Deshabilitado, el botón no recibe el mouse: el tooltip con el motivo va en un span que lo envuelve.
@@ -86,7 +84,7 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
                       <Button
                         size="sm"
                         type="button"
-                        disabled={!puedeOperar || sinInscripcion != null}
+                        disabled={!actividad.puede_inscribir || sinInscripcion != null}
                         onClick={() => setDialogo({ tipo: "inscribir" })}
                       >
                         <PersonAddIcon data-icon="inline-start" />
@@ -104,7 +102,7 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
                 conSoporte={Boolean(actividad.entidad_externa)}
                 onVer={onVerSesion}
                 acciones={
-                  <Button size="sm" type="button" disabled={!puedeOperar} onClick={() => setDialogo({ tipo: "sesion" })}>
+                  <Button size="sm" type="button" disabled={!actividad.puede_registrar_sesion} onClick={() => setDialogo({ tipo: "sesion" })}>
                     <CalendarPlusIcon data-icon="inline-start" />
                     Nueva sesión
                   </Button>

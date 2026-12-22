@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 
 import { DatePicker } from "@/components/date-picker"
 import { useNotify } from "@/components/notice/notice-context"
@@ -15,7 +15,7 @@ import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/te
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import { useActivarRutaProteccion } from "@/features/gestion-estudiantil/prevencion/api/mutations/gestion-alertas"
-import { useGestionAlertaQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-gestion-alertas-query"
+import { useFechaEsperadaRutaQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-gestion-alertas-query"
 import type { ResumenGestion } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { CampoFecha } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-fecha"
 import { useOpcionesGestion } from "@/features/gestion-estudiantil/prevencion/components/gestion-alertas/dialogos/use-opciones-gestion"
@@ -44,21 +44,18 @@ const INICIAL: ValoresRuta = {
 
 /**
  * Activar ruta de protección (G.8.GAL.5): todo lo que se escribe es sensible (Regla 1). La fecha esperada se
- * propone con el plazo de seguimiento de remisiones; cambiarla pide un motivo de 10 a 1000 caracteres.
+ * propone desde la Fecha con el plazo de seguimiento de remisiones; cambiarla pide un motivo de 10 a 1000 caracteres.
  */
 export function DialogRutaProteccion({ gestion, onClose }: { gestion: ResumenGestion; onClose: () => void }) {
   const { notify } = useNotify()
   const s = useEstadoDialogo()
   const op = useOpcionesGestion()
-  const defaults = useGestionAlertaQuery(gestion.id).data?.ruta_defaults ?? null
-  const propuesta = defaults?.fecha_esperada_propuesta ?? null
-
-  const [v, setV] = useState<ValoresRuta>(() => ({ ...INICIAL, fecha: new Date() }))
+  // `esperada` es solo la que elige la persona: sin elegir, vale la propuesta, que cambia con la Fecha.
+  const [form, setV] = useState<ValoresRuta>(() => ({ ...INICIAL, fecha: new Date() }))
+  const defaults = useFechaEsperadaRutaQuery(gestion.id, form.fecha ? fechaParaBackend(form.fecha) : "").data ?? null
+  const propuesta = defaults?.fecha_propuesta ?? null
+  const v: ValoresRuta = { ...form, esperada: form.esperada ?? (propuesta ? parseDateValue(propuesta) : undefined) }
   const set = useCallback((p: Partial<ValoresRuta>) => setV((prev) => ({ ...prev, ...p })), [])
-  // La propuesta llega con el detalle: se coloca una sola vez, si aún no se eligió otra.
-  useEffect(() => {
-    if (propuesta) setV((prev) => (prev.esperada ? prev : { ...prev, esperada: parseDateValue(propuesta) }))
-  }, [propuesta])
 
   const ajustada = rutaAjustada(v, propuesta)
   const errores = validarRuta(v, propuesta)

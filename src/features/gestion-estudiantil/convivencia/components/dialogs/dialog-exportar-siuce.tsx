@@ -41,7 +41,8 @@ export function DialogExportarSiuce({ open, onOpenChange }: Props) {
             <AlertDescription>
               <p>
                 Reporte de apoyo en Excel para el módulo Convivencia Escolar del SIUCE: una fila por afectado de cada caso Tipo II o
-                III, con sus presuntos agresores. No se carga solo en el SIUCE.
+                III, con sus presuntos agresores, y hojas relacionadas por el número del caso para los involucrados, las acciones, los
+                seguimientos y los soportes. No se carga solo en el SIUCE.
               </p>
               <p>La generación queda registrada en la bitácora, con los filtros y la versión de la estructura y de las listas.</p>
             </AlertDescription>
