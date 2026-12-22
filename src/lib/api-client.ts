@@ -6,7 +6,7 @@ import { paths } from "@/config/paths"
 import { isNetworkError, NetworkSessionError } from "@/lib/network-error"
 import { APP_VERSION, noteMinClientVersion } from "@/lib/app-version"
 import { noteServerTime } from "@/lib/offline/clock"
-import { noteServerMessage } from "@/lib/server-message"
+import { noteServerMessage, usaTextoDeLaPantalla } from "@/lib/server-message"
 import { connectivityStore, isOfflineNow } from "@/lib/offline/connectivity"
 import {
   conditionalErrorInterceptor,
@@ -466,6 +466,8 @@ const PUBLIC_ENDPOINTS = [
 const PROBE_ENDPOINTS = [
   // Convocatoria pública (U.9.CON): sin sesión, y la página muestra sus errores.
   "/comms/convocatorias/",
+  // Número del menú lateral (Gestión Estudiantil, 9.11): si falla, el ítem va sin número.
+  "/eval-col/gestion-estudiantil/prevencion/gestion-alertas/contador",
   "/auth/refresh",
   "/auth/device/refresh",
   "/auth/device/wipe-ack",
@@ -665,7 +667,7 @@ api.interceptors.response.use(
     noteMinClientVersion(response.headers?.["x-min-client-version"] as string | undefined)
     // Mensaje de éxito del servidor (etiqueta de la escritura, sso V590): lo
     // usa notify() en vez del texto local. Las lecturas no lo traen.
-    if (!isReadRequest(response.config)) {
+    if (!isReadRequest(response.config) && !usaTextoDeLaPantalla(response.config.url)) {
       noteServerMessage(response.headers?.["x-mensaje"] as string | undefined)
     }
     return response.data

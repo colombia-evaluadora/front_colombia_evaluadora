@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react"
 
-import { useNotify } from "@/components/notice/notice-context"
+import { queueNotice, useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
@@ -28,7 +28,6 @@ import {
 import { useNavegacionActividades } from "@/features/gestion-estudiantil/actividades-extracurriculares/hooks/use-navegacion-actividades"
 import { mensajeNombreRepetido } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/errores-actividad"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
-import { avisarExito, encolarExito } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/avisos"
 import {
   dateAFechaIso,
   enteroPositivo,
@@ -233,14 +232,14 @@ export function useActividadForm(
   const alExito = ({ id, queued }: { id: number; queued?: boolean }) => {
     // Sin conexión: quedó en la cola; una actividad nueva todavía no tiene id, se vuelve al listado.
     if (queued) {
-      encolarExito(QUEUED_MESSAGE)
+      queueNotice(QUEUED_MESSAGE, { variant: "success" })
       return actividad ? irActividad(actividad.id) : irListado()
     }
     if (edicion && opciones.alCerrar) {
-      avisarExito(notify, "Actividad actualizada.")
+      notify("Actividad actualizada.", { variant: "success" })
       return opciones.alCerrar()
     }
-    encolarExito(edicion ? "Actividad actualizada." : "Actividad creada.")
+    queueNotice(edicion ? "Actividad actualizada." : "Actividad creada.", { variant: "success" })
     irActividad(id)
   }
   const crear = useCrearActividad({ mutationConfig: { onSuccess: alExito, onError: alFallar } })
