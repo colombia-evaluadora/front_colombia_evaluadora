@@ -31,17 +31,23 @@ export function DialogAplicarEncuesta({ cicloId, onClose, onHecho }: { cicloId: 
   const [cierra, setCierra] = useState("")
   const [intento, setIntento] = useState(false)
 
+  const elegidos = (opciones.data?.docentes ?? []).filter((d) => docentes.includes(d.id))
+  const cuantos = (d: (typeof elegidos)[number]) => (dirigidaA === "ACUDIENTES" ? d.acudientes : dirigidaA === "ESTUDIANTES" ? d.estudiantes : 0)
+  const total = elegidos.reduce((n, d) => n + cuantos(d), 0)
+  const sinDestinatarios = dirigidaA ? elegidos.filter((d) => cuantos(d) === 0) : []
+
   const errores = {
     encuesta: !encuesta ? "Elija la encuesta." : null,
     dirigidaA: !dirigidaA ? "Elija a quién va dirigida." : null,
-    docentes: docentes.length === 0 ? "Elija uno o más docentes evaluados." : null,
+    docentes: docentes.length === 0
+      ? "Elija uno o más docentes evaluados."
+      : sinDestinatarios.length > 0
+        ? `Sin ${dirigidaA === "ACUDIENTES" ? "acudientes" : "estudiantes"} con cuenta que puedan responder: ${sinDestinatarios.map((d) => d.nombre).join(", ")}.`
+        : null,
     abre: !abre ? "Elija la fecha de apertura." : null,
     cierra: !cierra ? "Elija la fecha de cierre." : cierra <= abre ? "El cierre es posterior a la apertura." : null,
   }
   const cambios = Boolean(encuesta || dirigidaA || docentes.length || abre || cierra)
-  const total = (opciones.data?.docentes ?? [])
-    .filter((d) => docentes.includes(d.id))
-    .reduce((n, d) => n + (dirigidaA === "ACUDIENTES" ? d.acudientes : dirigidaA === "ESTUDIANTES" ? d.estudiantes : 0), 0)
   const cerrar = () => !aplicar.isPending && onClose()
 
   const enviar = () => {
