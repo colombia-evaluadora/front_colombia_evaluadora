@@ -6,7 +6,6 @@ import { useNavigate } from "@tanstack/react-router"
 import { ExportDialog } from "@/components/export-dialog"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { TableScreen, TableScreenTitle } from "@/components/layout/table-screen"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -28,15 +27,19 @@ import { actividadesExtracurricularesRoute } from "@/router"
 
 type Pestana = "actividades" | "servicio-social"
 
+/**
+ * El Responsable de una actividad la gestiona aunque su rol no tenga este menú (Regla 38): aquí no se bloquea por el
+ * menú, el backend le lista solo las suyas y a los demás les responde 403.
+ */
 function ActividadesContent() {
   const { tab, nueva, modificar } = actividadesExtracurricularesRoute.useSearch()
   const navigate = useNavigate()
   const { irNueva, cerrarFormulario } = useNavegacionActividades()
   // Menú con crear y capacidad del backend; mientras cargan, deshabilitado (no oculto).
-  const { puedeCrear } = useMenuPermission("ACTIVIDADES_EXTRACURRICULARES")
+  const { puedeCrear, puedeVer } = useMenuPermission("ACTIVIDADES_EXTRACURRICULARES")
   const { data: cap } = useCapacidadesGe()
   const puedeCrearActividad = puedeCrear && Boolean(cap?.actividades_puede_crear)
-  const pestana: Pestana = tab === "servicio-social" ? "servicio-social" : "actividades"
+  const pestana: Pestana = tab === "servicio-social" && puedeVer ? "servicio-social" : "actividades"
   // Filtros aplicados de la pestaña visible: cada listado los publica al montarse y al cambiarlos.
   const [aplicado, setAplicado] = useState<{ filters: ActividadesQueryFilters | ServicioSocialQueryFilters; orden: OrdenServidor | undefined } | null>(null)
   const setFiltros = useCallback((filters: ActividadesQueryFilters | ServicioSocialQueryFilters, orden: OrdenServidor | undefined) => setAplicado({ filters, orden }), [])
@@ -80,7 +83,7 @@ function ActividadesContent() {
       >
         <TabsList>
           <TabsTrigger value="actividades">Actividades</TabsTrigger>
-          <TabsTrigger value="servicio-social">Servicio social</TabsTrigger>
+          {puedeVer && <TabsTrigger value="servicio-social">Servicio social</TabsTrigger>}
         </TabsList>
       </Tabs>
     </>
@@ -103,16 +106,6 @@ function ActividadesContent() {
 
 /** Actividades extracurriculares (Gestión Estudiantil §6): listado de actividades y de servicio social. */
 export function ActividadesPage() {
-  const { puedeVer, isLoading } = useMenuPermission("ACTIVIDADES_EXTRACURRICULARES")
-
-  if (!isLoading && !puedeVer) {
-    return (
-      <Alert variant="destructive" className="m-4 w-auto">
-        <AlertDescription>No tiene acceso a las actividades extracurriculares.</AlertDescription>
-      </Alert>
-    )
-  }
-
   return (
     <NoticeProvider>
       <TableScreen>

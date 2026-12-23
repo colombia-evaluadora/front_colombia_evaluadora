@@ -1,7 +1,11 @@
 import { TableScreen } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeProvider } from "@/components/notice/notice-context"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { ClipboardCheckIcon, WarningIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
+import { isForbiddenError } from "@/lib/api-client"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import {
@@ -12,11 +16,12 @@ import { useHistorialQuery } from "@/features/gestion-estudiantil/prevencion/api
 import { PantallaPlan } from "@/features/gestion-estudiantil/prevencion/components/form/pantalla-plan"
 import { useAmbitoPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-ambito-prevencion"
 import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-navegacion-prevencion"
+import { AVISO_PLAN_SIN_VALORACION, exigeValoracion } from "@/features/gestion-estudiantil/prevencion/utils/historial"
 
 const Cargando = () => <Skeleton className="m-6 h-96" />
 
 function PlanNuevoContent({ matricula, valoracion }: { matricula?: number; valoracion?: number }) {
-  const { volver } = useNavegacionPrevencion()
+  const { volver, irValorar } = useNavegacionPrevencion()
   const { establecimientoId } = useAmbitoPrevencion("")
   const tipos = useCatalogo("TIPO_ACCION_PREVENTIVA")
   const historial = useHistorialQuery(matricula)
@@ -24,8 +29,25 @@ function PlanNuevoContent({ matricula, valoracion }: { matricula?: number; valor
 
   if (matricula == null) return <ErrorNoticeBanner error fallback="Falta el estudiante del plan." className="m-6" />
   if (historial.isError) return <ErrorNoticeBanner error={historial.error} className="m-6" />
-  // Sin acceso a la valoración (p. ej. 403 por la Regla 1/40) el plan se crea igual, sin origen.
   if (!historial.data || tipos.length === 0 || (valoracion != null && origen.isPending)) return <Cargando />
+
+  // El Supervisor de una sede sin orientación no lee la valoración (403) y crea el plan sin origen (Regla 40).
+  const obligatoria = exigeValoracion(historial.data)
+  if (origen.isError && (obligatoria || !isForbiddenError(origen.error)))
+    return <ErrorNoticeBanner error={origen.error} className="m-6" />
+  if (valoracion == null && obligatoria)
+    return (
+      <Alert variant="warning" className="m-6 w-auto">
+        <WarningIcon />
+        <AlertDescription className="flex flex-col items-start gap-3">
+          {AVISO_PLAN_SIN_VALORACION}
+          <Button size="sm" type="button" onClick={() => irValorar(matricula)}>
+            <ClipboardCheckIcon data-icon="inline-start" />
+            Valorar
+          </Button>
+        </AlertDescription>
+      </Alert>
+    )
 
   const o = origen.isError ? undefined : origen.data
   return (
@@ -45,7 +67,7 @@ function PlanNuevoContent({ matricula, valoracion }: { matricula?: number; valor
   )
 }
 
-/** Nuevo plan de acompañamiento (G.8.TAB.6), desde una valoración (`?valoracion=`) o sin ella. */
+/** Nuevo plan de acompañamiento (G.8.TAB.6), desde una valoración (`?valoracion=`); sin ella, solo por la Regla 40. */
 export function PlanNuevoPage(props: { matricula?: number; valoracion?: number }) {
   return (
     <NoticeProvider>

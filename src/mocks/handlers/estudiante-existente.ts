@@ -34,6 +34,8 @@ export const estudianteExistenteHandlers = [
           ultimo_acudiente_telefono_enmascarado: acudiente ? `******${String(pk + 17).slice(-4)}` : null,
           ultimo_acudiente_documento: acudiente ? `79${String(pk).padStart(8, "0")}` : null,
           tipo_documento: m.grade >= 7 ? "TI" : "RC",
+          caso_reintegracion: pk % 3 === 0 ? "En intervención" : null,
+          caso_reingreso_aprobado: pk % 3 === 0 ? false : null,
           // Uno de cada cuatro viene de un traslado (AGR.2), de un grado abajo para forzar el aviso.
           ...(pk % 4 === 0
             ? {

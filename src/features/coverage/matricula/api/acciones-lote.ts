@@ -124,8 +124,9 @@ export interface PreviaReingreso {
   gruposConCupo: GrupoDestino[]
   /** Períodos de evaluación que transcurrieron durante el retiro: quedan Pendiente por nivelación. */
   periodosDuranteRetiro: string[]
-  /** Caso de reintegración abierto (Gestión estudiantil). */
+  /** Estado del caso de reintegración abierto (Gestión estudiantil), en cualquier etapa. */
   casoReintegracion: string | null
+  casoReingresoAprobado: boolean
   /** La complementaria no tiene cupo para volver: el reingreso se bloquea. */
   complementariaSinCupo: string | null
   /** Especialidad de la complementaria que no reingresa porque su convenio está Finalizado (Regla 12). */
@@ -142,6 +143,7 @@ interface PreviaReingresoRow {
   grupos_con_cupo: { pk_grupo: number; codigo: string; ocupados: number; capacidad: number }[]
   periodos_durante_retiro: string[]
   caso_reintegracion: string | null
+  caso_reingreso_aprobado?: boolean | null
   complementaria_sin_cupo: string | null
   complementaria_convenio_finalizado?: string | null
 }
@@ -167,6 +169,7 @@ export function usePreviaReingresoQuery(matriculaIds: string[]) {
         })),
         periodosDuranteRetiro: r.periodos_durante_retiro ?? [],
         casoReintegracion: r.caso_reintegracion,
+        casoReingresoAprobado: r.caso_reingreso_aprobado === true,
         complementariaSinCupo: r.complementaria_sin_cupo,
         complementariaConvenioFinalizado: r.complementaria_convenio_finalizado ?? null,
       }))

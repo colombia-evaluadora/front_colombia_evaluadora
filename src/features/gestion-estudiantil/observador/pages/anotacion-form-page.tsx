@@ -52,6 +52,7 @@ interface Valores {
 }
 
 const hoy = () => formatDateValue(new Date())
+const esCodigoGrave = (c: CodigoAnotacion) => c.situacion_codigo === "TIPO_II" || c.situacion_codigo === "TIPO_III"
 
 function desdeAnotacion(a: AnotacionRow | undefined): Valores {
   return {
@@ -112,7 +113,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
   const codigo = codigos.data?.find((c) => String(c.id) === v.codigo)
 
   const tipoSituacion = codigo?.situacion_codigo
-  const esGrave = tipoSituacion === "TIPO_II" || tipoSituacion === "TIPO_III"
+  const esGrave = codigo != null && esCodigoGrave(codigo)
   // Reglas 7 y 8: la permanencia es individual; la mediación, de Tipo I con dos o más.
   const permanenciaHabilitada = v.estudiantes.length === 1
   const mediacionHabilitada = !editar && tipoSituacion === "TIPO_I" && v.estudiantes.length >= 2
@@ -160,7 +161,12 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
       })
   }
 
-  const codigoOpciones = (codigos.data ?? []).map((c) => ({ value: String(c.id), label: `${c.codigo} · ${c.descripcion}` }))
+  // Una Tipo II/III, o la que ya tiene caso, no cambia de código, y ninguna pasa a serlo: el caso, la citación y la
+  // señal solo nacen al registrarla (Regla 8, V545.4).
+  const codigoFijo = editar && (anotacion.confidencial || anotacion.fk_tcaso_convivencia != null)
+  const codigoOpciones = (codigos.data ?? [])
+    .filter((c) => !editar || codigoFijo || !esCodigoGrave(c))
+    .map((c) => ({ value: String(c.id), label: `${c.codigo} · ${c.descripcion}` }))
 
   return (
     <>
@@ -264,7 +270,8 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
                 label="Código"
                 required
                 todos={false}
-                disabled={!establecimientoId}
+                disabled={!establecimientoId || codigoFijo}
+                description={codigoFijo ? "Para cambiar el código, anule la anotación y regístrela de nuevo." : undefined}
                 placeholder={establecimientoId ? "Buscar código" : "Seleccione estudiantes primero"}
                 value={v.codigo}
                 options={codigoOpciones}

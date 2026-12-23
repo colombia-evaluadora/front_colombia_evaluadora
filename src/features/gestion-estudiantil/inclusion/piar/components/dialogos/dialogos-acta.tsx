@@ -98,11 +98,11 @@ export function DialogosActa({ piar, dialogo, onClose }: DialogoProps) {
         <FormDialogPiar
           {...comunes}
           titulo={`Activar PIAR — ${estudiante}`}
-          descripcion="Al cargar el acta de acuerdo firmada, el PIAR pasa de Borrador a Vigente. Si la copia a la familia aún no se entregó, deje la entrega vacía: el sistema la recordará a los 5 días hábiles."
+          descripcion="Al cargar el acta de acuerdo firmada, el PIAR pasa de Borrador a Vigente. Si la copia a la familia aún no se entregó, deje la entrega vacía: el sistema la recordará a los 5 días hábiles. Si la entregó solo a algunos firmantes, regístrela después por cada uno."
           confirmar="Activar PIAR"
           archivos={{ label: "Acta de acuerdo firmada", max: 1, required: true, ayuda: "PDF o imagen, máximo 10 MB." }}
           campos={[
-            { name: "copia_fecha", label: "Copia a la familia: fecha de entrega", kind: "fecha", required: (v) => Boolean(v.copia_medio) },
+            { name: "copia_fecha", label: "Copia a todos los firmantes: fecha de entrega", kind: "fecha", required: (v) => Boolean(v.copia_medio) },
             { name: "copia_medio", label: "Medio de entrega", kind: "select", options: medios, required: (v) => Boolean(v.copia_fecha) },
           ]}
           onSubmit={async (v, archivos) => {
@@ -142,13 +142,13 @@ export function DialogosActa({ piar, dialogo, onClose }: DialogoProps) {
       return (
         <FormDialogPiar
           {...comunes}
-          titulo={`Registrar copia a la familia — ${estudiante}`}
+          titulo={dialogo.firmante ? `Registrar copia entregada — ${dialogo.firmante.nombre}` : `Registrar copia a los que faltan — ${estudiante}`}
           confirmar="Registrar"
           campos={[
             { name: "fecha", label: "Fecha de entrega", kind: "fecha", required: true },
             { name: "medio", label: "Medio de entrega", kind: "select", required: true, options: medios },
           ]}
-          onSubmit={(v) => ejecutar("post", `/${piar.id}/copia-familia`, { FECHA: v.fecha, FK_MEDIO: Number(v.medio) })}
+          onSubmit={(v) => ejecutar("post", `/${piar.id}/copia-familia`, { FECHA: v.fecha, FK_MEDIO: Number(v.medio), FK_PARTICIPANTE: dialogo.firmante?.id ?? null })}
         />
       )
     case "actualizar": {

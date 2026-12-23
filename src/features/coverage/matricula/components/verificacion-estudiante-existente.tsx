@@ -1,5 +1,7 @@
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowsDownUpIcon, IdentificationCardIcon, WarningIcon } from "@/components/ui/icons"
+import { Aviso } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 import type { EstudianteExistente } from "@/features/coverage/matricula/api/query/use-estudiante-existente"
 
 const fecha = (iso: string) => (iso ? iso.split("-").reverse().join("/") : "—")
@@ -36,6 +38,24 @@ export function VerificacionEstudianteExistente({ estudiante, documento }: { est
         </p>
       </div>
     </section>
+  )
+}
+
+/** Caso de reintegración abierto del estudiante: informa sin bloquear la matrícula (Gestión Estudiantil, Regla 14). */
+export function AvisoCasoReintegracion({ caso }: { caso: NonNullable<EstudianteExistente["casoReintegracion"]> }) {
+  return (
+    <Aviso tono={caso.reingresoAprobado ? "info" : "advertencia"}>
+      <span>
+        Tiene un caso de reintegración abierto{" "}
+        <Badge
+          variant="soft"
+          color={caso.reingresoAprobado ? "success" : "warning"}
+          className="mx-0.5 rounded-full text-xs font-medium tracking-normal"
+        >
+          {caso.estado}
+        </Badge>
+      </span>
+    </Aviso>
   )
 }
 

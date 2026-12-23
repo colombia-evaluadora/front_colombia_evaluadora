@@ -141,6 +141,7 @@ import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
 import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
 import {
   canAccessPath,
+  isRutaDelResponsable,
   getMenuUrls,
   isAlwaysAllowedPath,
 } from "@/features/navigation/lib/route-access"
@@ -770,7 +771,7 @@ const appLayoutRoute = createRoute({
 
     // Una URL que no existe es un 404, no un "sin acceso".
     if (matches.some((match) => match.globalNotFound)) return
-    if (isAlwaysAllowedPath(location.pathname)) return
+    if (isAlwaysAllowedPath(location.pathname) || isRutaDelResponsable(location.pathname)) return
 
     // Si el menú no carga, el error va al ErrorPage: nunca se da acceso a ciegas.
     const items = await context.queryClient.ensureQueryData(navItemsQueryOptions)

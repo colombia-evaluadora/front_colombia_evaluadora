@@ -9,6 +9,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import type { CasoResumen } from "@/features/gestion-estudiantil/convivencia/api/types"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
+import { AvisoDatosPendientes } from "@/features/gestion-estudiantil/convivencia/components/detalle/aviso-datos-pendientes"
 import { CampoCodigosSiuce } from "@/features/gestion-estudiantil/convivencia/components/dialogs/campo-codigos-siuce"
 import { DialogCasoShell } from "@/features/gestion-estudiantil/convivencia/components/dialogs/dialog-caso-shell"
 import { SoportesUpload } from "@/features/gestion-estudiantil/commons/components/soportes-upload"
@@ -36,18 +37,20 @@ export function DialogRegistrarAccion({ caso, onClose }: Props) {
     <DialogCasoShell
       caso={caso}
       resumenExtra={f.esSiuce && f.afectadosCaso.length > 0 ? `Afectados: ${listaY(f.afectadosCaso.map((a) => a.nombre))}` : undefined}
-      titulo="Registrar acción"
+      titulo={f.unica === "REPORTE_SIUCE" ? "Registrar código del SIUCE" : "Registrar acción"}
       className="sm:max-w-2xl"
       onClose={f.cerrar}
       error={f.error}
       pending={f.pending}
-      confirmar={{ label: "Registrar", icon: <ClipboardAddIcon data-icon="inline-start" />, onClick: f.registrar }}
+      confirmar={{ label: "Registrar", icon: <ClipboardAddIcon data-icon="inline-start" />, disabled: f.pendientes.length > 0, onClick: f.registrar }}
     >
       <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1">
+        <AvisoDatosPendientes pendientes={f.pendientes} />
         <ComboOpciones
           id="accion-accion"
           label="Acción"
           required
+          disabled={f.unica != null}
           size="default"
           todos={false}
           value={f.accion}

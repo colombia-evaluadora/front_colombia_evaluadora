@@ -58,16 +58,28 @@ export function useRemisionesDeQuery(matricula: string) {
   })
 }
 
-export const fetchMisRemisiones = async (p: { estado: string; pageIndex: number; pageSize: number }) => {
+export interface MisRemisionesParams {
+  /** Nombre del estudiante. */
+  search: string
+  tipo: string
+  /** Código del estado: cada tipo tiene los suyos. */
+  estado: string
+  pageIndex: number
+  pageSize: number
+}
+
+export const fetchMisRemisiones = async (p: MisRemisionesParams) => {
   const q = new URLSearchParams({ PAGEINDEX: String(p.pageIndex), PAGESIZE: String(p.pageSize) })
-  if (p.estado) q.set("FK_ESTADO", p.estado)
+  if (p.search.trim()) q.set("SEARCH", p.search.trim())
+  if (p.tipo) q.set("TIPO", p.tipo)
+  if (p.estado) q.set("ESTADO", p.estado)
   const rows = await evalCol.getRows<MiRemisionRow>(`/gestion-estudiantil/observador/mis-remisiones?${q}`)
   const totalCount = rows[0]?.total_count ?? 0
   return { rows, totalCount, pageCount: toPageCount(totalCount, p.pageSize) }
 }
 
 /** G.1.REP.3: solo las propias y su estado (Regla 1). */
-export function useMisRemisionesQuery(p: { estado: string; pageIndex: number; pageSize: number }) {
+export function useMisRemisionesQuery(p: MisRemisionesParams) {
   return useQuery({
     queryKey: orientacionKeys.lista("mis-remisiones", p),
     queryFn: () => fetchMisRemisiones(p),

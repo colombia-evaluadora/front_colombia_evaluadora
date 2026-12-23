@@ -8,7 +8,7 @@ import { useCambiarTipo } from "@/features/gestion-estudiantil/convivencia/api/m
 import { useCasoQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-casos-query"
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { Badge } from "@/components/ui/badge"
-import { COD, COLOR_ESTADO, esGrave } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
+import { COD, COLOR_ESTADO, esGrave, esMasGrave } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
 import type { CasoDetalle, CasoResumen } from "@/features/gestion-estudiantil/convivencia/api/types"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { DatosSiuceFields } from "@/features/gestion-estudiantil/convivencia/components/datos-siuce-fields"
@@ -172,7 +172,8 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
           size="default"
           todos={false}
           value={tipo}
-          options={tipos.filter((t) => t.value !== String(caso?.fk_tlv_tipo))}
+          options={tipos.filter((t) => esMasGrave(t.codigo, caso?.tipo_codigo))}
+          description="Solo se puede cambiar a un tipo de mayor gravedad."
           error={ver.tipo}
           onChange={setTipo}
         />

@@ -13,7 +13,9 @@ import {
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/mutations/use-actividades-mutation"
 import type {
   ActividadInput,
+  AnularSesionInput,
   CambiarEstadoActividadInput,
+  CorregirSesionInput,
   InscribirInput,
   ModificarActividadInput,
   NuevaSesionInput,
@@ -113,6 +115,40 @@ const registrarSesion = encolable({
 
 export const useRegistrarSesion = ({ mutationConfig }: MutationCfg<typeof registrarSesion> = {}) =>
   useActividadesMutation(registrarSesion, mutationConfig)
+
+/** `PUT /actividades/sesiones/:ID`: corrige la sesión con la lista completa de asistentes. */
+const corregirSesion = encolable({
+  ...comun,
+  kind: "actividades.corregirSesion",
+  entityKey: (p) => `actividades-sesion:${p.id}`,
+  describe: describir("Corregir sesión de actividad"),
+  send: async ({ id, OBSERVACION, ...resto }: CorregirSesionInput, req?: AxiosRequestConfig) =>
+    desenvolver<NuevaSesionResultado>(
+      await evalCol.putRow<Record<string, unknown>>(
+        `${BASE_ACTIVIDADES}/sesiones/${id}`,
+        await subirArchivos({ ...resto, OBSERVACION: OBSERVACION?.trim() || null }, subirSoporteActividad),
+        req,
+      ),
+      "resultado",
+      "No se pudo corregir la sesión.",
+    ),
+})
+
+export const useCorregirSesion = ({ mutationConfig }: MutationCfg<typeof corregirSesion> = {}) =>
+  useActividadesMutation(corregirSesion, mutationConfig)
+
+/** `PUT /actividades/sesiones/:ID/anular`: definitivo; la sesión deja de sumar horas al servicio social. */
+const anularSesion = encolable({
+  ...comun,
+  kind: "actividades.anularSesion",
+  entityKey: (p) => `actividades-sesion:${p.id}`,
+  describe: describir("Anular sesión de actividad"),
+  send: ({ id, MOTIVO }: AnularSesionInput, req?: AxiosRequestConfig) =>
+    evalCol.putRow<ResultadoEscritura>(`${BASE_ACTIVIDADES}/sesiones/${id}/anular`, { MOTIVO: MOTIVO.trim() }, req),
+})
+
+export const useAnularSesion = ({ mutationConfig }: MutationCfg<typeof anularSesion> = {}) =>
+  useActividadesMutation(anularSesion, mutationConfig)
 
 /** `POST /files/eval-col/.../actividades/soporte` (file-service): devuelve el `pk_tarchivo` del soporte. */
 export async function subirSoporteActividad(file: File): Promise<number> {

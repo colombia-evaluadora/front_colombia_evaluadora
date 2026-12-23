@@ -880,6 +880,10 @@ export function isNotFoundError(error: unknown): boolean {
   return Axios.isAxiosError(error) && error.response?.status === 404
 }
 
+export function isForbiddenError(error: unknown): boolean {
+  return Axios.isAxiosError(error) && error.response?.status === 403
+}
+
 // Un 409 significa "esto ya no está en el estado que asumiste" — p.ej.
 // `ai-control-service` lo devuelve cuando el docente modificó a mano un
 // texto que se intenta regenerar sin `SOBRESCRIBIR`. La pantalla lo traduce
