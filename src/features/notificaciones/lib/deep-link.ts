@@ -113,12 +113,30 @@ const RUTAS_PORTAL: { origen: RegExp; destino: (m: RegExpMatchArray, query: URLS
 ]
 
 /**
+ * Avisos de Gestión estudiantil que solo recibe el acudiente (V265, V613): el backend los enlaza a la pantalla del
+ * funcionario. Se decide por tipo, así el aviso de un funcionario que también es acudiente no cambia de destino.
+ */
+const AVISOS_DEL_ACUDIENTE: Record<string, string> = {
+  CITACION_PROGRAMADA: "/app/portal/citaciones",
+  CITACION_REPROGRAMADA: "/app/portal/citaciones",
+  CITACION_CANCELADA: "/app/portal/citaciones",
+  CITACION_RECORDATORIO: "/app/portal/citaciones",
+  COMPROMISO_NUEVO: "/app/portal/compromisos",
+  PROCESO_DISCIPLINARIO_CARGOS: "/app/portal/procesos-disciplinarios",
+  PROCESO_DISCIPLINARIO_DECISION: "/app/portal/procesos-disciplinarios",
+  PROCESO_DISCIPLINARIO_ARCHIVADO: "/app/portal/procesos-disciplinarios",
+  PROCESO_DISCIPLINARIO_RECURSO: "/app/portal/procesos-disciplinarios",
+  PROCESO_DISCIPLINARIO_FECHAS: "/app/portal/procesos-disciplinarios",
+}
+
+/**
  * Para quien tiene el portal en su menú, los enlaces del backoffice (comunicados, chat, procesos)
  * se abren en su pantalla del portal. El tipo decide comunicado o mensaje porque ambos comparten
  * la URL del chat. Sin el menú del portal el enlace no cambia.
  */
 export function traducirDeepLinkPortal(link: string, tienePortal: boolean, tipo?: string): string {
   if (!tienePortal) return link
+  if (tipo && AVISOS_DEL_ACUDIENTE[tipo] && link.startsWith("/app/gestion-estudiantil/")) return AVISOS_DEL_ACUDIENTE[tipo]
   if (tipo?.startsWith("COMPLEMENTARIA_")) {
     const matricula = link.match(/[?&]matricula=(\d+)/)?.[1]
     return matricula ? `/app/portal/postulacion?matricula=${matricula}` : "/app/portal/postulacion"

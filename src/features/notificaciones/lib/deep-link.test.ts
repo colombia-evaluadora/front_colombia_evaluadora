@@ -59,6 +59,21 @@ describe("traducirDeepLinkPortal", () => {
     )
   })
 
+  it("lleva los avisos de Gestión estudiantil del acudiente a su portal", () => {
+    const citaciones = "/app/gestion-estudiantil/citaciones-compromisos"
+    const proceso = "/app/gestion-estudiantil/convivencia/procesos/7"
+    expect(traducirDeepLinkPortal(citaciones, true, "CITACION_PROGRAMADA")).toBe("/app/portal/citaciones")
+    expect(traducirDeepLinkPortal(citaciones, true, "COMPROMISO_NUEVO")).toBe("/app/portal/compromisos")
+    expect(traducirDeepLinkPortal(proceso, true, "PROCESO_DISCIPLINARIO_CARGOS")).toBe("/app/portal/procesos-disciplinarios")
+    expect(traducirDeepLinkPortal(proceso, false, "PROCESO_DISCIPLINARIO_CARGOS")).toBe(proceso)
+  })
+
+  it("no mueve los avisos del funcionario que también es acudiente", () => {
+    const citaciones = "/app/gestion-estudiantil/citaciones-compromisos"
+    expect(traducirDeepLinkPortal(citaciones, true, "CITACION_POR_PROGRAMAR")).toBe(citaciones)
+    expect(traducirDeepLinkPortal(citaciones, true, "COMPROMISO_REVISION")).toBe(citaciones)
+  })
+
   it("no cambia nada sin el menú del portal ni en rutas ajenas", () => {
     expect(traducirDeepLinkPortal("/app/comunicaciones/chat?canal=1", false, "CHAT_COMUNICADO")).toBe("/app/comunicaciones/chat?canal=1")
     expect(traducirDeepLinkPortal("/app/mi-cuenta?seccion=autorizaciones", false, "AUTORIZACION_PENDIENTE")).toBe("/app/mi-cuenta?seccion=autorizaciones")
