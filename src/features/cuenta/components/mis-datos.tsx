@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react"
 
-import { PasswordInput } from "@/components/password-input"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
@@ -8,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { EnvelopeIcon, FloppyDiskIcon, LockIcon, PaperPlaneTiltIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -267,7 +266,6 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
   const queryClient = useQueryClient()
   const solicitar = useSolicitarCambioCorreo()
   const [correo, setCorreo] = useState("")
-  const [password, setPassword] = useState("")
   const [intento, setIntento] = useState(false)
   const errores = {
     correo: !correo.trim()
@@ -277,16 +275,15 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
         : correo.trim().toLowerCase() === correoActual.toLowerCase()
           ? "Es el mismo correo actual."
           : undefined,
-    password: !password ? "Escriba su contraseña actual." : undefined,
   }
   const ver = (k: keyof typeof errores) => (intento ? errores[k] : undefined)
-  const hayCambios = Boolean(correo || password)
+  const hayCambios = Boolean(correo)
 
   function enviar() {
     setIntento(true)
-    if (errores.correo || errores.password) return
+    if (errores.correo) return
     solicitar.mutate(
-      { correoNuevo: toEmailInput(correo.trim()), password },
+      { correoNuevo: toEmailInput(correo.trim()) },
       {
         onSuccess: () => {
           notify(`Enviamos un enlace a ${correo.trim()}. Hasta que lo confirme, sigue vigente ${correoActual}.`, { variant: "success" })
@@ -331,20 +328,6 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             />
             {ver("correo") ? <FieldError>{ver("correo")}</FieldError> : null}
           </Field>
-          <Field variant="outlined" className="gap-1.5" data-invalid={Boolean(ver("password")) || undefined}>
-            <FieldLabel htmlFor="correo-password">
-              Contraseña actual<span data-required-mark="">*</span>
-            </FieldLabel>
-            <PasswordInput placeholder="Agregar"
-              id="correo-password"
-              size="sm"
-              autoComplete="current-password"
-              value={password}
-              aria-invalid={Boolean(ver("password")) || undefined}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {ver("password") ? <FieldError>{ver("password")}</FieldError> : <FieldDescription>La pedimos para confirmar que es usted.</FieldDescription>}
-          </Field>
         </div>
         <DialogFooter>
           <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
@@ -357,7 +340,6 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
             onClick={() => {
               if (!hayCambios) return onClose()
               setCorreo("")
-              setPassword("")
               setIntento(false)
             }}
           >
