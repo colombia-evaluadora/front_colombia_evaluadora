@@ -115,6 +115,7 @@ function FormDecidir({ solicitud, onClose, onHecho }: { solicitud: SolicitudDeta
   const tipos = useLista("ED_TIPO_SOLICITUD")
   const decisiones = useLista("ED_DECISION_SOLICITUD")
   const candidatos = useSustitutosQuery(solicitud.id)
+  const sinCandidatos = candidatos.data?.length === 0
   const decidir = useDecidirSolicitud()
   const inicial = { decision: "" as DecisionSolicitud | "", sustitutoId: 0, motivacion: "" }
   const form = useAppForm({
@@ -199,7 +200,8 @@ function FormDecidir({ solicitud, onClose, onHecho }: { solicitud: SolicitudDeta
                   label="Evaluador sustituto"
                   required={aceptada}
                   emptyValue={0}
-                  disabled={!aceptada || decidir.isPending}
+                  disabled={!aceptada || sinCandidatos || decidir.isPending}
+                  description={aceptada && sinCandidatos ? "No hay otra persona que pueda ser el evaluador." : undefined}
                   placeholder={candidatos.isPending ? "Cargando…" : aceptada ? "Seleccione" : "Solo si se acepta"}
                   options={(candidatos.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
                 />

@@ -89,6 +89,7 @@ export const desempenoKeys = {
     // Etapa 2 (D.7.OBS y D.7.ENC.5): la pauta entra a la carpeta, así que cuelga del detalle como las evidencias.
     pautaFormulario: (id: number | "none") => [...evaluacion(id), "pauta-formulario"] as const,
     pautas: (id: number | "none") => [...evaluacion(id), "pautas"] as const,
+    resumenesSistema: (id: number) => [...evaluacion(id), "resumenes-sistema"] as const,
     encuestas: (id: number | "none") => [...evaluacion(id), "encuestas"] as const,
   },
   /** Encuestas del ciclo (D.7.ENC.1 y 2): aplicar una invalida el prefijo del ciclo. */

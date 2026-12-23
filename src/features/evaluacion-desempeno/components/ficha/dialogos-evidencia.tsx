@@ -10,6 +10,7 @@ import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 
 import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
 import { PautaRegistrada } from "@/features/evaluacion-desempeno/components/ficha/pauta-registrada"
+import { ResumenSistemaAdjuntado } from "@/features/evaluacion-desempeno/components/ficha/resumen-sistema"
 import { EnlacesArchivos } from "@/features/evaluacion-desempeno/components/enlaces-archivos"
 import { useAportarEvidencia, useRetirarEvidencia } from "@/features/evaluacion-desempeno/api/mutations/evaluaciones"
 import { useCompetenciasEvaluacionQuery } from "@/features/evaluacion-desempeno/api/query/use-evaluaciones-query"
@@ -137,7 +138,7 @@ export function DialogAportarEvidencia({ ficha, onClose, onHecho }: { ficha: Fic
   )
 }
 
-/** «Ver detalle» de una evidencia (D.2.FIC.3a); la de Observación de clase trae la pauta que la originó. */
+/** «Ver detalle» de una evidencia (D.2.FIC.3a); la de Observación de clase trae la pauta que la originó y la del sistema, su resumen. */
 export function DialogVerEvidencia({ evaluacionId, evidencia, onClose }: { evaluacionId: number; evidencia: Evidencia; onClose: () => void }) {
   const tipos = useLista("ED_TIPO_EVIDENCIA")
   return (
@@ -157,6 +158,7 @@ export function DialogVerEvidencia({ evaluacionId, evidencia, onClose }: { evalu
           ]}
         />
         {evidencia.tipo === "OBSERVACION_CLASE" ? <PautaRegistrada evaluacionId={evaluacionId} evidenciaId={evidencia.id} /> : null}
+        {evidencia.tipo === "REGISTRO_ACADEMICO" ? <ResumenSistemaAdjuntado evaluacionId={evaluacionId} evidenciaId={evidencia.id} /> : null}
         <DialogFooter>
           <Button type="button" variant="outline" color="neutral" onClick={onClose}>
             <XIcon data-icon="inline-start" />

@@ -1,4 +1,5 @@
 import type { EstadoEvaluacion } from "@/features/evaluacion-desempeno/api/types"
+import { redondear } from "@/features/evaluacion-desempeno/lib/valoracion"
 
 /** `2026-01-15` → `15/01/2026`; vacío → «—». */
 export function fecha(iso: string | null | undefined): string {
@@ -37,7 +38,7 @@ export const PLURAL_ESTADO: Record<EstadoEvaluacion, string> = {
 
 /** Número con `n` decimales y coma: `85` → `85,00` (promedios de la valoración, D.2.FIC.5); vacío → «—». */
 export const decimales = (valor: number | null | undefined, n = 2) =>
-  valor == null || Number.isNaN(valor) ? "—" : valor.toFixed(n).replace(".", ",")
+  valor == null || Number.isNaN(valor) ? "—" : redondear(valor, n).toFixed(n).replace(".", ",")
 
 /** `2026-11-28T09:12` → `28/11/2026 · 09:12` (D.2.FIC.7b); sin hora, solo la fecha. */
 export function fechaHora(iso: string | null | undefined, separador = " · "): string {
