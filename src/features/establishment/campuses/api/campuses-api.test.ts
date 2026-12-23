@@ -56,7 +56,19 @@ const { toInfluenceArea } = await import("@/features/establishment/campuses/lib/
 const { geocodeCampusAddress } = await import("@/features/establishment/campuses/api/query/geocode")
 
 api.defaults.baseURL = "http://localhost/api"
-const server = setupServer(...campusHandlers, ...selectCatalogHandlers)
+const reservas = { pedidas: 0, abandonadas: 0 }
+const server = setupServer(
+  ...campusHandlers,
+  ...selectCatalogHandlers,
+  http.post("http://localhost/api/sso-admin/licencia/TEST/reservas", () => {
+    reservas.pedidas += 1
+    return HttpResponse.json({ exigida: true, id: "reserva" })
+  }),
+  http.post("http://localhost/api/sso-admin/licencia/TEST/reservas/reserva/abandonar", () => {
+    reservas.abandonadas += 1
+    return new HttpResponse(null, { status: 204 })
+  }),
+)
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }))
 afterEach(() => server.resetHandlers())
@@ -287,9 +299,11 @@ describe("cambiar establecimiento", () => {
     const id = await convertCampus({ campusId: anexa.id, values: valores })
     const sedes = await fetchEstablishmentCampuses(id)
     expect(sedes).toEqual([expect.objectContaining({ id: anexa.id, consecutive: "1" })])
-    // Sin rector no se convierte.
+    expect(reservas).toEqual({ pedidas: 1, abandonadas: 0 })
+    // Sin rector no se convierte y el cupo apartado se devuelve.
     const error = await convertCampus({ campusId: rows.find((r) => !r.isPrincipal && r.id !== anexa.id)!.id, values: { ...valores, principal: null } }).catch((e) => e)
     expect(status(error)).toBe(400)
+    expect(reservas).toEqual({ pedidas: 2, abandonadas: 1 })
   })
 })
 
