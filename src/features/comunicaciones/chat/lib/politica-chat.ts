@@ -12,7 +12,9 @@
  * guarda como texto y no notifica): el front solo oculta la acción.
  */
 
-export type PerfilChat = "DIRECTIVO" | "DOCENTE" | "ACUDIENTE" | "ESTUDIANTE"
+import { esUsuarioTerritorial } from "@/features/comunicaciones/territorial/lib/rol-territorial"
+
+export type PerfilChat = "DIRECTIVO" | "DOCENTE" | "ACUDIENTE" | "ESTUDIANTE" | "TERRITORIAL"
 
 /**
  * - `PERMITIDO`: DM normal.
@@ -87,15 +89,17 @@ const todos = (regla: ReglaDirecto): Record<PerfilChat, ReglaDirecto> => ({
   DOCENTE: regla,
   ACUDIENTE: regla,
   ESTUDIANTE: regla,
+  TERRITORIAL: regla,
 })
 
 /** Matriz sugerida por el plan (§6), sin aprobar. */
 export const POLITICA_CHAT_SUGERIDA: PoliticaChat = {
   directos: {
     DIRECTIVO: { ...todos("PERMITIDO"), ESTUDIANTE: "CON_COPIA" },
-    DOCENTE: { ...todos("PERMITIDO"), ESTUDIANTE: "PROHIBIDO" },
-    ACUDIENTE: { ...todos("PERMITIDO"), ACUDIENTE: "PROHIBIDO", ESTUDIANTE: "PROHIBIDO" },
+    DOCENTE: { ...todos("PERMITIDO"), ESTUDIANTE: "PROHIBIDO", TERRITORIAL: "PROHIBIDO" },
+    ACUDIENTE: { ...todos("PERMITIDO"), ACUDIENTE: "PROHIBIDO", ESTUDIANTE: "PROHIBIDO", TERRITORIAL: "PROHIBIDO" },
     ESTUDIANTE: todos("PROHIBIDO"),
+    TERRITORIAL: { ...todos("PROHIBIDO"), DIRECTIVO: "PERMITIDO" },
   },
   mencionesMasivas: ["DIRECTIVO", "DOCENTE"],
   // Defaults de comms-service (`comms.politica.grupos`).
@@ -110,6 +114,7 @@ export const POLITICA_CHAT_DENEGADA: PoliticaChat = {
     DOCENTE: todos("PROHIBIDO"),
     ACUDIENTE: todos("PROHIBIDO"),
     ESTUDIANTE: todos("PROHIBIDO"),
+    TERRITORIAL: todos("PROHIBIDO"),
   },
   mencionesMasivas: [],
   pendienteDeAprobacion: true,
@@ -131,6 +136,7 @@ export function perfilDeRoles(roles: readonly string[]): PerfilChat {
   if (roles.some((r) => r.includes("DOCENTE") || r.includes("DIRECTOR_GRUPO"))) return "DOCENTE"
   if (roles.some((r) => r.includes("ACUDIENTE"))) return "ACUDIENTE"
   if (roles.includes("CEVAL-ESTUDIANTE")) return "ESTUDIANTE"
+  if (esUsuarioTerritorial(roles)) return "TERRITORIAL"
   // Funcionarios administrativos y roles sin mapear se tratan como docentes.
   return "DOCENTE"
 }

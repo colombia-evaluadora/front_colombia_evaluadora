@@ -473,6 +473,8 @@ export const personas: Persona[] = [
   // Para probar la política de DMs (pendiente de aprobación, ver `politicaChat`).
   { id: 9, nombre: "Luis Fernando Henao", correo: "luis.henao@correo.com", perfil: "ACUDIENTE", cargo: "Acudiente" },
   { id: 10, nombre: "Sofía Henao Ruiz", correo: "sofia.henao@iesimonbolivar.edu.co", perfil: "ESTUDIANTE", cargo: "Estudiante" },
+  { id: 11, nombre: "Rosa Elena Cárdenas", correo: "rosa.cardenas@iesimonbolivar.edu.co", perfil: "DIRECTIVO", cargo: "Rector" },
+  { id: 12, nombre: "Hernán Quintero Mejía", correo: "hernan.quintero@correo.com", perfil: "TERRITORIAL", cargo: "Supervisor territorial" },
 ]
 
 // "X se ha unido a <canal>."
