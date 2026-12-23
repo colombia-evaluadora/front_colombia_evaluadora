@@ -21,7 +21,7 @@ import { SelectorFuncionMock } from "@/features/evaluacion-desempeno/components/
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { plazoEtapa } from "@/features/evaluacion-desempeno/lib/ficha"
 import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
-import { TEXTO_PLAZO_RECURSO } from "@/features/evaluacion-desempeno/lib/mi-evaluacion"
+import { recursoDelAviso, TEXTO_PLAZO_RECURSO } from "@/features/evaluacion-desempeno/lib/mi-evaluacion"
 import { desempenoMiEvaluacionRoute } from "@/router"
 
 /**
@@ -109,13 +109,13 @@ function Vista({ mi }: { mi: MiEvaluacion }) {
   const navigate = desempenoMiEvaluacionRoute.useNavigate()
   const tiposRecurso = useLista("ED_TIPO_RECURSO")
   const decisiones = useLista("ED_DECISION_RECURSO")
-  // El evaluado ve el recurso resuelto en el mismo modal de Recursos, sin salir de Mi evaluación.
+  // El evaluado ve el recurso del aviso en el mismo modal de Recursos, sin salir de Mi evaluación.
   const [verRecurso, setVerRecurso] = useState(false)
   const { ficha } = mi
   const pestana = pestanaDeUrl(search.pestana, ficha.pestanas)
   const { Componente } = PESTANAS_FICHA[pestana]
   const aviso = avisoEstado(mi, tiposRecurso.etiqueta, decisiones.etiqueta)
-  const recursoResuelto = mi.recursoResuelto
+  const recursoId = recursoDelAviso(mi)
 
   return (
     <>
@@ -130,7 +130,7 @@ function Vista({ mi }: { mi: MiEvaluacion }) {
           <div className="px-(--screen-spacing) pt-4">
             <AvisoPestana>
               {aviso}
-              {recursoResuelto ? (
+              {recursoId ? (
                 <>
                   {" "}
                   <Button
@@ -164,7 +164,7 @@ function Vista({ mi }: { mi: MiEvaluacion }) {
       <TableScreenBody>
         <Componente key={pestana} ficha={ficha} />
       </TableScreenBody>
-      {verRecurso && recursoResuelto ? <DialogDetalleRecurso id={recursoResuelto.id} onClose={() => setVerRecurso(false)} /> : null}
+      {verRecurso && recursoId ? <DialogDetalleRecurso id={recursoId} onClose={() => setVerRecurso(false)} /> : null}
     </>
   )
 }
