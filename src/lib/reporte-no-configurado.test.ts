@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { avisarSiReporteNoConfigurado, cerrarAvisoReporteNoConfigurado, esReporteNoConfigurado } from "./reporte-no-configurado"
 
-const TEXTO = "Constancia de estudio no está configurado. Pida al Superadministrador que lo registre y lo active en Configuración de Reportes."
+const TEXTO = "Constancia de estudio no está configurado. Pida al Administrador que lo registre y lo active en Configuración de Reportes."
 
 describe("reporte no configurado (P.10)", () => {
   it("reconoce el texto de la Regla 13 y no otros errores", () => {

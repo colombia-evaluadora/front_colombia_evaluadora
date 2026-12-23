@@ -19,7 +19,7 @@ interface CortesCalidadRow {
   cortes: { nombre: string; mes: number | string; dia: number | string; fecha: string }[] | null
 }
 
-export const MENSAJE_SIN_PARAMETROS = "No hay parámetros de calidad vigentes. Pida al Superadministrador que los configure."
+export const MENSAJE_SIN_PARAMETROS = "No hay parámetros de calidad vigentes. Pida al Administrador que los configure."
 
 export function toCortesCalidad(fila: object): CortesCalidad {
   const registro = fila as { parametros?: CortesCalidadRow | string }

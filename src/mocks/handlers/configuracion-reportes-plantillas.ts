@@ -504,7 +504,7 @@ const creados = [
     const p = plantillasDb.find((x) => x.pk === Number(filters.ID))
     if (!p || p.estado !== "ACTIVO") {
       // 409, como el reporting-service real (ReportService): el front lo muestra con el modal de P.10.
-      return error(`${p?.nombre ?? "El documento"} no está configurado. Pida al Superadministrador que lo registre y lo active en Configuración de Reportes.`, 409)
+      return error(`${p?.nombre ?? "El documento"} no está configurado. Pida al Administrador que lo registre y lo active en Configuración de Reportes.`, 409)
     }
     p.generada = true
     return new HttpResponse(new Blob([PDF], { type: "application/pdf" }), {

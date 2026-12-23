@@ -536,7 +536,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
   const soporteField = (
     <MarcoOpciones
       id="employee-soporte"
-      label={<TituloConAyuda titulo="Usuario de soporte" ayuda="Solo lo marca el Superadministrador." />}
+      label={<TituloConAyuda titulo="Usuario de soporte" ayuda="Solo lo marca el Administrador." />}
     >
       <label
         className={cn(

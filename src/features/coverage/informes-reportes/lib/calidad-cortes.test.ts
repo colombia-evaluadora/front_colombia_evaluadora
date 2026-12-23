@@ -64,7 +64,7 @@ describe("Generar", () => {
 
   it("sin versión el motivo es el aviso del prototipo", () => {
     expect(motivoSinGenerarCalidad({ periodo: 5, hayVersion: false })).toBe(MENSAJE_SIN_PARAMETROS)
-    expect(MENSAJE_SIN_PARAMETROS).toBe("No hay parámetros de calidad vigentes. Pida al Superadministrador que los configure.")
+    expect(MENSAJE_SIN_PARAMETROS).toBe("No hay parámetros de calidad vigentes. Pida al Administrador que los configure.")
     expect(motivoSinGenerarCalidad({ periodo: undefined, hayVersion: true })).toBe("Elija el período académico primero")
     expect(motivoSinGenerarCalidad({ periodo: 5, hayVersion: true })).toBeNull()
   })
