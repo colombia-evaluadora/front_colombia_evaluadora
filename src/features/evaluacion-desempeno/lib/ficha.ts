@@ -128,6 +128,23 @@ export function plazoEtapa(p: { hasta: string; estado: EstadoEvaluacion; hoy: st
   return p.estado === "EN_SEGUIMIENTO" ? `${vencio} y está pendiente de registrar` : vencio
 }
 
+export type AccionEvaluacion = "ficha" | "seguimiento" | "evidencia" | "valoracion" | "anular" | "reasignar" | "autoridad"
+
+/**
+ * Acciones de la fila para el Administrador territorial (D.2.LIS.5): reasignar y anular por decisión de autoridad, sin
+ * abrir la ficha. Si además tiene una función en el caso (superior jerárquico, o evaluador de un rector), también las de
+ * esa función.
+ */
+export function accionesFilaTerritorial(funcion: FuncionEvaluacion | null): AccionEvaluacion[] {
+  const propias: AccionEvaluacion[] =
+    funcion === "SUPERIOR"
+      ? ["ficha", "anular"]
+      : funcion === "EVALUADOR" || funcion === "APOYO"
+        ? ["ficha", "seguimiento", "evidencia", "valoracion", "anular"]
+        : ["ficha"]
+  return [...propias, "reasignar", "autoridad"]
+}
+
 /** «un seguimiento», «2 seguimientos»: el número en letras solo para uno (como «2 (un seguimiento y …)»). */
 const cuenta = (n: number, uno: string, varios: string) => (n === 1 ? uno : `${n} ${varios}`)
 

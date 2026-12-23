@@ -35,6 +35,7 @@ import { DialogRegistrarSeguimiento } from "@/features/evaluacion-desempeno/comp
 import { DialogAportarEvidencia } from "@/features/evaluacion-desempeno/components/ficha/dialogos-evidencia"
 import { SelectorFuncionMock } from "@/features/evaluacion-desempeno/components/selector-funcion-mock"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
+import { accionesFilaTerritorial } from "@/features/evaluacion-desempeno/lib/ficha"
 import { opcionesCiclo, fecha } from "@/features/evaluacion-desempeno/lib/formato"
 import { desempenoEvaluacionesRoute } from "@/router"
 
@@ -77,7 +78,8 @@ function motivo(e: EvaluacionResumen, accion: "ficha" | "seguimiento" | "evidenc
 /**
  * Evaluaciones (D.2.LIS; informe, Sección 10). Cada persona ve las evaluaciones donde es evaluador, apoyo o superior
  * jerárquico, con las acciones que su función permite en cada estado; el Administrador territorial ve las de su
- * alcance, sin abrir la ficha, para reasignar al evaluador y anular por decisión de autoridad (D.2.LIS.5 y 6, D.2.FIC.9).
+ * alcance, sin abrir la ficha, para reasignar al evaluador y anular por decisión de autoridad (D.2.LIS.5 y 6, D.2.FIC.9);
+ * si además es superior jerárquico o evaluador del caso, tiene también las acciones de esa función.
  * Nunca calificaciones (Regla 3).
  */
 export function EvaluacionesPage() {
@@ -130,7 +132,14 @@ function ListadoEvaluaciones({ territorial, esEvaluador }: { territorial: boolea
     navigate({ to: paths.app.desempenoEvaluacionDetalle.getHref(e.id), search: pestana ? { pestana } : {} })
 
   const accionesEvaluador = (e: EvaluacionResumen): AccionFila[] => [
-    { id: "ficha", label: "Abrir ficha", icon: <EyeIcon />, disabled: !e.puede.abrirFicha, onSelect: () => abrirFicha(e) },
+    {
+      id: "ficha",
+      label: "Abrir ficha",
+      icon: <EyeIcon />,
+      disabled: !e.puede.abrirFicha,
+      motivo: e.puede.abrirFicha ? null : motivo(e, "ficha"),
+      onSelect: () => abrirFicha(e),
+    },
     {
       id: "seguimiento",
       label: "Registrar seguimiento",
@@ -167,7 +176,7 @@ function ListadoEvaluaciones({ territorial, esEvaluador }: { territorial: boolea
   ]
 
   const accionesTerritorial = (e: EvaluacionResumen): AccionFila[] => [
-    { id: "ficha", label: "Abrir ficha", icon: <EyeIcon />, disabled: true, motivo: motivo(e, "ficha"), onSelect: () => {} },
+    ...accionesEvaluador(e),
     {
       id: "reasignar",
       label: "Reasignar al evaluador",
@@ -186,6 +195,8 @@ function ListadoEvaluaciones({ territorial, esEvaluador }: { territorial: boolea
       onSelect: () => setModal({ tipo: "autoridad", e }),
     },
   ]
+  const idsTerritorial = (e: EvaluacionResumen): string[] => accionesFilaTerritorial(e.funcion)
+  const maxAcciones = territorial ? Math.max(3, ...(q.data?.rows ?? []).map((e) => idsTerritorial(e).length)) : 5
 
   const centrado = (texto: string) => <span className="block text-center">{texto}</span>
   const columnas: ColumnDef<EvaluacionResumen>[] = [
@@ -280,11 +291,11 @@ function ListadoEvaluaciones({ territorial, esEvaluador }: { territorial: boolea
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(territorial ? 3 : 5),
+      size: anchoAccionesFila(maxAcciones),
       cell: ({ row }) => (
         <AccionesFila
           etiqueta={`Acciones de la evaluación de ${row.original.funcionario.nombre}`}
-          acciones={territorial ? accionesTerritorial(row.original) : accionesEvaluador(row.original)}
+          acciones={territorial ? accionesTerritorial(row.original).filter((a) => idsTerritorial(row.original).includes(a.id)) : accionesEvaluador(row.original)}
         />
       ),
     },

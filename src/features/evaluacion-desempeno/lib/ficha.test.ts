@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  accionesFilaTerritorial,
   autoria,
   enumerar,
   etapaActual,
@@ -158,6 +159,14 @@ describe("textos y archivos", () => {
     expect(problemaArchivoEvidencia({ name: "acta.pdf", size: 1000 })).toBeNull()
     expect(problemaArchivoEvidencia({ name: "instalar.EXE", size: 1000 })).toMatch(/ejecutable/)
     expect(problemaArchivoEvidencia({ name: "video.mp4", size: 11 * 1024 * 1024 })).toMatch(/10 MB/)
+  })
+})
+
+describe("accionesFilaTerritorial", () => {
+  it("sin función en el caso, solo las territoriales; con función, también las suyas", () => {
+    expect(accionesFilaTerritorial(null)).toEqual(["ficha", "reasignar", "autoridad"])
+    expect(accionesFilaTerritorial("SUPERIOR")).toEqual(["ficha", "anular", "reasignar", "autoridad"])
+    expect(accionesFilaTerritorial("EVALUADOR")).toEqual(["ficha", "seguimiento", "evidencia", "valoracion", "anular", "reasignar", "autoridad"])
   })
 })
 
