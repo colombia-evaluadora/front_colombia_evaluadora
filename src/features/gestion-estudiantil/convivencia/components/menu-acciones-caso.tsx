@@ -13,7 +13,11 @@ import {
 import { AccionesFila, type AccionFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { esFinal } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
 import type { EstadoCasoCodigo } from "@/features/gestion-estudiantil/convivencia/api/types"
-import type { BanderasCaso } from "@/features/gestion-estudiantil/convivencia/utils/access"
+import {
+  puedeRegistrarAlgunaAccion,
+  puedeReportarSiuceCerrado,
+  type BanderasCaso,
+} from "@/features/gestion-estudiantil/convivencia/utils/access"
 
 export type AccionCaso =
   | "ver"
@@ -37,6 +41,10 @@ export interface CasoMenuInfo {
   sinGestor: boolean
   /** Banderas `puede_*` de la fila o del detalle: las decide el backend. */
   banderas: BanderasCaso
+  /** Afectados sin código del SIUCE: en un caso Cerrado, deciden si aún se ofrece registrarlo. */
+  afectadosPendientesSiuce: number | null
+  /** Faltan datos que el backend exige para registrar acciones y cerrar (solo se sabe en el detalle). */
+  incompleto?: boolean
 }
 
 interface MenuAccionesCasoProps {
@@ -52,7 +60,7 @@ interface MenuAccionesCasoProps {
 
 /**
  * Acciones del caso (G.2.CAS.LIS.3): todas visibles y las que no aplican, deshabilitadas según las banderas del
- * backend. Un caso Cerrado o Anulado no muestra acciones: en la fila solo queda «Ver detalle».
+ * backend. Un caso Cerrado o Anulado solo deja «Ver detalle» y, si le falta algún código del SIUCE, registrarlo (3.4).
  */
 export function MenuAccionesCaso({ caso, onAccion, conVer = true, puedeCitar = false, puedeCrearCompromiso = false }: MenuAccionesCasoProps) {
   const b = caso.banderas
@@ -60,7 +68,7 @@ export function MenuAccionesCaso({ caso, onAccion, conVer = true, puedeCitar = f
     { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => onAccion("ver") },
     { id: "modificar", label: "Modificar", icon: <PencilIcon />, disabled: !b.puede_modificar, onSelect: () => onAccion("modificar") },
     { id: "fechas", label: "Corregir fechas", icon: <CalendarBlankIcon />, disabled: !b.puede_corregir_fechas, onSelect: () => onAccion("fechas") },
-    { id: "accion", label: "Registrar acción", icon: <ClipboardAddIcon />, disabled: !b.puede_registrar_accion, onSelect: () => onAccion("accion") },
+    { id: "accion", label: "Registrar acción", icon: <ClipboardAddIcon />, disabled: !puedeRegistrarAlgunaAccion(b) || caso.incompleto, onSelect: () => onAccion("accion") },
     {
       id: "gestor",
       label: caso.sinGestor ? "Asignar gestor" : "Reasignar gestor",
@@ -70,14 +78,17 @@ export function MenuAccionesCaso({ caso, onAccion, conVer = true, puedeCitar = f
     },
     { id: "tipo", label: "Cambiar tipo", icon: <ArrowsDownUpIcon />, disabled: !b.puede_cambiar_tipo, onSelect: () => onAccion("tipo") },
     { id: "proceso", label: "Abrir proceso disciplinario", icon: <GavelIcon />, disabled: !b.puede_abrir_proceso, onSelect: () => onAccion("proceso") },
-    { id: "cerrar", label: "Cerrar", icon: <CheckCircleIcon />, disabled: !b.puede_cerrar, onSelect: () => onAccion("cerrar") },
+    { id: "cerrar", label: "Cerrar", icon: <CheckCircleIcon />, disabled: !b.puede_cerrar || caso.incompleto, onSelect: () => onAccion("cerrar") },
     { id: "anular", label: "Anular", icon: <ProhibitIcon />, disabled: !b.puede_anular, onSelect: () => onAccion("anular") },
     // Citaciones y compromisos §4: el Responsable de enseñanza no cita desde un caso; el backend lo rechaza.
     { id: "citar", label: "Citar al acudiente", icon: <CalendarBlankIcon />, disabled: !puedeCitar, onSelect: () => onAccion("citar") },
     { id: "compromiso", label: "Crear compromiso", icon: <ClipboardAddIcon />, disabled: !puedeCrearCompromiso, onSelect: () => onAccion("compromiso") },
   ]
 
-  const visibles = esFinal(caso.estado_codigo) ? lista.filter((a) => a.id === "ver") : lista
+  const finales: AccionFila[] = lista.filter((a) => a.id === "ver")
+  if (puedeReportarSiuceCerrado(caso.estado_codigo, b, caso.afectadosPendientesSiuce))
+    finales.push({ id: "siuce", label: "Registrar código del SIUCE", icon: <ClipboardAddIcon />, onSelect: () => onAccion("accion") })
+  const visibles = esFinal(caso.estado_codigo) ? finales : lista
   // G.2.CAS.LIS.1: «Abrir proceso disciplinario» no va en la fila, solo en el detalle (G.2.CAS.DIS.1).
   const acciones = conVer ? visibles.filter((a) => a.id !== "proceso") : visibles.filter((a) => a.id !== "ver")
   if (acciones.length === 0) return null

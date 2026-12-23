@@ -30,6 +30,8 @@ export function FilaEstudiante({ fila: e, roles, mostrarErrores, onRol, onQuitar
         todos={false}
         value={e.rol}
         options={roles}
+        disabled={e.reportadoSiuce}
+        description={e.reportadoSiuce ? "Ya se reportó al SIUCE como afectado: su rol no cambia." : undefined}
         error={mostrarErrores && !e.rol ? "Elija el rol." : undefined}
         onChange={onRol}
       />

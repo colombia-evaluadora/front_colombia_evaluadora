@@ -7,7 +7,7 @@ import { paths } from "@/config/paths"
 
 import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { useCasoQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-casos-query"
-import { COLOR_ESTADO, esFinal } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
+import { COLOR_ESTADO } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
 import type { CasoDetalle } from "@/features/gestion-estudiantil/convivencia/api/types"
 import { AccionesDetalle } from "@/features/gestion-estudiantil/convivencia/components/detalle/acciones-detalle"
 import { AvisoDatosPendientes } from "@/features/gestion-estudiantil/convivencia/components/detalle/aviso-datos-pendientes"
@@ -26,7 +26,9 @@ function CasoDetalleContent({ caso }: { caso: CasoDetalle }) {
         <TableScreenTitle
           ruta={regreso.ruta}
           onVolver={regreso.volver}
-          action={caso.acceso_completo && !esFinal(caso.estado_codigo) && <AccionesDetalle caso={caso} detalle={detalle} />}
+          action={
+            (caso.acceso_completo || detalle.banderas.puede_registrar_seguimiento) && <AccionesDetalle caso={caso} detalle={detalle} />
+          }
         >
           <span className="flex flex-wrap items-center gap-2">
             Caso {caso.numero}

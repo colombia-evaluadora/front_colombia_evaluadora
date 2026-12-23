@@ -70,6 +70,18 @@ describe("desdeCaso", () => {
     expect(v.estudiantes[0]).toMatchObject({ id: 1, rol: "9", rolOriginal: "9", grado: "5A" })
     expect(v.involucrados[0]).toMatchObject({ key: "inv-5", id: 5, tipo: "4" })
   })
+
+  it("marca al afectado que ya tiene código del SIUCE", () => {
+    const afectado = { fk_funcionario: null, grado_grupo: null, fecha_reporte: null }
+    const v = desdeCaso({
+      ...caso,
+      afectados_siuce: [
+        { ...afectado, fk_matricula: 7, nombre: "Ana", codigo: "S-1" },
+        { ...afectado, fk_matricula: 8, nombre: "Luis", codigo: null },
+      ],
+    })
+    expect(v.estudiantes.map((e) => e.reportadoSiuce)).toEqual([true, false])
+  })
 })
 
 describe("validarCaso", () => {

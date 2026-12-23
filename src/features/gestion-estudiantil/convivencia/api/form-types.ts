@@ -16,6 +16,8 @@ export interface EstudianteFila {
   grado: string
   rol: string
   rolOriginal?: string
+  /** Afectado con código del SIUCE: el backend no deja cambiarle el rol ni quitarlo (3.4). */
+  reportadoSiuce?: boolean
 }
 
 export interface InvolucradoFila {

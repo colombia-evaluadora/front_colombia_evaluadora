@@ -4,6 +4,7 @@ import type { ActualizarCasoInput, CorregirFechasInput, CrearCasoInput } from "@
 import type { CasoDatosInput, CasoDetalle } from "@/features/gestion-estudiantil/convivencia/api/types"
 import type { DatosSiuce, EstudianteFila, InvolucradoFila } from "@/features/gestion-estudiantil/convivencia/api/form-types"
 import { siuceBody, SIUCE_VACIO, validarSiuce } from "@/features/gestion-estudiantil/convivencia/api/validaciones"
+import { afectadosReportados } from "@/features/gestion-estudiantil/convivencia/utils/siuce"
 import { errorLargo } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 
 export interface ValoresCaso {
@@ -43,6 +44,7 @@ export const horaActual = () => {
 
 /** Valores iniciales del formulario: vacíos al crear, los del caso al modificar. */
 export function desdeCaso(c: CasoDetalle | undefined): ValoresCaso {
+  const reportados = new Set(afectadosReportados(c?.afectados_siuce).map((a) => a.fk_matricula))
   return {
     tipo: c ? String(c.fk_tlv_tipo) : "",
     manifestacion: c?.fk_tlv_manifestacion ? String(c.fk_tlv_manifestacion) : "",
@@ -72,6 +74,7 @@ export function desdeCaso(c: CasoDetalle | undefined): ValoresCaso {
       grado: e.grado_grupo ?? "",
       rol: String(e.fk_tlv_rol),
       rolOriginal: String(e.fk_tlv_rol),
+      reportadoSiuce: reportados.has(e.fk_matricula),
     })),
     involucrados: (c?.otros_involucrados ?? []).map((i) => ({
       key: `inv-${i.id}`,

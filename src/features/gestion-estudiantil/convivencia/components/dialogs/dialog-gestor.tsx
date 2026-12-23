@@ -87,8 +87,8 @@ export function DialogGestor({ caso, onClose }: Props) {
       <Alert variant="info">
         <InfoIcon aria-hidden="true" />
         <AlertDescription>
-          Solo aparecen los Supervisores de sede con rol activo en la sede y jornada de un estudiante del caso. Las
-          citaciones automáticas pendientes del caso pasan al nuevo gestor.
+          Solo aparecen los Supervisores de sede con rol activo en la sede y jornada de un estudiante del caso
+          {caso?.tipo_codigo === "TIPO_I" ? " y, por ser Tipo I, el docente que lo reportó" : ""}. Las citaciones automáticas pendientes del caso pasan al nuevo gestor.
         </AlertDescription>
       </Alert>
     </DialogCasoShell>
