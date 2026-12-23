@@ -282,6 +282,57 @@ Solo datos no sensibles, y solo para los roles con acceso a la vista de origen (
 
 `GET /eval-col/inicio/consulta-acudientes` → `{ "grupo": "7°A", "filas": [{ "estudiante", "acudiente", "semanas": 0-4, "ultima_consulta": "2026-11-12" | null, "situacion": "3_4" | "1_2" | "SIN" }] }`. Solo el Responsable de grupo (403 para los demás). Cuenta consultas efectivas en el portal, no el inicio de sesión: las registra el front con `POST /eval-col/portal/consultas` (`{ FK_TMATRICULA, SECCION }` → `{ ok }`) al abrir una sección de `/app/portal/*`, una vez por estudiante, sección y día.
 
+## 9. Inicio del portal del acudiente (H.1.ACU.1, 1a y 1b)
+
+Mismo Inicio y mismos endpoints. Lo propio del portal (2026-12-15):
+
+- `POST /inicio/tarjetas/lista` añade `estudiantes: [{ matricula_id, nombre, grado_grupo }] | null` (los que tiene a cargo, con matrícula activa; `null` para los roles del establecimiento) y `resumen_estudiante: "PO_RESUMEN_ESTUDIANTE" | null`.
+- *Requiere su atención* es común a todos sus estudiantes (cada ítem de la Lista puede traer `matricula`). *Indicadores y gráficas* se piden **una vez por estudiante**: `…/:CODIGO/calculo` y `…/:CODIGO/ampliar` aceptan `MATRICULA` (opcional; el front solo lo manda cuando lo hay, porque el validador rechaza hojas no declaradas).
+- Con 1 a 3 estudiantes, una zona por estudiante («Nombre · grado·grupo») con las mismas tarjetas; con 4 o más, la zona «Mis estudiantes a cargo» con una tarjeta Cifra por estudiante (`resumen_estudiante`, calculada con su `MATRICULA`) y su Ver abre la vista con ese estudiante elegido en la cabecera.
+- Personalizar trata cada tipo de tarjeta como una sola entrada para todos los estudiantes. Sin alertas, salud mental ni BAP. Solo el filtro Período.
+- Valoraciones por área (`CIFRA_BARRAS`): la Gráfica añade `valoraciones: [{ nombre, tipo: "APROBATORIA" | "NO_APROBATORIA", posicion }]` alineado con `categorias`; el front colorea cada barra por su valoración (Regla 46) y escribe «· Alto» junto al valor.
+- Códigos de las tarjetas: atención `CO_ACU_RESERVAS_DATOS`, `CM_ACU_COMUNICADOS_NUEVOS`, `GE_ACU_COMPROMISOS_CITACIONES`, `GA_ACU_AUSENCIAS_POR_INFORMAR`, `CM_MENSAJES_SIN_LEER` (la misma del Responsable de enseñanza), `AS_ACU_AUTORIZACION_DATOS`, `CO_ACU_PREMATRICULA_POSTULACION`; indicadores `GA_ACU_ASISTENCIA`, `GA_ACU_VALORACIONES_AREA`, `GE_ACU_ANOTACIONES_TIPO`, `GE_ACU_RECONOCIMIENTOS`, `GA_ACU_PROXIMAS_ACTIVIDADES`, `GA_ACU_ENTREGAS_A_TIEMPO`, `GA_ACU_HORARIO_HOY`, `GA_ACU_NIVELACIONES`, `GE_ACU_OBSERVACIONES`.
+- Rutas de Ver que aún no existen en el front (el mock las marca en `rutasPendientes`): `/app/portal/{asistencia,informes-de-periodo,anotaciones-y-reconocimientos,agenda,horario,observaciones-y-sugerencias,citaciones}`.
+- El menú del acudiente necesita el ítem **Inicio** (`/app/inicio`).
+- 2026-12-15, back (SSO, V803 a V806 y V871): ámbito `PORTAL` para quien solo tiene el rol Acudiente o Estudiante, sus 15 tarjetas sembradas y con `role_query` en contexto, lista, cálculo, ampliar y personalización; el ítem Inicio va al Acudiente (al Estudiante, desde V899, también; ver la sección 10). Una `MATRICULA` que no es suya da 403 «El estudiante no está a su cargo.». La Regla 40 del portal mira el menú de su rol. Falta `GA_ACU_AUSENCIAS_POR_INFORMAR`: espera el modelo de «Ausencias por informar» (otra rama, V864 a V870); el mock la mantiene. «Observaciones y sugerencias nuevas» cuenta las del período elegido (no hay marca de lectura) y el título de Entregas es «Entregas en línea del estudiante a tiempo» (el otro ya existe).
+
+## 10. Inicio del portal del estudiante (H.1.EST.1, 1a y 1b)
+
+Mismo ámbito `PORTAL`, mismos endpoints y misma forma de tarjeta que el acudiente (2026-12-17, SSO V898.1, V898.2 y V899.2 a V899.4; semilla local `sso-local/semilla/15-estudiante-inicio.sql`).
+
+**Contexto y lista**
+- `contexto`: `rol` «Estudiante»; `ambito` = grado·grupo («11A») en lugar de «N estudiantes a cargo».
+- `tarjetas/lista`: `estudiantes` trae solo su matrícula propia (1 elemento). El front debe pintar **plano, sin zonas por estudiante**, y no mandar `MATRICULA` (con una sola matrícula el back la fija solo; una ajena da 403).
+- Una tarjeta que no aplica **no se lista**, no sale en Personalizar y su `calculo`/`ampliar` da 403 «No tiene acceso». Si aun así se calcula directo, responde `aplica: false` y `estado: "NO_APLICA"`.
+
+**Perfil activo (cuenta con dos perfiles)**
+- Parámetro opcional `PERFIL` (`ACUDIENTE` | `ESTUDIANTE` | `FUNCIONARIO`, sin distinguir mayúsculas): en `QUERY` para `contexto` y `personalizacion` (GET); en el cuerpo para `tarjetas`, `tarjetas/lista`, `…/calculo`, `…/ampliar`, `personalizacion` (guardar y restablecer). Valor inválido: 400 (22023) «El perfil no es válido.».
+- Sin `PERFIL` se conserva el comportamiento anterior (Acudiente tiene preferencia). El front ya conoce el perfil activo (`perfilActivo()`, el mismo que manda a `/my-menus?perfil=`): **hay que enviarlo en cada llamada de Inicio**. `my-menus?perfil=` ya lo respetaba.
+
+**Tarjetas** (`código` · patrón · Ver)
+- Atención: `CM_EST_COMUNICADOS_ACTIVIDADES` · Lista · `/app/portal/comunicados`. Una sola tarjeta: filas «Comunicado: título» (detalle «Hace N días») y luego «título · asignatura» (detalle «Entrega DD/MM»). Sin pendientes no llega («Todo al día»). Sin cuerpo del comunicado.
+- `GA_EST_ASISTENCIA` · Cifra con tendencia, `LINEA` · `/app/portal/asistencia`.
+- `GA_EST_VALORACIONES` · Cifra con barras · `/app/portal/informes-de-periodo`. Sin dato del período: `SIN_DATOS_PERIODO`. Nunca nota parcial ni proyectada.
+- `GA_EST_HORARIO_HOY` · Lista (sin aula) · `/app/portal/horario`.
+- `GE_EST_RECONOCIMIENTOS` · Lista · `/app/portal/anotaciones`.
+- `GE_EST_ANOTACIONES_TIPO` · Cifra con barras (solo tipo y cantidad, sin detalle) · `/app/portal/anotaciones`.
+- `GA_EST_ENTREGAS_A_TIEMPO` · Cifra con nivel (70/85, «Nivel de entregas a tiempo») · `/app/portal/agenda`, sin Ampliar. **Solo se lista si hay cuestionarios en línea** para su matrícula.
+- `GA_EST_NIVELACIONES` · Lista · `/app/portal/informes-de-periodo`.
+- `GA_EST_EVOLUCION_PERIODO` · Cifra con tendencia, `LINEA` · `/app/portal/informes-de-periodo`. **Solo enfoque Evaluativo** (si el grado es Formativo no se lista). Usa la definitiva guardada de cada período (nunca parciales). Ignora el filtro de Período; `grafica.maximo` = nota máxima de la escala del establecimiento. Mensaje del tipo «rendimiento del tercer período · en el segundo período fue 4,1».
+- `GE_EST_HORAS_SERVICIO_SOCIAL` · Cifra con línea, estilo `ANILLO` (porcentaje) · `/app/portal/actividades-y-servicio-social`, sin Ampliar. Mensaje «60 de 80 horas de servicio social cumplidas». **Solo aplica** con grado de Media o de servicio social (regla de V885); suma las horas de todas sus matrículas.
+- Cifras y mensajes usan coma decimal. Solo filtro Período. Sin alertas, salud mental ni datos sensibles.
+
+**Menú** (`/eval-col/my-menus`)
+- El ítem **Inicio** va primero; el landing de `/app` pasa a `/app/inicio`.
+- Se quitó `PORTAL_ENCUESTAS` y el ítem legado `COMUNICACIONES` llega con `visible: false` (solo para el Estudiante; Acudiente y funcionarios sin cambios, comprobado contra las 24 cuentas locales).
+- «Actividades y servicio social» solo llega si aplica el servicio social (misma regla): el back sí filtra por grado.
+
+**Encuestas (Etapa 2) apagadas para el estudiante**
+- `GET /portal/encuestas` devuelve `[]`; `afirmaciones` y `respuesta` dan 404; la aplicación de una encuesta ya no avisa a `ESTUDIANTES`. El Acudiente (D.7.ENC.4) no cambia.
+- Reactivar: `CREATE OR REPLACE` de `fn_ed_portal_estudiante_habilitada()` devolviendo `TRUE` y reponer `TROL_MENU` de `PORTAL_ENCUESTAS` para ESTUDIANTE con `ACTIVE = TRUE`.
+
+**Pendientes del front**: enviar `PERFIL`; tratar el PORTAL del estudiante como plano; mocks `tarjetas-est.ts`; ocultar lo que no venga en la lista. Las rutas del Acudiente en el catálogo usan `/app/portal/anotaciones-y-reconocimientos`, distinta de la real `/app/portal/anotaciones`.
+
 ## Estado del back (SSO, CU-1dfvn9hag95)
 
 - 2026-12-09: implementados las secciones 1 a 6 y las listas `PERIODO_INICIO`, `ORDEN_AMPLIAR` y `COMPARAR_CON`, con el catálogo del Superadministrador (`AS_*` y `ES_INFORMACION_PENDIENTE`). Los filtros de la cabecera solo aplican Establecimiento por ahora; Licencia y Solicitudes de ampliación del cupo esperan el modelo de la licencia.

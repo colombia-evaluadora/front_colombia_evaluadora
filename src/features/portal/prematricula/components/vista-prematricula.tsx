@@ -76,17 +76,26 @@ function resumen(p: Prematricula, r: ReservaPrematricula): { mensaje: string; da
       ],
     }
   }
+  const trasladoCancelado = t?.estado === "CANCELADO"
+  const datos: DatoFicha[] = [
+    { etiqueta: "Decisión", valor: DECISION_LABEL.CONTINUA },
+    { etiqueta: "Grado", valor: r.grado || p.gradoSiguiente },
+    { etiqueta: "Jornada", valor: r.jornada || "—" },
+    { etiqueta: "Sede", valor: r.sede || "—" },
+  ]
+  if (trasladoCancelado) {
+    datos.push({
+      etiqueta: "Traslado a " + (t.destino || "otro establecimiento"),
+      valor: <Badge variant="soft" color="neutral">{t.estadoNombre || "Cancelado"}</Badge>,
+    })
+  }
+  const continua =
+    r.estado === "SIN_CONTINUIDAD"
+      ? `${confirmada} ${quien} continúa, pero aún no hay cupo en ${p.gradoSiguiente}: el establecimiento le avisará.`
+      : `${confirmada} ${quien} continúa en ${r.establecimiento} el próximo año.`
   return {
-    mensaje:
-      r.estado === "SIN_CONTINUIDAD"
-        ? `${confirmada} ${quien} continúa, pero aún no hay cupo en ${p.gradoSiguiente}: el establecimiento le avisará.`
-        : `${confirmada} ${quien} continúa en ${r.establecimiento} el próximo año.`,
-    datos: [
-      { etiqueta: "Decisión", valor: DECISION_LABEL.CONTINUA },
-      { etiqueta: "Grado", valor: r.grado || p.gradoSiguiente },
-      { etiqueta: "Jornada", valor: r.jornada || "—" },
-      { etiqueta: "Sede", valor: r.sede || "—" },
-    ],
+    mensaje: trasladoCancelado ? `${continua} El traslado solicitado se canceló.` : continua,
+    datos,
   }
 }
 
@@ -190,7 +199,7 @@ export function VistaPrematricula({
 
       <DialogConfirmarAccion
         open={confirmar === "prematricula"}
-        titulo={`Cancelar prematrícula — ${p.estudiante}`}
+        titulo="Cancelar prematrícula"
         accion="Cancelar prematrícula"
         icono={<ProhibitIcon data-icon="inline-start" />}
         pending={cancelar.isPending}
@@ -211,8 +220,8 @@ export function VistaPrematricula({
           )
         }
       >
-        Se liberará el cupo. Puede volver a prematricular mientras la etapa de reservas esté
-        abierta.
+        Se cancelará la prematrícula de {p.estudiante} y se liberará el cupo reservado. Puede volver
+        a prematricular mientras la etapa de reservas esté abierta.
       </DialogConfirmarAccion>
 
       <DialogConfirmarAccion

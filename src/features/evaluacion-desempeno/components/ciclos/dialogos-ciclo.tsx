@@ -400,7 +400,11 @@ export function DialogAbrirCicloRectores({ onClose, onAbierto }: { onClose: () =
   const a = q.data
   const cron = a?.cronogramas.find((c) => String(c.anio) === valores.anio && c.calendario === valores.calendario)
   const existe = Boolean(a?.existentes.some((e) => String(e.anio) === valores.anio && e.calendario === valores.calendario))
-  const bloqueo = a ? bloqueoApertura(cron, valores.anio, valores.calendario, existe, a.hoy, "ciclo de rectores", undefined, true) : null
+  const bloqueo = !a
+    ? null
+    : a.elegibles === 0
+      ? "No hay rectores elegibles. Deben tener estatuto 1278 y estar en propiedad y en carrera."
+      : bloqueoApertura(cron, valores.anio, valores.calendario, existe, a.hoy, "ciclo de rectores", undefined, true)
   const cerrar = () => !abrir.isPending && onClose()
 
   return (

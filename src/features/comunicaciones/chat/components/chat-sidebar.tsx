@@ -37,7 +37,7 @@ import type { VistaChat } from "@/features/comunicaciones/chat/api/schema"
 import { useArchivarConversacion } from "@/features/comunicaciones/chat/api/mutations/use-acciones-conversacion"
 import { agregarReciente, rolVisible } from "@/features/comunicaciones/chat/lib/estado-mensaje"
 import { InvitacionesSeccion } from "@/features/comunicaciones/chat/components/invitaciones-seccion"
-import { chatRoute } from "@/router"
+import { useChatRuta } from "@/features/comunicaciones/chat/hooks/use-chat-ruta"
 import { FiltrosChatPopover } from "@/features/comunicaciones/chat/components/filtros-chat-popover"
 import { FavoritosFiltrosPopover } from "@/features/comunicaciones/chat/components/favoritos-filtros-popover"
 import { ResultadosBusqueda } from "@/features/comunicaciones/chat/components/resultados-busqueda"
@@ -62,6 +62,7 @@ import {
 } from "@/features/comunicaciones/chat/api/query/use-disponibilidad-query"
 import { PuntoSuelto } from "@/features/comunicaciones/chat/components/disponibilidad"
 import type { EstadoDisponibilidad } from "@/features/comunicaciones/chat/api/types"
+import { usePoliticaChatQuery } from "@/features/comunicaciones/chat/api/query/use-politica-chat-query"
 import { useMiSuspensionQuery } from "@/features/comunicaciones/chat/api/use-moderacion"
 
 const CLAVE_RECIENTES = "chat-busquedas-recientes"
@@ -115,6 +116,10 @@ interface ChatSidebarProps {
   className?: string
 }
 
+/** W.17: la bandeja del portal solo trae directos, grupos e hilos comunes; comunicados y elecciones tienen su pantalla. */
+const esConversacionPortal = (c: Conversacion) =>
+  (c.tipo === "DIRECTO" || c.tipo === "GRUPO") && c.categoria === "GENERAL" && c.comunicadoEstado == null && !c.esBot
+
 export function ChatSidebar({
   conversaciones,
   isPending,
@@ -128,14 +133,20 @@ export function ChatSidebar({
   invitacionDestacada,
   className,
 }: ChatSidebarProps) {
+  const { search: filtrosUrl, navigate, portal } = useChatRuta()
   const { data: borradores = [] } = useBorradoresQuery()
   const totalBorradores = borradores.filter((b) => b.estado === "BORRADOR").length
   const { puedeGestionar, reglaDirectoCon, puedeIniciarConversaciones, puedeSuspender, puedeRevisarReportes } =
     useChatAccess()
   // M.2.MOD.4: con la mensajería suspendida en todas sus sedes, «+ Nuevo mensaje» queda inactivo. Si solo
   // cubre algunas sedes, sigue activo para escribir en las demás (el servidor rechaza las bloqueadas).
-  const miSuspension = useMiSuspensionQuery(undefined).data
-  const nuevoBloqueado = !!miSuspension?.vigente && miSuspension.todasLasSedes
+  const miSuspensionQuery = useMiSuspensionQuery(undefined)
+  const miSuspension = miSuspensionQuery.data
+  const politicaQuery = usePoliticaChatQuery()
+  // En el portal «Nuevo mensaje» nunca desaparece por una carga lenta o fallida: queda inactivo.
+  const datosPendientes = portal && (politicaQuery.isPending || miSuspensionQuery.isPending)
+  const datosConError = portal && (politicaQuery.isError || miSuspensionQuery.isError)
+  const nuevoBloqueado = (!!miSuspension?.vigente && (miSuspension.todasLasSedes || portal)) || datosPendientes || datosConError
   // PROVISIONAL: Supervisor de sede = coordinador, Administrador del establecimiento = rector.
   const roles = useAuth().user?.roles ?? []
   const esAdministrador = roles.includes("CEVAL-RECTOR")
@@ -143,8 +154,6 @@ export function ChatSidebar({
   const [moderacion, setModeracion] = useState(false)
   // Historial y filtros (lib/filtros-chat.ts): en la URL para compartirlos o guardarlos como
   // marcador. El texto del buscador vive también en estado local para no perder el cursor.
-  const filtrosUrl = chatRoute.useSearch()
-  const navigate = chatRoute.useNavigate()
   // Conversaciones reportadas en la bandeja del Supervisor de sede (M.2.BAN.2a): sin hacerlo participante.
   const reportesQuery = useReportesQuery(puedeRevisarReportes)
   const reportados = puedeRevisarReportes ? reportesEnBandeja(reportesQuery.data ?? []) : []
@@ -361,21 +370,21 @@ export function ChatSidebar({
           <input type="checkbox" checked={soloNoLeidas} onChange={(e) => setSoloNoLeidas(e.target.checked)} />
           Solo no leídas
         </label>
-        {puedeIniciarConversaciones && (
+        {(puedeIniciarConversaciones || (portal && (miSuspension?.vigente || datosPendientes || datosConError))) && (
           <div className="ml-auto flex flex-wrap justify-end gap-2">
             {/* W.17.EST.1: el estudiante menor sin permiso solo responde (no ve "Nuevo mensaje"). */}
             <Button
               type="button"
               size="sm"
               disabled={nuevoBloqueado}
-              title={nuevoBloqueado ? "No puede enviar mensajes mientras dure la suspensión" : undefined}
+              title={nuevoBloqueado ? (datosPendientes || datosConError ? "Cargando sus permisos de mensajería" : "No puede enviar mensajes mientras dure la suspensión") : undefined}
               onClick={() => setNuevoMensaje({ modo: "INDIVIDUAL", para: [] })}
             >
               <ControlPointIcon data-icon="inline-start" />
               Nuevo mensaje
             </Button>
             {/* Docente responsable de grupo o de enseñanza (M.2.HIL.2): solo si tiene grupos o ejecuciones. */}
-            {(opcionesHilo.data?.length ?? 0) > 0 && (
+            {!portal && (opcionesHilo.data?.length ?? 0) > 0 && (
               <Button type="button" size="sm" variant="outline" color="primary" onClick={() => setNuevoHilo(true)}>
                 <ControlPointIcon data-icon="inline-start" />
                 Nuevo hilo con acudientes
@@ -384,6 +393,11 @@ export function ChatSidebar({
           </div>
         )}
       </div>
+      {datosConError && (
+        <p role="alert" className="border-b px-3 py-2 text-xs text-red">
+          No se pudieron cargar sus permisos de mensajería. Actualice la página para intentarlo de nuevo.
+        </p>
+      )}
       <nav aria-label="Conversaciones" className="min-h-0 flex-1 overflow-y-auto py-2">
           <InvitacionesSeccion destacada={invitacionDestacada} onAceptada={onSeleccionar} />
           {/* Archivados arriba, con contador y desarchivar por fila (diseño 4742:72681). */}
@@ -416,7 +430,7 @@ export function ChatSidebar({
               {anteriores.map(item)}
             </Seccion>
           )}
-          <ul className="border-b px-2 pb-2">
+          {!portal && <ul className="border-b px-2 pb-2">
             <AccesoVista
               icono={PaperPlaneTiltIcon}
               activo={vista === "borradores"}
@@ -451,7 +465,7 @@ export function ChatSidebar({
                 Espacios académicos
               </Link>
             </li>
-          </ul>
+          </ul>}
 
         {isPending ? (
           <div className="space-y-2 p-4" aria-busy>
@@ -527,6 +541,10 @@ export function ChatSidebar({
                   ))}
               </Seccion>
             )}
+            {portal ? (
+              <ul className="px-2">{visibles.filter((c) => esConversacionPortal(c) && !c.archivada && !esAnterior(c)).map(item)}</ul>
+            ) : (
+              <>
             <Seccion
               titulo="Mensajes directos"
               accion={
@@ -555,6 +573,8 @@ export function ChatSidebar({
             >
               {foros.map(item)}
             </Seccion>
+              </>
+            )}
           </>
         )}
       </nav>
@@ -750,6 +770,7 @@ function ItemConversacion({
   const archivar = useArchivarConversacion()
   const { notify } = useNotify()
   const Icono = c.tipo === "GRUPO" ? UsersThreeIcon : ICONO_CATEGORIA[c.categoria]
+  const { portal } = useChatRuta()
   const conPendientes = c.noLeidos > 0 && !activa
   const hilo = useResumenHilo(c.id)
   const contexto = hilo ? contextoBandejaHilo(hilo) : contextoBandeja(c)
@@ -770,6 +791,9 @@ function ItemConversacion({
           conPendientes && "font-semibold",
         )}
       >
+        {portal && c.noLeidos > 0 && (
+          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", activa ? "bg-white" : "bg-primary")} />
+        )}
         {c.esBot ? (
           <span
             aria-hidden
@@ -849,6 +873,7 @@ function ItemConversacion({
         {conPendientes && (
           <span
             className={cn(
+              portal && "sr-only",
               "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-medium",
               c.tipo === "DIRECTO" ? "bg-orange text-orange-foreground" : "border",
             )}

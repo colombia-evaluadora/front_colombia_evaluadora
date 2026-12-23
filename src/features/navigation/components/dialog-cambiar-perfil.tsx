@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 
@@ -28,6 +29,7 @@ export function DialogCambiarPerfil({
 }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const [cambiando, setCambiando] = useState(false)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,11 +43,15 @@ export function DialogCambiarPerfil({
             marcado={perfilActual}
             etiquetaMarcado="Perfil actual"
             perfilesCuenta={perfilesCuenta}
-            onElegir={(perfil) => {
+            ocupado={cambiando}
+            onElegir={async (perfil) => {
               if (perfil !== perfilActual) {
-                cambiarPerfil(queryClient, email, perfil)
-                // Menú y datos cambian por completo: la pantalla actual puede no existir en el perfil nuevo.
-                navigate({ to: paths.app.root.getHref() })
+                setCambiando(true)
+                // A Inicio: la pantalla actual puede no existir en el perfil nuevo.
+                await cambiarPerfil(queryClient, email, perfil, () =>
+                  navigate({ to: paths.app.root.getHref(), ignoreBlocker: true }),
+                )
+                setCambiando(false)
               }
               onOpenChange(false)
             }}

@@ -8,6 +8,7 @@ import { __closeDbForTests, DB_NAME, getDb, setMeta } from "@/lib/offline/db"
 import {
   __resetPersisterForTests,
   activatePersistUser,
+  cambiarPerfilPersistido,
   clearUserData,
   flushPersistQueue,
   getDeviceMode,
@@ -93,6 +94,33 @@ describe("persister selectivo", () => {
     const stored = await rows(A)
     expect(stored.map((r) => r.queryKey)).toEqual([["planeador", "x"]])
     expect(stored[0].buster).toBe(makeBuster(A))
+  })
+
+  it("con varios perfiles solo restaura lo del perfil activo y conserva lo del otro", async () => {
+    await setDeviceMode("personal")
+    const client = newClient()
+    await activatePersistUser(client, A, { perfil: "FUNCIONARIO" })
+    await fetchAndFlush(client, ["roster"], ["Ana"], offlineMeta)
+    // Queda en cola con el perfil anterior: no se guarda como del nuevo.
+    await client.fetchQuery({ queryKey: ["chats"], queryFn: () => ["docentes"], meta: offlineMeta as never })
+    await cambiarPerfilPersistido("ACUDIENTE")
+    await flushPersistQueue()
+    await fetchAndFlush(client, ["portal"], ["Luis"], offlineMeta)
+    expect((await rows(A)).map((r) => [r.queryKey[0], r.perfil])).toEqual(
+      expect.arrayContaining([["roster", "FUNCIONARIO"], ["portal", "ACUDIENTE"]]),
+    )
+    expect(await rows(A)).toHaveLength(2)
+
+    // Recargar sin red: el perfil sale de lo guardado, no hay token.
+    __resetPersisterForTests()
+    await initOfflinePersistence()
+    const fresh = new QueryClient()
+    await activatePersistUser(fresh, A)
+    expect(fresh.getQueryData(["portal"])).toEqual(["Luis"])
+    expect(fresh.getQueryData(["roster"])).toBeUndefined()
+    await cambiarPerfilPersistido("FUNCIONARIO")
+    expect(await restoreUserQueries(fresh, A)).toBe(1)
+    expect(fresh.getQueryData(["roster"])).toEqual(["Ana"])
   })
 
   it("aplica persistSelect antes de guardar", async () => {

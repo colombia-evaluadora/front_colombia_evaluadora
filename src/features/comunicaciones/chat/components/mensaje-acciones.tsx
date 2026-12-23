@@ -1,3 +1,4 @@
+import { useChatRuta } from "@/features/comunicaciones/chat/hooks/use-chat-ruta"
 import { CHAT_FUNCIONES } from "@/features/comunicaciones/chat/lib/funciones-disponibles"
 import { useEffect, useState, type ReactNode } from "react"
 
@@ -110,6 +111,7 @@ export function MensajeAcciones({ mensaje: m, extra }: { mensaje: Mensaje; extra
   // Solo se piden al abrir la edición (para el autocompletado de menciones).
   const miembros = useMiembrosQuery(editando ? m.conversacionId : undefined)
   const { puedeMencionarMasivo } = useChatAccess()
+  const { portal } = useChatRuta()
   // Pasados los 15 minutos desaparece "Retirar para todos". Es solo reflejo: valida el servidor.
   const [retirable, setRetirable] = useState(() => restanteRetiro(m.fecha, Date.now()) > 0)
   useEffect(() => {
@@ -145,6 +147,8 @@ export function MensajeAcciones({ mensaje: m, extra }: { mensaje: Mensaje; extra
               <EyeSlashIcon />
               Eliminar de mi bandeja
             </DropdownMenuItem>
+            {!portal && (
+              <>
             <DropdownMenuSeparator />
             <DropdownMenuItem className={ITEM} onClick={() => setEditando(true)}>
               <PencilSimpleIcon />
@@ -163,6 +167,8 @@ export function MensajeAcciones({ mensaje: m, extra }: { mensaje: Mensaje; extra
               {m.fijado ? <PushPinFillIcon /> : <PushPinIcon />}
               {m.fijado ? "Desfijar mensaje" : "Fijar mensaje"}
             </DropdownMenuItem>
+              </>
+            )}
             <p className="flex items-start gap-2 border-t px-3 pt-2 pb-1.5 text-xs text-muted-foreground">
               <InfoIcon aria-hidden className="mt-px size-4 shrink-0" />
               Retirar para todos solo en los primeros 15 minutos.

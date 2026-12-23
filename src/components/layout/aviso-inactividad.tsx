@@ -117,7 +117,11 @@ export function AvisoInactividad() {
 
   function revisar() {
     if (cerrando.current) return
-    const { fase, restanteMs: resta } = calcularFase(Date.now(), Math.max(ultimo.current, leer(CLAVE_ACTIVIDAD)))
+    // El servidor cuenta los 30 min desde el último latido, no desde la última actividad (que puede
+    // ir hasta LATIDO_MS por delante): contar desde el más antiguo evita un cierre sin aviso.
+    const actividad = Math.max(ultimo.current, leer(CLAVE_ACTIVIDAD))
+    const latido = leer(CLAVE_LATIDO)
+    const { fase, restanteMs: resta } = calcularFase(Date.now(), latido > 0 ? Math.min(actividad, latido) : actividad)
     if (fase === "expirado") {
       void cerrarSesion(MENSAJE_INACTIVIDAD)
       return

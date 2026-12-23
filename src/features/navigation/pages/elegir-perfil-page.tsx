@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 
@@ -18,6 +19,7 @@ export function ElegirPerfilPage() {
   const { redirectTo } = elegirPerfilRoute.useSearch()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const [cambiando, setCambiando] = useState(false)
   const { data: user, isPending } = useUser()
   const cuenta = useMiCuentaQuery({ enabled: !!user })
 
@@ -33,11 +35,12 @@ export function ElegirPerfilPage() {
   const perfiles = perfilesDeRoles(user.roles)
   const ultimo = getUltimoPerfil(email)
 
-  function elegir(perfil: Perfil) {
-    cambiarPerfil(queryClient, email, perfil)
+  async function elegir(perfil: Perfil) {
     // Solo rutas internas: un redirectTo externo no se sigue.
     const destino = redirectTo?.startsWith("/app") ? redirectTo : paths.app.root.getHref()
-    navigate({ to: destino })
+    setCambiando(true)
+    await cambiarPerfil(queryClient, email, perfil, () => navigate({ to: destino }))
+    setCambiando(false)
   }
 
   return (
@@ -54,6 +57,7 @@ export function ElegirPerfilPage() {
           marcado={ultimo}
           etiquetaMarcado="Último usado"
           perfilesCuenta={cuenta.data?.perfiles}
+          ocupado={cambiando}
           onElegir={elegir}
         />
         <p className="text-muted-foreground text-xs">

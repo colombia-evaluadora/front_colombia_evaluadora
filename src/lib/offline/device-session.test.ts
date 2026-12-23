@@ -61,6 +61,28 @@ beforeEach(async () => {
   setAuthToken(null)
 })
 
+describe("renovarEquipoConPerfil", () => {
+  it("borra el token del perfil anterior antes de registrar el equipo de nuevo", async () => {
+    mocks.hasDeviceToken.mockResolvedValue(true)
+    await session.renovarEquipoConPerfil("docente@x")
+    expect(mocks.registerDevice).toHaveBeenCalledWith("docente@x")
+    expect(mocks.deleteDeviceToken.mock.invocationCallOrder[0]).toBeLessThan(mocks.registerDevice.mock.invocationCallOrder[0])
+  })
+
+  it("si el alta falla queda sin token del equipo: manda la cookie", async () => {
+    mocks.hasDeviceToken.mockResolvedValue(true)
+    mocks.registerDevice.mockRejectedValue(new Error("red"))
+    await expect(session.renovarEquipoConPerfil("docente@x")).resolves.toBeUndefined()
+    expect(mocks.deleteDeviceToken).toHaveBeenCalled()
+  })
+
+  it("sin equipo registrado no lo registra", async () => {
+    mocks.hasDeviceToken.mockResolvedValue(false)
+    await session.renovarEquipoConPerfil("docente@x")
+    expect(mocks.registerDevice).not.toHaveBeenCalled()
+  })
+})
+
 describe("tryDeviceSession", () => {
   it("devuelve el access token del equipo", async () => {
     mocks.deviceRefresh.mockResolvedValue({ kind: "ok", accessToken: "acc-did" })

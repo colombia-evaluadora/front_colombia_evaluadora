@@ -6,13 +6,14 @@ import {
   api,
   beginLogout,
   finishLogout,
+  getAuthToken,
   hasAuthToken,
   isNetworkError,
   NetworkSessionError,
   refreshAccessToken,
   setAuthToken,
 } from "@/lib/api-client"
-import { toAuthUser, toAuthUserFromToken, type AuthUser } from "@/lib/auth-mapper"
+import { sesionDelToken, toAuthUser, toAuthUserFromToken, type AuthUser } from "@/lib/auth-mapper"
 import { publishRefreshedToken } from "@/lib/auth-refresh-coordination"
 import { captchaHeaders } from "@/lib/captcha"
 import { paths } from "@/config/paths"
@@ -304,7 +305,10 @@ async function onOnlineAuthenticated(queryClient: QueryClient, user: AuthUser) {
   if (lastAuthedUser === user || loggingOut) return
   lastAuthedUser = user
   try {
-    await activatePersistUser(queryClient, user.id, { keep: [USER_QUERY_KEY] })
+    await activatePersistUser(queryClient, user.id, {
+      keep: [USER_QUERY_KEY],
+      perfil: sesionDelToken(getAuthToken())?.perfil ?? null,
+    })
     // Un logout que arrancó mientras tanto manda: no se desbloquea ni se
     // vuelve a registrar al usuario que está saliendo.
     if (loggingOut) return

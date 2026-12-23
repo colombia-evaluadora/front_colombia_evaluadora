@@ -15,10 +15,12 @@ export const CLAVE_CIERRE = "ce:sesion-cerrada"
 /**
  * auth-center también cierra la sesión tras 30 minutos sin renovarla (Regla 27, `session_idle`), y el
  * token de acceso dura 60: quien trabaja sin pausa renovaría solo al vencer el token, ya pasado el corte.
- * Con actividad, la sesión se renueva en el servidor a lo sumo cada 10 minutos (todas las pestañas
- * comparten la marca), así el último uso que ve el servidor nunca queda a más de 10 minutos del real.
+ * Con actividad, la sesión se renueva en el servidor a lo sumo cada 2 minutos (todas las pestañas
+ * comparten la marca). El aviso cuenta desde la más antigua entre actividad y latido, que es lo que
+ * aplica el servidor: con 2 minutos, la sesión se cierra entre 28 y 30 minutos después de la última
+ * actividad real, como pide la Regla 27.
  */
-export const LATIDO_MS = 10 * 60 * 1000
+export const LATIDO_MS = 2 * 60 * 1000
 export const CLAVE_LATIDO = "ce:ultimo-latido"
 
 /** ¿Toca renovar la sesión en el servidor por la actividad reciente? */

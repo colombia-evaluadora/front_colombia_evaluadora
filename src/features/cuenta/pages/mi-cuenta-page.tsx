@@ -43,7 +43,8 @@ export function MiCuentaPage() {
   // demás, error o nada, y la pestaña no aparece).
   const portal = usePortalActualizacionQuery()
   const conActualizar = Boolean(portal.data?.perfil)
-  const verAutorizaciones = conAutorizaciones || conActualizar
+  // Autorizaciones es solo del acudiente: al estudiante el back se la niega (Regla 81).
+  const verAutorizaciones = conAutorizaciones || portal.data?.perfil === "ACUDIENTE"
   return (
     // Diseño de la plataforma (CLAUDE.md §13): encabezado con título y pestañas, cuerpo a todo el ancho.
     <NoticeProvider>

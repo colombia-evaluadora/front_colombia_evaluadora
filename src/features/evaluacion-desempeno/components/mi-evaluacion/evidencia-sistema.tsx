@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { InfoIcon, PaperclipIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { isFieldInvalid, toFieldErrors, useAppForm } from "@/lib/forms"
 
 import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
@@ -20,6 +19,7 @@ import { useCompetenciasEvaluacionQuery } from "@/features/evaluacion-desempeno/
 import type { EvidenciaSistema, FichaEvaluacion } from "@/features/evaluacion-desempeno/api/types"
 import { CampoSoloLectura } from "@/features/evaluacion-desempeno/components/campos"
 import { PieFormulario } from "@/features/evaluacion-desempeno/components/ciclos/dialogos-ciclo"
+import { TablaIndicadores } from "@/features/evaluacion-desempeno/components/ficha/resumen-sistema"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
 
@@ -75,7 +75,7 @@ export function EvidenciaSistemaBloque({ ficha }: { ficha: FichaEvaluacion }) {
           </Button>
         </div>
       </div>
-      <TablaIndicadores resumen={s} />
+      <TablaIndicadores indicadores={s.indicadores} />
       {adjuntando ? (
         <DialogAdjuntarResumen
           ficha={ficha}
@@ -88,27 +88,6 @@ export function EvidenciaSistemaBloque({ ficha }: { ficha: FichaEvaluacion }) {
         />
       ) : null}
     </section>
-  )
-}
-
-function TablaIndicadores({ resumen }: { resumen: EvidenciaSistema }) {
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Indicador</TableHead>
-          <TableHead className="text-center">Valor</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {resumen.indicadores.map((i) => (
-          <TableRow key={i.id}>
-            <TableCell>{i.indicador}</TableCell>
-            <TableCell className="text-center tabular-nums">{i.valor == null ? "—" : i.unidad === "PORCENTAJE" ? `${i.valor} %` : i.valor}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
   )
 }
 

@@ -44,6 +44,8 @@ export interface FiltrosInicio {
   nivelEducativo: number | null
   gradoGrupo: number | null
   periodo: PeriodoInicio
+  /** Portal del acudiente: la matrícula del estudiante de la zona (no va en la URL ni en la cabecera). */
+  matricula?: number | null
 }
 
 export const FILTROS_INICIO_VACIOS: FiltrosInicio = {
@@ -169,6 +171,8 @@ export interface GraficaTarjeta {
   valoraciones?: (ValoracionBarra | null)[] | null
   /** Los valores son porcentajes (tarjetas propias agrupadas): se escriben con «%». */
   porcentaje?: boolean
+  /** Tope del eje de una línea de notas (nota máxima de la escala del establecimiento). */
+  maximo?: number
   /** Texto en lugar del valor de una barra oculta (p. ej. «menos de 5»), alineado con `categorias`. */
   etiquetas?: (string | null)[] | null
 }
@@ -231,11 +235,28 @@ export interface TarjetasInicio {
 export interface TarjetaPendiente {
   codigo: string
   titulo: string
+  /** Portal del acudiente: la tarjeta es de este estudiante y se calcula con su matrícula. */
+  matricula?: number | null
+}
+
+/** Un estudiante a cargo del acudiente (portal). */
+export interface EstudianteInicio {
+  matriculaId: number
+  nombre: string
+  /** «6°A». */
+  gradoGrupo: string
 }
 
 export interface ListaTarjetasInicio extends Omit<TarjetasInicio, "atencion" | "indicadores"> {
   atencion: TarjetaPendiente[]
   indicadores: TarjetaPendiente[]
+  /**
+   * Portal del acudiente: los estudiantes a cargo. Con hasta 3, una zona por estudiante con los `indicadores`; con 4
+   * o más, una tarjeta compacta por estudiante (`resumenEstudiante`). `null` en los demás roles.
+   */
+  estudiantes: EstudianteInicio[] | null
+  /** Código de la tarjeta compacta de cada estudiante (4 o más a cargo). */
+  resumenEstudiante: string | null
 }
 
 /** Panel Ampliar. */

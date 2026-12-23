@@ -1,3 +1,4 @@
+import { useChatRuta } from "@/features/comunicaciones/chat/hooks/use-chat-ruta"
 import { EditarActividad } from "@/features/comunicaciones/chat/components/editar-actividad"
 import { EditarGrupoDialog } from "@/features/comunicaciones/chat/components/editar-grupo-dialog"
 import {
@@ -110,6 +111,7 @@ export function ConversacionAcciones({
   const cerrarEleccion = useCerrarEleccion()
 
   const { puedeGestionar, perfil } = useChatAccess()
+  const { portal } = useChatRuta()
   // Foros (CANAL) y grupos se administran igual: solo quien administra (`esAdmin`). El canal de una
   // actividad lo gestiona además su creador (mientras siga dentro) y los directivos miembros.
   const esCanal = c.tipo === "CANAL" || c.tipo === "GRUPO"
@@ -194,12 +196,14 @@ export function ConversacionAcciones({
             <span className="flex-1">Reportar conversación</span>
           </DropdownMenuItem>
           {/* Mensajería y comunicados recibidos (M.2.RET.2, §4.3): elecciones, encuestas y evaluaciones tienen su ciclo. */}
-          {eliminarDeBandeja && (
+          {(eliminarDeBandeja || portal) && (
             <DropdownMenuItem className={cn(ITEM, "text-red")} onClick={() => setDialogo("ocultar")}>
               <EyeSlashIcon />
               <span className="flex-1">Eliminar de mi bandeja</span>
             </DropdownMenuItem>
           )}
+          {!portal && (
+            <>
           {/* M.2.BAN.2: en un grupo, quien lo creó agrega y retira participantes (abre el panel de
               participantes existente, "Añadir personas a…"). */}
           {creadorGrupo && (
@@ -389,6 +393,8 @@ export function ConversacionAcciones({
                 <SignOutIcon />
                 Salir {destinoSalir}
               </DropdownMenuItem>
+            </>
+          )}
             </>
           )}
         </DropdownMenuContent>
