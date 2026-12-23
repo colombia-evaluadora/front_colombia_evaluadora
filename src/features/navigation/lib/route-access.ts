@@ -53,6 +53,15 @@ export const NAV_PATH_ALIASES: ReadonlyArray<readonly [from: string, to: string]
   ["/app/gestion-estudiantil/catalogo-anotaciones", "/app/gestion-estudiantil/configuracion"],
 ]
 
+/**
+ * El Responsable de una actividad extracurricular la gestiona aunque su rol no tenga el menú (Gestión Estudiantil,
+ * Regla 38). Solo el listado y el detalle: el backend le muestra las suyas y responde 403 a los demás. Es una excepción
+ * del guard, no de `canAccessPath`: la preparación sin conexión no debe bajar actividades a quien no tiene el menú.
+ */
+const RUTAS_DEL_RESPONSABLE = /^\/app\/gestion-estudiantil\/actividades-extracurriculares(?:\/\d+)?$/
+
+export const isRutaDelResponsable = (pathname: string) => RUTAS_DEL_RESPONSABLE.test(normalizePath(pathname))
+
 /** Sin query, hash ni barras finales. */
 function normalizePath(path: string): string {
   const withoutQuery = path.split(/[?#]/, 1)[0].trim()

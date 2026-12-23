@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { Badge } from "@/components/ui/badge"
 import { FichaDatos } from "@/components/ficha-datos"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Button } from "@/components/ui/button"
@@ -10,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getErrorMessage } from "@/lib/api-client"
 import { fetchArchivoViewUrl } from "@/lib/files"
 
-import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
+import { formatFecha, formatFechaHora } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { useSesionQuery } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
 import { formatHoras } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/formatos-actividad"
 
@@ -24,7 +25,14 @@ export function DialogoVerSesion({ sesionId, onClose }: { sesionId: number; onCl
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Sesión{s ? ` — ${s.actividad}` : ""}</DialogTitle>
+          <DialogTitle className="flex flex-wrap items-center gap-2">
+            Sesión{s ? ` — ${s.actividad}` : ""}
+            {s?.anulada && (
+              <Badge variant="soft" color="muted">
+                Anulada
+              </Badge>
+            )}
+          </DialogTitle>
           <DialogDescription>Detalle de la sesión y de sus asistentes.</DialogDescription>
         </DialogHeader>
         <ErrorNoticeBanner error={q.error} />
@@ -49,6 +57,12 @@ export function DialogoVerSesion({ sesionId, onClose }: { sesionId: number; onCl
                   valor: s.observacion ? <span className="whitespace-pre-line">{s.observacion}</span> : null,
                   ancho: true,
                 },
+                ...(s.anulada
+                  ? [
+                      { etiqueta: "Anulada el", valor: formatFechaHora(s.anulada_en), ancho: true },
+                      { etiqueta: "Motivo de la anulación", valor: s.motivo_anulacion, ancho: true },
+                    ]
+                  : []),
                 ...(s.fk_tarchivo_soporte != null
                   ? [
                       {

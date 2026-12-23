@@ -171,6 +171,7 @@ Como Rector, base local, 2026-11-13.
 - Fase 2: formulario y detalles.
 - Fase 3: diálogos, sesión y certificado.
 - Corrección de nombres completos de estudiantes y de avisos.
+- 2026-12-23: SSO #1344: corregir y anular sesiones, participantes sin filtro por estado (al terminar pasan a Finalizó) y rechazos del backend en su campo. Listado y detalle abren sin el menú para el Responsable (Regla 38); falta decidir desde dónde entra.
 
 ## Decisiones pendientes
 

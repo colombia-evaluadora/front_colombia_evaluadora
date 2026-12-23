@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { FloppyDiskIcon, ListChecksIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { SoportesUpload } from "@/features/gestion-estudiantil/commons/components/soportes-upload"
@@ -15,11 +16,18 @@ import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/te
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import {
-
+  useCorregirSesion,
   useRegistrarSesion,
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/mutations/actividades"
-import { useParticipantesQuery } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
-import type { ActividadDetalle } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
+import {
+  useParticipantesQuery,
+  useSesionQuery,
+} from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
+import type { ActividadDetalle, SesionVista } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
+import {
+  horasPropias,
+  participantesDeSesion,
+} from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/sesion"
 import {
   dateAFechaIso,
   fechaIsoADate,
@@ -39,13 +47,43 @@ interface Props {
   onClose: () => void
 }
 
+// Sin filtro por estado: al terminar la actividad los Inscritos figuran como Finalizó y siguen siendo asistentes válidos.
+const PARTICIPANTES_SESION = { pageIndex: 0, pageSize: MAX_PARTICIPANTES }
+
 type Campo = "fecha" | "duracion" | "horas" | "soporte"
 
 /**
- * Nueva sesión (G.5.ACT.SES.1-3): Fecha, Duración, Asistentes (Inscritos, todos marcados de entrada), Horas por
- * asistente en Servicio social, Observación y Soporte (obligatorio con entidad externa).
+ * Corregir una sesión (Regla 3): el mismo formulario con sus valores. Espera la sesión y los participantes porque
+ * los asistentes viajan como lista completa: con datos a medias se perderían al guardar.
  */
-export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Props) {
+export function DialogoCorregirSesion({ sesionId, ...props }: Props & { sesionId: number }) {
+  const sesion = useSesionQuery(sesionId)
+  const participantes = useParticipantesQuery(props.actividad.id, PARTICIPANTES_SESION)
+  // Se fija al abrir: una recarga en segundo plano no debe volver a montar el formulario y borrar lo escrito.
+  const [abierta, setAbierta] = useState<SesionVista | null>(null)
+  if (!abierta && sesion.data && participantes.data && !sesion.isFetching && !participantes.isFetching) setAbierta(sesion.data)
+  if (abierta) return <DialogoNuevaSesion {...props} sesion={abierta} />
+  return (
+    <DialogoOperacionShell
+      sinCampos
+      titulo={`Corregir sesión — ${props.actividad.nombre}`}
+      className="sm:max-w-2xl"
+      onClose={props.onClose}
+      error={sesion.error ?? participantes.error}
+      pending={false}
+      cancelarLabel="Cerrar"
+      confirmar={{ label: "Guardar", icon: <FloppyDiskIcon data-icon="inline-start" />, onClick: () => {}, disabled: true }}
+    >
+      {!sesion.isError && !participantes.isError && <Skeleton className="h-64" />}
+    </DialogoOperacionShell>
+  )
+}
+
+/**
+ * Nueva sesión (G.5.ACT.SES.1-3): Fecha, Duración, Asistentes (Inscritos, todos marcados de entrada), Horas por
+ * asistente en Servicio social, Observación y Soporte (obligatorio con entidad externa). Con `sesion`, la corrige.
+ */
+export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose, sesion }: Props & { sesion?: SesionVista }) {
   const { notify } = useNotify()
   const s = useEstadoDialogo()
   const inicio = fechaIsoADate(a.fecha_inicio)
@@ -56,21 +94,27 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
   }, [])
   const maxFecha = fin && fin < hoy ? fin : hoy
   const exigeSoporte = Boolean(a.entidad_externa)
+  const tieneSoporte = sesion?.fk_tarchivo_soporte != null
 
-  const [fecha, setFecha] = useState<Date | undefined>(() => (inicio && hoy < inicio ? undefined : maxFecha))
-  const [duracion, setDuracion] = useState("1,0")
-  const [quitados, setQuitados] = useState<Set<number>>(new Set())
-  const [horasPorAsistente, setHorasPorAsistente] = useState<Record<number, string>>({})
-  const [observacion, setObservacion] = useState("")
+  const participantes = useParticipantesQuery(a.id, PARTICIPANTES_SESION)
+  const participantesDe = () => participantesDeSesion(participantes.data?.rows ?? [], sesion?.asistentes)
+  // Al corregir, quien se inscriba mientras el diálogo está abierto no debe entrar marcado como asistente.
+  const [alAbrir] = useState(participantesDe)
+  const inscritos = sesion ? alAbrir : participantesDe()
+
+  const [fecha, setFecha] = useState<Date | undefined>(() =>
+    sesion ? fechaIsoADate(sesion.fecha) : inicio && hoy < inicio ? undefined : maxFecha,
+  )
+  const [duracion, setDuracion] = useState(sesion ? formatHoras(sesion.duracion_horas) : "1,0")
+  const [quitados, setQuitados] = useState<Set<number>>(() => {
+    if (!sesion) return new Set()
+    const asistieron = new Set(sesion.asistentes.map((x) => x.participante))
+    return new Set(inscritos.filter((p) => !asistieron.has(p.id)).map((p) => p.id))
+  })
+  const [horasPorAsistente, setHorasPorAsistente] = useState<Record<number, string>>(() => (sesion ? horasPropias(sesion) : {}))
+  const [observacion, setObservacion] = useState(sesion?.observacion ?? "")
   const [soporte, setSoporte] = useState<File[]>([])
   const [subiendo, setSubiendo] = useState(false)
-
-  const participantes = useParticipantesQuery(a.id, {
-    estado: "INSCRITO",
-    pageIndex: 0,
-    pageSize: MAX_PARTICIPANTES,
-  })
-  const inscritos = participantes.data?.rows ?? []
 
   // «Guardar sin cambios = deshabilitado» (CLAUDE.md §13): la fecha de hoy, 1,0 h y todos marcados son los valores
   // por defecto y no cuentan; con cambios, «Cancelar» vuelve a ellos.
@@ -86,11 +130,17 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
   const [inicial] = useState(valores)
   const hayCambios = valores() !== inicial
   const deshacer = () => {
-    const v = JSON.parse(inicial) as { fecha: string; duracion: string; observacion: string }
+    const v = JSON.parse(inicial) as {
+      fecha: string
+      duracion: string
+      quitados: number[]
+      horasPorAsistente: Record<number, string>
+      observacion: string
+    }
     setFecha(fechaIsoADate(v.fecha || undefined))
     setDuracion(v.duracion)
-    setQuitados(new Set())
-    setHorasPorAsistente({})
+    setQuitados(new Set(v.quitados))
+    setHorasPorAsistente(v.horasPorAsistente)
     setObservacion(v.observacion)
     setSoporte([])
     s.setIntento(false)
@@ -112,10 +162,10 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
   if (!duracionValida) errores.duracion = "La duración debe estar entre 0,5 y 12 horas, con un decimal."
   if (servicioSocial && duracionValida && marcados.some((p) => !horasValidas(p.id)))
     errores.horas = `Las horas de cada asistente van desde 0,5 hasta la duración de la sesión (${formatHoras(duracionNum)} h), con un decimal.`
-  if (exigeSoporte && soporte.length === 0) errores.soporte = "Adjunte el soporte de la sesión: la actividad tiene entidad externa."
+  if (exigeSoporte && !tieneSoporte && soporte.length === 0) errores.soporte = "Adjunte el soporte de la sesión: la actividad tiene entidad externa."
   const error = (c: Campo) => (s.intento ? errores[c] : undefined)
 
-  const mut = useRegistrarSesion({
+  const registrar = useRegistrarSesion({
     mutationConfig: {
       onSuccess: (r) => {
         notify(
@@ -131,6 +181,16 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
       onError: (e: Error) => s.setError(e),
     },
   })
+  const corregir = useCorregirSesion({
+    mutationConfig: {
+      onSuccess: (r) => {
+        notify(r.queued ? QUEUED_MESSAGE : "Sesión corregida.", { variant: "success" })
+        onClose()
+      },
+      onError: (e: Error) => s.setError(e),
+    },
+  })
+  const mut = sesion ? corregir : registrar
 
   const guardar = async () => {
     s.setIntento(true)
@@ -143,7 +203,7 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
       // El soporte se sube al enviar, encadenado con la sesión (también desde la cola).
       const archivo = soporte[0] ?? null
       mut.mutate({
-        id: a.id,
+        id: sesion?.id ?? a.id,
         FECHA: dateAFechaIso(fecha!),
         DURACION_HORAS: duracionNum!,
         OBSERVACION: observacion,
@@ -171,7 +231,7 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
 
   return (
     <DialogoOperacionShell
-      titulo={`Nueva sesión — ${a.nombre}${servicioSocial ? " (Servicio social)" : ""}`}
+      titulo={`${sesion ? "Corregir sesión" : "Nueva sesión"} — ${a.nombre}${servicioSocial ? " (Servicio social)" : ""}`}
       resumen={
         a.entidad_externa ? (
           <span className="text-sm">
@@ -242,7 +302,9 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
                     <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                       <Checkbox checked={marcado} onCheckedChange={() => alternar(p.id)} />
                       <span className="truncate" title={p.estudiante_nombre}>
-                        {p.estudiante_nombre} · {p.grado_grupo}
+                        {p.estudiante_nombre}
+                        {p.grado_grupo && ` · ${p.grado_grupo}`}
+                        {p.retirado && " · Retirado"}
                       </span>
                     </label>
                     {servicioSocial && marcado && (
@@ -290,12 +352,15 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose }: Pr
 
           {(exigeSoporte || servicioSocial) && (
             <div className="flex flex-col gap-1 sm:col-span-2" data-invalid={Boolean(error("soporte")) || undefined}>
-              <span className="text-sm">Soporte{exigeSoporte ? "*" : ""}</span>
+              <span className="text-sm">Soporte{exigeSoporte && !tieneSoporte ? "*" : ""}</span>
               <SoportesUpload label="Soporte de la sesión" archivos={soporte} onChange={setSoporte} max={1} />
               {error("soporte") ? (
                 <FieldError>{error("soporte")}</FieldError>
               ) : (
-                <FieldDescription>Reporte firmado por el supervisor externo. PDF o imagen, máximo 10 MB.</FieldDescription>
+                <FieldDescription>
+                  {tieneSoporte && "La sesión ya tiene un soporte; cargue otro solo para reemplazarlo. "}
+                  Reporte firmado por el supervisor externo. PDF o imagen, máximo 10 MB.
+                </FieldDescription>
               )}
             </div>
           )}
