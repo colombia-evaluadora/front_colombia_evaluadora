@@ -168,6 +168,11 @@ export interface BitacoraEvento {
    * muestran ni se restauran.
    */
   reservado: boolean
+  /**
+   * Registro ya anonimizado en Conservación de datos (S, 6.4): también llega como reservado, pero para todos
+   * los usuarios. La bitácora conserva los valores y no los muestra.
+   */
+  anonimizado?: boolean
 }
 
 /** Una fila del Resumen por módulo (B.1.LIS.1a): cuántos eventos de cada acción hubo en cada módulo. */

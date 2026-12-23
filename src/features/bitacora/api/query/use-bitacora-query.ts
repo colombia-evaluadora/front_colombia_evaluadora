@@ -55,6 +55,8 @@ interface BitacoraRow {
   eventos_posteriores: EventoPosterior[] | null
   /** Información reservada: no trae valores. */
   reservado?: "S" | "N"
+  /** Registro ya anonimizado: reservado para todos. */
+  anonimizado?: "S" | "N"
   total_count: number | string
 }
 
@@ -77,6 +79,7 @@ const toEvento = (row: BitacoraRow): BitacoraEvento => ({
   vigente: row.vigente === "S",
   eventosPosteriores: row.eventos_posteriores ?? [],
   reservado: row.reservado === "S",
+  anonimizado: row.anonimizado === "S",
   // Estos dos los agrega el estado (sso-admin).
   eventoOriginal: null,
   acceso: null,

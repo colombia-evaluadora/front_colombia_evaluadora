@@ -22,7 +22,9 @@ function puedeRestaurar(evento: BitacoraEvento, estado: BitacoraEstado | undefin
 
 /** Subfila de Ver detalle: todos los campos del evento y, a la derecha, Restaurar o el porqué no. */
 /** Por qué un evento reservado no muestra valores (B.4.LIS.1 y B.1.EVA.2). */
-function textoReservado(modulo: BitacoraModulo) {
+function textoReservado(modulo: BitacoraModulo, anonimizado?: boolean) {
+  if (anonimizado)
+    return "El registro cumplió su plazo de conservación y se anonimizó: sus valores ya no se muestran a ningún usuario. No se puede restaurar."
   return modulo === "EVALUACION_DESEMPENO"
     ? "La bitácora registra que la valoración se hizo, con su fecha y quién la hizo; no guarda las calificaciones ni los textos. No se puede restaurar desde aquí."
     : "Los valores y el estudiante de este evento solo los ve quien tiene acceso a esa información. No se puede restaurar desde aquí."
@@ -104,8 +106,10 @@ export function DetalleEvento({
             <p className="flex items-start gap-2 rounded-lg border border-border bg-table-screen-title px-4 py-3 text-sm">
               <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <span>
-                <span className="font-medium">Información reservada. </span>
-                {textoReservado(modulo)}
+                <span className="font-medium">
+                  {evento.anonimizado ? "Información anonimizada. " : "Información reservada. "}
+                </span>
+                {textoReservado(modulo, evento.anonimizado)}
               </span>
             </p>
           ) : estado?.cambios.length ? (

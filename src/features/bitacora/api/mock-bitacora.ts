@@ -321,6 +321,16 @@ function especialesGestionEstudiantil(): EventoMock[] {
       reservado: true,
       motivoBloqueoEvento: "Es información reservada.",
     }),
+    // Conservación de datos (6.4): la anotación ya se anonimizó y nadie ve sus valores.
+    ejemplo("605-0", 3, {
+      usuario: { nombre: "Andrea Salcedo", documento: "1022333444", rol: "Responsable de grupo" },
+      entidad: "Anotación",
+      registro: "Anotación #605",
+      accion: "MODIFICAR",
+      reservado: true,
+      anonimizado: true,
+      motivoBloqueoEvento: "La información fue anonimizada.",
+    }),
     ejemplo("601-0", 5, {
       usuario: { nombre: "Luisa Mora", documento: "43111222", rol: "Supervisor de sede" },
       jornada: "Tarde",
