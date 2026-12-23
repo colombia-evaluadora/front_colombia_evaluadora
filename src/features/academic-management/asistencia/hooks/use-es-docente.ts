@@ -29,7 +29,6 @@ const APROBADOR_ROLES = [
   COORDINADOR_ROLE,
   "CEVAL-RECTOR",
   "CEVAL-JEFE_SISTEMA_ESTABLECIMIENTO",
-  "CEVAL-AUXILIAR_ADMINISTRATIVO",
 ]
 
 /** Regla 74: resuelve de una vez el alcance de lectura/escritura de asistencia para el usuario actual, incluyendo el caso de doble rol (docente + director de grupo). */

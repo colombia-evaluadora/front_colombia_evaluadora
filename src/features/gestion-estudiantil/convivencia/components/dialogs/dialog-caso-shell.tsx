@@ -29,7 +29,7 @@ export function ResumenCaso({ caso, extra }: { caso: CasoResumen; extra?: ReactN
       <Badge variant="soft" color={COLOR_ESTADO[caso.estado_codigo] ?? "muted"}>
         {caso.estado_nombre}
       </Badge>
-      {caso.fk_gestor ? (
+      {!caso.acceso_completo ? null : caso.fk_gestor ? (
         <span>· Gestor: {caso.gestor_nombre}</span>
       ) : (
         <Badge variant="soft" color="warning">

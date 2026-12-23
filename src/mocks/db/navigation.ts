@@ -370,7 +370,7 @@ export const navigationMenu: MockMenu[] = [
   // V325: solo el Superadministrador. Código SUPERADMINISTRADORES, derivado del nombre.
   {
     id: 46,
-    name: "Superadministradores",
+    name: "Administradores",
     icon: "",
     path: "/app/administracion/superadministradores",
     menuOrder: 7,

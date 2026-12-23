@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon, FilePdfIcon, PencilIcon } from "@/components/ui/icons"
 
-import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import { ComboOpciones as Combo } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
@@ -27,6 +26,12 @@ import {
   ESTADO_REPORTE_CONSUMO_COLOR,
   ESTADO_SM_COLOR,
 } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
+import {
+  estadosDeTipo,
+  ETIQUETA_TIPO,
+  REMISION,
+  TIPOS_REMISION,
+} from "@/features/gestion-estudiantil/inclusion/orientacion/utils/mis-remisiones"
 
 /**
  * Color por estado de cada tipo de fila (fn_orientacion_mis_remisiones_interno): remisión, señal de salud mental
@@ -37,15 +42,6 @@ const COLOR_ESTADO: Record<string, BadgeColor> = {
   ATENDIDA: "success",
   ...ESTADO_SM_COLOR,
   ...ESTADO_REPORTE_CONSUMO_COLOR,
-}
-
-const REMISION = "REMISION_ORIENTACION"
-
-const ETIQUETA_TIPO: Record<string, string> = {
-  [REMISION]: "Remisión a orientación",
-  SENAL_SALUD_MENTAL: "Señal de salud mental",
-  // Rótulo del prototipo G.1.REP.4.
-  REPORTE_CONSUMO: "Reporte de consumo",
 }
 
 interface FiltrosMis {
@@ -70,24 +66,22 @@ export function TabMisRemisiones({
   const [pag, setPag] = useState({ i: 0, s: 10 })
   const [aviso, setAviso] = useState<string | null>(null)
   const [corregir, setCorregir] = useState<number | null>(null)
-  const estados = useCatalogo("ESTADO_REMISION_ORIENTACION")
-  const { data, isPending, isError, error, refetch } = useMisRemisionesQuery({ estado, pageIndex: pag.i, pageSize: pag.s })
+  const { data, isPending, isError, error, refetch } = useMisRemisionesQuery({
+    search: texto,
+    tipo,
+    estado,
+    pageIndex: pag.i,
+    pageSize: pag.s,
+  })
 
-  // El servicio no filtra por tipo: las opciones salen de la página cargada.
-  const filas = data?.rows ?? []
-  const tipos = [...new Set(filas.map((f) => f.tipo))].map((t) => ({ value: t, label: ETIQUETA_TIPO[t] ?? t }))
-  // El servicio no busca por texto: se filtra la página cargada por estudiante o grado/grupo.
-  const consulta = texto.trim().toLowerCase()
-  const visibles = filas.filter(
-    (f) =>
-      (!tipo || f.tipo === tipo) &&
-      (!consulta || `${f.estudiante_nombre} ${f.grado_grupo}`.toLowerCase().includes(consulta)),
-  )
   // Mismo buscador que los demás listados: los filtros aplicados se escriben en el texto
   // (`tipo:(…) estado:(…)`), y editarlos ahí también los cambia.
   const barra = useSearchFiltros<FiltrosMis>({
     search: texto,
-    onSearchChange: setTexto,
+    onSearchChange: (v) => {
+      setTexto(v)
+      setPag((p) => ({ ...p, i: 0 }))
+    },
     filters: filtros,
     applyFilters: (next) => {
       setFiltros(next)
@@ -100,7 +94,7 @@ export function TabMisRemisiones({
     },
     onDraftChange: sinOpcionesDependientes,
     vacios: SIN_FILTROS,
-    terms: [optionTerm("tipo", "tipo", tipos), optionTerm("estado", "estado", estados)],
+    terms: [optionTerm("tipo", "tipo", TIPOS_REMISION), optionTerm("estado", "estado", estadosDeTipo(tipo))],
   })
 
   const columns: ColumnDef<MiRemisionRow>[] = [
@@ -157,10 +151,10 @@ export function TabMisRemisiones({
       {/* Tipo y Estado van dentro del panel de filtros del buscador, como en el resto del proyecto. */}
       <div className="flex items-end gap-3 pt-2">
         <div className="min-w-0 flex-1">
-        <BarraBusquedaFiltros id="mis-remisiones-buscar" placeholder="Buscar por estudiante o grado/grupo" estado={barra}>
+        <BarraBusquedaFiltros id="mis-remisiones-buscar" placeholder="Buscar por estudiante" estado={barra}>
           <div className="grid grid-cols-1 gap-3 px-4 sm:grid-cols-2">
-            <Combo id="mis-tipo" label="Tipo" value={barra.draft.tipo} options={tipos} onChange={(v) => barra.setDraft({ ...barra.draft, tipo: v })} />
-            <Combo id="mis-estado" label="Estado" value={barra.draft.estado} options={estados} onChange={(v) => barra.setDraft({ ...barra.draft, estado: v })} />
+            <Combo id="mis-tipo" label="Tipo" value={barra.draft.tipo} options={TIPOS_REMISION} onChange={(v) => barra.setDraft({ tipo: v, estado: "" })} />
+            <Combo id="mis-estado" label="Estado" value={barra.draft.estado} options={estadosDeTipo(barra.draft.tipo)} onChange={(v) => barra.setDraft({ ...barra.draft, estado: v })} />
           </div>
         </BarraBusquedaFiltros>
         </div>
@@ -175,7 +169,7 @@ export function TabMisRemisiones({
         titulo="Mis remisiones"
         sinTitulo
         columns={columns}
-        rows={visibles}
+        rows={data?.rows ?? []}
         // Los ids se repiten entre remisiones, señales y reportes de consumo.
         rowId={(r) => `${r.tipo}-${r.id}`}
         pageIndex={pag.i}
@@ -188,7 +182,11 @@ export function TabMisRemisiones({
         isError={isError}
         onRetry={() => refetch()}
         errorMessage={error ? mensajePiar(error) : undefined}
-        emptyMessage="No ha registrado remisiones a orientación ni reportes de salud mental o de consumo."
+        emptyMessage={
+          texto.trim() || tipo || estado
+            ? "No hay remisiones ni reportes para los filtros aplicados."
+            : "No ha registrado remisiones a orientación ni reportes de salud mental o de consumo."
+        }
       />
       {corregir && <DialogRemitir remisionId={corregir} onClose={() => setCorregir(null)} onRemitida={() => setCorregir(null)} />}
     </div>

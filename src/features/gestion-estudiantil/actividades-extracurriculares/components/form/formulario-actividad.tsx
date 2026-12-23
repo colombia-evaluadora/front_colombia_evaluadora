@@ -282,6 +282,7 @@ export function FormularioActividad({ f }: { f: ActividadForm }) {
               placeholder="P. ej. Hospital San Rafael"
               value={f.entidad}
               ayuda="Solo si el servicio se presta fuera del establecimiento."
+              error={f.error("entidad")}
               onChange={f.setEntidad}
             />
           </div>

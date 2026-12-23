@@ -33,6 +33,8 @@ export interface EstudianteExistente {
   tipoDocumento: string
   /** Viene de un traslado (AGR.2): matrícula Retirada por traslado en otro establecimiento en el período. */
   traslado: { institucion: string; gradoValor: string; gradoNombre: string; periodo: string } | null
+  /** Caso de reintegración abierto en un establecimiento donde quien consulta tiene asignación (Regla 14). */
+  casoReintegracion: { estado: string; reingresoAprobado: boolean } | null
 }
 
 interface Row {
@@ -56,6 +58,8 @@ interface Row {
   traslado_grado_nombre?: string | null
   traslado_periodo?: string | null
   fk_tlv_genero?: number | null
+  caso_reintegracion?: string | null
+  caso_reingreso_aprobado?: boolean | null
 }
 
 function useDebounced(valor: string, ms = 600) {
@@ -107,6 +111,9 @@ export function useEstudianteExistenteQuery(documento: string) {
               gradoNombre: r.traslado_grado_nombre ?? "",
               periodo: r.traslado_periodo ?? "",
             }
+          : null,
+        casoReintegracion: r.caso_reintegracion
+          ? { estado: r.caso_reintegracion, reingresoAprobado: r.caso_reingreso_aprobado === true }
           : null,
       }
     },

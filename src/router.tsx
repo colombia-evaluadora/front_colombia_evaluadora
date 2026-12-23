@@ -141,6 +141,7 @@ import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
 import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
 import {
   canAccessPath,
+  isRutaDelResponsable,
   getMenuUrls,
   isAlwaysAllowedPath,
 } from "@/features/navigation/lib/route-access"
@@ -770,7 +771,7 @@ const appLayoutRoute = createRoute({
 
     // Una URL que no existe es un 404, no un "sin acceso".
     if (matches.some((match) => match.globalNotFound)) return
-    if (isAlwaysAllowedPath(location.pathname)) return
+    if (isAlwaysAllowedPath(location.pathname) || isRutaDelResponsable(location.pathname)) return
 
     // Si el menú no carga, el error va al ErrorPage: nunca se da acceso a ciegas.
     const items = await context.queryClient.ensureQueryData(navItemsQueryOptions)
@@ -1431,7 +1432,7 @@ export const superadministradoresRoute = createRoute({
   path: paths.app.superadministradores.path,
   validateSearch: superadministradoresSearchSchema,
   staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores" }],
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores" }],
   },
   component: SuperadministradoresPage,
 })
@@ -1440,7 +1441,7 @@ export const superadministradorNuevoRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.superadministradorNuevo.path,
   staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Nuevo superadministrador" }],
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores", to: paths.app.superadministradores.getHref() }, { label: "Nuevo administrador" }],
   },
   component: SuperadministradorNuevoPage,
 })
@@ -1449,7 +1450,7 @@ export const superadministradorEditarRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.superadministradorEditar.path,
   staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Modificar superadministrador" }],
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores", to: paths.app.superadministradores.getHref() }, { label: "Modificar administrador" }],
   },
   component: SuperadministradorEditarPage,
 })
@@ -1458,7 +1459,7 @@ export const superadministradorDetalleRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.superadministradorDetalle.path,
   staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Superadministradores", to: paths.app.superadministradores.getHref() }, { label: "Superadministrador" }],
+    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores", to: paths.app.superadministradores.getHref() }, { label: "Administrador" }],
   },
   component: SuperadministradorDetallePage,
 })

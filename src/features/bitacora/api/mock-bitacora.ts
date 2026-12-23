@@ -237,11 +237,11 @@ function conRestauraciones(eventos: EventoMock[]): EventoMock[] {
 
 // Accesos de ejemplo de Administración del Sistema (B.7.LIS.1).
 const ACCESOS: [number, string, string, string, string, string][] = [
-  [0, "CC 79111222", "Superadministrador", "Inicio de sesión exitoso · perfil Funcionario", "190.85.14.22", "Chrome 130 · Windows"],
+  [0, "CC 79111222", "Administrador", "Inicio de sesión exitoso · perfil Funcionario", "190.85.14.22", "Chrome 130 · Windows"],
   [1, "CC 63222111", "Funcionario", "Inicio de sesión fallido", "181.50.77.9", "Edge 130 · Windows"],
   [2, "CC 1098765432", "Acudiente", "Cuenta bloqueada", "186.31.201.5", "Safari · iPhone"],
   [9, "CC 52444888", "Acudiente", "Cambio de contraseña", "181.62.4.130", "Chrome 130 · Android"],
-  [14, "CC 80333444", "Superadministrador", "Segundo factor restablecido", "190.85.14.22", "Chrome 130 · Windows"],
+  [14, "CC 80333444", "Administrador", "Segundo factor restablecido", "190.85.14.22", "Chrome 130 · Windows"],
   [20, "CC 63222111", "Funcionario", "Cambio de perfil · Acudiente", "181.50.77.9", "Firefox 131 · Windows"],
   [26, "CC 52111333", "Supervisor territorial", "Solicitud de ¿Olvidó su contraseña?", "200.75.38.61", "Edge 130 · Windows"],
   [40, "CC 1093447902", "Estudiante", "Cierre de sesión forzado", "186.31.99.14", "Chrome 130 · Android"],
@@ -338,7 +338,7 @@ function especialesGestionEstudiantil(): EventoMock[] {
       motivoBloqueoEvento: "Es información reservada.",
     }),
     ejemplo("603-0", 30, {
-      usuario: { nombre: "Jorge Ramírez", documento: "80111333", rol: "Gestor administrativo del establecimiento" },
+      usuario: { nombre: "Jorge Ramírez", documento: "80111333", rol: "Gestor administrativo" },
       entidad: "Citación",
       registro: "Citación 2027-014 · Sara Gil Moreno",
       accion: "CAMBIO_ESTADO",

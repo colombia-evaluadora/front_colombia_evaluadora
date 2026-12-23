@@ -89,7 +89,7 @@ describe("toEncabezadoBody", () => {
     })
   })
 
-  it("el establecimiento solo viaja si lo eligió el Superadministrador", () => {
+  it("el establecimiento solo viaja si lo eligió el Administrador", () => {
     expect(toEncabezadoBody({ establecimiento: 2 }, borrador).ESTABLECIMIENTO).toBe(2)
     expect("ESTABLECIMIENTO" in toEncabezadoBody({ establecimiento: null }, borrador)).toBe(false)
   })

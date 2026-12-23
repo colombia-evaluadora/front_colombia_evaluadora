@@ -8,7 +8,12 @@ import { resumenDeDetalle, type CasoDetalle } from "@/features/gestion-estudiant
 import { useDialogosCaso } from "@/features/gestion-estudiantil/convivencia/components/dialogs/use-dialogos-caso"
 import { datosPendientesCaso } from "@/features/gestion-estudiantil/convivencia/utils/datos-pendientes"
 import type { AccionCaso } from "@/features/gestion-estudiantil/convivencia/components/menu-acciones-caso"
-import { banderasDe } from "@/features/gestion-estudiantil/convivencia/utils/access"
+import {
+  banderasDe,
+  banderasRestringidas,
+  puedeReportarSiuceCerrado,
+} from "@/features/gestion-estudiantil/convivencia/utils/access"
+import { afectadosSinCodigo } from "@/features/gestion-estudiantil/convivencia/utils/siuce"
 
 /** Navegación y orquestación de diálogos del detalle del caso. */
 export function useCasoDetalle(caso: CasoDetalle) {
@@ -28,14 +33,15 @@ export function useCasoDetalle(caso: CasoDetalle) {
   }
 
   const abierto = !esFinal(caso.estado_codigo)
-  // Sin manifestación, lugar o descripción el backend rechaza las acciones del protocolo.
+  const banderas = caso.acceso_completo ? banderasDe(caso) : banderasRestringidas(caso)
   const datosPendientes = abierto && caso.acceso_completo ? datosPendientesCaso(caso) : []
 
   return {
-    banderas: banderasDe(caso),
-    puedeCitar,
-    puedeCrearCompromiso,
+    banderas,
+    puedeCitar: puedeCitar && caso.acceso_completo,
+    puedeCrearCompromiso: puedeCrearCompromiso && caso.acceso_completo,
     abierto,
+    puedeReportarSiuce: puedeReportarSiuceCerrado(caso.estado_codigo, banderas, afectadosSinCodigo(caso.afectados_siuce).length),
     datosPendientes,
     completarDatos: () => onAccionMenu("modificar"),
     abrirTipo: () => abrir("tipo", resumen),

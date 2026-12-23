@@ -119,7 +119,7 @@ export const configuracionReportesEncabezadoHandlers = [
 
   http.put(URL_ENCABEZADO, async ({ request }) => {
     await delay(200)
-    if (quienConsulta(request).superadministrador) return error("El Superadministrador solo consulta.", 403)
+    if (quienConsulta(request).superadministrador) return error("El Administrador solo consulta.", 403)
     const body = (await request.json()) as EncabezadoBody
     const guardado = encabezadosDb[ESTABLECIMIENTO_PROPIO]
     const mensaje = validarEncabezadoGuardar(body, guardado)
@@ -147,7 +147,7 @@ export const configuracionReportesEncabezadoHandlers = [
 
   http.post(URL_MEMBRETE, async ({ request }) => {
     await delay(200)
-    if (quienConsulta(request).superadministrador) return error("El Superadministrador solo consulta.", 403)
+    if (quienConsulta(request).superadministrador) return error("El Administrador solo consulta.", 403)
     const archivo = (await request.formData()).get("ARCHIVO")
     if (!(archivo instanceof File)) return error("Adjunte el archivo en el campo ARCHIVO.")
     if (!EXTENSIONES_MEMBRETE.some((e) => archivo.name.toLowerCase().endsWith(e))) return error("El membrete debe ser un archivo PNG, JPG o SVG.")

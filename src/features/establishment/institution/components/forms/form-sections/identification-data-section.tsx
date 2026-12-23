@@ -197,7 +197,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                     label={
                         <TituloConAyuda
                             titulo="Oferente de cupo contratado"
-                            ayuda="Lleva aparte sus inscripciones, reservas y matrículas, y sus grupos reciben el cupo contratado que define el Administrador territorial. Solo aplica al sector No oficial; lo definen el Superadministrador y el Supervisor territorial."
+                            ayuda="Lleva aparte sus inscripciones, reservas y matrículas, y sus grupos reciben el cupo contratado que define el Administrador territorial. Solo aplica al sector No oficial; lo definen el Administrador y el Supervisor territorial."
                         />
                     }
                 >

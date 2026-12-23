@@ -194,3 +194,4 @@ Ruta base: `src/features/gestion-estudiantil/convivencia/`.
 ## Bitácora
 
 - 2026-12-22: Marca «En observación hasta <fecha>» (Regla 36, matrícula en observación): `commons/components/badge-en-observacion.tsx` en el listado y el detalle del Observador y en el historial de Prevención; la fecha (`en_observacion_hasta`) solo llega a quien ve lo sensible.
+- 2026-12-23: SSO #1344: seguimiento por su responsable y código del SIUCE con el caso cerrado (accion_unica), datos del SIUCE obligatorios antes del protocolo y del cierre, tipo solo hacia mayor gravedad, rol fijo de un afectado reportado.

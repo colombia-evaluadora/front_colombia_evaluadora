@@ -5,7 +5,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
-import { EyeIcon, PaperclipIcon } from "@/components/ui/icons"
+import { Badge } from "@/components/ui/badge"
+import { EyeIcon, PaperclipIcon, PencilIcon, ProhibitIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { fetchArchivoViewUrl } from "@/lib/files"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -29,14 +30,26 @@ interface Opciones {
   conSoporte: boolean
   onSoporte: (archivo: number) => void
   onVer: (sesion: number) => void
+  onCorregir: (sesion: number) => void
+  onAnular: (sesion: SesionRow) => void
 }
 
 /** Columnas de Sesiones (G.5.ACT.SES): Fecha · Duración (horas) · Asistentes · Soporte (solo con entidad externa) · Observación. */
-function columnas({ conSoporte, onSoporte, onVer }: Opciones): ColumnDef<SesionRow>[] {
+function columnas({ conSoporte, onSoporte, onVer, onCorregir, onAnular }: Opciones): ColumnDef<SesionRow>[] {
   const cols: ColumnDef<SesionRow>[] = [
     {
       ...columna("fecha", "Fecha"),
       accessorFn: (f) => formatFecha(f.fecha),
+      cell: ({ row }) => (
+        <span className="flex flex-wrap items-center gap-2">
+          {formatFecha(row.original.fecha)}
+          {row.original.anulada && (
+            <Badge variant="soft" color="muted">
+              Anulada
+            </Badge>
+          )}
+        </span>
+      ),
     },
     { ...columna("duracion", "Duración (horas)"), accessorFn: (f) => formatHoras(f.duracion_horas) },
     { ...columna("asistentes", "Asistentes"), accessorFn: (f) => `${f.asistentes} de ${f.inscritos}` },
@@ -55,7 +68,12 @@ function columnas({ conSoporte, onSoporte, onVer }: Opciones): ColumnDef<SesionR
   cols.push({
     ...columna("observacion", "Observación"),
     accessorFn: (f) => f.observacion ?? "",
-    cell: ({ row }) => <span className="whitespace-normal">{row.original.observacion || "—"}</span>,
+    cell: ({ row }) => (
+      <span className="flex flex-col whitespace-normal [overflow-wrap:anywhere]">
+        {row.original.anulada && <span>Motivo de la anulación: {row.original.motivo_anulacion}</span>}
+        {(row.original.observacion || !row.original.anulada) && <span>{row.original.observacion || "—"}</span>}
+      </span>
+    ),
   })
   // Ver detalle (ojo, siempre primero) y, con entidad externa, abrir el soporte: iconos de la fila, no enlaces.
   cols.push({
@@ -63,7 +81,7 @@ function columnas({ conSoporte, onSoporte, onVer }: Opciones): ColumnDef<SesionR
     header: () => <span className="sr-only">Acciones</span>,
     enableSorting: false,
     enableHiding: false,
-    size: anchoAccionesFila(conSoporte ? 2 : 1),
+    size: anchoAccionesFila(conSoporte ? 4 : 3),
     cell: ({ row }) => (
       <AccionesFila
         etiqueta={`Acciones de la sesión del ${formatFecha(row.original.fecha)}`}
@@ -80,6 +98,20 @@ function columnas({ conSoporte, onSoporte, onVer }: Opciones): ColumnDef<SesionR
                 },
               ]
             : []),
+          {
+            id: "corregir",
+            label: "Corregir",
+            icon: <PencilIcon />,
+            disabled: !row.original.puede_corregir,
+            onSelect: () => onCorregir(row.original.id),
+          },
+          {
+            id: "anular",
+            label: "Anular",
+            icon: <ProhibitIcon />,
+            disabled: !row.original.puede_anular,
+            onSelect: () => onAnular(row.original),
+          },
         ]}
       />
     ),
@@ -92,11 +124,15 @@ export function TabSesiones({
   actividadId,
   conSoporte,
   onVer,
+  onCorregir,
+  onAnular,
   acciones,
 }: {
   actividadId: number
   conSoporte: boolean
   onVer: (sesion: number) => void
+  onCorregir: (sesion: number) => void
+  onAnular: (sesion: SesionRow) => void
   /** «Nueva sesión»: en la línea de la tabla, a la derecha. */
   acciones?: ReactNode
 }) {
@@ -109,6 +145,8 @@ export function TabSesiones({
       columnas({
         conSoporte,
         onVer,
+        onCorregir,
+        onAnular,
         // El soporte se abre con un token de vista corto de file-service.
         onSoporte: (archivo) => {
           setErrorSoporte(null)
@@ -117,7 +155,7 @@ export function TabSesiones({
             .catch((e) => setErrorSoporte(getErrorMessage(e)))
         },
       }),
-    [conSoporte, onVer],
+    [conSoporte, onVer, onCorregir, onAnular],
   )
   const { table } = useDataTable({
     columns: cols,
@@ -148,6 +186,7 @@ export function TabSesiones({
         isPending={query.isPending}
         isError={query.isError}
         onRetry={query.refetch}
+        isRowMuted={(row) => row.original.anulada}
         emptyMessage="La actividad aún no tiene sesiones."
         errorMessage={query.error ? getErrorMessage(query.error) : undefined}
       />

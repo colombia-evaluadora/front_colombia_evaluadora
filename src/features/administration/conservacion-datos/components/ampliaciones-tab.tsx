@@ -274,7 +274,7 @@ export function AmpliacionesTab({
           errorMessage={error ? getErrorMessage(error) : undefined}
           emptyMessage={
             data.length === 0
-              ? "No hay políticas activas con plazo. Cuando el Superadministrador las defina, podrá alargar sus plazos aquí."
+              ? "No hay políticas activas con plazo. Cuando el Administrador las defina, podrá alargar sus plazos aquí."
               : "Este establecimiento no ha ampliado ningún plazo: rige el plazo mínimo de cada política."
           }
           isRowActive={(row) => row.original.pkPolitica === edicion?.pkPolitica}

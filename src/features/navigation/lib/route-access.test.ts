@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   canAccessPath,
+  isRutaDelResponsable,
   getMenuUrls,
   isAlwaysAllowedPath,
   isUnder,
@@ -83,6 +84,20 @@ describe("getMenuUrls", () => {
     expect(
       getMenuUrls([{ url: "/app", items: [{ url: "/" }, { url: "" }, { url: "/app/" }] }]),
     ).toEqual([])
+  })
+})
+
+describe("isRutaDelResponsable", () => {
+  const actividades = "/app/gestion-estudiantil/actividades-extracurriculares"
+  it("abre el listado y el detalle de actividades, y nada más", () => {
+    expect(isRutaDelResponsable(actividades)).toBe(true)
+    expect(isRutaDelResponsable(`${actividades}/12/`)).toBe(true)
+    expect(isRutaDelResponsable(`${actividades}/nueva`)).toBe(false)
+    expect(isRutaDelResponsable(`${actividades}/12/editar`)).toBe(false)
+    expect(isRutaDelResponsable(`${actividades}/servicio-social/9`)).toBe(false)
+  })
+  it("no cambia el acceso por menú", () => {
+    expect(canAccessPath(actividades, [])).toBe(false)
   })
 })
 

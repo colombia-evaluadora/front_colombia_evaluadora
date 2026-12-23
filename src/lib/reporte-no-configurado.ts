@@ -2,11 +2,11 @@ import { useSyncExternalStore } from "react"
 
 /**
  * Reporte sin configurar (patrón P.10, Configuración de Reportes, Regla 13). El reporting-service responde 409 con
- * «[Documento] no está configurado. Pida al Superadministrador que lo registre y lo active en Configuración de
+ * «[Documento] no está configurado. Pida al Administrador que lo registre y lo active en Configuración de
  * Reportes.»; `report-client` lo publica aquí y `AvisoReporteNoConfigurado` (montado en el layout) lo muestra como
  * modal de bloqueo con «Entendido». `notify` no repite ese mismo mensaje como aviso breve.
  */
-const PATRON = /no está configurad[oa]\. Pida al Superadministrador/
+const PATRON = /no está configurad[oa]\. Pida al (?:Superadministrador|Administrador)/
 
 let mensaje: string | null = null
 const oyentes = new Set<() => void>()

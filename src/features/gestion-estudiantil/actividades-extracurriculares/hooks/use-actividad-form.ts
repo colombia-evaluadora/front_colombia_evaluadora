@@ -26,7 +26,7 @@ import {
   type ActividadDetalle,
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
 import { useNavegacionActividades } from "@/features/gestion-estudiantil/actividades-extracurriculares/hooks/use-navegacion-actividades"
-import { mensajeNombreRepetido } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/errores-actividad"
+import { campoDelError, type CampoConErrorDelBackend } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/errores-actividad"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import {
   dateAFechaIso,
@@ -52,6 +52,7 @@ export type CampoActividad =
   | "cupo"
   | "grados"
   | "supervisor"
+  | "entidad"
 
 /**
  * Estado, validación y envío del formulario de la actividad (G.5.ACT.NUE): crea (sin `actividad`) o modifica.
@@ -70,12 +71,8 @@ export function useActividadForm(
   const s = useEstadoDialogo()
 
   const [nombre, setNombre] = useState(actividad?.nombre ?? "")
-  // Nombre repetido que respondió el backend: va en el campo Nombre, no en el banner; se limpia al editarlo.
-  const [errorNombre, setErrorNombre] = useState<string | null>(null)
-  const cambiarNombre = useCallback((v: string) => {
-    setNombre(v)
-    setErrorNombre(null)
-  }, [])
+  // Rechazo del backend que nombra un campo: va en él, no en el banner, mientras no se cambie el formulario.
+  const [errorServidor, setErrorServidor] = useState<{ campo: CampoConErrorDelBackend; mensaje: string; valores: string } | null>(null)
   const [tipo, setTipo] = useState(actividad ? String(actividad.fk_tlv_tipo) : "")
   const [sede, setSede] = useState(actividad ? String(actividad.fk_tsede) : "")
   const [jornada, setJornada] = useState(actividad ? String(actividad.fk_tlv_jornada) : "")
@@ -109,12 +106,13 @@ export function useActividadForm(
     descripcion,
   }
   const [inicial] = useState(() => JSON.stringify(valores))
-  const hayCambios = JSON.stringify(valores) !== inicial
+  const actual = JSON.stringify(valores)
+  const hayCambios = actual !== inicial
   /** Cancelar: vuelve a como se abrió. */
   const deshacer = () => {
     const v = JSON.parse(inicial) as typeof valores
     setNombre(v.nombre)
-    setErrorNombre(null)
+    setErrorServidor(null)
     setTipo(v.tipo)
     setSede(v.sede)
     setJornada(v.jornada)
@@ -219,12 +217,13 @@ export function useActividadForm(
   if (entidad.trim() && !supervisor.trim())
     errores.supervisor = `${CAMPO_SUPERVISOR} ${obligatorioSegun(CAMPO_SUPERVISOR)} si hay entidad externa.`
   const error = (c: CampoActividad) =>
-    c === "nombre" && errorNombre ? errorNombre : s.intento ? errores[c] : undefined
+    errorServidor?.campo === c && errorServidor.valores === actual ? errorServidor.mensaje : s.intento ? errores[c] : undefined
 
   const alFallar = (e: Error) => {
-    const repetido = mensajeNombreRepetido(getErrorMessage(e))
-    if (repetido) {
-      setErrorNombre(repetido)
+    const mensaje = getErrorMessage(e)
+    const campo = campoDelError(mensaje)
+    if (campo) {
+      setErrorServidor({ campo, mensaje, valores: actual })
       enfocarPrimerError()
     } else s.setError(e)
   }
@@ -250,7 +249,7 @@ export function useActividadForm(
   const guardar = () => {
     s.setIntento(true)
     s.setError(null)
-    setErrorNombre(null)
+    setErrorServidor(null)
     if (Object.keys(errores).length > 0) {
       enfocarPrimerError()
       return
@@ -286,7 +285,7 @@ export function useActividadForm(
     edicion,
     titulo: edicion ? "Modificar actividad" : "Nueva actividad",
     nombre,
-    setNombre: cambiarNombre,
+    setNombre,
     tipo,
     elegirTipo,
     tipoOpciones,

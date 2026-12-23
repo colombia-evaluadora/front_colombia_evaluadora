@@ -3,7 +3,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { DatePicker } from "@/components/date-picker"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
-import { NoticeProvider } from "@/components/notice/notice-context"
+import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
 
@@ -43,6 +43,7 @@ function ValorarContent({ matricula: matriculaInicial }: { matricula?: number })
         >
           Valorar riesgo
         </TableScreenTitle>
+        <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       </TableScreenHeader>
 
       <TableScreenBody>

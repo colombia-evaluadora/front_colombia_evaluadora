@@ -1,11 +1,19 @@
-import type { BanderasCaso } from "@/features/gestion-estudiantil/convivencia/utils/access"
+import {
+  accionUnica,
+  banderasDe,
+  type AccionUnica,
+  type BanderasCaso,
+} from "@/features/gestion-estudiantil/convivencia/utils/access"
 
-/** Fila de `POST /gestion-estudiantil/convivencia/casos/query` (fn_convivencia_caso_listar, V599) con las banderas `puede_*`. */
+/**
+ * Fila de `POST /gestion-estudiantil/convivencia/casos/query` (fn_convivencia_caso_listar, V599) con las banderas `puede_*`.
+ * Un Tipo II/III sin `acceso_completo` llega con hechos, manifestación, estudiantes, gestor, pasos y SIUCE en null.
+ */
 export interface CasoRow extends Partial<BanderasCaso> {
   id: number
   numero: string | number
   fk_establecimiento: number
-  fecha_hechos_conocida: boolean
+  fecha_hechos_conocida: boolean | null
   fecha_hechos: string | null
   hora_hechos_conocida: boolean | null
   hora_hechos: string | null
@@ -15,7 +23,7 @@ export interface CasoRow extends Partial<BanderasCaso> {
   tipo_nombre: string
   fk_tlv_manifestacion: number | null
   manifestacion_nombre: string | null
-  estudiantes: number
+  estudiantes: number | null
   fk_tfuncionario_gestor: number | null
   gestor_nombre: string | null
   estado_codigo: EstadoCasoCodigo
@@ -294,6 +302,9 @@ export interface CasoResumen {
   estado_nombre: string
   fk_gestor: number | null
   gestor_nombre: string | null
+  /** Con valor, Registrar acción solo ofrece esa. */
+  accion_unica: AccionUnica | null
+  acceso_completo: boolean
 }
 
 export const resumenDeFila = (r: CasoRow): CasoResumen => ({
@@ -306,6 +317,8 @@ export const resumenDeFila = (r: CasoRow): CasoResumen => ({
   estado_nombre: r.estado_nombre,
   fk_gestor: r.fk_tfuncionario_gestor,
   gestor_nombre: r.gestor_nombre,
+  accion_unica: accionUnica(r.estado_codigo, banderasDe(r)),
+  acceso_completo: r.acceso_completo || !r.confidencial,
 })
 
 export const resumenDeDetalle = (d: CasoDetalle): CasoResumen => ({
@@ -318,6 +331,8 @@ export const resumenDeDetalle = (d: CasoDetalle): CasoResumen => ({
   estado_nombre: d.estado_nombre,
   fk_gestor: d.fk_funcionario_gestor ?? null,
   gestor_nombre: d.gestor_nombre ?? null,
+  accion_unica: accionUnica(d.estado_codigo, banderasDe(d)),
+  acceso_completo: d.acceso_completo,
 })
 
 /** Fila de `GET /convivencia/funcionarios`: funcionario elegible como otro involucrado (V267). */

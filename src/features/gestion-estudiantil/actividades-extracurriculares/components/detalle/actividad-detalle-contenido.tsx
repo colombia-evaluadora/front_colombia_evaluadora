@@ -12,10 +12,12 @@ import {
   TIPO_SERVICIO_SOCIAL,
   type ActividadDetalle,
   type ParticipanteRow,
+  type SesionRow,
 } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
+import { DialogoAnularSesion } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/dialogos/dialogo-anular-sesion"
 import { DialogoEstadoActividad } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/dialogos/dialogo-estado-actividad"
 import { DialogoInscribir } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/dialogos/dialogo-inscribir"
-import { DialogoNuevaSesion } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/dialogos/dialogo-nueva-sesion"
+import { DialogoCorregirSesion, DialogoNuevaSesion } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/dialogos/dialogo-nueva-sesion"
 import { DialogoRetirar } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/dialogos/dialogo-retirar"
 import { DialogoVerSesion } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/dialogos/dialogo-ver-sesion"
 import {
@@ -31,7 +33,8 @@ import { useNavegacionActividades } from "@/features/gestion-estudiantil/activid
 type Dialogo =
   | { tipo: "inscribir" | "sesion" | "estado" }
   | { tipo: "retirar"; participante: ParticipanteRow }
-  | { tipo: "ver-sesion"; id: number }
+  | { tipo: "ver-sesion" | "corregir-sesion"; id: number }
+  | { tipo: "anular-sesion"; sesion: SesionRow }
 
 /** Detalle de la actividad (G.5.ACT.DET.1): cabecera, resumen y las pestañas Participantes y Sesiones. */
 export function ActividadDetalleContenido({ actividad }: { actividad: ActividadDetalle }) {
@@ -41,6 +44,8 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
   const cerrar = useCallback(() => setDialogo(null), [])
   const onRetirar = useCallback((participante: ParticipanteRow) => setDialogo({ tipo: "retirar", participante }), [])
   const onVerSesion = useCallback((id: number) => setDialogo({ tipo: "ver-sesion", id }), [])
+  const onCorregirSesion = useCallback((id: number) => setDialogo({ tipo: "corregir-sesion", id }), [])
+  const onAnularSesion = useCallback((sesion: SesionRow) => setDialogo({ tipo: "anular-sesion", sesion }), [])
   // Sesiones solo existe si la actividad registra asistencia.
   const activa: PestanaActividad = pestana === "sesiones" && actividad.registra_asistencia ? "sesiones" : "participantes"
   // Cupo completo o actividad terminada: se avisa en la pantalla y no se deja abrir el modal (solo en una activa).
@@ -101,6 +106,8 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
                 actividadId={actividad.id}
                 conSoporte={Boolean(actividad.entidad_externa)}
                 onVer={onVerSesion}
+                onCorregir={onCorregirSesion}
+                onAnular={onAnularSesion}
                 acciones={
                   <Button size="sm" type="button" disabled={!actividad.puede_registrar_sesion} onClick={() => setDialogo({ tipo: "sesion" })}>
                     <CalendarPlusIcon data-icon="inline-start" />
@@ -117,6 +124,22 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
         <DialogoNuevaSesion
           actividad={actividad}
           servicioSocial={actividad.tipo_valor === TIPO_SERVICIO_SOCIAL}
+          onClose={cerrar}
+        />
+      )}
+      {dialogo?.tipo === "corregir-sesion" && (
+        <DialogoCorregirSesion
+          actividad={actividad}
+          servicioSocial={actividad.tipo_valor === TIPO_SERVICIO_SOCIAL}
+          sesionId={dialogo.id}
+          onClose={cerrar}
+        />
+      )}
+      {dialogo?.tipo === "anular-sesion" && (
+        <DialogoAnularSesion
+          actividadNombre={actividad.nombre}
+          servicioSocial={actividad.tipo_valor === TIPO_SERVICIO_SOCIAL}
+          sesion={dialogo.sesion}
           onClose={cerrar}
         />
       )}

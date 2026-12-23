@@ -37,6 +37,19 @@ const agrupar = (ps: PreviaReingreso[]) => {
 }
 const fechaTexto = (iso: string) => iso.split("-").reverse().join("/")
 
+/** Verde solo con el reingreso aprobado; en otra etapa se advierte sin bloquear (Regla 14). */
+function EstadoCasoReintegracion({ previa }: { previa: PreviaReingreso }) {
+  return (
+    <Badge
+      variant="soft"
+      color={previa.casoReingresoAprobado ? "success" : "warning"}
+      className="mx-0.5 rounded-full text-xs font-medium tracking-normal"
+    >
+      {previa.casoReintegracion}
+    </Badge>
+  )
+}
+
 /**
  * Reingresar (C.1.LOT.2 y 3): vuelve a Cursando una matrícula Retirada. Si su
  * grupo ya no tiene cupo, se elige otro del mismo grado con cupo (las notas se
@@ -281,11 +294,22 @@ export function DialogReingresar({
               </Aviso>
             ) : null}
             {conCaso.length ? (
-              <Aviso tono="info">
-                {uno ? "Tiene un caso de reintegración abierto" : `${plural(conCaso.length, "estudiante tiene", "estudiantes tienen")} un caso de reintegración abierto`}{" "}
-                <Badge variant="soft" color="success" className="mx-0.5 rounded-full text-xs font-medium tracking-normal">
-                  {conCaso[0].casoReintegracion}
-                </Badge>
+              <Aviso tono={conCaso.every((p) => p.casoReingresoAprobado) ? "info" : "advertencia"}>
+                {uno ? (
+                  <>
+                    Tiene un caso de reintegración abierto <EstadoCasoReintegracion previa={conCaso[0]} />
+                  </>
+                ) : (
+                  <>
+                    {plural(conCaso.length, "estudiante tiene", "estudiantes tienen")} un caso de reintegración abierto:{" "}
+                    {conCaso.map((p, i) => (
+                      <span key={p.matriculaId}>
+                        {i > 0 && ", "}
+                        {nombreDe(matriculaDe.get(p.matriculaId) as Matricula)} <EstadoCasoReintegracion previa={p} />
+                      </span>
+                    ))}
+                  </>
+                )}
                 ; el reingreso quedará registrado en el caso.
               </Aviso>
             ) : null}

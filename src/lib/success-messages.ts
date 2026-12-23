@@ -215,11 +215,11 @@ export const SUCCESS_MESSAGES = {
   },
   // Un Superadministrador no se elimina (Regla 9): `deleted` no se usa.
   superadministrador: {
-    created: "Superadministrador creado.",
-    updated: "Superadministrador guardado.",
-    deleted: "Superadministrador eliminado.",
-    activated: "Superadministrador activado.",
-    deactivated: "Superadministrador inactivado. Perdió el acceso y se cerraron sus sesiones.",
+    created: "Administrador creado.",
+    updated: "Administrador guardado.",
+    deleted: "Administrador eliminado.",
+    activated: "Administrador activado.",
+    deactivated: "Administrador inactivado. Perdió el acceso y se cerraron sus sesiones.",
   },
   // Un Administrador territorial no se elimina (Sección 7.3): `deleted` no se usa.
   administradorTerritorial: {

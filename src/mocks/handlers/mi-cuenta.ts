@@ -6,7 +6,7 @@ import { delay, http, HttpResponse } from "msw"
 const cuenta = {
   nombre: "Admin Demo",
   documento: "CC 79111222",
-  perfiles: ["Funcionario · IE Central (Administrador del establecimiento)", "Superadministrador"],
+  perfiles: ["Funcionario · IE Central (Administrador del establecimiento)", "Administrador"],
   correo: "admin@example.com",
   correo_pendiente: null as string | null,
   contacto: { telefono: "3104445566", direccion: "Carrera 27 # 45-12, Bucaramanga", con_direccion: true },
@@ -62,8 +62,7 @@ export const miCuentaHandlers = [
   }),
   http.post("*/api/sso-admin/me/email-change", async ({ request }) => {
     await delay(500)
-    const b = (await request.json()) as { correoNuevo: string; password: string }
-    if (b.password !== CONTRASENA) return HttpResponse.json({ message: "La contraseña no es correcta." }, { status: 400 })
+    const b = (await request.json()) as { correoNuevo: string }
     cuenta.correo_pendiente = b.correoNuevo
     return HttpResponse.json({ maskedEmail: enmascarar(b.correoNuevo) })
   }),
