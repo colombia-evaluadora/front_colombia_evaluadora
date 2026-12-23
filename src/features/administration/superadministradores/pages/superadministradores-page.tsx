@@ -168,7 +168,7 @@ function SuperadministradoresPageContent() {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle description="Usuarios que administran la plataforma. Siempre hay al menos uno activo.">
-          Superadministradores
+          Administradores
         </TableScreenTitle>
         <TableScreenToolbar>
           <SearchSuperadministradores
@@ -185,7 +185,7 @@ function SuperadministradoresPageContent() {
                 onClick={() => navigate({ to: paths.app.superadministradorNuevo.getHref() })}
               >
                 <ControlPointIcon data-icon="inline-start" />
-                Nuevo superadministrador
+                Nuevo administrador
               </Button>
             </TableScreenActions>
           )}
@@ -197,7 +197,7 @@ function SuperadministradoresPageContent() {
           <Alert variant="warning" className="mb-4">
             <WarningIcon aria-hidden="true" />
             <AlertDescription>
-              Solo hay un Superadministrador activo. Cree otro para poder recuperar la cuenta si pierde el acceso.
+              Solo hay un Administrador activo. Cree otro para poder recuperar la cuenta si pierde el acceso.
             </AlertDescription>
           </Alert>
         ) : null}
@@ -213,7 +213,7 @@ function SuperadministradoresPageContent() {
           isRowMuted={(row) => !row.original.activo}
           emptyMessage={
             <span className="flex flex-col items-center gap-3">
-              No hay superadministradores que coincidan con la búsqueda y los filtros aplicados.
+              No hay administradores que coincidan con la búsqueda y los filtros aplicados.
               <Button size="sm" variant="outline" color="neutral" onClick={clearAllFilters}>
                 <FunnelXIcon data-icon="inline-start" />
                 Limpiar filtros

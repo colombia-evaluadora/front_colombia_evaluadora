@@ -40,7 +40,7 @@ export function useEstadoSuperadministrador({
 const setEstadoSuperadministradorCola = encolable({
   kind: "superadministradores.setEstadoSuperadministrador",
   entityKey: porId("superadministradores"),
-  describe: () => ({ titulo: "Set estado superadministrador", detalle: "", ruta: "/app" }),
+  describe: () => ({ titulo: "Set estado administrador", detalle: "", ruta: "/app" }),
   invalidates: () => [superadministradorKeys.lista],
   send: setEstadoSuperadministrador,
 })

@@ -134,7 +134,7 @@ export function useSaveSuperadministrador({
 const saveSuperadministradorCola = encolable({
   kind: "superadministradores.saveSuperadministrador",
   entityKey: porId("superadministradores"),
-  describe: () => ({ titulo: "Save superadministrador", detalle: "", ruta: "/app" }),
+  describe: () => ({ titulo: "Save administrador", detalle: "", ruta: "/app" }),
   invalidates: () => [superadministradorKeys.lista],
   send: saveSuperadministrador,
 })

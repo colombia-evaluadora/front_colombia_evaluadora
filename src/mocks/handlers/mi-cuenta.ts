@@ -6,7 +6,7 @@ import { delay, http, HttpResponse } from "msw"
 const cuenta = {
   nombre: "Admin Demo",
   documento: "CC 79111222",
-  perfiles: ["Funcionario · IE Central (Administrador del establecimiento)", "Superadministrador"],
+  perfiles: ["Funcionario · IE Central (Administrador del establecimiento)", "Administrador"],
   correo: "admin@example.com",
   correo_pendiente: null as string | null,
   contacto: { telefono: "3104445566", direccion: "Carrera 27 # 45-12, Bucaramanga", con_direccion: true },

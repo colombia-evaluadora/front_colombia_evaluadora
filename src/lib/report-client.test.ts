@@ -5,7 +5,7 @@ import { setupServer } from "msw/node"
 
 import { downloadReport, fetchReportPdf } from "@/lib/report-client"
 
-const NO_CONFIGURADO = "Planilla auxiliar no está configurado. Pida al Superadministrador que lo registre y lo active en Configuración de Reportes."
+const NO_CONFIGURADO = "Planilla auxiliar no está configurado. Pida al Administrador que lo registre y lo active en Configuración de Reportes."
 
 const server = setupServer()
 beforeAll(() => {

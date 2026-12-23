@@ -231,7 +231,7 @@ export const configuracionReportesDetalleHandlers = [
 
   http.put(BASE, async ({ params, request }) => {
     await delay(250)
-    if (quienConsulta(request).superadministrador) return error("El Superadministrador solo consulta.", 403)
+    if (quienConsulta(request).superadministrador) return error("El Administrador solo consulta.", 403)
     const pk = Number(params.id)
     const base = documentosBaseDb.find((d) => d.pk === pk)
     if (!base) return error("El documento no existe", 404)
@@ -279,7 +279,7 @@ export const configuracionReportesDetalleHandlers = [
 
   http.get(`${BASE}/funcionarios-opciones`, async ({ params, request }) => {
     await delay(120)
-    if (quienConsulta(request).superadministrador) return error("El Superadministrador solo consulta.", 403)
+    if (quienConsulta(request).superadministrador) return error("El Administrador solo consulta.", 403)
     if (!documentosBaseDb.some((d) => d.pk === Number(params.id))) return error("El documento no existe", 404)
     const url = new URL(request.url)
     const cargo = url.searchParams.get("CARGO")

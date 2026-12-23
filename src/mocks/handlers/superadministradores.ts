@@ -36,9 +36,9 @@ function repetido(body: Body, excluir?: number): string | null {
       (s) => s.pkTipo === body.TIPO_DOCUMENTO && s.numeroDocumento === body.NUMERO_DOCUMENTO,
     )
   )
-    return "El documento ya está registrado para otro Superadministrador."
+    return "El documento ya está registrado para otro Administrador."
   if (otros.some((s) => s.correo.toLowerCase() === body.CORREO?.toLowerCase()))
-    return "El correo ya está registrado para otro Superadministrador."
+    return "El correo ya está registrado para otro Administrador."
   return null
 }
 
@@ -87,7 +87,7 @@ export const superadministradoresHandlers = [
   http.put("/api/eval-col/superadministradores/:id/estado", async ({ params, request }) => {
     await delay(250)
     const s = superadministradoresDb.find((x) => x.pkSuperadministrador === Number(params.id))
-    if (!s) return error(404, "No existe el Superadministrador solicitado.")
+    if (!s) return error(404, "No existe el Administrador solicitado.")
     const activo = Boolean(((await request.json()) as Body).ACTIVO)
     const email = solicitante(request)
     if (!activo) {
@@ -96,7 +96,7 @@ export const superadministradoresHandlers = [
         const nombre = `${s.primerNombre} ${s.primerApellido}`
         return error(
           409,
-          `No se puede inactivar a ${nombre} porque es el único Superadministrador activo de la plataforma.`,
+          `No se puede inactivar a ${nombre} porque es el único Administrador activo de la plataforma.`,
         )
       }
     }
@@ -107,7 +107,7 @@ export const superadministradoresHandlers = [
   http.put("/api/eval-col/superadministradores/:id", async ({ params, request }) => {
     await delay(300)
     const s = superadministradoresDb.find((x) => x.pkSuperadministrador === Number(params.id))
-    if (!s) return error(404, "No existe el Superadministrador solicitado.")
+    if (!s) return error(404, "No existe el Administrador solicitado.")
     const body = (await request.json()) as Body
     const fallo = repetido(body, s.pkSuperadministrador)
     if (fallo) return error(409, fallo)

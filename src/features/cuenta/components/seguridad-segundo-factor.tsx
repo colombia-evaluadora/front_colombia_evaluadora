@@ -61,7 +61,7 @@ export function SeguridadSegundoFactor() {
   if (estado.isPending || estado.isError || !estado.data.disponible) return null
   const { activo, obligatorio } = estado.data
   const politica = obligatorio
-    ? `Obligatoria para el ${user?.isSuperAdmin ? "Superadministrador" : "Participante de procesos"}.`
+    ? `Obligatoria para el ${user?.isSuperAdmin ? "Administrador" : "Participante de procesos"}.`
     : activo
       ? "Se pide al iniciar sesión, con cualquier perfil."
       : "Opcional para los funcionarios."

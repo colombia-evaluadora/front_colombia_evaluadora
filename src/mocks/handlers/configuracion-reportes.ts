@@ -73,7 +73,7 @@ export const configuracionReportesHandlers = [
 
   http.post(`${BASE}/documentos/:id/restablecer`, async ({ params, request }) => {
     await delay(200)
-    if (quienConsulta(request).superadministrador) return error("El Superadministrador solo consulta.", 403)
+    if (quienConsulta(request).superadministrador) return error("El Administrador solo consulta.", 403)
     const id = Number(params.id)
     if (!documentosBaseDb.some((d) => d.pk === id)) return error("El documento no existe.", 404)
     const ajustes = ajustesDb[ESTABLECIMIENTO_PROPIO] ?? {}

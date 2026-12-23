@@ -444,7 +444,7 @@ export const CATALOGO_RUTAS: RutaCatalogo[] = [
     menu: "CONSERVACION_DATOS",
     ruta: "/app/administracion/conservacion-datos",
     descripcion:
-      "Conservación de datos: políticas, ampliaciones de plazo del establecimiento, registros vencidos (solo Superadministrador) y archivo histórico.",
+      "Conservación de datos: políticas, ampliaciones de plazo del establecimiento, registros vencidos (solo Administrador) y archivo histórico.",
     accion: "ver",
     search: {
       tab: "politicas, ampliaciones, vencidos o archivo",
@@ -458,14 +458,14 @@ export const CATALOGO_RUTAS: RutaCatalogo[] = [
     codigo: "conservacion.politica.agregar",
     menu: "CONSERVACION_DATOS",
     ruta: "/app/administracion/conservacion-datos/politicas/nueva",
-    descripcion: "Formulario de una política de conservación nueva (solo Superadministrador).",
+    descripcion: "Formulario de una política de conservación nueva (solo Administrador).",
     accion: "crear",
   },
   {
     codigo: "conservacion.politica.editar",
     menu: "CONSERVACION_DATOS",
     ruta: "/app/administracion/conservacion-datos/politicas/editar/$politicaId",
-    descripcion: "Modificar una política de conservación (solo Superadministrador).",
+    descripcion: "Modificar una política de conservación (solo Administrador).",
     accion: "editar",
     params: { politicaId: "pkPolitica de la política (GET /conservacion-datos/politicas)" },
   },
@@ -474,7 +474,7 @@ export const CATALOGO_RUTAS: RutaCatalogo[] = [
     menu: "CONSERVACION_DATOS",
     ruta: "/app/administracion/conservacion-datos/vencidos/detalle/$politica/$establecimiento",
     descripcion:
-      "Detalle de un lote de registros vencidos: un tipo de registro en un establecimiento (solo Superadministrador). Solo consulta.",
+      "Detalle de un lote de registros vencidos: un tipo de registro en un establecimiento (solo Administrador). Solo consulta.",
     accion: "ver",
     params: {
       politica: "pkPolitica del lote (GET /conservacion-datos/vencidos)",

@@ -115,14 +115,14 @@ function SuperadministradorPantalla({ modo, id }: { modo: ModoSuperadministrador
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle ruta="Superadministradores" onVolver={volver}>
-          {modo === "nuevo" ? "Nuevo superadministrador" : "Superadministrador"}
+        <TableScreenTitle ruta="Administradores" onVolver={volver}>
+          {modo === "nuevo" ? "Nuevo administrador" : "Administrador"}
         </TableScreenTitle>
       </TableScreenHeader>
       <TableScreenBody contentClassName="flex flex-col gap-3">
         {error || noExiste ? (
           <NoticeBanner
-            notice={{ id: 0, message: noExiste ? "El superadministrador no existe." : getErrorMessage(error) }}
+            notice={{ id: 0, message: noExiste ? "El administrador no existe." : getErrorMessage(error) }}
             onClose={volver}
             variant="error"
           />
@@ -292,10 +292,10 @@ function SuperadministradorForm({
 
   const titulo =
     modo === "nuevo"
-      ? "Nuevo superadministrador"
+      ? "Nuevo administrador"
       : modo === "modificar"
-        ? "Modificar superadministrador"
-        : (actual?.nombre ?? "Superadministrador")
+        ? "Modificar administrador"
+        : (actual?.nombre ?? "Administrador")
   const tipoOptions = tipos.map((t) => ({ value: t.pk, label: `${t.sigla} · ${t.nombre}` }))
   const numerico = esNumerico(tipo)
 
@@ -303,7 +303,7 @@ function SuperadministradorForm({
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
-          ruta="Superadministradores"
+          ruta="Administradores"
           onVolver={requestClose}
           description="Administra la plataforma: siempre hay al menos uno activo."
         >
@@ -331,13 +331,13 @@ function SuperadministradorForm({
         {yaEs && (
           <p className="flex items-start gap-2 rounded-md border border-yellow-stroke bg-yellow-22 px-3 py-2 text-sm text-yellow">
             <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {yaEs.nombre} ya es Superadministrador.
+            {yaEs.nombre} ya es Administrador.
           </p>
         )}
         {persona && (
           <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm text-blue">
             <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-            Esta persona ya existe en la plataforma: se le agregará el rol de Superadministrador con
+            Esta persona ya existe en la plataforma: se le agregará el rol de Administrador con
             su cuenta actual{persona.correo ? ` (${persona.correo})` : ""}, sin crear una nueva.
           </p>
         )}
