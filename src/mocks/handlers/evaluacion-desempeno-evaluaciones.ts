@@ -341,9 +341,14 @@ export function candidatosEvaluador(e: EvaluacionMock): EvaluadorCandidatoRow[] 
     const superior = superiorDe(e)
     return USUARIOS_TERRITORIALES.filter((u) => u.id !== e.evaluador?.id && u.nombre !== superior).map((u) => ({ id: u.id, nombre: u.nombre, cargo: u.rol }))
   }
-  return funcionariosDb
-    .filter((f) => f.establecimientoId === e.establecimientoId && f.tipo === "COORDINADOR" && f.id !== e.funcionario.id && f.nombre !== e.evaluador?.nombre)
-    .map((f) => ({ id: f.id, nombre: f.nombre, cargo: f.cargo }))
+  const rector = establecimiento(e.establecimientoId)?.rector
+  const apartados = (e.solicitudes ?? []).filter((s) => s.decision?.decision === "ACEPTADA").map((s) => s.evaluador)
+  return [
+    ...(rector ? [{ id: rector.usuarioId, nombre: rector.nombre, cargo: "Rector" }] : []),
+    ...funcionariosDb
+      .filter((f) => f.establecimientoId === e.establecimientoId && f.tipo === "COORDINADOR" && f.id !== e.funcionario.id)
+      .map((f) => ({ id: f.id, nombre: f.nombre, cargo: f.cargo })),
+  ].filter((c) => c.nombre !== e.evaluador?.nombre && !apartados.includes(c.nombre))
 }
 
 /** Contrato: docs/evaluacion-desempeno/contrato-back.md, §4.1 a §4.5. */

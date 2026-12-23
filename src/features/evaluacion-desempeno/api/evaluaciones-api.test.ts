@@ -293,7 +293,10 @@ describe("anular y reasignar (D.2.LIS.4 y 6, D.2.FIC.9)", () => {
     const carmen = candidatos.find((c) => c.nombre === "Carmen Medina")!
     expect(carmen).toBeTruthy()
     expect(candidatos.map((c) => c.nombre)).not.toContain("Juan Ramírez")
+    expect(candidatos.map((c) => c.nombre)).not.toContain("Martha López")
     await m.reasignarEvaluador({ id: JUAN, evaluadorId: carmen.id, motivo: "Cambio de rector en el establecimiento." })
+    // Con un coordinador como evaluador, la rectora vuelve a ser candidata.
+    expect((await q.fetchCandidatosEvaluador(JUAN)).map((c) => c.nombre)).toContain("Martha López")
     forzarFuncionMock("ADM")
     await expect(q.fetchFicha(JUAN)).rejects.toSatisfy((e) => status(e) === 404)
     await expect(m.reasignarEvaluador({ id: SANDRA, evaluadorId: carmen.id, motivo: "Cambio de rector en el establecimiento." })).rejects.toSatisfy(
