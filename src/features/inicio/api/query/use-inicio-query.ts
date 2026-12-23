@@ -17,19 +17,34 @@ import {
   type TarjetasRow,
 } from "@/features/inicio/api/rows"
 import type { FiltrosInicio, OrdenAmpliar } from "@/features/inicio/api/types/inicio"
+import { perfilActivo } from "@/features/navigation/lib/perfil"
 import { crearLimitador } from "@/features/inicio/lib/limitador"
 
 export const BASE_INICIO = "/inicio"
 
 /** Cuerpo de los filtros de la cabecera, en UPPER_SNAKE (`null` = Todos/Todas). */
 export const toFiltrosBody = (f: FiltrosInicio) => ({
+  ...perfilBody(),
   ESTABLECIMIENTO: f.establecimiento,
   SEDE: f.sede,
   JORNADA: f.jornada,
   NIVEL_EDUCATIVO: f.nivelEducativo,
   GRADO_GRUPO: f.gradoGrupo,
   PERIODO: f.periodo,
+  // Solo en las zonas por estudiante del portal: los demás roles no declaran MATRICULA en el endpoint.
+  ...(f.matricula != null ? { MATRICULA: f.matricula } : {}),
 })
+
+/** Perfil activo de una cuenta con dos perfiles (contrato §10); sin él el back decide por los roles. */
+export const perfilBody = () => {
+  const perfil = perfilActivo()
+  return perfil ? { PERFIL: perfil } : {}
+}
+
+export const perfilQuery = () => {
+  const perfil = perfilActivo()
+  return perfil ? `?PERFIL=${perfil}` : ""
+}
 
 const primera = <T>(rows: T[], url: string) => {
   const row = rows[0]
@@ -38,11 +53,11 @@ const primera = <T>(rows: T[], url: string) => {
 }
 
 export const fetchContextoInicio = () =>
-  evalCol.getRows<ContextoRow>(`${BASE_INICIO}/contexto`).then((r) => toContexto(primera(r, "contexto")))
+  evalCol.getRows<ContextoRow>(`${BASE_INICIO}/contexto${perfilQuery()}`).then((r) => toContexto(primera(r, "contexto")))
 
 /** `GET /inicio/contexto`: saludo, rol y filtros de la cabecera del alcance de la persona. */
 export function useContextoInicioQuery() {
-  return useQuery({ queryKey: inicioKeys.contexto, queryFn: fetchContextoInicio, staleTime: Infinity })
+  return useQuery({ queryKey: inicioKeys.contexto(), queryFn: fetchContextoInicio, staleTime: Infinity })
 }
 
 export const fetchTarjetasInicio = async (filtros: FiltrosInicio) => {
@@ -105,8 +120,8 @@ const tarjetaInicioQuery = (codigo: string, filtros: FiltrosInicio) =>
  * `POST /inicio/tarjetas/:codigo/calculo`, una consulta por tarjeta: cada una aparece en cuanto llega, sin esperar
  * a las demás ni sumar sus tiempos en una sola consulta (que en el territorio pasaba del límite del servidor).
  */
-export function useTarjetasInicioQueries(codigos: string[], filtros: FiltrosInicio) {
-  return useQueries({ queries: codigos.map((codigo) => tarjetaInicioQuery(codigo, filtros)) })
+export function useTarjetasInicioQueries(tarjetas: { codigo: string; filtros: FiltrosInicio }[]) {
+  return useQueries({ queries: tarjetas.map(({ codigo, filtros }) => tarjetaInicioQuery(codigo, filtros)) })
 }
 
 export const fetchAmpliarTarjeta = (codigo: string, filtros: FiltrosInicio, orden: OrdenAmpliar, desc: boolean) =>

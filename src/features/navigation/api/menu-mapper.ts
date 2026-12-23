@@ -28,6 +28,10 @@ const OCULTAR_SI_TIENE: ReadonlyArray<{ ruta: string; siTiene: string }> = [
   },
 ]
 
+const RUTA_PORTAL_COMUNICACIONES = "/app/portal/comunicados"
+const RUTA_NOTIFICACIONES = "/app/notificaciones"
+const PREFIJO_COMUNICACIONES = "/app/comunicaciones/"
+
 /**
  * Aplana el catálogo a lo que pinta el sidebar: un árbol de un solo nivel
  * {title,url,icon,items?:{title,url}[]}.
@@ -55,9 +59,22 @@ const OCULTAR_SI_TIENE: ReadonlyArray<{ ruta: string; siTiene: string }> = [
  */
 export function toNavItemDtos(menus: MenuSource[]): NavItemDto[] {
   const rutas = new Set(menus.map((menu) => menu.path))
+  // El acudiente y el estudiante reciben también los menús legacy de Comunicaciones (el acceso por URL los exige),
+  // pero su sidebar usa los del portal.
+  const tienePortal = rutas.has(RUTA_PORTAL_COMUNICACIONES)
+  const esComunicacionesLegacy = (m: MenuSource) => !!m.path?.startsWith(PREFIJO_COMUNICACIONES)
+  // Un grupo legacy se va entero (la campana ya cubre Notificaciones); un grupo ajeno con ruta de Comunicaciones se conserva.
+  const esGrupoLegacy = (m: MenuSource) => {
+    if (m.idParent !== null) return false
+    const hijos = menus.filter((h) => h.idParent === m.id && h.visible !== false && h.path)
+    const soloLegacy = hijos.every((h) => esComunicacionesLegacy(h) || h.path === RUTA_NOTIFICACIONES)
+    return esComunicacionesLegacy(m) || (hijos.length > 0 && soloLegacy && !m.path?.startsWith("/app/portal"))
+  }
+  const ocultoPorPortal = (m: MenuSource) => tienePortal && (esComunicacionesLegacy(m) || esGrupoLegacy(m))
   const visibles = menus.filter(
     (menu) =>
       menu.visible !== false &&
+      !ocultoPorPortal(menu) &&
       !OCULTAR_SI_TIENE.some((regla) => menu.path === regla.ruta && rutas.has(regla.siTiene)),
   )
   const sorted = [...visibles].sort((a, b) => a.menuOrder - b.menuOrder)

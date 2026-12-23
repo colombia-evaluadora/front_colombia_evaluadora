@@ -45,6 +45,16 @@ import {
 import {
   matriculaSearchSchema,
 } from "@/features/coverage/shared/api/schema"
+import {
+  portalAgendaSearchSchema,
+  portalAsistenciaSearchSchema,
+  portalPerfilSearchSchema,
+} from "@/features/portal/academico/api/schema"
+import {
+  portalComunicadosSearchSchema,
+  portalMensajesSearchSchema,
+  portalMisProcesosSearchSchema,
+} from "@/features/portal/comunicaciones/api/schema"
 import { inscripcionReservasSearchSchema } from "@/features/coverage/inscripcion-reservas/api/schema"
 import { inscribirSearchSchema } from "@/features/publico/inscribir/schema"
 import {
@@ -3785,6 +3795,164 @@ export const portalPrematriculaRoute = createRoute({
   component: lazyRouteComponent(() => import("@/features/portal/prematricula/pages/prematricula-page"), "PrematriculaPage"),
 })
 
+// Portal › Matrícula › Postulación a especialidades (W.6) y Constancia de estudio (W.7): PORTAL_POSTULACION y PORTAL_CONSTANCIA.
+export const portalPostulacionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalPostulacion.path,
+  validateSearch: (search: Record<string, unknown>): { matricula?: number } => {
+    const matricula = Number(search.matricula)
+    return Number.isInteger(matricula) && matricula > 0 ? { matricula } : {}
+  },
+  staticData: { breadcrumb: [{ label: "Postulación a especialidades", to: paths.app.portalPostulacion.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/postulacion/pages/postulacion-page"), "PostulacionPage"),
+})
+
+export const portalConstanciaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalConstancia.path,
+  staticData: { breadcrumb: [{ label: "Constancia de estudio", to: paths.app.portalConstancia.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/constancia/pages/constancia-page"), "ConstanciaPage"),
+})
+
+// Encuesta anónima del portal (D.7.ENC.4). Etapa 2: la abre solo el ítem oculto PORTAL_ENCUESTAS, que el back da al habilitarla.
+export const portalEncuestaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalEncuesta.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      { label: "Inicio", to: paths.app.inicio.getHref() },
+      { label: "Encuesta", to: paths.app.portalEncuesta.getHref(params.id) },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/portal/encuestas/pages/encuesta-page"), "EncuestaPage"),
+})
+
+// Portal › Académico (W.1 a W.4): el ítem de menú de cada pantalla lo da el back (PORTAL_AGENDA, PORTAL_ASISTENCIA, PORTAL_HORARIO, PORTAL_INFORMES).
+export const portalAgendaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalAgenda.path,
+  validateSearch: portalAgendaSearchSchema,
+  staticData: { breadcrumb: [{ label: "Agenda", to: paths.app.portalAgenda.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/agenda/pages/agenda-page"), "AgendaPage"),
+})
+
+export const portalAsistenciaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalAsistencia.path,
+  validateSearch: portalAsistenciaSearchSchema,
+  staticData: { breadcrumb: [{ label: "Asistencia", to: paths.app.portalAsistencia.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/asistencia/pages/asistencia-portal-page"), "AsistenciaPortalPage"),
+})
+
+export const portalHorarioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalHorario.path,
+  staticData: { breadcrumb: [{ label: "Horario", to: paths.app.portalHorario.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/horario/pages/horario-page"), "HorarioPage"),
+})
+
+export const portalInformesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalInformes.path,
+  staticData: { breadcrumb: [{ label: "Informes de período", to: paths.app.portalInformes.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/informes/pages/informes-page"), "InformesPage"),
+})
+
+export const portalInformesPerfilRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalInformesPerfil.path,
+  validateSearch: portalPerfilSearchSchema,
+  staticData: {
+    breadcrumb: [
+      { label: "Informes de período", to: paths.app.portalInformes.getHref() },
+      { label: "Perfil por tipo de actividad", to: paths.app.portalInformesPerfil.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/portal/academico/informes/pages/perfil-page"), "PerfilPage"),
+})
+
+// Portal › Seguimiento (W.8 a W.14): el ítem de cada pantalla lo da el back (PORTAL_ANOTACIONES … PORTAL_ACTIVIDADES).
+export const portalAnotacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalAnotaciones.path,
+  staticData: { breadcrumb: [{ label: "Anotaciones y reconocimientos", to: paths.app.portalAnotaciones.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/anotaciones/pages/anotaciones-page"), "AnotacionesPage"),
+})
+
+export const portalObservacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalObservaciones.path,
+  staticData: { breadcrumb: [{ label: "Observaciones y sugerencias", to: paths.app.portalObservaciones.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/observaciones/pages/observaciones-page"), "ObservacionesPage"),
+})
+
+export const portalCitacionesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalCitaciones.path,
+  staticData: { breadcrumb: [{ label: "Citaciones", to: paths.app.portalCitaciones.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/citaciones/pages/citaciones-page"), "CitacionesPage"),
+})
+
+export const portalCompromisosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalCompromisos.path,
+  staticData: { breadcrumb: [{ label: "Compromisos", to: paths.app.portalCompromisos.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/compromisos/pages/compromisos-page"), "CompromisosPage"),
+})
+
+export const portalProcesosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalProcesos.path,
+  staticData: { breadcrumb: [{ label: "Procesos disciplinarios", to: paths.app.portalProcesos.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/procesos/pages/procesos-page"), "ProcesosPage"),
+})
+
+export const portalPlanRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalPlan.path,
+  staticData: { breadcrumb: [{ label: "Plan de acompañamiento", to: paths.app.portalPlan.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/plan/pages/plan-page"), "PlanPage"),
+})
+
+export const portalActividadesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalActividades.path,
+  staticData: { breadcrumb: [{ label: "Actividades y servicio social", to: paths.app.portalActividades.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/actividades/pages/actividades-page"), "ActividadesPage"),
+})
+
+export const portalFamiliaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalFamilia.path,
+  staticData: { breadcrumb: [{ label: "Familia y vivienda", to: paths.app.portalFamilia.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/seguimiento/familia/pages/familia-page"), "FamiliaPage"),
+})
+
+// Portal › Comunicaciones (W.16, W.17, M.4): el ítem de cada pantalla lo da el back (PORTAL_COMUNICADOS, PORTAL_MENSAJES, PORTAL_MIS_PROCESOS).
+export const portalComunicadosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalComunicados.path,
+  validateSearch: portalComunicadosSearchSchema,
+  staticData: { breadcrumb: [{ label: "Comunicados", to: paths.app.portalComunicados.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/comunicaciones/comunicados/pages/comunicados-portal-page"), "ComunicadosPortalPage"),
+})
+
+export const portalMensajesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalMensajes.path,
+  validateSearch: portalMensajesSearchSchema,
+  staticData: { breadcrumb: [{ label: "Mensajes", to: paths.app.portalMensajes.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/comunicaciones/mensajes/pages/mensajes-portal-page"), "MensajesPortalPage"),
+})
+
+export const portalMisProcesosRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.portalMisProcesos.path,
+  validateSearch: portalMisProcesosSearchSchema,
+  staticData: { breadcrumb: [{ label: "Mis procesos", to: paths.app.portalMisProcesos.getHref() }] },
+  component: lazyRouteComponent(() => import("@/features/portal/comunicaciones/mis-procesos/pages/mis-procesos-portal-page"), "MisProcesosPortalPage"),
+})
+
 export const misDispositivosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.misDispositivos.path,
@@ -4081,6 +4249,25 @@ const routeTree = rootRoute.addChildren([
     portalEncuestasRoute,
     portalEncuestaResponderRoute,
     portalPrematriculaRoute,
+    portalPostulacionRoute,
+    portalConstanciaRoute,
+    portalEncuestaRoute,
+    portalAgendaRoute,
+    portalAsistenciaRoute,
+    portalHorarioRoute,
+    portalInformesRoute,
+    portalInformesPerfilRoute,
+    portalAnotacionesRoute,
+    portalObservacionesRoute,
+    portalCitacionesRoute,
+    portalCompromisosRoute,
+    portalProcesosRoute,
+    portalPlanRoute,
+    portalActividadesRoute,
+    portalFamiliaRoute,
+    portalComunicadosRoute,
+    portalMensajesRoute,
+    portalMisProcesosRoute,
     ayudaRoute,
     ayudaModuloRoute,
     ayudaArticuloRoute,

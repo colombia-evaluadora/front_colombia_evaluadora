@@ -431,6 +431,15 @@ El back los genera; el front solo los muestra en la campana. Ninguno lleva calif
 
 ---
 
+## 9. Encuesta del portal (D.7.ENC.4, etapa 2 de la Sección 2.1)
+
+Pantalla `/app/portal/encuestas/:id`, oculta: la abre el ítem de menú `PORTAL_ENCUESTAS` (`/app/portal/encuestas`, `visible: false`), que el back concede a acudientes y estudiantes cuando el ciclo habilita la etapa 2. Sin él, el guard la bloquea. El acudiente responde por el estudiante elegido en la cabecera (2026-12-15).
+
+- `GET /eval-col/portal/encuestas/:ID?MATRICULA=` → `{ rows: [{ pk_encuesta, titulo, cierra: "yyyy-MM-dd", abierta, ya_respondio, afirmaciones: [{ id, texto }] }] }`. 404 si la encuesta no es para esa matrícula o la matrícula no es del usuario.
+- `POST /eval-col/portal/encuestas/:ID/respuestas` con `{ MATRICULA, RESPUESTAS: [{ AFIRMACION, FK_TLV_RESPUESTA }], COMENTARIOS: string | null }`. Errores: 409 «Ya respondió esta encuesta.» y «La encuesta ya cerró.»; 400 si falta una afirmación o los comentarios pasan de 500.
+- Anónima: el back guarda las respuestas **sin** el usuario ni la matrícula y, aparte, solo que esa matrícula ya respondió (para `ya_respondio` y el 409). No se edita.
+- Lista nueva `RESPUESTA_ENCUESTA` (Siempre, Casi siempre, A veces, Nunca), por `GET /eval-col/select/RESPUESTA_ENCUESTA`.
+
 ## Preguntas abiertas para el back
 
 1. **Paso a En firme:** la guía no dice cuándo pasa una evaluación a En firme. ¿Al vencer el plazo para interponer recursos sin recurso, y al resolverse el último recurso?
