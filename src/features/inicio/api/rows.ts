@@ -84,6 +84,7 @@ export interface GraficaRow {
   niveles?: (ValorNivel | null)[] | null
   valoraciones?: (ValoracionBarra | null)[] | null
   porcentaje?: boolean
+  maximo?: number | null
   etiquetas?: (string | null)[] | null
 }
 
@@ -161,6 +162,7 @@ const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   niveles: g.niveles ?? null,
   ...(g.valoraciones ? { valoraciones: g.valoraciones } : {}),
   ...(g.porcentaje ? { porcentaje: true } : {}),
+  ...(g.maximo != null ? { maximo: g.maximo } : {}),
   ...(g.etiquetas?.some(Boolean) ? { etiquetas: g.etiquetas } : {}),
 })
 
@@ -209,6 +211,9 @@ export interface TarjetasRow {
 export interface ListaTarjetasRow extends Omit<TarjetasRow, "atencion" | "indicadores"> {
   atencion: { codigo: string; titulo: string }[]
   indicadores: { codigo: string; titulo: string }[]
+  /** Solo el portal del acudiente. */
+  estudiantes?: { matricula_id: number; nombre: string; grado_grupo: string | null }[] | null
+  resumen_estudiante?: string | null
 }
 
 export const toListaTarjetas = (r: ListaTarjetasRow): ListaTarjetasInicio => ({
@@ -218,6 +223,9 @@ export const toListaTarjetas = (r: ListaTarjetasRow): ListaTarjetasInicio => ({
   indicadores: r.indicadores,
   accesosDirectos: r.accesos_directos,
   hayTarjetasNuevas: r.hay_tarjetas_nuevas,
+  estudiantes:
+    r.estudiantes?.map((e) => ({ matriculaId: e.matricula_id, nombre: e.nombre, gradoGrupo: e.grado_grupo ?? "" })) ?? null,
+  resumenEstudiante: r.resumen_estudiante ?? null,
 })
 
 export interface TarjetaCalculoRow {

@@ -1,6 +1,9 @@
 import { addDays, format } from "date-fns"
 import { delay, http, HttpResponse } from "msw"
 
+import { ESTUDIANTE_PROPIO, ESTUDIANTES_SEGUIMIENTO } from "@/mocks/db/portal/seguimiento"
+import { usuarioDe } from "@/mocks/handlers/comunicaciones-elecciones"
+
 // Portal del acudiente › Prematrícula (W.5), sso V508-V510 y V636. El mock responde con la forma del back real
 // (envoltura { rows } y el JSON camelCase de `datos`). Dos estudiantes: Ana (la reserva de Reservar cupos, sin
 // confirmar) y Luis (No renovación del cupo, sin reserva). Recargar resetea todo.
@@ -259,9 +262,12 @@ export const portalPrematriculaHandlers = [
       ? HttpResponse.json({ rows: [{ ok: true }] })
       : HttpResponse.json({ message: "La matrícula no existe." }, { status: 404 })
   }),
-  http.get("*/api/eval-col/portal/mis-estudiantes", async () => {
+  http.get("*/api/eval-col/portal/mis-estudiantes", async ({ request }) => {
     await delay(150)
-    return HttpResponse.json({ rows: ESTUDIANTES })
+    if (usuarioDe(request)?.roles.includes("CEVAL-ESTUDIANTE")) {
+      return HttpResponse.json({ rows: [ESTUDIANTE_PROPIO] })
+    }
+    return HttpResponse.json({ rows: [...ESTUDIANTES, ...ESTUDIANTES_SEGUIMIENTO] })
   }),
 
   // Rutas estáticas antes que /:id.

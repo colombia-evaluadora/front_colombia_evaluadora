@@ -10,6 +10,7 @@ import type {
   NotificacionesPageRow,
   NotificacionRow,
 } from "@/features/notificaciones/api/types"
+import { sinPuntoDoble } from "@/features/notificaciones/lib/texto-aviso"
 import { safeDeepLink } from "@/features/notificaciones/lib/deep-link"
 
 /** Tamaño de página del cursor (D-2.3). La campana muestra las 10 primeras. */
@@ -19,8 +20,8 @@ export const toNotificacion = (row: NotificacionRow): Notificacion => ({
   id: row.id,
   tipo: row.tipo,
   categoria: row.categoria,
-  titulo: row.titulo ?? "",
-  cuerpo: row.cuerpo_corto ?? "",
+  titulo: sinPuntoDoble(row.titulo),
+  cuerpo: sinPuntoDoble(row.cuerpo_corto),
   deepLink: safeDeepLink(row.deep_link),
   prioridad: row.prioridad ?? "NORMAL",
   creadaEn: row.creada_en,

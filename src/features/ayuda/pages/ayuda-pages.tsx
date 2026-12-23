@@ -8,6 +8,8 @@ import {
   BookOpenIcon,
   BuildingsIcon,
   ClockCounterClockwiseIcon,
+  EyeIcon,
+  FileTextIcon,
   GearIcon,
   GraduationCapIcon,
   LifebuoyIcon,
@@ -40,6 +42,8 @@ const ICONO_MODULO: Record<string, Icon> = {
   "gestion-academica": BookOpenIcon,
   "gestion-estudiantil": GraduationCapIcon,
   comunicaciones: MegaphoneIcon,
+  "consultar-informacion": EyeIcon,
+  "tramites-y-documentos": FileTextIcon,
   "administracion-del-sistema": GearIcon,
   bitacora: ClockCounterClockwiseIcon,
 }

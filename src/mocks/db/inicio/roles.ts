@@ -1,8 +1,10 @@
 import { CLAVE_ROL_MOCK } from "@/features/inicio/lib/rol-mock"
+import { ROL_ACU, ROL_ACU_4 } from "@/mocks/db/inicio/tarjetas-acu"
 import { ROL_ADM } from "@/mocks/db/inicio/tarjetas-adm"
 import { ROL_ADM_EVALUADOR } from "@/mocks/db/inicio/tarjetas-adm-evaluador"
 import { ROL_ADM_ESCALAS, ROL_ADM_PRUEBA, ROL_ADM_VACIO } from "@/mocks/db/inicio/tarjetas-adm-variantes"
 import { ROL_ATE, ROL_ATE_EVALUADOR, ROL_ATE_SIN_DATOS } from "@/mocks/db/inicio/tarjetas-ate"
+import { ROL_EST, ROL_EST_MEDIA } from "@/mocks/db/inicio/tarjetas-est"
 import { ROL_GES, ROL_GES_SIN_TARJETAS } from "@/mocks/db/inicio/tarjetas-ges"
 import { ROL_ORI, ROL_ORI_EVALUADO } from "@/mocks/db/inicio/tarjetas-ori"
 import { ROL_RES, ROL_RES_EVALUADO, ROL_RES_REFERENTES } from "@/mocks/db/inicio/tarjetas-res"
@@ -43,6 +45,10 @@ export const ROLES_INICIO_MOCK: RolInicioMock[] = [
   ROL_ORI,
   ROL_ORI_EVALUADO,
   ROL_TSO,
+  ROL_ACU,
+  ROL_ACU_4,
+  ROL_EST,
+  ROL_EST_MEDIA,
 ]
 
 export { CLAVE_ROL_MOCK }

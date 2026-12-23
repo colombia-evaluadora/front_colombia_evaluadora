@@ -72,8 +72,8 @@ export function ActualizarDatos({ portal }: { portal: PortalActualizacion }) {
       : []),
     ...portal.estudiantes.map((e) => ({ clave: String(e.matricula), titulo: `${e.nombre} · ${e.grupo}`, matricula: e.matricula, abierta: e.abierta, campos: e.campos })),
   ]
-  const hasta = portal.fechaCierre ? ` hasta el ${formatoFecha(portal.fechaCierre)}` : ""
-  const desde = portal.fechaInicio ? ` desde el ${formatoFecha(portal.fechaInicio)}` : ""
+  const hasta = portal.fechaCierre ? ` hasta el ${formatoFecha(portal.fechaCierre.slice(0, 10))}` : ""
+  const desde = portal.fechaInicio ? ` desde el ${formatoFecha(portal.fechaInicio.slice(0, 10))}` : ""
 
   return (
     <div className="flex flex-col gap-4">
@@ -308,18 +308,8 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
           : undefined,
   }
   const ver = (k: keyof typeof errores) => (intento ? errores[k] : undefined)
-  // Sin nada escrito: Cerrar y Enviar deshabilitado; con algo, Cancelar lo deja en blanco (CLAUDE.md §13).
+  // Enviar solo se habilita con algo escrito (CLAUDE.md §13).
   const hayCambios = Boolean((estudiantes.length > 1 && matricula) || campo || valor || motivo || soporte)
-  function limpiar() {
-    if (estudiantes.length > 1) setMatricula("")
-    setCampo("")
-    setValor("")
-    setMotivo("")
-    setSoporte(null)
-    setIntento(false)
-    setError(null)
-  }
-
   function enviar() {
     setIntento(true)
     setError(null)
@@ -328,9 +318,7 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
       { matricula: e.matricula, campo, valor: valor.trim(), motivo: motivo.trim(), soporte },
       {
         onSuccess: () => {
-          notify(`Se envió la solicitud de corrección de ${dato.nombre.toLowerCase()} de ${e.nombre}. Le avisaremos la decisión.`, {
-            variant: "success",
-          })
+          notify("Solicitud enviada. El establecimiento la revisará.", { variant: "success" })
           onClose()
         },
         onError: setError,
@@ -429,17 +417,10 @@ function DialogSolicitarCorreccion({ estudiantes, onClose }: { estudiantes: Estu
         </div>
         <DialogFooter>
           <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
-          {hayCambios ? (
-            <Button type="button" variant="outline" color="neutral" size="sm" disabled={solicitar.isPending} onClick={limpiar}>
-              <XIcon data-icon="inline-start" />
-              Cancelar
-            </Button>
-          ) : (
-            <Button type="button" variant="outline" color="neutral" size="sm" onClick={onClose}>
-              <XIcon data-icon="inline-start" />
-              Cerrar
-            </Button>
-          )}
+          <Button type="button" variant="outline" color="neutral" size="sm" disabled={solicitar.isPending} onClick={onClose}>
+            <XIcon data-icon="inline-start" />
+            Cancelar
+          </Button>
           <Button type="button" variant="fill" color="primary" size="sm" disabled={!hayCambios || solicitar.isPending} onClick={enviar}>
             {solicitar.isPending ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />

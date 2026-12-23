@@ -49,6 +49,8 @@ describe.each(ROLES_INICIO_MOCK.map((r) => [r.clave, r] as const))("Inicio del r
     forzarRolMock(clave)
     for (const t of [...rol.atencion, ...rol.indicadores]) {
       if (!t.ver) continue
+      // Vistas del portal que se construyen por subsección: el rol las declara y no pueden ser otras.
+      if (rol.rutasPendientes?.includes(t.ver.ruta)) continue
       expect(existeRuta(t.ver.ruta), `${t.codigo} → ${t.ver.ruta}`).toBe(true)
       if (t.ver.ruta.startsWith("/app/inicio/desglose/")) {
         await expect(fetchOpcionesDesglose(t.codigo)).resolves.toBeTruthy()
@@ -73,5 +75,44 @@ describe.each(ROLES_INICIO_MOCK.map((r) => [r.clave, r] as const))("Inicio del r
         expect(a.tabla.columnas.length, t.codigo).toBeGreaterThan(0)
       }
     }
+  })
+})
+
+describe("Inicio del portal del acudiente", () => {
+  it("la lista trae los estudiantes a cargo y cada uno su tarjeta compacta", async () => {
+    const { fetchListaTarjetasInicio, fetchTarjetaInicio } = await import("@/features/inicio/api/query/use-inicio-query")
+    forzarRolMock("ACU_4")
+    const lista = await fetchListaTarjetasInicio(FILTROS_INICIO_VACIOS)
+    expect(lista.estudiantes?.map((e) => e.nombre)).toHaveLength(4)
+    expect(lista.resumenEstudiante).toBeTruthy()
+    for (const e of lista.estudiantes ?? []) {
+      const t = await fetchTarjetaInicio(lista.resumenEstudiante!, { ...FILTROS_INICIO_VACIOS, matricula: e.matriculaId })
+      expect(t.titulo).toBe(e.nombre)
+    }
+  })
+
+  it("los demás roles no reciben estudiantes", async () => {
+    const { fetchListaTarjetasInicio } = await import("@/features/inicio/api/query/use-inicio-query")
+    forzarRolMock("ADM")
+    expect((await fetchListaTarjetasInicio(FILTROS_INICIO_VACIOS)).estudiantes).toBeNull()
+  })
+})
+
+describe("Inicio del portal del estudiante", () => {
+  it("la lista trae solo su matrícula y una sola tarjeta de atención", async () => {
+    const { fetchListaTarjetasInicio } = await import("@/features/inicio/api/query/use-inicio-query")
+    forzarRolMock("EST_MEDIA")
+    const lista = await fetchListaTarjetasInicio(FILTROS_INICIO_VACIOS)
+    expect(lista.estudiantes).toHaveLength(1)
+    expect(lista.resumenEstudiante).toBeNull()
+    expect(lista.atencion.map((t) => t.codigo)).toEqual(["CM_EST_COMUNICADOS_ACTIVIDADES"])
+    expect(lista.indicadores.map((t) => t.codigo)).toContain("GE_EST_HORAS_SERVICIO_SOCIAL")
+  })
+
+  it("sin servicio social para quien no es de Media", async () => {
+    const { fetchListaTarjetasInicio } = await import("@/features/inicio/api/query/use-inicio-query")
+    forzarRolMock("EST")
+    const lista = await fetchListaTarjetasInicio(FILTROS_INICIO_VACIOS)
+    expect(lista.indicadores.map((t) => t.codigo)).not.toContain("GE_EST_HORAS_SERVICIO_SOCIAL")
   })
 })

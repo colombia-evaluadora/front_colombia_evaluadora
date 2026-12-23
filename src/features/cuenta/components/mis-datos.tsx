@@ -288,8 +288,8 @@ function DialogCambiarCorreo({ correoActual, onClose }: { correoActual: string; 
     solicitar.mutate(
       { correoNuevo: toEmailInput(correo.trim()), password },
       {
-        onSuccess: (r) => {
-          notify(`Le enviamos el enlace a ${r.maskedEmail}. Ábralo en las próximas 24 horas para terminar el cambio.`, { variant: "success" })
+        onSuccess: () => {
+          notify(`Enviamos un enlace a ${correo.trim()}. Hasta que lo confirme, sigue vigente ${correoActual}.`, { variant: "success" })
           queryClient.invalidateQueries({ queryKey: miCuentaKeys.all })
           onClose()
         },

@@ -28,7 +28,11 @@ import { AccesosDirectos } from "@/features/inicio/components/accesos-directos"
 import { SelectorRolMock } from "@/features/inicio/components/selector-rol-mock"
 import { PanelPersonalizar } from "@/features/inicio/components/panel-personalizar"
 import { RejillaTarjetas } from "@/features/inicio/components/rejilla-tarjetas"
+import { ZonaInicio } from "@/features/inicio/components/zona-inicio"
+import { ZonasEstudiantes } from "@/features/inicio/components/zonas-estudiantes"
 import { inicioRoute } from "@/router"
+
+const ROL_ESTUDIANTE = "Estudiante"
 
 function TodoAlDia() {
   return (
@@ -39,17 +43,6 @@ function TodoAlDia() {
         <p className="text-xs text-muted-foreground">No tiene pendientes que atender.</p>
       </div>
     </div>
-  )
-}
-
-function Zona({ titulo, id, children }: { titulo: string; id: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-base font-semibold">
-        {titulo}
-      </h2>
-      {children}
-    </section>
   )
 }
 
@@ -80,7 +73,7 @@ export function InicioPage() {
 
 function InicioPageContent() {
   const [personalizando, setPersonalizando] = useState(false)
-  const [ampliada, setAmpliada] = useState<Tarjeta | null>(null)
+  const [ampliada, setAmpliada] = useState<{ tarjeta: Tarjeta; filtros: FiltrosInicio } | null>(null)
   const [configurada, setConfigurada] = useState<Tarjeta | null>(null)
   const search = inicioRoute.useSearch()
   const navigate = inicioRoute.useNavigate()
@@ -95,9 +88,12 @@ function InicioPageContent() {
   // La lista y cada tarjeta calculada aparte (y sus paneles Ampliar): «Actualizar» las recalcula todas.
   const actualizando = useIsFetching({ queryKey: inicioKeys.tarjetas }) > 0
 
+  // El estudiante con cuenta ve solo lo suyo: Inicio plano, sin zona ni título por estudiante (contrato §10).
+  const esEstudiante = contexto.data?.rol === ROL_ESTUDIANTE
   const cambiarFiltros = (f: FiltrosInicio) => navigate({ search: searchDesdeFiltros(f), replace: true })
   const actualizar = () => queryClient.invalidateQueries({ queryKey: inicioKeys.tarjetas })
   const datos = tarjetas.data
+  const ampliar = (tarjeta: Tarjeta, f: FiltrosInicio) => setAmpliada({ tarjeta, filtros: f })
 
   if (conectividad === "offline" && !contexto.data) {
     return <OfflineEmptyState kind="soloEnLinea" onRetry={() => contexto.refetch()} />
@@ -166,12 +162,12 @@ function InicioPageContent() {
               <ErrorNoticeBanner error={tarjetas.error} action={{ label: "Reintentar", onClick: () => void tarjetas.refetch() }} />
             ) : !datos ? (
               <>
-                <Zona titulo="Requiere su atención" id="inicio-atencion">
+                <ZonaInicio titulo="Requiere su atención" id="inicio-atencion">
                   <CargandoZona />
-                </Zona>
-                <Zona titulo="Indicadores y gráficas" id="inicio-indicadores">
+                </ZonaInicio>
+                <ZonaInicio titulo="Indicadores y gráficas" id="inicio-indicadores">
                   <CargandoZona />
-                </Zona>
+                </ZonaInicio>
               </>
             ) : datos.accesosDirectos ? (
               <AccesosDirectos accesos={datos.accesosDirectos} />
@@ -195,20 +191,22 @@ function InicioPageContent() {
               </Alert>
             ) : (
               <>
-                <Zona titulo="Requiere su atención" id="inicio-atencion">
+                <ZonaInicio titulo="Requiere su atención" id="inicio-atencion">
                   <RejillaTarjetas
                     pendientes={datos.atencion}
                     filtros={filtros}
                     ocultarSinCasos
                     vacio={<TodoAlDia />}
-                    onAmpliar={setAmpliada}
+                    onAmpliar={ampliar}
                     onEngranaje={setConfigurada}
                   />
-                </Zona>
-                {datos.indicadores.length > 0 && (
-                  <Zona titulo="Indicadores y gráficas" id="inicio-indicadores">
-                    <RejillaTarjetas pendientes={datos.indicadores} filtros={filtros} onAmpliar={setAmpliada} onEngranaje={setConfigurada} />
-                  </Zona>
+                </ZonaInicio>
+                {datos.estudiantes && !esEstudiante ? (
+                  <ZonasEstudiantes lista={datos} filtros={filtros} onAmpliar={ampliar} onEngranaje={setConfigurada} />
+                ) : datos.indicadores.length > 0 && (
+                  <ZonaInicio titulo="Indicadores y gráficas" id="inicio-indicadores">
+                    <RejillaTarjetas pendientes={datos.indicadores} filtros={filtros} onAmpliar={ampliar} onEngranaje={setConfigurada} />
+                  </ZonaInicio>
                 )}
               </>
             )}
@@ -226,7 +224,7 @@ function InicioPageContent() {
       </TableScreen>
 
       <PanelPersonalizar abierto={personalizando} onAbiertoChange={setPersonalizando} />
-      <PanelAmpliar tarjeta={ampliada} filtros={filtros} onCerrar={() => setAmpliada(null)} />
+      <PanelAmpliar tarjeta={ampliada?.tarjeta ?? null} filtros={ampliada?.filtros ?? filtros} onCerrar={() => setAmpliada(null)} />
       <ModalConfigurarIndicador
         codigo={configurada?.engranaje?.tipo === "INDICADOR" ? configurada.codigo : null}
         titulo={configurada?.titulo ?? ""}

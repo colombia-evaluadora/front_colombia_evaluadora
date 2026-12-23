@@ -54,7 +54,7 @@ export function Tendencia({ grafica, alto = "h-28" }: { grafica: GraficaTarjeta;
   const ejeX = (
     <XAxis dataKey="categoria" tickLine={false} axisLine={false} interval="preserveStartEnd" tick={{ fontSize: 12 }} />
   )
-  const ejeY = <YAxis hide domain={area ? [0, "auto"] : ["auto", "auto"]} />
+  const ejeY = <YAxis hide domain={area ? [0, "auto"] : ["auto", grafica.maximo ?? "auto"]} />
   const tooltip = <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
 
   return (

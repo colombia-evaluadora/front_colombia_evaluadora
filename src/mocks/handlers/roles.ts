@@ -97,6 +97,37 @@ function sembrar(roleId: number, semillas: Semilla[], soloBloqueos: [number, "G"
   roleMenuLocks.set(roleId, bloqueos)
 }
 
+// Grupo «Académico» del portal (sso: PORTAL_ACADEMICO con PORTAL_AGENDA, PORTAL_ASISTENCIA, PORTAL_HORARIO y PORTAL_INFORMES).
+const MENU_ACADEMICO_PORTAL = [
+  { id: 9020, name: "Académico", icon: "Book-Open-Icon", path: "/app/portal/agenda", menuOrder: 10, type: "GROUP", idParent: null },
+  { id: 9021, name: "Agenda", icon: "", path: "/app/portal/agenda", menuOrder: 1, type: "ITEM", idParent: 9020 },
+  { id: 9022, name: "Asistencia", icon: "", path: "/app/portal/asistencia", menuOrder: 2, type: "ITEM", idParent: 9020 },
+  { id: 9023, name: "Horario", icon: "", path: "/app/portal/horario", menuOrder: 3, type: "ITEM", idParent: 9020 },
+  { id: 9024, name: "Informes de período", icon: "", path: "/app/portal/informes-de-periodo", menuOrder: 4, type: "ITEM", idParent: 9020 },
+]
+
+// Grupo «Seguimiento» del portal (sso V881): el acudiente ve los ocho ítems; el estudiante, solo Anotaciones, Observaciones y Actividades.
+const MENU_SEGUIMIENTO_PORTAL = [
+  { id: 9030, name: "Seguimiento", icon: "Book-Open-Icon", path: "/app/portal/anotaciones", menuOrder: 40, type: "GROUP", idParent: null },
+  { id: 9031, name: "Anotaciones y reconocimientos", icon: "", path: "/app/portal/anotaciones", menuOrder: 1, type: "ITEM", idParent: 9030 },
+  { id: 9032, name: "Observaciones y sugerencias", icon: "", path: "/app/portal/observaciones", menuOrder: 2, type: "ITEM", idParent: 9030 },
+  { id: 9033, name: "Citaciones", icon: "", path: "/app/portal/citaciones", menuOrder: 3, type: "ITEM", idParent: 9030 },
+  { id: 9034, name: "Compromisos", icon: "", path: "/app/portal/compromisos", menuOrder: 4, type: "ITEM", idParent: 9030 },
+  { id: 9035, name: "Procesos disciplinarios", icon: "", path: "/app/portal/procesos-disciplinarios", menuOrder: 5, type: "ITEM", idParent: 9030 },
+  { id: 9036, name: "Plan de acompañamiento", icon: "", path: "/app/portal/plan-de-acompanamiento", menuOrder: 6, type: "ITEM", idParent: 9030 },
+  { id: 9037, name: "Actividades y servicio social", icon: "", path: "/app/portal/actividades-y-servicio-social", menuOrder: 7, type: "ITEM", idParent: 9030 },
+  { id: 9038, name: "Familia y vivienda", icon: "", path: "/app/portal/familia-y-vivienda", menuOrder: 8, type: "ITEM", idParent: 9030 },
+]
+const IDS_SEGUIMIENTO_ESTUDIANTE = [9030, 9031, 9032, 9037]
+
+// Grupo «Comunicaciones» del portal (acudiente y estudiante): Comunicados, Mensajes y Mis procesos, tras Seguimiento.
+const MENU_COMUNICACIONES_PORTAL = [
+  { id: 9050, name: "Comunicaciones", icon: "bullhorn", path: "/app/portal/comunicados", menuOrder: 50, type: "GROUP", idParent: null },
+  { id: 9051, name: "Comunicados", icon: "", path: "/app/portal/comunicados", menuOrder: 1, type: "ITEM", idParent: 9050 },
+  { id: 9052, name: "Mensajes", icon: "", path: "/app/portal/mensajes", menuOrder: 2, type: "ITEM", idParent: 9050 },
+  { id: 9053, name: "Mis procesos", icon: "", path: "/app/portal/mis-procesos", menuOrder: 3, type: "ITEM", idParent: 9050 },
+]
+
 const hijosDe = (padre: number): number[] =>
   navigationMenu.filter((it) => it.idParent === padre).map((it) => it.id)
 const soloAcceso = (...modulos: number[]): Semilla[] =>
@@ -333,12 +364,27 @@ export const rolesHandlers = [
       )
     }
 
-    // Perfil Acudiente (sso V502): su portal, por ahora solo Matrícula › Prematrícula (W.5).
-    const perfil = new URL(request.url).searchParams.get("perfil") ?? "ACUDIENTE"
-    if (user?.roles.includes("CEVAL-ACUDIENTE") && perfil === "ACUDIENTE") {
+    // Perfil Acudiente (sso V502): Inicio, Matrícula › Prematrícula (W.5) y la encuesta oculta (D.7.ENC.4).
+    const perfil = new URL(request.url).searchParams.get("perfil")
+    if (user?.roles.includes("CEVAL-ACUDIENTE") && (perfil ?? "ACUDIENTE") === "ACUDIENTE") {
       return rows<MenuNode>([
+        { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
         { id: 9001, name: "Matrícula", icon: "user", path: "/app/portal/prematricula", menuOrder: 30, type: "GROUP", idParent: null },
         { id: 9002, name: "Prematrícula", icon: "", path: "/app/portal/prematricula", menuOrder: 1, type: "ITEM", idParent: 9001 },
+        { id: 9004, name: "Postulación a especialidades", icon: "", path: "/app/portal/postulacion", menuOrder: 2, type: "ITEM", idParent: 9001 },
+        { id: 9005, name: "Constancia de estudio", icon: "", path: "/app/portal/constancia", menuOrder: 3, type: "ITEM", idParent: 9001 },
+        { id: 9003, name: "Encuestas", icon: "", path: "/app/portal/encuestas", menuOrder: 90, type: "ITEM", idParent: null, visible: false },
+        ...MENU_ACADEMICO_PORTAL,
+        ...MENU_SEGUIMIENTO_PORTAL,
+        ...MENU_COMUNICACIONES_PORTAL,
+      ] as MenuNode[])
+    }
+
+    if (user?.roles.includes("CEVAL-ESTUDIANTE") && (perfil ?? "ESTUDIANTE") === "ESTUDIANTE") {
+      return rows<MenuNode>([
+        { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
+        ...MENU_SEGUIMIENTO_PORTAL.filter((m) => IDS_SEGUIMIENTO_ESTUDIANTE.includes(m.id)),
+        ...MENU_COMUNICACIONES_PORTAL,
       ] as MenuNode[])
     }
 

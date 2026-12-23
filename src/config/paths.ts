@@ -1090,6 +1090,87 @@ export const paths = {
       path: "portal/prematricula",
       getHref: () => "/app/portal/prematricula",
     },
+    // Portal › Matrícula (W.6 y W.7): Postulación a especialidades y Constancia de estudio.
+    portalPostulacion: {
+      path: "portal/postulacion",
+      getHref: () => "/app/portal/postulacion",
+    },
+    portalConstancia: {
+      path: "portal/constancia",
+      getHref: () => "/app/portal/constancia",
+    },
+    // Portal › Académico (W.1 a W.4): Agenda, Asistencia, Horario e Informes de período.
+    portalAgenda: {
+      path: "portal/agenda",
+      getHref: () => "/app/portal/agenda",
+    },
+    portalAsistencia: {
+      path: "portal/asistencia",
+      getHref: () => "/app/portal/asistencia",
+    },
+    portalHorario: {
+      path: "portal/horario",
+      getHref: () => "/app/portal/horario",
+    },
+    portalInformes: {
+      path: "portal/informes-de-periodo",
+      getHref: () => "/app/portal/informes-de-periodo",
+    },
+    portalInformesPerfil: {
+      path: "portal/informes-de-periodo/perfil",
+      getHref: () => "/app/portal/informes-de-periodo/perfil",
+    },
+    // Portal › Seguimiento (W.8 a W.14): Anotaciones, Observaciones, Citaciones, Compromisos, Procesos, Plan y Actividades.
+    portalAnotaciones: {
+      path: "portal/anotaciones",
+      getHref: () => "/app/portal/anotaciones",
+    },
+    portalObservaciones: {
+      path: "portal/observaciones",
+      getHref: () => "/app/portal/observaciones",
+    },
+    portalCitaciones: {
+      path: "portal/citaciones",
+      getHref: () => "/app/portal/citaciones",
+    },
+    portalCompromisos: {
+      path: "portal/compromisos",
+      getHref: () => "/app/portal/compromisos",
+    },
+    portalProcesos: {
+      path: "portal/procesos-disciplinarios",
+      getHref: () => "/app/portal/procesos-disciplinarios",
+    },
+    portalPlan: {
+      path: "portal/plan-de-acompanamiento",
+      getHref: () => "/app/portal/plan-de-acompanamiento",
+    },
+    portalActividades: {
+      path: "portal/actividades-y-servicio-social",
+      getHref: () => "/app/portal/actividades-y-servicio-social",
+    },
+    portalFamilia: {
+      path: "portal/familia-y-vivienda",
+      getHref: () => "/app/portal/familia-y-vivienda",
+    },
+    // Portal › Comunicaciones (W.16, W.17, M.4): Comunicados, Mensajes y Mis procesos del acudiente y del estudiante.
+    portalComunicados: {
+      path: "portal/comunicados",
+      getHref: () => "/app/portal/comunicados",
+    },
+    portalMensajes: {
+      path: "portal/mensajes",
+      getHref: () => "/app/portal/mensajes",
+    },
+    portalMisProcesos: {
+      path: "portal/mis-procesos",
+      getHref: () => "/app/portal/mis-procesos",
+    },
+    // Encuesta anónima de Evaluación del Desempeño (D.7.ENC.4, etapa 2): se llega por el aviso de la campana.
+    portalEncuesta: {
+      path: "portal/encuestas/$id",
+      getHref: (id: number | string) => `/app/portal/encuestas/${id}`,
+    },
     // Destino del guard de `/app`; lleva `?desde=<ruta pedida>`.
     sinAcceso: {
       path: "sin-acceso",

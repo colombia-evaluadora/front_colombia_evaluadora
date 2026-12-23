@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ConfirmRemoveButton } from "@/components/confirm-remove-button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -227,5 +227,24 @@ export function VistaBinario({
   if (a.formato === "VIDEO") {
     return <video src={url} controls className="max-h-[70dvh] w-full rounded-lg" />
   }
-  return <iframe src={url} title={a.nombre} className="h-[70dvh] w-full rounded-lg border" />
+  return <VisorPdf url={url} nombre={a.nombre} />
+}
+
+// El gateway responde con X-Frame-Options: DENY; un iframe sobre el blob local no lo hereda.
+function VisorPdf({ url, nombre }: { url: string; nombre: string }) {
+  const { data: local, isPending, isError } = useQuery({
+    queryKey: ["archivo-pdf-local", url],
+    queryFn: async () => {
+      const respuesta = await fetch(url)
+      if (!respuesta.ok) throw new Error("No se pudo abrir el archivo.")
+      return URL.createObjectURL(await respuesta.blob())
+    },
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+  if (isPending) return <Skeleton className="h-80 w-full" />
+  if (isError || !local) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">No se pudo abrir el archivo.</p>
+  }
+  return <iframe src={local} title={nombre} className="h-[70dvh] w-full rounded-lg border" />
 }
