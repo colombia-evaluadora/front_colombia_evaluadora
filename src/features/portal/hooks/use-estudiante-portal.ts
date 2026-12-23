@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react"
 
 import { useUser } from "@/lib/auth"
-import { perfilActivo, perfilesDeRoles, type Perfil } from "@/features/navigation/lib/perfil"
+import { perfilesDeRoles, usePerfilActivo, type Perfil } from "@/features/navigation/lib/perfil"
 import { perfilDePortal, perfilVeEstudiantes } from "@/features/portal/utils/perfil-portal"
 import {
   useMisEstudiantesQuery,
@@ -44,7 +44,7 @@ function suscribir(oyente: () => void) {
 
 function usePerfilPortal(): Perfil | null {
   const { data: user } = useUser()
-  return perfilDePortal(perfilesDeRoles(user?.roles), perfilActivo())
+  return perfilDePortal(perfilesDeRoles(user?.roles), usePerfilActivo())
 }
 
 /** ¿La sesión es la del perfil Acudiente? (una cuenta solo acudiente, o la que eligió ese perfil). */

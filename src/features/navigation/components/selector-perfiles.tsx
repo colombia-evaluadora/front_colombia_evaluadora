@@ -21,6 +21,7 @@ export function SelectorPerfiles({
   marcado,
   etiquetaMarcado,
   perfilesCuenta,
+  ocupado,
   onElegir,
 }: {
   perfiles: Perfil[]
@@ -28,7 +29,9 @@ export function SelectorPerfiles({
   etiquetaMarcado: string
   /** Líneas de Mi cuenta («Funcionario · IE Central (…)»): dan el detalle de cada tarjeta. */
   perfilesCuenta?: readonly string[] | null
-  onElegir: (perfil: Perfil) => void
+  /** Cambio en curso: no se puede elegir otro. */
+  ocupado?: boolean
+  onElegir: (perfil: Perfil) => void | Promise<void>
 }) {
   return (
     <>
@@ -39,9 +42,10 @@ export function SelectorPerfiles({
           <button
             key={perfil}
             type="button"
-            onClick={() => onElegir(perfil)}
+            disabled={ocupado}
+            onClick={() => void onElegir(perfil)}
             className={cn(
-              "bg-card hover:border-primary focus-visible:ring-ring/40 flex items-center gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              "bg-card hover:border-primary focus-visible:ring-ring/40 flex items-center gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-60",
               esMarcado && "border-primary bg-primary/5 border-2",
             )}
           >

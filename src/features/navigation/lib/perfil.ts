@@ -1,5 +1,7 @@
-import { getAuthToken } from "@/lib/api-client"
-import { toAuthUserFromToken } from "@/lib/auth-mapper"
+import { useSyncExternalStore } from "react"
+
+import { getAuthToken, onCambioDeSesion } from "@/lib/api-client"
+import { sesionDelToken, toAuthUserFromToken } from "@/lib/auth-mapper"
 
 /**
  * Perfiles de una cuenta ("[admin] Acceso y sesiones", U.5.PER.1). Una misma
@@ -53,35 +55,28 @@ export function perfilesDeRoles(roles: readonly string[] | null | undefined): Pe
   return ORDEN.filter((p) => encontrados.has(p))
 }
 
-// El último perfil usado se recuerda por cuenta en este navegador (solo para
-// marcar "Último usado"); el de la sesión actual vive en sessionStorage, así
-// cada sesión nueva vuelve a preguntar.
+// El último perfil usado se recuerda por cuenta en este navegador, solo para
+// marcar "Último usado". El de la sesión actual NO se guarda acá: es el claim
+// `prf` del token, que el servidor re-emite en cada refresh. Así la interfaz
+// y los permisos del backend nunca van con perfiles distintos.
 const ultimoKey = (email: string) => `ce:perfil-ultimo:${email.toLowerCase()}`
-const sesionKey = (email: string) => `ce:perfil-sesion:${email.toLowerCase()}`
 
-function leer(storage: Storage | undefined, key: string): Perfil | null {
+const esPerfil = (v: string | null | undefined): v is Perfil => (ORDEN as string[]).includes(v ?? "")
+
+export function getUltimoPerfil(email: string): Perfil | null {
   try {
-    const v = storage?.getItem(key)
-    return v && (ORDEN as string[]).includes(v) ? (v as Perfil) : null
+    const v = globalThis.localStorage?.getItem(ultimoKey(email))
+    return esPerfil(v) ? v : null
   } catch {
     return null
   }
 }
 
-export function getUltimoPerfil(email: string): Perfil | null {
-  return leer(globalThis.localStorage, ultimoKey(email))
-}
-
-export function getPerfilDeSesion(email: string): Perfil | null {
-  return leer(globalThis.sessionStorage, sesionKey(email))
-}
-
-export function setPerfilDeSesion(email: string, perfil: Perfil) {
+export function recordarUltimoPerfil(email: string, perfil: Perfil) {
   try {
-    globalThis.sessionStorage?.setItem(sesionKey(email), perfil)
     globalThis.localStorage?.setItem(ultimoKey(email), perfil)
   } catch {
-    // Sin almacenamiento (modo privado): el perfil vale solo hasta recargar.
+    // Sin almacenamiento (modo privado): no se marca "Último usado".
   }
 }
 
@@ -100,8 +95,13 @@ export function perfilActivo(): Perfil | null {
   if (!user) return null
   const perfiles = perfilesDeRoles(user.roles)
   if (perfiles.length < 2) return null
-  const elegido = getPerfilDeSesion(user.email)
-  return elegido && perfiles.includes(elegido) ? elegido : null
+  const elegido = sesionDelToken(getAuthToken())?.perfil
+  return esPerfil(elegido) && perfiles.includes(elegido) ? elegido : null
+}
+
+/** `perfilActivo` para componentes: se vuelve a pintar si el perfil cambia, también desde otra pestaña. */
+export function usePerfilActivo(): Perfil | null {
+  return useSyncExternalStore(onCambioDeSesion, perfilActivo, () => null)
 }
 
 /** ¿Tiene que elegir perfil antes de entrar? */

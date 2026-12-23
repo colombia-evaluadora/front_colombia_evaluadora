@@ -365,7 +365,8 @@ export const rolesHandlers = [
     }
 
     // Perfil Acudiente (sso V502): Inicio, Matrícula › Prematrícula (W.5) y la encuesta oculta (D.7.ENC.4).
-    if (user?.roles.includes("CEVAL-ACUDIENTE")) {
+    const perfil = new URL(request.url).searchParams.get("perfil") ?? "ACUDIENTE"
+    if (user?.roles.includes("CEVAL-ACUDIENTE") && perfil === "ACUDIENTE") {
       return rows<MenuNode>([
         { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
         { id: 9001, name: "Matrícula", icon: "user", path: "/app/portal/prematricula", menuOrder: 30, type: "GROUP", idParent: null },
