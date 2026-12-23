@@ -46,7 +46,7 @@ describe("mock del encabezado y pie", () => {
     expect(e).toMatchObject({ establecimientoId: 2, tipo: "ESTANDAR", encMunicipio: false, piePaginaWeb: false, ajustado: false, soloLectura: true, lema: "" })
   })
 
-  it("el Superadministrador debe elegir el establecimiento y no puede guardar ni subir", async () => {
+  it("el Administrador debe elegir el establecimiento y no puede guardar ni subir", async () => {
     const r = await fetch(URL_ENCABEZADO, { headers: superadministrador() })
     expect(r.status).toBe(400)
     expect(await mensaje(r)).toBe("Elija el establecimiento.")

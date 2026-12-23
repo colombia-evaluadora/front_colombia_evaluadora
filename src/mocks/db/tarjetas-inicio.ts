@@ -131,11 +131,11 @@ export const catalogosTarjetaDb: CatalogosTarjeta = {
     },
   ],
   roles: [
-    { pkRol: 1, nombre: "Superadministrador", personas: 3 },
+    { pkRol: 1, nombre: "Administrador", personas: 3 },
     { pkRol: 2, nombre: "Supervisor territorial", personas: 12 },
     { pkRol: 3, nombre: "Administrador territorial", personas: 5 },
     { pkRol: 4, nombre: "Administrador del establecimiento", personas: 48 },
-    { pkRol: 5, nombre: "Gestor administrativo del establecimiento", personas: 55 },
+    { pkRol: 5, nombre: "Gestor administrativo", personas: 55 },
     { pkRol: 6, nombre: "Supervisor de sede", personas: 90 },
     { pkRol: 7, nombre: "Responsable de enseñanza", personas: 1420 },
     { pkRol: 8, nombre: "Responsable de grupo", personas: 640 },

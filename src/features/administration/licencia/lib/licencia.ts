@@ -83,7 +83,7 @@ export function avisosLicencia(l: Licencia, esSuperadmin: boolean, ahora = new D
       variante: "warning",
       texto: esSuperadmin
         ? `${base} Para ampliarlo, use Solicitar ampliación en Licencia.`
-        : `${base} La ampliación la solicita el Superadministrador.`,
+        : `${base} La ampliación la solicita el Administrador.`,
     })
   }
   return avisos

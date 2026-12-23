@@ -87,7 +87,7 @@ describe("comunicados: permiso por rol y alcance (mock)", () => {
     expect((await llamar(COORD, "GET", "/comunicaciones/comunicados/destinos/opciones?establecimiento=2")).status).toBe(403)
   })
 
-  it("el super administrador elige cualquier establecimiento", async () => {
+  it("el administrador elige cualquier establecimiento", async () => {
     const [o] = (await llamar<OpcionesComunicado>(ADMIN, "GET", "/comunicaciones/comunicados/destinos/opciones")).rows
     expect(o.todos).toBe(true)
     expect(o.establecimientos.map((e) => e.valor)).toEqual(["1", "2"])

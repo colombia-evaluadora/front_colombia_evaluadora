@@ -49,7 +49,7 @@ export const ATENCION_SUP: TarjetaRow[] = [
       { texto: "Cuenta bloqueada · IE Norte", detalle: "Hoy", fecha: "2026-12-04" },
       { texto: "Participante sin segundo factor · IE Sur", detalle: "Hace 2 días", fecha: "2026-12-02" },
       { texto: "Cuenta bloqueada · IE Central", detalle: "Hace 2 días", fecha: "2026-12-02" },
-      { texto: "Superadministrador sin segundo factor · IE Los Pinos", detalle: "Hace 3 días", fecha: "2026-12-01" },
+      { texto: "Administrador sin segundo factor · IE Los Pinos", detalle: "Hace 3 días", fecha: "2026-12-01" },
       { texto: "Cuenta bloqueada · IE San José", detalle: "Hace 4 días", fecha: "2026-11-30" },
     ]),
   }),
@@ -288,7 +288,7 @@ export const INDICADORES_SUP: TarjetaRow[] = [
 
 const CONTEXTO_SUP: ContextoRow = {
   nombre: "Daniel",
-  rol: "Superadministrador",
+  rol: "Administrador",
   designaciones: [],
   ambito: "Toda la instalación",
   entorno_prueba: false,
@@ -305,7 +305,7 @@ const CONTEXTO_SUP: ContextoRow = {
 
 export const ROL_SUP: RolInicioMock = {
   clave: "SUP",
-  etiqueta: "Superadministrador",
+  etiqueta: "Administrador",
   pantalla: "H.1.SUP.1",
   contexto: CONTEXTO_SUP,
   atencion: ATENCION_SUP,
