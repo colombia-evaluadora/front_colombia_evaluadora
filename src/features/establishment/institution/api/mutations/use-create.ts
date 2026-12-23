@@ -3,6 +3,7 @@ import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { create } from "@/features/establishment/institution/api/mutations/create"
+import { conCupoReservado } from "@/lib/cupo-licencia"
 import type { MutationConfig } from "@/lib/react-query"
 import type { EstablishmentDetails } from "@/features/establishment/institution/api/types/establishment"
 import { establishmentKeys } from "@/features/establishment/institution/api/query-keys"
@@ -16,7 +17,7 @@ interface CreateEstablishmentInput {
 // `create` toma dos argumentos y `mutationFn` solo pasa uno: se envuelve para
 // que las variables de la mutación sean un objeto, igual que en `useUpdate`.
 function createEstablishmentMutation({ values, logo }: CreateEstablishmentInput, req?: AxiosRequestConfig) {
-  return create(values, logo, req)
+  return conCupoReservado(() => create(values, logo, req), req)
 }
 
 interface UseCreateOptions {

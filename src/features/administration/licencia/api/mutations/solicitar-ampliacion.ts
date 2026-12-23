@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { evalCol } from "@/lib/eval-col-client"
+import { pedirAmpliacionCupo } from "@/lib/cupo-licencia"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { licenciaKeys } from "@/features/administration/licencia/api/query-keys"
@@ -12,10 +12,7 @@ export interface SolicitarAmpliacionVariables {
 
 // Va al Servicio de Licencias en el momento: sin conexión no se encola.
 async function solicitarAmpliacion(v: SolicitarAmpliacionVariables) {
-  return evalCol.postRow("/licencia/solicitudes-ampliacion", {
-    CUPO_ADICIONAL: v.cupoAdicional,
-    MOTIVO: v.motivo,
-  })
+  return pedirAmpliacionCupo(v.cupoAdicional, v.motivo)
 }
 
 export function useSolicitarAmpliacion({
