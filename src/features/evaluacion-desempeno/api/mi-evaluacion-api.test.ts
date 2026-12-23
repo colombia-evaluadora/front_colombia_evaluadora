@@ -112,6 +112,29 @@ describe("Mi evaluación en seguimiento (D.6.MIE.1 y 5)", () => {
     expect(status(await m.presentarRecusacion({ causal: "Otra vez.", soportes: [] }).catch((x) => x))).toBe(409)
   })
 
+  it("un impedimento del evaluador sin decidir no impide recusar", async () => {
+    const e = buscarEvaluacion(EVALUACION.JUAN_RAMIREZ)!
+    e.solicitudes = [
+      {
+        id: 9901,
+        tipo: "IMPEDIMENTO",
+        presentada: "2026-12-01",
+        causal: "Parentesco con el evaluado.",
+        soportes: [],
+        presentadaPor: { nombre: "Martha López", funcion: "EVALUADOR" },
+        evaluador: "Martha López",
+        estado: "PRESENTADA",
+        decision: null,
+      },
+    ]
+    e.conSolicitud = true
+    const r = await mia()
+    expect([r.puede.recusar, r.motivos.recusar]).toEqual([true, null])
+    await m.presentarRecusacion({ causal: "Enemistad manifiesta con la evaluadora.", soportes: [] })
+    expect(e.solicitudes.map((s) => s.tipo).sort()).toEqual(["IMPEDIMENTO", "RECUSACION"])
+    expect((await mia()).puede.recusar).toBe(false)
+  })
+
   it("valida la recusación: causal obligatoria, hasta 3 soportes de PDF o imágenes", async () => {
     expect(mensaje(await m.presentarRecusacion({ causal: " ", soportes: [] }).catch((x) => x))).toMatch(/obligatori/)
     const cuatro = [pdf("a.pdf"), pdf("b.pdf"), pdf("c.pdf"), pdf("d.pdf")]
