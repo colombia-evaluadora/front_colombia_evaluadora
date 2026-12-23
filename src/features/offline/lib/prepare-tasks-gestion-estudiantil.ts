@@ -360,7 +360,7 @@ function observadorTasks(): PrepareTask[] {
           return [
             listado(
               (pageIndex) => {
-                const params = { estado: "", pageIndex, pageSize: PAGE_SIZE }
+                const params = { search: "", tipo: "", estado: "", pageIndex, pageSize: PAGE_SIZE }
                 return { queryKey: orientacionKeys.lista("mis-remisiones", params), queryFn: () => fetchMisRemisiones(params) }
               },
               { optional: true },

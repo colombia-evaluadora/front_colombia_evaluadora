@@ -136,6 +136,9 @@ export interface Participante {
   compromisos: string | null
   debe_firmar: boolean
   estado_firma: string | null
+  /** Entrega de la copia firmada a esta persona (Regla 41). */
+  copia_fecha: string | null
+  copia_fk_medio: number | null
 }
 
 export interface VersionActual {
@@ -147,6 +150,7 @@ export interface VersionActual {
   compromisos_familia: string | null
   acta: ArchivoRef | null
   acordada_en: string | null
+  /** Solo llega cuando todos los firmantes tienen su copia. */
   copia: { fecha: string; medio: string; registra: string | null } | null
   firmantes_faltantes: string[] | null
   participantes: Participante[]
