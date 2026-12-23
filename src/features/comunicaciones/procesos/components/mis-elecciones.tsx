@@ -7,7 +7,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, EyeIcon } from "@/components/ui/icons"
+import { ArrowLeftIcon, ChartBarIcon, EyeIcon, InfoIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
@@ -17,44 +17,19 @@ import { getErrorMessage } from "@/lib/api-client"
 import { useEleccionQuery } from "@/features/comunicaciones/chat/api/query/use-eleccion-query"
 import { useMisProcesosQuery } from "@/features/comunicaciones/procesos/api/procesos"
 import type { MiProceso } from "@/features/comunicaciones/procesos/api/procesos"
+import {
+  cierreVotacion,
+  diaMesAnioBogota,
+  ESTADO_VOTACION,
+  estadoVotacion,
+  horaBogota,
+  modalidadVotacion,
+  participacionVotacion,
+} from "@/features/comunicaciones/procesos/lib/mis-elecciones"
 
-const ZONA = "America/Bogota"
-
-type EstadoVotacion = "ABIERTA" | "SUSPENDIDA" | "CERRADA"
-
-const ESTADO: Record<EstadoVotacion, { label: string; color: "success" | "warning" | "neutral" }> = {
-  ABIERTA: { label: "Abierta", color: "success" },
-  SUSPENDIDA: { label: "Suspendida", color: "warning" },
-  CERRADA: { label: "Cerrada", color: "neutral" },
-}
-
-function estadoDe(m: MiProceso): EstadoVotacion {
-  if (m.condicion === "SUSPENDIDA") return "SUSPENDIDA"
-  return m.etapa === "DECISION" && m.condicion === "NORMAL" && !m.cerradaEn ? "ABIERTA" : "CERRADA"
-}
-
-/** Todas las votaciones de procesos son secretas; las de comité (VALORACION_COMITE) son nominales. */
-const modalidad = (m: MiProceso) => (m.metodo === "VALORACION_COMITE" ? "Votación nominal" : "Votación secreta")
-
-const hora = (d: Date) => d.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONA })
-const diaMes = (d: Date) => d.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", timeZone: ZONA })
-const diaMesAnio = (d: Date) => d.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: ZONA })
-
-function cierre(m: MiProceso) {
-  if (estadoDe(m) === "SUSPENDIDA") return "Por definir"
-  const iso = m.cerradaEn ?? m.votacionCierre
-  if (!iso) return "—"
-  const d = new Date(iso)
-  return `${diaMes(d)} ${hora(d)}`
-}
-
-function participacion(m: MiProceso) {
-  if (m.yaVoto) return "Voto recibido"
-  return estadoDe(m) === "CERRADA" ? "No participó" : "Aún no ha votado"
-}
-
-function Votar({ m, disabled }: { m: MiProceso; disabled?: boolean }) {
+function Votar({ m, disabled, onVotar }: { m: MiProceso; disabled?: boolean; onVotar?: (m: MiProceso) => void }) {
   if (disabled || !m.canal) return <Button size="sm" disabled>Votar</Button>
+  if (onVotar) return <Button size="sm" onClick={() => onVotar(m)}>Votar</Button>
   return (
     <Button size="sm" nativeButton={false} render={<Link to={paths.app.comunicacionesChat.getHref()} search={{ canal: m.canal } as never} />}>
       Votar
@@ -62,7 +37,7 @@ function Votar({ m, disabled }: { m: MiProceso; disabled?: boolean }) {
   )
 }
 
-function crearColumnas(onVer: (m: MiProceso) => void): ColumnDef<MiProceso>[] {
+function crearColumnas(onVer: (m: MiProceso) => void, onVotar?: (m: MiProceso) => void, conAnio = false): ColumnDef<MiProceso>[] {
   return [
     {
       id: "eleccion",
@@ -72,29 +47,29 @@ function crearColumnas(onVer: (m: MiProceso) => void): ColumnDef<MiProceso>[] {
       cell: ({ row }) => (
         <div className="flex flex-col items-start gap-1">
           <span className="font-semibold">{row.original.nombre}</span>
-          <Badge variant="soft" color="info">{modalidad(row.original)}</Badge>
+          <Badge variant="soft" color="info">{modalidadVotacion(row.original)}</Badge>
         </div>
       ),
     },
     {
       id: "estado",
-      accessorFn: (m) => ESTADO[estadoDe(m)].label,
+      accessorFn: (m) => ESTADO_VOTACION[estadoVotacion(m)].label,
       meta: { label: "Estado" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
       cell: ({ row }) => {
-        const e = ESTADO[estadoDe(row.original)]
+        const e = ESTADO_VOTACION[estadoVotacion(row.original)]
         return <Badge variant="soft" color={e.color}>{e.label}</Badge>
       },
     },
     {
       id: "cierre",
-      accessorFn: cierre,
+      accessorFn: (m) => cierreVotacion(m, conAnio),
       meta: { label: "Cierre" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Cierre" />,
     },
     {
       id: "participacion",
-      accessorFn: participacion,
+      accessorFn: participacionVotacion,
       meta: { label: "Mi participación" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Mi participación" />,
     },
@@ -105,8 +80,8 @@ function crearColumnas(onVer: (m: MiProceso) => void): ColumnDef<MiProceso>[] {
       header: () => null,
       cell: ({ row }) => {
         const m = row.original
-        const estado = estadoDe(m)
-        if (estado === "ABIERTA" && !m.yaVoto) return <Votar m={m} />
+        const estado = estadoVotacion(m)
+        if (estado === "ABIERTA" && !m.yaVoto) return <Votar m={m} onVotar={onVotar} />
         return (
           <Button size="sm" variant="outline" color="neutral" onClick={() => onVer(m)}>
             {estado === "SUSPENDIDA" ? "Ver estado" : "Ver"}
@@ -136,32 +111,42 @@ function crearColumnas(onVer: (m: MiProceso) => void): ColumnDef<MiProceso>[] {
  * M.4.VOT.3 Mis elecciones habilitadas: las elecciones en cuyo padrón está quien consulta y cuya urna ya se
  * abrió. Muestra si su voto fue recibido, nunca la opción elegida.
  */
-export function MisElecciones() {
-  const [ver, setVer] = useState<number | null>(null)
+export function MisElecciones({ portal }: { portal?: OpcionesPortalElecciones } = {}) {
+  const [verLocal, setVerLocal] = useState<number | null>(null)
+  const ver = portal ? portal.eleccion : verLocal
+  const setVer = portal ? portal.onEleccion : setVerLocal
   const q = useMisProcesosQuery()
   const filas = (q.data ?? []).filter((m) => m.enPadron && m.canal)
   const seleccionada = filas.find((m) => m.eleccion === ver)
-  if (seleccionada) return <DetalleEleccion m={seleccionada} onVolver={() => setVer(null)} />
+  if (seleccionada) return <DetalleEleccion m={seleccionada} onVolver={() => setVer(null)} portal={portal} />
   return (
     <TablePaginationProvider defaultPageSize={10}>
-      <Tabla filas={filas} isPending={q.isPending} isError={q.isError} error={q.error} onRetry={() => void q.refetch()} onVer={(m) => setVer(m.eleccion)} />
+      <Tabla filas={filas} isPending={q.isPending} isError={q.isError} error={q.error} onRetry={() => void q.refetch()} onVer={(m) => setVer(m.eleccion)} onVotar={portal?.onVotar} />
     </TablePaginationProvider>
   )
 }
 
-function Tabla({ filas, isPending, isError, error, onRetry, onVer }: {
+/** En el portal la elección abierta vive en la URL y votar abre el tarjetón; «Ver resultados» va a la página pública del proceso. */
+export interface OpcionesPortalElecciones {
+  eleccion: number | null
+  onEleccion: (eleccion: number | null) => void
+  onVotar: (m: MiProceso) => void
+}
+
+function Tabla({ filas, isPending, isError, error, onRetry, onVer, onVotar }: {
   filas: MiProceso[]
   isPending: boolean
   isError: boolean
   error: unknown
   onRetry: () => void
   onVer: (m: MiProceso) => void
+  onVotar?: (m: MiProceso) => void
 }) {
   const paginacion = useTablePagination()
   const pageCount = Math.max(1, Math.ceil(filas.length / paginacion.pageSize))
   const pageIndex = Math.min(paginacion.pageIndex, pageCount - 1)
   const { table } = useDataTable({
-    columns: crearColumnas(onVer),
+    columns: crearColumnas(onVer, onVotar, Boolean(onVotar)),
     data: filas.slice(pageIndex * paginacion.pageSize, (pageIndex + 1) * paginacion.pageSize),
     pageCount,
     getRowId: (m) => String(m.eleccion),
@@ -185,10 +170,11 @@ function Tabla({ filas, isPending, isError, error, onRetry, onVer }: {
 }
 
 /** M.4.VOT.4 (suspendida) y M.4.VOT.4a (cerrada sin voto): estado de una elección para el votante. */
-function DetalleEleccion({ m, onVolver }: { m: MiProceso; onVolver: () => void }) {
-  const estado = estadoDe(m)
-  const e = ESTADO[estado]
+function DetalleEleccion({ m, onVolver, portal }: { m: MiProceso; onVolver: () => void; portal?: OpcionesPortalElecciones }) {
+  const estado = estadoVotacion(m)
+  const e = ESTADO_VOTACION[estado]
   const cerrada = m.cerradaEn ?? m.votacionCierre
+  const hrefResultados = portal ? paths.publico.convocatoria.getHref(String(m.proceso)) : paths.app.comunicacionesProcesoDetalle.getHref(m.proceso)
   return (
     <section aria-label={m.nombre} className="flex flex-col gap-4 pt-2">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
@@ -199,30 +185,49 @@ function DetalleEleccion({ m, onVolver }: { m: MiProceso; onVolver: () => void }
           <ArrowLeftIcon data-icon="inline-start" /> Mis elecciones
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {modalidad(m)} · Cierre: {cierre(m)} · Participación: {participacion(m)}
-      </p>
+      <dl className="flex flex-wrap gap-x-12 gap-y-2 text-sm">
+        <Dato etiqueta="Modalidad" valor={modalidadVotacion(m)} />
+        <Dato etiqueta="Cierre" valor={cierreVotacion(m, Boolean(portal))} />
+        <Dato etiqueta="Mi participación" valor={participacionVotacion(m)} />
+      </dl>
       {estado === "SUSPENDIDA" && (
-        <div role="status" className="rounded-lg border border-yellow-stroke bg-yellow-22 p-3 text-sm">
-          La votación está suspendida temporalmente por una incidencia. Los votos ya recibidos y el padrón se conservan.
-          Le avisaremos por la campana y por correo cuando se reanude.
+        <div role="status" className="flex items-start gap-3 rounded-lg border border-yellow-stroke bg-yellow-22 p-4 text-sm">
+          <InfoIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-yellow" />
+          <div className="flex flex-col gap-1">
+            <p className="font-medium">La votación está suspendida temporalmente por una incidencia.</p>
+            <p>Los votos ya recibidos y el padrón se conservan. Le avisaremos cuando se reanude o se anule.</p>
+          </div>
         </div>
       )}
       {estado === "CERRADA" && !m.yaVoto && cerrada && (
-        <div role="status" className="rounded-lg border border-blue-stroke bg-blue-22 p-3 text-sm">
-          La votación cerró el {diaMesAnio(new Date(cerrada))} a las {hora(new Date(cerrada))}. Usted estaba habilitado y no emitió voto.
+        <div role="status" className="flex items-start gap-3 rounded-lg border border-blue-stroke bg-blue-22 p-4 text-sm">
+          <InfoIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-blue" />
+          <div className="flex flex-col gap-2">
+            <p className="text-base">La votación cerró el {diaMesAnioBogota(new Date(cerrada))} a las {horaBogota(new Date(cerrada))}</p>
+            <p>Usted estaba habilitado y no emitió voto. Después del cierre no se aceptan votos.</p>
+          </div>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {estado !== "CERRADA" && <Votar m={m} disabled={estado !== "ABIERTA" || Boolean(m.yaVoto)} />}
+        {estado !== "CERRADA" && <Votar m={m} disabled={estado !== "ABIERTA" || Boolean(m.yaVoto)} onVotar={portal?.onVotar} />}
         {estado === "CERRADA" && (
-          <Button size="sm" nativeButton={false} render={<Link to={paths.app.comunicacionesProcesoDetalle.getHref(m.proceso)} />}>
+          <Button variant="outline" color="neutral" nativeButton={false} render={<Link to={hrefResultados} />}>
+            <ChartBarIcon data-icon="inline-start" />
             Ver resultados
           </Button>
         )}
         {m.canal && estado !== "CERRADA" && <MiParticipacion canal={m.canal} />}
       </div>
     </section>
+  )
+}
+
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <div className="flex flex-col">
+      <dt className="text-muted-foreground">{etiqueta}</dt>
+      <dd className="font-medium">{valor}</dd>
+    </div>
   )
 }
 

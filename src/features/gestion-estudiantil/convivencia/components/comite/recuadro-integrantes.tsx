@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ArrowsLeftRightIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import type { ComiteDetalle, IntegranteComite } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -27,7 +28,7 @@ export function RecuadroIntegrantes({ comite, puedeGestionar }: Props) {
           titulo={`Integrantes del comité (${vigentes.length})`}
         >
           {vigentes.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-muted-foreground">No hay integrantes vigentes.</p>
+            <EstadoVacio>No hay integrantes vigentes.</EstadoVacio>
           ) : (
             <ul className="divide-y divide-border">
               {vigentes.map((i) => (

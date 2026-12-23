@@ -3,7 +3,9 @@ import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CheckCircleIcon, ControlPointIcon, EyeIcon, ProhibitIcon, XCircleIcon } from "@/components/ui/icons"
+import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import type { ValoracionDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { NIVEL_COLOR } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
@@ -16,10 +18,11 @@ interface Props {
 
 /** Encabezado de la valoración: título con nivel y estado, Ver plan y el ⋮ con Anular valoración. */
 export function EncabezadoValoracion({ valoracion: v, d }: Props) {
+  const regreso = useRegreso({ ruta: "Prevención", to: paths.app.prevencionRetencion.getHref() })
   return (
     <TableScreenHeader>
       <TableScreenTitle
-        ruta="Prevención"
+        ruta={regreso.ruta}
         action={
           <div className="flex shrink-0 items-center gap-2">
             {v.fk_tprevencion_plan != null && (
@@ -59,7 +62,7 @@ export function EncabezadoValoracion({ valoracion: v, d }: Props) {
             />
           </div>
         }
-        onVolver={d.volver}
+        onVolver={regreso.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           Valoración · {v.estudiante_nombre} · {v.grado_grupo}

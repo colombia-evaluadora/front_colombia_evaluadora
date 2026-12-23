@@ -66,6 +66,8 @@ Las variantes de Evaluación del Desempeño (evaluado, evaluador, apoyo del eval
 
 El portal (acudiente y estudiante, `H.1.ACU.*` y `H.1.EST.*`) no está en las 150 pantallas de este corte.
 
+2026-12-17: Inicio del estudiante (`H.1.EST.1`, `1a` y `1b`) en el front: `PERFIL` (`perfilActivo()`) en todas las llamadas del Inicio y en sus query keys, Inicio plano sin zonas por estudiante (cabecera «Hola, Ana»), `maximo` en la tendencia de notas y mocks `tarjetas-est.ts` (Ana 6°A y Valeria 10°B con servicio social en Anillo).
+
 ## Fuera de alcance de este módulo
 
 - **Tarjetas del Inicio (S.14)**, el constructor del Superadministrador. Es de Administración del Sistema y va aparte.

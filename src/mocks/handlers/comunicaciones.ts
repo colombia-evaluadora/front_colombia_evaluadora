@@ -1,3 +1,4 @@
+import { IDS_CONVERSACIONES_PORTAL } from "@/mocks/db/portal/comunicaciones"
 import { http, HttpResponse, delay } from "msw"
 
 import { usuarioDe } from "@/mocks/handlers/comunicaciones-elecciones"
@@ -289,12 +290,13 @@ export const comunicacionesHandlers = [
     // El estudiante solo ve el bot y los canales de elección, encuesta y evaluación a los que lo invitan.
     if (usuarioDe(request)?.roles.includes("CEVAL-ESTUDIANTE")) {
       const rows = conversaciones
+        .filter((c) => !IDS_CONVERSACIONES_PORTAL.has(c.id))
         .filter((c) => c.esBot || c.categoria === "VOTACION" || c.categoria === "EXAMEN" || c.categoria === "ENCUESTA")
         .map((c) => conVistaPrevia({ ...c, esCreador: false }))
       return HttpResponse.json({ rows })
     }
     // Los grupos solo para sus miembros, con `esAdmin` de quien pide.
-    return HttpResponse.json({ rows: filtrarGrupos(conversaciones, request).map((c) => conVistaPrevia(c)) })
+    return HttpResponse.json({ rows: filtrarGrupos(conversaciones.filter((c) => !IDS_CONVERSACIONES_PORTAL.has(c.id)), request).map((c) => conVistaPrevia(c)) })
   }),
 
   // Colevabot (comms-service BotService): asegura su conversación y devuelve su fila. Las tarjetas

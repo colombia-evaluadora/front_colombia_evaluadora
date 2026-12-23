@@ -7,7 +7,7 @@ import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevenci
 
 /** Navegación y diálogo de anulación del detalle de una valoración. */
 export function useValoracionDetalle(v: ValoracionDetalle) {
-  const { volver, irPlan } = useNavegacionPrevencion()
+  const { irPlan } = useNavegacionPrevencion()
   const dialogos = useDialogosPrevencion()
   const { abrir } = dialogos
   const anular = useCallback(
@@ -27,5 +27,5 @@ export function useValoracionDetalle(v: ValoracionDetalle) {
     () => abrir({ dialogo: "acordar-alternativa", valoracionId: v.id, estudiante: v.estudiante_nombre }),
     [abrir, v.id, v.estudiante_nombre],
   )
-  return { volver, verPlan, anular, alternativa, accionAlternativa, acordarAlternativa, dialogos: dialogos.dialogos }
+  return { verPlan, anular, alternativa, accionAlternativa, acordarAlternativa, dialogos: dialogos.dialogos }
 }

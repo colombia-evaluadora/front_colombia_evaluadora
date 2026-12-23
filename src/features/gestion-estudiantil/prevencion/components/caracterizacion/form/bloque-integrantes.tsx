@@ -2,6 +2,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon, InfoIcon, LockIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { FilaIntegrante } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/fila-integrante"
 import type { FormularioCaracterizacion } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
@@ -61,7 +62,7 @@ export function BloqueIntegrantes({ f }: { f: FormularioCaracterizacion }) {
       {f.v.integrantes.map((i, n) => (
         <FilaIntegrante key={i.clave} f={f} integrante={i} indice={n} />
       ))}
-      {total === 0 && <p className="text-sm text-muted-foreground">Aún no hay integrantes registrados.</p>}
+      {total === 0 && <EstadoVacio>Aún no hay integrantes registrados.</EstadoVacio>}
     </div>
   )
 }

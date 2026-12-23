@@ -1,7 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { BASE_PREVENCION } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import {
@@ -34,7 +34,7 @@ const crearValoracionCola = encolable({
   kind: "prevencion.crearValoracion",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Crear valoración", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: crearValoracion,
 })
 
@@ -42,6 +42,6 @@ const anularValoracionCola = encolable({
   kind: "prevencion.anularValoracion",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Anular valoración", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: anularValoracion,
 })

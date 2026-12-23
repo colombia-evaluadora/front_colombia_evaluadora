@@ -15,7 +15,7 @@ import { useMatriculaCampusesQuery } from "@/features/coverage/matricula/api/que
 import { useMunicipalitiesQuery } from "@/features/establishment/institution/api/query/use-municipalities"
 import { MatriculaFormBody } from "@/features/coverage/matricula/components/forms/matricula-form-body"
 import { MatriculaLecturaContext } from "@/features/coverage/matricula/components/forms/form-create-matricula/fields"
-import { MatriculaStatusBadge } from "@/features/coverage/matricula/components/table/columns-matricula"
+import { MatriculaStatusBadge } from "@/features/coverage/matricula/components/insignias-matricula"
 import type { DepartmentOption } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import { applyGradeFieldRules, buildMatriculaFieldSettings } from "@/features/coverage/matricula/utils/matricula-field-settings"
 import { resolveMatriculaMunicipioDepartments } from "@/features/coverage/matricula/utils/matricula-form-defaults"

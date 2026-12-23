@@ -5,7 +5,7 @@ import { ControlPointIcon, XIcon } from "@/components/ui/icons"
 import { parseDateValue } from "@/lib/date-value"
 
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
-import type { FechaEsperadaSenal } from "@/features/gestion-estudiantil/prevencion/api/types"
+import type { FechaEsperadaRemision } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { RECORDATORIOS_MAX } from "@/features/gestion-estudiantil/prevencion/utils/formularios-gestion"
 import {
   MOTIVO_REMISION_MAX,
@@ -18,7 +18,7 @@ interface Props {
   v: ValoresAtencion
   set: (p: Partial<ValoresAtencion>) => void
   err: (campo: keyof ValoresAtencion) => string | undefined
-  propuesta: FechaEsperadaSenal | null
+  propuesta: FechaEsperadaRemision | null
 }
 
 const enDias = (base: Date, dias: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + dias)

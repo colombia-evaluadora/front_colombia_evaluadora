@@ -10,6 +10,7 @@
  *   cambia un access token sin `did` (login con contraseña) por uno del equipo.
  */
 import { getAuthToken, setAuthToken } from "@/lib/api-client"
+import { withCrossTabLock } from "@/lib/auth-refresh-coordination"
 import { deleteMeta, getMeta, isIndexedDbAvailable, setMeta } from "@/lib/offline/db"
 import { actionForRefresh, actionForStatus, requestRemoteWipe, type DeviceAction } from "@/lib/offline/device-revocation"
 import {
@@ -67,7 +68,14 @@ export async function tryDeviceSession(): Promise<string | null> {
  * Con sesión online (contraseña, cookie o equipo): estado del equipo y alta.
  * Nunca tira; lo llama `onOnlineAuthenticated` una vez por usuario y carga.
  */
-export async function reconcileDevice(sub: string): Promise<void> {
+export function reconcileDevice(sub: string): Promise<void> {
+  conciliacion = conciliarEquipo(sub)
+  return conciliacion
+}
+
+let conciliacion: Promise<void> = Promise.resolve()
+
+async function conciliarEquipo(sub: string): Promise<void> {
   if (!deviceCredentialEnabled()) return
   try {
     const deviceId = await getDeviceId(sub)
@@ -86,6 +94,26 @@ export async function reconcileDevice(sub: string): Promise<void> {
     await registerDevice(sub)
   } catch (error) {
     console.warn("[offline] no se pudo registrar o verificar el equipo", error)
+  }
+}
+
+/**
+ * Tras un cambio de perfil. El equipo tiene su propia sesión en el servidor, con el perfil con el que se
+ * registró, y su token va antes que la cookie: sin esto, al recargar volvería el perfil anterior. Se borra
+ * primero (si el alta falla, manda la cookie, que ya trae el perfil) y se registra con el token actual.
+ */
+export async function renovarEquipoConPerfil(sub: string): Promise<void> {
+  if (!deviceCredentialEnabled()) return
+  // Un alta en curso (recién iniciada la sesión) guardaría un token sin el perfil.
+  await conciliacion
+  try {
+    await withCrossTabLock("ceval:device-refresh", async () => {
+      if (!(await hasDeviceToken(sub))) return
+      await deleteDeviceToken(sub)
+      await registerDevice(sub)
+    })
+  } catch (error) {
+    console.warn("[offline] no se pudo renovar el equipo con el perfil nuevo", error)
   }
 }
 

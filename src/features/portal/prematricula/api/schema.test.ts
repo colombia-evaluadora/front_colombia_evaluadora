@@ -152,10 +152,10 @@ describe("prematriculaSchema", () => {
     ).toEqual({})
   })
 
-  it("un destino de la plataforma pide motivo y autorización", () => {
+  it("un destino de la plataforma pide motivo; la autorización es opcional", () => {
     const e = errores({ ...vacio, decision: "SOLICITA_TRASLADO", destino: "20" })
     expect(e).toHaveProperty("motivoTrasladoId")
-    expect(e).toHaveProperty("autorizaDatos")
+    expect(e).not.toHaveProperty("autorizaDatos")
   })
 
   it("valida el documento del hermano", () => {

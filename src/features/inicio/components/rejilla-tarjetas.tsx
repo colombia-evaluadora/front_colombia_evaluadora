@@ -4,6 +4,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { Button } from "@/components/ui/button"
 import { ArrowCounterClockwiseIcon, WarningIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 
 import { useTarjetasInicioQueries } from "@/features/inicio/api/query/use-inicio-query"
 import type { FiltrosInicio, Tarjeta, TarjetaPendiente } from "@/features/inicio/api/types/inicio"
@@ -48,27 +49,31 @@ function TarjetaConError({ titulo, error, onReintentar }: { titulo: string; erro
  * Rejilla de una zona: tres tarjetas por fila; dos con el área principal por debajo de 700 px y una por debajo de
  * 520 px, en mampostería (cada tarjeta toma el alto de su contenido). Cada tarjeta se calcula aparte y aparece en
  * cuanto llega; mientras tanto se ve su título. En Requiere su atención las que llegan sin casos no se muestran y,
- * si no queda ninguna, va `vacio`.
+ * si no queda ninguna, va `vacio`. Una tarjeta con `matricula` (portal del acudiente) se calcula con la de su
+ * estudiante; `compacta` dibuja hasta cuatro por fila (las tarjetas de resumen de cada estudiante).
  */
 export function RejillaTarjetas({
   pendientes,
   filtros,
   ocultarSinCasos = false,
   vacio = null,
+  compacta = false,
   onAmpliar,
   onEngranaje,
+  onVer,
 }: {
   pendientes: TarjetaPendiente[]
   filtros: FiltrosInicio
   ocultarSinCasos?: boolean
   vacio?: ReactNode
-  onAmpliar: (t: Tarjeta) => void
+  compacta?: boolean
+  onAmpliar: (t: Tarjeta, filtros: FiltrosInicio) => void
   onEngranaje: (t: Tarjeta) => void
+  /** Antes de seguir el Ver ↗ de una tarjeta (el portal elige ahí el estudiante de la tarjeta). */
+  onVer?: (p: TarjetaPendiente) => void
 }) {
-  const consultas = useTarjetasInicioQueries(
-    pendientes.map((p) => p.codigo),
-    filtros,
-  )
+  const filtrosDe = (p: TarjetaPendiente) => (p.matricula != null ? { ...filtros, matricula: p.matricula } : filtros)
+  const consultas = useTarjetasInicioQueries(pendientes.map((p) => ({ codigo: p.codigo, filtros: filtrosDe(p) })))
   const celdas = pendientes
     .map((pendiente, i) => ({ pendiente, consulta: consultas[i] }))
     .filter(({ consulta }) => !(ocultarSinCasos && consulta.data?.estado === "SIN_CASOS"))
@@ -77,11 +82,25 @@ export function RejillaTarjetas({
 
   return (
     <div className="@container/zona">
-      <div className="grid auto-rows-[4px] grid-flow-row-dense gap-x-4 @min-[520px]/zona:grid-cols-2 @min-[700px]/zona:grid-cols-3">
+      <div
+        className={cn(
+          "grid auto-rows-[4px] grid-flow-row-dense gap-x-4 @min-[520px]/zona:grid-cols-2",
+          compacta ? "@min-[700px]/zona:grid-cols-4" : "@min-[700px]/zona:grid-cols-3",
+        )}
+      >
         {celdas.map(({ pendiente, consulta }) => (
-          <CeldaMamposteria key={pendiente.codigo} className={consulta.data ? SPAN[columnasDe(consulta.data)] : undefined}>
+          <CeldaMamposteria
+            key={`${pendiente.codigo}:${pendiente.matricula ?? ""}`}
+            className={consulta.data && !compacta ? SPAN[columnasDe(consulta.data)] : undefined}
+          >
             {consulta.data ? (
-              <TarjetaInicio tarjeta={consulta.data} filtros={filtros} onAmpliar={onAmpliar} onEngranaje={onEngranaje} />
+              <TarjetaInicio
+                tarjeta={consulta.data}
+                filtros={filtrosDe(pendiente)}
+                onAmpliar={(t) => onAmpliar(t, filtrosDe(pendiente))}
+                onEngranaje={onEngranaje}
+                onVer={onVer && (() => onVer(pendiente))}
+              />
             ) : consulta.isError ? (
               <TarjetaConError titulo={pendiente.titulo} error={consulta.error} onReintentar={() => void consulta.refetch()} />
             ) : (

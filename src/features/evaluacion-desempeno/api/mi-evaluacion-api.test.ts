@@ -229,6 +229,7 @@ describe("Evidencia del sistema (D.7.SIS.1 y 2)", async () => {
     await ms.adjuntarEvidenciaSistema({ competencias: [competencia], descripcion: r.descripcionSugerida! })
     const evidencias = await qf.fetchEvidencias(id)
     expect(evidencias.at(-1)).toMatchObject({ tipo: "REGISTRO_ACADEMICO", aportadaPor: { funcion: "EVALUADO" } })
+    expect(await qs.fetchResumenesSistema(id)).toEqual([{ fkEvidencia: evidencias.at(-1)!.id, periodo: r.periodo, indicadores: r.indicadores }])
     expect(await qs.fetchEvidenciaSistema()).toMatchObject({ decision: "ADJUNTADA", puedeDecidir: false })
     await expect(ms.descartarEvidenciaSistema()).rejects.toSatisfy((e) => status(e) === 400)
   })

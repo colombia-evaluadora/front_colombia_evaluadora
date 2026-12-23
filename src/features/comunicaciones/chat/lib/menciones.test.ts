@@ -52,4 +52,17 @@ describe("politica-chat", () => {
     expect(puedeMencionarMasivo(p, "ESTUDIANTE")).toBe(false)
     expect(perfilDeRoles(["CEVAL-RECTOR", "CEVAL-DOCENTE"])).toBe("DIRECTIVO")
   })
+
+  it("la secretaría solo conversa con rectores y directivos", () => {
+    const p = POLITICA_CHAT_SUGERIDA
+    expect(perfilDeRoles(["CEVAL-SUP_TER"])).toBe("TERRITORIAL")
+    expect(perfilDeRoles(["CEVAL-ADM_TER"])).toBe("TERRITORIAL")
+    expect(reglaDirecto(p, "TERRITORIAL", "DIRECTIVO")).toBe("PERMITIDO")
+    expect(reglaDirecto(p, "DIRECTIVO", "TERRITORIAL")).toBe("PERMITIDO")
+    for (const perfil of ["DOCENTE", "ACUDIENTE", "ESTUDIANTE", "TERRITORIAL"] as const) {
+      expect(reglaDirecto(p, "TERRITORIAL", perfil)).toBe("PROHIBIDO")
+      expect(reglaDirecto(p, perfil, "TERRITORIAL")).toBe("PROHIBIDO")
+    }
+    expect(puedeMencionarMasivo(p, "TERRITORIAL")).toBe(false)
+  })
 })

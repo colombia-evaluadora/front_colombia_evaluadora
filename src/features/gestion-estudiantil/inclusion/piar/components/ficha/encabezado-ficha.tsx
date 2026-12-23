@@ -1,12 +1,13 @@
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 
 import { TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { ClipboardTextIcon, ClockCounterClockwiseIcon, DotsThreeVerticalIcon, FilePdfIcon, FileTextIcon, FileUploadOutlinedIcon, FloppyDiskIcon, LockIcon, PaperclipIcon, ProhibitIcon, XIcon } from "@/components/ui/icons"
+import { ClipboardTextIcon, ClockCounterClockwiseIcon, FilePdfIcon, FileTextIcon, FileUploadOutlinedIcon, FloppyDiskIcon, LockIcon, PaperclipIcon, ProhibitIcon, XIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 
+import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import { descargarPlan } from "@/features/gestion-estudiantil/inclusion/piar/api/descargas"
 import type { FichaPiar } from "@/features/gestion-estudiantil/inclusion/piar/hooks/use-ficha-piar"
@@ -15,7 +16,7 @@ import { COLOR_ESTADO, esEditable, sinAjustesTodas } from "@/features/gestion-es
 const SECUNDARIO = { size: "sm", variant: "outline", color: "neutral" } as const
 
 export function EncabezadoFicha({ ficha }: { ficha: FichaPiar }) {
-  const navigate = useNavigate()
+  const regreso = useRegreso({ ruta: "Inclusión y orientación", to: paths.app.inclusionOrientacion.getHref() })
   const { piar, estado, setDialogo, form, guardando, hayCambios, documento, abrirActivacion } = ficha
   const trasladado = piar.fk_tpiar_origen != null
   const borrador = estado === "BORRADOR"
@@ -23,9 +24,9 @@ export function EncabezadoFicha({ ficha }: { ficha: FichaPiar }) {
     <TableScreenHeader>
       <TableScreenTitle
         className="flex-wrap"
-        ruta="Inclusión y orientación"
+        ruta={regreso.ruta}
         // El regreso es la miga; «Cancelar» solo mientras se puede modificar.
-        onVolver={() => navigate({ to: paths.app.inclusionOrientacion.getHref() })}
+        onVolver={regreso.volver}
         action={
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {estado === "REVISION_CONCLUIDA" && <Button size="sm" disabled={!piar.puede_nueva_version} onClick={() => setDialogo({ tipo: "nuevaVersion" })}>Iniciar nueva versión</Button>}
@@ -43,7 +44,7 @@ export function EncabezadoFicha({ ficha }: { ficha: FichaPiar }) {
               </Button>
             )}
             {esEditable(estado) && piar.puede_modificar && (
-              <Button {...SECUNDARIO} onClick={() => navigate({ to: paths.app.inclusionOrientacion.getHref() })}>
+              <Button {...SECUNDARIO} onClick={regreso.volver}>
                 <XIcon data-icon="inline-start" />
                 Cancelar
               </Button>
@@ -56,20 +57,18 @@ export function EncabezadoFicha({ ficha }: { ficha: FichaPiar }) {
               </Button>
             )}
             {piar.ve_sensible && (
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<Button size="icon-sm" variant="outline" color="neutral" aria-label="Más acciones del PIAR" />}>
-                  <DotsThreeVerticalIcon />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem disabled={!piar.puede_registrar_expediente || !piar.ajustes.length} onClick={() => setDialogo({ tipo: "evidencia" })}><PaperclipIcon />Registrar evidencia directa</DropdownMenuItem>
-                  <DropdownMenuItem disabled={!piar.puede_registrar_expediente} onClick={() => setDialogo({ tipo: "antecedente" })}><ClipboardTextIcon />Registrar antecedente</DropdownMenuItem>
-                  <DropdownMenuItem disabled={!piar.puede_registrar_expediente} onClick={() => setDialogo({ tipo: "externo" })}><FileUploadOutlinedIcon />Incorporar informe externo</DropdownMenuItem>
-                  <DropdownMenuItem disabled={!piar.puede_anular} onClick={() => setDialogo({ tipo: "anular" })}><ProhibitIcon />Anular PIAR</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => documento(descargarPlan(piar.id))}><FileTextIcon />Generar borrador del PIAR</DropdownMenuItem>
-                  <DropdownMenuItem disabled={!piar.puede_emitir} onClick={() => setDialogo({ tipo: "emitir" })}><FilePdfIcon />Emitir versión del PIAR</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <AccionesFila
+                modo="menu"
+                etiqueta="Más acciones del PIAR"
+                acciones={[
+                  { id: "evidencia", label: "Registrar evidencia directa", icon: <PaperclipIcon />, disabled: !piar.puede_registrar_expediente || !piar.ajustes.length, onSelect: () => setDialogo({ tipo: "evidencia" }) },
+                  { id: "antecedente", label: "Registrar antecedente", icon: <ClipboardTextIcon />, disabled: !piar.puede_registrar_expediente, onSelect: () => setDialogo({ tipo: "antecedente" }) },
+                  { id: "externo", label: "Incorporar informe externo", icon: <FileUploadOutlinedIcon />, disabled: !piar.puede_registrar_expediente, onSelect: () => setDialogo({ tipo: "externo" }) },
+                  { id: "anular", label: "Anular PIAR", icon: <ProhibitIcon />, disabled: !piar.puede_anular, onSelect: () => setDialogo({ tipo: "anular" }) },
+                  { id: "borrador", label: "Generar borrador del PIAR", icon: <FileTextIcon />, separada: true, onSelect: () => documento(descargarPlan(piar.id)) },
+                  { id: "emitir", label: "Emitir versión del PIAR", icon: <FilePdfIcon />, disabled: !piar.puede_emitir, onSelect: () => setDialogo({ tipo: "emitir" }) },
+                ]}
+              />
             )}
           </div>
         }

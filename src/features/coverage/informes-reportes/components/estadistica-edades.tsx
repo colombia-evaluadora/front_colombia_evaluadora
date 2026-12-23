@@ -28,7 +28,7 @@ import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components
 import { useContextoTerritorialQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { camelizar } from "@/features/coverage/matricula-complementaria/api/convocatorias"
 import { useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
-import { AGE_SITUATION_LABELS } from "@/features/coverage/matricula/components/table/columns-matricula"
+import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import type { AgeSituation } from "@/features/coverage/matricula/api/types/matricula"
 import { useGradosCatalogQuery, useMetodologiasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { informesKeys, usePeriodosInformeQuery } from "@/features/coverage/informes-reportes/api/informes"

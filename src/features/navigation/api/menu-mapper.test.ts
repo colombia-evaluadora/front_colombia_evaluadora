@@ -12,6 +12,21 @@ const menu = (m: Partial<MenuSource> & Pick<MenuSource, "id" | "name">): MenuSou
 })
 
 describe("toNavItemDtos", () => {
+  it("oculta los menús legacy de Comunicaciones si la persona tiene los del portal", () => {
+    const portal = [
+      menu({ id: 9050, name: "Comunicaciones", path: null }),
+      menu({ id: 9051, name: "Comunicados", path: "/app/portal/comunicados", idParent: 9050 }),
+    ]
+    const legacy = [
+      menu({ id: 916, name: "Comunicaciones", path: "/app/comunicaciones/chat" }),
+      menu({ id: 917, name: "Chat", path: "/app/comunicaciones/chat", idParent: 916 }),
+      menu({ id: 936, name: "Procesos", path: "/app/comunicaciones/procesos" }),
+      menu({ id: 957, name: "Notificaciones", path: "/app/notificaciones", idParent: 916 }),
+    ]
+    expect(toNavItemDtos([...portal, ...legacy]).map((i) => i.url)).toEqual(["/app/portal/comunicados"])
+    expect(toNavItemDtos(legacy).map((i) => i.url)).toEqual(["/app/comunicaciones/chat", "/app/comunicaciones/procesos"])
+  })
+
   it("un grupo con hijos hereda la ruta del primer hijo e ignora la suya", () => {
     const items = toNavItemDtos([
       menu({ id: 916, name: "Comunicaciones", path: "/app/comunicaciones/chat" }),

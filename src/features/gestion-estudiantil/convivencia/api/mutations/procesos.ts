@@ -7,7 +7,7 @@ import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { subirSoporteConvivencia } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
-import { convivenciaKeys } from "@/features/gestion-estudiantil/convivencia/api/query-keys"
+import { clavesAfectadas, invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 const BASE = "/gestion-estudiantil/convivencia/procesos"
 
@@ -20,7 +20,7 @@ const anularProcesoCola = encolable({
   kind: "convivencia.anularProceso",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Anular proceso", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: anularProceso,
 })
 
@@ -28,7 +28,7 @@ const abrirProcesoCola = encolable({
   kind: "convivencia.abrirProceso",
   entityKey: porId("convivencia"),
   describe: () => ({ titulo: "Abrir proceso", detalle: "", ruta: "/app/gestion-estudiantil/convivencia" }),
-  invalidates: () => [convivenciaKeys.all],
+  invalidates: () => clavesAfectadas("convivencia"),
   send: abrirProceso,
 })
 
@@ -42,7 +42,7 @@ export function useAnularProceso({ mutationConfig }: { mutationConfig?: Mutation
     networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: convivenciaKeys.all })
+      invalidarModulos(queryClient, "convivencia")
       onSuccess?.(...args)
       avisarSiEncolado(args[0])
     },
@@ -96,7 +96,7 @@ export function useAbrirProceso({ mutationConfig }: { mutationConfig?: MutationC
     networkMode: "always",
     ...rest,
     onSuccess: (...args) => {
-      queryClient.invalidateQueries({ queryKey: convivenciaKeys.all })
+      invalidarModulos(queryClient, "convivencia")
       onSuccess?.(...args)
       avisarSiEncolado(args[0])
     },

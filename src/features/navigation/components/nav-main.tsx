@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
+import { useContadoresMenu, type ContadorMenu } from "@/features/navigation/api/query/use-contadores-menu"
 import { useNavItemsQuery } from "@/features/navigation/api/query/use-nav-items-query"
 import type { NavMaxLines, NavSubItem } from "@/features/navigation/api/types/nav-item"
 import type { Icon } from "@/components/ui/icons"
@@ -67,8 +68,20 @@ function lineClamp(maxLines: NavMaxLines = 1) {
   return LINE_CLAMP[maxLines]
 }
 
+/** Número junto al ítem, p. ej. «(4)»; el lector de pantalla oye qué cuenta. */
+function Contador({ contador }: { contador?: ContadorMenu }) {
+  if (!contador) return null
+  return (
+    <span className="ml-auto shrink-0 tabular-nums">
+      <span aria-hidden="true">({contador.cantidad})</span>
+      <span className="sr-only">, {contador.descripcion}</span>
+    </span>
+  )
+}
+
 export function NavMain() {
   const { data: items, isPending, isError, error, refetch } = useNavItemsQuery()
+  const contadores = useContadoresMenu((items ?? []).flatMap((item) => [item.url, ...(item.items ?? []).map((sub) => sub.url)]))
   const ruta = useLocation().pathname
   // Primero el ítem cuya URL contiene la ruta tal cual (p. ej. el submódulo de Bitácora); solo si ninguno la
   // contiene se usa el alias, que la lleva al ítem dueño (p. ej. Registro de actividad).
@@ -140,6 +153,7 @@ export function NavMain() {
                 >
                   <item.icon />
                   <span className={lineClamp(item.maxLines)}>{item.title}</span>
+                  <Contador contador={contadores[item.url]} />
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )
@@ -154,6 +168,7 @@ export function NavMain() {
               maxLines={item.maxLines}
               isActive={isActive}
               pathname={pathname}
+              contadores={contadores}
               open={activeTitle === item.title}
               onOpenChange={(open) => setOpenTitle(open ? item.title : null)}
             />
@@ -171,6 +186,7 @@ interface NavCollapsibleItemProps {
   maxLines?: NavMaxLines
   isActive: boolean
   pathname: string
+  contadores: Record<string, ContadorMenu>
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -186,6 +202,7 @@ function NavCollapsibleItem({
   maxLines,
   isActive,
   pathname,
+  contadores,
   open,
   onOpenChange,
 }: NavCollapsibleItemProps) {
@@ -233,6 +250,7 @@ function NavCollapsibleItem({
                 render={<Link to={sub.url} />}
               >
                 <span className={lineClamp(sub.maxLines)}>{sub.title}</span>
+                <Contador contador={contadores[sub.url]} />
               </SidebarMenuSubButton>
             </SidebarMenuSubItem>
           ))}

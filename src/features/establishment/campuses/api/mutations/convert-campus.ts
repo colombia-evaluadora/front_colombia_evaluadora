@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
+import { conCupoReservado } from "@/lib/cupo-licencia"
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
 import { invalidateCampuses } from "@/features/establishment/campuses/api/mutations/invalidate-campuses"
@@ -44,9 +45,13 @@ function toBody({ basicInfo, address, contact, additionalInfo, principal, secret
 
 /** Devuelve el PK del establecimiento creado. */
 export async function convertCampus({ campusId, values }: ConvertCampusInput, req?: AxiosRequestConfig): Promise<number> {
-  const row = await evalCol.postRow<{ pk_establecimiento_creado: number }>(
-    `/establecimientos/sedes/${campusId}/convertir`,
-    toBody(values), req)
+  const row = await conCupoReservado(
+    () =>
+      evalCol.postRow<{ pk_establecimiento_creado: number }>(
+        `/establecimientos/sedes/${campusId}/convertir`,
+        toBody(values), req),
+    req,
+  )
   return Number(row.pk_establecimiento_creado)
 }
 

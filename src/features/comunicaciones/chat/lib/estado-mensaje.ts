@@ -89,6 +89,7 @@ export const ETIQUETA_PERFIL: Record<PerfilChat, string> = {
   DOCENTE: "Docente",
   ACUDIENTE: "Acudiente",
   ESTUDIANTE: "Estudiante",
+  TERRITORIAL: "Ente territorial",
 }
 
 /**

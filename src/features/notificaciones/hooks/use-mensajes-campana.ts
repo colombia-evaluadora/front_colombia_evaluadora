@@ -10,12 +10,14 @@ import { fetchConversaciones } from "@/features/comunicaciones/chat/api/query/us
 import { aplicarEventoUsuario } from "@/features/comunicaciones/chat/api/use-chat-tiempo-real"
 
 const CHAT_HREF = paths.app.comunicacionesChat.getHref()
+const MENSAJES_PORTAL_HREF = paths.app.portalMensajes.getHref()
+const esChat = (url: string) => url.startsWith(CHAT_HREF) || url.startsWith(MENSAJES_PORTAL_HREF)
 
 /** El usuario tiene el chat en su menú (comms-service responde 403 sin el menú COMUNICACIONES). */
 export function useTieneChat(): boolean {
   const { data } = useNavItemsQuery()
   return !!data?.some(
-    (i) => i.url.startsWith(CHAT_HREF) || i.items?.some((s) => s.url.startsWith(CHAT_HREF)),
+    (i) => esChat(i.url) || i.items?.some((s) => esChat(s.url)),
   )
 }
 

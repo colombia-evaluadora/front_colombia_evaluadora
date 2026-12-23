@@ -1,7 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { reintegracionKeys } from "@/features/gestion-estudiantil/reintegracion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { BASE_REINTEGRACION } from "@/features/gestion-estudiantil/reintegracion/api/query/use-casos-query"
 import { BASE_COMUN } from "@/features/gestion-estudiantil/reintegracion/api/query/use-remisiones-query"
@@ -60,7 +60,7 @@ const registrarRemisionCola = encolable({
   kind: "reintegracion.registrarRemision",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Registrar remisión", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: registrarRemision,
 })
 
@@ -68,7 +68,7 @@ const responderRemisionCola = encolable({
   kind: "reintegracion.responderRemision",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Responder remisión", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: responderRemision,
 })
 
@@ -76,7 +76,7 @@ const registrarGestionCola = encolable({
   kind: "reintegracion.registrarGestion",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Registrar gestión", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: registrarGestion,
 })
 
@@ -84,7 +84,7 @@ const cambiarRecordatoriosCola = encolable({
   kind: "reintegracion.cambiarRecordatorios",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Cambiar recordatorios", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: cambiarRecordatorios,
 })
 
@@ -92,6 +92,6 @@ const editarPlazoCola = encolable({
   kind: "reintegracion.editarPlazo",
   entityKey: porId("reintegracion"),
   describe: () => ({ titulo: "Editar plazo", detalle: "", ruta: "/app/gestion-estudiantil/reintegracion" }),
-  invalidates: () => [reintegracionKeys.all],
+  invalidates: () => clavesAfectadas("reintegracion"),
   send: editarPlazo,
 })

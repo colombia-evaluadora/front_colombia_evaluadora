@@ -1,4 +1,4 @@
-import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 
 import { paths } from "@/config/paths"
 
@@ -13,14 +13,9 @@ import { banderasDe } from "@/features/gestion-estudiantil/convivencia/utils/acc
 /** Navegación y orquestación de diálogos del detalle del caso. */
 export function useCasoDetalle(caso: CasoDetalle) {
   const navigate = useNavigate()
-  const router = useRouter()
-  const canGoBack = useCanGoBack()
   const { puedeCrearCitacion: puedeCitar, puedeCrearCompromiso } = useCitacionesAccess()
   const { abrir, dialogos } = useDialogosCaso()
   const resumen = resumenDeDetalle(caso)
-
-  // Vuelve a donde vino (listado con sus filtros y página); con enlace directo, al listado.
-  const volver = () => (canGoBack ? router.history.back() : navigate({ to: paths.app.convivencia.getHref() }))
 
   const onAccionMenu = (accion: AccionCaso) => {
     if (accion === "citar" || accion === "compromiso")
@@ -46,7 +41,6 @@ export function useCasoDetalle(caso: CasoDetalle) {
     abrirTipo: () => abrir("tipo", resumen),
     abrirAccion: () => abrir("accion", resumen),
     onAccionMenu,
-    volver,
     dialogos,
   }
 }

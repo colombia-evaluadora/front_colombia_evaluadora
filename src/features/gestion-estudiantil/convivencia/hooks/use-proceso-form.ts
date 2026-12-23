@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { formatDateValue } from "@/lib/date-value"
 import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { useCasoQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-casos-query"
 import { useAbrirProceso } from "@/features/gestion-estudiantil/convivencia/api/mutations/procesos"
 import {
@@ -160,7 +161,8 @@ export function useProcesoForm(origen: OrigenProceso) {
     },
   })
 
-  const volver = useCallback(() => navigate({ to: paths.app.convivencia.getHref(), search: { tab: "procesos" } } as never), [navigate])
+  // Cancelar vuelve a la anotación o al caso desde el que se abrió.
+  const { volver } = useRegreso({ ruta: "Convivencia", to: paths.app.convivencia.getHref(), search: { tab: "procesos" } })
 
   function guardar() {
     setIntento(true)

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ArrowCounterClockwiseIcon, ShieldCheckIcon, SpinnerIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -78,25 +79,27 @@ function TablaEstudiantes({ filas }: { filas: AutorizacionEstudiante[] }) {
               <TableCell>{`${a.estudiante} · ${a.grupo}`}</TableCell>
               <TableCell>{a.establecimiento}</TableCell>
               <TableCell>
-                <Badge variant="soft" color={a.autorizado ? "success" : "neutral"}>
+                <Badge variant="soft" color={a.autorizado ? "success" : "warning"}>
                   {a.autorizado ? "Autorizado" : "Sin autorizar"}
                 </Badge>
               </TableCell>
               <TableCell className="tabular-nums">{fecha(a.fecha)}</TableCell>
               <TableCell className="whitespace-normal">
-                {a.autorizado ? (
-                  <span className="text-muted-foreground">{a.establecimiento} ve los datos sin enmascarar y puede modificarlos.</span>
-                ) : (
-                  <span className="flex flex-wrap items-center gap-3">
-                    <span className="text-muted-foreground">
-                      Al autorizar, {a.establecimiento} verá los datos sin enmascarar y podrá modificarlos.
-                    </span>
-                    <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setAutorizar(a)}>
-                      <ShieldCheckIcon data-icon="inline-start" />
-                      Autorizar
-                    </Button>
+                <span className="flex items-start gap-3">
+                  {/* Una vez dada, la autorización no se revoca desde aquí: el interruptor queda encendido y solo lectura. */}
+                  <Switch
+                    size="sm"
+                    checked={a.autorizado}
+                    disabled={a.autorizado}
+                    aria-label={`Autorizar a ${a.establecimiento} los datos de ${a.estudiante}`}
+                    onCheckedChange={(v) => v && setAutorizar(a)}
+                  />
+                  <span className="text-muted-foreground">
+                    {a.autorizado
+                      ? `${a.establecimiento} ve los datos sin enmascarar y puede modificarlos.`
+                      : `Al autorizar, ${a.establecimiento} verá los datos sin enmascarar y podrá modificarlos.`}
                   </span>
-                )}
+                </span>
               </TableCell>
             </TableRow>
           ))}

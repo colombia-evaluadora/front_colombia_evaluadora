@@ -21,10 +21,11 @@ interface Props {
   onVerAnterior: (id: number) => void
   onRegistrarGestion: (r: ResumenRemision) => void
   onRegistrarRespuesta: (r: ResumenRemision) => void
+  onCambiarRecordatorios: (r: ResumenRemision) => void
 }
 
 /** Contenido del detalle de la gestión (G.8.GAL.2 y GAL.6). */
-export function DetalleGestion({ d, onContacto, onVerAnterior, onRegistrarGestion, onRegistrarRespuesta }: Props) {
+export function DetalleGestion({ d, onContacto, onVerAnterior, onRegistrarGestion, onRegistrarRespuesta, onCambiarRecordatorios }: Props) {
   const responsable = d.sin_responsable
     ? "Sin responsable"
     : [abreviarPersona(d.responsable_nombre), d.responsable_rol_nombre].filter(Boolean).join(" · ") || "—"
@@ -187,7 +188,7 @@ export function DetalleGestion({ d, onContacto, onVerAnterior, onRegistrarGestio
 
       <SeccionPlegable encuadrada comoSeccion defaultAbierta titulo="Ruta de protección" contentClassName="px-4 py-4">
         {d.ruta ? (
-          <RutaProteccion d={d} ruta={d.ruta} onRegistrarGestion={onRegistrarGestion} onRegistrarRespuesta={onRegistrarRespuesta} />
+          <RutaProteccion d={d} ruta={d.ruta} onRegistrarGestion={onRegistrarGestion} onRegistrarRespuesta={onRegistrarRespuesta} onCambiarRecordatorios={onCambiarRecordatorios} />
         ) : (
           <p className="text-sm text-muted-foreground">
             {d.ruta_activada

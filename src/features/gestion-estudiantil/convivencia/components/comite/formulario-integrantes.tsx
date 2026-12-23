@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import type { ComiteDetalle } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
@@ -65,7 +66,7 @@ export function FormularioIntegrantes({ form, comite, puedeEscribir }: Props) {
             </Button>
           )}
         </div>
-        {form.filas.length === 0 && <p className="text-sm text-muted-foreground">No hay integrantes registrados.</p>}
+        {form.filas.length === 0 && <EstadoVacio>No hay integrantes registrados.</EstadoVacio>}
         {form.filas.map((f) => (
           <FilaIntegranteForm
             key={f.key}

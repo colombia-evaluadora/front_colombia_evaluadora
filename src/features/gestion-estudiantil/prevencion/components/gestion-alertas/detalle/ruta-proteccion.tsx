@@ -4,7 +4,7 @@ import { FichaDatos } from "@/components/ficha-datos"
 import { useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ChatTextIcon, ControlPointIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
+import { BellIcon, ChatTextIcon, ControlPointIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { downloadReport } from "@/lib/report-client"
 
@@ -22,6 +22,7 @@ interface Props {
   ruta: GestionRuta
   onRegistrarGestion: (r: ResumenRemision) => void
   onRegistrarRespuesta: (r: ResumenRemision) => void
+  onCambiarRecordatorios: (r: ResumenRemision) => void
 }
 
 /**
@@ -29,7 +30,7 @@ interface Props {
  * (`GET /remisiones-externas/:ID`) completa estado, ajustes y recordatorios; si no responde, queda lo que trae
  * la gestión.
  */
-export function RutaProteccion({ d, ruta, onRegistrarGestion, onRegistrarRespuesta }: Props) {
+export function RutaProteccion({ d, ruta, onRegistrarGestion, onRegistrarRespuesta, onCambiarRecordatorios }: Props) {
   const { notify } = useNotify()
   const remQ = useRemisionExternaQuery(ruta.id_remision)
   const rem = remQ.data
@@ -74,6 +75,17 @@ export function RutaProteccion({ d, ruta, onRegistrarGestion, onRegistrarRespues
             <FileDownloadOutlinedIcon data-icon="inline-start" />
           </IconoCarga>
           Descargar reporte de caso
+        </Button>
+        <Button
+          size="sm"
+          type="button"
+          variant="outline"
+          color="neutral"
+          disabled={!rem?.banderas.puede_cambiar_recordatorios}
+          onClick={() => onCambiarRecordatorios(resumen)}
+        >
+          <BellIcon data-icon="inline-start" />
+          Cambiar recordatorios
         </Button>
         <Button
           size="sm"

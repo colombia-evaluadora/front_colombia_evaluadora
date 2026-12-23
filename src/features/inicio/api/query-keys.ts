@@ -1,3 +1,4 @@
+import { perfilActivo } from "@/features/navigation/lib/perfil"
 import type { FiltrosInicio, OrdenAmpliar, ParametrosDesglose } from "@/features/inicio/api/types/inicio"
 
 const all = ["inicio"] as const
@@ -5,16 +6,18 @@ const all = ["inicio"] as const
 const tarjetas = [...all, "tarjetas"] as const
 const indicador = (codigo: string) => [...all, "indicador", codigo] as const
 
+/** El perfil activo va al final de las keys que dependen de él: cambiar de perfil no reutiliza la caché del otro. */
 /** Única fuente de las keys del Inicio (CLAUDE.md §7): cada nivel extiende al anterior. */
 export const inicioKeys = {
   all,
-  contexto: [...all, "contexto"] as const,
+  contexto: () => [...all, "contexto", perfilActivo()] as const,
   tarjetas,
-  lista: (filtros: FiltrosInicio) => [...tarjetas, "lista", filtros] as const,
-  tarjeta: (codigo: string, filtros: FiltrosInicio) => [...tarjetas, "tarjeta", codigo, filtros] as const,
+  lista: (filtros: FiltrosInicio) => [...tarjetas, "lista", filtros, perfilActivo()] as const,
+  tarjeta: (codigo: string, filtros: FiltrosInicio) => [...tarjetas, "tarjeta", codigo, filtros, perfilActivo()] as const,
   ampliar: (codigo: string, filtros: FiltrosInicio, orden: OrdenAmpliar, desc: boolean) =>
-    [...tarjetas, "ampliar", codigo, filtros, orden, desc] as const,
+    [...tarjetas, "ampliar", codigo, filtros, orden, desc, perfilActivo()] as const,
   personalizacion: [...all, "personalizacion"] as const,
+  personalizacionPerfil: () => [...all, "personalizacion", perfilActivo()] as const,
   indicador,
   configuracion: (codigo: string) => [...indicador(codigo), "configuracion"] as const,
   comparacion: (codigo: string) => [...indicador(codigo), "comparacion"] as const,

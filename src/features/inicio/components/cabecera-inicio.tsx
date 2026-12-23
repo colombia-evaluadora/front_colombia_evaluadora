@@ -118,11 +118,12 @@ export function CabeceraInicio({
 }: CabeceraInicioProps) {
   const f = contexto.filtros
   const set = (cambio: Partial<FiltrosInicio>) => onFiltrosChange({ ...filtros, ...cambio })
+  const titulo = contexto.rol === "Estudiante" ? `Hola, ${contexto.nombre.split(" ")[0]}` : saludo(contexto.nombre)
   const rol = [contexto.rol, ...contexto.designaciones].join(" · ")
 
   return (
     <>
-      <TableScreenTitle description={`${rol} · ${contexto.ambito}`}>{saludo(contexto.nombre)}</TableScreenTitle>
+      <TableScreenTitle description={`${rol} · ${contexto.ambito}`}>{titulo}</TableScreenTitle>
       <TableScreenToolbar>
       <div className="flex min-w-0 flex-1 flex-wrap items-end gap-4">
         {f.establecimiento && (

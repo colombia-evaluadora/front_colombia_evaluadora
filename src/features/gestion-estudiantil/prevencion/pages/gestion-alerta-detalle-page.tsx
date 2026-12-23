@@ -5,7 +5,9 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
+import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { useGestionAlertaQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-gestion-alertas-query"
 import type { GestionAlertaDetalle } from "@/features/gestion-estudiantil/prevencion/api/types"
@@ -19,7 +21,7 @@ import {
 import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-navegacion-prevencion"
 
 function Encabezado({ d, abrir }: { d: GestionAlertaDetalle; abrir: (x: DialogoGestion) => void }) {
-  const { volver } = useNavegacionPrevencion()
+  const regreso = useRegreso({ ruta: "Gestión de alertas", to: paths.app.prevencionRetencion.getHref() })
   const acciones = useMemo(
     () =>
       accionesGestion(d.banderas, (accion) => {
@@ -30,9 +32,9 @@ function Encabezado({ d, abrir }: { d: GestionAlertaDetalle; abrir: (x: DialogoG
   return (
     <TableScreenHeader>
       <TableScreenTitle
-        ruta="Gestión de alertas"
+        ruta={regreso.ruta}
         action={<AccionesFila modo="menu" etiqueta="Acciones de la gestión" acciones={acciones} />}
-        onVolver={volver}
+        onVolver={regreso.volver}
       >
         <span className="inline-flex flex-wrap items-center gap-2">
           {d.estudiante_nombre} · {d.grado_grupo}
@@ -83,6 +85,7 @@ export function GestionAlertaDetallePage({ gestionId }: { gestionId: number }) {
                 onContacto={() => abrir({ dialogo: "contacto", gestion: q.data! })}
                 onVerAnterior={irGestionAlerta}
                 onRegistrarGestion={(remision) => abrir({ dialogo: "remision-gestion", remision })}
+                onCambiarRecordatorios={(remision) => abrir({ dialogo: "remision-recordatorios", remision })}
                 onRegistrarRespuesta={(remision) => abrir({ dialogo: "remision-respuesta", remision })}
               />
             </TableScreenBody>

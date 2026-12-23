@@ -369,7 +369,7 @@ export interface IndicadorRow {
   periodo_nombre: string | null
 }
 
-/** Fila de `GET /indicadores/gestion` (IE-01; 403 fuera de Rector y Coordinador). */
+/** Fila de `GET /indicadores/gestion` (Regla 42; 403 fuera de Rector y Coordinador). Porcentaje `null` = sin casos para medir. */
 export interface IndicadorGestionRow {
   nivel: "ESTABLECIMIENTO" | "SEDE"
   fk_testablecimiento: number
@@ -379,10 +379,9 @@ export interface IndicadorGestionRow {
   esperadas: number
   a_tiempo: number
   porcentaje: number | null
-  meta: number
-  cumple: boolean | null
-  ie02: string
-  sed01: string
+  alertas: number
+  alertas_valoradas: number
+  alertas_porcentaje: number | null
 }
 
 // Opciones de selectores.
@@ -798,8 +797,8 @@ export interface AtencionSenalInput {
   RECORDATORIOS?: string[]
 }
 
-/** `GET /salud-mental/:ID/fecha-esperada`: propuesta del backend según el calendario del estudiante. */
-export interface FechaEsperadaSenal {
+/** Fecha esperada que propone el backend (señal de salud mental y ruta de protección) según el calendario del estudiante. */
+export interface FechaEsperadaRemision {
   fecha_propuesta: string
   plazo_dias_habiles: number
 }
@@ -1829,6 +1828,8 @@ export interface GuardarGestionInput {
   ESTADOS: number[] | null
   MEDIDAS: string | null
   FECHA_PREVISTA: string | null
+  /** Deja la gestión sin fecha prevista: con `FECHA_PREVISTA` en NULL la fecha no cambia. */
+  QUITAR_FECHA_PREVISTA?: boolean
 }
 
 export interface ContactoGestionInput {

@@ -1,3 +1,4 @@
+import { useChatRuta } from "@/features/comunicaciones/chat/hooks/use-chat-ruta"
 import { CHAT_FUNCIONES } from "@/features/comunicaciones/chat/lib/funciones-disponibles"
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react"
 
@@ -132,6 +133,7 @@ export function ChatComposer({
   onAtajo,
   confirmacionLectura,
 }: ChatComposerProps) {
+  const { portal } = useChatRuta()
   const id = useId()
   const edicion = variante === "edicion"
   const confirmacion = edicion ? undefined : confirmacionLectura
@@ -199,7 +201,7 @@ export function ChatComposer({
 
   // Atajos "/": con el botón se listan todos; escribiendo "/…" al inicio se filtran.
   const disponibles = new Set<IdAtajo>(
-    edicion
+    edicion || portal
       ? []
       : [
           ...(Object.keys(onAtajo ?? {}) as IdAtajo[]),
@@ -603,7 +605,7 @@ export function ChatComposer({
           )}
           {/* Nota de voz (micrófono del diseño): se graba y se adjunta como un archivo más. Sin
               videollamadas ni grabación de video: quedaron fuera del alcance. */}
-          {!edicion && (
+          {!edicion && !portal && (
             <Herramienta
               etiqueta={grabador.estado === "pidiendo" ? "Esperando permiso del micrófono" : "Grabar nota de voz"}
               onClick={() => {

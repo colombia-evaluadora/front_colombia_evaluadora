@@ -72,7 +72,7 @@ function columnas(puedeRetirar: boolean, onRetirar: (p: ParticipanteRow) => void
         <AccionesFila
           etiqueta={`Acciones del participante ${row.original.estudiante_nombre}`}
           acciones={[
-            // Brecha B3: sin bandera por fila; se usa puede_inscribir de la actividad y que el participante esté Inscrito.
+            // La bandera es de la actividad (rol y permiso); por fila solo cambia que el participante siga Inscrito.
             {
               id: "retirar",
               label: "Retirar",

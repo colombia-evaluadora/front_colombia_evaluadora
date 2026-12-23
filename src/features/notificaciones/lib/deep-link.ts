@@ -78,3 +78,59 @@ export function tituloNotificacion(n: { tipo: string; titulo: string; actores: s
   const actores = TIPOS_SIN_PREFIJO_DE_ACTOR.has(n.tipo) ? null : formatActores(n.actores, n.conteo)
   return actores ? `${actores}: ${n.titulo}` : n.titulo
 }
+
+/** El comunicado se anuló: el backend reescribe el aviso y no hay nada que abrir. */
+export function esAvisoNoDisponible(n: { titulo: string }): boolean {
+  return n.titulo.trim().toLowerCase() === "comunicado no disponible"
+}
+
+const CONSULTAR_INSCRIPCION = "/consultar-inscripcion"
+
+const RUTAS_PORTAL: { origen: RegExp; destino: (m: RegExpMatchArray, query: URLSearchParams, tipo?: string) => string }[] = [
+  {
+    origen: /^\/app\/comunicaciones\/comunicados\/detalle\/([^/]+)$/,
+    destino: (m) => `/app/portal/comunicados?comunicado=${m[1]}`,
+  },
+  {
+    origen: /^\/app\/comunicaciones\/comunicados$/,
+    destino: (_, q) => (q.get("comunicado") ? `/app/portal/comunicados?comunicado=${q.get("comunicado")}` : "/app/portal/comunicados"),
+  },
+  {
+    origen: /^\/app\/comunicaciones\/chat$/,
+    destino: (_, q, tipo) => {
+      const canal = q.get("canal") ?? q.get("conversacion")
+      if (!canal) return "/app/portal/mensajes"
+      if (tipo === "CHAT_COMUNICADO") return `/app/portal/comunicados?comunicado=${canal}`
+      const mensaje = q.get("mensaje")
+      return `/app/portal/mensajes?conversacion=${canal}${mensaje ? `&mensaje=${mensaje}` : ""}`
+    },
+  },
+  {
+    origen: /^\/app\/comunicaciones\/procesos\/detalle\/([^/]+)$/,
+    destino: (m) => `/app/portal/mis-procesos?proceso=${m[1]}`,
+  },
+  { origen: /^\/app\/comunicaciones\/procesos$/, destino: () => "/app/portal/mis-procesos" },
+]
+
+/**
+ * Para quien tiene el portal en su menú, los enlaces del backoffice (comunicados, chat, procesos)
+ * se abren en su pantalla del portal. El tipo decide comunicado o mensaje porque ambos comparten
+ * la URL del chat. Sin el menú del portal el enlace no cambia.
+ */
+export function traducirDeepLinkPortal(link: string, tienePortal: boolean, tipo?: string): string {
+  if (!tienePortal) return link
+  if (tipo?.startsWith("COMPLEMENTARIA_")) {
+    const matricula = link.match(/[?&]matricula=(\d+)/)?.[1]
+    return matricula ? `/app/portal/postulacion?matricula=${matricula}` : "/app/portal/postulacion"
+  }
+  // La autorización de un traslado o de una complementaria no tiene inscripción: se da en Mi cuenta.
+  if (tipo === "AUTORIZACION_PENDIENTE" && /[?&]proceso=/.test(link)) return link
+  if (tipo?.startsWith("INSCRIPCION_ADMITIDA") || tipo === "AUTORIZACION_PENDIENTE") return CONSULTAR_INSCRIPCION
+  const [pathname, query = ""] = link.split("?")
+  const ruta = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname
+  for (const { origen, destino } of RUTAS_PORTAL) {
+    const m = ruta.match(origen)
+    if (m) return destino(m, new URLSearchParams(query), tipo)
+  }
+  return link
+}

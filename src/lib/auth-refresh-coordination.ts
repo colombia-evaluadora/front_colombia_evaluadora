@@ -15,6 +15,8 @@
  * - `publishRefreshedToken` / `takeRecentSharedToken`: la pestaña que rotó
  *   difunde el access token por `BroadcastChannel`; la que estaba esperando el
  *   lock lo reusa si es reciente en vez de rotar otra vez enseguida.
+ * - `onSharedToken`: avisa a la pestaña que llegó un token de otra. Así todas
+ *   toman el perfil nuevo cuando una lo cambia (`api-client.ts`).
  *
  * Todo degrada sin error si el navegador no tiene alguna de las dos APIs (o
  * en node, en los tests): queda solo el single-flight de la pestaña.
@@ -29,6 +31,11 @@ interface RefreshedMessage {
 }
 
 let sharedToken: { token: string; at: number } | null = null
+let alRecibirToken: ((token: string) => void) | null = null
+
+export function onSharedToken(listener: (token: string) => void): void {
+  alRecibirToken = listener
+}
 
 function createChannel(): BroadcastChannel | null {
   if (typeof BroadcastChannel === "undefined") return null
@@ -38,6 +45,7 @@ function createChannel(): BroadcastChannel | null {
       const data = event.data
       if (data?.type !== "refreshed") return
       sharedToken = data.token ? { token: data.token, at: data.at } : null
+      if (data.token) alRecibirToken?.(data.token)
     })
     // En node un canal abierto mantiene vivo el proceso (tests).
     ;(channel as BroadcastChannel & { unref?: () => void }).unref?.()
@@ -62,6 +70,8 @@ export async function withCrossTabLock<T>(name: string, fn: () => Promise<T>): P
 /** Difunde el access token recién emitido (`null` al cerrar sesión). */
 export function publishRefreshedToken(token: string | null): void {
   const at = Date.now()
+  // Lo que otra pestaña hubiera difundido antes ya es viejo (podría traer el perfil anterior).
+  sharedToken = null
   // La pestaña que publica no recibe su propio mensaje: no se guarda acá a sí
   // misma (su token ya está en memoria en `api-client`).
   try {

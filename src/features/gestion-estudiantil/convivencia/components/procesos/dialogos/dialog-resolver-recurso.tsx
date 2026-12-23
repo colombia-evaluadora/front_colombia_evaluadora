@@ -25,6 +25,7 @@ import {
   sancionesBody,
   sancionesVigentes,
   unirOpcionesSancion,
+  motivoSinSanciones,
   validarResolucion,
   type SancionFila,
   type ValoresResolucion,
@@ -106,7 +107,7 @@ export function DialogResolverRecurso({ proceso: p, recurso: r, onClose }: Props
       </div>
       <TextoLargo id="resolucion-motivacion" label="Motivación" required max={5000} rows={4} value={v.motivacion} error={e.motivacion} onChange={(motivacion) => set({ motivacion })} />
       {codigoResultado === "MODIFICA" && (
-        <ConstructorSanciones filas={v.sanciones} onChange={setSanciones} catalogo={catalogo} limites={limites} errores={e} intento={intento} obligatorio />
+        <ConstructorSanciones filas={v.sanciones} onChange={setSanciones} catalogo={catalogo} sinCatalogo={catalogo.length ? undefined : motivoSinSanciones(r.instancia_resuelve.nombre, opcionesSancion.data)} limites={limites} errores={e} intento={intento} obligatorio />
       )}
       <CampoArchivo label="Acto firmado*" soloPdf ayuda="PDF." archivos={v.acto} error={e.acto} onChange={(acto) => set({ acto })} />
       {aviso && (

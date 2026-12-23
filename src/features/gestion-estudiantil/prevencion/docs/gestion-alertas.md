@@ -105,18 +105,23 @@ Probado en local el 2026-11-19:
 
 - **B4 y B5:** resueltas en la rama SSO del PR #1020 (V665, V669, V696; plantilla `reportes/remision-externa.jrxml`).
 - **Abiertas:**
-  - La fecha prevista no se puede vaciar: `COALESCE` en `fn_prevencion_gestion_guardar`.
-  - El Responsable de grupo puede editar causas, pero las recibe enmascaradas; el front bloquea la edición cuando hay causas reservadas.
   - Registrar respuesta no sube soportes en el front.
 
 ## Decisiones pendientes
 
-- Mensajes exactos de la especificación («Contacto registrado.», «Alerta resuelta.», «Alerta escalada a la entidad territorial.») pisados por `X-Mensaje` (etiqueta de auditoría, V590): decisión de plataforma.
-- El contador de gestiones aparece en la pestaña, no en el menú lateral: la navegación no tiene insignias y no está implementado.
 - «Exportar» del prototipo: sin endpoint ni requisito en la especificación.
 - Confirmar que el Responsable de la gestión, aunque sea director, ve su ruta de protección.
 
 ## Bitácora
+
+**2026-12-22**
+
+- La fecha prevista se puede quitar (`QUITAR_FECHA_PREVISTA`).
+- Causas: quien no ve lo reservado edita las demás; el backend conserva las reservadas al guardar.
+- Resolver no acepta una fecha anterior a la activación de la alerta.
+- Ruta de protección: la fecha esperada se propone desde la Fecha elegida (`GET …/ruta-proteccion/fecha-esperada`) y se pueden cambiar sus recordatorios.
+- El ítem «Prevención y retención» del menú muestra el contador (`navigation/api/query/use-contadores-menu.ts`).
+- Los avisos usan los textos de la especificación, no la etiqueta de la bitácora.
 
 **2026-11-19**
 

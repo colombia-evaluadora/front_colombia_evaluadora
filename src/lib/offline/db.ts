@@ -64,6 +64,8 @@ export interface PersistedQueryRow {
    * opcional del valor: no hace falta subir `DB_VERSION`.
    */
   validators?: string
+  /** Perfil con el que se pidió el dato (cuentas con varios perfiles). Opcional: sin `DB_VERSION`. */
+  perfil?: string
   /**
    * La query estaba invalidada al escribirse (una escritura la dejó vieja y
    * no estaba montada para volver a pedirla). Se restaura invalidada, así la

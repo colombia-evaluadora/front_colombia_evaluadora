@@ -8,7 +8,6 @@ import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/u
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { useRetirarParticipante } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/mutations/actividades"
 import type { ParticipanteRow } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/types"
-import { avisarExito } from "@/features/gestion-estudiantil/actividades-extracurriculares/utils/avisos"
 
 interface Props {
   actividadNombre: string
@@ -23,7 +22,7 @@ export function DialogoRetirar({ actividadNombre, participante: p, onClose }: Pr
   const mut = useRetirarParticipante({
     mutationConfig: {
       onSuccess: (r) => {
-        avisarExito(notify, r?.queued ? QUEUED_MESSAGE : "Participante retirado.")
+        notify(r?.queued ? QUEUED_MESSAGE : "Participante retirado.", { variant: "success" })
         onClose()
       },
       onError: (e: Error) => s.setError(e),

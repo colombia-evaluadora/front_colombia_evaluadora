@@ -21,6 +21,7 @@ import { useContadorQuery } from "@/features/notificaciones/api/query/use-contad
 import { useNotificacionesInfiniteQuery } from "@/features/notificaciones/api/query/use-notificaciones-query"
 import { NotificacionItem } from "@/features/notificaciones/components/notificacion-item"
 import { useAbrirNotificacion } from "@/features/notificaciones/hooks/use-abrir-notificacion"
+import { useDestinoNotificacion, useTienePortal } from "@/features/notificaciones/hooks/use-destino-notificacion"
 import { formatContador, safeDeepLink } from "@/features/notificaciones/lib/deep-link"
 import { onSwPushMessage, SW_PUSH_MESSAGES } from "@/features/notificaciones/push/lib/push-client"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -78,9 +79,11 @@ export function CampanaNotificaciones() {
   const verMensajes = tieneChat && pestana === "mensajes"
   const mensajes = useConversacionesCampana(open && tieneChat)
   const mensajesSinLeer = noLeidosCampana(mensajes.data)
+  const destino = useDestinoNotificacion()
+  const portal = useTienePortal()
   const irA = (href: string) => {
     setOpen(false)
-    void navigate({ href: safeDeepLink(href) })
+    void navigate({ href: destino(href) })
   }
 
   return (
@@ -223,6 +226,7 @@ export function CampanaNotificaciones() {
                 <li key={n.id} className={cn("hover:bg-muted/50", n.leida && "bg-muted-22")}>
                   <NotificacionItem
                     compact
+                    portal={portal}
                     notificacion={n}
                     onAccion={() => setOpen(false)}
                     onOpen={(item) => {

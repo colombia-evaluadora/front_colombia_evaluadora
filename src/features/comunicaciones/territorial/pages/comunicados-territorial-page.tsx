@@ -56,7 +56,7 @@ const ESTADOS = Object.keys(ESTADOS_TERRITORIAL) as EstadoTerritorial[]
  * Comunicados institucionales del Supervisor territorial y el Administrador territorial (Guía
  * M.1.TER.1/2): solo consulta, con el mismo listado que Publicados (buscador por título con filtros
  * avanzados escritos en el buscador, tabla ordenable con columna Establecimiento, paginación y "Ver detalle" en el
- * hover). Sin "Nuevo comunicado" ni "Recibidos": no publican ni participan en la mensajería. El
+ * hover). Los que publica la secretaría se crean y gestionan en Comunicados del chat. El
  * filtro Establecimiento lista solo los de su alcance (a cargo del supervisor; todos para el
  * administrador): comms-service lo resuelve y también recorta la lista y el detalle.
  */

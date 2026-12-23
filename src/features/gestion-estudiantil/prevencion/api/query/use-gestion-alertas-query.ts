@@ -7,6 +7,7 @@ import { desenvolver, queryString } from "@/features/gestion-estudiantil/commons
 import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
 import { BASE_PREVENCION } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import type {
+  FechaEsperadaRemision,
   GestionAlertaDetalle,
   GestionAlertaRow,
   GestionAlertasFiltros,
@@ -89,6 +90,22 @@ export function useOpcionesGestionAlertasQuery(establecimiento: number | null) {
     queryKey: prevencionKeys.opciones.gestionAlertas(establecimiento ?? "none"),
     queryFn: () => fetchOpcionesGestionAlertas(establecimiento),
     enabled: establecimiento != null,
+    staleTime: 60_000,
+  })
+}
+
+export const fetchFechaEsperadaRuta = (gestionId: number, fecha: string) =>
+  evalCol
+    .getRows<FechaEsperadaRemision>(`${BASE_GESTION_ALERTAS}/${gestionId}/ruta-proteccion/fecha-esperada${queryString({ FECHA: fecha })}`)
+    .then((r) => r[0] ?? null)
+
+/** `GET /gestion-alertas/:ID/ruta-proteccion/fecha-esperada`: fecha esperada que se propone para una ruta con esa Fecha. */
+export function useFechaEsperadaRutaQuery(gestionId: number, fecha: string) {
+  return useQuery({
+    queryKey: prevencionKeys.fechaEsperadaRuta(gestionId, fecha),
+    queryFn: () => fetchFechaEsperadaRuta(gestionId, fecha),
+    enabled: fecha !== "",
+    retry: false,
     staleTime: 60_000,
   })
 }

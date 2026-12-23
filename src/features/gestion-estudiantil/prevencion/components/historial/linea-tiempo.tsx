@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { NivelRiesgo } from "@/features/gestion-estudiantil/prevencion/api/types"
@@ -8,7 +9,7 @@ import { NIVEL_COLOR } from "@/features/gestion-estudiantil/prevencion/api/ui-ma
 /** Línea de tiempo del historial (G.8.TAB.7): fecha, tipo en negrita y detalle, con separadores entre filas. */
 export function LineaTiempo({ filas }: { filas: FilaHistorial[] }) {
   if (filas.length === 0) {
-    return <p className="text-sm text-muted-foreground">Aún no hay valoraciones, planes ni anotaciones de permanencia.</p>
+    return <EstadoVacio>Aún no hay valoraciones, planes ni anotaciones de permanencia.</EstadoVacio>
   }
   return (
     <ol className="flex flex-col divide-y divide-border">

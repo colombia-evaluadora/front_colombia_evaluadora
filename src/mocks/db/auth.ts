@@ -106,6 +106,16 @@ export const authUsers: (User & {
     document: "1077889900",
   },
   {
+    // Acudiente con la mensajería suspendida en la Sede Norte (M.2.MOD.4a).
+    id: "12",
+    email: "pedro.gil@example.com",
+    password: "password",
+    name: "Pedro Gil",
+    role: "USER",
+    roles: ["USER", "CEVAL-ACUDIENTE"],
+    document: "1077889911",
+  },
+  {
     // Administrador territorial: carga del SIMAT y barreras sin datos sensibles (C.1.IMP.1b, 9a).
     id: "11",
     email: "territorial@example.com",
@@ -116,8 +126,18 @@ export const authUsers: (User & {
     document: "1088990011",
   },
   {
-    // Rector con el menú de Establecimiento: responde orientaciones y gestiona vínculos (E.1.ORI.2).
+    // Dos perfiles (Funcionario y Acudiente): elegir perfil (U.5.PER.1) y «Cambiar de perfil» (P.11d).
     id: "12",
+    email: "docente-acudiente@example.com",
+    password: "password",
+    name: "Marta Rincón",
+    role: "USER",
+    roles: ["USER", "CEVAL-DOCENTE", "CEVAL-ACUDIENTE"],
+    document: "1099001143",
+   },
+   {
+    // Rector con el menú de Establecimiento: responde orientaciones y gestiona vínculos (E.1.ORI.2).
+    id: "13",
     email: "rector@example.com",
     password: "password",
     name: "Rector Demo",

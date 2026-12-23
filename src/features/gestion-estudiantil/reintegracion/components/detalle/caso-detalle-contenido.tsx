@@ -3,7 +3,6 @@ import { useState } from "react"
 import { TableScreenBody } from "@/components/layout/table-screen"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
-import { useVolverReintegracion } from "@/features/gestion-estudiantil/reintegracion/hooks/use-volver-reintegracion"
 import type { CasoDetalle } from "@/features/gestion-estudiantil/reintegracion/api/types"
 import type { AccionCaso } from "@/features/gestion-estudiantil/reintegracion/components/acciones-caso"
 import { useDialogosCaso } from "@/features/gestion-estudiantil/reintegracion/components/use-dialogos-caso"
@@ -27,7 +26,6 @@ const PESTANAS: { value: Pestana; label: string }[] = [
 /** Detalle del caso (G.9.CAS.1-2): cabecera con acciones, resumen y las cuatro pestañas. */
 export function CasoDetalleContenido({ caso }: { caso: CasoDetalle }) {
   const [pestana, setPestana] = useState<Pestana>("ficha")
-  const volver = useVolverReintegracion()
   const { irCaso, irCasoConvivencia } = useNavegacionReintegracion()
   const dialogos = useDialogosCaso()
 
@@ -35,7 +33,7 @@ export function CasoDetalleContenido({ caso }: { caso: CasoDetalle }) {
 
   return (
     <>
-      <EncabezadoCaso caso={caso} onVolver={volver} onAccion={onAccion} />
+      <EncabezadoCaso caso={caso} onAccion={onAccion} />
       <TableScreenBody>
         <div className="flex flex-col gap-4 pb-6">
           <ResumenCaso caso={caso} onCasoAnterior={irCaso} onCasoConvivencia={irCasoConvivencia} />

@@ -8,6 +8,7 @@ import { downloadReport } from "@/lib/report-client"
 
 import {
   DialogoGestionRemision,
+  DialogoRecordatoriosRemision,
   DialogoRespuestaRemision,
   type ResumenRemision,
 } from "@/features/gestion-estudiantil/commons/components/remisiones/dialogos-remision"
@@ -20,7 +21,7 @@ import { useTablaLocal } from "@/features/gestion-estudiantil/reintegracion/hook
 const getRowId = (f: RemisionRow) => String(f.id)
 const SIN_FILAS: RemisionRow[] = []
 
-type Abierto = { accion: "ver" | "respuesta" | "gestion"; fila: RemisionRow } | null
+type Abierto = { accion: "ver" | "respuesta" | "gestion" | "recordatorios"; fila: RemisionRow } | null
 
 const resumenDe = (r: RemisionRow): ResumenRemision => ({
   id: r.id,
@@ -32,8 +33,8 @@ const resumenDe = (r: RemisionRow): ResumenRemision => ({
 })
 
 /**
- * Pestaña Remisiones (§10.4, G.9.REM.2): tabla con Ver detalle, Registrar respuesta, Registrar gestión y
- * Descargar remisión externa por fila; las de escritura se habilitan con las banderas de la fila.
+ * Pestaña Remisiones (§10.4, G.9.REM.2): tabla con Ver detalle, Registrar respuesta, Registrar gestión, Cambiar
+ * recordatorios y Descargar remisión externa por fila; las de escritura se habilitan con las banderas de la fila.
  */
 export function TabRemisiones({ casoId }: { casoId: number }) {
   const { notify } = useNotify()
@@ -57,6 +58,7 @@ export function TabRemisiones({ casoId }: { casoId: number }) {
         onVer: (fila) => setAbierto({ accion: "ver", fila }),
         onResponder: (fila) => setAbierto({ accion: "respuesta", fila }),
         onGestion: (fila) => setAbierto({ accion: "gestion", fila }),
+        onRecordatorios: (fila) => setAbierto({ accion: "recordatorios", fila }),
         onDescargar: descargar,
         descargando,
       }),
@@ -84,6 +86,7 @@ export function TabRemisiones({ casoId }: { casoId: number }) {
       />
       {abierto?.accion === "ver" && <DialogoDetalleRemision remision={abierto.fila} onClose={cerrar} />}
       {abierto?.accion === "respuesta" && <DialogoRespuestaRemision remision={resumenDe(abierto.fila)} onClose={cerrar} />}
+      {abierto?.accion === "recordatorios" && <DialogoRecordatoriosRemision remision={resumenDe(abierto.fila)} onClose={cerrar} />}
       {abierto?.accion === "gestion" && <DialogoGestionRemision remision={resumenDe(abierto.fila)} onClose={cerrar} />}
     </div>
   )

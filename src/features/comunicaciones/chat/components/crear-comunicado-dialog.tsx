@@ -27,6 +27,7 @@ import {
   usePrevisualizarComunicado,
 } from "@/features/comunicaciones/chat/api/mutations/use-crear-comunicado"
 import { PrevisualizacionDestinatarios } from "@/features/comunicaciones/chat/components/previsualizacion-destinatarios"
+import { useChatAccess } from "@/features/comunicaciones/chat/api/use-chat-access"
 import { EditorTexto } from "@/features/comunicaciones/chat/components/editor-texto"
 import { DestinatariosComunicado } from "@/features/comunicaciones/chat/components/destinatarios-comunicado"
 import { AdjuntosComunicadoCampo } from "@/features/comunicaciones/chat/components/adjuntos-comunicado"
@@ -97,6 +98,7 @@ export function CrearComunicadoDialog({
   borrador?: { id: number; datos: Record<string, unknown> | null }
 }) {
   const { notify } = useNotify()
+  const { esTerritorial } = useChatAccess()
   // 1 datos y destinatarios · 2 contenido y adjuntos · 3 previsualización (M.1: antes de publicar).
   const [paso, setPaso] = useState<1 | 2 | 3>(1)
   const [html, setHtml] = useState(
@@ -425,9 +427,11 @@ export function CrearComunicadoDialog({
                   <datos.AppField name="importante">
                     {(f) => <f.CheckboxField label="Marcar como importante" />}
                   </datos.AppField>
-                  <datos.AppField name="permitirRespuestas">
-                    {(f) => <f.CheckboxField label="Permitir respuestas" />}
-                  </datos.AppField>
+                  {!esTerritorial && (
+                    <datos.AppField name="permitirRespuestas">
+                      {(f) => <f.CheckboxField label="Permitir respuestas" />}
+                    </datos.AppField>
+                  )}
                 </div>
               </fieldset>
             </form>

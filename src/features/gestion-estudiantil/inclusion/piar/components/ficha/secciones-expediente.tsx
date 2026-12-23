@@ -13,7 +13,8 @@ import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/format
 import { TablaDatos } from "@/features/gestion-estudiantil/inclusion/piar/components/tabla-datos"
 import { TituloSensible } from "@/features/gestion-estudiantil/inclusion/piar/components/campos-datos-piar"
 import { TarjetaAjuste } from "@/features/gestion-estudiantil/inclusion/piar/components/ficha/tarjeta-ajuste"
-import { BotonQuitar, BotonSeccion, EnlaceArchivo, ListaDatos, Par, Vacio } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
+import { BotonQuitar } from "@/features/gestion-estudiantil/commons/components/boton-quitar"
+import { BotonSeccion, EnlaceArchivo, ListaDatos, Par, Vacio } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
 import type { FichaPiar } from "@/features/gestion-estudiantil/inclusion/piar/hooks/use-ficha-piar"
 import { COLOR_COBERTURA } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
 
@@ -52,7 +53,7 @@ export function SeccionRedes({ ficha: { piar, gestiona, setDialogo, quitar } }: 
       {redes.map((r) => (
         <div key={r.id} className="flex items-start justify-between gap-3">
           <span><strong>{r.persona_institucion}</strong> · {r.tipo_integrante.nombre}{r.relacion && ` · ${r.relacion}`} — {r.apoyo}</span>
-          <BotonQuitar disabled={!gestiona} onClick={() => quitar(`/red-apoyo/${r.id}/eliminar`)} />
+          <BotonQuitar label={`Quitar a ${r.persona_institucion}`} disabled={!gestiona} onClick={() => quitar(`/red-apoyo/${r.id}/eliminar`)} />
         </div>
       ))}
       {!redes.length && <Vacio>Sin integrantes.</Vacio>}
@@ -72,7 +73,7 @@ export function SeccionInformes({ ficha: { piar, setDialogo, quitar } }: { ficha
       {informes.map((i) => (
         <div key={i.id} className="flex items-center justify-between gap-3">
           <EnlaceArchivo archivo={{ id: i.fk_tarchivo, nombre: i.nombre }} />
-          <BotonQuitar disabled={!piar.puede_registrar_expediente} onClick={() => quitar(`/informes/${i.id}/eliminar`)} />
+          <BotonQuitar label={`Quitar ${i.nombre}`} disabled={!piar.puede_registrar_expediente} onClick={() => quitar(`/informes/${i.id}/eliminar`)} />
         </div>
       ))}
       {!informes.length && <Vacio>Sin informes.</Vacio>}
