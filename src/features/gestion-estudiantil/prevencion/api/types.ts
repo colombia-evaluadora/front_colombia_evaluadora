@@ -1430,6 +1430,8 @@ export interface AcompAccion {
   fk_tfuncionario_responsable: number
   responsable_nombre: string
   descripcion: string | null
+  /** Solo en Apoyo académico: lo que reciben los docentes del grupo, sin el motivo del acompañamiento. */
+  instruccion_pedagogica: string | null
   plazo: string | null
   resultado: string | null
   realizada_en: string | null
@@ -1689,6 +1691,7 @@ export interface AccionAcompInput {
   FECHA_REMISION: string | null
   RESPUESTA_REMISION: string | null
   SOPORTES: number[] | null
+  INSTRUCCION_PEDAGOGICA: string | null
 }
 
 export interface ResultadoAccionAcompInput {

@@ -1,7 +1,15 @@
 import { useCallback } from "react"
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router"
 
+import { queueNotice } from "@/components/notice/notice-context"
 import { paths } from "@/config/paths"
+
+import type { Historial } from "@/features/gestion-estudiantil/prevencion/api/types"
+import {
+  AVISO_PLAN_SIN_VALORACION,
+  exigeValoracion,
+  ultimaValoracionVigente,
+} from "@/features/gestion-estudiantil/prevencion/utils/historial"
 
 /** Navegación entre las pantallas de Prevención (valorar, plan, historial) y de vuelta a donde se venía. */
 export function useNavegacionPrevencion() {
@@ -21,6 +29,17 @@ export function useNavegacionPrevencion() {
   const irPlanNuevo = useCallback(
     (matricula: number, valoracion?: number) => ir(paths.app.prevencionPlanNuevo.getHref(), { matricula, valoracion }),
     [ir],
+  )
+  /** Crear plan desde la última valoración vigente; si falta y es obligatoria, lleva a Valorar y lo explica. */
+  const irCrearPlan = useCallback(
+    (matricula: number, historial: Pick<Historial, "puede_valorar" | "valoraciones">) => {
+      const valoracion = ultimaValoracionVigente(historial)
+      if (valoracion == null && exigeValoracion(historial)) {
+        queueNotice(AVISO_PLAN_SIN_VALORACION, { variant: "warning" })
+        irValorar(matricula)
+      } else irPlanNuevo(matricula, valoracion)
+    },
+    [irValorar, irPlanNuevo],
   )
   const irHistorial = useCallback(
     (matricula: number, grupo?: string) => ir(paths.app.prevencionHistorial.getHref(matricula), { grupo }),
@@ -84,5 +103,5 @@ export function useNavegacionPrevencion() {
     else ir(paths.app.prevencionRetencion.getHref())
   }, [puedeVolver, router, ir])
 
-  return { irValorar, irPlanNuevo, irHistorial, irPlan, irPlanEditar, irValoracion, irAbrirCaso, irCaso, irReporteSaludMental, irSenalSaludMental, irEstrategiaNueva, irEstrategiaEditar, irEstrategia, irCaracterizacion, irCaracterizacionEditar, irHistorialAcademico, irAcompNuevo, irAcomp, irAcompEditar, irGestionAlerta, volver }
+  return { irValorar, irPlanNuevo, irCrearPlan, irHistorial, irPlan, irPlanEditar, irValoracion, irAbrirCaso, irCaso, irReporteSaludMental, irSenalSaludMental, irEstrategiaNueva, irEstrategiaEditar, irEstrategia, irCaracterizacion, irCaracterizacionEditar, irHistorialAcademico, irAcompNuevo, irAcomp, irAcompEditar, irGestionAlerta, volver }
 }

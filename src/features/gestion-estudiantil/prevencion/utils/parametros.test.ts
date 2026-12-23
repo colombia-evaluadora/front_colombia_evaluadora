@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { ParametrosRiesgo } from "@/features/gestion-estudiantil/prevencion/api/types"
 import {
+  esErrorCaidaRa,
   hayErroresParametros,
   limpiarDecimal,
   parametrosParaBackend,
@@ -57,6 +58,11 @@ describe("parámetros de riesgo", () => {
     expect(validarParametros({ ...v, compromisos: "" }).compromisos).toBeDefined()
     expect(validarParametros({ ...v, caidaRa: "0,05" }).caidaRa).toBeDefined()
     expect(parametrosParaBackend(1, { ...v, caidaRa: "1,5" }).CAIDA_RA_ALERTA).toBe(1.5)
+  })
+
+  it("reconoce el rechazo del servidor por el rango del formato", () => {
+    expect(esErrorCaidaRa("La Caída del RA para alerta no puede superar el rango del Formato de calificación (4 puntos)")).toBe(true)
+    expect(esErrorCaidaRa("No tiene permiso")).toBe(false)
   })
 
   it("limpia lo tecleado en la caída del RA", () => {

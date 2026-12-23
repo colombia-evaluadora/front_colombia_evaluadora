@@ -199,6 +199,12 @@ function ItemAccion({ a, onEditar, onResultado }: { a: AcompAccion; onEditar?: (
         )}
       </div>
       {a.descripcion && <p className="whitespace-pre-line">{a.descripcion}</p>}
+      {a.instruccion_pedagogica && (
+        <p className="whitespace-pre-line">
+          <span className="text-muted-foreground">Instrucción pedagógica para los docentes: </span>
+          {a.instruccion_pedagogica}
+        </p>
+      )}
       {a.resultado && (
         <p className="whitespace-pre-line">
           <span className="text-muted-foreground">

@@ -49,6 +49,14 @@ export function construirFilas(h: Historial): FilaHistorial[] {
   return [...eventos, ...anotaciones].sort((x, y) => y.fecha.localeCompare(x.fecha))
 }
 
+export const AVISO_PLAN_SIN_VALORACION = "El plan se crea desde una valoración del riesgo: valore primero al estudiante."
+
+/**
+ * El plan nace de una valoración (9.3). Solo lo crea sin ella quien no puede valorar: el Supervisor de una sede y
+ * jornada sin orientación (Regla 40).
+ */
+export const exigeValoracion = (h: Pick<Historial, "puede_valorar">) => h.puede_valorar
+
 /** pk de la última valoración no anulada del historial (origen por defecto de un plan nuevo), o undefined. */
 export function ultimaValoracionVigente(h: Pick<Historial, "valoraciones">): number | undefined {
   const vigentes = h.valoraciones.filter((v) => !v.anulada)
