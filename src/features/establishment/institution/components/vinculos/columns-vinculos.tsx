@@ -110,6 +110,7 @@ export function createVinculosColumns({
                 label: "Rechazar",
                 icon: <XCircleIcon />,
                 onSelect: () => onRechazar(v),
+                destructiva: true,
                 disabled: !puedeGuardar || v.estado === "RECHAZADO",
               },
             ]}

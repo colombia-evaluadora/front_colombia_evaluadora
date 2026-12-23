@@ -155,7 +155,6 @@ export function createPreguntasColumns({
           id: "quitar",
           label: "Quitar pregunta",
           icon: <TrashIcon />,
-          destructiva: true,
           disabled: bloqueado,
           onSelect: () => onQuitar(indice),
         },

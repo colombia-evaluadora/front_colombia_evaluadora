@@ -59,9 +59,13 @@ export function EstablishmentsPage() {
       }),
     })
 
+  // Con solo la pestaña Establecimientos (p. ej. Supervisor territorial) no se dibuja la barra.
+  const hayPestanas = visible.orientaciones || visible.vinculos || visible.herramientas
+
   const encabezado = (
     <>
       <TableScreenTitle>Establecimientos</TableScreenTitle>
+      {hayPestanas ? (
       <TableScreenTabs>
         <Tabs
           value={tab ?? "establecimientos"}
@@ -83,6 +87,7 @@ export function EstablishmentsPage() {
           </TabsList>
         </Tabs>
       </TableScreenTabs>
+      ) : null}
     </>
   )
 

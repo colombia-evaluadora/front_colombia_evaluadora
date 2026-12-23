@@ -9,6 +9,7 @@ import {
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
 import { LockIcon } from "@/components/ui/icons"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import { useCatalogQuery, type CatalogSlug } from "@/features/establishment/employees/api/query/use-catalogs"
@@ -36,16 +37,18 @@ interface ComplementaryDataFormSectionProps {
 const LICENCIA_MIN = new Date(1900, 0, 1)
 
 /** Campo calculado: solo lectura, con candado. */
-function CalculatedField({ id, label, value, className, description }: {
+function CalculatedField({ id, label, value, className, description, ayuda }: {
     id: string
     label: string
     value: string
     className?: string
     description?: string
+    /** Texto del ⓘ junto al label. */
+    ayuda?: string
 }) {
     return (
         <Field orientation="vertical" variant="outlined" className={className}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <FieldLabel htmlFor={id}>{ayuda ? <TituloConAyuda titulo={label} ayuda={ayuda} /> : label}</FieldLabel>
             <div className="relative">
                 <Input placeholder="Agregar" id={id} readOnly disabled value={value} className="pr-9" />
                 <LockIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -193,18 +196,21 @@ export function ComplementaryDataFormSection({ value, onChange, sector, invalidF
             <CalculatedField
                 id="ethnic-attention"
                 label="Atiende grupos étnicos"
+                ayuda="Calculado con las matrículas Cursando de los períodos Abiertos."
                 value={siNo(poblacion.ethnicGroups)}
                 className="w-full md:col-span-4"
             />
             <CalculatedField
                 id="gifted-attention"
                 label="Atiende talentos excepcionales"
+                ayuda="Calculado con las matrículas Cursando de los períodos Abiertos."
                 value={siNo(poblacion.exceptionalTalents)}
                 className="w-full md:col-span-4"
             />
             <CalculatedField
                 id="subsidy"
                 label="Ofrece subsidio"
+                ayuda="Calculado: Sí si algún estudiante Cursando, en un período Abierto, está marcado como Subsidiado."
                 value={siNo(poblacion.subsidy)}
                 className="w-full md:col-span-4"
             />

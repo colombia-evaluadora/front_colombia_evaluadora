@@ -239,7 +239,7 @@ export function AprobacionBotAcciones({ aprobacion: a }: { aprobacion: Aprobacio
               <XIcon data-icon="inline-start" />
               Cancelar
             </AlertDialogCancel>
-            <Button color="primary" disabled={motivo.trim() === "" || ocupado} aria-busy={ocupado} onClick={rechazar}>
+            <Button color="destructive" disabled={motivo.trim() === "" || ocupado} aria-busy={ocupado} onClick={rechazar}>
               {ocupado && <SpinnerIcon className="animate-spin" data-icon="inline-start" />}
               Rechazar
             </Button>

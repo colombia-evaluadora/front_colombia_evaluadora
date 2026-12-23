@@ -38,8 +38,8 @@ export function DialogCancelarCitacion({ citacion: c, onClose }: Props) {
     <DialogoOperacionShell
       titulo={`Cancelar citación — ${c.estudiante_nombre}`}
       resumen={<ResumenCitacion c={c} />}
-      cancelarLabel="Volver"
       onClose={onClose}
+      cancelarLabel="Cerrar"
       error={s.error}
       pending={mut.isPending}
       confirmar={{

@@ -120,7 +120,7 @@ test("Preparar corre en segundo plano: se cierra el diálogo, se navega y el hea
   await expect(dialog).toBeHidden()
 
   const chip = page.locator('[data-slot="offline-data-status"]')
-  await expect(chip).toHaveAttribute("title", /^Preparando… \d+ %$/, { timeout: 15_000 })
+  await expect(chip).toHaveAttribute("data-estado", /^Preparando… \d+ %$/, { timeout: 15_000 })
   await shot(page, "bg-a-header-preparando")
 
   // Popover con detalle y Cancelar.
@@ -141,13 +141,13 @@ test("Preparar corre en segundo plano: se cierra el diálogo, se navega y el hea
     await ir(page, ruta)
     await expect(page.locator("main")).toBeVisible()
     await expectInteractive(page)
-    if (/^Preparando/.test((await chip.getAttribute("title")) ?? "")) vistasDuranteLaCorrida++
+    if (/^Preparando/.test((await chip.getAttribute("data-estado")) ?? "")) vistasDuranteLaCorrida++
   }
   expect(vistasDuranteLaCorrida).toBeGreaterThan(0)
 
   // Reabrir el diálogo muestra el progreso (si todavía corre).
   const otra = await openPrepareDialog(page)
-  if (/^Preparando/.test((await chip.getAttribute("title")) ?? "")) {
+  if (/^Preparando/.test((await chip.getAttribute("data-estado")) ?? "")) {
     await expect(otra.getByText(/Preparando en segundo plano/)).toBeVisible()
     await shot(page, "bg-c-dialogo-progreso")
   }
@@ -160,7 +160,7 @@ test("Preparar corre en segundo plano: se cierra el diálogo, se navega y el hea
     timeout: 300_000,
   })
   await shot(page, "bg-d-toast-listo")
-  await expect(chip).toHaveAttribute("title", /^Datos guardados: hace/)
+  await expect(chip).toHaveAttribute("data-estado", /^Datos guardados: hace/)
 })
 
 for (const [ancho, alto] of [

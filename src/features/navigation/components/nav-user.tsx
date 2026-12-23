@@ -47,6 +47,7 @@ import { LogoutPendingDialog } from "@/features/offline/components/logout-pendin
 import { WipeDeviceDataDialog } from "@/features/offline/components/wipe-device-data-dialog"
 import { lineaPerfil, partirLineaPerfil, perfilesDeRoles, usePerfilActivo } from "@/features/navigation/lib/perfil"
 import { DialogCambiarPerfil } from "@/features/navigation/components/dialog-cambiar-perfil"
+import { MenuApariencia } from "@/features/navigation/components/menu-apariencia"
 import { useMiCuentaQuery } from "@/features/cuenta/api/mi-cuenta"
 
 export function NavUser() {
@@ -172,6 +173,7 @@ export function NavUser() {
               Cambiar de perfil
             </DropdownMenuItem>
           )}
+          <MenuApariencia />
           <DropdownMenuItem onClick={() => setPrepareOpen(true)}>
             <CloudOffIcon data-icon="inline-start" />
             Preparar para usar sin conexión

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { CheckIcon, WarningIcon, XIcon } from "@/components/ui/icons"
+import { PencilIcon, TrashIcon, WarningIcon } from "@/components/ui/icons"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,14 +61,14 @@ export function ConfirmDiscardDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>{texto}</AlertDialogDescription>
         </AlertDialogHeader>
-        {/* Reglas de UI: el que vuelve atrás con borde y XIcon; la acción principal, al final. */}
+        {/* Reglas de UI: Seguir editando con borde y lápiz; Descartar (papelera), al final. */}
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline" color="neutral">
-            <XIcon data-icon="inline-start" />
+            <PencilIcon data-icon="inline-start" />
             {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction color="destructive" onClick={onConfirm}>
-            <CheckIcon data-icon="inline-start" />
+            <TrashIcon data-icon="inline-start" />
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

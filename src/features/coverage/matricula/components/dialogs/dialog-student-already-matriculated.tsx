@@ -34,7 +34,7 @@ export function StudentAlreadyMatriculatedDialog({
   const grado = gradeLabel(matricula.grade)
   return (
     <AlertDialog open onOpenChange={(next) => !next && onClose()}>
-      <AlertDialogContent className="sm:max-w-md">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Agregar estudiante — {nombre}</AlertDialogTitle>
           <AlertDialogDescription>

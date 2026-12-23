@@ -64,7 +64,7 @@ export function DialogConfirmarAccion({
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline" color="neutral" disabled={pending}>
             <XIcon data-icon="inline-start" />
-            Volver
+            Cancelar
           </AlertDialogCancel>
           <Button color="destructive" disabled={pending} onClick={onConfirmar}>
             {pending ? <Spinner data-icon="inline-start" /> : icono}

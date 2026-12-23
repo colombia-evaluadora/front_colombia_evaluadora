@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { CaretDownIcon, CheckIcon, PencilIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
@@ -25,6 +26,8 @@ import { toPeriodoLongTextInput } from "@/features/establishment/academic-period
 // marcados; desmarcar uno propio lo quita. Uno ya guardado se renombra al momento
 // para conservar lo marcado por estudiante. Lo marcado se ve como chips.
 const COMPLEMENTARY_KEY = "__complementaria__"
+const AYUDA_COMPLEMENTARIA =
+  "Con Sí, es requisito de grado para quien tiene matrícula complementaria en el año del grado. No se marca por estudiante: el sistema lo verifica con el resultado del cierre de esa matrícula; solo se cumple con Aprobado."
 
 interface RequirementRow {
   key: string
@@ -225,7 +228,11 @@ export function GradeRequirementsField({
                         checked={row.checked}
                         onCheckedChange={(checked) => toggle(row, Boolean(checked))}
                       />
-                      {row.label}
+                      {row.kind === "complementary" ? (
+                        <TituloConAyuda titulo={row.label} ayuda={AYUDA_COMPLEMENTARIA} />
+                      ) : (
+                        row.label
+                      )}
                     </label>
                     {savedId != null && !disabled && (
                       <Button

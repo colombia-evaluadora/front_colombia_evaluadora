@@ -413,7 +413,8 @@ function DialogDetalle({ f, onClose }: { f: FueraMatricula; onClose: () => void 
         </div>
         <DialogFooter>
           <Button type="button" variant="fill" color="primary" onClick={onClose}>
-            Volver
+            <XIcon data-icon="inline-start" />
+            Cerrar
           </Button>
         </DialogFooter>
       </DialogContent>

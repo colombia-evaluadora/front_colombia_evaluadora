@@ -3,7 +3,6 @@ import { z } from "zod"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useAppForm } from "@/lib/forms"
 import { useSelector } from "@tanstack/react-form"
-import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { maxLength, required } from "@/lib/forms/messages"
 import { getErrorMessage } from "@/lib/api-client"
 import { FloppyDiskIcon, SpinnerIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
@@ -359,12 +358,8 @@ export function RatingScaleDialog({
             <form.AppField name="abreviacion">
               {(field) => (
                 <field.TextField
-                  label={
-                    <TituloConAyuda
-                      titulo="Abreviación"
-                      ayuda="Texto corto que identifica la valoración en planillas, informes y en la barra de cobertura (p. ej. S, A, B, BJ)."
-                    />
-                  }
+                  label="Abreviación"
+                  ayuda="El color de la valoración se calcula solo, según su posición en la escala."
                   transform={toPeriodoLongTextInput} required maxLength={10} showCounter placeholder="Agregar" />
               )}
             </form.AppField>

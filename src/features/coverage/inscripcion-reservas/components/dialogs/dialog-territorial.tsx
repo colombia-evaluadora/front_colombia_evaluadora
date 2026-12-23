@@ -7,7 +7,6 @@ import { CampoAdjunto, type AdjuntoGuardado } from "@/components/campo-adjunto"
 import { FichaDatos } from "@/components/ficha-datos"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { SelectItemsDialog } from "@/components/select-items-dialog"
-import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -896,12 +895,8 @@ function PlazoContenido({
           <form.AppField name="plazo">
             {(f) => (
               <f.NumberField
-                label={
-                  <TituloConAyuda
-                    titulo="Plazo de atención (días hábiles)"
-                    ayuda="Al vencer, la solicitud pasa a Vencida y espera la decisión del Administrador territorial; la alerta diaria continúa. Aplica a las solicitudes nuevas."
-                  />
-                }
+                label="Plazo de atención (días hábiles)"
+                ayuda="Al vencer, la solicitud pasa a Vencida y espera la decisión del Administrador territorial; la alerta diaria continúa. Aplica a las solicitudes nuevas."
                 required
                 valueAs="number"
                 maxDigits={2}

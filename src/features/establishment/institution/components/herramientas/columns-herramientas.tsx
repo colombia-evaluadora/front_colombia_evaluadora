@@ -4,7 +4,7 @@ import { DataTableColumnHeader } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
 import { GearIcon, PencilIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 
-import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
+import { AccionesFila, type AccionFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import type { HerramientaExterna } from "@/features/establishment/institution/api/types/herramienta-externa"
 import { fechaConfiguracion } from "@/features/establishment/institution/utils/herramientas-externas"
@@ -29,8 +29,8 @@ export const configuradaPorTexto = (h: HerramientaExterna) =>
 
 /**
  * Columnas de Herramientas externas (E.1.HER.1). Tres filas fijas: se ordenan en el navegador. Las acciones
- * (Configurar, Modificar y Quitar proveedor) van como iconos en el hover de la fila, deshabilitadas cuando no
- * aplican (CLAUDE.md §13), en lugar del botón en la fila y el menú ⁞ del prototipo.
+ * (Configurar, Modificar y Quitar proveedor) van como iconos en el hover de la fila. Cada estado muestra solo
+ * las suyas (decisión del usuario, 2026-12-22): Sin configurar, Configurar; Configurada, Modificar y Quitar.
  */
 export function createHerramientasColumns({
   onConfigurar,
@@ -100,37 +100,34 @@ export function createHerramientasColumns({
       cell: ({ row }) => {
         const h = row.original
         const configurada = h.configuracionId != null
-        // El Superadministrador solo consulta: todo deshabilitado. Una fila Sin configurar solo se configura;
-        // una Configurada se modifica o se quita.
-        return (
-          <AccionesFila
-            etiqueta={`Acciones de ${h.herramienta}`}
-            acciones={[
-              {
-                id: "configurar",
-                label: "Configurar proveedor",
-                icon: <GearIcon />,
-                onSelect: () => onConfigurar(h),
-                disabled: !puedeConfigurar || configurada,
-              },
+        // El Superadministrador solo consulta: las ve deshabilitadas.
+        const acciones: AccionFila[] = configurada
+          ? [
               {
                 id: "modificar",
                 label: "Modificar proveedor",
                 icon: <PencilIcon />,
                 onSelect: () => onModificar(h),
-                disabled: !puedeModificar || !configurada,
+                disabled: !puedeModificar,
               },
               {
                 id: "quitar",
                 label: "Quitar proveedor",
                 icon: <RemoveCircleOutlineIcon />,
                 onSelect: () => onQuitar(h),
-                disabled: !puedeQuitar || !configurada,
-                destructiva: true,
+                disabled: !puedeQuitar,
               },
-            ]}
-          />
-        )
+            ]
+          : [
+              {
+                id: "configurar",
+                label: "Configurar proveedor",
+                icon: <GearIcon />,
+                onSelect: () => onConfigurar(h),
+                disabled: !puedeConfigurar,
+              },
+            ]
+        return <AccionesFila etiqueta={`Acciones de ${h.herramienta}`} acciones={acciones} />
       },
     },
   ]

@@ -490,6 +490,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
             role="RECTOR"
             layout="essentials"
             title="Rector"
+            titleHelp="Segundo nombre, segundo apellido, fecha de nacimiento, teléfono y foto, opcionales."
             fieldPrefix="principal"
             value={values.principal}
             onChange={(principal) => setValues((current) => ({ ...current, principal }))}
@@ -506,6 +507,7 @@ function ConvertCampusForm({ campus, onClose, onConverted }: { campus: CampusDet
             role="SECRETARY"
             layout="essentials"
             title="Secretaria (opcional)"
+            titleHelp="Si no se diligencia, el establecimiento queda sin Secretario(a)."
             fieldPrefix="secretary"
             required={false}
             value={values.secretary}

@@ -23,6 +23,13 @@ const ROLE_ID_BY_TOKEN_ROLE: Record<string, number> = {
   USER: 3, // Docente
 }
 
+/** Rol del catálogo para el usuario del token: el Supervisor territorial usa sus vistas sembradas (S.3.VRO.3). */
+function roleIdDe(user: ReturnType<typeof findUserByToken>): number | undefined {
+  if (!user) return undefined
+  if (user.roles.includes("CEVAL-SUP_TER")) return 7
+  return ROLE_ID_BY_TOKEN_ROLE[user.role]
+}
+
 function toMenuNode({ roleIds: _roleIds, ...menu }: (typeof navigationMenu)[number]): MenuNode {
   return menu
 }
@@ -257,6 +264,8 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
 function menuCodigo(menu: MockMenu): string {
   return (
     MENU_CODIGO_BY_ID[menu.id] ??
+    // Los submenús de Bitácora llevan prefijo: «Establecimiento» chocaba con ESTABLECIMIENTO.
+    (menu.idParent === 80 ? "BITACORA_" : "") +
     menu.name
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "")
@@ -355,7 +364,7 @@ export const rolesHandlers = [
 
     const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? ""
     const user = findUserByToken(token)
-    const roleId = user ? ROLE_ID_BY_TOKEN_ROLE[user.role] : undefined
+    const roleId = roleIdDe(user)
 
     if (roleId === undefined) {
       return HttpResponse.json(
@@ -414,7 +423,7 @@ export const rolesHandlers = [
 
     const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? ""
     const user = findUserByToken(token)
-    const roleId = user ? ROLE_ID_BY_TOKEN_ROLE[user.role] : undefined
+    const roleId = roleIdDe(user)
 
     if (roleId === undefined) {
       return HttpResponse.json(
@@ -428,6 +437,8 @@ export const rolesHandlers = [
       .map((menu) => {
         // Configuración de reportes: el Superadministrador solo lee (sso V830.2).
         const esSuper = Boolean(user?.roles.includes("CEVAL-SUPER_ADMINISTRADOR"))
+        // Acciones sembradas del rol (Supervisor territorial): Guardar crea y edita.
+        const acciones = roleMenuActions.get(roleId)?.get(menu.id)
         // Licencia: solo el Superadministrador solicita ampliación (Regla 56).
         const soloLee =
           (menuCodigo(menu) === "CONFIG_REPORTES_DOCUMENTOS" && esSuper) || (menuCodigo(menu) === "LICENCIA" && !esSuper)
@@ -436,9 +447,9 @@ export const rolesHandlers = [
           codigo: menuCodigo(menu),
           nombre: menu.name,
           path: menu.path!,
-          puede_crear: !soloLee,
-          puede_editar: !soloLee,
-          puede_eliminar: !soloLee,
+          puede_crear: acciones ? acciones.guardar : !soloLee,
+          puede_editar: acciones ? acciones.guardar : !soloLee,
+          puede_eliminar: acciones ? acciones.eliminar : !soloLee,
           puede_ver: true,
         }
       })

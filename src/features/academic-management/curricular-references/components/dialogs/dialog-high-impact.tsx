@@ -58,7 +58,7 @@ export function HighImpactDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !isPending && onCancel()}>
-      <AlertDialogContent className="sm:max-w-xl">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription render={<div />} className="flex flex-col gap-3 text-left">

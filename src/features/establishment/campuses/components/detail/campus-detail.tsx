@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import { Link } from "@tanstack/react-router"
 
-import { BloqueBuscable, DetalleConBusqueda } from "@/components/busqueda-detalle"
+import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import { FichaDatos } from "@/components/ficha-datos"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet } from "@/components/notice/notice-context"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { SeccionDetalle } from "@/components/seccion-detalle"
+import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { ArrowCounterClockwiseIcon, PencilIcon, XIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
@@ -25,28 +26,10 @@ import { fromInfluenceArea, parseLocation } from "@/features/establishment/campu
 import type { CampusTicDetail } from "@/features/establishment/campuses/lib/tic"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
-/** Caret a la izquierda del título, como en el formulario de la sede. */
-const TRIGGER_CLASS =
-  "flex-row-reverse justify-end items-center gap-2 py-3 text-base **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:size-4"
-const ITEM_CLASS = "overflow-hidden rounded-lg border border-border bg-card"
-
 const SECCIONES = ["datos", "especialidades", "condiciones", "tic", "plantas"]
 
 // Sin texto en el prototipo: ayuda breve de los dos datos calculados (la misma del formulario).
 const AYUDA_ATIENDE = "Lo calcula el sistema con las matrículas de la sede; no se edita aquí."
-
-function Seccion({ value, titulo, children }: { value: string; titulo: string; children: ReactNode }) {
-  return (
-    <BloqueBuscable contar>
-      <AccordionItem value={value} className={ITEM_CLASS}>
-        <AccordionTrigger className={TRIGGER_CLASS}>{titulo}</AccordionTrigger>
-        <AccordionContent className="pb-0">
-          <div className="-mx-4 flex flex-col gap-4 rounded-b-lg bg-card p-4">{children}</div>
-        </AccordionContent>
-      </AccordionItem>
-    </BloqueBuscable>
-  )
-}
 
 function SpecialtiesTable({ campusId }: { campusId: number }) {
   const { data = [], isPending, isError, error } = useCampusSpecialtiesQuery(campusId)
@@ -147,7 +130,7 @@ export function CampusDetailView({
             onValueChange={(valor) => !buscando && setAbiertas(valor as string[])}
             className="gap-4"
           >
-            <Seccion value="datos" titulo="Datos de la sede">
+            <SeccionDetalle value="datos" titulo="Datos de la sede">
               {principal ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <ArrowCounterClockwiseIcon aria-hidden className="size-4 shrink-0" />
@@ -195,28 +178,28 @@ export function CampusDetailView({
                   </div>
                 </div>
               )}
-            </Seccion>
+            </SeccionDetalle>
 
-            <Seccion value="especialidades" titulo="Especialidades de la sede">
+            <SeccionDetalle value="especialidades" titulo="Especialidades de la sede">
               <SpecialtiesTable campusId={campus.id} />
-            </Seccion>
+            </SeccionDetalle>
 
             {conditionsDetail ? (
-              <Seccion value="condiciones" titulo="Condiciones de la sede">
+              <SeccionDetalle value="condiciones" titulo="Condiciones de la sede">
                 <CampusConditionsFicha conditions={conditionsDetail.conditions} />
-              </Seccion>
+              </SeccionDetalle>
             ) : null}
 
             {ticDetail ? (
-              <Seccion value="tic" titulo="Tecnologías de la información y las comunicaciones (TIC)">
+              <SeccionDetalle value="tic" titulo="Tecnologías de la información y las comunicaciones (TIC)">
                 <CampusTicDetailView detail={ticDetail} />
-              </Seccion>
+              </SeccionDetalle>
             ) : null}
 
             {conditionsDetail?.nonOfficial ? (
-              <Seccion value="plantas" titulo="Otras plantas físicas">
+              <SeccionDetalle value="plantas" titulo="Otras plantas físicas">
                 <CampusPlantsDetail plants={conditionsDetail.conditions.physicalPlants} />
-              </Seccion>
+              </SeccionDetalle>
             ) : null}
           </Accordion>
         </DetalleConBusqueda>

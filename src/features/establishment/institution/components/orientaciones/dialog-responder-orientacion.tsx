@@ -6,7 +6,6 @@ import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { FichaDatos } from "@/components/ficha-datos"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
-import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -116,7 +115,8 @@ function ResponderContent({
           <form.AppField name="respuesta">
             {(f) => (
               <f.TextareaField kind="texto-largo"
-                label={<TituloConAyuda titulo="Respuesta" ayuda={AYUDA_SIN_DATOS_SENSIBLES} />}
+                label="Respuesta"
+                ayuda={AYUDA_SIN_DATOS_SENSIBLES}
                 required
                 maxLength={RESPUESTA_MAX}
                 placeholder="Qué hizo el establecimiento con esta orientación"

@@ -4,6 +4,7 @@ import { format } from "date-fns"
 import { DatePicker } from "@/components/date-picker"
 import { FormSectionHeading } from "@/components/form-section-heading"
 import { ImageUploadField } from "@/components/image-upload-field"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { ArchivoImage } from "@/features/files/components/archivo-image"
 import { EMPLOYEE_ROLES } from "@/mocks/db/catalogs/employee-roles"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -74,6 +75,8 @@ interface UserFormProps {
     layout?: "default" | "two-columns" | "essentials"
     /** Título del bloque; por defecto el nombre del rol (`role`). */
     title?: string
+    /** Texto del ⓘ junto al título del bloque. */
+    titleHelp?: string
     /** Establecimiento que se edita; `null` en el alta. Lo usa la búsqueda de la persona existente. */
     establishmentId?: number | null
 }
@@ -146,9 +149,11 @@ export function UserDetailsForm({
     onMatched,
     layout = "default",
     title,
+    titleHelp,
     establishmentId = null,
 }: UserFormProps) {
     const roleName = title ?? EMPLOYEE_ROLES.find((item) => item.code === role)?.name ?? null
+    const tituloBloque = roleName && titleHelp ? <TituloConAyuda titulo={roleName} ayuda={titleHelp} /> : roleName
     const twoColumns = layout === "two-columns"
 
     const { data: documentTypes = [] } = useCatalogQuery<CatalogItem>(CATALOGS.DOCUMENT_TYPES)
@@ -501,7 +506,7 @@ export function UserDetailsForm({
         return (
             <div className="grid grid-cols-1 gap-2">
                 {aviso}
-                {roleName ? <h3 className="text-sm font-medium">{roleName}</h3> : null}
+                {roleName ? <h3 className="text-sm font-medium">{tituloBloque}</h3> : null}
                 <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-3">
                     {documentTypeField}
                     {identificationField}
@@ -525,7 +530,7 @@ export function UserDetailsForm({
         return (
             <div className="grid grid-cols-1 gap-3">
                 {aviso}
-                {roleName ? <h3 className="text-sm font-semibold">{roleName}</h3> : null}
+                {roleName ? <h3 className="text-sm font-semibold">{tituloBloque}</h3> : null}
                 <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[11rem_1fr]">
                     <div className="flex flex-col gap-1.5">
                         {photoField}
@@ -552,7 +557,7 @@ export function UserDetailsForm({
     return (
         <div className="grid grid-cols-1 gap-2">
                 {aviso}
-            {roleName ? <FormSectionHeading>{roleName}</FormSectionHeading> : null}
+            {roleName ? <FormSectionHeading>{tituloBloque}</FormSectionHeading> : null}
             <div className="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-3">
                 {photoField}
                 {documentTypeField}

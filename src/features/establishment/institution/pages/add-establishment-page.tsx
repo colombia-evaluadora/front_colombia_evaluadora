@@ -622,6 +622,7 @@ export function AddEstablishmentPage() {
                       role="SECRETARY"
                       layout="two-columns"
                       title="Secretaria (opcional)"
+                      titleHelp="Al diligenciar un dato, sus campos obligatorios se marcan con asterisco."
                       fieldPrefix="secretary"
                       value={formValues.secretary}
                       onChange={(secretary) => setFormValues((current) => ({ ...current, secretary }))}

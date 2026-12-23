@@ -73,7 +73,7 @@ export function DialogCancelarConvocatoria({ convocatoria, onClose }: Props) {
           <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
           <DialogClose render={<Button variant="outline" color="neutral" size="sm" type="button" disabled={mut.isPending} />}>
             <XIcon data-icon="inline-start" />
-            Volver
+            Cerrar
           </DialogClose>
           <Button size="sm" type="button" color="destructive" disabled={mut.isPending} onClick={cancelar}>
             <IconoCarga cargando={mut.isPending}>

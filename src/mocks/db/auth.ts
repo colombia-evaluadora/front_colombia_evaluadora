@@ -145,6 +145,26 @@ export const authUsers: (User & {
     roles: ["ADMIN", "CEVAL-RECTOR"],
     document: "1099001122",
   },
+  {
+    // Supervisor territorial con establecimientos a cargo: crea y modifica establecimientos (E.1.LIS.2a, E.1.EST.3).
+    id: "13",
+    email: "supervisor@example.com",
+    password: "password",
+    name: "Sandra Vargas",
+    role: "USER",
+    roles: ["USER", "CEVAL-SUP_TER"],
+    document: "1100112233",
+  },
+  {
+    // Supervisor territorial sin establecimientos a cargo: listado vacío (E.1.LIS.1a).
+    id: "14",
+    email: "supervisor-vacio@example.com",
+    password: "password",
+    name: "Carlos Ramírez",
+    role: "USER",
+    roles: ["USER", "CEVAL-SUP_TER"],
+    document: "1111223344",
+  },
 ]
 
 /** El usuario con el que se ingresa es el correo. */

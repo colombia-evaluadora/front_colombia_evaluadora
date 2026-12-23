@@ -391,7 +391,8 @@ function DialogDetalle({ h, onClose }: { h: Hallazgo; onClose: () => void }) {
         </div>
         <DialogFooter>
           <Button type="button" variant="fill" color="primary" onClick={onClose}>
-            Volver
+            <XIcon data-icon="inline-start" />
+            Cerrar
           </Button>
         </DialogFooter>
       </DialogContent>

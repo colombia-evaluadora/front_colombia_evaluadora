@@ -59,7 +59,7 @@ export function DeleteStudyPlanDialog({ item, gradeName, subjectLabel = "Asignat
     <AlertDialog open={open} onOpenChange={setOpen}>
       <Tooltip>
         <TooltipTrigger
-          render={<AlertDialogTrigger render={<Button variant="ghost" color="destructive" size="icon-sm" />} />}
+          render={<AlertDialogTrigger render={<Button variant="ghost" color="neutral" size="icon-sm" />} />}
         >
           <span className="sr-only">Quitar {item.asignatura} del plan</span>
           <RemoveCircleOutlineIcon />
@@ -118,7 +118,7 @@ export function DeleteStudyPlanDialog({ item, gradeName, subjectLabel = "Asignat
                 Cancelar
               </AlertDialogCancel>
               <AlertDialogAction
-                color="destructive"
+                color="primary"
                 disabled={removeMutation.isPending}
                 aria-busy={removeMutation.isPending}
                 onClick={handleQuitar}

@@ -94,7 +94,7 @@ export function DeleteCatalogSubjectDialog({
       <AlertDialogPortal>
         <AlertDialogOverlay forceRender className="bg-black/30" />
       </AlertDialogPortal>
-      <AlertDialogContent className="data-[size=default]:sm:max-w-lg">
+      <AlertDialogContent>
         {dependencies.isPending ? (
           <div className="flex justify-center py-8 text-muted-foreground">
             <SpinnerIcon className="animate-spin" />

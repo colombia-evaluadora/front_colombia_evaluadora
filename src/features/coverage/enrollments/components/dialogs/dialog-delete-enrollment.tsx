@@ -75,7 +75,7 @@ export function DeleteEnrollmentDialog({ enrollment }: DeleteEnrollmentDialogPro
         </TooltipTrigger>
         <TooltipContent>{`Eliminar inscripción de ${fullName}`}</TooltipContent>
       </Tooltip>
-      <AlertDialogContent className="sm:max-w-sm">
+      <AlertDialogContent>
         <AlertDialogHeader className="sm:text-center">
           <AlertDialogTitle>
             ¿Deseas eliminar la inscripción de

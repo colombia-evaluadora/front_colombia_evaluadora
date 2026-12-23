@@ -10,13 +10,11 @@ function AccionIcono({
   etiqueta,
   onClick,
   disabled,
-  destructive,
   children,
 }: {
   etiqueta: string
   onClick: () => void
   disabled?: boolean
-  destructive?: boolean
   children: React.ReactNode
 }) {
   return (
@@ -25,7 +23,7 @@ function AccionIcono({
         <Button
           type="button"
           variant="ghost"
-          color={destructive ? "destructive" : "neutral"}
+          color="neutral"
           size="icon-sm"
           aria-label={etiqueta}
           disabled={disabled}
@@ -84,7 +82,7 @@ export function EvidenciaArchivoFila({ nombre, archivoId, url, quitando, onQuita
           </AccionIcono>
         )}
         {onQuitar && (
-          <AccionIcono etiqueta={`Quitar ${nombre}`} onClick={onQuitar} disabled={quitando} destructive>
+          <AccionIcono etiqueta={`Quitar ${nombre}`} onClick={onQuitar} disabled={quitando}>
             {quitando ? <SpinnerIcon className="animate-spin" /> : <TrashIcon />}
           </AccionIcono>
         )}

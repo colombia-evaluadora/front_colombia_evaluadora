@@ -171,7 +171,6 @@ export function DialogosAjustes({ piar, dialogo, onClose }: DialogoProps) {
           titulo="Quitar ajuste"
           descripcion={`${dialogo.ajuste.asignatura_nombre ?? "Sin asignatura"} · ${dialogo.ajuste.ajuste}`}
           confirmar="Quitar"
-          confirmarColor="destructive"
           campos={[texto("motivo", "Motivo", 1000, { required: true, min: 10 })]}
           onSubmit={(v) => ejecutar("post", `/ajustes/${dialogo.ajuste.id}/quitar`, { MOTIVO: v.motivo })}
         />

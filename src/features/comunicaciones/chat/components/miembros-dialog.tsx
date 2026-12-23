@@ -289,8 +289,8 @@ export function MiembrosDialog({
                   <Button
                     type="button"
                     size="sm"
-                    variant="soft"
-                    color="destructive"
+                    variant="outline"
+                    color="neutral"
                     onClick={() => setPorEliminar(todos.filter((m) => marcados.has(m.id)))}
                   >
                     <XIcon data-icon="inline-start" />

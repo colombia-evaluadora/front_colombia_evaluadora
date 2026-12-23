@@ -38,7 +38,7 @@ export function LevelConflictDialog({
 
   return (
     <AlertDialog open={conflict != null} onOpenChange={(next) => !next && !isPending && onCancel()}>
-      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>No se puede activar el Referente</AlertDialogTitle>
           <AlertDialogDescription render={<div />} className="flex flex-col gap-3 text-left">

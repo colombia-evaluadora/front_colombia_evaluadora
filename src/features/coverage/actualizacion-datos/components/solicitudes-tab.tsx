@@ -75,7 +75,7 @@ function Acciones({ s, onAbrir }: { s: SolicitudCorreccion; onAbrir: (d: Dialogo
           {puedeEditar ? (
             <>
               <BotonAccion modo="icon" label="Aprobar" Icon={CheckIcon} onClick={() => onAbrir("aprobar")} />
-              <BotonAccion modo="icon" label="Rechazar" Icon={XCircleIcon} onClick={() => onAbrir("rechazar")} />
+              <BotonAccion modo="icon" label="Rechazar" Icon={XCircleIcon} destructivo onClick={() => onAbrir("rechazar")} />
             </>
           ) : null}
         </>

@@ -17,7 +17,7 @@ interface DialogSolicitudEnviadaProps {
 export function DialogSolicitudEnviada({ open, onCerrar }: DialogSolicitudEnviadaProps) {
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onCerrar()}>
-      <AlertDialogContent className="data-[size=default]:sm:max-w-[30rem]">
+      <AlertDialogContent>
         <AlertDialogHeader className="w-full justify-items-center text-center sm:group-data-[size=default]/alert-dialog-content:place-items-center sm:group-data-[size=default]/alert-dialog-content:text-center">
           <CheckCircleIcon className="text-green mx-auto size-14" />
           <AlertDialogTitle className="text-center">Solicitud enviada con éxito.</AlertDialogTitle>

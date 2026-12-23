@@ -8,6 +8,7 @@ import {
 } from "@/mocks/db/establishments"
 import { MUNICIPALITIES } from "@/mocks/db/catalogs/municipalities"
 import { SECTORES } from "@/mocks/db/catalogs/establishment"
+import { findUserByToken } from "@/mocks/db/auth"
 
 import type {
   Establishment,
@@ -130,6 +131,18 @@ function applySorting(
   return desc ? sorted.reverse() : sorted
 }
 
+// Ámbito de cada usuario mock sin todos los establecimientos: los ids a cargo; lo que crea entra a su ámbito.
+const ambitoPorCorreo = new Map<string, Set<number>>([["supervisor-vacio@example.com", new Set()]])
+
+function ambitoDe(request: Request): Set<number> | undefined {
+  const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? ""
+  const correo = findUserByToken(token)?.email
+  return correo ? ambitoPorCorreo.get(correo) : undefined
+}
+
+const enAmbito = (rows: Establishment[], ambito: Set<number> | undefined) =>
+  ambito ? rows.filter((row) => ambito.has(row.id)) : rows
+
 export const establishmentHandlers = [
   // Universo completo para selects (`fn_est_listar_todos`, V61).
   http.get("*/api/establishments/options", async () => {
@@ -147,7 +160,7 @@ export const establishmentHandlers = [
     const { filters, sorting, pageIndex, pageSize } = parseEstablishmentsRequest(body)
 
     const filtered = applySorting(
-      applyFilters(establishmentsRowsDb, filters),
+      applyFilters(enAmbito(establishmentsRowsDb, ambitoDe(request)), filters),
       sorting
     )
 
@@ -189,7 +202,7 @@ export const establishmentHandlers = [
       format: ExportFormat
     }
 
-    const count = applyFilters(establishmentsRowsDb, filters).length
+    const count = applyFilters(enAmbito(establishmentsRowsDb, ambitoDe(request)), filters).length
 
     return HttpResponse.json<ExportResult>({
       status: "ok",
@@ -226,6 +239,7 @@ export const establishmentHandlers = [
     const values = (await request.json()) as EstablishmentDetails
 
     const { details } = upsertEstablishmentDetails(values)
+    ambitoDe(request)?.add(details.id as number)
 
     return HttpResponse.json({
       status: "ok",

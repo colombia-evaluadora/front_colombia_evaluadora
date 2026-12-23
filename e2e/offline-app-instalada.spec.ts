@@ -142,7 +142,7 @@ test("app instalada: equipo personal sin piloto, guarda todo sola, cerrar sesió
   // 2. Primera preparación automática, con progreso visible, sin tocar nada.
   await expect(page.locator('[data-slot="first-prepare-banner"]')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[data-slot="first-prepare-banner"]')).toBeHidden({ timeout: 240_000 })
-  await expect(page.locator('[data-slot="offline-data-status"]')).toHaveAttribute("title", /^Datos guardados: hace/, {
+  await expect(page.locator('[data-slot="offline-data-status"]')).toHaveAttribute("data-estado", /^Datos guardados: hace/, {
     timeout: 15_000,
   })
   await expect.poll(() => filasGuardadas(page, USUARIO), { timeout: 30_000 }).toBeGreaterThan(5)

@@ -10,7 +10,8 @@ import {
   TableScreenHeader,
   TableScreenTitle,
 } from "@/components/layout/table-screen"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { SeccionDetalle } from "@/components/seccion-detalle"
+import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { PencilIcon, XIcon } from "@/components/ui/icons"
@@ -40,9 +41,6 @@ import {
 import { ArchivoImage } from "@/features/files/components/archivo-image"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
-// Mismos acordeones que el formulario de agregar/editar.
-const accordionTriggerClassName =
-  "flex-row-reverse justify-end items-center gap-3 py-2.5 text-lg **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:size-5"
 const accordionCardClassName = "py-5"
 
 /**
@@ -127,12 +125,9 @@ export function EstablishmentDetailPage() {
             multiple
             value={buscando ? ACORDEONES : abiertos}
             onValueChange={(valor) => !buscando && setAbiertos(valor as string[])}
-            className="space-y-3"
+            className="gap-4"
           >
-            <BloqueBuscable>
-            <AccordionItem value="datos-establecimiento" className="rounded-md border border-border">
-              <AccordionTrigger className={accordionTriggerClassName}>Datos de establecimiento</AccordionTrigger>
-              <AccordionContent className="pt-4">
+            <SeccionDetalle value="datos-establecimiento" titulo="Datos de establecimiento" contar={false}>
                 <div className="space-y-4">
                   <BloqueBuscable>
                   <Card className={accordionCardClassName}>
@@ -239,27 +234,20 @@ export function EstablishmentDetailPage() {
                   </Card>
                   </BloqueBuscable>
                 </div>
-              </AccordionContent>
-            </AccordionItem>
-            </BloqueBuscable>
+            </SeccionDetalle>
 
-            <BloqueBuscable>
-            <AccordionItem value="datos-rector-secretaria" className="rounded-md border border-border">
-              <AccordionTrigger className={accordionTriggerClassName}>
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  Datos de rector y secretaria
-                  {puedeGestionarDirectivos === true ? null : <DirectivosSoloLecturaNota />}
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="pt-4">
+            <SeccionDetalle
+              value="datos-rector-secretaria"
+              titulo="Datos de rector y secretaria"
+              extra={puedeGestionarDirectivos === true ? null : <DirectivosSoloLecturaNota />}
+              contar={false}
+            >
                 <Card className={accordionCardClassName}>
                   <CardContent>
                     <DirectivosReadOnly principal={establishment.principal} secretary={establishment.secretary} />
                   </CardContent>
                 </Card>
-              </AccordionContent>
-            </AccordionItem>
-            </BloqueBuscable>
+            </SeccionDetalle>
           </Accordion>
           </DetalleConBusqueda>
         )}

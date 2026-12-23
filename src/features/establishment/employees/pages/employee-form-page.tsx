@@ -65,7 +65,7 @@ import {
   cancelarFuncionarioPendiente,
   registerFuncionario,
 } from "@/features/establishment/employees/api/mutations/use-register-funcionario"
-import { AVISO_CONFIRMAR_CORREO, useReactivarPorCambioDeCorreo } from "@/features/establishment/employees/api/mutations/use-reactivar-por-cambio-de-correo"
+import { AVISO_CONFIRMAR_CORREO, correoCambio, useReactivarPorCambioDeCorreo } from "@/features/establishment/employees/api/mutations/use-reactivar-por-cambio-de-correo"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import type {
   Complementaria,
@@ -75,6 +75,8 @@ import type {
 import { ESTADO_FUNCIONARIO_BADGE, ESTADO_FUNCIONARIO_LABELS } from "@/features/establishment/employees/api/ui-mappings"
 import { useEstablecimientoFuncionarios } from "@/features/establishment/employees/hooks/use-establecimiento-funcionarios"
 import { AnexosSection, type AnexoPendiente } from "@/features/establishment/employees/components/forms/anexos-section"
+import { EmployeeDetail } from "@/features/establishment/employees/components/detail/employee-detail"
+import { DialogCambiarCorreo, type CambioCorreoPendiente } from "@/features/establishment/employees/components/dialogs/dialog-cambiar-correo"
 import { DialogCorregirIdentidad } from "@/features/establishment/employees/components/dialogs/dialog-corregir-identidad"
 import { enmascararCorreo, enmascararTelefono } from "@/features/establishment/employees/utils/enmascarar"
 import { selectCategoryQueryOptions } from "@/features/establishment/academic-period/api/query/fetch-select-category"
@@ -132,6 +134,8 @@ function toFormValues(ficha: FuncionarioFicha | null): FuncionarioFormValues {
 }
 
 const formatFecha = (value: string) => (value ? value.split("-").reverse().join("/") : "")
+
+const contactoEditable = (ficha: FuncionarioFicha) => ficha.canEdit && !ficha.contactProtected && !ficha.dataRestricted
 
 /** Lo que muestra el aviso de funcionario existente (Regla 11). */
 function ExistingPersonNotice({ persona, documentTypeName }: { persona: PersonaPorDocumento; documentTypeName: string }) {
@@ -207,6 +211,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
   const [pending, setPending] = useState<AnexoPendiente[]>([])
   const [addingAnexo, setAddingAnexo] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [cambioCorreo, setCambioCorreo] = useState<{ valores: FuncionarioFormValues; resumen: CambioCorreoPendiente } | null>(null)
   const [correcting, setCorrecting] = useState(false)
 
   const guardar = useGuardarFicha()
@@ -228,17 +233,33 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
         setPhotoError(fotoValida.error.issues[0]?.message ?? "Archivo no válido.")
         return
       }
-      setSaving(true)
-      try {
-        if (mode === "create") await crearFuncionario(value)
-        else await actualizarFuncionario(value)
-      } catch (error) {
-        notify(getErrorMessage(error), { variant: "error" })
-      } finally {
-        setSaving(false)
+      // E.3.COR.2: el cambio de correo se confirma en un modal antes de guardar.
+      if (mode === "edit" && ficha && contactoEditable(ficha) && correoCambio(ficha.email, value.email)) {
+        setCambioCorreo({
+          valores: value,
+          resumen: {
+            nombre: [ficha.firstName, ficha.middleName, ficha.lastName, ficha.secondLastName].filter(Boolean).join(" "),
+            correoAnterior: ficha.email,
+            correoNuevo: toEmailInput(value.email),
+          },
+        })
+        return
       }
+      await guardarValores(value)
     },
   })
+
+  async function guardarValores(value: FuncionarioFormValues) {
+    setSaving(true)
+    try {
+      if (mode === "create") await crearFuncionario(value)
+      else await actualizarFuncionario(value)
+    } catch (error) {
+      notify(getErrorMessage(error), { variant: "error" })
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const documentTypeId = useStore(form.store, (s) => s.values.documentTypeId)
   const documentTypeCode = useStore(form.store, (s) => s.values.documentTypeCode)
@@ -360,7 +381,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
 
   async function actualizarFuncionario(value: FuncionarioFormValues) {
     if (!ficha) return
-    const conContacto = ficha.canEdit && !ficha.contactProtected && !ficha.dataRestricted
+    const conContacto = contactoEditable(ficha)
     const result = await guardar.mutateAsync({
       funcionarioId: ficha.id,
       establishmentId,
@@ -921,6 +942,17 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
         </form>
       </TableScreenBody>
 
+      <DialogCambiarCorreo
+        cambio={cambioCorreo?.resumen ?? null}
+        enviando={saving}
+        onCancelar={() => setCambioCorreo(null)}
+        onConfirmar={async () => {
+          if (!cambioCorreo) return
+          await guardarValores(cambioCorreo.valores)
+          setCambioCorreo(null)
+        }}
+      />
+
       {ficha && mode === "edit" && ficha.canCorrectIdentity ? (
         <DialogCorregirIdentidad
           open={correcting}
@@ -948,7 +980,7 @@ function Centered({ children }: { children: ReactNode }) {
   )
 }
 
-/** Nuevo funcionario, Modificar y Ver detalle (Sección 4.1): el mismo formulario. */
+/** Nuevo funcionario y Modificar (Sección 4.1): el mismo formulario. Ver detalle: `EmployeeDetail`. */
 export function EmployeeFormPage() {
   const params = useParams({ strict: false }) as { employeeId?: string }
   const search = useSearch({ strict: false }) as { establecimiento?: number }
@@ -993,6 +1025,12 @@ export function EmployeeFormPage() {
   }
 
   const ficha = fichaQuery.data ?? null
+  // Ver detalle: fichas de solo lectura con buscador, no el formulario deshabilitado (CLAUDE.md §13).
+  if (mode === "detail" && ficha) {
+    return (
+      <EmployeeDetail ficha={ficha} establishmentId={establecimiento.id as number} establishmentName={establecimiento.nombre} />
+    )
+  }
   // `key`: los valores iniciales del formulario se leen una sola vez al montar.
   return (
     <FuncionarioForm

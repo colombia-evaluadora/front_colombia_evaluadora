@@ -166,8 +166,8 @@ function NuevoComunicadoContent() {
                     <Button
                       type="button"
                       size="sm"
-                      variant="ghost"
-                      color="destructive"
+                      variant="outline"
+                      color="neutral"
                       onClick={() => {
                         datos.current.splice(i, 1)
                         setConjuntos((prev) => prev.filter((_, j) => j !== i))
@@ -502,7 +502,8 @@ function PrevisualizarDialog({
         </div>
         <DialogFooter className="shrink-0">
           <Button type="button" variant="outline" color="neutral" disabled={pendiente} onClick={onVolver}>
-            Volver
+            <XIcon data-icon="inline-start" />
+            Cancelar
           </Button>
           <Button type="button" disabled={pendiente || d.conAviso + d.soloCorreo === 0} aria-busy={pendiente} onClick={onPublicar}>
             {pendiente && conArchivos ? "Subiendo archivos…" : programada ? "Programar" : "Publicar"}

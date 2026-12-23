@@ -564,6 +564,7 @@ function PlanillaInformeContent() {
                       {/* Solo hay qué rechazar si hay correcciones de nota (Regla 55):
                           una primera nota se aplica directo y solo se consolida. */}
                       <DropdownMenuItem
+                        variant="destructive"
                         disabled={!hayCorrecciones}
                         onClick={() => setRechazando(true)}
                       >
@@ -752,7 +753,7 @@ function DialogRechazarCambios({
           <Button
             size="sm"
             variant="fill"
-            color="primary"
+            color="destructive"
             disabled={motivo.trim() === "" || rechazar.isPending}
             onClick={confirmar}
           >

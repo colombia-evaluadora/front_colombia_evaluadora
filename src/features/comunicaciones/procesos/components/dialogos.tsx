@@ -92,7 +92,7 @@ function Marco({ titulo, abierto, onCerrar, error, pie, children, ancho = "sm:ma
 }
 
 /** Acción que pide un texto obligatorio (motivo, respuesta...) o solo confirmar. */
-export function DialogoTexto({ titulo, etiqueta, descripcion, accion, metodo, onCerrar, onHecho, campo = "MOTIVO", extra }: {
+export function DialogoTexto({ titulo, etiqueta, descripcion, accion, metodo, onCerrar, onHecho, campo = "MOTIVO", extra, destructivo = false }: {
   titulo: string
   etiqueta?: string
   descripcion?: string
@@ -102,6 +102,7 @@ export function DialogoTexto({ titulo, etiqueta, descripcion, accion, metodo, on
   onHecho: (mensaje: string) => void
   campo?: string
   extra?: Record<string, unknown>
+  destructivo?: boolean
 }) {
   const [texto, setTexto] = useState("")
   const m = useAccionProceso()
@@ -111,6 +112,7 @@ export function DialogoTexto({ titulo, etiqueta, descripcion, accion, metodo, on
       <>
         <Button variant="outline" color="neutral" onClick={onCerrar}>Cancelar</Button>
         <Button
+          color={destructivo ? "destructive" : "primary"}
           disabled={m.isPending || (Boolean(etiqueta) && !texto.trim())}
           onClick={() => m.mutate({ ruta: accion, metodo, cuerpo: { ...extra, ...(etiqueta ? { [campo]: texto.trim() } : {}) } }, {
             onSuccess: () => onHecho(`${titulo}: listo.`),
@@ -833,7 +835,7 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
                   <td className="px-1 py-2 text-center">
                     <Tooltip>
                       <TooltipTrigger render={
-                        <Button type="button" variant="ghost" color="destructive" size="icon-sm"
+                        <Button type="button" variant="ghost" color="neutral" size="icon-sm"
                           aria-label={`Quitar criterio ${c.nombre || i + 1}`}
                           onClick={() => setCriterios((prev) => prev.filter((_, j) => j !== i))} />
                       }>

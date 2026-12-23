@@ -60,7 +60,7 @@ export function PushDevicesList() {
               {!isThis && (
                 <Button
                   variant="ghost"
-                  color="destructive"
+                  color="neutral"
                   size="icon"
                   aria-label={`Quitar ${device.plataforma}`}
                   disabled={remove.isPending}

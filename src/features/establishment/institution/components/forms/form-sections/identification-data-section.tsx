@@ -64,6 +64,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
     // El detalle trae la naturaleza solo con su id: el sector sale del catálogo.
     const sector = legalTypes.find((item) => item.id === value.ownershipType?.id)?.sector ?? ""
     const noOficial = esSectorNoOficial(sector)
+    const oferenteBloqueado = !oferenteEditable || (!noOficial && !value.contractedQuotaProvider)
     const [nitNumero, nitDv] = partirNit(value.nit)
     const setNit = (numero: string, dv: string) => onChange({ ...value, nit: dv ? `${numero}-${dv}` : numero })
 
@@ -197,24 +198,25 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                     label={
                         <TituloConAyuda
                             titulo="Oferente de cupo contratado"
-                            ayuda="Lleva aparte sus inscripciones, reservas y matrículas, y sus grupos reciben el cupo contratado que define el Administrador territorial. Solo aplica al sector No oficial; lo definen el Superadministrador y el Supervisor territorial."
+                            ayuda={
+                                oferenteEditable
+                                    ? "Con Sí, los Grupos del establecimiento muestran el campo Cupo contratado."
+                                    : "Solo lo editan el Superadministrador y el Supervisor territorial."
+                            }
                         />
                     }
+                    // Bloqueado: sin permiso, o fuera del sector No oficial (ahí solo se puede apagar, Regla 110).
+                    soloLectura={oferenteBloqueado}
                 >
                     <label className="flex items-center gap-3">
                         <Switch
                             round
                             checked={value.contractedQuotaProvider}
-                            // Fuera del sector No oficial solo se puede apagar (Regla 110).
-                            disabled={!oferenteEditable || (!noOficial && !value.contractedQuotaProvider)}
+                            disabled={oferenteBloqueado}
                             onCheckedChange={(checked) => onChange({ ...value, contractedQuotaProvider: checked })}
                             aria-label="Oferente de cupo contratado"
                         />
                         {value.contractedQuotaProvider ? "Sí" : "No"}
-                        {/* Bloqueado: sin permiso, o fuera del sector No oficial (ahí solo se puede apagar). */}
-                        {!oferenteEditable || (!noOficial && !value.contractedQuotaProvider) ? (
-                            <LockIcon aria-label="Bloqueado" className="size-4 text-muted-foreground" />
-                        ) : null}
                     </label>
                 </MarcoOpciones>
             </div>
