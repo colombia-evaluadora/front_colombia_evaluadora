@@ -177,6 +177,7 @@ function mia(): { e: EvaluacionMock } | { respuesta: Response } {
 
 /** Evidencia del sistema (D.7.SIS): decisión por evaluación; el resumen, con las cifras del prototipo (Período 2). */
 const decisionesSistema = new Map<number, "ADJUNTADA" | "DESCARTADA">()
+const resumenesAdjuntados = new Map<number, number>()
 const PERIODO_SISTEMA = "Período 2"
 const INDICADORES_SISTEMA = [
   { id: "programadas", indicador: "Ejecuciones programadas", valor: 4, unidad: "CANTIDAD" },
@@ -240,7 +241,14 @@ export const evaluacionDesempenoMiEvaluacionHandlers = [
       retirada: null,
     })
     decisionesSistema.set(e.id, "ADJUNTADA")
+    resumenesAdjuntados.set(e.id, id)
     return rows([{ id }], { status: 201 })
+  }),
+
+  http.get(`${BASE}/evaluaciones/:id/resumenes-sistema`, async ({ params }) => {
+    await delay(150)
+    const evidencia = resumenesAdjuntados.get(Number(params.id))
+    return rows(evidencia ? [{ fk_evidencia: evidencia, periodo: PERIODO_SISTEMA, indicadores: INDICADORES_SISTEMA }] : [])
   }),
 
   http.put(`${BASE}/mi-evaluacion/evidencia-sistema/descartar`, async () => {
