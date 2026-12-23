@@ -44,6 +44,8 @@ export interface RealtimeClient {
   start: () => void
   /** Logout o cambio de usuario: cierra y olvida los cursores. */
   stop: () => void
+  /** Cambio de perfil: socket nuevo con otro ticket; las suscripciones siguen y los cursores empiezan de cero. */
+  reconnect: () => void
   subscribe: (topic: RealtimeTopic, handlers: TopicHandlers) => () => void
   /** Señales efímeras ("escribiendo"); se descartan si no hay socket abierto. */
   sendEphemeral: (topic: RealtimeTopic, event: string, data?: unknown) => void
@@ -234,6 +236,14 @@ export function createRealtimeClient(options: RealtimeClientOptions): RealtimeCl
       dropConnection()
       cursors.clear()
       setStatus("idle")
+    },
+
+    reconnect() {
+      if (!started) return
+      dropConnection()
+      cursors.clear()
+      attempt = 0
+      void connect()
     },
 
     subscribe(topic, handlers) {

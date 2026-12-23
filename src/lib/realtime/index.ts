@@ -50,4 +50,9 @@ export function stopRealtime() {
   realtime?.stop()
 }
 
+/** El socket abierto es del perfil anterior: se abre otro con un ticket del token actual. */
+export function reconnectRealtime() {
+  realtime?.reconnect()
+}
+
 export type { RealtimeEvent, RealtimeStatus, RealtimeTopic } from "@/lib/realtime/protocol"

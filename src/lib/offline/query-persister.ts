@@ -102,6 +102,8 @@ export const makeBuster = (userSub: string) => `${userSub}:${SCHEMA_VERSION}`
 
 let deviceMode: DeviceMode = DEFAULT_DEVICE_MODE
 let activeUser: string | null = null
+/** Perfil activo de la cuenta (claim `prf`): solo se restauran las filas de ese perfil. */
+let activePerfil: string | null = null
 let unsubscribe: (() => void) | null = null
 let flushTimer: ReturnType<typeof setTimeout> | undefined
 const dirty = new Map<string, Query>()
@@ -136,6 +138,8 @@ const validators = new Map<string, RecordedRequest[]>()
 const validatorsRef = new Map<string, unknown>()
 
 const verifiedMetaKey = (sub: string) => `verified:${sub}`
+/** Último perfil usado: sin red no hay token del que leerlo. */
+const perfilMetaKey = (sub: string) => `perfil:${sub}`
 
 export interface PersistStats {
   /** Filas cifradas y escritas en IndexedDB. */
@@ -371,6 +375,7 @@ function toRow(query: Query, userSub: string, now: number): PersistedQueryRow | 
     // fila de IndexedDB se restauraría como fresca tras recargar/re-login y
     // mostraría el dato borrado hasta que venciera su `staleTime`.
     ...(query.state.isInvalidated && { invalidated: true }),
+    ...(activePerfil && { perfil: activePerfil }),
   }
 }
 
@@ -521,7 +526,9 @@ export async function restoreUserQueries(
   const all = await db.getAllFromIndex("queries", "byUser", userSub)
   // Filas cifradas con la bóveda cerrada: ni se restauran ni se borran; se
   // leen al escribir el PIN (`restoreUserQueries` de nuevo).
-  const rows = isVaultLocked() ? all.filter((row) => !isEncrypted(row.data)) : all
+  // Las de otro perfil tampoco se tocan: vuelven a servir al regresar a ese perfil.
+  const delPerfil = all.filter((row) => (row.perfil ?? null) === activePerfil)
+  const rows = isVaultLocked() ? delPerfil.filter((row) => !isEncrypted(row.data)) : delPerfil
   const buster = makeBuster(userSub)
   // "Verificado a las…" (sin reescribir la fila): cuenta como la fecha del dato.
   const verifiedAt =
@@ -617,13 +624,14 @@ export async function restoreUserQueries(
 export async function activatePersistUser(
   queryClient: QueryClient,
   userSub: string,
-  { keep = [] as readonly (readonly unknown[])[] } = {},
+  { keep = [], perfil }: { keep?: readonly (readonly unknown[])[]; perfil?: string | null } = {},
 ): Promise<void> {
   if (activeUser === userSub) return
   const previous = activeUser
   cancelPendingWrites()
   resetWriteState()
   activeUser = userSub
+  activePerfil = perfil ?? null
   if (previous != null) {
     queryClient.removeQueries({
       predicate: (query) =>
@@ -634,10 +642,31 @@ export async function activatePersistUser(
   try {
     await loadVault(userSub)
     await setMeta(LAST_USER_KEY, userSub)
+    if (perfil === undefined) activePerfil = (await getMeta<string>(perfilMetaKey(userSub))) ?? null
+    else await guardarPerfil(userSub, perfil)
     await restoreUserQueries(queryClient, userSub)
   } catch (error) {
     console.warn("[offline] no se pudo restaurar el cache", error)
   }
+}
+
+async function guardarPerfil(userSub: string, perfil: string | null): Promise<void> {
+  activePerfil = perfil
+  if (perfil) await setMeta(perfilMetaKey(userSub), perfil)
+  else await deleteMeta(perfilMetaKey(userSub))
+}
+
+/**
+ * Cambio de perfil del usuario activo. Lo pendiente de escribir es del perfil anterior: se descarta
+ * para no guardarlo con el nuevo. Lo guardado de cada perfil se conserva.
+ */
+export async function cambiarPerfilPersistido(perfil: string | null): Promise<void> {
+  if (perfil === activePerfil) return
+  cancelPendingWrites()
+  resetWriteState()
+  activePerfil = perfil
+  if (!canPersist() || !activeUser) return
+  await guardarPerfil(activeUser, perfil).catch((error) => console.warn("[offline] perfil", error))
 }
 
 /** Deja de persistir (sin borrar nada). */
@@ -683,6 +712,7 @@ export function __resetPersisterForTests() {
   unsubscribe?.()
   cancelPendingWrites()
   activeUser = null
+  activePerfil = null
   resetWriteState()
   resetPersistStats()
   deviceMode = DEFAULT_DEVICE_MODE

@@ -12,8 +12,9 @@ import {
 describe("tocaLatido", () => {
   const t0 = 1_000_000_000
 
-  it("con actividad renueva en el servidor cada 10 minutos, holgado frente al corte de 30", () => {
-    expect(LATIDO_MS).toBeLessThan(INACTIVIDAD_MS / 2)
+  it("con actividad renueva en el servidor cada 2 minutos: el cierre real queda a 28-30 min de la última actividad", () => {
+    expect(LATIDO_MS).toBeLessThanOrEqual(2 * 60 * 1000)
+    expect(LATIDO_MS).toBeLessThan(INACTIVIDAD_MS)
     expect(tocaLatido(t0 + LATIDO_MS - 1, t0)).toBe(false)
     expect(tocaLatido(t0 + LATIDO_MS, t0)).toBe(true)
   })

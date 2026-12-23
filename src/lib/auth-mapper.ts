@@ -40,6 +40,8 @@ interface AccessTokenClaims {
   name?: string
   /** `users.id_user`; opcional por la misma razón. */
   uid?: number | string
+  /** Perfil activo de la sesión (`POST /auth/perfil`); sin él el backend aplica todos los roles. */
+  prf?: string
 }
 
 // El backend SSO no devuelve un objeto "usuario" en /auth/login ni
@@ -58,10 +60,16 @@ function decodeAccessToken(token: string): AccessTokenClaims | null {
     const json = new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)))
     const claims = JSON.parse(json) as Partial<AccessTokenClaims>
     if (!claims.sub || !Array.isArray(claims.roles)) return null
-    return { sub: claims.sub, roles: claims.roles, name: claims.name, uid: claims.uid }
+    return { sub: claims.sub, roles: claims.roles, name: claims.name, uid: claims.uid, prf: claims.prf }
   } catch {
     return null
   }
+}
+
+/** Cuenta y perfil activo del token, o `null` si no hay token legible. */
+export function sesionDelToken(token: string | null): { sub: string; perfil: string | null } | null {
+  const claims = token ? decodeAccessToken(token) : null
+  return claims && { sub: claims.sub, perfil: claims.prf ?? null }
 }
 
 export function toAuthUserFromToken(token: string): AuthUser | null {
