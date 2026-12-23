@@ -62,21 +62,21 @@ export const sameConditions = (a: CampusConditions, b: CampusConditions) =>
 export const isEmptyConditions = (c: CampusConditions) => sameConditions(c, EMPTY_CONDITIONS)
 
 /**
- * Body de `PUT /establecimientos/sedes/:ID/condiciones` (sso V449): reemplaza todo. Un Sí/No en `null` es
- * Sin información. Sin sector No oficial las plantas van vacías (el SSO las rechaza).
+ * Body de `PUT /establecimientos/sedes/:ID/condiciones` (sso V449): reemplaza todo. Un Sí/No sin tocar se manda
+ * No (regla de UI de Sí/No). Sin sector No oficial las plantas van vacías (el SSO las rechaza).
  */
 export function toConditionsBody(c: CampusConditions, nonOfficial: boolean) {
   return {
     ESTADO_INFRAESTRUCTURA: c.infrastructureStateId,
-    RAMPAS_ACCESIBLES: c.accessibleRamps,
-    ACCESO_SEGURO: c.safeAccess,
-    ENCERRAMIENTO: c.enclosure,
-    ESPACIOS_RECREATIVOS: c.recreationalSpaces,
-    BIBLIOTECAS_PUBLICAS: c.publicLibraries,
-    BIBLIOTECA_ESCOLAR: c.schoolLibrary,
-    HUERTA_ESCOLAR: c.schoolGarden,
-    BIENESTAR_ESTUDIANTIL: c.studentWellbeing,
-    BIENESTAR_DOCENTE: c.staffWellbeing,
+    RAMPAS_ACCESIBLES: c.accessibleRamps ?? false,
+    ACCESO_SEGURO: c.safeAccess ?? false,
+    ENCERRAMIENTO: c.enclosure ?? false,
+    ESPACIOS_RECREATIVOS: c.recreationalSpaces ?? false,
+    BIBLIOTECAS_PUBLICAS: c.publicLibraries ?? false,
+    BIBLIOTECA_ESCOLAR: c.schoolLibrary ?? false,
+    HUERTA_ESCOLAR: c.schoolGarden ?? false,
+    BIENESTAR_ESTUDIANTIL: c.studentWellbeing ?? false,
+    BIENESTAR_DOCENTE: c.staffWellbeing ?? false,
     ZONAS_RIESGO: c.riskZoneIds,
     SERVICIOS: c.serviceIds,
     LABORATORIOS: c.laboratoryIds,
@@ -152,8 +152,8 @@ export function toggleExclusive(
 
 /** Nombres de los Sí / No, para el formulario y el detalle. */
 export const YES_NO_LABELS: Record<(typeof CONDITION_YES_NO_KEYS)[number], string> = {
-  // Rótulo corto del prototipo (E.2.AGR.3a): el largo no cabe sobre la línea del marco.
-  accessibleRamps: "Rampas accesibles",
+  // Rótulo largo: el de la mayoría de pantallas del prototipo (E.2.AGR.1, AGR.3b, PRI.2, PRI.3).
+  accessibleRamps: "Rampas accesibles para personas con discapacidad",
   safeAccess: "Acceso seguro a la sede",
   enclosure: "Encerramiento",
   recreationalSpaces: "Espacios recreativos cerca de la sede",
@@ -163,3 +163,6 @@ export const YES_NO_LABELS: Record<(typeof CONDITION_YES_NO_KEYS)[number], strin
   studentWellbeing: "Bienestar estudiantil",
   staffWellbeing: "Bienestar docente y administrativo",
 }
+
+/** Un Sí / No en el detalle; Sin información queda vacío (la ficha muestra «—»). */
+export const siNoTexto = (value: boolean | null) => (value === true ? "Sí" : value === false ? "No" : "")

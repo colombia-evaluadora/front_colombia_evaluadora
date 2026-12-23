@@ -10,6 +10,8 @@ import { formatFecha, formatFechaHora } from "@/features/gestion-estudiantil/com
 import { useRemisionExternaQuery } from "@/features/gestion-estudiantil/reintegracion/api/query/use-remisiones-query"
 import type { RemisionRow } from "@/features/gestion-estudiantil/reintegracion/api/types"
 
+const ESTADO_RECORDATORIO: Record<string, string> = { PENDIENTE: "Pendiente", AVISADO: "Avisado", CANCELADO: "Cancelado" }
+
 const VACIO = <p className="text-sm text-muted-foreground">Sin registros.</p>
 
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -97,7 +99,7 @@ export function DialogoDetalleRemision({ remision: r, onClose }: { remision: Rem
                   ? VACIO
                   : d.recordatorios.map((x) => (
                       <p key={x.id} className="text-sm">
-                        {formatFecha(x.fecha)} · {x.estado}
+                        {formatFecha(x.fecha)} · {ESTADO_RECORDATORIO[x.estado] ?? x.estado}
                       </p>
                     ))}
               </Bloque>

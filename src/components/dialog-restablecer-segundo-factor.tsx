@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import {
   AlertDialog,
@@ -40,7 +40,7 @@ export function DialogRestablecerSegundoFactor({
    * Qué le pasa a la persona. Por defecto, la del Superadministrador (lo configura de nuevo al entrar, es obligatorio);
    * para un funcionario el segundo factor es opcional y queda inactivo (E.3.FAC.1).
    */
-  descripcion?: (nombre: string) => string
+  descripcion?: (nombre: ReactNode) => ReactNode
   pending: boolean
   error: unknown
   onConfirmar: (motivo: string) => void
@@ -55,6 +55,7 @@ export function DialogRestablecerSegundoFactor({
   }
   const largo = motivo.trim().length
   const valido = largo >= MOTIVO_MIN && largo <= MOTIVO_MAX
+  const nombreResaltado = <strong className="font-semibold text-foreground">{nombre}</strong>
 
   return (
     <AlertDialog
@@ -66,13 +67,18 @@ export function DialogRestablecerSegundoFactor({
         }
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
         <AlertDialogHeader>
           <AlertDialogTitle>Restablecer segundo factor</AlertDialogTitle>
           <AlertDialogDescription>
-            {descripcion && nombre != null
-              ? descripcion(nombre)
-              : `${nombre} deberá configurar de nuevo el segundo factor en su siguiente ingreso. Se cerrarán sus sesiones abiertas y le avisaremos por correo.`}
+            {descripcion && nombre != null ? (
+              descripcion(nombreResaltado)
+            ) : (
+              <>
+                {nombreResaltado} deberá configurar de nuevo el segundo factor en su siguiente ingreso. Se cerrarán sus
+                sesiones abiertas y le avisaremos por correo.
+              </>
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? (
@@ -102,11 +108,20 @@ export function DialogRestablecerSegundoFactor({
             <CharacterCounter value={motivo} max={MOTIVO_MAX} />
           </span>
         </Field>
-        <AlertDialogFooter>
-          <AlertDialogCancel variant="outline" color="neutral" disabled={pending}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </AlertDialogCancel>
+        <AlertDialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          {/* Sin motivo escrito: Cerrar; con algo escrito, Cancelar lo borra sin cerrar. */}
+          {motivo ? (
+            <Button variant="outline" color="neutral" disabled={pending} onClick={() => setMotivo("")}>
+              <XIcon data-icon="inline-start" />
+              Cancelar
+            </Button>
+          ) : (
+            <AlertDialogCancel variant="outline" color="neutral" disabled={pending}>
+              <XIcon data-icon="inline-start" />
+              Cerrar
+            </AlertDialogCancel>
+          )}
           <Button
             color="primary"
             disabled={!valido || pending || nombre == null}

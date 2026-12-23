@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 import { useSelector } from "@tanstack/react-form"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
-import { FormDisabledProvider, useAppForm, useFormDisabled } from "@/lib/forms"
+import { FormDisabledProvider, useAppForm } from "@/lib/forms"
 import { INCOMPLETE_FORM } from "@/lib/forms/messages"
 import { cleanErrorMessage, getErrorMessage } from "@/lib/api-client"
 
@@ -14,22 +14,17 @@ import {
 } from "@/components/notice/notice-context"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { Switch } from "@/components/ui/switch"
-import { MarcoOpciones } from "@/components/marco-opciones"
+import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { PERIOD_TAB_TRIGGER } from "@/features/establishment/academic-period/components/scroll-tabs-list"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   ArrowLeftIcon,
   CaretRightIcon,
   FloppyDiskIcon,
   InfoIcon,
-  QuestionIcon,
   SpinnerIcon,
   XIcon,
 } from "@/components/ui/icons"
-import { toFieldErrors } from "@/lib/forms"
 import { useReferenteCurricularQuery } from "@/features/planeador/api/query/use-referente-curricular-query"
 
 import { useCreateGrade } from "@/features/establishment/academic-period/api/mutations/create-grade"
@@ -47,11 +42,7 @@ import {
 import type { Grade } from "@/features/establishment/academic-period/api/types/grade"
 import { DeleteGradeDialog } from "@/features/establishment/academic-period/components/dialogs/dialog-delete-grade"
 import { FormSection } from "@/features/establishment/academic-period/components/fields/form-section"
-import {
-  asScheduleForm,
-  JornadaScheduleFields,
-} from "@/features/establishment/academic-period/components/fields/jornada-schedule-fields"
-import { SubjectsMultiSelect } from "@/features/establishment/academic-period/components/fields/subjects-multi-select"
+import { GradeDataFields } from "@/features/establishment/academic-period/components/forms/form-grade-data"
 import { TabGradeGroups } from "@/features/establishment/academic-period/components/tabs/tab-grade-groups"
 import { TabStudyPlan } from "@/features/establishment/academic-period/components/tabs/tab-study-plan"
 import {
@@ -60,7 +51,11 @@ import {
 } from "@/features/establishment/academic-period/components/tabs/tab-promotion-criteria"
 import { formValuesEqual } from "@/features/establishment/academic-period/utils/form-values-equal"
 import { toPeriodTitle } from "@/features/establishment/academic-period/utils/period-title"
-import { getRecesoTimes } from "@/features/establishment/academic-period/utils/recesos"
+import {
+  newGradeDefaults,
+  periodScheduleOf,
+  toGradePayload,
+} from "@/features/establishment/academic-period/utils/grade-form"
 import {
   PeriodReadOnlyNotice,
   usePeriodReadOnly,
@@ -105,12 +100,7 @@ export function GradeScreen({
   const valorOf = (nameOrValor: string | undefined) =>
     gradosCatalog.find((o) => o.valor === nameOrValor || o.nombre === nameOrValor)?.valor ?? ""
 
-  const periodSchedule = {
-    scheduleStartTime: period?.config.scheduleStartTime ?? "",
-    scheduleEndTime: period?.config.scheduleEndTime ?? "",
-    defaultBlocksCount: period?.config.defaultBlocksCount ?? null,
-    breaks: period?.config.breaks ?? [],
-  }
+  const periodSchedule = periodScheduleOf(period)
 
   const defaultValues: GradeFormInput = grade
     ? {
@@ -129,18 +119,10 @@ export function GradeScreen({
             }
           : periodSchedule),
       }
-    : {
-        teachingLevelId: 0,
-        nombre: "",
-        tieneGradoSiguiente: true,
-        gradoSiguiente: "",
-        // Por defecto, la jornada del período (Regla 88).
-        jornadasContinuidad: periodJornadaId ? [periodJornadaId] : [],
-        personalizarHorario: false,
-        ...periodSchedule,
-      }
+    : newGradeDefaults(periodJornadaId, periodSchedule)
 
   const promotionRef = useRef<PromotionCriteriaHandle>(null)
+  const [promotionDirty, setPromotionDirty] = useState(false)
   const createGrade = useCreateGrade()
   const updateGrade = useUpdateGrade()
   const isSaving = createGrade.isPending || updateGrade.isPending
@@ -151,23 +133,7 @@ export function GradeScreen({
     // Sin esto, un error fuera de la vista dejaba Guardar sin respuesta.
     onSubmitInvalid: () => notify(INCOMPLETE_FORM, { variant: "error" }),
     onSubmit: async ({ value, formApi }) => {
-      const payload = {
-        nombre: value.nombre,
-        grado: value.nombre,
-        teachingLevelId: value.teachingLevelId,
-        tieneGradoSiguiente: value.tieneGradoSiguiente,
-        gradoSiguiente: value.tieneGradoSiguiente ? value.gradoSiguiente : undefined,
-        jornadasContinuidad: value.tieneGradoSiguiente
-          ? jornadas
-              .filter((j) => value.jornadasContinuidad.includes(j.id))
-              .map((j) => ({ id: j.id, name: j.name }))
-          : [],
-        personalizarHorario: value.personalizarHorario,
-        horaInicio: value.scheduleStartTime,
-        horaFin: value.scheduleEndTime,
-        bloques: value.defaultBlocksCount,
-        recesos: value.breaks,
-      }
+      const payload = toGradePayload(value, jornadas)
       try {
         if (!isEditing) {
           const created = await createGrade.mutateAsync({ ...payload, academicPeriodId })
@@ -193,27 +159,26 @@ export function GradeScreen({
     },
   })
 
+  // Guardar solo con cambios (también en los criterios de promoción); sin cambios, «Cerrar» en lugar de «Cancelar».
+  const formChanged = useSelector(form.store, (s) => !formValuesEqual(s.values, defaultValues))
+  const hayCambios = formChanged || promotionDirty
+  function descartarCambios() {
+    form.reset(defaultValues)
+    promotionRef.current?.discard()
+  }
+
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   function requestBack() {
     if (isSaving) return
-    if (!formValuesEqual(form.state.values, defaultValues) || promotionRef.current?.isDirty()) {
+    if (hayCambios) {
       setConfirmDiscard(true)
       return
     }
     onBack()
   }
 
-  const values = useSelector(form.store, (s) => ({
-    teachingLevelId: s.values.teachingLevelId,
-    nombre: s.values.nombre,
-    tieneGradoSiguiente: s.values.tieneGradoSiguiente,
-    personalizarHorario: s.values.personalizarHorario,
-  }))
-  const level = levels.find((l) => l.id === values.teachingLevelId)
-  // Solo grados del nivel elegido, si el catálogo de niveles trae sus grados.
-  const gradeOptions = gradosCatalog
-    .filter((o) => !level?.grados?.length || level.grados.includes(o.nombre))
-    .map((o) => ({ value: o.valor, label: o.nombre }))
+  const teachingLevelId = useSelector(form.store, (s) => s.values.teachingLevelId)
+  const level = levels.find((l) => l.id === teachingLevelId)
   const isPreescolar = (level?.nombre ?? grade?.teachingLevelName ?? "")
     .toLowerCase()
     .includes("preescolar")
@@ -228,22 +193,28 @@ export function GradeScreen({
     <>
       {/* Mismo encabezado fijo que el del período (TableScreenHeader). */}
       <TableScreenHeader>
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-table-screen-title px-(--screen-spacing) py-4">
-          <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-table-screen-title px-(--screen-spacing) py-4">
+          {/* Una sola línea, como el prototipo (E.4.GRA.GRU.1): miga › título y el período en una etiqueta. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
             <nav aria-label="Ruta">
               <button
                 type="button"
                 onClick={requestBack}
                 // La miga es el regreso («← Grados ›»), como en `TableScreenTitle onVolver`.
-                className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+                className="inline-flex items-center gap-1 text-base text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:underline focus-visible:outline-none"
               >
                 <ArrowLeftIcon className="size-4" aria-hidden />
                 Grados
                 <CaretRightIcon className="size-4" aria-hidden />
               </button>
             </nav>
-            <h1 className="font-heading truncate text-2xl font-bold">{title}</h1>
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+            <h1 className="font-heading truncate text-lg font-bold">{title}</h1>
+            {subtitle && (
+              <Badge variant="soft" color="info" className="ml-2">
+                {/* En un nodo: el Badge pasa a minúsculas el texto suelto. */}
+                <span>{subtitle}</span>
+              </Badge>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {isEditing && !readOnly && (
@@ -253,9 +224,15 @@ export function GradeScreen({
               </>
             )}
             {!readOnly && (
-              <Button size="sm" variant="outline" color="neutral" onClick={requestBack}>
+              <Button
+                size="sm"
+                variant="outline"
+                color="neutral"
+                disabled={isSaving}
+                onClick={() => (hayCambios ? descartarCambios() : onBack())}
+              >
                 <XIcon data-icon="inline-start" />
-                Cancelar
+                {hayCambios ? "Cancelar" : "Cerrar"}
               </Button>
             )}
             {!readOnly && (
@@ -264,7 +241,7 @@ export function GradeScreen({
                 color="primary"
                 type="submit"
                 form={FORM_ID}
-                disabled={isSaving}
+                disabled={isSaving || !hayCambios}
                 aria-busy={isSaving}
               >
                 {isSaving ? (
@@ -292,135 +269,7 @@ export function GradeScreen({
             }}
           >
             <FormSection title="Datos del grado">
-              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-                <form.AppField
-                  name="teachingLevelId"
-                  listeners={{ onChange: () => form.setFieldValue("nombre", "") }}
-                >
-                  {(field) => (
-                    <field.SelectField
-                      label="Nivel de enseñanza"
-                      required
-                      emptyValue={0}
-                      placeholder="Seleccione"
-                      options={levels.map((l) => ({ value: l.id, label: l.nombre }))}
-                    />
-                  )}
-                </form.AppField>
-                <form.AppField name="nombre">
-                  {(field) => (
-                    <field.SelectField
-                      label="Nombre"
-                      required
-                      placeholder="Seleccione"
-                      disabled={!values.teachingLevelId}
-                      options={gradeOptions}
-                    />
-                  )}
-                </form.AppField>
-                <form.Field
-                  name="tieneGradoSiguiente"
-                  listeners={{
-                    // Con No, el grado siguiente y las jornadas quedan vacíos (Reglas 54 y 88).
-                    onChange: ({ value }) => {
-                      if (value) return
-                      form.setFieldValue("gradoSiguiente", "")
-                      form.setFieldValue("jornadasContinuidad", [])
-                    },
-                  }}
-                >
-                  {(field) => (
-                    <YesNoSwitch
-                      id={field.name}
-                      label="Tiene grado siguiente"
-                      checked={field.state.value}
-                      onChange={(checked) => field.handleChange(checked)}
-                    />
-                  )}
-                </form.Field>
-                <form.AppField name="gradoSiguiente">
-                  {(field) => (
-                    <field.SelectField
-                      label="Grado siguiente"
-                      required={values.tieneGradoSiguiente}
-                      placeholder="Seleccione"
-                      disabled={!values.tieneGradoSiguiente}
-                      options={gradosCatalog
-                        .filter((o) => o.valor !== values.nombre)
-                        .map((o) => ({ value: o.valor, label: o.nombre }))}
-                    />
-                  )}
-                </form.AppField>
-
-                <form.Field
-                  name="personalizarHorario"
-                  listeners={{
-                    // Al activarlo se precarga con el horario de la jornada (Regla 87).
-                    onChange: ({ value }) => {
-                      if (!value) return
-                      form.setFieldValue("scheduleStartTime", periodSchedule.scheduleStartTime)
-                      form.setFieldValue("scheduleEndTime", periodSchedule.scheduleEndTime)
-                      form.setFieldValue("defaultBlocksCount", periodSchedule.defaultBlocksCount)
-                      form.setFieldValue("breaks", periodSchedule.breaks)
-                    },
-                  }}
-                >
-                  {(field) => (
-                    <YesNoSwitch
-                      id={field.name}
-                      label="Personalizar horario"
-                      required
-                      help="Con Sí, el grado tiene su propia hora inicio, hora final, bloques y recesos (p. ej. Transición de 7:00 a 11:30)."
-                      checked={field.state.value}
-                      onChange={(checked) => field.handleChange(checked)}
-                    />
-                  )}
-                </form.Field>
-                <form.Field name="jornadasContinuidad">
-                  {(field) => {
-                    const invalid = form.state.submissionAttempts > 0 && !field.state.meta.isValid
-                    return (
-                      <Field
-                        variant="outlined"
-                        className="sm:col-span-1 lg:col-span-3"
-                        data-invalid={invalid || undefined}
-                      >
-                        <FieldLabel htmlFor="grade-jornadas">
-                          Jornadas de continuidad
-                          {values.tieneGradoSiguiente ? <span className="text-red">*</span> : null}
-                        </FieldLabel>
-                        <SubjectsMultiSelect
-                          id="grade-jornadas"
-                          options={jornadas.map((j) => ({ id: j.id, label: j.name }))}
-                          value={field.state.value}
-                          onChange={(ids) => field.handleChange(ids)}
-                          placeholder={
-                            values.tieneGradoSiguiente ? "Seleccione..." : "Sin grado siguiente"
-                          }
-                          emptyMessage="La sede no tiene jornadas."
-                          disabled={!values.tieneGradoSiguiente || readOnly}
-                        />
-                        {invalid && <FieldError errors={toFieldErrors(field.state.meta.errors)} />}
-                      </Field>
-                    )
-                  }}
-                </form.Field>
-              </div>
-
-              {values.personalizarHorario ? (
-                <div className="mt-5 flex flex-col gap-5">
-                  <JornadaScheduleFields
-                    form={asScheduleForm(form)}
-                    blocksLabel="Número de bloques"
-                  />
-                </div>
-              ) : (
-                <p className="mt-5 flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
-                  <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />
-                  Personalizar horario en No: el grado usa el horario de la jornada (
-                  {describeSchedule(periodSchedule)}).
-                </p>
-              )}
+              <GradeDataFields form={form} periodSchedule={periodSchedule} enModal={false} />
             </FormSection>
           </form>
         </FormDisabledProvider>
@@ -473,6 +322,7 @@ export function GradeScreen({
                 <TabPromotionCriteria
                   ref={promotionRef}
                   hideSubmit
+                  onDirtyChange={setPromotionDirty}
                   gradeId={gradeId}
                   gradeName={title}
                   periodTitle={subtitle}
@@ -496,89 +346,5 @@ export function GradeScreen({
         />
       </TableScreenBody>
     </>
-  )
-}
-
-// "06:00 a 12:00 · 6 bloques · Recreo 08:45–09:15"
-function describeSchedule(s: {
-  scheduleStartTime: string
-  scheduleEndTime: string
-  defaultBlocksCount: number | null
-  breaks: GradeFormInput["breaks"]
-}): string {
-  const times = getRecesoTimes(
-    s.scheduleStartTime,
-    s.scheduleEndTime,
-    s.defaultBlocksCount,
-    s.breaks,
-  )
-  return [
-    s.scheduleStartTime && s.scheduleEndTime
-      ? `${s.scheduleStartTime} a ${s.scheduleEndTime}`
-      : null,
-    s.defaultBlocksCount ? `${s.defaultBlocksCount} bloques` : null,
-    ...s.breaks.map((b, i) =>
-      times[i] ? `${b.label} ${times[i].startTime}–${times[i].endTime}` : null,
-    ),
-  ]
-    .filter(Boolean)
-    .join(" · ")
-}
-
-function YesNoSwitch({
-  id,
-  label,
-  required,
-  help,
-  checked,
-  onChange,
-}: {
-  id: string
-  label: string
-  required?: boolean
-  help?: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-}) {
-  const disabled = useFormDisabled()
-  return (
-    <MarcoOpciones
-      id={`${id}-marco`}
-      label={
-        <span className="inline-flex items-center gap-1">
-          {label}
-          {required ? <span data-required-mark="">*</span> : null}
-          {help && (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <button
-                    type="button"
-                    className="text-muted-foreground"
-                    aria-label={`Ayuda: ${label}`}
-                  />
-                }
-              >
-                <QuestionIcon className="size-4" />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs">{help}</TooltipContent>
-            </Tooltip>
-          )}
-        </span>
-      }
-    >
-      <label className="flex w-fit cursor-pointer items-center gap-2">
-        <Switch
-          id={id}
-          round
-          size="sm"
-          aria-labelledby={`${id}-marco-label`}
-          disabled={disabled}
-          checked={checked}
-          onCheckedChange={onChange}
-        />
-        <span className={checked ? undefined : "text-muted-foreground"}>{checked ? "Sí" : "No"}</span>
-      </label>
-    </MarcoOpciones>
   )
 }

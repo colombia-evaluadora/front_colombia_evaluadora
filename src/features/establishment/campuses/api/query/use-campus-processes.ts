@@ -41,13 +41,10 @@ export function useCampusProcessesQuery(campusId: number | null, enabled = true)
 
 const plural = (n: number, singular: string, plural: string) => `${n} ${n === 1 ? singular : plural}`
 
-/**
- * "12 inscripciones y 1 período académico abierto", o `null` si no hay nada en
- * curso. Es el texto de la advertencia del informe (3.1, Procesos en curso).
- */
-export function describeCampusProcesses(processes: CampusProcesses | undefined): string | null {
-  if (!processes) return null
-  const parts = [
+/** Cada proceso en curso con su cantidad («12 inscripciones»); vacío si no hay nada en curso. */
+export function campusProcessParts(processes: CampusProcesses | undefined): string[] {
+  if (!processes) return []
+  return [
     processes.inscriptions > 0 ? plural(processes.inscriptions, "inscripción", "inscripciones") : null,
     processes.reservations > 0 ? plural(processes.reservations, "reserva de cupo", "reservas de cupo") : null,
     processes.openPeriods > 0
@@ -57,6 +54,14 @@ export function describeCampusProcesses(processes: CampusProcesses | undefined):
       ? plural(processes.enrollmentPeriods, "período académico en inscripciones", "períodos académicos en inscripciones")
       : null,
   ].filter((part): part is string => part != null)
+}
+
+/**
+ * "12 inscripciones y 1 período académico abierto", o `null` si no hay nada en
+ * curso. Es el texto de la advertencia del informe (3.1, Procesos en curso).
+ */
+export function describeCampusProcesses(processes: CampusProcesses | undefined): string | null {
+  const parts = campusProcessParts(processes)
   if (parts.length === 0) return null
   return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}`
 }

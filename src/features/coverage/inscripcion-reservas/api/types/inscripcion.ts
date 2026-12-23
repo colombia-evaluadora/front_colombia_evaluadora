@@ -122,6 +122,9 @@ export interface OpcionCupoInscripcion {
   estado: EstadoOpcion
   /** null si los datos están restringidos (Regla 81). */
   hermanoVerificado: boolean | null
+  redistribucion?: boolean
+  /** Por qué no se puede quitar (Regla 27); null = se puede. */
+  motivoNoQuitar?: string | null
 }
 
 export type RevisionSoporte = "SOPORTADO" | "SIN_REVISAR" | "SIN_ARCHIVO" | "RECHAZADO"
@@ -144,6 +147,8 @@ export interface InscripcionDetalle {
   estado: EstadoInscripcion
   documentoHermano: string | null
   opciones: OpcionCupoInscripcion[]
+  /** Con un sorteo hecho ya no se reordenan las opciones (Regla 27). */
+  ordenFijo?: boolean
   estudiante: {
     tipoDocumento: string
     documento: string
@@ -182,6 +187,8 @@ export interface OpcionCupoInput {
   jornada: string
   /** Opción ya guardada: se envía tal cual. */
   guardada?: { periodo: number; grado: number }
+  redistribucion?: boolean
+  motivoNoQuitar?: string | null
 }
 
 /** Body de Editar inscripción: los datos de la persona y el grado con sus opciones. */

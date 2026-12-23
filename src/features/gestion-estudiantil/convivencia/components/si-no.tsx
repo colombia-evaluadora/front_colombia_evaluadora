@@ -18,7 +18,7 @@ interface SiNoProps {
 /** Pregunta Sí/No con dos radios en el recuadro de opciones, sin valor por defecto (patrón de dialog-save-festivo). */
 export function SiNo({ id, label, value, onChange, disabled, required, error, noDeshabilitado }: SiNoProps) {
   return (
-    <MarcoOpciones id={id} label={label} required={required} error={error}>
+    <MarcoOpciones id={id} label={label} required={required} error={error} disabled={disabled}>
       <RadioGroup
         aria-labelledby={`${id}-label`}
         value={value == null ? "" : value ? "si" : "no"}

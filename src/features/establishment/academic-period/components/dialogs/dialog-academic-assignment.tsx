@@ -7,8 +7,11 @@ import { useAppForm } from "@/lib/forms"
 import { required } from "@/lib/forms/messages"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useNotify } from "@/components/notice/notice-context"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -322,7 +325,11 @@ export function AcademicAssignmentDialog({
                 return (
                   <Field variant="outlined" data-invalid={invalid || undefined}>
                     <FieldLabel htmlFor="assignment-groups">
-                      Grupos<span className="text-red">*</span>
+                      <TituloConAyuda titulo="Grupos" ayuda="Se crea una asignación por grupo.">
+                        <span>
+                          Grupos<span data-required-mark="">*</span>
+                        </span>
+                      </TituloConAyuda>
                     </FieldLabel>
                     <SubjectsMultiSelect
                       id="assignment-groups"
@@ -338,8 +345,7 @@ export function AcademicAssignmentDialog({
                     ) : (
                       hasGrade && (
                         <FieldDescription>
-                          {field.state.value.length} de {groups.length} seleccionados. Se crea una
-                          asignación por grupo.
+                          {field.state.value.length} de {groups.length} seleccionados.
                         </FieldDescription>
                       )
                     )}
@@ -381,6 +387,7 @@ export function AcademicAssignmentDialog({
         )}
 
         <DialogFooter>
+          <NotaObligatorios className="self-center sm:mr-auto" />
           <Button variant="outline" color="neutral" size="sm" type="button" onClick={requestClose}>
             <XIcon data-icon="inline-start" />
             Cancelar
@@ -429,7 +436,10 @@ export function AcademicAssignmentDialog({
                       </li>
                     ))}
                   </ul>
-                  <p>Para asignar a otro Responsable de enseñanza, desmarque la casilla del grupo.</p>
+                  <Alert variant="info" className="mt-3">
+                    <InfoIcon />
+                    <AlertDescription>Para asignar a otro Responsable de enseñanza, desmarque la casilla del grupo.</AlertDescription>
+                  </Alert>
                 </>
               ) : (
                 <>
@@ -443,10 +453,13 @@ export function AcademicAssignmentDialog({
                       </li>
                     ))}
                   </ul>
-                  <p>
-                    {taken.length === 1 ? "Elimine esa asignación" : "Elimine esas asignaciones"} para asignarla a otro
-                    Responsable de enseñanza.
-                  </p>
+                  <Alert variant="info" className="mt-3">
+                    <InfoIcon />
+                    <AlertDescription>
+                      {taken.length === 1 ? "Elimine esa asignación" : "Elimine esas asignaciones"} para asignarla a otro
+                      Responsable de enseñanza.
+                    </AlertDescription>
+                  </Alert>
                 </>
               )}
             </AlertDialogDescription>

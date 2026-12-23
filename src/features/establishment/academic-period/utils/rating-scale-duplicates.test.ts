@@ -28,7 +28,7 @@ describe("alternatingTypeMessage (Regla 113)", () => {
 
   it("rechaza una No aprobatoria por encima de una Aprobatoria", () => {
     expect(alternatingTypeMessage({ nombre: "Alto", notaMinima: 8, nonApproving: true }, escala)).toBe(
-      "Alto no puede ser No aprobatoria: queda entre valoraciones Aprobatorias. Las No aprobatorias van juntas en el extremo bajo de la escala.",
+      "Alto no puede ser No aprobatoria: las No aprobatorias van juntas en el extremo bajo de la escala.",
     )
   })
 
@@ -38,7 +38,7 @@ describe("alternatingTypeMessage (Regla 113)", () => {
       { notaMinima: 6, nonApproving: false },
     ]
     expect(alternatingTypeMessage({ nombre: "Muy bajo", notaMinima: 0, nonApproving: false }, otras)).toBe(
-      "Muy bajo no puede ser Aprobatoria: queda entre valoraciones No aprobatorias. Las Aprobatorias van juntas en el extremo alto de la escala.",
+      "Muy bajo no puede ser Aprobatoria: las Aprobatorias van juntas en el extremo alto de la escala.",
     )
   })
 })

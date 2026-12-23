@@ -238,6 +238,7 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
   96: "TEXTOS_PUBLICOS",
   97: "SEGUIMIENTO_ENSENANZA",
   311: "CONFIG_REPORTES_DOCUMENTOS",
+  312: "CONFIG_REPORTES_PLANTILLAS",
   61: "CITACIONES_COMPROMISOS",
   62: "RECONOCIMIENTOS",
   63: "OBSERVACIONES_SUGERENCIAS",
@@ -425,7 +426,10 @@ export const rolesHandlers = [
       .filter((menu) => menu.roleIds.includes(roleId) && menu.path)
       .map((menu) => {
         // Configuración de reportes: el Superadministrador solo lee (sso V830.2).
-        const soloLee = menuCodigo(menu) === "CONFIG_REPORTES_DOCUMENTOS" && Boolean(user?.roles.includes("CEVAL-SUPER_ADMINISTRADOR"))
+        const esSuper = Boolean(user?.roles.includes("CEVAL-SUPER_ADMINISTRADOR"))
+        // Licencia: solo el Superadministrador solicita ampliación (Regla 56).
+        const soloLee =
+          (menuCodigo(menu) === "CONFIG_REPORTES_DOCUMENTOS" && esSuper) || (menuCodigo(menu) === "LICENCIA" && !esSuper)
         return {
           pk_tmenu: menu.id,
           codigo: menuCodigo(menu),

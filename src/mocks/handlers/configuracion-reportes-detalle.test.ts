@@ -5,6 +5,7 @@ import { toDocumentoDetalle, type DocumentoDetalleRow } from "@/features/configu
 import { ajustesDetalleDb } from "@/mocks/db/configuracion-reportes/detalle-documentos"
 import { ajustesDb } from "@/mocks/db/configuracion-reportes/documentos"
 import { configuracionReportesDetalleHandlers } from "@/mocks/handlers/configuracion-reportes-detalle"
+import { conJsonbEnTexto } from "@/mocks/handlers/configuracion-reportes-helpers"
 
 const server = setupServer(...configuracionReportesDetalleHandlers)
 beforeAll(() => {
@@ -18,12 +19,13 @@ afterAll(() => {
 
 const BASE = "http://localhost/api/eval-col/configuracion-reportes/documentos"
 const leer = async (r: Response) => toDocumentoDetalle(((await r.json()) as { rows: DocumentoDetalleRow[] }).rows[0])
-const guardar = (id: number, body: unknown) =>
+const enviar = (id: number, body: unknown) =>
   fetch(`${BASE}/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   })
+const guardar = (id: number, body: Record<string, unknown>) => enviar(id, conJsonbEnTexto(body))
 const mensaje = async (r: Response) => ((await r.json()) as { message: string }).message
 
 describe("mock del detalle de un documento", () => {
@@ -138,6 +140,11 @@ describe("mock de guardar", () => {
 
   it("sin ninguna sección no hay nada que guardar", async () => {
     expect(await mensaje(await guardar(1, {}))).toBe("No hay cambios para guardar.")
+  })
+
+  it("un JSONB que llega como objeto anidado queda vacío, como en query-service", async () => {
+    const firmas = [{ CARGO: "RECTOR", CARGO_MOSTRADO: "Rectora", ORDEN: 1 }]
+    expect(await mensaje(await enviar(2, { FIRMAS: firmas }))).toBe("No hay cambios para guardar.")
   })
 })
 

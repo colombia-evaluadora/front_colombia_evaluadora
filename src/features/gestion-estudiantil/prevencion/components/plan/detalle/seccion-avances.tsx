@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { abreviarPersona, formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -28,7 +29,7 @@ export function SeccionAvances({ avances, puedeRegistrar, onRegistrar }: Props) 
       }
     >
       {avances.length === 0 ? (
-        <p className="py-2 text-sm text-muted-foreground">Aún no hay avances registrados.</p>
+        <EstadoVacio>Aún no hay avances registrados.</EstadoVacio>
       ) : (
         <Table>
           <TableBody>

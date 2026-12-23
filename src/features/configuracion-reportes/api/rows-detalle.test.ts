@@ -236,9 +236,21 @@ describe("borrador del documento", () => {
 describe("toGuardarBody", () => {
   const borrador: BorradorDocumento = borradorInicial(toDocumentoDetalle(fila()))
   const ref = { id: 1, establecimiento: null }
+  const JSONB = ["FIRMAS", "ENCARGADOS", "PRESENTACION", "NUMERACION", "OPCIONES"]
+  /** El cuerpo con sus JSONB leídos, como los ve el back. */
+  const cuerpo = (...args: Parameters<typeof toGuardarBody>): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(toGuardarBody(...args)).map(([clave, valor]) => [clave, JSONB.includes(clave) ? JSON.parse(valor as string) : valor]))
+
+  it("los JSONB viajan como texto: un objeto anidado llega vacío al back y no se guarda", () => {
+    const todas = { texto: true, firmas: true, encargados: true, presentacion: true, numeracion: true, opciones: true }
+    const body = toGuardarBody({ id: 1, establecimiento: 5 }, borrador, todas) as Record<string, unknown>
+    expect(Object.keys(body).sort()).toEqual(["ESTABLECIMIENTO", "TEXTO", ...JSONB].sort())
+    for (const clave of JSONB) expect(typeof body[clave]).toBe("string")
+    expect(body.OPCIONES).toBe('[{"CODIGO":"PORTAL","VALOR":true}]')
+  })
 
   it("manda solo las secciones modificadas: lo que no se manda no se toca", () => {
-    expect(toGuardarBody(ref, borrador, { ...ninguna, texto: true })).toEqual({ TEXTO: borrador.texto })
+    expect(cuerpo(ref,borrador, { ...ninguna, texto: true })).toEqual({ TEXTO: borrador.texto })
   })
 
   it("el establecimiento viaja cuando el documento se abre para uno elegido", () => {
@@ -247,10 +259,10 @@ describe("toGuardarBody", () => {
 
   it("la presentación manda marca, márgenes y modelo; un margen vacío va como null (los de la base)", () => {
     const presentacion = { marcaAgua: 41, marcaAguaNombre: "nueva.png", margenMm: "", fkModelo: 2 }
-    expect(toGuardarBody(ref, { ...borrador, presentacion }, { ...ninguna, presentacion: true })).toEqual({
+    expect(cuerpo(ref,{ ...borrador, presentacion }, { ...ninguna, presentacion: true })).toEqual({
       PRESENTACION: { MARCA_AGUA: 41, MARGEN_MM: null, FK_MODELO: 2 },
     })
-    expect(toGuardarBody(ref, { ...borrador, presentacion: { ...presentacion, marcaAgua: null, margenMm: "25" } }, { ...ninguna, presentacion: true }).PRESENTACION).toEqual({
+    expect(cuerpo(ref,{ ...borrador, presentacion: { ...presentacion, marcaAgua: null, margenMm: "25" } }, { ...ninguna, presentacion: true }).PRESENTACION).toEqual({
       MARCA_AGUA: null,
       MARGEN_MM: 25,
       FK_MODELO: 2,
@@ -259,22 +271,22 @@ describe("toGuardarBody", () => {
 
   it("la numeración de un libro manda libro, folio y cuándo abre otro; la de un número, número, prefijo y reinicio", () => {
     const base = { tipo: "LIBRO" as const, libroEnCurso: "5", siguienteFolio: "65", libroNuevoCada: "PERIODO_ACADEMICO", siguienteNumero: "", prefijo: "", reinicio: "" }
-    expect(toGuardarBody(ref, { ...borrador, numeracion: base }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({
+    expect(cuerpo(ref,{ ...borrador, numeracion: base }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({
       LIBRO_EN_CURSO: 5,
       SIGUIENTE_FOLIO: 65,
       LIBRO_NUEVO_CADA: "PERIODO_ACADEMICO",
     })
     const numerada = { tipo: "NUMERO" as const, libroEnCurso: "", siguienteFolio: "", libroNuevoCada: "", siguienteNumero: "13", prefijo: " CE ", reinicio: "CADA_ANIO_LECTIVO" }
-    expect(toGuardarBody(ref, { ...borrador, numeracion: numerada }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({
+    expect(cuerpo(ref,{ ...borrador, numeracion: numerada }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({
       SIGUIENTE_NUMERO: 13,
       PREFIJO: "CE",
       REINICIO: "CADA_ANIO_LECTIVO",
     })
-    expect(toGuardarBody(ref, { ...borrador, numeracion: { ...numerada, prefijo: "" } }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({ SIGUIENTE_NUMERO: 13, PREFIJO: null, REINICIO: "CADA_ANIO_LECTIVO" })
+    expect(cuerpo(ref,{ ...borrador, numeracion: { ...numerada, prefijo: "" } }, { ...ninguna, numeracion: true }).NUMERACION).toEqual({ SIGUIENTE_NUMERO: 13, PREFIJO: null, REINICIO: "CADA_ANIO_LECTIVO" })
   })
 
   it("las opciones viajan completas como CODIGO y VALOR", () => {
-    expect(toGuardarBody(ref, { ...borrador, opciones: [{ codigo: "PORTAL", valor: false }] }, { ...ninguna, opciones: true }).OPCIONES).toEqual([
+    expect(cuerpo(ref,{ ...borrador, opciones: [{ codigo: "PORTAL", valor: false }] }, { ...ninguna, opciones: true }).OPCIONES).toEqual([
       { CODIGO: "PORTAL", VALOR: false },
     ])
   })
@@ -291,7 +303,7 @@ describe("toGuardarBody", () => {
       cargoMostrado: "  Coordinadora académica ",
       sinFuncionario: false,
     }
-    const body = toGuardarBody(ref, { ...borrador, firmas: [...borrador.firmas, coordinador] }, { ...ninguna, firmas: true })
+    const body = cuerpo(ref,{ ...borrador, firmas: [...borrador.firmas, coordinador] }, { ...ninguna, firmas: true })
     expect(body.FIRMAS).toEqual([
       { CARGO: "RECTOR", CARGO_MOSTRADO: "Rectora", ORDEN: 1 },
       { CARGO: "SECRETARIO", CARGO_MOSTRADO: "Secretaria", ORDEN: 2 },
@@ -313,12 +325,12 @@ describe("toGuardarBody", () => {
       origen: "QUIEN_GENERA",
       cargoMostrado: "Quien genera",
     }
-    const body = toGuardarBody(ref, { ...borrador, firmas: [porOrigen] }, { ...ninguna, firmas: true })
+    const body = cuerpo(ref,{ ...borrador, firmas: [porOrigen] }, { ...ninguna, firmas: true })
     expect(body.FIRMAS).toEqual([{ ORIGEN: "QUIEN_GENERA", CARGO_MOSTRADO: "Quien genera", ORDEN: 1 }])
   })
 
   it("los encargados llevan reemplazo, funcionario, cargo que se muestra y vigencia", () => {
-    expect(toGuardarBody(ref, borrador, { ...ninguna, encargados: true }).ENCARGADOS).toEqual([
+    expect(cuerpo(ref,borrador, { ...ninguna, encargados: true }).ENCARGADOS).toEqual([
       {
         CARGO: "RECTOR",
         FK_FUNCIONARIO: 14,

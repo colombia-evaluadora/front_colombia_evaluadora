@@ -170,7 +170,9 @@ function procesoSchema({ conReglamento, nuevo }: { conReglamento: boolean; nuevo
       .instanceof(File)
       .nullable()
       .refine((f) => f !== null || conReglamento, required("El reglamento"))
-      .refine((f) => !f || f.size <= MAX_ARCHIVO_MB * 1024 * 1024, fileTooLarge(MAX_ARCHIVO_MB)),
+      .superRefine((f, ctx) => {
+        if (f && f.size > MAX_ARCHIVO_MB * 1024 * 1024) ctx.addIssue({ code: "custom", message: fileTooLarge(MAX_ARCHIVO_MB, f.size) })
+      }),
     fechas: fechasSchema,
   })
 }
@@ -291,7 +293,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
   const agregarSoporte = (archivo: File | null) => {
     if (!archivo) return
     if (archivo.size > MAX_ARCHIVO_MB * 1024 * 1024) {
-      setErrorSoportes(fileTooLarge(MAX_ARCHIVO_MB))
+      setErrorSoportes(fileTooLarge(MAX_ARCHIVO_MB, archivo.size))
       return
     }
     setErrorSoportes(null)
@@ -356,6 +358,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                   label="Reglamento"
                   required
                   accept=".pdf,.doc,.docx"
+                  maxMb={MAX_ARCHIVO_MB}
                   archivo={f.state.value}
                   disabled={publicado}
                   onChange={(archivo) => f.handleChange(archivo)}
@@ -370,6 +373,7 @@ export function DialogoProceso({ proceso, onCerrar, onHecho }: { proceso?: Proce
                 label="Soportes de la convocatoria"
                 archivo={null}
                 onChange={agregarSoporte}
+                maxMb={MAX_ARCHIVO_MB}
                 disabled={bloqueado || totalSoportes >= MAX_SOPORTES}
                 error={errorSoportes ?? undefined}
                 descripcion={`Hasta ${MAX_SOPORTES} archivos de ${MAX_ARCHIVO_MB} MB cada uno (${totalSoportes} de ${MAX_SOPORTES}).`}
@@ -576,7 +580,7 @@ function EleccionesDelProceso({ proceso, onAgregar, onModificar, onEliminar, onV
       ) : filas.length === 0 ? (
         <p className="text-xs text-muted-foreground">Aún no hay elecciones ni selecciones.</p>
       ) : (
-        <div className="rounded-md border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">

@@ -6,6 +6,8 @@ export const BITACORA_MODULOS = {
   GESTION_ESTUDIANTIL: "Gestión Estudiantil",
   /** B.1.EVA.1: sus valoraciones son información reservada; se registra la consulta de terceros. */
   EVALUACION_DESEMPENO: "Evaluación del Desempeño",
+  /** Regla 28: los roles territoriales no lo ven (V899). */
+  CONFIGURACION_REPORTES: "Configuración de Reportes",
   ADMINISTRACION: "Administración del Sistema",
   COMUNICACIONES: "Comunicaciones",
 } as const
@@ -22,6 +24,7 @@ export const BITACORA_MODULO_SLUG: Record<BitacoraModulo, string> = {
   GESTION_ACADEMICA: "gestion-academica",
   GESTION_ESTUDIANTIL: "gestion-estudiantil",
   EVALUACION_DESEMPENO: "evaluacion-del-desempeno",
+  CONFIGURACION_REPORTES: "configuracion-de-reportes",
   ADMINISTRACION: "administracion-del-sistema",
   COMUNICACIONES: "comunicaciones",
 }
@@ -36,11 +39,12 @@ export const BITACORA_MODULO_IDS = Object.keys(BITACORA_MODULOS) as BitacoraModu
 
 /**
  * Módulos cuyos registros tienen sede y jornada. Administración es global y Comunicaciones (chat,
- * foros y actividades) cuelga del establecimiento del canal, sin sede (V565, ruta CANAL): ahí no se
+ * foros y actividades) cuelga del establecimiento del canal, sin sede (V565, ruta CANAL); Configuración de
+ * Reportes es global o del establecimiento (V899): ahí no se
  * filtra ni se muestra sede/jornada.
  */
 export function moduloConSedeJornada(modulo: BitacoraModulo) {
-  return modulo !== "ADMINISTRACION" && modulo !== "COMUNICACIONES"
+  return modulo !== "ADMINISTRACION" && modulo !== "COMUNICACIONES" && modulo !== "CONFIGURACION_REPORTES"
 }
 
 export const BITACORA_ACCIONES = {
@@ -51,7 +55,8 @@ export const BITACORA_ACCIONES = {
   RESTAURACION: "Restauración",
   /** Consulta registrada (p. ej. la de quien no es el evaluador ni el evaluado, B.1.EVA.1). */
   CONSULTA: "Consulta",
-  EXPORTAR: "Exportar",
+  GENERACION_DESCARGA: "Generación o descarga",
+  EXPORTAR: "Exportación",
   /** Solo en Administración del Sistema (B.7.LIS.1): inicios de sesión, bloqueos, cambios de contraseña… */
   ACCESO: "Acceso",
   /** Solo en Comunicaciones (B.1.COM.1): suspensiones de la mensajería y conversaciones reportadas. */
@@ -186,6 +191,13 @@ export interface BitacoraEstado {
   /** Nombre legible del registro cuando el listado solo tiene su número. */
   registro?: string | null
   eventoOriginal?: EventoOriginal | null
+  /** Recuperar (B.1.RES.3/RES.4): validaciones previas que el modal muestra antes de Restaurar. */
+  validaciones?: ValidacionesPrevias | null
+}
+
+export interface ValidacionesPrevias {
+  dependencias: { ok: boolean; mensaje: string }
+  reglas: { ok: boolean; motivo: string | null }
 }
 
 export interface BitacoraPagina {

@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getErrorMessage } from "@/lib/api-client"
+import { UsersIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import type { useAgregarBeneficiariosForm } from "@/features/gestion-estudiantil/prevencion/hooks/use-agregar-beneficiarios-form"
 
@@ -12,7 +14,7 @@ export function ListaMatriculados({ f }: { f: Form }) {
   if (f.cargando) return <Skeleton className="h-40" />
   if (f.errorLista) return <p className="text-sm text-destructive">{getErrorMessage(f.errorLista)}</p>
   if (f.filas.length === 0)
-    return <p className="py-6 text-center text-sm text-muted-foreground">No hay estudiantes matriculados para esos filtros.</p>
+    return <EstadoVacio icono={<UsersIcon />}>No hay estudiantes matriculados para esos filtros.</EstadoVacio>
 
   const parcial = f.seleccionados > 0 && !f.todosMarcado
   return (

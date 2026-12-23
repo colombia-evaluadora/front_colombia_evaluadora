@@ -1,7 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
-import { Badge } from "@/components/ui/badge"
-
 import type { IndicadorGestionRow, IndicadorRow } from "@/features/gestion-estudiantil/prevencion/api/types"
 import {
   formatPorcentaje,
@@ -65,9 +63,9 @@ export const COLUMNAS_ESTRATEGIAS: ColumnDef<IndicadorRow>[] = [
   },
 ]
 
-const noAplica = (valor: string) => (valor === "NO_APLICA" ? "No aplica" : valor)
+const porcentajeOSinCasos = (valor: number | null) => cifra(valor == null ? "Sin casos para medir" : formatPorcentaje(valor))
 
-/** Indicadores de gestión de alertas (IE-01; IE-02 y SED-01 llegan NO_APLICA). */
+/** Indicadores de gestión de alertas (Regla 42): se leen por su porcentaje, sin metas. */
 export const COLUMNAS_GESTION: ColumnDef<IndicadorGestionRow>[] = [
   {
     ...columnaIndicador("nombre", "Establecimiento / Sede"),
@@ -87,30 +85,19 @@ export const COLUMNAS_GESTION: ColumnDef<IndicadorGestionRow>[] = [
     cell: ({ row }) => cifra(String(row.original.a_tiempo)),
   },
   {
-    ...columnaIndicador("porcentaje", "IE-01 · Cumplimiento del registro", true),
-    cell: ({ row }) => cifra(formatPorcentaje(row.original.porcentaje)),
+    ...columnaIndicador("porcentaje", "Cumplimiento del registro de asistencia", true),
+    cell: ({ row }) => porcentajeOSinCasos(row.original.porcentaje),
   },
   {
-    ...columnaIndicador("meta", "Meta", true),
-    cell: ({ row }) => cifra(formatPorcentaje(row.original.meta)),
+    ...columnaIndicador("alertas", "Alertas generadas", true),
+    cell: ({ row }) => cifra(String(row.original.alertas)),
   },
   {
-    ...columnaIndicador("cumple", "Cumple"),
-    cell: ({ row }) =>
-      row.original.cumple == null ? (
-        "—"
-      ) : (
-        <Badge variant="soft" color={row.original.cumple ? "success" : "destructive"}>
-          <span>{row.original.cumple ? "Cumple" : "No cumple"}</span>
-        </Badge>
-      ),
+    ...columnaIndicador("alertas_valoradas", "Alertas valoradas", true),
+    cell: ({ row }) => cifra(String(row.original.alertas_valoradas)),
   },
   {
-    ...columnaIndicador("ie02", "IE-02 · Atención oportuna de alertas"),
-    cell: ({ row }) => noAplica(row.original.ie02),
-  },
-  {
-    ...columnaIndicador("sed01", "SED-01 · Instituciones que cumplen"),
-    cell: ({ row }) => noAplica(row.original.sed01),
+    ...columnaIndicador("alertas_porcentaje", "Alertas de inasistencia", true),
+    cell: ({ row }) => porcentajeOSinCasos(row.original.alertas_porcentaje),
   },
 ]

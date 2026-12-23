@@ -55,8 +55,7 @@ export function ContactDataFormSection({ value, onChange, invalidFields = [], er
                     id="establishment-email"
                     placeholder="Ej.: contacto@iecentral.edu.co"
                     type="email"
-                    // TESTABLECIMIENTO.CORREO_ELECTRONICO es VARCHAR(130).
-                    maxLength={130}
+                    maxLength={254}
                     value={value.email}
                     aria-invalid={isInvalid("contact.email")}
                     onChange={(event) => onChange({ ...value, email: toEmailInput(event.target.value) })}
@@ -69,8 +68,7 @@ export function ContactDataFormSection({ value, onChange, invalidFields = [], er
                 <Input
                     id="establishment-website"
                     placeholder="Ej.: https://www.iecentral.edu.co"
-                    // TESTABLECIMIENTO.PAGINA_WEB es VARCHAR(130).
-                    maxLength={130}
+                    maxLength={255}
                     value={value.website}
                     aria-invalid={isInvalid("contact.website")}
                     onChange={(event) => onChange({ ...value, website: event.target.value.trim() })}

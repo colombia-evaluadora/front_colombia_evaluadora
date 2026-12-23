@@ -1,15 +1,14 @@
 import { useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { useProcesoDetalleQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-proceso-detalle-query"
 import type { EtapaDecision, EtapaDescargos } from "@/features/gestion-estudiantil/convivencia/api/procesos-detalle-types"
 import type { EstadoProcesoCodigo, ProcesoDetalle, ProcesoResumen } from "@/features/gestion-estudiantil/convivencia/api/procesos-types"
@@ -28,11 +27,8 @@ import { useDialogosProceso } from "@/features/gestion-estudiantil/convivencia/h
 import { MenuAccionesProceso, type AccionProceso } from "@/features/gestion-estudiantil/convivencia/components/procesos/menu-acciones-proceso"
 import { etapaDeAccionPrincipal, textoAccionPrincipal } from "@/features/gestion-estudiantil/convivencia/utils/proceso-detalle"
 
-type Navegar = (opts: { to: string; search: Record<string, unknown> }) => void
-
 function ProcesoDetalleContent({ proceso: p }: { proceso: ProcesoDetalle }) {
-  const navigate = useNavigate() as unknown as Navegar
-  const volver = () => navigate({ to: paths.app.convivencia.getHref(), search: { tab: "procesos" } })
+  const regreso = useRegreso({ ruta: "Convivencia", to: paths.app.convivencia.getHref(), search: { tab: "procesos" } })
   const estado = p.estado.codigo as EstadoProcesoCodigo
   const { abrir, dialogos } = useDialogosProceso()
   const principal = p.accion_principal ? etapaDeAccionPrincipal(p.accion_principal) : undefined
@@ -47,12 +43,8 @@ function ProcesoDetalleContent({ proceso: p }: { proceso: ProcesoDetalle }) {
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          description={
-            <Button variant="ghost" color="neutral" size="sm" onClick={volver}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              Volver
-            </Button>
-          }
+          ruta={regreso.ruta}
+          onVolver={regreso.volver}
           action={
             <div className="flex items-center gap-2">
               {p.accion_principal && (

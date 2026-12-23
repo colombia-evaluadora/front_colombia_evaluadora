@@ -20,7 +20,6 @@ import type { Matricula } from "@/features/coverage/matricula/api/types/matricul
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
 import {
   Aviso,
-  BadgeComplementaria,
   CampoSelect,
   EmparejamientoNotas,
   EstadoBadge,
@@ -33,6 +32,7 @@ import {
   textoEmparejamiento,
   tituloAccion,
 } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
+import { BadgeComplementaria } from "@/features/coverage/matricula/components/insignias-matricula"
 
 /**
  * Cambiar de grupo (C.1.LOT.4): destino sede, jornada y grupo con cupo del

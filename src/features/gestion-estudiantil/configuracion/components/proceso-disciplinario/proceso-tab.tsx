@@ -138,20 +138,23 @@ export function ProcesoTab({ tabs, establecimiento, acceso }: Props) {
 
           {/* Mismo recuadro que «Plazos del proceso» (bloque-plazos.tsx): los tres bloques de la pestaña se ven iguales. */}
           <section className="flex flex-col gap-4 rounded-lg border border-border p-4" aria-labelledby="clasificaciones-titulo">
-            {/* Sin paginación ni buscador: «Nueva clasificación» va junto al título. Sin «Columnas visibles»: son
-                tres columnas y su lugar en las demás tablas es la paginación, que esta no tiene. */}
+            {/* Sin paginación ni buscador: «Columnas visibles» y «Nueva clasificación» van junto al título. El
+                encabezado de cada columna permite ocultarla, así que sin el primero no habría cómo recuperarla. */}
             <div className="flex items-center justify-between gap-2">
               <h2 id="clasificaciones-titulo" className="text-sm font-semibold">
                 Clasificación de faltas
               </h2>
-              <Button
-                size="sm"
-                disabled={sinEstablecimiento || !acceso.puede_crear}
-                onClick={() => setModal({ tipo: "clasificacion", fila: null })}
-              >
-                <ControlPointIcon data-icon="inline-start" />
-                Nueva clasificación
-              </Button>
+              <div className="flex items-center gap-2">
+                <DataTableViewOptions table={tablaClasificaciones} />
+                <Button
+                  size="sm"
+                  disabled={sinEstablecimiento || !acceso.puede_crear}
+                  onClick={() => setModal({ tipo: "clasificacion", fila: null })}
+                >
+                  <ControlPointIcon data-icon="inline-start" />
+                  Nueva clasificación
+                </Button>
+              </div>
             </div>
             <DataTable
               table={tablaClasificaciones}

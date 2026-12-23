@@ -168,6 +168,7 @@ import {
   MdOutlineRadioButtonUnchecked,
   MdOutlineRedo,
   MdOutlineRefresh,
+  MdOutlineSyncProblem,
   MdOutlineRemove,
   MdOutlineRemoveModerator,
   MdOutlineSync,
@@ -218,6 +219,7 @@ import {
   MdPauseCircleOutline,
   MdPersonOutline,
   MdPlayCircleOutline,
+  MdPowerSettingsNew,
   MdPushPin,
   MdRemoveCircleOutline,
   MdStar,
@@ -272,6 +274,7 @@ export const CalendarPlusIcon = makeIcon(MdOutlineEditCalendar)
 export const CloudAlertIcon = makeIcon(MdOutlineCloudQueue)
 export const CloudCheckIcon = makeIcon(MdOutlineCloudDone)
 export const CloudOffIcon = makeIcon(MdOutlineCloudOff)
+export const SyncProblemIcon = makeIcon(MdOutlineSyncProblem)
 export const CloudSyncIcon = makeIcon(MdOutlineCloudSync)
 export const ChalkboardTeacherIcon = makeIcon(MdOutlineCoPresent)
 export const ChartBarIcon = makeIcon(MdOutlineBarChart)
@@ -503,4 +506,5 @@ export const ChecksIcon = makeIcon(MdOutlineDoneAll)
 export const PauseCircleIcon = makeIcon(MdPauseCircleOutline)
 export const PlayCircleIcon = makeIcon(MdPlayCircleOutline)
 export const PlayArrowIcon = makeIcon(MdOutlinePlayArrow)
+export const PowerIcon = makeIcon(MdPowerSettingsNew)
 export const AlarmIcon = makeIcon(MdOutlineAlarm)

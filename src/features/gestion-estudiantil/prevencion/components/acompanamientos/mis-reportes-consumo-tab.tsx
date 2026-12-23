@@ -7,7 +7,7 @@ import { optionTerm } from "@/components/search/query-syntax"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon } from "@/components/ui/icons"
-import { TableScreenBody, TableScreenHeader, TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
+import { TableScreenActions, TableScreenBody, TableScreenHeader, TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { useSedesGeQuery } from "@/features/gestion-estudiantil/commons/api/use-opciones-ge"
@@ -131,21 +131,12 @@ export function MisReportesConsumoTab({ tabs }: Props) {
   return (
     <>
       <TableScreenHeader>
-        <TableScreenTitle
-          action={
-            <Button size="sm" type="button" disabled={!acceso.puedeReportar} onClick={() => setReportar(true)}>
-              <ControlPointIcon data-icon="inline-start" />
-              Reportar consumo
-            </Button>
-          }
-        >
-          Prevención y retención
-        </TableScreenTitle>
+        <TableScreenTitle>Prevención y retención</TableScreenTitle>
         <TableScreenTabs>{tabs}</TableScreenTabs>
       </TableScreenHeader>
       <TableScreenBody>
         <div className="flex flex-col gap-4">
-          <div className="pt-2">
+          <div className="flex flex-wrap items-end justify-between gap-4 pt-2 [&>:first-child]:min-w-[min(100%,18rem)]">
             <BarraBusquedaFiltros id="mis-reportes-consumo-buscar" placeholder="Buscar por estudiante" estado={barra}>
               <div className="grid grid-cols-1 gap-3 px-4">
                 <Combo
@@ -157,6 +148,12 @@ export function MisReportesConsumoTab({ tabs }: Props) {
                 />
               </div>
             </BarraBusquedaFiltros>
+            <TableScreenActions>
+              <Button size="sm" type="button" disabled={!acceso.puedeReportar} onClick={() => setReportar(true)}>
+                <ControlPointIcon data-icon="inline-start" />
+                Reportar consumo
+              </Button>
+            </TableScreenActions>
           </div>
           <TablaOrientacion
             titulo="Mis reportes de consumo"

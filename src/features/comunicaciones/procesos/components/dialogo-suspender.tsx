@@ -27,7 +27,9 @@ const schema = z.object({
     .custom<File | null>()
     .refine((f) => f != null, "Adjunte el soporte de la suspensión.")
     .refine((f) => f == null || EXTENSIONES.includes(f.name.split(".").pop()?.toLowerCase() ?? ""), invalidFileType("PDF, DOC, DOCX, JPG o PNG"))
-    .refine((f) => f == null || f.size <= MAX_MB * 1024 * 1024, fileTooLarge(MAX_MB)),
+    .superRefine((f, ctx) => {
+      if (f && f.size > MAX_MB * 1024 * 1024) ctx.addIssue({ code: "custom", message: fileTooLarge(MAX_MB, f.size) })
+    }),
 })
 
 /**
@@ -138,6 +140,7 @@ function Formulario({ nombre, elecciones, eleccionId, onCerrar, onHecho }: {
                     archivo={f.state.value}
                     onChange={(a) => f.handleChange(a)}
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    maxMb={MAX_MB}
                     descripcion={`PDF, DOC, DOCX, JPG o PNG; máximo ${MAX_MB} MB.`}
                     error={isFieldInvalid(f, intentos) ? toFieldErrors(f.state.meta.errors)[0]?.message : undefined}
                     disabled={suspender.isPending}
@@ -153,7 +156,7 @@ function Formulario({ nombre, elecciones, eleccionId, onCerrar, onHecho }: {
             <Button variant="outline" color="neutral" disabled={suspender.isPending} onClick={cerrar}>
               <XIcon data-icon="inline-start" />Cancelar
             </Button>
-            <Button type="submit" form={FORM_ID} color="destructive" disabled={suspender.isPending}>
+            <Button type="submit" form={FORM_ID} color="primary" disabled={suspender.isPending}>
               <PauseCircleIcon data-icon="inline-start" />Suspender elección
             </Button>
           </div>

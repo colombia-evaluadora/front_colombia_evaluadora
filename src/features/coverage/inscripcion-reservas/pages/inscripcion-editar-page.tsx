@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { MarcaPendientes } from "@/components/marca-pendientes"
 
 import { conSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
 import { useNavigate } from "@tanstack/react-router"
@@ -75,7 +76,6 @@ import type {
   OpcionCupoInput,
 } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
 import {
-  MarcaPendientes,
   Rejilla,
   Seccion,
   SeccionMatricula,
@@ -202,13 +202,20 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
   const { establecimientos, sedesDe, jornadasDe } = useCascadaOpciones(grado)
   const [opciones, setOpciones] = useState<OpcionCupoInput[]>(() =>
     inscripcion
-      ? inscripcion.opciones.map(({ establecimiento, sede, jornada, periodoId, gradoId }) => ({
-          establecimiento,
-          sede,
-          jornada,
-          guardada:
-            periodoId != null && gradoId != null ? { periodo: periodoId, grado: gradoId } : undefined,
-        }))
+      ? inscripcion.opciones
+          // Las descartadas ya salieron de la inscripción: el back solo recibe las vigentes.
+          .filter((o) => o.estado !== "DESCARTADA")
+          .map((o) => ({
+            establecimiento: o.establecimiento,
+            sede: o.sede,
+            jornada: o.jornada,
+            redistribucion: o.redistribucion,
+            motivoNoQuitar: o.motivoNoQuitar,
+            guardada:
+              o.periodoId != null && o.gradoId != null
+                ? { periodo: o.periodoId, grado: o.gradoId }
+                : undefined,
+          }))
       : [vacia()],
   )
   const [hermano, setHermano] = useState({
@@ -266,6 +273,9 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
     )
   }
 
+  const ordenFijo = Boolean(inscripcion?.ordenFijo)
+  // Regla 27: siempre queda al menos una opción elegida por el acudiente.
+  const elegidas = opciones.filter((o) => !o.redistribucion).length
   const setOpcion = (i: number, patch: Partial<OpcionCupoInput>) =>
     setOpciones(opciones.map((o, j) => (j === i ? { ...o, ...patch, guardada: undefined } : o)))
   const mover = (i: number, d: -1 | 1) => {
@@ -517,13 +527,13 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                       Opción {i + 1}
                       <span className="flex gap-1">
                         {edicion && i > 0 && (
-                          <Button variant="ghost" color="neutral" size="sm" onClick={() => mover(i, -1)}>
+                          <Button variant="ghost" color="neutral" size="sm" disabled={ordenFijo} onClick={() => mover(i, -1)}>
                             <ArrowUpIcon data-icon="inline-start" />
                             Subir
                           </Button>
                         )}
                         {edicion && i < opciones.length - 1 && (
-                          <Button variant="ghost" color="neutral" size="sm" onClick={() => mover(i, 1)}>
+                          <Button variant="ghost" color="neutral" size="sm" disabled={ordenFijo} onClick={() => mover(i, 1)}>
                             <ArrowDownIcon data-icon="inline-start" />
                             Bajar
                           </Button>
@@ -533,6 +543,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                             variant="ghost"
                             color="neutral"
                             size="sm"
+                            disabled={Boolean(o.motivoNoQuitar) || (!o.redistribucion && elegidas <= 1)}
                             onClick={() => setOpciones(opciones.filter((_, j) => j !== i))}
                           >
                             <XIcon data-icon="inline-start" />
@@ -541,6 +552,9 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                         )}
                       </span>
                     </legend>
+                    {edicion && o.motivoNoQuitar ? (
+                      <p className="text-xs text-muted-foreground">No se puede quitar. {o.motivoNoQuitar}</p>
+                    ) : null}
                     <Rejilla>
                       <MatriculaSelectField
                         id={`opcion-${i}-establecimiento`}
@@ -577,6 +591,11 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                     </Rejilla>
                   </fieldset>
                 ))}
+                {ordenFijo && opciones.length > 1 && (
+                  <p className="text-xs text-muted-foreground">
+                    El sorteo ya se ejecutó: el orden de preferencia queda fijo.
+                  </p>
+                )}
                 {!edicion && opciones.length < MAX_OPCIONES && (
                   <Button
                     variant="outline"

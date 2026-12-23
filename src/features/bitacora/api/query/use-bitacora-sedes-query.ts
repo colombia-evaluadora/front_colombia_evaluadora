@@ -13,6 +13,7 @@ interface SedeRow {
   nombre?: string
   name?: string
   fk_establecimiento?: number
+  jornadas?: { id: number; nombre: string }[]
 }
 
 export interface BitacoraSede {
@@ -20,6 +21,7 @@ export interface BitacoraSede {
   nombre: string
   /** Sin dato (mock), la sede no se filtra por establecimiento. */
   establecimientoId: number | null
+  jornadas: { id: number; nombre: string }[]
 }
 
 // Mismo endpoint que el selector de sedes, conservando `fk_establecimiento`.
@@ -32,6 +34,7 @@ export async function fetchSedes(): Promise<BitacoraSede[]> {
     id: r.pk_sede ?? r.id ?? 0,
     nombre: r.nombre ?? r.name ?? "",
     establecimientoId: r.fk_establecimiento ?? null,
+    jornadas: r.jornadas ?? [],
   }))
 }
 

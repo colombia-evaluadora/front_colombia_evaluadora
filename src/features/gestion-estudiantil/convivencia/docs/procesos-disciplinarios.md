@@ -183,10 +183,14 @@ Ruta base: `src/features/gestion-estudiantil/convivencia/`.
 - Descargos «No» sin probar en navegador (requiere plazo vencido).
 - Documentos (comunicación de cargos, acta de descargos, resolución): ya tienen endpoint (V721, V722) y `items-documentos.tsx` los habilita según `documentos` del detalle.
 - Confirmación del acudiente en el portal (no existe en el backend).
-- Mensaje de X-Mensaje del backend genérico (etiquetas V590) que pisa el mensaje del contrato.
+- Resuelto: en Gestión Estudiantil gana el texto de la pantalla (`usaTextoDeLaPantalla`, `src/lib/server-message.ts`).
 - Opciones de sanciones vacías sin mensaje.
 - Candidatos fuera de esta rama con `Field outlined` envolviendo controles que no lo son (`siuce/*`, `si-no.tsx`, `datos-siuce-fields.tsx`).
 - Menús de casos y comité con `w-72 nowrap`.
 - Sesiones del Comité con orden por servidor (fecha, tipo; `ORDEN_SESIONES` en `columns-sesiones.tsx`).
 
 - Panel de filtros: el campo «Contiene las palabras» (arriba, ancho completo) vive en `BarraBusquedaFiltros` y se sincroniza con el texto libre de la barra; el gestor del filtro de Casos sale de `GET /casos/opciones/gestores-filtro`.
+
+## Bitácora
+
+- 2026-12-22: Marca «En observación hasta <fecha>» (Regla 36, matrícula en observación): `commons/components/badge-en-observacion.tsx` en el listado y el detalle del Observador y en el historial de Prevención; la fecha (`en_observacion_hasta`) solo llega a quien ve lo sensible.

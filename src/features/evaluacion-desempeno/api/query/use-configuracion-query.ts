@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { evalCol } from "@/lib/eval-col-client"
+import { evalCol } from "@/features/evaluacion-desempeno/api/cliente"
 import { toPaginated } from "@/lib/pagination"
 
 import { desempenoKeys } from "@/features/evaluacion-desempeno/api/query-keys"

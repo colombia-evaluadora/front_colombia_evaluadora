@@ -27,15 +27,19 @@ export function usePlaneadorNiveles({ nivel, rotulo, referente }: Params) {
   const hayVariosNiveles = niveles.length > 1
   const tabPorRotulo = tabs.find((t) => t.rotulo === rotulo)
   const nivelId = hayVariosNiveles ? (tabPorRotulo?.referenteId ?? nivel) : undefined
-  const tabsVisibles = hayVariosNiveles ? tabsDeNivel(tabs, nivelId) : [tabPorRotulo ?? tabs[0]].filter(Boolean)
+  // Un solo nivel: el de la asignación (las pestañas pueden traer grados del alcance territorial).
+  const tabsVisibles = hayVariosNiveles
+    ? tabsDeNivel(tabs, nivelId)
+    : tabPorRotulo
+      ? [tabPorRotulo]
+      : niveles[0]
+        ? tabsDeNivel(tabs, niveles[0].id)
+        : tabs.slice(0, 1)
   const rotulos = [...new Set(tabsVisibles.map((t) => rotuloEnMinuscula(pluralizarRotulo(t.rotulo))))]
-  const rotulosUnidad = [
-    ...new Set(
-      tabsVisibles.map((t) =>
-        rotuloEnMinuscula(pluralizarRotulo(resolverRotuloUnidad(t.referenteId, t.gradoIds[0], unidadTabs))),
-      ),
-    ),
+  const rotulosUnidadSingular = [
+    ...new Set(tabsVisibles.map((t) => resolverRotuloUnidad(t.referenteId, t.gradoIds[0], unidadTabs))),
   ]
+  const rotulosUnidad = [...new Set(rotulosUnidadSingular.map((r) => rotuloEnMinuscula(pluralizarRotulo(r))))]
 
   const referentes: ReferentePestanas[] = niveles.map((n) => {
     const tab = tabsDeNivel(tabs, n.id)[0]
@@ -64,5 +68,7 @@ export function usePlaneadorNiveles({ nivel, rotulo, referente }: Params) {
     /** En minúscula: «actividades y experiencias». */
     rotulosPlural: rotulos.join(" y "),
     rotulosUnidadPlural: rotulosUnidad.join(" y "),
+    /** Singular, para encabezados: «Proyecto pedagógico» o «Unidad temática / Proyecto pedagógico». */
+    rotuloUnidad: rotulosUnidadSingular.join(" / ") || resolverRotuloUnidad(undefined, undefined, unidadTabs),
   }
 }

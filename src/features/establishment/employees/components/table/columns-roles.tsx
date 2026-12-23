@@ -32,8 +32,9 @@ interface RolesColumnsOptions {
 const ACCIONES_ROL = 4
 
 /**
- * Acciones de un rol asignado (E.3.ROL.1) con el componente común: siempre las mismas cuatro, y la que no aplica va
- * deshabilitada, no oculta (CLAUDE.md §13). Los del panel del Establecimiento no se gestionan aquí (Regla 83).
+ * Acciones de un rol asignado (E.3.ROL.1) con el componente común: siempre las mismas cuatro; la que no aplica va
+ * deshabilitada. Un rol asignado desde el Establecimiento (Regla 83) prevalece sobre eso y no tiene acciones aquí:
+ * la celda queda vacía y no se muestra el menú.
  */
 function ActionsCell({
   rol,
@@ -42,8 +43,8 @@ function ActionsCell({
   onAction,
 }: { rol: RolAsignado } & RolesColumnsOptions) {
   const navigate = useNavigate()
+  if (rol.principalDe) return null
   const activo = rol.status === "ACTIVO"
-  const motivo = rol.principalDe ? "Se gestiona desde el Establecimiento." : null
   const bloqueado = !rol.canManage
   return (
     <AccionesFila
@@ -55,7 +56,6 @@ function ActionsCell({
           icon: activo ? <PauseCircleIcon /> : <PlayCircleIcon />,
           onSelect: () => onAction(activo ? "inactivar" : "activar", rol),
           disabled: bloqueado,
-          motivo,
         },
         {
           id: "permisos",
@@ -67,7 +67,6 @@ function ActionsCell({
               search: { establecimiento: establishmentId },
             }),
           disabled: bloqueado || !rol.canRestrict,
-          motivo,
         },
         {
           id: "prorrogar",
@@ -76,7 +75,7 @@ function ActionsCell({
           onSelect: () => onAction("prorrogar", rol),
           // Solo se prorroga un rol con Vigente hasta (Regla 94).
           disabled: bloqueado || !rol.validUntil,
-          motivo: motivo ?? (rol.validUntil ? null : "El rol no tiene vencimiento."),
+          motivo: rol.validUntil ? null : "El rol no tiene vencimiento.",
         },
         {
           id: "eliminar",
@@ -84,7 +83,6 @@ function ActionsCell({
           icon: <TrashIcon />,
           onSelect: () => onAction("eliminar", rol),
           disabled: bloqueado,
-          motivo,
           destructiva: true,
         },
       ]}
@@ -92,22 +90,16 @@ function ActionsCell({
   )
 }
 
-/** Marca: el rol del panel del Establecimiento (Regla 83), o que vence pronto o ya venció (Regla 94). */
+/** Marca: el rol del panel del Establecimiento (Regla 83) o que vence pronto (Regla 94); el vencido ya se ve Inactivo. */
 function Marca({ rol }: { rol: RolAsignado }) {
   if (rol.principalDe) {
     return (
-      <Badge variant="soft" color="neutral">
+      <Badge variant="soft" color="info">
         Asignado desde el Establecimiento
       </Badge>
     )
   }
-  if (rol.expired) {
-    return (
-      <Badge variant="soft" color="destructive">
-        Vencido
-      </Badge>
-    )
-  }
+  if (rol.expired) return null
   if (rol.daysToExpire != null && rol.daysToExpire <= DIAS_AVISO_VENCIMIENTO) {
     return (
       <Badge variant="soft" color="warning">
@@ -129,7 +121,6 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
       accessorKey: "roleName",
       id: "role",
       meta: { label: "Rol" },
-      enableSorting: false,
       header: ({ column }) => <DataTableColumnHeader column={column} title="Rol" />,
       cell: ({ row }) => <span className="font-medium">{row.original.roleName}</span>,
     },
@@ -137,7 +128,6 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
       accessorKey: "campusName",
       id: "campus",
       meta: { label: "Sede educativa" },
-      enableSorting: false,
       header: ({ column }) => <DataTableColumnHeader column={column} title="Sede educativa" />,
       cell: ({ row }) => (
         <div className="max-w-64 whitespace-normal">{row.original.campusName}</div>
@@ -147,20 +137,25 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
       accessorKey: "workScheduleName",
       id: "workSchedule",
       meta: { label: "Jornada" },
-      enableSorting: false,
       header: ({ column }) => <DataTableColumnHeader column={column} title="Jornada" />,
     },
     {
       accessorKey: "validUntil",
       id: "validUntil",
       meta: { label: "Vigente hasta" },
-      enableSorting: false,
+      // Fechas ISO; sin vencimiento (null) al final en ambos sentidos.
+      sortingFn: (a, b, id) => {
+        const x = a.getValue<string | null>(id)
+        const y = b.getValue<string | null>(id)
+        if (!x || !y) return !x && !y ? 0 : !x ? 1 : -1
+        return x < y ? -1 : x > y ? 1 : 0
+      },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Vigente hasta" />,
       cell: ({ row }) =>
         row.original.validUntil ? (
           <span className="tabular-nums">{fechaCorta(row.original.validUntil)}</span>
         ) : (
-          <span className="text-muted-foreground">Sin vencimiento</span>
+          <span aria-label="Sin vencimiento">—</span>
         ),
     },
     {
@@ -168,7 +163,7 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
       id: "status",
       meta: { label: "Estado" },
       enableSorting: false,
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
+      header: "Estado",
       cell: ({ row }) =>
         row.original.status === "ACTIVO" ? (
           <Badge variant="soft" color="success">
@@ -182,11 +177,11 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
     },
     {
       // Con accessorFn para que salga en «Columnas visibles».
-      accessorFn: (rol) => rol.principalDe ?? (rol.expired ? "Vencido" : ""),
+      accessorFn: (rol) => rol.principalDe ?? "",
       id: "mark",
       meta: { label: "Marca" },
       enableSorting: false,
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Marca" />,
+      header: "Marca",
       cell: ({ row }) => <Marca rol={row.original} />,
     },
     {

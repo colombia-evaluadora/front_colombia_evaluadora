@@ -117,6 +117,8 @@ interface MatriculaListRow {
   snapshot_pendiente?: "S" | "N"
   total_count: number
   total_estudiantes?: number
+  /** Año lectivo del periodo. */
+  anio?: number | null
 }
 
 interface MatriculaListRawResponse {
@@ -168,6 +170,7 @@ function toMatricula(row: MatriculaListRow): Matricula {
     posibleDuplicado: row.posible_duplicado === "S",
     nuevo: row.nuevo === "S",
     metodologiaGrupo: row.metodologia_grupo ?? "",
+    anio: row.anio ?? null,
   }
 }
 

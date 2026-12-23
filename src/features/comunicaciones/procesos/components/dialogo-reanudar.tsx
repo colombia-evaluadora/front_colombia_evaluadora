@@ -27,7 +27,9 @@ const schema = z.object({
   soporte: z
     .custom<File | null>()
     .refine((f) => f == null || EXTENSIONES.includes(f.name.split(".").pop()?.toLowerCase() ?? ""), invalidFileType("PDF, DOC, DOCX, JPG o PNG"))
-    .refine((f) => f == null || f.size <= MAX_MB * 1024 * 1024, fileTooLarge(MAX_MB)),
+    .superRefine((f, ctx) => {
+      if (f && f.size > MAX_MB * 1024 * 1024) ctx.addIssue({ code: "custom", message: fileTooLarge(MAX_MB, f.size) })
+    }),
 })
 
 /**
@@ -158,6 +160,7 @@ function Formulario({ nombre, elecciones, eleccionId, onCerrar, onHecho }: {
                     archivo={f.state.value}
                     onChange={(a) => f.handleChange(a)}
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    maxMb={MAX_MB}
                     descripcion={`PDF, DOC, DOCX, JPG o PNG; máximo ${MAX_MB} MB.`}
                     error={isFieldInvalid(f, intentos) ? toFieldErrors(f.state.meta.errors)[0]?.message : undefined}
                     disabled={reanudar.isPending}

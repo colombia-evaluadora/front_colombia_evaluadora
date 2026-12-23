@@ -1,3 +1,4 @@
+import { FichaDatos, type DatoFicha } from "@/components/ficha-datos"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -18,7 +19,6 @@ import type {
   OrientacionRecibidaDetalle,
 } from "@/features/establishment/institution/api/types/orientacion"
 import { EstadoOrientacionBadge } from "@/features/establishment/institution/components/orientaciones/estado-orientacion-badge"
-import { OrientacionResumen } from "@/features/establishment/institution/components/orientaciones/orientacion-resumen"
 import { enviadaTexto, fechaCorta } from "@/features/establishment/institution/utils/orientaciones"
 
 interface DialogDetalleOrientacionProps {
@@ -31,7 +31,7 @@ interface DialogDetalleOrientacionProps {
 
 /**
  * Ver detalle (informe, 2.3): la orientación completa, la respuesta y la alerta vinculada, si existe. No
- * tiene formulario: es el mismo recuadro del modal Responder, en solo lectura.
+ * tiene formulario: los datos van en la ficha común, como el recuadro del modal Responder.
  */
 export function DialogDetalleOrientacion({
   id,
@@ -43,7 +43,7 @@ export function DialogDetalleOrientacion({
 
   return (
     <Dialog open={id != null} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{data ? `Orientación — ${data.tema}` : "Orientación"}</DialogTitle>
           <DialogDescription>{data ? enviadaTexto(data) : " "}</DialogDescription>
@@ -57,7 +57,7 @@ export function DialogDetalleOrientacion({
         ) : isPending || !data ? (
           <Skeleton className="h-40 w-full" />
         ) : (
-          <OrientacionResumen filas={filasDetalle(data)} />
+          <FichaDatos datos={datosDetalle(data)} />
         )}
         {data && puedeResponder && data.estado === "ENVIADA" ? (
           <DialogFooter>
@@ -72,27 +72,29 @@ export function DialogDetalleOrientacion({
   )
 }
 
-function filasDetalle(data: OrientacionRecibidaDetalle) {
-  const filas = [
-    { label: "Orientación", value: data.orientacion },
-    { label: "Estado", value: <EstadoOrientacionBadge estado={data.estado} /> },
+function datosDetalle(data: OrientacionRecibidaDetalle): DatoFicha[] {
+  const atendida = data.estado === "ATENDIDA"
+  const datos: DatoFicha[] = [
+    { etiqueta: "Orientación", valor: data.orientacion, ancho: true },
+    { etiqueta: "Estado", valor: <EstadoOrientacionBadge estado={data.estado} /> },
   ]
-  if (data.estado === "ATENDIDA") {
-    filas.push(
-      { label: "Respuesta", value: data.respuesta ?? "—" },
+  if (atendida) {
+    datos.push(
       {
-        label: "Fecha de atención",
-        value: data.respondidaPor
+        etiqueta: "Fecha de atención",
+        valor: data.respondidaPor
           ? `${fechaCorta(data.fechaAtencion)} · ${data.respondidaPor}`
           : fechaCorta(data.fechaAtencion),
       },
+      { etiqueta: "Respuesta", valor: data.respuesta ?? "—", ancho: true },
     )
   }
   if (data.alerta) {
     const { estudiante, umbral, escaladaEl } = data.alerta
-    filas.push({
-      label: "Alerta vinculada",
-      value: [
+    datos.push({
+      etiqueta: "Alerta vinculada",
+      ancho: true,
+      valor: [
         `Alerta de inasistencia${estudiante ? ` de ${estudiante}` : ""}`,
         umbral ? `umbral ${umbral}` : null,
         escaladaEl ? `escalada el ${fechaCorta(escaladaEl)}` : null,
@@ -101,5 +103,5 @@ function filasDetalle(data: OrientacionRecibidaDetalle) {
         .join(" · "),
     })
   }
-  return filas
+  return datos
 }

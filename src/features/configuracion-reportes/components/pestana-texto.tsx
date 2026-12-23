@@ -1,7 +1,14 @@
 import { useId } from "react"
 
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { FieldError } from "@/components/ui/field"
 import { CodeBlockIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
@@ -9,6 +16,7 @@ import { cn } from "@/lib/utils"
 import type { TextoDocumento } from "@/features/configuracion-reportes/api/types"
 import { EditorTextoCampos } from "@/features/configuracion-reportes/components/editor-texto-campos"
 import { useEditorTexto } from "@/features/configuracion-reportes/hooks/use-editor-texto"
+import type { GrupoCampos } from "@/features/configuracion-reportes/lib/plantilla-borrador"
 import { etiquetasObligatorias, MAX_TEXTO, unirEtiquetas } from "@/features/configuracion-reportes/lib/texto-campos"
 
 /**
@@ -21,16 +29,23 @@ export function PestanaTexto({
   onChange,
   soloLectura,
   error,
+  obligatorios: obligatoriosProp,
+  grupos,
 }: {
+  /** Sus `campos` deben conservar la referencia: al cambiar, el editor se vuelve a llenar. */
   texto: TextoDocumento
   valor: string
   onChange: (texto: string) => void
   soloLectura: boolean
   error: string | null
+  /** En la plantilla base se eligen en la misma pestaña; por defecto, los del documento. */
+  obligatorios?: readonly string[]
+  /** Insertar campo por grupos (R.2.CRE.4); por defecto, una sola lista. */
+  grupos?: readonly GrupoCampos[]
 }) {
   const id = useId()
+  const obligatorios = obligatoriosProp ?? etiquetasObligatorias(texto.campos)
   const editor = useEditorTexto({ valorInicial: valor, campos: texto.campos, onChange })
-  const obligatorios = etiquetasObligatorias(texto.campos)
   const excedido = valor.length > MAX_TEXTO
 
   return (
@@ -47,14 +62,17 @@ export function PestanaTexto({
               Insertar campo
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuGroup>
-                {texto.campos.map((c) => (
-                  <DropdownMenuItem key={c.etiqueta} onClick={() => editor.insertarCampo(c.etiqueta)}>
-                    <span className="flex-1">{c.etiqueta}</span>
-                    {c.obligatorio && <span className="text-xs text-muted-foreground">obligatorio</span>}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
+              {(grupos ?? [{ titulo: null, campos: texto.campos.map((c) => c.etiqueta) }]).map((g) => (
+                <DropdownMenuGroup key={g.titulo ?? "campos"}>
+                  {g.titulo && <DropdownMenuLabel>{g.titulo}</DropdownMenuLabel>}
+                  {g.campos.map((etiqueta) => (
+                    <DropdownMenuItem key={etiqueta} onClick={() => editor.insertarCampo(etiqueta)}>
+                      <span className="flex-1">{etiqueta}</span>
+                      {obligatorios.includes(etiqueta) && <span className="text-xs text-muted-foreground">obligatorio</span>}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
         )}

@@ -280,6 +280,8 @@ export interface Historial {
   fk_tmatricula: number
   estudiante_nombre: string
   ve_sensible: boolean
+  /** Fin de la matrícula en observación (Regla 36); `null` si no lo está o no ve lo sensible. */
+  en_observacion_hasta?: string | null
   nivel_actual: { valor: NivelRiesgo; nombre: string; fecha: string } | null
   puede_valorar: boolean
   /** Misma regla del tablero (Regla 40). */
@@ -367,7 +369,7 @@ export interface IndicadorRow {
   periodo_nombre: string | null
 }
 
-/** Fila de `GET /indicadores/gestion` (IE-01; 403 fuera de Rector y Coordinador). */
+/** Fila de `GET /indicadores/gestion` (Regla 42; 403 fuera de Rector y Coordinador). Porcentaje `null` = sin casos para medir. */
 export interface IndicadorGestionRow {
   nivel: "ESTABLECIMIENTO" | "SEDE"
   fk_testablecimiento: number
@@ -377,10 +379,9 @@ export interface IndicadorGestionRow {
   esperadas: number
   a_tiempo: number
   porcentaje: number | null
-  meta: number
-  cumple: boolean | null
-  ie02: string
-  sed01: string
+  alertas: number
+  alertas_valoradas: number
+  alertas_porcentaje: number | null
 }
 
 // Opciones de selectores.
@@ -785,6 +786,21 @@ export interface AtencionSenalInput {
   ACCION: string
   FK_ENTIDAD: number | null
   FECHA: string
+  /** Remisión externa (Regla 46): solo con FK_ENTIDAD. */
+  MOTIVO?: string
+  /** Solo si se ajusta la propuesta, con su motivo; sin ella la propone el backend. */
+  FECHA_ESPERADA?: string
+  MOTIVO_AJUSTE?: string
+  FECHA_RESPUESTA?: string
+  RESPUESTA?: string
+  /** Una remisión que nace con respuesta no los admite. */
+  RECORDATORIOS?: string[]
+}
+
+/** Fecha esperada que propone el backend (señal de salud mental y ruta de protección) según el calendario del estudiante. */
+export interface FechaEsperadaRemision {
+  fecha_propuesta: string
+  plazo_dias_habiles: number
 }
 
 /** Lo que los modales de una señal necesitan para su resumen; lo cumplen la fila del listado y el detalle. */
@@ -1594,6 +1610,11 @@ export interface ReporteConsumoDetalle {
   fecha_conocimiento: string
   fuente: string
   descripcion: string
+  sustancia_nombre: string | null
+  otra_sustancia: string | null
+  lugar_nombre: string | null
+  otro_lugar: string | null
+  semanas_consumo: number | null
   fk_tfuncionario_reporta: number | null
   reportado_por: string | null
   recibido_en: string | null
@@ -1687,6 +1708,25 @@ export interface ReportarConsumoInput {
   FECHA_CONOCIMIENTO: string
   FUENTE: string
   DESCRIPCION: string
+  /** Bloque «Si lo conoce (opcional)»: ausentes si quien reporta no los conoce. */
+  FK_SUSTANCIA?: number
+  OTRA_SUSTANCIA?: string
+  FK_LUGAR?: number
+  OTRO_LUGAR?: string
+  SEMANAS_CONSUMO?: number
+}
+
+/** Fila de `GET /acompanamientos/consumo/opciones/estudiantes`: estudiantes a los que el usuario puede reportar consumo. */
+export interface EstudianteReporteConsumoOpcion {
+  fk_tmatricula: number
+  estudiante_nombre: string
+  estudiante_documento: string | null
+  fk_tgrupo: number
+  grado_grupo: string
+  fk_tsede: number
+  sede_nombre: string | null
+  fk_tlv_jornada: number | null
+  jornada_nombre: string | null
 }
 
 // --- Gestión de la alerta de inasistencia (§9.11) ---
@@ -1788,6 +1828,8 @@ export interface GuardarGestionInput {
   ESTADOS: number[] | null
   MEDIDAS: string | null
   FECHA_PREVISTA: string | null
+  /** Deja la gestión sin fecha prevista: con `FECHA_PREVISTA` en NULL la fecha no cambia. */
+  QUITAR_FECHA_PREVISTA?: boolean
 }
 
 export interface ContactoGestionInput {

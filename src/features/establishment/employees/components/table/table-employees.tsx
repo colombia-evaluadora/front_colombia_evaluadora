@@ -20,12 +20,17 @@ import { useNotify } from "@/components/notice/notice-context"
 import { useRestablecerSegundoFactorFuncionario } from "@/features/establishment/employees/api/mutations/restablecer-segundo-factor"
 import type { FuncionarioListItem } from "@/features/establishment/employees/api/types/funcionario"
 import { getErrorMessage } from "@/lib/api-client"
+import { Button } from "@/components/ui/button"
+import { XIcon } from "@/components/ui/icons"
 import { employeesRoute } from "@/router"
 
 import { useCatalogQuery } from "@/features/establishment/employees/api/query/use-catalogs"
 import { useEmployeeRolesQuery } from "@/features/establishment/employees/api/query/use-employee-roles"
 import { useFuncionariosQuery } from "@/features/establishment/employees/api/query/use-funcionarios"
-import { ESTADO_FUNCIONARIO_OPTIONS } from "@/features/establishment/employees/api/ui-mappings"
+import { useDocumentosCreadosQuery } from "@/features/configuracion-reportes/api/query/use-documentos-creados-query"
+import { DialogGenerarDocumento } from "@/features/configuracion-reportes/components/dialog-generar-documento"
+import { useGenerarDocumento } from "@/features/configuracion-reportes/hooks/use-generar-documento"
+import { ESTADO_FUNCIONARIO_LABELS, ESTADO_FUNCIONARIO_OPTIONS } from "@/features/establishment/employees/api/ui-mappings"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import { useEmployeesFilters } from "@/features/establishment/employees/hooks/use-filters"
 import { useEstablecimientoFuncionarios } from "@/features/establishment/employees/hooks/use-establecimiento-funcionarios"
@@ -64,7 +69,23 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
   const { notify } = useNotify()
   const restablecer = useRestablecerSegundoFactorFuncionario()
   const [aRestablecer, setARestablecer] = useState<FuncionarioListItem | null>(null)
-  const columns = createColumns({ establishmentId: establecimiento.id, onRestablecerSegundoFactor: setARestablecer })
+  const { data: documentosCreados } = useDocumentosCreadosQuery("FUNCIONARIO")
+  const { generar, enModal, cerrarModal } = useGenerarDocumento()
+  const columns = createColumns({
+    establishmentId: establecimiento.id,
+    onRestablecerSegundoFactor: setARestablecer,
+    documentosCreados,
+    onGenerarDocumento: (documento, f) =>
+      generar({
+        documento,
+        registro: { fuente: "FUNCIONARIO", id: f.id },
+        nombre: f.name,
+        detalle: [f.name, f.dataRestricted ? "" : `${f.documentType} ${f.documentNumber}`.trim(), ESTADO_FUNCIONARIO_LABELS[f.status]]
+          .filter(Boolean)
+          .join(" · "),
+        establecimiento: establecimiento.id,
+      }),
+  })
 
   const { table } = useDataTable({
     columns,
@@ -128,9 +149,19 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
           // E.3.LIS.1: la fila de un funcionario Inactivo en el EE (Regla 101) va atenuada.
           isRowMuted={(row) => row.original.status === "I"}
           emptyMessage={
-            !establecimiento.cargando && establecimiento.id == null
-              ? "No tiene establecimientos asignados."
-              : "No hay funcionarios que coincidan con la búsqueda y los filtros aplicados."
+            !establecimiento.cargando && establecimiento.id == null ? (
+              "No tiene establecimientos asignados."
+            ) : activeFilterCount > 0 ? (
+              <div className="flex flex-col items-center gap-2">
+                <span>No hay funcionarios que coincidan con la búsqueda y los filtros aplicados.</span>
+                <Button variant="outline" color="neutral" size="sm" onClick={clearAllFilters}>
+                  <XIcon data-icon="inline-start" />
+                  Limpiar filtros
+                </Button>
+              </div>
+            ) : (
+              "Aún no hay funcionarios en este establecimiento. Use Nuevo funcionario para registrar el primero."
+            )
           }
           errorMessage={error ? getErrorMessage(error) : undefined}
         />
@@ -152,9 +183,12 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
 
       <DialogRestablecerSegundoFactor
         nombre={aRestablecer?.name ?? null}
-        descripcion={(nombre) =>
-          `${nombre} quedará con el segundo factor inactivo y se cerrarán sus sesiones abiertas. Si quiere usarlo, lo activará de nuevo en Mi cuenta.`
-        }
+        descripcion={(nombre) => (
+          <>
+            {nombre} quedará con el segundo factor inactivo y se cerrarán sus sesiones abiertas. Si quiere usarlo, lo
+            activará de nuevo en Mi cuenta.
+          </>
+        )}
         pending={restablecer.isPending}
         error={restablecer.error}
         onClose={() => {
@@ -178,6 +212,7 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
           )
         }
       />
+      {enModal && <DialogGenerarDocumento {...enModal} onClose={cerrarModal} />}
     </TableScreen>
   )
 }

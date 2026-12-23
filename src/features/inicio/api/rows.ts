@@ -85,6 +85,7 @@ export interface GraficaRow {
   valoraciones?: (ValoracionBarra | null)[] | null
   porcentaje?: boolean
   maximo?: number | null
+  etiquetas?: (string | null)[] | null
 }
 
 export interface ListaRowItem {
@@ -162,6 +163,7 @@ const toGrafica = (g: GraficaRow): GraficaTarjeta => ({
   ...(g.valoraciones ? { valoraciones: g.valoraciones } : {}),
   ...(g.porcentaje ? { porcentaje: true } : {}),
   ...(g.maximo != null ? { maximo: g.maximo } : {}),
+  ...(g.etiquetas?.some(Boolean) ? { etiquetas: g.etiquetas } : {}),
 })
 
 export const toTarjeta = (r: TarjetaRow): Tarjeta => ({

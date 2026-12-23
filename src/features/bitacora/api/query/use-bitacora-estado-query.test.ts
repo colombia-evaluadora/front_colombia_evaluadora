@@ -38,6 +38,33 @@ describe("estado de los eventos", () => {
   })
 })
 
+describe("validaciones previas de Recuperar", () => {
+  it("separa dependencias y reglas vigentes", async () => {
+    vi.mocked(api.query).mockResolvedValue({
+      rows: [
+        {
+          pk_tbitacora: "2-1",
+          cambios: [],
+          vista: null,
+          restauracion: {
+            puede: "S",
+            motivo_bloqueo: null,
+            validaciones: {
+              dependencias: { ok: "S", mensaje: "Sus dependencias siguen existiendo (la Sede IE Central)." },
+              reglas: { ok: "N", motivo: "El valor Comercial de la lista Especialidad está inactivo." },
+            },
+          },
+        },
+      ],
+    })
+    const [estado] = await fetchEstado(["2-1"], "")
+    expect(estado!.validaciones).toEqual({
+      dependencias: { ok: true, mensaje: "Sus dependencias siguen existiendo (la Sede IE Central)." },
+      reglas: { ok: false, motivo: "El valor Comercial de la lista Especialidad está inactivo." },
+    })
+  })
+})
+
 describe("exportar", () => {
   it("pide las columnas del reporte con los filtros escritos y deja constancia", async () => {
     vi.mocked(downloadReport).mockResolvedValue({ status: "ok", message: "", filas: 214 })
@@ -46,9 +73,10 @@ describe("exportar", () => {
     await exportarBitacora("pdf", { filters, sorting: [] }, "Desde 01/09/2026")
     const [clave, pedido] = vi.mocked(downloadReport).mock.calls[0]!
     expect(clave).toBe("bitacora")
-    expect(pedido.filtersLabel).toBe("Comunicaciones · Desde 01/09/2026")
-    expect(pedido.columns).toContain("fecha_texto")
-    expect(pedido.columns).not.toContain("sede")
+    // El módulo va en el título del PDF («Bitácora · Comunicaciones»), no en la línea de filtros.
+    expect(pedido.filtersLabel).toBe("Desde 01/09/2026")
+    expect(pedido.filters).toMatchObject({ MODULO: "COMUNICACIONES" })
+    expect(pedido.columns).toEqual(["fecha_texto", "usuario_rol_texto", "entidad_registro_texto", "accion_nombre", "cambio"])
     expect(api.post).toHaveBeenCalledWith(
       "/audit-cval/bitacora/exportaciones",
       expect.objectContaining({ MODULO: "COMUNICACIONES", FORMATO: "PDF", FILAS: "214" }),

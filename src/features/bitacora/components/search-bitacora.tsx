@@ -13,26 +13,30 @@ import {
   ComboboxFieldTrigger,
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
 
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
-import { useBitacoraSedesQuery } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
+import { useBitacoraSedesQuery, type BitacoraSede } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
 import { useBitacoraEntidadesQuery } from "@/features/bitacora/api/query/use-bitacora-entidades-query"
+import { useBitacoraEstablecimientosQuery } from "@/features/bitacora/api/query/use-bitacora-establecimientos-query"
 import {
   BITACORA_ACCIONES,
-  BITACORA_ACCION_IDS,
-  BITACORA_MODULOS,
-  BITACORA_MODULO_IDS,
   accionesDe,
   moduloConSedeJornada,
 } from "@/features/bitacora/api/types/bitacora"
 import { accionPorDefecto, filtrosVacios, type BitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
 
 const RANGO_INVALIDO = "La fecha Hasta no puede ser anterior a la fecha Desde."
+const BUSQUEDA_MIN = 3
+const BUSQUEDA_MAX = 100
+const AYUDA_BUSQUEDA = "Escriba al menos 3 caracteres."
+const AYUDA_MAXIMO = "Máximo 100 caracteres."
+
+type SedeJornada = { id: number; nombre: string }
 
 interface SearchBitacoraProps {
   filters: BitacoraFilters
@@ -45,8 +49,12 @@ interface SearchBitacoraProps {
   resumen: boolean
 }
 
-/** Texto libre = usuario (nombre o documento); el resto en el panel de filtros. */
-export function SearchBitacora({
+/** Texto libre = usuario (nombre o documento); el resto en el panel de filtros (también en el Resumen, sin Entidad). */
+export function SearchBitacora(props: SearchBitacoraProps) {
+  return <BuscadorRegistros {...props} />
+}
+
+function BuscadorRegistros({
   filters,
   applyFilters,
   clearAllFilters,
@@ -63,19 +71,27 @@ export function SearchBitacora({
   // Las sedes dependen del establecimiento: las del panel, del que se está eligiendo.
   const toSedes = (rows: { id: number; nombre: string }[] = []) =>
     rows.map((s) => ({ value: String(s.id), label: s.nombre }))
-  const sedes = toSedes(useBitacoraSedesQuery(filters.establecimiento).data)
-  const sedesDraft = toSedes(useBitacoraSedesQuery(draft.establecimiento).data)
-  // Con sede elegida, sus jornadas; sin sede (o sin respuesta), el catálogo general.
+  const sedesAlcance = useBitacoraSedesQuery(filters.establecimiento).data ?? []
+  const sedesDraftAlcance = useBitacoraSedesQuery(draft.establecimiento).data ?? []
+  const sedes = toSedes(sedesAlcance)
+  const sedesDraft = toSedes(sedesDraftAlcance)
   const catalogoJornadas = toOptions(useJornadasQuery().data)
-  const jornadasDe = (rows: { id: number; nombre: string }[] | undefined) =>
-    rows?.length ? rows.map((j) => ({ value: String(j.id), label: j.nombre })) : catalogoJornadas
-  const jornadas = jornadasDe(useSedeJornadasActivasQuery(filters.sede ? Number(filters.sede) : null).data)
-  const jornadasDraft = jornadasDe(useSedeJornadasActivasQuery(draft.sede ? Number(draft.sede) : null).data)
+  const jornadasPorSede = useSedeJornadasActivasQuery(filters.sede ? Number(filters.sede) : null).data
+  const jornadasPorSedeDraft = useSedeJornadasActivasQuery(draft.sede ? Number(draft.sede) : null).data
+  // Sin sede: el Superadministrador ve el catálogo; el resto, solo las jornadas de sus sedes.
+  const jornadasAlcance = jornadasDeSedes(sedesAlcance)
+  const jornadasAlcanceDraft = jornadasDeSedes(sedesDraftAlcance)
+  const jornadasDe = (sede: string, porSede: SedeJornada[] | undefined, alcance: SedeJornada[]) => {
+    if (sede) return toJornadas(porSede)
+    return esSuperAdmin ? catalogoJornadas : toJornadas(alcance)
+  }
+  const jornadas = jornadasDe(filters.sede, jornadasPorSede, jornadasAlcance)
+  const jornadasDraft = jornadasDe(draft.sede, jornadasPorSedeDraft, jornadasAlcanceDraft)
   const toEntidades = (rows: { codigo: string; nombre: string }[] = []) =>
     rows.map((e) => ({ value: e.codigo, label: e.nombre }))
   const entidadOptions = toEntidades(useBitacoraEntidadesQuery(filters.modulo).data)
   const entidadesDraft = toEntidades(useBitacoraEntidadesQuery(draft.modulo).data)
-  const acciones = resumen ? BITACORA_ACCION_IDS : accionesDe(filters.modulo)
+  const acciones = accionesDe(filters.modulo)
   const syntax: QuerySyntax<BitacoraFilters> = {
     empty: {
       ...filtrosVacios(),
@@ -99,6 +115,13 @@ export function SearchBitacora({
     ],
   }
   const { search, setSearch, freeText } = useQuerySearch({ syntax, filters, applyFilters })
+  const largoBusqueda = freeText.trim().length
+  const busquedaCorta = largoBusqueda > 0 && largoBusqueda < BUSQUEDA_MIN
+  // Sin recortar la barra: el término `sede:(…)` puede ser largo; el límite es del texto libre.
+  const ayuda = largoBusqueda > BUSQUEDA_MAX ? AYUDA_MAXIMO : busquedaCorta ? AYUDA_BUSQUEDA : null
+  // Fijo para quien no es Superadministrador: el back ya lo acota a sus establecimientos.
+  const establecimientosPropios = useBitacoraEstablecimientosQuery(!esSuperAdmin).data ?? []
+  const nombresPropios = establecimientosPropios.map((e) => e.nombre).join(" · ")
 
   // Al abrir, el panel arranca con los filtros vigentes.
   function handleOpenChange(next: boolean) {
@@ -108,7 +131,6 @@ export function SearchBitacora({
 
   const rangoInvalido = draft.desde && draft.hasta && draft.hasta < draft.desde
   const set = (patch: Partial<BitacoraFilters>) => setDraft((d) => ({ ...d, ...patch }))
-  const modulos = BITACORA_MODULO_IDS.map((m) => ({ value: m, label: BITACORA_MODULOS[m] }))
   const conSedeJornada = resumen || moduloConSedeJornada(draft.modulo)
 
   function toggleAccion(accion: string, checked: boolean) {
@@ -140,37 +162,14 @@ export function SearchBitacora({
     setOpen(false)
   }
 
-  // Cambiar de módulo aplica de inmediato: es otra bitácora (otra ruta), con sus entidades y acciones.
-  function cambiarModulo(v: string) {
-    const modulo = v as BitacoraFilters["modulo"]
-    if (!v || modulo === filters.modulo) return
-    applyFilters({
-      ...filters,
-      q: freeText,
-      modulo,
-      entidad: "",
-      accion: accionPorDefecto(modulo),
-      ...(moduloConSedeJornada(modulo) ? {} : { sede: "", jornada: "" }),
-    })
-  }
-
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
-      {/*
-        El módulo también es el submenú de Bitácora (la ruta), pero esos submenús no existen en el
-        menú del backend. Escondido en el embudo, la vista quedaba en Establecimiento y QA no
-        encontraba los eventos de Comunicaciones (reportes, suspensiones, comunicados; QA 93, 97):
-        por eso va a la vista, junto al buscador.
-      */}
-      <div className="w-full sm:w-60">
-        <Combo id="bitacora-modulo" label="Módulo *" options={modulos} value={filters.modulo} onChange={cambiarModulo} obligatorio />
-      </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
       <SearchQueryBar
         id="bitacora-search"
-        placeholder="Buscar por usuario: nombre o documento"
+        placeholder="Buscar por usuario (nombre o documento)"
         value={search}
-        onValueChange={setSearch}
+        onValueChange={(texto) => setSearch(texto)}
         onClearAll={handleClearAll}
         onClearFilters={handleClearFilters}
         activeFilterCount={activeFilterCount}
@@ -185,12 +184,24 @@ export function SearchBitacora({
           {esSuperAdmin && (resumen || draft.modulo !== "ADMINISTRACION") && (
             <Combo
               id="bitacora-establecimiento"
-              label={resumen ? "Establecimiento" : "Establecimiento *"}
+              label="Establecimiento *"
               options={establecimientos}
               value={draft.establecimiento}
               // Otro establecimiento, otras sedes: se quita la elegida.
-              onChange={(v) => (v || resumen) && set({ establecimiento: v, sede: "", jornada: "" })}
-              obligatorio={!resumen}
+              onChange={(v) => v && set({ establecimiento: v, sede: "", jornada: "" })}
+              obligatorio
+            />
+          )}
+          {!esSuperAdmin && (resumen || draft.modulo !== "ADMINISTRACION") && (
+            <Combo
+              id="bitacora-establecimiento"
+              label="Establecimiento"
+              options={nombresPropios ? [{ value: "propios", label: nombresPropios }] : []}
+              value={nombresPropios ? "propios" : ""}
+              onChange={() => undefined}
+              obligatorio
+              disabled
+              todos="Cargando…"
             />
           )}
           {/* Alcance de mayor a menor; la sede va a todo el ancho: sus nombres son largos. */}
@@ -255,9 +266,19 @@ export function SearchBitacora({
           </MarcoOpciones>
         </div>
       </SearchQueryBar>
+      {ayuda && <FieldDescription>{ayuda}</FieldDescription>}
       </div>
     </div>
   )
+}
+
+const toJornadas = (rows: SedeJornada[] = []) => rows.map((j) => ({ value: String(j.id), label: j.nombre }))
+
+// Jornadas de las sedes dadas, sin repetir y por nombre; llegan en cada fila de sedes, sin peticiones extra.
+function jornadasDeSedes(sedes: BitacoraSede[]): SedeJornada[] {
+  const unicas = new Map<number, SedeJornada>()
+  for (const sede of sedes) for (const j of sede.jornadas) unicas.set(j.id, j)
+  return [...unicas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
 }
 
 export function Combo({
@@ -267,6 +288,8 @@ export function Combo({
   value,
   onChange,
   obligatorio,
+  todos = "Todos",
+  disabled,
 }: {
   id: string
   label: string
@@ -274,9 +297,11 @@ export function Combo({
   value: string
   onChange: (value: string) => void
   obligatorio?: boolean
+  todos?: string
+  disabled?: boolean
 }) {
   // Un obligatorio no ofrece "Todos": se cambia, pero no se quita.
-  const items = obligatorio ? options : [{ value: "", label: "Todos" }, ...options]
+  const items = obligatorio ? options : [{ value: "", label: todos }, ...options]
   return (
     <Field orientation="vertical" variant="outlined" className="gap-2">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -284,9 +309,10 @@ export function Combo({
         items={Object.fromEntries(items.map((item) => [item.value, item.label]))}
         value={value}
         onValueChange={(next) => onChange(next ?? "")}
+        disabled={disabled}
       >
-        <ComboboxFieldTrigger id={id} size="sm" className="w-full">
-          <ComboboxFieldValue placeholder="Todos" />
+        <ComboboxFieldTrigger id={id} size="sm" className="w-full" disabled={disabled}>
+          <ComboboxFieldValue placeholder={todos} />
         </ComboboxFieldTrigger>
         <ComboboxFieldContent>
           {items.map((item) => (

@@ -72,7 +72,9 @@ export function NotificacionItem({
   const dosLineas = lineasAviso(n)
   const titulo = dosLineas?.titulo ?? tituloNotificacion(n)
   const cuerpo = dosLineas ? dosLineas.bajada : n.cuerpo
-  const etiqueta = ETIQUETA_POR_TIPO[n.tipo]
+  // Si el título repite la etiqueta («Aviso del sistema»), se muestra solo el título con su ícono.
+  const etiquetaTipo = ETIQUETA_POR_TIPO[n.tipo]
+  const etiqueta = etiquetaTipo != null && titulo.trim() !== etiquetaTipo ? etiquetaTipo : undefined
   // AUTORIZACION_PENDIENTE: el cuerpo ("Abrir Mi cuenta · Autorizar ahora") es el enlace.
   const cuerpoEnlace = CUERPO_ES_ENLACE.has(n.tipo)
 

@@ -1,7 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { BASE_GESTION_ALERTAS } from "@/features/gestion-estudiantil/prevencion/api/query/use-gestion-alertas-query"
 import {
@@ -70,7 +70,7 @@ const guardarGestionCola = encolable({
   kind: "prevencion.guardarGestion",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Guardar gestión", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: guardarGestion,
 })
 
@@ -78,7 +78,7 @@ const registrarContactoCola = encolable({
   kind: "prevencion.registrarContacto",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Registrar contacto", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: registrarContacto,
 })
 
@@ -86,7 +86,7 @@ const tomarGestionCola = encolable({
   kind: "prevencion.tomarGestion",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Tomar gestión", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: tomarGestion,
 })
 
@@ -94,7 +94,7 @@ const apoyoOrientacionCola = encolable({
   kind: "prevencion.apoyoOrientacion",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Apoyo orientación", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: apoyoOrientacion,
 })
 
@@ -102,7 +102,7 @@ const escalarGestionCola = encolable({
   kind: "prevencion.escalarGestion",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Escalar gestión", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: escalarGestion,
 })
 
@@ -110,7 +110,7 @@ const resolverGestionCola = encolable({
   kind: "prevencion.resolverGestion",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Resolver gestión", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: resolverGestion,
 })
 
@@ -118,6 +118,6 @@ const activarRutaCola = encolable({
   kind: "prevencion.activarRuta",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Activar ruta", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: activarRuta,
 })

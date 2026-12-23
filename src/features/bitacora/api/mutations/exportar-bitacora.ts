@@ -1,10 +1,12 @@
+import { toast } from "sonner"
+
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 import { AUDIT_API_PREFIX } from "@/lib/api-routes"
 import { downloadReport, type ReportKey } from "@/lib/report-client"
 import type { ExportFormat, ExportResult } from "@/features/establishment/institution/api/types/export"
 
-import { BITACORA_MODULOS, moduloConSedeJornada } from "@/features/bitacora/api/types/bitacora"
+import { moduloConSedeJornada } from "@/features/bitacora/api/types/bitacora"
 import { toResumenFilters } from "@/features/bitacora/api/query/use-bitacora-resumen-query"
 import { toDocumentosFilters, type DocumentosParams } from "@/features/bitacora/api/query/use-documentos-emitidos-query"
 import type { BitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
@@ -15,17 +17,13 @@ import {
   type BitacoraParams,
 } from "@/features/bitacora/api/query/use-bitacora-query"
 
-/** Columnas del reporte (`reporting.reports.bitacora`), en el orden de la tabla. */
+/** Columnas del reporte (`reporting.reports.bitacora`), en el orden del prototipo B.1.EXP.1. */
 const COLUMNAS = [
   "fecha_texto",
-  "usuario_nombre",
-  "usuario_rol",
-  "sede",
-  "jornada",
-  "entidad",
-  "registro",
+  "usuario_rol_texto",
+  "sede_jornada_texto",
+  "entidad_registro_texto",
   "accion_nombre",
-  "descripcion",
   "cambio",
 ]
 
@@ -40,8 +38,9 @@ export async function exportarBitacora(
   return exportar("bitacora", format, filters, {
     filters: toBitacoraFilters(filters),
     sorting: toBitacoraSorting(sorting),
-    columns: moduloConSedeJornada(filters.modulo) ? COLUMNAS : COLUMNAS.filter((c) => c !== "sede" && c !== "jornada"),
-    filtersLabel: `${BITACORA_MODULOS[filters.modulo]} · ${alcance}`,
+    columns: moduloConSedeJornada(filters.modulo) ? COLUMNAS : COLUMNAS.filter((c) => c !== "sede_jornada_texto"),
+    // El módulo va en FILTERS.MODULO (título del reporte); el membrete empieza por el establecimiento.
+    filtersLabel: alcance,
   })
 }
 
@@ -77,7 +76,7 @@ async function exportar(
         FILTROS: JSON.stringify(reporte.filters),
         FILAS: String(resultado.filas ?? 0),
       })
-      .catch(() => undefined)
+      .catch(() => toast.warning("La descarga se hizo, pero no se pudo registrar la exportación en la Bitácora."))
   }
   return resultado
 }

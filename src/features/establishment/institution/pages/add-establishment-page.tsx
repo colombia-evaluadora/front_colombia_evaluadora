@@ -8,8 +8,10 @@ import {
   TableScreenTitle,
 } from "@/components/layout/table-screen"
 import { Button } from "@/components/ui/button"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { FloppyDiskIcon, InfoIcon, XIcon } from "@/components/ui/icons"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { MarcaPendientes } from "@/components/marca-pendientes"
 
 import { paths } from "@/config/paths"
 import { establishmentCreatedMessage, SUCCESS_MESSAGES } from "@/lib/success-messages"
@@ -39,7 +41,7 @@ import {
   DirectivosReadOnly,
   DirectivosSoloLecturaNota,
 } from "@/features/establishment/institution/components/directivos-read-only"
-import { isPersonEmpty, validateEstablishmentForm } from "@/features/establishment/institution/utils/validate-form"
+import { contarPendientesEstablecimiento, isPersonEmpty, validateEstablishmentForm } from "@/features/establishment/institution/utils/validate-form"
 import { useOwnershipTypesQuery } from "@/features/establishment/institution/api/query/use-ownership-types"
 import { esSectorNoOficial } from "@/features/establishment/institution/utils/sector"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
@@ -58,7 +60,7 @@ const accordionTriggerClassName =
   "flex-row-reverse justify-end items-center gap-2 py-3 text-base **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:size-4"
 
 /** Los dos bloques de la página: cabecera gris y adentro sus tarjetas blancas. */
-const accordionItemClassName = "rounded-lg border border-border bg-muted/40 not-last:border-b"
+const accordionItemClassName = "overflow-hidden rounded-lg border border-border bg-card not-last:border-b"
 
 
 // Sin `id`: lo asigna el backend al crear.
@@ -107,6 +109,13 @@ function createInitialEstablishmentValues(): EstablishmentDetails {
   }
 }
 
+// Rector y secretaria ya registrados solo cambian por documento (Regla 11): se comparan por él, así
+// el autocompletado y la vista protegida no cuentan como cambio.
+const firmaPersona = (p: Person | null) =>
+  p && (p.id || p.protegida) ? { documentType: p.documentType?.id ?? null, identification: p.identification } : p
+const firma = (v: EstablishmentDetails) =>
+  JSON.stringify({ ...v, principal: firmaPersona(v.principal), secretary: firmaPersona(v.secretary) })
+
 export function AddEstablishmentPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -145,6 +154,8 @@ export function AddEstablishmentPage() {
     })
   }, [permisoCargando, directivosCargando, isEditMode, puedeEditar, puedeGestionarDirectivos, establishmentId, navigate])
   const [formValues, setFormValues] = useState<EstablishmentDetails>(createInitialEstablishmentValues)
+  // Base para «Guardar sin cambios»: vacío (con predeterminados) al crear, lo guardado al editar.
+  const [inicial, setInicial] = useState<EstablishmentDetails>(createInitialEstablishmentValues)
   // `null` en edición = conservar el escudo guardado.
   const [shield, setShield] = useState<File | null>(null)
   const [hasSubmitted, setHasSubmitted] = useState(false)
@@ -165,6 +176,7 @@ export function AddEstablishmentPage() {
   useEffect(() => {
     if (!isEditMode) {
       setFormValues(createInitialEstablishmentValues())
+      setInicial(createInitialEstablishmentValues())
       predeterminadosAplicados.current.clear()
       setHasSubmitted(false)
       setPrincipalEmployee(null)
@@ -177,6 +189,7 @@ export function AddEstablishmentPage() {
     if (establishmentQuery.data?.status === "ok") {
       const existing = establishmentQuery.data.establishment
       setFormValues(existing)
+      setInicial(existing)
       setHasSubmitted(false)
       setPrincipalEmployee(establishmentQuery.data.principalEmployee)
       setSecretaryEmployee(establishmentQuery.data.secretaryEmployee)
@@ -244,33 +257,36 @@ export function AddEstablishmentPage() {
       return true
     }
     const prev = formValues
-    let changed = false
-    const additionalInfo = { ...prev.additionalInfo }
+    const additionalInfo: Partial<EstablishmentDetails["additionalInfo"]> = {}
     for (const [key, item] of Object.entries(extra)) {
       const field = key as keyof typeof extra
-      if (aplicar(field, !additionalInfo[field], item)) {
-        Object.assign(additionalInfo, { [field]: item })
-        changed = true
+      if (aplicar(field, !prev.additionalInfo[field], item)) Object.assign(additionalInfo, { [field]: item })
+    }
+    const conZona = aplicar("zone", !prev.address.zone, zone)
+    const personas = (["principal", "secretary"] as const).map((rol) => {
+      const person = prev[rol]
+      return {
+        rol,
+        doc: !!person && aplicar(`${rol}.documentType`, !person.documentType, documentType),
+        gen: !!person && aplicar(`${rol}.gender`, !person.gender, gender),
       }
+    })
+    if (Object.keys(additionalInfo).length === 0 && !conZona && personas.every((p) => !p.doc && !p.gen)) return
+    // También en la base: los predeterminados no cuentan como cambio.
+    const conPredeterminados = (current: EstablishmentDetails): EstablishmentDetails => {
+      const next = {
+        ...current,
+        address: conZona ? { ...current.address, zone } : current.address,
+        additionalInfo: { ...current.additionalInfo, ...additionalInfo },
+      }
+      for (const { rol, doc, gen } of personas) {
+        const person = current[rol]
+        if (person && (doc || gen)) next[rol] = { ...person, ...(doc && { documentType }), ...(gen && { gender }) }
+      }
+      return next
     }
-    const address = aplicar("zone", !prev.address.zone, zone) ? { ...prev.address, zone } : prev.address
-    const withPersonDefaults = (rol: string, person: Person | null): Person | null => {
-      if (!person) return person
-      const doc = aplicar(`${rol}.documentType`, !person.documentType, documentType)
-      const gen = aplicar(`${rol}.gender`, !person.gender, gender)
-      if (!doc && !gen) return person
-      return { ...person, ...(doc && { documentType }), ...(gen && { gender }) }
-    }
-    const principal = withPersonDefaults("principal", prev.principal)
-    const secretary = withPersonDefaults("secretary", prev.secretary)
-    if (!changed && address === prev.address && principal === prev.principal && secretary === prev.secretary) return
-    setFormValues((current) => ({
-      ...current,
-      address: { ...current.address, zone: address.zone },
-      additionalInfo: { ...current.additionalInfo, ...additionalInfo },
-      principal,
-      secretary,
-    }))
+    setFormValues(conPredeterminados)
+    setInicial(conPredeterminados)
   }, [
     isEditMode,
     formValues,
@@ -461,6 +477,23 @@ export function AddEstablishmentPage() {
   const listHref = paths.app.establishments.general.getHref()
   // Solo al editar: al crear, quien llega a esta pantalla siempre puede registrarlos.
   const directivosEnTabla = isEditMode && directivosSoloLectura && !directivosCargando
+  // Marca de obligatorios vacíos en cada sección, al crear y al modificar; el número solo al crear (CLAUDE.md §13).
+  const pendientes = contarPendientesEstablecimiento(formValues)
+  // Directivos en tabla (solo lectura): no se editan, así que no quedan pendientes.
+  const pendientesDirectivos = directivosEnTabla || directivosSoloLectura ? 0 : pendientes.directivos
+
+  // Escudo y fotos adjuntos también cuentan como cambio.
+  const sucio = firma(formValues) !== firma(inicial) || shield !== null || Object.values(photos).some(Boolean)
+  // Cancelar vuelve a como se abrió: vacío al crear, lo guardado al editar.
+  function descartarCambios() {
+    setFormValues(inicial)
+    setShield(null)
+    setPhotos({ principal: null, secretary: null })
+    setHasSubmitted(false)
+    principalMatchRef.current = null
+    secretaryMatchRef.current = null
+  }
+  const nombreGuardado = establishmentQuery.data?.status === "ok" ? establishmentQuery.data.establishment.basicInfo.name : ""
 
   return (
     <TableScreen>
@@ -469,28 +502,35 @@ export function AddEstablishmentPage() {
         <TableScreenTitle
           ruta={
             <Link to={listHref} search={(prev) => prev} className="hover:text-foreground">
-              Establecimientos educativos
+              Establecimientos
             </Link>
           }
           action={
             <div className="flex shrink-0 items-center gap-2">
-              <Button
-                render={<Link to={listHref} search={(prev) => prev} />}
-                variant="outline"
-                color="neutral"
-                size="sm"
-                nativeButton={false}
-              >
-                <XIcon data-icon="inline-start" />
-                Cancelar
-              </Button>
+              {sucio ? (
+                <Button variant="outline" color="neutral" size="sm" disabled={isPending} onClick={descartarCambios}>
+                  <XIcon data-icon="inline-start" />
+                  Cancelar
+                </Button>
+              ) : (
+                <Button
+                  render={<Link to={listHref} search={(prev) => prev} />}
+                  variant="outline"
+                  color="neutral"
+                  size="sm"
+                  nativeButton={false}
+                >
+                  <XIcon data-icon="inline-start" />
+                  Cerrar
+                </Button>
+              )}
               <Button
                 type="submit"
                 form="create-establishment-form"
                 variant="fill"
                 color="primary"
                 size="sm"
-                disabled={isPending}
+                disabled={isPending || !sucio}
               >
                 <FloppyDiskIcon data-icon="inline-start" />
                 {isPending ? "Guardando..." : "Guardar"}
@@ -498,16 +538,22 @@ export function AddEstablishmentPage() {
             </div>
           }
         >
-          {isEditMode ? "Editar establecimiento" : "Nuevo establecimiento"}
+          {isEditMode ? nombreGuardado || "Editar establecimiento" : "Nuevo establecimiento"}
         </TableScreenTitle>
         <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       </TableScreenHeader>
 
       <TableScreenBody>
+        <NotaObligatorios className="mb-4" />
         <form id="create-establishment-form" onSubmit={handleSubmit}>
           <Accordion multiple defaultValue={["datos-establecimiento", "datos-rector-secretaria"]} keepMounted className="gap-4">
             <AccordionItem value="datos-establecimiento" className={accordionItemClassName}>
-              <AccordionTrigger className={accordionTriggerClassName}>Datos de establecimiento</AccordionTrigger>
+              <AccordionTrigger className={accordionTriggerClassName}>
+                <span className="flex flex-wrap items-center gap-2">
+                  {isEditMode ? null : "1. "}Datos de establecimiento
+                  <MarcaPendientes pendientes={pendientes.establecimiento} />
+                </span>
+              </AccordionTrigger>
               <AccordionContent>
                 <div className="-mx-4 px-4 pt-4">
                   <EstablishmentDetailsForm
@@ -519,6 +565,8 @@ export function AddEstablishmentPage() {
                     shield={shield}
                     onShieldChange={setShield}
                     oferenteEditable={puedeGestionarDirectivos === true}
+                    pendientes={pendientes}
+                    numerar={!isEditMode}
                   />
                 </div>
               </AccordionContent>
@@ -528,7 +576,8 @@ export function AddEstablishmentPage() {
             <AccordionItem value="datos-rector-secretaria" className={accordionItemClassName}>
               <AccordionTrigger className={accordionTriggerClassName}>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  Datos de rector y secretaria
+                  {isEditMode ? null : "2. "}Datos de rector y secretaria
+                  <MarcaPendientes pendientes={pendientesDirectivos} />
                   {directivosEnTabla ? <DirectivosSoloLecturaNota /> : null}
                 </span>
               </AccordionTrigger>
@@ -536,11 +585,9 @@ export function AddEstablishmentPage() {
                 <div className="-mx-4 px-4 pt-4">
                   {/* Quien no puede cambiar a los directivos los ve en tabla, como en el detalle. */}
                   {directivosEnTabla ? (
-                    <div className="rounded-lg border border-border bg-card p-4">
-                      <DirectivosReadOnly principal={formValues.principal} secretary={formValues.secretary} />
-                    </div>
+                    <DirectivosReadOnly principal={formValues.principal} secretary={formValues.secretary} />
                   ) : (
-                  <div className="space-y-5 rounded-lg border border-border bg-card p-4">
+                  <div className="space-y-5">
                     {isEditMode ? null : (
                       <p className="flex items-start gap-2 rounded-md border border-blue-stroke bg-blue-22 px-3 py-2 text-sm">
                         <InfoIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />

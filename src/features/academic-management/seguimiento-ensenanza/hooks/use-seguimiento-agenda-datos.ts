@@ -80,6 +80,7 @@ export function useSeguimientoAgendaDatos(funcionario: number, vista: PlaneadorC
     pares: undefined,
     unidadTabs: undefined,
     rotulosUnidadPlural: "",
+    rotuloUnidad: "",
     errorTabs: null,
     errores: [actividadesQuery.error, clasesQuery.error, resumenQuery.error],
     niveles: [],

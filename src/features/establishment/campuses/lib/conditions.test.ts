@@ -22,11 +22,11 @@ describe("condiciones de la sede", () => {
     expect(sameConditions(a, { ...b, accessibleRamps: false })).toBe(false)
   })
 
-  it("un Sí/No sin responder viaja en null y las plantas solo en el sector No oficial", () => {
+  it("un Sí/No sin tocar viaja como No y las plantas solo en el sector No oficial", () => {
     const c = { ...EMPTY_CONDITIONS, enclosure: true, physicalPlants: [" Calle 10 # 4-20 "] }
     expect(toConditionsBody(c, true)).toMatchObject({
       ENCERRAMIENTO: true,
-      ACCESO_SEGURO: null,
+      ACCESO_SEGURO: false,
       PLANTAS_FISICAS: ["Calle 10 # 4-20"],
     })
     expect(toConditionsBody(c, false).PLANTAS_FISICAS).toEqual([])

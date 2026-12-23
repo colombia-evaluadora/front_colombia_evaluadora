@@ -2,6 +2,8 @@ import { useRef, useState } from "react"
 import { z } from "zod"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useAppForm } from "@/lib/forms"
+import { useSelector } from "@tanstack/react-form"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { maxLength, required } from "@/lib/forms/messages"
 import { getErrorMessage } from "@/lib/api-client"
 import { FloppyDiskIcon, SpinnerIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
@@ -269,6 +271,8 @@ export function RatingScaleDialog({
     },
   })
 
+  const values = useSelector(form.store, (s) => s.values)
+  const hayCambios = !formValuesEqual(values, defaultValues)
   const { confirmDiscardOpen, requestClose, onOpenChange: guardedOpenChange, discardDialogProps } =
     useGuardedDialog({
       isSaving,
@@ -354,7 +358,14 @@ export function RatingScaleDialog({
             </form.AppField>
             <form.AppField name="abreviacion">
               {(field) => (
-                <field.TextField label="Abreviación" transform={toPeriodoLongTextInput} required maxLength={10} showCounter placeholder="Agregar" />
+                <field.TextField
+                  label={
+                    <TituloConAyuda
+                      titulo="Abreviación"
+                      ayuda="Texto corto que identifica la valoración en planillas, informes y en la barra de cobertura (p. ej. S, A, B, BJ)."
+                    />
+                  }
+                  transform={toPeriodoLongTextInput} required maxLength={10} showCounter placeholder="Agregar" />
               )}
             </form.AppField>
             <form.Field name="iconografia">
@@ -363,7 +374,7 @@ export function RatingScaleDialog({
                 return (
                   <Field variant="outlined" data-invalid={invalid || undefined}>
                     <FieldLabel htmlFor="rating-scale-icon">
-                      Iconografía<span className="text-red">*</span>
+                      Iconografía<span data-required-mark="">*</span>
                     </FieldLabel>
                     <FieldVariantContext.Provider value="outlined">
                       {/* Previsualiza con el color del mapa de calor que tendrá en la escala. */}
@@ -431,17 +442,25 @@ export function RatingScaleDialog({
           </div>
         </form>
 
-        <DialogFooter>
-          <Button variant="outline" color="neutral" size="sm" type="button" onClick={requestClose}>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+          <Button
+            variant="outline"
+            color="neutral"
+            size="sm"
+            type="button"
+            disabled={isSaving}
+            onClick={hayCambios ? () => form.reset(defaultValues) : requestClose}
+          >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
           <Button
             size="sm"
             type="submit"
             color="primary"
             form={FORM_ID}
-            disabled={isSaving}
+            disabled={isSaving || !hayCambios}
             aria-busy={isSaving}
           >
             {isSaving ? (

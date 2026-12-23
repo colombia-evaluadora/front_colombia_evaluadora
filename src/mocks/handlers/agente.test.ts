@@ -1,5 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { setupServer } from "msw/node"
+
+// La cancelación necesita que el turno siga en curso: este fichero conserva las demoras reales de MSW
+// (src/test/sin-demoras-msw.ts las anula en el resto).
+vi.unmock("msw")
 
 import type { RespuestaAgente } from "@/features/assistant/api/types"
 import { leerSse } from "@/features/assistant/lib/sse"

@@ -24,6 +24,7 @@ import {
   hayErrores,
   mensajeDecision,
   sancionesBody,
+  motivoSinSanciones,
   validarDecision,
   type SancionFila,
   type ValoresDecision,
@@ -137,6 +138,7 @@ export function DialogRegistrarDecision({ proceso: p, onClose }: Props) {
           filas={v.sanciones}
           onChange={setSanciones}
           catalogo={catalogo}
+          sinCatalogo={motivoSinSanciones(instancias.find((i) => i.value === v.instancia)?.label, opcionesSancion.data)}
           limites={limites}
           errores={e}
           intento={intento}

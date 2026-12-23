@@ -4,6 +4,7 @@ import { useListaValores } from "@/features/coverage/shared/api/use-lista-valore
 import { useState, type ReactNode } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
@@ -12,7 +13,7 @@ import { Pagination } from "@/components/pagination"
 import { SelectOpciones } from "@/components/select-opciones"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { CaretDownIcon, CaretRightIcon, SpinnerIcon } from "@/components/ui/icons"
+import { CaretDownIcon, CaretRightIcon, SpinnerIcon, UsersIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -27,7 +28,7 @@ import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components
 import { useContextoTerritorialQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { camelizar } from "@/features/coverage/matricula-complementaria/api/convocatorias"
 import { useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
-import { AGE_SITUATION_LABELS } from "@/features/coverage/matricula/components/table/columns-matricula"
+import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import type { AgeSituation } from "@/features/coverage/matricula/api/types/matricula"
 import { useGradosCatalogQuery, useMetodologiasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { informesKeys, usePeriodosInformeQuery } from "@/features/coverage/informes-reportes/api/informes"
@@ -203,7 +204,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
         ) : isError ? (
           <p className="p-10 text-center text-sm text-red">{getErrorMessage(error)}</p>
         ) : !raiz || !total ? (
-          <p className="p-10 text-center text-sm text-muted-foreground">No hay estudiantes matriculados con los filtros elegidos.</p>
+          <EstadoVacio icono={<UsersIcon />}>No hay estudiantes matriculados con los filtros elegidos.</EstadoVacio>
         ) : (
           <div className="flex flex-col gap-6">
             <Tabla

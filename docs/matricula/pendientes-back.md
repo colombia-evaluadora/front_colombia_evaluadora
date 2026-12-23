@@ -474,3 +474,18 @@ Cuando se haga el front de cada una con mock, se anota aquí su ruta y su contra
   `fn_fun_segundo_factor_restablecer` (V579.5). Permiso: EDITAR en el menú FUNCIONARIOS_SEGUNDO_FACTOR (sembrado al
   Administrador del establecimiento y al Superadministrador), con rango y nunca sobre uno mismo. El listado trae
   `puede_restablecer_segundo_factor` (solo si lo tiene activo). Queda inactivo; lo activa de nuevo en Mi cuenta.
+
+### Acudiente existente en Agregar matrícula (Reglas 3, 8 y 16) — 2026-12-16
+- `GET /cobertura-academica/matricula/estudiante-existente`: sumar del acudiente de la última matrícula
+  `ultimo_acudiente_documento`, `ultimo_acudiente_fk_tlv_tipo_documento` y `ultimo_acudiente_fk_tlv_parentesco`
+  (en `fn_matricula_estudiante_existente_interno`, V192.1). El front lo precarga y busca al acudiente por ese documento.
+  Mock: `src/mocks/handlers/estudiante-existente.ts` (solo el documento).
+- `GET /usuarios/autocompletar-por-documento`: `FKTLVTIPODOCUMENTO` opcional (sin él, buscar solo por `IDENTIFICACION`,
+  Regla 3) y devolver `fk_tlv_tipo_documento`. Hoy exige el tipo: un acudiente con otro tipo no se encuentra y se crearía duplicado.
+- 2026-12-16: los dos puntos anteriores quedaron hechos en el SSO (V192.1/V192.2 y V51), pendientes de desplegar.
+- Al matricular con `pkUsuarioAcudiente` de un usuario existente no se envía el enlace de contraseña (Regla 16): confirmar en el SSO.
+
+### Situación de edad en el detalle (patrón P.1) — 2026-12-18
+- `GET /cobertura-academica/matricula/:ID` (`fn_matricula_obtener_completa_interno`): sumar `age_situation` a `matricula`,
+  como ya lo trae el listado. El detalle muestra el badge de estado junto al título y el de edad solo cuando llega ese campo
+  (`toMatriculaDetailResult` debe mapearlo a `ageSituation`).

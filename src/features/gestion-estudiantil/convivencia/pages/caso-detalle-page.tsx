@@ -3,7 +3,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
+import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { useCasoQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-casos-query"
 import { COLOR_ESTADO, esFinal } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
 import type { CasoDetalle } from "@/features/gestion-estudiantil/convivencia/api/types"
@@ -16,13 +18,14 @@ import { useCasoDetalle } from "@/features/gestion-estudiantil/convivencia/hooks
 
 function CasoDetalleContent({ caso }: { caso: CasoDetalle }) {
   const detalle = useCasoDetalle(caso)
+  const regreso = useRegreso({ ruta: "Convivencia", to: paths.app.convivencia.getHref() })
 
   return (
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          ruta="Convivencia"
-          onVolver={detalle.volver}
+          ruta={regreso.ruta}
+          onVolver={regreso.volver}
           action={caso.acceso_completo && !esFinal(caso.estado_codigo) && <AccionesDetalle caso={caso} detalle={detalle} />}
         >
           <span className="flex flex-wrap items-center gap-2">

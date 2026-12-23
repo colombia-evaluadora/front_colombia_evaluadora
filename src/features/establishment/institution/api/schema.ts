@@ -27,6 +27,8 @@ export const establishmentFiltersFormSchema = z.object({
   search: z.string(),
   municipalities: z.array(z.string()),
   sectors: z.array(z.string()),
+  /** "si" / "no" / "" (todos): Oferente de cupo contratado. */
+  oferente: z.string(),
 })
 
 export type EstablishmentFiltersFormInput = z.input<
@@ -57,6 +59,9 @@ export const establishmentsSearchSchema = z.object({
 
   /** `VALOR` de la lista SECTOR. */
   sectors: z.array(z.string()).optional().catch(undefined),
+
+  /** Oferente de cupo contratado: "si" o "no"; sin valor = todos. */
+  oferente: z.enum(["si", "no"]).optional().catch(undefined),
 
   /** Pestaña de la vista (informe, 2.3, 2.4 y 2.5). Sin valor = Establecimientos. */
   tab: z.enum(PESTANAS_ESTABLECIMIENTOS).optional().catch(undefined),

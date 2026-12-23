@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import {
   CORREO,
+  CORREO_MAX,
   MENSAJES,
   TELEFONO,
   validarFormatoPersona,
@@ -57,9 +58,13 @@ function optionalPattern(regex: RegExp, message: string) {
   return z.string().refine((value) => isBlank(value) || regex.test(value.trim()), { message })
 }
 
-/** Campo de texto opcional, válido en blanco o si `check` acepta el valor. */
-function optionalCheck(check: (value: string) => boolean, message: string) {
-  return z.string().refine((value) => isBlank(value) || check(value.trim()), { message })
+/** Campo opcional con largo (informe 2.1): primero el largo, luego el formato; en blanco no se mide. */
+function optionalConLargo(campo: string, min: number, max: number, check: (value: string) => boolean, message: string) {
+  const medir = largo(campo, min, max)
+  return z.string().superRefine((value, ctx) => {
+    const issue = medir(value) ?? (isBlank(value) || check(value.trim()) ? null : message)
+    if (issue) ctx.addIssue({ code: "custom", message: issue })
+  })
 }
 
 /** Texto libre validado por una regla de `text-field-rules` (mensaje o `null`). */
@@ -122,7 +127,7 @@ function requiredCatalogItem(message: string) {
 const establishmentSchema = z.object({
   basicInfo: z.object({
     name: requiredText("Ingresa el nombre del establecimiento.").superRefine((value, ctx) => {
-      const message = validarNombreEstablecimiento(value)
+      const message = largo("El nombre del establecimiento", 3, 150)(value) ?? validarNombreEstablecimiento(value)
       if (message) ctx.addIssue({ code: "custom", message })
     }),
     dane: requiredPattern(
@@ -142,9 +147,8 @@ const establishmentSchema = z.object({
   address: z.object({
     municipality: requiredCatalogItem("Selecciona el municipio."),
     zone: requiredCatalogItem("Selecciona la zona."),
-    // La dirección pide hasta 150; la columna admite 130.
     district: placeRule("El barrio", 5, 100),
-    address: textRule(conLargo(largo("La dirección", 8, 130), validarDireccion)),
+    address: textRule(conLargo(largo("La dirección", 8, 150), validarDireccion)),
     commune: placeRule("La comuna", 1, 50),
     locality: placeRule("La localidad", 4, 50),
   }),
@@ -168,9 +172,12 @@ const establishmentSchema = z.object({
       }),
   }),
   contact: z.object({
-    email: optionalPattern(CORREO, MENSAJES.correo),
-    // Debe empezar con http:// o https:// (informe de diseño, 2.1).
-    website: optionalCheck(
+    email: optionalConLargo("El correo electrónico", 8, CORREO_MAX, (value) => CORREO.test(value), MENSAJES.correo),
+    // Debe empezar con http:// o https:// (informe de diseño, 2.1): 12 a 255 caracteres.
+    website: optionalConLargo(
+      "La página web",
+      12,
+      255,
       (value) => /^https?:\/\//i.test(value) && value.includes(".") && z.string().url().safeParse(value).success,
       "La página web debe empezar con http:// o https:// (ej. https://www.iecentral.edu.co)."
     ),
@@ -324,6 +331,40 @@ function makePersonSchema(required: boolean) {
         require("gender", p.gender?.name, "Selecciona el género.")
       }
     })
+}
+
+/**
+ * Obligatorios todavía vacíos por sección, para la marca «N pendientes» de cada acordeón (CLAUDE.md §13). Son los
+ * mismos campos que exigen `establishmentSchema` y `makePersonSchema(true)`; el formato no cuenta: un campo lleno
+ * pero mal escrito ya no está pendiente, tiene un error.
+ */
+export function contarPendientesEstablecimiento(values: EstablishmentDetails) {
+  const vacios = (...campos: unknown[]) => campos.filter((c) => (typeof c === "string" ? isBlank(c) : c == null)).length
+  const { basicInfo: b, address: a, additionalInfo: c } = values
+  const rector = values.principal
+  // El NIT se guarda «número-dígito»: borrado el número queda «-7», que también está pendiente.
+  const identificacion = vacios(b.name, b.dane, (b.nit ?? "").split("-")[0], b.ownershipType?.id, b.serviceModality?.id)
+  const domicilio = vacios(a.municipality?.id, a.zone?.id)
+  const complementaria = vacios(c.calendar?.id)
+  // Rector: los mismos mínimos de `makePersonSchema`; persona protegida solo el documento, y correo y género
+  // solo mientras no existe.
+  const directivos = !rector
+    ? 6
+    : vacios(
+        rector.documentType?.name || null,
+        rector.identification,
+        ...(rector.protegida ? [] : [rector.firstName, rector.lastName]),
+        ...(rector.protegida || rector.id ? [] : [rector.email, rector.gender?.name || null]),
+      )
+  return {
+    identificacion,
+    domicilio,
+    contacto: 0,
+    complementaria,
+    organizacion: 0,
+    establecimiento: identificacion + domicilio + complementaria,
+    directivos,
+  }
 }
 
 export interface EstablishmentFormValidationOptions {

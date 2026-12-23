@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/combobox"
 import { toSelectItemsMap } from "@/lib/catalog-options"
 
+import { SelectorEstablecimientoComplementaria } from "@/features/coverage/matricula-complementaria/components/selector-establecimiento"
+
 export interface FiltroBuscador {
   key: string
   label: string
@@ -73,7 +75,8 @@ export function Buscador({ id, placeholder, texto, filtros, onBuscar, onLimpiar 
   const enPanel = filtros.filter((f) => !f.soloTexto)
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
+    <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
+      <div className="min-w-[18rem] flex-1 sm:max-w-2xl">
       <SearchQueryBar
         id={id}
         label={null}
@@ -128,6 +131,8 @@ export function Buscador({ id, placeholder, texto, filtros, onBuscar, onLimpiar 
           </div>
         ) : null}
       </SearchQueryBar>
+      </div>
+      <SelectorEstablecimientoComplementaria />
     </div>
   )
 }

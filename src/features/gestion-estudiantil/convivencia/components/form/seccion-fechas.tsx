@@ -8,6 +8,9 @@ import { SiNo } from "@/features/gestion-estudiantil/convivencia/components/si-n
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import type { CasoFormState } from "@/features/gestion-estudiantil/convivencia/hooks/use-caso-form"
 
+/** Fecha y hora dependientes deshabilitadas como los recuadros Sí/No: gris sólido y borde discontinuo (MarcoOpciones). */
+const DESHABILITADO_NOTORIO = "disabled:border-dashed disabled:bg-muted"
+
 /** Fecha y hora de los hechos, fecha de conocimiento y, si se corrigen al modificar, el motivo. */
 export function SeccionFechas({
   form,
@@ -43,6 +46,7 @@ export function SeccionFechas({
           <DatePicker
             id="caso-fecha-hechos"
             disabled={!v.fechaConocida}
+            className={DESHABILITADO_NOTORIO}
             placeholder={v.fechaConocida === false ? "Desconocida" : undefined}
             maxDate={new Date()}
             value={parseDateValue(v.fechaHechos)}
@@ -94,6 +98,7 @@ export function SeccionFechas({
             id="caso-hora"
             mode="time"
             disabled={!v.fechaConocida || !v.horaConocida}
+            className={DESHABILITADO_NOTORIO}
             placeholder={v.horaConocida === false ? "Hora desconocida" : undefined}
             value={v.hora}
             onChange={(hora) => set({ hora })}

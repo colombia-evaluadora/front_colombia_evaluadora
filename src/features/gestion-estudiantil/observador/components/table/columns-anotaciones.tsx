@@ -14,6 +14,7 @@ import {
 import { columnaOrden } from "@/features/gestion-estudiantil/commons/components/encabezado-orden"
 import type { MapaOrden } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
+import { BadgeEnObservacion } from "@/features/gestion-estudiantil/commons/components/badge-en-observacion"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import { colorDeTipo } from "@/features/gestion-estudiantil/observador/api/ui-mappings"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
@@ -73,7 +74,10 @@ export function buildColumnsAnotaciones({
       ...columnaOrden<AnotacionRow>(ORDEN_ANOTACIONES, "estudiante", "Estudiante"),
       accessorKey: "estudiante_nombre",
       cell: ({ row }) => (
-<span className="font-medium">{row.original.estudiante_nombre}</span>
+        <span className="flex flex-col items-start gap-1">
+          <span className="font-medium">{row.original.estudiante_nombre}</span>
+          <BadgeEnObservacion hasta={row.original.en_observacion_hasta} />
+        </span>
       ),
     },
     {

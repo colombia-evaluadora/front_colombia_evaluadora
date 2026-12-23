@@ -1,7 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { BASE_PREVENCION } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import {
@@ -69,7 +69,7 @@ const crearEstrategiaCola = encolable({
   kind: "prevencion.crearEstrategia",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Crear estrategia", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: crearEstrategia,
 })
 
@@ -77,7 +77,7 @@ const modificarEstrategiaCola = encolable({
   kind: "prevencion.modificarEstrategia",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Modificar estrategia", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: modificarEstrategia,
 })
 
@@ -85,7 +85,7 @@ const copiarEstrategiaCola = encolable({
   kind: "prevencion.copiarEstrategia",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Copiar estrategia", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: copiarEstrategia,
 })
 
@@ -93,7 +93,7 @@ const agregarBeneficiariosCola = encolable({
   kind: "prevencion.agregarBeneficiarios",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Agregar beneficiarios", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: agregarBeneficiarios,
 })
 
@@ -101,7 +101,7 @@ const retirarBeneficiarioCola = encolable({
   kind: "prevencion.retirarBeneficiario",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Retirar beneficiario", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: retirarBeneficiario,
 })
 
@@ -109,6 +109,6 @@ const finalizarEstrategiaCola = encolable({
   kind: "prevencion.finalizarEstrategia",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Finalizar estrategia", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: finalizarEstrategia,
 })

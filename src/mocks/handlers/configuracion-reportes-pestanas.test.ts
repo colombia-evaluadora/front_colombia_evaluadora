@@ -5,6 +5,7 @@ import { toDocumentoDetalle, type DocumentoDetalleRow } from "@/features/configu
 import { ajustesDetalleDb } from "@/mocks/db/configuracion-reportes/detalle-documentos"
 import { ajustesDb } from "@/mocks/db/configuracion-reportes/documentos"
 import { configuracionReportesDetalleHandlers } from "@/mocks/handlers/configuracion-reportes-detalle"
+import { conJsonbEnTexto } from "@/mocks/handlers/configuracion-reportes-helpers"
 
 const server = setupServer(...configuracionReportesDetalleHandlers)
 beforeAll(() => {
@@ -24,8 +25,8 @@ afterAll(() => {
 
 const BASE = "http://localhost/api/eval-col/configuracion-reportes/documentos"
 const leer = async (r: Response) => toDocumentoDetalle(((await r.json()) as { rows: DocumentoDetalleRow[] }).rows[0])
-const guardar = (id: number, body: unknown) =>
-  fetch(`${BASE}/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+const guardar = (id: number, body: Record<string, unknown>) =>
+  fetch(`${BASE}/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(conJsonbEnTexto(body)) })
 const mensaje = async (r: Response) => ((await r.json()) as { message: string }).message
 
 describe("mock de la numeración", () => {

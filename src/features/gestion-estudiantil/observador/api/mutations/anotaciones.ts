@@ -13,6 +13,7 @@ import type { RowsEnvelope } from "@/lib/response-envelope"
 import type { ExportFormat } from "@/features/establishment/institution/api/types/export"
 
 import { observadorKeys } from "@/features/gestion-estudiantil/observador/api/query-keys"
+import { clavesAfectadas, invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 import type {
   AnotacionActualizarInput,
   AnotacionCrearInput,
@@ -104,7 +105,7 @@ registerOutboxHandler<AnotacionCrearInput>({
   // Cada alta es una entidad propia: la clave de la op la distingue de otra igual.
   entityKey: (p) => `observador:nueva:${p.matriculas.join(",")}:${p.fecha}:${p.comportamientoId}`,
   send: (p, ctx) => enviarCrear(p, ctx),
-  invalidates: () => [observadorKeys.all],
+  invalidates: () => clavesAfectadas("observador"),
   describe: (p) => ({
     titulo: p.matriculas.length > 1 ? `Registrar ${p.matriculas.length} anotaciones` : "Registrar anotación",
     detalle: resumen(p.fecha, p.observacion),
@@ -119,7 +120,7 @@ registerOutboxHandler<AnotacionActualizarInput>({
   // Dos modificaciones seguidas sin red: vale la última.
   coalesce: (_prev, next) => next,
   send: (p, ctx) => enviarActualizar(p, ctx),
-  invalidates: (p) => [observadorKeys.all, observadorKeys.detalle(p.id)],
+  invalidates: () => clavesAfectadas("observador"),
   applyOptimistic: (queryClient, p) => {
     const codigo = codigoEnCache(queryClient, p.comportamientoId)
     parcharAnotacion(queryClient, p.id, (a) => ({
@@ -140,7 +141,7 @@ registerOutboxHandler<AnularAnotacionInput>({
   // Misma entidad que Modificar: sale después de una modificación pendiente de la misma anotación.
   entityKey: (p) => `observador:${p.id}`,
   send: (p, ctx) => enviarAnular(p, ctx),
-  invalidates: (p) => [observadorKeys.all, observadorKeys.detalle(p.id)],
+  invalidates: () => clavesAfectadas("observador"),
   applyOptimistic: (queryClient, p) =>
     parcharAnotacion(queryClient, p.id, (a) => ({
       ...a,
@@ -172,7 +173,7 @@ function useInvalidarObservador() {
   const queryClient = useQueryClient()
   // Encolada: el cache ya tiene el cambio optimista; la outbox invalida al enviarla.
   return (queued?: boolean) => {
-    if (!queued) queryClient.invalidateQueries({ queryKey: observadorKeys.all })
+    if (!queued) invalidarModulos(queryClient, "observador")
   }
 }
 

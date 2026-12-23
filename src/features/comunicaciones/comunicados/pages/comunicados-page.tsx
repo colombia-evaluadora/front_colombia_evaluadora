@@ -34,6 +34,7 @@ import { formatDateValue, parseDateValue } from "@/lib/date-value"
 import { cn } from "@/lib/utils"
 import { comunicadosRoute } from "@/router"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import { useChatAccess } from "@/features/comunicaciones/chat/api/use-chat-access"
 import type { EstadoComunicado } from "@/features/comunicaciones/chat/api/types"
 import {
   AnularDialog,
@@ -92,6 +93,8 @@ function ComunicadosContent() {
   const navigate = comunicadosRoute.useNavigate()
   const permiso = useMenuPermission("COMUNICADOS")
   const publica = permiso.puedeCrear
+  // W.16.EST.1: el estudiante no ve a qué tipos de destinatario se envió.
+  const { esEstudiante } = useChatAccess()
   const pestana: PestanaComunicados = search.pestana ?? (publica ? "PUBLICADOS" : "RECIBIDOS")
   const gestion = pestana === "PUBLICADOS"
 
@@ -132,12 +135,12 @@ function ComunicadosContent() {
         </TableScreenTabs>
         <TableScreenToolbar>
           {/* Recibidos y Anteriores filtran igual, sin Estado: cada pestaña ya fija el suyo. */}
-          <FiltrosComunicados conEstado={gestion} />
+          <FiltrosComunicados conEstado={gestion} conTipo={!esEstudiante} />
         </TableScreenToolbar>
       </TableScreenHeader>
 
       <TableScreenBody>
-        {gestion ? <TablaPublicados /> : <Bandeja pestana={pestana} />}
+        {gestion ? <TablaPublicados /> : <Bandeja pestana={pestana} conTipos={!esEstudiante} />}
       </TableScreenBody>
     </TableScreen>
   )
@@ -157,7 +160,7 @@ type FiltrosTexto = { q: string; estado: string; desde: string; emisor: string; 
  * avanzados (Estado solo en Publicados; Desde, Emisor y Tipo de destinatario en todas). Los aplicados
  * se escriben dentro del buscador (`estado:(Publicado) destinatario:(Acudientes)`). Todo vive en la URL.
  */
-function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
+function FiltrosComunicados({ conEstado, conTipo }: { conEstado: boolean; conTipo: boolean }) {
   const search = comunicadosRoute.useSearch()
   const navigate = comunicadosRoute.useNavigate()
   const [abierto, setAbierto] = useState(false)
@@ -183,7 +186,7 @@ function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
       estado: conEstado ? (f.estado as EstadoComunicado) || undefined : undefined,
       desde: f.desde || undefined,
       emisor: f.emisor.trim() || undefined,
-      tipo: (f.tipo as TipoFiltroComunicado) || undefined,
+      tipo: conTipo ? (f.tipo as TipoFiltroComunicado) || undefined : undefined,
     })
 
   const syntax: QuerySyntax<FiltrosTexto> = {
@@ -193,14 +196,14 @@ function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
       ...(conEstado ? [optionTerm<FiltrosTexto>("estado", "estado", ESTADOS.map((x) => ({ value: x.valor, label: x.etiqueta })))] : []),
       textTerm("desde", "desde", { format: fechaVisible, parse: fechaEscrita }),
       textTerm("emisor", "emisor"),
-      optionTerm("destinatario", "tipo", TIPOS_FILTRO.map((x) => ({ value: x.valor, label: x.etiqueta }))),
+      ...(conTipo ? [optionTerm<FiltrosTexto>("destinatario", "tipo", TIPOS_FILTRO.map((x) => ({ value: x.valor, label: x.etiqueta })))] : []),
     ],
   }
   const aplicados = {
     estado: conEstado ? (search.estado ?? "") : "",
     desde: search.desde ?? "",
     emisor: search.emisor ?? "",
-    tipo: search.tipo ?? "",
+    tipo: conTipo ? (search.tipo ?? "") : "",
   }
   const { search: texto, setSearch: setTexto } = useQuerySearch({
     syntax,
@@ -284,6 +287,7 @@ function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
               onChange={(e) => setEmisor(e.target.value)}
             />
           </Field>
+          {conTipo && (
           <Field variant="outlined">
             <FieldLabel htmlFor="comunicados-tipo">Tipo de destinatario</FieldLabel>
             <SelectOpciones
@@ -296,6 +300,7 @@ function FiltrosComunicados({ conEstado }: { conEstado: boolean }) {
               ]}
             />
           </Field>
+          )}
         </div>
       </SearchQueryBar>
     </div>
@@ -431,7 +436,7 @@ function TablaPublicados() {
  * paginación en la URL) con el punto de no leído junto al título; "Ver detalle" abre el comunicado y
  * lo marca leído. En móvil, tarjetas como Publicados.
  */
-function Bandeja({ pestana }: { pestana: PestanaComunicados }) {
+function Bandeja({ pestana, conTipos }: { pestana: PestanaComunicados; conTipos: boolean }) {
   const lista = useLista(pestana)
   const paginacion = useTablePagination()
   const filas = lista.data?.items ?? []
@@ -441,7 +446,7 @@ function Bandeja({ pestana }: { pestana: PestanaComunicados }) {
     pestana === "RECIBIDOS" ? "No tienes comunicados recibidos." : "No hay comunicados anteriores."
 
   const { table } = useDataTable({
-    columns: createBandejaColumns(),
+    columns: createBandejaColumns({ conTipos }),
     data: filas,
     pageCount,
     getRowId: (c) => String(c.id),
@@ -474,7 +479,8 @@ function Bandeja({ pestana }: { pestana: PestanaComunicados }) {
                     </span>
                   </span>
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    {fecha(c.publicarEn)} · {c.publicadoPor} · {tiposAbreviados(c.tipos)}
+                    {fecha(c.publicarEn)} · {c.publicadoPor}
+                    {conTipos && ` · ${tiposAbreviados(c.tipos)}`}
                   </span>
                   <span className="mt-1 block">
                     <EstadoComunicadoBadge estado={c.estado} />

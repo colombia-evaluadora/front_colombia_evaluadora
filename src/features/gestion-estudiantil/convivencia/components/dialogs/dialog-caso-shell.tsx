@@ -45,6 +45,8 @@ interface DialogCasoShellProps {
   caso: CasoResumen | null
   /** Dato extra al final de la línea de resumen (p. ej. «Afectados: …»). */
   resumenExtra?: ReactNode
+  /** Reemplaza la línea de resumen por la propia del modal (p. ej. Cambiar tipo, G.2.CAS.GES.4). */
+  resumen?: ReactNode
   titulo: string
   onClose: () => void
   error: unknown
@@ -58,6 +60,7 @@ interface DialogCasoShellProps {
 export function DialogCasoShell({
   caso,
   resumenExtra,
+  resumen,
   titulo,
   onClose,
   error,
@@ -75,7 +78,7 @@ export function DialogCasoShell({
           </DialogTitle>
           {caso && (
             <DialogDescription render={<div />}>
-              <ResumenCaso caso={caso} extra={resumenExtra} />
+              {resumen ?? <ResumenCaso caso={caso} extra={resumenExtra} />}
             </DialogDescription>
           )}
         </DialogHeader>

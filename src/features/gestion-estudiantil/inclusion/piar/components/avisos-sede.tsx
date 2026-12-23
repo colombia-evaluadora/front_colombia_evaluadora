@@ -1,7 +1,7 @@
 "use no memo"
 
 import { useMemo, useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { SearchQueryBar } from "@/components/search/search-query-bar"
@@ -74,6 +74,7 @@ interface SinProfesionalProps {
 
 /** G.4.PIA.ASG.2: estudiantes sin profesional a cargo, en sedes y jornadas que sí tienen uno. */
 export function AvisoSinProfesional({ enabled, seleccion, onSeleccion, onAsignar, onAsignarVarios, onTomar, puedeTomar }: SinProfesionalProps) {
+  const navigate = useNavigate()
   const [buscar, setBuscar] = useState("")
   const { data, isError, error } = useAvisoSinProfesionalQuery(buscar, enabled)
   const filas = data ?? []
@@ -110,7 +111,7 @@ export function AvisoSinProfesional({ enabled, seleccion, onSeleccion, onAsignar
           <AccionesFila
             etiqueta={`Acciones de ${row.original.estudiante_nombre}`}
             acciones={[
-              { id: "ver", label: "Ver detalle", icon: <EyeIcon />, disabled: row.original.fk_tpiar == null, onSelect: () => window.location.assign(paths.app.piarFicha.getHref(row.original.fk_tpiar as number)) },
+              { id: "ver", label: "Ver detalle", icon: <EyeIcon />, disabled: row.original.fk_tpiar == null, onSelect: () => navigate({ to: paths.app.piarFicha.getHref(row.original.fk_tpiar as number) }) },
               { id: "asignar", label: "Asignar profesional a cargo", icon: <PersonAddIcon />, onSelect: () => onAsignar(row.original) },
               { id: "tomar", label: "Tomar a cargo", icon: <PersonCheckIcon />, disabled: !puedeTomar, onSelect: () => onTomar(row.original) },
             ]}
@@ -118,7 +119,7 @@ export function AvisoSinProfesional({ enabled, seleccion, onSeleccion, onAsignar
         ),
       },
     ],
-    [seleccion, onSeleccion, onAsignar, onTomar, puedeTomar],
+    [seleccion, onSeleccion, onAsignar, onTomar, puedeTomar, navigate],
   )
   if (isError) return <AvisoPiar tipo="error">{mensajePiar(error)}</AvisoPiar>
   if (!filas.length && !buscar) return null
@@ -144,6 +145,7 @@ export function AvisoSinProfesional({ enabled, seleccion, onSeleccion, onAsignar
 
 /** G.4.PIA.LIS.4: sede y jornada sin Profesional de orientación activo. */
 export function AvisoSedeSinResponsable({ enabled }: { enabled: boolean }) {
+  const navigate = useNavigate()
   const [buscar, setBuscar] = useState("")
   const { data, isError, error } = useAvisoSedeSinResponsableQuery(buscar, enabled)
   const filas = data ?? []
@@ -159,12 +161,12 @@ export function AvisoSedeSinResponsable({ enabled }: { enabled: boolean }) {
         cell: ({ row }) => (
           <AccionesFila
             etiqueta={`Acciones de ${row.original.estudiante_nombre}`}
-            acciones={[{ id: "ver", label: "Ver detalle", icon: <EyeIcon />, disabled: row.original.fk_tpiar == null, onSelect: () => window.location.assign(paths.app.piarFicha.getHref(row.original.fk_tpiar as number)) }]}
+            acciones={[{ id: "ver", label: "Ver detalle", icon: <EyeIcon />, disabled: row.original.fk_tpiar == null, onSelect: () => navigate({ to: paths.app.piarFicha.getHref(row.original.fk_tpiar as number) }) }]}
           />
         ),
       },
     ],
-    [],
+    [navigate],
   )
   if (isError) return <AvisoPiar tipo="error">{mensajePiar(error)}</AvisoPiar>
   if (!filas.length && !buscar) return null

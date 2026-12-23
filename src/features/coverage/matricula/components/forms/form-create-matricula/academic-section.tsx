@@ -52,7 +52,7 @@ export function MatriculaAcademicSection({
   const lectura = useContext(MatriculaLecturaContext)
   // Sede → Jornada → Grado → Grupo — mismo criterio que "Modificar" (ver
   // `dialog-modificar-matricula.tsx` y `use-matricula-dependent-catalogs-query.ts`).
-  const { data: dependentCatalogs, isPeriodoError, periodoError } = useMatriculaDependentCatalogsQuery({
+  const { data: dependentCatalogs, isPeriodoError, periodoError, gradosCargando, gruposCargando } = useMatriculaDependentCatalogsQuery({
     campusId: value.campusId || undefined,
     campus: value.campus || undefined,
     shift: value.shift || undefined,
@@ -158,7 +158,7 @@ export function MatriculaAcademicSection({
         disabledOptions={Object.fromEntries(
           periodos.filter((p) => p.vencido).map((p) => [p.value, "Fecha límite de matrícula vencida"]),
         )}
-        placeholder={!value.shift ? "Elija la jornada primero" : "Elija un período"}
+        placeholder={!value.shift ? "Elija la jornada primero" : value.periodoId && !periodosCargados ? "Cargando…" : "Elija un período"}
         disabled={academicDisabled || !value.shift}
         invalid={invalidFields.includes("matricula-periodo")}
         description={avisoPeriodo}
@@ -171,7 +171,7 @@ export function MatriculaAcademicSection({
         value={value.grade}
         options={(dependentCatalogs?.grades ?? []).map((grado) => String(grado.valor))}
         labelFor={(option) => gradoNombreByValor.get(option) ?? option}
-        placeholder={!periodoElegido ? "Elija el período primero" : "Seleccionar"}
+        placeholder={!periodoElegido ? "Elija el período primero" : gradosCargando ? "Cargando…" : "Seleccionar"}
         // Sin período elegido (o solo vencidos) no se elige grado; Editar ya trae el grado y no se bloquea.
         disabled={academicDisabled || !value.shift || (!periodoElegido && !value.grade)}
         invalid={invalidFields.includes("matricula-grade") || errorTraslado != null}
@@ -187,7 +187,7 @@ export function MatriculaAcademicSection({
         labelFor={(option) =>
           dependentCatalogs?.groups.find((grupo) => String(grupo.id) === option)?.codigo ?? option
         }
-        placeholder={!value.grade ? "Elija el grado primero" : "Elija un grupo"}
+        placeholder={!value.grade ? "Elija el grado primero" : gruposCargando ? "Cargando…" : "Elija un grupo"}
         disabled={academicDisabled || !value.grade}
         invalid={invalidFields.includes("matricula-group")}
         description="Solo se listan los grupos con cupo disponible."

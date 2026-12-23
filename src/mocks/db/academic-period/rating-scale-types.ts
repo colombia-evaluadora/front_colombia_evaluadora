@@ -4,6 +4,6 @@ import type { RatingScaleTypeOption } from "@/features/establishment/academic-pe
 // backend (`key` + `label`), para no hardcodear las opciones del select ni sus
 // etiquetas.
 export const ratingScaleTypesDb: RatingScaleTypeOption[] = [
-  { key: "Fortaleza", label: "Fortaleza" },
-  { key: "Debilidad", label: "Debilidad" },
+  { key: "Fortaleza", label: "Aprobatoria" },
+  { key: "Debilidad", label: "No aprobatoria" },
 ]

@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { InfoIcon, WarningCircleIcon, ControlPointIcon } from "@/components/ui/icons"
 import { fetchArchivoViewUrl } from "@/lib/files"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import type { ArchivoRef } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 
@@ -58,14 +59,6 @@ export function BotonSeccion({ onClick, icono, disabled, children }: { onClick: 
   )
 }
 
-export function BotonQuitar({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
-  return (
-    <Button size="xs" variant="ghost" color="neutral" type="button" disabled={disabled} onClick={onClick}>
-      Quitar
-    </Button>
-  )
-}
-
 export function Vacio({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>
+  return <EstadoVacio>{children}</EstadoVacio>
 }

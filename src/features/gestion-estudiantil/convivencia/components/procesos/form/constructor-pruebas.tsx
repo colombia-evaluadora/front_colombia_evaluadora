@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { FilaPrueba } from "@/features/gestion-estudiantil/convivencia/components/procesos/form/fila-prueba"
@@ -26,7 +27,7 @@ export function ConstructorPruebas({ form }: { form: ProcesoFormState }) {
         }
       >
         {v.pruebas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin pruebas.</p>
+          <EstadoVacio>Sin pruebas.</EstadoVacio>
         ) : (
           v.pruebas.map((p, i) => (
             <FilaPrueba

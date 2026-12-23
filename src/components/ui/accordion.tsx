@@ -37,11 +37,14 @@ function AccordionTrigger({
   accion?: ReactNode
 }) {
   return (
-    <AccordionPrimitive.Header className="group/accordion-header flex">
+    <AccordionPrimitive.Header
+      data-con-accion={accion ? "" : undefined}
+      className="group/accordion-header flex flex-col bg-table-screen-title md:flex-row"
+    >
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          "group/accordion-trigger px-4 relative flex flex-1 items-start justify-between gap-6 rounded-none border border-transparent bg-table-screen-title py-4 aria-expanded:border-b-border text-left text-sm font-semibold transition-all outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-3.5 **:data-[slot=accordion-trigger-icon]:self-center **:data-[slot=accordion-trigger-icon]:text-muted-foreground",
+          "group/accordion-trigger px-4 relative flex flex-1 items-start justify-between gap-6 rounded-none border border-transparent bg-table-screen-title py-4 aria-expanded:border-b-border text-left text-sm font-semibold transition-all outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-3.5 **:data-[slot=accordion-trigger-icon]:self-center **:data-[slot=accordion-trigger-icon]:text-muted-foreground max-md:group-data-con-accion/accordion-header:pb-2 max-md:group-data-con-accion/accordion-header:aria-expanded:border-b-transparent",
           className,
         )}
         {...props}
@@ -57,8 +60,8 @@ function AccordionTrigger({
         />
       </AccordionPrimitive.Trigger>
       {accion ? (
-        // Misma línea inferior que el disparador cuando la sección está desplegada.
-        <div className="flex items-center border-b border-transparent bg-table-screen-title pr-4 group-has-aria-expanded/accordion-header:border-b-border">
+        // Misma línea inferior que el disparador cuando la sección está desplegada. En celular va debajo del título.
+        <div className="flex items-center border-b border-transparent bg-table-screen-title px-4 pb-4 group-has-aria-expanded/accordion-header:border-b-border md:pb-0 md:pl-0">
           {accion}
         </div>
       ) : null}

@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 
-import { PROFESIONAL_CARGO, piarKeys } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
+import { PROFESIONAL_CARGO } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
+import { invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 export type OperacionProfesional =
   /** ASG.1: asigna o reasigna a un estudiante. */
@@ -28,6 +29,6 @@ export function useProfesionalCargoMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: enviar,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: piarKeys.all }),
+    onSuccess: () => invalidarModulos(queryClient, "piar"),
   })
 }

@@ -68,19 +68,20 @@ export function DialogCorregirIdentidad({
     .filter(Boolean)
     .join(" ")
 
+  const iniciales = {
+    documentTypeId: ficha.documentTypeId,
+    documentTypeCode: ficha.documentTypeCode,
+    identification: ficha.identification,
+    firstName: ficha.firstName,
+    middleName: ficha.middleName,
+    lastName: ficha.lastName,
+    secondLastName: ficha.secondLastName,
+    birthDate: ficha.birthDate,
+    reason: "",
+    support: null as File | null,
+  }
   const form = useAppForm({
-    defaultValues: {
-      documentTypeId: ficha.documentTypeId,
-      documentTypeCode: ficha.documentTypeCode,
-      identification: ficha.identification,
-      firstName: ficha.firstName,
-      middleName: ficha.middleName,
-      lastName: ficha.lastName,
-      secondLastName: ficha.secondLastName,
-      birthDate: ficha.birthDate,
-      reason: "",
-      support: null as File | null,
-    },
+    defaultValues: iniciales,
     validators: { onSubmit: correccionIdentidadSchema },
     onSubmit: async ({ value }) => {
       try {
@@ -106,6 +107,10 @@ export function DialogCorregirIdentidad({
   const documentTypeCode = useStore(form.store, (s) => s.values.documentTypeCode)
   const documentTypeId = useStore(form.store, (s) => s.values.documentTypeId)
   const identification = useStore(form.store, (s) => s.values.identification)
+  const hayCambios = useStore(
+    form.store,
+    (s) => s.values.support != null || JSON.stringify({ ...s.values, support: null }) !== JSON.stringify(iniciales),
+  )
 
   // E.3.DOC.1: si el documento corregido ya es de otra persona, el error sale en el campo mientras se escribe y no
   // se puede confirmar; no se unen fichas (Regla 107). El back lo vuelve a validar (fn_fun_validar_documento_disponible).
@@ -268,16 +273,18 @@ export function DialogCorregirIdentidad({
             </form.AppField>
           </div>
         </form>
-        <DialogFooter>
+        <DialogFooter className="sm:items-center">
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
           <Button
             variant="outline"
             color="neutral"
             type="button"
             size="sm"
-            onClick={() => onOpenChange(false)}
+            disabled={corregir.isPending}
+            onClick={hayCambios ? () => form.reset() : () => onOpenChange(false)}
           >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {hayCambios ? "Cancelar" : "Cerrar"}
           </Button>
           <form.Subscribe
             selector={(s) =>
@@ -295,7 +302,7 @@ export function DialogCorregirIdentidad({
                 variant="fill"
                 color="primary"
                 size="sm"
-                disabled={corregir.isPending || duplicado != null || archivoInvalido}
+                disabled={corregir.isPending || !hayCambios || duplicado != null || archivoInvalido}
               >
                 {corregir.isPending ? (
                   <SpinnerIcon data-icon="inline-start" className="animate-spin" />

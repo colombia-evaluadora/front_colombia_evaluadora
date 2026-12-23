@@ -16,14 +16,14 @@ import {
 import { ExportDialog } from "@/components/export-dialog"
 import { Pagination } from "@/components/pagination"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
+import { Button } from "@/components/ui/button"
+import { FunnelXIcon } from "@/components/ui/icons"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
-import { env } from "@/config/env"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
-import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
@@ -119,6 +119,13 @@ function DocumentosContent() {
     columnVisibilityStorageKey: "bitacora-documentos-column-visibility",
   })
 
+  // Estado vacío: quita los filtros no obligatorios; el Establecimiento, las fechas y la búsqueda se mantienen (12.4).
+  const limpiarFiltrosOpcionales = () => {
+    const next = { ...filters, sede: "", jornada: "", tipo: "", estado: "" }
+    setDraft(next)
+    aplicar(next)
+  }
+
   const nombreEstablecimiento = establecimientos.find((e) => String(e.id) === establecimiento)?.name
   const sede = sedes.find((s) => String(s.id) === filters.sede)?.nombre
   const jornada = jornadas.find((j) => String(j.id) === filters.jornada)?.name
@@ -139,12 +146,11 @@ function DocumentosContent() {
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle description={alcance}>Bitácora · Documentos emitidos</TableScreenTitle>
-        {!env.ENABLE_API_MOCKING && <AuditViewTabs />}
         <TableScreenToolbar>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <SearchQueryBar
               id="documentos-search"
-              placeholder="Buscar por código o estudiante"
+              placeholder="Buscar por estudiante (nombre o documento) o por código"
               value={busqueda}
               onValueChange={(v) => {
                 setBusqueda(v)
@@ -280,7 +286,15 @@ function DocumentosContent() {
               />
             ) : null
           }
-          emptyMessage="No hay documentos emitidos que coincidan con la búsqueda y los filtros aplicados."
+          emptyMessage={
+            <span className="flex flex-col items-center gap-3">
+              No hay documentos emitidos que coincidan con la búsqueda y los filtros aplicados.
+              <Button size="sm" variant="outline" color="neutral" onClick={limpiarFiltrosOpcionales}>
+                <FunnelXIcon data-icon="inline-start" />
+                Limpiar filtros
+              </Button>
+            </span>
+          }
         />
         <Pagination
           viewOptions={<DataTableViewOptions table={table} />}

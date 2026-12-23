@@ -6,14 +6,26 @@ import { unwrapRows, type RowsEnvelope } from "@/lib/response-envelope"
 
 import { estadoMock } from "@/features/bitacora/api/mock-bitacora"
 import { bitacoraKeys } from "@/features/bitacora/api/query-keys"
-import type { BitacoraCambio, BitacoraEstado, EventoOriginal } from "@/features/bitacora/api/types/bitacora"
+import type {
+  BitacoraCambio,
+  BitacoraEstado,
+  EventoOriginal,
+  ValidacionesPrevias,
+} from "@/features/bitacora/api/types/bitacora"
 
 /** Fila de `POST /sso-admin/audit/bitacora/estado`. */
 interface EstadoRow {
   pk_tbitacora: string
   cambios: BitacoraCambio[] | null
   vista: string | null
-  restauracion: { puede: "S" | "N"; motivo_bloqueo: string | null } | null
+  restauracion: {
+    puede: "S" | "N"
+    motivo_bloqueo: string | null
+    validaciones?: {
+      dependencias: { ok: "S" | "N"; mensaje: string }
+      reglas: { ok: "S" | "N"; motivo: string | null }
+    } | null
+  } | null
   creado?: { fecha: string; por: string } | null
   acceso?: { documento: string; tipo_cuenta: string; evento: string; ip: string | null; navegador: string | null } | null
   registro?: string | null
@@ -38,7 +50,16 @@ const toEstado = (row: EstadoRow): BitacoraEstado => ({
     : null,
   registro: row.registro ?? null,
   eventoOriginal: row.evento_original ?? null,
+  validaciones: toValidaciones(row.restauracion?.validaciones),
 })
+
+function toValidaciones(v: NonNullable<EstadoRow["restauracion"]>["validaciones"]): ValidacionesPrevias | null {
+  if (!v) return null
+  return {
+    dependencias: { ok: v.dependencias?.ok !== "N", mensaje: v.dependencias?.mensaje ?? "" },
+    reglas: { ok: v.reglas?.ok !== "N", motivo: v.reglas?.motivo ?? null },
+  }
+}
 
 // Las exportaciones van en el listado con un id propio: no son filas auditadas y /estado no las admite.
 const esEventoAuditado = (id: string) => /^\d+-\d+$/.test(id)

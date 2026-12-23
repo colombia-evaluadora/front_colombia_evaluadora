@@ -173,6 +173,8 @@ export interface GraficaTarjeta {
   porcentaje?: boolean
   /** Tope del eje de una línea de notas (nota máxima de la escala del establecimiento). */
   maximo?: number
+  /** Texto en lugar del valor de una barra oculta (p. ej. «menos de 5»), alineado con `categorias`. */
+  etiquetas?: (string | null)[] | null
 }
 
 export interface ItemListaTarjeta {

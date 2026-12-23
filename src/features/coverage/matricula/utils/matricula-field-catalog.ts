@@ -22,6 +22,8 @@ export interface MatriculaFieldCatalogEntry {
    * simula todo como opcional y el sheet de archivos se ve distinto en dev
    * que contra el backend real. */
   defaultRequired?: boolean
+  /** Nunca obligatorio, aunque la configuración del establecimiento lo marque. */
+  optional?: boolean
 }
 
 export interface MatriculaFieldCatalogSection {
@@ -38,7 +40,7 @@ export const MATRICULA_FIELD_CATALOG: MatriculaFieldCatalogSection[] = [
       { id: "matricula-grade", label: "Grado", locked: true },
       { id: "matricula-group", label: "Grupo", locked: true },
       { id: "matricula-status", label: "Estado de la matrícula" },
-      { id: "matricula-specialty", label: "Carácter/Especialidad/Énfasis" },
+      { id: "matricula-specialty", label: "Carácter/Especialidad/Énfasis", optional: true },
     ],
   },
   {

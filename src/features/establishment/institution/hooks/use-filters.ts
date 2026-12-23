@@ -24,6 +24,7 @@ export function useEstablishmentsFilters(): EstablishmentsFilters {
         search: values.search || undefined,
         municipalities: values.municipalities.length ? values.municipalities : undefined,
         sectors: values.sectors.length ? values.sectors : undefined,
+        oferente: values.oferente === "si" || values.oferente === "no" ? values.oferente : undefined,
         page: 0,
       }),
       replace: true,
@@ -32,7 +33,14 @@ export function useEstablishmentsFilters(): EstablishmentsFilters {
 
   const clearAllFilters = () => {
     navigate({
-      search: (prev) => ({ ...prev, search: undefined, municipalities: undefined, sectors: undefined, page: 0 }),
+      search: (prev) => ({
+        ...prev,
+        search: undefined,
+        municipalities: undefined,
+        sectors: undefined,
+        oferente: undefined,
+        page: 0,
+      }),
       replace: true,
     })
   }
@@ -41,15 +49,25 @@ export function useEstablishmentsFilters(): EstablishmentsFilters {
     search: search.search ?? "",
     municipalities: search.municipalities ?? [],
     sectors: search.sectors ?? [],
+    oferente: search.oferente ?? "",
   }
   // UI asistida: `APLICAR_FILTROS` usa el mismo `applyFilters` que la persona.
   useFiltrosDeListado(filters, applyFilters)
 
   return {
     filters,
-    queryFilters: { search: search.search, municipality: search.municipalities, sector: search.sectors },
+    queryFilters: {
+      search: search.search,
+      municipality: search.municipalities,
+      sector: search.sectors,
+      oferente: search.oferente === undefined ? undefined : search.oferente === "si",
+    },
     applyFilters,
     clearAllFilters,
-    activeFilterCount: (search.search ? 1 : 0) + (search.municipalities?.length ?? 0) + (search.sectors?.length ?? 0),
+    activeFilterCount:
+      (search.search ? 1 : 0) +
+      (search.municipalities?.length ?? 0) +
+      (search.sectors?.length ?? 0) +
+      (search.oferente ? 1 : 0),
   }
 }

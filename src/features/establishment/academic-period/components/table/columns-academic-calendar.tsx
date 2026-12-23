@@ -58,11 +58,12 @@ export function createAcademicCalendarColumns({
       header: ({ column }) => <DataTableColumnHeader column={column} title="Origen" />,
       cell: ({ row }) =>
         row.original.origin === "FESTIVO" ? (
-          <Badge variant="soft" color="info" className="border border-current/30">
+          // Colores del prototipo (E.4.CAL.1): Oficial en gris, Registrado en verde.
+          <Badge variant="soft" color="muted">
             Oficial
           </Badge>
         ) : (
-          <Badge variant="soft" color="muted" className="border border-current/20">
+          <Badge variant="soft" color="success" className="border border-current/30">
             Registrado
           </Badge>
         ),

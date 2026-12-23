@@ -125,6 +125,16 @@ export const authUsers: (User & {
     roles: ["ADMIN", "CEVAL-ADM_TER"],
     document: "1088990011",
   },
+  {
+    // Rector con el menú de Establecimiento: responde orientaciones y gestiona vínculos (E.1.ORI.2).
+    id: "12",
+    email: "rector@example.com",
+    password: "password",
+    name: "Rector Demo",
+    role: "ADMIN",
+    roles: ["ADMIN", "CEVAL-RECTOR"],
+    document: "1099001122",
+  },
 ]
 
 /** El usuario con el que se ingresa es el correo. */

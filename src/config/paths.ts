@@ -368,6 +368,10 @@ export const paths = {
       getHref: (politica: number | string, establecimiento: number | string) =>
         `/app/administracion/conservacion-datos/vencidos/detalle/${politica}/${establecimiento}`,
     },
+    licencia: {
+      path: "administracion/licencia",
+      getHref: () => "/app/administracion/licencia",
+    },
     tarjetasInicio: {
       path: "administracion/tarjetas-inicio",
       getHref: () => "/app/administracion/tarjetas-inicio",
@@ -458,6 +462,32 @@ export const paths = {
     configuracionReportesDocumentoConfigurar: {
       path: "configuracion-reportes/documentos/configurar/$id",
       getHref: (id: number | string) => `/app/configuracion-reportes/documentos/configurar/${id}`,
+    },
+    // Plantillas base (R.2): el listado con sus pestañas, el documento (nuevo o existente) y un aviso por correo.
+    configuracionReportesPlantillas: {
+      path: "configuracion-reportes/plantillas-base",
+      getHref: () => "/app/configuracion-reportes/plantillas-base",
+    },
+    configuracionReportesPlantillaNueva: {
+      path: "configuracion-reportes/plantillas-base/nuevo",
+      getHref: () => "/app/configuracion-reportes/plantillas-base/nuevo",
+    },
+    configuracionReportesPlantillaConfigurar: {
+      path: "configuracion-reportes/plantillas-base/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/plantillas-base/configurar/${id}`,
+    },
+    configuracionReportesAvisoConfigurar: {
+      path: "configuracion-reportes/plantillas-base/avisos/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/plantillas-base/avisos/configurar/${id}`,
+    },
+    // Reportes externos (R.3): el listado con sus pestañas y la configuración de una versión (`configurar/$id`).
+    configuracionReportesExternos: {
+      path: "configuracion-reportes/reportes-externos",
+      getHref: () => "/app/configuracion-reportes/reportes-externos",
+    },
+    configuracionReportesExternoConfigurar: {
+      path: "configuracion-reportes/reportes-externos/configurar/$id",
+      getHref: (id: number | string) => `/app/configuracion-reportes/reportes-externos/configurar/${id}`,
     },
     textosPublicos: {
       path: "administracion/textos-publicos",
@@ -997,6 +1027,15 @@ export const paths = {
     comunicacionesEspacio: {
       path: "comunicaciones/espacios/detalle/$id",
       getHref: (id: string) => `/app/comunicaciones/espacios/detalle/${id}`,
+    },
+    comunicacionesCuestionario: {
+      path: "comunicaciones/espacios/cuestionario/$actividadId",
+      getHref: (actividadId: number | string) => `/app/comunicaciones/espacios/cuestionario/${actividadId}`,
+    },
+    comunicacionesCuestionarioIntento: {
+      path: "comunicaciones/espacios/cuestionario/$actividadId/intento/$intentoId",
+      getHref: (actividadId: number | string, intentoId: number | string) =>
+        `/app/comunicaciones/espacios/cuestionario/${actividadId}/intento/${intentoId}`,
     },
     notificaciones: {
       path: "notificaciones",

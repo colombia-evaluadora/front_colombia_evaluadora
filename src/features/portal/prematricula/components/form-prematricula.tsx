@@ -416,6 +416,7 @@ export function FormPrematricula({
                           archivo={field.state.value}
                           onChange={(archivo) => field.handleChange(archivo)}
                           accept={SOPORTE_EXTENSIONES.join(",")}
+                          maxMb={SOPORTE_MAX_MB}
                           descripcion={`Opcional. PDF, JPG o PNG · máx. ${SOPORTE_MAX_MB} MB.`}
                           error={
                             isFieldInvalid(field, submissionAttempts)

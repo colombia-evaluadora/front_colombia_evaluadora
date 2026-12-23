@@ -67,7 +67,7 @@ export function TablaCompetenciasEditable({
     </span>
   )
   return (
-    <Table className="table-fixed [&_td]:align-top">
+    <Table className="min-w-5xl table-fixed [&_td]:align-top">
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className="w-[20%] text-foreground">Competencia</TableHead>

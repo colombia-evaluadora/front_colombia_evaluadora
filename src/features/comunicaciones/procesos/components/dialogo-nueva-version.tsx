@@ -21,7 +21,9 @@ const schema = z.object({
   reglamento: z
     .custom<File | null>()
     .refine((f) => f != null, required("El reglamento actualizado"))
-    .refine((f) => f == null || f.size <= MAX_ARCHIVO_MB * 1024 * 1024, fileTooLarge(MAX_ARCHIVO_MB)),
+    .superRefine((f, ctx) => {
+      if (f && f.size > MAX_ARCHIVO_MB * 1024 * 1024) ctx.addIssue({ code: "custom", message: fileTooLarge(MAX_ARCHIVO_MB, f.size) })
+    }),
 })
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
@@ -120,6 +122,7 @@ export function DialogoNuevaVersion({ proceso, cambios, enDecision, pendiente, e
                     label="Reglamento actualizado"
                     required
                     accept=".pdf,.doc,.docx"
+                    maxMb={MAX_ARCHIVO_MB}
                     archivo={f.state.value}
                     onChange={(a) => f.handleChange(a)}
                     descripcion={`PDF, DOC o DOCX; máximo ${MAX_ARCHIVO_MB} MB. La versión ${proceso.version} conserva el reglamento anterior.`}

@@ -35,8 +35,8 @@ Prefijo de servicio: `eval-col` (gateway `/api/eval-col`), base `/gestion-estudi
 | Selector Atención de origen | GET …/opciones/atenciones ?MATRICULA | orient |
 | Selector Responsable | GET …/opciones/responsables ?MATRICULA&SOLO_ORIENTACION&SEARCH | orient |
 | Soporte (multipart, campo SOPORTE) | POST …/soporte | los 4 |
-| Reportes recibidos | GET …/consumo/reportes | orient |
-| Ver reporte | GET …/consumo/reportes/:ID | orient |
+| Reportes recibidos | GET …/consumo/reportes | quien tenga el menú CONSUMO_REPORTES_RECIBIDOS (de inicio orient, coord y rector) |
+| Ver reporte (solo orientación lo pasa a Recibido) | GET …/consumo/reportes/:ID | ídem |
 | Vincular reporte (DESTINO + ACOMPANAMIENTO o datos de uno nuevo) | POST …/consumo/reportes/:ID/vincular | orient |
 | Acompañamientos abiertos del estudiante | GET …/consumo/opciones/abiertos ?MATRICULA | orient |
 | Reportar consumo (docente, G.1.REP.4) | POST …/consumo/reportes | docente, orient |
@@ -60,7 +60,7 @@ Listado: columnas de `fn_prevencion_acomp_listar_interno` (V689): estudiante, do
 - `prevencion/api/mutations/acompanamientos.ts`: crear y modificar embarazo y consumo; el alta sin `CREAR_DE_TODOS_MODOS` responde el duplicado.
 - `prevencion/api/query/use-acompanamientos-query.ts`: consultas del listado y de Reportes recibidos, con `toAcompanamientosFilters` y `toReportesConsumoFilters`.
 - `prevencion/api/query-keys.ts`: claves de React Query, incluida la de `acceso`.
-- `prevencion/api/siuce-acomp-columnas.ts`: columnas seleccionables de la exportación SIUCE por tipo (`SIUCE_ACOMP_COLUMNAS`).
+- `prevencion/api/siuce-acomp-columnas.ts`: columnas seleccionables de la exportación SIUCE por tipo (`SIUCE_ACOMP_COLUMNAS`); con prefijo (`acciones.`, `seguimientos.`, `soportes.`), las de su hoja.
 - `prevencion/api/types.ts`: banderas de acceso y tipos de `AcompanamientoRow`, estados y reportes de consumo.
 - `prevencion/api/ui-mappings.ts`: colores de los estados del acompañamiento (`ESTADO_ACOMP_COLOR`) y opciones del filtro Estado, sin endpoint.
 - `prevencion/api/mutations/soporte-prevencion.ts`: `subirSoportePrevencion`, que sube el soporte por file-service y devuelve su pk.
@@ -124,7 +124,6 @@ Probado en local el 2026-11-18:
 - **B1, B2 y B3:** resueltas en la rama SSO feature/CU-86e3yf6qd-BACK-Prevencion-y-retencion-acompanamientos-brechas-front (V655, V656, V689.1, V690.1, V691.1).
 - **Abiertas:**
   - Las opciones del filtro Estado no tienen endpoint (array en `ui-mappings`).
-  - El SIUCE sale en una sola hoja; el prototipo muestra tres.
   - El contador «Reportes recibidos (N)» no tiene endpoint.
 
 ## Decisiones pendientes
@@ -132,7 +131,6 @@ Probado en local el 2026-11-18:
 - Textos de estado vacío no especificados: «Aún no hay acompañamientos.», «No hay acompañamientos para los filtros aplicados.», «No hay reportes recibidos.», «Aún no hay acciones registradas.», «No hay reportes vinculados.».
 - «Reportar posible consumo» se habilita con la capacidad de Reportar salud mental.
 - `errorLargo` común dice «es obligatorio» en masculino.
-- El toast de guardar acción muestra la etiqueta de auditoría en lugar de «Acción registrada.».
 
 ## Bitácora
 

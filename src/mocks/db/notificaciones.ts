@@ -29,6 +29,19 @@ interface TipoFixture {
   agrupable?: boolean
 }
 
+// Los dos avisos de E.3.ROL.5, alternados sin gastar números de faker (no cambia el resto de la bandeja).
+const ROLES_POR_VENCER = [
+  {
+    cuerpo: "El rol Supervisor de sede de Juan Carlos Ramírez Soto en IE Central · Tarde vence el 30/06/2027. Puede prorrogarlo desde Roles y permisos.",
+    deepLink: "/app/establecimiento-educativo/funcionarios/roles/1?establecimiento=1",
+  },
+  {
+    cuerpo: "El rol Responsable de enseñanza de Carlos Andrés Peña Ortiz en Sede 2 · Tarde vence el 02/07/2027. Puede prorrogarlo desde Roles y permisos.",
+    deepLink: "/app/establecimiento-educativo/funcionarios/roles/7?establecimiento=1",
+  },
+]
+let turnoRolPorVencer = 0
+
 const TIPOS: TipoFixture[] = [
   {
     tipo: "CHAT_MENCION",
@@ -176,9 +189,8 @@ const TIPOS: TipoFixture[] = [
     push: true,
     email: true,
     titulo: () => "Rol por vencer",
-    cuerpo: () =>
-      "El rol Coordinador de Juan Carlos Ramírez Soto en IE Central · Tarde vence el 30/06/2027. Puede prorrogarlo desde Roles y permisos.",
-    deepLink: () => "/app/establecimiento-educativo/funcionarios/roles/1?establecimiento=1",
+    cuerpo: () => ROLES_POR_VENCER[turnoRolPorVencer % 2].cuerpo,
+    deepLink: () => ROLES_POR_VENCER[turnoRolPorVencer++ % 2].deepLink,
   },
   {
     tipo: "ROL_VENCIDO",
@@ -190,7 +202,7 @@ const TIPOS: TipoFixture[] = [
     email: true,
     titulo: () => "Rol vencido",
     cuerpo: () =>
-      "El rol Coordinador de Juan Carlos Ramírez Soto en IE Central · Tarde venció el 15/02/2027 y quedó inactivo. Puede activarlo o prorrogarlo desde Roles y permisos.",
+      "El rol Responsable de enseñanza de Juan Carlos Ramírez Soto en Sede 2 · Tarde venció el 15/11/2026 y quedó inactivo. Puede activarlo o prorrogarlo desde Roles y permisos.",
     deepLink: () => "/app/establecimiento-educativo/funcionarios/roles/1?establecimiento=1",
   },
   {
@@ -317,6 +329,27 @@ notificacionesDb.unshift({
 const TIPOS_MATRICULA = [
   { tipo: "MATRICULA_INASISTENCIA", categoria: "SISTEMA", etiqueta: "Estudiantes con 30 días sin asistir", push: true, email: false, silenciable: true },
 ] as const
+
+// Avisos del estudiante (M.3.AVI.1, W.19.CUE.4): solo campana, con el destino que se pide al back.
+const avisoEstudiante = (id: string, tipo: string, categoria: "CHAT" | "PLANEADOR", titulo: string, cuerpo: string, deep_link: string, horas: number) =>
+  notificacionesDb.unshift({
+    id,
+    tipo,
+    categoria,
+    titulo,
+    cuerpo_corto: cuerpo,
+    deep_link,
+    prioridad: "NORMAL",
+    creada_en: new Date(Date.now() - horas * 60 * 60_000).toISOString(),
+    leida_en: null,
+    actores: null,
+    conteo: null,
+    contexto: "Ciencias naturales · 7°B",
+    archivada: false,
+  })
+avisoEstudiante("espacio-mencion-1", "ESPACIO_ACADEMICO", "CHAT", "Te mencionaron en Debate: el agua en la ciudad", "@Andrés, ¿traes el mapa de la cuenca?", "/app/comunicaciones/espacios/detalle/1", 1)
+avisoEstudiante("espacio-encuesta-1", "ESPACIO_ACADEMICO", "CHAT", "Encuesta nueva en Debate: el agua en la ciudad", "¿Qué ejemplo prefiere para el informe?", "/app/comunicaciones/espacios/detalle/1", 1.5)
+avisoEstudiante("cuestionario-disponible-1", "CUESTIONARIO_DISPONIBLE", "PLANEADOR", "Ya puede presentar: El ciclo del agua", "Cierra 24/05/2027 18:00 · 2 intentos", "/app/comunicaciones/espacios/cuestionario/101", 3)
 
 matriculaDb.slice(0, 2).forEach((m, i) => {
   const estudiante = `${m.firstName} ${m.lastName}`.trim()

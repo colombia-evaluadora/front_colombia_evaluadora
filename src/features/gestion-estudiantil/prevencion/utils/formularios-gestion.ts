@@ -43,9 +43,11 @@ export function validarContacto(v: ValoresContacto, hoy = new Date()): Errores<k
   return e
 }
 
-export function validarResolver(fecha: Date | undefined, hoy = new Date()): string | undefined {
+/** `activacion` (`AAAA-MM-DD`): la reincorporación no puede ser anterior a la alerta; el mismo día vale. */
+export function validarResolver(fecha: Date | undefined, activacion: string | null, hoy = new Date()): string | undefined {
   if (!fecha) return "La fecha de verificación es obligatoria."
   if (posteriorAHoy(fecha, hoy)) return "La fecha de verificación no puede ser posterior a hoy."
+  if (activacion && iso(fecha) < activacion) return "La fecha de verificación no puede ser anterior a la activación de la alerta."
   return undefined
 }
 
@@ -84,7 +86,7 @@ export function validarRuta(v: ValoresRuta, propuesta: string | null, hoy = new 
 export const rutaAjustada = (v: Pick<ValoresRuta, "esperada">, propuesta: string | null) =>
   v.esperada != null && propuesta != null && iso(v.esperada) !== propuesta
 
-function errorRecordatorios(fechas: (Date | undefined)[], hoy: Date): string | undefined {
+export function errorRecordatorios(fechas: (Date | undefined)[], hoy: Date): string | undefined {
   if (fechas.length > RECORDATORIOS_MAX) return `Hasta ${RECORDATORIOS_MAX} recordatorios.`
   if (fechas.some((d) => !d)) return "Elija la fecha de cada recordatorio o quite el que sobre."
   const lista = fechas.map((d) => iso(d as Date))

@@ -9,37 +9,37 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
 import {
   CheckIcon,
   PauseCircleIcon,
   PlayCircleIcon,
   ProhibitIcon,
   SpinnerIcon,
+  WarningIcon,
   XIcon,
 } from "@/components/ui/icons"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage, isConflictError } from "@/lib/api-client"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 
 import { useChangeCampusStatus } from "@/features/establishment/campuses/api/mutations/change-status"
 import type { CampusStatus } from "@/features/establishment/campuses/api/types/campus"
+import { parseStatusBlock } from "@/features/establishment/campuses/lib/blocks"
 
 interface ChangeCampusStatusDialogProps {
   campus: { id: number; name: string; status: CampusStatus }
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }
 
 /**
  * Inactivar / Activar (Regla 100). Inactivar pide confirmación; si la sede
  * tiene períodos en Inscripciones o Abiertos el backend responde 409 y el
- * mismo diálogo pasa a ser el bloqueo, con la lista y "Entendido".
+ * mismo diálogo pasa a ser el bloqueo, con la lista y "Entendido" (E.2.INA.1).
  */
-export function ChangeCampusStatusDialog({ campus }: ChangeCampusStatusDialogProps) {
+export function ChangeCampusStatusDialog({ campus, open, onOpenChange }: ChangeCampusStatusDialogProps) {
   const { notify } = useNotify()
-  const [open, setOpen] = useState(false)
   const [blockedMessage, setBlockedMessage] = useState<string | null>(null)
   const inactivar = campus.status === "A"
 
@@ -47,14 +47,14 @@ export function ChangeCampusStatusDialog({ campus }: ChangeCampusStatusDialogPro
     mutationConfig: {
       onSuccess: () => {
         notify(inactivar ? SUCCESS_MESSAGES.campus.deactivated! : SUCCESS_MESSAGES.campus.activated!)
-        setOpen(false)
+        onOpenChange(false)
       },
       onError: (error) => {
         if (inactivar && isConflictError(error)) {
           setBlockedMessage(getErrorMessage(error))
           return
         }
-        setOpen(false)
+        onOpenChange(false)
         notify(getErrorMessage(error), { variant: "error" })
       },
     },
@@ -62,28 +62,16 @@ export function ChangeCampusStatusDialog({ campus }: ChangeCampusStatusDialogPro
 
   function handleOpenChange(next: boolean) {
     if (mutation.isPending) return
-    setOpen(next)
+    onOpenChange(next)
     if (!next) setBlockedMessage(null)
   }
 
   const label = inactivar ? "Inactivar" : "Activar"
+  const block = blockedMessage ? parseStatusBlock(blockedMessage) : null
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <AlertDialogTrigger
-              render={<Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={`${label} sede`} />}
-            />
-          }
-        >
-          {inactivar ? <PauseCircleIcon /> : <PlayCircleIcon />}
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-
-      <AlertDialogContent>
+      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
         {blockedMessage ? (
           <>
             <AlertDialogHeader>
@@ -91,11 +79,24 @@ export function ChangeCampusStatusDialog({ campus }: ChangeCampusStatusDialogPro
                 <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
                 No se puede inactivar la sede {campus.name}
               </AlertDialogTitle>
-              <AlertDialogDescription>{blockedMessage}</AlertDialogDescription>
+              {block ? (
+                <AlertDialogDescription render={<div />} className="flex flex-col gap-2">
+                  <p>
+                    La sede <strong className="font-semibold text-foreground">{block.campus}</strong> tiene períodos
+                    académicos en Inscripciones o Abiertos:
+                  </p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {block.periods.map((period) => (
+                      <li key={period}>{period}</li>
+                    ))}
+                  </ul>
+                </AlertDialogDescription>
+              ) : (
+                <AlertDialogDescription>{blockedMessage}</AlertDialogDescription>
+              )}
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel variant="outline" color="neutral">
-                <XIcon data-icon="inline-start" />
+              <AlertDialogCancel variant="fill" color="primary">
                 <CheckIcon data-icon="inline-start" />
                 Entendido
               </AlertDialogCancel>
@@ -104,7 +105,8 @@ export function ChangeCampusStatusDialog({ campus }: ChangeCampusStatusDialogPro
         ) : (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle>
+              <AlertDialogTitle className={inactivar ? "flex items-start gap-2" : undefined}>
+                {inactivar ? <WarningIcon className="mt-0.5 size-6 shrink-0 text-orange" aria-hidden /> : null}
                 {label} la sede {campus.name}
               </AlertDialogTitle>
               <AlertDialogDescription>
@@ -119,7 +121,7 @@ export function ChangeCampusStatusDialog({ campus }: ChangeCampusStatusDialogPro
                 Cancelar
               </AlertDialogCancel>
               <AlertDialogAction
-                color={inactivar ? "destructive" : "primary"}
+                color="primary"
                 disabled={mutation.isPending}
                 aria-busy={mutation.isPending}
                 onClick={(event) => {

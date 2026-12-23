@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { ControlPointIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import type { EstudianteFila, InvolucradoFila } from "@/features/gestion-estudiantil/convivencia/api/form-types"
@@ -60,7 +61,7 @@ export function ConstructoresInvolucrados({
           }
         >
           {estudiantes.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-muted-foreground">Aún no hay estudiantes en el caso.</p>
+            <EstadoVacio>Aún no hay estudiantes en el caso.</EstadoVacio>
           ) : (
             <ul className="divide-y divide-border">
               {estudiantes.map((e, i) => (
@@ -91,7 +92,7 @@ export function ConstructoresInvolucrados({
             <p className="text-xs text-muted-foreground">
               Adultos o personas externas que participaron en la situación. Información sensible.
             </p>
-            {involucrados.length === 0 && <p className="text-sm text-muted-foreground">Sin otros involucrados.</p>}
+            {involucrados.length === 0 && <EstadoVacio>Sin otros involucrados.</EstadoVacio>}
             {involucrados.map((v, i) => (
               <FilaOtroInvolucrado
                 key={v.key}

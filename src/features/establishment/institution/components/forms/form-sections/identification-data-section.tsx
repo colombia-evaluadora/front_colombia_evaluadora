@@ -3,6 +3,7 @@ import { ArchivoImage } from "@/features/files/components/archivo-image"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { LockIcon } from "@/components/ui/icons"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import {
@@ -22,8 +23,8 @@ import { toTextoInput } from "@/features/establishment/shared/text-field-rules"
 import type { EstablishmentDetails } from "@/features/establishment/institution/api/types/establishment"
 import { esSectorNoOficial } from "@/features/establishment/institution/utils/sector"
 
-// TESTABLECIMIENTO.NOMBRE es VARCHAR(130).
-const NOMBRE_MAX = 130
+// TESTABLECIMIENTO.NOMBRE es VARCHAR(150); informe 2.1: 3 a 150 caracteres.
+const NOMBRE_MAX = 150
 
 interface IdentificationDataFormSectionProps {
     value: EstablishmentDetails["basicInfo"]
@@ -70,7 +71,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
         <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-3">
             {/* El escudo ocupa la primera columna a lo alto de las tres filas de campos. */}
             <div className="flex flex-col gap-1.5 md:row-span-3">
-                <span className="text-xs text-muted-foreground">Escudo o logo del establecimiento</span>
+                <span className="text-xs text-muted-foreground">Escudo o logo</span>
                 <ImageUploadField
                     value={shield}
                     onValueChange={onShieldChange}
@@ -147,11 +148,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                         onChange={(event) => setNit(nitNumero, toDigitsOnly(event.target.value, 1))}
                     />
                 </div>
-                {errorFor("basicInfo.nit") ? (
-                    <FieldError>{errorFor("basicInfo.nit")}</FieldError>
-                ) : (
-                    <FieldDescription>Número y dígito de verificación (DV)</FieldDescription>
-                )}
+                <FieldError>{errorFor("basicInfo.nit")}</FieldError>
             </Field>
 
             <Field orientation="vertical" variant="outlined" data-invalid={isInvalid("basicInfo.ownershipType") ? "true" : undefined}>
@@ -184,7 +181,13 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
             <div className="flex flex-col gap-3">
                 <Field orientation="vertical" variant="outlined" className="w-full">
                     <FieldLabel htmlFor="establishment-sector">Sector</FieldLabel>
-                    <Input id="establishment-sector" readOnly disabled placeholder="—" value={sector} />
+                    <div className="relative">
+                        <Input id="establishment-sector" readOnly disabled placeholder="—" value={sector} className="pr-9" />
+                        <LockIcon
+                            aria-hidden
+                            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                    </div>
                     <FieldDescription>Se deriva de la Naturaleza jurídica.</FieldDescription>
                 </Field>
 
@@ -208,6 +211,10 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                             aria-label="Oferente de cupo contratado"
                         />
                         {value.contractedQuotaProvider ? "Sí" : "No"}
+                        {/* Bloqueado: sin permiso, o fuera del sector No oficial (ahí solo se puede apagar). */}
+                        {!oferenteEditable || (!noOficial && !value.contractedQuotaProvider) ? (
+                            <LockIcon aria-label="Bloqueado" className="size-4 text-muted-foreground" />
+                        ) : null}
                     </label>
                 </MarcoOpciones>
             </div>

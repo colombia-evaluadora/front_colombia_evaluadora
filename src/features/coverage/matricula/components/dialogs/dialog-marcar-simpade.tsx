@@ -15,7 +15,9 @@ import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useMarcarSimpadeMatricula } from "@/features/coverage/matricula/api/mutations/marcar-simpade"
 import type { Matricula } from "@/features/coverage/matricula/api/types/matricula"
 
-const formatFecha = (iso: string) => iso.split("-").reverse().join("/")
+const normalizar = (s: string) =>
+  s.normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/\s+/g, " ").trim().toLowerCase()
+const formatFecha =(iso: string) => iso.split("-").reverse().join("/")
 
 /**
  * Marcar como ingresado al SIMPADE (C.1.LIS.3b / RET.5): retiro por traslado.
@@ -38,8 +40,10 @@ export function DialogMarcarSimpade({ matricula, onClose }: { matricula: Matricu
   const nombre = `${matricula.firstName} ${matricula.lastName}`
   const retiro = matricula.retiroTraslado
 
-  // Por defecto, el funcionario del usuario actual (por nombre: el token no trae su id).
-  const propio = funcionarios.find((f) => user?.name && f.nombre.toLowerCase() === user.name.toLowerCase())
+  // El uid del token es de public.users, no de TUSUARIO: el back marca la fila propia.
+  const propio =
+    funcionarios.find((f) => f.propio) ??
+    funcionarios.find((f) => user?.name && normalizar(f.nombre) === normalizar(user.name))
   const digitado = elegido ?? (propio ? String(propio.fk_tfuncionario) : "")
 
   const mut = useMarcarSimpadeMatricula({

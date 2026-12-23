@@ -53,12 +53,12 @@ function Filtro({ id, rotulo, todos, opciones, valor, onChange }: FiltroProps) {
 }
 
 /** Establecimiento: combobox ancho con búsqueda, porque los nombres son largos y pueden ser cientos. */
-function FiltroEstablecimiento({ opciones, valor, onChange }: Pick<FiltroProps, "opciones" | "valor" | "onChange">) {
+function FiltroEstablecimiento({ opciones, valor, onChange, todos }: Pick<FiltroProps, "opciones" | "valor" | "onChange" | "todos">) {
   return (
     <ComboOpciones
       id="inicio-establecimiento"
       label="Establecimiento"
-      todos="Todos"
+      todos={todos}
       size="default"
       className="w-full sm:w-80"
       options={opciones.map((o) => ({ value: String(o.id), label: o.nombre }))}
@@ -129,6 +129,8 @@ export function CabeceraInicio({
         {f.establecimiento && (
           <FiltroEstablecimiento
             opciones={f.establecimiento}
+            // Solo el Supervisor territorial consulta la configuración: sus establecimientos son los que tiene a cargo.
+            todos={contexto.configuracionInicio?.corte === "CONSULTAR" ? "Todos a cargo" : "Todos"}
             valor={filtros.establecimiento}
             onChange={(v) => set({ establecimiento: v })}
           />

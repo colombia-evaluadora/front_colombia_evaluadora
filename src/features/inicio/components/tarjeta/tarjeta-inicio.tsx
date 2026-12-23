@@ -111,7 +111,7 @@ export function TarjetaInicio({
             </BotonIcono>
           )}
           {verDisponible(t) && (
-            <BotonIcono texto={`Ver ${t.ver!.destino}`} render={<Link to={t.ver!.ruta} search={searchDeVer(t.ver!, filtros) as never} onClick={onVer} />}>
+            <BotonIcono texto={`Ver ${t.ver!.destino}`} render={<Link to={t.ver!.ruta} search={searchDeVer(t.ver!, filtros, t.codigo) as never} onClick={onVer} />}>
               <ArrowSquareOutIcon />
             </BotonIcono>
           )}

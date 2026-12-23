@@ -4,6 +4,7 @@ import { evalCol } from "@/lib/eval-col-client"
 import { toPaginated } from "@/lib/pagination"
 
 import { camelizar, convocatoriaKeys } from "@/features/coverage/matricula-complementaria/api/convocatorias"
+import { getEstablecimientoComplementaria, useEstablecimientoComplementaria } from "@/features/coverage/matricula-complementaria/api/establecimiento"
 import type {
   Convenio,
   OpcionesConvenio,
@@ -21,7 +22,7 @@ const detalle = (id: number) => [...all, id] as const
 export const convenioKeys = {
   all,
   lista: <P>(params: P) => [...all, "lista", params] as const,
-  opciones: [...all, "opciones"] as const,
+  opciones: (ee: number | undefined) => [...all, "opciones", ee ?? null] as const,
   aceptar: (id: number) => [...detalle(id), "aceptar"] as const,
   renovar: (id: number) => [...detalle(id), "renovar"] as const,
 }
@@ -31,6 +32,7 @@ export interface ConveniosParams {
   anio?: number
   pageIndex: number
   pageSize: number
+  establecimientoId?: number
 }
 
 export async function fetchConvenios(p: ConveniosParams) {
@@ -39,22 +41,29 @@ export async function fetchConvenios(p: ConveniosParams) {
     ANIO: p.anio ?? null,
     PAGE_INDEX: p.pageIndex,
     PAGE_SIZE: p.pageSize,
+    ESTABLECIMIENTO: p.establecimientoId ?? getEstablecimientoComplementaria() ?? null,
   })
   return toPaginated(rows, { pageSize: p.pageSize, map: (r) => camelizar<Convenio>(r) })
 }
 
 export function useConveniosQuery(p: ConveniosParams) {
+  const ee = useEstablecimientoComplementaria()
+  const params = { ...p, establecimientoId: ee.id }
   return useQuery({
-    queryKey: convenioKeys.lista(p),
-    queryFn: () => fetchConvenios(p),
+    queryKey: convenioKeys.lista(params),
+    queryFn: () => fetchConvenios(params),
     placeholderData: keepPreviousData,
+    enabled: ee.listo,
   })
 }
 
 export function useOpcionesConvenioQuery() {
+  const ee = useEstablecimientoComplementaria()
+  const filtroEe = ee.id == null ? "" : `?ESTABLECIMIENTO=${ee.id}`
   return useQuery({
-    queryKey: convenioKeys.opciones,
-    queryFn: async () => camelizar<OpcionesConvenio>(await evalCol.getRow(`${BASE}/opciones`)),
+    queryKey: convenioKeys.opciones(ee.id),
+    queryFn: async () => camelizar<OpcionesConvenio>(await evalCol.getRow(`${BASE}/opciones${filtroEe}`)),
+    enabled: ee.listo,
   })
 }
 
@@ -86,8 +95,9 @@ function useMutacion<V>(fn: (v: V) => Promise<unknown>) {
   })
 }
 
-export const useCrearConvenios = () =>
-  useMutacion(
+export const useCrearConvenios = () => {
+  const ee = useEstablecimientoComplementaria()
+  return useMutacion(
     (v: { origenIds: number[]; periodoIds: number[]; gradoIds: number[]; especialidadIds: number[]; cupoMaximo: number | null; documentos: string[] }) =>
       evalCol.postWriteRows(BASE, {
         ORIGENES: v.origenIds,
@@ -96,8 +106,10 @@ export const useCrearConvenios = () =>
         ESPECIALIDADES: v.especialidadIds,
         CUPO_MAXIMO: v.cupoMaximo,
         DOCUMENTOS: v.documentos,
+        ESTABLECIMIENTO: ee.id ?? null,
       }),
   )
+}
 
 export const useAceptarConvenio = () =>
   useMutacion((v: { id: number; vinculos: { especialidadId: number; sedeId: number; accion: "VINCULAR" | "CREAR" }[] }) =>

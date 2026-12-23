@@ -10,6 +10,7 @@ const COLOR: Record<BitacoraAccion, "success" | "info" | "warning" | "destructiv
   RESTAURACION: "secondary",
   ACCESO: "info",
   CONSULTA: "secondary",
+  GENERACION_DESCARGA: "secondary",
   EXPORTAR: "secondary",
   SUSPENDER: "destructive",
   LEVANTAR: "success",

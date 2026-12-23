@@ -16,6 +16,10 @@ Subfeatures (ficheros): `prevencion` 255, `convivencia` 202, `inclusion` 76 (PIA
   `EncabezadoOrden`, `TextoLargo`; hooks `use-estado-dialogo`, `use-opciones-cascada`, `use-search-filtros`; utils `badge-color`,
   `formatos`, `validaciones`, `orden-servidor`, `acciones-fila` (`anchoAccionesFila`). API común: `use-capacidades-ge`, `use-catalogo`,
   `use-opciones-ge`, `use-opciones-grupos`, `jsonb`.
+- **Volver de un detalle:** `useRegreso` (`commons/hooks/use-regreso`) da `ruta` y `volver` para `TableScreenTitle`: nombra la pantalla de
+  la que se vino y salta los formularios. Nunca un rótulo fijo con `history.back()` ni un botón «Volver» suelto.
+- **Al guardar:** `invalidarModulos(queryClient, "modulo")` y, en `encolable`, `invalidates: () => clavesAfectadas("modulo")`
+  (`commons/api/invalidar-modulos`). Si una pantalla muestra datos de otro submódulo, la relación se añade ahí.
 - **Permisos en dos capas:** el menú (`useMenuPermission("CODIGO")`) y las **capacidades** que decide el backend
   (`GET /gestion-estudiantil/capacidades`, `useCapacidadesGe`: `observador_puede_anular`, `citaciones_puede_citar`,
   `convivencia_puede_abrir_proceso`…). Se combinan en `use-<pantalla>-access.ts` (ej. `observador/api/use-observador-access.ts`);

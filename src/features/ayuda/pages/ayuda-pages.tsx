@@ -182,7 +182,7 @@ function TresColumnas({ arbol, centro, indice }: { arbol: React.ReactNode; centr
 /** S.8.AYU.1a: artículo con su ruta, ¿Le sirvió?, Anterior / Siguiente y el pie de versión. */
 export function AyudaArticuloPage() {
   const { modulo: moduloSlug, articulo: articuloSlug } = ayudaArticuloRoute.useParams()
-  const { modulos, isPending } = useModulosAyuda()
+  const { modulos, actualizada, isPending } = useModulosAyuda()
   const { data: user } = useUser()
   const modulo = modulos.find((m) => m.slug === moduloSlug)
   const idx = modulo?.articulos.findIndex((a) => a.slug === articuloSlug) ?? -1
@@ -274,7 +274,7 @@ export function AyudaArticuloPage() {
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">{pieDeVersion(APP_VERSION)}</p>
+            <p className="text-xs text-muted-foreground">{pieDeVersion(APP_VERSION, actualizada)}</p>
           </article>
         }
         indice={

@@ -11,7 +11,7 @@ const CANAL_ETIQUETA: Record<string, string> = { PORTAL: "Portal del acudiente",
 
 /** Estado derivado del detalle del plan (avances ordenados, banderas, canal) y apertura de sus operaciones. */
 export function usePlanDetalle(p: PlanDetalle) {
-  const { volver, irPlanEditar, irAbrirCaso, irCaso } = useNavegacionPrevencion()
+  const { irPlanEditar, irAbrirCaso, irCaso } = useNavegacionPrevencion()
   const dialogos = useDialogosPrevencion()
   const origen = useValoracionQuery(p.valoracion ? (p.fk_tprevencion_valoracion ?? undefined) : undefined)
   const avances = useMemo<AvancePlan[]>(
@@ -55,7 +55,6 @@ export function usePlanDetalle(p: PlanDetalle) {
     hayAvanzable,
     canal,
     dialogos: dialogos.dialogos,
-    volver,
     marcar,
     registrarAvance,
     aceptarPresencial,

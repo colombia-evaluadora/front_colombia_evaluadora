@@ -3,6 +3,7 @@ import type { AxiosResponse } from "axios"
 
 import { env } from "@/config/env"
 import { authRequestInterceptor, cleanErrorMessage } from "@/lib/api-client"
+import { avisarSiReporteNoConfigurado } from "@/lib/reporte-no-configurado"
 import type { ExportFormat, ExportResult } from "@/features/establishment/institution/api/types/export"
 
 /** Cliente del `reporting-service`: instancia propia porque se necesitan las cabeceras de la respuesta. */
@@ -58,6 +59,7 @@ export type ReportKey =
   | "reporte-externo"
   | "hoja-apoyo-c600"
   | "informes-fuera-matricula"
+  | "informes-fuera-matricula-establecimientos"
   | "informes-calidad"
   | "informes-certificado-calificaciones"
   | "informes-libro-estudiantes"
@@ -132,6 +134,7 @@ export type ReportKey =
   | "ed-edicto"
   | "ed-consolidado"
   | "documento-vista-previa"
+  | "documento-creado"
   | "ed-exportacion"
 
 interface ReportInput {
@@ -203,7 +206,9 @@ export async function downloadReport(
     }
   } catch (error) {
     const codigo = Axios.isAxiosError(error) ? error.response?.status : undefined
-    return { status: "error", message: await mensajeDeError(error), codigo }
+    const message = await mensajeDeError(error)
+    if (codigo === 409) avisarSiReporteNoConfigurado(message)
+    return { status: "error", message, codigo }
   }
 }
 
@@ -214,7 +219,9 @@ export async function fetchReportPdf(key: ReportKey, { filters }: { filters?: un
     const blob = response.data as Blob
     return blob.type ? blob : new Blob([blob], { type: "application/pdf" })
   } catch (error) {
-    throw new Error(await mensajeDeError(error))
+    const message = await mensajeDeError(error)
+    if (Axios.isAxiosError(error) && error.response?.status === 409) avisarSiReporteNoConfigurado(message)
+    throw new Error(message)
   }
 }
 

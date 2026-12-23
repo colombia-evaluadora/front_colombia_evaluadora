@@ -42,8 +42,11 @@ export const ENLACE_POR_TIPO: Record<string, string> = {
   ROL_POR_VENCER: "Abrir Roles y permisos",
   ROL_VENCIDO: "Abrir Roles y permisos",
   MATRICULA_INASISTENCIA: "Abrir Retirar",
+  // W.19.CUE.4: los dos avisos del estudiante abren la pantalla del cuestionario.
   CUESTIONARIO_DISPONIBLE: "Abrir el cuestionario",
-  CUESTIONARIO_RESULTADO_PUBLICADO: "Abrir Registro de resultados",
+  CUESTIONARIO_RESULTADO_PUBLICADO: "Abrir el cuestionario",
+  // M.3.AVI.1: mención, tema nuevo, cambio de equipo y sesión reprogramada o cancelada.
+  ESPACIO_ACADEMICO: "Abrir el espacio",
   CUESTIONARIO_APROBADOS: "Abrir Registro de resultados",
   CUESTIONARIO_RECHAZADOS: "Abrir Registro de resultados",
 }
@@ -83,6 +86,7 @@ export const ETIQUETA_POR_TIPO: Record<string, string> = {
   CUESTIONARIO_RESULTADO_PUBLICADO: "Cuestionario en línea",
   CUESTIONARIO_APROBADOS: "Cuestionario en línea",
   CUESTIONARIO_RECHAZADOS: "Cuestionario en línea",
+  ESPACIO_ACADEMICO: "Espacio académico",
 }
 
 /** Tipos cuyo cuerpo es el enlace (se pinta como tal en lugar de la bajada normal). */

@@ -45,6 +45,8 @@ export interface DocumentoRef {
 /** Vista previa del documento: con `texto` se previsualiza el texto aún sin guardar. */
 export interface VistaPreviaRef extends DocumentoRef {
   texto?: string
+  /** La plantilla base (R.2), no la versión de un establecimiento. */
+  base?: boolean
 }
 
 export const PESTANAS_DOCUMENTO = ["TEXTO", "FIRMAS", "PRESENTACION", "NUMERACION", "OPCIONES"] as const

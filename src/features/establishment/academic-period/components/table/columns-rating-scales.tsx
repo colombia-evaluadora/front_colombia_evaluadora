@@ -1,16 +1,26 @@
 "use no memo"
 
+import { useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { DataTableColumnHeader } from "@/components/data-table"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { PencilIcon, WarningIcon } from "@/components/ui/icons"
+import { PencilIcon, SpinnerIcon, TrashIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ConfirmRemoveButton } from "@/components/confirm-remove-button"
 
 import type { RatingScale } from "@/features/establishment/academic-period/api/types/rating-scales"
-import { RATING_SCALE_TYPE_BADGE } from "@/features/establishment/academic-period/api/ui-mappings"
+import { ratingScaleTypeBadge } from "@/features/establishment/academic-period/api/ui-mappings"
 import { RatingSymbolView } from "@/features/establishment/academic-period/components/fields/rating-symbol"
 import { formatGrade } from "@/features/establishment/academic-period/utils/rating-scale-coverage"
 
@@ -95,6 +105,68 @@ interface CreateRatingScaleColumnsOptions {
   onDelete: (scale: RatingScale) => Promise<boolean>
 }
 
+function AccionesValoracion({
+  scale,
+  onEdit,
+  onDelete,
+}: {
+  scale: RatingScale
+  onEdit: (scale: RatingScale) => void
+  onDelete: (scale: RatingScale) => Promise<boolean>
+}) {
+  const [confirmando, setConfirmando] = useState(false)
+  const [pending, setPending] = useState(false)
+
+  async function confirmar() {
+    setPending(true)
+    // Sin try/finally: el React Compiler no compila un try sin catch.
+    const ok = await onDelete(scale).finally(() => setPending(false))
+    if (ok) setConfirmando(false)
+  }
+
+  return (
+    <>
+      <AccionesFila
+        etiqueta={`Acciones de ${scale.nombre}`}
+        acciones={[
+          { id: "modificar", label: "Modificar", icon: <PencilIcon />, onSelect: () => onEdit(scale) },
+          {
+            id: "eliminar",
+            label: "Eliminar",
+            icon: <TrashIcon />,
+            destructiva: true,
+            onSelect: () => setConfirmando(true),
+          },
+        ]}
+      />
+      <AlertDialog open={confirmando} onOpenChange={(open) => !pending && setConfirmando(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{`Eliminar ${scale.nombre}`}</AlertDialogTitle>
+            <AlertDialogDescription className="wrap-anywhere">
+              Se eliminará la valoración <strong>{scale.nombre}</strong> de esta escala.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline" color="neutral" disabled={pending}>
+              <XIcon data-icon="inline-start" />
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction color="destructive" onClick={confirmar} disabled={pending} aria-busy={pending}>
+              {pending ? (
+                <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <TrashIcon data-icon="inline-start" />
+              )}
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}
+
 const gradeCell = (value: number, messages: string[] = []) => (
   <span className="flex items-center justify-center gap-1 tabular-nums">
     {formatGrade(value)}
@@ -155,7 +227,7 @@ export function createRatingScaleColumns({
       cell: ({ row }) => {
         const label = row.original.tipoName ?? row.original.tipo
         return (
-          <Badge {...RATING_SCALE_TYPE_BADGE[label]} className="border border-current/30">
+          <Badge {...ratingScaleTypeBadge(label)} className="border border-current/30">
             {label}
           </Badge>
         )
@@ -200,35 +272,10 @@ export function createRatingScaleColumns({
     {
       id: "actions",
       header: () => <span className="sr-only">Acciones</span>,
-      cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  color="neutral"
-                  size="icon-sm"
-                  onClick={() => onEdit(row.original)}
-                />
-              }
-            >
-              <span className="sr-only">Modificar {row.original.nombre}</span>
-              <PencilIcon />
-            </TooltipTrigger>
-            <TooltipContent>Modificar</TooltipContent>
-          </Tooltip>
-          <ConfirmRemoveButton
-            label={`Eliminar ${row.original.nombre}`}
-            title={`Eliminar ${row.original.nombre}`}
-            description={`Se eliminará la valoración ${row.original.nombre} de esta escala.`}
-            onConfirm={() => onDelete(row.original)}
-          />
-        </div>
-      ),
+      cell: ({ row }) => <AccionesValoracion scale={row.original} onEdit={onEdit} onDelete={onDelete} />,
       enableSorting: false,
       enableHiding: false,
-      size: 96,
+      size: anchoAccionesFila(2),
     },
   ]
 }

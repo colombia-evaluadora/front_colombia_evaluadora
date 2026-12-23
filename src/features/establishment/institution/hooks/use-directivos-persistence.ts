@@ -11,6 +11,7 @@ import {
 import { resendActivation } from "@/features/establishment/employees/api/mutations/use-resend-activation"
 import { update as updateFuncionario } from "@/features/establishment/employees/api/mutations/update"
 import {
+  AVISO_CONFIRMAR_CORREO,
   correoCambio,
   reactivarPorCambioDeCorreo,
 } from "@/features/establishment/employees/api/mutations/use-reactivar-por-cambio-de-correo"
@@ -169,12 +170,14 @@ export function useDirectivosPersistence(notify: Notify) {
           const correoAnterior = existingEmployee?.person?.email
           if (correoCambio(correoAnterior, person.email)) {
             try {
-              await reactivarPorCambioDeCorreo({
+              const { resultado } = await reactivarPorCambioDeCorreo({
                 correoAnterior: toEmailInput(correoAnterior ?? ""),
                 correoNuevo: toEmailInput(person.email),
               })
               activationNoticesRef.current.push(
-                `Se envió el correo de activación a ${toEmailInput(person.email)}.`,
+                resultado === "CONFIRMACION_PENDIENTE"
+                  ? AVISO_CONFIRMAR_CORREO
+                  : `Se envió el correo de activación a ${toEmailInput(person.email)}.`,
               )
             } catch (error) {
               activationNoticesRef.current.push(

@@ -4,6 +4,8 @@ import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { Button } from "@/components/ui/button"
+import { XIcon } from "@/components/ui/icons"
 import { Pagination } from "@/components/pagination"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -99,7 +101,19 @@ export function CampusesDataTable({ title, action }: CampusesDataTableProps) {
           isPending={isPending}
           isError={isError}
           onRetry={refetch}
-          emptyMessage="No hay sedes que coincidan con la búsqueda y los filtros aplicados."
+          emptyMessage={
+            activeFilterCount > 0 ? (
+              <div className="flex flex-col items-center gap-2">
+                <span>No hay sedes que coincidan con la búsqueda y los filtros aplicados.</span>
+                <Button variant="outline" color="neutral" size="sm" onClick={clearAllFilters}>
+                  <XIcon data-icon="inline-start" />
+                  Limpiar filtros
+                </Button>
+              </div>
+            ) : (
+              "No hay sedes registradas."
+            )
+          }
           errorMessage={error ? getErrorMessage(error) : undefined}
         />
 

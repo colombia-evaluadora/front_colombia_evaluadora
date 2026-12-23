@@ -68,7 +68,8 @@ export const JornadaScheduleFields = withForm({
     const locationOptions = [...validLocations, ...staleLocations].map((value) => ({ value, label: getRecesoLocationLabel(value) }))
 
     return (
-      <>
+      // Un solo espacio entre las horas y los recesos, aunque el padre ya tenga gap.
+      <div className="flex flex-col gap-4">
         <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
           <form.AppField name="scheduleStartTime">
             {(field) => <field.TimeField label="Hora inicio" required />}
@@ -91,7 +92,7 @@ export const JornadaScheduleFields = withForm({
 
         <form.Field name="breaks" mode="array">
           {(breaksField) => (
-            <fieldset className="mt-5 rounded-lg border border-border">
+            <fieldset className="rounded-lg border border-border">
               <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
                 <legend className="text-sm font-semibold">Recesos</legend>
                 <Button
@@ -118,7 +119,7 @@ export const JornadaScheduleFields = withForm({
                   {breaksField.state.value.map((_, index) => (
                     <li
                       key={index}
-                      className="grid items-start gap-x-3 gap-y-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.3fr)_0.8fr_0.7fr_0.7fr_auto]"
+                      className="grid items-start gap-x-3 gap-y-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.3fr)_0.8fr_1fr_auto]"
                     >
                       <form.AppField name={`breaks[${index}].label`}>
                         {(field) => (
@@ -140,28 +141,20 @@ export const JornadaScheduleFields = withForm({
                       <form.AppField name={`breaks[${index}].durationMinutes`}>
                         {(field) => (
                           <field.NumberField
-                            label="Duración (minutos)"
+                            label="Duración"
                             required
                             valueAs="number"
                             maxDigits={3}
+                            suffix="min"
                           />
                         )}
                       </form.AppField>
-                      {/* Solo lectura: las calcula el sistema (Regla 32). */}
+                      {/* Solo lectura: lo calcula el sistema (Regla 32); los datos no cambian. */}
                       <Field orientation="vertical" variant="outlined" className="w-full">
-                        <FieldLabel htmlFor={`breaks-${index}-start`}>Hora de inicio</FieldLabel>
-                        <Input placeholder="Agregar"
-                          id={`breaks-${index}-start`}
-                          value={recesoTimes[index]?.startTime ?? "—"}
-                          disabled
-                          readOnly
-                        />
-                      </Field>
-                      <Field orientation="vertical" variant="outlined" className="w-full">
-                        <FieldLabel htmlFor={`breaks-${index}-end`}>Hora de fin</FieldLabel>
-                        <Input placeholder="Agregar"
-                          id={`breaks-${index}-end`}
-                          value={recesoTimes[index]?.endTime ?? "—"}
+                        <FieldLabel htmlFor={`breaks-${index}-horario`}>Horario calculado</FieldLabel>
+                        <Input
+                          id={`breaks-${index}-horario`}
+                          value={`${recesoTimes[index]?.startTime || "—"} a ${recesoTimes[index]?.endTime || "—"}`}
                           disabled
                           readOnly
                         />
@@ -200,7 +193,7 @@ export const JornadaScheduleFields = withForm({
             </span>
           )}
         </p>
-      </>
+      </div>
     )
   },
 })

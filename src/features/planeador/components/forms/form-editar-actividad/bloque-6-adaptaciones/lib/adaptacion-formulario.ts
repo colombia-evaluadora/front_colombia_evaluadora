@@ -1,3 +1,4 @@
+import { fileTooLarge, invalidFileType } from "@/lib/forms/messages"
 import type { TipoAdaptacionOption } from "@/features/planeador/api/query/catalogos-lista-valor"
 import type { Adaptacion } from "@/features/planeador/api/types/actividad"
 import type { SugerenciaPiar } from "@/features/planeador/components/forms/form-editar-actividad/bloque-6-adaptaciones/components/sugerencias-piar"
@@ -16,9 +17,9 @@ export const ADAPTACION_ARCHIVO_MAX_BYTES = 10 * 1024 * 1024
 /** Motivo por el que el archivo de plantilla se rechaza en el picker, o `null` si es válido. */
 export function errorArchivoAdaptacion(file: { type: string; size: number }): string | null {
   if (!ADAPTACION_ARCHIVO_MIME_ACCEPT.includes(file.type)) {
-    return "Formato no permitido. Usá PDF, Word (.doc/.docx), JPG o PNG."
+    return invalidFileType("PDF, Word (.doc/.docx), JPG o PNG")
   }
-  if (file.size > ADAPTACION_ARCHIVO_MAX_BYTES) return "El archivo supera el tamaño máximo permitido (10 MB)."
+  if (file.size > ADAPTACION_ARCHIVO_MAX_BYTES) return fileTooLarge(ADAPTACION_ARCHIVO_MAX_BYTES / (1024 * 1024), file.size)
   return null
 }
 

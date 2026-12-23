@@ -1,27 +1,32 @@
 # =============================================================================
 # ci.yml — gate de integración sobre `dev`.
 #
-# Mismo criterio que el CI del SSO (`colombia-evaluadora/SSO`): CI corre SOLO
-# en `dev`. Las ramas `test` y `main` reciben merges YA verificados en `dev`,
-# así que re-verificarlas duplica minutos sin añadir señal.
+# Mismo criterio que el CI del SSO: corre SOLO en `dev` (las ramas `test` y
+# `main` reciben merges ya verificados aquí).
 #
 #   feature/CU-xxxx → dev → test → main
 #                      │            │
 #                      │            └── tag v* → release.yml → production
 #                      └── deploy-test.yml → Worker de test
 #
-# Los checks son los que hay que marcar como "required" si algún día se
-# activa branch protection sobre `dev`/`test`/`main`:
+# Qué corre lo decide el job `plan` con scripts/ci/clasificar.mjs (la misma
+# lógica que `pnpm fe test --plan` en local):
 #
-#   lint · test · build  (build ya corre tsc -b: no hace falta un job typecheck)
+#   · PR que no toca código (docs, .claude, workflows) → solo `plan` + `ci-ok`.
+#   · PR con código → `vitest related` sobre lo cambiado (sigue el grafo de
+#     imports), no la suite entera.
+#   · Cambio global (package.json, lockfile, vite/tsconfig) o > 150 ficheros,
+#     y todo push a `dev` → suite unitaria completa en 3 shards paralelos.
+#   · El autor puede pedir tests en el cuerpo del PR con una línea
+#       Tests: todo | ninguno | <filtros de ruta> | e2e/x.spec.ts | storybook | e2e
+#     (los de navegador los corre tests-navegador.yml). Al editar el cuerpo,
+#     relanzar con un push o con `pnpm fe ci` (workflow_dispatch).
 #
-# (`format` queda fuera a propósito — ver el bloque comentado más abajo.)
+# Check requerido recomendado: `ci-ok` (agrega lint · test · build y trata un
+# job saltado por el plan como correcto; los nombres `test (n)` varían).
 #
-# Por qué no hay job de tests: el repo no tiene script `test`. Vitest está
-# instalado pero solo como runner de Storybook en modo browser
-# (`@storybook/addon-vitest` + Playwright, ver `vite.config.ts`), que exige
-# descargar navegadores y construir Storybook — varios minutos por run. Queda
-# el bloque comentado al final para cuando se quiera pagar ese costo.
+# Trigger: pull_request y push a dev, más workflow_dispatch (mismo plan, con
+# los tests pedidos en el input). Permisos: contents: read. Sin environment.
 # =============================================================================
 
 name: CI
@@ -31,147 +36,210 @@ on:
     branches: [dev]
   push:
     branches: [dev]
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Tests: todo | ninguno | filtros de ruta (src/features/x, csv) | storybook | e2e | e2e/x.spec.ts"
+        required: false
+        default: ""
+      base:
+        description: "Rama base del diff"
+        required: false
+        default: dev
 
 permissions:
   contents: read
 
 concurrency:
-  # Cancela runs obsoletos: si llega un push nuevo al mismo PR mientras
-  # corre, mata el anterior para no gastar minutos del runner.
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  # Los nombres de archivo y los mensajes del repo llevan acentos; sin esto
-  # `tsc`/`oxlint` los escupen mal en el log del runner.
   LANG: C.UTF-8
   LC_ALL: C.UTF-8
+  # Los navegadores solo los instala tests-navegador.yml.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
 
 jobs:
-  # ───────── Typecheck ─────────
+  # ───────── Plan: qué hay que correr ─────────
   #
-  # `tsc -b --noEmit` y no `pnpm build`: el build ya hace `tsc -b` pero
-  # además levanta Vite/rolldown (~40 s extra). Separarlos da una señal más
-  # rápida y un check con nombre propio — un error de tipos no debería
-  # reportarse como "build roto".
+  # Sin `pnpm install` (~10 s): solo git + Node.
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      unit: ${{ steps.plan.outputs.unit }}
+      shards: ${{ steps.plan.outputs.shards }}
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+      - name: Calcular el plan
+        id: plan
+        # Todo lo que viene del evento entra por env, nunca interpolado en el script.
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_PR: ${{ github.base_ref }}
+          BASE_DISPATCH: ${{ inputs.base }}
+          ANTES: ${{ github.event.before }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_ETIQUETAS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          INPUT_TESTS: ${{ inputs.tests }}
+        run: |
+          set -euo pipefail
+          case "$EVENTO" in
+            pull_request)      BASE="origin/$BASE_PR"; PEDIDO="$PR_BODY" ;;
+            workflow_dispatch) BASE="origin/${BASE_DISPATCH:-dev}"; PEDIDO="Tests: $INPUT_TESTS" ;;
+            push)              BASE="$ANTES"; PEDIDO="" ;;
+          esac
+          # Push del primer commit de la rama o forzado: sin `before` válido → suite entera.
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE="HEAD~1"; PEDIDO="Tests: todo"; fi
+          export PEDIDO_TESTS="$PEDIDO"
+          node scripts/ci/clasificar.mjs tests --base "$BASE" --github-output
+          echo "plan=$(node scripts/ci/clasificar.mjs tests --base "$BASE" --json | tr -d '\n')" >> "$GITHUB_OUTPUT"
+      - name: Resumen
+        env:
+          PLAN: ${{ steps.plan.outputs.plan }}
+        run: |
+          {
+            echo "## Plan de tests"
+            echo '```json'
+            echo "$PLAN" | node -e 'process.stdout.write(JSON.stringify(JSON.parse(require("fs").readFileSync(0,"utf8")),null,2))'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   lint:
     name: lint
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
         with:
           version: 11.25.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24'
           cache: pnpm
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Oxlint
         run: pnpm lint
 
-  # ───────── Tests unitarios ─────────
+  # ───────── Tests unitarios (proyecto `unit` de Vitest) ─────────
   #
-  # Proyecto `unit` de Vitest (entorno node, `src/**/*.test.ts(x)`). No
-  # incluye los tests de Storybook (browser mode), que van aparte.
+  # Completo: `--shard n/3`, cada shard en su runner. Selectivo: un solo job
+  # con `vitest related` + los filtros pedidos.
   test:
-    name: test
+    name: test (${{ matrix.shard }})
+    needs: plan
+    if: needs.plan.outputs.unit != 'ninguno'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
         with:
           version: 11.25.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24'
           cache: pnpm
-      - name: Install
-        run: pnpm install --frozen-lockfile
-      - name: Vitest (unit)
-        run: pnpm test:unit
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      # Módulos ya transformados por Vitest (experimental.fsModuleCache): la
+      # clave por SHA guarda una caché nueva en cada run y restaura la última.
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: node_modules/.experimental-vitest-cache
+          key: vitest-fs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts') }}-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: |
+            vitest-fs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts') }}-${{ matrix.shard }}-
+            vitest-fs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts') }}-
+      - name: Vitest
+        env:
+          PLAN_JSON: ${{ needs.plan.outputs.plan }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: node scripts/ci/clasificar.mjs correr-unit --shard "$SHARD"
 
-  # ───────── Formato: NO es un gate todavía ─────────
+  # ───────── Tipos y bundle, en paralelo ─────────
   #
-  # `pnpm format:check` hoy falla en 966 de los 1022 ficheros del repo: el
-  # código nunca pasó por `oxfmt`. Ponerlo como check obligatorio dejaría el
-  # CI rojo desde el primer run.
-  #
-  # Y el arreglo tampoco es gratis: `pnpm format` toca ~966 ficheros de una
-  # vez. Con ~14 ramas de feature abiertas, ese commit las hace conflictuar
-  # todas y destroza `git blame`. Es una decisión de equipo —y conviene
-  # hacerla con las ramas al día—, no algo que deba colarse en la PR que trae
-  # el pipeline.
-  #
-  # Cuando se decida, el orden que menos duele es:
-  #   1. mergear/cerrar las ramas abiertas
-  #   2. `pnpm format` en un commit SOLO de formato
-  #   3. añadirlo a `.git-blame-ignore-revs`
-  #   4. descomentar este job y añadirlo a los checks requeridos
-  #
-  #  format:
-  #    name: format
-  #    runs-on: ubuntu-latest
-  #    steps:
-  #      - uses: actions/checkout@v4
-  #      - uses: pnpm/action-setup@v4
-  #        with:
-  #          version: 11.25.0
-  #      - uses: actions/setup-node@v4
-  #        with:
-  #          node-version: '24'
-  #          cache: pnpm
-  #      - name: Install
-  #        run: pnpm install --frozen-lockfile
-  #      - name: Oxfmt (check)
-  #        run: pnpm format:check
+  # `pnpm build` es `tsc -b && vite build` en serie (52 s + 72 s en el CI).
+  # Separados en dos jobs, el camino crítico es el más largo de los dos, y un
+  # error de tipos sale con nombre propio en vez de "build roto". Juntos cubren
+  # exactamente lo mismo que `pnpm build`.
+  typecheck:
+    name: typecheck
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      # Caché incremental de `tsc -b` (*.tsbuildinfo en node_modules/.tmp): un
+      # PR que toca pocos ficheros no re-chequea el repo entero. La clave por
+      # SHA guarda una nueva en cada run y restaura la última del mismo lockfile.
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: node_modules/.tmp
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: |
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-
+      - name: tsc -b
+        run: pnpm exec tsc -b
 
-  # ───────── Build ─────────
-  #
-  # Construye con las MISMAS variables que un deploy real, pero con valores
-  # de relleno: acá solo interesa que el bundle compile. Los valores de
-  # verdad salen del secreto ENV_FILE del environment y se inyectan en
-  # `deploy.yml`, no acá.
-  #
-  # Sin este `.env`, `src/config/env.ts` cae a sus defaults (que existen para
-  # todas las claves), así que el build pasaría igual — pero entonces CI no
-  # estaría ejercitando la misma ruta de código que producción.
+  # Variables de relleno: solo interesa que compile; las reales van en deploy.yml.
   build:
     name: build
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
         with:
           version: 11.25.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24'
           cache: pnpm
-      - name: Install
-        run: pnpm install --frozen-lockfile
-      - name: Build
-        run: pnpm build
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: vite build
+        run: pnpm exec vite build
 
-# ───────── Pendiente: tests de Storybook ─────────
-#
-# Descomentar cuando se quiera el check de interacción + a11y en CI. Cuesta
-# ~3-5 min por run (build de Storybook + descarga de Chromium).
-#
-#  storybook-test:
-#    name: storybook-test
-#    runs-on: ubuntu-latest
-#    steps:
-#      - uses: actions/checkout@v4
-#      - uses: pnpm/action-setup@v4
-#        with:
-#          version: 11.25.0
-#      - uses: actions/setup-node@v4
-#        with:
-#          node-version: '24'
-#          cache: pnpm
-#      - run: pnpm install --frozen-lockfile
-#      - run: pnpm exec playwright install --with-deps chromium
-#      - run: pnpm build-storybook --quiet
-#      - run: pnpm test-storybook:ci
+  # ───────── Agregador (check requerido) ─────────
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [plan, lint, test, typecheck, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Resultado
+        env:
+          RESULTADOS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTADOS"
+          if echo "$RESULTADOS" | grep -qE '"(failure|cancelled)"'; then exit 1; fi
+
+# Formato (oxfmt) sigue fuera del gate: `pnpm format:check` falla en ~966
+# ficheros; ver el historial de este fichero para el orden recomendado.

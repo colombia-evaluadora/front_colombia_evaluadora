@@ -1,102 +1,71 @@
-import { faker } from "@faker-js/faker"
-
-import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import { ZONES } from "@/mocks/db/catalogs/establishment"
 
 import type { Campus } from "@/features/establishment/campuses/api/types/campus"
 
-faker.seed(20260728)
+const URBANA = ZONES.find((zone) => zone.code === "URBANA") ?? null
+const RURAL = ZONES.find((zone) => zone.code === "RURAL") ?? null
 
-const CAMPUS_BASE_NAMES = [
-  "I.E. JORGE GARCÍA USTA LA SALLE BICENTENARIO",
-  "I.E. NUESTRA SEÑORA DE FÁTIMA",
-  "I.E. CLEMENTE MANUEL ZABALA",
-  "I.E. SAN JOSÉ",
-  "I.E. LA ESPERANZA",
-  "I.E. NUEVO HORIZONTE",
-  "I.E. TÉCNICA INDUSTRIAL",
-  "I.E. JOSÉ CELESTINO MUTIS",
-  "I.E. SIMÓN BOLÍVAR",
-  "I.E. FRANCISCO DE PAULA SANTANDER",
-  "I.E. NUESTRA SEÑORA DEL CARMEN",
-  "I.E. MARÍA AUXILIADORA",
-  "I.E. EL BOSQUE",
-  "I.E. LOS ALPES",
-  "I.E. SAN FRANCISCO",
-  "I.E. LA INMACULADA",
-  "I.E. SANTA TERESITA",
-  "I.E. CIUDADELA EDUCATIVA",
-  "I.E. TÉCNICO COMERCIAL",
-  "I.E. VILLA ESTADIO",
+/**
+ * Sedes del prototipo (E.2.LIS.2, E.2.DET.1, E.2.PRI.2): las cuatro de IE Central
+ * en el orden de su consecutivo y, al final, la principal de IE San José. El reparto
+ * por establecimiento, consecutivo, jornadas y estado vive en `campus-details.ts`.
+ */
+export const campusesDb: Campus[] = [
+  {
+    id: 1,
+    name: "IE Central",
+    dane: "168001000123",
+    zone: URBANA,
+    neighborhood: "Centro",
+    commune: "3",
+    address: "Calle 5 # 2-10",
+    phone: "6076012345",
+  },
+  {
+    id: 2,
+    name: "Sede 2",
+    dane: "168001000231",
+    zone: URBANA,
+    neighborhood: "San Francisco",
+    commune: "4",
+    address: "Calle 10 # 4-20",
+    phone: "6076345678",
+  },
+  {
+    id: 3,
+    name: "Sede Rural La Esperanza",
+    dane: "268001000045",
+    zone: RURAL,
+    neighborhood: "Vereda La Esperanza",
+    commune: "",
+    address: "Kilómetro 8 vía a Matanza",
+    phone: "6076451230",
+  },
+  {
+    id: 4,
+    name: "Sede Norte",
+    dane: "168001000512",
+    zone: URBANA,
+    neighborhood: "Kennedy",
+    commune: "1",
+    address: "Carrera 9 # 32N-15",
+    phone: "6076398812",
+  },
+  {
+    id: 5,
+    name: "IE San José",
+    dane: "168001000412",
+    zone: URBANA,
+    neighborhood: "San Francisco",
+    commune: "4",
+    address: "Carrera 22 # 10-45",
+    phone: "6076345678",
+  },
 ]
-
-const CAMPUS_SUFFIXES = [
-  "SEDE PRINCIPAL",
-  "SEDE NORTE",
-  "SEDE SUR",
-  "SEDE ORIENTE",
-  "SEDE OCCIDENTE",
-  "SEDE RURAL",
-]
-
-const NEIGHBORHOODS = [
-  "Centro",
-  "El Prado",
-  "La Castellana",
-  "Boston",
-  "La Victoria",
-  "Las Delicias",
-  "El Recreo",
-  "Los Alpes",
-  "San José",
-  "Alto Prado",
-  "La Esperanza",
-  "Ciudadela 2000",
-]
-
-const COMMUNES = [
-  "Comuna 1",
-  "Comuna 2",
-  "Comuna 3",
-  "Comuna 4",
-  "Comuna 5",
-  "Comuna 6",
-  "Comuna 7",
-  "Comuna 8",
-]
-
-function createCatalogItem(items: CatalogItem[]): CatalogItem {
-  return faker.helpers.arrayElement(items)
-}
-
-function generateDane(index: number): string {
-  return String(30000000 + index).padStart(8, "0")
-}
-
-function createCampus(index: number): Campus {
-  const baseName = faker.helpers.arrayElement(CAMPUS_BASE_NAMES)
-  const suffix = faker.helpers.arrayElement(CAMPUS_SUFFIXES)
-  const zone = createCatalogItem(ZONES)
-
-  return {
-    id: index,
-    name: `${baseName} ${suffix}`,
-    dane: generateDane(index),
-    zone,
-    neighborhood: faker.helpers.arrayElement(NEIGHBORHOODS),
-    commune: faker.helpers.arrayElement(COMMUNES),
-    address: faker.location.streetAddress(),
-    phone: faker.phone.number({ style: "international" }),
-  }
-}
-
-export const campusesDb: Campus[] = Array.from({ length: 9 }, (_, index) =>
-  createCampus(index + 1)
-)
 
 export const campusesRowsDb: Campus[] = [...campusesDb]
 
-// Autoincremental simulado, continúa después de los 9 sembrados arriba. Lo
+// Autoincremental simulado, continúa después de las sembradas arriba. Lo
 // consume el handler de `POST /establishments/campuses`, que es quien decide
 // el id de una sede nueva — acá solo se persiste el `Campus` ya completo.
 let nextCampusId = campusesDb.length + 1

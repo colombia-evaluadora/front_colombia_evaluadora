@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { ArrowUUpLeftIcon, CheckCircleIcon, EyeIcon, PencilIcon, SpinnerIcon, UsersIcon, XIcon } from "@/components/ui/icons"
+import { ArrowUUpLeftIcon, CheckCircleIcon, EyeIcon, PencilIcon, SpinnerIcon, UsersIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -30,11 +30,19 @@ import {
   DONDE_CORREGIR,
   ESTADOS_HALLAZGO,
   useCambiarEstadoHallazgo,
+  useCortesCalidadQuery,
   useGenerarCalidad,
   useHallazgosQuery,
   useHistorialHallazgoQuery,
   type Hallazgo,
 } from "@/features/coverage/informes-reportes/api/calidad"
+import {
+  corteElegido,
+  MENSAJE_SIN_PARAMETROS,
+  motivoSinGenerarCalidad,
+  opcionesCorte,
+  puedeGenerarCalidad,
+} from "@/features/coverage/informes-reportes/lib/calidad-cortes"
 
 type Accion = "JUSTIFICAR" | "MODIFICAR" | "DEVOLVER"
 const COLOR = { PENDIENTE: "warning", AJUSTADO: "success", JUSTIFICADO: "info" } as const
@@ -166,6 +174,7 @@ export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = useHallazgosQuery(search, { pageIndex, pageSize })
+  const { data: parametros } = useCortesCalidadQuery(search.periodo)
   const [ver, setVer] = useState<Hallazgo | null>(null)
   const [accion, setAccion] = useState<{ h: Hallazgo; a: Accion } | null>(null)
   const { data: territorial } = useContextoTerritorialQuery()
@@ -193,6 +202,12 @@ export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
     <TableScreen>
       <TableScreenHeader>{encabezado}</TableScreenHeader>
       <TableScreenBody>
+        {parametros && !parametros.hayVersion ? (
+          <div role="status" className="mb-3 flex items-center gap-3 rounded-md border border-yellow-stroke bg-yellow-22 px-4 py-2 text-sm font-medium">
+            <WarningCircleIcon className="size-5 shrink-0 text-yellow" />
+            {MENSAJE_SIN_PARAMETROS}
+          </div>
+        ) : null}
         {data ? (
           <p className="mb-3 text-sm">
             <span className="font-semibold">Hallazgos por control:</span> {resumen || "ninguno"}
@@ -232,8 +247,21 @@ export function FiltrosCalidad() {
   const search = coberturaInformesReportesRoute.useSearch()
   const navigate = coberturaInformesReportesRoute.useNavigate()
   const set = (k: string, v: string) => navigate({ search: (prev) => ({ ...prev, [k]: v || undefined, page: 0 }), replace: true })
+  const { data: parametros } = useCortesCalidadQuery(search.periodo)
+  const cortes = parametros?.cortes ?? []
   return (
     <>
+      <ComboOpciones
+        id="cal-corte-filtro"
+        label="Corte"
+        size="sm"
+        todos={false}
+        placeholder="Sin cortes"
+        disabled={cortes.length === 0}
+        value={corteElegido(cortes, search.corte)}
+        options={opcionesCorte(cortes)}
+        onChange={(v) => set("corte", v)}
+      />
       <ComboOpciones id="cal-control" label="Control" size="sm" value={search.control ?? ""} options={Object.entries(CONTROLES).map(([value, label]) => ({ value, label }))} onChange={(v) => set("control", v)} />
       <ComboOpciones id="cal-estado" label="Estado" size="sm" value={search.estadoHallazgo ?? ""} options={ESTADOS_HALLAZGO} onChange={(v) => set("estadoHallazgo", v)} />
       <Field variant="outlined" className="gap-1.5">
@@ -249,17 +277,24 @@ export function GenerarCalidad() {
   const search = coberturaInformesReportesRoute.useSearch()
   const { notify } = useNotify()
   const generar = useGenerarCalidad()
+  const { data: parametros } = useCortesCalidadQuery(search.periodo)
   const [abierto, setAbierto] = useState(false)
-  const [corte, setCorte] = useState(new Date().toISOString().slice(0, 10))
+  const [corte, setCorte] = useState("")
+  const estado = { periodo: search.periodo, hayVersion: parametros?.hayVersion ?? false }
+  const motivo = motivoSinGenerarCalidad(estado)
+  const abrir = () => {
+    setCorte(corteElegido(parametros?.cortes ?? [], search.corte) || new Date().toISOString().slice(0, 10))
+    setAbierto(true)
+  }
   return (
     <>
       <Tooltip>
         <TooltipTrigger
-          render={<Button type="button" variant="fill" color="primary" size="sm" disabled={!search.periodo} onClick={() => setAbierto(true)} />}
+          render={<Button type="button" variant="fill" color="primary" size="sm" disabled={!puedeGenerarCalidad(estado)} onClick={abrir} />}
         >
           Generar
         </TooltipTrigger>
-        <TooltipContent>{search.periodo ? "Revisar la calidad de la matrícula del período" : "Elija el período académico primero"}</TooltipContent>
+        <TooltipContent>{motivo ?? "Revisar la calidad de la matrícula del período"}</TooltipContent>
       </Tooltip>
       {abierto ? (
         <Dialog open onOpenChange={(o) => !o && !generar.isPending && setAbierto(false)}>

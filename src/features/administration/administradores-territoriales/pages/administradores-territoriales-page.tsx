@@ -220,7 +220,7 @@ function AdministradoresTerritorialesPageContent() {
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
-              color="destructive"
+              color="primary"
               disabled={estado.isPending}
               aria-busy={estado.isPending}
               onClick={() => aInactivar && cambiarEstado(aInactivar, false)}

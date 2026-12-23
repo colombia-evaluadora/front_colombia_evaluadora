@@ -21,6 +21,18 @@ Bitácora del front de R.1 (listado, detalle con las cinco pestañas, formulario
 - 2026-12-16: pendiente del back: los mensajes de formato y peso del membrete los pone file-service (el mock usa «El membrete debe ser un archivo PNG, JPG o SVG.» y «El archivo del membrete no puede pesar más de 2 MB.» como aproximación); el front muestra el mensaje que llegue.
 - 2026-12-16: pendiente del back: la vista previa del encabezado y el pie se arma en el cliente con los datos del establecimiento (no genera PDF); su texto de ayuda («El logo de la plataforma, el número de página, la fecha y el código QR no se pueden quitar») y el pie «bySloz · Página 1 de 1» salen del prototipo, no de un dato del back.
 
+### Plantillas base (R.2)
+
+- 2026-12-16: pendiente del back: los modelos gráficos sembrados (p. ej. «Institucional») no traen diseño (fk_tarchivo nulo); el front solo exige el diseño al crear, como V830.14, para que se puedan modificar.
+- 2026-12-18: resuelta: el PDF de «Generar» se descarga con el Nombre del documento (`Certificado de conducta-AAAAMMDD.pdf`): reporting-service toma `documento_nombre` (`file-name-column`) para Content-Disposition; el front ya lee `filename*`.
+- 2026-12-18: resuelta: el detalle del modal de R.2.CRE.5 lleva el año («… · 6°A · 2027»): la fila del listado de Matrícula trae `anio`, el año lectivo del periodo (fn_matricula_listar_interno).
+- 2026-12-16: pendiente del back: avisos por correo: solo *Notificación electrónica* trae su texto definitivo, y el aviso de inicio de una valoración intermedia no está entre las ocho plantillas (pendientes 1 y 2 del back).
+- 2026-12-16: pendiente del back: Bitácora › Documentos emitidos no lista los documentos creados de Funcionario (se verifican por su código) y un documento creado en papel Tarjeta sale sin encabezado ni QR.
+- 2026-12-16: pendiente del back (base local): el listado de Matrícula falla con 400 (22P02) si hay un grado con CODIGO no numérico (`NULLIF(g.CODIGO,'')::INT` de fn_matricula_listar_interno, V176); en local lo provoca la semilla «CUARTO-FIX» de otra prueba.
+- 2026-12-16: resuelta: «Generar …» bajaba la inicial de una sigla («qA R2»): V830.15 solo la baja si la segunda letra es minúscula.
+- 2026-12-16: resuelta: los documentos creados de Matrícula no se ofrecían porque la fila del listado trae el nombre del estado y no su VALOR; documentos-creados devuelve ahora en `estados` el nombre del estado de matrícula (V830.15), y el front compara con `status`.
+- 2026-12-16: resuelta: generar un documento creado que no está Activo responde 409 (Regla 13), como la comprobación de registro de reporting-service (V830.14).
+
 ## Pendientes de diseño
 
 - 2026-12-16: pendiente de diseño: el back rechaza con «El texto debe incluir el campo [Campo].» (con corchetes) y el prototipo TEX.3 lo dibuja sin ellos; el front muestra el texto del back y lo valida igual antes de enviar.

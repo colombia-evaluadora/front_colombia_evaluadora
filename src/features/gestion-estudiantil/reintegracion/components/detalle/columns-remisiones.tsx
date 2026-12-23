@@ -1,19 +1,20 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { ChatTextIcon, ClipboardTextIcon, EyeIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
+import { BellIcon, ChatTextIcon, ClipboardTextIcon, EyeIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { RemisionRow } from "@/features/gestion-estudiantil/reintegracion/api/types"
 
-const ACCIONES = 4
+const ACCIONES = 5
 
 export interface AccionesRemision {
   onVer: (fila: RemisionRow) => void
   onResponder: (fila: RemisionRow) => void
   onGestion: (fila: RemisionRow) => void
+  onRecordatorios: (fila: RemisionRow) => void
   onDescargar: (fila: RemisionRow) => void
   /** pk de la remisión cuyo documento se está generando. */
   descargando: number | null
@@ -28,12 +29,13 @@ const columna = (id: string, titulo: string) => ({
 
 /**
  * Columnas de Remisiones (G.9.REM.2): Fecha de remisión · Entidad · Motivo · Fecha esperada de respuesta · Estado
- * (con la marca de plazo vencido) y cuatro acciones en el hover, las de escritura según las banderas de la fila.
+ * (con la marca de plazo vencido) y cinco acciones en el hover, las de escritura según las banderas de la fila.
  */
 export function buildColumnsRemisiones({
   onVer,
   onResponder,
   onGestion,
+  onRecordatorios,
   onDescargar,
   descargando,
 }: AccionesRemision): ColumnDef<RemisionRow>[] {
@@ -88,6 +90,14 @@ export function buildColumnsRemisiones({
                 icon: <ClipboardTextIcon />,
                 disabled: !r.puede_registrar_gestion,
                 onSelect: () => onGestion(r),
+              },
+              {
+                id: "recordatorios",
+                label: "Cambiar recordatorios",
+                icon: <BellIcon />,
+                // Misma condición del backend que Registrar gestión (fn_remision_banderas): Enviada y con el caso abierto.
+                disabled: !r.puede_registrar_gestion,
+                onSelect: () => onRecordatorios(r),
               },
               {
                 id: "descargar",

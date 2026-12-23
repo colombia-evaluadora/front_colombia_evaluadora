@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import {
@@ -32,6 +32,9 @@ const unicas = (pares: Array<[number, string]>): OpcionId[] =>
  */
 export function useFiltrosTiempo(acceso: AccesoTiempo | undefined) {
   const [elegidos, setElegidos] = useState<FiltrosTiempo>(FILTROS_TIEMPO_VACIOS)
+  // Lo que se edita en el panel de filtros; pasa a `elegidos` con «Aplicar filtros».
+  const [borrador, setBorrador] = useState<FiltrosTiempo>(FILTROS_TIEMPO_VACIOS)
+  const aplicados = useRef(elegidos)
 
   const grupos = useQuery({
     queryKey: tiempoKeys.opcionesGrupos(),
@@ -39,9 +42,9 @@ export function useFiltrosTiempo(acceso: AccesoTiempo | undefined) {
     staleTime: 5 * 60_000,
   })
 
-  const primeraSede = elegidos.sedes[0] ?? null
-  const anio = elegidos.anos[0] ?? null
-  const jornadaId = elegidos.jornadas[0] ?? null
+  const primeraSede = borrador.sedes[0] ?? null
+  const anio = borrador.anos[0] ?? null
+  const jornadaId = borrador.jornadas[0] ?? null
   const anios = useAniosGeQuery(primeraSede)
   // Los períodos académicos viven en las jornadas del año (`periodoAcademicoId`).
   const jornadasAnio = useJornadasGeQuery(primeraSede, anio)
@@ -54,8 +57,8 @@ export function useFiltrosTiempo(acceso: AccesoTiempo | undefined) {
 
   const opciones = useMemo(() => {
     const filas = grupos.data ?? []
-    const enSede = elegidos.sedes.length ? filas.filter((g) => elegidos.sedes.includes(g.fk_tsede)) : filas
-    const enJornada = elegidos.jornadas.length ? enSede.filter((g) => elegidos.jornadas.includes(g.fk_tlv_jornada)) : enSede
+    const enSede = borrador.sedes.length ? filas.filter((g) => borrador.sedes.includes(g.fk_tsede)) : filas
+    const enJornada = borrador.jornadas.length ? enSede.filter((g) => borrador.jornadas.includes(g.fk_tlv_jornada)) : enSede
     return {
       sedes: unicas(filas.map((g) => [g.fk_tsede, g.sede_nombre])),
       jornadas: unicas(enSede.map((g) => [g.fk_tlv_jornada, g.jornada_nombre])),
@@ -68,13 +71,13 @@ export function useFiltrosTiempo(acceso: AccesoTiempo | undefined) {
       ),
       periodosEvaluacion: (periodos.data ?? []).map((p) => ({ id: p.id, label: p.nombre })),
     }
-  }, [grupos.data, elegidos.sedes, elegidos.jornadas, anios.data, jornadasAnio.data, periodos.data])
+  }, [grupos.data, borrador.sedes, borrador.jornadas, anios.data, jornadasAnio.data, periodos.data])
 
   const tiposFijos = (acceso?.tipos_fijos ?? []) as TipoSituacion[]
   const gruposFijos = acceso?.grupos_fijos ?? []
 
   // Al cambiar un nivel se descartan los hijos que ya no pertenecen a lo elegido.
-  const cambiar = (parcial: Partial<FiltrosTiempo>) => setElegidos((prev) => ({ ...prev, ...parcial }))
+  const cambiar = (parcial: Partial<FiltrosTiempo>) => setBorrador((prev) => ({ ...prev, ...parcial }))
 
   /** Filtros que van al servidor: lo elegido más lo que la versión fija. */
   const efectivos: FiltrosTiempo = {
@@ -85,6 +88,7 @@ export function useFiltrosTiempo(acceso: AccesoTiempo | undefined) {
 
   return {
     elegidos,
+    borrador,
     efectivos,
     opciones,
     tiposFijos,
@@ -97,8 +101,14 @@ export function useFiltrosTiempo(acceso: AccesoTiempo | undefined) {
     cambiarPeriodosAcademicos: (v: number[]) => cambiar({ periodosAcademicos: v }),
     cambiarPeriodosEvaluacion: (v: number[]) => cambiar({ periodosEvaluacion: v }),
     cambiarTipos: (v: TipoSituacion[]) => cambiar({ tipos: v }),
-    hayFiltros: Object.values(elegidos).some((v) => v.length > 0),
-    limpiar: () => setElegidos(FILTROS_TIEMPO_VACIOS),
+    cantidadFiltros: Object.values(elegidos).filter((v) => v.length > 0).length,
+    /** Descarta lo editado sin aplicar: el panel se abre y se cierra con lo aplicado. */
+    reiniciarBorrador: () => setBorrador(aplicados.current),
+    aplicar: (filtros: FiltrosTiempo) => {
+      setBorrador(filtros)
+      aplicados.current = filtros
+      setElegidos(filtros)
+    },
   }
 }
 

@@ -1,5 +1,12 @@
+import { useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
 import { ENROLLMENT_MODALITIES } from "@/features/establishment/academic-period/api/schema"
 import type { ColumnDef } from "@tanstack/react-table"
+
+import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
+import { EyeIcon, PencilIcon } from "@/components/ui/icons"
+import { paths } from "@/config/paths"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -11,9 +18,8 @@ import type {
   AcademicPeriodStatus,
 } from "@/features/establishment/academic-period/api/types/academic-period"
 import { useAcademicPeriodStatusesQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
-import { EditAcademicPeriodButton } from "@/features/establishment/academic-period/components/table/edit-academic-period-button"
-import { ViewAcademicPeriodButton } from "@/features/establishment/academic-period/components/table/view-academic-period-button"
-import { PeriodStateAction } from "@/features/establishment/academic-period/components/period-state-action"
+import { PeriodStateDialog } from "@/features/establishment/academic-period/components/period-state-action"
+import { PERIOD_STATE_ICON, periodStateKind } from "@/features/establishment/academic-period/utils/period-state"
 import { toPeriodRowTitle } from "@/features/establishment/academic-period/utils/period-title"
 
 function StatusCell({ status }: { status: AcademicPeriodStatus }) {
@@ -23,6 +29,68 @@ function StatusCell({ status }: { status: AcademicPeriodStatus }) {
     <Badge {...ACADEMIC_PERIOD_STATUS_BADGE[status]} className="border border-current/30">
       {label}
     </Badge>
+  )
+}
+
+// E.4.PER.LIS.2: Ver detalle, Modificar y Reabrir o Cerrar según el estado (Regla 16).
+// Sin permiso o sin estado que lo admita, deshabilitadas.
+function AccionesPeriodo({ period }: { period: AcademicPeriod }) {
+  const navigate = useNavigate()
+  const { puedeEditar } = useMenuPermission("PERIODOS_ACADEMICOS")
+  const [stateOpen, setStateOpen] = useState(false)
+  const kind = periodStateKind(period.status, period.reopenedUntil)
+  const title = toPeriodRowTitle(period)
+  const sinPermiso = puedeEditar ? null : "Su rol no permite modificar períodos académicos."
+  return (
+    <>
+      <AccionesFila
+        etiqueta={`Acciones del período ${title}`}
+        acciones={[
+          {
+            id: "ver",
+            label: "Ver detalle",
+            icon: <EyeIcon />,
+            onSelect: () =>
+              navigate({ to: paths.app.periodosAcademicosVer.getHref(period.id), search: (prev) => prev }),
+          },
+          {
+            id: "modificar",
+            label: "Modificar",
+            icon: <PencilIcon />,
+            disabled: !puedeEditar,
+            motivo: sinPermiso,
+            onSelect: () =>
+              navigate({ to: paths.app.periodosAcademicosEditar.getHref(period.id), search: (prev) => prev }),
+          },
+          kind === "reabrir"
+            ? {
+                id: "reabrir",
+                label: "Reabrir",
+                icon: <PERIOD_STATE_ICON.reabrir />,
+                disabled: !puedeEditar,
+                motivo: sinPermiso,
+                onSelect: () => setStateOpen(true),
+              }
+            : {
+                id: "cerrar",
+                label: "Cerrar",
+                icon: <PERIOD_STATE_ICON.cerrar />,
+                disabled: !puedeEditar || kind == null,
+                motivo: sinPermiso ?? (kind == null ? "Solo se cierra a mano un período reabierto." : null),
+                onSelect: () => setStateOpen(true),
+              },
+        ]}
+      />
+      {kind != null && (
+        <PeriodStateDialog
+          kind={kind}
+          open={stateOpen}
+          onOpenChange={setStateOpen}
+          periodId={period.id}
+          periodTitle={title}
+        />
+      )}
+    </>
   )
 }
 
@@ -68,15 +136,15 @@ export const columns: ColumnDef<AcademicPeriod>[] = [
     meta: { label: "Sede" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Sede" />,
     cell: ({ row }) => (
-      <span className="truncate font-bold uppercase">{row.original.sedeName}</span>
+      <span className="truncate">{row.original.sedeName}</span>
     ),
   },
   {
     id: "schoolYearId",
     accessorKey: "schoolYearId",
     meta: { label: "Año" },
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Año" />,
-    cell: ({ row }) => <span className="font-medium">{row.original.schoolYearId}</span>,
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Año" className="justify-center" />,
+    cell: ({ row }) => <span className="block text-center tabular-nums">{row.original.schoolYearId}</span>,
   },
   {
     id: "jornadaName",
@@ -100,8 +168,8 @@ export const columns: ColumnDef<AcademicPeriod>[] = [
     id: "cycle",
     accessorKey: "cycle",
     meta: { label: "Ciclo" },
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Ciclo" />,
-    cell: ({ row }) => <span>{row.original.cycle != null ? `C${row.original.cycle}` : "—"}</span>,
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Ciclo" className="justify-center" />,
+    cell: ({ row }) => <span className="block text-center tabular-nums">{row.original.cycle ?? "—"}</span>,
   },
   {
     id: "status",
@@ -168,22 +236,10 @@ export const columns: ColumnDef<AcademicPeriod>[] = [
   {
     id: "actions",
     header: () => <span className="sr-only">Acciones</span>,
-    cell: ({ row }) => (
-      <div className="flex items-center justify-end gap-1">
-        <ViewAcademicPeriodButton period={row.original} />
-        <EditAcademicPeriodButton period={row.original} />
-        {/* Menú del prototipo (E.4.PER.LIS.2): Ver detalle, Modificar y, según el estado, Reabrir o Cerrar (Regla 16). */}
-        <PeriodStateAction
-          periodId={row.original.id}
-          periodTitle={toPeriodRowTitle(row.original)}
-          status={row.original.status}
-          reopenedUntil={row.original.reopenedUntil}
-        />
-      </div>
-    ),
+    cell: ({ row }) => <AccionesPeriodo period={row.original} />,
     enableSorting: false,
     enableHiding: false,
-    size: 200,
+    size: anchoAccionesFila(3),
   },
 ]
 

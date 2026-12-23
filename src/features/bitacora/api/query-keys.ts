@@ -8,5 +8,6 @@ export const bitacoraKeys = {
   estado: (ids: string[]) => [...all, "estado", ids] as const,
   entidades: (modulo: string) => [...all, "entidades", modulo] as const,
   sedes: () => [...all, "sedes"] as const,
+  establecimientos: () => [...all, "establecimientos"] as const,
   vistaPrevia: (id: string) => [...all, "vista-previa", id] as const,
 } as const

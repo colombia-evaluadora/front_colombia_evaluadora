@@ -302,7 +302,7 @@ export function SelectGeneralAreaDialog({
             render={<Button variant="outline" color="neutral" size="sm" type="button" />}
           >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            Cerrar
           </DialogClose>
         </DialogFooter>
       </DialogContent>

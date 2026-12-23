@@ -12,6 +12,7 @@ interface MatriculaUsuarioRow {
   segundo_apellido: string | null
   fecha_nacimiento: string | null
   fk_tlv_genero: number | null
+  fk_tlv_tipo_documento?: number | null
   telefono: string | null
   correo_electronico: string | null
 }
@@ -24,19 +25,22 @@ export interface MatriculaUsuarioAutocompletado {
   secondLastName: string
   birthDate: string
   gender: string
+  /** Tipo con que está registrada; vacío si el back no lo manda. */
+  documentType: string
   phone: string
   email: string
 }
 
 export async function findMatriculaUsuarioPorDocumento(
-  documentTypeId: number,
+  documentTypeId: number | null,
   identification: string,
 ): Promise<MatriculaUsuarioAutocompletado | null> {
   if (env.ENABLE_API_MOCKING) return null
-  if (!documentTypeId || !identification.trim()) return null
+  if (!identification.trim()) return null
 
   const response = (await api.get("/eval-col/usuarios/autocompletar-por-documento", {
-    params: { fkTlvTipoDocumento: documentTypeId, identificacion: identification },
+    // Sin tipo se busca solo por el número (Regla 3).
+    params: { fkTlvTipoDocumento: documentTypeId || undefined, identificacion: identification },
   })) as unknown as MatriculaUsuarioRow[] | { rows: MatriculaUsuarioRow[] }
   const rows = unwrapRows<MatriculaUsuarioRow>(response)
   const row = rows[0]
@@ -50,6 +54,7 @@ export async function findMatriculaUsuarioPorDocumento(
     secondLastName: row.segundo_apellido ?? "",
     birthDate: row.fecha_nacimiento?.slice(0, 10) ?? "",
     gender: row.fk_tlv_genero != null ? String(row.fk_tlv_genero) : "",
+    documentType: row.fk_tlv_tipo_documento != null ? String(row.fk_tlv_tipo_documento) : "",
     phone: row.telefono ?? "",
     email: row.correo_electronico ?? "",
   }

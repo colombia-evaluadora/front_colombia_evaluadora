@@ -14,7 +14,8 @@ Ruta `/app/gestion-estudiantil/configuracion`, menú `CONFIGURACION_GE`. Todo es
   `select/TIPO_COMPORTAMIENTO`, `select/TIPO_SITUACION`, `select/AVISO_ACUDIENTE_SM_SEGUIMIENTO`,
   `select/CAUSA_INASISTENCIA`, `select/GRADOS`). Sin lista en el backend, y por eso fijas: Estado (Activo/Inactivo,
   booleano `HABILITADO`) y las condiciones de la matrícula (CHECK de V638). Tiene duración es un Switch.
-- Tablas: «Columnas visibles» en la paginación del catálogo de anotaciones y de sanciones; clasificaciones (tres columnas, sin paginación) no lo lleva.
+- Tablas: «Columnas visibles» en la paginación del catálogo de anotaciones y de sanciones; en clasificaciones (sin
+  paginación), junto a «Nueva clasificación» (QA-150: una columna oculta no se podía recuperar).
 - Lógica en `hooks/` (estado, validación y envío); los componentes son de presentación.
 
 | Pestaña | Endpoints | Permiso de escritura |
@@ -50,6 +51,9 @@ Ruta `/app/gestion-estudiantil/configuracion`, menú `CONFIGURACION_GE`. Todo es
 - Fase 3: Parámetros de riesgo movidos desde Prevención (sin la pestaña ni `puede_parametros` allí), con aviso en
   salud mental y causas reservadas; Servicio social; sanciones con paginación del servidor; Tiene duración como Switch;
   «Columnas visibles» en todas las tablas; lógica extraída a `hooks/`.
+- 2026-12-21 (QA-151): Nueva/Modificar sanción no pide Fecha de inicio ni Fecha de fin: son de cada decisión (informe §3.5,
+  G.10.PRD.SAN.3) y se piden en Registrar decisión y Resolver recurso. Con Tiene duración activo, el modal lo dice bajo
+  el interruptor; además, Guardar va deshabilitado sin cambios.
 
 ## Pendientes
 

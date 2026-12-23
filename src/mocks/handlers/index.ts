@@ -32,6 +32,7 @@ import { festivosHandlers } from "@/mocks/handlers/festivos"
 import { relacionesAlumnoGrupoHandlers } from "@/mocks/handlers/relaciones-alumno-grupo"
 import { conservacionDatosHandlers } from "@/mocks/handlers/conservacion-datos"
 import { tarjetasInicioHandlers } from "@/mocks/handlers/tarjetas-inicio"
+import { licenciaHandlers } from "@/mocks/handlers/licencia"
 import { evaluacionDesempenoHandlers } from "@/mocks/handlers/evaluacion-desempeno"
 import { evaluacionDesempenoCiclosHandlers } from "@/mocks/handlers/evaluacion-desempeno-ciclos"
 import { evaluacionDesempenoEvaluacionesHandlers } from "@/mocks/handlers/evaluacion-desempeno-evaluaciones"
@@ -42,6 +43,7 @@ import { evaluacionDesempenoConsolidadoHandlers } from "@/mocks/handlers/evaluac
 import { evaluacionDesempenoInstrumentosHandlers } from "@/mocks/handlers/evaluacion-desempeno-instrumentos"
 import { textosPublicosHandlers } from "@/mocks/handlers/textos-publicos"
 import { politicaDatosHandlers } from "@/mocks/handlers/politica-datos"
+import { ayudaHandlers } from "@/mocks/handlers/ayuda"
 import { convocatoriaPublicaHandlers } from "@/mocks/handlers/convocatoria-publica"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
@@ -59,6 +61,7 @@ import { establishmentHandlers } from "@/mocks/handlers/establishments"
 import { campusHandlers } from "@/mocks/handlers/campuses"
 import { employeeHandlers } from "@/mocks/handlers/employees"
 import { funcionariosHandlers } from "@/mocks/handlers/funcionarios"
+import { orientacionesRecibidasHandlers } from "@/mocks/handlers/orientaciones-recibidas"
 import { funcionariosRolesHandlers } from "@/mocks/handlers/funcionarios-roles"
 import { selectCatalogHandlers } from "./academic-period/select-catalog"
 import { catalogHandlers } from "@/mocks/handlers/catalog"
@@ -76,6 +79,7 @@ import { reportesHandlers } from "@/mocks/handlers/reportes"
 import { configuracionReportesHandlers } from "@/mocks/handlers/configuracion-reportes"
 import { configuracionReportesDetalleHandlers } from "@/mocks/handlers/configuracion-reportes-detalle"
 import { configuracionReportesEncabezadoHandlers } from "@/mocks/handlers/configuracion-reportes-encabezado"
+import { configuracionReportesPlantillasHandlers } from "@/mocks/handlers/configuracion-reportes-plantillas"
 import { verificacionBoletinHandlers } from "@/mocks/handlers/verificacion-boletin"
 import { enrollmentsHandlers } from "@/mocks/handlers/enrollments"
 import { matriculaHandlers } from "@/mocks/handlers/matricula"
@@ -106,6 +110,7 @@ import { planillasAuxiliaresHandlers } from "@/mocks/handlers/planeador/planilla
 import { planeadorValidacionCoordinadorHandlers } from "@/mocks/handlers/planeador/validacion-coordinador"
 import { planeadorEscalaPrecargaHandlers } from "@/mocks/handlers/planeador/escala-precarga"
 import { planeadorCuestionarioHandlers } from "@/mocks/handlers/planeador/cuestionario"
+import { cuestionarioEstudianteHandlers } from "@/mocks/handlers/planeador/cuestionario-estudiante"
 import { asistenciaHandlers } from "@/mocks/handlers/asistencia/asistencia"
 import { geOpcionesHandlers, informesHandlers } from "@/mocks/handlers/informes"
 import { estadisticaHandlers } from "@/mocks/handlers/estadistica"
@@ -163,6 +168,7 @@ export const handlers = [
   ...configuracionReportesHandlers,
   ...configuracionReportesDetalleHandlers,
   ...configuracionReportesEncabezadoHandlers,
+  ...configuracionReportesPlantillasHandlers,
   ...reportesHandlers,
   ...auditsHandlers,
   ...auditTablesHandlers,
@@ -191,6 +197,7 @@ export const handlers = [
   // Antes de `planeadorHandlers`: atiende el view-token de las actas de Disponer.
   ...conservacionDatosHandlers,
   ...tarjetasInicioHandlers,
+  ...licenciaHandlers,
   // Evaluación del Desempeño: sus listas de valores van antes del genérico de /select/:categoria.
   ...evaluacionDesempenoHandlers,
   ...evaluacionDesempenoCiclosHandlers,
@@ -202,6 +209,7 @@ export const handlers = [
   ...evaluacionDesempenoInstrumentosHandlers,
   ...textosPublicosHandlers,
   ...politicaDatosHandlers,
+  ...ayudaHandlers,
   ...convocatoriaPublicaHandlers,
   ...matriculaSoportesHandlers,
   ...citacionesCompromisosHandlers,
@@ -230,6 +238,7 @@ export const handlers = [
   ...establishmentHandlers,
   ...campusHandlers,
   ...funcionariosHandlers,
+  ...orientacionesRecibidasHandlers,
   ...funcionariosRolesHandlers,
   ...employeeHandlers,
   ...catalogHandlers,
@@ -238,6 +247,7 @@ export const handlers = [
   ...enrollmentsHandlers,
   // Antes de `planeadorHandlers`: MSW usa el primer match.
   ...planeadorEscalaPrecargaHandlers,
+  ...cuestionarioEstudianteHandlers,
   ...planeadorCuestionarioHandlers,
   ...planeadorValidacionCoordinadorHandlers,
   ...planillasAuxiliaresHandlers,

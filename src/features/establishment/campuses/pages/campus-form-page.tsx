@@ -4,6 +4,8 @@ import { useStore } from "@tanstack/react-form"
 import { Link, useMatch, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +39,8 @@ import {
 } from "@/components/ui/icons"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
+import { MarcaPendientes } from "@/components/marca-pendientes"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
@@ -56,11 +60,13 @@ import { EMPTY_CONDITIONS } from "@/features/establishment/campuses/lib/conditio
 import { parseScheduleBlock, type ScheduleBlock } from "@/features/establishment/campuses/lib/schedule-block"
 import { useCampusTicQuery } from "@/features/establishment/campuses/api/query/use-campus-tic"
 import { CampusTicFields } from "@/features/establishment/campuses/components/conditions/campus-tic-fields"
-import { EMPTY_TIC, type CampusTicDetail } from "@/features/establishment/campuses/lib/tic"
+import { EMPTY_TIC, normalizeTic, sameTic, type CampusTicDetail } from "@/features/establishment/campuses/lib/tic"
+import { useTicCodes } from "@/features/establishment/campuses/hooks/use-tic-codes"
 import {
-  describeCampusProcesses,
+  campusProcessParts,
   useCampusProcessesQuery,
 } from "@/features/establishment/campuses/api/query/use-campus-processes"
+import { ProcesosEnCurso } from "@/features/establishment/campuses/components/procesos-en-curso"
 import {
   fetchEstablishmentCampuses,
   useEstablishmentCampusesQuery,
@@ -91,6 +97,7 @@ import { fetchEstablishment } from "@/features/establishment/institution/api/que
 import { establishmentKeys } from "@/features/establishment/institution/api/query-keys"
 import { CampusSpecialtiesSection } from "@/features/establishment/campuses/components/specialties/campus-specialties-section"
 import { ConvertCampusDialog } from "@/features/establishment/campuses/components/dialogs/dialog-convert-campus"
+import { CampusDetailView } from "@/features/establishment/campuses/components/detail/campus-detail"
 import { selectCategoryQueryOptions } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 import { useEstablishmentsForCampusQuery } from "@/features/establishment/campuses/api/query/use-establishments-for-campus"
@@ -103,7 +110,7 @@ const FORM_ID = "campus-form"
 /** Caret a la izquierda del título, como en el formulario del establecimiento. */
 const accordionTriggerClassName =
   "flex-row-reverse justify-end items-center gap-2 py-3 text-base **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:size-4"
-const accordionItemClassName = "rounded-lg border border-border bg-muted/40 not-last:border-b"
+const accordionItemClassName = "overflow-hidden rounded-lg border border-border bg-card not-last:border-b"
 
 type Mode = "create" | "edit" | "detail"
 
@@ -132,6 +139,23 @@ function toFormValues(
 
 const siNo = (value: boolean) => (value ? "Sí" : "No")
 
+// Sin texto en el prototipo: ayuda breve de los dos datos calculados.
+const AYUDA_ATIENDE = "Lo calcula el sistema con las matrículas de la sede; no se edita aquí."
+
+/** Obligatorios todavía vacíos de «Datos de la sede», para la marca «N pendientes» al crear. */
+function pendingData(v: CampusFormValues, requireLocation: boolean): number {
+  return [
+    v.establishmentId == null,
+    !String(v.consecutive ?? "").trim(),
+    !v.name.trim(),
+    !String(v.dane ?? "").trim(),
+    v.zoneId == null,
+    v.workScheduleIds.length === 0,
+    // La ubicación solo se exige al crear (`requireLocation` del esquema).
+    requireLocation && !v.location.trim(),
+  ].filter(Boolean).length
+}
+
 /**
  * Advertencia de Mover (Regla 75), con lo que la sede tiene en curso: se pide al
  * abrirla para que la cuenta esté al día.
@@ -150,19 +174,19 @@ function MoveCampusConfirm({
   onConfirm: () => void
 }) {
   const { data: processes, isPending } = useCampusProcessesQuery(campus.id, open)
-  const inCourse = describeCampusProcesses(processes)
+  const inCourse = campusProcessParts(processes)
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <AlertDialogContent>
+      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-start gap-2">
             <WarningIcon className="mt-0.5 size-6 shrink-0 text-orange" aria-hidden />
             Mover «{campus.name}» a {establishment}
           </AlertDialogTitle>
           <AlertDialogDescription render={<div />} className="flex flex-col gap-3">
-            {inCourse ? (
+            {inCourse.length > 0 ? (
               <p>
-                La sede tiene procesos en curso: {inCourse}. Al moverla, los funcionarios actuales ya no podrán hacerles
+                La sede tiene procesos en curso: <ProcesosEnCurso partes={inCourse} />. Al moverla, los funcionarios actuales ya no podrán hacerles
                 seguimiento.
               </p>
             ) : null}
@@ -170,7 +194,7 @@ function MoveCampusConfirm({
               Sus períodos académicos, grados, asignaciones y especialidades se moverán con ella, y el Rector y la
               Secretaria de {establishment} recibirán sus roles en la sede.
             </p>
-            <p>{inCourse ? "Confirme con el establecimiento antes de continuar. ¿Desea continuar?" : "¿Desea continuar?"}</p>
+            <p>{inCourse.length > 0 ? "Confirme con el establecimiento antes de continuar. ¿Desea continuar?" : "¿Desea continuar?"}</p>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -212,6 +236,7 @@ function CampusForm({
 
   const [repeatedName, setRepeatedName] = useState<{ values: CampusFormValues; establishment: string } | null>(null)
   const [scheduleBlock, setScheduleBlock] = useState<ScheduleBlock | null>(null)
+  const [addingSpecialty, setAddingSpecialty] = useState(false)
   // Cambiar establecimiento (Reglas 75 y 92): solo el Superadministrador y solo en una sede anexa.
   const { data: user } = useUser()
   const canTransfer = mode === "edit" && campus != null && !principal && user?.isSuperAdmin === true
@@ -332,10 +357,27 @@ function CampusForm({
 
   // Guardar sin cambios = deshabilitado (CLAUDE.md §13). Al crear no cuentan el establecimiento ni el
   // consecutivo, que el sistema puede dejar puestos solos.
+  // Las TIC guardadas pasan por la misma limpieza de los pases del C600 que el formulario aplica al abrir:
+  // si no, una respuesta que ya no aplica deja Guardar habilitado sin que el usuario cambie nada.
   const values = useStore(form.store, (s) => s.values)
+  const { codes: ticCodes, loaded: ticCodesLoaded } = useTicCodes()
+  let baselineTic = initialValues.tic
+  if (ticCodesLoaded) {
+    const ctx = {
+      codeOf: (id: number) => ticCodes.get(id),
+      websiteRegistered,
+      nonOfficial,
+      offeredLevelIds: ticDetail?.offeredLevelIds ?? [],
+    }
+    for (let i = 0; i < 5; i++) {
+      const next = normalizeTic(baselineTic, ctx)
+      if (sameTic(next, baselineTic)) break
+      baselineTic = next
+    }
+  }
   const comparable = (v: CampusFormValues) =>
-    JSON.stringify(mode === "create" ? { ...v, establishmentId: null, consecutive: "" } : v)
-  const dirty = !readOnly && comparable(values) !== comparable(initialValues)
+    JSON.stringify(mode === "create" ? { ...v, establishmentId: null, consecutive: "", tic: null } : { ...v, tic: null })
+  const dirty = !readOnly && (comparable(values) !== comparable(initialValues) || !sameTic(values.tic, baselineTic))
 
   function discardChanges() {
     form.reset(initialValues)
@@ -496,6 +538,75 @@ function CampusForm({
 
   const title = mode === "create" ? "Nueva sede" : (campus?.name ?? "")
 
+  // Bloques de «Datos de la sede» que cambian de orden: en la principal van Jornadas, los dos «Atiende…» y
+  // después los mapas (E.2.PRI.3); en las demás, los mapas primero.
+  const mapsBlock = (
+    // Ubicación y área (Regla 89): se editan como en cualquier sede, también en la principal.
+    <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:col-span-12 md:grid-cols-2">
+      <form.AppField name="location">
+        {() => (
+          <LocationField
+            label="Ubicación de la sede"
+            required
+            onLocate={readOnly ? undefined : locateWithAddress}
+            locating={locating}
+            recenterVersion={recenterVersion}
+            message={locateMessage}
+          />
+        )}
+      </form.AppField>
+      <form.AppField name="influenceArea">
+        {() => <InfluenceAreaField label="Área de influencia" location={location} />}
+      </form.AppField>
+    </div>
+  )
+  const schedulesBlock = (
+    <div className="md:col-span-12">
+      <form.AppField name="workScheduleIds">
+        {() => <WorkSchedulesField label="Jornadas" options={scheduleOptions} />}
+      </form.AppField>
+    </div>
+  )
+  const attendsBlock = campus ? (
+    <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:col-span-12 md:grid-cols-2">
+      <ReadOnlyValue
+        id="campus-attends-disability"
+        label={
+          <TituloConAyuda titulo="Atiende población con discapacidad, trastorno o condición" ayuda={AYUDA_ATIENDE} />
+        }
+        value={siNo(campus.attendsDisability)}
+      />
+      <ReadOnlyValue
+        id="campus-attends-victims"
+        label={
+          <TituloConAyuda
+            titulo="Atiende población desplazada o desmovilizada del conflicto armado"
+            ayuda={AYUDA_ATIENDE}
+          />
+        }
+        value={siNo(campus.attendsConflictVictims)}
+      />
+    </div>
+  ) : null
+
+  // Marca de obligatorios vacíos al crear y al modificar; el número de sección solo al crear (CLAUDE.md §13).
+  const creating = mode === "create"
+  const sectionTitle = (n: number, text: string, pending = 0) =>
+    readOnly ? (
+      text
+    ) : (
+      <span className="flex flex-wrap items-center gap-2">
+        {creating ? `${n}. ` : null}
+        {text}
+        <MarcaPendientes pendientes={pending} />
+      </span>
+    )
+  const pendingTic = values.tic.goods.reduce(
+    (total, g) => total + (g.typeId == null ? 1 : 0) + (g.inUse.trim() ? 0 : 1) + (g.notInUse.trim() ? 0 : 1),
+    0,
+  )
+  const pendingPlants = values.conditions.physicalPlants.filter((p) => !p.trim()).length
+
   return (
     <TableScreen>
       {/* El encabezado es sticky: las acciones quedan a mano en todo el formulario. */}
@@ -503,7 +614,7 @@ function CampusForm({
         <TableScreenTitle
           ruta={
             <Link to={listHref} className="hover:text-foreground">
-              Sedes educativas
+              Sedes
             </Link>
           }
           action={
@@ -530,8 +641,8 @@ function CampusForm({
                 </>
               ) : (
                 <>
-                  {/* Sin cambios: Volver (E.2.AGR.4) y Guardar deshabilitado; con cambios, Cancelar vuelve a
-                      como se abrió (CLAUDE.md §13). */}
+                  {/* Sin cambios: Cerrar y Guardar deshabilitado; con cambios, Cancelar vuelve a como se abrió
+                      (CLAUDE.md §13). */}
                   {dirty ? (
                     <Button type="button" variant="outline" color="neutral" size="sm" disabled={isSaving} onClick={discardChanges}>
                       <XIcon data-icon="inline-start" />
@@ -539,8 +650,8 @@ function CampusForm({
                     </Button>
                   ) : (
                     <Button render={<Link to={listHref} />} nativeButton={false} variant="outline" color="neutral" size="sm">
-                      <ArrowLeftIcon data-icon="inline-start" />
-                      Volver
+                      <XIcon data-icon="inline-start" />
+                      Cerrar
                     </Button>
                   )}
                   <Button
@@ -574,6 +685,16 @@ function CampusForm({
       </TableScreenHeader>
 
       <TableScreenBody>
+        {/* Ubicación pendiente (Regla 85, E.2.PRI.1): aviso en caja arriba del formulario; no bloquea nada. */}
+        {mode === "edit" && !location.trim() ? (
+          <Alert variant="warning" className="mb-4">
+            <WarningIcon aria-hidden />
+            <AlertDescription className="text-foreground">
+              Ubicación pendiente. Geolocalice la sede desde su dirección o márquela en el mapa.
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {readOnly ? null : <NotaObligatorios className="mb-4" />}
         <Accordion
           multiple
           // Recién creada (E.2.AGR.4): Datos plegado, para ver el catálogo de especialidades sin desplazarse.
@@ -589,7 +710,9 @@ function CampusForm({
           className="gap-4"
         >
           <AccordionItem value="datos" className={accordionItemClassName}>
-            <AccordionTrigger className={accordionTriggerClassName}>Datos de la sede</AccordionTrigger>
+            <AccordionTrigger className={accordionTriggerClassName}>
+              {sectionTitle(1, "Datos de la sede", pendingData(values, creating))}
+            </AccordionTrigger>
             <AccordionContent>
               <div className="-mx-4 bg-card px-4 pt-4">
                 <form
@@ -640,13 +763,14 @@ function CampusForm({
                           </form.AppField>
                         </div>
                       ) : (
-                        <div className="md:col-span-9">
+                        // En la principal comparte la fila con el consecutivo, a partes iguales.
+                        <div className={principal ? "md:col-span-6" : "md:col-span-9"}>
                           <ReadOnlyValue id="campus-establishment" label="Establecimiento" value={campus?.establishmentName ?? ""} locked required />
                         </div>
                       )}
 
                       {canTransfer ? (
-                        <div className="flex items-start md:col-span-3">
+                        <div className="flex items-start md:col-span-3 md:pt-2">
                           <DropdownMenu>
                             <DropdownMenuTrigger
                               render={
@@ -679,7 +803,7 @@ function CampusForm({
 
                       <FormDisabledProvider disabled={sinEstablecimiento}>
                         {principal ? (
-                          <div className="md:col-span-3">
+                          <div className="md:col-span-6">
                             <ReadOnlyValue id="campus-consecutive" label="Consecutivo de la sede" value="1" description="Asignado por el sistema." />
                           </div>
                         ) : (
@@ -695,7 +819,7 @@ function CampusForm({
                                   maxDigits={2}
                                   description={
                                     mode === "create" && nextConsecutive != null
-                                      ? `Siguiente disponible: ${nextConsecutive}.`
+                                      ? "Siguiente disponible."
                                       : originalTaken && campus
                                         ? `El ${Number(campus.consecutive)} ya existe en ${establishmentName(moveTarget)}.`
                                         : undefined
@@ -723,7 +847,7 @@ function CampusForm({
                           </div>
                         ) : (
                           <>
-                            <div className={mode === "create" ? "md:col-span-4" : "md:col-span-5"}>
+                            <div className="md:col-span-3">
                               <form.AppField name="name">
                                 {(f) => (
                                   <f.TextField
@@ -736,16 +860,16 @@ function CampusForm({
                                 )}
                               </form.AppField>
                             </div>
-                            <div className={mode === "create" ? "md:col-span-3" : "md:col-span-4"}>
+                            <div className="md:col-span-3">
                               <form.AppField name="dane">
-                                {(f) => <f.NumberField label="Código DANE antiguo de la sede" required maxDigits={12} />}
+                                {(f) => <f.NumberField label="Código DANE antiguo" required maxDigits={12} />}
                               </form.AppField>
                             </div>
                           </>
                         )}
 
                         {principal && campus?.zoneSynced ? null : (
-                          <div className={principal ? "md:col-span-12" : mode === "create" ? "md:col-span-2" : "md:col-span-3"}>
+                          <div className={principal ? "md:col-span-12" : "md:col-span-3"}>
                             <form.AppField name="zoneId">
                               {() => <ZoneRadioField label="Zona" options={zoneOptions} />}
                             </form.AppField>
@@ -759,12 +883,12 @@ function CampusForm({
                                 {(f) => <f.TextField label="Barrio" maxLength={100} transform={(v) => toTextoInput(v, 100)} />}
                               </form.AppField>
                             </div>
-                            <div className="md:col-span-2">
+                            <div className="md:col-span-3">
                               <form.AppField name="commune">
                                 {(f) => <f.TextField label="Comuna" maxLength={50} transform={(v) => toTextoInput(v, 50)} />}
                               </form.AppField>
                             </div>
-                            <div className="md:col-span-4">
+                            <div className="md:col-span-3">
                               <form.AppField name="address" listeners={{ onBlur: autoLocate }}>
                                 {(f) => (
                                   <f.TextField kind="direccion" label="Dirección de la sede" maxLength={150} transform={(v) => toDireccionInput(v, 150)} />
@@ -781,50 +905,19 @@ function CampusForm({
                           </>
                         )}
 
-                        {/* Ubicación y área (Regla 89): se editan como en cualquier sede, también en la principal. */}
-                        <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:col-span-12 md:grid-cols-2">
-                          <form.AppField name="location">
-                            {() => (
-                              <LocationField
-                                label="Ubicación de la sede"
-                                required={mode === "create"}
-                                onLocate={readOnly ? undefined : locateWithAddress}
-                                locating={locating}
-                                recenterVersion={recenterVersion}
-                                message={locateMessage}
-                              />
-                            )}
-                          </form.AppField>
-                          <form.AppField name="influenceArea">
-                            {() => <InfluenceAreaField label="Área de influencia" location={location} />}
-                          </form.AppField>
-                        </div>
-
-                        <div className="md:col-span-12">
-                          <form.AppField name="workScheduleIds">
-                            {() => <WorkSchedulesField label="Jornadas" options={scheduleOptions} />}
-                          </form.AppField>
-                        </div>
-
-                        {campus ? (
+                        {principal ? (
                           <>
-                            <div className="md:col-span-12">
-                              <ReadOnlyValue
-                                id="campus-attends-disability"
-                                label="Atiende población con discapacidad, trastorno o condición"
-                                value={siNo(campus.attendsDisability)}
-                              />
-                            </div>
-                            <div className="md:col-span-12">
-                              <ReadOnlyValue
-                                id="campus-attends-victims"
-                                label="Atiende población desplazada o desmovilizada del conflicto armado"
-                                value={siNo(campus.attendsConflictVictims)}
-                              />
-                            </div>
+                            {schedulesBlock}
+                            {attendsBlock}
+                            {mapsBlock}
                           </>
-                        ) : null}
-
+                        ) : (
+                          <>
+                            {mapsBlock}
+                            {schedulesBlock}
+                            {attendsBlock}
+                          </>
+                        )}
                       </FormDisabledProvider>
                     </div>
                   </FormDisabledProvider>
@@ -835,10 +928,27 @@ function CampusForm({
 
           {campus ? (
             <AccordionItem value="especialidades" className={accordionItemClassName}>
-              <AccordionTrigger className={accordionTriggerClassName}>Especialidades de la sede</AccordionTrigger>
+              <AccordionTrigger
+                className={accordionTriggerClassName}
+                accion={
+                  readOnly || !puedeEditar ? null : (
+                    <Button type="button" variant="fill" color="primary" size="sm" onClick={() => setAddingSpecialty(true)}>
+                      <ControlPointIcon data-icon="inline-start" />
+                      Agregar especialidad
+                    </Button>
+                  )
+                }
+              >
+                Especialidades de la sede
+              </AccordionTrigger>
               <AccordionContent>
                 <div className="-mx-4 bg-card px-4 py-4">
-                  <CampusSpecialtiesSection campusId={campus.id} readOnly={readOnly || !puedeEditar} />
+                  <CampusSpecialtiesSection
+                    campusId={campus.id}
+                    readOnly={readOnly || !puedeEditar}
+                    adding={addingSpecialty}
+                    onAddingChange={setAddingSpecialty}
+                  />
                 </div>
               </AccordionContent>
             </AccordionItem>
@@ -847,7 +957,7 @@ function CampusForm({
           {/* Condiciones y otras plantas físicas (informe 3.1): del mismo formulario, se guardan con Guardar. */}
           <FormDisabledProvider disabled={readOnly || sinEstablecimiento}>
             <AccordionItem value="condiciones" className={accordionItemClassName}>
-              <AccordionTrigger className={accordionTriggerClassName}>Condiciones de la sede</AccordionTrigger>
+              <AccordionTrigger className={accordionTriggerClassName}>{sectionTitle(2, "Condiciones de la sede")}</AccordionTrigger>
               <AccordionContent>
                 <div className="-mx-4 bg-card px-4">
                   <CampusConditionsFields form={form} />
@@ -857,7 +967,7 @@ function CampusForm({
 
             <AccordionItem value="tic" className={accordionItemClassName}>
               <AccordionTrigger className={accordionTriggerClassName}>
-                Tecnologías de la información y las comunicaciones (TIC)
+                {sectionTitle(3, "Tecnologías de la información y las comunicaciones (TIC)", pendingTic)}
               </AccordionTrigger>
               <AccordionContent>
                 <div className="-mx-4 bg-card px-4">
@@ -891,7 +1001,7 @@ function CampusForm({
                     )
                   }
                 >
-                  Otras plantas físicas
+                  {sectionTitle(4, "Otras plantas físicas", pendingPlants)}
                 </AccordionTrigger>
                 <AccordionContent>
                   <div className="-mx-4 bg-card px-4">
@@ -906,20 +1016,23 @@ function CampusForm({
 
       {/* Quitar una jornada con dependencias (Regla 84): bloqueo con la lista y un solo botón (E.2.ESP.3). */}
       <AlertDialog open={scheduleBlock != null} onOpenChange={(open) => !open && setScheduleBlock(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-start gap-2">
               <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />
               No se puede quitar la jornada {scheduleBlock?.schedule}
             </AlertDialogTitle>
             <AlertDialogDescription render={<div />} className="flex flex-col gap-2">
-              <p>{scheduleBlock?.intro}</p>
+              <p>
+                No se puede quitar la jornada <strong className="font-semibold text-foreground">{scheduleBlock?.schedule}</strong>{" "}
+                de <strong className="font-semibold text-foreground">{scheduleBlock?.campus}</strong> porque tiene:
+              </p>
               <ul className="list-disc space-y-1 pl-5">
                 {scheduleBlock?.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
-              <p>{scheduleBlock?.closing}</p>
+              <p className="text-muted-foreground">{scheduleBlock?.closing}</p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -940,8 +1053,10 @@ function CampusForm({
               Nombre de sede repetido
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Ya existe una sede llamada {repeatedName?.values.name.trim()} en {repeatedName?.establishment}. Las dos sedes
-              tendrán el mismo nombre. ¿Desea continuar?
+              Ya existe una sede llamada{" "}
+              <strong className="font-semibold text-foreground">{repeatedName?.values.name.trim()}</strong> en{" "}
+              <strong className="font-semibold text-foreground">{repeatedName?.establishment}</strong>. Las dos sedes tendrán
+              el mismo nombre. ¿Desea continuar?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -991,7 +1106,7 @@ function CampusForm({
   )
 }
 
-/** Nueva sede, Modificar y Ver detalle: el mismo formulario; en el detalle, todo en solo lectura. */
+/** Nueva sede y Modificar: el mismo formulario. Ver detalle: `CampusDetailView`. */
 export function CampusFormPage() {
   const params = useParams({ strict: false }) as { campusId?: string }
   const isDetail = useMatch({ from: campusDetailRoute.id, shouldThrow: false }) != null
@@ -1035,11 +1150,22 @@ export function CampusFormPage() {
               size="sm"
             >
               <ArrowLeftIcon data-icon="inline-start" />
-              Volver a sedes educativas
+              Volver a sedes
             </Button>
           </div>
         </TableScreenBody>
       </TableScreen>
+    )
+  }
+
+  // Ver detalle: fichas de solo lectura con buscador, no el formulario deshabilitado (CLAUDE.md §13).
+  if (mode === "detail" && campusQuery.data) {
+    return (
+      <CampusDetailView
+        campus={campusQuery.data}
+        conditionsDetail={conditionsQuery.data ?? null}
+        ticDetail={ticQuery.data ?? null}
+      />
     )
   }
 

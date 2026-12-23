@@ -8,6 +8,7 @@ import { maxLength, minLength, required } from "@/lib/forms/messages"
 import { parseDateValue } from "@/lib/date-value"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 import { useNotify } from "@/components/notice/notice-context"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { Button } from "@/components/ui/button"
@@ -222,6 +223,7 @@ export function CalendarEntryDialog({
         </form>
 
         <DialogFooter>
+          <NotaObligatorios className="self-center sm:mr-auto" />
           <Button variant="outline" color="neutral" type="button" onClick={requestClose}>
             <XIcon data-icon="inline-start" />
             Cancelar

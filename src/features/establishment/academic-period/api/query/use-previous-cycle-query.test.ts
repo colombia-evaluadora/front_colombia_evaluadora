@@ -29,22 +29,22 @@ const server = setupServer(...academicPeriodsHandlers)
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }))
 afterAll(() => server.close())
 
-// Sede del período 6 sembrado (Trimestral ciclo 1, jornada Mañana, 2026).
-const sedeId = academicPeriodsDb.find((p) => p.id === 6)!.sedeId
-const base = { sedeId, jornadaId: 1, startDate: "2026-04-27", modality: "TRIMESTRAL" as const }
+// Sede del período 4 sembrado (IE Central · 2027 · Mañana · Semestral · C1; el 5 es su C2).
+const sedeId = academicPeriodsDb.find((p) => p.id === 4)!.sedeId
+const base = { sedeId, jornadaId: 1, startDate: "2027-07-01", modality: "SEMESTRAL" as const }
 
 describe("ciclo anterior (Regla 96)", () => {
   it("encuentra el ciclo 1 al crear el ciclo 2", async () => {
     const previous = await fetchPreviousCycle({ ...base, cycle: 2 })
-    expect(previous?.id).toBe(6)
+    expect(previous?.id).toBe(4)
   })
 
   it("no hay ciclo anterior si falta el ciclo inmediatamente previo", async () => {
-    expect(await fetchPreviousCycle({ ...base, cycle: 3 })).toBeNull()
+    expect(await fetchPreviousCycle({ ...base, cycle: 4 })).toBeNull()
   })
 
   it("no cruza modalidades ni años", async () => {
     expect(await fetchPreviousCycle({ ...base, modality: "BIMESTRAL", cycle: 2 })).toBeNull()
-    expect(await fetchPreviousCycle({ ...base, startDate: "2027-04-26", cycle: 2 })).toBeNull()
+    expect(await fetchPreviousCycle({ ...base, startDate: "2028-07-03", cycle: 2 })).toBeNull()
   })
 })

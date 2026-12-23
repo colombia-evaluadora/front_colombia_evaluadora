@@ -37,7 +37,7 @@ describe("completarBitacora", () => {
     const [t] = await completarBitacora([base("AS_DESCARGAS_INSTALACION", "CIFRA_BARRAS")], null)
     expect(api.get).toHaveBeenCalledWith("/audit-cval/inicio/bitacora/exportaciones")
     expect(t.cifras[0].valor).toBe(238)
-    expect(t.grafica?.categorias).toEqual(["Cobertura", "Gestion academica"])
+    expect(t.grafica?.categorias).toEqual(["Cobertura", "Gestión Académica"])
     expect(t.grafica?.valores).toEqual([[142], [96]])
   })
 
