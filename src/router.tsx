@@ -30,8 +30,7 @@ import {
 } from "@/features/configuracion-reportes/api/schema-plantillas"
 import { reporteConfigurarSearchSchema, reportesExternosSearchSchema } from "@/features/configuracion-reportes/api/schema-reportes-externos"
 import { humanizeSlug } from "@/config/breadcrumbs"
-import { hasSession, hasSessionForLogin, USER_QUERY_KEY } from "@/lib/auth"
-import type { AuthUser } from "@/lib/auth-mapper"
+import { hasSession, hasSessionForLogin } from "@/lib/auth"
 import { queryClient } from "@/lib/query-client"
 import { NotFoundPage } from "@/components/layout/not-found-page"
 import { ErrorPage } from "@/components/layout/error-page"
@@ -123,7 +122,6 @@ import { supervisoresSearchSchema } from "@/features/administration/supervisores
 import { chatSearchSchema } from "@/features/comunicaciones/chat/api/schema"
 import { comunicadosSearchSchema } from "@/features/comunicaciones/comunicados/api/schema"
 import { comunicadosTerritorialSearchSchema } from "@/features/comunicaciones/territorial/api/schema"
-import { esUsuarioTerritorial } from "@/features/comunicaciones/territorial/lib/rol-territorial"
 import { notificacionesSearchSchema } from "@/features/notificaciones/api/schema"
 import { pendientesSearchSchema } from "@/features/offline/schema"
 import { NoticeProvider } from "@/components/notice/notice-context"
@@ -3586,15 +3584,6 @@ export const comunicadosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.comunicacionesComunicados.path,
   validateSearch: comunicadosSearchSchema,
-  // QA 830: el Supervisor y el Administrador territorial no publican ni reciben por la bandeja
-  // institucional; un enlace viejo a esta ruta los lleva a su consulta territorial. La sesión ya la
-  // cargó el guard de /app, así que el usuario está en caché.
-  beforeLoad: ({ context }) => {
-    const user = context.queryClient.getQueryData<AuthUser | null>(USER_QUERY_KEY)
-    if (esUsuarioTerritorial(user?.roles)) {
-      throw redirect({ to: paths.app.comunicacionesComunicadosTerritorial.getHref(), replace: true })
-    }
-  },
   staticData: {
     breadcrumb: [{ label: "Comunicados institucionales", to: paths.app.comunicacionesComunicados.getHref() }],
   },

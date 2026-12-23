@@ -44,6 +44,7 @@ export const PERFILES_FILTRO = [
   { valor: "DOCENTE", etiqueta: "Docentes" },
   { valor: "ACUDIENTE", etiqueta: "Acudientes" },
   { valor: "ESTUDIANTE", etiqueta: "Estudiantes" },
+  { valor: "TERRITORIAL", etiqueta: "Ente territorial" },
 ] as const satisfies readonly { valor: PerfilChat; etiqueta: string }[]
 
 // En el chat los CANAL son los foros y comunicados de la institución.
