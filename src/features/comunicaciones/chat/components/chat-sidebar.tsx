@@ -136,8 +136,14 @@ export function ChatSidebar({
   const { search: filtrosUrl, navigate, portal } = useChatRuta()
   const { data: borradores = [] } = useBorradoresQuery()
   const totalBorradores = borradores.filter((b) => b.estado === "BORRADOR").length
-  const { puedeGestionar, reglaDirectoCon, puedeIniciarConversaciones, puedeSuspender, puedeRevisarReportes } =
-    useChatAccess()
+  const {
+    puedeGestionar,
+    esTerritorial,
+    reglaDirectoCon,
+    puedeIniciarConversaciones,
+    puedeSuspender,
+    puedeRevisarReportes,
+  } = useChatAccess()
   // M.2.MOD.4: con la mensajería suspendida en todas sus sedes, «+ Nuevo mensaje» queda inactivo. Si solo
   // cubre algunas sedes, sigue activo para escribir en las demás (el servidor rechaza las bloqueadas).
   const miSuspensionQuery = useMiSuspensionQuery(undefined)
@@ -555,24 +561,28 @@ export function ChatSidebar({
             >
               {directos.map(item)}
             </Seccion>
-            <Seccion
-              titulo="Grupos"
-              accion={
-                puedeGestionar &&
-                puedeIniciarConversaciones && (
-                  <BotonSeccion etiqueta="Crear grupo" onClick={() => setNuevoMensaje({ modo: "GRUPAL", para: [] })} />
-                )
-              }
-            >
-              {grupos.map(item)}
-            </Seccion>
+            {!esTerritorial && (
+              <Seccion
+                titulo="Grupos"
+                accion={
+                  puedeGestionar &&
+                  puedeIniciarConversaciones && (
+                    <BotonSeccion etiqueta="Crear grupo" onClick={() => setNuevoMensaje({ modo: "GRUPAL", para: [] })} />
+                  )
+                }
+              >
+                {grupos.map(item)}
+              </Seccion>
+            )}
             {comunicados.length > 0 && <Seccion titulo="Comunicados">{comunicados.map(item)}</Seccion>}
-            <Seccion
-              titulo="Foros"
-              accion={puedeGestionar && <AgregarCanal onCreado={onSeleccionar} />}
-            >
-              {foros.map(item)}
-            </Seccion>
+            {!esTerritorial && (
+              <Seccion
+                titulo="Foros"
+                accion={puedeGestionar && <AgregarCanal onCreado={onSeleccionar} />}
+              >
+                {foros.map(item)}
+              </Seccion>
+            )}
               </>
             )}
           </>

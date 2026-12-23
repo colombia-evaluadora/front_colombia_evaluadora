@@ -12,8 +12,8 @@ export function AvisoDatosPendientes({
   onCompletar,
 }: {
   pendientes: string[]
-  puedeCompletar: boolean
-  onCompletar: () => void
+  puedeCompletar?: boolean
+  onCompletar?: () => void
 }) {
   if (pendientes.length === 0) return null
   return (
@@ -22,7 +22,7 @@ export function AvisoDatosPendientes({
       <AlertTitle>Faltan datos del caso</AlertTitle>
       <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex-1">
-          Complete {enumerar(pendientes)} del caso para poder registrar las acciones del protocolo.
+          Complete {enumerar(pendientes)} en los datos del caso para poder registrar las acciones del protocolo y cerrarlo.
         </span>
         {puedeCompletar && (
           <Button size="sm" variant="outline" color="neutral" className="shrink-0" onClick={onCompletar}>

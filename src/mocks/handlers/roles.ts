@@ -365,8 +365,8 @@ export const rolesHandlers = [
     }
 
     // Perfil Acudiente (sso V502): Inicio, Matrícula › Prematrícula (W.5) y la encuesta oculta (D.7.ENC.4).
-    const perfil = new URL(request.url).searchParams.get("perfil") ?? "ACUDIENTE"
-    if (user?.roles.includes("CEVAL-ACUDIENTE") && perfil === "ACUDIENTE") {
+    const perfil = new URL(request.url).searchParams.get("perfil")
+    if (user?.roles.includes("CEVAL-ACUDIENTE") && (perfil ?? "ACUDIENTE") === "ACUDIENTE") {
       return rows<MenuNode>([
         { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
         { id: 9001, name: "Matrícula", icon: "user", path: "/app/portal/prematricula", menuOrder: 30, type: "GROUP", idParent: null },
@@ -380,7 +380,7 @@ export const rolesHandlers = [
       ] as MenuNode[])
     }
 
-    if (user?.roles.includes("CEVAL-ESTUDIANTE")) {
+    if (user?.roles.includes("CEVAL-ESTUDIANTE") && (perfil ?? "ESTUDIANTE") === "ESTUDIANTE") {
       return rows<MenuNode>([
         { id: 9000, name: "Inicio", icon: "home", path: "/app/inicio", menuOrder: 1, type: "ITEM", idParent: null },
         ...MENU_SEGUIMIENTO_PORTAL.filter((m) => IDS_SEGUIMIENTO_ESTUDIANTE.includes(m.id)),

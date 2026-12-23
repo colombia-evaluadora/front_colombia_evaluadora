@@ -137,6 +137,11 @@ export interface SesionRow {
   fk_tarchivo_soporte: number | null
   soporte_nombre: string | null
   observacion: string | null
+  /** Regla 3: una sesión anulada sigue en la lista y no suma horas. */
+  anulada: boolean
+  motivo_anulacion: string | null
+  puede_corregir: boolean
+  puede_anular: boolean
   total_count: number
 }
 
@@ -244,6 +249,14 @@ export interface NuevaSesionInput {
   ASISTENTES: SesionAsistente[]
 }
 
+/** `PUT /actividades/sesiones/:ID`: `ASISTENTES` es la lista completa; sin `FK_ARCHIVO_SOPORTE` se conserva el actual. */
+export type CorregirSesionInput = NuevaSesionInput
+
+export interface AnularSesionInput {
+  id: number
+  MOTIVO: string
+}
+
 export interface NuevaSesionResultado {
   id: number
   asistentes: number
@@ -270,6 +283,11 @@ export interface SesionVista {
   servicio_social: boolean
   inscritos: number
   asistentes: SesionAsistenteVista[]
+  anulada: boolean
+  motivo_anulacion: string | null
+  anulada_en: string | null
+  puede_corregir: boolean
+  puede_anular: boolean
 }
 
 /** Lo mínimo de una actividad que piden los diálogos de Inactivar/Activar (una fila del listado o el detalle). */

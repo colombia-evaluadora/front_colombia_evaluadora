@@ -7,6 +7,8 @@ import { useCasoQuery, usePasosCasoQuery } from "@/features/gestion-estudiantil/
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { COD } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
 import type { CasoResumen } from "@/features/gestion-estudiantil/convivencia/api/types"
+import { esFinal } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
+import { datosPendientesCaso } from "@/features/gestion-estudiantil/convivencia/utils/datos-pendientes"
 import {
   ahora,
   codigosSiuceBody,
@@ -24,11 +26,14 @@ import {
 /** Estado, campos condicionales por código de la acción, validación y envío de Registrar acción (3.2). */
 export function useRegistrarAccion(caso: CasoResumen | null, onClose: () => void) {
   const { notify } = useNotify()
-  const acciones = useCatalogo("ACCION_PROTOCOLO_CONVIVENCIA")
+  const catalogo = useCatalogo("ACCION_PROTOCOLO_CONVIVENCIA")
+  const unica = caso?.accion_unica ?? null
+  const acciones = unica ? catalogo.filter((a) => a.codigo === unica) : catalogo
   const detalle = useCasoQuery(caso?.id)
   const pasos = usePasosCasoQuery(caso?.id)
 
-  const [accion, setAccion] = useState("")
+  const [accionElegida, setAccion] = useState("")
+  const accion = unica ? (acciones[0]?.value ?? "") : accionElegida
   const [fechaHora, setFechaHora] = useState(ahora)
   const [descripcion, setDescripcion] = useState("")
   const [entidad, setEntidad] = useState("")
@@ -46,6 +51,7 @@ export function useRegistrarAccion(caso: CasoResumen | null, onClose: () => void
   const condicional = pasos.data?.some((p) => p.accion === codigo && p.condicional) ?? false
 
   const d = detalle.data
+  const pendientes = d?.acceso_completo && !esFinal(d.estado_codigo) ? datosPendientesCaso(d) : []
   // Solo se ofrecen los afectados sin código: un afectado ya reportado no se vuelve a reportar.
   const afectados = afectadosSinCodigo(d?.afectados_siuce).map((a) => ({ value: claveAfectado(a), label: a.nombre }))
   const reportados = afectadosReportados(d?.afectados_siuce)
@@ -86,7 +92,7 @@ export function useRegistrarAccion(caso: CasoResumen | null, onClose: () => void
 
   function registrar() {
     setIntento(true)
-    if (!caso || Object.values(errores).some(Boolean)) return
+    if (!caso || pendientes.length > 0 || Object.values(errores).some(Boolean)) return
     mut.mutate({
       casoId: caso.id,
       FK_TLV_ACCION: Number(accion),
@@ -103,6 +109,8 @@ export function useRegistrarAccion(caso: CasoResumen | null, onClose: () => void
   }
 
   return {
+    unica,
+    pendientes,
     acciones,
     accion,
     elegirAccion: (a: string) => {

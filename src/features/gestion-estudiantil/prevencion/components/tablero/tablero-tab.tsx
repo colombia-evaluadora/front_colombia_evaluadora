@@ -5,6 +5,7 @@ import { useCallback, useMemo, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { useNotify } from "@/components/notice/notice-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { InfoIcon } from "@/components/ui/icons"
 import { Pagination } from "@/components/pagination"
@@ -31,7 +32,6 @@ import type { AccionTablero } from "@/features/gestion-estudiantil/prevencion/co
 import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-navegacion-prevencion"
 import { buildColumnsTablero, ORDEN_TABLERO } from "@/features/gestion-estudiantil/prevencion/components/tablero/columns-tablero"
 import { SearchTablero } from "@/features/gestion-estudiantil/prevencion/components/tablero/search-tablero"
-import { ultimaValoracionVigente } from "@/features/gestion-estudiantil/prevencion/utils/historial"
 import { useTableroFiltros } from "@/features/gestion-estudiantil/prevencion/hooks/use-tablero-filtros"
 
 const COLUMNAS_OCULTAS = { sede: false, jornada: false }
@@ -53,23 +53,23 @@ export function TableroTab({ tabs }: Props) {
   const { data, isPending, isError, error, refetch } = useTableroQuery({ filters: filters && { ...filters, ...ordenServidor(sorting, ORDEN_TABLERO) }, pageIndex, pageSize })
 
   const queryClient = useQueryClient()
-  const { irValorar, irPlanNuevo, irHistorial, irGestionAlerta } = useNavegacionPrevencion()
+  const { notify } = useNotify()
+  const { irValorar, irCrearPlan, irHistorial, irGestionAlerta } = useNavegacionPrevencion()
   // Valorar, Crear plan, Ver historial y Gestionar (la gestión abierta de la alerta de inasistencia, §9.11) son pantallas.
   const onAccion = useCallback(
     (fila: TableroRow, accion: AccionTablero) => {
       if (accion === "valorar") irValorar(fila.fk_tmatricula)
       else if (accion === "plan") {
-        // El origen del plan es la última valoración vigente; si el historial no responde, se crea sin origen.
+        // La valoración de origen sale del historial: sin él no se abre el plan, porque nacería sin origen.
         queryClient
           .fetchQuery({ ...historialQueryOptions(fila.fk_tmatricula), staleTime: 0 })
-          .then((h) => ultimaValoracionVigente(h))
-          .catch(() => undefined)
-          .then((valoracion) => irPlanNuevo(fila.fk_tmatricula, valoracion))
+          .then((h) => irCrearPlan(fila.fk_tmatricula, h))
+          .catch((e) => notify(getErrorMessage(e), { variant: "error" }))
       }
       else if (accion === "historial") irHistorial(fila.fk_tmatricula, fila.grado_grupo)
       else if (accion === "gestionar" && fila.fk_gestion_alerta != null) irGestionAlerta(fila.fk_gestion_alerta)
     },
-    [queryClient, irValorar, irPlanNuevo, irHistorial, irGestionAlerta],
+    [queryClient, notify, irValorar, irCrearPlan, irHistorial, irGestionAlerta],
   )
 
   // Sede y Jornada por grupo: la fila trae el pk del grupo y de la sede, no sus nombres.

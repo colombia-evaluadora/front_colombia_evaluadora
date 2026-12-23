@@ -19,8 +19,10 @@ import type { AcompAccion, ResumenAcomp } from "@/features/gestion-estudiantil/p
 import { CampoFecha } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-fecha"
 import { ResumenAcompDialogo } from "@/features/gestion-estudiantil/prevencion/components/acompanamientos/dialogos/resumen-acomp"
 import {
+  ACCION_APOYO_ACADEMICO,
   ACCION_REMISION,
   ACCION_TEXTO_MAX,
+  INSTRUCCION_MAX,
   MOTIVO_REMISION_MAX,
   RESPUESTA_MAX,
   SOPORTES_MAX,
@@ -39,7 +41,8 @@ interface Props {
 
 /**
  * Registrar acción o remisión (G.8.EMB.5 / G.8.CON.4). Con el tipo Remisión externa (código REMISION_EXTERNA)
- * aparecen Entidad, Motivo, Fecha de la remisión (obligatoria solo en consumo) y Respuesta. Hasta 5 soportes.
+ * aparecen Entidad, Motivo, Fecha de la remisión (obligatoria solo en consumo) y Respuesta; con Apoyo académico, la
+ * Instrucción pedagógica que reciben los docentes. Hasta 5 soportes.
  */
 export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
   const { notify } = useNotify()
@@ -51,7 +54,8 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
 
   const tipos = useCatalogo(acomp.tipo === "EMBARAZO" ? "ACCION_ACOMP_EMBARAZO" : "ACCION_ACOMP_CONSUMO")
   const entidades = useCatalogo("ENTIDAD_REMISION")
-  const esRemision = codigoDe(tipos, v.tipo) === ACCION_REMISION
+  const codigoTipo = codigoDe(tipos, v.tipo)
+  const esRemision = codigoTipo === ACCION_REMISION
 
   const [buscar, setBuscar] = useState("")
   const responsablesQ = useOpcionesResponsablesAcompQuery({ matricula: acomp.fk_tmatricula, soloOrientacion: false, search: buscar })
@@ -66,7 +70,7 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
     if (!accion && actual) setV((prev) => (prev.responsable ? prev : { ...prev, responsable: String(actual.fk_tfuncionario) }))
   }, [accion, actual])
 
-  const errores = validarAccionAcomp(acomp.tipo, v, esRemision)
+  const errores = validarAccionAcomp(acomp.tipo, v, codigoTipo, undefined, accion?.instruccion_pedagogica)
   const error = (k: keyof ValoresAccionAcomp) => (s.intento ? errores[k] : undefined)
   const existentes = accion?.soportes.length ?? 0
 
@@ -89,7 +93,7 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
       // Paso 1 de file-service: cada archivo se reserva y devuelve su pk; luego se envían en SOPORTES.
       const nuevos = await Promise.all(archivos.map((f) => subirSoporteAcomp(f)))
       const ids = [...(accion?.soportes.map((x) => x.fk_tarchivo) ?? []), ...nuevos]
-      mut.mutate(accionParaBackend(acomp.id, accion?.id ?? null, v, esRemision, ids))
+      mut.mutate(accionParaBackend(acomp.id, accion?.id ?? null, v, codigoTipo, ids))
     } catch (e) {
       s.setError(e)
     } finally {
@@ -162,6 +166,18 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
         error={error("descripcion")}
         onChange={(descripcion) => set({ descripcion })}
       />
+      {codigoTipo === ACCION_APOYO_ACADEMICO && (
+        <TextoLargo
+          id="accion-instruccion"
+          label="Instrucción pedagógica"
+          max={INSTRUCCION_MAX}
+          rows={2}
+          descripcion="La verán los docentes del estudiante. No mencione su condición ni el motivo del acompañamiento."
+          value={v.instruccion}
+          error={error("instruccion")}
+          onChange={(instruccion) => set({ instruccion })}
+        />
+      )}
       {esRemision && (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

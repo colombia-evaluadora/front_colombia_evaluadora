@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useStore } from "@tanstack/react-form"
-import { z } from "zod"
 
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
@@ -15,6 +14,7 @@ import { FormDisabledProvider, useAppForm } from "@/lib/forms"
 import { useGuardarConfiguracionIndicador } from "@/features/inicio/api/mutations/configuracion"
 import { useConfiguracionIndicadorQuery } from "@/features/inicio/api/query/use-configuracion-query"
 import type { ConfiguracionIndicador } from "@/features/inicio/api/types/inicio"
+import { aNumero, aTexto, esquema } from "@/features/inicio/lib/esquema-indicador"
 
 const FORM_ID = "inicio-configurar-indicador"
 
@@ -24,8 +24,6 @@ const aDecimal = (v: string) => {
   const [entero = "", decimal] = limpio.split(",")
   return decimal === undefined ? entero.slice(0, 3) : `${entero.slice(0, 3)},${decimal.slice(0, 1)}`
 }
-const aNumero = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")))
-const aTexto = (n: number | null) => (n == null ? "" : String(n).replace(".", ","))
 
 /** Campo de solo lectura con candado (CLAUDE.md §13). */
 function CampoSoloLectura({ id, label, valor, descripcion }: { id: string; label: string; valor: string; descripcion?: string | null }) {
@@ -39,34 +37,6 @@ function CampoSoloLectura({ id, label, valor, descripcion }: { id: string; label
       {descripcion && <FieldDescription>{descripcion}</FieldDescription>}
     </Field>
   )
-}
-
-function esquema(config: ConfiguracionIndicador) {
-  return z
-    .object({ plazo: z.string(), medio: z.string(), alto: z.string() })
-    .superRefine((v, ctx) => {
-      const plazo = config.plazo
-      if (plazo?.editable) {
-        const n = Number(v.plazo)
-        if (v.plazo.trim() === "") ctx.addIssue({ code: "custom", path: ["plazo"], message: `${plazo.rotulo} es obligatorio.` })
-        else if (!Number.isInteger(n) || n < plazo.min || n > plazo.max)
-          ctx.addIssue({ code: "custom", path: ["plazo"], message: `Debe estar entre ${plazo.min} y ${plazo.max} días hábiles.` })
-      }
-      if (!config.umbrales) return
-      const medio = aNumero(v.medio)
-      const alto = aNumero(v.alto)
-      if ((medio == null) !== (alto == null)) {
-        const path = medio == null ? "medio" : "alto"
-        ctx.addIssue({ code: "custom", path: [path], message: "Complete los dos niveles o ninguno." })
-        return
-      }
-      for (const [k, n] of [["medio", medio], ["alto", alto]] as const) {
-        if (n != null && (n < 0 || n > 100)) ctx.addIssue({ code: "custom", path: [k], message: "Debe estar entre 0 y 100." })
-      }
-      if (medio != null && alto != null && medio >= alto) {
-        ctx.addIssue({ code: "custom", path: ["medio"], message: "Nivel Medio desde debe ser menor que Nivel Alto desde" })
-      }
-    })
 }
 
 function Formulario({ codigo, config, onCerrar }: { codigo: string; config: ConfiguracionIndicador; onCerrar: () => void }) {
@@ -83,7 +53,7 @@ function Formulario({ codigo, config, onCerrar }: { codigo: string; config: Conf
       onError: setError,
     },
   })
-  const schema = esquema(config)
+  const schema = esquema(config, codigo)
   const form = useAppForm({
     defaultValues: inicial,
     validators: { onChange: schema, onSubmit: schema },

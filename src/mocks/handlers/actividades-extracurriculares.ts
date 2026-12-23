@@ -41,6 +41,7 @@ const TIPOS = [
 const ESTADOS_PARTICIPACION = [
   { pk: 9611, valor: "INSCRITO", nombre: "Inscrito" },
   { pk: 9612, valor: "RETIRADO", nombre: "Retirado" },
+  { pk: 9613, valor: "FINALIZO", nombre: "Finalizó" },
 ]
 const RESPONSABLES = [
   { id: 501, nombre: "Javier Ramírez Castro", identificacion: "79456123" },
@@ -234,7 +235,15 @@ interface SesionMock {
   observacion: string | null
   soporte: { id: number; nombre: string } | null
   asistentes: { participante: number; horas: number }[]
+  anulacion: { motivo: string; fecha: string } | null
 }
+
+const banderasSesion = (s: SesionMock) => ({
+  anulada: s.anulacion != null,
+  motivo_anulacion: s.anulacion?.motivo ?? null,
+  puede_corregir: s.anulacion == null,
+  puede_anular: s.anulacion == null,
+})
 
 const sesion = (
   id: number,
@@ -253,7 +262,18 @@ const sesion = (
   asistentes: activos(actividad)
     .slice(faltan)
     .map((p) => ({ participante: p.id, horas: duracion })),
+  anulacion: null,
 })
+
+interface CuerpoSesion {
+  FECHA: string
+  DURACION_HORAS: number
+  OBSERVACION?: string | null
+  FK_ARCHIVO_SOPORTE?: number | null
+  ASISTENTES: { participante: number; horas?: number | null }[]
+}
+const asistentesDe = (b: CuerpoSesion) =>
+  b.ASISTENTES.map((x) => ({ participante: x.participante, horas: x.horas ?? Number(b.DURACION_HORAS) }))
 
 const sesionesDb: SesionMock[] = [
   sesion(1, 1, "2026-05-11", 2, 1),
@@ -334,7 +354,7 @@ const SERVICIO_SOCIAL = ["Camila Vargas", "Juliana Mejía", "Valentina Rojas", "
 function historialDe(matricula: number): ServicioSocialSesion[] {
   const deSesiones = sesionesDb.flatMap((s) => {
     const a = actividadesDb.find((x) => x.id === s.actividad)!
-    if (a.tipo.valor !== "SERVICIO_SOCIAL") return []
+    if (a.tipo.valor !== "SERVICIO_SOCIAL" || s.anulacion) return []
     return s.asistentes
       .filter((x) => participantesDb.find((p) => p.id === x.participante)?.matricula === matricula)
       .map((x) => ({
@@ -396,8 +416,36 @@ export const actividadesExtracurricularesHandlers = [
         servicio_social: a.tipo.valor === "SERVICIO_SOCIAL",
         inscritos: activos(a.id).length,
         asistentes,
+        ...banderasSesion(s),
+        anulada_en: s.anulacion?.fecha ?? null,
       },
     ])
+  }),
+
+  http.put(`${BASE}/sesiones/:id`, async ({ params, request }) => {
+    await delay(300)
+    const s = sesionesDb.find((x) => x.id === Number(params.id))
+    if (!s) return error(404, "No se encontró la sesión.")
+    if (s.anulacion) return error(400, "La sesión está anulada y ya no se puede corregir ni volver a anular")
+    const b = (await request.json()) as CuerpoSesion
+    s.fecha = b.FECHA
+    s.duracion = Number(b.DURACION_HORAS)
+    s.observacion = b.OBSERVACION ?? null
+    if (b.FK_ARCHIVO_SOPORTE) s.soporte = { id: Number(b.FK_ARCHIVO_SOPORTE), nombre: "soporte-sesion.pdf" }
+    s.asistentes = asistentesDe(b)
+    const a = actividadesDb.find((x) => x.id === s.actividad)!
+    return rows([{ resultado: { id: s.id, asistentes: s.asistentes.length, servicio_social: a.tipo.valor === "SERVICIO_SOCIAL" } }])
+  }),
+
+  http.put(`${BASE}/sesiones/:id/anular`, async ({ params, request }) => {
+    await delay(200)
+    const s = sesionesDb.find((x) => x.id === Number(params.id))
+    if (!s) return error(404, "No se encontró la sesión.")
+    if (s.anulacion) return error(400, "La sesión está anulada y ya no se puede corregir ni volver a anular")
+    const motivo = String(((await request.json()) as { MOTIVO?: string }).MOTIVO ?? "").trim()
+    if (!motivo) return error(400, "El motivo de la anulación es obligatorio y no puede superar los 500 caracteres")
+    s.anulacion = { motivo, fecha: new Date().toISOString() }
+    return rows([{ id: s.id }])
   }),
 
   http.put(`${BASE}/participantes/:id/retirar`, async ({ params }) => {
@@ -503,11 +551,14 @@ export const actividadesExtracurricularesHandlers = [
     const url = new URL(request.url)
     const texto = normalizar(url.searchParams.get("SEARCH") ?? "")
     const estado = url.searchParams.get("ESTADO")
+    const fin = actividadesDb.find((a) => a.id === Number(params.id))?.fin ?? ""
+    const terminada = fin < new Date().toISOString().slice(0, 10)
     const lista = participantesDb
       .filter((p) => p.actividad === Number(params.id))
       .map((p): Omit<ParticipanteRow, "total_count"> => {
         const e = estudianteDe(p.matricula)
-        const retirado = p.retiro != null
+        const [estado_valor, estado_nombre] =
+          p.retiro != null ? ["RETIRADO", "Retirado"] : terminada ? ["FINALIZO", "Finalizó"] : ["INSCRITO", "Inscrito"]
         return {
           id: p.id,
           fk_tmatricula: p.matricula,
@@ -516,8 +567,8 @@ export const actividadesExtracurricularesHandlers = [
           grado_grupo: e.gradoGrupo,
           fecha_inscripcion: p.fecha,
           fecha_retiro: p.retiro,
-          estado_valor: retirado ? "RETIRADO" : "INSCRITO",
-          estado_nombre: retirado ? "Retirado" : "Inscrito",
+          estado_valor,
+          estado_nombre,
         }
       })
       .filter((p) => normalizar(p.estudiante_nombre).includes(texto) && (!estado || p.estado_valor === estado))
@@ -563,6 +614,7 @@ export const actividadesExtracurricularesHandlers = [
           fk_tarchivo_soporte: s.soporte?.id ?? null,
           soporte_nombre: s.soporte?.nombre ?? null,
           observacion: s.observacion,
+          ...banderasSesion(s),
         }),
       )
     return rows(pagina(lista, url).map((s) => ({ ...s, total_count: lista.length })))
@@ -572,13 +624,7 @@ export const actividadesExtracurricularesHandlers = [
     await delay(300)
     const a = actividadesDb.find((x) => x.id === Number(params.id))
     if (!a) return error(404, "No se encontró la actividad.")
-    const b = (await request.json()) as {
-      FECHA: string
-      DURACION_HORAS: number
-      OBSERVACION?: string | null
-      FK_ARCHIVO_SOPORTE?: number | null
-      ASISTENTES: { participante: number; horas?: number | null }[]
-    }
+    const b = (await request.json()) as CuerpoSesion
     if (a.entidad && !b.FK_ARCHIVO_SOPORTE) return error(400, "Adjunte el soporte de la sesión.")
     const id = nextId(sesionesDb.map((s) => s.id), 1)
     sesionesDb.push({
@@ -588,7 +634,8 @@ export const actividadesExtracurricularesHandlers = [
       duracion: Number(b.DURACION_HORAS),
       observacion: b.OBSERVACION ?? null,
       soporte: b.FK_ARCHIVO_SOPORTE ? { id: Number(b.FK_ARCHIVO_SOPORTE), nombre: "soporte-sesion.pdf" } : null,
-      asistentes: b.ASISTENTES.map((x) => ({ participante: x.participante, horas: x.horas ?? Number(b.DURACION_HORAS) })),
+      asistentes: asistentesDe(b),
+      anulacion: null,
     })
     return rows([{ resultado: { id, asistentes: b.ASISTENTES.length, servicio_social: a.tipo.valor === "SERVICIO_SOCIAL" } }])
   }),

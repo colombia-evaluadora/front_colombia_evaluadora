@@ -16,7 +16,7 @@ import { LineaTiempo } from "@/features/gestion-estudiantil/prevencion/component
 import { ResumenHistorial } from "@/features/gestion-estudiantil/prevencion/components/historial/resumen-historial"
 import { useEntradaHistorialAcademico } from "@/features/gestion-estudiantil/prevencion/hooks/use-entrada-historial-academico"
 import { useNavegacionPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-navegacion-prevencion"
-import { construirFilas, ultimaValoracionVigente } from "@/features/gestion-estudiantil/prevencion/utils/historial"
+import { construirFilas } from "@/features/gestion-estudiantil/prevencion/utils/historial"
 
 interface Props {
   matricula: number
@@ -25,7 +25,7 @@ interface Props {
 }
 
 function HistorialContent({ matricula, gradoGrupo }: Props) {
-  const { irValorar, irPlanNuevo, irPlan, irGestionAlerta } = useNavegacionPrevencion()
+  const { irValorar, irCrearPlan, irPlan, irGestionAlerta } = useNavegacionPrevencion()
   const q = useHistorialQuery(matricula)
   const historialAcademico = useEntradaHistorialAcademico(matricula)
   const h = q.data
@@ -53,7 +53,7 @@ function HistorialContent({ matricula, gradoGrupo }: Props) {
                     label: "Crear plan",
                     icon: <ClipboardTextIcon />,
                     disabled: !h?.puede_crear_plan,
-                    onSelect: () => irPlanNuevo(matricula, h ? ultimaValoracionVigente(h) : undefined),
+                    onSelect: () => h && irCrearPlan(matricula, h),
                   },
                   {
                     id: "ver-plan",

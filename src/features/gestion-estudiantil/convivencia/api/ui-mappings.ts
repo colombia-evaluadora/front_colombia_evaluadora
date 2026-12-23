@@ -18,7 +18,7 @@ export const esFinal = (estado: EstadoCasoCodigo | null | undefined) => estado !
 
 /** Fecha de los hechos tal como la muestra el listado: Desconocida, o fecha y hora (o Hora desconocida). */
 export function fechaHechosTexto(c: {
-  fecha_hechos_conocida?: boolean
+  fecha_hechos_conocida?: boolean | null
   fecha_hechos?: string | null
   hora_hechos_conocida?: boolean | null
   hora_hechos?: string | null
@@ -45,3 +45,9 @@ export const COD = {
 } as const
 
 export const esGrave = (tipoCodigo: string | null | undefined) => tipoCodigo === "TIPO_II" || tipoCodigo === "TIPO_III"
+
+const GRAVEDAD = ["TIPO_I", "TIPO_II", "TIPO_III"]
+
+/** Un caso solo cambia a un tipo de mayor gravedad (Regla 12). */
+export const esMasGrave = (nuevo: string | null | undefined, actual: string | null | undefined) =>
+  GRAVEDAD.indexOf(nuevo ?? "") > GRAVEDAD.indexOf(actual ?? "")

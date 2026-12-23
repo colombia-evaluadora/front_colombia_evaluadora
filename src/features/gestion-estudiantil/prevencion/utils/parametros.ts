@@ -54,6 +54,9 @@ export const CAMPOS_ENTEROS: DefCampoEntero[] = [
 export const CAIDA_RA_MIN = 0.1
 export const CAIDA_RA_LABEL = "Caída del RA para alerta"
 
+/** El tope depende del Formato de calificación y solo lo sabe el backend (V641 fn_prevencion_validar_caida_ra). */
+export const esErrorCaidaRa = (mensaje: string) => mensaje.startsWith(`La ${CAIDA_RA_LABEL}`)
+
 /**
  * Condiciones de la matrícula que acepta el backend (casillas, §9.5). No hay lista de valores: el backend las fija
  * en el CHECK de TPREVENCION_PARAMETRO (V638), así que son la única opción fija de la pantalla.

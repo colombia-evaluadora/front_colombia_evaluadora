@@ -168,6 +168,7 @@ export function DialogAnularPorAutoridad({ evaluacion, onClose, onHecho }: { eva
  */
 export function DialogReasignarEvaluador({ evaluacion, onClose, onHecho }: { evaluacion: EvaluacionResumen; onClose: () => void; onHecho: (nombre: string) => void }) {
   const candidatos = useCandidatosEvaluadorQuery(evaluacion.id)
+  const sinCandidatos = candidatos.data?.length === 0
   const reasignar = useReasignarEvaluador()
   const inicial = { evaluadorId: 0, motivo: "" }
   const form = useAppForm({
@@ -213,6 +214,14 @@ export function DialogReasignarEvaluador({ evaluacion, onClose, onHecho }: { eva
                   required
                   emptyValue={0}
                   placeholder={candidatos.isPending ? "Cargando…" : "Seleccione"}
+                  disabled={sinCandidatos}
+                  description={
+                    !sinCandidatos
+                      ? undefined
+                      : evaluacion.tipoEvaluado === "RECTOR"
+                        ? "No hay otro usuario territorial que pueda ser el evaluador."
+                        : "El establecimiento no tiene otro coordinador registrado que pueda ser el evaluador."
+                  }
                   options={(candidatos.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
                 />
               )}

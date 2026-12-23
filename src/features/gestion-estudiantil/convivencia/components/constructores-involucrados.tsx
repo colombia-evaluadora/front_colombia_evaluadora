@@ -71,7 +71,7 @@ export function ConstructoresInvolucrados({
                   roles={roles}
                   mostrarErrores={mostrarErrores}
                   onRol={(rol) => onEstudiantes(estudiantes.map((x, j) => (j === i ? { ...x, rol } : x)))}
-                  onQuitar={e.fk_matricula === fijoMatricula ? undefined : () => onEstudiantes(estudiantes.filter((_, j) => j !== i))}
+                  onQuitar={e.reportadoSiuce || e.fk_matricula === fijoMatricula ? undefined : () => onEstudiantes(estudiantes.filter((_, j) => j !== i))}
                 />
               ))}
             </ul>

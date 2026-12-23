@@ -20,6 +20,7 @@ import {
   razonesParaBackend,
   type RazonesForm,
 } from "@/features/gestion-estudiantil/reintegracion/utils/razones"
+import { altaComplejidadFija } from "@/features/gestion-estudiantil/reintegracion/utils/alta-complejidad"
 import { MarcoOpciones } from "@/components/marco-opciones"
 
 /**
@@ -31,6 +32,7 @@ export function DialogoModificar({ caso: c, onClose }: { caso: CasoDetalle; onCl
   const s = useEstadoDialogo()
   const opciones = useOpcionesRazonesQuery().data ?? []
   const [alta, setAlta] = useState(c.alta_complejidad)
+  const altaFija = altaComplejidadFija(c)
   const [razones, setRazones] = useState<RazonesForm>(() => razonesDeCaso(c))
   const [observaciones, setObservaciones] = useState(c.ficha.observaciones_profesional ?? "")
 
@@ -74,8 +76,9 @@ export function DialogoModificar({ caso: c, onClose }: { caso: CasoDetalle; onCl
       <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1">
         <MarcoOpciones id="reintegracion-modificar-alta">
           <label className="flex items-center gap-3">
-            <Switch round checked={alta} onCheckedChange={setAlta} />
+            <Switch round checked={alta} disabled={altaFija} onCheckedChange={setAlta} />
             Alta complejidad
+            {altaFija && <span className="text-xs text-muted-foreground">· El caso ya se envió a validación</span>}
           </label>
         </MarcoOpciones>
         <CamposRazones

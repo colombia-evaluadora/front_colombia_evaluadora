@@ -84,7 +84,8 @@ export function previaReingreso(pk: number) {
     periodo_abierto: pk % 11 !== 0,
     grupos_con_cupo: sinCupo ? gruposDe(m.grade, m.group) : [],
     periodos_durante_retiro: pk % 4 === 0 ? ["P2"] : [],
-    caso_reintegracion: pk % 5 === 0 ? "Reingreso aprobado" : null,
+    caso_reintegracion: pk % 5 === 0 ? "Reingreso aprobado" : pk % 3 === 0 ? "En intervención" : null,
+    caso_reingreso_aprobado: pk % 5 === 0 ? true : pk % 3 === 0 ? false : null,
     complementaria_sin_cupo: pk % 7 === 0 && (complementariaDe(pk) || tipoDe(pk) === "COMPLEMENTARIA") ? "Electricidad" : null,
   }
 }

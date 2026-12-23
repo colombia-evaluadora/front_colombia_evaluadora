@@ -274,6 +274,10 @@ export const MOTIVO_ANULACION_MAX = 1000
 export const SOPORTES_MAX = 5
 /** Código TLV del tipo de acción que activa la remisión externa (V687 fn_prevencion_acomp_es_remision). */
 export const ACCION_REMISION = "REMISION_EXTERNA"
+/** Código TLV del tipo de acción que se comunica a los docentes del grupo (V688 fn_prevencion_acomp_validar_instruccion). */
+export const ACCION_APOYO_ACADEMICO = "APOYO_ACADEMICO"
+export const INSTRUCCION_MIN = 10
+export const INSTRUCCION_MAX = 400
 
 export interface ValoresAccionAcomp {
   tipo: string
@@ -286,14 +290,16 @@ export interface ValoresAccionAcomp {
   motivo: string
   fechaRemision: Date | undefined
   respuesta: string
+  instruccion: string
 }
 export type ErroresAccionAcomp = Partial<Record<keyof ValoresAccionAcomp, string>>
 
 export function validarAccionAcomp(
   tipoAcomp: TipoAcompanamiento,
   v: ValoresAccionAcomp,
-  esRemision: boolean,
+  codigoTipo: string | undefined,
   ahora = new Date(),
+  instruccionGuardada: string | null = null,
 ): ErroresAccionAcomp {
   const hoy = iso(ahora)
   const e: ErroresAccionAcomp = {}
@@ -307,7 +313,13 @@ export function validarAccionAcomp(
     const r = errorLargo(v.resultado, ACCION_TEXTO_MIN, ACCION_TEXTO_MAX, "El resultado")
     if (r) e.resultado = r
   }
-  if (esRemision) {
+  if (codigoTipo === ACCION_APOYO_ACADEMICO) {
+    const i = v.instruccion.trim() ? errorLargo(v.instruccion, INSTRUCCION_MIN, INSTRUCCION_MAX, "La instrucción pedagógica") : undefined
+    if (i) e.instruccion = i
+    // El backend conserva la guardada si llega vacía: vaciarla parecería borrarla sin hacerlo.
+    else if (!v.instruccion.trim() && instruccionGuardada) e.instruccion = "La instrucción ya registrada se puede reemplazar, no borrar."
+  }
+  if (codigoTipo === ACCION_REMISION) {
     if (!v.entidad) e.entidad = "La entidad de remisión es obligatoria."
     const m = errorLargo(v.motivo, 10, MOTIVO_REMISION_MAX, "El motivo de la remisión")
     if (m) e.motivo = m
@@ -333,6 +345,7 @@ export function valoresAccionDesde(a: AcompAccion | null, responsable = ""): Val
     motivo: t("motivo"),
     fechaRemision: deIso(t("fecha_remision")),
     respuesta: t("respuesta"),
+    instruccion: a?.instruccion_pedagogica ?? "",
   }
 }
 
@@ -340,9 +353,10 @@ export function accionParaBackend(
   acompId: number,
   accionId: number | null,
   v: ValoresAccionAcomp,
-  esRemision: boolean,
+  codigoTipo: string | undefined,
   soportes: number[],
 ): AccionAcompInput {
+  const esRemision = codigoTipo === ACCION_REMISION
   return {
     id: acompId,
     ACCION: accionId,
@@ -357,5 +371,6 @@ export function accionParaBackend(
     FECHA_REMISION: esRemision ? fecha(v.fechaRemision) : null,
     RESPUESTA_REMISION: esRemision ? texto(v.respuesta) : null,
     SOPORTES: soportes.length ? soportes : null,
+    INSTRUCCION_PEDAGOGICA: codigoTipo === ACCION_APOYO_ACADEMICO ? texto(v.instruccion) : null,
   }
 }

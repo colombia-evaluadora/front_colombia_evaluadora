@@ -1034,6 +1034,13 @@ export interface EvidenciaSistema {
   puedeDecidir: boolean
 }
 
+/** Resumen ya adjuntado a la carpeta, con los indicadores como estaban ese día. */
+export interface ResumenSistemaAdjuntado {
+  fkEvidencia: number
+  periodo: string
+  indicadores: IndicadorSistema[]
+}
+
 /** Filtros del listado de encuestas del ciclo (D.7.ENC.1). */
 export interface EncuestasCicloParams {
   buscar: string

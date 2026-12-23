@@ -12,6 +12,8 @@ import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/format
 import { useCasoQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-casos-query"
 import { useAnularCaso, useCerrarCaso } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
 import type { CasoResumen } from "@/features/gestion-estudiantil/convivencia/api/types"
+import { AvisoDatosPendientes } from "@/features/gestion-estudiantil/convivencia/components/detalle/aviso-datos-pendientes"
+import { datosPendientesCaso } from "@/features/gestion-estudiantil/convivencia/utils/datos-pendientes"
 import { DialogCasoShell } from "@/features/gestion-estudiantil/convivencia/components/dialogs/dialog-caso-shell"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { errorLargo } from "@/features/gestion-estudiantil/commons/utils/validaciones"
@@ -42,6 +44,7 @@ function useEstadoDialogo(onClose: () => void) {
 export function DialogCerrarCaso({ caso, onClose }: Props) {
   const { notify } = useNotify()
   const detalle = useCasoQuery(caso?.id).data
+  const pendientes = detalle?.acceso_completo ? datosPendientesCaso(detalle) : []
   const manifestaciones = useCatalogo("MANIFESTACION_SITUACION")
   const sesion = [...(detalle?.sesiones_comite ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
   const s = useEstadoDialogo(onClose)
@@ -87,6 +90,7 @@ export function DialogCerrarCaso({ caso, onClose }: Props) {
       confirmar={{
         label: "Cerrar caso",
         icon: <CheckCircleIcon data-icon="inline-start" />,
+        disabled: pendientes.length > 0,
         onClick: () => {
           s.setIntento(true)
           if (!caso || errorLargo(s.texto, 10, 2000, "El resumen")) return
@@ -94,6 +98,7 @@ export function DialogCerrarCaso({ caso, onClose }: Props) {
         },
       }}
     >
+      <AvisoDatosPendientes pendientes={pendientes} />
       <Alert variant="info">
         <InfoIcon aria-hidden="true" />
         <AlertDescription>

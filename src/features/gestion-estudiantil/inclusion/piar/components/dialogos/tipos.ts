@@ -24,7 +24,8 @@ export type Dialogo =
   | { tipo: "concluir" }
   | { tipo: "nuevaVersion" }
   | { tipo: "actualizar" }
-  | { tipo: "copia" }
+  /** Sin firmante, registra la entrega a todos los que faltan. */
+  | { tipo: "copia"; firmante?: Participante }
   | { tipo: "emitir" }
 
 export interface DialogoProps {

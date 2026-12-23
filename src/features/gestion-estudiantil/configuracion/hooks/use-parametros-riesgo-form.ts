@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react"
 
 import { useNotify } from "@/components/notice/notice-context"
+import { getErrorMessage } from "@/lib/api-client"
 
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import { useGuardarCausasReservadas } from "@/features/gestion-estudiantil/configuracion/api/mutations/riesgo-servicio"
@@ -10,6 +11,7 @@ import { causasConFijas, causasParaBackend } from "@/features/gestion-estudianti
 import { useGuardarParametros } from "@/features/gestion-estudiantil/prevencion/api/mutations/parametros"
 import type { ParametrosRiesgo } from "@/features/gestion-estudiantil/prevencion/api/types"
 import {
+  esErrorCaidaRa,
   hayErroresParametros,
   parametrosParaBackend,
   validarParametros,
@@ -33,6 +35,8 @@ export function useParametrosRiesgoForm({ parametros, causas, establecimiento }:
   const [reservadas, setReservadas] = useState<string[]>(causasIniciales)
   const [intento, setIntento] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  // Rechazo del servidor sobre la Caída del RA, con el valor rechazado: va en su campo hasta que se cambie.
+  const [rechazoCaida, setRechazoCaida] = useState<{ valor: string; mensaje: string } | null>(null)
   const guardarParametros = useGuardarParametros()
   const guardarCausas = useGuardarCausasReservadas()
 
@@ -42,6 +46,7 @@ export function useParametrosRiesgoForm({ parametros, causas, establecimiento }:
     if (!valores.avisoSm) e.avisoSm = "El aviso en salud mental es obligatorio."
     return e
   }, [erroresBase, valores.avisoSm])
+  const errorCaida = rechazoCaida?.valor === valores.caidaRa ? rechazoCaida.mensaje : undefined
 
   const cambiar = useCallback((campo: CampoParametro, valor: string) => setValores((v) => ({ ...v, [campo]: valor })), [])
   const cambiarAviso = useCallback((avisoSm: string) => setValores((v) => ({ ...v, avisoSm })), [])
@@ -61,6 +66,7 @@ export function useParametrosRiesgoForm({ parametros, causas, establecimiento }:
     setReservadas(causasIniciales)
     setIntento(false)
     setError(null)
+    setRechazoCaida(null)
   }, [inicial, causasIniciales])
 
   const guardar = useCallback(() => {
@@ -80,14 +86,19 @@ export function useParametrosRiesgoForm({ parametros, causas, establecimiento }:
               { onSuccess: terminar, onError: setError },
             )
           : terminar(),
-      onError: setError,
+      onError: (e) => {
+        const mensaje = getErrorMessage(e)
+        if (!esErrorCaidaRa(mensaje)) return setError(e)
+        setRechazoCaida({ valor: valores.caidaRa, mensaje })
+        enfocarPrimerError()
+      },
     })
   }, [errores, reservadas, causasIniciales, guardarParametros, guardarCausas, establecimiento, valores, causas.fijas, notify])
 
   return {
     valores,
     reservadas,
-    errores: intento ? errores : {},
+    errores: intento ? (errorCaida ? { ...errores, caidaRa: errorCaida } : errores) : {},
     error,
     pendiente: guardarParametros.isPending || guardarCausas.isPending,
     cambios: hayCambios({ valores, reservadas }, { valores: inicial, reservadas: causasIniciales }),

@@ -14,6 +14,8 @@ const ESTUDIANTE_ROLE = "CEVAL-ESTUDIANTE"
 
 export interface ChatAccess {
   esEstudiante: boolean
+  // Ente territorial: solo directos con directivos, sin grupos ni foros, y sus comunicados no admiten respuestas.
+  esTerritorial: boolean
   // Crear canales, votaciones rápidas, administrar miembros y editar o eliminar canales.
   puedeGestionar: boolean
   perfil: PerfilChat
@@ -38,10 +40,12 @@ export function useChatAccess(): ChatAccess {
   const roles = user?.roles ?? []
   const esEstudiante = roles.includes(ESTUDIANTE_ROLE)
   const perfil = perfilDeRoles(roles)
+  const esTerritorial = perfil === "TERRITORIAL"
   const politica = usePoliticaChatQuery().data ?? POLITICA_CHAT_DENEGADA
   return {
     esEstudiante,
-    puedeGestionar: !esEstudiante,
+    esTerritorial,
+    puedeGestionar: !esEstudiante && !esTerritorial,
     perfil,
     politica,
     puedeMencionarMasivo: puedeMencionarMasivo(politica, perfil),
