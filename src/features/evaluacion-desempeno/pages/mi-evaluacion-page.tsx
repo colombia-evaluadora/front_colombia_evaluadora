@@ -19,6 +19,7 @@ import { DialogDetalleRecurso } from "@/features/evaluacion-desempeno/components
 import { PESTANAS_FICHA, pestanaDeUrl } from "@/features/evaluacion-desempeno/components/ficha/mapa-pestanas"
 import { SelectorFuncionMock } from "@/features/evaluacion-desempeno/components/selector-funcion-mock"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
+import { plazoEtapa } from "@/features/evaluacion-desempeno/lib/ficha"
 import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
 import { TEXTO_PLAZO_RECURSO } from "@/features/evaluacion-desempeno/lib/mi-evaluacion"
 import { desempenoMiEvaluacionRoute } from "@/router"
@@ -82,7 +83,9 @@ function avisoEstado(mi: MiEvaluacion, tipoRecurso: (codigo: string) => string, 
     : ""
   switch (ficha.estado) {
     case "EN_SEGUIMIENTO":
-      return ficha.etapaActual ? `Etapa actual: ${ficha.etapaActual.nombre}, hasta el ${fecha(ficha.etapaActual.hasta)}.` : null
+      return ficha.etapaActual
+        ? `Etapa actual: ${ficha.etapaActual.nombre}, ${plazoEtapa({ hasta: ficha.etapaActual.hasta, estado: ficha.estado, hoy: ficha.hoy })}.`
+        : null
     case "VALORADA":
       return "Su valoración final está registrada. La verá cuando la evaluación esté notificada."
     case "NOTIFICADA":
