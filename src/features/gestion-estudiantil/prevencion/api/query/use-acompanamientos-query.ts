@@ -13,6 +13,7 @@ import type {
   AcompanamientosQueryFilters,
   AcompHistorialRow,
   ContextoAcompanamiento,
+  EstudianteReporteConsumoOpcion,
   OpcionAcompAbierto,
   OpcionAtencionAcomp,
   OpcionResponsable,
@@ -129,6 +130,33 @@ export function useOpcionesAtencionesAcompQuery(matricula: number | undefined, e
   })
 }
 
+export interface OpcionesEstudiantesReporteConsumoParams {
+  establecimiento: number | undefined
+  search?: string
+}
+
+/**
+ * `GET /acompanamientos/consumo/opciones/estudiantes`: los estudiantes a los que el usuario puede reportar consumo,
+ * con el mismo gate del POST (carga o grupo; sede y jornada del Supervisor; establecimiento del Administrador y del
+ * Gestor administrativo). No sirve el selector del Observador: exige poder registrar anotaciones.
+ */
+export function useOpcionesEstudiantesReporteConsumoQuery(params: OpcionesEstudiantesReporteConsumoParams, enabled = true) {
+  return useQuery({
+    queryKey: prevencionKeys.opciones.estudiantesReporteConsumo(params),
+    queryFn: () =>
+      evalCol.getRows<EstudianteReporteConsumoOpcion>(
+        `${BASE_ACOMPANAMIENTOS}/consumo/opciones/estudiantes${queryString({
+          ESTABLECIMIENTO: params.establecimiento,
+          SEARCH: params.search?.trim() || null,
+          PAGESIZE: 50,
+        })}`,
+      ),
+    enabled: enabled && params.establecimiento != null,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
+  })
+}
+
 export interface OpcionesResponsablesAcompParams {
   matricula: number | undefined
   /** true: Responsable del expediente (Profesional de orientación); false: responsable de una acción. */
@@ -155,7 +183,10 @@ export function useOpcionesResponsablesAcompQuery(params: OpcionesResponsablesAc
   })
 }
 
-/** `GET /acompanamientos/consumo/opciones/abiertos`: acompañamientos de consumo abiertos del estudiante (Vincular reporte). */
+/**
+ * `GET /acompanamientos/consumo/opciones/abiertos`: acompañamientos de consumo abiertos del estudiante (Vincular
+ * reporte). Se vuelve a pedir en cada apertura: otra persona pudo abrir o cerrar uno.
+ */
 export function useOpcionesAcompAbiertosQuery(matricula: number | undefined, enabled = true) {
   return useQuery({
     queryKey: prevencionKeys.opciones.acompAbiertos(matricula ?? "none"),
@@ -165,6 +196,7 @@ export function useOpcionesAcompAbiertosQuery(matricula: number | undefined, ena
       ),
     enabled: enabled && matricula != null,
     retry: false,
+    staleTime: 0,
   })
 }
 

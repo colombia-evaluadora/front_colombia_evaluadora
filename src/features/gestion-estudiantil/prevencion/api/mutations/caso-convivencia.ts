@@ -1,7 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
-import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { subirSoporteConvivencia } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
 import type { CasoDatosInput, EstudianteInput, InvolucradoInput } from "@/features/gestion-estudiantil/convivencia/api/types"
@@ -47,6 +47,6 @@ const abrirCasoCola = encolable({
   kind: "prevencion.abrirCaso",
   entityKey: porId("prevencion"),
   describe: () => ({ titulo: "Abrir caso", detalle: "", ruta: "/app/gestion-estudiantil/prevencion-retencion" }),
-  invalidates: () => [prevencionKeys.all],
+  invalidates: () => clavesAfectadas("prevencion"),
   send: abrirCaso,
 })

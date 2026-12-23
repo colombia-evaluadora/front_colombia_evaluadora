@@ -1,4 +1,4 @@
-import { ratingSymbolsDb } from "@/mocks/db/academic-period/rating-symbols"
+import { iconosDb } from "@/mocks/db/listas-valor"
 import type { TeachingLevel } from "@/features/establishment/academic-period/api/types/rating-scales"
 
 export const teachingLevelsDb: TeachingLevel[] = [
@@ -41,30 +41,28 @@ export interface RatingScaleRow {
   academicPeriodId: number
 }
 
-// pk sintético de una carita: índice + 1 dentro de GRAFICA_CARITA, igual que
-// lo arma `select-catalog.ts`.
-function caritaId(symbolId: string): number | null {
-  const index = ratingSymbolsDb.filter((s) => s.categoria === "carita").findIndex((s) => s.id === symbolId)
-  return index === -1 ? null : index + 1
-}
-
+// Íconos de la Iconografía (lista ICONOGRAFIA), la misma que ofrece el diálogo: con las caritas
+// de GRAFICA_CARITA, Modificar abría con la Iconografía vacía.
 // Escala de 0 a 10 del período 1 (Básica primaria y Secundaria), contigua con
-// paso 0,1 como pide la Regla 51. tipoId: 1 Fortaleza, 2 Debilidad.
+// paso 0,1 como pide la Regla 51. tipoId: 1 Aprobatoria, 2 No aprobatoria (E.4.ESC.2).
 const SEED_SCALE = [
-  { nombre: "Superior", abreviacion: "S", tipoId: 1, icono: "carita-02-muy_feliz-verde", min: 9, max: 10, eq: 9.5 },
-  { nombre: "Alto", abreviacion: "A", tipoId: 1, icono: "carita-03-feliz-azul", min: 8, max: 8.9, eq: 8.5 },
-  { nombre: "Básico", abreviacion: "B", tipoId: 1, icono: "carita-05-neutral-amarillo", min: 6, max: 7.9, eq: 7 },
-  { nombre: "Bajo", abreviacion: "BJ", tipoId: 2, icono: "carita-07-triste-rojo", min: 0, max: 5.9, eq: 3 },
+  { nombre: "Superior", abreviacion: "S", tipoId: 1, icono: "Muy feliz", min: 9, max: 10, eq: 9.5 },
+  { nombre: "Alto", abreviacion: "A", tipoId: 1, icono: "Feliz", min: 8, max: 8.9, eq: 8.5 },
+  { nombre: "Básico", abreviacion: "B", tipoId: 1, icono: "Neutral", min: 6, max: 7.9, eq: 7 },
+  { nombre: "Bajo", abreviacion: "BJ", tipoId: 2, icono: "Triste", min: 0, max: 5.9, eq: 3 },
 ]
 
+// E.4.ESC.4: Básica secundaria con un hueco (7,6 a 7,9) y un cruce (Bajo y Básico, 6,0 a 6,2).
+const SEED_SECUNDARIA = SEED_SCALE.map((v) => ({ ...v, max: { B: 7.5, BJ: 6.2 }[v.abreviacion] ?? v.max }))
+
 export const ratingScalesDb: RatingScaleRow[] = [2, 3].flatMap((teachingLevelId, l) =>
-  SEED_SCALE.map((v, i) => ({
+  (teachingLevelId === 3 ? SEED_SECUNDARIA : SEED_SCALE).map((v, i) => ({
     id: l * SEED_SCALE.length + i + 1,
     nombre: v.nombre,
     abreviacion: v.abreviacion,
     tipoId: v.tipoId,
-    iconoId: caritaId(v.icono),
-    iconoCategoria: "GRAFICA_CARITA" as const,
+    iconoId: iconosDb.find((i) => i.nombre === v.icono)?.pkIcono ?? null,
+    iconoCategoria: "ICONOGRAFIA" as const,
     teachingLevelId,
     notaMinima: v.min,
     notaMaxima: v.max,

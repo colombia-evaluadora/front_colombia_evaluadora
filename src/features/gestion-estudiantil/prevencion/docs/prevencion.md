@@ -13,7 +13,7 @@ Rama: `feature/CU-86e3yf6qd-FRONT-G-estudiantil-Prevencion-y-retencion-salud-men
 - 9.1 Tablero de alertas (G.8.TAB.1–7).
 - 9.2 Señal `REPORTE_DOCENTE` dentro del tablero.
 - 9.3 Valoraciones y planes: listado, detalle de plan y de valoración, avance, aceptación presencial, marcar, anular plan y valoración, modificar plan.
-- 9.4 Indicadores (G.8.IND.1–2), incluido IE-01 (`/indicadores/gestion`) y export Excel con clave `prevencion-indicadores`.
+- 9.4 Indicadores (G.8.IND.1–2), incluidos los de gestión de alertas (`/indicadores/gestion`, Regla 42, sin metas) y export Excel con clave `prevencion-indicadores`.
 - 9.5 Parámetros de riesgo (G.10.RIE.1): pestaña solo para el Rector.
 - 9.6 Salud mental: listado, reporte, valoración (con modal crítico), atención y cierre con bloqueo.
 - 9.7 Estrategias de permanencia (G.8.EST.1–10): pestaña, listado, nueva y modificar como página, detalle con efectividad y beneficiarios, agregar beneficiarios con «Seleccionar todos» paginado, retirar con Resultado de la salida, copiar y finalizar.
@@ -178,7 +178,7 @@ Rutas relativas a `src/features/gestion-estudiantil/prevencion/`. Total: 186 fic
 - `api/query/use-valoraciones-query.ts`: listado y detalle de valoraciones, plan y soporte.
 - `api/query/use-salud-mental-query.ts`: listado, acceso y detalle de señal.
 - `api/query/use-opciones-prevencion-query.ts`: opciones de filtros y formularios.
-- `api/query/use-parametros-indicadores-query.ts`: parámetros, indicadores, IE-01 y acceso.
+- `api/query/use-parametros-indicadores-query.ts`: parámetros, indicadores, gestión de alertas y acceso.
 - `api/query/use-estrategias-query.ts` **(nuevo)**: `useEstrategiasQuery` (listado), `useEstrategiaQuery` (detalle con beneficiarios paginados), `useMatriculadosEstrategiaQuery` y `pedirMatriculados` (matriculados Cursando), `useGradosEstrategiaQuery` (filtro Grado) y `toEstrategiasFilters`.
 - `api/query/use-caracterizacion-query.ts` **(nuevo)**: `useCaracterizacionesQuery` (listado), `useCaracterizacionFiltrosQuery`, `useOpcionesCaracterizacionQuery` (listas del formulario), `useCaracterizacionQuery` (detalle, sin reconsulta al enfocar) y `toCaracterizacionesFilters`.
 - `api/query/use-historial-academico-query.ts` **(nuevo)**: `useHistorialAcademicoOpcionesQuery` (años, matrículas, períodos y asignaturas) y `useHistorialAcademicoQuery` (la consulta, sin caché).
@@ -468,6 +468,12 @@ Comprobaciones:
 - Salud mental: la Atención pasa a tabla con Ver detalle, Descargar remisión externa, Registrar gestión y Registrar respuesta (G.8.SAL.8-9), reutilizando el módulo común de remisiones (V667/V669) y sus diálogos.
 - Valoraciones y planes: «Exportar para el SIMPADE» habilitado (G.8.VAL.4) con Período Académico, Sede y Jornada; `POST /prevencion/simpade/exportar`, clave `prevencion-simpade`, solo Excel.
 
+**2026-12-21**
+
+- Salud mental, acciones por fila [CU-1dfvn9h9trz]: en Por valorar solo se habilita Valorar (Regla 19); Cerrar ya no abre desde la fila el modal de bloqueo G.8.SAL.7, que queda como resguardo. «Ver señal» aparece solo cuando Valorar no está disponible.
+- Salud mental, Registrar atención (G.8.SAL.6) [CU-1dfvn9h9ttr]: con Entidad remitida pide también motivo, fecha esperada, fecha de respuesta, respuesta recibida y recordatorios (Regla 46). La fecha esperada la propone `GET /salud-mental/:ID/fecha-esperada` (V656-V657); si no responde, el campo queda vacío y la pone el backend al guardar. Los recordatorios se ocultan con Fecha de respuesta: el backend no los admite en una remisión ya respondida.
+- Señal de salud mental [CU-1dfvn9h9ttj]: lo observado, las notas de valoración, su historial y la acción realizada parten los textos largos sin espacios (`overflow-wrap:anywhere`).
+
 ## Decisiones pendientes
 
 **(a) Gestor administrativo sin acceso a Parámetros.** Las pestañas ya salen de `GET /prevencion/acceso`. Parámetros se decide solo para el Rector; el gestor administrativo no está verificado en navegador.
@@ -478,9 +484,9 @@ Comprobaciones:
 
 **(d) Oferta de Crear plan tras valorar.** El historial usa `puede_crear_plan` de `GET …/historial` (V644, Regla 40). La oferta tras valorar sigue usando `puede_valorar` más plan abierto.
 
-**(e) Mensaje tras acciones de salud mental, estrategias y caracterización.** Muestra la etiqueta de auditoría del backend («Prevención y retención: …»). Revisar el origen.
+**(e) Mensaje tras acciones.** Resuelto: gana el texto de la pantalla (`usaTextoDeLaPantalla`).
 
-**(f) Etiqueta de asignaturas reprobadas.** El prototipo dice «Asignaturas reprobadas» y la spec «[Áreas] reprobadas». Decidir cuál usar.
+**(f) Etiqueta de asignaturas reprobadas.** Resuelto: «Áreas reprobadas», como la especificación y como lo cuenta el backend.
 
 **(g) Menú «Columnas visibles».** Trunca «Fecha de valoración». Componente compartido: corregir en el común.
 

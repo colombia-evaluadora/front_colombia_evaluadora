@@ -3,14 +3,17 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { flexRender, type Column, type Row, type RowData, type Table } from "@tanstack/react-table"
 import {
+  ArrowCounterClockwiseIcon,
   ArrowDownIcon,
   ArrowUpIcon,
   CaretUpDownIcon,
   EyeSlashIcon,
   GearIcon,
+  SyncProblemIcon,
 } from "@/components/ui/icons"
 
 import { Button } from "@/components/ui/button"
+import { EstadoVacio } from "@/components/estado-vacio"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { OfflineDataMessage } from "@/components/offline/offline-data-message"
@@ -51,8 +54,41 @@ declare module "@tanstack/react-table" {
      * ninguna columna lo es, la primera); `"oculta"` no se muestra en la tarjeta. El resto va como etiqueta → valor.
      */
     tarjeta?: "titulo" | "oculta"
+    /**
+     * Columna de solo números: encabezado y celdas centrados (`text-center tabular-nums`). Sin definir, `DataTable`
+     * lo decide solo si todos los valores de la página son números o códigos numéricos (DANE, documento…).
+     */
+    numerica?: boolean
   }
 }
+
+const VALOR_NUMERICO = /^\d[\d.,]*%?$/
+
+/** Ids de las columnas cuyos valores no vacíos de la página son todos números (ver `meta.numerica`). */
+function columnasNumericas(table: Table<any>): Set<string> {
+  const filas = table.getRowModel().rows
+  const ids = new Set<string>()
+  for (const columna of table.getVisibleLeafColumns()) {
+    const forzada = columna.columnDef.meta?.numerica
+    if (forzada != null) {
+      if (forzada) ids.add(columna.id)
+      continue
+    }
+    if (!columna.accessorFn || columna.id === "actions" || columna.id === "select") continue
+    let alguno = false
+    const todas = filas.every((fila) => {
+      const valor = fila.getValue(columna.id)
+      if (valor == null || valor === "") return true
+      if (typeof valor !== "number" && typeof valor !== "string") return false
+      alguno = true
+      return VALOR_NUMERICO.test(String(valor).trim())
+    })
+    if (todas && alguno) ids.add(columna.id)
+  }
+  return ids
+}
+
+const CLASE_NUMERICA = "text-center tabular-nums [&>div]:justify-center"
 
 /** Piezas que `DataTable` presta al `footerRow` para que encaje con la grilla. */
 interface FooterRowParts {
@@ -157,12 +193,22 @@ export function DataTable({
   // Filas recién creadas o modificadas: se resaltan unos segundos (ver `useFilasResaltadas`).
   const resaltadas = useFilasResaltadas(table, isRowActive)
 
+  const hayFilas = table.getRowModel().rows.length > 0
+  // Celular: una tarjeta por fila en vez de la tabla con scroll lateral, que dejaba fuera el estado y las acciones.
+  // Solo con filas y sin piezas propias de la grilla (alta en línea, sub-tablas); cargando, vacío o con error se
+  // sigue usando la tabla, que ya tiene esos estados.
+  const movil = useIsMobile()
+  const enTarjetas =
+    movil && hayFilas && !isPending && !isError && !showOfflineMessage && !footerRow && !insideSubRow
+
   // `ajustarAlContenido`: primero se prueba todo en una línea (nada se parte) con una columna de relleno al
   // final que se lleva el sobrante, así las líneas de las filas llegan al borde. Si así la tabla no cabe, se
   // pasa a «partir»: la tabla ocupa el ancho y el navegador parte solo los textos largos. La prueba se hace en
   // `useLayoutEffect` (antes de pintar, sin salto visible) y se repite al cambiar los datos, las columnas o el
   // ancho del contenedor. Solo CSS no alcanza: un `width: 100%` de relleno encoge las demás columnas a su
   // mínimo, y una tabla `w-max` deja las líneas cortas.
+  // `enTarjetas` va en las dependencias porque las tarjetas desmontan el `<table>`: al volver es otro elemento, y
+  // sin repetir la medición y el observador la tabla se quedaba en «una-linea» y desbordada.
   const tablaRef = useRef<HTMLTableElement>(null)
   const [anchoContenedor, setAnchoContenedor] = useState(0)
   // «partir» parte solo los textos de las celdas (los títulos siguen en una línea); si aun así no cabe,
@@ -178,18 +224,19 @@ export function DataTable({
     const observador = new ResizeObserver(() => setAnchoContenedor(Math.round(contenedor.clientWidth)))
     observador.observe(contenedor)
     return () => observador.disconnect()
-  }, [ajustarAlContenido])
+  }, [ajustarAlContenido, enTarjetas])
   useLayoutEffect(() => {
     if (ajustarAlContenido) setModoAjuste("una-linea")
-  }, [ajustarAlContenido, datosTabla, anchoContenedor, visibleColumns.length])
+  }, [ajustarAlContenido, datosTabla, anchoContenedor, visibleColumns.length, enTarjetas])
   useLayoutEffect(() => {
     if (!ajustarAlContenido || modoAjuste === "partir-titulos") return
     const tabla = tablaRef.current
     const contenedor = tabla?.parentElement
     if (tabla && contenedor && tabla.scrollWidth > contenedor.clientWidth + 1)
       setModoAjuste(modoAjuste === "una-linea" ? "partir" : "partir-titulos")
-  }, [ajustarAlContenido, modoAjuste, datosTabla, anchoContenedor, visibleColumns.length])
+  }, [ajustarAlContenido, modoAjuste, datosTabla, anchoContenedor, visibleColumns.length, enTarjetas])
   const unaLinea = ajustarAlContenido && modoAjuste === "una-linea"
+  const numericas = columnasNumericas(table)
 
   // Los botones de fila son un overlay ABSOLUTO sobre la celda `actions`, no
   // contenido en flujo: así no empujan el layout y solo se revelan al hacer
@@ -254,7 +301,6 @@ export function DataTable({
   // Sin filas (vacío, cargando o error) no hay texto que justifique el ancho:
   // la columna dejaba un hueco grande entre los encabezados y el sobrante se
   // reparte entre todas las columnas.
-  const hayFilas = table.getRowModel().rows.length > 0
   const growCellStyle = (columnId: string) =>
     !ajustarAlContenido && hayFilas && columnId === growColumnId ? { width: "100%" } : undefined
 
@@ -288,11 +334,7 @@ export function DataTable({
   }
   const spacerCell = <td aria-hidden className="p-0" style={spacerStyle} />
 
-  // Celular: una tarjeta por fila en vez de la tabla con scroll lateral, que dejaba fuera el estado y las acciones.
-  // Solo con filas y sin piezas propias de la grilla (alta en línea, sub-tablas); cargando, vacío o con error se
-  // sigue usando la tabla, que ya tiene esos estados.
-  const movil = useIsMobile()
-  if (movil && hayFilas && !isPending && !isError && !showOfflineMessage && !footerRow && !insideSubRow)
+  if (enTarjetas)
     return (
       <div data-slot="tarjetas-tabla" className="flex flex-col gap-3">
         {table.getRowModel().rows.map((row) => {
@@ -397,6 +439,7 @@ export function DataTable({
                         cellClassName,
                         isActions && "w-px",
                         growCellClass(header.column.id),
+                        numericas.has(header.column.id) && CLASE_NUMERICA,
                         header.column.columnDef.meta?.className,
                       )}
                       style={growCellStyle(header.column.id)}
@@ -441,11 +484,15 @@ export function DataTable({
           ) : isError ? (
             <TableRow>
               <TableCell colSpan={columnCount} className="h-24 p-0 text-center">
-                <div className={MENSAJE_VISIBLE} style={estiloMensaje}>
-                  {errorMessage}{" "}
-                  <Button size="sm" variant="link" onClick={onRetry}>
-                    Reintentar
-                  </Button>
+                <div className={cn(MENSAJE_VISIBLE, "py-8")} style={estiloMensaje}>
+                  <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                    <SyncProblemIcon className="size-14 text-border" aria-hidden />
+                    <span>{errorMessage}</span>
+                    <Button variant="outline" color="neutral" size="sm" onClick={onRetry}>
+                      <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                      Reintentar
+                    </Button>
+                  </div>
                 </div>
               </TableCell>
             </TableRow>
@@ -486,6 +533,7 @@ export function DataTable({
                               cellClassName,
                               isActions && actionsCellClass,
                               growCellClass(cell.column.id),
+                              numericas.has(cell.column.id) && CLASE_NUMERICA,
                               cell.column.columnDef.meta?.className,
                             )}
                             style={growCellStyle(cell.column.id)}
@@ -530,8 +578,8 @@ export function DataTable({
           ) : (
             <TableRow>
               <TableCell colSpan={columnCount} className="h-24 p-0 text-center">
-                <div className={MENSAJE_VISIBLE} style={estiloMensaje}>
-                  {emptyMessage}
+                <div className={cn(MENSAJE_VISIBLE, "py-8")} style={estiloMensaje}>
+                  <EstadoVacio className="py-0">{emptyMessage}</EstadoVacio>
                 </div>
               </TableCell>
             </TableRow>

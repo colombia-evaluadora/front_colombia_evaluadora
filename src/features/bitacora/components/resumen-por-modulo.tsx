@@ -18,7 +18,7 @@ export function ResumenPorModulo({ filters }: { filters: BitacoraFilters }) {
   const { data, isPending, isError, error, refetch } = useBitacoraResumenQuery(filters)
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    <div>
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

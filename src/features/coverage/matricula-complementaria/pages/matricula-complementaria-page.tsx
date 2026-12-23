@@ -1,24 +1,25 @@
-import { useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { Suspense, useState } from "react"
+import { Link, lazyRouteComponent } from "@tanstack/react-router"
 
-import { TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
+import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeProvider } from "@/components/notice/notice-context"
 import { OnlineOnlyAction } from "@/components/offline/online-only-action"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ControlPointIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { paths } from "@/config/paths"
 import { coberturaComplementariaRoute } from "@/router"
 
 import type { PestanaComplementaria } from "@/features/coverage/matricula-complementaria/api/schema"
-import { ContinuidadTab } from "@/features/coverage/matricula-complementaria/components/continuidad-tab"
-import { ConveniosTab } from "@/features/coverage/matricula-complementaria/components/convenios-tab"
-import { DialogNuevoConvenio } from "@/features/coverage/matricula-complementaria/components/dialogs-convenio"
-import { DialogNuevaPostulacion } from "@/features/coverage/matricula-complementaria/components/formulario-postulacion"
-import { SelectorEstablecimientoComplementaria } from "@/features/coverage/matricula-complementaria/components/selector-establecimiento"
-import { PostulacionesTab } from "@/features/coverage/matricula-complementaria/components/postulaciones-tab"
 import { ConvocatoriasTab, MENU_COMPLEMENTARIA } from "@/features/coverage/matricula-complementaria/components/convocatorias-tab"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+
+const ContinuidadTab = lazyRouteComponent(() => import("@/features/coverage/matricula-complementaria/components/continuidad-tab"), "ContinuidadTab")
+const ConveniosTab = lazyRouteComponent(() => import("@/features/coverage/matricula-complementaria/components/convenios-tab"), "ConveniosTab")
+const DialogNuevoConvenio = lazyRouteComponent(() => import("@/features/coverage/matricula-complementaria/components/dialogs-convenio"), "DialogNuevoConvenio")
+const DialogNuevaPostulacion = lazyRouteComponent(() => import("@/features/coverage/matricula-complementaria/components/formulario-postulacion"), "DialogNuevaPostulacion")
+const PostulacionesTab = lazyRouteComponent(() => import("@/features/coverage/matricula-complementaria/components/postulaciones-tab"), "PostulacionesTab")
 
 const PESTANAS: { value: PestanaComplementaria; label: string }[] = [
   { value: "convocatorias", label: "Convocatorias" },
@@ -85,10 +86,7 @@ function Contenido() {
 
   const encabezado = (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <TableScreenTitle>Matrícula complementaria</TableScreenTitle>
-        <SelectorEstablecimientoComplementaria />
-      </div>
+      <TableScreenTitle>Matrícula complementaria</TableScreenTitle>
       <TableScreenTabs>
         <Tabs
           value={tab}
@@ -109,21 +107,29 @@ function Contenido() {
   )
 
   if (tab === "convocatorias") return <ConvocatoriasTab encabezado={encabezado} accion={accion} />
-  if (tab === "postulaciones")
-    return (
-      <>
-        <PostulacionesTab encabezado={encabezado} accion={accion} />
-        {nueva === "postulacion" && puedeCrear ? (
+
+  return (
+    <>
+      <Suspense
+        fallback={
+          <TableScreen>
+            <TableScreenHeader>{encabezado}</TableScreenHeader>
+            <TableScreenBody>
+              <Skeleton className="h-48 w-full" />
+            </TableScreenBody>
+          </TableScreen>
+        }
+      >
+        {tab === "postulaciones" ? <PostulacionesTab encabezado={encabezado} accion={accion} /> : null}
+        {tab === "convenios" ? <ConveniosTab encabezado={encabezado} accion={accion} /> : null}
+        {tab === "continuidad" ? <ContinuidadTab encabezado={encabezado} /> : null}
+      </Suspense>
+      <Suspense fallback={null}>
+        {tab === "postulaciones" && nueva === "postulacion" && puedeCrear ? (
           <DialogNuevaPostulacion onCerrar={() => navigate({ search: (prev) => ({ ...prev, nueva: undefined }), replace: true })} />
         ) : null}
-      </>
-    )
-  if (tab === "convenios")
-    return (
-      <>
-        <ConveniosTab encabezado={encabezado} accion={accion} />
-        {nuevoConvenio ? <DialogNuevoConvenio onOpenChange={setNuevoConvenio} /> : null}
-      </>
-    )
-  return <ContinuidadTab encabezado={encabezado} />
+        {tab === "convenios" && nuevoConvenio ? <DialogNuevoConvenio onOpenChange={setNuevoConvenio} /> : null}
+      </Suspense>
+    </>
+  )
 }

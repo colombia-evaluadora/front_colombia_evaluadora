@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 
 import { CheckIcon, ProhibitIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
@@ -14,10 +13,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { useDeleteEvaluationPeriod } from "@/features/establishment/academic-period/api/mutations/delete-evaluation-period"
 import { useEvaluationPeriodDeletePreview } from "@/features/establishment/academic-period/api/query/use-evaluation-period-delete-preview"
@@ -25,6 +21,8 @@ import type { EvaluationPeriod } from "@/features/establishment/academic-period/
 
 interface DeleteEvaluationPeriodDialogProps {
   period: EvaluationPeriod
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }
 
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("es-CO")} ${n === 1 ? uno : varios}`
@@ -32,8 +30,8 @@ const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString("
 // Regla 102 (E.4.EVA.4 y E.4.EVA.5): al abrir se consulta la previa. Con calificaciones
 // definitivas se muestra el bloqueo con «Entendido»; si no, la confirmación dice cuántas
 // actividades y registros de asistencia quedan fuera de un período de evaluación.
-export function DeleteEvaluationPeriodDialog({ period }: DeleteEvaluationPeriodDialogProps) {
-  const [open, setOpen] = useState(false)
+// Lo abre el ícono Eliminar de la fila (`AccionesFila`).
+export function DeleteEvaluationPeriodDialog({ period, open, onOpenChange: setOpen }: DeleteEvaluationPeriodDialogProps) {
   const { notify } = useNotify()
   const preview = useEvaluationPeriodDeletePreview(period.id, open)
   const nombre = preview.data?.nombre || period.nombre
@@ -54,17 +52,6 @@ export function DeleteEvaluationPeriodDialog({ period }: DeleteEvaluationPeriodD
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <AlertDialogTrigger render={<Button variant="ghost" color="destructive" size="icon-sm" />} />
-          }
-        >
-          <span className="sr-only">Eliminar periodo de evaluación</span>
-          <TrashIcon />
-        </TooltipTrigger>
-        <TooltipContent>Eliminar periodo de evaluación</TooltipContent>
-      </Tooltip>
       <AlertDialogContent>
         {preview.isPending ? (
           <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">

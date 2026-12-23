@@ -1,13 +1,15 @@
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { dia, esRealizada } from "@/features/gestion-estudiantil/convivencia/utils/comite"
 import { BadgeEstadoSesion } from "@/features/gestion-estudiantil/convivencia/components/comite/badge-estado-sesion"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
+import { FileDownloadOutlinedIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
+import { paths } from "@/config/paths"
 
 import type { SesionDetalle } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 import { usePeriodosComiteQuery, useSesionQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-comite-query"
@@ -24,7 +26,12 @@ import {
 import { useSesionDetalle } from "@/features/gestion-estudiantil/convivencia/hooks/use-sesion-detalle"
 
 function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; periodo: number | undefined; etiqueta: string }) {
-  const d = useSesionDetalle(sesion, periodo)
+  const d = useSesionDetalle(sesion)
+  const regreso = useRegreso({
+    ruta: "Convivencia › Comité",
+    to: paths.app.convivencia.getHref(),
+    search: { tab: "comite", ...(periodo != null && { periodo }) },
+  })
   // Una convocatoria no tiene asistentes, quórum ni acta hasta que se registra la sesión.
   const realizada = esRealizada(sesion)
 
@@ -32,7 +39,8 @@ function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; perio
     <>
       <TableScreenHeader>
         <TableScreenTitle
-          ruta="Convivencia › Comité"
+          ruta={regreso.ruta}
+          onVolver={regreso.volver}
           action={
             <div className="flex flex-wrap gap-2">
               {realizada && (
@@ -41,10 +49,6 @@ function Contenido({ sesion, periodo, etiqueta }: { sesion: SesionDetalle; perio
                   Descargar acta
                 </Button>
               )}
-              <Button size="sm" variant="outline" color="neutral" onClick={d.volver}>
-                <ArrowLeftIcon data-icon="inline-start" />
-                Volver
-              </Button>
             </div>
           }
         >

@@ -74,7 +74,7 @@ Selectores: Sede, Jornada y Grados desde `useOpcionesCascada`. Grados usa `grado
 
 - **B1 Exportar.** Resuelta (V623): `api/mutations/exportar.ts` exporta cada pestaña con los filtros de su listado.
 - **B2 Activar o inactivar.** La spec lo da también al Responsable; el backend (role_query y gate de V622) solo lo da a Supervisor y Administrador. Front: la acción usa `puede_editar`.
-- **B3 Sin banderas por fila.** No hay bandera para retirar, registrar sesión ni certificado. Front: retirar y nueva sesión usan `puede_inscribir` (mismo gate en V622) y el estado; el certificado se habilita si el estado es CUMPLIDO y el gate decide el rol.
+- **B3 Banderas para retirar y registrar sesión.** Resuelta: `puede_retirar` y `puede_registrar_sesion` (V621). Una sesión se puede registrar después de la Fecha de fin.
 - **B4 Certificado parcial.** Sin QR ni firmas configuradas; el documento emitido queda fuera.
 - **B5 Parámetros del servicio social.** Pantalla de Configuración. Fuera de esta entrega.
 - **B6 Portal del acudiente (Regla 5).** Fuera.
@@ -132,7 +132,6 @@ Todos bajo `src/features/gestion-estudiantil/actividades-extracurriculares/`.
 - `pages/actividad-form-page.tsx`: `ActividadFormPage`, página de alta (sin id) y modificación (con id).
 - `pages/actividades-page.tsx`: `ActividadesPage`, página del listado con pestañas Actividades y Servicio social.
 - `pages/servicio-social-estudiante-page.tsx`: `ServicioSocialEstudiantePage`, página del detalle de servicio social por matrícula.
-- `utils/avisos.ts`: `avisarExito` y `encolarExito`, avisos de éxito con el mensaje del servidor.
 - `utils/formatos-actividad.ts`: formatos y conversiones (fechas ISO, horas, cupos, decimales).
 
 Fuera del módulo:
@@ -176,7 +175,7 @@ Como Rector, base local, 2026-11-13.
 ## Decisiones pendientes
 
 - **B2 Activar o inactivar para el Responsable.** Decide el Responsable del módulo si la spec se aplica en backend (V622: role_query y gate). Suposición vigente: el front muestra la acción solo cuando `puede_editar` es verdadera, es decir, a Supervisor y Administrador.
-- **B3 Banderas para retirar, registrar sesión y certificado.** Suposición vigente: retirar y nueva sesión usan `puede_inscribir` más el estado del caso; el certificado se habilita con estado CUMPLIDO y el gate del backend decide el rol.
+- **B3** Resuelta: `puede_retirar`, `puede_registrar_sesion` y, en el certificado, `puede_certificar`.
 - **Etiqueta de auditoría.** El servidor registra la etiqueta genérica «Actividades extracurriculares: modifica una actividad» en todas las operaciones. El front la sustituye con `utils/avisos.ts`. Pedir al backend una etiqueta por operación.
 - **Período académico.** Se resuelve desde `/gestion-estudiantil/opciones/jornadas` (`use-periodo-academico-query.ts`). Confirmar que es la fuente correcta para el período de la actividad.
 - Orden por servidor (`ORDEN`/`DIR`) en Actividades y Servicio social: solo las columnas con clave (`ORDEN_ACTIVIDADES`, `ORDEN_SERVICIO_SOCIAL`) llevan encabezado ordenable. Servicio social suma Sede y Jornada (`sede_nombre`, `jornada_nombre`), ocultas por defecto.

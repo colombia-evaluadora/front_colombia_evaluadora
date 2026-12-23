@@ -31,6 +31,8 @@ export interface RecursoExterno {
   /** ISO; solo sesiones. */
   inicio: string | null
   fin: string | null
+  /** ISO; inicio previo de una sesión reprogramada (W.19.ESP.6). */
+  inicioAnterior?: string | null
   estado: EstadoExterno
   estudiantesEditan: boolean
   /** Estudiantes a quienes se avisa al reprogramar o cancelar (solo el docente lo recibe). */

@@ -7,12 +7,13 @@ import { useNotify } from "@/components/notice/notice-context"
 import { useCambiarTipo } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
 import { useCasoQuery } from "@/features/gestion-estudiantil/convivencia/api/query/use-casos-query"
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
-import { esGrave } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
+import { Badge } from "@/components/ui/badge"
+import { COD, COLOR_ESTADO, esGrave } from "@/features/gestion-estudiantil/convivencia/api/ui-mappings"
 import type { CasoDetalle, CasoResumen } from "@/features/gestion-estudiantil/convivencia/api/types"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { DatosSiuceFields } from "@/features/gestion-estudiantil/convivencia/components/datos-siuce-fields"
 import type { DatosSiuce } from "@/features/gestion-estudiantil/convivencia/api/form-types"
-import { siuceBody, SIUCE_VACIO, useSecuelasHabilitadas, validarSiuce } from "@/features/gestion-estudiantil/convivencia/api/validaciones"
+import { siuceBody, SIUCE_VACIO, validarSiuce } from "@/features/gestion-estudiantil/convivencia/api/validaciones"
 import { DialogCasoShell } from "@/features/gestion-estudiantil/convivencia/components/dialogs/dialog-caso-shell"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { errorLargo } from "@/features/gestion-estudiantil/commons/utils/validaciones"
@@ -24,6 +25,55 @@ const PASOS_POR_TIPO: Record<string, string> = {
     "Atención en salud (si hubo daño) · Información a los acudientes · Medida de protección · Acción restaurativa · Información al comité · Reporte al SIUCE · Seguimiento",
   TIPO_III:
     "Atención en salud (si aplica) · Información a los acudientes · Información a la Policía de Infancia y Adolescencia · Citación al comité · Medida de protección · Reporte al SIUCE · Seguimiento",
+}
+
+const fechaDia = (valor: string) =>
+  new Date(valor).toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Bogota" })
+
+/**
+ * Cabecera de G.2.CAS.GES.4: «Tipo actual: tipo · manifestación · estado» y el último seguimiento (fecha, resultado y
+ * descripción), que es lo que justifica reclasificar (Regla 12).
+ */
+function ResumenCambioTipo({ caso, detalle }: { caso: CasoResumen; detalle: CasoDetalle | undefined }) {
+  const resultados = useCatalogo("RESULTADO_SEGUIMIENTO")
+  const manifestaciones = useCatalogo("MANIFESTACION_SITUACION")
+  const manifestacion = manifestaciones.find((m) => m.value === String(detalle?.fk_tlv_manifestacion ?? ""))?.label
+  const ultimo =(detalle?.acciones ?? [])
+    .filter((a) => a.accion_codigo === COD.seguimiento && !a.no_aplica)
+    .sort((a, b) => b.fecha_hora.localeCompare(a.fecha_hora))[0]
+  const agravo = ultimo?.fk_tlv_resultado != null && codigoDe(resultados, String(ultimo.fk_tlv_resultado)) === "SE_AGRAVO"
+  return (
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span>Tipo actual:</span>
+        <span className="text-foreground">{caso.tipo_nombre}</span>
+        {manifestacion && <span>· {manifestacion}</span>}
+        <span>·</span>
+        <Badge variant="soft" color={COLOR_ESTADO[caso.estado_codigo] ?? "muted"}>
+          {caso.estado_nombre}
+        </Badge>
+      </span>
+      {ultimo && (
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span>Último seguimiento: {fechaDia(ultimo.fecha_hora)}</span>
+          {ultimo.resultado_nombre && (
+            <>
+              <span>·</span>
+              <Badge variant="soft" color={agravo ? "destructive" : "muted"}>
+                <span>{ultimo.resultado_nombre}</span>
+              </Badge>
+            </>
+          )}
+          {ultimo.descripcion && <span>·</span>}
+          {ultimo.descripcion && (
+            <span className="min-w-0 max-w-full truncate" title={ultimo.descripcion}>
+              {ultimo.descripcion}
+            </span>
+          )}
+        </span>
+      )}
+    </span>
+  )
 }
 
 const siuceDe = (d: CasoDetalle | undefined): DatosSiuce =>
@@ -66,7 +116,6 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
 
   const nuevoCodigo = codigoDe(tipos, tipo)
   const grave = esGrave(nuevoCodigo)
-  const secuelasHabilitadas = useSecuelasHabilitadas(siuce)
 
   function cerrar() {
     setTipo("")
@@ -89,7 +138,8 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
   const errores = {
     tipo: !tipo ? "Elija el nuevo tipo." : undefined,
     motivo: errorLargo(motivo, 10, 1000, "El motivo"),
-    ...validarSiuce(siuce, grave, secuelasHabilitadas),
+    // G.2.CAS.GES.4 pide Tipo de daño, Tipo de agresión y Situación repetitiva; Secuelas se completa en Modificar.
+    ...validarSiuce(siuce, grave, false),
   }
   const hayErrores = Object.values(errores).some(Boolean)
   const ver: Partial<typeof errores> = intento ? errores : {}
@@ -97,6 +147,7 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
   return (
     <DialogCasoShell
       caso={caso}
+      resumen={caso ? <ResumenCambioTipo caso={caso} detalle={detalle} /> : undefined}
       titulo="Cambiar tipo"
       className="sm:max-w-2xl"
       onClose={cerrar}
@@ -108,7 +159,8 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
         onClick: () => {
           setIntento(true)
           if (!caso || hayErrores) return
-          mut.mutate({ casoId: caso.id, FK_TLV_TIPO: Number(tipo), MOTIVO: motivo.trim(), ...siuceBody(siuce, secuelasHabilitadas) })
+          // Sin SECUELAS_FISICAS: el backend conserva la guardada mientras siga aplicando.
+          mut.mutate({ casoId: caso.id, FK_TLV_TIPO: Number(tipo), MOTIVO: motivo.trim(), ...siuceBody(siuce, false) })
         },
       }}
     >
@@ -124,10 +176,18 @@ function DialogCambiarTipoForm({ caso, detalle, onClose }: Props & { detalle: Ca
           error={ver.tipo}
           onChange={setTipo}
         />
-        {grave && (
-          <DatosSiuceFields idPrefix="tipo-siuce" value={siuce} onChange={setSiuce} required errores={ver} conEvento={false} />
-        )}
         <TextoLargo id="tipo-motivo" label="Motivo" required max={1000} value={motivo} onChange={setMotivo} error={ver.motivo} />
+        {grave && (
+          <DatosSiuceFields
+            idPrefix="tipo-siuce"
+            value={siuce}
+            onChange={setSiuce}
+            required
+            errores={ver}
+            conEvento={false}
+            conSecuelas={false}
+          />
+        )}
         {nuevoCodigo && (
           <Alert variant="info">
             <InfoIcon aria-hidden="true" />

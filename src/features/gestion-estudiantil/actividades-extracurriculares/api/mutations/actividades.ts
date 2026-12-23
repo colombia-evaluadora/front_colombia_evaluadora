@@ -5,7 +5,7 @@ import { postMultipart } from "@/lib/files"
 import { altaNueva, encolable, subirArchivos } from "@/lib/offline/outbox/encolable"
 
 import { desenvolver } from "@/features/gestion-estudiantil/commons/api/jsonb"
-import { actividadesKeys } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 import { BASE_ACTIVIDADES } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/query/use-actividades-query"
 import {
   useActividadesMutation,
@@ -23,7 +23,7 @@ import type {
 
 // Fase 2 offline: toda escritura se encola sin red y se envía sola al reconectar (`encolable`).
 const RUTA = "/app/gestion-estudiantil/actividades-extracurriculares"
-const comun = { invalidates: () => [actividadesKeys.all] }
+const comun = { invalidates: () => clavesAfectadas("actividades") }
 const describir = (titulo: string) => () => ({ titulo, detalle: "", ruta: RUTA })
 
 /** `POST /actividades`: crea la actividad y sus grados; devuelve el id. */

@@ -135,6 +135,12 @@ export function SearchEmployees({
         value={search}
         onValueChange={setSearch}
         onClearAll={handleClearAll}
+        onClearFilters={() => {
+          setDraftCampus("")
+          setDraftRole("")
+          setDraftSchedule("")
+          setDraftStatus("")
+        }}
         activeFilterCount={activeFilterCount}
         badgeCount={advancedFilterCount}
         open={open}

@@ -130,7 +130,8 @@ export const makeEtapaFormSchema = (otras: Etapa[], etiquetas: Partial<Record<Ti
       nombre: z.string(),
       inicio: z.string(),
       fin: z.string(),
-      peso: z.number(),
+      // Vacío es NaN: las etapas sin peso lo envían así; si es obligatorio lo dice validarEtapa.
+      peso: z.number().or(z.nan()),
     })
     .superRefine((v, ctx) => {
       if (!v.tipo) {

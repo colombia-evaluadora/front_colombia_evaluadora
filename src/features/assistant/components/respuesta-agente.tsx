@@ -156,8 +156,8 @@ function TablaDatos({ datos }: { datos: DatosTabla }) {
   const filas = datos.filas.slice(0, MAX_FILAS)
   if (filas.length === 0) return <p className="text-sm text-muted-foreground">Sin resultados.</p>
   return (
-    <div className="max-h-72 overflow-auto rounded-md border bg-background">
-      <Table>
+    <div className="rounded-lg bg-background">
+      <Table containerClassName="max-h-72 overflow-auto">
         <TableHeader>
           <TableRow>
             {datos.columnas.map((columna) => (

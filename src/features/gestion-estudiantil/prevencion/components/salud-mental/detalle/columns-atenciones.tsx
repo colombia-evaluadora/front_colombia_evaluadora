@@ -1,14 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
-import { ChatTextIcon, ClipboardTextIcon, EyeIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
+import { BellIcon, ChatTextIcon, ClipboardTextIcon, EyeIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
 
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { anchoAccionesFila } from "@/features/gestion-estudiantil/commons/utils/acciones-fila"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { SenalSMAtencion } from "@/features/gestion-estudiantil/prevencion/api/types"
 
-export type AccionAtencion = "ver" | "descargar" | "gestion" | "respuesta"
+export type AccionAtencion = "ver" | "descargar" | "gestion" | "recordatorios" | "respuesta"
 
 interface Opciones {
   onAccion: (fila: SenalSMAtencion, accion: AccionAtencion) => void
@@ -33,7 +33,10 @@ export function buildColumnsAtenciones({ onAccion, descargando }: Opciones): Col
     {
       ...columna("accion", "Acción realizada"),
       accessorKey: "accion",
-      cell: ({ row }) => <span className="block max-w-96 whitespace-normal">{row.original.accion}</span>,
+      // `!`: DataTable impone `break-word` en las celdas. El mínimo evita que la columna se apriete letra por letra.
+      cell: ({ row }) => (
+        <span className="block max-w-96 whitespace-normal [overflow-wrap:anywhere]! md:min-w-60">{row.original.accion}</span>
+      ),
     },
     { ...columna("entidad", "Entidad remitida"), accessorFn: (a) => a.entidad_nombre ?? "—" },
     {
@@ -65,7 +68,7 @@ export function buildColumnsAtenciones({ onAccion, descargando }: Opciones): Col
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(4),
+      size: anchoAccionesFila(5),
       cell: ({ row }) => {
         const a = row.original
         const r = a.remision
@@ -87,6 +90,13 @@ export function buildColumnsAtenciones({ onAccion, descargando }: Opciones): Col
                 icon: <ClipboardTextIcon />,
                 disabled: !r?.puede_registrar_gestion,
                 onSelect: () => onAccion(a, "gestion"),
+              },
+              {
+                id: "recordatorios",
+                label: "Cambiar recordatorios",
+                icon: <BellIcon />,
+                disabled: !r?.puede_registrar_gestion,
+                onSelect: () => onAccion(a, "recordatorios"),
               },
               {
                 id: "respuesta",

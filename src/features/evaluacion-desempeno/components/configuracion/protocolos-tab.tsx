@@ -147,7 +147,6 @@ export function ProtocolosTab({ tabs, aviso, puedeEditar }: Props) {
                 id: "estado",
                 label: activo ? "Inactivar" : "Activar",
                 icon: activo ? <ProhibitIcon /> : <CheckCircleIcon />,
-                destructiva: activo,
                 disabled: !puedeEditar,
                 onSelect: () => setACambiar(p),
               },
@@ -216,7 +215,6 @@ export function ProtocolosTab({ tabs, aviso, puedeEditar }: Props) {
           titulo={`${aCambiar.estado === "ACTIVO" ? "Inactivar" : "Activar"} el ${aCambiar.nombre} versión ${aCambiar.version}`}
           accion={aCambiar.estado === "ACTIVO" ? "Inactivar" : "Activar"}
           icono={aCambiar.estado === "ACTIVO" ? <ProhibitIcon data-icon="inline-start" /> : <CheckCircleIcon data-icon="inline-start" />}
-          destructiva={aCambiar.estado === "ACTIVO"}
           pendiente={cambiarEstado.isPending}
           error={cambiarEstado.error}
           onClose={() => {

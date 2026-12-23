@@ -23,7 +23,7 @@ import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/componen
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { descargarRemisionExterna } from "@/features/gestion-estudiantil/inclusion/orientacion/api/descargas"
 import { orientacionKeys } from "@/features/gestion-estudiantil/inclusion/orientacion/api/query-keys"
-import { DialogoGestionRemision, DialogoRespuestaRemision, type ResumenRemision } from "@/features/gestion-estudiantil/commons/components/remisiones/dialogos-remision"
+import { DialogoGestionRemision, DialogoRecordatoriosRemision, DialogoRespuestaRemision, type ResumenRemision } from "@/features/gestion-estudiantil/commons/components/remisiones/dialogos-remision"
 import type { RemisionExterna } from "@/features/gestion-estudiantil/inclusion/orientacion/api/types"
 import { FirmantesAtencion } from "@/features/gestion-estudiantil/inclusion/orientacion/components/firmantes-atencion"
 import { DialogRemisionExterna } from "@/features/gestion-estudiantil/inclusion/orientacion/components/dialogs/dialog-remision-externa"
@@ -33,6 +33,7 @@ import { AvisoPiar } from "@/features/gestion-estudiantil/inclusion/piar/compone
 import { esOpcionElegida } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
 import { mensajePiar } from "@/features/gestion-estudiantil/inclusion/piar/utils/errores-piar"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 const etiquetaEstado = (r: RemisionExterna) => (r.estado === "RESPONDIDA" ? "Respondida" : "Enviada")
 
@@ -58,7 +59,7 @@ function AtencionFormContenido({ detalle, estado }: { detalle: AtencionDetalle |
   const puedeValorar = useHistorialQuery(matriculaId, matriculaId != null).data?.puede_valorar === true
   const estudianteTexto = a.estudianteFijo ?? a.estudiantes.find((m) => String(m.fk_tmatricula) === a.matricula)?.estudiante_nombre
   const [externa, setExterna] = useState(false)
-  const [gestion, setGestion] = useState<{ accion: "gestion" | "respuesta"; remision: ResumenRemision } | null>(null)
+  const [gestion, setGestion] = useState<{ accion: "gestion" | "recordatorios" | "respuesta"; remision: ResumenRemision } | null>(null)
   const [errorDescarga, setErrorDescarga] = useState<string | null>(null)
   const resumen = (r: RemisionExterna): ResumenRemision => ({
     id: r.id,
@@ -213,10 +214,11 @@ function AtencionFormContenido({ detalle, estado }: { detalle: AtencionDetalle |
                       Descargar
                     </Button>
                     <Button size="xs" variant="outline" color="neutral" type="button" disabled={!r.puede_registrar_gestion} onClick={() => setGestion({ accion: "gestion", remision: resumen(r) })}>Registrar gestión</Button>
+                    <Button size="xs" variant="outline" color="neutral" type="button" disabled={!r.puede_registrar_gestion} onClick={() => setGestion({ accion: "recordatorios", remision: resumen(r) })}>Cambiar recordatorios</Button>
                     <Button size="xs" variant="outline" color="neutral" type="button" disabled={!r.puede_registrar_respuesta} onClick={() => setGestion({ accion: "respuesta", remision: resumen(r) })}>Registrar respuesta</Button>
                   </div>
                 ))}
-                {!a.detalle?.remisiones_externas.length && <p className="text-muted-foreground">Sin remisiones externas.</p>}
+                {!a.detalle?.remisiones_externas.length && <EstadoVacio>Sin remisiones externas.</EstadoVacio>}
               </section>
             )}
             {!a.soloLectura && <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>}
@@ -225,6 +227,7 @@ function AtencionFormContenido({ detalle, estado }: { detalle: AtencionDetalle |
       </TableScreenBody>
       {externa && a.id && a.detalle && <DialogRemisionExterna atencionId={a.id} fechaAtencion={a.detalle.fecha} entidades={a.entidades} onClose={() => setExterna(false)} />}
       {gestion?.accion === "gestion" && <DialogoGestionRemision remision={gestion.remision} invalidar={orientacionKeys.all} onClose={() => setGestion(null)} />}
+      {gestion?.accion === "recordatorios" && <DialogoRecordatoriosRemision remision={gestion.remision} invalidar={orientacionKeys.all} onClose={() => setGestion(null)} />}
       {gestion?.accion === "respuesta" && <DialogoRespuestaRemision remision={gestion.remision} invalidar={orientacionKeys.all} onClose={() => setGestion(null)} />}
     </TableScreen>
     </NoticeProvider>

@@ -13,9 +13,9 @@ import { useOpcionesPeriodosAcademicosQuery } from "@/features/gestion-estudiant
 import { useAmbitoPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-ambito-prevencion"
 
 const DATOS = [
-  "Cobertura Educativa: identificación, matrícula y sus condiciones, retiro y su motivo, y trayectoria escolar.",
-  "Gestión Académica: asistencia, asignaturas reprobadas y repitencia.",
-  "Gestión Estudiantil: caracterización familiar y de vivienda, señales de riesgo, valoración y plan, estrategias de permanencia, factores de vulnerabilidad y razones del abandono.",
+  "Cobertura Educativa: identificación, matrícula y sus condiciones, información del año anterior, retiro y su motivo, y reingreso.",
+  "Gestión Académica: asistencia, áreas reprobadas y repitencia.",
+  "Gestión Estudiantil: caracterización familiar y de vivienda, trayectoria escolar, anotaciones y casos de convivencia, señales de riesgo, valoración y plan, estrategias de permanencia, factores de vulnerabilidad, razones del abandono y fecha de ingreso al SIMPADE.",
 ]
 
 /**

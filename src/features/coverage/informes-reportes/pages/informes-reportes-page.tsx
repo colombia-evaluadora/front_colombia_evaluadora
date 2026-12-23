@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { Suspense, useState, type ReactNode } from "react"
+import { lazyRouteComponent } from "@tanstack/react-router"
 
 import { BotonExportar } from "@/components/boton-exportar"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle, TableScreenToolbar } from "@/components/layout/table-screen"
@@ -11,6 +12,7 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldLabel } from "@/components/ui/field"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { api } from "@/lib/api-client"
 import { AUDIT_API_PREFIX } from "@/lib/api-routes"
@@ -22,30 +24,54 @@ import { filtrosMatriculados } from "@/features/coverage/informes-reportes/api/i
 import { etiquetaInforme, INFORMES, type InformeId, type InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 import { filtrosBase, filtrosInformeMatricula } from "@/features/coverage/informes-reportes/api/resumenes"
 import { filtrosCobertura } from "@/features/coverage/informes-reportes/api/cobertura"
-import {
-  InformeCupos,
-  InformeDemanda,
-  InformeInscripciones,
-  InformeListaCobertura,
-  InformeListaSorteo,
-} from "@/features/coverage/informes-reportes/components/informes-cobertura"
-import { EstadisticaEdades, FiltrosEdades } from "@/features/coverage/informes-reportes/components/estadistica-edades"
 import { filtrosEdades } from "@/features/coverage/informes-reportes/api/edades"
-import { FiltrosFuera, FueraMatriculaInforme } from "@/features/coverage/informes-reportes/components/fuera-matricula"
 import { filtrosFuera } from "@/features/coverage/informes-reportes/api/fuera-matricula"
-import { CalidadInforme, FiltrosCalidad, GenerarCalidad } from "@/features/coverage/informes-reportes/components/calidad"
 import { filtrosCalidad } from "@/features/coverage/informes-reportes/api/calidad"
 import { FiltrosInforme } from "@/features/coverage/informes-reportes/components/filtros-informe"
-import { InformeMatricula, InformeNivelaciones } from "@/features/coverage/informes-reportes/components/informes-matricula"
 import { ConsultaMatriculados } from "@/features/coverage/informes-reportes/components/consulta-matriculados"
-import { ControlesLibro, LibroRegistroInforme } from "@/features/coverage/informes-reportes/components/libro-registro"
-import { FiltrosGraduacion, GraduacionInforme } from "@/features/coverage/informes-reportes/components/graduacion"
 import { filtrosGraduacion } from "@/features/coverage/informes-reportes/api/graduacion"
 import { filtrosCulminacion } from "@/features/coverage/informes-reportes/api/culminacion"
-import { CulminacionInforme, FiltrosCulminacion } from "@/features/coverage/informes-reportes/components/culminacion"
-import { FiltrosSimat, GenerarReporteExterno, ReportesExternosInforme } from "@/features/coverage/informes-reportes/components/reportes-externos"
-import { GenerarHojaC600, HojaApoyoC600 } from "@/features/coverage/informes-reportes/components/hoja-c600"
-import { ActasGraduacionInforme, FiltrosActasGraduacion, GenerarLibroActas } from "@/features/coverage/informes-reportes/components/actas-graduacion"
+
+// Cada informe va en su chunk: la página solo baja el que se abre.
+const importarInformesCobertura = () => import("@/features/coverage/informes-reportes/components/informes-cobertura")
+const InformeCupos = lazyRouteComponent(importarInformesCobertura, "InformeCupos")
+const InformeDemanda = lazyRouteComponent(importarInformesCobertura, "InformeDemanda")
+const InformeInscripciones = lazyRouteComponent(importarInformesCobertura, "InformeInscripciones")
+const InformeListaCobertura = lazyRouteComponent(importarInformesCobertura, "InformeListaCobertura")
+const InformeListaSorteo = lazyRouteComponent(importarInformesCobertura, "InformeListaSorteo")
+const importarEstadisticaEdades = () => import("@/features/coverage/informes-reportes/components/estadistica-edades")
+const EstadisticaEdades = lazyRouteComponent(importarEstadisticaEdades, "EstadisticaEdades")
+const FiltrosEdades = lazyRouteComponent(importarEstadisticaEdades, "FiltrosEdades")
+const importarFueraMatricula = () => import("@/features/coverage/informes-reportes/components/fuera-matricula")
+const FiltrosFuera = lazyRouteComponent(importarFueraMatricula, "FiltrosFuera")
+const FueraMatriculaInforme = lazyRouteComponent(importarFueraMatricula, "FueraMatriculaInforme")
+const importarCalidad = () => import("@/features/coverage/informes-reportes/components/calidad")
+const CalidadInforme = lazyRouteComponent(importarCalidad, "CalidadInforme")
+const FiltrosCalidad = lazyRouteComponent(importarCalidad, "FiltrosCalidad")
+const GenerarCalidad = lazyRouteComponent(importarCalidad, "GenerarCalidad")
+const importarInformesMatricula = () => import("@/features/coverage/informes-reportes/components/informes-matricula")
+const InformeMatricula = lazyRouteComponent(importarInformesMatricula, "InformeMatricula")
+const InformeNivelaciones = lazyRouteComponent(importarInformesMatricula, "InformeNivelaciones")
+const importarLibroRegistro = () => import("@/features/coverage/informes-reportes/components/libro-registro")
+const ControlesLibro = lazyRouteComponent(importarLibroRegistro, "ControlesLibro")
+const LibroRegistroInforme = lazyRouteComponent(importarLibroRegistro, "LibroRegistroInforme")
+const importarGraduacion = () => import("@/features/coverage/informes-reportes/components/graduacion")
+const FiltrosGraduacion = lazyRouteComponent(importarGraduacion, "FiltrosGraduacion")
+const GraduacionInforme = lazyRouteComponent(importarGraduacion, "GraduacionInforme")
+const importarCulminacion = () => import("@/features/coverage/informes-reportes/components/culminacion")
+const CulminacionInforme = lazyRouteComponent(importarCulminacion, "CulminacionInforme")
+const FiltrosCulminacion = lazyRouteComponent(importarCulminacion, "FiltrosCulminacion")
+const importarReportesExternos = () => import("@/features/coverage/informes-reportes/components/reportes-externos")
+const FiltrosSimat = lazyRouteComponent(importarReportesExternos, "FiltrosSimat")
+const GenerarReporteExterno = lazyRouteComponent(importarReportesExternos, "GenerarReporteExterno")
+const ReportesExternosInforme = lazyRouteComponent(importarReportesExternos, "ReportesExternosInforme")
+const importarHojaC600 = () => import("@/features/coverage/informes-reportes/components/hoja-c600")
+const GenerarHojaC600 = lazyRouteComponent(importarHojaC600, "GenerarHojaC600")
+const HojaApoyoC600 = lazyRouteComponent(importarHojaC600, "HojaApoyoC600")
+const importarActasGraduacion = () => import("@/features/coverage/informes-reportes/components/actas-graduacion")
+const ActasGraduacionInforme = lazyRouteComponent(importarActasGraduacion, "ActasGraduacionInforme")
+const FiltrosActasGraduacion = lazyRouteComponent(importarActasGraduacion, "FiltrosActasGraduacion")
+const GenerarLibroActas = lazyRouteComponent(importarActasGraduacion, "GenerarLibroActas")
 
 const ITEMS = Object.fromEntries(INFORMES.flatMap((g) => g.opciones.map((o) => [o.value, o.label])))
 
@@ -216,10 +242,12 @@ function Contenido() {
       <TableScreenTitle
         action={
           <div className="flex items-center gap-2">
-            {informe === "calidad" ? <GenerarCalidad /> : null}
-            {informe === "actas-graduacion" ? <GenerarLibroActas /> : null}
-            {informe === "simat" ? <GenerarReporteExterno /> : null}
-            {informe === "c600" ? <GenerarHojaC600 /> : null}
+            <Suspense fallback={null}>
+              {informe === "calidad" ? <GenerarCalidad /> : null}
+              {informe === "actas-graduacion" ? <GenerarLibroActas /> : null}
+              {informe === "simat" ? <GenerarReporteExterno /> : null}
+              {informe === "c600" ? <GenerarHojaC600 /> : null}
+            </Suspense>
             <Exportar informe={informe} />
           </div>
         }
@@ -229,20 +257,39 @@ function Contenido() {
       <TableScreenToolbar>
         <div className="grid w-full grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SelectorInforme value={informe} />
-          {informe === "fuera-matricula" ? <FiltrosFuera /> : null}
-          {informe === "edades" ? <FiltrosEdades /> : null}
-          {campos ? <FiltrosInforme campos={campos} soloCerrados={informe === "libro-calificaciones"} /> : null}
-          {informe === "libro-calificaciones" ? <ControlesLibro /> : null}
-          {informe === "graduacion" ? <FiltrosGraduacion /> : null}
-          {informe === "actas-graduacion" ? <FiltrosActasGraduacion /> : null}
-          {informe === "culminacion" ? <FiltrosCulminacion /> : null}
-          {informe === "calidad" ? <FiltrosCalidad /> : null}
-          {informe === "simat" ? <FiltrosSimat /> : null}
+          <Suspense fallback={null}>
+            {informe === "fuera-matricula" ? <FiltrosFuera /> : null}
+            {informe === "edades" ? <FiltrosEdades /> : null}
+            {campos ? <FiltrosInforme campos={campos} soloCerrados={informe === "libro-calificaciones"} /> : null}
+            {informe === "libro-calificaciones" ? <ControlesLibro /> : null}
+            {informe === "graduacion" ? <FiltrosGraduacion /> : null}
+            {informe === "actas-graduacion" ? <FiltrosActasGraduacion /> : null}
+            {informe === "culminacion" ? <FiltrosCulminacion /> : null}
+            {informe === "calidad" ? <FiltrosCalidad /> : null}
+            {informe === "simat" ? <FiltrosSimat /> : null}
+          </Suspense>
         </div>
       </TableScreenToolbar>
     </>
   )
 
+  return (
+    <Suspense
+      fallback={
+        <TableScreen>
+          <TableScreenHeader>{encabezado}</TableScreenHeader>
+          <TableScreenBody>
+            <Skeleton className="h-48 w-full" />
+          </TableScreenBody>
+        </TableScreen>
+      }
+    >
+      <VistaInforme informe={informe} encabezado={encabezado} />
+    </Suspense>
+  )
+}
+
+function VistaInforme({ informe, encabezado }: { informe: InformeId; encabezado: ReactNode }) {
   if (informe === "matriculados") return <ConsultaMatriculados encabezado={encabezado} />
   if (informe === "informe-matricula") return <InformeMatricula encabezado={encabezado} />
   if (informe === "nivelaciones") return <InformeNivelaciones encabezado={encabezado} />

@@ -38,6 +38,10 @@ export interface ActividadRow {
   puede_editar: boolean
   puede_cambiar_estado: boolean
   puede_inscribir: boolean
+  /** Retirar a un participante Inscrito: Responsable o Supervisor con EDITAR, también con la actividad inactiva. */
+  puede_retirar: boolean
+  /** Nueva sesión: activa, con asistencia y ya iniciada; sigue valiendo después de la Fecha de fin. */
+  puede_registrar_sesion: boolean
   total_count: number
 }
 

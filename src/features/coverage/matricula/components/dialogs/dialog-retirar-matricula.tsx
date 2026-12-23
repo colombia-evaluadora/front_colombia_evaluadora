@@ -22,7 +22,6 @@ import { selectCategoryQueryOptions } from "@/features/establishment/academic-pe
 import type { Matricula } from "@/features/coverage/matricula/api/types/matricula"
 import {
   Aviso,
-  BadgeComplementaria,
   CampoSelect,
   MatriculasAfectadas,
   mensajeLote,
@@ -30,6 +29,7 @@ import {
   plural,
   tituloAccion,
 } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
+import { BadgeComplementaria } from "@/features/coverage/matricula/components/insignias-matricula"
 import { BotonAccion } from "@/features/coverage/matricula/components/dialogs/acciones/boton-accion"
 
 const OBSERVACION_MAX = 500

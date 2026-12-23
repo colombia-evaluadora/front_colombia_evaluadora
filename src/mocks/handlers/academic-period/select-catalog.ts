@@ -1,7 +1,7 @@
 import { CATALOGOS_MATRICULA_NUEVOS, METODOLOGIAS } from "@/mocks/db/metodologia"
 import { http, HttpResponse, delay } from "msw"
 
-import { jornadasDb } from "../../db/academic-period/jornadas"
+import { JORNADAS_ORDEN, jornadasDb } from "../../db/academic-period/jornadas"
 import { academicPeriodStatusesDb } from "../../db/academic-period/academic-period-statuses"
 import { evaluationPeriodStatusesDb } from "../../db/academic-period/evaluation-period-statuses"
 import { ratingScaleTypesDb } from "../../db/academic-period/rating-scale-types"
@@ -102,6 +102,30 @@ const LISTAS_TIC_SEDE: [string, number, [string, string][]][] = [
   ["ESTRATEGIA_FLEXIBLE", 9380, [["NINGUNO", "No se aplica ninguna estrategia"], ["RADIO", "Radio"], ["TELEVISION", "Televisión"], ["PLATAFORMAS_VIRTUALES", "Plataformas virtuales (a través de internet en PC, portátil, Tablet o celular)"], ["APPS_COMUNICACION", "Aplicaciones de comunicación (a través de internet en PC, portátil, Tablet o celular)"], ["GUIAS_CORREO", "Guías de contenido pedagógico a través de correo electrónico"], ["GUIAS_FISICAS", "Guías físicas de contenidos pedagógicos"], ["LLAMADAS", "Llamadas telefónicas"], ["VISITAS", "Visitas presenciales"]]],
 ]
 
+/** Estatuto docente (pk, nombre). El 1278 es el de los funcionarios del prototipo. */
+export const ESTATUTOS_DOCENTES: [number, string][] = [
+  [9501, "Decreto 2277 de 1979"],
+  [9502, "Decreto 1278 de 2002"],
+]
+
+/** Grado escalafón, hijo del estatuto: 1A a 3D en el 1278 (2A = 9514) y grados 1 a 14 en el 2277. */
+export const GRADOS_ESCALAFON: SelectCategoryRow[] = [
+  ...["1A", "1B", "1C", "1D", "2A", "2B", "2C", "2D", "3A", "3B", "3C", "3D"].map((nombre, i) => ({
+    pk_lista_valor: 9510 + i,
+    nombre,
+    valor: nombre,
+    accion: null,
+    fk_tlista_valor_padre: 9502,
+  })),
+  ...Array.from({ length: 14 }, (_, i) => ({
+    pk_lista_valor: 9530 + i,
+    nombre: `Grado ${i + 1}`,
+    valor: String(i + 1),
+    accion: null,
+    fk_tlista_valor_padre: 9501,
+  })),
+]
+
 const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
   ...Object.fromEntries(
     LISTAS_TIC_SEDE.map(([k, base, filas]) => [
@@ -116,6 +140,9 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
     ]),
   ),
   TEMA_ORIENTACION_TERRITORIAL: () => deMock(TEMAS_ORIENTACION_MOCK),
+  // Funcionarios (E.3.DOC.2): Estatuto docente y su lista hija Grado escalafón (`?padre=`).
+  ESTATUTO_DOCENTE: () => ESTATUTOS_DOCENTES.map(([pk, nombre]) => ({ pk_lista_valor: pk, nombre, valor: nombre, accion: null })),
+  ESCALAFON: () => GRADOS_ESCALAFON,
   ...Object.fromEntries(Object.entries(LISTAS_JERARQUICAS).map(([k, filas]) => [k, () => filas])),
   ...Object.fromEntries(Object.entries(LISTAS_VALOR_COMUNICADO).map(([k, filas]) => [k, () => filas])),
   METODOLOGIA: () => METODOLOGIAS.map((m) => ({ ...m, valor: m.nombre, accion: null })),
@@ -140,8 +167,9 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
   INSTANCIA_DISCIPLINARIA: () => INSTANCIA_DISCIPLINARIA_MOCK,
   AVISO_ACUDIENTE_SM_SEGUIMIENTO: () => AVISO_SM_MOCK,
   CAUSA_INASISTENCIA: () => CAUSA_INASISTENCIA_MOCK,
+  // En el orden del prototipo: Completa, Mañana, Tarde, Nocturna, Fin de semana, Única.
   JORNADA: () =>
-    jornadasDb.map((jornada) => ({
+    [...jornadasDb].sort((a, b) => JORNADAS_ORDEN.indexOf(a.id) - JORNADAS_ORDEN.indexOf(b.id)).map((jornada) => ({
       pk_lista_valor: jornada.id,
       nombre: jornada.name,
       valor: jornada.name,
@@ -469,6 +497,12 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
       valor: nombre,
       accion: null,
     })),
+  // Regla 117: modo de registro de asistencia del grupo (valor = código que guarda el grupo).
+  MODO_ASISTENCIA: () =>
+    [
+      { nombre: "Por clase", valor: "POR_CLASE" },
+      { nombre: "Diaria", valor: "DIARIA" },
+    ].map(({ nombre, valor }, i) => ({ pk_lista_valor: i + 1, nombre, valor, accion: null })),
   DOMINIO_MATERIAL_URL: () =>
     ["classroom.google.com", "youtube.com", "wikipedia.org", "moodle.org", "khanacademy.org"].map(
       (dominio, i) => ({ pk_lista_valor: i + 1, nombre: dominio, valor: dominio, accion: null }),
@@ -480,7 +514,7 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
 }
 
 export const selectCatalogHandlers = [
-  http.get("*/api/eval-col/select/:categoria", async ({ params }) => {
+  http.get("*/api/eval-col/select/:categoria", async ({ params, request }) => {
     await delay(150)
     const categoria = String(params.categoria).toUpperCase()
     const criteria = EVALUATION_CRITERIA_CATALOGS[categoria as keyof typeof EVALUATION_CRITERIA_CATALOGS]
@@ -488,6 +522,11 @@ export const selectCatalogHandlers = [
       CATALOGS_BY_CATEGORIA[categoria]?.() ??
       criteria?.map((o) => ({ pk_lista_valor: o.id, nombre: o.nombre, valor: o.nombre, accion: null })) ??
       []
+    // Grado escalafón se pide con su Estatuto docente (`?padre=`): solo los hijos de ese padre.
+    const padre = categoria === "ESCALAFON" ? new URL(request.url).searchParams.get("padre") : null
+    if (padre) {
+      return HttpResponse.json({ rows: rows.filter((row) => String(row.fk_tlista_valor_padre) === padre) })
+    }
     return HttpResponse.json({ rows })
   }),
 ]

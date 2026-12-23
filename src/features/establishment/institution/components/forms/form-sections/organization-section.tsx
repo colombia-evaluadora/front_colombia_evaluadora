@@ -3,7 +3,7 @@ import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { LockIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Switch } from "@/components/ui/switch"
 import type { EstablishmentOrganization } from "@/features/establishment/institution/api/types/establishment"
 import {
   PREGUNTAS_ARTICULACION,
@@ -24,23 +24,20 @@ interface OrganizationFormSectionProps {
  */
 export function OrganizationFormSection({ value, onChange }: OrganizationFormSectionProps) {
   function pregunta({ key, label }: { key: RespuestaOrganizacion; label: string }) {
-    const actual = value[key]
+    const si = value[key] === true
+    const id = `establishment-${key}`
     return (
-      <MarcoOpciones key={key} id={`establishment-${key}`} label={label}>
-        <RadioGroup
-          aria-labelledby={`establishment-${key}-label`}
-          value={actual === true ? "S" : actual === false ? "N" : ""}
-          onValueChange={(selected) => onChange({ ...value, [key]: selected === "S" })}
-        >
-          <label className="flex items-center gap-2">
-            <RadioGroupItem value="S" />
-            Sí
-          </label>
-          <label className="flex items-center gap-2">
-            <RadioGroupItem value="N" />
-            No
-          </label>
-        </RadioGroup>
+      <MarcoOpciones key={key} id={`${id}-marco`} label={label}>
+        <label htmlFor={id} className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+          <Switch
+            round
+            id={id}
+            aria-labelledby={`${id}-marco-label`}
+            checked={si}
+            onCheckedChange={(checked) => onChange({ ...value, [key]: checked })}
+          />
+          {si ? "Sí" : "No"}
+        </label>
       </MarcoOpciones>
     )
   }
@@ -81,7 +78,7 @@ export function OrganizationFormSection({ value, onChange }: OrganizationFormSec
 
       <section className="flex flex-col gap-3">
         <h4 className="text-sm font-semibold">Articulación</h4>
-        <div className="grid gap-x-6 gap-y-5 md:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-5 md:grid-cols-3 md:pt-5">
           {PREGUNTAS_ARTICULACION.map(pregunta)}
         </div>
       </section>

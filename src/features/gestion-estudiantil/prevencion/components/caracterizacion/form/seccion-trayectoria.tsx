@@ -31,7 +31,7 @@ export function SeccionTrayectoria({ f }: { f: FormularioCaracterizacion }) {
       contentClassName="flex flex-col gap-4 px-4 py-4"
     >
       <p className="text-sm text-muted-foreground">
-        Solo lo que la plataforma no tiene: la repitencia, la asistencia, las asignaturas reprobadas y los antecedentes
+        Solo lo que la plataforma no tiene: la repitencia, la asistencia, las áreas reprobadas y los antecedentes
         disciplinarios salen de Cobertura educativa, Gestión académica y Convivencia.
       </p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">

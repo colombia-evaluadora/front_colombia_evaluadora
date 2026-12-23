@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { GavelIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 
+import { EnlacesArchivos } from "@/features/evaluacion-desempeno/components/enlaces-archivos"
 import { useRecursoQuery } from "@/features/evaluacion-desempeno/api/query/use-recursos-query"
 import type { DecisionRecurso, RecursoDetalle, ResultadoResolucion } from "@/features/evaluacion-desempeno/api/types"
 import { EstadoRecursoBadge } from "@/features/evaluacion-desempeno/components/ciclos/estados"
@@ -107,7 +108,7 @@ function Contenido({ recurso, onClose, onResolver }: { recurso: RecursoDetalle; 
             ...(resuelto ? [{ etiqueta: "Resuelto", valor: fechaHora(recurso.resuelto, ", ") }] : []),
             ...(resuelto ? [{ etiqueta: "Motivación", valor: recurso.motivacion ?? "—", ancho: true }] : []),
             { etiqueta: "Motivos", valor: recurso.motivos, ancho: true },
-            { etiqueta: "Soportes", valor: recurso.soportes.length ? recurso.soportes.map((s) => s.nombre).join(", ") : "Sin soportes", ancho: true },
+            { etiqueta: "Soportes", valor: <EnlacesArchivos archivos={recurso.soportes} vacio="Sin soportes" />, ancho: true },
           ]}
         />
         {resuelto ? (

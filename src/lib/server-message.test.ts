@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { noteServerMessage, resolveSuccessMessage, takeServerMessage } from "@/lib/server-message"
+import { noteServerMessage, resolveSuccessMessage, takeServerMessage, usaTextoDeLaPantalla } from "@/lib/server-message"
 
 describe("server-message (header X-Mensaje)", () => {
   it("usa el mensaje del servidor una sola vez y cae al texto local", () => {
@@ -13,6 +13,13 @@ describe("server-message (header X-Mensaje)", () => {
     noteServerMessage("Etiqueta")
     expect(resolveSuccessMessage("Falló", "error")).toBe("Falló")
     takeServerMessage()
+  })
+
+  it("en Gestión Estudiantil gana el texto de la pantalla", () => {
+    expect(usaTextoDeLaPantalla("/eval-col/gestion-estudiantil/prevencion/gestion-alertas/7/contactos")).toBe(true)
+    expect(usaTextoDeLaPantalla("/files/eval-col/gestion-estudiantil/actividades/soporte")).toBe(true)
+    expect(usaTextoDeLaPantalla("/eval-col/sedes")).toBe(false)
+    expect(usaTextoDeLaPantalla(undefined)).toBe(false)
   })
 
   it("con varios mensajes distintos (borrado múltiple) usa el texto local", () => {

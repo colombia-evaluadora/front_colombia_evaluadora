@@ -1,7 +1,7 @@
 import { evalCol } from "@/lib/eval-col-client"
 import type { AxiosRequestConfig } from "axios"
 import { altaNueva, encolable, subirArchivos } from "@/lib/offline/outbox/encolable"
-import { citacionesKeys } from "@/features/gestion-estudiantil/citaciones/api/query-keys"
+import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 import { BASE_COMPROMISOS } from "@/features/gestion-estudiantil/citaciones/api/query/use-compromisos-query"
 import {
@@ -20,7 +20,7 @@ const crearCompromiso = encolable({
   kind: "citaciones.crearCompromiso",
   entityKey: (p) => altaNueva("citaciones", p),
   describe: () => ({ titulo: "Nuevo compromiso", detalle: "", ruta: "/app/gestion-estudiantil/citaciones-compromisos" }),
-  invalidates: () => [citacionesKeys.all],
+  invalidates: () => clavesAfectadas("citaciones"),
   send: async (input: CrearCompromisoInput, req?: AxiosRequestConfig) =>
     evalCol.postRow<ResultadoEscritura>(BASE_COMPROMISOS, await subirArchivos(input, subirSoporteCompromiso), req),
 })

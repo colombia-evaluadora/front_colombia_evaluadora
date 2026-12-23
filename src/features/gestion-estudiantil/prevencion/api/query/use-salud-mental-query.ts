@@ -7,6 +7,7 @@ import { desenvolver, queryString } from "@/features/gestion-estudiantil/commons
 import { prevencionKeys } from "@/features/gestion-estudiantil/prevencion/api/query-keys"
 import { BASE_PREVENCION } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import type {
+  FechaEsperadaRemision,
   SaludMentalFiltros,
   SaludMentalQueryFilters,
   SenalSMDetalle,
@@ -63,6 +64,22 @@ export const fetchSenalSM = (senalId: number) =>
   evalCol
     .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/salud-mental/${senalId}`)
     .then((r) => desenvolver<SenalSMDetalle>(r[0], "datos", "No se encontró la señal de salud mental."))
+
+export const fetchFechaEsperadaSenal = (senalId: number, fecha: string) =>
+  evalCol
+    .getRows<FechaEsperadaRemision>(`${BASE_PREVENCION}/salud-mental/${senalId}/fecha-esperada${queryString({ FECHA: fecha })}`)
+    .then((r) => r[0] ?? null)
+
+/** `GET /salud-mental/:ID/fecha-esperada`: fecha esperada de respuesta que se propone para una atención en `fecha`. */
+export function useFechaEsperadaSenalQuery(senalId: number, fecha: string, enabled: boolean) {
+  return useQuery({
+    queryKey: prevencionKeys.fechaEsperadaSM(senalId, fecha),
+    queryFn: () => fetchFechaEsperadaSenal(senalId, fecha),
+    enabled: enabled && fecha !== "",
+    retry: false,
+    staleTime: 60_000,
+  })
+}
 
 /** `GET /salud-mental/:ID` → columna `datos`. Cada apertura deja traza de consulta (Regla 21): no se cachea. */
 export function useSenalSMQuery(senalId: number | undefined) {

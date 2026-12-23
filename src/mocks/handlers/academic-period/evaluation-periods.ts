@@ -280,6 +280,25 @@ export const evaluationPeriodsHandlers = [
     })
   }),
 
+  // Regla 102 (E.4.EVA.4 y E.4.EVA.5): el Primer período del 1 tiene calificaciones definitivas;
+  // el Segundo, 23 actividades y 412 asistencias.
+  http.get("/api/eval-col/periodo-evaluacion/:id/eliminar-previa", async ({ params }) => {
+    await delay(200)
+    const period = evaluationPeriodsDb.find((p) => String(p.id) === String(params.id))
+    const nombre = period?.nombre ?? ""
+    const id = Number(params.id)
+    return HttpResponse.json({
+      rows: [
+        {
+          nombre,
+          actividades: id === 2 ? 23 : 0,
+          asistencias: id === 2 ? 412 : 0,
+          tiene_calificaciones: id === 1,
+        },
+      ],
+    })
+  }),
+
   http.put("/api/eval-col/periodo-evaluacion/:id", async ({ params }) => {
     await delay(300)
     const index = evaluationPeriodsDb.findIndex(

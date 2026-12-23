@@ -5,7 +5,6 @@ import { MarcoOpciones } from "@/components/marco-opciones"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { WarningIcon } from "@/components/ui/icons"
 import { isFieldInvalid, toFieldErrors, useFieldContext, useFormDisabled } from "@/lib/forms"
 
 import { CampusAreaMap, CampusLocationMap } from "@/features/establishment/campuses/components/map/campus-maps"
@@ -76,8 +75,8 @@ export function ZoneRadioField({
 
 /**
  * Ubicación de la sede (Regla 89): el punto del mapa, que se ubica con la
- * dirección o se marca a mano. Sin punto se ve el aviso de ubicación pendiente
- * (Regla 85), que no bloquea nada.
+ * dirección o se marca a mano. El aviso de ubicación pendiente (Regla 85) va
+ * arriba del formulario.
  */
 export function LocationField({
   label,
@@ -114,12 +113,6 @@ export function LocationField({
         disabled={disabled}
         recenterVersion={recenterVersion}
       />
-      {!location && !invalid ? (
-        <p className="flex items-start gap-2 rounded-md border border-yellow-stroke bg-yellow-22 px-3 py-2 text-xs">
-          <WarningIcon aria-hidden className="mt-px size-4 shrink-0 text-yellow" />
-          Ubicación pendiente. Geolocalice la sede desde su dirección o márquela en el mapa.
-        </p>
-      ) : null}
       {invalid ? <FieldError errors={errors} /> : message ? <FieldDescription>{message}</FieldDescription> : null}
     </Field>
   )

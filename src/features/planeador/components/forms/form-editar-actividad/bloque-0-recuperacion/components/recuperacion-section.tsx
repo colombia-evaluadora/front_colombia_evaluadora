@@ -116,7 +116,7 @@ export function RecuperacionSection({
   }
 
   return (
-    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[20rem_minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[minmax(20rem,27rem)_minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
       <form.Field name="esRecuperacion">
         {(field) => (
           <MarcoOpciones

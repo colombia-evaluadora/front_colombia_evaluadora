@@ -64,16 +64,7 @@ export function createAcademicAssignmentColumns({
       accessorKey: "docente",
       meta: { label: "Responsable de enseñanza" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Responsable de enseñanza" />,
-      cell: ({ row }) => (
-        <span className="flex flex-wrap items-center gap-2">
-          {row.original.docente}
-          {row.original.automatica && (
-            <Badge variant="soft" color="info" className="text-xs">
-              Automática
-            </Badge>
-          )}
-        </span>
-      ),
+      cell: ({ row }) => row.original.docente,
     },
     {
       id: "grado",
@@ -92,6 +83,17 @@ export function createAcademicAssignmentColumns({
       accessorKey: "asignatura",
       meta: { label: "Asignatura" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Asignatura" />,
+      // «Automática» junto a la asignatura, como en E.4.ASI.LIS.1.
+      cell: ({ row }) => (
+        <span className="flex flex-wrap items-center gap-2">
+          {row.original.asignatura}
+          {row.original.automatica && (
+            <Badge variant="soft" color="info" className="text-xs">
+              Automática
+            </Badge>
+          )}
+        </span>
+      ),
     },
     {
       id: "estado",

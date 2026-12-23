@@ -152,7 +152,7 @@ export function SearchCampuses({
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <SearchQueryBar
         id={SEARCH_INPUT_ID}
-        placeholder="Buscar por nombre o código DANE antiguo"
+        placeholder="Buscar por nombre o código DANE"
         value={search}
         onValueChange={setSearch}
         onClearAll={handleClearAll}

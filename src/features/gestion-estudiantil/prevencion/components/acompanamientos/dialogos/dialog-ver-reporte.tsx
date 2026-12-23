@@ -18,10 +18,14 @@ import { BloqueContexto } from "@/features/gestion-estudiantil/prevencion/compon
 interface Props {
   reporte: ReporteConsumoRow
   onClose: () => void
-  onVincular: () => void
+  /** Solo orientación vincula: sin él, el Supervisor de sede y el Administrador solo consultan (G.8.CON.7a/7c). */
+  onVincular?: () => void
 }
 
-/** Ver reporte (G.8.CON.8): el texto original sin cambios; abrirlo lo pasa de Pendiente de revisión a Recibido. */
+/**
+ * Ver reporte (G.8.CON.8): el texto original sin cambios. Si lo abre orientación pasa de Pendiente de revisión a
+ * Recibido; los demás lo consultan sin cambiar su estado.
+ */
 export function DialogVerReporte({ reporte, onClose, onVincular }: Props) {
   const q = useReporteConsumoQuery(reporte.id)
   const r = q.data
@@ -49,6 +53,16 @@ export function DialogVerReporte({ reporte, onClose, onVincular }: Props) {
                 { etiqueta: "Reportado por", valor: abreviarPersona(r.reportado_por) },
                 { etiqueta: "Estado", valor: <BadgeEstadoReporteConsumo estado={r.estado} nombre={r.estado_nombre} /> },
                 { etiqueta: "Fuente", valor: r.fuente },
+                // Bloque «Si lo conoce (opcional)» de quien reporta: solo lo que informó.
+                ...(r.sustancia_nombre
+                  ? [{ etiqueta: "Sustancia presunta", valor: r.otra_sustancia ? `${r.sustancia_nombre}: ${r.otra_sustancia}` : r.sustancia_nombre }]
+                  : []),
+                ...(r.lugar_nombre
+                  ? [{ etiqueta: "Lugar informado", valor: r.otro_lugar ? `${r.lugar_nombre}: ${r.otro_lugar}` : r.lugar_nombre }]
+                  : []),
+                ...(r.semanas_consumo != null
+                  ? [{ etiqueta: "Tiempo de consumo informado", valor: `${r.semanas_consumo} semana${r.semanas_consumo === 1 ? "" : "s"}` }]
+                  : []),
                 ...(r.recibido_en ? [{ etiqueta: "Recibido", valor: formatFechaHora(r.recibido_en) }] : []),
                 ...(r.atendido_en ? [{ etiqueta: "Atendido", valor: formatFechaHora(r.atendido_en) }] : []),
                 { etiqueta: "Lo observado", valor: <span className="whitespace-pre-line">“{r.descripcion}”</span>, ancho: true },
@@ -62,10 +76,12 @@ export function DialogVerReporte({ reporte, onClose, onVincular }: Props) {
             <XIcon data-icon="inline-start" />
             Cerrar
           </Button>
-          <Button size="sm" type="button" disabled={!r?.puede_vincular} onClick={onVincular}>
-            <LinkIcon data-icon="inline-start" />
-            Vincular reporte
-          </Button>
+          {onVincular && (
+            <Button size="sm" type="button" disabled={!r?.puede_vincular} onClick={onVincular}>
+              <LinkIcon data-icon="inline-start" />
+              Vincular reporte
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

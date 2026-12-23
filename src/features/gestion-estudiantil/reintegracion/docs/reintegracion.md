@@ -181,7 +181,7 @@ Verificado el 2026-11-13.
 
 ## Pendiente
 
-- UI de registrar gestión, respuesta, recordatorios y plazo de remisiones (las mutaciones existen en `api/mutations/remisiones.ts`).
+- UI del plazo de remisiones en este módulo: vive en Configuración. Gestión, respuesta y recordatorios se registran desde Remisiones.
 - Detalle y descarga de remisión.
 - Edición de intervención y ficha de visita.
 - Acta sin PDF: hoy es una vista imprimible; falta el PDF de reporting-service.

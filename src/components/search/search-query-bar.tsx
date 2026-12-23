@@ -162,7 +162,10 @@ export function SearchQueryBar({
   // para que el nombre accesible lo dé la etiqueta visible.
   return (
     <Field orientation="vertical" variant="outlined" className={cn("w-full max-w-xl", className)}>
-      <FieldLabel htmlFor={id}>{etiqueta}</FieldLabel>
+      {/* Una sola línea: una etiqueta larga se partía y tapaba las pestañas de arriba. */}
+      <FieldLabel htmlFor={id} title={etiqueta} className="block max-w-[calc(100%-1.5rem)] truncate">
+        {etiqueta}
+      </FieldLabel>
       {input}
     </Field>
   )

@@ -35,10 +35,8 @@ interface ComplementaryDataFormSectionProps {
 // Fecha licencia: desde el 01/01/1900 hasta hoy (informe de diseño, 2.1).
 const LICENCIA_MIN = new Date(1900, 0, 1)
 
-const CALCULADO = "Lo calcula el sistema con las matrículas Cursando de los periodos abiertos."
-
 /** Campo calculado: solo lectura, con candado. */
-function CalculatedField({ id, label, value, className, description = CALCULADO }: {
+function CalculatedField({ id, label, value, className, description }: {
     id: string
     label: string
     value: string
@@ -52,7 +50,7 @@ function CalculatedField({ id, label, value, className, description = CALCULADO 
                 <Input placeholder="Agregar" id={id} readOnly disabled value={value} className="pr-9" />
                 <LockIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
-            <FieldDescription>{description}</FieldDescription>
+            {description ? <FieldDescription>{description}</FieldDescription> : null}
         </Field>
     )
 }
@@ -120,10 +118,10 @@ export function ComplementaryDataFormSection({ value, onChange, sector, invalidF
                 onChange={(calendar) => onChange({ ...value, calendar })}
                 invalid={isInvalid("additionalInfo.calendar")}
                 error={errorFor("additionalInfo.calendar")}
-                className="w-full md:col-span-3"
+                className="w-full md:col-span-4"
             />
 
-            <Field orientation="vertical" variant="outlined" className="w-full md:col-span-5" data-invalid={isInvalid("additionalInfo.approvalResolution") ? "true" : undefined}>
+            <Field orientation="vertical" variant="outlined" className="w-full md:col-span-4" data-invalid={isInvalid("additionalInfo.approvalResolution") ? "true" : undefined}>
                 <FieldLabel htmlFor="approval-resolution">Resolución de aprobación</FieldLabel>
                 <Input
                     id="approval-resolution"
@@ -165,7 +163,7 @@ export function ComplementaryDataFormSection({ value, onChange, sector, invalidF
                 </>
             ) : null}
 
-            <Field orientation="vertical" variant="outlined" className="w-full md:col-span-8" data-invalid={isInvalid("additionalInfo.licenseStatus") ? "true" : undefined}>
+            <Field orientation="vertical" variant="outlined" className="w-full md:col-span-6" data-invalid={isInvalid("additionalInfo.licenseStatus") ? "true" : undefined}>
                 <FieldLabel htmlFor="license-status">Licencia de funcionamiento</FieldLabel>
                 <Input
                     id="license-status"
@@ -178,7 +176,7 @@ export function ComplementaryDataFormSection({ value, onChange, sector, invalidF
                 <FieldError>{errorFor("additionalInfo.licenseStatus")}</FieldError>
             </Field>
 
-            <Field orientation="vertical" variant="outlined" className="w-full md:col-span-4" data-invalid={isInvalid("additionalInfo.licenseDate") ? "true" : undefined}>
+            <Field orientation="vertical" variant="outlined" className="w-full md:col-span-6" data-invalid={isInvalid("additionalInfo.licenseDate") ? "true" : undefined}>
                 <FieldLabel htmlFor="license-date">Fecha licencia</FieldLabel>
                 <DatePicker
                     id="license-date"
@@ -194,13 +192,13 @@ export function ComplementaryDataFormSection({ value, onChange, sector, invalidF
 
             <CalculatedField
                 id="ethnic-attention"
-                label="Atiende población perteneciente a grupos étnicos"
+                label="Atiende grupos étnicos"
                 value={siNo(poblacion.ethnicGroups)}
                 className="w-full md:col-span-4"
             />
             <CalculatedField
                 id="gifted-attention"
-                label="Atiende población con capacidades o talentos excepcionales"
+                label="Atiende talentos excepcionales"
                 value={siNo(poblacion.exceptionalTalents)}
                 className="w-full md:col-span-4"
             />

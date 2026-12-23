@@ -27,7 +27,7 @@ import { CicloRectoresTab } from "@/features/evaluacion-desempeno/components/cic
 import { DialogAbrirCiclo, DialogCerrarCiclo, DialogReabrirCiclo } from "@/features/evaluacion-desempeno/components/ciclos/dialogos-ciclo"
 import { TablaCiclos } from "@/features/evaluacion-desempeno/components/ciclos/tabla-ciclos"
 import { SelectorFuncionMock } from "@/features/evaluacion-desempeno/components/selector-funcion-mock"
-import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
+import { useCalendarios, useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { desempenoCiclosRoute } from "@/router"
 
 /** Años del filtro Año: desde el primer ciclo del sistema (2024) hasta el actual. */
@@ -106,7 +106,7 @@ function CiclosEstablecimiento({ puedeGestionar }: { puedeGestionar: boolean }) 
   const navigate = useNavigate()
   const { notify } = useNotify()
   const estados = useLista("ED_ESTADO_CICLO")
-  const calendarios = useLista("ED_CALENDARIO")
+  const calendarios = useCalendarios()
   const [params, filtrar, paginar] = useParamsCiclos()
   const q = useCiclosQuery(params)
   const [abrir, setAbrir] = useState(false)

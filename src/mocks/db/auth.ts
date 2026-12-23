@@ -123,6 +123,16 @@ export const authUsers: (User & {
     name: "Marta Rincón",
     role: "USER",
     roles: ["USER", "CEVAL-DOCENTE", "CEVAL-ACUDIENTE"],
+    document: "1099001143",
+   },
+   {
+    // Rector con el menú de Establecimiento: responde orientaciones y gestiona vínculos (E.1.ORI.2).
+    id: "13",
+    email: "rector@example.com",
+    password: "password",
+    name: "Rector Demo",
+    role: "ADMIN",
+    roles: ["ADMIN", "CEVAL-RECTOR"],
     document: "1099001122",
   },
 ]

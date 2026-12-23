@@ -170,13 +170,14 @@ describe("crear y editar", () => {
 })
 
 describe("activar e inactivar", () => {
-  it("la principal con período abierto no se inactiva (409); una anexa sí", async () => {
+  it("la sede con período abierto no se inactiva (409); otra anexa sí", async () => {
     const { rows } = await lista()
-    const principal = rows.find((r) => r.isPrincipal)!
-    await expect(changeCampusStatus({ campusId: principal.id, status: "I" })).rejects.toSatisfy(
+    // Sede 2 tiene 2027 · Tarde · Anual · C1 Abierto (E.2.INA.1).
+    const conPeriodo = rows.find((r) => r.consecutive === "2")!
+    await expect(changeCampusStatus({ campusId: conPeriodo.id, status: "I" })).rejects.toSatisfy(
       (error) => status(error) === 409,
     )
-    const anexa = rows.find((r) => !r.isPrincipal && r.status === "A")!
+    const anexa = rows.find((r) => !r.isPrincipal && r.status === "A" && r.id !== conPeriodo.id)!
     await changeCampusStatus({ campusId: anexa.id, status: "I" })
     expect((await fetchCampus(anexa.id)).status).toBe("I")
   })
@@ -239,7 +240,7 @@ describe("opciones de sedes para registros nuevos", () => {
 
 describe("cambiar establecimiento", () => {
   it("describe los procesos en curso como en el informe", async () => {
-    expect(describeCampusProcesses(await fetchCampusProcesses(4))).toBe("12 inscripciones y 1 período académico abierto")
+    expect(describeCampusProcesses(await fetchCampusProcesses(2))).toBe("12 inscripciones y 1 período académico abierto")
     expect(describeCampusProcesses(await fetchCampusProcesses(3))).toBeNull()
   })
 
@@ -297,8 +298,8 @@ describe("ubicación y área de influencia", () => {
     const { rows } = await lista()
     const principal = await fetchCampus(rows.find((r) => r.isPrincipal)!.id)
     expect(principal.location).toBe("")
-    const conArea = await fetchCampus(4)
-    expect(conArea.location).toMatch(/^10\.\d+,-73\.\d+$/)
+    const conArea = await fetchCampus(2)
+    expect(conArea.location).toMatch(/^7\.\d+,-73\.\d+$/)
     expect(conArea.influenceArea?.type).toBe("Polygon")
   })
 
@@ -314,15 +315,16 @@ describe("ubicación y área de influencia", () => {
 })
 
 describe("condiciones de la sede", () => {
-  it("sin guardar quedan en Sin información y se guardan con reemplazo total", async () => {
+  it("traen las del prototipo y se guardan con reemplazo total", async () => {
     const { rows } = await lista()
     const sede = rows[0]
-    const vacias = await fetchCampusConditions(sede.id)
-    expect(vacias.conditions).toEqual(EMPTY_CONDITIONS)
+    // Sembradas como en E.2.DET.1: estado de la infraestructura Bueno.
+    const sembradas = await fetchCampusConditions(sede.id)
+    expect(sembradas.conditions.infrastructureStateId).toBe(9101)
 
     await saveCampusConditions(sede.id, { ...EMPTY_CONDITIONS, accessibleRamps: true, serviceIds: [9120, 9121] }, false)
     const guardadas = await fetchCampusConditions(sede.id)
-    expect(guardadas.conditions).toMatchObject({ accessibleRamps: true, safeAccess: null, serviceIds: [9120, 9121] })
+    expect(guardadas.conditions).toMatchObject({ accessibleRamps: true, safeAccess: false, serviceIds: [9120, 9121] })
 
     await saveCampusConditions(sede.id, { ...guardadas.conditions, serviceIds: [] }, false)
     expect((await fetchCampusConditions(sede.id)).conditions.serviceIds).toEqual([])
@@ -337,7 +339,7 @@ describe("condiciones de la sede", () => {
       }),
     )
     await saveCampusConditions(1, { ...EMPTY_CONDITIONS, physicalPlants: ["Calle 10 # 4-20"] }, false)
-    expect(body).toMatchObject({ PLANTAS_FISICAS: [], RAMPAS_ACCESIBLES: null })
+    expect(body).toMatchObject({ PLANTAS_FISICAS: [], RAMPAS_ACCESIBLES: false })
     await saveCampusConditions(1, { ...EMPTY_CONDITIONS, physicalPlants: ["Calle 10 # 4-20"] }, true)
     expect(body).toMatchObject({ PLANTAS_FISICAS: ["Calle 10 # 4-20"] })
   })

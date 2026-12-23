@@ -110,6 +110,10 @@ export function SearchEstablishments({
         value={search}
         onValueChange={setSearch}
         onClearAll={handleClearAll}
+        onClearFilters={() => {
+          setDraftMunicipality("")
+          setDraftSector("")
+        }}
         activeFilterCount={activeFilterCount}
         badgeCount={advancedFilterCount}
         open={open}

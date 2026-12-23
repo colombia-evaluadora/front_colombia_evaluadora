@@ -5,6 +5,8 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { XIcon } from "@/components/ui/icons"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
@@ -31,12 +33,16 @@ function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdr
   )
 }
 
+/** `showCloseButton`: la X arriba a la derecha, como en todos los modales (regla de UI de modales). */
 function AlertDialogContent({
   className,
   size = "default",
+  showCloseButton = true,
+  children,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
+  showCloseButton?: boolean
 }) {
   return (
     <AlertDialogPortal>
@@ -46,11 +52,30 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-popover p-6 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid grid-cols-[minmax(0,1fr)] w-full -translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-popover p-6 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          showCloseButton && "[&_[data-slot=alert-dialog-header]]:pr-8",
           className,
         )}
         {...props}
-      />
+      >
+        {children}
+        {showCloseButton && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <AlertDialogPrimitive.Close
+                  data-slot="alert-dialog-close"
+                  render={<Button variant="ghost" color="muted" className="absolute top-3 right-3 hover:bg-transparent aria-expanded:bg-transparent" size="icon-sm" />}
+                />
+              }
+            >
+              <XIcon className="size-4" />
+              <span className="sr-only">Cerrar</span>
+            </TooltipTrigger>
+            <TooltipContent>Cerrar</TooltipContent>
+          </Tooltip>
+        )}
+      </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   )
 }

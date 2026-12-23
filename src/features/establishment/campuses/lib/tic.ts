@@ -59,6 +59,22 @@ export const TIC_YES_NO_KEYS = [
 ] as const
 export type TicYesNoKey = (typeof TIC_YES_NO_KEYS)[number]
 
+/** Rótulos de los Sí / No de las TIC: los largos de la mayoría de pantallas del prototipo (E.2.AGR.1, AGR.3, AGR.4). */
+export const TIC_YES_NO_LABELS: Record<TicYesNoKey, string> = {
+  electricity: "Electricidad o planta eléctrica",
+  educationalTv: "Señal de televisión con fines educativos",
+  phoneLine: "Línea telefónica",
+  educationalRadio: "Señal y receptor de radio con fines educativos",
+  lan: "Red de Área Local (LAN)",
+  internet: "Conexión y acceso a internet",
+  ticGoods: "Bienes TIC al servicio de la enseñanza",
+  computerRooms: "Aulas de informática o laboratorios de computación",
+  outsideAccess: "Acceso a bienes y servicios TIC fuera de la sede",
+  teacherUse: "Uso de los bienes y servicios TIC por los docentes",
+  practiceCommunity: "Comunidad de práctica o red de colaboración con TIC",
+  managementPlan: "Plan de gestión TIC",
+}
+
 export const TIC_LIST_KEYS = [
   "energyTypeIds",
   "noInternetReasonIds",
@@ -225,7 +241,8 @@ export function toCampusTic(json: TicJson | null | undefined): CampusTic {
 /** Body del PUT: el JSON con las claves del SSO (V447), con las cantidades como número y los textos limpios. */
 export function toTicJson(tic: CampusTic): TicJson {
   const json: TicJson = {}
-  for (const k of TIC_YES_NO_KEYS) json[JSON_KEYS[k]] = tic[k]
+  // Un Sí/No sin tocar se manda No (regla de UI de Sí/No).
+  for (const k of TIC_YES_NO_KEYS) json[JSON_KEYS[k]] = tic[k] ?? false
   for (const k of TIC_LIST_KEYS) json[JSON_KEYS[k]] = tic[k]
   for (const k of TIC_COUNT_KEYS) json[JSON_KEYS[k]] = num(tic[k])
   for (const k of TIC_TEXT_KEYS) json[JSON_KEYS[k]] = tic[k].trim() || null
@@ -261,7 +278,7 @@ export function ticVisibility(tic: CampusTic, ctx: Pick<TicContext, "codeOf" | "
   return {
     energyTypes: tic.electricity === true,
     phoneLines: tic.phoneLine === true,
-    noInternetReasons: tic.internet === false,
+    noInternetReasons: tic.internet !== true,
     socialNetworks: has(tic.webPresenceIds, TIC_CODES.socialNetworks),
     blogs: has(tic.webPresenceIds, TIC_CODES.blogs),
     goods: tic.ticGoods === true,

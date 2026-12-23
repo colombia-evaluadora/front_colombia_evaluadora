@@ -1,3 +1,4 @@
+import { EstadoVacio } from "@/components/estado-vacio"
 import { abreviarPersona, formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { GestionEvento } from "@/features/gestion-estudiantil/prevencion/api/types"
 
@@ -39,7 +40,7 @@ function textoEvento(e: GestionEvento): string {
 }
 
 export function HistorialGestion({ eventos }: { eventos: GestionEvento[] }) {
-  if (eventos.length === 0) return <p className="text-sm text-muted-foreground">Sin cambios registrados.</p>
+  if (eventos.length === 0) return <EstadoVacio>Sin cambios registrados.</EstadoVacio>
   return (
     <ol className="flex flex-col divide-y">
       {eventos.map((e, i) => {

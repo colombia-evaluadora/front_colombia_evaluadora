@@ -99,19 +99,6 @@ export function Secciones({
   )
 }
 
-/** Marca de pendientes junto al título de una sección de formulario. */
-export function MarcaPendientes({ pendientes }: { pendientes: number }) {
-  return (
-    <Badge
-      variant="soft"
-      color={pendientes ? "orange" : "success"}
-      className="text-xs font-medium tracking-normal"
-    >
-      {pendientes ? `${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"}` : "Completo"}
-    </Badge>
-  )
-}
-
 export function Seccion({
   value,
   titulo,

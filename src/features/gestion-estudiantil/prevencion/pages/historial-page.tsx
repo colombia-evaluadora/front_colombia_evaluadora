@@ -1,5 +1,4 @@
 import { useMemo } from "react"
-import { useNavigate } from "@tanstack/react-router"
 
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -9,6 +8,7 @@ import { ClipboardCheckIcon, ClipboardTextIcon, GearIcon, GraduationCapIcon, Lis
 import { Skeleton } from "@/components/ui/skeleton"
 import { paths } from "@/config/paths"
 
+import { useRegreso } from "@/features/gestion-estudiantil/commons/hooks/use-regreso"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
 import { useHistorialQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import { EstrategiasHistorial } from "@/features/gestion-estudiantil/prevencion/components/historial/estrategias-historial"
@@ -25,14 +25,13 @@ interface Props {
 }
 
 function HistorialContent({ matricula, gradoGrupo }: Props) {
-  const navigate = useNavigate()
   const { irValorar, irPlanNuevo, irPlan, irGestionAlerta } = useNavegacionPrevencion()
   const q = useHistorialQuery(matricula)
   const historialAcademico = useEntradaHistorialAcademico(matricula)
   const h = q.data
   const filas = useMemo(() => (h ? construirFilas(h) : []), [h])
 
-  const volver = () => navigate({ to: paths.app.prevencionRetencion.getHref() } as never)
+  const regreso = useRegreso({ ruta: "Prevención y retención", to: paths.app.prevencionRetencion.getHref() })
   const nombre = h?.estudiante_nombre ?? ""
 
   return (
@@ -81,8 +80,8 @@ function HistorialContent({ matricula, gradoGrupo }: Props) {
               />
             </div>
           }
-          ruta="Prevención y retención"
-          onVolver={volver}
+          ruta={regreso.ruta}
+          onVolver={regreso.volver}
         >
           {h ? `Historial · ${nombre}${gradoGrupo ? ` · ${gradoGrupo}` : ""}` : "Historial"}
         </TableScreenTitle>

@@ -14,9 +14,11 @@ function seed(
   startDate: string,
   endDate: string,
   peso: number,
+  // El prototipo mira desde mayo de 2027: ahí el Segundo período es Calificable. Fuera de eso, por fechas.
+  estadoFijo?: EvaluationPeriodRecord["estado"],
 ): EvaluationPeriodRecord {
   const today = formatDateValue(new Date())
-  const estado = evaluationPeriodStatusByDates(startDate, endDate, today)
+  const estado = estadoFijo ?? evaluationPeriodStatusByDates(startDate, endDate, today)
   const status = evaluationPeriodStatusesDb.find((s) => s.key === estado)!
   const nombres = ["Primer", "Segundo", "Tercer", "Cuarto"]
   return {
@@ -34,12 +36,20 @@ function seed(
   }
 }
 
-// Período 1 suma 100 %; el 2 queda en 60 % para ver el aviso de la Regla 35.
+// Período 1 (IE Central · 2027 · Mañana · Anual · C1, E.4.EVA.1): suma 95 % para ver el aviso de la
+// Regla 35. Período 3 (2026 · Mañana, cerrado, E.4.PER.CIE.3): suma 100 %. El 7 (2026 · Tarde,
+// reabierto) llega hasta diciembre de 2026 para que haya uno vigente en la Planilla.
 export const evaluationPeriodsDb: EvaluationPeriodRecord[] = [
-  seed(1, 1, 1, "2026-01-26", "2026-04-17", 25),
-  seed(2, 1, 2, "2026-04-20", "2026-06-26", 25),
-  seed(3, 1, 3, "2026-07-13", "2026-09-18", 25),
-  seed(4, 1, 4, "2026-09-21", "2026-11-27", 25),
-  seed(5, 2, 1, "2026-02-02", "2026-06-12", 30),
-  seed(6, 2, 2, "2026-06-15", "2026-10-30", 30),
+  seed(1, 1, 1, "2027-01-20", "2027-04-04", 25),
+  seed(2, 1, 2, "2027-04-05", "2027-06-20", 25, "1"),
+  seed(3, 1, 3, "2027-07-13", "2027-09-12", 25),
+  seed(4, 1, 4, "2027-09-13", "2027-11-30", 20),
+  seed(5, 3, 1, "2026-01-20", "2026-04-05", 25),
+  seed(6, 3, 2, "2026-04-06", "2026-06-21", 25),
+  seed(7, 3, 3, "2026-07-13", "2026-09-13", 25),
+  seed(8, 3, 4, "2026-09-14", "2026-11-30", 25),
+  seed(9, 7, 1, "2026-01-20", "2026-04-05", 25),
+  seed(10, 7, 2, "2026-04-06", "2026-06-21", 25),
+  seed(11, 7, 3, "2026-07-13", "2026-09-13", 25),
+  seed(12, 7, 4, "2026-09-14", "2026-12-18", 25),
 ]

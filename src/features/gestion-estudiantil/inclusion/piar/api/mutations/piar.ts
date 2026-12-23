@@ -6,7 +6,8 @@ import { postMultipart } from "@/lib/files"
 import { altaNueva, encolable, subirArchivos } from "@/lib/offline/outbox/encolable"
 import { useAvisarSiEncolado } from "@/lib/offline/outbox/use-avisar-si-encolado"
 
-import { BASE, PIAR, piarKeys } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
+import { BASE, PIAR } from "@/features/gestion-estudiantil/inclusion/piar/api/query-keys"
+import { clavesAfectadas, invalidarModulos } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
 /** `POST /soporte` (file-service, V605): devuelve el `pk_tarchivo` que luego va en el endpoint de negocio. */
 export async function subirSoportePiar(file: File): Promise<number> {
@@ -43,7 +44,7 @@ export const enviar = encolable({
     return id ? `piar:${id}` : altaNueva("piar", p)
   },
   describe: (p) => ({ titulo: "Cambio en el PIAR", detalle: p.url, ruta: "/app/gestion-estudiantil/inclusion-orientacion" }),
-  invalidates: () => [piarKeys.all],
+  invalidates: () => clavesAfectadas("piar"),
   send: enviarDirecto,
 })
 
@@ -55,7 +56,7 @@ export function usePiarMutation() {
     mutationFn: enviar,
     networkMode: "always",
     onSuccess: (r) => {
-      queryClient.invalidateQueries({ queryKey: piarKeys.all })
+      invalidarModulos(queryClient, "piar")
       avisarSiEncolado(r)
     },
   })

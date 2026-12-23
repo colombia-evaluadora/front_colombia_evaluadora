@@ -237,7 +237,7 @@ Existe `front_pigse` (mismo stack y patrones), con el que a veces se comparte c�
 
 ## 13. Reglas de UI (obligatorias en toda vista)
 
-→ `.claude/rules/ui-reglas-13.md` (se carga al tocar vistas y componentes). Antes de entregar una vista, léela y revísala contra esa lista; `pnpm fe audit --changed` cubre las comprobables (max-w, `confirm`, `Select` sin items…). Las más violadas: acciones de fila con `AccionesFila` («Ver detalle» primero), Guardar deshabilitado sin cambios, rojo solo si borra/apaga, Sí/No como `Switch`, mayúscula inicial.
+→ `.claude/rules/ui-reglas-13.md` (se carga al tocar vistas y componentes). Antes de entregar una vista, léela y revísala contra esa lista; `pnpm fe audit --changed` cubre las comprobables (max-w, `confirm`, `Select` sin items…). Las más violadas: acciones de fila con `AccionesFila` («Ver detalle» primero), Guardar deshabilitado sin cambios, rojo solo si borra (Inactivar va azul), Sí/No como `Switch`, mayúscula inicial.
 
 ## 14. Configuración de Claude (`.claude/`)
 

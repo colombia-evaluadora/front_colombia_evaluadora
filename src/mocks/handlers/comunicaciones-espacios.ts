@@ -82,6 +82,7 @@ const detalle = (): EspacioDetalle => ({
   puedeAdministrar: true,
   silenciado: false,
   silenciados: [],
+  cuestionario: true,
 })
 
 const configuracion = (): ConfiguracionEspacio => ({
@@ -158,11 +159,14 @@ export const comunicacionesEspaciosHandlers = [
     await delay(150)
     return filas(recursosExternos.filter((r) => r.activo))
   }),
-  http.patch(URL("/:id/externos/:recurso/:accion"), ({ params }) => {
+  http.patch(URL("/:id/externos/:recurso/:accion"), async ({ params, request }) => {
     const r = recursosExternos.find((x) => x.id === Number(params.recurso))
     if (!r) return HttpResponse.json({ message: "No existe" }, { status: 404 })
     if (params.accion === "cancelar") r.estado = "CANCELADA"
-    if (params.accion === "reprogramar") r.estado = "REPROGRAMADA"
+    if (params.accion === "reprogramar") {
+      const b = (await request.json()) as { INICIO: string; FIN: string }
+      Object.assign(r, { estado: "REPROGRAMADA", inicioAnterior: r.inicio, inicio: b.INICIO, fin: b.FIN })
+    }
     if (params.accion === "quitar") r.activo = false
     return filas([r])
   }),

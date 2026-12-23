@@ -191,9 +191,9 @@ function EncuestasCicloContent() {
       <TableScreenBody className="flex flex-col gap-4">
         <DataTable
           table={table}
-          isPending={q.isPending && Boolean(ciclo)}
-          isError={q.isError}
-          onRetry={() => void q.refetch()}
+          isPending={ciclos.isPending || (q.isPending && Boolean(ciclo))}
+          isError={ciclos.isError || q.isError}
+          onRetry={() => void (ciclos.isError ? ciclos : q).refetch()}
           emptyMessage={ciclo ? "No se han aplicado encuestas en este ciclo." : "El establecimiento no tiene ciclos."}
         />
         <Pagination

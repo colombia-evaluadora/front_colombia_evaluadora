@@ -58,7 +58,7 @@ export function CloseAcademicPeriodDialog({
             Cerrar el período académico
           </AlertDialogTitle>
           <AlertDialogDescription>
-            El período {periodTitle} volverá a Cerrado y quedará en solo lectura.
+            El período <strong>{periodTitle}</strong> volverá a <strong>Cerrado</strong> y quedará en solo lectura.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

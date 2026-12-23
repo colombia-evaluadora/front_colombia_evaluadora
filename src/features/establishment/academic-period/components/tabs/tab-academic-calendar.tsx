@@ -144,8 +144,6 @@ export function TabAcademicCalendar({
 
   return (
     <div className="flex flex-col gap-4">
-      <h3 className="text-lg font-semibold">Calendario académico</h3>
-
       <NoticeOutlet />
 
       {academicPeriodId != null && (

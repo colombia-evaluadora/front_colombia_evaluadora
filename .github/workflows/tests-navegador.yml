@@ -1,0 +1,165 @@
+# =============================================================================
+# tests-navegador.yml — tests que necesitan Chromium, bajo pedido o por diff.
+#
+#   storybook → `vitest --project storybook` (interacción + a11y de las
+#               historias). Corre si el diff toca *.stories.*, .storybook/ o
+#               src/components/ui/, con la etiqueta `tests:storybook` o con
+#               `storybook` en la línea `Tests:` del cuerpo del PR.
+#   e2e       → Playwright (`playwright.config.ts`, MSW activo, sin backend).
+#               Corre los specs del diff; con la etiqueta `tests:e2e` o
+#               `Tests: e2e`, también los que el mapa área → spec de
+#               scripts/ci/clasificar.mjs asocia a lo tocado; con
+#               `Tests: e2e/x.spec.ts …`, exactamente esos.
+#
+# Ninguno está en `ci-ok`: son informativos hasta que el equipo decida
+# volverlos gate. Chromium se cachea por versión de Playwright.
+#
+# Trigger: pull_request a dev (incl. `labeled`, para lanzarlo al poner
+# tests:*) y workflow_dispatch (`pnpm fe ci --tests "…"`).
+# Permisos: contents: read. Sin environment ni secretos.
+# =============================================================================
+
+name: Tests navegador
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "storybook | e2e | e2e/x.spec.ts … (separados por espacio)"
+        required: true
+        default: e2e
+      base:
+        description: "Rama base del diff"
+        required: false
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-navegador-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+
+jobs:
+  plan:
+    name: plan
+    # Poner una etiqueta cualquiera no relanza nada; solo las tests:*.
+    if: github.event.action != 'labeled' || startsWith(github.event.label.name, 'tests:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      storybook: ${{ steps.plan.outputs.storybook }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+      - id: plan
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_PR: ${{ github.base_ref }}
+          BASE_DISPATCH: ${{ inputs.base }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_ETIQUETAS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          INPUT_TESTS: ${{ inputs.tests }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            BASE="origin/${BASE_DISPATCH:-dev}"; export PEDIDO_TESTS="Tests: $INPUT_TESTS"
+          else
+            BASE="origin/$BASE_PR"; export PEDIDO_TESTS="$PR_BODY"
+          fi
+          node scripts/ci/clasificar.mjs tests --base "$BASE" --github-output
+
+  storybook:
+    name: storybook
+    needs: plan
+    if: needs.plan.outputs.storybook == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Versión de Playwright
+        id: pw
+        run: echo "v=$(node -p 'require("playwright/package.json").version')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        id: navegadores
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}-chromium
+      - name: Chromium
+        run: |
+          if [ "${{ steps.navegadores.outputs.cache-hit }}" = "true" ]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
+      - name: Vitest (storybook)
+        run: pnpm exec vitest run --project storybook
+
+  e2e:
+    name: e2e
+    needs: plan
+    if: needs.plan.outputs.e2e != '[]' && needs.plan.outputs.e2e != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Versión de Playwright
+        id: pw
+        run: echo "v=$(node -p 'require("playwright/package.json").version')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        id: navegadores
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}-chromium
+      - name: Chromium
+        run: |
+          if [ "${{ steps.navegadores.outputs.cache-hit }}" = "true" ]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
+      - name: Playwright
+        env:
+          CI: "true"
+          SPECS: ${{ needs.plan.outputs.e2e }}
+        run: |
+          set -euo pipefail
+          mapfile -t ARGS < <(node -p 'JSON.parse(process.env.SPECS).join("\n")')
+          echo "Specs: ${ARGS[*]}"
+          pnpm exec playwright test "${ARGS[@]}"
+      - name: Informe
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-resultados
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -34,8 +34,11 @@ export function BotonQuitar({ label, onClick, className, disabled }: Props) {
       >
         <TrashIcon />
       </TooltipTrigger>
-      {/* El tooltip dice qué se quita (p. ej. «Quitar a Luis Pérez», «Retirar acta.pdf»). */}
-      <TooltipContent>{label}</TooltipContent>
+      {/* El tooltip dice qué se quita (p. ej. «Quitar a Luis Pérez», «Retirar acta.pdf»); un nombre de archivo sin
+          espacios se parte dentro de su ancho máximo en vez de salirse (G.2.CAS.ACC.11). */}
+      <TooltipContent className="[overflow-wrap:anywhere]">
+        <span className="min-w-0">{label}</span>
+      </TooltipContent>
     </Tooltip>
   )
 }

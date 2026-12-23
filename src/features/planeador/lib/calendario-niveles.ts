@@ -10,15 +10,30 @@ export interface NivelCalendario {
   nombre: string
 }
 
-/** Un nivel por referente distinto de las pestañas; el nombre sale del nivel de enseñanza de sus grados. */
+/**
+ * Un nivel por referente de las pestañas, nombrado con los niveles de enseñanza de la asignación
+ * académica (`nivelPorGrado`, de los grupos del docente) que caen en él: un referente que cubre
+ * Primaria y Secundaria se lee «Básica Primaria y Básica Secundaria», no solo el primero.
+ * Con asignación, se descartan los referentes sin ningún grado asignado (las pestañas también traen
+ * los grados del alcance territorial); sin ella (rector, coordinador) quedan todos.
+ */
 export function nivelesDeTabs(tabs: ActividadTab[], nivelPorGrado: Map<number, string>): NivelCalendario[] {
-  const niveles = new Map<number, NivelCalendario>()
+  const porReferente = new Map<number, { nombres: string[]; rotulo: string }>()
   for (const tab of tabs) {
-    if (tab.referenteId == null || niveles.has(tab.referenteId)) continue
-    const nombre = tab.gradoIds.map((g) => nivelPorGrado.get(g)).find(Boolean) ?? tab.rotulo
-    niveles.set(tab.referenteId, { id: tab.referenteId, nombre })
+    if (tab.referenteId == null) continue
+    const entrada = porReferente.get(tab.referenteId) ?? { nombres: [], rotulo: tab.rotulo }
+    for (const grado of tab.gradoIds) {
+      const nombre = nivelPorGrado.get(grado)
+      if (nombre && !entrada.nombres.includes(nombre)) entrada.nombres.push(nombre)
+    }
+    porReferente.set(tab.referenteId, entrada)
   }
-  return [...niveles.values()]
+  const todos = [...porReferente].map(([id, e]) => ({ id, nombres: e.nombres, rotulo: e.rotulo }))
+  const asignados = todos.filter((n) => n.nombres.length > 0)
+  return (asignados.length > 0 ? asignados : todos).map((n) => ({
+    id: n.id,
+    nombre: n.nombres.length > 0 ? n.nombres.join(" y ") : n.rotulo,
+  }))
 }
 
 export function tabsDeNivel(tabs: ActividadTab[], nivelId: number | undefined): ActividadTab[] {

@@ -7,7 +7,7 @@ import { env } from "@/config/env"
 import type { MutationConfig } from "@/lib/react-query"
 
 import { invalidarListadosActividades } from "@/features/planeador/api/query/invalidar-listados-actividades"
-import { resolveTipoActividadId } from "@/features/planeador/api/query/catalogos-lista-valor"
+import { resolveJerarquiaActividadId, resolveTipoActividadId } from "@/features/planeador/api/query/catalogos-lista-valor"
 import { resolveInstrumentoEvaluacionId } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
 import { resolveModalidadId } from "@/features/planeador/api/query/use-modalidad-catalog"
 import { resolveTipoEvidenciaId } from "@/features/planeador/api/query/use-tipo-evidencia-catalog"
@@ -16,7 +16,8 @@ import { toRecuperacionBody } from "@/features/planeador/api/mutations/recuperac
 import { programacionBody } from "@/features/planeador/api/mutations/programacion-body"
 
 /**
- * `FK_TLV_JERARQUIA` fijo en 439 ("Actividad"); 440 ("Criterio") llega con el referente curricular.
+ * `FK_TLV_JERARQUIA` = «Actividad» de `TIPO_JERARQUIA_ACTIVIDAD`, resuelto por texto (su pk difiere entre
+ * servidores: un 439 fijo era «Todas las áreas» de otro catálogo en la base local y el alta daba 409).
  * Materiales, adaptaciones y criterios van por sus rutas propias, después de crear con el id real.
  */
 interface CreateActividadResponse {
@@ -32,21 +33,22 @@ export async function createActividad(actividad: Actividad, req?: WriteRequest):
   if (actividad.gradoId == null || actividad.grupoId == null || actividad.asignaturaId == null) {
     throw new Error("Elegí grado, grupo y asignatura antes de guardar.")
   }
-  const [tipoActividadId, tipoEvidenciaId, modalidadId, instrumentoId, recuperacion] = await Promise.all([
+  const [tipoActividadId, tipoEvidenciaId, modalidadId, instrumentoId, recuperacion, jerarquiaId] = await Promise.all([
     resolveTipoActividadId(actividad.tipo),
     actividad.tipoEvidencia ? resolveTipoEvidenciaId(actividad.tipoEvidencia) : undefined,
     actividad.modalidad ? resolveModalidadId(actividad.modalidad) : undefined,
     actividad.esEvaluativa ? resolveInstrumentoEvaluacionId(actividad.instrumento) : undefined,
     actividad.esEvaluativa && actividad.esRecuperacion && actividad.recuperacionDestino ? toRecuperacionBody(actividad) : undefined,
+    resolveJerarquiaActividadId(),
   ])
+  if (jerarquiaId == null) throw new Error("No se encontró el tipo de jerarquía «Actividad» en el catálogo.")
   const body: Record<string, unknown> = {
     TITULO: actividad.nombre,
     DESCRIPCION: actividad.descripcion ?? "",
     FK_TASIGNATURA: actividad.asignaturaId,
     FK_TGRUPO: actividad.grupoId,
     FK_TLV_TIPO_ACTIVIDAD: tipoActividadId,
-    // 439 = "Actividad" (TIPO_JERARQUIA_ACTIVIDAD).
-    FK_TLV_JERARQUIA: 439,
+    FK_TLV_JERARQUIA: jerarquiaId,
     ES_EVALUATIVA: actividad.esEvaluativa ? "S" : "N",
     FECHA_INICIO: actividad.fechaInicio,
     FECHA_CIERRE: actividad.fechaCierre,

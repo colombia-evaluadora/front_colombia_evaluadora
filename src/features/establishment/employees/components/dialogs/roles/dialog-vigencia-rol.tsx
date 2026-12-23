@@ -1,3 +1,4 @@
+import { useSelector } from "@tanstack/react-form"
 import { useState } from "react"
 import { z } from "zod"
 
@@ -87,17 +88,24 @@ function VigenciaContent({ accion, rol, employeeName, onClose, prorrogar, activa
     },
   })
 
+  // Activar sin fecha es válido (el rol no vence); Prorrogar exige la fecha.
+  const hayCambios = useSelector(form.store, (s) => s.values.validUntil !== "")
   const vence = fechaCorta(rol.validUntil)
   return (
-    <DialogContent className="sm:max-w-md">
+    <DialogContent className="sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>
-          {esProrrogar ? "Prorrogar" : "Activar"} el rol {rol.roleName}
+          {esProrrogar ? `Prorrogar el rol ${rol.roleName}` : `Activar el rol ${rol.roleName} en ${sedeJornada(rol)}`}
         </DialogTitle>
-        <DialogDescription>
-          {esProrrogar
-            ? `El rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)} vence el ${vence}.`
-            : `El rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)} venció el ${vence}. Elija hasta cuándo queda activo o deje la fecha vacía para que no venza.`}
+        {/* Al activar, el título ya lo dice todo: la descripción queda solo para lectores de pantalla. */}
+        <DialogDescription className={esProrrogar ? undefined : "sr-only"}>
+          {esProrrogar ? (
+            <>
+              El rol <strong>{rol.roleName}</strong> de {employeeName} en <strong>{sedeJornada(rol)}</strong> vence el{" "}
+              <strong>{vence}</strong>.
+            </>
+          ) : `El rol ${rol.roleName} de ${employeeName} en ${sedeJornada(rol)} venció el ${vence}. Elija hasta cuándo queda activo o deje la fecha vacía para que no venza.`
+          }
         </DialogDescription>
       </DialogHeader>
 
@@ -117,18 +125,37 @@ function VigenciaContent({ accion, rol, employeeName, onClose, prorrogar, activa
               label="Vigente hasta"
               required={esProrrogar}
               minDate={primerDiaVigente()}
-              description={esProrrogar ? "Posterior a hoy." : "Posterior a hoy. Vacía: el rol no vence."}
+              description={
+                esProrrogar ? "Posterior a hoy." : `Posterior a hoy; vacía, el rol no vence. La anterior (${vence}) ya pasó.`
+              }
             />
           )}
         </form.AppField>
       </form>
 
-      <DialogFooter>
-        <Button variant="outline" color="neutral" size="sm" type="button" onClick={onClose} disabled={saving}>
+      <DialogFooter className="sm:items-center">
+        {esProrrogar ? (
+          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
+        ) : null}
+        <Button
+          variant="outline"
+          color="neutral"
+          size="sm"
+          type="button"
+          onClick={hayCambios ? () => form.reset() : onClose}
+          disabled={saving}
+        >
           <XIcon data-icon="inline-start" />
-          Cancelar
+          {hayCambios ? "Cancelar" : "Cerrar"}
         </Button>
-        <Button size="sm" type="submit" color="primary" form={FORM_ID} disabled={saving} aria-busy={saving}>
+        <Button
+          size="sm"
+          type="submit"
+          color="primary"
+          form={FORM_ID}
+          disabled={saving || (esProrrogar && !hayCambios)}
+          aria-busy={saving}
+        >
           {saving ? (
             <SpinnerIcon data-icon="inline-start" className="animate-spin" />
           ) : esProrrogar ? (

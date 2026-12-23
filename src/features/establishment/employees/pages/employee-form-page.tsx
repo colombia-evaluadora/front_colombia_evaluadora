@@ -4,20 +4,27 @@ import { useStore } from "@tanstack/react-form"
 import { Link, useMatch, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import {
   ArrowLeftIcon,
+  ControlPointIcon,
   FloppyDiskIcon,
   InfoIcon,
+  LockIcon,
   PencilIcon,
   ShieldIcon,
   SpinnerIcon,
   XIcon,
 } from "@/components/ui/icons"
+import { FichaDatos } from "@/components/ficha-datos"
+import { RecuadroSoloLectura } from "@/components/recuadro-solo-lectura"
 import { ImageUploadField } from "@/components/image-upload-field"
+import { MarcaPendientes } from "@/components/marca-pendientes"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { cn } from "@/lib/utils"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
@@ -91,7 +98,7 @@ const FORM_ID = "funcionario-form"
 /** Caret a la izquierda del título, como en el formulario de la sede. */
 const accordionTriggerClassName =
   "flex-row-reverse justify-end items-center gap-2 py-3 text-base **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:size-4"
-const accordionItemClassName = "rounded-lg border border-border bg-muted/40 not-last:border-b"
+const accordionItemClassName = "overflow-hidden rounded-lg border border-border bg-card not-last:border-b"
 
 type Mode = "create" | "edit" | "detail"
 
@@ -128,36 +135,40 @@ const formatFecha = (value: string) => (value ? value.split("-").reverse().join(
 
 /** Lo que muestra el aviso de funcionario existente (Regla 11). */
 function ExistingPersonNotice({ persona, documentTypeName }: { persona: PersonaPorDocumento; documentTypeName: string }) {
+  const nombres = [persona.firstName, persona.middleName].filter(Boolean).join(" ")
   const filas: [string, string][] = [
     ["Documento", [documentTypeName, persona.identification].filter(Boolean).join(" ")],
-    ["Nombres", [persona.firstName, persona.middleName].filter(Boolean).join(" ")],
+    ["Nombres", nombres],
     ["Apellidos", [persona.lastName, persona.secondLastName].filter(Boolean).join(" ")],
-    ["Correo electrónico", persona.emailProtected || "—"],
     ["Fecha de nacimiento", formatFecha(persona.birthDate) || "—"],
+    ["Correo electrónico", persona.emailProtected || "—"],
     ["Teléfono", persona.phoneProtected || "—"],
   ]
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-blue-stroke bg-blue-22 p-4 md:col-span-2">
-      <div className="flex items-start gap-2">
-        <InfoIcon className="mt-0.5 size-5 shrink-0 text-blue" aria-hidden />
-        <div className="flex flex-col gap-1">
-          <p className="font-medium">Funcionario existente — verifique que es la persona correcta</p>
-          <p className="text-sm text-muted-foreground">
-            {persona.linked
-              ? "Ya pertenece a este establecimiento: búsquelo en el listado para modificarlo."
-              : "Sus datos están protegidos. Los de identidad los corrige el Administrador del establecimiento o el Gestor administrativo del establecimiento, con motivo y soporte."}
-          </p>
-          {persona.dataRestricted ? <SinAutorizacionBadge /> : null}
-        </div>
-      </div>
-      <dl className="grid grid-cols-1 overflow-hidden rounded-md border border-border bg-card text-sm sm:grid-cols-3">
-        {filas.map(([etiqueta, valor]) => (
-          <div key={etiqueta} className="grid grid-cols-2 border-b border-border last:border-b-0 sm:border-r">
-            <dt className="px-3 py-2 text-muted-foreground">{etiqueta}</dt>
-            <dd className="px-3 py-2 font-medium">{valor}</dd>
+    <div className="flex flex-col gap-4 md:col-span-2">
+      <RecuadroSoloLectura
+        icono={<LockIcon />}
+        titulo="Funcionario existente — verifique que es la persona correcta"
+        descripcion={
+          persona.linked
+            ? "Ya pertenece a este establecimiento: búsquelo en el listado para modificarlo."
+            : "Sus datos están protegidos. Los de contacto los actualiza el propio funcionario en Mi cuenta, el Administrador del establecimiento o el Gestor administrativo del establecimiento; los de identidad, estos dos últimos, con motivo y soporte."
+        }
+      >
+        <FichaDatos datos={filas.map(([etiqueta, valor]) => ({ etiqueta, valor }))} />
+      </RecuadroSoloLectura>
+      {/* E.3.AGR.2: la autorización es opcional y la pide el propio funcionario. */}
+      {!persona.linked && persona.dataRestricted ? (
+        <div className="flex items-start gap-3 rounded-lg border border-blue-stroke bg-blue-22 p-4">
+          <InfoIcon className="mt-0.5 size-5 shrink-0 text-blue" aria-hidden />
+          <div className="flex flex-col gap-1">
+            <div>Al guardar, {nombres} recibirá un aviso para autorizar a este establecimiento a consultar su información.</div>
+            <div className="text-sm">
+              Es opcional: la asignación de roles continúa sin ella, pero sus datos de contacto siguen enmascarados hasta que autorice.
+            </div>
           </div>
-        ))}
-      </dl>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -177,6 +188,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
   const logout = useLogout()
   const { puedeEditar } = useMenuPermission("FUNCIONARIOS")
   const readOnly = mode === "detail"
+  const anexosSoloLectura = readOnly || (mode === "edit" && ficha?.canEdit !== true)
   const listHref = paths.app.establishments.officials.getHref()
   const search = { establecimiento: establishmentId }
 
@@ -193,6 +205,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
   const [photoRemoved, setPhotoRemoved] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [pending, setPending] = useState<AnexoPendiente[]>([])
+  const [addingAnexo, setAddingAnexo] = useState(false)
   const [saving, setSaving] = useState(false)
   const [correcting, setCorrecting] = useState(false)
 
@@ -247,11 +260,16 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
   // tiene cuenta, el perfil de funcionario se le crea con el correo de esa cuenta (`accountEmail`).
   const personaProtegida = persona != null
 
-  locks.current.identityLocked = mode !== "create" || persona != null
+  const identityLocked = mode !== "create" || persona != null
   // Regla 116: sin la autorización del funcionario sus datos personales no se ven ni se modifican aquí.
   const restringido = ficha?.dataRestricted === true
-  locks.current.contactLocked =
+  const contactLocked =
     mode === "detail" || personaProtegida || restringido || (mode === "edit" && ficha?.canEdit !== true)
+  // El esquema lee `locks` al validar; se sincroniza fuera del render.
+  useEffect(() => {
+    locks.current.identityLocked = identityLocked
+    locks.current.contactLocked = contactLocked
+  }, [identityLocked, contactLocked])
 
   // Lo que se encontró se vuelca al formulario para que el resto del alta lo use.
   useEffect(() => {
@@ -264,8 +282,6 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
     form.setFieldValue("genderId", persona.genderId)
   }, [persona, form])
 
-  const identityLocked = locks.current.identityLocked
-  const contactLocked = locks.current.contactLocked
   const complementaryEditable = isOfficial && !readOnly && (mode === "create" || ficha?.canEdit === true)
   const canEditPhoto = !readOnly && !personaProtegida && !restringido && (mode === "create" || ficha?.canEdit === true)
 
@@ -442,6 +458,44 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
   const documentTypeName = documentTypes.find((t) => t.id === documentTypeId)?.name ?? ficha?.documentTypeName ?? ""
   const genderName = genders.find((g) => g.id === ficha?.genderId)?.name ?? ficha?.genderName ?? ""
   const isSuper = user?.isSuperAdmin === true
+  // Guardar sin cambios = deshabilitado; la foto y los anexos por subir también cuentan.
+  const valores = useStore(form.store, (s) => s.values)
+  const sucio =
+    JSON.stringify(valores) !== JSON.stringify(form.options.defaultValues) ||
+    photo !== null ||
+    photoRemoved ||
+    pending.length > 0
+  // Marca de obligatorios vacíos al crear y al modificar; el número de sección solo al crear (CLAUDE.md §13). Solo
+  // Datos personales tiene obligatorios: tipo y número de documento, primer nombre, primer apellido, correo y género.
+  const creating = mode === "create"
+  // Lo bloqueado (identidad al modificar o de una persona existente, contacto sin permiso) no cuenta: no se puede llenar.
+  const pendientesDatos = restringido
+    ? 0
+    : [
+        !identityLocked && valores.documentTypeId == null,
+        !identityLocked && !valores.identification?.trim(),
+        !identityLocked && !valores.firstName?.trim(),
+        !identityLocked && !valores.lastName?.trim(),
+        !contactLocked && !valores.email?.trim(),
+        !contactLocked && valores.genderId == null,
+      ].filter(Boolean).length
+  const sectionTitle = (n: number, text: string, pending = 0) =>
+    readOnly ? (
+      text
+    ) : (
+      <span className="flex flex-wrap items-center gap-2">
+        {creating ? `${n}. ` : null}
+        {text}
+        <MarcaPendientes pendientes={pending} />
+      </span>
+    )
+  function descartarCambios() {
+    form.reset()
+    setPhoto(null)
+    setPhotoRemoved(false)
+    setPhotoError(null)
+    setPending([])
+  }
   const photoArchivoId = photoRemoved ? null : (personaProtegida ? persona?.photoArchivoId : ficha?.photoArchivoId) ?? null
 
   const catalogOptions = (items: { id: number; name: string }[]) => items.map((i) => ({ value: i.id, label: i.name }))
@@ -451,6 +505,38 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
   if (ficha?.complementary.gradeId != null && !gradeOptions.some((g) => g.value === ficha.complementary.gradeId)) {
     gradeOptions.push({ value: ficha.complementary.gradeId, label: ficha.complementaryNames.gradeId })
   }
+
+  const genderField = (
+    <form.AppField name="genderId">
+      {(f) => <f.SelectField label="Género" required options={catalogOptions(genders)} emptyValue={null} />}
+    </form.AppField>
+  )
+
+  const soporteField = (
+    <MarcoOpciones
+      id="employee-soporte"
+      label={<TituloConAyuda titulo="Usuario de soporte" ayuda="Solo lo marca el Superadministrador." />}
+    >
+      <label
+        className={cn(
+          "flex w-fit items-center gap-2",
+          !isSuper || !ficha ? "cursor-not-allowed" : "cursor-pointer",
+        )}
+      >
+        <Switch
+          round
+          size="sm"
+          aria-labelledby="employee-soporte-label"
+          checked={ficha?.isSupport ?? false}
+          disabled={!isSuper || !ficha || marcarSoporte.isPending}
+          onCheckedChange={(checked) => void cambiarSoporte(checked)}
+        />
+        <span className={ficha?.isSupport ? undefined : "text-muted-foreground"}>
+          {ficha?.isSupport ? "Sí" : "No"}
+        </span>
+      </label>
+    </MarcoOpciones>
+  )
 
   // Un dato oculto por la Regla 116 se muestra como "—".
   const lockedValue = (id: string, label: string, value: string, required = false) => (
@@ -469,7 +555,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
           action={
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               {mode === "edit" && ficha?.canCorrectIdentity ? (
-                <Button type="button" variant="ghost" color="primary" size="sm" onClick={() => setCorrecting(true)}>
+                <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setCorrecting(true)}>
                   <PencilIcon data-icon="inline-start" />
                   Corregir identidad
                 </Button>
@@ -478,8 +564,8 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                 <Button
                   render={<Link to={paths.app.establishments.officialRoles.getHref(ficha.id)} search={search} />}
                   nativeButton={false}
-                  variant="ghost"
-                  color="primary"
+                  variant="outline"
+                  color="neutral"
                   size="sm"
                 >
                   <ShieldIcon data-icon="inline-start" />
@@ -496,8 +582,8 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                     <Button
                       render={<Link to={paths.app.establishments.officialEdit.getHref(ficha.id)} search={search} />}
                       nativeButton={false}
-                      variant="fill"
-                      color="primary"
+                      variant="outline"
+                      color="neutral"
                       size="sm"
                     >
                       <PencilIcon data-icon="inline-start" />
@@ -507,17 +593,24 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                 </>
               ) : (
                 <>
-                  <Button render={<Link to={listHref} search={search} />} nativeButton={false} variant="outline" color="neutral" size="sm">
-                    <XIcon data-icon="inline-start" />
-                    Cancelar
-                  </Button>
+                  {sucio ? (
+                    <Button type="button" variant="outline" color="neutral" size="sm" disabled={saving} onClick={descartarCambios}>
+                      <XIcon data-icon="inline-start" />
+                      Cancelar
+                    </Button>
+                  ) : (
+                    <Button render={<Link to={listHref} search={search} />} nativeButton={false} variant="outline" color="neutral" size="sm">
+                      <XIcon data-icon="inline-start" />
+                      Cerrar
+                    </Button>
+                  )}
                   <Button
                     type="submit"
                     form={FORM_ID}
                     variant="fill"
                     color="primary"
                     size="sm"
-                    disabled={saving || persona?.linked === true}
+                    disabled={saving || !sucio || persona?.linked === true}
                     aria-busy={saving}
                   >
                     {saving ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FloppyDiskIcon data-icon="inline-start" />}
@@ -548,14 +641,19 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
             void form.handleSubmit()
           }}
         >
-          <Accordion multiple defaultValue={["datos", "complementaria", "anexos"]} keepMounted className="gap-4">
+          {readOnly ? null : <NotaObligatorios className="mb-4" />}
+          <Accordion
+            multiple
+            defaultValue={["datos", "complementaria", "anexos"]}
+            keepMounted
+            className="gap-4"
+          >
             <AccordionItem value="datos" className={accordionItemClassName}>
-              <AccordionTrigger className={accordionTriggerClassName}>Datos personales</AccordionTrigger>
+              <AccordionTrigger className={accordionTriggerClassName}>{sectionTitle(1, "Datos personales", pendientesDatos)}</AccordionTrigger>
               <AccordionContent>
                 {restringido ? <SinAutorizacionAviso className="mb-4" /> : null}
-                <div className="-mx-4 grid grid-cols-1 gap-4 bg-card px-4 py-4 md:grid-cols-[11rem_1fr]">
+                <div className="-mx-4 grid grid-cols-1 items-start gap-4 bg-card px-4 py-4 md:grid-cols-[11rem_1fr]">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Foto del usuario</span>
                     <ImageUploadField
                       value={photo}
                       onValueChange={(file) => {
@@ -563,7 +661,7 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                         setPhotoError(null)
                         if (file) setPhotoRemoved(false)
                       }}
-                      title="Foto"
+                      title="Foto del usuario"
                       description={null}
                       hint="JPG, PNG o SVG · 2 MB"
                       maxSize={IMAGE_MAX_SIZE}
@@ -577,42 +675,49 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                   </div>
 
                   <FormDisabledProvider disabled={readOnly}>
-                    <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
-                      <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:col-span-2 md:grid-cols-[1fr_2fr]">
-                        {mode === "create" ? (
-                          <>
-                            <form.AppField
-                              name="documentTypeId"
-                              listeners={{
-                                onChange: ({ value }) =>
-                                  form.setFieldValue("documentTypeCode", documentTypes.find((t) => t.id === value)?.code ?? ""),
-                              }}
-                            >
-                              {(f) => <f.SelectField label="Tipo de documento" required options={catalogOptions(documentTypes)} emptyValue={null} />}
-                            </form.AppField>
-                            <form.AppField name="identification">
-                              {(f) => (
-                                <f.TextField
-                                  label="Número de documento"
-                                  required
-                                  maxLength={DOCUMENTO_MAX}
-                                  inputMode={esDocumentoNumerico(documentTypeCode) ? "numeric" : "text"}
-                                  transform={(v) => toDocumentoInput(v, documentTypeCode)}
-                                  description={personaQuery.isFetching ? "Buscando si la persona ya existe…" : undefined}
-                                />
-                              )}
-                            </form.AppField>
-                          </>
-                        ) : (
-                          <>
-                            {lockedValue("documentTypeId", "Tipo de documento", documentTypeName, true)}
-                            {lockedValue("identification", "Número de documento", ficha?.identification ?? "", true)}
-                          </>
-                        )}
-                      </div>
+                    <div className="grid grid-cols-1 content-start gap-x-4 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
+                      {mode === "create" ? (
+                        <>
+                          <form.AppField
+                            name="documentTypeId"
+                            listeners={{
+                              onChange: ({ value }) =>
+                                form.setFieldValue("documentTypeCode", documentTypes.find((t) => t.id === value)?.code ?? ""),
+                            }}
+                          >
+                            {(f) => <f.SelectField label="Tipo de documento" required options={catalogOptions(documentTypes)} emptyValue={null} />}
+                          </form.AppField>
+                          <form.AppField name="identification">
+                            {(f) => (
+                              <f.TextField
+                                label="Número de documento"
+                                required
+                                maxLength={DOCUMENTO_MAX}
+                                inputMode={esDocumentoNumerico(documentTypeCode) ? "numeric" : "text"}
+                                transform={(v) => toDocumentoInput(v, documentTypeCode)}
+                                description={personaQuery.isFetching ? "Buscando si la persona ya existe…" : undefined}
+                              />
+                            )}
+                          </form.AppField>
+                        </>
+                      ) : (
+                        <>
+                          {lockedValue("documentTypeId", "Tipo de documento", documentTypeName, true)}
+                          {lockedValue("identification", "Número de documento", ficha?.identification ?? "", true)}
+                          {soporteField}
+                          <div className="hidden xl:block" />
+                        </>
+                      )}
 
                       {identityLocked ? (
-                        mode === "create" ? null : (
+                        mode === "create" ? (
+                          <>
+                            {soporteField}
+                            <div className="hidden xl:block" />
+                            {lockedValue("genderId", "Género", persona?.genderName ?? "")}
+                            {lockedValue("birthDate", "Fecha de nacimiento", formatFecha(persona?.birthDate ?? ""))}
+                          </>
+                        ) : (
                           <>
                             {/* E.3.AGR.3: los datos de identidad van juntos y con candado; se corrigen solo con
                                 «Corregir identidad» (Regla 93). El nombre se ve aun sin autorización (Regla 116). */}
@@ -649,6 +754,8 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                         </>
                       ) : (
                         <>
+                          {/* Con la identidad con candado va Fecha, Género, Correo y Teléfono (E.3.DOC.2). */}
+                          {identityLocked ? genderField : null}
                           <form.AppField name="email">
                             {(f) => (
                               <f.TextField kind="correo"
@@ -657,14 +764,11 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                                 type="email"
                                 maxLength={200}
                                 transform={toEmailInput}
-                                description={mode === "create" ? "A este correo llegará el enlace para activar la cuenta (48 horas)." : undefined}
                               />
                             )}
                           </form.AppField>
                           {/* Regla 93: el Género se actualiza como el contacto, no con la corrección de identidad. */}
-                          <form.AppField name="genderId">
-                            {(f) => <f.SelectField label="Género" required options={catalogOptions(genders)} emptyValue={null} />}
-                          </form.AppField>
+                          {identityLocked ? null : genderField}
                           {identityLocked ? null : (
                             <form.AppField name="birthDate">
                               {(f) => (
@@ -682,39 +786,15 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                         </>
                       )}
 
-                      <MarcoOpciones
-                        id="employee-soporte"
-                        label="Usuario de soporte"
-                        descripcion={isSuper ? undefined : "Solo lo marca el Superadministrador."}
-                      >
-                        <label
-                          className={cn(
-                            "flex w-fit items-center gap-2",
-                            !isSuper || !ficha ? "cursor-not-allowed opacity-60" : "cursor-pointer",
-                          )}
-                        >
-                          <Switch
-                            round
-                            size="sm"
-                            aria-labelledby="employee-soporte-label"
-                            checked={ficha?.isSupport ?? false}
-                            disabled={!isSuper || !ficha || marcarSoporte.isPending}
-                            onCheckedChange={(checked) => void cambiarSoporte(checked)}
-                          />
-                          <span className={ficha?.isSupport ? undefined : "text-muted-foreground"}>
-                            {ficha?.isSupport ? "Sí" : "No"}
-                          </span>
-                        </label>
-                      </MarcoOpciones>
-
-                      {persona ? <ExistingPersonNotice persona={persona} documentTypeName={documentTypeName} /> : null}
+                      {mode === "create" && !persona ? soporteField : null}
                       {mode === "edit" && !ficha?.canCorrectIdentity ? (
-                        <p className="text-xs text-muted-foreground md:col-span-2">
+                        <p className="text-xs text-muted-foreground md:col-span-2 xl:col-span-4">
                           Los datos de identidad los corrige el Administrador del establecimiento o el Gestor administrativo del establecimiento, con motivo y soporte.
                         </p>
                       ) : null}
                     </div>
                   </FormDisabledProvider>
+                  {persona ? <ExistingPersonNotice persona={persona} documentTypeName={documentTypeCode || documentTypeName} /> : null}
                 </div>
               </AccordionContent>
             </AccordionItem>
@@ -722,8 +802,8 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
             {isOfficial ? (
               <AccordionItem value="complementaria" className={accordionItemClassName}>
                 <AccordionTrigger className={accordionTriggerClassName}>
-                  <span className="flex items-center gap-2">
-                    Información complementaria
+                  <span className="flex flex-wrap items-center gap-2">
+                    {creating ? "2. " : null}Información complementaria
                     <Badge variant="outline" color="neutral">
                       Establecimiento oficial
                     </Badge>
@@ -771,12 +851,12 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
                           {(f) => <f.SelectField label="Nivel educativo alcanzado" options={catalogOptions(educationLevels)} emptyValue={null} clearable />}
                         </form.AppField>
                       </div>
-                      <div className="md:col-span-3">
+                      <div className="md:col-span-2">
                         <form.AppField name="teachingLevelId">
                           {(f) => <f.SelectField label="Nivel educativo de enseñanza" options={catalogOptions(teachingLevels)} emptyValue={null} clearable />}
                         </form.AppField>
                       </div>
-                      <div className="md:col-span-3">
+                      <div className="md:col-span-2">
                         {restringido ? (
                           lockedValue("address", "Dirección", "")
                         ) : (
@@ -794,14 +874,28 @@ function FuncionarioForm({ mode, ficha, establishmentId, establishmentName, isOf
             ) : null}
 
             <AccordionItem value="anexos" className={accordionItemClassName}>
-              <AccordionTrigger className={accordionTriggerClassName}>Documentos anexos</AccordionTrigger>
+              <AccordionTrigger
+                className={accordionTriggerClassName}
+                accion={
+                  anexosSoloLectura ? null : (
+                    <Button type="button" variant="fill" color="primary" size="sm" onClick={() => setAddingAnexo(true)}>
+                      <ControlPointIcon data-icon="inline-start" />
+                      Agregar documento
+                    </Button>
+                  )
+                }
+              >
+                {sectionTitle(isOfficial ? 3 : 2, "Documentos anexos")}
+              </AccordionTrigger>
               <AccordionContent>
                 <div className="-mx-4 bg-card px-4 py-4">
                   <AnexosSection
                     establishmentName={establishmentName}
                     annexes={ficha?.annexes ?? []}
                     pending={pending}
-                    readOnly={readOnly || (mode === "edit" && ficha?.canEdit !== true)}
+                    readOnly={anexosSoloLectura}
+                    adding={addingAnexo}
+                    onAddingChange={setAddingAnexo}
                     onAdd={async (values) => {
                       if (!ficha) {
                         setPending((current) => [...current, { key: Date.now(), ...values }])

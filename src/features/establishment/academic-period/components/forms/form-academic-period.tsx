@@ -367,7 +367,7 @@ export function AcademicPeriodForm({
                     <field.DateField
                       label="Fecha límite de matrícula"
                       required
-                      description="Por defecto es el Fin del período académico. Si la adelanta, no se podrá matricular después de esa fecha."
+                      ayuda="Por defecto es el Fin del período académico. Si la adelanta, no se podrá matricular después de esa fecha."
                       maxDate={parseDateValue(endDate)}
                     />
                   )}
@@ -512,7 +512,7 @@ export function AcademicPeriodForm({
                 {(field) => (
                   <SwitchRow
                     id={field.name}
-                    label="Generar los grados siguientes del ciclo anterior"
+                    label="Generar los grados siguientes del ciclo anterior, con sus grupos y cupos"
                     checked={field.state.value ?? false}
                     disabled={readOnly}
                     onChange={(checked) => {
@@ -561,7 +561,7 @@ export function AcademicPeriodForm({
         <FormSection title="Horario de la jornada">
           <JornadaScheduleFields
             form={asScheduleForm(form)}
-            blocksLabel="Número de bloques de la jornada"
+            blocksLabel="Bloques de la jornada"
           />
         </FormSection>
 
@@ -583,6 +583,9 @@ export function AcademicPeriodForm({
             )}
           </form.Field>
         </FormSection>
+        {!readOnly && (
+          <p className="mt-4 text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+        )}
       </FormDisabledProvider>
     </form>
   )

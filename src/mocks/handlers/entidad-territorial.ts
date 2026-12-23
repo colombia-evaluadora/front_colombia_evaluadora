@@ -611,10 +611,11 @@ const orientacionesDb: Orientacion[] = [
     orientacion: "Revisar la ubicación de los estudiantes en extraedad de 6° antes del cierre.",
     estado: "ENVIADA",
     fechaEnvio: "2026-11-10",
-    enviadaPor: "Ana Gómez (Supervisora)",
+    enviadaPor: "Ana Gómez (Supervisor territorial)",
     fechaAtencion: null,
     alerta: null,
     respuesta: null,
+    respondidaPor: null,
   },
   {
     id: 2,
@@ -625,10 +626,11 @@ const orientacionesDb: Orientacion[] = [
       "Ampliar la oferta de 1° en la jornada de la mañana: hay 12 aspirantes en redistribución.",
     estado: "ATENDIDA",
     fechaEnvio: "2026-11-02",
-    enviadaPor: "Luis Pardo (Administrador)",
+    enviadaPor: "Luis Pardo (Administrador territorial)",
     fechaAtencion: "2026-11-04",
     alerta: "continuidad",
     respuesta: "Se abrió el grupo 1C con 30 cupos en la jornada de la mañana.",
+    respondidaPor: "Marta Gómez (Administrador del establecimiento)",
   },
   {
     id: 3,
@@ -639,10 +641,11 @@ const orientacionesDb: Orientacion[] = [
       "Hacer seguimiento a los estudiantes con inasistencia reiterada antes de reservar su cupo.",
     estado: "ENVIADA",
     fechaEnvio: "2026-10-28",
-    enviadaPor: "Ana Gómez (Supervisora)",
+    enviadaPor: "Ana Gómez (Supervisor territorial)",
     fechaAtencion: null,
     alerta: null,
     respuesta: null,
+    respondidaPor: null,
   },
 ]
 
@@ -1111,7 +1114,7 @@ export const entidadTerritorialHandlers = [
       orientacion: texto,
       estado: "ENVIADA",
       fechaEnvio: new Date().toISOString().slice(0, 10),
-      enviadaPor: "Ana Gómez (Supervisora)",
+      enviadaPor: "Ana Gómez (Supervisor territorial)",
       fechaAtencion: null,
       alerta:
         b.MOTIVO === "FALTA_CONTINUIDAD"
@@ -1120,6 +1123,7 @@ export const entidadTerritorialHandlers = [
             ? "traslados"
             : null,
       respuesta: null,
+      respondidaPor: null,
     }
     orientacionesDb.push(nueva)
     return conDatos(nueva.id)

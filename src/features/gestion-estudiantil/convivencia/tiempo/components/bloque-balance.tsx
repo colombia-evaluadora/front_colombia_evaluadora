@@ -1,6 +1,8 @@
 "use no memo"
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { UsersThreeIcon } from "@/components/ui/icons"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 
@@ -35,7 +37,7 @@ function TooltipBalance({ active, payload }: { active?: boolean; payload?: Array
 
 /** Balance por grupo: situaciones y anotaciones negativas frente a anotaciones positivas y reconocimientos. */
 export function BloqueBalance({ filas }: { filas: BalanceGrupo[] }) {
-  if (filas.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">Sin grupos para mostrar.</p>
+  if (filas.length === 0) return <EstadoVacio icono={<UsersThreeIcon />}>Sin grupos para mostrar.</EstadoVacio>
   return (
     <ChartContainer config={CONFIG} className="aspect-auto w-full" style={{ height: Math.max(200, filas.length * 44 + 56) }}>
       <BarChart data={filas} layout="vertical" margin={{ left: 0, right: 16 }}>

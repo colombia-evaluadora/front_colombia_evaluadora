@@ -53,7 +53,17 @@ export function evaluationCriteriaName(id: string | number | null | undefined): 
   return null
 }
 
-export const evaluationCriteriaDb: Record<number, EvaluationCriteria> = {}
+// Los períodos 1 y 3 calculan la nota final por el porcentaje de cada período: así se ven la
+// columna Peso y la suma de pesos (E.4.EVA.1, E.4.PER.CIE.3).
+const POR_PORCENTAJE: EvaluationCriteria = {
+  ...DEFAULT_EVALUATION_CRITERIA,
+  finalGradeCriteria: id("CRITERIO_FINAL_PERACA", "De acuerdo al porcentaje de cada período de evaluación"),
+}
+
+export const evaluationCriteriaDb: Record<number, EvaluationCriteria> = {
+  1: POR_PORCENTAJE,
+  3: POR_PORCENTAJE,
+}
 
 // VALOR de TLISTA_VALOR: la posición dentro de su categoría ("1", "2"…).
 export function evaluationCriteriaValue(id: string | number | null | undefined): string | null {

@@ -6,6 +6,8 @@
 export interface ScheduleBlock {
   /** Nombre de la jornada, para el título. */
   schedule: string
+  /** Nombre de la sede, en negrita en el modal. */
+  campus: string
   /** «No se puede quitar la jornada Tarde de Sede 2 porque tiene:» */
   intro: string
   /** Una línea por dependencia (períodos, grados de continuidad, funcionarios con su rol). */
@@ -23,6 +25,7 @@ export function parseScheduleBlock(message: string): ScheduleBlock | null {
   const [, schedule, campus, detail, closing] = m
   return {
     schedule,
+    campus,
     intro: `No se puede quitar la jornada ${schedule} de ${campus} porque tiene:`,
     items: detail
       .split("; ")

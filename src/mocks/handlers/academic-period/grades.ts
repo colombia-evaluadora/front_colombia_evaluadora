@@ -134,6 +134,33 @@ export const gradesHandlers = [
     return HttpResponse.json({ rows: [] })
   }),
 
+  // Cupo contratado de los grupos del grado (Regla 110): el establecimiento del mock es
+  // oferente; el primer grupo tiene la mitad de su cupo contratado y los demás 0.
+  http.get("/api/eval-col/grados/:id/cupo-contratado", async ({ params }) => {
+    await delay(100)
+    const grupos = gradeGroupsDb.filter((g) => String(g.gradeId) === String(params.id))
+    if (grupos.length === 0) return HttpResponse.json({ rows: [{ oferente: true, fk_tgrupo: null, cupo_contratado: 0 }] })
+    const rows = grupos.map((g, i) => ({
+      oferente: true,
+      fk_tgrupo: g.id,
+      cupo_contratado: i === 0 ? Math.floor((g.cupo ?? 0) / 2) : 0,
+    }))
+    return HttpResponse.json({ rows })
+  }),
+
+  // Lo que impide eliminar un grado (Regla 97): Sexto trae las cifras del prototipo (E.4.GRA.LIS.4).
+  http.get("/api/eval-col/grados/:id/dependencias", async ({ params }) => {
+    await delay(150)
+    const conDatos = Number(params.id) === 1
+    return HttpResponse.json({
+      rows: [
+        conDatos
+          ? { nombre: "Sexto", matriculas: 98, inscripciones: 0, reservas: 12, asignaciones: 18, registros_gestion: 140 }
+          : { nombre: "", matriculas: 0, inscripciones: 0, reservas: 0, asignaciones: 0, registros_gestion: 0 },
+      ],
+    })
+  }),
+
   http.post("/api/eval-col/grados", async ({ request }) => {
     await delay(400)
     const body = (await request.json()) as GradeWriteBody

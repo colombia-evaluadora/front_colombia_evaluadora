@@ -1,0 +1,86 @@
+# =============================================================================
+# pr-clasificar.yml — etiqueta cada PR del front, como labeler.yml del SSO.
+#
+#   area:<feature>  → src/features/<feature>/ tocado
+#   capa:*          → componentes, lib, router, offline-pwa, mocks, tests,
+#                     storybook, estilos, dependencias, config, ci-cd, docs, claude
+#   tipo:*          → del título Conventional Commit (`feat(x): …`)
+#   tamano:XS..XL   → líneas +/- sin lockfile ni routeTree
+#
+# Las reglas viven en scripts/ci/clasificar.mjs (`pnpm fe labels` muestra en
+# local lo mismo). Sincroniza: quita las auto-etiquetas que el diff actual ya
+# no justifica; no toca las manuales (tests:*, bug, …).
+#
+# Además avisa (no bloquea) si el título no sigue Conventional Commits o si
+# .github/labels.yml está desfasado frente a src/features.
+#
+# Trigger: pull_request (no pull_request_target: no se ejecuta nada con
+# secretos; en un fork el token es de solo lectura y el paso de etiquetas
+# falla sin bloquear). `edited` para que un cambio de título actualice tipo:*.
+# Permisos: contents: read, pull-requests: write. Sin environment.
+# =============================================================================
+
+name: Clasificar PR
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-clasificar-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  clasificar:
+    name: clasificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+
+      - name: Etiquetas del diff
+        id: et
+        env:
+          BASE: ${{ github.base_ref }}
+          PR_TITULO: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/clasificar.mjs etiquetas --base "origin/$BASE" --github-output
+          if ! printf '%s' "$PR_TITULO" | grep -qE '^(feat|fix|refactor|perf|style|test|docs|ci|chore)(\([^)]+\))?!?: .+'; then
+            echo "::warning title=Título del PR::No sigue Conventional Commits (tipo(scope): descripción); no se pone tipo:*"
+          fi
+          node scripts/ci/clasificar.mjs catalogo --check || echo "::warning::.github/labels.yml desfasado: pnpm fe labels --catalogo"
+
+      - name: Sincronizar etiquetas
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          NUEVAS: ${{ steps.et.outputs.etiquetas }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra WANT <<< "$NUEVAS"
+          if [ "${#WANT[@]}" -gt 0 ]; then
+            jq -nc '{labels: $ARGS.positional}' --args "${WANT[@]}" \
+              | gh api -X POST "repos/$REPO/issues/$PR/labels" --input - > /dev/null
+          fi
+          gh api "repos/$REPO/issues/$PR/labels?per_page=100" --jq '.[].name' \
+            | { grep -E '^(area|capa|tipo|tamano):' || true; } | while IFS= read -r l; do
+              if ! printf '%s\n' "${WANT[@]}" | grep -qxF "$l"; then
+                gh api -X DELETE "repos/$REPO/issues/$PR/labels/$(jq -rn --arg l "$l" '$l|@uri')" > /dev/null
+              fi
+            done
+          {
+            echo "## Etiquetas"
+            printf -- '- `%s`\n' "${WANT[@]}"
+          } >> "$GITHUB_STEP_SUMMARY"

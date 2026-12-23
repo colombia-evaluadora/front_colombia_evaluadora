@@ -2,6 +2,16 @@ import type { Municipality } from "@/features/establishment/institution/api/type
 
 export const MUNICIPALITIES: Municipality[] = [
   {
+    // Municipio de los establecimientos del prototipo (IE Central, IE San José).
+    id: 68001,
+    code: "68001",
+    name: "Bucaramanga",
+    department: {
+      id: 68,
+      name: "Santander",
+    },
+  },
+  {
     id: 13001,
     code: "13001",
     name: "Cartagena",

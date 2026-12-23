@@ -1,4 +1,7 @@
+import type { ReactNode } from "react"
+
 import { FichaDatos } from "@/components/ficha-datos"
+import { RecuadroSoloLectura } from "@/components/recuadro-solo-lectura"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { ArrowCounterClockwiseIcon, LockIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
@@ -13,7 +16,7 @@ export function ReadOnlyValue({
   required = false,
 }: {
   id: string
-  label: string
+  label: ReactNode
   value: string
   description?: string
   locked?: boolean
@@ -42,13 +45,12 @@ export function ReadOnlyValue({
  */
 export function SyncedWithEstablishment({ pairs }: { pairs: [string, string][] }) {
   return (
-    <section className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
-      <p className="flex flex-wrap items-center gap-x-2 text-sm">
-        <ArrowCounterClockwiseIcon aria-hidden className="size-4" />
-        <span className="font-medium">Sincronizado con el establecimiento</span>
-        <span className="text-xs text-muted-foreground">· Se cambia desde Establecimientos.</span>
-      </p>
+    <RecuadroSoloLectura
+      icono={<ArrowCounterClockwiseIcon />}
+      titulo="Sincronizado con el establecimiento"
+      nota="Se cambia desde Establecimientos."
+    >
       <FichaDatos datos={pairs.map(([etiqueta, valor]) => ({ etiqueta, valor: valor?.trim() }))} />
-    </section>
+    </RecuadroSoloLectura>
   )
 }

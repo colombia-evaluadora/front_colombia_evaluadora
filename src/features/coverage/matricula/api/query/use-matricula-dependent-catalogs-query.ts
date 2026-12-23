@@ -109,6 +109,8 @@ export function useMatriculaDependentCatalogsQuery(
 
   return {
     isPending: gradosQuery.isPending || gruposQuery.isPending,
+    gradosCargando: gradosQuery.isLoading,
+    gruposCargando: gruposQuery.isLoading,
     data: {
       shifts,
       grades,

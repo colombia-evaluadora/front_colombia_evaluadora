@@ -60,6 +60,8 @@ export function useAcompanamientosFiltros<F extends FiltrosListadoAcomp>(
     hayFiltros: Boolean(search) || Object.values(filtros).some(Boolean),
     establecimientoId: aplicadas.establecimientoId,
     sinEstablecimiento: aplicadas.sinSedes,
+    /** Sedes en varios establecimientos y ninguna elegida: no se consulta, y no es que no haya filas. */
+    faltaElegirSede: aplicadas.establecimientoId == null && aplicadas.sedeOpciones.length > 0,
     onSearchChange,
     applyFilters,
     onClearAll,

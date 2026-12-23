@@ -89,6 +89,7 @@ import {
 import { seguimientoAgendaSearchSchema, seguimientoSearchSchema } from "@/features/academic-management/seguimiento-ensenanza/api/schema"
 import { listasValorSearchSchema } from "@/features/administration/listas-valor/api/schema"
 import { catalogoSearchSchema } from "@/features/gestion-estudiantil/catalogo-anotaciones/api/schema"
+import { registrarRecorrido } from "@/features/gestion-estudiantil/commons/utils/regreso"
 import { guardarPestanaConfiguracion } from "@/features/gestion-estudiantil/configuracion/utils/pestana"
 import { comitePeriodoSearchSchema, convivenciaSearchSchema, sesionNuevaSearchSchema } from "@/features/gestion-estudiantil/convivencia/api/schema"
 import { citacionesSearchSchema, origenDeSearch, origenSearchSchema } from "@/features/gestion-estudiantil/citaciones/api/schema"
@@ -126,7 +127,7 @@ import { politicaPendienteQueryOptions } from "@/features/politica-datos/api/pol
 import { tokenSearchSchema } from "@/features/cuenta/api/cambio-correo"
 import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
 import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
-import { MODULOS_AYUDA, buscarArticulo } from "@/features/ayuda/lib/contenido"
+import { buscarArticulo } from "@/features/ayuda/lib/contenido"
 import { menuPermissionsQueryOptions } from "@/features/navigation/api/query/use-menu-permissions-query"
 import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
 import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
@@ -794,7 +795,7 @@ const ESTABLECIMIENTO_CRUMB = {
 }
 const CONVIVENCIA_CRUMB = { label: "Convivencia", to: paths.app.convivencia.getHref() }
 const PERIODOS_CRUMB = {
-  label: "Periodos académicos",
+  label: "Períodos académicos",
   to: paths.app.periodosAcademicos.getHref(),
 }
 const GESTION_ESTUDIANTIL_CRUMB = {
@@ -2017,11 +2018,11 @@ export const campusesRoute = createRoute({
   getParentRoute: () => establishmentLayoutRoute,
   path: paths.app.establishments.campuses.path,
   validateSearch: campusesSearchSchema,
-  staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, { label: "Sedes educativas" }] },
+  staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, { label: "Sedes" }] },
   component: CampusesPage,
 })
 
-const SEDES_CRUMB = { label: "Sedes educativas", to: paths.app.establishments.campuses.getHref() }
+const SEDES_CRUMB = { label: "Sedes", to: paths.app.establishments.campuses.getHref() }
 
 export const campusAddRoute = createRoute({
   getParentRoute: () => establishmentLayoutRoute,
@@ -2163,7 +2164,7 @@ export const periodosAcademicosRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.periodosAcademicos.path,
   validateSearch: academicPeriodsSearchSchema,
-  staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, { label: "Periodos académicos" }] },
+  staticData: { breadcrumb: [ESTABLECIMIENTO_CRUMB, { label: "Períodos académicos" }] },
   component: AcademicPeriodsPage,
 })
 
@@ -3482,6 +3483,43 @@ export const espacioDetalleRoute = createRoute({
   component: EspacioDetallePage,
 })
 
+const CuestionarioInicioPage = lazyRouteComponent(
+  () => import("@/features/comunicaciones/cuestionario/pages/cuestionario-inicio-page"),
+  "CuestionarioInicioPage",
+)
+
+const CuestionarioIntentoPage = lazyRouteComponent(
+  () => import("@/features/comunicaciones/cuestionario/pages/cuestionario-intento-page"),
+  "CuestionarioIntentoPage",
+)
+
+export const cuestionarioInicioRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesCuestionario.path,
+  staticData: {
+    breadcrumb: [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Espacios académicos", to: paths.app.comunicacionesEspacios.getHref() },
+      { label: "Cuestionario en línea" },
+    ],
+  },
+  component: CuestionarioInicioPage,
+})
+
+export const cuestionarioIntentoRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.comunicacionesCuestionarioIntento.path,
+  staticData: {
+    breadcrumb: (params: Record<string, string>) => [
+      { label: "Gestión comunicaciones", to: paths.app.comunicacionesChat.getHref() },
+      { label: "Espacios académicos", to: paths.app.comunicacionesEspacios.getHref() },
+      { label: "Cuestionario en línea", to: paths.app.comunicacionesCuestionario.getHref(params.actividadId) },
+      { label: "Intento" },
+    ],
+  },
+  component: CuestionarioIntentoPage,
+})
+
 const ChatPage = lazyRouteComponent(
   () => import("@/features/comunicaciones/chat/pages/chat-page"),
   "ChatPage",
@@ -3688,7 +3726,7 @@ export const ayudaModuloRoute = createRoute({
   path: paths.app.ayudaModulo.path,
   staticData: {
     breadcrumb: (params: Record<string, string>) => {
-      const modulo = MODULOS_AYUDA.find((m) => m.slug === params.modulo)
+      const { modulo } = buscarArticulo(params.modulo)
       return [AYUDA_CRUMB, { label: modulo?.nombre ?? "Módulo", to: paths.app.ayudaModulo.getHref(params.modulo) }]
     },
   },
@@ -4034,6 +4072,8 @@ const routeTree = rootRoute.addChildren([
     puestoJornadaRoute,
     espaciosRoute,
     espacioDetalleRoute,
+    cuestionarioInicioRoute,
+    cuestionarioIntentoRoute,
     notificacionesRoute,
     pendientesRoute,
     sincronizarRoute,
@@ -4062,6 +4102,9 @@ export const router = createRouter({
   defaultPendingMs: 400,
   defaultPendingMinMs: 300,
 })
+
+// Para que «Volver» de los detalles de Gestión estudiantil nombre la pantalla de la que se vino.
+registrarRecorrido(router)
 
 declare module "@tanstack/react-router" {
   interface Register {

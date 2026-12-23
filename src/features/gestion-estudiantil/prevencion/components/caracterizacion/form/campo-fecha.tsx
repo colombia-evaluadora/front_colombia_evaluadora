@@ -11,11 +11,13 @@ interface Props {
   disabled?: boolean
   /** Sin fechas futuras (fecha de conocimiento, referencia de un conteo). */
   hastaHoy?: boolean
+  /** Primer día que se puede elegir. */
+  min?: Date
   className?: string
 }
 
 /** Fecha dd/mm/aaaa con error en línea. */
-export function CampoFecha({ id, label, value, onChange, required, error, disabled, hastaHoy = true, className }: Props) {
+export function CampoFecha({ id, label, value, onChange, required, error, disabled, hastaHoy = true, min, className }: Props) {
   return (
     <Field orientation="vertical" variant="outlined" className={className ?? "gap-2"} data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>
@@ -25,6 +27,7 @@ export function CampoFecha({ id, label, value, onChange, required, error, disabl
       <DatePicker
         id={id}
         value={value}
+        minDate={min}
         maxDate={hastaHoy ? new Date() : undefined}
         disabled={disabled}
         aria-invalid={Boolean(error) || undefined}

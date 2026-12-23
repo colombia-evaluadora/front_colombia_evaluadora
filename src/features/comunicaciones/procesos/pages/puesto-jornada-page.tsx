@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
+import { EstadoVacio } from "@/components/estado-vacio"
 
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeBanner } from "@/components/notice/notice-banner"
@@ -9,7 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { ControlPointIcon, MagnifyingGlassIcon } from "@/components/ui/icons"
+import { ControlPointIcon, MagnifyingGlassIcon, DevicesIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
@@ -369,7 +370,7 @@ function EquiposDelPuesto({ jornada: p }: { jornada: PuestoJornada }) {
           <TableBody>
             {p.equipos.length === 0 && (
               <TableRow>
-                <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">Aún no hay equipos activados.</TableCell>
+                <TableCell colSpan={3}><EstadoVacio icono={<DevicesIcon />}>Aún no hay equipos activados.</EstadoVacio></TableCell>
               </TableRow>
             )}
             {p.equipos.map((x) => {

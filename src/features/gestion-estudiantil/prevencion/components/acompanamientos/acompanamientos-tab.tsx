@@ -48,7 +48,7 @@ type Vista ="acompanamientos" | "reportes"
 interface Props {
   tabs: ReactNode
   tipo: TipoAcompanamiento
-  /** Solo orientación ve Reportes recibidos (bandera `ver_reportes_consumo` del acceso). */
+  /** Reportes recibidos: bandera `ver_reportes_consumo` del acceso (menú CONSUMO_REPORTES_RECIBIDOS en el backend). */
   verReportes?: boolean
   /** «Nuevo acompañamiento»: bandera `puede_crear_acomp` del acceso (orientación). */
   puedeCrear?: boolean
@@ -204,9 +204,11 @@ function VistaAcompanamientos({ tipo, encabezado, selector }: VistaProps & { tip
           emptyMessage={
             f.sinEstablecimiento
               ? "No tiene sedes asignadas: elija una sede para ver los acompañamientos."
-              : f.hayFiltros
-                ? "No hay acompañamientos para los filtros aplicados."
-                : "Aún no hay acompañamientos."
+              : f.faltaElegirSede
+                ? "Tiene sedes en varios establecimientos: elija una sede en los filtros para ver sus acompañamientos."
+                : f.hayFiltros
+                  ? "No hay acompañamientos para los filtros aplicados."
+                  : "Aún no hay acompañamientos."
           }
           errorMessage={error ? getErrorMessage(error) : undefined}
         />
@@ -228,7 +230,7 @@ function VistaAcompanamientos({ tipo, encabezado, selector }: VistaProps & { tip
 }
 
 function VistaReportes({ encabezado, selector, puedeVincular }: VistaProps & { puedeVincular: boolean }) {
-  const d = useDialogosAcompanamiento()
+  const d = useDialogosAcompanamiento({ puedeVincular })
   const { abrir } = d
   const onAccion = useCallback(
     (fila: ReporteConsumoRow, accion: AccionReporteConsumo) =>
@@ -272,7 +274,13 @@ function VistaReportes({ encabezado, selector, puedeVincular }: VistaProps & { p
           isPending={isPending && filters != null}
           isError={isError}
           onRetry={refetch}
-          emptyMessage={f.hayFiltros ? "No hay reportes para los filtros aplicados." : "No hay reportes recibidos."}
+          emptyMessage={
+            f.faltaElegirSede
+              ? "Tiene sedes en varios establecimientos: elija una sede en los filtros para ver sus reportes."
+              : f.hayFiltros
+                ? "No hay reportes para los filtros aplicados."
+                : "No hay reportes recibidos."
+          }
           errorMessage={error ? getErrorMessage(error) : undefined}
         />
         <Pagination
