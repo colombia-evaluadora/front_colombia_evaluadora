@@ -298,7 +298,7 @@ Mismo Inicio y mismos endpoints. Lo propio del portal (2026-12-15):
 
 ## 10. Inicio del portal del estudiante (H.1.EST.1, 1a y 1b)
 
-Mismo ámbito `PORTAL`, mismos endpoints y misma forma de tarjeta que el acudiente (2026-12-17, SSO V899 a V899.4; semilla local `sso-local/semilla/15-estudiante-inicio.sql`).
+Mismo ámbito `PORTAL`, mismos endpoints y misma forma de tarjeta que el acudiente (2026-12-17, SSO V898.1, V898.2 y V899.2 a V899.4; semilla local `sso-local/semilla/15-estudiante-inicio.sql`).
 
 **Contexto y lista**
 - `contexto`: `rol` «Estudiante»; `ambito` = grado·grupo («11A») en lugar de «N estudiantes a cargo».
