@@ -2,6 +2,7 @@ import { useAsistenteMatricula } from "@/features/coverage/matricula/hooks/use-a
 import { useEstudianteExistenteQuery } from "@/features/coverage/matricula/api/query/use-estudiante-existente"
 import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import {
+  AvisoCasoReintegracion,
   AvisoGradoTraslado,
   VerificacionEstudianteExistente,
 } from "@/features/coverage/matricula/components/verificacion-estudiante-existente"
@@ -671,7 +672,10 @@ function AddMatriculaPageContent() {
                   }
                 />
               ) : estudianteExistente ? (
-                <VerificacionEstudianteExistente estudiante={estudianteExistente} documento={values.student.documentNumber.trim()} />
+                <div className="flex flex-col gap-3">
+                  <VerificacionEstudianteExistente estudiante={estudianteExistente} documento={values.student.documentNumber.trim()} />
+                  {estudianteExistente.casoReintegracion && <AvisoCasoReintegracion caso={estudianteExistente.casoReintegracion} />}
+                </div>
               ) : null
             }
             values={values}
