@@ -66,9 +66,8 @@ export function FormSubsanar({ m, onSalir }: { m: MiProceso; onSalir: () => void
       onSalir()
     } catch (e) {
       notify(getErrorMessage(e), { variant: "error" })
-    } finally {
-      setEnviando(false)
     }
+    setEnviando(false)
   }
 
   return (
@@ -124,7 +123,7 @@ export function FormSubsanar({ m, onSalir }: { m: MiProceso; onSalir: () => void
                         disabled={vencido || enviando}
                         onChange={(f) =>
                           setArchivos((prev) => {
-                            const { [r.requisito]: _quitado, ...resto } = prev
+                            const resto = Object.fromEntries(Object.entries(prev).filter(([requisito]) => requisito !== r.requisito))
                             return f ? { ...resto, [r.requisito]: f } : resto
                           })
                         }

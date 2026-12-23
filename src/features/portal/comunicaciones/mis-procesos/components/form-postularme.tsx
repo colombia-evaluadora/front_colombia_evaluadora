@@ -103,9 +103,8 @@ function Formulario({ m, borrador, onSalir }: { m: MiProceso; borrador: Postulac
       onSalir()
     } catch (e) {
       notify(getErrorMessage(e), { variant: "error" })
-    } finally {
-      setEnviando(false)
     }
+    setEnviando(false)
   }
 
   return (
