@@ -248,12 +248,12 @@ export const paths = {
       path: "registro-de-actividad/bitacora",
       getHref: () => "/app/registro-de-actividad/bitacora",
     },
-    /** Bitácora · Documentos emitidos (B.8.LIS.1). Fuera de `bitacora/` para no chocar con `$modulo`. */
+    /** Registro de actividad · Documentos emitidos (B.8.LIS.1). Fuera de `bitacora/` para no chocar con `$modulo`. */
     bitacoraDocumentos: {
       path: "registro-de-actividad/documentos-emitidos",
       getHref: () => "/app/registro-de-actividad/documentos-emitidos",
     },
-    /** Un submenú de Bitácora por módulo (`establecimiento`, `cobertura-educativa`…). */
+    /** Bitácora de un módulo (`establecimiento`, `cobertura-educativa`…): se elige en la propia vista. */
     bitacoraModulo: {
       path: "registro-de-actividad/bitacora/$modulo",
       getHref: (modulo: string) => `/app/registro-de-actividad/bitacora/${modulo}`,

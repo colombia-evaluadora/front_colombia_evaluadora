@@ -6,18 +6,28 @@ export const BITACORA_MODULOS = {
   GESTION_ESTUDIANTIL: "Gestión Estudiantil",
   /** B.1.EVA.1: sus valoraciones son información reservada; se registra la consulta de terceros. */
   EVALUACION_DESEMPENO: "Evaluación del Desempeño",
+  COMUNICACIONES: "Comunicaciones",
   /** Regla 28: los roles territoriales no lo ven (V899). */
   CONFIGURACION_REPORTES: "Configuración de Reportes",
   ADMINISTRACION: "Administración del Sistema",
-  COMUNICACIONES: "Comunicaciones",
 } as const
 
 export type BitacoraModulo = keyof typeof BITACORA_MODULOS
 
-/**
- * Cada módulo es un submenú de Bitácora (como en el prototipo): su ruta es
- * `/app/registro-de-actividad/bitacora/{slug}`.
- */
+/** Permiso de cada módulo: menús ocultos de V899, que el rol tiene aunque no salgan en el menú lateral. */
+export const BITACORA_MODULO_MENU: Record<BitacoraModulo, string> = {
+  ESTABLECIMIENTO: "BITACORA_ESTABLECIMIENTO",
+  COBERTURA: "BITACORA_COBERTURA",
+  GESTION_ACADEMICA: "BITACORA_GESTION_ACADEMICA",
+  GESTION_ESTUDIANTIL: "BITACORA_GESTION_ESTUDIANTIL",
+  EVALUACION_DESEMPENO: "BITACORA_EVALUACION_DESEMPENO",
+  COMUNICACIONES: "BITACORA_COMUNICACIONES",
+  CONFIGURACION_REPORTES: "BITACORA_CONFIG_REPORTES",
+  ADMINISTRACION: "BITACORA_ADMINISTRACION",
+}
+export const BITACORA_DOCUMENTOS_MENU = "BITACORA_DOCUMENTOS"
+
+/** El módulo se elige dentro de la Bitácora: su ruta es `/app/registro-de-actividad/bitacora/{slug}`. */
 export const BITACORA_MODULO_SLUG: Record<BitacoraModulo, string> = {
   ESTABLECIMIENTO: "establecimiento",
   COBERTURA: "cobertura-educativa",
