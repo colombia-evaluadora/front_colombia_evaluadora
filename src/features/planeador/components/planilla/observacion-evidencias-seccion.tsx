@@ -139,7 +139,7 @@ export function ObservacionEvidenciasSeccion({
               <Button
                 type="button"
                 variant="fill"
-                color="destructive"
+                color="neutral"
                 size="icon-xs"
                 className="absolute -top-1.5 -right-1.5 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
                 aria-label="Quitar esta evidencia"
@@ -157,7 +157,7 @@ export function ObservacionEvidenciasSeccion({
             <Button
               type="button"
               variant="fill"
-              color="destructive"
+              color="neutral"
               size="icon-xs"
               className="absolute -top-1.5 -right-1.5 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
               aria-label="Quitar el enlace"
@@ -276,7 +276,7 @@ export function ObservacionEvidenciasSeccion({
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
-              color="destructive"
+              color="primary"
               onClick={() => {
                 if (evidenciaAEliminar) onQuitarEvidencia?.(evidenciaAEliminar)
                 setEvidenciaAEliminar(null)

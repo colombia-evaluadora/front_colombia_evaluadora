@@ -1,4 +1,12 @@
-import type { BrowserContext, Page } from "@playwright/test"
+import type { BrowserContext, Locator, Page } from "@playwright/test"
+
+export const PIN = "246813"
+
+/** Crea el PIN del equipo en el diálogo de preparar; al repetirlo, la preparación arranca sola. */
+export async function crearPin(dialog: Locator) {
+  await dialog.getByLabel("PIN nuevo").fill(PIN)
+  await dialog.getByLabel("Repetir PIN").fill(PIN)
+}
 
 /**
  * Decisión del líder (2026-11): la app INSTALADA es el equipo personal y la web
@@ -38,7 +46,7 @@ export async function emularAppInstalada(target: Page | BrowserContext) {
 export async function usarComoEquipoPersonal(page: Page) {
   const instalada = await page.evaluate(() => window.matchMedia("(display-mode: standalone)").matches)
   if (instalada) return
-  const correo = page.getByLabel("Correo o número de documento")
+  const correo = page.getByLabel("Número de documento")
   const clave = page.getByLabel("Contraseña", { exact: true })
   const email = await correo.inputValue()
   const password = await clave.inputValue()

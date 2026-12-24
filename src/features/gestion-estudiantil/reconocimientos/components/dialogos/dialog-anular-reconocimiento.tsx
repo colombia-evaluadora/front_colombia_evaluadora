@@ -38,7 +38,6 @@ export function DialogAnularReconocimiento({ reconocimiento: r, onClose }: Props
     <DialogoOperacionShell
       titulo={`Anular reconocimiento — ${r.estudiante_nombre}`}
       resumen={`${r.tipo_nombre} · ${formatFecha(r.fecha)}`}
-      cancelarLabel="Volver"
       onClose={onClose}
       error={s.error}
       pending={mut.isPending}

@@ -7,6 +7,7 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { paths } from "@/config/paths"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { ArrowCounterClockwiseIcon, BellIcon,ChatCircleTextIcon, CloudOffIcon, GearIcon, InfoIcon, BellSlashIcon } from "@/components/ui/icons"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -88,31 +89,36 @@ export function CampanaNotificaciones() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon"
-            color="muted"
-            aria-label={noLeidas > 0 ? `Notificaciones: ${etiqueta} sin leer` : "Notificaciones"}
-            className="relative bg-background"
-          />
-        }
-      >
-        {/* Figma "Layout/Cabecera" › btn_top: ícono de 22px (el default de
-            `Button` es 14px y se veía muy chico). */}
-        <BellIcon className="size-5.5" />
-        {noLeidas > 0 && (
-          <Badge
-            aria-hidden
-            variant="fill"
-            color="destructive"
-            className="absolute -top-1.5 -right-1.5 h-4.5 min-w-4.5 rounded-full px-1 tracking-normal tabular-nums"
-          >
-            {etiqueta}
-          </Badge>
-        )}
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  color="neutral"
+                  aria-label={noLeidas > 0 ? `Notificaciones: ${etiqueta} sin leer` : "Notificaciones"}
+                  className="relative"
+                />
+              }
+            />
+          }
+        >
+          <BellIcon className="size-5" />
+          {noLeidas > 0 && (
+            <Badge
+              aria-hidden
+              variant="fill"
+              color="destructive"
+              className="absolute -top-1.5 -right-1.5 h-4.5 min-w-4.5 rounded-full px-1 tracking-normal tabular-nums"
+            >
+              {etiqueta}
+            </Badge>
+          )}
+        </TooltipTrigger>
+        <TooltipContent>Notificaciones</TooltipContent>
+      </Tooltip>
       {/* Anuncio accesible de cambios del contador (spec "Anuncio accesible"). */}
       <span className="sr-only" aria-live="polite">
         {noLeidas > 0 ? `${etiqueta} notificaciones sin leer` : ""}

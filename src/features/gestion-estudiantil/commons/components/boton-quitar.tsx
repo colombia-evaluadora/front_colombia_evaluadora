@@ -8,14 +8,15 @@ interface Props {
   onClick: () => void
   className?: string
   disabled?: boolean
+  /** Solo para lo que borra de verdad (p. ej. «Retirar acta.pdf»): ícono en rojo. «Quitar» va neutro (§13). */
+  destructivo?: boolean
 }
 
 /**
- * Quitar una fila de un constructor repetible (estudiantes, involucrados, cargos,
- * pruebas…): el ícono de eliminar del proyecto, en rojo y con su tooltip, igual
- * que las acciones de las tablas.
+ * Quitar una fila de un constructor repetible (estudiantes, involucrados, cargos, pruebas…): el ícono de
+ * eliminar del proyecto con su tooltip, neutro como las demás acciones (hover azul).
  */
-export function BotonQuitar({ label, onClick, className, disabled }: Props) {
+export function BotonQuitar({ label, onClick, className, disabled, destructivo }: Props) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -23,7 +24,7 @@ export function BotonQuitar({ label, onClick, className, disabled }: Props) {
           <Button
             type="button"
             variant="ghost"
-            color="destructive"
+            color={destructivo ? "destructive" : "neutral"}
             size="icon-sm"
             aria-label={label}
             className={className}

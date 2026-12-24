@@ -18,6 +18,8 @@ import {
   useBusquedaDetalle,
 } from "@/components/busqueda-detalle"
 import { FichaDatos, type DatoFicha } from "@/components/ficha-datos"
+import { SeccionDetalle } from "@/components/seccion-detalle"
+import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import {
   CheckSquareIcon,
@@ -56,7 +58,6 @@ import {
 } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-ampliar-elegir"
 import { AvisoAutorizacionPendiente } from "@/features/autorizacion-datos/components/aviso-autorizacion-pendiente"
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
-import { Seccion, Secciones } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
 
 const proximamente = (accion: string) => toast.info(`${accion}: próximamente.`)
 
@@ -166,15 +167,17 @@ export function InscripcionDetallePage() {
         )}
         {/* Ver detalle largo: fichas de solo lectura con buscador de datos y las acciones a la derecha (§13). */}
         <DetalleConBusqueda acciones={acciones} onBuscandoChange={setBuscando}>
-          <Secciones abiertas={buscando ? SECCIONES : abiertas} onAbiertasChange={setAbiertas}>
+          <Accordion
+            multiple
+            value={buscando ? SECCIONES : abiertas}
+            onValueChange={(v) => !buscando && setAbiertas(v as string[])}
+            className="gap-4"
+          >
             {/* Las tablas no son pares etiqueta/valor: se ocultan mientras se busca. */}
-            <BloqueBuscable>
-              <Seccion value="opciones" titulo="Opciones de cupo">
-                <Opciones d={data} />
-              </Seccion>
-            </BloqueBuscable>
-            <BloqueBuscable contar>
-              <Seccion value="datos" titulo="Datos de la inscripción">
+            <SeccionDetalle value="opciones" titulo="Opciones de cupo" contar={false}>
+              <Opciones d={data} />
+            </SeccionDetalle>
+            <SeccionDetalle value="datos" titulo="Datos de la inscripción">
                 <FichaDatos
                   datos={[
                     { etiqueta: "Número de inscripción", valor: data.numeroInscripcion },
@@ -183,23 +186,18 @@ export function InscripcionDetallePage() {
                     { etiqueta: "Documento del hermano", valor: data.documentoHermano },
                   ]}
                 />
-              </Seccion>
-            </BloqueBuscable>
+            </SeccionDetalle>
             {!restringido && (
-              <BloqueBuscable>
-                <Seccion value="personas" titulo="Información del estudiante y del acudiente">
-                  <Personas d={data} />
-                </Seccion>
-              </BloqueBuscable>
+              <SeccionDetalle value="personas" titulo="Información del estudiante y del acudiente" contar={false}>
+                <Personas d={data} />
+              </SeccionDetalle>
             )}
             {!restringido && (
-              <BloqueBuscable>
-                <Seccion value="soportes" titulo="Archivo de soporte">
-                  <Soportes d={data} />
-                </Seccion>
-              </BloqueBuscable>
+              <SeccionDetalle value="soportes" titulo="Archivo de soporte" contar={false}>
+                <Soportes d={data} />
+              </SeccionDetalle>
             )}
-          </Secciones>
+          </Accordion>
         </DetalleConBusqueda>
       </TableScreenBody>
     </TableScreen>

@@ -151,7 +151,7 @@ export function TarjetaEvidencias({
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
-              color="destructive"
+              color="primary"
               onClick={() => {
                 if (porQuitar) onQuitar(porQuitar)
                 setPorQuitar(null)

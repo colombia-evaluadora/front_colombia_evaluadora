@@ -40,9 +40,9 @@ export function DialogCancelarAlternativa({ valoracionId, estudianteNombre, alte
       titulo={`Cancelar la alternativa — ${estudianteNombre}`}
       resumen={<span>Alternativa acordada: {alternativa}</span>}
       onClose={onClose}
+      cancelarLabel="Cerrar"
       error={s.error}
       pending={mut.isPending}
-      cancelarLabel="Volver"
       confirmar={{
         label: "Cancelar la alternativa",
         color: "destructive",

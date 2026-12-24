@@ -257,6 +257,7 @@ export function FormularioActividad({ f }: { f: ActividadForm }) {
           label="Registra asistencia"
           required
           descripcion="Obligatorio en Servicio social."
+          soloLectura={f.esServicioSocial}
         >
           <label className="flex items-center gap-3">
             <Switch
@@ -267,7 +268,6 @@ export function FormularioActividad({ f }: { f: ActividadForm }) {
               onCheckedChange={f.setRegistraAsistencia}
             />
             {f.registraAsistencia ? "Sí" : "No"}
-            {f.esServicioSocial && <LockIcon className="size-4 text-muted-foreground" aria-hidden />}
           </label>
         </MarcoOpciones>
       </div>

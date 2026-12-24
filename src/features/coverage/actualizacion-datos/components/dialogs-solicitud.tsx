@@ -96,7 +96,7 @@ export function DialogRechazarSolicitud({ solicitud: s, onClose }: { solicitud: 
       cancelarLabel={motivo.trim() ? "Cancelar" : "Cerrar"}
       confirmar={{
         disabled: !motivo.trim(),
-        // Rechazar va azul: no borra ni apaga un registro (CLAUDE.md §13).
+        color: "destructive",
         label: "Rechazar",
         icon: <XCircleIcon data-icon="inline-start" />,
         onClick: () => {

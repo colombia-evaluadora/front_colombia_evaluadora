@@ -24,7 +24,7 @@ export interface AccionFila {
   motivo?: string | null
   /** En el menú ⋮, separador antes de esta acción (p. ej. los documentos). */
   separada?: boolean
-  /** Borra o apaga el registro (Eliminar, Quitar…): icono en rojo, también en el hover (CLAUDE.md §13). */
+  /** Borra el registro o quita acceso (Eliminar, Anular, Retirar…): icono en rojo, también en el hover. «Quitar» no lo lleva (§13). */
   destructiva?: boolean
 }
 

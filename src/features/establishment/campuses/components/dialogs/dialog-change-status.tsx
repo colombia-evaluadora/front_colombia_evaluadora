@@ -71,7 +71,7 @@ export function ChangeCampusStatusDialog({ campus, open, onOpenChange }: ChangeC
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
+      <AlertDialogContent>
         {blockedMessage ? (
           <>
             <AlertDialogHeader>

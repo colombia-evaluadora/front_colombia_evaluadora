@@ -230,7 +230,7 @@ function CriterioItem({
               render={
                 <Button
                   variant="ghost"
-                  color="destructive"
+                  color="neutral"
                   size="icon-sm"
                   type="button"
                   className="mt-1.5 ml-auto"

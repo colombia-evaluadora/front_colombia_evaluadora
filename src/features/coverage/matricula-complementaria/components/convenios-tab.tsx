@@ -140,7 +140,7 @@ function AccionesConvenio({ convenio: c }: { convenio: Convenio }) {
           {puedeEditar && a.responder ? (
             <>
               <BotonAccion modo="icon" label="Aceptar" Icon={CheckIcon} onClick={() => setAbierto("aceptar")} />
-              <BotonAccion modo="icon" label="Rechazar" Icon={XIcon} onClick={() => setAbierto("rechazar")} />
+              <BotonAccion modo="icon" label="Rechazar" Icon={XIcon} destructivo onClick={() => setAbierto("rechazar")} />
             </>
           ) : null}
           {puedeEditar && a.renovar ? (

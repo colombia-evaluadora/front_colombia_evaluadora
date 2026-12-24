@@ -288,6 +288,7 @@ export function DialogRechazarConvenio({ convenio: c, onOpenChange }: { convenio
           onCancel={() => onOpenChange(false)}
           pending={rechazar.isPending}
           label="Rechazar"
+          destructivo
           icon={<XIcon data-icon="inline-start" />}
           onConfirm={() => {
             setIntentado(true)

@@ -278,6 +278,17 @@ function DialogValidarActividad({
         )}
 
         <DialogFooter className="sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            color="neutral"
+            size="sm"
+            disabled={resolver.isPending}
+            onClick={() => (declinando ? setDeclinando(false) : cerrar())}
+          >
+            <XIcon data-icon="inline-start" />
+            {declinando ? "Cancelar" : "Cerrar"}
+          </Button>
           {!declinando && (
             <Button
               type="button"
@@ -311,17 +322,6 @@ function DialogValidarActividad({
               <XCircleIcon data-icon="inline-start" />
             )}
             {declinando ? "Confirmar declinación" : "Declinar"}
-          </Button>
-          <Button
-            type="button"
-            variant="fill"
-            color="neutral"
-            size="sm"
-            disabled={resolver.isPending}
-            onClick={() => (declinando ? setDeclinando(false) : cerrar())}
-          >
-            <XIcon data-icon="inline-start" />
-            {declinando ? "Volver" : "Cerrar"}
           </Button>
         </DialogFooter>
       </DialogContent>

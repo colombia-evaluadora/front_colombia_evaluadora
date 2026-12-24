@@ -155,7 +155,7 @@ export function DetalleConBusqueda({
   }, [busqueda, buscando, children])
 
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       {/* Fija al hacer scroll, bajo el título de la pantalla: buscador y acciones siempre a mano. */}
       <div
         ref={barra}

@@ -7,7 +7,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftIcon, CheckIcon, WarningIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 
 import type { Diferencia, Validacion } from "@/features/coverage/matricula/api/importaciones"
@@ -100,8 +100,8 @@ export function DialogConfirmarImportacion({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button variant="outline" color="neutral" disabled={pendiente} onClick={() => onOpenChange(false)}>
-            <ArrowLeftIcon data-icon="inline-start" />
-            Volver
+            <XIcon data-icon="inline-start" />
+            Cancelar
           </Button>
           <Button disabled={pendiente} onClick={onConfirmar}>
             {pendiente ? <Spinner data-icon="inline-start" /> : <CheckIcon data-icon="inline-start" />}

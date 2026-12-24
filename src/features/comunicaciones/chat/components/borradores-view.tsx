@@ -341,7 +341,7 @@ export function BorradoresView({
           <AlertDialogFooter>
             <AlertDialogCancel variant="outline" color="neutral" disabled={confirmando}>
               <XIcon data-icon="inline-start" />
-              Volver
+              Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
               color={confirmar?.tipo === "cancelar" ? "primary" : "destructive"}

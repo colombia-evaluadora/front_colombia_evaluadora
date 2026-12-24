@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { WarningIcon, XIcon } from "@/components/ui/icons"
+import { SpinnerIcon, TrashIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import { wipeDeviceData } from "@/lib/offline/device-data"
 import { useOutboxSummary } from "@/lib/offline/outbox/hooks"
@@ -83,10 +83,8 @@ export function WipeDeviceDataDialog({
               </Button>
             {paso === "confirmar-pendientes" ? (
             <>
-              <Button variant="outline" color="neutral" disabled={busy} onClick={() => setPaso("aviso")}>
-                Volver
-              </Button>
               <Button variant="fill" color="destructive" disabled={busy} onClick={() => void borrar()}>
+                {busy ? <SpinnerIcon className="animate-spin" data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
                 {busy ? "Borrando…" : "Sí, borrar todo"}
               </Button>
             </>
@@ -110,6 +108,7 @@ export function WipeDeviceDataDialog({
                 disabled={busy}
                 onClick={() => (pendientes > 0 ? setPaso("confirmar-pendientes") : void borrar())}
               >
+                {busy ? <SpinnerIcon className="animate-spin" data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
                 {pendientes > 0 ? "Borrar de todas formas…" : busy ? "Borrando…" : "Borrar los datos"}
               </Button>
             </>

@@ -323,7 +323,6 @@ function accionesSoporte({ editable, cargado, cambio, nuevo, onModal, onQuitar }
       onSelect: () => nuevo && onQuitar(nuevo.key),
       disabled: !nuevo,
       motivo: "Solo se quitan los archivos agregados aquí",
-      destructiva: true,
     },
   ]
 }

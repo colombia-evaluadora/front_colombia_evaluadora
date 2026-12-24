@@ -11,6 +11,7 @@ import { auditTablesHandlers } from "@/mocks/handlers/audit-tables"
 import { auditSessionStatusesHandlers } from "@/mocks/handlers/audits/audit-session-statuses"
 import { auditOperationTypesHandlers } from "@/mocks/handlers/audits/audit-operation-types"
 import { academicPeriodsHandlers } from "@/mocks/handlers/academic-period/academic-periods"
+import { periodReviewHandlers } from "@/mocks/handlers/academic-period/period-review"
 import { evaluationPeriodsHandlers } from "@/mocks/handlers/academic-period/evaluation-periods"
 import { gradesHandlers } from "@/mocks/handlers/academic-period/grades"
 import { gradeGroupsHandlers } from "@/mocks/handlers/academic-period/grade-groups"
@@ -61,7 +62,10 @@ import { establishmentHandlers } from "@/mocks/handlers/establishments"
 import { campusHandlers } from "@/mocks/handlers/campuses"
 import { employeeHandlers } from "@/mocks/handlers/employees"
 import { funcionariosHandlers } from "@/mocks/handlers/funcionarios"
+import { funcionariosCambioCorreoHandlers } from "@/mocks/handlers/funcionarios-cambio-correo"
 import { orientacionesRecibidasHandlers } from "@/mocks/handlers/orientaciones-recibidas"
+import { vinculosParticipacionHandlers } from "@/mocks/handlers/vinculos-participacion"
+import { herramientasExternasHandlers } from "@/mocks/handlers/herramientas-externas"
 import { funcionariosRolesHandlers } from "@/mocks/handlers/funcionarios-roles"
 import { selectCatalogHandlers } from "./academic-period/select-catalog"
 import { catalogHandlers } from "@/mocks/handlers/catalog"
@@ -174,6 +178,8 @@ export const handlers = [
   ...auditTablesHandlers,
   ...auditSessionStatusesHandlers,
   ...auditOperationTypesHandlers,
+  // Antes de `academicPeriodsHandlers`: rutas fijas de previas y permiso del período.
+  ...periodReviewHandlers,
   ...academicPeriodsHandlers,
   ...evaluationPeriodsHandlers,
   ...gradesHandlers,
@@ -226,6 +232,9 @@ export const handlers = [
   ...academicCalendarHandlers,
   ...curriculumNodesHandlers,
   ...especialidadesHandlers,
+  // Vínculos de participación: su lista de valores y su view-token van antes que los genéricos.
+  ...vinculosParticipacionHandlers,
+  ...herramientasExternasHandlers,
   ...selectCatalogHandlers,
   ...inscripcionesConfiguracionHandlers,
   // Antes que inscripciones: `autorizaciones-pendientes` no debe tomarse como un `:id`.
@@ -238,6 +247,7 @@ export const handlers = [
   ...establishmentHandlers,
   ...campusHandlers,
   ...funcionariosHandlers,
+  ...funcionariosCambioCorreoHandlers,
   ...orientacionesRecibidasHandlers,
   ...funcionariosRolesHandlers,
   ...employeeHandlers,

@@ -67,7 +67,7 @@ export function DialogRestablecerSegundoFactor({
         }
       }}
     >
-      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Restablecer segundo factor</AlertDialogTitle>
           <AlertDialogDescription>

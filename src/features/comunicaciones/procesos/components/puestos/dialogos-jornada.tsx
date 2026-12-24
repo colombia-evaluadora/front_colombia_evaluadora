@@ -150,7 +150,7 @@ export function DialogoConfirmar({
   titulo,
   texto,
   accion,
-  etiquetaCancelar = "Volver",
+  etiquetaCancelar = "Cancelar",
   bloqueo = null,
   pendiente,
   error,

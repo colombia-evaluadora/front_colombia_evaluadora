@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ArrowCounterClockwiseIcon, XCircleIcon } from "@/components/ui/icons"
+import { ArrowCounterClockwiseIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 
 import {
@@ -36,8 +36,8 @@ function DialogConfirmar({
   titulo,
   descripcion,
   efecto,
-  volver = "Cancelar",
   boton,
+  secundario = "Cancelar",
   icono,
   color,
   exito,
@@ -46,8 +46,9 @@ function DialogConfirmar({
   titulo: ReactNode
   descripcion: ReactNode
   efecto?: ReactNode
-  volver?: string
   boton: string
+  /** «Cerrar» cuando la acción ya empieza por «Cancelar». */
+  secundario?: string
   icono: ReactNode
   color?: "primary" | "destructive"
   exito: string
@@ -86,7 +87,8 @@ function DialogConfirmar({
         </div>
         <DialogFooter>
           <Button variant="outline" color="neutral" disabled={enviar.isPending} onClick={cerrar}>
-            {volver}
+            <XIcon data-icon="inline-start" />
+            {secundario}
           </Button>
           <Button color={color} disabled={enviar.isPending} onClick={confirmar}>
             {enviar.isPending ? <Spinner data-icon="inline-start" /> : icono}
@@ -144,8 +146,8 @@ export function CancelarTrasladoDialog({ reserva, ...props }: Props) {
       {...props}
       titulo={<>Cancelar traslado — {r.estudiante}</>}
       descripcion="El estudiante conserva su reserva en este establecimiento."
-      volver="Volver"
       boton="Cancelar traslado"
+      secundario="Cerrar"
       icono={<XCircleIcon data-icon="inline-start" />}
       color="destructive"
       exito={`Se canceló el traslado de ${r.estudiante}.`}

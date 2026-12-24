@@ -90,12 +90,10 @@ function DatosArchivo({ adjunto, apilado }: { adjunto: Adjunto; apilado?: boolea
 
 function BotonIcono({
   etiqueta,
-  destructivo,
   onClick,
   children,
 }: {
   etiqueta: string
-  destructivo?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -106,7 +104,7 @@ function BotonIcono({
           <Button
             type="button"
             variant="ghost"
-            color={destructivo ? "destructive" : "neutral"}
+            color="neutral"
             size="icon-sm"
             aria-label={etiqueta}
             onClick={(e) => {
@@ -125,7 +123,7 @@ function BotonIcono({
 
 /**
  * Campo para adjuntar archivos con la forma de un input (label flotante sobre el borde, 40 px). Vacío muestra el
- * texto de ayuda y el ícono de subir; con archivo, su ícono, nombre y peso y la papelera roja, sin cambiar de alto.
+ * texto de ayuda y el ícono de subir; con archivo, su ícono, nombre y peso y la papelera, sin cambiar de alto.
  * Con `max` > 1 se ve el último y un «+N» que lista los demás. Valida tipo (`accept`), tamaño (`maxMb`) y `validar`,
  * y acepta arrastrar los archivos sobre el campo. Un archivo rechazado no se carga: el motivo va dentro del campo, en rojo.
  */
@@ -269,7 +267,7 @@ export function CampoAdjunto({
                       <DatosArchivo adjunto={a} apilado />
                       {!disabled && (
                         !esFijo(a) && (
-                          <BotonIcono etiqueta={`Quitar ${nombreDe(a)}`} destructivo onClick={() => quitar(a)}>
+                          <BotonIcono etiqueta={`Quitar ${nombreDe(a)}`} onClick={() => quitar(a)}>
                             <TrashIcon />
                           </BotonIcono>
                         )
@@ -293,7 +291,7 @@ export function CampoAdjunto({
                     </BotonIcono>
                   )
                 ) : (
-                  <BotonIcono etiqueta={`Quitar ${nombreDe(ultimo)}`} destructivo onClick={() => quitar(ultimo)}>
+                  <BotonIcono etiqueta={`Quitar ${nombreDe(ultimo)}`} onClick={() => quitar(ultimo)}>
                     <TrashIcon />
                   </BotonIcono>
                 )}

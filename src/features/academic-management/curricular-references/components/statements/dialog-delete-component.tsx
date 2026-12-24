@@ -64,7 +64,7 @@ export function DeleteComponentDialog({ target, levelLabel, childLabel, onClose,
 
   return (
     <AlertDialog open={target != null} onOpenChange={(next) => !next && !isPending && onClose()}>
-      <AlertDialogContent className="sm:max-w-xl">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription className="break-words hyphens-auto" lang="es">

@@ -177,7 +177,7 @@ function MoveCampusConfirm({
   const inCourse = campusProcessParts(processes)
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-start gap-2">
             <WarningIcon className="mt-0.5 size-6 shrink-0 text-orange" aria-hidden />
@@ -1016,7 +1016,7 @@ function CampusForm({
 
       {/* Quitar una jornada con dependencias (Regla 84): bloqueo con la lista y un solo botón (E.2.ESP.3). */}
       <AlertDialog open={scheduleBlock != null} onOpenChange={(open) => !open && setScheduleBlock(null)}>
-        <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-start gap-2">
               <ProhibitIcon className="mt-0.5 size-6 shrink-0 text-red" aria-hidden />

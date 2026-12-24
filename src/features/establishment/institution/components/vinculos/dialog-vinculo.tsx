@@ -6,7 +6,6 @@ import { z } from "zod"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { NoticeBanner, type Notice } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
-import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -191,7 +190,7 @@ function VinculoContent({
     select: (rows) =>
       rows.map((r) => ({
         value: r.pk_lista_valor,
-        label: `${r.etiqueta || r.valor} · ${r.nombre}`,
+        label: r.nombre,
       })),
   })
   const { data: tipos = [] } = useTiposVinculoQuery()
@@ -491,7 +490,8 @@ function VinculoContent({
               <form.AppField name="condicion">
                 {(f) => (
                   <f.TextareaField kind="texto-largo"
-                    label={<TituloConAyuda titulo="Condición acreditada" ayuda={AYUDA_CONDICION} />}
+                    label="Condición acreditada"
+                    ayuda={AYUDA_CONDICION}
                     required
                     rows={2}
                     maxLength={CONDICION_MAX}
@@ -504,9 +504,8 @@ function VinculoContent({
               <form.AppField name="alcance">
                 {(f) => (
                   <f.TextField
-                    label={
-                      <TituloConAyuda titulo="Alcance de la validación" ayuda={AYUDA_ALCANCE} />
-                    }
+                    label="Alcance de la validación"
+                    ayuda={AYUDA_ALCANCE}
                     required
                     maxLength={ALCANCE_MAX}
                     showCounter

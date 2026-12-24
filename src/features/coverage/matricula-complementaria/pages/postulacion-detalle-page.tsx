@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { Link, useParams } from "@tanstack/react-router"
 
-import { BloqueBuscable, DetalleConBusqueda } from "@/components/busqueda-detalle"
+import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import { FichaDatos } from "@/components/ficha-datos"
+import { SeccionDetalle } from "@/components/seccion-detalle"
+import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
@@ -13,7 +15,6 @@ import { getErrorMessage } from "@/lib/api-client"
 
 import { usePostulacionQuery } from "@/features/coverage/matricula-complementaria/api/postulaciones"
 import { ESTADO_OPCION, FORMA_LABEL, Marca, fechaHora } from "@/features/coverage/matricula-complementaria/api/ui-mappings"
-import { Seccion, Secciones } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
 
 /** Ver detalle: la postulación y su opción en solo lectura, con el estilo de Ver inscripción. */
 export function PostulacionDetallePage() {
@@ -69,9 +70,13 @@ export function PostulacionDetallePage() {
       <TableScreenBody>
         {/* Ver detalle con buscador; cada sección como ficha (CLAUDE.md §13). */}
         <DetalleConBusqueda onBuscandoChange={setBuscando}>
-        <Secciones abiertas={buscando ? ["datos", "opcion"] : abiertas} onAbiertasChange={(v) => !buscando && setAbiertas(v)}>
-          <BloqueBuscable contar>
-          <Seccion value="datos" titulo="Datos de la postulación">
+        <Accordion
+          multiple
+          value={buscando ? ["datos", "opcion"] : abiertas}
+          onValueChange={(v) => !buscando && setAbiertas(v as string[])}
+          className="gap-4"
+        >
+          <SeccionDetalle value="datos" titulo="Datos de la postulación">
             <FichaDatos
               datos={[
                 { etiqueta: "Número de postulación", valor: p.numero },
@@ -82,10 +87,8 @@ export function PostulacionDetallePage() {
                 { etiqueta: "Matrícula principal", valor: p.principal },
               ]}
             />
-          </Seccion>
-          </BloqueBuscable>
-          <BloqueBuscable contar>
-          <Seccion value="opcion" titulo="Opción de especialidad" extra={<Marca {...ESTADO_OPCION[p.estadoOpcion]} />}>
+          </SeccionDetalle>
+          <SeccionDetalle value="opcion" titulo="Opción de especialidad" extra={<Marca {...ESTADO_OPCION[p.estadoOpcion]} />}>
             <FichaDatos
               datos={[
                 { etiqueta: "Establecimiento que recibe", valor: p.receptor },
@@ -101,9 +104,8 @@ export function PostulacionDetallePage() {
                 { etiqueta: "Autorización de tratamiento de datos", valor: p.autorizacion ? "Sí" : "No" },
               ]}
             />
-          </Seccion>
-          </BloqueBuscable>
-        </Secciones>
+          </SeccionDetalle>
+        </Accordion>
         </DetalleConBusqueda>
       </TableScreenBody>
     </TableScreen>

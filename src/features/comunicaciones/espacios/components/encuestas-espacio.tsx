@@ -178,7 +178,7 @@ function NuevaEncuestaDialog({
                     <Button
                       type="button"
                       variant="ghost"
-                      color="destructive"
+                      color="neutral"
                       size="icon-sm"
                       aria-label={`Quitar opción ${i + 1}`}
                       onClick={() => setOpciones((l) => l.filter((_, j) => j !== i))}

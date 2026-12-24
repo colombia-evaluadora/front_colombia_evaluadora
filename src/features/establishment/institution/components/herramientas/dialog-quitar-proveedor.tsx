@@ -72,10 +72,10 @@ export function DialogQuitarProveedor({ herramienta, onClose }: DialogQuitarProv
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline" color="neutral" disabled={busy}>
             <XIcon data-icon="inline-start" />
-            Volver
+            Cancelar
           </AlertDialogCancel>
           <AlertDialogAction
-            color="destructive"
+            color="primary"
             disabled={busy}
             aria-busy={busy}
             onClick={confirmar}

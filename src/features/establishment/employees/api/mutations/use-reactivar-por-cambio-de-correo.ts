@@ -2,7 +2,6 @@ import { useMutation } from "@tanstack/react-query"
 import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
-import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 import { toEmailInput } from "@/lib/text-input"
 import type { MutationConfig } from "@/lib/react-query"
@@ -23,7 +22,6 @@ export async function reactivarPorCambioDeCorreo(
   input: CambioCorreoInput,
   req?: AxiosRequestConfig,
 ): Promise<{ resultado: ResultadoCambioCorreo }> {
-  if (env.ENABLE_API_MOCKING) return { resultado: "ACTIVACION_ENVIADA" }
   const body: { resultado?: ResultadoCambioCorreo } | "" | undefined = await api.post(
     "/auth/register/cval/funcionario/reactivar-por-cambio-de-correo",
     input,
