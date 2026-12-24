@@ -9,6 +9,8 @@ import {
   filtrarColumnas,
   rangoValido,
   textoReportado,
+  textoSinCasos,
+  textoSinFecha,
   todosQuedanReportados,
 } from "@/features/gestion-estudiantil/convivencia/utils/siuce"
 
@@ -54,6 +56,21 @@ describe("afectados SIUCE", () => {
     expect(todosQuedanReportados([ana, luis, eva], ["m:8", "f:3", ""])).toBe(true)
     expect(todosQuedanReportados([ana], [])).toBe(true)
     expect(todosQuedanReportados([], [])).toBe(false)
+  })
+})
+
+describe("avisos de la exportación", () => {
+  it("dice cuántos casos quedaron fuera por fecha desconocida", () => {
+    expect(textoSinFecha(0)).toBe("")
+    expect(textoSinFecha(null)).toBe("")
+    expect(textoSinFecha(1)).toBe("1 caso quedó fuera porque su fecha de los hechos es desconocida.")
+    expect(textoSinFecha(3)).toMatch(/^3 casos quedaron fuera/)
+  })
+  it("explica por qué no hubo archivo", () => {
+    expect(textoSinCasos(false, 0)).toBe(
+      "No se generó el archivo: no hay casos Tipo II o III con fecha de los hechos en ese rango.",
+    )
+    expect(textoSinCasos(true, 2)).toMatch(/afectados pendientes de reporte.*2 casos quedaron fuera/)
   })
 })
 
