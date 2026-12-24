@@ -1176,5 +1176,9 @@ export const paths = {
       path: "sin-acceso",
       getHref: () => "/app/sin-acceso",
     },
+    moduloNoDisponible: {
+      path: "modulo-no-disponible",
+      getHref: () => "/app/modulo-no-disponible",
+    },
   },
 } as const

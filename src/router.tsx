@@ -137,6 +137,7 @@ import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
 import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
 import { buscarArticulo } from "@/features/ayuda/lib/contenido"
 import { menuPermissionsQueryOptions } from "@/features/navigation/api/query/use-menu-permissions-query"
+import { esVistaNoIncluida } from "@/features/administration/licencia/api/query/rutas-no-incluidas"
 import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
 import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
 import {
@@ -771,16 +772,19 @@ const appLayoutRoute = createRoute({
 
     // Una URL que no existe es un 404, no un "sin acceso".
     if (matches.some((match) => match.globalNotFound)) return
-    if (isAlwaysAllowedPath(location.pathname) || isRutaDelResponsable(location.pathname)) return
+    if (isAlwaysAllowedPath(location.pathname)) return
 
     // Si el menú no carga, el error va al ErrorPage: nunca se da acceso a ciegas.
     const items = await context.queryClient.ensureQueryData(navItemsQueryOptions)
-    if (!canAccessPath(location.pathname, getMenuUrls(items))) {
-      throw redirect({
-        to: paths.app.sinAcceso.getHref(),
-        search: { desde: location.pathname },
-      })
+    if (canAccessPath(location.pathname, getMenuUrls(items))) return
+    if (await esVistaNoIncluida(context.queryClient, location.pathname)) {
+      throw redirect({ to: paths.app.moduloNoDisponible.getHref() })
     }
+    if (isRutaDelResponsable(location.pathname)) return
+    throw redirect({
+      to: paths.app.sinAcceso.getHref(),
+      search: { desde: location.pathname },
+    })
   },
   component: ProtectedLayout,
 })
@@ -885,6 +889,16 @@ export const sinAccesoRoute = createRoute({
   validateSearch: sinAccesoSearchSchema,
   staticData: { breadcrumb: [{ label: "Sin acceso" }] },
   component: SinAccesoPage,
+})
+
+export const moduloNoDisponibleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.moduloNoDisponible.path,
+  staticData: { breadcrumb: [{ label: "Módulo no disponible" }] },
+  component: lazyRouteComponent(
+    () => import("@/features/navigation/pages/modulo-no-disponible-page"),
+    "ModuloNoDisponiblePage",
+  ),
 })
 
 // Las reservas de cupo viven ahora en la pestaña "Reservas de cupo" de
@@ -4015,6 +4029,7 @@ const routeTree = rootRoute.addChildren([
     estudiantesDesgloseRoute,
     consultaAcudientesRoute,
     sinAccesoRoute,
+    moduloNoDisponibleRoute,
     coberturaReservaCupoRoute,
     coberturaInscritosRoute,
     coberturaInscritoDetalleRoute,

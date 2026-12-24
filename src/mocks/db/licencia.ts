@@ -1,8 +1,8 @@
 import type { Licencia, ModuloLicencia } from "@/features/administration/licencia/api/types"
 import { navigationMenu } from "@/mocks/db/navigation"
 
-// Administración, Inicio y Bitácora no se licencian: van con toda instalación.
-const NO_LICENCIABLES = /administraci|inicio|bit[aá]cora/i
+// Van con toda instalación: no se contratan.
+const NO_LICENCIABLES = /administraci|inicio|bit[aá]cora|establecimiento/i
 
 function modulosDelMenu(): ModuloLicencia[] {
   return navigationMenu
@@ -16,6 +16,8 @@ function modulosDelMenu(): ModuloLicencia[] {
     }))
     .filter((m) => m.submodulos.length > 0)
 }
+
+const esNoIncluido = (m: ModuloLicencia) => /comunicaciones/i.test(m.nombre)
 
 const hace = (horas: number) => new Date(Date.now() - horas * 3_600_000).toISOString()
 
@@ -44,14 +46,19 @@ export const ESCENARIOS_LICENCIA: Record<string, Partial<Licencia>> = {
   programada: { estado: "PROGRAMADA", fechaInicio: "2027-12-01", fechaFin: "2028-11-30", cupoUtilizado: 0 },
   pendiente: {
     estado: "PENDIENTE_ACTIVACION",
-    fechaInicio: "2026-12-01",
-    fechaFin: "2027-11-30",
+    cliente: null,
+    modalidad: null,
+    fechaInicio: null,
+    fechaFin: null,
+    cupoContratado: 0,
     cupoUtilizado: 0,
     ultimaComunicacion: null,
-    version: 1,
+    version: 0,
+    modulos: [],
   },
   "cupo-completo": { cupoUtilizado: 30 },
   "no-valida": { estado: "NO_VALIDA" },
+  "modulo-no-incluido": { modulos: base.modulos.filter((m) => !esNoIncluido(m)) },
 }
 
 export function escenarioLicencia(): string {
@@ -61,6 +68,20 @@ export function escenarioLicencia(): string {
 
 export function licenciaDb(): Licencia {
   return { ...base, ...ESCENARIOS_LICENCIA[escenarioLicencia()] }
+}
+
+/** Menús de los módulos que la licencia no trae: no salen en el lateral ni se abren por dirección. */
+export function menusNoIncluidos(): Set<number> {
+  const { estado, modulos } = licenciaDb()
+  if (estado === "PENDIENTE_ACTIVACION") return new Set()
+  const incluidos = new Set(modulos.map((m) => m.codigo))
+  const fuera = base.modulos.filter((m) => !incluidos.has(m.codigo)).map((m) => Number(m.codigo))
+  return new Set(navigationMenu.filter((m) => fuera.includes(m.idParent ?? m.id)).map((m) => m.id))
+}
+
+export function rutasNoIncluidas(): { path: string }[] {
+  const fuera = menusNoIncluidos()
+  return navigationMenu.flatMap((m) => (fuera.has(m.id) && m.path ? [{ path: m.path }] : []))
 }
 
 export const solicitudesAmpliacionDb: { cupoAdicional: number; motivo: string; fecha: string }[] = []

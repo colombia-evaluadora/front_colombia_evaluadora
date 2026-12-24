@@ -108,6 +108,7 @@ type Owner = (typeof MENU)[keyof typeof MENU] | typeof ALWAYS | typeof NONE
 const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/": ALWAYS,
   "/app/sin-acceso": ALWAYS,
+  "/app/modulo-no-disponible": ALWAYS,
   "/app/notificaciones": ALWAYS,
   "/app/notificaciones/preferencias": ALWAYS,
   // Cambios sin conexión (Fase 2 offline): fuera del menú del backend.
