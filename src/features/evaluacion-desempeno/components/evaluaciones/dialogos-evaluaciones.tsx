@@ -220,7 +220,7 @@ export function DialogReasignarEvaluador({ evaluacion, onClose, onHecho }: { eva
                       ? undefined
                       : evaluacion.tipoEvaluado === "RECTOR"
                         ? "No hay otro usuario territorial que pueda ser el evaluador."
-                        : "El establecimiento no tiene otro coordinador registrado que pueda ser el evaluador."
+                        : "El establecimiento no tiene otro directivo docente que pueda ser el evaluador."
                   }
                   options={(candidatos.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
                 />

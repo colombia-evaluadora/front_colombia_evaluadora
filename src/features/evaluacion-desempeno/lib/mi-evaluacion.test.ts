@@ -4,6 +4,7 @@ import {
   EXTENSIONES_SOPORTE_RECURSO,
   EXTENSIONES_SOPORTE_SOLICITUD,
   problemaSoporte,
+  recursoDelAviso,
   resumenCompromisos,
   resumenSeguimientos,
   tiposRecursoPermitidos,
@@ -46,5 +47,15 @@ describe("recursos (D.6.MIE.3)", () => {
     expect(problemaSoporte({ name: "acta.docx", size: 100 }, EXTENSIONES_SOPORTE_SOLICITUD)).toMatch(/tipo/)
     expect(problemaSoporte({ name: "a.pdf", size: 11 * 1024 * 1024 }, EXTENSIONES_SOPORTE_SOLICITUD)).toMatch(/10 MB/)
     expect(problemaSoporte({ name: "virus.exe", size: 1 }, EXTENSIONES_SOPORTE_RECURSO)).not.toBeNull()
+  })
+})
+
+describe("recursoDelAviso", () => {
+  it("abre el pendiente antes que el último resuelto", () => {
+    expect(recursoDelAviso({ recursoPresentado: { id: 4 }, recursoResuelto: { id: 2 } })).toBe(4)
+    expect(recursoDelAviso({ recursoPresentado: null, recursoResuelto: { id: 2 } })).toBe(2)
+    // Sin el id del pendiente no se ofrece otro recurso en su lugar.
+    expect(recursoDelAviso({ recursoPresentado: { id: null }, recursoResuelto: { id: 2 } })).toBeNull()
+    expect(recursoDelAviso({ recursoPresentado: null, recursoResuelto: null })).toBeNull()
   })
 })

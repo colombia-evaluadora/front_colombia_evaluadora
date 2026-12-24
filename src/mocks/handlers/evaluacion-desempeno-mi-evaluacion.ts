@@ -151,7 +151,7 @@ export function filaMiEvaluacion(e: EvaluacionMock): MiEvaluacionRow {
     ),
     resumen_compromisos: resumenCompromisos(compromisos.map((c) => c.estado)),
     tipos_recurso: tiposDe(e),
-    recurso_presentado: presentado ? { tipo: presentado.tipo, presentado: presentado.presentado, resolver_hasta: presentado.resolverHasta } : null,
+    recurso_presentado: presentado ? { id: presentado.id, tipo: presentado.tipo, presentado: presentado.presentado, resolver_hasta: presentado.resolverHasta } : null,
     // Fase 5: el aviso del recurso resuelto, sin calificaciones (las ve en su detalle y en la valoración).
     recurso_resuelto: resuelto?.resolucion
       ? { id: resuelto.id, tipo: resuelto.tipo, resuelto: resuelto.resolucion.resueltoEl, decision: resuelto.resolucion.decision }

@@ -10,6 +10,7 @@ import type { PestanaFichaProps } from "@/features/evaluacion-desempeno/componen
 import { TablaFicha } from "@/features/evaluacion-desempeno/components/ficha/tabla-ficha"
 import { ResumenEvaluado } from "@/features/evaluacion-desempeno/components/mi-evaluacion/resumen-evaluado"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
+import { plazoEtapa } from "@/features/evaluacion-desempeno/lib/ficha"
 import { documento, fecha } from "@/features/evaluacion-desempeno/lib/formato"
 
 type Color = "success" | "info" | "warning" | "destructive" | "neutral"
@@ -38,7 +39,10 @@ function ResumenFicha({ ficha }: PestanaFichaProps) {
             { etiqueta: "Tipo de evaluado", valor: tipos.etiqueta(evaluado.tipoEvaluado) },
             { etiqueta: "Evaluador", valor: evaluador ? `${evaluador.nombre} (${evaluador.cargo})` : "Sin asignar" },
             ...(apoyos.length ? [{ etiqueta: "Apoyo del evaluador", valor: apoyos.map((a) => a.nombre).join(", ") }] : []),
-            { etiqueta: "Etapa actual", valor: etapaActual ? `${etapaActual.nombre} · hasta el ${fecha(etapaActual.hasta)}` : "—" },
+            {
+              etiqueta: "Etapa actual",
+              valor: etapaActual ? `${etapaActual.nombre} · ${plazoEtapa({ hasta: etapaActual.hasta, estado: ficha.estado, hoy: ficha.hoy })}` : "—",
+            },
             {
               etiqueta: "Pendientes",
               valor: pendientes.cantidad ? `${pendientes.cantidad}${pendientes.detalle ? ` (${pendientes.detalle})` : ""}` : "Ninguno",

@@ -1,4 +1,5 @@
 import type { EstadoEvaluacion, FuncionEvaluacion, PestanaFicha, TipoEtapa } from "@/features/evaluacion-desempeno/api/types"
+import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
 
 /**
  * Reglas puras de la ficha de la evaluación (D.2.FIC; informe, Secciones 10 a 12), compartidas con el mock: qué
@@ -115,6 +116,33 @@ export function etapaActual(estado: EstadoEvaluacion, etapas: EtapaRegla[], segu
   const final = orden.find((e) => e.tipo === "VALORACION_FINAL")
   if (final && final.inicio <= hoy) return final
   return orden.find((e) => e.inicio <= hoy && hoy <= e.fin) ?? orden.find((e) => e.inicio > hoy) ?? null
+}
+
+/**
+ * Plazo de la etapa actual: «hasta el 30/09/2026» o, si ya pasó, que venció. En seguimiento, una etapa vencida solo sigue
+ * siendo la actual porque falta registrarla (ver `etapaActual`).
+ */
+export function plazoEtapa(p: { hasta: string; estado: EstadoEvaluacion; hoy: string }): string {
+  if (p.hoy <= p.hasta) return `hasta el ${fecha(p.hasta)}`
+  const vencio = `venció el ${fecha(p.hasta)}`
+  return p.estado === "EN_SEGUIMIENTO" ? `${vencio} y está pendiente de registrar` : vencio
+}
+
+export type AccionEvaluacion = "ficha" | "seguimiento" | "evidencia" | "valoracion" | "anular" | "reasignar" | "autoridad"
+
+/**
+ * Acciones de la fila para el Administrador territorial (D.2.LIS.5): reasignar y anular por decisión de autoridad, sin
+ * abrir la ficha. Si además tiene una función en el caso (superior jerárquico, o evaluador de un rector), también las de
+ * esa función.
+ */
+export function accionesFilaTerritorial(funcion: FuncionEvaluacion | null): AccionEvaluacion[] {
+  const propias: AccionEvaluacion[] =
+    funcion === "SUPERIOR"
+      ? ["ficha", "anular"]
+      : funcion === "EVALUADOR" || funcion === "APOYO"
+        ? ["ficha", "seguimiento", "evidencia", "valoracion", "anular"]
+        : ["ficha"]
+  return [...propias, "reasignar", "autoridad"]
 }
 
 /** «un seguimiento», «2 seguimientos»: el número en letras solo para uno (como «2 (un seguimiento y …)»). */
