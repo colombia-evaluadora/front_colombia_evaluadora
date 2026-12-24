@@ -531,7 +531,8 @@ export function UserDetailsForm({
             <div className="grid grid-cols-1 gap-3">
                 {aviso}
                 {roleName ? <h3 className="text-sm font-semibold">{tituloBloque}</h3> : null}
-                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[11rem_1fr]">
+                {/* En tableta la foto va arriba: al lado deja los campos tan angostos que sus labels se parten. */}
+                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[11rem_1fr]">
                     <div className="flex flex-col gap-1.5">
                         {photoField}
                     </div>

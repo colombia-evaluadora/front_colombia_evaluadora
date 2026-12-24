@@ -1,4 +1,7 @@
+import type { ConsultaCreacion, FinalidadEntorno, MotivoBloqueoCreacion } from "@/lib/cupo-licencia"
 import type { Licencia, ModuloLicencia } from "@/features/administration/licencia/api/types"
+import type { Establishment } from "@/features/establishment/institution/api/types/establishment"
+import { CLAVE_ESCENARIO_LICENCIA } from "@/features/administration/licencia/lib/escenario-mock"
 import { navigationMenu } from "@/mocks/db/navigation"
 
 // Administración, Inicio y Bitácora no se licencian: van con toda instalación.
@@ -52,15 +55,74 @@ export const ESCENARIOS_LICENCIA: Record<string, Partial<Licencia>> = {
   },
   "cupo-completo": { cupoUtilizado: 30 },
   "no-valida": { estado: "NO_VALIDA" },
+  // Entornos (Servicio de Licencias, Regla 23): la licencia es la vigente de producción.
+  respaldo: {},
+  prueba: {},
+}
+
+/** Etiquetas del selector «Licencia (solo datos de prueba)», con la pantalla del prototipo que reproduce cada una. */
+export const ETIQUETAS_ESCENARIO: Record<keyof typeof ESCENARIOS_LICENCIA, string> = {
+  vigente: "Vigente con cupo (E.1.EST.3a)",
+  "cupo-completo": "Cupo completo (E.1.EST.4, 4e y E.2.MOV.2a)",
+  vencida: "Licencia vencida (E.1.EST.4a)",
+  suspendida: "Licencia suspendida (E.1.EST.4b)",
+  "sin-conexion": "Sin conexión con el servicio (E.1.EST.4c)",
+  "no-valida": "Licencia alterada (E.1.EST.4d)",
+  respaldo: "Entorno de respaldo (E.1.EST.4f y 4g)",
+  prueba: "Entorno de prueba (E.1.EST.4h)",
+  programada: "Licencia programada (S.15.LIC.1e)",
+  pendiente: "Pendiente de activación (S.15.LIC.1f)",
 }
 
 export function escenarioLicencia(): string {
-  const e = typeof localStorage === "undefined" ? null : localStorage.getItem("licencia-mock-escenario")
+  const e = typeof localStorage === "undefined" ? null : localStorage.getItem(CLAVE_ESCENARIO_LICENCIA)
   return e && e in ESCENARIOS_LICENCIA ? e : "vigente"
 }
 
 export function licenciaDb(): Licencia {
   return { ...base, ...ESCENARIOS_LICENCIA[escenarioLicencia()] }
 }
+
+export function entornoDb(): FinalidadEntorno {
+  const e = escenarioLicencia()
+  return e === "respaldo" ? "RESPALDO" : e === "prueba" ? "PRUEBA" : "PRODUCCION"
+}
+
+/** Consulta previa de crear o convertir: en prueba no se pide autorización; en respaldo se bloquea. */
+export function consultaCreacionDb(): ConsultaCreacion {
+  const l = licenciaDb()
+  const entorno = entornoDb()
+  const negar = (motivo: MotivoBloqueoCreacion | null): ConsultaCreacion => ({
+    permitida: false,
+    motivo,
+    cupoContratado: l.cupoContratado,
+    cupoUtilizado: l.cupoUtilizado,
+    fechaFin: l.fechaFin,
+  })
+  if (entorno === "PRUEBA") return { ...negar(null), permitida: true }
+  if (entorno === "RESPALDO") return negar("RESPALDO")
+  if (!l.conectado) return negar("SIN_CONEXION")
+  if (l.estado === "NO_VALIDA") return negar("NO_VALIDA")
+  if (l.estado === "SUSPENDIDA") return negar("SUSPENDIDA")
+  if (l.estado === "VENCIDA") return negar("VENCIDA")
+  if (l.cupoUtilizado + l.cupoEnTramite >= l.cupoContratado) return negar("CUPO_COMPLETO")
+  // Programada y pendiente no tienen mensaje en la Sección 8: el guardado (reserva) las rechaza.
+  return { ...negar(null), permitida: true }
+}
+
+/** Solo existe en el entorno de prueba (E.1.EST.4h). */
+export const establecimientosDePruebaDb: Establishment[] = [
+  {
+    id: 9001,
+    dane: "168001000999",
+    name: "IE Piloto",
+    nit: "900999999-9",
+    municipality: "Bucaramanga",
+    department: "Santander",
+    sector: "Oficial",
+    rector: "Marta Gómez Ruiz",
+    dePrueba: true,
+  },
+]
 
 export const solicitudesAmpliacionDb: { cupoAdicional: number; motivo: string; fecha: string }[] = []

@@ -1,8 +1,6 @@
-import { Link } from "@tanstack/react-router"
-
 import { TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon } from "@/components/ui/icons"
+import { ControlPointIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { paths } from "@/config/paths"
 import { establishmentsRoute } from "@/router"
@@ -18,7 +16,12 @@ import { HerramientasTab } from "@/features/establishment/institution/components
 import { VinculosTab } from "@/features/establishment/institution/components/vinculos/vinculos-tab"
 import { EstablishmentsDataTable } from "@/features/establishment/institution/components/table/table-establishments"
 import { useAccesoPestana } from "@/features/establishment/institution/hooks/use-acceso-pestana"
+import { useConsultaCreacion } from "@/features/establishment/institution/hooks/use-consulta-creacion"
+import { MensajeBloqueoCreacion } from "@/features/establishment/institution/components/mensaje-bloqueo-creacion"
+import { TITULO_BLOQUEO } from "@/features/establishment/institution/utils/bloqueo-creacion"
+import { DialogAvisoBloqueo } from "@/features/academic-management/reports/components/dialogs/dialog-aviso-bloqueo"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import { SelectorLicenciaMock } from "@/features/administration/licencia/components/selector-licencia-mock"
 
 /**
  * Vista Establecimientos con sus pestañas (informe, 2, 2.3, 2.4 y 2.5). Orientaciones, Vínculos de participación
@@ -35,6 +38,7 @@ export function EstablishmentsPage() {
   // Crear es del Superadministrador o del nivel territorial con Guardar (Regla 1).
   const { puedeCrear } = useMenuPermission("ESTABLECIMIENTO", { onlineOnlyWrites: true })
   const { data: puedeGestionarCreacion } = usePuedeGestionarEstablecimientosQuery("crear")
+  const consulta = useConsultaCreacion()
 
   // Una pestaña sin permiso en la URL vuelve a la lista.
   const tab: PestanaEstablecimientos | undefined = search.tab && visible[search.tab] ? search.tab : undefined
@@ -96,22 +100,37 @@ export function EstablishmentsPage() {
   if (tab === "herramientas") return <HerramientasTab encabezado={encabezado} acceso={herramientas} />
 
   return (
-    <EstablishmentsDataTable
-      encabezado={encabezado}
-      action={
-        puedeCrear && puedeGestionarCreacion ? (
-          <Button
-            render={<Link to={paths.app.establishments.add.getHref()} />}
-            variant="fill"
-            color="primary"
-            size="sm"
-            nativeButton={false}
-          >
-            <ControlPointIcon data-icon="inline-start" />
-            Nuevo establecimiento
-          </Button>
-        ) : undefined
-      }
-    />
+    <div className="flex flex-1 flex-col gap-4">
+      <SelectorLicenciaMock />
+      <EstablishmentsDataTable
+        encabezado={encabezado}
+        action={
+          puedeCrear && puedeGestionarCreacion ? (
+            <Button
+              type="button"
+              variant="fill"
+              color="primary"
+              size="sm"
+              disabled={consulta.consultando}
+              onClick={() => void consulta.consultar(() => navigate({ to: paths.app.establishments.add.getHref() }))}
+            >
+              {consulta.consultando ? (
+                <SpinnerIcon data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <ControlPointIcon data-icon="inline-start" />
+              )}
+              Nuevo establecimiento
+            </Button>
+          ) : undefined
+        }
+      />
+      <DialogAvisoBloqueo
+        open={consulta.bloqueo != null}
+        onOpenChange={(open) => !open && consulta.cerrar()}
+        titulo={TITULO_BLOQUEO.crear}
+      >
+        <MensajeBloqueoCreacion bloqueo={consulta.bloqueo} />
+      </DialogAvisoBloqueo>
+    </div>
   )
 }

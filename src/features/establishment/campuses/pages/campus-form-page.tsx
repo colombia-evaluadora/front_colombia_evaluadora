@@ -97,6 +97,10 @@ import { fetchEstablishment } from "@/features/establishment/institution/api/que
 import { establishmentKeys } from "@/features/establishment/institution/api/query-keys"
 import { CampusSpecialtiesSection } from "@/features/establishment/campuses/components/specialties/campus-specialties-section"
 import { ConvertCampusDialog } from "@/features/establishment/campuses/components/dialogs/dialog-convert-campus"
+import { useConsultaCreacion } from "@/features/establishment/institution/hooks/use-consulta-creacion"
+import { MensajeBloqueoCreacion } from "@/features/establishment/institution/components/mensaje-bloqueo-creacion"
+import { TITULO_BLOQUEO } from "@/features/establishment/institution/utils/bloqueo-creacion"
+import { DialogAvisoBloqueo } from "@/features/academic-management/reports/components/dialogs/dialog-aviso-bloqueo"
 import { CampusDetailView } from "@/features/establishment/campuses/components/detail/campus-detail"
 import { selectCategoryQueryOptions } from "@/features/establishment/academic-period/api/query/fetch-select-category"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
@@ -242,6 +246,7 @@ function CampusForm({
   const canTransfer = mode === "edit" && campus != null && !principal && user?.isSuperAdmin === true
   const [moving, setMoving] = useState(false)
   const [converting, setConverting] = useState(false)
+  const consultaConversion = useConsultaCreacion()
   const [moveConfirm, setMoveConfirm] = useState<CampusFormValues | null>(null)
 
   // Nueva sede: solo los EE donde puede crear sedes (el mismo permiso del alta). Mover (solo
@@ -792,7 +797,11 @@ function CampusForm({
                                   Mover a otro establecimiento
                                 </DropdownMenuItem>
                               )}
-                              <DropdownMenuItem className="normal-case tracking-normal" onClick={() => setConverting(true)}>
+                              <DropdownMenuItem
+                                className="normal-case tracking-normal"
+                                disabled={consultaConversion.consultando}
+                                onClick={() => void consultaConversion.consultar(() => setConverting(true))}
+                              >
                                 <BankIcon />
                                 Convertir en establecimiento
                               </DropdownMenuItem>
@@ -1102,6 +1111,13 @@ function CampusForm({
           }}
         />
       ) : null}
+      <DialogAvisoBloqueo
+        open={consultaConversion.bloqueo != null}
+        onOpenChange={(open) => !open && consultaConversion.cerrar()}
+        titulo={TITULO_BLOQUEO.convertir}
+      >
+        <MensajeBloqueoCreacion bloqueo={consultaConversion.bloqueo} />
+      </DialogAvisoBloqueo>
     </TableScreen>
   )
 }

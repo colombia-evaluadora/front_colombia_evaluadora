@@ -40,14 +40,14 @@ export function createBitacoraColumns({
                 <Button
                   variant="ghost"
                   color="neutral"
-                  size="icon-sm"
+                  size="icon-xs"
                   aria-label={label}
                   aria-expanded={abierto}
                   onClick={() => onToggle(row.original)}
                 />
               }
             >
-              {abierto ? <CaretDownIcon weight="bold" /> : <CaretRightIcon weight="bold" />}
+              {abierto ? <CaretDownIcon /> : <CaretRightIcon />}
             </TooltipTrigger>
             <TooltipContent>{label}</TooltipContent>
           </Tooltip>

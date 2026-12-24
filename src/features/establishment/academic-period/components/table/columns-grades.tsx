@@ -54,7 +54,7 @@ export function createGradeColumns({
     },
     {
       id: "jornadasContinuidad",
-      meta: { label: "Jornadas de continuidad" },
+      meta: { label: "Jornadas de continuidad", prioridad: "baja" },
       header: () => <span>Jornadas de continuidad</span>,
       cell: ({ row }) => {
         const jornadas = row.original.jornadasContinuidad ?? []

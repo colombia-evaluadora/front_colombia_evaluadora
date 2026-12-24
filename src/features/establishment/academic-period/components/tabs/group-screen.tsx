@@ -397,12 +397,12 @@ export function GroupScreen({
                         valueAs="number"
                         maxDigits={2}
                         placeholder="Agregar"
-                        // Regla 56: advierte sin bloquear; recortada a dos líneas, completa al pasar el mouse.
+                        // Regla 56: advierte sin bloquear; desde tableta, recortada a dos líneas y completa al pasar el mouse (en celular, entera).
                         description={
                           cupoWarning ? (
                             <Tooltip>
                               <TooltipTrigger
-                                render={<p className="line-clamp-2 text-left text-sm text-orange" />}
+                                render={<p className="text-left text-sm text-orange md:line-clamp-2" />}
                               >
                                 {cupoWarning}
                               </TooltipTrigger>

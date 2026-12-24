@@ -52,7 +52,14 @@ export const columns: ColumnDef<Establishment>[] = [
       <DataTableColumnHeader column={column} title="Nombre del establecimiento" />
     ),
     cell: ({ row }) => (
-      <p className="font-bold">{toSentenceCase(row.original.name)}</p>
+      <div className="flex flex-col items-start gap-1">
+        <p className="font-bold">{toSentenceCase(row.original.name)}</p>
+        {row.original.dePrueba ? (
+          <Badge variant="soft" color="info">
+            De prueba
+          </Badge>
+        ) : null}
+      </div>
     ),
   },
   {
@@ -66,7 +73,7 @@ export const columns: ColumnDef<Establishment>[] = [
   {
     accessorKey: "nit",
     id: "nit",
-    meta: { label: "NIT" },
+    meta: { label: "NIT", prioridad: "baja" },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="NIT" />
     ),
@@ -87,7 +94,7 @@ export const columns: ColumnDef<Establishment>[] = [
   {
     accessorKey: "sector",
     id: "sector",
-    meta: { label: "Sector" },
+    meta: { label: "Sector", prioridad: "baja" },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Sector" />
     ),

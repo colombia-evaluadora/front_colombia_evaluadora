@@ -41,7 +41,8 @@ import {
 import { ArchivoImage } from "@/features/files/components/archivo-image"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
-const accordionCardClassName = "py-5"
+// En celular la Card interna va sin relleno ni borde: el acordeón ya los pone y la ficha usa todo el ancho.
+const accordionCardClassName = "py-5 max-md:bg-transparent max-md:py-0 max-md:ring-0 max-md:[--card-spacing:0px]"
 
 /**
  * Detalle de solo lectura. El backend trae los catálogos como ids sueltos

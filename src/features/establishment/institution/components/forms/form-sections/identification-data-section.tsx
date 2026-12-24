@@ -69,7 +69,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
     const setNit = (numero: string, dv: string) => onChange({ ...value, nit: dv ? `${numero}-${dv}` : numero })
 
     return (
-        <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
             {/* El escudo ocupa la primera columna a lo alto de las tres filas de campos. */}
             <div className="flex flex-col gap-1.5 md:row-span-3">
                 <span className="text-xs text-muted-foreground">Escudo o logo</span>
@@ -133,7 +133,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                         inputMode="numeric"
                         // 9 o 10 dígitos antes del dígito de verificación (Regla 10).
                         maxLength={10}
-                        className="flex-1 rounded-r-none"
+                        className="min-w-0 flex-1 rounded-r-none"
                         value={nitNumero}
                         aria-invalid={isInvalid("basicInfo.nit")}
                         onChange={(event) => setNit(toDigitsOnly(event.target.value, 10), nitDv)}
@@ -143,7 +143,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                         aria-label="Dígito de verificación del NIT"
                         inputMode="numeric"
                         maxLength={1}
-                        className="w-12 rounded-l-none text-center"
+                        className="w-14 shrink-0 rounded-l-none text-center"
                         value={nitDv}
                         aria-invalid={isInvalid("basicInfo.nit")}
                         onChange={(event) => setNit(nitNumero, toDigitsOnly(event.target.value, 1))}
@@ -221,7 +221,8 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                 </MarcoOpciones>
             </div>
 
-            <Field orientation="vertical" variant="outlined" data-invalid={isInvalid("basicInfo.serviceModality") ? "true" : undefined}>
+            {/* En celular el label va en dos líneas y crece hacia arriba: el margen evita que tape el campo anterior. */}
+            <Field orientation="vertical" variant="outlined" className="max-md:mt-7" data-invalid={isInvalid("basicInfo.serviceModality") ? "true" : undefined}>
                 <FieldLabel htmlFor="establishment-service-modality">Modalidad de prestación del servicio*</FieldLabel>
                 <ComboboxField
                     id="establishment-service-modality"

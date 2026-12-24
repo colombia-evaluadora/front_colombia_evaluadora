@@ -121,10 +121,10 @@ export function ComplementaryDataFormSection({ value, onChange, sector, invalidF
                 onChange={(calendar) => onChange({ ...value, calendar })}
                 invalid={isInvalid("additionalInfo.calendar")}
                 error={errorFor("additionalInfo.calendar")}
-                className="w-full md:col-span-4"
+                className="w-full md:col-span-6 lg:col-span-4"
             />
 
-            <Field orientation="vertical" variant="outlined" className="w-full md:col-span-4" data-invalid={isInvalid("additionalInfo.approvalResolution") ? "true" : undefined}>
+            <Field orientation="vertical" variant="outlined" className="w-full md:col-span-6 lg:col-span-4" data-invalid={isInvalid("additionalInfo.approvalResolution") ? "true" : undefined}>
                 <FieldLabel htmlFor="approval-resolution">Resolución de aprobación</FieldLabel>
                 <Input
                     id="approval-resolution"
@@ -142,7 +142,7 @@ export function ComplementaryDataFormSection({ value, onChange, sector, invalidF
                 label="Género de la población atendida"
                 value={poblacion.gender}
                 description="Calculado con el género de los estudiantes matriculados."
-                className="w-full md:col-span-4"
+                className="w-full md:col-span-6 lg:col-span-4"
             />
 
             {noOficial ? (
@@ -198,21 +198,22 @@ export function ComplementaryDataFormSection({ value, onChange, sector, invalidF
                 label="Atiende grupos étnicos"
                 ayuda="Calculado con las matrículas Cursando de los períodos Abiertos."
                 value={siNo(poblacion.ethnicGroups)}
-                className="w-full md:col-span-4"
+                className="w-full md:col-span-6 lg:col-span-4"
             />
             <CalculatedField
                 id="gifted-attention"
                 label="Atiende talentos excepcionales"
                 ayuda="Calculado con las matrículas Cursando de los períodos Abiertos."
                 value={siNo(poblacion.exceptionalTalents)}
-                className="w-full md:col-span-4"
+                // En celular el label va en dos líneas y crece hacia arriba.
+                className="w-full max-md:mt-7 md:col-span-6 lg:col-span-4"
             />
             <CalculatedField
                 id="subsidy"
                 label="Ofrece subsidio"
                 ayuda="Calculado: Sí si algún estudiante Cursando, en un período Abierto, está marcado como Subsidiado."
                 value={siNo(poblacion.subsidy)}
-                className="w-full md:col-span-4"
+                className="w-full md:col-span-6 lg:col-span-4"
             />
         </div>
     )

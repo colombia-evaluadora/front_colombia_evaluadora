@@ -263,6 +263,7 @@ function FieldError({
  * Mensaje de error de un campo (Guía UX 4.4, patrones P.8 y P.8a): como máximo dos líneas; si no cabe, se recorta
  * con puntos suspensivos y el mensaje completo sale en un texto emergente al pasar el cursor, al enfocarlo o al
  * tocarlo. El recorte es solo visual: el texto entero sigue en el DOM y el lector de pantalla lo anuncia completo.
+ * En celular (< 768 px) no se recorta: sin cursor el emergente apenas se descubre y el campo ocupa todo el ancho.
  */
 function MensajeRecortado({ texto }: { texto: string }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -282,7 +283,7 @@ function MensajeRecortado({ texto }: { texto: string }) {
   return (
     <Tooltip disabled={!recortado}>
       <TooltipTrigger
-        render={<span ref={ref} className="line-clamp-2 [overflow-wrap:anywhere]" tabIndex={recortado ? 0 : undefined} />}
+        render={<span ref={ref} className="[overflow-wrap:anywhere] md:line-clamp-2" tabIndex={recortado ? 0 : undefined} />}
       >
         {texto}
       </TooltipTrigger>

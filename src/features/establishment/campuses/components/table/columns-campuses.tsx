@@ -65,11 +65,11 @@ export const columns: ColumnDef<CampusRow>[] = [
   {
     accessorKey: "name",
     id: "name",
-    meta: { label: "Nombre de la sede" },
+    meta: { label: "Nombre de la sede", tarjeta: "titulo" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre de la sede" />,
     cell: ({ row }) => (
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="truncate" title={row.original.establishmentName}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]" title={row.original.establishmentName}>
           {row.original.name}
         </span>
         {row.original.isPrincipal ? <PrincipalBadge /> : null}
@@ -79,7 +79,7 @@ export const columns: ColumnDef<CampusRow>[] = [
   {
     accessorKey: "dane",
     id: "dane",
-    meta: { label: "Código DANE antiguo" },
+    meta: { label: "Código DANE antiguo", prioridad: "baja" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Código DANE antiguo" />,
     cell: ({ row }) => <span className="tabular-nums">{row.original.dane}</span>,
   },

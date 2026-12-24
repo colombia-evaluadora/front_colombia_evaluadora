@@ -42,7 +42,7 @@ export function SeccionPlegable({
   if (sinAcordeon)
     return (
       <div className="flex flex-col gap-4">
-        {accion ? <div className="flex justify-end">{accion}</div> : null}
+        {accion ? <div className="flex justify-end max-md:justify-start">{accion}</div> : null}
         {children}
       </div>
     )
