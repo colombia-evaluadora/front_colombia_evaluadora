@@ -54,3 +54,17 @@ export function erroresExportarSiuce(desde: string, hasta: string, columnas: str
     columnas: columnas.length ? undefined : "Elija al menos una columna.",
   }
 }
+
+/** Cuántos casos quedaron fuera del rango por tener la fecha de los hechos desconocida (§3.4); vacío si ninguno o si no se sabe. */
+export function textoSinFecha(casos: number | null) {
+  if (!casos) return ""
+  return casos === 1
+    ? "1 caso quedó fuera porque su fecha de los hechos es desconocida."
+    : `${casos} casos quedaron fuera porque su fecha de los hechos es desconocida.`
+}
+
+/** Por qué no se descargó el archivo cuando el rango no tiene casos. */
+export function textoSinCasos(soloPendientes: boolean, sinFecha: number | null) {
+  const que = soloPendientes ? "casos Tipo II o III con afectados pendientes de reporte" : "casos Tipo II o III"
+  return `No se generó el archivo: no hay ${que} con fecha de los hechos en ese rango. ${textoSinFecha(sinFecha)}`.trim()
+}
