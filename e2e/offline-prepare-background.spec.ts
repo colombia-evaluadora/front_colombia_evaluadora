@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
-import { usarComoEquipoPersonal } from "./support/equipo-personal"
+import { expect, test, type Locator, type Page } from "@playwright/test"
+import { crearPin, usarComoEquipoPersonal } from "./support/equipo-personal"
 
 // "Preparar sin conexión" como trabajo en SEGUNDO PLANO: se arranca, el
 // diálogo se cierra enseguida, el docente sigue navegando (las pantallas
@@ -20,12 +20,14 @@ async function login(page: Page, email: string) {
       new Promise<void>((resolve) => {
         localStorage.clear()
         sessionStorage.clear()
+        // Sin PIN, la app abre sola el diálogo a los 4 s: aquí lo abre cada prueba.
+        sessionStorage.setItem("ce-pin-invitado", "1")
         const req = indexedDB.deleteDatabase("ce-offline")
         req.onsuccess = req.onerror = req.onblocked = () => resolve()
       }),
   )
   await page.reload()
-  await page.getByLabel("Correo o número de documento").fill(email)
+  await page.getByLabel("Número de documento").fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill("password")
   await usarComoEquipoPersonal(page)
   await page.getByRole("button", { name: "Ingresar" }).click()
@@ -39,6 +41,20 @@ async function openPrepareDialog(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Preparar para usar sin conexión" })
   await expect(dialog).toBeVisible()
   return dialog
+}
+
+/** Con PIN creado y sin corrida: el diálogo muestra el alcance y las opciones. */
+async function crearPinYCancelar(page: Page, dialog: Locator) {
+  await crearPin(dialog)
+  await expect(dialog).toBeHidden({ timeout: 15_000 })
+  const chip = page.locator('[data-slot="offline-data-status"]')
+  await expect(chip).toHaveAttribute("data-estado", /^Preparando/, { timeout: 15_000 })
+  await chip.click()
+  await page
+    .locator('[data-slot="prepare-popover"]')
+    .getByRole("button", { name: "Cancelar" })
+    .click()
+  await expect(chip).not.toHaveAttribute("data-estado", /^Preparando/, { timeout: 15_000 })
 }
 
 /** Navegación SPA (como un clic en el menú) y espera a que el router termine. */
@@ -115,9 +131,10 @@ test("Preparar corre en segundo plano: se cierra el diálogo, se navega y el hea
   test.setTimeout(480_000)
   await login(page, "docente@example.com")
   const dialog = await openPrepareDialog(page)
-  await dialog.getByRole("button", { name: "Preparar este equipo" }).click()
-  // El diálogo se cierra enseguida: no bloquea nada.
-  await expect(dialog).toBeHidden()
+  // Al repetir el PIN (obligatorio) la preparación arranca sola y el diálogo
+  // se cierra: no bloquea nada.
+  await crearPin(dialog)
+  await expect(dialog).toBeHidden({ timeout: 15_000 })
 
   const chip = page.locator('[data-slot="offline-data-status"]')
   await expect(chip).toHaveAttribute("data-estado", /^Preparando… \d+ %$/, { timeout: 15_000 })
@@ -130,6 +147,10 @@ test("Preparar corre en segundo plano: se cierra el diálogo, se navega y el hea
   await expect(popover.getByRole("button", { name: "Cancelar" })).toBeVisible()
   await shot(page, "bg-b-popover")
   await page.keyboard.press("Escape")
+
+  // El aviso no se cierra con el ratón encima y tapa el menú de la cuenta.
+  await page.mouse.move(0, 0)
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 })
 
   // Mientras corre, el docente usa otras pantallas.
   let vistasDuranteLaCorrida = 0
@@ -174,19 +195,28 @@ for (const [ancho, alto] of [
     test.setTimeout(120_000)
     await page.setViewportSize({ width: ancho, height: alto })
     await login(page, "docente@example.com")
-    const dialog = await openPrepareDialog(page)
-    await expect(dialog.getByRole("button", { name: "Preparar este equipo" })).toBeEnabled({
-      timeout: 30_000,
-    })
+    let dialog = await openPrepareDialog(page)
+    // Sin PIN solo se pide crearlo: todavía no hay nada que preparar.
+    await expect(dialog.getByLabel("PIN nuevo")).toBeVisible()
+    await expect(dialog.getByRole("button", { name: "Preparar este equipo" })).toHaveCount(0)
+    // Los bordes van en las casillas, no en el input (transparente, encima).
+    const borde = await dialog
+      .locator('[data-slot="input-otp-group"] > div')
+      .first()
+      .evaluate((el) => getComputedStyle(el).borderTopWidth)
+    expect(parseFloat(borde)).toBeGreaterThan(0)
+    await expectNoHorizontalOverflow(page)
+    await shot(page, `bg-dialogo-${ancho}-pin`)
+
+    await crearPinYCancelar(page, dialog)
+    dialog = await openPrepareDialog(page)
+    await expect(
+      dialog.getByRole("button", { name: /^(Preparar este equipo|Continuar)$/ }),
+    ).toBeEnabled({ timeout: 30_000 })
     // Solo "Cerrar" + la acción principal (más "Opciones avanzadas").
     await expect(
       dialog.getByRole("button", { name: /Preparar todo el año|Continuar preparación/ }),
     ).toHaveCount(0)
-    await expect(dialog.getByLabel(/^PIN/)).toBeVisible()
-    const borde = await dialog
-      .getByLabel(/^PIN/)
-      .evaluate((el) => getComputedStyle(el).borderTopWidth)
-    expect(parseFloat(borde)).toBeGreaterThan(0)
     await shot(page, `bg-dialogo-${ancho}`)
     await expectNoHorizontalOverflow(page)
     await dialog.getByRole("button", { name: "Opciones avanzadas" }).click()
@@ -200,7 +230,9 @@ test("super admin: sin selectores vacíos, una línea con lo que se guardará", 
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 360, height: 740 })
   await login(page, "admin@example.com")
-  const dialog = await openPrepareDialog(page)
+  let dialog = await openPrepareDialog(page)
+  await crearPinYCancelar(page, dialog)
+  dialog = await openPrepareDialog(page)
   await expect(dialog.getByText(/Se guardará todo lo de tu menú/)).toBeVisible({ timeout: 30_000 })
   await dialog.getByRole("button", { name: "Opciones avanzadas" }).click()
   await expect(dialog.getByText("Sin opciones.")).toHaveCount(0)

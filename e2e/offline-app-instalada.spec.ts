@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
+import { crearPin, PIN } from "./support/equipo-personal"
 
 // App INSTALADA (`add-offline-meses-pwa` D-12/D-14). Playwright no emula
 // `display-mode` con `emulateMedia`, así que se reemplaza `matchMedia` para que
@@ -100,6 +101,13 @@ async function sembrarPendiente(page: Page, sub: string) {
   )
 }
 
+/** Con PIN, lo guardado sigue tapado hasta escribirlo. */
+async function desbloquearConPin(page: Page) {
+  await expect(page.getByRole("heading", { name: "Escriba su PIN" })).toBeVisible({ timeout: 60_000 })
+  await page.getByLabel("PIN", { exact: true }).fill(PIN)
+  await expect(page.getByRole("heading", { name: "Escriba su PIN" })).toHaveCount(0, { timeout: 30_000 })
+}
+
 async function sinConexion(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => false })
@@ -107,10 +115,10 @@ async function sinConexion(page: Page) {
   await page.evaluate(() => sessionStorage.setItem("msw:fault", "network"))
 }
 
-test("app instalada: equipo personal sin piloto, guarda todo sola, cerrar sesión bloquea y borrar pide doble confirmación", async ({
+test("app instalada: equipo personal sin piloto, crear el PIN guarda todo, cerrar sesión bloquea y borrar pide doble confirmación", async ({
   browser,
 }) => {
-  test.setTimeout(420_000)
+  test.setTimeout(600_000)
   const context = await browser.newContext()
   await emularAppInstalada(context)
   const page = await context.newPage()
@@ -132,44 +140,49 @@ test("app instalada: equipo personal sin piloto, guarda todo sola, cerrar sesió
 
   // 1. Sin checkbox de equipo compartido: la app instalada es personal.
   await expect(page.getByRole("checkbox", { name: "Este es un equipo compartido" })).toHaveCount(0)
-  await expect(page.locator('[data-slot="installed-device-note"]')).toBeVisible()
+  await expect(page.locator('[data-slot="installed-device-note"]')).toBeVisible({ timeout: 60_000 })
 
-  await page.getByLabel("Correo o número de documento").fill(USUARIO)
+  await page.getByLabel("Número de documento").fill(USUARIO)
   await page.getByLabel("Contraseña", { exact: true }).fill("password")
   await page.getByRole("button", { name: "Ingresar" }).click()
   await page.waitForURL((url) => url.pathname.startsWith("/app/"))
 
-  // 2. Primera preparación automática, con progreso visible, sin tocar nada.
-  await expect(page.locator('[data-slot="first-prepare-banner"]')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('[data-slot="first-prepare-banner"]')).toBeHidden({ timeout: 240_000 })
-  await expect(page.locator('[data-slot="offline-data-status"]')).toHaveAttribute("data-estado", /^Datos guardados: hace/, {
-    timeout: 15_000,
-  })
+  // 2. La app invita sola a crear el PIN (obligatorio); al repetirlo prepara
+  // todo, con el progreso en el encabezado.
+  const preparar = page.getByRole("dialog", { name: "Preparar para usar sin conexión" })
+  // Margen amplio: la primera carga de /app compila en frío.
+  await expect(preparar).toBeVisible({ timeout: 90_000 })
+  await crearPin(preparar)
+  await expect(preparar).toBeHidden({ timeout: 15_000 })
+  const chip = page.locator('[data-slot="offline-data-status"]')
+  await expect(chip).toHaveAttribute("data-estado", /^Preparando… \d+ %$/, { timeout: 15_000 })
+  await expect(chip).toHaveAttribute("data-estado", /^Datos guardados: hace/, { timeout: 240_000 })
   await expect.poll(() => filasGuardadas(page, USUARIO), { timeout: 30_000 }).toBeGreaterThan(5)
   const guardadas = await filasGuardadas(page, USUARIO)
 
   // 3. Cerrar sesión NO borra: avisa y bloquea.
   await page.getByRole("button", { name: "Cuenta de usuario" }).click()
   await page.getByRole("menuitem", { name: "Cerrar sesión" }).click()
+  await page
+    .getByRole("alertdialog", { name: "¿Cerrar sesión?" })
+    .getByRole("button", { name: "Cerrar sesión" })
+    .click()
   const dialogo = page.getByRole("dialog", { name: "Cerrar sesión en este equipo" })
   await expect(dialogo).toBeVisible()
   await dialogo.getByRole("button", { name: "Cerrar sesión", exact: true }).click()
   await page.waitForURL((url) => url.pathname === "/login", { timeout: 15_000 })
   expect(await filasGuardadas(page, USUARIO)).toBeGreaterThanOrEqual(guardadas)
 
-  // 4. Sin red: no entra solo; pide la contraseña y la verifica en el equipo.
+  // 4. Sin red: no entra solo; se continúa desde el login y se pide el PIN.
   await sinConexion(page)
   await page.goto("/app")
   await page.waitForURL((url) => url.pathname === "/login", { timeout: 30_000 })
-  await expect(page.getByRole("button", { name: /Continuar sin conexión/ })).toHaveCount(0)
-  await expect(page.getByText(/escribe tu correo y tu contraseña/i)).toBeVisible({ timeout: 15_000 })
-  await page.getByLabel("Correo o número de documento").fill(USUARIO)
-  await page.getByLabel("Contraseña", { exact: true }).fill("otra-cosa")
-  await page.getByRole("button", { name: "Entrar sin conexión" }).click()
-  await expect(page.getByRole("alert").filter({ hasText: /solo puede entrar/ })).toBeVisible({ timeout: 15_000 })
-  await page.getByLabel("Contraseña", { exact: true }).fill("password")
-  await page.getByRole("button", { name: "Entrar sin conexión" }).click()
+  await page.getByRole("button", { name: `Continuar sin conexión como ${NOMBRE}` }).click({ timeout: 30_000 })
   await page.waitForURL((url) => url.pathname.startsWith("/app/"), { timeout: 30_000 })
+  await expect(page.getByRole("heading", { name: "Escriba su PIN" })).toBeVisible({ timeout: 60_000 })
+  await page.getByLabel("PIN", { exact: true }).fill("111111")
+  await expect(page.getByText(/PIN incorrecto/)).toBeVisible({ timeout: 30_000 })
+  await desbloquearConPin(page)
   await expect(page.locator("[data-slot=offline-banner]").filter({ hasText: /sin conexión/i })).toBeVisible({
     timeout: 30_000,
   })
@@ -180,12 +193,11 @@ test("app instalada: equipo personal sin piloto, guarda todo sola, cerrar sesió
   await page.reload()
   await page.waitForURL((url) => url.pathname.startsWith("/app/") || url.pathname === "/login", { timeout: 30_000 })
   if (new URL(page.url()).pathname === "/login") {
-    // Recargar sin red vuelve a pedir desbloquear (la sesión no se reabre sola).
-    await page.getByLabel("Correo o número de documento").fill(USUARIO)
-    await page.getByLabel("Contraseña", { exact: true }).fill("password")
-    await page.getByRole("button", { name: "Entrar sin conexión" }).click()
+    await page.getByRole("button", { name: `Continuar sin conexión como ${NOMBRE}` }).click({ timeout: 30_000 })
     await page.waitForURL((url) => url.pathname.startsWith("/app/"), { timeout: 30_000 })
   }
+  // Recargar vuelve a bloquear lo guardado.
+  await desbloquearConPin(page)
   await page.getByRole("button", { name: "Cuenta de usuario" }).click()
   await page.getByRole("menuitem", { name: /Borrar los datos de este equipo/ }).click()
   const borrar = page.getByRole("dialog", { name: "Borrar los datos de este equipo" })
