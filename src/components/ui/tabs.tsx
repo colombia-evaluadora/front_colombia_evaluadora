@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Ref } from "react"
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 
+import { CaretLeftIcon, CaretRightIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 
 // Un solo diseño de pestañas para toda la app (el de asistencia): rótulos en
@@ -20,11 +21,11 @@ function Tabs({ className, orientation = "horizontal", ...props }: TabsPrimitive
 }
 
 /**
- * Pestañas horizontales que no caben (celular): la fila se desplaza con el dedo, sin barra, y el borde
- * del lado que tiene pestañas ocultas se desvanece para que se note que hay más. Antes las que no
- * cabían quedaban fuera de la pantalla, sin forma de llegar a ellas.
+ * Pestañas horizontales que no caben (celular): la fila se desplaza con el dedo, sin barra, y en el
+ * lado con pestañas ocultas aparece una flecha (como las del período académico). Al montar, la
+ * pestaña activa se desplaza a la vista.
  */
-function TabsList({ className, ref, ...props }: TabsPrimitive.List.Props) {
+function TabsList({ className, ref, children, ...props }: TabsPrimitive.List.Props) {
   const interno = useRef<HTMLDivElement | null>(null)
   const [desborde, setDesborde] = useState<"inicio" | "fin" | "ambos" | undefined>()
 
@@ -36,15 +37,43 @@ function TabsList({ className, ref, ...props }: TabsPrimitive.List.Props) {
       const fin = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
       setDesborde(inicio && fin ? "ambos" : inicio ? "inicio" : fin ? "fin" : undefined)
     }
-    actualizar()
+    // La activa a la vista (a mano: scrollIntoView movería la página en vertical). Se repite si un rótulo
+    // cambia de ancho al cargar (p. ej. un contador) hasta que la persona mueva la fila.
+    let tocada = false
+    const marcarTocada = () => {
+      tocada = true
+    }
+    const mostrarActiva = () => {
+      const activa = el.querySelector<HTMLElement>("[data-slot=tabs-trigger][data-active]")
+      if (tocada || !activa || el.scrollWidth <= el.clientWidth) return
+      const sobra = activa.getBoundingClientRect().right - el.getBoundingClientRect().right + ANCHO_FLECHA
+      if (sobra > 0) el.scrollLeft += sobra
+    }
+    const alCambiarTamano = () => {
+      mostrarActiva()
+      actualizar()
+    }
+    alCambiarTamano()
     el.addEventListener("scroll", actualizar, { passive: true })
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(actualizar)
+    el.addEventListener("pointerdown", marcarTocada)
+    el.addEventListener("wheel", marcarTocada, { passive: true })
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(alCambiarTamano)
     observer?.observe(el)
+    for (const hijo of el.children) observer?.observe(hijo)
     return () => {
       el.removeEventListener("scroll", actualizar)
+      el.removeEventListener("pointerdown", marcarTocada)
+      el.removeEventListener("wheel", marcarTocada)
       observer?.disconnect()
     }
   }, [])
+
+  const desplazar = (sentido: 1 | -1) => {
+    const el = interno.current
+    el?.scrollBy({ left: sentido * el.clientWidth * 0.6, behavior: "smooth" })
+  }
+  const hayInicio = desborde === "inicio" || desborde === "ambos"
+  const hayFin = desborde === "fin" || desborde === "ambos"
 
   return (
     <TabsPrimitive.List
@@ -57,11 +86,38 @@ function TabsList({ className, ref, ...props }: TabsPrimitive.List.Props) {
       className={cn(
         "group/tabs-list inline-flex w-full items-center justify-start gap-1 border-b border-border bg-transparent p-1 text-muted-foreground group-data-horizontal/tabs:h-10 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
         "group-data-horizontal/tabs:overflow-x-auto group-data-horizontal/tabs:overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        "data-[desborde=fin]:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] data-[desborde=inicio]:[mask-image:linear-gradient(to_left,black_calc(100%-2.5rem),transparent)] data-[desborde=ambos]:[mask-image:linear-gradient(to_right,transparent,black_2.5rem,black_calc(100%-2.5rem),transparent)]",
         className,
       )}
       {...props}
-    />
+    >
+      {hayInicio ? <FlechaPestanas lado="inicio" onClick={() => desplazar(-1)} /> : null}
+      {children}
+      {hayFin ? <FlechaPestanas lado="fin" onClick={() => desplazar(1)} /> : null}
+    </TabsPrimitive.List>
+  )
+}
+
+const ANCHO_FLECHA = 40
+
+// Pegada al borde visible de la fila (sticky) sin ocupar sitio (margen negativo = ancho + gap).
+// Fuera del orden de tabulación: con el teclado las flechas ←/→ ya recorren las pestañas.
+function FlechaPestanas({ lado, onClick }: { lado: "inicio" | "fin"; onClick: () => void }) {
+  const Icono = lado === "inicio" ? CaretLeftIcon : CaretRightIcon
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      data-slot="tabs-flecha"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={cn(
+        "sticky z-10 -my-1 flex w-9 shrink-0 self-stretch items-center bg-[var(--tabs-fondo,var(--color-background))] text-muted-foreground hover:text-foreground",
+        lado === "inicio" ? "-left-1 -mr-10 justify-start" : "-right-1 -ml-10 justify-end",
+      )}
+    >
+      <Icono className="size-5" />
+    </button>
   )
 }
 

@@ -9,7 +9,7 @@ import { OfflineEmptyState } from "@/components/offline/offline-empty-state"
 import { useConnectivity } from "@/lib/offline/use-connectivity"
 
 import { Button } from "@/components/ui/button"
-import { CheckCircleIcon, InfoIcon, SlidersHorizontalIcon, WarningIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, InfoIcon, SlidersHorizontalIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -106,12 +106,7 @@ function InicioPageContent() {
   return (
     <div className="flex flex-col gap-4">
       <SelectorRolMock />
-      {contexto.data?.entornoPrueba && (
-        <Alert variant="warning" role="status">
-          <WarningIcon aria-hidden="true" />
-          <AlertDescription>Entorno de prueba. Los datos y los documentos de este entorno no tienen validez oficial.</AlertDescription>
-        </Alert>
-      )}
+      {/* El aviso de entorno de prueba lo da la franja común del encabezado (FranjaEntornoPrueba). */}
 
       <TableScreen>
       <TableScreenHeader>

@@ -58,14 +58,17 @@ interface AccionBarraProps {
   disabled?: boolean
   /** Sin conexión queda deshabilitada con el aviso estándar. */
   soloEnLinea?: boolean
+  /** Por qué está deshabilitada: texto pequeño bajo el ítem del menú, o tooltip del botón. */
+  motivo?: string | null
 }
 
 /** Acción secundaria de la barra: botón outline neutral en escritorio, ítem del ⋮ en celular. */
-export function AccionBarra({ icono, texto, soloIcono, to, onClick, disabled, soloEnLinea }: AccionBarraProps) {
+export function AccionBarra({ icono, texto, soloIcono, to, onClick, disabled, soloEnLinea, motivo }: AccionBarraProps) {
   const enMenu = useEnMenuAcciones()
   const enLinea = useOnlineOnly()
   const sinConexion = Boolean(soloEnLinea && enLinea.disabled)
   const deshabilitada = disabled || sinConexion
+  const porque = sinConexion ? enLinea.tooltip : deshabilitada ? motivo : null
 
   if (enMenu)
     return (
@@ -73,9 +76,18 @@ export function AccionBarra({ icono, texto, soloIcono, to, onClick, disabled, so
         disabled={deshabilitada}
         onClick={onClick}
         render={to && !deshabilitada ? <Link to={to} /> : undefined}
+        // Con motivo, gris legible en vez de la opacidad: el porqué tiene que leerse.
+        className={porque ? "items-start text-muted-foreground data-disabled:opacity-100 [&>svg]:mt-0.5" : undefined}
       >
         {icono}
-        {texto}
+        {porque ? (
+          <span className="flex flex-col gap-0.5">
+            {texto}
+            <span className="text-xs">{porque}</span>
+          </span>
+        ) : (
+          texto
+        )}
       </DropdownMenuItem>
     )
 
@@ -94,11 +106,11 @@ export function AccionBarra({ icono, texto, soloIcono, to, onClick, disabled, so
       {soloIcono ? icono : <>{iconoInicio(icono)}{texto}</>}
     </Button>
   )
-  if (!soloIcono && !sinConexion) return boton
+  if (!soloIcono && !porque) return boton
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex" />}>{boton}</TooltipTrigger>
-      <TooltipContent>{sinConexion ? enLinea.tooltip : texto}</TooltipContent>
+      <TooltipTrigger render={<span className="inline-flex" tabIndex={deshabilitada ? 0 : undefined} />}>{boton}</TooltipTrigger>
+      <TooltipContent>{porque ?? texto}</TooltipContent>
     </Tooltip>
   )
 }

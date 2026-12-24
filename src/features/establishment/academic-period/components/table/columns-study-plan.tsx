@@ -22,6 +22,9 @@ interface CreateStudyPlanColumnsOptions {
   showPercentage?: boolean
 }
 
+// Encabezados largos de columnas Sí/No: se parten en 2 líneas para que las acciones quepan sin scroll.
+const HEADER_PARTIBLE = "block min-w-24 whitespace-normal"
+
 const yesNo = (value: boolean | undefined) => <span>{value ? "Sí" : "No"}</span>
 
 // Plan de estudio del grado (Sección 5.3, Regla 60).
@@ -79,23 +82,23 @@ export function createStudyPlanColumns({
           {
             id: "influyeDesempeno",
             accessorKey: "influyeDesempeno",
-            meta: { label: "Influye en el rendimiento académico" },
-            header: () => <span>Influye en el rendimiento académico</span>,
+            meta: { label: "Influye en el rendimiento académico", prioridad: "baja" as const },
+            header: () => <span className={HEADER_PARTIBLE}>Influye en el rendimiento académico</span>,
             cell: ({ row }) => yesNo(row.original.influyeDesempeno),
           },
         ] satisfies ColumnDef<StudyPlanItem>[])),
     {
       id: "matriculaObligatoria",
       accessorKey: "matriculaObligatoria",
-      meta: { label: "Matrícula obligatoria" },
-      header: () => <span>Matrícula obligatoria</span>,
+      meta: { label: "Matrícula obligatoria", prioridad: "baja" },
+      header: () => <span className={HEADER_PARTIBLE}>Matrícula obligatoria</span>,
       cell: ({ row }) => yesNo(row.original.matriculaObligatoria),
     },
     {
       id: "aprobacionObligatoria",
       accessorKey: "aprobacionObligatoria",
       meta: { label: "Cuenta para la promoción" },
-      header: () => <span>Cuenta para la promoción</span>,
+      header: () => <span className={HEADER_PARTIBLE}>Cuenta para la promoción</span>,
       cell: ({ row }) => yesNo(row.original.aprobacionObligatoria),
     },
     {

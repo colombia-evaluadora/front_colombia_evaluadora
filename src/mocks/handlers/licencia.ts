@@ -6,7 +6,14 @@ import {
   MOTIVO_MAX,
   MOTIVO_MIN,
 } from "@/features/administration/licencia/api/types"
-import { escenarioLicencia, licenciaDb, solicitudesAmpliacionDb } from "@/mocks/db/licencia"
+import {
+  consultaCreacionDb,
+  entornoDb,
+  escenarioLicencia,
+  ETIQUETAS_ESCENARIO,
+  licenciaDb,
+  solicitudesAmpliacionDb,
+} from "@/mocks/db/licencia"
 
 const SIN_CONEXION = "No hay conexión con el servicio de licencias. Intente de nuevo cuando se restablezca."
 const CUPO = `/api/sso-admin/licencia/${env.NAME}`
@@ -20,8 +27,26 @@ export const licenciaHandlers = [
     return resultado(licenciaDb())
   }),
 
+  http.get("/api/licencia/mock/escenarios", () =>
+    HttpResponse.json(Object.entries(ETIQUETAS_ESCENARIO).map(([clave, etiqueta]) => ({ clave, etiqueta }))),
+  ),
+
+  http.get(`${CUPO}/entorno`, async () => {
+    await delay(100)
+    return HttpResponse.json({ finalidad: entornoDb() })
+  }),
+
+  http.get(`${CUPO}/creacion`, async () => {
+    await delay(200)
+    return HttpResponse.json(consultaCreacionDb())
+  }),
+
   http.post(`${CUPO}/reservas`, async () => {
     await delay(150)
+    if (entornoDb() === "PRUEBA") return HttpResponse.json({ exigida: false, id: null })
+    if (entornoDb() === "RESPALDO") {
+      return error(409, "Este es un entorno de respaldo y no puede crear establecimientos.")
+    }
     const { conectado, estado, cupoContratado, cupoUtilizado, cupoEnTramite } = licenciaDb()
     if (!conectado) return error(503, SIN_CONEXION)
     if (estado !== "VIGENTE") return error(409, "La licencia no está vigente: no se pueden crear establecimientos.")

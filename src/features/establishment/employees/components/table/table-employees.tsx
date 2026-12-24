@@ -111,7 +111,8 @@ export function EmployeesDataTable({ title, action }: EmployeesDataTableProps) {
       <TableScreenHeader>
         <TableScreenTitle>{title}</TableScreenTitle>
         <TableScreenToolbar>
-          <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:items-end">
+          {/* El buscador no baja de 18rem: si no cabe junto al combo, pasa a la línea siguiente. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
             {establecimiento.varios ? (
               <EstablishmentSelect
                 establishments={establecimiento.establecimientos}

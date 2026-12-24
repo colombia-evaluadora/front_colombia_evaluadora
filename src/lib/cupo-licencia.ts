@@ -1,4 +1,4 @@
-import type { AxiosRequestConfig } from "axios"
+import { isAxiosError, type AxiosRequestConfig } from "axios"
 
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
@@ -26,6 +26,54 @@ export async function conCupoReservado<T>(crear: () => Promise<T>, req?: AxiosRe
       // Si no llega, la reserva vence sola.
       await api.post(`${RUTA}/reservas/${reserva.id}/abandonar`, undefined, { background: true }).catch(() => {})
     }
+    throw error
+  }
+}
+
+export type MotivoBloqueoCreacion =
+  | "CUPO_COMPLETO"
+  | "VENCIDA"
+  | "SUSPENDIDA"
+  | "SIN_CONEXION"
+  | "NO_VALIDA"
+  | "RESPALDO"
+
+export interface ConsultaCreacion {
+  permitida: boolean
+  motivo: MotivoBloqueoCreacion | null
+  cupoContratado: number
+  cupoUtilizado: number
+  /** yyyy-MM-dd; solo para el texto de la licencia vencida. */
+  fechaFin: string | null
+}
+
+const SIN_LICENCIA: ConsultaCreacion = {
+  permitida: true,
+  motivo: null,
+  cupoContratado: 0,
+  cupoUtilizado: 0,
+  fechaFin: null,
+}
+
+/** Consulta previa (Establecimiento, Regla 119): no aparta cupo; la autorización definitiva va al guardar. */
+export async function consultarCreacion(): Promise<ConsultaCreacion> {
+  try {
+    return (await api.get(`${RUTA}/creacion`)) as unknown as ConsultaCreacion
+  } catch (error) {
+    // 404: la plataforma no tiene licencia configurada, como en `conCupoReservado`.
+    if (isAxiosError(error) && error.response?.status === 404) return SIN_LICENCIA
+    throw error
+  }
+}
+
+export type FinalidadEntorno = "PRODUCCION" | "PRUEBA" | "RESPALDO"
+
+export async function fetchEntorno(): Promise<FinalidadEntorno> {
+  try {
+    const { finalidad } = (await api.get(`${RUTA}/entorno`)) as unknown as { finalidad: FinalidadEntorno }
+    return finalidad
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return "PRODUCCION"
     throw error
   }
 }

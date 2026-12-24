@@ -9,6 +9,7 @@ import {
 import { MUNICIPALITIES } from "@/mocks/db/catalogs/municipalities"
 import { SECTORES } from "@/mocks/db/catalogs/establishment"
 import { findUserByToken } from "@/mocks/db/auth"
+import { entornoDb, establecimientosDePruebaDb } from "@/mocks/db/licencia"
 
 import type {
   Establishment,
@@ -104,7 +105,7 @@ function sortValue(
   row: Establishment,
   id: string
 ) {
-  return row[id as keyof Establishment]
+  return row[id as keyof Establishment] ?? ""
 }
 
 function applySorting(
@@ -143,6 +144,12 @@ function ambitoDe(request: Request): Set<number> | undefined {
 const enAmbito = (rows: Establishment[], ambito: Set<number> | undefined) =>
   ambito ? rows.filter((row) => ambito.has(row.id)) : rows
 
+// Los de prueba solo se ven en el entorno de prueba (E.1.EST.4h).
+const filasDelEntorno = () =>
+  entornoDb() === "PRUEBA"
+    ? [...establishmentsRowsDb, ...establecimientosDePruebaDb]
+    : establishmentsRowsDb.filter((row) => !row.dePrueba)
+
 export const establishmentHandlers = [
   // Universo completo para selects (`fn_est_listar_todos`, V61).
   http.get("*/api/establishments/options", async () => {
@@ -160,7 +167,7 @@ export const establishmentHandlers = [
     const { filters, sorting, pageIndex, pageSize } = parseEstablishmentsRequest(body)
 
     const filtered = applySorting(
-      applyFilters(enAmbito(establishmentsRowsDb, ambitoDe(request)), filters),
+      applyFilters(enAmbito(filasDelEntorno(), ambitoDe(request)), filters),
       sorting
     )
 
@@ -240,6 +247,10 @@ export const establishmentHandlers = [
 
     const { details } = upsertEstablishmentDetails(values)
     ambitoDe(request)?.add(details.id as number)
+    if (entornoDb() === "PRUEBA") {
+      const fila = establishmentsRowsDb.find((row) => row.id === details.id)
+      if (fila) fila.dePrueba = true
+    }
 
     return HttpResponse.json({
       status: "ok",

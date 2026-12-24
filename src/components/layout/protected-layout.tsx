@@ -14,6 +14,7 @@ import { CampanaNotificaciones } from "@/features/notificaciones/components/camp
 import { DetectorInactividad } from "@/features/comunicaciones/chat/components/detector-inactividad"
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb"
 import { OfflineBanner } from "@/components/layout/offline-banner"
+import { FranjaEntornoPrueba } from "@/components/layout/franja-entorno-prueba"
 import { HeaderSyncIndicator } from "@/features/offline/components/header-sync-indicator"
 import { AutoPrepareRunner } from "@/features/offline/components/auto-prepare-runner"
 import { FirstPrepareBanner } from "@/features/offline/components/first-prepare-banner"
@@ -42,7 +43,7 @@ export function ProtectedLayout() {
           {/* Portal del acudiente: el estudiante de sus pantallas (W.5). No se muestra en los demás perfiles. */}
           <SelectorEstudiantePortal />
 
-          <div className="flex min-w-0 flex-1 justify-center">
+          <div className="flex min-w-0 flex-1 justify-[safe_center]">
             <AppBreadcrumb />
           </div>
 
@@ -62,6 +63,7 @@ export function ProtectedLayout() {
             <NavUser />
           </div>
         </header>
+        <FranjaEntornoPrueba />
         {/*
           Avisos de toda la app sobre el mismo gris del contenido (`bg-sidebar`), no sobre el blanco
           del encabezado. `flex-col` evita que el margen de cada aviso se salga del contenedor, y

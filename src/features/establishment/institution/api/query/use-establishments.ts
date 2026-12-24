@@ -44,6 +44,8 @@ interface RealEstablishmentRow {
     fk_tlv_sector: number | null
     sector_nombre: string | null
     rector_nombre: string | null
+    /** Pendiente del back (docs/licencia/pendientes-back.md). */
+    de_prueba?: boolean
 }
 
 function toEstablishment(row: RealEstablishmentRow): Establishment {
@@ -56,6 +58,7 @@ function toEstablishment(row: RealEstablishmentRow): Establishment {
         department: row.departamento_nombre,
         sector: row.sector_nombre ?? "",
         rector: row.rector_nombre ?? "",
+        dePrueba: row.de_prueba === true,
     }
 }
 

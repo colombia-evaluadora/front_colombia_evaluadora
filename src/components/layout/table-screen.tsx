@@ -158,7 +158,7 @@ function TableScreenTitle({
             <h1 className="font-heading min-w-0 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{children}</h1>
           </div>
         ) : (
-          <h1 className="font-heading truncate text-xl font-bold md:text-2xl">{children}</h1>
+          <h1 className="font-heading min-w-0 text-xl font-bold [overflow-wrap:anywhere] md:truncate md:text-2xl">{children}</h1>
         )}
         {/* Texto: una línea truncada. Un nodo (p. ej. el botón «Volver a …», de 40px)
             va sin truncar: el overflow oculto del texto lo recortaba por arriba y abajo. */}
@@ -179,7 +179,7 @@ function TableScreenTitle({
  */
 function TableScreenTabs({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("border-b border-border px-(--screen-spacing) pt-4", className)}>
+    <div className={cn("border-b border-border px-(--screen-spacing) pt-4 [--tabs-fondo:var(--color-card)]", className)}>
       {children}
     </div>
   )
@@ -213,7 +213,7 @@ function TableScreenToolbar({ children, className }: { children: ReactNode; clas
  * fila no se partía y el primario quedaba cortado fuera de la pantalla.
  */
 function TableScreenActions({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("ml-auto flex max-w-full flex-wrap items-center justify-end gap-2", className)}>{children}</div>
+  return <div className={cn("ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 max-md:ml-0 max-md:justify-start", className)}>{children}</div>
 }
 
 /**
