@@ -9,6 +9,7 @@ import type { MenuPermission } from "@/features/navigation/api/types/menu-permis
 
 import { findUserByToken } from "@/mocks/db/auth"
 import { puedeCrearComunicadosMock } from "@/mocks/db/comunicaciones-seleccion"
+import { menusNoIncluidos } from "@/mocks/db/licencia"
 import { navigationMenu, type MockMenu } from "@/mocks/db/navigation"
 import { rolesDb } from "@/mocks/db/roles"
 
@@ -398,8 +399,9 @@ export const rolesHandlers = [
     }
 
     const ids = new Set<number>()
+    const sinLicencia = menusNoIncluidos()
     for (const menu of navigationMenu) {
-      if (!menu.roleIds.includes(roleId)) continue
+      if (!menu.roleIds.includes(roleId) || sinLicencia.has(menu.id)) continue
       ids.add(menu.id)
       if (menu.idParent !== null) ids.add(menu.idParent)
     }

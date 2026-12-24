@@ -36,7 +36,7 @@ export function CupoLicencia({ licencia }: { licencia: Licencia }) {
           titulo={
             <TituloConAyuda
               titulo="En trámite"
-              ayuda="Cupos apartados mientras se termina de crear un establecimiento; vuelven a los disponibles si la creación no se completa."
+              ayuda="Cupos apartados mientras se termina de crear un establecimiento; vuelven a los disponibles si la creación no se completa en 15 minutos."
             />
           }
           valor={licencia.cupoEnTramite}

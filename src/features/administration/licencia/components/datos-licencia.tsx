@@ -11,6 +11,8 @@ import {
   formatFechaHora,
 } from "@/features/administration/licencia/lib/licencia"
 
+const SIN_DATO = "—"
+
 function Dato({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
@@ -38,19 +40,28 @@ export function DatosLicencia({ licencia }: { licencia: Licencia }) {
   return (
     <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
       <Dato label="Estado de la licencia">
-        <Badge variant="soft" color={ESTADO_COLOR[licencia.estado]}>
-          {ESTADO_LABEL[licencia.estado]}
-        </Badge>
+        {/* Alterada o no autorizada (S.15.LIC.1h): el estado no se conoce; lo explica el aviso. */}
+        {licencia.estado === "NO_VALIDA" ? (
+          SIN_DATO
+        ) : (
+          <Badge variant="soft" color={ESTADO_COLOR[licencia.estado]}>
+            {ESTADO_LABEL[licencia.estado]}
+          </Badge>
+        )}
       </Dato>
-      <Dato label="Cliente">{licencia.cliente}</Dato>
-      <Dato label="Modalidad de alojamiento">{MODALIDAD_LABEL[licencia.modalidad]}</Dato>
+      <Dato label="Cliente">{licencia.cliente ?? SIN_DATO}</Dato>
+      <Dato label="Modalidad de alojamiento">
+        {licencia.modalidad ? MODALIDAD_LABEL[licencia.modalidad] : SIN_DATO}
+      </Dato>
       <Dato label="Vigencia">
-        {formatFecha(licencia.fechaInicio)} a {formatFecha(licencia.fechaFin)} ({licencia.zonaHoraria})
+        {licencia.fechaInicio && licencia.fechaFin
+          ? `${formatFecha(licencia.fechaInicio)} a ${formatFecha(licencia.fechaFin)} (${licencia.zonaHoraria})`
+          : SIN_DATO}
       </Dato>
       <Dato label="Conexión con el servicio">
         <Conexion licencia={licencia} />
       </Dato>
-      <Dato label="Versión de la licencia">{licencia.version}</Dato>
+      <Dato label="Versión de la licencia">{licencia.version || SIN_DATO}</Dato>
     </div>
   )
 }
