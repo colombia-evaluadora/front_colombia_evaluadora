@@ -20,8 +20,7 @@ const PESTANAS_INSCRIPCIONES: [number, string][] = [
   [93, "Entidad territorial"],
 ]
 
-// Bitácora con un submenú por módulo, como en el prototipo (B.1.LIS.1). En el backend real hay que crear
-// estos ítems; mientras no existan, la Bitácora se abre desde Registro de actividad.
+// Un permiso por módulo de la Bitácora (V899): ocultos en el menú lateral, se abre desde Registro de actividad.
 const BITACORA_SUBMENUS: [number, string, string][] = [
   [81, "Establecimiento", "establecimiento"],
   [82, "Cobertura educativa", "cobertura-educativa"],
@@ -127,6 +126,7 @@ export const navigationMenu: MockMenu[] = [
     menuOrder: 3,
     type: "GROUP",
     idParent: null,
+    visible: false,
     roleIds: [1, 2],
   },
   ...BITACORA_SUBMENUS.map(

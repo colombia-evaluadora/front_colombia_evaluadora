@@ -1359,7 +1359,7 @@ export const auditoriaTablaDetalleRoute = createRoute({
 })
 
 /**
- * Ruta anterior de la Bitácora (el módulo iba en `?modulo=`): redirige al submenú del módulo, con los
+ * Ruta anterior de la Bitácora (el módulo iba en `?modulo=`): redirige a la ruta del módulo, con los
  * mismos filtros. Se conserva para enlaces guardados.
  */
 export const bitacoraRoute = createRoute({
@@ -1381,7 +1381,7 @@ const DocumentosEmitidosPage = lazyRouteComponent(
   "DocumentosEmitidosPage",
 )
 
-/** Bitácora · Documentos emitidos (B.8.LIS.1). */
+/** Registro de actividad · Documentos emitidos (B.8.LIS.1). */
 export const bitacoraDocumentosRoute = createRoute({
   getParentRoute: () => auditsLayoutRoute,
   path: paths.app.bitacoraDocumentos.path,
@@ -1389,14 +1389,13 @@ export const bitacoraDocumentosRoute = createRoute({
     breadcrumb: [
       ADMINISTRACION_CRUMB,
       REGISTRO_ACTIVIDAD_CRUMB,
-      { label: "Bitácora", to: paths.app.bitacoraModulo.getHref(BITACORA_MODULO_SLUG.ESTABLECIMIENTO) },
       { label: "Documentos emitidos", to: paths.app.bitacoraDocumentos.getHref() },
     ],
   },
   component: DocumentosEmitidosPage,
 })
 
-/** Bitácora de un módulo (B.1.LIS.1): cada módulo es un submenú; el módulo sale de la ruta. */
+/** Bitácora de un módulo (B.1.LIS.1): el módulo sale de la ruta y se cambia con el selector de la vista. */
 export const bitacoraModuloRoute = createRoute({
   getParentRoute: () => auditsLayoutRoute,
   path: paths.app.bitacoraModulo.path,

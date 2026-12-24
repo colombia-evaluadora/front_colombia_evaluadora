@@ -260,13 +260,20 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
   74: "CONFIGURACION_GE",
   71: "PROMOCION_NIVELACION",
   72: "ACTUALIZACION_DATOS",
+  81: "BITACORA_ESTABLECIMIENTO",
+  82: "BITACORA_COBERTURA",
+  83: "BITACORA_GESTION_ACADEMICA",
+  84: "BITACORA_GESTION_ESTUDIANTIL",
+  85: "BITACORA_COMUNICACIONES",
+  86: "BITACORA_ADMINISTRACION",
+  87: "BITACORA_EVALUACION_DESEMPENO",
+  88: "BITACORA_DOCUMENTOS",
+  89: "BITACORA_CONFIG_REPORTES",
 }
 
 function menuCodigo(menu: MockMenu): string {
   return (
     MENU_CODIGO_BY_ID[menu.id] ??
-    // Los submenús de Bitácora llevan prefijo: «Establecimiento» chocaba con ESTABLECIMIENTO.
-    (menu.idParent === 80 ? "BITACORA_" : "") +
     menu.name
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "")

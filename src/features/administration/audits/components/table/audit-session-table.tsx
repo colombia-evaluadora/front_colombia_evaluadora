@@ -53,7 +53,7 @@ export function AuditSessionDataTable() {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle>Sesiones de auditoría</TableScreenTitle>
+        <TableScreenTitle>Registro de actividad</TableScreenTitle>
 
         <AuditViewTabs />
         <TableScreenToolbar>
