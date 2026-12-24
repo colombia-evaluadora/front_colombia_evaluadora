@@ -1104,7 +1104,7 @@ export interface MiEvaluacionRow extends Omit<FichaEvaluacionRow, "puede"> {
   resumen_seguimientos: string
   resumen_compromisos: string
   tipos_recurso: TipoRecurso[]
-  recurso_presentado: { tipo: TipoRecurso; presentado: string; resolver_hasta: string } | null
+  recurso_presentado: { id?: number; tipo: TipoRecurso; presentado: string; resolver_hasta: string } | null
   /** Fase 5: el último recurso resuelto (sin calificaciones). */
   recurso_resuelto?: { id: number; tipo: TipoRecurso; resuelto: string; decision: "CONFIRMA" | "MODIFICA" } | null
   solicitud_presentada_el: string | null
@@ -1134,7 +1134,12 @@ export const toMiEvaluacion = (r: MiEvaluacionRow): MiEvaluacion => ({
   resumenCompromisos: r.resumen_compromisos,
   tiposRecurso: r.tipos_recurso ?? [],
   recursoPresentado: r.recurso_presentado
-    ? { tipo: r.recurso_presentado.tipo, presentado: r.recurso_presentado.presentado, resolverHasta: r.recurso_presentado.resolver_hasta }
+    ? {
+        id: r.recurso_presentado.id ?? null,
+        tipo: r.recurso_presentado.tipo,
+        presentado: r.recurso_presentado.presentado,
+        resolverHasta: r.recurso_presentado.resolver_hasta,
+      }
     : null,
   recursoResuelto: r.recurso_resuelto ?? null,
   solicitudPresentadaEl: r.solicitud_presentada_el,

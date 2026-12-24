@@ -260,6 +260,7 @@ export function RechazarTrasladoDialog({ reserva, ...props }: DialogProps) {
       campo="Motivo de rechazo"
       motivos={catalogos?.motivosRechazoTraslado ?? []}
       boton="Rechazar"
+      destructivo
       icono={<XIcon data-icon="inline-start" />}
       exito={`Se rechazó el traslado de ${r.estudiante}.`}
       enviar={{

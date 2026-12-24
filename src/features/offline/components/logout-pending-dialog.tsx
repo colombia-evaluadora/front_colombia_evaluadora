@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { SpinnerIcon } from "@/components/ui/icons"
+import { SpinnerIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { syncNow } from "@/lib/offline/outbox/engine"
 import { useOutboxSummary } from "@/lib/offline/outbox/hooks"
 import { clearOutbox, getOutboxUser, outboxStore } from "@/lib/offline/outbox/store"
@@ -69,16 +69,31 @@ export function LogoutPendingDialog({
         <DialogFooter className="sm:flex-wrap">
           {confirmDiscard ? (
             <>
-              <Button variant="outline" color="neutral" onClick={() => setConfirmDiscard(false)}>
-                Volver
+              <Button
+                variant="outline"
+                color="neutral"
+                disabled={busy != null}
+                onClick={() => {
+                  setConfirmDiscard(false)
+                  onOpenChange(false)
+                }}
+              >
+                <XIcon data-icon="inline-start" />
+                Cancelar
               </Button>
               <Button variant="fill" color="destructive" disabled={busy != null} onClick={() => void descartarYSalir()}>
+                {busy === "discard" ? (
+                  <SpinnerIcon className="animate-spin" data-icon="inline-start" />
+                ) : (
+                  <TrashIcon data-icon="inline-start" />
+                )}
                 Descartar y salir
               </Button>
             </>
           ) : (
             <>
               <Button variant="outline" color="destructive" disabled={busy != null} onClick={() => setConfirmDiscard(true)}>
+                <TrashIcon data-icon="inline-start" />
                 Descartar y salir
               </Button>
               {/* En la pestaña (compartida) los pendientes son de la app instalada: nunca obligar a descartarlos. */}

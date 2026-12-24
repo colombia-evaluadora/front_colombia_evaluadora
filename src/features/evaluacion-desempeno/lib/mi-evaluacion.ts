@@ -71,3 +71,8 @@ export function resumenSeguimientos(items: { etapa: string; registrado: boolean;
   if (!registrados.length) return "Aún no hay seguimientos registrados"
   return registrados.map((s) => `${s.etapa} registrado el ${fecha(s.fecha)}`).join("; ")
 }
+
+/** Recurso que abre «Ver el recurso»: el del aviso, o sea el pendiente si lo hay y, si no, el último resuelto. */
+export function recursoDelAviso(mi: { recursoPresentado: { id: number | null } | null; recursoResuelto: { id: number } | null }): number | null {
+  return mi.recursoPresentado ? mi.recursoPresentado.id : (mi.recursoResuelto?.id ?? null)
+}

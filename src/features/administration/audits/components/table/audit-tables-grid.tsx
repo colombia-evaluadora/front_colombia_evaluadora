@@ -38,7 +38,7 @@ export function AuditTablesDataTable() {
     return (
       <TableScreen>
         <TableScreenHeader>
-          <TableScreenTitle>Tablas de auditoría</TableScreenTitle>
+          <TableScreenTitle>Registro de actividad</TableScreenTitle>
         <AuditViewTabs />
           <TableScreenToolbar>
             <Skeleton className="h-10 w-72" />
@@ -84,7 +84,7 @@ export function AuditTablesDataTable() {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle>Tablas de auditoría</TableScreenTitle>
+        <TableScreenTitle>Registro de actividad</TableScreenTitle>
         <AuditViewTabs />
         <TableScreenToolbar>
           <FilterAuditTablesForm

@@ -111,7 +111,6 @@ export function TablaFirmantes({
                       id: "quitar",
                       label: "Quitar",
                       icon: <TrashIcon />,
-                      destructiva: true,
                       disabled: conEncargado,
                       motivo: conEncargado ? MOTIVO_CON_ENCARGADO : null,
                       onSelect: () => onQuitar(f),

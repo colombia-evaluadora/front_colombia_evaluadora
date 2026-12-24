@@ -22,7 +22,7 @@ export function CharacterCounter({ value, max, className, ...props }: CharacterC
       )}
       {...props}
     >
-      {value.length}/{max}
+      {value.length} / {max}
     </span>
   )
 }

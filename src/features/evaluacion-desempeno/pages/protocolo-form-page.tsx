@@ -226,7 +226,6 @@ function FormProtocolo({
                       id: "quitar",
                       label: "Quitar",
                       icon: <TrashIcon />,
-                      destructiva: true,
                       onSelect: () => setCompetencias((lista) => lista.filter((x) => x !== c)),
                     },
                   ]}

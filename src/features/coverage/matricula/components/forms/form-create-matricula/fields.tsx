@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { MarcaPendientes } from "@/components/marca-pendientes"
 import { Switch } from "@/components/ui/switch"
 import { MarcoOpciones } from "@/components/marco-opciones"
-import { CaretDownIcon } from "@/components/ui/icons"
+import { CabeceraSeccionDetalle, TARJETA_SECCION_DETALLE } from "@/components/seccion-detalle"
 import { cn } from "@/lib/utils"
 import { CoincideTodoContext, normalizarBusqueda, Resaltado, useBusquedaDetalle } from "@/components/busqueda-detalle"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -262,22 +262,17 @@ export function MatriculaFormSection({ title, columns = 3, children, aviso, sinF
       aria-hidden={buscando && paresVisibles === 0 ? true : undefined}
       data-seccion-detalle=""
       className={cn(
-        "overflow-hidden rounded-md border border-border bg-card [counter-increment:seccion]",
+        TARJETA_SECCION_DETALLE,
+        "[counter-increment:seccion]",
         buscando && paresVisibles === 0 && "invisible absolute h-0 w-0 border-0",
       )}
     >
       <h2 className="m-0">
-        <button
-          type="button"
-          aria-expanded={open || buscando}
+        <CabeceraSeccionDetalle
+          abierta={open || buscando}
           aria-controls={bodyId}
           onClick={() => setOpen((current) => !current)}
-          className="flex w-full items-center gap-3 bg-table-screen-title px-4 py-3 text-left text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         >
-          <CaretDownIcon
-            aria-hidden
-            className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", !(open || buscando) && "-rotate-90")}
-          />
           <span className="before:content-[counter(seccion)_'._']">
             <Resaltado texto={title} busqueda={busqueda} />
           </span>
@@ -287,9 +282,10 @@ export function MatriculaFormSection({ title, columns = 3, children, aviso, sinF
             </Badge>
           ) : null}
           <MarcaPendientes pendientes={pendingCount} />
-        </button>
+        </CabeceraSeccionDetalle>
       </h2>
-      <div ref={bodyRef} id={bodyId} hidden={!(open || buscando)} className="border-t border-border px-4 py-4">
+      {/* La línea bajo la cabecera desplegada ya la pone `CabeceraSeccionDetalle`. */}
+      <div ref={bodyRef} id={bodyId} hidden={!(open || buscando)} className="p-4">
         {cuerpo}
       </div>
     </section>

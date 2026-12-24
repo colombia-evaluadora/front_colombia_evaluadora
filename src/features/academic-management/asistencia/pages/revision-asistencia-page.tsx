@@ -176,7 +176,7 @@ function RevisionAsistenciaContent() {
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
-                  color="neutral"
+                  color="destructive"
                   size="sm"
                   title={soloEnLinea.tooltip ?? undefined}
                   disabled={ocupado}
@@ -374,7 +374,7 @@ function DialogRechazar({
             <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
-          <Button size="sm" color="primary" disabled={!valido || pendiente} onClick={() => onRechazar(motivo.trim())}>
+          <Button size="sm" color="destructive" disabled={!valido || pendiente} onClick={() => onRechazar(motivo.trim())}>
             {pendiente ? <SpinnerIcon className="animate-spin" data-icon="inline-start" /> : <XIcon data-icon="inline-start" />}
             Rechazar
           </Button>

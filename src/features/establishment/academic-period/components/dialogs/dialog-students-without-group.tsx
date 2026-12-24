@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CheckIcon, WarningIcon } from "@/components/ui/icons"
+import { CheckIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import {
   AlertDialog,
   AlertDialogContent,
@@ -43,8 +43,8 @@ export function DialogStudentsWithoutGroup({ rows, onBack, onConfirm }: DialogSt
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button variant="outline" color="neutral" onClick={onBack}>
-            <ArrowLeftIcon data-icon="inline-start" />
-            Volver
+            <XIcon data-icon="inline-start" />
+            Cancelar
           </Button>
           <Button onClick={onConfirm}>
             <CheckIcon data-icon="inline-start" />

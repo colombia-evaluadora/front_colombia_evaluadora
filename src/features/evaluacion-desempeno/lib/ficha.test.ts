@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  accionesFilaTerritorial,
   autoria,
   enumerar,
   etapaActual,
   pendientesEvaluacion,
   pestanasFicha,
+  plazoEtapa,
   problemaArchivoEvidencia,
   type EtapaRegla,
 } from "@/features/evaluacion-desempeno/lib/ficha"
@@ -157,5 +159,22 @@ describe("textos y archivos", () => {
     expect(problemaArchivoEvidencia({ name: "acta.pdf", size: 1000 })).toBeNull()
     expect(problemaArchivoEvidencia({ name: "instalar.EXE", size: 1000 })).toMatch(/ejecutable/)
     expect(problemaArchivoEvidencia({ name: "video.mp4", size: 11 * 1024 * 1024 })).toMatch(/10 MB/)
+  })
+})
+
+describe("accionesFilaTerritorial", () => {
+  it("sin función en el caso, solo las territoriales; con función, también las suyas", () => {
+    expect(accionesFilaTerritorial(null)).toEqual(["ficha", "reasignar", "autoridad"])
+    expect(accionesFilaTerritorial("SUPERIOR")).toEqual(["ficha", "anular", "reasignar", "autoridad"])
+    expect(accionesFilaTerritorial("EVALUADOR")).toEqual(["ficha", "seguimiento", "evidencia", "valoracion", "anular", "reasignar", "autoridad"])
+  })
+})
+
+describe("plazoEtapa", () => {
+  const hasta = "2026-12-22"
+  it("el último día sigue en plazo y al siguiente ya venció", () => {
+    expect(plazoEtapa({ hasta, estado: "EN_SEGUIMIENTO", hoy: "2026-12-22" })).toBe("hasta el 22/12/2026")
+    expect(plazoEtapa({ hasta, estado: "EN_SEGUIMIENTO", hoy: "2026-12-23" })).toBe("venció el 22/12/2026 y está pendiente de registrar")
+    expect(plazoEtapa({ hasta, estado: "NOTIFICADA", hoy: "2026-12-23" })).toBe("venció el 22/12/2026")
   })
 })

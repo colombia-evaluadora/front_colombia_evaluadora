@@ -31,6 +31,7 @@ import {
   InboxIcon,
   InfoIcon,
   PencilIcon,
+  ProhibitIcon,
   TrashIcon,
   WarningCircleIcon,
   WarningIcon,
@@ -373,7 +374,6 @@ function AccionesRecurso({
             onSelect: () => onAccion("quitar"),
             disabled: cancelada,
             motivo: CANCELADA,
-            destructiva: true,
           },
         ]
   return <AccionesFila etiqueta={`Acciones de ${r.titulo}`} acciones={acciones} />
@@ -718,7 +718,7 @@ function CancelarSesionDialog({
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline" color="neutral" disabled={cancelar.isPending}>
             <XIcon data-icon="inline-start" />
-            Volver
+            Cerrar
           </AlertDialogCancel>
           <AlertDialogAction
             color="destructive"
@@ -733,6 +733,7 @@ function CancelarSesionDialog({
               })
             }
           >
+            <ProhibitIcon data-icon="inline-start" />
             Cancelar sesión
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -766,7 +767,7 @@ function QuitarDialog({ espacioId, recurso: r, onClose }: { espacioId: number; r
             Cancelar
           </AlertDialogCancel>
           <AlertDialogAction
-            color="destructive"
+            color="primary"
             disabled={quitar.isPending}
             aria-busy={quitar.isPending}
             onClick={() =>

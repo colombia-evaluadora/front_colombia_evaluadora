@@ -19,13 +19,11 @@ import { lugarDe, opcionesEditables } from "@/features/publico/consultar/utils"
 
 function BotonIcono({
   label,
-  destructivo,
   disabled,
   onClick,
   children,
 }: {
   label: string
-  destructivo?: boolean
   disabled?: boolean
   onClick: () => void
   children: React.ReactNode
@@ -37,7 +35,7 @@ function BotonIcono({
           <Button
             type="button"
             variant="ghost"
-            color={destructivo ? "destructive" : "neutral"}
+            color="neutral"
             size="icon-sm"
             aria-label={label}
             disabled={disabled}
@@ -102,7 +100,6 @@ export function DialogEditarOpciones({
                 </BotonIcono>
                 <BotonIcono
                   label="Quitar"
-                  destructivo
                   disabled={lista.length === 1 || trabajando}
                   onClick={() => setLista(lista.filter((x) => x.id !== o.id))}
                 >

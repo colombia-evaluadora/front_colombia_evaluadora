@@ -161,7 +161,7 @@ export function DialogJustificarAusencia({
             Cancelar
           </Button>
           {justificacion && (
-            <Button size="sm" variant="ghost" color="destructive" disabled={justificar.isPending} onClick={quitar}>
+            <Button size="sm" variant="outline" color="neutral" disabled={justificar.isPending} onClick={quitar}>
               Quitar justificación
             </Button>
           )}

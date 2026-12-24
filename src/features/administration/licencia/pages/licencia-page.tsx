@@ -11,7 +11,6 @@ import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { PaperPlaneTiltIcon, WarningCircleIcon, WarningIcon } from "@/components/ui/icons"
-import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
@@ -20,6 +19,7 @@ import { CupoLicencia } from "@/features/administration/licencia/components/cupo
 import { DatosLicencia } from "@/features/administration/licencia/components/datos-licencia"
 import { DialogSolicitarAmpliacion } from "@/features/administration/licencia/components/dialog-solicitar-ampliacion"
 import { ModulosLicencia } from "@/features/administration/licencia/components/modulos-licencia"
+import { SeccionLicencia } from "@/features/administration/licencia/components/seccion-licencia"
 import { avisosLicencia } from "@/features/administration/licencia/lib/licencia"
 
 export function LicenciaPage() {
@@ -27,18 +27,6 @@ export function LicenciaPage() {
     <NoticeProvider>
       <LicenciaContent />
     </NoticeProvider>
-  )
-}
-
-function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <h2 className="shrink-0 text-base font-medium">{titulo}</h2>
-        <Separator className="flex-1" />
-      </div>
-      {children}
-    </section>
   )
 }
 
@@ -51,13 +39,18 @@ function LicenciaContent() {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle>Licencia</TableScreenTitle>
-        {puedeSolicitar && data ? (
-          <Button size="sm" color="primary" className="ml-auto" onClick={() => setSolicitando(true)}>
-            <PaperPlaneTiltIcon data-icon="inline-start" />
-            Solicitar ampliación
-          </Button>
-        ) : null}
+        <TableScreenTitle
+          action={
+            puedeSolicitar && data ? (
+              <Button size="sm" color="primary" onClick={() => setSolicitando(true)}>
+                <PaperPlaneTiltIcon data-icon="inline-start" />
+                Solicitar ampliación
+              </Button>
+            ) : null
+          }
+        >
+          Licencia
+        </TableScreenTitle>
       </TableScreenHeader>
       <TableScreenBody>
         <div className="flex flex-col gap-8">
@@ -79,12 +72,10 @@ function LicenciaContent() {
                 </Alert>
               ))}
               <DatosLicencia licencia={data} />
-              <Seccion titulo="Cupo de establecimientos">
+              <SeccionLicencia titulo="Cupo de establecimientos">
                 <CupoLicencia licencia={data} />
-              </Seccion>
-              <Seccion titulo="Módulos y submódulos habilitados">
-                <ModulosLicencia modulos={data.modulos} />
-              </Seccion>
+              </SeccionLicencia>
+              {data.modulos.length > 0 && <ModulosLicencia modulos={data.modulos} />}
             </>
           )}
         </div>

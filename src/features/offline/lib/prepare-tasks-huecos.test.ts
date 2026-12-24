@@ -75,13 +75,16 @@ const RUTAS = [
   "cobertura/inscritos",
   "gestion-estudiantil/inclusion-orientacion",
   "gestion-estudiantil/prevencion-retencion",
-  "registro-de-actividad/bitacora/evaluacion-del-desempeno",
-  "registro-de-actividad/bitacora/establecimiento",
+  "registro-de-actividad/sesiones",
 ]
 
 async function preparar() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(navigationKeys.menu, RUTAS.map((r) => ({ url: `/app/${r}` })))
+  client.setQueryData(
+    navigationKeys.permisosMenu,
+    ["BITACORA_EVALUACION_DESEMPENO", "BITACORA_ESTABLECIMIENTO"].map((codigo) => ({ codigo, puede_ver: true })),
+  )
   const ctx = { stats: { archivoBytes: 0 }, staleTime: 0, force: false, counters: {}, probes: new Map(), seen: new Set() }
   const cola: PrepareTask[] = buildPrepareTasks(client, {
     options: { grupos: [], asignaturas: [], periodos: [] },

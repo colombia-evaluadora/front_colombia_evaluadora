@@ -6,9 +6,9 @@ import { formatDateValue } from "@/lib/date-value"
 import { getErrorMessage } from "@/lib/api-client"
 
 import type { SiuceFiltros } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
-import { descargarSiuce } from "@/features/gestion-estudiantil/convivencia/api/descargar-reportes"
+import { contarSinFechaSiuce, descargarSiuce } from "@/features/gestion-estudiantil/convivencia/api/descargar-reportes"
 import { SIUCE_COLUMNAS } from "@/features/gestion-estudiantil/convivencia/api/siuce-columnas"
-import { erroresExportarSiuce } from "@/features/gestion-estudiantil/convivencia/utils/siuce"
+import { erroresExportarSiuce, textoSinCasos, textoSinFecha } from "@/features/gestion-estudiantil/convivencia/utils/siuce"
 
 /** G.2.CAS.SIU.1 no ofrece elegir columnas: el archivo lleva todas, en el orden del reporte. */
 const TODAS = SIUCE_COLUMNAS.map((c) => c.clave)
@@ -42,11 +42,15 @@ export function useExportarSiuce(onClose: () => void) {
     setNotice(null)
     try {
       const filtros: SiuceFiltros = { BASE_FECHA: "HECHOS", DESDE: desde, HASTA: hasta, SOLO_PENDIENTES: soloPendientes }
-      const r = await descargarSiuce(filtros, TODAS)
-      if (r.status === "ok") {
-        notify(r.message, { variant: "success" })
+      const [r, sinFecha] = await Promise.all([descargarSiuce(filtros, TODAS), contarSinFechaSiuce(filtros)])
+      if (r.status === "error") setNotice({ id: Date.now(), message: r.message })
+      // Sin filas no hay archivo: el diálogo sigue abierto para corregir el rango.
+      else if (r.filas === 0) setNotice({ id: Date.now(), message: textoSinCasos(soloPendientes, sinFecha) })
+      else {
+        const fuera = textoSinFecha(sinFecha)
+        notify(`${r.message} ${fuera}`.trim(), { variant: fuera ? "warning" : "success" })
         cerrar()
-      } else setNotice({ id: Date.now(), message: r.message })
+      }
     } catch (error) {
       setNotice({ id: Date.now(), message: getErrorMessage(error) })
     } finally {

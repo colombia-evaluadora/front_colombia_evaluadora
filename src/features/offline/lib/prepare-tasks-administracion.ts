@@ -77,7 +77,7 @@ import { fetchEntidades } from "@/features/bitacora/api/query/use-bitacora-entid
 import { fetchEstado } from "@/features/bitacora/api/query/use-bitacora-estado-query"
 import { fetchBitacora, type BitacoraParams } from "@/features/bitacora/api/query/use-bitacora-query"
 import { fetchSedes } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
-import { BITACORA_MODULO_IDS, BITACORA_MODULO_SLUG, type BitacoraModulo } from "@/features/bitacora/api/types/bitacora"
+import { BITACORA_MODULO_IDS, BITACORA_MODULO_MENU, type BitacoraModulo } from "@/features/bitacora/api/types/bitacora"
 import { accionPorDefecto, filtrosVacios, recordarDiaPreparado } from "@/features/bitacora/lib/filtros-por-defecto"
 // Comunicaciones
 import { chatKeys } from "@/features/comunicaciones/chat/api/query-keys"
@@ -172,6 +172,11 @@ function paginado<T>({ key, fetch, max = MAX_PAGINAS, optional, hijos }: Paginad
 function puedeCrear(queryClient: QueryClient, codigo: string): boolean {
   const permisos = queryClient.getQueryData<MenuPermission[]>(navigationKeys.permisosMenu)
   return permisos?.find((p) => p.codigo === codigo)?.puede_crear ?? false
+}
+
+function puedeVer(queryClient: QueryClient, codigo: string): boolean {
+  const permisos = queryClient.getQueryData<MenuPermission[]>(navigationKeys.permisosMenu)
+  return permisos?.find((p) => p.codigo === codigo)?.puede_ver ?? false
 }
 
 // ---- Administración -------------------------------------------------------------
@@ -358,8 +363,7 @@ function bitacoraModuloTasks(modulo: BitacoraModulo, esSuperAdmin: boolean, esta
 function bitacoraTasks(queryClient: QueryClient, esSuperAdmin: boolean): PrepareTask[] {
   const modulos = BITACORA_MODULO_IDS.filter(
     (m) =>
-      !BITACORA_MODULOS_SIN_PREPARAR.includes(m) &&
-      menuIncludes(queryClient, paths.app.bitacoraModulo.getHref(BITACORA_MODULO_SLUG[m])),
+      !BITACORA_MODULOS_SIN_PREPARAR.includes(m) && puedeVer(queryClient, BITACORA_MODULO_MENU[m]),
   )
   if (modulos.length === 0) return []
   recordarDiaPreparado()
@@ -551,7 +555,7 @@ export function administracionTasks(queryClient: QueryClient, roles: readonly st
     ...si(app.conservacionDatos.getHref(), () => conservacionTasks(esSuperAdmin)),
     ...si(app.auditoriaSesiones.getHref(), auditoriaSesionesTasks),
     ...si(app.auditoriaTablas.getHref(), auditoriaTablasTasks),
-    ...bitacoraTasks(queryClient, esSuperAdmin),
+    ...si(app.auditoriaSesiones.getHref(), () => bitacoraTasks(queryClient, esSuperAdmin)),
     ...si(app.comunicacionesComunicados.getHref(), () => comunicadosTasks(queryClient)),
     ...si(app.comunicacionesComunicadosTerritorial.getHref(), territorialTasks),
     ...si(app.comunicacionesEspacios.getHref(), espaciosTasks),

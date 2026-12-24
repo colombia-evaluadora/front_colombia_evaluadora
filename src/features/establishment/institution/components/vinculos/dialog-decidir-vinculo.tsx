@@ -14,7 +14,7 @@ import {
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { CheckCircleIcon, SpinnerIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { useDecidirVinculo } from "@/features/establishment/institution/api/mutations/vinculos"
@@ -98,6 +98,7 @@ function DecidirContent({ decision, onClose }: { decision: DecisionVinculo; onCl
               disabled={busy}
               placeholder="Opcional"
               onChange={(e) => setMotivo(e.target.value)}
+              className={TEXTAREA_OUTLINED}
             />
             <CharacterCounter value={motivo} max={MOTIVO_MAX} className="self-end" />
           </Field>
@@ -117,7 +118,7 @@ function DecidirContent({ decision, onClose }: { decision: DecisionVinculo; onCl
           <Button
             size="sm"
             type="button"
-            color="primary"
+            color={rechazar ? "destructive" : "primary"}
             disabled={busy}
             aria-busy={busy}
             onClick={confirmar}

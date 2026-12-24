@@ -19,8 +19,6 @@ import { AutoPrepareRunner } from "@/features/offline/components/auto-prepare-ru
 import { FirstPrepareBanner } from "@/features/offline/components/first-prepare-banner"
 import { OfflineDataStatus } from "@/features/offline/components/offline-data-status"
 import { OnlineOnlyRouteGate } from "@/components/offline/online-only-route-gate"
-import { ColorThemeToggle } from "@/components/color-theme-toggle"
-import { ModeToggle } from "@/components/mode-toggle"
 import { AvisoInactividad } from "@/components/layout/aviso-inactividad"
 import { AvisoReporteNoConfigurado } from "@/components/aviso-reporte-no-configurado"
 import { SelectorEstudiantePortal } from "@/features/portal/components/selector-estudiante-portal"
@@ -53,14 +51,11 @@ export function ProtectedLayout() {
             y se desplazaba a la derecha al abrir un menú o un diálogo). En
             móvil se ocultan los selectores de tema y se aprietan los espacios.
           */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <div className="hidden items-center gap-2 sm:flex">
-              <ModeToggle />
-              <ColorThemeToggle />
-            </div>
+          {/* Tema y paleta viven en el menú de la cuenta; aquí solo íconos sin borde, juntos. */}
+          <div className="flex shrink-0 items-center gap-0.5">
             <AyudaPantallaSheet />
             <AssistantSheet />
-            <Separator orientation="vertical" className="my-auto h-4" />
+            <Separator orientation="vertical" className="mx-1.5 my-auto h-4" />
             <OfflineDataStatus />
             <HeaderSyncIndicator />
             <CampanaNotificaciones />

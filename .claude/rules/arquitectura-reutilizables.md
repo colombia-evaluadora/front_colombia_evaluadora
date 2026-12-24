@@ -16,7 +16,7 @@ paths:
 |---|---|---|
 | Acciones de fila (iconos + ⋮) | `features/gestion-estudiantil/commons/components/acciones-fila.tsx` (`AccionesFila`, 51 usos) + `commons/utils/acciones-fila` | las copias de `parametros-edad/tabla-parametros.tsx` y de `coverage/matricula/.../boton-accion.tsx` |
 | Sección plegable | `components/seccion-plegable.tsx` (formularios generales); `commons/components/seccion-plegable.tsx` solo dentro de gestión estudiantil | crear otra |
-| Botón quitar | `commons/components/boton-quitar.tsx` | `BotonQuitar` de `inclusion/piar/components/ui-piar.tsx` (local) |
+| Botón quitar | `commons/components/boton-quitar.tsx` (neutro; `destructivo` solo si borra de verdad, p. ej. Retirar) | `BotonQuitar` de `inclusion/piar/components/ui-piar.tsx` (local) |
 | Tabla | `components/data-table.tsx` + `hooks/use-data-table` + `use-table-pagination` | `table.tsx` de ui a mano |
 | Ficha de solo lectura / buscador de detalle | `components/ficha-datos.tsx`, `busqueda-detalle.tsx` | listas etiqueta/valor sueltas |
 | Selects | `components/select-opciones.tsx` (`SelectOpciones`, `aSelect/deSelect`) o `lib/forms` `SelectField` | `<Select items>` sin `toSelectItemsMap` |

@@ -8,6 +8,7 @@ import { ArrowLeftIcon,
   SpinnerIcon,
   XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { MessageScrollerProvider } from "@/components/ui/message-scroller"
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
@@ -50,11 +51,15 @@ function AssistantSheetContenido({ puedeAccionar }: { puedeAccionar: boolean }) 
       }}
     >
       <MessageScrollerProvider>
-        <SheetTrigger render={<Button variant="outline" size="icon" color="muted" className="bg-background" />}>
-          {/* Figma "Button - Asistente": ícono de 16px (el default de `Button` es 14px). */}
-          <ChatCircleTextIcon className="size-4" />
-          <span className="sr-only">Abrir asistente</span>
-        </SheetTrigger>
+        <Tooltip>
+          <TooltipTrigger
+            render={<SheetTrigger render={<Button variant="ghost" size="icon" color="neutral" />} />}
+          >
+            <ChatCircleTextIcon className="size-5" />
+            <span className="sr-only">Abrir asistente</span>
+          </TooltipTrigger>
+          <TooltipContent>Asistente</TooltipContent>
+        </Tooltip>
         {/* Foco inicial en el mensaje. */}
         <SheetContent
           side="right"

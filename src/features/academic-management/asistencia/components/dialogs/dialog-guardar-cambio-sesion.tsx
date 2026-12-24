@@ -9,7 +9,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { CheckIcon, SpinnerIcon, TrashIcon, WarningIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, PencilIcon, SpinnerIcon, TrashIcon, WarningIcon } from "@/components/ui/icons"
 import type { useOnlineOnly } from "@/lib/offline/use-online-only"
 
 // Pregunta si guardar antes de cambiar de sesión.
@@ -35,7 +35,7 @@ export function DialogGuardarCambioSesion({
           if (!open && !guardandoCambio) onCancelar()
         }}
       >
-        <AlertDialogContent className="data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="size-12 rounded-full bg-yellow-22 text-yellow *:[svg:not([class*='size-'])]:size-6">
               <WarningIcon />
@@ -47,7 +47,7 @@ export function DialogGuardarCambioSesion({
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:items-center">
             <AlertDialogCancel variant="outline" color="neutral" disabled={guardandoCambio} className="sm:mr-auto">
-              <XIcon data-icon="inline-start" />
+              <PencilIcon data-icon="inline-start" />
               Seguir editando
             </AlertDialogCancel>
             <Button variant="outline" color="destructive" disabled={guardandoCambio} onClick={onDescartar}>

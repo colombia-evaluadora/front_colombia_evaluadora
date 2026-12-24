@@ -51,7 +51,6 @@ export function ListaEncargados({
                     id: "quitar",
                     label: "Quitar",
                     icon: <TrashIcon />,
-                    destructiva: true,
                     onSelect: () => onQuitar(e),
                   },
                 ]}

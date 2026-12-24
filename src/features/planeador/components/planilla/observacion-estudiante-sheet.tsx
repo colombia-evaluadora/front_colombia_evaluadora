@@ -31,8 +31,8 @@ import {
   HourglassIcon,
   InfoIcon,
   SpinnerIcon,
+  PencilIcon,
   WarningCircleIcon,
-  XIcon,
   ClipboardPasteIcon,
 } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
@@ -387,7 +387,7 @@ export function ObservacionEstudianteSheet({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel variant="outline" color="neutral">
-              <XIcon data-icon="inline-start" />
+              <PencilIcon data-icon="inline-start" />
               Seguir editando
             </AlertDialogCancel>
             <AlertDialogAction

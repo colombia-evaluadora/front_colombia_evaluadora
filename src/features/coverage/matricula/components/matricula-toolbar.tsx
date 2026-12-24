@@ -28,19 +28,6 @@ export function MatriculaToolbar({ matricula, showModificar = true, abrirRetiro 
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {puedeEditar && reactivar && showModificar && matricula.status === "Cursando" && (
-        <Button
-          render={<Link to={paths.app.coberturaMatriculaEditar.getHref(matricula.id)} search={(prev) => prev} />}
-          // «Modificar» en modo ver siempre es secundario (CLAUDE.md §13): no hay acción principal hasta editar.
-          variant="outline"
-          color="neutral"
-          size="sm"
-          nativeButton={false}
-        >
-          <PencilIcon data-icon="inline-start" />
-          Modificar
-        </Button>
-      )}
       {/* Todavía no hay pantalla de asignaturas para matrícula -- no se va
           a mostrar de momento.
       <Button type="button" variant="outline" color="neutral" size="sm" disabled>
@@ -55,6 +42,20 @@ export function MatriculaToolbar({ matricula, showModificar = true, abrirRetiro 
         {/* Los documentos en un desplegable: así caben en la línea del buscador del detalle. */}
         <AccionesDocumentos matricula={matricula} modo="menu" />
       </AccionesSecundarias>
+      {/* Modificar va siempre el último, a la derecha del todo, en todos los detalles. */}
+      {puedeEditar && reactivar && showModificar && matricula.status === "Cursando" && (
+        <Button
+          render={<Link to={paths.app.coberturaMatriculaEditar.getHref(matricula.id)} search={(prev) => prev} />}
+          // «Modificar» en modo ver siempre es secundario (CLAUDE.md §13): no hay acción principal hasta editar.
+          variant="outline"
+          color="neutral"
+          size="sm"
+          nativeButton={false}
+        >
+          <PencilIcon data-icon="inline-start" />
+          Modificar
+        </Button>
+      )}
     </div>
   )
 }

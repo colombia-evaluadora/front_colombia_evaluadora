@@ -216,7 +216,7 @@ export function MatriculaSoportesSection({ matriculaId, editable, revisable = ed
                           <BotonAccion modo="icon" label="Revisar soporte" Icon={CheckIcon} disabled={!cargado} onClick={() => setRevisando(fila)} />
                         ) : null}
                         {editable && fila.tipo === "OTRO" ? (
-                          <BotonAccion modo="icon" label="Quitar" Icon={TrashIcon} destructivo onClick={() => setQuitando(fila)} />
+                          <BotonAccion modo="icon" label="Quitar" Icon={TrashIcon} onClick={() => setQuitando(fila)} />
                         ) : null}
                       </AccionesFila>
                     </TableCell>
@@ -614,7 +614,7 @@ function DialogQuitarSoporte({ matriculaId, fila, onClose }: { matriculaId: stri
           <Button
             type="button"
             variant="fill"
-            color="destructive"
+            color="primary"
             size="sm"
             disabled={quitar.isPending}
             onClick={() =>

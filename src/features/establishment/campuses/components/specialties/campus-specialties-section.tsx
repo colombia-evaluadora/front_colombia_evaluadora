@@ -92,7 +92,7 @@ function DeleteSpecialtyDialog({
         onClose()
       }}
     >
-      <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
+      <AlertDialogContent>
         {blockedMessage ? (
           <>
             <AlertDialogHeader>

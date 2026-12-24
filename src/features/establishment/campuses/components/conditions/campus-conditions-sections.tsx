@@ -164,7 +164,7 @@ export const CampusPlantsFields = withForm({
                         <Button
                           type="button"
                           variant="ghost"
-                          color="destructive"
+                          color="neutral"
                           size="icon-sm"
                           aria-label={`Quitar la planta física ${i + 1}`}
                           onClick={() => form.removeFieldValue("conditions.physicalPlants", i)}

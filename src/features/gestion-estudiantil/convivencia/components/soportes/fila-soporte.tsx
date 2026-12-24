@@ -46,7 +46,7 @@ export function FilaSoporte({ soporte: s, soloLectura, onVer, onSustituir, onRet
         >
           <ArrowsLeftRightIcon />
         </Button>
-        <BotonQuitar label={s.vinculado ? `Quitar la referencia a ${s.nombre}` : `Retirar ${s.nombre}`} onClick={onRetirar} disabled={soloLectura} />
+        <BotonQuitar label={s.vinculado ? `Quitar la referencia a ${s.nombre}` : `Retirar ${s.nombre}`} onClick={onRetirar} disabled={soloLectura} destructivo={!s.vinculado} />
       </div>
     </li>
   )

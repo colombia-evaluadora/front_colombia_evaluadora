@@ -744,6 +744,8 @@ export interface ResultadoEvaluacion {
 
 /** Recurso que el evaluado ya presentó y está por resolver (aviso de la evaluación En recurso). */
 export interface RecursoPresentado {
+  /** Para abrir su detalle; null si el back aún no lo envía. */
+  id: number | null
   tipo: TipoRecurso
   presentado: string
   /** Fin del plazo para resolverlo (15 días hábiles; lo calcula el back). */

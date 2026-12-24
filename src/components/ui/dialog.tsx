@@ -165,7 +165,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
       className={cn(
         // `font-bold`, igual que los títulos de pantalla (`TableScreenTitle`):
         // el `semibold` se quedaba corto contra las etiquetas de los campos.
-        "font-heading text-lg leading-none font-bold",
+        "font-heading text-base leading-none font-bold [&>svg]:-my-0.5 [&>svg]:size-5 [&>svg]:shrink-0",
         className,
       )}
       {...props}

@@ -346,7 +346,8 @@ export function CancelarDialog({ comunicado: c, onClose }: { comunicado: Comunic
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" color="neutral" onClick={cerrar} disabled={cancelar.isPending}>
-            Volver
+            <XIcon data-icon="inline-start" />
+            Cancelar
           </Button>
           <Button
             type="button"

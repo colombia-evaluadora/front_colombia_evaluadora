@@ -1,6 +1,8 @@
+import { evalCol } from "@/lib/eval-col-client"
 import { downloadReport } from "@/lib/report-client"
 import type { ExportResult } from "@/features/establishment/institution/api/types/export"
 
+import { desenvolver } from "@/features/gestion-estudiantil/commons/api/jsonb"
 import type { SiuceFiltros } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 
 /** Acta de una sesión del Comité en PDF (clave `convivencia-acta-comite`). */
@@ -16,6 +18,22 @@ export function descargarSiuce(filtros: SiuceFiltros, columnas: string[]): Promi
     filters: { ...filtros, COLUMNAS: columnas },
     omitirVacio: true,
   })
+}
+
+/**
+ * Casos que el rango por Fecha de los hechos deja fuera por tenerla desconocida (§3.4). `null` si no se pudo consultar:
+ * es un dato del aviso y no debe tumbar la exportación.
+ */
+export async function contarSinFechaSiuce(filtros: SiuceFiltros): Promise<number | null> {
+  try {
+    const row = await evalCol.postRow<Record<string, unknown>>("/gestion-estudiantil/convivencia/siuce/vista-previa", filtros, {
+      readOnly: true,
+    })
+    const previa = desenvolver<{ excluidos_fecha_desconocida?: number }>(row, "vista_previa", "Sin vista previa")
+    return previa.excluidos_fecha_desconocida ?? 0
+  } catch {
+    return null
+  }
 }
 
 /** Documentos PDF de un proceso disciplinario (G.2.PRD.DOC.1-3). */

@@ -19,8 +19,9 @@ import { DialogDetalleRecurso } from "@/features/evaluacion-desempeno/components
 import { PESTANAS_FICHA, pestanaDeUrl } from "@/features/evaluacion-desempeno/components/ficha/mapa-pestanas"
 import { SelectorFuncionMock } from "@/features/evaluacion-desempeno/components/selector-funcion-mock"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
+import { plazoEtapa } from "@/features/evaluacion-desempeno/lib/ficha"
 import { fecha } from "@/features/evaluacion-desempeno/lib/formato"
-import { TEXTO_PLAZO_RECURSO } from "@/features/evaluacion-desempeno/lib/mi-evaluacion"
+import { recursoDelAviso, TEXTO_PLAZO_RECURSO } from "@/features/evaluacion-desempeno/lib/mi-evaluacion"
 import { desempenoMiEvaluacionRoute } from "@/router"
 
 /**
@@ -82,7 +83,9 @@ function avisoEstado(mi: MiEvaluacion, tipoRecurso: (codigo: string) => string, 
     : ""
   switch (ficha.estado) {
     case "EN_SEGUIMIENTO":
-      return ficha.etapaActual ? `Etapa actual: ${ficha.etapaActual.nombre}, hasta el ${fecha(ficha.etapaActual.hasta)}.` : null
+      return ficha.etapaActual
+        ? `Etapa actual: ${ficha.etapaActual.nombre}, ${plazoEtapa({ hasta: ficha.etapaActual.hasta, estado: ficha.estado, hoy: ficha.hoy })}.`
+        : null
     case "VALORADA":
       return "Su valoración final está registrada. La verá cuando la evaluación esté notificada."
     case "NOTIFICADA":
@@ -106,13 +109,13 @@ function Vista({ mi }: { mi: MiEvaluacion }) {
   const navigate = desempenoMiEvaluacionRoute.useNavigate()
   const tiposRecurso = useLista("ED_TIPO_RECURSO")
   const decisiones = useLista("ED_DECISION_RECURSO")
-  // El evaluado ve el recurso resuelto en el mismo modal de Recursos, sin salir de Mi evaluación.
+  // El evaluado ve el recurso del aviso en el mismo modal de Recursos, sin salir de Mi evaluación.
   const [verRecurso, setVerRecurso] = useState(false)
   const { ficha } = mi
   const pestana = pestanaDeUrl(search.pestana, ficha.pestanas)
   const { Componente } = PESTANAS_FICHA[pestana]
   const aviso = avisoEstado(mi, tiposRecurso.etiqueta, decisiones.etiqueta)
-  const recursoResuelto = mi.recursoResuelto
+  const recursoId = recursoDelAviso(mi)
 
   return (
     <>
@@ -127,7 +130,7 @@ function Vista({ mi }: { mi: MiEvaluacion }) {
           <div className="px-(--screen-spacing) pt-4">
             <AvisoPestana>
               {aviso}
-              {recursoResuelto ? (
+              {recursoId ? (
                 <>
                   {" "}
                   <Button
@@ -161,7 +164,7 @@ function Vista({ mi }: { mi: MiEvaluacion }) {
       <TableScreenBody>
         <Componente key={pestana} ficha={ficha} />
       </TableScreenBody>
-      {verRecurso && recursoResuelto ? <DialogDetalleRecurso id={recursoResuelto.id} onClose={() => setVerRecurso(false)} /> : null}
+      {verRecurso && recursoId ? <DialogDetalleRecurso id={recursoId} onClose={() => setVerRecurso(false)} /> : null}
     </>
   )
 }

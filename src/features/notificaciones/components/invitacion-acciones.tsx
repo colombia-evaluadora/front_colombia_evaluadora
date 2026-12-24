@@ -67,8 +67,8 @@ aceptar.mutate(canal, { onError })
       <Button
         type="button"
         size="sm"
-        variant="fill"
-        color="neutral"
+        variant="outline"
+        color="destructive"
         disabled={ocupado}
         aria-busy={rechazar.isPending}
         onClick={() =>

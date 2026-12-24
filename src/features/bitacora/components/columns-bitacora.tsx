@@ -134,7 +134,7 @@ export function createBitacoraColumns({
           return (
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
               <LockIcon aria-hidden className="size-4" />
-              Información reservada
+              {row.original.anonimizado ? "Información anonimizada" : "Información reservada"}
             </span>
           )
         const cambios = estados?.get(row.original.id)?.cambios

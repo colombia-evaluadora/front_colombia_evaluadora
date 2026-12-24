@@ -311,7 +311,7 @@ function MisProcesos() {
             {m.postulacionEstado === "PENDIENTE" && m.postulacion && (
               <>
                 <Button size="sm" onClick={() => setResponder({ id: m.postulacion as number, acepta: true })}>Aceptar</Button>
-                <Button size="sm" variant="outline" color="neutral" onClick={() => setResponder({ id: m.postulacion as number, acepta: false })}>Rechazar</Button>
+                <Button size="sm" variant="outline" color="destructive" onClick={() => setResponder({ id: m.postulacion as number, acepta: false })}>Rechazar</Button>
               </>
             )}
             {m.postulacion && (m.postulacionEstado === "BORRADOR" || m.postulacionEstado === "SUBSANACION") && (
@@ -339,7 +339,7 @@ function MisProcesos() {
           onCerrar={() => setRetirar(null)} onHecho={(t) => { setRetirar(null); notify(t) }} />
       )}
       {responder && (
-        <DialogoTexto titulo={responder.acepta ? "Aceptar candidatura" : "Rechazar candidatura"}
+        <DialogoTexto titulo={responder.acepta ? "Aceptar candidatura" : "Rechazar candidatura"} destructivo={!responder.acepta}
           descripcion={responder.acepta ? "Aceptas ser candidato. Luego completa y presenta tu postulación." : "Rechazas la candidatura propuesta."}
           accion={`/postulaciones/${responder.id}/${responder.acepta ? "aceptar" : "rechazar"}`}
           onCerrar={() => setResponder(null)} onHecho={(t) => { setResponder(null); notify(t) }} />

@@ -9,6 +9,7 @@ import type { MenuPermission } from "@/features/navigation/api/types/menu-permis
 
 import { findUserByToken } from "@/mocks/db/auth"
 import { puedeCrearComunicadosMock } from "@/mocks/db/comunicaciones-seleccion"
+import { menusNoIncluidos } from "@/mocks/db/licencia"
 import { navigationMenu, type MockMenu } from "@/mocks/db/navigation"
 import { rolesDb } from "@/mocks/db/roles"
 
@@ -21,6 +22,13 @@ import { rolesDb } from "@/mocks/db/roles"
 const ROLE_ID_BY_TOKEN_ROLE: Record<string, number> = {
   ADMIN: 1, // Administrador
   USER: 3, // Docente
+}
+
+/** Rol del catálogo para el usuario del token: el Supervisor territorial usa sus vistas sembradas (S.3.VRO.3). */
+function roleIdDe(user: ReturnType<typeof findUserByToken>): number | undefined {
+  if (!user) return undefined
+  if (user.roles.includes("CEVAL-SUP_TER")) return 7
+  return ROLE_ID_BY_TOKEN_ROLE[user.role]
 }
 
 function toMenuNode({ roleIds: _roleIds, ...menu }: (typeof navigationMenu)[number]): MenuNode {
@@ -252,6 +260,15 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
   74: "CONFIGURACION_GE",
   71: "PROMOCION_NIVELACION",
   72: "ACTUALIZACION_DATOS",
+  81: "BITACORA_ESTABLECIMIENTO",
+  82: "BITACORA_COBERTURA",
+  83: "BITACORA_GESTION_ACADEMICA",
+  84: "BITACORA_GESTION_ESTUDIANTIL",
+  85: "BITACORA_COMUNICACIONES",
+  86: "BITACORA_ADMINISTRACION",
+  87: "BITACORA_EVALUACION_DESEMPENO",
+  88: "BITACORA_DOCUMENTOS",
+  89: "BITACORA_CONFIG_REPORTES",
 }
 
 function menuCodigo(menu: MockMenu): string {
@@ -355,7 +372,7 @@ export const rolesHandlers = [
 
     const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? ""
     const user = findUserByToken(token)
-    const roleId = user ? ROLE_ID_BY_TOKEN_ROLE[user.role] : undefined
+    const roleId = roleIdDe(user)
 
     if (roleId === undefined) {
       return HttpResponse.json(
@@ -389,8 +406,9 @@ export const rolesHandlers = [
     }
 
     const ids = new Set<number>()
+    const sinLicencia = menusNoIncluidos()
     for (const menu of navigationMenu) {
-      if (!menu.roleIds.includes(roleId)) continue
+      if (!menu.roleIds.includes(roleId) || sinLicencia.has(menu.id)) continue
       ids.add(menu.id)
       if (menu.idParent !== null) ids.add(menu.idParent)
     }
@@ -414,7 +432,7 @@ export const rolesHandlers = [
 
     const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? ""
     const user = findUserByToken(token)
-    const roleId = user ? ROLE_ID_BY_TOKEN_ROLE[user.role] : undefined
+    const roleId = roleIdDe(user)
 
     if (roleId === undefined) {
       return HttpResponse.json(
@@ -428,6 +446,8 @@ export const rolesHandlers = [
       .map((menu) => {
         // Configuración de reportes: el Superadministrador solo lee (sso V830.2).
         const esSuper = Boolean(user?.roles.includes("CEVAL-SUPER_ADMINISTRADOR"))
+        // Acciones sembradas del rol (Supervisor territorial): Guardar crea y edita.
+        const acciones = roleMenuActions.get(roleId)?.get(menu.id)
         // Licencia: solo el Superadministrador solicita ampliación (Regla 56).
         const soloLee =
           (menuCodigo(menu) === "CONFIG_REPORTES_DOCUMENTOS" && esSuper) || (menuCodigo(menu) === "LICENCIA" && !esSuper)
@@ -436,9 +456,9 @@ export const rolesHandlers = [
           codigo: menuCodigo(menu),
           nombre: menu.name,
           path: menu.path!,
-          puede_crear: !soloLee,
-          puede_editar: !soloLee,
-          puede_eliminar: !soloLee,
+          puede_crear: acciones ? acciones.guardar : !soloLee,
+          puede_editar: acciones ? acciones.guardar : !soloLee,
+          puede_eliminar: acciones ? acciones.eliminar : !soloLee,
           puede_ver: true,
         }
       })

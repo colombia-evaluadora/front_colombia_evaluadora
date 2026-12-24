@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { Link, useParams } from "@tanstack/react-router"
 
-import { BloqueBuscable, DetalleConBusqueda } from "@/components/busqueda-detalle"
+import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import { FichaDatos } from "@/components/ficha-datos"
+import { SeccionDetalle } from "@/components/seccion-detalle"
+import { Accordion } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { PencilIcon, XIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
@@ -23,7 +25,6 @@ import {
   MODO_LABEL,
   fecha,
 } from "@/features/coverage/matricula-complementaria/api/ui-mappings"
-import { Seccion, Secciones } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
 
 const num = "text-center tabular-nums"
 
@@ -104,12 +105,13 @@ export function ConvocatoriaDetallePage() {
             ) : undefined
           }
         >
-        <Secciones
-          abiertas={buscando ? ["datos", "fechas", "seleccion", "cupos"] : abiertas}
-          onAbiertasChange={(v) => !buscando && setAbiertas(v)}
+        <Accordion
+          multiple
+          value={buscando ? ["datos", "fechas", "seleccion", "cupos"] : abiertas}
+          onValueChange={(v) => !buscando && setAbiertas(v as string[])}
+          className="gap-4"
         >
-          <BloqueBuscable contar>
-          <Seccion value="datos" titulo="Datos de la convocatoria">
+          <SeccionDetalle value="datos" titulo="Datos de la convocatoria">
             <FichaDatos
               datos={[
                 { etiqueta: "Establecimiento que recibe", valor: c.establecimiento },
@@ -118,10 +120,8 @@ export function ConvocatoriaDetallePage() {
                 { etiqueta: "Establecimientos de origen", valor: c.origenes.map((o) => o.nombre).join(", "), ancho: true },
               ]}
             />
-          </Seccion>
-          </BloqueBuscable>
-          <BloqueBuscable contar>
-          <Seccion value="fechas" titulo="Fechas">
+          </SeccionDetalle>
+          <SeccionDetalle value="fechas" titulo="Fechas">
             <FichaDatos
               datos={[
                 { etiqueta: "Fecha de inicio de postulación", valor: fecha(c.inicioPostulacion) },
@@ -130,10 +130,8 @@ export function ConvocatoriaDetallePage() {
                 { etiqueta: "Fecha límite para matricular", valor: fecha(c.limiteMatricula) },
               ]}
             />
-          </Seccion>
-          </BloqueBuscable>
-          <BloqueBuscable contar>
-          <Seccion value="seleccion" titulo="Postulación y selección">
+          </SeccionDetalle>
+          <SeccionDetalle value="seleccion" titulo="Postulación y selección">
             <FichaDatos
               datos={[
                 { etiqueta: "Forma de postulación", valor: FORMA_LABEL[c.forma] },
@@ -146,11 +144,10 @@ export function ConvocatoriaDetallePage() {
                   : [{ etiqueta: "Lista de espera", valor: c.listaEspera ? "Sí" : "No" }]),
               ]}
             />
-          </Seccion>
-          </BloqueBuscable>
+          </SeccionDetalle>
           {/* La tabla de cupos no se filtra: mientras se busca queda oculta. */}
           {buscando ? null : (
-          <Seccion value="cupos" titulo="Cupos por especialidad">
+          <SeccionDetalle value="cupos" titulo="Cupos por especialidad" contar={false}>
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -177,9 +174,9 @@ export function ConvocatoriaDetallePage() {
                 ))}
               </TableBody>
             </Table>
-          </Seccion>
+          </SeccionDetalle>
           )}
-        </Secciones>
+        </Accordion>
         </DetalleConBusqueda>
       </TableScreenBody>
     </TableScreen>

@@ -139,7 +139,7 @@ export function AvisosAusenciaBloque({ avisos, total, onVerAviso }: AvisosAusenc
                     </Button>
                     <Button
                       variant="outline"
-                      color="neutral"
+                      color="destructive"
                       size="sm"
                       disabled={rechazar.isPending}
                       onClick={() => setARechazar(aviso)}

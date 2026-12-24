@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react"
 import { formatDistanceToNowStrict } from "date-fns"
 import { es } from "date-fns/locale"
 import { useQueryClient } from "@tanstack/react-query"
@@ -13,6 +13,7 @@ import { prepareFreshness, type PrepareFreshness } from "@/components/offline/pr
 import { Button } from "@/components/ui/button"
 import { CloudAlertIcon, CloudCheckIcon, CloudOffIcon, CloudSyncIcon, XIcon } from "@/components/ui/icons"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Progress } from "@/components/ui/progress"
 import { getOfflineMode } from "@/lib/offline/offline-mode"
 import { hasVault } from "@/lib/offline/vault"
@@ -153,15 +154,16 @@ export function OfflineDataStatus() {
     texto = "Datos sin guardar"
   }
 
-  // Botón secundario (outline neutral), como los demás botones del encabezado.
+  // Solo ícono sin borde, como los demás del encabezado: el estado va en el tooltip y en el color;
+  // mientras prepara, además, el porcentaje.
   const chipProps = {
-    variant: "outline",
+    variant: "ghost",
     color: "neutral",
-    size: "sm",
+    size: enCurso ? "sm" : "icon",
     "data-slot": "offline-data-status",
+    "data-estado": texto,
     "aria-label": `Estado de los datos del equipo: ${texto}`,
-    title: texto,
-    className: cn("gap-1.5", tono),
+    className: cn("gap-1", tono),
   } as const
   const contenido = (
     <>
@@ -169,20 +171,25 @@ export function OfflineDataStatus() {
         aria-hidden
         className={cn("size-5", enCurso && "animate-pulse motion-reduce:animate-none")}
       />
-      <span className="hidden text-xs font-medium tabular-nums lg:inline">{texto}</span>
       {enCurso && (
-        <span aria-hidden className="text-xs font-medium tabular-nums lg:hidden">
+        <span aria-hidden className="text-xs font-medium tabular-nums">
           {porcentaje}%
         </span>
       )}
     </>
+  )
+  const conTooltip = (trigger: ReactElement) => (
+    <Tooltip>
+      <TooltipTrigger render={trigger}>{contenido}</TooltipTrigger>
+      <TooltipContent>{texto}</TooltipContent>
+    </Tooltip>
   )
 
   let control
   if (enCurso) {
     control = (
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-        <PopoverTrigger render={<Button {...chipProps} />}>{contenido}</PopoverTrigger>
+        {conTooltip(<PopoverTrigger render={<Button {...chipProps} />} />)}
         <PopoverContent
           align="end"
           className="w-80 max-w-[calc(100vw-2rem)]"
@@ -232,7 +239,7 @@ export function OfflineDataStatus() {
   } else if (snapshot.lastOutcome === "parcial") {
     control = (
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-        <PopoverTrigger render={<Button {...chipProps} />}>{contenido}</PopoverTrigger>
+        {conTooltip(<PopoverTrigger render={<Button {...chipProps} />} />)}
         <PopoverContent
           align="end"
           className="w-80 max-w-[calc(100vw-2rem)]"
@@ -270,11 +277,7 @@ export function OfflineDataStatus() {
       </Popover>
     )
   } else {
-    control = (
-      <Button {...chipProps} onClick={() => setOpen(true)}>
-        {contenido}
-      </Button>
-    )
+    control = conTooltip(<Button {...chipProps} onClick={() => setOpen(true)} />)
   }
 
   return (

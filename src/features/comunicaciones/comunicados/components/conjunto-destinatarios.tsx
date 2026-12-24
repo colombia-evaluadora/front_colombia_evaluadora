@@ -553,7 +553,7 @@ export function ConjuntoDestinatarios({
           <AlertDialogFooter>
             <AlertDialogCancel variant="outline" color="neutral">
               <XIcon data-icon="inline-start" />
-              Volver
+              Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
