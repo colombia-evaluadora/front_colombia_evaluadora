@@ -256,6 +256,8 @@ export interface FilaPlanilla {
   /** Homologadas: la flecha compara lo que se dibuja, no los porcentajes. */
   definitivaGuardada: number | null
   definitivaProyectada: number | null
+  /** Menor nota de una valoración Aprobatoria (la da el back); sin ella no hay flecha. */
+  notaMinimaAprobatoria: number | null
   /** Rótulos del referente ya resueltos por el back; vienen en cada fila. */
   rotuloUnidad: string | null
   rotuloActividad: string | null
