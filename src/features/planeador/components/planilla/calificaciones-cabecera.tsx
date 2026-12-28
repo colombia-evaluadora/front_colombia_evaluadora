@@ -123,7 +123,7 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
                 Seguimiento de adaptaciones
               </Button>
             )}
-            {resumen.conResultado >= 1 && !formativa && (
+            {resumen.conResultado >= 1 && (
               <Button
                 variant="ghost"
                 color="destructive"
@@ -149,12 +149,13 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
                 Enviar a aprobación ({resumen.sinEnviar})
               </Button>
             )}
-            {formativa ? (
+            {formativa && (
               <span className="text-success flex items-center gap-1 text-sm">
                 <CheckIcon className="size-4" />
                 Guardado automático
               </span>
-            ) : resumen.completada ? (
+            )}
+            {resumen.completada ? (
               <Badge variant="soft" color="success">
                 <CheckCircleIcon data-icon="inline-start" />
                 Completada
@@ -186,7 +187,7 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
         open={enviando}
         enviando={enviar.isPending}
         cantidad={resumen?.sinEnviar ?? 0}
-        ejecucion={`Refuerzo: ${actividad.nombre}`}
+        ejecucion={actividad.nombre}
         onEnviar={() => enviar.mutate(actividad.id)}
         onCancelar={() => setEnviando(false)}
       />

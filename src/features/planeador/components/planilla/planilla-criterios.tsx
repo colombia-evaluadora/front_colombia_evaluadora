@@ -92,18 +92,18 @@ function Planilla({
 
   const calificar = useCalificarCeldaMutation({
     mutationConfig: {
-      onSuccess: () => {
-        setGuardado(true)
+      onSuccess: (_resultado, vars) => {
+        // Una corrección no cambia lo vigente: se suelta el borrador para no mostrarla como guardada.
+        if (vars.motivo) {
+          descartarBorrador(vars.pkTactividadEstudiante)
+          notify("Corrección enviada a aprobación del Supervisor de sede.", { variant: "info" })
+        } else setGuardado(true)
         setCorreccion(null)
         onGuardado()
       },
       onError: (error, vars) => {
         setCorreccion(null)
-        setBorradores((prev) => {
-          const resto = { ...prev }
-          delete resto[vars.pkTactividadEstudiante]
-          return resto
-        })
+        descartarBorrador(vars.pkTactividadEstudiante)
         notify(getErrorMessage(error), { variant: "error" })
       },
     },
@@ -114,6 +114,14 @@ function Planilla({
     esRecuperacion,
     onGuardado: () => setGuardado(true),
   })
+
+  function descartarBorrador(estudianteId: number) {
+    setBorradores((prev) => {
+      const resto = { ...prev }
+      delete resto[estudianteId]
+      return resto
+    })
+  }
 
   const ocupado = calificar.isPending || estado.guardando
   const porId = (id: number) => estudiantes.find((e) => e.id === id)
@@ -161,7 +169,7 @@ function Planilla({
             meta: { label: "Nota original" },
             cell: ({ row }: { row: { original: CalificacionEstudiante } }) => (
               <span className="block text-center tabular-nums">
-                {row.original.notaOriginal != null ? `${row.original.notaOriginal} %` : "—"}
+                {row.original.notaOriginal != null ? formatoNotaUnDecimal(row.original.notaOriginal) : "—"}
               </span>
             ),
           } satisfies ColumnDef<CalificacionEstudiante>,
@@ -263,7 +271,7 @@ function Planilla({
         )
       },
     },
-    ...(esRecuperacion
+    ...(esRecuperacion || estudiantes.some((e) => e.estadoAprobacion != null)
       ? [
           {
             id: "aprobacion",
@@ -376,7 +384,10 @@ function Planilla({
         enviando={calificar.isPending || estado.guardando}
         descripcion={
           <p>
-            El {periodoNombre ?? "periodo"} ya está No calificable. La corrección de {objetivo ? nombreDe(objetivo) : ""}{" "}
+            {periodoCerrado
+              ? `El ${periodoNombre ?? "periodo"} ya está No calificable.`
+              : "Esta recuperación ya fue revisada por el Supervisor de sede."}{" "}
+            La corrección de {objetivo ? nombreDe(objetivo) : ""}{" "}
             {descripcionCorreccion()} necesita la aprobación del Supervisor de sede. Mientras tanto, sigue vigente el valor
             anterior.
           </p>
@@ -387,13 +398,7 @@ function Planilla({
         }}
         onCancelar={() => {
           estado.cancelar()
-          if (correccion) {
-            setBorradores((prev) => {
-              const resto = { ...prev }
-              delete resto[correccion.estudianteId]
-              return resto
-            })
-          }
+          if (correccion) descartarBorrador(correccion.estudianteId)
           setCorreccion(null)
         }}
       />

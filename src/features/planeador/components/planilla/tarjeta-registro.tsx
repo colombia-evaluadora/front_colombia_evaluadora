@@ -50,8 +50,9 @@ export function TarjetaRegistro({ actividad, estudiante, periodoCerrado, bloqueo
 
   const nombre = `${estudiante.nombres} ${estudiante.apellidos}`.trim()
   const fecha = estudiante.fechaAsistencia ?? null
-  const tieneObservacion = Boolean(estudiante.observacion?.trim())
-  const requiereMotivo = periodoCerrado && tieneObservacion
+  // Regla 55: corregir lo registrado (texto, enlace o archivo) con el periodo No calificable pide motivo.
+  const requiereMotivo = periodoCerrado && estudiante.registrado === true
+  const [evidencia, setEvidencia] = useState<{ archivo: File } | { pk: number } | null>(null)
   const motivoBloqueo = bloqueo ?? (fecha === null ? "Sin asistencia registrada en la ventana de la actividad." : soloEnLinea.tooltip)
   const bloqueado = Boolean(motivoBloqueo)
   const enlaceGuardado = estudiante.evidenciaEnlace?.trim() ?? ""
@@ -87,6 +88,19 @@ export function TarjetaRegistro({ actividad, estudiante, periodoCerrado, bloqueo
     const textoValido = registro.texto.trim() !== "" && !registro.errorTexto && !registro.errorMomento
     const texto = textoValido ? registro.texto.trim() : (estudiante.observacion ?? "")
     pedir({ texto, momento: registro.momentoNombre, enlace: url })
+  }
+
+  function cambiarEvidencia(cambio: { archivo: File } | { pk: number }, motivo?: string) {
+    if (!fecha) return
+    if (requiereMotivo && !motivo) {
+      setEvidencia(cambio)
+      return
+    }
+    if ("archivo" in cambio) {
+      agregarEvidencia.mutate({ pkTactividadEstudiante: estudiante.id, archivo: cambio.archivo, fecha, motivo })
+    } else {
+      quitarEvidencia.mutate({ pkTactividadSoporte: cambio.pk, pkTactividadEstudiante: estudiante.id, fecha, motivo })
+    }
   }
 
   const evidencias = nota?.evidencias ?? []
@@ -153,18 +167,8 @@ export function TarjetaRegistro({ actividad, estudiante, periodoCerrado, bloqueo
           agregando={agregarEvidencia.isPending}
           quitandoPk={quitarEvidencia.isPending ? (quitarEvidencia.variables?.pkTactividadSoporte ?? null) : null}
           error={errorEvidencia}
-          onAgregar={(archivo) => {
-            if (fecha) agregarEvidencia.mutate({ pkTactividadEstudiante: estudiante.id, archivo, fecha })
-          }}
-          onQuitar={(evidencia) => {
-            if (fecha) {
-              quitarEvidencia.mutate({
-                pkTactividadSoporte: evidencia.pk,
-                pkTactividadEstudiante: estudiante.id,
-                fecha,
-              })
-            }
-          }}
+          onAgregar={(archivo) => cambiarEvidencia({ archivo })}
+          onQuitar={(e) => cambiarEvidencia({ pk: e.pk })}
           onEnlace={cambiarEnlace}
         />
       </div>
@@ -209,6 +213,21 @@ export function TarjetaRegistro({ actividad, estudiante, periodoCerrado, bloqueo
           setCorreccion(null)
         }}
         onCancelar={() => setCorreccion(null)}
+      />
+      <DialogCorregirResultado
+        open={evidencia != null}
+        enviando={agregarEvidencia.isPending || quitarEvidencia.isPending}
+        descripcion={
+          <p>
+            El periodo ya está No calificable. El cambio en las evidencias de {nombre} necesita la aprobación del
+            Supervisor de sede. Mientras tanto, sigue vigente lo anterior.
+          </p>
+        }
+        onEnviar={(motivo) => {
+          if (evidencia) cambiarEvidencia(evidencia, motivo)
+          setEvidencia(null)
+        }}
+        onCancelar={() => setEvidencia(null)}
       />
     </div>
   )
