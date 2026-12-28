@@ -1,5 +1,7 @@
+import { isWeekend, parseISO } from "date-fns"
 import { z } from "zod"
 
+import { formatDateTimeValue } from "@/lib/date-time-value"
 import { fileTooLarge, invalidFileType, maxLength, required } from "@/lib/forms/messages"
 
 import type { Etapa, TipoCompetencia, TipoEtapa, TipoEvaluado } from "@/features/evaluacion-desempeno/api/types"
@@ -483,20 +485,31 @@ export const makeCompetenciasFormSchema = (modo: () => "borrador" | "completo", 
       }
     })
 
-/** Notificar (D.2.FIC.7 a 7b): cada tipo pide lo suyo. La desfijación del edicto la calcula el back. */
-export const notificarFormSchema = z
-  .object({ tipo: z.enum(["PERSONAL", "ELECTRONICA", "EDICTO", ""]), fechaHora: z.string(), lugar: z.string(), fijacion: z.string() })
-  .superRefine((v, ctx) => {
-    if (!v.tipo) ctx.addIssue({ code: "custom", path: ["tipo"], message: required("El tipo de notificación") })
-    if (v.tipo === "PERSONAL") {
-      if (!v.fechaHora) ctx.addIssue({ code: "custom", path: ["fechaHora"], message: required("La fecha y hora de la citación", { femenino: true }) })
-      const r = textoEntre("El lugar", LUGAR_MIN, LUGAR_MAX).safeParse(v.lugar)
-      if (!r.success) ctx.addIssue({ code: "custom", path: ["lugar"], message: r.error.issues[0].message })
-    }
-    if (v.tipo === "EDICTO" && !v.fijacion) {
-      ctx.addIssue({ code: "custom", path: ["fijacion"], message: required("La fecha de fijación del edicto", { femenino: true }) })
-    }
-  })
+/**
+ * Notificar (D.2.FIC.7 a 7b): cada tipo pide lo suyo. La desfijación del edicto la calcula el back, que también rechaza
+ * los festivos.
+ */
+export const makeNotificarFormSchema = (ahora: () => string) =>
+  z
+    .object({ tipo: z.enum(["PERSONAL", "ELECTRONICA", "EDICTO", ""]), fechaHora: z.string(), lugar: z.string(), fijacion: z.string() })
+    .superRefine((v, ctx) => {
+      if (!v.tipo) ctx.addIssue({ code: "custom", path: ["tipo"], message: required("El tipo de notificación") })
+      if (v.tipo === "PERSONAL") {
+        if (!v.fechaHora) ctx.addIssue({ code: "custom", path: ["fechaHora"], message: required("La fecha y hora de la citación", { femenino: true }) })
+        else if (v.fechaHora <= ahora()) {
+          ctx.addIssue({ code: "custom", path: ["fechaHora"], message: "La citación debe ser posterior a la fecha y hora actuales." })
+        } else if (isWeekend(parseISO(v.fechaHora))) {
+          ctx.addIssue({ code: "custom", path: ["fechaHora"], message: "La citación debe ser en día hábil." })
+        }
+        const r = textoEntre("El lugar", LUGAR_MIN, LUGAR_MAX).safeParse(v.lugar)
+        if (!r.success) ctx.addIssue({ code: "custom", path: ["lugar"], message: r.error.issues[0].message })
+      }
+      if (v.tipo === "EDICTO" && !v.fijacion) {
+        ctx.addIssue({ code: "custom", path: ["fijacion"], message: required("La fecha de fijación del edicto", { femenino: true }) })
+      }
+    })
+
+export const notificarFormSchema = makeNotificarFormSchema(() => formatDateTimeValue(new Date()))
 
 /** Proponer acción (D.2.FIC.17): la fecha límite va después de la notificación. */
 export const makeAccionFormSchema = (fechaMinima: string) =>
