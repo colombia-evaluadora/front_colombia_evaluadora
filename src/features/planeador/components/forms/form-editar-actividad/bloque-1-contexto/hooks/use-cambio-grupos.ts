@@ -19,10 +19,17 @@ export function useCambioGrupos(
   form: FormActividad,
   docenteGrupos: GrupoDocente[],
   onDependientesLimpiadas?: () => void,
+  /** Creando desde una unidad: asignatura, unidad y evidencias no dependen del grupo elegido (Regla 23). */
+  unidadFija = false,
 ): { avisoLimpieza: number; cambiarGrupos: (ids: number[]) => void } {
   const [avisoLimpieza, setAvisoLimpieza] = useState(0)
 
   function limpiarDependientes() {
+    if (unidadFija) {
+      form.setFieldValue("matriculasIds", [])
+      form.setFieldValue("asignarTodoElGrupo", !form.getFieldValue("esRecuperacion"))
+      return
+    }
     const habiaAlgo =
       form.getFieldValue("asignaturaId") != null ||
       form.getFieldValue("unidad").id !== 0 ||
