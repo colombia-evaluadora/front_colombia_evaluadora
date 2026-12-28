@@ -56,7 +56,7 @@ interface DialogObservacionIndividualProps {
   onCerrar: () => void
 }
 
-/** OBS.2: propuesta de la IA para un estudiante × área, editable, que se confirma como Definida. */
+/** OBS.2: propuesta para un estudiante × área, editable, que se confirma como Definida. */
 export function DialogObservacionIndividual({
   objetivo,
   propuesta,
@@ -102,13 +102,13 @@ export function DialogObservacionIndividual({
 
         <CampoObservacion
           id={`observacion-${claveObjetivo(objetivo)}`}
-          etiqueta="Observación del período (propuesta de la IA, editable)"
+          etiqueta={`Observación del período (${propuesta.deIa ? "propuesta de la IA" : "borrador"}, editable)`}
           value={texto}
           onChange={onTextoChange}
           disabled={ocupado || guardando}
         />
 
-        <AvisoIaObservacion />
+        <AvisoIaObservacion deIa={propuesta.deIa} />
 
         <DialogFooter>
           <Button type="button" variant="outline" color="neutral" disabled={guardando} onClick={onCerrar}>
