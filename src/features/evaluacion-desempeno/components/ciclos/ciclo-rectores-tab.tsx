@@ -26,6 +26,8 @@ import { DialogAbrirCicloRectores } from "@/features/evaluacion-desempeno/compon
 import { DialogEvaluadorRectores, DialogSuperiorJerarquico } from "@/features/evaluacion-desempeno/components/ciclos/dialogos-rectores"
 import { DialogVerParticipante } from "@/features/evaluacion-desempeno/components/ciclos/dialog-ver-participante"
 import { EstadoCicloBadge, EstadoEvaluacionBadge } from "@/features/evaluacion-desempeno/components/ciclos/estados"
+import { DialogReasignarEvaluador } from "@/features/evaluacion-desempeno/components/evaluaciones/dialogos-evaluaciones"
+import { accionEvaluador } from "@/features/evaluacion-desempeno/lib/rectores"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { desempenoCiclosRoute } from "@/router"
 
@@ -52,6 +54,7 @@ export function CicloRectoresTab({ tabs }: { tabs: ReactNode }) {
   const q = useRectoresQuery(ciclo?.id ?? null, params)
   const [abrir, setAbrir] = useState(false)
   const [evaluador, setEvaluador] = useState<{ evaluacion: EvaluacionRector | null } | null>(null)
+  const [reasignar, setReasignar] = useState<EvaluacionRector | null>(null)
   const [superior, setSuperior] = useState(false)
   const [ver, setVer] = useState<number | null>(null)
   const paginar = (p: { page?: number; pageSize?: number }) => navigate({ search: (prev) => ({ ...prev, ...p }), replace: true })
@@ -90,6 +93,7 @@ export function CicloRectoresTab({ tabs }: { tabs: ReactNode }) {
       size: anchoAccionesFila(2),
       cell: ({ row }) => {
         const r = row.original
+        const { reasignar: cambia, habilitada } = accionEvaluador(r)
         return (
           <AccionesFila
             etiqueta={`Acciones de la evaluación de ${r.rector}`}
@@ -97,11 +101,11 @@ export function CicloRectoresTab({ tabs }: { tabs: ReactNode }) {
               { id: "ver", label: "Ver participante", icon: <EyeIcon />, onSelect: () => setVer(r.idEvaluacion) },
               {
                 id: "evaluador",
-                label: "Asignar evaluador",
-                icon: <PersonCheckIcon />,
-                disabled: r.estado === "EXCLUIDA" || r.estado === "ANULADA",
-                motivo: r.estado === "EXCLUIDA" ? "La evaluación está excluida del ciclo." : null,
-                onSelect: () => setEvaluador({ evaluacion: r }),
+                label: cambia ? "Reasignar evaluador" : "Asignar evaluador",
+                icon: cambia ? <UserSwitchIcon /> : <PersonCheckIcon />,
+                disabled: !habilitada,
+                motivo: habilitada ? null : r.estado === "EXCLUIDA" ? "La evaluación está excluida del ciclo." : "La evaluación ya no está en curso.",
+                onSelect: () => (cambia ? setReasignar(r) : setEvaluador({ evaluacion: r })),
               },
             ]}
           />
@@ -231,6 +235,16 @@ export function CicloRectoresTab({ tabs }: { tabs: ReactNode }) {
       )}
       {evaluador && ciclo && (
         <DialogEvaluadorRectores ciclo={ciclo} evaluacion={evaluador.evaluacion} onClose={() => setEvaluador(null)} />
+      )}
+      {reasignar && (
+        <DialogReasignarEvaluador
+          evaluacion={{ id: reasignar.idEvaluacion, tipoEvaluado: "RECTOR", funcionario: { nombre: reasignar.rector } }}
+          onClose={() => setReasignar(null)}
+          onHecho={(nombre) => {
+            setReasignar(null)
+            notify(`${nombre} es ahora el evaluador de ${reasignar.rector}.`, { variant: "success" })
+          }}
+        />
       )}
       {superior && ciclo && <DialogSuperiorJerarquico ciclo={ciclo} onClose={() => setSuperior(false)} />}
       {ver != null && ciclo && <DialogVerParticipante cicloId={ciclo.id} idEvaluacion={ver} onClose={() => setVer(null)} />}
