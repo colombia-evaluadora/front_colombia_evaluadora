@@ -24,6 +24,11 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
+import type { EmparejamientoElegido } from "@/features/coverage/matricula/api/acciones-lote"
+import {
+  EmparejamientoNotas,
+  elegidoInicial,
+} from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 import {
   usePreviaReactivarQuery,
   useReactivarMatricula,
@@ -73,6 +78,7 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
   // Lista DECISION_REGISTROS_NUEVA (el valor es el código que recibe el back).
   const { data: decisiones = [] } = useListaValores("DECISION_REGISTROS_NUEVA")
   const [intentado, setIntentado] = useState(false)
+  const [ajustado, setAjustado] = useState<EmparejamientoElegido | null>(null)
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
   const nombre = `${matricula.firstName} ${matricula.lastName}`
 
@@ -80,6 +86,11 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
   const bloqueado = previa ? bloqueo(previa) : null
   const nueva = previa?.matriculaNueva ?? null
   const pideDecision = Boolean(nueva?.registrosPropios)
+  const emparejamiento =
+    pideDecision && decision === "HOMOLOGAR" && previa?.emparejamiento && !previa.emparejamiento.mismoPlan
+      ? previa.emparejamiento
+      : null
+  const elegido = emparejamiento ? (ajustado ?? elegidoInicial(emparejamiento)) : null
 
   function elegirSoporte(file: File | undefined) {
     if (!file) return
@@ -99,7 +110,7 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
     setIntentado(true)
     if (bloqueado || !motivoValido) return
     reactivar.mutate(
-      { matriculaId: matricula.id, motivo, soporte, decision: pideDecision ? decision : null },
+      { matriculaId: matricula.id, motivo, soporte, decision: pideDecision ? decision : null, emparejamiento: elegido },
       {
         onSuccess: ({ complementariaSinCupo }) =>
           onDone(
@@ -231,6 +242,14 @@ export function DialogReactivarMatricula({ matricula, onOpenChange, onDone }: Pr
                     ))}
                   </RadioGroup>
                 </MarcoOpciones>
+                {emparejamiento && elegido ? (
+                  <EmparejamientoNotas
+                    idBase="reactivar-emparejamiento"
+                    emparejamiento={emparejamiento}
+                    elegido={elegido}
+                    onChange={setAjustado}
+                  />
+                ) : null}
               </>
             ) : null}
 
