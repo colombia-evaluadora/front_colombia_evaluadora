@@ -118,6 +118,8 @@ export interface AsignaturaInforme {
   simbolo: string | null
   aprobada: boolean | null
   marca: MarcaNota | null
+  /** Regla 101: por qué quedó «Sin calificar» en un período ya guardado. */
+  causaSinCalificar?: "ESTUDIANTE" | "ESTABLECIMIENTO" | null
   /** `pk` de la nota homologada por cambio de grupo; `null` si la nota no es homologada. */
   notaHomologadaId: number | null
   /** La nota homologada se corrigió después de su primera versión. */
