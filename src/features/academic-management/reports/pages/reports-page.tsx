@@ -31,7 +31,6 @@ import { PeriodoFilter } from "@/features/academic-management/reports/components
 import { HistorialCambiosSheet } from "@/features/academic-management/reports/components/sheets/historial-cambios-sheet"
 import { ObservacionSheet } from "@/features/academic-management/reports/components/sheets/observacion-sheet"
 import { useAccionesDefinitivas } from "@/features/academic-management/reports/hooks/use-acciones-definitivas"
-import { useConsolidarInforme } from "@/features/academic-management/reports/hooks/use-consolidar-informe"
 import { useInformeContexto } from "@/features/academic-management/reports/hooks/use-informe-contexto"
 import { useInformesSearch } from "@/features/academic-management/reports/hooks/use-informes-search"
 import { useObservacionFinal } from "@/features/academic-management/reports/hooks/use-observacion-final"
@@ -39,7 +38,6 @@ import { usePermisosInforme } from "@/features/academic-management/reports/hooks
 import { useSeleccionInforme } from "@/features/academic-management/reports/hooks/use-seleccion-informe"
 import {
   etiquetaFiltrosInforme,
-  lotesParaGuardar,
   prepararBoletin,
 } from "@/features/academic-management/reports/utils/preparar-informe"
 import { SolicitudesAprobacionAviso } from "@/features/planeador/components/aprobaciones/solicitudes-aprobacion-aviso"
@@ -74,13 +72,6 @@ function ReportsPageContent() {
   )
 
   const datosActivos = informeActivo.data ?? []
-  const lotes = lotesParaGuardar({
-    datos: datosActivos,
-    seleccion: seleccionActiva,
-    marcas: marcasActivas,
-    periodosReales,
-    periodosCerrados: contexto.periodosCerrados,
-  })
   const boletin = prepararBoletin({ datos: datosActivos, seleccion: seleccionActiva, marcas: marcasActivas })
   const etiquetaFiltros = etiquetaFiltrosInforme({
     grupoEtiqueta: grupoActivo?.grupoEtiqueta,
@@ -89,13 +80,6 @@ function ReportsPageContent() {
     busqueda,
   })
 
-  const consolidar = useConsolidarInforme({
-    grupoId: grupoActivoId,
-    puedeEscribir,
-    seleccionados: seleccionActiva,
-    lotes,
-    nombrePeriodo: contexto.nombrePeriodo,
-  })
   const observacion = useObservacionFinal(puedeObservar)
 
   const definitivas = useAccionesDefinitivas({
@@ -243,12 +227,9 @@ function ReportsPageContent() {
                 onToggleEstudiante={seleccion.toggleEstudiante}
                 onSeleccionarTodos={seleccion.seleccionarTodos}
                 onQuitarSeleccion={seleccion.quitarSeleccion}
-                onGuardar={consolidar.guardar}
-                guardando={consolidar.guardando}
                 onAbrirObservacion={observacion.setObservacionAbierta}
                 puedeObservar={puedeObservar}
                 puedeEscribir={puedeEscribir}
-                hayPorConsolidar={lotes.length > 0}
                 mostrarMarcas={seleccion.mostrarMarcas}
                 marcas={marcasActivas}
                 onToggleMarca={seleccion.toggleMarca}

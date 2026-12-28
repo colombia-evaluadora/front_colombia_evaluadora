@@ -1,13 +1,7 @@
 import { PERIODO_FINAL_ID, type FilaInforme } from "@/features/academic-management/reports/api/types"
 import type { EstudianteBoletin } from "@/features/academic-management/reports/components/dialogs/dialog-export-informe"
 import { etiquetaPeriodo } from "@/features/academic-management/reports/utils/agrupar-filas"
-import { celdaConsolidable } from "@/features/academic-management/reports/utils/celda-consolidable"
 import { resolverObjetivos, type MarcasPeriodo } from "@/features/academic-management/reports/utils/periodos-marcados"
-
-export interface LoteGuardar {
-  periodoId: number
-  matriculas: number[]
-}
 
 interface SeleccionInforme {
   /** Datos sin filtrar: un seleccionado oculto por el buscador igual se incluye. */
@@ -18,30 +12,6 @@ interface SeleccionInforme {
 
 const filaDe = (datos: FilaInforme[], matriculaId: number, periodoId: number) =>
   datos.find((f) => f.matriculaId === matriculaId && f.periodoId === periodoId)
-
-/** Por período, solo matrículas consolidables; nunca período cerrado ni Final (-1). */
-export function lotesParaGuardar({
-  datos,
-  seleccion,
-  marcas,
-  periodosReales,
-  periodosCerrados,
-}: SeleccionInforme & { periodosReales: number[]; periodosCerrados: number[] }): LoteGuardar[] {
-  const { objetivos } = resolverObjetivos(datos, seleccion, marcas, "todos")
-  return periodosReales
-    .filter((periodoId) => !periodosCerrados.includes(periodoId))
-    .map((periodoId) => ({
-      periodoId,
-      matriculas: objetivos
-        .filter((o) => o.periodoId === periodoId)
-        .map((o) => o.matriculaId)
-        .filter((matriculaId) => {
-          const fila = filaDe(datos, matriculaId, periodoId)
-          return fila?.asignaturas.some((a) => celdaConsolidable(fila, a, periodosCerrados)) ?? false
-        }),
-    }))
-    .filter((lote) => lote.matriculas.length > 0)
-}
 
 export interface BoletinPreparado {
   estudiantes: EstudianteBoletin[]
