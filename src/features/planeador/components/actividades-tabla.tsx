@@ -10,7 +10,6 @@ import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
-import { useGradeSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 
 import { useExportarActividadesJson } from "@/features/planeador/api/mutations/exportar-actividades-json"
 import {
@@ -92,9 +91,6 @@ export function ActividadesTabla({
   ]
   const rotuloArea: string =
     (areas.length === 1 ? areas[0] : undefined) ?? (todasPreescolar ? "Dimensión" : "Asignatura")
-
-  // Reglas 14 y 95: el rótulo del [Área] sale del referente del grado.
-  const rotuloArea = useGradeSubjectLabel(actividades[0]?.gradoId, todasPreescolar)
 
   const columns = useMemo(
     () =>
