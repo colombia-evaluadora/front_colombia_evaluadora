@@ -1,5 +1,7 @@
 "use no memo"
 
+import { recordarNivel } from "@/features/planeador/lib/nivel-recordado"
+import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useCallback, useMemo, useState } from "react"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 
@@ -66,9 +68,10 @@ export function PlaneadorUnidadesPage() {
 }
 
 function PlaneadorUnidadesPageContent() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const search = useSearch({ from: planeadorUnidadesRoute.id })
-  const { puedeCrear: conPermisoCrear, soloLectura } = usePlaneadorSoloLectura()
+  const { puedeCrear: conPermisoCrear, soloLectura, planea } = usePlaneadorSoloLectura()
   // §13: sin carga donde crear, «+ Agregar» no sale.
   const { data: opcionesCrear } = useUnidadOpcionesCrearQuery(conPermisoCrear)
   const puedeCrear = conPermisoCrear && (opcionesCrear == null || opcionesCrear.length > 0)
@@ -162,12 +165,14 @@ function PlaneadorUnidadesPageContent() {
   const pestanas = armarPestanas({
     referentes: niveles.referentes,
     nivelId: niveles.nivelId,
+    conCalendario: planea,
     etiquetas: {
       ejecuciones: primeraMayuscula(niveles.rotulosPlural || "actividades"),
       secuencias: primeraMayuscula(niveles.rotulosUnidadPlural || "unidades temáticas"),
     },
   })
-  const elegirNivel = (siguiente: number | undefined) =>
+  const elegirNivel = (siguiente: number | undefined) => {
+    recordarNivel(user?.id, siguiente)
     void navigate({
       to: planeadorUnidadesRoute.id,
       search: (prev) => ({
@@ -179,6 +184,7 @@ function PlaneadorUnidadesPageContent() {
       }),
       replace: true,
     })
+  }
 
   const [eliminando, setEliminando] = useState<UnidadTematica | null>(null)
 

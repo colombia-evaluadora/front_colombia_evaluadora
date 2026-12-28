@@ -16,6 +16,23 @@ export function esEstudianteDeLaActividad(
   return asignarTodoElGrupo || matriculasIds.includes(matriculaId)
 }
 
+/** Regla 48: de los estudiantes que se van a quitar, los que tienen adaptaciones. */
+export function quitadosConAdaptacion(adaptaciones: Adaptacion[], antes: number[], despues: number[]): number[] {
+  const quedan = new Set(despues)
+  const conAdaptacion = new Set(adaptaciones.flatMap((a) => a.estudiantesIds))
+  return antes.filter((id) => !quedan.has(id) && conAdaptacion.has(id))
+}
+
+/** Saca a esos estudiantes de las adaptaciones; la que se queda sin nadie se elimina. */
+export function sinEstudiantesEnAdaptaciones(adaptaciones: Adaptacion[], quitados: number[]): Adaptacion[] {
+  const fuera = new Set(quitados)
+  return adaptaciones.flatMap((a) => {
+    const estudiantesIds = a.estudiantesIds.filter((id) => !fuera.has(id))
+    if (estudiantesIds.length === a.estudiantesIds.length) return [a]
+    return estudiantesIds.length ? [{ ...a, estudiantesIds }] : []
+  })
+}
+
 /**
  * Quita de cada adaptación los estudiantes que ya no están en la actividad
  * (el docente los sacó de "Estudiantes de la {rótulo}" después de marcarlos

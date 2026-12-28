@@ -278,10 +278,10 @@ export function RecuperacionSection({
           <Skeleton className="h-10 w-full rounded-md" />
         </div>
       )}
-      {esRecuperacion && destino !== "" && (
+      {esRecuperacion && destino !== "" && porcentaje != null && (
         <Field variant="outlined">
           <FieldLabel htmlFor="recuperacion-porcentaje">% de recuperación</FieldLabel>
-          <Input placeholder="Agregar" id="recuperacion-porcentaje" value={porcentaje != null ? formatoPorcentaje(porcentaje) : "—"} readOnly disabled />
+          <Input placeholder="Agregar" id="recuperacion-porcentaje" value={formatoPorcentaje(porcentaje)} readOnly disabled />
           <FieldDescription>De los criterios de evaluación; solo lectura.</FieldDescription>
         </Field>
       )}

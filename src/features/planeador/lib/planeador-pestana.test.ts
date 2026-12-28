@@ -22,6 +22,13 @@ describe("armarPestanas", () => {
     ])
   })
 
+  it("quien no planea no tiene Calendario", () => {
+    expect(rotulos(armarPestanas({ referentes: [basica], nivelId: undefined, etiquetas, conCalendario: false }))).toEqual([
+      "Actividades",
+      "Unidades temáticas",
+    ])
+  })
+
   it("con un nivel elegido entre varios usa los rótulos de ese nivel", () => {
     const items = armarPestanas({ referentes: [basica, preescolar], nivelId: 2, etiquetas })
     expect(items.map((i) => i.valor)).toEqual(["calendario", "ejecuciones", "secuencias"])

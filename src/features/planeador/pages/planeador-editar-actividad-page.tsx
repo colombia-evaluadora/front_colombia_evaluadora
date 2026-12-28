@@ -1,3 +1,4 @@
+import { BotonSeguimientoAdaptaciones } from "@/features/planeador/components/boton-seguimiento-adaptaciones"
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
@@ -183,16 +184,7 @@ function EditarActividadPageContent({
         titulo="No se puede quitar al estudiante"
         onCerrar={cerrarErrorQuitarEstudiante}
         acciones={
-          // Sin ruta propia del seguimiento de adaptaciones todavía: visible y deshabilitado (pendiente).
-          <Button
-            type="button"
-            variant="outline"
-            color="neutral"
-            disabled
-            title="Disponible cuando exista la vista de Seguimiento de adaptaciones"
-          >
-            Ver Seguimiento de adaptaciones
-          </Button>
+          <BotonSeguimientoAdaptaciones />
         }
       >
         {errorQuitarEstudiante}

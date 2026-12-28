@@ -87,7 +87,7 @@ export function ActividadDetallePanel({
   // Solo si la actividad tiene espacio y el visor tiene acceso; si no, el backend responde "sin espacio".
   const { data: configEspacio } = useConfiguracionEspacioQuery(actividadId)
   // Bloqueada por una regla (ACT.3): sin Modificar; el aviso dice por qué.
-  const accionEditar = editable ? "Editar" : !bloqueoEdicion && (puedeEditar || (puedeVer && !viendoOtroDocente)) ? "Ver" : null
+  const accionEditar = editable ? "Modificar" : !bloqueoEdicion && (puedeEditar || (puedeVer && !viendoOtroDocente)) ? "Ver" : null
   const tooltipEditar = bloqueoEdicion && puedeEditar
     ? bloqueoEdicion
     : actividad
@@ -254,7 +254,7 @@ export function ActividadDetallePanel({
                   <AlertTitle>
                     {primeraMayuscula(articuloDefinidoRotulo(rotuloEjecucion))} {rotuloEnMinuscula(rotuloEjecucion)} llegó a su cierre previsto ({formatDate(actividad.fechaCierrePrevista)}) y tiene{" "}
                     {actividad.adaptacionesPendientesCierre.length}{" "}
-                    {actividad.adaptacionesPendientesCierre.length === 1 ? "adaptación" : "adaptaciones"} Pendiente de
+                    {actividad.adaptacionesPendientesCierre.length === 1 ? "adaptación Pendiente" : "adaptaciones Pendientes"} de
                     registrar.
                   </AlertTitle>
                   <AlertDescription>

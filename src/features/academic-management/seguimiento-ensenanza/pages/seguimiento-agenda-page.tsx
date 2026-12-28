@@ -7,6 +7,7 @@ import { ArrowLeftIcon } from "@/components/ui/icons"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
+import { PlaneadorSelectorNivel } from "@/features/planeador/components/planeador-selector-nivel"
 import { PlaneadorCalendario } from "@/features/planeador/components/calendario/planeador-calendario"
 import {
   usePlaneadorCalendarioVista,
@@ -68,7 +69,8 @@ export function SeguimientoAgendaPage() {
       vistaLocal.setFiltros(filtros.periodoId === periodoActual ? filtros : { periodoId: filtros.periodoId }),
   }
   const periodos = periodosDeSede(opciones.data?.periodos ?? [], sede)
-  const datos = useSeguimientoAgendaDatos(Number(funcionarioId), vista)
+  const [nivelElegido, setNivelElegido] = React.useState<number | undefined>(undefined)
+  const datos = useSeguimientoAgendaDatos(Number(funcionarioId), vista, nivelElegido)
   const plural = datos.rotulosPlural || undefined
   const etiquetaActividades = etiquetaFilaAgenda(plural)
   const errores = [
@@ -121,6 +123,11 @@ export function SeguimientoAgendaPage() {
             {consulta}: {getErrorMessage(error)}
           </p>
         ))}
+        {datos.hayVariosNiveles && (
+          <div className="mb-4">
+            <PlaneadorSelectorNivel niveles={datos.niveles} nivelId={datos.nivelId} onNivel={setNivelElegido} />
+          </div>
+        )}
         <PlaneadorCalendario
           vista={vista}
           datos={datos}

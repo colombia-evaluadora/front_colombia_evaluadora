@@ -30,6 +30,8 @@ interface ArmarPestanasParams {
   nivelId: number | undefined
   /** Rótulos de las dos pestañas cuando hay un nivel elegido o un solo referente. */
   etiquetas: { ejecuciones: string; secuencias: string }
+  /** «Calendario» es la agenda de quien planea: el Supervisor, el Administrador y el Gestor no la tienen (§13). */
+  conCalendario?: boolean
 }
 
 export function valorDePestana(tipo: PestanaItem["tipo"], referenteId?: number): string {
@@ -37,11 +39,11 @@ export function valorDePestana(tipo: PestanaItem["tipo"], referenteId?: number):
 }
 
 /** «Calendario» y, por nivel elegido, [Ejecuciones] y [Secuencias]; en «Todos los niveles», las dos de cada referente (Regla 95). */
-export function armarPestanas({ referentes, nivelId, etiquetas }: ArmarPestanasParams): PestanaItem[] {
-  const calendario: PestanaItem = { valor: "calendario", etiqueta: "Calendario", tipo: "calendario" }
+export function armarPestanas({ referentes, nivelId, etiquetas, conCalendario = true }: ArmarPestanasParams): PestanaItem[] {
+  const calendario: PestanaItem[] = conCalendario ? [{ valor: "calendario", etiqueta: "Calendario", tipo: "calendario" }] : []
   if (nivelId != null || referentes.length <= 1) {
     return [
-      calendario,
+      ...calendario,
       { valor: "ejecuciones", etiqueta: etiquetas.ejecuciones, tipo: "ejecuciones" },
       { valor: "secuencias", etiqueta: etiquetas.secuencias, tipo: "secuencias" },
     ]
@@ -52,7 +54,7 @@ export function armarPestanas({ referentes, nivelId, etiquetas }: ArmarPestanasP
   }
   const rotular = (rotulo: string, nivel: string) => ((repeticiones.get(rotulo) ?? 0) > 1 ? `${rotulo} (${nivel})` : rotulo)
   return [
-    calendario,
+    ...calendario,
     ...referentes.flatMap((r): PestanaItem[] => [
       {
         valor: valorDePestana("ejecuciones", r.id),

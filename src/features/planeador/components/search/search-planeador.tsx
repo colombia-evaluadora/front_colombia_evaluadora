@@ -20,6 +20,8 @@ import {
   usePlaneadorDocenteScope,
 } from "@/features/planeador/hooks/use-planeador-docente-scope"
 
+import { CamposFiltroActividad } from "@/features/planeador/components/search/campos-filtro-actividad"
+
 const FILTER_PLANEADOR_FORM_ID = "filter-planeador-form"
 
 // El `htmlFor` de la etiqueta necesita un id estable en el control.
@@ -42,6 +44,8 @@ interface SearchPlaneadorProps {
   /** Rótulo de la unidad ("Unidad temática"/"Proyecto pedagógico"/…) para la
    *  etiqueta del buscador. Sin él (pestaña de Actividades) queda el genérico. */
   rotuloUnidad?: string
+  /** Pestaña de Actividades: suma Grado/Grupo, [Área], secuencia y Período de Evaluación. */
+  conFiltrosDeActividad?: boolean
 }
 
 /**
@@ -59,6 +63,7 @@ export function SearchPlaneador({
   instrumentoOptions = [],
   rotuloUnidad,
   secuencia,
+  conFiltrosDeActividad,
 }: SearchPlaneadorProps) {
   const [open, setOpen] = useState(false)
   // Sede/Año/Jornada/Docente solo para quien puede mirar el planeador de
@@ -69,7 +74,7 @@ export function SearchPlaneador({
   // Ver `@/components/search/query-syntax`: el texto sin clave va a `buscar`
   // y cada filtro avanzado tiene la suya.
   const syntax: QuerySyntax<PlaneadorFiltersFormInput> = {
-      empty: { buscar: "", filtro: "", estado: "" },
+      empty: { buscar: "", filtro: "", estado: "", grupo: "", area: "", secuencia: "", periodoEval: "" },
       freeText: { key: "actividad", field: "buscar" },
       terms: [
         optionTerm("estado", "estado", [...ESTADO_OPTIONS]),
@@ -125,6 +130,7 @@ export function SearchPlaneador({
           defaultValues={filters}
           onSubmit={handleApplyAdvanced}
           instrumentoOptions={instrumentoOptions}
+          camposDeActividad={conFiltrosDeActividad ? (campo) => <CamposFiltroActividad {...campo} rotuloUnidad={rotuloUnidad} /> : undefined}
           alcanceInicial={conAlcance ? alcanceSearchDe(scope) : undefined}
           secuencia={
             secuencia && { ...secuencia, opciones: { ...secuencia.opciones, conSedeJornada: !conAlcance } }

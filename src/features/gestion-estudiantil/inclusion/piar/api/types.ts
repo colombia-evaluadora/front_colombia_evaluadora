@@ -106,7 +106,16 @@ export interface Ajuste {
   apoyos_requeridos: string | null
   productos_apoyo: string | null
   seguimientos: Seguimiento[]
-  adaptaciones_planeadas?: { actividad: string; fecha: string | null }[]
+  adaptaciones_planeadas?: {
+    actividad: string
+    fecha: string | null
+    aplicacion?: string
+    fecha_aplicacion?: string | null
+    observacion_aplicacion?: string | null
+    registrado_por?: string | null
+    /** Texto del ajuste con el que se planeó, si desde entonces cambió. */
+    ajuste_usado?: string | null
+  }[]
   /** Solo con acceso sensible: el docente no las recibe. */
   evidencias?: Evidencia[]
 }

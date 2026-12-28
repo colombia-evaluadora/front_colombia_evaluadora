@@ -91,7 +91,8 @@ export async function updateActividad(
     data.esEvaluativa ? resolveInstrumentoEvaluacionId(data.instrumento) : undefined,
     data.esEvaluativa && data.esRecuperacion && data.recuperacionDestino ? toRecuperacionBody(data) : undefined,
   ])
-  if (data.duracionEstimada) body.DURACION_ESTIMADA = Number(data.duracionEstimada)
+  // Vacío = 0: el back la borra (sin el campo conservaría la anterior).
+  body.DURACION_ESTIMADA = data.duracionEstimada ? Number(data.duracionEstimada) : 0
   if (data.semana) body.SEMANA_CRONOGRAMA = data.semana
   // Catálogos best-effort: si no resuelven, se omite el campo.
   if (data.tipoEvidencia) {

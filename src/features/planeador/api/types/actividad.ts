@@ -248,8 +248,8 @@ export interface Adaptacion {
   pk?: number
   /** Con registro de aplicación no se puede quitar la adaptación ni al estudiante (BL6.4). */
   registrosAplicacion?: RegistroAplicacion[]
-  /** Ajuste del PIAR del que viene (Regla 29); la adaptación propia no lo lleva. */
-  piarAjusteId?: number
+  /** Ajustes del PIAR que aplica (Regla 29), la lista completa; sin definir = se conservan los guardados. */
+  piarAjusteIds?: number[]
   tipo: string
   /**
    * Justificación libre, obligatoria cuando `tipo === "Otro"` (sso V496.1,
@@ -606,6 +606,11 @@ export interface Actividad {
    * `FK_TGRUPOS_REPLICAS` del POST. `grupoId` es el grupo principal. Solo en el alta.
    */
   gruposReplicasIds?: number[]
+  /** Listado: modalidad de la recuperación y por qué no se puede eliminar. */
+  modalidadRecuperacion?: string
+  motivoNoEliminar?: string
+  /** Estudiantes que quedan en las réplicas; sin definir, todos los de cada grupo. Solo en el alta. */
+  matriculasReplicasIds?: number[]
   /** FRM.8: `APLICAR_REPLICAS` del PUT (réplicas sin resultados). */
   aplicarReplicas?: boolean
   /** FRM.8: `INCLUIR_FECHAS` del PUT; solo con `aplicarReplicas`. */
@@ -846,6 +851,8 @@ export interface RecuperacionEstudiantesConfig {
   periodosNivelables: PeriodoNivelable[]
   candidatosNivelacion: CandidatoNivelacion[]
   candidatosHabilitacion: CandidatoHabilitacion[]
+  /** Regla 65: fuera de la ventana no se crean Habilitaciones. */
+  ventanaHabilitacion?: { abierta: boolean; motivo: string | null } | null
   modoCalculo: ModoCalculoRecuperacion | null
   estudiantesPiar: { pkTmatricula: number; estudiante: string }[]
   origen: OrigenRefuerzo | null

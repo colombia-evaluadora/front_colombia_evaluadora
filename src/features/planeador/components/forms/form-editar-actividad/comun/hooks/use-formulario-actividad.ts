@@ -79,7 +79,7 @@ export function useRecuperacionAutoFill(form: FormActividad) {
     form.setFieldValue("asignaturaId", original.asignaturaId)
     form.setFieldValue("asignatura", original.asignatura)
     form.setFieldValue("unidad", original.unidad)
-    form.setFieldValue("nombre", `Recuperación - ${original.nombre}`)
+    form.setFieldValue("nombre", original.nombre)
     // Preseleccionados: los de la original, salvo los que ya están en otro Refuerzo sin cerrar (Regla 97).
     form.setFieldValue(
       "matriculasIds",
