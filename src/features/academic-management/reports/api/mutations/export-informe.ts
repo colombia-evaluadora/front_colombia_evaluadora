@@ -1,5 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 
+import { api } from "@/lib/api-client"
+import { AUDIT_API_PREFIX } from "@/lib/api-routes"
 import { evalCol } from "@/lib/eval-col-client"
 import { downloadReport, MENSAJE_REPORTE_DEMASIADOS, type ReportKey } from "@/lib/report-client"
 import type { MutationConfig } from "@/lib/react-query"
@@ -153,16 +155,30 @@ interface ExportTablaInput {
   filtersLabel?: string
 }
 
-function exportTabla(input: ExportTablaInput): Promise<ExportResult> {
-  return downloadReport("informes-tabla", {
+async function exportTabla(input: ExportTablaInput): Promise<ExportResult> {
+  const filters = {
+    FK_TGRUPO: input.grupoId,
+    PERIODOS: input.periodos?.length ? input.periodos : null,
+    SEARCH: input.search?.trim() || null,
+  }
+  const resultado = await downloadReport("informes-tabla", {
     format: input.format,
-    filters: {
-      FK_TGRUPO: input.grupoId,
-      PERIODOS: input.periodos?.length ? input.periodos : null,
-      SEARCH: input.search?.trim() || null,
-    },
+    filters,
     filtersLabel: input.filtersLabel,
   })
+  if (resultado.status === "ok") {
+    // Toda exportación queda en la Bitácora (Regla 83); el registro no tumba una descarga ya hecha.
+    await api
+      .post(`${AUDIT_API_PREFIX}/bitacora/exportaciones`, {
+        MODULO: "GESTION_ACADEMICA",
+        FORMATO: input.format === "pdf" ? "PDF" : "EXCEL",
+        FILTROS: JSON.stringify({ reporte: "informes-tabla", ...filters }),
+        // Las filas del reporte son celdas, no estudiantes.
+        FILAS: String(resultado.filas ?? 0),
+      })
+      .catch(() => undefined)
+  }
+  return resultado
 }
 
 export function useExportTabla({
