@@ -41,6 +41,9 @@ import {
   prepararBoletin,
 } from "@/features/academic-management/reports/utils/preparar-informe"
 import { SolicitudesAprobacionAviso } from "@/features/planeador/components/aprobaciones/solicitudes-aprobacion-aviso"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useLibroOpcionesQuery } from "@/features/academic-management/reports/api/query/use-libro-opciones-query"
+import { LibroCalificaciones } from "@/features/academic-management/reports/components/libro/libro-calificaciones"
 import { useStudyPlanSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 
 function ReportsPageContent() {
@@ -54,6 +57,10 @@ function ReportsPageContent() {
 
   const [historialAbierto, setHistorialAbierto] = React.useState(false)
   const [busqueda, setBusqueda] = React.useState("")
+
+  // Regla 53: quien dicta tiene además su Libro; la barra de pestañas solo sale si ve las dos.
+  const libro = useLibroOpcionesQuery().data ?? []
+  const [vista, setVista] = React.useState<"informes" | "libro">("informes")
 
   // Misma key que el tab activo (se deduplica); sin filtro del buscador.
   const informeActivo = useInformeGrupoQuery(
@@ -96,6 +103,33 @@ function ReportsPageContent() {
   const hayGrupoActivo = gruposAbiertos.length > 0
   const grupoIdActivo = hayGrupoActivo ? grupoActivoId : null
 
+  const verLibro = libro.length > 0 && (!puedeVerInformes || vista === "libro")
+  const pestanas = puedeVerInformes && libro.length > 0 && (
+    <Tabs value={vista} onValueChange={(v) => setVista(v as "informes" | "libro")}>
+      <TabsList>
+        <TabsTrigger value="informes">Informes</TabsTrigger>
+        <TabsTrigger value="libro">Libro de Calificaciones</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  )
+
+  if (verLibro) {
+    return (
+      <TableScreen>
+        <TableScreenHeader>
+          <TableScreenTitle description="Las ejecuciones sumativas de las áreas que dicta">
+            Informes y consolidados
+          </TableScreenTitle>
+          <NoticeOutlet className="mx-(--screen-spacing) my-4" />
+        </TableScreenHeader>
+        <TableScreenBody>
+          {pestanas}
+          <LibroCalificaciones opciones={libro} />
+        </TableScreenBody>
+      </TableScreen>
+    )
+  }
+
   if (!puedeVerInformes) {
     return (
       <TableScreen>
@@ -126,6 +160,7 @@ function ReportsPageContent() {
       </TableScreenHeader>
 
       <TableScreenBody>
+        {pestanas}
         {/* Flujo de arriba abajo: contexto (sede, año, jornada), período e informe, grupo y estudiantes; las acciones
             van al final, en la línea del buscador del grupo (CLAUDE.md §13). */}
         {/* Selectores y Período e informe en la misma línea cuando caben; si no, el período baja a la siguiente. */}
@@ -241,7 +276,8 @@ function ReportsPageContent() {
                       texto="Historial de cambios"
                       onClick={() => setHistorialAbierto(true)}
                     />
-                    <BotonDescargarConsolidado grupoId={grupoIdActivo} periodos={periodos} />
+                    {/* El consolidado es de notas: en Formativo no existe. */}
+                    {!esFormativoActivo && <BotonDescargarConsolidado grupoId={grupoIdActivo} periodos={periodos} />}
                     <DialogDescargarTabla
                       grupoId={grupoIdActivo}
                       periodos={periodos}
