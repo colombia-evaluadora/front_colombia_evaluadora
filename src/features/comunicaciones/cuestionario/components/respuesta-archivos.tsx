@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { DropzoneArchivo } from "@/components/dropzone-archivo"
 import { Button } from "@/components/ui/button"
 import { PaperclipIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
@@ -58,19 +59,15 @@ export function RespuestaArchivos({
         ))}
       </ul>
       {!soloLectura && archivos.length < MAX_ARCHIVOS && (
-        <label className="flex flex-col gap-1 text-sm">
-          <span>Adjuntar archivo (PDF, Word, JPG o PNG de hasta 10 MB; máximo {MAX_ARCHIVOS})</span>
-          <input
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.png"
-            disabled={subir.isPending}
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ""
-              if (file) void adjuntar(file)
-            }}
-          />
-        </label>
+        <DropzoneArchivo
+          id={`respuesta-archivo-${pkPregunta}`}
+          label="Adjuntar archivo"
+          archivo={null}
+          accept=".pdf,.doc,.docx,.jpg,.png"
+          descripcion={`PDF, Word, JPG o PNG · hasta 10 MB · máximo ${MAX_ARCHIVOS}`}
+          disabled={subir.isPending}
+          onChange={(file) => file && void adjuntar(file)}
+        />
       )}
       {subir.isPending && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -10,7 +10,9 @@ import type { IntentoEstudiante, RespuestaIntento } from "@/features/comunicacio
 export function useIniciarIntento(actividadId: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => evalCol.postRow<{ pkIntento: number }>(`${BASE}/actividades/${actividadId}/cuestionario/intentos`),
+    mutationFn: async () =>
+      (await evalCol.postRow<{ intento: { pkIntento: number } }>(`${BASE}/actividades/${actividadId}/cuestionario/intentos`))
+        .intento,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: cuestionarioEstudianteKeys.inicio(actividadId) }),
   })
 }
@@ -19,12 +21,17 @@ export function useIniciarIntento(actividadId: number) {
 export function useResponderPregunta(pkIntento: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (r: RespuestaIntento) =>
-      evalCol.putRow<{ guardadoEn: string }>(`${BASE}/cuestionario/intentos/${pkIntento}/respuestas/${r.pkPregunta}`, {
-        OPCIONES: r.opciones,
-        TEXTO: r.texto,
-        ...(r.archivos && { ARCHIVOS: r.archivos.map((a) => a.pkTarchivo) }),
-      }),
+    mutationFn: async (r: RespuestaIntento) =>
+      (
+        await evalCol.putRow<{ respuesta: { guardadoEn: string } }>(
+          `${BASE}/cuestionario/intentos/${pkIntento}/respuestas/${r.pkPregunta}`,
+          {
+            OPCIONES: r.opciones,
+            TEXTO: r.texto,
+            ...(r.archivos && { ARCHIVOS: r.archivos.map((a) => a.pkTarchivo) }),
+          },
+        )
+      ).respuesta,
     onSuccess: ({ guardadoEn }, r) =>
       queryClient.setQueryData<IntentoEstudiante>(cuestionarioEstudianteKeys.intento(pkIntento), (prev) =>
         prev
@@ -59,7 +66,8 @@ export function useSubirArchivoRespuesta(pkIntento: number, pkPregunta: number) 
 export function useFinalizarIntento(pkIntento: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => evalCol.postRow<IntentoEstudiante>(`${BASE}/cuestionario/intentos/${pkIntento}/finalizar`),
+    mutationFn: async () =>
+      (await evalCol.postRow<{ intento: IntentoEstudiante }>(`${BASE}/cuestionario/intentos/${pkIntento}/finalizar`)).intento,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: cuestionarioEstudianteKeys.all }),
   })
 }
