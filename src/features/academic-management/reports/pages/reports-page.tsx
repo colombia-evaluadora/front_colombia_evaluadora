@@ -6,6 +6,7 @@ import {
   TableScreenHeader,
   TableScreenTitle,
 } from "@/components/layout/table-screen"
+import { RotuloAreaContext } from "@/features/academic-management/reports/lib/rotulo-area-context"
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Separator } from "@/components/ui/separator"
 import { AccionBarra } from "@/components/layout/acciones-secundarias"
@@ -130,6 +131,7 @@ function ReportsPageContent() {
   }
 
   return (
+    <RotuloAreaContext.Provider value={observacionLabel}>
     <TableScreen>
       <TableScreenHeader>
         <TableScreenTitle
@@ -295,6 +297,7 @@ function ReportsPageContent() {
         )}
       </TableScreenBody>
     </TableScreen>
+    </RotuloAreaContext.Provider>
   )
 }
 

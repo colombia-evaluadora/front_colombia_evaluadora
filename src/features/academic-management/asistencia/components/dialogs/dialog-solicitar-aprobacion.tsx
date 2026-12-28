@@ -66,7 +66,7 @@ export function DialogSolicitarAprobacion({ solicitud, enviando, onCancelar, onE
 
         {solicitud && (
           <p className="text-sm">
-            {solicitud.periodo ?? "El período"} ya está No calificable.{" "}
+            {solicitud.periodo ?? "El período"} ya está cerrado.{" "}
             {solicitud.tipo === "correccion" ? (
               <>
                 La corrección de la asistencia de <TextoCambios cambios={solicitud.cambios} /> del {solicitud.fecha}{" "}

@@ -390,7 +390,7 @@ function PlanillaDiaria({
               >
                 <InfoIcon className="mt-0.5 size-4 shrink-0 text-orange" />
                 <p className="text-muted-foreground">
-                  <span className="font-semibold text-foreground">El período ya no es calificable.</span> Lo que
+                  <span className="font-semibold text-foreground">El período ya está cerrado.</span> Lo que
                   registre o corrija queda pendiente hasta que el Supervisor de sede lo apruebe.
                 </p>
               </div>

@@ -3,6 +3,7 @@
 import * as React from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { useRotuloArea } from "@/features/academic-management/reports/lib/rotulo-area-context"
 import { DataTable } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -19,7 +20,10 @@ import { PiePendientes } from "@/features/academic-management/reports/components
 
 const PAGE_SIZE = 20
 
-const crearColumnas = (onRegistrar: (fila: PendienteResponsable) => void): ColumnDef<PendienteResponsable>[] => [
+const crearColumnas = (
+  onRegistrar: (fila: PendienteResponsable) => void,
+  rotuloArea: string,
+): ColumnDef<PendienteResponsable>[] => [
   {
     id: "responsable",
     accessorFn: (r) => r.responsable ?? "",
@@ -39,8 +43,8 @@ const crearColumnas = (onRegistrar: (fila: PendienteResponsable) => void): Colum
   {
     id: "asignatura",
     accessorFn: (r) => r.asignaturaAbrev ?? r.asignatura,
-    header: "Asignatura",
-    meta: { label: "Asignatura" },
+    header: rotuloArea,
+    meta: { label: rotuloArea },
     enableSorting: false,
     cell: ({ row }) => (
       <Tooltip>
@@ -95,7 +99,8 @@ interface Props {
 export function PendientesResponsablesTable({ grupos, periodoId }: Props) {
   const [pageIndex, setPageIndex] = React.useState(0)
   const [registrar, setRegistrar] = React.useState<PendienteResponsable | null>(null)
-  const columnas = React.useMemo(() => crearColumnas(setRegistrar), [])
+  const rotuloArea = useRotuloArea()
+  const columnas = React.useMemo(() => crearColumnas(setRegistrar, rotuloArea), [rotuloArea])
   const periodos = React.useMemo(() => [periodoId], [periodoId])
   const query = usePendientesResponsablesQuery({ grupos, periodos, pageIndex, pageSize: PAGE_SIZE })
   const rows = React.useMemo(() => query.data?.rows ?? [], [query.data])

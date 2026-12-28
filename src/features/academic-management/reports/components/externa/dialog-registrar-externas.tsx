@@ -2,6 +2,7 @@ import * as React from "react"
 
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
+import { useRotuloArea } from "@/features/academic-management/reports/lib/rotulo-area-context"
 import { SelectOpciones } from "@/components/select-opciones"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -47,10 +48,11 @@ interface DialogRegistrarExternasProps {
   periodos: PeriodoExterna[]
 }
 
-const ENCABEZADOS = ["Estudiante", "Asignatura", "Nota", "Soporte", "Observación"]
+const encabezados = (rotuloArea: string) => ["Estudiante", rotuloArea, "Nota", "Soporte", "Observación"]
 
 function ContenidoRegistrar({ onOpenChange, grupoId, grupoEtiqueta, periodos }: Omit<DialogRegistrarExternasProps, "open">) {
   const { notify } = useNotify()
+  const rotuloArea = useRotuloArea()
   const [periodoId, setPeriodoId] = React.useState(periodos[0]?.id ?? 0)
   const [borradores, setBorradores] = React.useState<Record<string, BorradorExterna>>({})
   const [intentado, setIntentado] = React.useState(false)
@@ -177,7 +179,7 @@ function ContenidoRegistrar({ onOpenChange, grupoId, grupoEtiqueta, periodos }: 
           <table className="w-full min-w-max text-sm">
             <thead className="border-b bg-muted/10">
               <tr>
-                {ENCABEZADOS.map((titulo) => (
+                {encabezados(rotuloArea).map((titulo) => (
                   <th key={titulo} className="px-3 py-2 text-left font-bold">
                     {titulo}
                     {(titulo === "Nota" || titulo === "Soporte") && <span className="text-red">*</span>}

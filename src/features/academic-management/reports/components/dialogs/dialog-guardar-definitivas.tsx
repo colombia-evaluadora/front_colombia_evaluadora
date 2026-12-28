@@ -1,3 +1,4 @@
+import { useRotuloArea } from "@/features/academic-management/reports/lib/rotulo-area-context"
 import { useNavigate } from "@tanstack/react-router"
 
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -56,6 +57,7 @@ function Contador({ valor, etiqueta, ambar }: { valor: number; etiqueta: string;
 
 /** A.5.DEF.1/DEF.2: lo que se guardará como definitivo y lo que quedará Sin calificar; no escribe hasta confirmar. */
 export function DialogGuardarDefinitivas({ destino, onOpenChange, onGuardadas }: Props) {
+  const rotuloArea = useRotuloArea()
   const navigate = useNavigate()
   const previa = usePrevisualizarDefinitivasQuery(
     destino ? { grupoId: destino.grupoId, periodoId: destino.periodoId } : null,
@@ -192,7 +194,7 @@ export function DialogGuardarDefinitivas({ destino, onOpenChange, onGuardadas }:
                     <TableHeader>
                       <TableRow>
                         <TableHead>Estudiante</TableHead>
-                        <TableHead>Asignatura</TableHead>
+                        <TableHead>{rotuloArea}</TableHead>
                         <TableHead>Por qué falta</TableHead>
                         <TableHead>Qué pasa</TableHead>
                       </TableRow>

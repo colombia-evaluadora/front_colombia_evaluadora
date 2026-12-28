@@ -1,5 +1,7 @@
 import * as React from "react"
 
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { useRotuloArea } from "@/features/academic-management/reports/lib/rotulo-area-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRightIcon, LockIcon } from "@/components/ui/icons"
@@ -39,6 +41,7 @@ const cabecera = (texto: string, aDerecha?: boolean) => (
 
 /** A.5.CIE.1-3: lo que frena el cierre académico (definitivas, habilitaciones y asignaturas sin nota final). */
 export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }: Props) {
+  const rotuloArea = useRotuloArea()
   const definitivas = useCierreDefinitivasPendientesQuery(alcance)
   const [pageHabilitaciones, setPageHabilitaciones] = React.useState(0)
   const [sizeHabilitaciones, setSizeHabilitaciones] = React.useState(PAGE_SIZE_POR_DEFECTO)
@@ -107,7 +110,7 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
               <TableRow>
                 {cabecera("Responsable de enseñanza")}
                 {cabecera("Grado/Grupo")}
-                {cabecera("Asignatura")}
+                {cabecera(rotuloArea)}
                 {cabecera("Estudiante")}
                 {cabecera("Estado")}
                 <TableHead />
@@ -167,7 +170,7 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
 
       {totalSinNota > 0 && (
         <AvisoSeccion
-          titulo={`Asignaturas sin nota final para el cierre académico (${totalSinNota})`}
+          titulo={`${pluralizarRotulo(rotuloArea)} sin nota final para el cierre académico (${totalSinNota})`}
           descripcion="El cierre académico de estos estudiantes espera a que se registre la nota:"
         >
           <Table>
@@ -175,7 +178,7 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
               <TableRow>
                 {cabecera("Estudiante")}
                 {cabecera("Grado/Grupo")}
-                {cabecera("Asignatura")}
+                {cabecera(rotuloArea)}
                 {cabecera("Responsable de enseñanza")}
                 {cabecera("Períodos sin nota")}
                 <TableHead />

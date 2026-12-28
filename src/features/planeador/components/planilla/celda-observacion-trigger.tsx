@@ -203,7 +203,7 @@ export function CeldaObservacionTrigger({
         enviando={observar.isPending}
         descripcion={
           <p>
-            El periodo ya está No calificable. La corrección de la observación de {estudianteNombre} necesita la
+            El periodo ya está Cerrado. La corrección de la observación de {estudianteNombre} necesita la
             aprobación del Supervisor de sede. Mientras tanto, sigue vigente el valor anterior.
           </p>
         }
