@@ -66,7 +66,7 @@ export function PlaneadorUnidadesPage() {
 function PlaneadorUnidadesPageContent() {
   const navigate = useNavigate()
   const search = useSearch({ from: planeadorUnidadesRoute.id })
-  const { puedeCrear, soloLectura } = usePlaneadorSoloLectura()
+  const { puedeCrear, soloLectura, planea } = usePlaneadorSoloLectura()
   // Con outbox, crear/editar unidades funciona sin red.
   const soloEnLinea = useOfflineWritable()
   // Los hooks de consulta leen el alcance (sede/año/jornada/docente) de la URL.
@@ -152,6 +152,7 @@ function PlaneadorUnidadesPageContent() {
   const pestanas = armarPestanas({
     referentes: niveles.referentes,
     nivelId: niveles.nivelId,
+    conCalendario: planea,
     etiquetas: {
       ejecuciones: primeraMayuscula(niveles.rotulosPlural || "actividades"),
       secuencias: primeraMayuscula(niveles.rotulosUnidadPlural || "unidades temáticas"),

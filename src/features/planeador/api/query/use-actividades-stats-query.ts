@@ -65,6 +65,11 @@ export interface UseActividadesStatsParams extends PlaneadorAlcanceParams {
   gradoAsignaturaPares?: ActividadTabPair[]
   /** Ver `UseActividadesMiasParams.funcionario`. */
   funcionario?: number
+  /** Filtros del calendario: Grado/Grupo, [Área] y las fechas del Período de Evaluación. */
+  grupo?: number
+  asignatura?: number
+  fechaDesde?: string
+  fechaHasta?: string
 }
 
 export async function fetchActividadesStats(
@@ -73,6 +78,10 @@ export async function fetchActividadesStats(
   const query = new URLSearchParams()
   if (params.search) query.set("search", params.search)
   if (params.instrumento != null) query.set("instrumento", String(params.instrumento))
+  if (params.grupo != null) query.set("grupo", String(params.grupo))
+  if (params.asignatura != null) query.set("asignatura", String(params.asignatura))
+  if (params.fechaDesde) query.set("fecha_desde", params.fechaDesde)
+  if (params.fechaHasta) query.set("fecha_hasta", params.fechaHasta)
   setAlcanceQuery(query, params)
   if (params.gradoAsignaturaPares && params.gradoAsignaturaPares.length > 0) {
     query.set("grado_asignatura_pares", paresToQueryParam(params.gradoAsignaturaPares))

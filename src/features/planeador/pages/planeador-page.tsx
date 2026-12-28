@@ -79,8 +79,8 @@ function PlaneadorPageContent() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const search = useSearch({ from: planeadorRoute.id })
-  const pestana: PestanaPlaneador = search.pestana === "ejecuciones" ? "ejecuciones" : "calendario"
-  const { puedeCrear, puedeVer, viendoOtroDocente } = usePlaneadorSoloLectura()
+  const { puedeCrear, puedeVer, viendoOtroDocente, planea } = usePlaneadorSoloLectura()
+  const pestana: PestanaPlaneador = !planea || search.pestana === "ejecuciones" ? "ejecuciones" : "calendario"
   const scope = usePlaneadorDocenteScope()
   // Nombre del docente solo si la vista mezcla varios (Coordinador, toda la sede).
   const paginacion = useTablePagination()
@@ -166,7 +166,7 @@ function PlaneadorPageContent() {
       to: paths.app.asistenciaManual.getHref(),
       search: {
         fecha: clase.fecha,
-        sede: datos.sede,
+        sede: clase.fk_tsede ?? datos.sede,
         grupo: clase.fk_grupo,
         asignatura: clase.fk_asignatura,
       },
@@ -183,6 +183,7 @@ function PlaneadorPageContent() {
   const pestanas = armarPestanas({
     referentes: datos.referentes,
     nivelId,
+    conCalendario: planea,
     etiquetas: {
       ejecuciones: primeraMayuscula(datos.rotulosPlural || "actividades"),
       secuencias: primeraMayuscula(datos.rotulosUnidadPlural || "unidades temáticas"),
