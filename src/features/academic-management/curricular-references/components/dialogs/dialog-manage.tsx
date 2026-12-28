@@ -340,21 +340,26 @@ export function ManageCurricularReferenceDialog({
       }
     }
 
+    await confirmarImpactoYGuardar(formValues)
+  }
+
+  // §2.1: los modales son bloqueantes, también al «Guardar como Inactivo» del conflicto de nivel.
+  async function confirmarImpactoYGuardar(values: CurricularReferenceDraft) {
     // Alto impacto: solo los campos con registros afectados abren modal.
     if (isEditMode && curricularReference) {
       const initial = initialValuesRef.current
-      const fields = getChangedHighImpactFields(initial, formValues)
+      const fields = getChangedHighImpactFields(initial, values)
       if (fields.length > 0) {
         setIsCheckingImpact(true)
         try {
           const impact = await fetchCurricularReferenceImpact(curricularReference.id, {
-            removedLevelIds: getRemovedItems(initial.educationLevels, formValues.educationLevels).map((l) => l.id),
-            removedAreaIds: getRemovedItems(initial.areas, formValues.areas).map((a) => a.id),
+            removedLevelIds: getRemovedItems(initial.educationLevels, values.educationLevels).map((l) => l.id),
+            removedAreaIds: getRemovedItems(initial.areas, values.areas).map((a) => a.id),
           })
           // Los conteos de los cuatro modales salen del detalle del referente, no se recalculan.
           if (curricularReference.unitsInUse != null) impact.units = curricularReference.unitsInUse
           if (curricularReference.activitiesInUse != null) impact.activities = curricularReference.activitiesInUse
-          const alerts = buildHighImpactAlerts(fields, initial, formValues, impact)
+          const alerts = buildHighImpactAlerts(fields, initial, values, impact)
           if (alerts.length > 0) {
             setImpactAlerts(getVisibleAlerts(alerts))
             return
@@ -368,7 +373,7 @@ export function ManageCurricularReferenceDialog({
       }
     }
 
-    await save(formValues)
+    await save(values)
   }
 
   function cancelHighImpact() {
@@ -495,7 +500,8 @@ export function ManageCurricularReferenceDialog({
         onSaveInactive={() => {
           const inactive = { ...formValues, active: false }
           setFormValues(inactive)
-          save(inactive)
+          setLevelConflict(null)
+          void confirmarImpactoYGuardar(inactive)
         }}
         onCancel={() => setLevelConflict(null)}
       />
