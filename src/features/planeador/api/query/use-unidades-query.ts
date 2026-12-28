@@ -184,6 +184,8 @@ export interface UseUnidadesParams extends PlaneadorAlcanceParams {
   /** `PK_TFUNCIONARIO` del docente que se mira (Super Admin/Coordinador).
    *  Lo completa el hook desde `usePlaneadorDocenteScope`. */
   funcionario?: number
+  /** `PK_TLV_JORNADA` (filtro del docente). */
+  jornada?: number
 }
 
 export interface UnidadesResult {
@@ -214,6 +216,7 @@ export async function fetchUnidades(params: UseUnidadesParams): Promise<Unidades
   const query = new URLSearchParams({ size: String(PAGE_SIZE), offset: "0" })
   if (params.dia) query.set("dia", params.dia)
   setAlcanceQuery(query, params)
+  if (params.jornada != null) query.set("jornada", String(params.jornada))
 
   // `evalCol.getRows` desenvuelve el sobre `{rows: [...]}` del gateway —
   // eso es idéntico en mock y real (el motor real SIEMPRE envuelve así).
@@ -224,6 +227,14 @@ export async function fetchUnidades(params: UseUnidadesParams): Promise<Unidades
   const rows = await evalCol.getRows<UnidadTematica | UnidadRealRow | UnidadSentinelRow>(
     `${UNIDAD_LIST_URL}?${query}`,
   )
+  // La pantalla filtra sobre el listado completo: se piden las páginas que falten.
+  const total = Number((rows[0] as { total_count?: number } | undefined)?.total_count ?? 0)
+  while (rows.length >= PAGE_SIZE && rows.length < total) {
+    query.set("offset", String(rows.length))
+    const pagina = await evalCol.getRows<UnidadTematica | UnidadRealRow>(`${UNIDAD_LIST_URL}?${query}`)
+    if (pagina.length === 0) break
+    rows.push(...pagina)
+  }
   const first = rows[0]
   if (params.dia && rows.length === 1 && isSentinel(first)) {
     return { rows: [], diaAnterior: first.dia_anterior ?? null, diaSiguiente: first.dia_siguiente ?? null }

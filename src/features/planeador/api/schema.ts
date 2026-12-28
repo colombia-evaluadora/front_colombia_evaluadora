@@ -120,6 +120,10 @@ export const planeadorUnidadesSearchSchema = z.object({
   nivelEnsenanza: z.coerce.number().optional().catch(undefined),
   /** Referente de la pestaña de Secuencias abierta desde «Todos los niveles»; acota el listado sin fijar el nivel. */
   referente: z.coerce.number().optional().catch(undefined),
+  grado: z.coerce.number().optional().catch(undefined),
+  asignatura: z.coerce.number().optional().catch(undefined),
+  sedeDocente: z.coerce.number().optional().catch(undefined),
+  jornadaDocente: z.coerce.number().optional().catch(undefined),
   ...planeadorDocenteSearchShape,
 })
 export type PlaneadorUnidadesSearch = z.infer<typeof planeadorUnidadesSearchSchema>

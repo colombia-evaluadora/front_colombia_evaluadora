@@ -18,6 +18,11 @@ import {
 } from "@/features/planeador/api/schema"
 import { ESTADO_OPTIONS } from "@/features/planeador/api/ui-mappings"
 import {
+  FiltroSecuenciasFields,
+  type OpcionesFiltroSecuencia,
+} from "@/features/planeador/components/forms/filtro-secuencias-fields"
+import type { FiltrosSecuencia } from "@/features/planeador/lib/filtros-secuencia"
+import {
   PlaneadorAlcanceFields,
   type PlaneadorAlcanceSeleccion,
 } from "@/features/planeador/components/planeador-docente-selector"
@@ -28,7 +33,13 @@ const ALL_VALUE = ""
 interface FilterPlaneadorFormProps {
   id: string
   defaultValues: PlaneadorFiltersFormInput
-  onSubmit: (values: PlaneadorFiltersFormValues, alcance?: PlaneadorAlcanceSeleccion) => void
+  onSubmit: (
+    values: PlaneadorFiltersFormValues,
+    alcance?: PlaneadorAlcanceSeleccion,
+    secuencia?: FiltrosSecuencia,
+  ) => void
+  /** Solo el listado de secuencias: Sede, Jornada, Grado y Área. */
+  secuencia?: { inicial: FiltrosSecuencia; opciones: OpcionesFiltroSecuencia }
   /** Sede/año/jornada/docente vigentes. Sin esto (docente puro) el form no
    *  muestra esos campos y no los toca al aplicar. */
   alcanceInicial?: PlaneadorAlcanceSeleccion
@@ -52,14 +63,17 @@ export function FilterPlaneadorForm({
   onSubmit,
   instrumentoOptions = [],
   alcanceInicial,
+  secuencia,
 }: FilterPlaneadorFormProps) {
+  const [filtrosSecuencia, setFiltrosSecuencia] = useState<FiltrosSecuencia>(secuencia?.inicial ?? {})
   // Borrador de la cascada Sede → Año → Jornada → Docente: fuera del form de
   // TanStack porque son números con dependencias entre sí, no strings libres.
   const [alcance, setAlcance] = useState<PlaneadorAlcanceSeleccion>(alcanceInicial ?? {})
   const form = useForm({
     defaultValues,
     validators: { onSubmit: planeadorFiltersFormSchema },
-    onSubmit: ({ value }) => onSubmit(value, alcanceInicial ? alcance : undefined),
+    onSubmit: ({ value }) =>
+      onSubmit(value, alcanceInicial ? alcance : undefined, secuencia ? filtrosSecuencia : undefined),
   })
 
   const estadoItems: Record<string, string> = Object.fromEntries(ESTADO_OPTIONS.map((o) => [o.value, o.label]))
@@ -75,6 +89,9 @@ export function FilterPlaneadorForm({
       className="flex flex-1 flex-col gap-5 px-4"
     >
       {alcanceInicial && <PlaneadorAlcanceFields value={alcance} onChange={setAlcance} />}
+      {secuencia && (
+        <FiltroSecuenciasFields value={filtrosSecuencia} onChange={setFiltrosSecuencia} opciones={secuencia.opciones} />
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <form.Field name="estado">

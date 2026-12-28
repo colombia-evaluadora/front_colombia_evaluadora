@@ -10,6 +10,8 @@ import type {
 } from "@/features/planeador/api/schema"
 import { ESTADO_OPTIONS } from "@/features/planeador/api/ui-mappings"
 import { FilterPlaneadorForm } from "@/features/planeador/components/forms/form-filter-planeador"
+import type { OpcionesFiltroSecuencia } from "@/features/planeador/components/forms/filtro-secuencias-fields"
+import type { FiltrosSecuencia } from "@/features/planeador/lib/filtros-secuencia"
 import {
   type PlaneadorAlcanceSeleccion,
 } from "@/features/planeador/components/planeador-docente-selector"
@@ -26,7 +28,13 @@ const SEARCH_INPUT_ID = "planeador-search"
 interface SearchPlaneadorProps {
   activeFilterCount: number
   filters: PlaneadorFiltersFormInput
-  applyFilters: (values: PlaneadorFiltersFormValues, alcance?: PlaneadorAlcanceSeleccion) => void
+  applyFilters: (
+    values: PlaneadorFiltersFormValues,
+    alcance?: PlaneadorAlcanceSeleccion,
+    secuencia?: FiltrosSecuencia,
+  ) => void
+  /** Solo el listado de secuencias: Sede, Jornada, Grado y Área. */
+  secuencia?: { inicial: FiltrosSecuencia; opciones: OpcionesFiltroSecuencia }
   clearAllFilters: () => void
   /** Opciones del filtro "Instrumento" (`useInstrumentoFiltroOptions`):
    *  value = `pk_lista_valor`, label = nombre visible. */
@@ -50,6 +58,7 @@ export function SearchPlaneador({
   clearAllFilters,
   instrumentoOptions = [],
   rotuloUnidad,
+  secuencia,
 }: SearchPlaneadorProps) {
   const [open, setOpen] = useState(false)
   // Sede/Año/Jornada/Docente solo para quien puede mirar el planeador de
@@ -78,10 +87,14 @@ export function SearchPlaneador({
   // libre —esa ya se ve escrita en el input—.
   const advancedFilterCount = activeFilterCount - (filters.buscar ? 1 : 0)
 
-  function handleApplyAdvanced(values: PlaneadorFiltersFormValues, alcance?: PlaneadorAlcanceSeleccion) {
+  function handleApplyAdvanced(
+    values: PlaneadorFiltersFormValues,
+    alcance?: PlaneadorAlcanceSeleccion,
+    filtrosSecuencia?: FiltrosSecuencia,
+  ) {
     // El popover no toca la búsqueda libre; el resto de la consulta se
     // reescribe y el buscador la vuelca al input.
-    applyFilters({ ...values, buscar: freeText }, alcance)
+    applyFilters({ ...values, buscar: freeText }, alcance, filtrosSecuencia)
     setOpen(false)
   }
 
@@ -113,6 +126,9 @@ export function SearchPlaneador({
           onSubmit={handleApplyAdvanced}
           instrumentoOptions={instrumentoOptions}
           alcanceInicial={conAlcance ? alcanceSearchDe(scope) : undefined}
+          secuencia={
+            secuencia && { ...secuencia, opciones: { ...secuencia.opciones, conSedeJornada: !conAlcance } }
+          }
         />
       </SearchQueryBar>
     </div>
