@@ -1,44 +1,38 @@
-import { useRef, useState } from "react"
-
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { CheckIcon } from "@/components/ui/icons"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import type { PreguntaIntento, RespuestaIntento } from "@/features/comunicaciones/cuestionario/api/types"
-import { esDeOpciones, esMultiple } from "@/features/comunicaciones/cuestionario/lib/intento"
+import { RespuestaArchivos } from "@/features/comunicaciones/cuestionario/components/respuesta-archivos"
+import { esDeArchivo, esDeOpciones, esMultiple } from "@/features/comunicaciones/cuestionario/lib/intento"
 
 const MAX_TEXTO = 5000
 const ESPERA_GUARDADO_MS = 800
 
 const puntos = (n: number) => `${n.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} puntos`
 
-/** Una pregunta del intento: opciones o texto; guarda sola al cambiar (W.19.CUE.2). */
+/** Una pregunta del intento: opciones, texto o archivos; guarda sola al cambiar (W.19.CUE.2). */
 export function PreguntaIntentoCampo({
   p,
+  pkIntento,
   numero,
   total,
   soloLectura,
   onGuardar,
 }: {
   p: PreguntaIntento
+  pkIntento: number
   numero: number
   total: number
   soloLectura: boolean
-  onGuardar: (r: RespuestaIntento) => void
+  onGuardar: (r: RespuestaIntento, espera?: number) => void
 }) {
-  const [texto, setTexto] = useState(p.respuestaTexto ?? "")
-  const espera = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const texto = p.respuestaTexto ?? ""
   const elegidas = p.respuestaOpciones ?? []
   const multiple = esMultiple(p.tipo)
 
-  const escribir = (valor: string) => {
-    setTexto(valor)
-    clearTimeout(espera.current)
-    espera.current = setTimeout(
-      () => onGuardar({ pkPregunta: p.pkPregunta, opciones: [], texto: valor.trim() || null }),
-      ESPERA_GUARDADO_MS,
-    )
-  }
+  const escribir = (valor: string) =>
+    onGuardar({ pkPregunta: p.pkPregunta, opciones: [], texto: valor || null }, ESPERA_GUARDADO_MS)
 
   const elegir = (pkOpcion: number, marcada: boolean) => {
     const opciones = multiple ? (marcada ? [...elegidas, pkOpcion] : elegidas.filter((x) => x !== pkOpcion)) : [pkOpcion]
@@ -74,6 +68,14 @@ export function PreguntaIntentoCampo({
             </label>
           ))}
         </fieldset>
+      ) : esDeArchivo(p.tipo) ? (
+        <RespuestaArchivos
+          pkIntento={pkIntento}
+          pkPregunta={p.pkPregunta}
+          archivos={p.archivos ?? []}
+          soloLectura={soloLectura}
+          onCambiar={(archivos) => onGuardar({ pkPregunta: p.pkPregunta, opciones: [], texto: null, archivos })}
+        />
       ) : (
         <div className="space-y-1">
           <Textarea
