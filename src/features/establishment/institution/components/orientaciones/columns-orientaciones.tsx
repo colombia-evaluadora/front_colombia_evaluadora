@@ -64,7 +64,7 @@ export function createOrientacionesColumns({ onVer, onResponder, puedeResponder 
     {
       accessorKey: "fechaAtencion",
       id: "fechaAtencion",
-      meta: { label: "Fecha de atención" },
+      meta: { label: "Fecha de atención", prioridad: "baja" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha de atención" />,
       cell: ({ row }) => (
         <span className="tabular-nums">{fechaCorta(row.original.fechaAtencion)}</span>

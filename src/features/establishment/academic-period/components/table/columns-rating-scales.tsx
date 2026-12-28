@@ -236,7 +236,7 @@ export function createRatingScaleColumns({
     {
       id: "iconografia",
       accessorKey: "iconografia",
-      meta: { label: "Ícono" },
+      meta: { label: "Ícono", prioridad: "baja" },
       header: () => <span>Ícono</span>,
       cell: ({ row }) => (
         <RatingSymbolView
@@ -265,7 +265,7 @@ export function createRatingScaleColumns({
     {
       id: "notaEquivalente",
       accessorKey: "notaEquivalente",
-      meta: { label: "Nota equivalente" },
+      meta: { label: "Nota equivalente", prioridad: "baja" },
       header: () => <span className="block text-center">Nota equivalente</span>,
       cell: ({ row }) => gradeCell(row.original.notaEquivalente),
     },

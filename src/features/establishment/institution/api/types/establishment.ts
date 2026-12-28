@@ -14,6 +14,8 @@ export interface Establishment {
   sector: string
   /** Nombre completo del rector; vacío si el EE no tiene. */
   rector: string
+  /** Creado en un entorno de prueba (Servicio de Licencias, Regla 23). */
+  dePrueba?: boolean
 }
 
 export interface EstablishmentPopulation {

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import { MinusIcon, PlusIcon } from "@/components/ui/icons"
+import { CaretDownIcon, CaretRightIcon } from "@/components/ui/icons"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 
@@ -38,12 +38,12 @@ export function BotonExpandir({ abierto, nombre, onClick }: { abierto: boolean; 
       type="button"
       variant="ghost"
       color="neutral"
-      size="icon-sm"
+      size="icon-xs"
       aria-expanded={abierto}
       aria-label={abierto ? `Ocultar el detalle de ${nombre}` : `Ver el detalle de ${nombre}`}
       onClick={onClick}
     >
-      {abierto ? <MinusIcon /> : <PlusIcon />}
+      {abierto ? <CaretDownIcon /> : <CaretRightIcon />}
     </Button>
   )
 }

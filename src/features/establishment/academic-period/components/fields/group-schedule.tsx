@@ -14,7 +14,9 @@ import {
 } from "@/components/ui/combobox"
 import { FloppyDiskIcon, InfoIcon, SpinnerIcon, WarningIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 
 import { useHorarioQuery } from "@/features/establishment/academic-period/api/query/use-horario"
@@ -38,6 +40,17 @@ const DAY_LABEL: Record<string, string> = {
   vie: "Viernes",
   sab: "Sábado",
 }
+const DAY_INITIAL: Record<string, string> = {
+  lun: "L",
+  mar: "M",
+  mie: "X",
+  jue: "J",
+  vie: "V",
+  sab: "S",
+}
+// Día de hoy si cae de lunes a sábado; si no, el lunes.
+const defaultDayId = () =>
+  (WEEK.find((d) => d.weekday === new Date().getDay() + 1) ?? WEEK[0]).id
 const NONE = "none"
 // Celda de una asignatura que salió del plan (Regla 74): no tiene renglón que elegir.
 const ORPHAN = -1
@@ -53,6 +66,10 @@ export interface GroupScheduleSource {
   blocks: number | null
   breaks: AcademicPeriodBreak[]
 }
+
+// Fija al desplazar los días en pantallas angostas; la sombra hace de borde porque el sticky pierde el de la tabla.
+const COLUMNA_BLOQUE =
+  "sticky left-0 z-20 bg-card px-2 shadow-[inset_-1px_0_0_var(--color-border)] before:absolute before:inset-0 before:-z-10 md:px-3"
 
 const cellKey = (diaId: number, bloque: number) => `${diaId}-${bloque}`
 
@@ -86,6 +103,10 @@ export function GroupSchedule({
   )
   const saved = new Map([...savedEntries].map(([key, e]) => [key, e.planItemId ?? ORPHAN]))
   const [draft, setDraft] = useState<Map<string, number> | null>(null)
+  const isMobile = useIsMobile()
+  const [mobileDayId, setMobileDayId] = useState(defaultDayId)
+  // En celular se ve un solo día a la vez, sin scroll lateral.
+  const visibleDays = isMobile ? WEEK.filter((d) => d.id === mobileDayId) : WEEK
   const cells = draft ?? saved
   const isDirty = draft != null
 
@@ -276,15 +297,38 @@ export function GroupSchedule({
           Defina la Hora inicio, la Hora final y el Número de bloques para armar el horario.
         </p>
       ) : (
+        <>
+        {isMobile && (
+          <ToggleGroup
+            aria-label="Día del horario"
+            variant="outline"
+            spacing={0}
+            className="w-full"
+            value={[mobileDayId]}
+            onValueChange={(val) => val[0] && setMobileDayId(val[0])}
+          >
+            {WEEK.map((day) => (
+              <ToggleGroupItem
+                key={day.id}
+                value={day.id}
+                aria-label={DAY_LABEL[day.id]}
+                title={DAY_LABEL[day.id]}
+                className="flex-1 px-0 group-data-[spacing=0]/toggle-group:px-0"
+              >
+                {DAY_INITIAL[day.id]}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        )}
         <div className="overflow-x-auto rounded-lg border border-border">
           {/* Columnas fijas: las celdas reparten el ancho y el scroll solo aparece en pantallas angostas. */}
-          <table className="w-full min-w-[960px] table-fixed border-collapse text-sm">
+          <table className={cn("w-full table-fixed border-collapse text-sm", !isMobile && "min-w-[960px]")}>
             <thead>
               <tr className="bg-muted/40 text-left">
-                <th scope="col" className="w-36 border-r border-border px-3 py-2.5 font-medium">
+                <th scope="col" className={cn(COLUMNA_BLOQUE, "w-24 py-2.5 font-medium before:bg-muted/40 md:w-36")}>
                   Bloque
                 </th>
-                {WEEK.map((day) => (
+                {visibleDays.map((day) => (
                   <th
                     key={day.id}
                     scope="col"
@@ -300,11 +344,14 @@ export function GroupSchedule({
                 slot.kind === "break" ? (
                   <tr key={`b-${slot.startTime}`} className="border-t border-border bg-muted/30">
                     <td
-                      colSpan={WEEK.length + 1}
+                      colSpan={visibleDays.length + 1}
                       className="px-3 py-1.5 text-xs text-muted-foreground"
                     >
                       <span className="flex items-center gap-3">
-                        {slot.label} · {slot.startTime}–{slot.endTime}
+                        {/* Fijo como la columna Bloque, para que el receso se lea al desplazar los días. */}
+                        <span className="sticky left-3 whitespace-nowrap">
+                          {slot.label} · {slot.startTime}–{slot.endTime}
+                        </span>
                         <span
                           aria-hidden
                           className="h-px flex-1 border-t border-dashed border-border"
@@ -316,11 +363,19 @@ export function GroupSchedule({
                   <tr key={`k-${slot.block}`} className="border-t border-border">
                     <th
                       scope="row"
-                      className="border-r border-border px-3 py-1.5 text-left font-normal whitespace-nowrap tabular-nums"
+                      className={cn(COLUMNA_BLOQUE, "py-1.5 text-left font-normal whitespace-nowrap tabular-nums")}
                     >
-                      {slot.block} · {slot.startTime}–{slot.endTime}
+                      <span className="flex flex-col text-xs md:flex-row md:gap-1 md:text-sm">
+                        <span>
+                          {slot.block}
+                          <span className="hidden md:inline"> ·</span>
+                        </span>
+                        <span>
+                          {slot.startTime}–{slot.endTime}
+                        </span>
+                      </span>
                     </th>
-                    {WEEK.map((day) => {
+                    {visibleDays.map((day) => {
                       const key = cellKey(day.dayId, slot.block - 1)
                       const value = cells.get(key)
                       // Solo asignaturas con bloques libres, más la que ya tiene la celda.
@@ -410,6 +465,7 @@ export function GroupSchedule({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
     </section>

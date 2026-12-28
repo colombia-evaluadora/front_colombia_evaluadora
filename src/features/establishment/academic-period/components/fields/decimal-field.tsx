@@ -3,6 +3,7 @@ import type { AnyFieldApi } from "@tanstack/react-form"
 import { useSelector } from "@tanstack/react-form"
 
 import { isFieldInvalid, toFieldErrors, useFormDisabled } from "@/lib/forms"
+import { IconoAyuda } from "@/components/titulo-con-ayuda"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import {
   InputGroup,
@@ -28,9 +29,12 @@ export function DecimalField({
   description,
   suffix,
   nullable,
+  ayuda,
 }: {
   field: AnyFieldApi
   label: string
+  /** Texto del ⓘ junto al label (va después del `*`). */
+  ayuda?: string
   required?: boolean
   disabled?: boolean
   description?: string
@@ -53,8 +57,21 @@ export function DecimalField({
       data-disabled={disabled || undefined}
     >
       <FieldLabel htmlFor={field.name}>
-        {label}
-        {required ? <span data-required-mark="">*</span> : null}
+        {ayuda ? (
+          // Orden «Texto* ⓘ», como la prop `ayuda` de los campos de @/lib/forms.
+          <span className="flex items-center gap-1">
+            <span>
+              {label}
+              {required ? <span data-required-mark="">*</span> : null}
+            </span>
+            <IconoAyuda titulo={label} ayuda={ayuda} />
+          </span>
+        ) : (
+          <>
+            {label}
+            {required ? <span data-required-mark="">*</span> : null}
+          </>
+        )}
       </FieldLabel>
       <InputGroup
         className={cn(

@@ -111,7 +111,7 @@ function Contenido<T>({
             goToPage(0)
           }}
         />
-        {acciones && <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{acciones}</div>}
+        {acciones && <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-md:ml-0 max-md:justify-start">{acciones}</div>}
       </div>
       <div>
         <DataTable

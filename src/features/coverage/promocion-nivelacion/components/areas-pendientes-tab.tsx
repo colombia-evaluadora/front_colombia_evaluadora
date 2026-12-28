@@ -198,7 +198,7 @@ function columnas(expandidoId: number | null, onToggle: (id: number) => void): C
     {
       id: "estudiante",
       accessorFn: (r) => r.estudiante,
-      meta: { label: "Estudiante" },
+      meta: { label: "Estudiante", tarjeta: "titulo" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Estudiante" />,
       cell: ({ row }) => (
         <button type="button" className="text-left font-medium text-primary hover:underline" onClick={() => onToggle(row.original.promocionId)}>

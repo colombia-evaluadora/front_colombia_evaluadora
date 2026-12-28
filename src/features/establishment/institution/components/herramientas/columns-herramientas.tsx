@@ -85,7 +85,7 @@ export function createHerramientasColumns({
     {
       accessorFn: configuradaPorTexto,
       id: "configuradaPor",
-      meta: { label: "Configurada por" },
+      meta: { label: "Configurada por", prioridad: "baja" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Configurada por" />,
       cell: ({ row }) => (
         <span className={textoLargo}>{configuradaPorTexto(row.original) || "—"}</span>

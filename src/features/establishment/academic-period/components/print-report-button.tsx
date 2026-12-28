@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { AccionBarra, useEnMenuAcciones } from "@/components/layout/acciones-secundarias"
 import { useNotify } from "@/components/notice/notice-context"
 import {
   AlertDialog,
@@ -37,6 +38,7 @@ export function PrintReportButton({
   const { notify } = useNotify()
   const [isGenerating, setIsGenerating] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const enMenu = useEnMenuAcciones()
 
   async function generate() {
     setIsGenerating(true)
@@ -45,7 +47,17 @@ export function PrintReportButton({
     if (result.status === "error") notify(result.message, { variant: "error" })
   }
 
-  const button = (
+  const icono = isGenerating ? <SpinnerIcon className="animate-spin" /> : <PrinterIcon />
+  // Dentro del ⋮ «Más acciones» del celular se dibuja como ítem del menú.
+  const button = enMenu ? (
+    <AccionBarra
+      icono={icono}
+      texto={label}
+      disabled={isGenerating || emptyReason != null}
+      motivo={emptyReason}
+      onClick={() => (confirm ? setConfirmOpen(true) : generate())}
+    />
+  ) : (
     <Button
       size="sm"
       variant="outline"
@@ -65,7 +77,7 @@ export function PrintReportButton({
 
   return (
     <>
-      {emptyReason ? (
+      {emptyReason && !enMenu ? (
         <Tooltip>
           <TooltipTrigger render={<span tabIndex={0} />}>{button}</TooltipTrigger>
           <TooltipContent>{emptyReason}</TooltipContent>
