@@ -101,7 +101,7 @@ function EstadisticaContent() {
                   endpoint={vista.endpoint}
                   // Por actividad el ranking lo ordena la pantalla: el archivo necesita saber cuál para salir igual.
                   filtros={
-                    vista.endpoint === "actividades" && opciones.forma?.valor.startsWith("RANKING_")
+                    vista.endpoint === "actividades" && opciones.forma?.valor?.startsWith("RANKING_")
                       ? { ...vista.filtros, RANKING: opciones.forma.valor }
                       : vista.filtros
                   }
