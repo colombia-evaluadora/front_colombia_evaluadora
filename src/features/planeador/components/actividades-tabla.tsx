@@ -10,6 +10,7 @@ import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
+import { useGradeSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 
 import { useExportarActividadesJson } from "@/features/planeador/api/mutations/exportar-actividades-json"
 import {
@@ -82,10 +83,13 @@ export function ActividadesTabla({
     resolveInstrumentoLabel(actividad.gradoId, unidadTabs, "") || rotuloUnidad
   const anio = actividades[0]?.fechaInicio.slice(0, 4)
 
+  // Reglas 14 y 95: el rótulo del [Área] sale del referente del grado.
+  const rotuloArea = useGradeSubjectLabel(actividades[0]?.gradoId, todasPreescolar)
+
   const columns = useMemo(
     () =>
       createActividadColumns({
-        rotuloArea: todasPreescolar ? "Dimensión" : "Asignatura",
+        rotuloArea,
         rotuloUnidad,
         conTipo: !todasPreescolar,
         rotuloEjecucion: rotuloEnMinuscula(
@@ -103,7 +107,7 @@ export function ActividadesTabla({
         onEliminar: setEliminando,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `exportarJson.mutate` es estable
-    [todasPreescolar, actividades, rotuloUnidad, rotuloEjecucion, soloLectura, unidadTabs, anio, onVer, onRegistrar, onCalificarMultiple, navigate],
+    [todasPreescolar, rotuloArea, actividades, rotuloUnidad, rotuloEjecucion, soloLectura, unidadTabs, anio, onVer, onRegistrar, onCalificarMultiple, navigate],
   )
 
   const pageCount = Math.max(1, Math.ceil(tabla.totalCount / paginacion.pageSize))
@@ -114,7 +118,7 @@ export function ActividadesTabla({
     pageCount,
     getRowId: (a) => String(a.id),
     columnVisibilityStorageKey: "planeador-actividades-column-visibility",
-    initialColumnVisibility: { tipo: false, recuperacion: false, area: !soloLectura },
+    initialColumnVisibility: {},
   })
 
   return (
@@ -128,7 +132,7 @@ export function ActividadesTabla({
         isError={tabla.isError}
         onRetry={() => void tabla.refetch()}
         errorMessage={tabla.error ? getErrorMessage(tabla.error) : undefined}
-        emptyMessage={buscar ? `Sin registros que coincidan con "${buscar}".` : `Aún no hay ${rotuloPlural}.`}
+        emptyMessage={buscar ? `Sin registros que coincidan con "${buscar}".` : `Aún no hay ${rotuloPlural}.${soloLectura ? "" : ` Use + Agregar para planear ${terminacionRotulo(rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK) === "a" ? "la primera" : "el primero"}.`}`}
         growColumnId="nombre"
       />
       <Pagination

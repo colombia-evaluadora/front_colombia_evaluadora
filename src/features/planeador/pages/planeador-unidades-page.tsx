@@ -1,5 +1,7 @@
 "use no memo"
 
+import { recordarNivel } from "@/features/planeador/lib/nivel-recordado"
+import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useCallback, useMemo, useState } from "react"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 
@@ -64,6 +66,7 @@ export function PlaneadorUnidadesPage() {
 }
 
 function PlaneadorUnidadesPageContent() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const search = useSearch({ from: planeadorUnidadesRoute.id })
   const { puedeCrear, soloLectura, planea } = usePlaneadorSoloLectura()
@@ -158,7 +161,8 @@ function PlaneadorUnidadesPageContent() {
       secuencias: primeraMayuscula(niveles.rotulosUnidadPlural || "unidades temáticas"),
     },
   })
-  const elegirNivel = (siguiente: number | undefined) =>
+  const elegirNivel = (siguiente: number | undefined) => {
+    recordarNivel(user?.id, siguiente)
     void navigate({
       to: planeadorUnidadesRoute.id,
       search: (prev) => ({
@@ -170,6 +174,7 @@ function PlaneadorUnidadesPageContent() {
       }),
       replace: true,
     })
+  }
 
   const [eliminando, setEliminando] = useState<UnidadTematica | null>(null)
 

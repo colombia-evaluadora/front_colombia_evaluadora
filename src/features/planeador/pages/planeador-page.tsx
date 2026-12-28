@@ -1,3 +1,5 @@
+import { recordarNivel } from "@/features/planeador/lib/nivel-recordado"
+import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -76,6 +78,7 @@ export function PlaneadorPage() {
 }
 
 function PlaneadorPageContent() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const search = useSearch({ from: planeadorRoute.id })
@@ -108,6 +111,10 @@ function PlaneadorPageContent() {
   const { tabActiva, nivelId } = datos
   const { data: periodos = [] } = usePlaneadorPeriodosEvaluacionQuery()
   const tabla = usePlaneadorActividadesTabla({
+    grupo: Number(filters.grupo) || undefined,
+    asignatura: Number(filters.area) || undefined,
+    unidad: Number(filters.secuencia) || undefined,
+    periodoEvaluacion: Number(filters.periodoEval) || undefined,
     pares: datos.pares,
     buscar,
     estadosQuery,
@@ -147,7 +154,8 @@ function PlaneadorPageContent() {
       replace: true,
     })
   // Elegir un nivel descarta el `?rotulo=` de una URL vieja, que si no lo seguiría imponiendo.
-  const elegirNivel = (siguiente: number | undefined) =>
+  const elegirNivel = (siguiente: number | undefined) => {
+    recordarNivel(user?.id, siguiente)
     navigate({
       to: planeadorRoute.id,
       search: (prev) => ({
@@ -158,6 +166,7 @@ function PlaneadorPageContent() {
       }),
       replace: true,
     })
+  }
 
   const crear = (destino: Record<string, string | undefined>) =>
     navigate({ to: paths.app.planeadorActividadCrear.getHref(), search: destino })
@@ -240,6 +249,7 @@ function PlaneadorPageContent() {
                 clearAllFilters={clearAllFilters}
                 instrumentoOptions={instrumentoOptions}
                 rotuloUnidad={datos.rotuloUnidad}
+                conFiltrosDeActividad
               />
             )}
           </div>

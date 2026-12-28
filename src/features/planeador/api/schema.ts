@@ -84,6 +84,11 @@ export const planeadorSearchSchema = z.object({
   nivelEnsenanza: z.coerce.number().optional().catch(undefined),
   /** Referente de la pestaña de Ejecuciones abierta desde «Todos los niveles»; acota los registros sin fijar el nivel. */
   referente: z.coerce.number().optional().catch(undefined),
+  /** Filtros del listado de actividades (§5): Grado/Grupo, [Área], secuencia y Período de Evaluación. */
+  grupo: z.coerce.string().optional().catch(undefined),
+  area: z.coerce.string().optional().catch(undefined),
+  secuencia: z.coerce.string().optional().catch(undefined),
+  periodoEval: z.coerce.string().optional().catch(undefined),
   ...planeadorDocenteSearchShape,
 })
 export type PlaneadorSearch = z.infer<typeof planeadorSearchSchema>
@@ -97,6 +102,10 @@ export const planeadorFiltersFormSchema = z.object({
   buscar: z.string(),
   filtro: z.string(),
   estado: z.string(),
+  grupo: z.string().optional(),
+  area: z.string().optional(),
+  secuencia: z.string().optional(),
+  periodoEval: z.string().optional(),
 })
 export type PlaneadorFiltersFormInput = z.input<typeof planeadorFiltersFormSchema>
 export type PlaneadorFiltersFormValues = z.infer<typeof planeadorFiltersFormSchema>

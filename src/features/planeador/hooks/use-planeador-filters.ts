@@ -31,6 +31,10 @@ interface FiltersSearch {
   buscar?: string
   filtro?: string
   estado?: string
+  grupo?: string
+  area?: string
+  secuencia?: string
+  periodoEval?: string
   sede?: number
   ano?: number
   jornada?: number
@@ -82,6 +86,10 @@ function useFiltersFor(
           buscar: values.buscar || undefined,
           filtro: values.filtro || undefined,
           estado: values.estado || undefined,
+          grupo: values.grupo || undefined,
+          area: values.area || undefined,
+          secuencia: values.secuencia || undefined,
+          periodoEval: values.periodoEval || undefined,
           ...(alcance ? alcanceSearch(prev, alcance, resetAlCambiarAlcance) : {}),
         }),
         replace: true,
@@ -95,6 +103,10 @@ function useFiltersFor(
         buscar: undefined,
         filtro: undefined,
         estado: undefined,
+        grupo: undefined,
+        area: undefined,
+        secuencia: undefined,
+        periodoEval: undefined,
         ...alcanceSearch(prev, {}, resetAlCambiarAlcance),
       }),
       replace: true,
@@ -106,7 +118,8 @@ function useFiltersFor(
     if (search.buscar) n += 1
     if (search.filtro) n += 1
     if (search.estado) n += 1
-    for (const v of [search.sede, search.ano, search.jornada, search.docente]) {
+    const filtros = [search.grupo, search.area, search.secuencia, search.periodoEval]
+    for (const v of [...filtros, search.sede, search.ano, search.jornada, search.docente]) {
       if (v != null) n += 1
     }
     return n
@@ -116,6 +129,10 @@ function useFiltersFor(
     buscar: search.buscar ?? "",
     filtro: search.filtro ?? "",
     estado: search.estado ?? "",
+    grupo: search.grupo ?? "",
+    area: search.area ?? "",
+    secuencia: search.secuencia ?? "",
+    periodoEval: search.periodoEval ?? "",
   }
   // UI asistida: `APLICAR_FILTROS` usa el mismo `applyFilters` que la persona.
   useFiltrosDeListado(filtrosForm, applyFilters)

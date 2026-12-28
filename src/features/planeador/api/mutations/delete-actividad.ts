@@ -12,6 +12,13 @@ import { invalidarListadosActividades } from "@/features/planeador/api/query/inv
 // instrumento, asistencia o recuperaciones asociadas — ver
 // `DialogDeleteActividad`, que muestra ese mensaje real en vez de uno
 // genérico.
+/** El back devuelve `aviso` cuando la secuencia queda por debajo del 100 % (Regla 40-a). */
+export function avisoDeBorrado(respuesta: unknown): string | undefined {
+  const rows = (respuesta as { rows?: { aviso?: string | null }[] } | null)?.rows
+  const fila = Array.isArray(rows) ? rows[0] : (respuesta as { aviso?: string | null } | null)
+  return fila?.aviso || undefined
+}
+
 function deleteActividad(id: number): Promise<ExportResult> {
   return api.patch(`/eval-col/planeador/actividades/${id}`)
 }

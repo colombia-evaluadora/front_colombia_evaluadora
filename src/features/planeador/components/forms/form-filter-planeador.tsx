@@ -16,6 +16,7 @@ import {
   type PlaneadorFiltersFormInput,
   type PlaneadorFiltersFormValues,
 } from "@/features/planeador/api/schema"
+import type { CamposFiltroActividadProps } from "@/features/planeador/components/search/campos-filtro-actividad"
 import { ESTADO_OPTIONS } from "@/features/planeador/api/ui-mappings"
 import {
   PlaneadorAlcanceFields,
@@ -32,6 +33,8 @@ interface FilterPlaneadorFormProps {
   /** Sede/año/jornada/docente vigentes. Sin esto (docente puro) el form no
    *  muestra esos campos y no los toca al aplicar. */
   alcanceInicial?: PlaneadorAlcanceSeleccion
+  /** Campos propios de la pestaña de Actividades. */
+  camposDeActividad?: (props: CamposFiltroActividadProps) => React.ReactNode
   /** Catálogo `INSTRUMENTO_EVALUACION` (`useInstrumentoFiltroOptions`):
    *  value = `pk_lista_valor`, que es lo que filtra el backend. */
   instrumentoOptions?: { value: string; label: string }[]
@@ -52,6 +55,7 @@ export function FilterPlaneadorForm({
   onSubmit,
   instrumentoOptions = [],
   alcanceInicial,
+  camposDeActividad,
 }: FilterPlaneadorFormProps) {
   // Borrador de la cascada Sede → Año → Jornada → Docente: fuera del form de
   // TanStack porque son números con dependencias entre sí, no strings libres.
@@ -75,6 +79,12 @@ export function FilterPlaneadorForm({
       className="flex flex-1 flex-col gap-5 px-4"
     >
       {alcanceInicial && <PlaneadorAlcanceFields value={alcance} onChange={setAlcance} />}
+
+      {camposDeActividad && (
+        <form.Subscribe selector={(state) => state.values}>
+          {(valores) => camposDeActividad({ valores, onChange: (campo, valor) => form.setFieldValue(campo, valor) })}
+        </form.Subscribe>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <form.Field name="estado">
