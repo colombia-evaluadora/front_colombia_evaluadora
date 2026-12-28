@@ -5,13 +5,18 @@ import type {
   PlaneadorFiltersFormValues,
 } from "@/features/planeador/api/schema"
 import type { PlaneadorAlcanceSeleccion } from "@/features/planeador/components/planeador-docente-selector"
+import type { FiltrosSecuencia } from "@/features/planeador/lib/filtros-secuencia"
 import { useFiltrosDeListado } from "@/features/assistant/lib/registro-ui"
 
 export interface PlaneadorFilters {
   filters: PlaneadorFiltersFormInput
   /** Con `alcance` (popover de filtros avanzados) escribe también
    *  `?sede=&ano=&jornada=&docente=` en la misma navegación. */
-  applyFilters: (values: PlaneadorFiltersFormValues, alcance?: PlaneadorAlcanceSeleccion) => void
+  applyFilters: (
+    values: PlaneadorFiltersFormValues,
+    alcance?: PlaneadorAlcanceSeleccion,
+    secuencia?: FiltrosSecuencia,
+  ) => void
   clearAllFilters: () => void
   /** Incluye sede/año/jornada/docente elegidos. */
   activeFilterCount: number
@@ -35,6 +40,10 @@ interface FiltersSearch {
   ano?: number
   jornada?: number
   docente?: number
+  grado?: number
+  asignatura?: number
+  sedeDocente?: number
+  jornadaDocente?: number
 }
 
 /** `?sede=&ano=&jornada=&docente=` de un alcance, más el reseteo de lo que
@@ -75,7 +84,11 @@ function useFiltersFor(
   resetAlCambiarAlcance: readonly string[],
 ): PlaneadorFilters {
 
-  const applyFilters = (values: PlaneadorFiltersFormValues, alcance?: PlaneadorAlcanceSeleccion) => {
+  const applyFilters = (
+    values: PlaneadorFiltersFormValues,
+    alcance?: PlaneadorAlcanceSeleccion,
+    secuencia?: FiltrosSecuencia,
+  ) => {
       navigate({
         search: (prev) => ({
           ...prev,
@@ -83,6 +96,14 @@ function useFiltersFor(
           filtro: values.filtro || undefined,
           estado: values.estado || undefined,
           ...(alcance ? alcanceSearch(prev, alcance, resetAlCambiarAlcance) : {}),
+          ...(secuencia
+            ? {
+                grado: secuencia.grado,
+                asignatura: secuencia.asignatura,
+                sedeDocente: secuencia.sedeDocente,
+                jornadaDocente: secuencia.jornadaDocente,
+              }
+            : {}),
         }),
         replace: true,
       })
@@ -95,6 +116,10 @@ function useFiltersFor(
         buscar: undefined,
         filtro: undefined,
         estado: undefined,
+        grado: undefined,
+        asignatura: undefined,
+        sedeDocente: undefined,
+        jornadaDocente: undefined,
         ...alcanceSearch(prev, {}, resetAlCambiarAlcance),
       }),
       replace: true,
@@ -106,7 +131,7 @@ function useFiltersFor(
     if (search.buscar) n += 1
     if (search.filtro) n += 1
     if (search.estado) n += 1
-    for (const v of [search.sede, search.ano, search.jornada, search.docente]) {
+    for (const v of [search.sede, search.ano, search.jornada, search.docente, search.grado, search.asignatura, search.sedeDocente, search.jornadaDocente]) {
       if (v != null) n += 1
     }
     return n

@@ -20,6 +20,7 @@ import { EstudianteAcademico } from "@/features/portal/academico/components/estu
 import { PantallaAcademico } from "@/features/portal/academico/components/pantalla-academico"
 import { resumirAsistencia, textoJustificadas } from "@/features/portal/academico/utils/asistencia"
 import { rotuloPeriodo } from "@/features/portal/academico/utils/fechas"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { periodoInicial } from "@/features/portal/academico/utils/periodos"
 import { portalAsistenciaRoute } from "@/router"
 
@@ -105,21 +106,21 @@ function AsistenciaEstudiante({
             <TarjetaCifra rotulo="Retrasos" cifra={resumen.retrasos} detalle={textoJustificadas(resumen.retrasosJustificados, "m")} />
             {!todoDiario && (
               <TarjetaCifra
-                rotulo="Asignaturas con fallas"
+                rotulo={`${pluralizarRotulo(contexto.rotuloArea)} con fallas`}
                 cifra={resumen.asignaturasConFallas}
-                detalle={`De ${contexto.asignaturasPlan} asignaturas`}
+                detalle={`De ${contexto.asignaturasPlan} ${pluralizarRotulo(contexto.rotuloArea).toLowerCase()}`}
               />
             )}
           </div>
           {!todoDiario && (
             <section className="flex flex-col gap-2">
-              <h2 className="text-base font-semibold">Por asignatura</h2>
-              <TablaPorAsignatura filas={resumen.porAsignatura} />
+              <h2 className="text-base font-semibold">{`Por ${contexto.rotuloArea.toLowerCase()}`}</h2>
+              <TablaPorAsignatura filas={resumen.porAsignatura} rotuloArea={contexto.rotuloArea} />
             </section>
           )}
           <section className="flex flex-col gap-2">
             <h2 className="text-base font-semibold">Por fecha</h2>
-            <TablaPorFecha filas={filas} />
+            <TablaPorFecha filas={filas} rotuloArea={contexto.rotuloArea} />
           </section>
         </>
       )}

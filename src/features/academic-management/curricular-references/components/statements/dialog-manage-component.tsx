@@ -29,7 +29,6 @@ import {
   useUpdateStatement,
 } from "@/features/academic-management/curricular-references/api/mutations/use-statement-mutations"
 import { enFrase } from "@/features/academic-management/curricular-references/utils/plural-label"
-import { toReferenteLongTextInput } from "@/features/academic-management/curricular-references/utils/catalogs"
 
 export interface ManageTarget {
   /** "statement" = [Nivel 1]; "evidence" = [Nivel 2]. */
@@ -189,7 +188,7 @@ export function ManageComponentDialog({
               maxLength={MAX_LENGTH}
               aria-invalid={Boolean(error)}
               onChange={(event) => {
-                setText(toReferenteLongTextInput(event.target.value))
+                setText(event.target.value)
                 setError("")
               }}
               placeholder={`Escriba la descripción de ${enFrase(levelLabel)}`}

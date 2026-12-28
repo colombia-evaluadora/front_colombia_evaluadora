@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { CRITERIO_UNIDAD_MAX, validarCriterioUnidad } from "@/features/planeador/lib/criterio-unidad-validaciones"
+import {
+  CRITERIO_UNIDAD_MAX,
+  validarCriterioUnidad,
+  validarIndicador,
+} from "@/features/planeador/lib/criterio-unidad-validaciones"
 
 describe("validarCriterioUnidad", () => {
   it("exige texto", () => {
@@ -8,15 +12,8 @@ describe("validarCriterioUnidad", () => {
     expect(validarCriterioUnidad("   ")).toBe("El criterio es obligatorio")
   })
 
-  it("admite letras con tilde/diéresis/ñ, números, guiones y apóstrofos", () => {
-    expect(validarCriterioUnidad("Comprensión lectora 2 - pingüino d'año ’ñ’")).toBeUndefined()
-  })
-
-  it("rechaza símbolos y lista los caracteres a quitar", () => {
-    const error = validarCriterioUnidad('%#&$%/$/&$($/$&#"!$!%&/')
-    expect(error).toMatch(/^El criterio solo admite letras/)
-    expect(error).toContain('"%"')
-    expect(error).toContain('"#"')
+  it("no restringe la puntuación de un juicio (§4)", () => {
+    expect(validarIndicador("Explica y justifica, con ejemplos (50 %).")).toBeUndefined()
   })
 
   it("respeta el largo máximo", () => {

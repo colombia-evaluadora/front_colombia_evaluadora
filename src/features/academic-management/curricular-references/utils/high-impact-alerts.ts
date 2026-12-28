@@ -206,7 +206,7 @@ function buildAlert(
         title: "Inactivación del referente",
         message:
           `Bajo este referente hay ${units} y ${activities}. No se podrán crear nuevas; ` +
-          "las existentes se conservan en solo lectura con sus datos históricos.",
+          "las existentes se conservan y se pueden terminar con su instrumento.",
       }
   }
 }

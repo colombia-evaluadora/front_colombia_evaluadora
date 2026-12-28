@@ -60,7 +60,6 @@ describe("validarUnidadDraft", () => {
       unidadCampoId.nombre,
       unidadCampoId.objetivo(0),
       unidadCampoId.seccionTitulo(0),
-      unidadCampoId.seccionDescripcion(0),
     ])
     expect(errores[unidadCampoId.nombre]).toBe("El nombre es obligatorio")
     expect(errores[unidadCampoId.objetivo(0)]).toMatch(/objetivo 1 está vacío/)
@@ -78,7 +77,7 @@ describe("validarUnidadDraft", () => {
       nombre: "Unidad #1",
       descripcion: "Hola, mundo # dos",
       objetivos: ["Objetivo: leer (bien).", "Objetivo @ leer"],
-      contenidos: [{ titulo: "Fase & uno", descripcion: "a/b" }],
+      contenidos: [{ titulo: "Fase & uno", descripcion: "Leer a/b en clase" }],
     })
     expect(errores[unidadCampoId.nombre]).toMatch(/Quita: "#"/)
     expect(errores[unidadCampoId.descripcion]).toMatch(/además de .*Quita: "#"/)

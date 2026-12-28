@@ -38,6 +38,7 @@ import {
   campoDeErrorBackend,
   validarUnidadDraft,
 } from "@/features/planeador/lib/unidad-validaciones"
+import { useEnunciadosDbaQuery } from "@/features/planeador/api/query/use-enunciados-dba"
 import { planeadorUnidadCrearRoute } from "@/router"
 
 const FORM_ID = "crear-unidad-form"
@@ -57,7 +58,8 @@ function PlaneadorCrearUnidadPageContent() {
   const [draft, setDraft] = useState<UnidadDraft>(UNIDAD_DRAFT_VACIO)
   // Validación en front (los mensajes del back quedan de respaldo).
   const [intentosEnvio, setIntentosEnvio] = useState(0)
-  const errores = validarUnidadDraft(draft)
+  const { enunciados, nivel1Etiqueta } = useEnunciadosDbaQuery(draft.gradoId, draft.asignaturaId)
+  const errores = validarUnidadDraft(draft, enunciados.length > 0 ? nivel1Etiqueta : null)
   // Error del backend atribuido a un campo (R26 duplicado → Nombre); se limpia al editar.
   const [errorServidor, setErrorServidor] = useState<{ id: string; mensaje: string } | null>(null)
   const erroresVista = errorServidor ? { ...errores, [errorServidor.id]: errorServidor.mensaje } : errores

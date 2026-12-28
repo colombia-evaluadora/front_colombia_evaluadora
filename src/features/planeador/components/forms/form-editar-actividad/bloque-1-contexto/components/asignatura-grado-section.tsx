@@ -172,7 +172,7 @@ export function AsignaturaGradoSection({
   const grupoInvalido = useErrorObligatorio(form, grupoId == null)
   const asignaturaInvalida = useErrorObligatorio(form, asignaturaId == null)
 
-  const { avisoLimpieza, cambiarGrupos } = useCambioGrupos(form, docenteGrupos, onDependientesLimpiadas)
+  const { avisoLimpieza, cambiarGrupos } = useCambioGrupos(form, docenteGrupos, onDependientesLimpiadas, unidadBloqueada)
 
   // ----- Estudiantes -----
   const modoRecuperacion = esRecuperacion ? recuperacionDestino : ""
@@ -248,7 +248,7 @@ export function AsignaturaGradoSection({
     )
   }
 
-  const gruposBloqueados = soloLectura || bloqueadoPorRecuperacion || unidadBloqueada || !esNueva
+  const gruposBloqueados = soloLectura || bloqueadoPorRecuperacion || !esNueva
   const refuerzoActivo = bloqueadoPorRecuperacion && !soloLectura
   const estudiantesPorModalidad = esRecuperacion && modoRecuperacion !== ""
   const textoDefecto = multiGrupo

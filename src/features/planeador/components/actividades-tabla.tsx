@@ -81,11 +81,21 @@ export function ActividadesTabla({
   const rotuloUnidadDe = (actividad: Actividad) =>
     resolveInstrumentoLabel(actividad.gradoId, unidadTabs, "") || rotuloUnidad
   const anio = actividades[0]?.fechaInicio.slice(0, 4)
+  // Regla 14: el del referente de los grados que se listan; si difieren, el genérico.
+  const areas = [
+    ...new Set(
+      actividades
+        .map((a) => unidadTabs?.find((t) => a.gradoId != null && t.gradoIds.includes(a.gradoId))?.rotuloArea)
+        .filter(Boolean),
+    ),
+  ]
+  const rotuloArea: string =
+    (areas.length === 1 ? areas[0] : undefined) ?? (todasPreescolar ? "Dimensión" : "Asignatura")
 
   const columns = useMemo(
     () =>
       createActividadColumns({
-        rotuloArea: todasPreescolar ? "Dimensión" : "Asignatura",
+        rotuloArea,
         rotuloUnidad,
         conTipo: !todasPreescolar,
         rotuloEjecucion: rotuloEnMinuscula(
@@ -103,7 +113,7 @@ export function ActividadesTabla({
         onEliminar: setEliminando,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `exportarJson.mutate` es estable
-    [todasPreescolar, actividades, rotuloUnidad, rotuloEjecucion, soloLectura, unidadTabs, anio, onVer, onRegistrar, onCalificarMultiple, navigate],
+    [todasPreescolar, rotuloArea, actividades, rotuloUnidad, rotuloEjecucion, soloLectura, unidadTabs, anio, onVer, onRegistrar, onCalificarMultiple, navigate],
   )
 
   const pageCount = Math.max(1, Math.ceil(tabla.totalCount / paginacion.pageSize))
