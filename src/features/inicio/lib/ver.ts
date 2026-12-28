@@ -13,6 +13,12 @@ const DE_CABECERA: Record<string, (f: FiltrosInicio) => Search> = {
     jornada: f.jornada == null ? null : String(f.jornada),
   }),
   "/app/asistencia": (f) => ({ sede: f.sede, grupo: f.gradoGrupo }),
+  "/app/gestion-academica/informes": (f) => ({
+    sede: f.sede,
+    jornada: f.jornada,
+    grupos: f.gradoGrupo == null ? null : [f.gradoGrupo],
+  }),
+  "/app/gestion-academica/seguimiento-ensenanza": (f) => ({ sede: f.sede, jornada: f.jornada, grupo: f.gradoGrupo }),
 }
 
 const bitacora = (f: FiltrosInicio): Search => ({ establecimiento: f.establecimiento, sede: f.sede })
