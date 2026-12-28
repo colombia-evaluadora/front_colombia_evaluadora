@@ -14,12 +14,13 @@ export const UNIDAD_LIMITES = {
   seccionDescripcion: 500,
 } as const
 
-/** Mínimos de §4 (`fn_unidad_validar_*`): descripción y objetivos solo si se llenan. */
+/** Mínimos de §4 (`fn_unidad_validar_*`): las descripciones y objetivos solo si se llenan. */
 export const UNIDAD_MINIMOS = {
   nombre: 4,
   descripcion: 10,
   objetivo: 3,
   seccionTitulo: 4,
+  seccionDescripcion: 10,
 } as const
 
 /**
@@ -32,6 +33,7 @@ export const unidadCampoId = {
   nombre: "unidad-nombre",
   descripcion: "unidad-descripcion",
   calculo: "unidad-calculo",
+  nivel1: "unidad-nivel1",
   notaMaxima: "unidad-nota-maxima",
   objetivo: (i: number) => `unidad-objetivo-${i}`,
   seccionTitulo: (i: number) => `unidad-seccion-${i}-titulo`,
@@ -46,7 +48,11 @@ export type UnidadErrores = Record<string, string>
  * el primero es el que hay que enfocar. Los mensajes del backend
  * (`fn_unidad_validar_*`) quedan solo como respaldo.
  */
-export function validarUnidadDraft(draft: UnidadInfoGeneral): UnidadErrores {
+export function validarUnidadDraft(
+  draft: UnidadInfoGeneral,
+  /** Etiqueta del Nivel 1 cuando el referente ofrece alguno: entonces es obligatorio (§4). */
+  nivel1Obligatorio?: string | null,
+): UnidadErrores {
   const errores: UnidadErrores = {}
   const poner = (id: string, msg: string | undefined) => {
     if (msg) errores[id] = msg
@@ -93,11 +99,15 @@ export function validarUnidadDraft(draft: UnidadInfoGeneral): UnidadErrores {
       validarTexto(seccion.descripcion, {
         campo: `La descripción de la sección ${i + 1}`,
         max: UNIDAD_LIMITES.seccionDescripcion,
-        obligatorio: true,
-        mensajeVacio: `La descripción de la sección ${i + 1} está vacía: escríbela o quita la sección`,
+        min: UNIDAD_MINIMOS.seccionDescripcion,
+        obligatorio: false,
       }),
     )
   })
+
+  if (nivel1Obligatorio && (draft.enunciadosDba ?? []).length === 0) {
+    errores[unidadCampoId.nivel1] = `Selecciona al menos un ${nivel1Obligatorio}`
+  }
 
   // Nota máxima (R34): solo aplica si la unidad trae el formato de la escala (edición).
   if (draft.formatoMaximo != null && draft.notaMaxima != null) {

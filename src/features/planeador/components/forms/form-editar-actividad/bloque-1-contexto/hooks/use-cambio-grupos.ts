@@ -19,6 +19,8 @@ export function useCambioGrupos(
   form: FormActividad,
   docenteGrupos: GrupoDocente[],
   onDependientesLimpiadas?: () => void,
+  /** Desde una secuencia (Regla 23): área, secuencia y evidencias son heredadas y no se limpian. */
+  contextoHeredado = false,
 ): { avisoLimpieza: number; cambiarGrupos: (ids: number[]) => void } {
   const [avisoLimpieza, setAvisoLimpieza] = useState(0)
 
@@ -28,13 +30,15 @@ export function useCambioGrupos(
       form.getFieldValue("unidad").id !== 0 ||
       form.getFieldValue("matriculasIds").length > 0 ||
       form.getFieldValue("evidenciasIds").length > 0
+    form.setFieldValue("matriculasIds", [])
+    form.setFieldValue("asignarTodoElGrupo", !form.getFieldValue("esRecuperacion"))
+    form.setFieldValue("matriculasReplicasIds", undefined)
+    if (contextoHeredado) return
     form.setFieldValue("asignaturaId", undefined)
     form.setFieldValue("asignatura", "")
     form.setFieldValue("unidad", { id: 0, nombre: "" })
     form.setFieldValue("evidenciasIds", [])
     form.setFieldValue("criteriosUnidadIds", [])
-    form.setFieldValue("matriculasIds", [])
-    form.setFieldValue("asignarTodoElGrupo", !form.getFieldValue("esRecuperacion"))
     if (habiaAlgo) {
       setAvisoLimpieza((n) => n + 1)
       onDependientesLimpiadas?.()
@@ -43,6 +47,8 @@ export function useCambioGrupos(
 
   function cambiarGrupos(ids: number[]) {
     const [principal, ...replicas] = ids
+    // Con el contexto heredado siempre queda un grupo del grado de la secuencia.
+    if (principal == null && contextoHeredado) return
     if (principal == null) {
       form.setFieldValue("gradoId", undefined)
       form.setFieldValue("grado", "")

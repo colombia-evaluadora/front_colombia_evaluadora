@@ -13,6 +13,8 @@
  *   El instrumento va después del PUT porque necesita
  *   `FK_TLV_INSTRUMENTO_EVALUACION` ya fijado (si no, 400/22023).
  */
+import { replicarActividad } from "@/features/planeador/api/mutations/replicar-actividad"
+import { sincronizarReplicas } from "@/features/planeador/api/mutations/sincronizar-replicas"
 import Axios from "axios"
 
 import { getErrorMessage } from "@/lib/api-client"
@@ -66,6 +68,8 @@ export const SAGA_KINDS = {
   actividadEstudiantes: "planeador.actividad.estudiantes",
   actividadAdaptaciones: "planeador.actividad.adaptaciones",
   actividadCriterio: "planeador.actividad.criterio",
+  actividadReplicar: "planeador.actividad.replicar",
+  actividadSincronizarReplicas: "planeador.actividad.sincronizar-replicas",
   unidadCrear: "planeador.unidad.crear",
   unidadEditar: "planeador.unidad.editar",
 } as const
@@ -369,6 +373,32 @@ step<ActividadCriterioPayload>(SAGA_KINDS.actividadCriterio, async (p, ctx) =>
     { actividadId: await resolveId(p.actividadId), criterioUnidadId: p.criterioUnidadId },
     stepRequest(ctx),
   ),
+)
+
+export interface ActividadReplicarPayload extends SagaPayload {
+  actividadId: Id
+  gruposIds: number[]
+  matriculasIds?: number[]
+}
+step<ActividadReplicarPayload>(SAGA_KINDS.actividadReplicar, async (p, ctx) =>
+  replicarActividad(
+    { actividadId: await resolveId(p.actividadId), gruposIds: p.gruposIds, matriculasIds: p.matriculasIds },
+    stepRequest(ctx),
+  ),
+)
+
+export interface ActividadSincronizarReplicasPayload extends SagaPayload {
+  actividadId: Id
+}
+step<ActividadSincronizarReplicasPayload>(
+  SAGA_KINDS.actividadSincronizarReplicas,
+  async (p, ctx) => sincronizarReplicas(await resolveId(p.actividadId), stepRequest(ctx)),
+  {
+    noteOf: (result) => {
+      const omitidas = (result as { grupo: string; aplicada: boolean; motivo: string }[]).filter((r) => !r.aplicada)
+      return omitidas.length > 0 ? omitidas.map((r) => `${r.grupo}: ${r.motivo}`).join(" ") : null
+    },
+  },
 )
 
 export interface UnidadCrearPayload extends SagaPayload {

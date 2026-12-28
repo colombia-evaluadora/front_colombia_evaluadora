@@ -72,7 +72,7 @@ export interface UnidadRealRow extends DocenteDuenoRow {
   objetivos?: { pk: number; orden: number; descripcion: string }[]
   /** `titulo` (sso V492, `TUNIDAD_CONTENIDO.TITULO`) — `null`/ausente en
    *  secciones sin título (antes de V492, o guardadas sin uno). */
-  contenidos?: { pk: number; orden: number; titulo?: string | null; descripcion: string }[]
+  contenidos?: { pk: number; orden: number; titulo?: string | null; descripcion: string | null }[]
   active?: boolean
   /** Estado derivado de la unidad (`fn_unidad_listar`/`_buscar_por_pk`) —
    *  los MISMOS cuatro valores que ya deriva `/actividades` (colección
@@ -134,7 +134,7 @@ export function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     fechaFin: row.fecha_fin ?? "",
     descripcion: row.descripcion ?? "",
     objetivos: (row.objetivos ?? []).map((o) => o.descripcion),
-    contenidos: (row.contenidos ?? []).map((c) => ({ titulo: c.titulo ?? undefined, descripcion: c.descripcion })),
+    contenidos: (row.contenidos ?? []).map((c) => ({ titulo: c.titulo ?? undefined, descripcion: c.descripcion ?? "" })),
     metodoCalculo: metodoCalculoFromLabel(row.calculo_definitiva),
     grado: row.grado,
     nivelEnsenanza: row.nivel_ensenanza ?? undefined,
@@ -184,6 +184,8 @@ export interface UseUnidadesParams extends PlaneadorAlcanceParams {
   /** `PK_TFUNCIONARIO` del docente que se mira (Super Admin/Coordinador).
    *  Lo completa el hook desde `usePlaneadorDocenteScope`. */
   funcionario?: number
+  /** `PK_TLV_JORNADA` (filtro del docente). */
+  jornada?: number
 }
 
 export interface UnidadesResult {
@@ -214,6 +216,7 @@ export async function fetchUnidades(params: UseUnidadesParams): Promise<Unidades
   const query = new URLSearchParams({ size: String(PAGE_SIZE), offset: "0" })
   if (params.dia) query.set("dia", params.dia)
   setAlcanceQuery(query, params)
+  if (params.jornada != null) query.set("jornada", String(params.jornada))
 
   // `evalCol.getRows` desenvuelve el sobre `{rows: [...]}` del gateway —
   // eso es idéntico en mock y real (el motor real SIEMPRE envuelve así).
@@ -224,6 +227,14 @@ export async function fetchUnidades(params: UseUnidadesParams): Promise<Unidades
   const rows = await evalCol.getRows<UnidadTematica | UnidadRealRow | UnidadSentinelRow>(
     `${UNIDAD_LIST_URL}?${query}`,
   )
+  // La pantalla filtra sobre el listado completo: se piden las páginas que falten.
+  const total = Number((rows[0] as { total_count?: number } | undefined)?.total_count ?? 0)
+  while (rows.length >= PAGE_SIZE && rows.length < total) {
+    query.set("offset", String(rows.length))
+    const pagina = await evalCol.getRows<UnidadTematica | UnidadRealRow>(`${UNIDAD_LIST_URL}?${query}`)
+    if (pagina.length === 0) break
+    rows.push(...pagina)
+  }
   const first = rows[0]
   if (params.dia && rows.length === 1 && isSentinel(first)) {
     return { rows: [], diaAnterior: first.dia_anterior ?? null, diaSiguiente: first.dia_siguiente ?? null }

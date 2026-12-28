@@ -4,10 +4,11 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
 import { DataTableColumnHeader } from "@/components/data-table"
-import { EyeIcon, LinkBreakIcon, TrashIcon } from "@/components/ui/icons"
+import { EyeIcon, LinkBreakIcon, PencilIcon, TrashIcon } from "@/components/ui/icons"
 import { AccionesFila, anchoAccionesFila, type AccionFila } from "@/components/acciones-fila"
 import type { UnidadActividad } from "@/features/planeador/api/types/unidad-tematica"
 import { CeldaPonderacion, CeldaPuntaje } from "@/features/planeador/components/unidades/celdas-peso-actividad"
+import { pesoLibreSin } from "@/features/planeador/lib/unidad-peso"
 
 /** Qué columna de valor lleva la tabla: la define la forma de cálculo (Preescolar y Promediar, ninguna). */
 export type ModoValorActividad = "peso" | "puntaje" | "ninguno"
@@ -18,14 +19,15 @@ interface ColumnasActividadesOptions {
   modo: ModoValorActividad
   /** Preescolar: sin instrumento de evaluación. */
   esFormativa: boolean
-  /** Suma de los pesos vinculados: tope de la edición en línea de cada fila. */
-  totalPeso: number
+  /** Suma de pesos por grupo (Regla 29): tope de la edición en línea de cada fila. */
+  pesos: Map<string, number>
   /** Permisos efectivos del menú; las banderas por fila vienen del backend. */
   puedeEditar: boolean
   puedeEliminar: boolean
   /** Regla 28: pesos en recálculo; peso y puntaje no se editan. */
   soloLectura?: boolean
   onVer: (actividad: UnidadActividad) => void
+  onModificar: (actividad: UnidadActividad) => void
   onDesvincular: (actividad: UnidadActividad) => void
   onEliminar: (actividad: UnidadActividad) => void
 }
@@ -33,6 +35,14 @@ interface ColumnasActividadesOptions {
 function AccionesActividad({ actividad, options }: { actividad: UnidadActividad; options: ColumnasActividadesOptions }) {
   const acciones: AccionFila[] = [
     { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => options.onVer(actividad) },
+    {
+      id: "modificar",
+      label: "Modificar",
+      icon: <PencilIcon />,
+      disabled: !options.puedeEditar || Boolean(actividad.motivoNoEditable),
+      motivo: actividad.motivoNoEditable ?? null,
+      onSelect: () => options.onModificar(actividad),
+    },
     {
       id: "desvincular",
       label: "Desvincular",
@@ -72,7 +82,7 @@ export function createActividadesUnidadColumns(options: ColumnasActividadesOptio
                 <CeldaPonderacion
                   actividad={row.original}
                   soloLectura={options.soloLectura}
-                  maxDisponible={Math.max(0, 100 - options.totalPeso + row.original.ponderacion)}
+                  maxDisponible={pesoLibreSin(options.pesos, row.original)}
                 />
               ),
           },
@@ -135,7 +145,7 @@ export function createActividadesUnidadColumns(options: ColumnasActividadesOptio
       cell: ({ row }) => <AccionesActividad actividad={row.original} options={options} />,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(3),
+      size: anchoAccionesFila(4),
     },
   ]
 }

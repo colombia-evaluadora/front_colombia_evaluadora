@@ -1332,6 +1332,8 @@ export interface HistorialAcademicoObservacion {
   periodo: string
   observacion: string | null
   sin_registro: boolean
+  /** Observaciones definidas por área (la de `observacion` es la transversal). */
+  areas?: { fk_tasignatura: number; asignatura: string; observacion: string }[]
 }
 
 /** `GET /estudiantes/:MATRICULA/historial-academico` → columna `datos`: Evaluativo (`resultados`) o Formativo (`observaciones`). */

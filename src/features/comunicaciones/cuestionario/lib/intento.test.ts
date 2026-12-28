@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { CuestionarioEstudiante, PreguntaIntento } from "@/features/comunicaciones/cuestionario/api/types"
-import { accionInicio, formatoReloj, sinResponder } from "@/features/comunicaciones/cuestionario/lib/intento"
+import { accionInicio, errorDeArchivo, formatoReloj, sinResponder } from "@/features/comunicaciones/cuestionario/lib/intento"
 
 const base = {
   estado: "DISPONIBLE",
@@ -23,6 +23,21 @@ describe("accionInicio", () => {
   it("sin intentos o cerrado no ofrece nada", () => {
     expect(accionInicio({ ...base, intentosUsados: 2 })).toBeNull()
     expect(accionInicio({ ...base, estado: "CERRADO" })).toBeNull()
+  })
+  it("publicado el resultado no hay intentos nuevos aunque queden sin usar", () => {
+    expect(accionInicio({ ...base, oportunidadesCerradas: true })).toBeNull()
+  })
+})
+
+describe("adjuntos", () => {
+  it("admite 3 archivos de 10 MB en los formatos acordados", () => {
+    expect(errorDeArchivo({ name: "a.PDF", size: 10 * 1024 * 1024 }, 2)).toBeNull()
+    expect(errorDeArchivo({ name: "a.pdf", size: 10 * 1024 * 1024 + 1 }, 0)).toMatch("10 MB")
+    expect(errorDeArchivo({ name: "a.exe", size: 1 }, 0)).toMatch("Formato")
+    expect(errorDeArchivo({ name: "a.pdf", size: 1 }, 3)).toMatch("hasta 3")
+  })
+  it("una pregunta con archivo cuenta como respondida", () => {
+    expect(sinResponder([pregunta({ tipo: "Archivo", archivos: [{ pkTarchivo: 1, nombre: "a.pdf" }] })])).toEqual([])
   })
 })
 

@@ -68,7 +68,8 @@ export const planeadorSearchSchema = z.object({
   // Actividad abierta en el panel de la derecha. Va en la URL —y no en
   // estado local— para que el detalle sea enlazable y sobreviva al refresh,
   // igual que el resto de los filtros del listado.
-  actividad: z.string().optional().catch(undefined),
+  // Con `coerce`: en un enlace `?actividad=123` el router entrega un número (V496.19).
+  actividad: z.coerce.string().optional().catch(undefined),
   /** Día activo de la barra "Hoy | MARTES 16 | < >" (`yyyy-MM-dd`), que
    *  pagina el rail por `?dia=` (`GET /actividades/mias`). Ausente = hoy. */
   dia: z.string().optional().catch(undefined),
@@ -84,6 +85,11 @@ export const planeadorSearchSchema = z.object({
   nivelEnsenanza: z.coerce.number().optional().catch(undefined),
   /** Referente de la pestaña de Ejecuciones abierta desde «Todos los niveles»; acota los registros sin fijar el nivel. */
   referente: z.coerce.number().optional().catch(undefined),
+  /** Filtros del listado de actividades (§5): Grado/Grupo, [Área], secuencia y Período de Evaluación. */
+  grupo: z.coerce.string().optional().catch(undefined),
+  area: z.coerce.string().optional().catch(undefined),
+  secuencia: z.coerce.string().optional().catch(undefined),
+  periodoEval: z.coerce.string().optional().catch(undefined),
   ...planeadorDocenteSearchShape,
 })
 export type PlaneadorSearch = z.infer<typeof planeadorSearchSchema>
@@ -97,6 +103,10 @@ export const planeadorFiltersFormSchema = z.object({
   buscar: z.string(),
   filtro: z.string(),
   estado: z.string(),
+  grupo: z.string().optional(),
+  area: z.string().optional(),
+  secuencia: z.string().optional(),
+  periodoEval: z.string().optional(),
 })
 export type PlaneadorFiltersFormInput = z.input<typeof planeadorFiltersFormSchema>
 export type PlaneadorFiltersFormValues = z.infer<typeof planeadorFiltersFormSchema>
@@ -120,6 +130,10 @@ export const planeadorUnidadesSearchSchema = z.object({
   nivelEnsenanza: z.coerce.number().optional().catch(undefined),
   /** Referente de la pestaña de Secuencias abierta desde «Todos los niveles»; acota el listado sin fijar el nivel. */
   referente: z.coerce.number().optional().catch(undefined),
+  grado: z.coerce.number().optional().catch(undefined),
+  asignatura: z.coerce.number().optional().catch(undefined),
+  sedeDocente: z.coerce.number().optional().catch(undefined),
+  jornadaDocente: z.coerce.number().optional().catch(undefined),
   ...planeadorDocenteSearchShape,
 })
 export type PlaneadorUnidadesSearch = z.infer<typeof planeadorUnidadesSearchSchema>

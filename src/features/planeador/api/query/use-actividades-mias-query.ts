@@ -16,7 +16,7 @@ import { railDelDia } from "@/features/planeador/lib/rail-guardado"
 import { filtrarActividades, nombreInstrumento } from "@/features/planeador/lib/planeador-sin-red"
 import { useConnectivity } from "@/lib/offline/use-connectivity"
 import { TTL_OFFLINE, offlineMeta } from "@/lib/offline/query-meta"
-import { motivoNoEditableDeFila, tieneResultadosDeFila } from "@/features/planeador/lib/actividad-editable"
+import { motivoNoEditableDeFila, motivoPorCausa, tieneResultadosDeFila } from "@/features/planeador/lib/actividad-editable"
 
 /**
  * `GET /planeador/actividades/mias` (V250, ver colección Postman
@@ -86,6 +86,9 @@ interface ActividadMiaRow extends DocenteDuenoRow {
   puede_eliminar?: "S" | "N" | null
   puede_replicar?: "S" | "N" | null
   puede_registrar?: "S" | "N" | null
+  modalidad_recuperacion?: string | null
+  /** Por qué no se puede eliminar (Regla 40). */
+  causa_no_eliminar?: "APLICACION" | "RESULTADOS" | "REFUERZO" | "CUESTIONARIO" | null
   total_count: number
   // Presentes (no NULL) solo cuando se manda `?dia=` — sin él, "nada cambia
   // del comportamiento anterior" y vienen NULL (colección Postman 4.1/8.3).
@@ -148,6 +151,8 @@ function toActividadResumen(row: ActividadMiaRow & { pk_tactividad: number }): A
     puedeEliminar: sn(row.puede_eliminar),
     puedeReplicar: sn(row.puede_replicar),
     puedeRegistrar: sn(row.puede_registrar),
+    modalidadRecuperacion: row.modalidad_recuperacion ?? undefined,
+    motivoNoEliminar: motivoPorCausa(row.causa_no_eliminar),
     materiales: "",
     recursos: [],
     duracionEstimada: "",
@@ -188,6 +193,7 @@ export interface UseActividadesMiasParams extends PlaneadorAlcanceParams {
   asignatura?: number
   grupo?: number
   unidad?: number
+  periodoEvaluacion?: number
   estados?: string
   diasGracia?: number
   /** `pk_lista_valor` del instrumento de evaluación (filtro "Instrumento"). */
@@ -229,6 +235,7 @@ export async function fetchActividadesMias(
   if (params.asignatura != null) query.set("asignatura", String(params.asignatura))
   if (params.grupo != null) query.set("grupo", String(params.grupo))
   if (params.unidad != null) query.set("unidad", String(params.unidad))
+  if (params.periodoEvaluacion != null) query.set("periodo_evaluacion", String(params.periodoEvaluacion))
   if (params.estados) query.set("estados", params.estados)
   if (params.instrumento != null) query.set("instrumento", String(params.instrumento))
   if (params.diasGracia != null) query.set("dias_gracia", String(params.diasGracia))

@@ -51,6 +51,8 @@ export function BotonGenerarDocumento({
     if (grupoId == null) return
     const destinos = documento === "final" || documento === "narrativo-final" ? [undefined] : (periodos ?? [])
     const fallidos: string[] = []
+    // Un período sin resultado no detiene a los demás: se nombran todos al final.
+    const bloqueos: string[] = []
     for (const periodo of destinos) {
       try {
         const resultado = await exportar.mutateAsync({
@@ -61,8 +63,8 @@ export function BotonGenerarDocumento({
           periodoNombre: periodo?.nombre,
         })
         if (resultado.noSePuede) {
-          setBloqueo(resultado.message)
-          return
+          bloqueos.push(resultado.message)
+          continue
         }
         if (resultado.status === "error") fallidos.push(resultado.message)
         else notify(resultado.message)
@@ -70,6 +72,7 @@ export function BotonGenerarDocumento({
         fallidos.push(getErrorMessage(e))
       }
     }
+    if (bloqueos.length > 0) setBloqueo(bloqueos.join(" "))
     if (fallidos.length > 0) notify(`No se pudo generar — ${fallidos.join(" · ")}`, { variant: "error" })
   }
 

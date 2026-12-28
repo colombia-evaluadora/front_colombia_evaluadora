@@ -26,7 +26,8 @@ export type EstadoNota =
 export type EstadoPeriodo = "CON_DEFINITIVAS" | "SIN_DEFINITIVAS" | "NO_CALIFICADO"
 
 /** P = proyectada (período sin definitivas); M = «menor calificación posible» (Regla 79). */
-export type MarcaNota = "P" | "M"
+/** P proyectada, M mínima para aprobar, MC menor calificación posible. */
+export type MarcaNota = "P" | "M" | "MC"
 
 /** `BORRADOR` = generada por IA sin revisar; no sale en el boletín hasta guardarla. */
 export type ObservacionEstado = "APROBADA" | "MODIFICADA" | "BORRADOR"
@@ -117,6 +118,8 @@ export interface AsignaturaInforme {
   simbolo: string | null
   aprobada: boolean | null
   marca: MarcaNota | null
+  /** Regla 101: por qué quedó «Sin calificar» en un período ya guardado. */
+  causaSinCalificar?: "ESTUDIANTE" | "ESTABLECIMIENTO" | null
   /** `pk` de la nota homologada por cambio de grupo; `null` si la nota no es homologada. */
   notaHomologadaId: number | null
   /** La nota homologada se corrigió después de su primera versión. */
@@ -256,6 +259,8 @@ export interface FilaPlanilla {
   /** Homologadas: la flecha compara lo que se dibuja, no los porcentajes. */
   definitivaGuardada: number | null
   definitivaProyectada: number | null
+  /** Menor nota de una valoración Aprobatoria (la da el back); sin ella no hay flecha. */
+  notaMinimaAprobatoria: number | null
   /** Rótulos del referente ya resueltos por el back; vienen en cada fila. */
   rotuloUnidad: string | null
   rotuloActividad: string | null

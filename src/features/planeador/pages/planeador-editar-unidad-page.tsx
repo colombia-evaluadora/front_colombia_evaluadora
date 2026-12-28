@@ -44,6 +44,7 @@ import {
   campoDeErrorBackend,
   validarUnidadDraft,
 } from "@/features/planeador/lib/unidad-validaciones"
+import { useEnunciadosDbaQuery } from "@/features/planeador/api/query/use-enunciados-dba"
 
 const FORM_ID = "editar-unidad-form"
 
@@ -158,6 +159,8 @@ function EditarUnidadPageContent({
     },
   })
 
+  const { enunciados, nivel1Etiqueta } = useEnunciadosDbaQuery(draft?.gradoId, draft?.asignaturaId)
+
   // draft/initialDraft se llenan juntos con unidad y referente para no arrancar dirty.
   const current = draft
 
@@ -172,7 +175,7 @@ function EditarUnidadPageContent({
   }, [initialDraft, unidad, referente, referentePending])
 
   const isDirty = current != null && initialDraft != null && JSON.stringify(current) !== JSON.stringify(initialDraft)
-  const erroresLocales = current ? validarUnidadDraft(current) : {}
+  const erroresLocales = current ? validarUnidadDraft(current, enunciados.length > 0 ? nivel1Etiqueta : null) : {}
   const erroresVista = errorServidor ? { ...erroresLocales, [errorServidor.id]: errorServidor.mensaje } : erroresLocales
 
   return (

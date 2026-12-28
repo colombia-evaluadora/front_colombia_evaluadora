@@ -25,7 +25,6 @@ import { useOnlineOnly } from "@/lib/offline/use-online-only"
 
 import { useUnidadActividadesDisponiblesQuery } from "@/features/planeador/api/query/use-unidad-actividades-disponibles-query"
 import { useLinkActividadUnidad } from "@/features/planeador/api/mutations/link-actividad-unidad"
-import { useUpdatePuntajeActividadUnidad } from "@/features/planeador/api/mutations/update-puntaje-actividad-unidad"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import { formatDate } from "@/features/academic-management/commons/utils/fechas"
 import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
@@ -53,7 +52,6 @@ export function DialogAgregarActividad({ unidad, rotulo, modo, open, onOpenChang
   const [valor, setValor] = useState("")
   const [notice, setNotice] = useState<Notice | null>(null)
   const link = useLinkActividadUnidad()
-  const puntaje = useUpdatePuntajeActividadUnidad()
 
   // Sin elección explícita, la primera que se pueda vincular.
   const seleccionada =
@@ -64,7 +62,7 @@ export function DialogAgregarActividad({ unidad, rotulo, modo, open, onOpenChang
   const vacio = valor.trim() === "" || Number.isNaN(numero)
   const excede = modo === "ponderar" && !vacio && numero > disponible
   const errorValor = excede ? "No puede pasar del peso disponible." : undefined
-  const pendiente = link.isPending || puntaje.isPending
+  const pendiente = link.isPending
   const puedeEnviar =
     seleccionada != null && seleccionada.puedeVincular && (!pideValor || (!vacio && numero >= 0 && !excede)) && !pendiente
 
@@ -87,6 +85,7 @@ export function DialogAgregarActividad({ unidad, rotulo, modo, open, onOpenChang
         actividadId: seleccionada.id,
         ponderacion: modo === "ponderar" ? numero : 0,
         omitirPonderacion: modo !== "ponderar",
+        notaMaxima: modo === "sumatoria" ? numero : undefined,
       },
       {
         onSuccess: (data) => {
@@ -94,19 +93,8 @@ export function DialogAgregarActividad({ unidad, rotulo, modo, open, onOpenChang
             setNotice({ id: Date.now(), message: data.message || "No se pudo vincular." })
             return
           }
-          const terminar = () => {
-            notify(`${rotulo} vinculad${genero}.`)
-            cerrar(false)
-          }
-          // Suma de puntos: el puntaje va en un segundo request (la función de vincular no lo acepta).
-          if (modo === "sumatoria") {
-            puntaje.mutate(
-              { actividadId: seleccionada.id, puntaje: numero },
-              { onSuccess: terminar, onError: (e) => setNotice({ id: Date.now(), message: getErrorMessage(e) }) },
-            )
-            return
-          }
-          terminar()
+          notify(`${rotulo} vinculad${genero}.`)
+          cerrar(false)
         },
         // El modal sigue abierto con lo escrito y el motivo del backend, tal cual.
         onError: (e) => setNotice({ id: Date.now(), message: getErrorMessage(e) }),

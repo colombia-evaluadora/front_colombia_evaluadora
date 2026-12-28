@@ -28,6 +28,7 @@ interface AsignaturaRow {
   simbolo: string | null
   aprobada: boolean | null
   marca?: MarcaNota | null
+  causa_sin_calificar?: AsignaturaInforme["causaSinCalificar"]
   fk_tmatricula_nota_homologada?: number | null
   corregida?: boolean | null
   externa?: string | null
@@ -83,6 +84,7 @@ function toAsignatura(row: AsignaturaRow): AsignaturaInforme {
     simbolo: row.simbolo,
     aprobada: row.aprobada,
     marca: row.marca ?? null,
+    causaSinCalificar: row.causa_sin_calificar ?? null,
     notaHomologadaId: row.fk_tmatricula_nota_homologada ?? null,
     corregida: row.corregida ?? false,
     externa: row.externa?.trim() || null,

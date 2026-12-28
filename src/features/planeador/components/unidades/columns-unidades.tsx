@@ -29,6 +29,12 @@ export function accionesUnidad(unidad: UnidadTematica, soloLectura: boolean) {
 }
 
 /** Propietario: «Usted» si es propia, si no el nombre del docente dueño. */
+/** §4: al docente se le cuentan las suyas (Regla 25); quien solo consulta ve el total. */
+export function actividadesDe(unidad: UnidadTematica, soloLectura: boolean): number {
+  const total = unidad.totalActividades ?? unidad.actividades.length
+  return soloLectura ? total : (unidad.totalActividadesPropias ?? total)
+}
+
 export function propietarioDe(unidad: UnidadTematica): string {
   if (unidad.esPropia) return "Usted"
   return unidad.docenteNombre?.trim() || "—"
@@ -79,7 +85,7 @@ export function createUnidadColumns({
     },
     {
       id: "actividades",
-      accessorFn: (u) => u.totalActividades ?? u.actividades.length,
+      accessorFn: (u) => actividadesDe(u, soloLectura),
       enableSorting: false,
       meta: { label: rotuloEjecucionPlural, className: "text-center" },
       header: ({ column }) => (
@@ -87,7 +93,7 @@ export function createUnidadColumns({
       ),
       cell: ({ row }) => (
         <span className="block text-center tabular-nums">
-          {row.original.totalActividades ?? row.original.actividades.length}
+          {actividadesDe(row.original, soloLectura)}
         </span>
       ),
     },
@@ -117,6 +123,12 @@ export function createUnidadColumns({
   ]
 }
 
+export function motivoNoEliminarUnidad(unidad: UnidadTematica): string {
+  return unidad.esPropia === false
+    ? "Solo su propietario puede eliminarla."
+    : "No se puede eliminar: tiene resultados registrados, que se conservan por normativa de conservación de datos."
+}
+
 function AccionesUnidad({
   unidad,
   soloLectura,
@@ -135,13 +147,21 @@ function AccionesUnidad({
   if (soloLectura) return <AccionesFila etiqueta={`Opciones de ${unidad.nombre}`} acciones={[ver]} />
   const acciones: AccionFila[] = [
     ver,
-    { id: "modificar", label: "Modificar", icon: <PencilIcon />, disabled: !modificar, onSelect: () => onModificar(unidad) },
+    {
+      id: "modificar",
+      label: "Modificar",
+      icon: <PencilIcon />,
+      disabled: !modificar,
+      motivo: modificar ? null : "Solo su propietario puede modificarla.",
+      onSelect: () => onModificar(unidad),
+    },
     {
       id: "eliminar",
       label: "Eliminar",
       icon: <TrashIcon />,
       destructiva: true,
       disabled: !eliminar,
+      motivo: eliminar ? null : motivoNoEliminarUnidad(unidad),
       onSelect: () => onEliminar(unidad),
     },
   ]

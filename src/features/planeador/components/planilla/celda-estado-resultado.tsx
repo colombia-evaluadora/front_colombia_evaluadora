@@ -1,5 +1,7 @@
 import { useState } from "react"
 
+import { Button } from "@/components/ui/button"
+import { XIcon } from "@/components/ui/icons"
 import { Select,SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toSelectItemsMap } from "@/lib/catalog-options"
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
@@ -61,13 +63,29 @@ export function CeldaEstadoResultado({ estado, disabled, motivoBloqueo, onCambia
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {Object.entries(items).map(([value, label]) => (
-            <SelectItem key={value} value={value}>
-              {label}
-            </SelectItem>
-          ))}
+          {Object.entries(items)
+            .filter(([value]) => value !== SIN_ESTADO)
+            .map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
         </SelectContent>
       </Select>
+      {actual !== SIN_ESTADO && !disabled && (
+        <Button
+          variant="ghost"
+          color="neutral"
+          size="icon-xs"
+          aria-label="Quitar estado del resultado"
+          onClick={() => {
+            setEligiendoNoAsistido(false)
+            if (estado && estado !== SIN_ESTADO) onCambiar(SIN_ESTADO)
+          }}
+        >
+          <XIcon />
+        </Button>
+      )}
       {actual === NO_ASISTIDO && (
         <Select
           items={JUSTIFICACION}

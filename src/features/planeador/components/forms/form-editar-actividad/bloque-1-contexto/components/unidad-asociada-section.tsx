@@ -168,6 +168,9 @@ export function UnidadAsociadaSection({
                           asignatura,
                         })
                         field.handleChange({ id: nueva.id, nombre: nueva.nombre })
+                        if (form.getFieldValue("evidenciasIds").length > 0) onEvidenciasLimpiadas?.()
+                        form.setFieldValue("evidenciasIds", [])
+                        form.setFieldValue("criteriosUnidadIds", [])
                       }}
                     />
                     </SoloEdicion>

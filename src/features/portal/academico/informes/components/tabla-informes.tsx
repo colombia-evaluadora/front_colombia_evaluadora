@@ -94,7 +94,7 @@ export function TablaInformes({
       isPending={isPending}
       error={error ? getErrorMessage(error) : undefined}
       onRetry={onRetry}
-      emptyMessage="Aún no hay períodos de evaluación."
+      emptyMessage={opciones.formativo ? "Aún no hay períodos." : "Aún no hay períodos de evaluación."}
     />
   )
 }

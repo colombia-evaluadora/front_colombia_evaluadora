@@ -19,6 +19,8 @@ interface OpcionCrearRow {
   es_evaluativo: boolean | null
   /** Máximo numérico de la escala del par Grado+Área; NULL si no aplica (formato no numérico). */
   formato_maximo: number | null
+  /** Solo con formato Cualitativo. */
+  valoraciones?: { nombre: string; porcentaje: number }[] | null
 }
 
 export interface UnidadOpcionCrear {
@@ -34,6 +36,7 @@ export interface UnidadOpcionCrear {
   rotuloUnidad: string | null
   esEvaluativo: boolean
   formatoMaximo: number | null
+  valoraciones: { nombre: string; porcentaje: number }[]
 }
 
 /** Grado + área/asignatura que el docente puede elegir al crear (Fase 2 del front la usa en la ficha). */
@@ -56,6 +59,7 @@ export function useUnidadOpcionesCrearQuery(enabled = true) {
         rotuloUnidad: r.rotulo_unidad ?? null,
         esEvaluativo: r.es_evaluativo ?? true,
         formatoMaximo: r.formato_maximo ?? null,
+        valoraciones: (r.valoraciones ?? []).map((v) => ({ nombre: v.nombre, porcentaje: Number(v.porcentaje) })),
       }))
     },
     enabled,

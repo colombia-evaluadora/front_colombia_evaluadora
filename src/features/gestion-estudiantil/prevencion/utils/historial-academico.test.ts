@@ -28,3 +28,23 @@ describe("historial académico", () => {
     ])
   })
 })
+
+describe("filasObservaciones por área", () => {
+  it("lista las áreas definidas aunque no haya observación transversal", () => {
+    const filas = filasObservaciones(
+      [
+        {
+          fk_tperiodo_evaluacion: 7,
+          periodo: "P1",
+          observacion: null,
+          sin_registro: true,
+          areas: [{ fk_tasignatura: 3, asignatura: "Lenguaje", observacion: "Reconoce letras." }],
+        },
+      ],
+      null,
+    )
+    expect(filas).toEqual([
+      { id: "7-3", asignatura: "Lenguaje", periodo: "P1", observacion: "Reconoce letras.", sinRegistro: false },
+    ])
+  })
+})

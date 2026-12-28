@@ -57,7 +57,7 @@ function aSesionesDelDia(sesiones: SesionCalendario[], fecha: string): SesionTab
 }
 
 export function AsistenciaManualPage() {
-  const { fecha, sede, grupo: grupoInicial, asignatura: asignaturaInicial, desde, periodo } =
+  const { fecha, sede, grupo: grupoInicial, asignatura: asignaturaInicial, bloque, formativa, desde, periodo } =
     asistenciaManualRoute.useSearch()
   // Sin `fecha`/`sede` válidas se vuelve al calendario conservando lo que haya llegado.
   if (!fecha || sede == null) {
@@ -69,6 +69,8 @@ export function AsistenciaManualPage() {
       sede={sede}
       grupoInicial={grupoInicial}
       asignaturaInicial={asignaturaInicial}
+      bloqueInicial={bloque}
+      actividadInicial={formativa}
       desdeSeguimiento={desde === "seguimiento"}
       volver={
         desde === "grupo"
@@ -84,6 +86,8 @@ function AsistenciaManualContent({
   sede,
   grupoInicial,
   asignaturaInicial,
+  bloqueInicial,
+  actividadInicial,
   volver,
   desdeSeguimiento,
 }: {
@@ -92,6 +96,8 @@ function AsistenciaManualContent({
   /** "Registrar sesión": la clase que se abre primero. */
   grupoInicial?: number
   asignaturaInicial?: number
+  bloqueInicial?: number
+  actividadInicial?: number
   /** Búsqueda de la pestaña de Asistencias a la que regresa Volver. */
   volver: AsistenciaSearch
   /** Abierta desde «Ver agenda»: solo lectura para cualquier rol y Volver regresa allí. */
@@ -129,14 +135,18 @@ function AsistenciaManualContent({
 
   const [activeTab, setActiveTab] = React.useState<string | undefined>(undefined)
   const [accionesSlot, setAccionesSlot] = React.useState<HTMLDivElement | null>(null)
-  const tabInicial =
-    sesionesDelDia.find((s) => s.fkGrupo === grupoInicial && s.fkAsignatura === asignaturaInicial)?.id ??
-    sesionesDelDia[0]?.id
+  const delEnlace = (s: SesionTab) => s.fkGrupo === grupoInicial && s.fkAsignatura === asignaturaInicial
+  const tabInicial = sesionesDelDia.find(delEnlace)?.id ?? sesionesDelDia[0]?.id
   const currentTab = activeTab ?? tabInicial
   // Sección 7: la planilla es de UNA clase, la elegida en el Calendario o en Asistencia por grupo.
+  const candidatas = grupoInicial != null ? sesionesVisibles.filter(delEnlace) : []
   const sesionElegida =
     grupoInicial != null
-      ? sesionesVisibles.find((s) => s.fkGrupo === grupoInicial && s.fkAsignatura === asignaturaInicial)
+      ? (candidatas.find(
+          (s) =>
+            (bloqueInicial != null && s.bloques.includes(bloqueInicial)) ||
+            (actividadInicial != null && s.fkActividad === actividadInicial),
+        ) ?? (candidatas.length === 1 ? candidatas[0] : undefined))
       : sesionesDelDia.length === 1
         ? sesionesDelDia[0]
         : undefined

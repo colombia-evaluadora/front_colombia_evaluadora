@@ -572,6 +572,9 @@ interface ListaAgregableCajaSelectProps {
    *  "Cargando…" en vez del placeholder normal. */
   isPending?: boolean
   placeholder?: string
+  /** Id de la caja (para enfocar su error). */
+  id?: string
+  error?: string
 }
 
 /**
@@ -597,6 +600,8 @@ export function ListaAgregableCajaSelect({
   disabled = false,
   isPending = false,
   placeholder = "Seleccione",
+  id,
+  error,
 }: ListaAgregableCajaSelectProps) {
   const disponibles = options.filter((option) => !items.some((item) => item.id === option.id))
 
@@ -605,9 +610,14 @@ export function ListaAgregableCajaSelect({
   }
 
   return (
-    <FieldSet className="gap-2">
+    <FieldSet className="gap-2" id={id} tabIndex={-1}>
       <legend className="mb-0 text-base font-semibold">{title}</legend>
       {description && <FieldDescription>{description}</FieldDescription>}
+      {error && (
+        <p role="alert" className="text-red text-sm">
+          {error}
+        </p>
+      )}
 
       <div className="rounded-md border">
         <p

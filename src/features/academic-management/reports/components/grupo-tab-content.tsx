@@ -1,11 +1,10 @@
 import * as React from "react"
 
-import { AccionBarra, AccionesSecundarias } from "@/components/layout/acciones-secundarias"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { TableScreenActions } from "@/components/layout/table-screen"
 import { DatosDelBadge } from "@/components/offline/datos-del-badge"
 import { OfflineEmptyState } from "@/components/offline/offline-empty-state"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
-import { CheckIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { TTL_OFFLINE } from "@/lib/offline/query-meta"
 import { isOfflineWithoutData } from "@/lib/offline/query-status"
@@ -45,14 +44,10 @@ interface GrupoTabContentProps {
   onToggleEstudiante: (matriculaId: number) => void
   onSeleccionarTodos: (matriculaIds: number[]) => void
   onQuitarSeleccion: () => void
-  onGuardar: () => void
-  guardando: boolean
   onAbrirObservacion: (fila: FilaInforme) => void
   puedeObservar: boolean
   /** Permiso INFORMES/EDITAR y rol que no sea solo docente/director. */
   puedeEscribir: boolean
-  /** Lo seleccionado (y marcado) tiene notas pendientes por consolidar. */
-  hayPorConsolidar: boolean
   /** Varios períodos reales a la vista: check por período en "Pe". */
   mostrarMarcas: boolean
   marcas: MarcasPeriodo
@@ -78,12 +73,9 @@ export function GrupoTabContent({
   onToggleEstudiante,
   onSeleccionarTodos,
   onQuitarSeleccion,
-  onGuardar,
-  guardando,
   onAbrirObservacion,
   puedeObservar,
   puedeEscribir,
-  hayPorConsolidar,
   mostrarMarcas,
   marcas,
   onToggleMarca,
@@ -127,8 +119,7 @@ export function GrupoTabContent({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Buscador común y, a su derecha, las acciones sobre lo seleccionado: Guardar notas (secundaria, solo con
-          notas por consolidar), Historial y Exportar, y Generar boletín como primario al final. */}
+      {/* Buscador común y, a su derecha, las acciones sobre lo seleccionado: Historial y Exportar, y Generar boletín como primario al final. */}
       <div className="flex flex-wrap items-end justify-between gap-4 [&>:first-child]:min-w-[min(100%,18rem)]">
         <SearchQueryBar
           id={`buscar-estudiante-${grupoId}`}
@@ -140,15 +131,6 @@ export function GrupoTabContent({
         />
         <TableScreenActions>
           <AccionesSecundarias>
-            {puedeEscribir && !esFormativo && hayPorConsolidar && (
-              <AccionBarra
-                icono={<CheckIcon />}
-                texto="Guardar notas seleccionadas"
-                soloEnLinea
-                disabled={guardando}
-                onClick={onGuardar}
-              />
-            )}
             <AccionesExternas
               grupoId={grupoId}
               grupoEtiqueta={grupoEtiqueta}

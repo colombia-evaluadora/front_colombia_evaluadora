@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
+import { api } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
 import type { MutationConfig } from "@/lib/react-query"
 
@@ -33,16 +34,33 @@ export interface GenerarObservacionPeriodoInput {
   asignaturaId: number | null
 }
 
+/** Regla 92: la propuesta la redacta la IA (`ai-control-service`, sin guardar). `null` si no responde. */
+async function redactarConIa(matriculaId: number, periodoId: number, asignaturaId: number | null): Promise<string | null> {
+  try {
+    const data = await api.post<{ observacion: string }>("/ai/observaciones/periodo", {
+      FK_TMATRICULA: matriculaId,
+      FK_TPERIODO_EVALUACION: periodoId,
+      ...(asignaturaId != null && { FK_TASIGNATURA: asignaturaId }),
+      SOLO_PROPUESTA: true,
+    })
+    return data?.observacion || null
+  } catch {
+    return null
+  }
+}
+
 async function generarObservacionPeriodo(input: GenerarObservacionPeriodoInput): Promise<ObservacionPropuesta> {
   const [row] = await evalCol.postRows<GenerarRow>("/informes/observacion/generar", {
     FK_TMATRICULA: input.matriculaId,
     FK_TPERIODO_EVALUACION: input.periodoId,
     FK_TASIGNATURA: input.asignaturaId,
   })
+  const ia = await redactarConIa(input.matriculaId, input.periodoId, input.asignaturaId)
   return {
-    texto: row?.observacion_ia ?? "",
+    texto: ia ?? row?.observacion_ia ?? "",
     origen: Number(row?.observaciones_origen ?? 0),
     payload: row?.payload ?? null,
+    deIa: ia != null,
   }
 }
 
@@ -56,14 +74,26 @@ async function generarLote(input: GenerarLoteInput): Promise<PropuestaLote[]> {
     FK_TPERIODO_EVALUACION: input.periodoId,
     FILAS: input.filas.map((f) => ({ fkTmatricula: f.matriculaId, fkTasignatura: f.asignaturaId })),
   })
-  return rows.map((row) => ({
+  const propuestas: PropuestaLote[] = rows.map((row) => ({
     matriculaId: row.fk_tmatricula,
     asignaturaId: row.fk_tasignatura,
     resultado: row.resultado,
     texto: row.observacion_ia,
     origen: row.observaciones_origen == null ? null : Number(row.observaciones_origen),
     mensaje: row.mensaje,
+    deIa: false,
   }))
+  // De a cuatro: un lote admite 500 filas y cada propuesta es una llamada al modelo.
+  const pendientes = propuestas.filter((p) => p.resultado === "GENERADA")
+  for (let i = 0; i < pendientes.length; i += 4) {
+    await Promise.all(
+      pendientes.slice(i, i + 4).map(async (p) => {
+        const ia = await redactarConIa(p.matriculaId, input.periodoId, p.asignaturaId)
+        if (ia != null) Object.assign(p, { texto: ia, deIa: true })
+      }),
+    )
+  }
+  return propuestas
 }
 
 export interface GuardarObservacionPeriodoInput {

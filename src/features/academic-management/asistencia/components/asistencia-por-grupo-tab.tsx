@@ -40,6 +40,7 @@ import { toSelectItemsMap } from "@/lib/catalog-options"
 import { cn } from "@/lib/utils"
 
 import {
+  porDiasDiarios,
   totalesEstudiante,
   useAsistenciaPorGrupoQuery,
   useGruposAlcanceQuery,
@@ -200,7 +201,7 @@ export function AsistenciaPorGrupoTab({
         : undefined
   const todas = asignatura === TODAS_ASIGNATURAS
   const listo = filtros.grupo != null && periodo != null && asignatura != null
-  const { data, isPending, isError, error } = useAsistenciaPorGrupoQuery(
+  const { data: porClase, isPending, isError, error } = useAsistenciaPorGrupoQuery(
     listo
       ? {
           GRUPO: filtros.grupo!,
@@ -216,6 +217,16 @@ export function AsistenciaPorGrupoTab({
   )
   const avisos = avisosData?.avisos ?? []
   const [resaltado, setResaltado] = React.useState<AvisoAusencia | null>(null)
+
+  // Grupo Diaria: el docente consulta en solo lectura; con todas las asignaturas, el día cuenta una vez.
+  const lecturaDiaria = esDiaria && !grupoDiario.puede_registrar
+  const { data: diasDiarios } = useAsistenciaDiariaPorGrupoQuery(
+    listo && esDiaria && !lecturaDiaria ? { GRUPO: filtros.grupo!, PERIODO: periodo! } : null,
+  )
+  const totalesDiarios = diasDiarios && todas ? totalesPorDia(diasDiarios) : undefined
+  // Sin horario cargado no hay sesiones por clase: las columnas son los días de la planilla diaria.
+  const sinHorario = esDiaria && porClase?.sesiones.length === 0 && (diasDiarios?.length ?? 0) > 0
+  const data = sinHorario ? porDiasDiarios(diasDiarios!) : porClase
 
   const filtro = texto.trim().toLocaleLowerCase("es")
   const estudiantes = (data?.estudiantes ?? []).filter(
@@ -246,16 +257,9 @@ export function AsistenciaPorGrupoTab({
   const nombreAsignatura = opcionesAsignatura.find((o) => o.value === asignatura)?.label
   const nombrePeriodo = opcionesPeriodo.find((o) => o.value === String(periodo))?.label
 
-  // Grupo Diaria: el docente consulta en solo lectura; con todas las asignaturas, el día cuenta una vez.
-  const lecturaDiaria = esDiaria && !grupoDiario.puede_registrar
-  const { data: diasDiarios } = useAsistenciaDiariaPorGrupoQuery(
-    listo && esDiaria && todas && !lecturaDiaria ? { GRUPO: filtros.grupo!, PERIODO: periodo! } : null,
-  )
-  const totalesDiarios = diasDiarios ? totalesPorDia(diasDiarios) : undefined
-
   // Imprimir/Exportar: el servicio de reportes arma la tabla con los mismos filtros, búsqueda y totales visibles.
   const reporte =
-    listo && data && data.sesiones.length > 0 && estudiantes.length > 0
+    listo && !sinHorario && data && data.sesiones.length > 0 && estudiantes.length > 0
       ? armarReportePorGrupo({
           grupo: filtros.grupo!,
           periodo: periodo!,
@@ -386,7 +390,7 @@ export function AsistenciaPorGrupoTab({
         <Vacio>{textoElijaGrupoYArea(rotuloAsignatura)}</Vacio>
       ) : isError ? (
         <Vacio className="text-red">{getErrorMessage(error)}</Vacio>
-      ) : isPending ? (
+      ) : isPending || !data ? (
         <Skeleton className="h-80 w-full" />
       ) : data.sesiones.length === 0 ? (
         <Vacio>
@@ -397,7 +401,7 @@ export function AsistenciaPorGrupoTab({
       ) : (
         <>
           <div>
-            {todas ? (
+            {todas && !sinHorario ? (
               <MatrizAsignaturas
                 sesiones={data.sesiones}
                 estudiantes={visibles}
@@ -419,7 +423,7 @@ export function AsistenciaPorGrupoTab({
               />
             )}
           </div>
-          <Leyenda todas={todas} />
+          <Leyenda todas={todas && !sinHorario} />
           <Pagination
             pageIndex={paginaActual}
             pageCount={paginas}
