@@ -19,6 +19,8 @@ export interface FiltrosInforme {
   sedeId: number | null
   anio: number | null
   jornadaId: number | null
+  /** Período académico (modalidad y ciclo); ausente = el más reciente. */
+  periodoAcademicoId?: number | null
 }
 
 interface InformeFiltrosProps {
@@ -36,6 +38,10 @@ export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: Inf
   const sedeItems = Object.fromEntries((sedes.data ?? []).map((sede) => [String(sede.id), sede.nombre]))
   const anioItems = Object.fromEntries((anios.data ?? []).map((a) => [String(a.anio), String(a.anio)]))
   const jornadaItems = Object.fromEntries((jornadas.data ?? []).map((j) => [String(j.id), j.nombre]))
+  // Una fila por período académico: la jornada se repite y sus filas son los períodos a elegir.
+  const jornadasUnicas = [...new Map((jornadas.data ?? []).map((j) => [j.id, j])).values()]
+  const ciclos = (jornadas.data ?? []).filter((j) => j.id === filtros.jornadaId)
+  const cicloItems = Object.fromEntries(ciclos.map((c) => [String(c.periodoAcademicoId), c.periodoAcademicoNombre]))
 
   // Una sola opción no es una elección: obliga a un clic que solo puede
   // terminar en ese valor. Nivel 3 alcanza una sede y una jornada.
@@ -55,8 +61,17 @@ export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: Inf
   React.useEffect(() => {
     if (filtros.jornadaId != null || !jornadas.data?.length) return
     const enCurso = jornadas.data.find((j) => j.enCurso)
-    const elegida = enCurso ?? (jornadas.data.length === 1 ? jornadas.data[0] : undefined)
+    const unaSola = new Set(jornadas.data.map((j) => j.id)).size === 1
+    const elegida = enCurso ?? (unaSola ? jornadas.data[0] : undefined)
     if (elegida) onChange({ ...filtros, jornadaId: elegida.id })
+  }, [jornadas.data, filtros, onChange])
+
+  React.useEffect(() => {
+    if (filtros.jornadaId == null || filtros.periodoAcademicoId != null) return
+    const opciones = (jornadas.data ?? []).filter((j) => j.id === filtros.jornadaId)
+    if (opciones.length === 0) return
+    const elegido = opciones.find((c) => c.enCurso) ?? opciones[opciones.length - 1]
+    onChange({ ...filtros, periodoAcademicoId: elegido.periodoAcademicoId })
   }, [jornadas.data, filtros, onChange])
 
   if (soloSusGrupos) {
@@ -123,7 +138,9 @@ export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: Inf
         <Select
           items={jornadaItems}
           value={filtros.jornadaId != null ? String(filtros.jornadaId) : null}
-          onValueChange={(value) => value && onChange({ ...filtros, jornadaId: Number(value) })}
+          onValueChange={(value) =>
+            value && onChange({ ...filtros, jornadaId: Number(value), periodoAcademicoId: null })
+          }
         >
           <SelectTrigger
             id="informe-jornada"
@@ -132,14 +149,36 @@ export function InformeFiltros({ filtros, onChange, soloSusGrupos = false }: Inf
             <SelectValue placeholder="Seleccione una jornada" />
           </SelectTrigger>
           <SelectContent>
-            {(jornadas.data ?? []).map((jornada) => (
-              <SelectItem key={jornada.periodoAcademicoId} value={String(jornada.id)}>
+            {jornadasUnicas.map((jornada) => (
+              <SelectItem key={jornada.id} value={String(jornada.id)}>
                 {jornada.nombre}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </Field>
+
+      {ciclos.length > 1 && (
+        <Field variant="outlined" className="w-full sm:w-64">
+          <FieldLabel htmlFor="informe-ciclo">Período (modalidad y ciclo)</FieldLabel>
+          <Select
+            items={cicloItems}
+            value={filtros.periodoAcademicoId != null ? String(filtros.periodoAcademicoId) : null}
+            onValueChange={(value) => value && onChange({ ...filtros, periodoAcademicoId: Number(value) })}
+          >
+            <SelectTrigger id="informe-ciclo">
+              <SelectValue placeholder="Seleccione un período" />
+            </SelectTrigger>
+            <SelectContent>
+              {ciclos.map((c) => (
+                <SelectItem key={c.periodoAcademicoId} value={String(c.periodoAcademicoId)}>
+                  {c.periodoAcademicoNombre}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
     </div>
   )
 }

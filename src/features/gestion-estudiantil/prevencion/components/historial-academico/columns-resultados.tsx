@@ -53,7 +53,7 @@ export function buildColumnsEvaluativo(
   return columnas
 }
 
-/** Columnas del enfoque Formativo (G.8.HIS.2): Asignatura («General»: el backend no la separa) · Período · Observación. */
+/** Columnas del enfoque Formativo (G.8.HIS.2): Asignatura («General» = transversal) · Período · Observación. */
 export function buildColumnsFormativo(): ColumnDef<FilaObservacion>[] {
   return [
     { ...columna("asignatura", "Asignatura"), accessorFn: (f) => f.asignatura },

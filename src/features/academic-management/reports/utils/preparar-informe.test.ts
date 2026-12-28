@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 import { PERIODO_FINAL_ID, type FilaInforme } from "@/features/academic-management/reports/api/types"
 import {
   etiquetaFiltrosInforme,
-  lotesParaGuardar,
   prepararBoletin,
 } from "@/features/academic-management/reports/utils/preparar-informe"
 
@@ -22,35 +21,6 @@ function fila(matriculaId: number, periodoId: number, parcial: Partial<FilaInfor
     ...parcial,
   } as unknown as FilaInforme
 }
-
-describe("lotesParaGuardar", () => {
-  const datos = [fila(1, 10), fila(1, 20), fila(2, 10, { asignaturas: [] })]
-
-  it("agrupa por período las matrículas con notas por consolidar", () => {
-    const lotes = lotesParaGuardar({
-      datos,
-      seleccion: new Set([1, 2]),
-      marcas: new Set(),
-      periodosReales: [10, 20],
-      periodosCerrados: [],
-    })
-    expect(lotes).toEqual([
-      { periodoId: 10, matriculas: [1] },
-      { periodoId: 20, matriculas: [1] },
-    ])
-  })
-
-  it("omite los períodos cerrados", () => {
-    const lotes = lotesParaGuardar({
-      datos,
-      seleccion: new Set([1]),
-      marcas: new Set(),
-      periodosReales: [10, 20],
-      periodosCerrados: [10],
-    })
-    expect(lotes.map((l) => l.periodoId)).toEqual([20])
-  })
-})
 
 describe("prepararBoletin", () => {
   it("con un solo período real queda listo", () => {

@@ -196,13 +196,22 @@ interface CeldaNotaProps {
   onAbrirHomologada: (homologada: HomologadaSeleccionada) => void
 }
 
+const NOMBRE_MARCA = {
+  P: "Proyectada: el período aún no tiene definitivas guardadas",
+  M: "Mínima para aprobar",
+  MC: "Menor calificación posible",
+} as const
+
+const textoSinCalificar = (causa: AsignaturaInforme["causaSinCalificar"]) =>
+  causa ? `Sin calificar por el ${causa === "ESTUDIANTE" ? "estudiante" : "establecimiento"}` : "Sin calificar"
+
 /** La nota con sus marcas: «Hom.» abre el origen, P/M explican de dónde sale, «SC» es sin calificar. */
 export function CeldaNota({ asignatura, fila, onAbrirHomologada }: CeldaNotaProps) {
   if (asignatura?.estado === "sin_nota") {
     return (
       <Tooltip>
         <TooltipTrigger className="text-muted-foreground outline-none">SC</TooltipTrigger>
-        <TooltipContent>Sin calificar</TooltipContent>
+        <TooltipContent>{textoSinCalificar(asignatura.causaSinCalificar)}</TooltipContent>
       </Tooltip>
     )
   }
@@ -240,9 +249,7 @@ export function CeldaNota({ asignatura, fila, onAbrirHomologada }: CeldaNotaProp
             {asignatura.marca}
           </TooltipTrigger>
           <TooltipContent>
-            {asignatura.marca === "P"
-              ? "Proyectada: el período aún no tiene definitivas guardadas"
-              : "Menor calificación posible"}
+            {NOMBRE_MARCA[asignatura.marca]}
           </TooltipContent>
         </Tooltip>
       )}

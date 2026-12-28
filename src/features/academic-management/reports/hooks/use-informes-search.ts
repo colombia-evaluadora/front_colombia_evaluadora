@@ -26,8 +26,9 @@ export function useInformesSearch() {
       sedeId: search.sede ?? null,
       anio: search.anio ?? null,
       jornadaId: search.jornada ?? null,
+      periodoAcademicoId: search.ciclo ?? null,
     }),
-    [search.sede, search.anio, search.jornada],
+    [search.sede, search.anio, search.jornada, search.ciclo],
   )
 
   const setFiltros = React.useCallback(
@@ -35,11 +36,13 @@ export function useInformesSearch() {
       const cambio =
         nuevos.sedeId !== filtros.sedeId ||
         nuevos.anio !== filtros.anio ||
-        nuevos.jornadaId !== filtros.jornadaId
+        nuevos.jornadaId !== filtros.jornadaId ||
+        (nuevos.periodoAcademicoId ?? null) !== (filtros.periodoAcademicoId ?? null)
       setSearch({
         sede: nuevos.sedeId ?? undefined,
         anio: nuevos.anio ?? undefined,
         jornada: nuevos.jornadaId ?? undefined,
+        ciclo: nuevos.periodoAcademicoId ?? undefined,
         // Periodos y grupos cuelgan de la cascada: no se arrastran a otra combinación.
         ...(cambio && { periodos: undefined, grupos: undefined, tab: undefined }),
       })
