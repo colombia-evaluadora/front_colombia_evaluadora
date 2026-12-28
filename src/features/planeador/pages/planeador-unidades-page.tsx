@@ -24,6 +24,7 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 
 import { useUnidadesQuery } from "@/features/planeador/api/query/use-unidades-query"
+import { useUnidadOpcionesCrearQuery } from "@/features/planeador/api/query/use-unidad-opciones-query"
 import { filtraPorGradoYArea, opcionesDeSecuencias } from "@/features/planeador/lib/filtros-secuencia"
 import { useUnidadesTabsQuery } from "@/features/planeador/api/query/use-unidades-tabs-query"
 import { useActividadesTabsQuery } from "@/features/planeador/api/query/use-actividades-tabs-query"
@@ -67,7 +68,10 @@ export function PlaneadorUnidadesPage() {
 function PlaneadorUnidadesPageContent() {
   const navigate = useNavigate()
   const search = useSearch({ from: planeadorUnidadesRoute.id })
-  const { puedeCrear, soloLectura } = usePlaneadorSoloLectura()
+  const { puedeCrear: conPermisoCrear, soloLectura } = usePlaneadorSoloLectura()
+  // §13: sin carga donde crear, «+ Agregar» no sale.
+  const { data: opcionesCrear } = useUnidadOpcionesCrearQuery(conPermisoCrear)
+  const puedeCrear = conPermisoCrear && (opcionesCrear == null || opcionesCrear.length > 0)
   // Con outbox, crear/editar unidades funciona sin red.
   const soloEnLinea = useOfflineWritable()
   // Los hooks de consulta leen el alcance (sede/año/jornada/docente) de la URL.

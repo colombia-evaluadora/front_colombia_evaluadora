@@ -35,6 +35,7 @@ import {
   ListaAgregableCajaSelect,
 } from "@/features/planeador/components/forms/field-lista-agregable"
 import { useEnunciadosDbaQuery } from "@/features/planeador/api/query/use-enunciados-dba"
+import { SelectOpciones } from "@/components/select-opciones"
 import {
   ROTULO_ACTIVIDAD_FALLBACK,
   useRotuloActividadQuery,
@@ -254,6 +255,11 @@ export function UnidadInfoGeneralFields({
     opcionesCrear?.find((o) => o.gradoId === draft.gradoId && o.asignaturaId === draft.asignaturaId)?.formatoMaximo ??
     draft.formatoMaximo ??
     null
+  // Formato Cualitativo: la Nota máxima es una valoración, guardada como su porcentaje.
+  const valoraciones =
+    opcionesCrear?.find((o) => o.gradoId === draft.gradoId && o.asignaturaId === draft.asignaturaId)?.valoraciones ?? []
+  const pctElegido = (draft.formatoMaximo === 100 ? draft.notaMaxima : null) ?? draft.notaMaximaPct ?? 100
+  const valoracionElegida = valoraciones.find((v) => v.porcentaje === Number(pctElegido))
   const gradoBase = draft.gradoId ?? grados[0]?.id
   const enfoqueDerivado = useEnfoquePedagogicoDerivado(gradoBase, draft.asignaturaId, unidadId)
   // Rótulo real (Regla 13) — mismo criterio que `enfoqueDerivado`/
@@ -457,10 +463,10 @@ export function UnidadInfoGeneralFields({
               ))}
             </SelectContent>
           </Select>
-          <FieldError>{errorDe(unidadCampoId.asignatura)}</FieldError>
+          <FieldError>{errorDe(unidadCampoId.asignatura)?.replace("asignatura", subjectLabel.toLowerCase())}</FieldError>
         </Field>
         <Field variant="outlined" data-invalid={Boolean(errorDe(unidadCampoId.nombre)) || undefined}>
-          <FieldLabel htmlFor={unidadCampoId.nombre}>Nombre</FieldLabel>
+          <FieldLabel htmlFor={unidadCampoId.nombre}>{rotuloUnidad}</FieldLabel>
           <Input
             placeholder="Ej: Diseño de prototipo"
             maxLength={UNIDAD_LIMITES.nombre}
@@ -528,12 +534,14 @@ export function UnidadInfoGeneralFields({
           Asignatura. Deshabilitado sin grado elegido, mismo criterio que
           el `<Select>` de Asignatura de arriba. */}
       <ListaAgregableCajaSelect
+        id={unidadCampoId.nivel1}
+        error={errorDe(unidadCampoId.nivel1)}
         title={referenteNombre ?? "Derechos Básicos de Aprendizaje"}
         description={referenteDescripcion ?? "Selecciona los enunciados asociados."}
         // Nunca el literal fijo "Enunciados": este mismo picker se usa para
         // Preescolar, donde el nivel 1 real es "Propósito", no "Enunciado"
         // (ver el comentario de `nivel1Etiqueta` en `use-enunciados-dba.ts`).
-        columnLabel={pluralizarRotulo(nivel1Etiqueta)}
+        columnLabel={`${pluralizarRotulo(nivel1Etiqueta)}${enunciadosDisponibles.length > 0 ? " *" : ""}`}
         items={draft.enunciadosDba}
         options={enunciadosDisponibles}
         onChange={(enunciadosDba) => onChange({ enunciadosDba })}
@@ -593,7 +601,21 @@ export function UnidadInfoGeneralFields({
           </RadioGroup>
           <FieldError>{errorDe(unidadCampoId.calculo)}</FieldError>
 
-          {formatoMaximo != null && (
+          {valoraciones.length > 0 && (
+            <Field variant="outlined" className="sm:max-w-64">
+              <FieldLabel htmlFor={unidadCampoId.notaMaxima}>Nota máxima</FieldLabel>
+              <SelectOpciones
+                id={unidadCampoId.notaMaxima}
+                value={valoracionElegida ? String(valoracionElegida.porcentaje) : ""}
+                onValueChange={(v) => onChange({ notaMaxima: v ? Number(v) : null, formatoMaximo: 100 })}
+                opciones={valoraciones.map((v) => ({ value: String(v.porcentaje), label: v.nombre }))}
+                placeholder="Seleccione"
+                disabled={disabled}
+              />
+            </Field>
+          )}
+
+          {valoraciones.length === 0 && formatoMaximo != null && (
             <Field variant="outlined" className="sm:max-w-64" data-invalid={Boolean(errorDe(unidadCampoId.notaMaxima)) || undefined}>
               <FieldLabel htmlFor={unidadCampoId.notaMaxima}>Nota máxima</FieldLabel>
               <Input placeholder="Agregar"
