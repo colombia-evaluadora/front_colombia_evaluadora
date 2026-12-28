@@ -40,6 +40,7 @@ import { toSelectItemsMap } from "@/lib/catalog-options"
 import { cn } from "@/lib/utils"
 
 import {
+  porDiasDiarios,
   totalesEstudiante,
   useAsistenciaPorGrupoQuery,
   useGruposAlcanceQuery,
@@ -389,7 +390,7 @@ export function AsistenciaPorGrupoTab({
         <Vacio>{textoElijaGrupoYArea(rotuloAsignatura)}</Vacio>
       ) : isError ? (
         <Vacio className="text-red">{getErrorMessage(error)}</Vacio>
-      ) : isPending ? (
+      ) : isPending || !data ? (
         <Skeleton className="h-80 w-full" />
       ) : data.sesiones.length === 0 ? (
         <Vacio>

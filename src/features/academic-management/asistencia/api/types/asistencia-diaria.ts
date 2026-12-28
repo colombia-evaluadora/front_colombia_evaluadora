@@ -49,6 +49,8 @@ export interface DiariaPlanillaRow {
   registrados: number
   periodo_calificable: boolean
   fk_tperiodo_evaluacion: number | null
+  /** Ya no es del padrón: se muestra, pero no viaja al guardar. */
+  solo_lectura?: boolean | null
 }
 
 export interface DiariaPlanillaParams {
