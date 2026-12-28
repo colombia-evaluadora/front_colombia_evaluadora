@@ -196,6 +196,12 @@ interface CeldaNotaProps {
   onAbrirHomologada: (homologada: HomologadaSeleccionada) => void
 }
 
+const NOMBRE_MARCA = {
+  P: "Proyectada: el período aún no tiene definitivas guardadas",
+  M: "Mínima para aprobar",
+  MC: "Menor calificación posible",
+} as const
+
 /** La nota con sus marcas: «Hom.» abre el origen, P/M explican de dónde sale, «SC» es sin calificar. */
 export function CeldaNota({ asignatura, fila, onAbrirHomologada }: CeldaNotaProps) {
   if (asignatura?.estado === "sin_nota") {
@@ -240,9 +246,7 @@ export function CeldaNota({ asignatura, fila, onAbrirHomologada }: CeldaNotaProp
             {asignatura.marca}
           </TooltipTrigger>
           <TooltipContent>
-            {asignatura.marca === "P"
-              ? "Proyectada: el período aún no tiene definitivas guardadas"
-              : "Menor calificación posible"}
+            {NOMBRE_MARCA[asignatura.marca]}
           </TooltipContent>
         </Tooltip>
       )}

@@ -26,7 +26,8 @@ export type EstadoNota =
 export type EstadoPeriodo = "CON_DEFINITIVAS" | "SIN_DEFINITIVAS" | "NO_CALIFICADO"
 
 /** P = proyectada (período sin definitivas); M = «menor calificación posible» (Regla 79). */
-export type MarcaNota = "P" | "M"
+/** P proyectada, M mínima para aprobar, MC menor calificación posible. */
+export type MarcaNota = "P" | "M" | "MC"
 
 /** `BORRADOR` = generada por IA sin revisar; no sale en el boletín hasta guardarla. */
 export type ObservacionEstado = "APROBADA" | "MODIFICADA" | "BORRADOR"
