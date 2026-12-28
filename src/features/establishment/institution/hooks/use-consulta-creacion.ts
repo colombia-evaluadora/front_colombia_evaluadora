@@ -17,6 +17,7 @@ export function useConsultaCreacion() {
   const queryClient = useQueryClient()
   const { notify } = useNotify()
   const { data: user } = useUser()
+  const esSuperAdmin = user?.isSuperAdmin === true
   const [consultando, setConsultando] = useState(false)
   const [bloqueo, setBloqueo] = useState<{ mensaje: string; resaltado: string | null } | null>(null)
 
@@ -28,14 +29,13 @@ export function useConsultaCreacion() {
         queryFn: consultarCreacion,
         staleTime: 0,
       })
-      const mensaje = mensajeBloqueoCreacion(consulta, user?.isSuperAdmin === true)
+      const mensaje = mensajeBloqueoCreacion(consulta, esSuperAdmin)
       if (mensaje) setBloqueo({ mensaje, resaltado: resaltadoBloqueoCreacion(consulta) })
       else alPermitir()
     } catch (error) {
       notify(getErrorMessage(error), { variant: "error" })
-    } finally {
-      setConsultando(false)
     }
+    setConsultando(false)
   }
 
   return { consultar, consultando, bloqueo, cerrar: () => setBloqueo(null) }
