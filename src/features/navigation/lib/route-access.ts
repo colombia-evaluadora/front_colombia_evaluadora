@@ -11,12 +11,13 @@ export interface MenuUrlSource {
 }
 
 /**
- * Abiertas a cualquier sesión: `/app` redirige, `/app/sin-acceso` es el destino del guard y `/app/pendientes` lista lo guardado sin conexión.
+ * Abiertas a cualquier sesión: `/app` redirige, `/app/sin-acceso` y `/app/modulo-no-disponible` son los destinos del guard y `/app/pendientes` lista lo guardado sin conexión.
  * La bandeja de notificaciones y sus preferencias son de cada usuario (la campana está en el header de todos), así que no dependen de un ítem de menú.
  */
 export const ALWAYS_ALLOWED_PATHS: readonly string[] = [
   "/app",
   "/app/sin-acceso",
+  "/app/modulo-no-disponible",
   "/app/pendientes",
   "/app/sincronizar",
   "/app/mis-dispositivos",
@@ -97,8 +98,11 @@ export function isAlwaysAllowedPath(pathname: string): boolean {
 
 /** Se prueba la ruta y su alias, por si el alias también es un ítem propio. */
 export function canAccessPath(pathname: string, menuUrls: readonly string[]): boolean {
-  if (isAlwaysAllowedPath(pathname)) return true
+  return isAlwaysAllowedPath(pathname) || cuelgaDeAlguna(pathname, menuUrls)
+}
 
+/** También con su alias: así se decide si la vista es de un módulo que la licencia no incluye. */
+export function cuelgaDeAlguna(pathname: string, urls: readonly string[]): boolean {
   const aliased = resolveNavPathname(pathname)
-  return menuUrls.some((url) => isUnder(pathname, url) || isUnder(aliased, url))
+  return urls.some((url) => isUnder(pathname, url) || isUnder(aliased, url))
 }

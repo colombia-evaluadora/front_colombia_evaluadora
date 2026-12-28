@@ -1,6 +1,7 @@
 "use no memo"
 
 import { useState } from "react"
+import { Navigate } from "@tanstack/react-router"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import {
@@ -18,9 +19,11 @@ import { FunnelXIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
+import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
 import { formatDateValue } from "@/lib/date-value"
+import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
 import { exportarBitacora, exportarResumen } from "@/features/bitacora/api/mutations/exportar-bitacora"
@@ -33,11 +36,13 @@ import { useBitacoraQuery } from "@/features/bitacora/api/query/use-bitacora-que
 import {
   BITACORA_ACCIONES,
   BITACORA_MODULOS,
+  BITACORA_MODULO_SLUG,
   esVistaAccesos,
   moduloConSedeJornada,
   type BitacoraAccion,
   type BitacoraEstado,
   type BitacoraEvento,
+  type BitacoraModulo,
   type EventoOriginal,
 } from "@/features/bitacora/api/types/bitacora"
 import { createAccesoColumns } from "@/features/bitacora/components/columns-accesos"
@@ -45,15 +50,29 @@ import { createBitacoraColumns } from "@/features/bitacora/components/columns-bi
 import { DetalleEvento } from "@/features/bitacora/components/detalle-evento"
 import { DialogRestaurarEvento } from "@/features/bitacora/components/dialog-restaurar-evento"
 import { ResumenPorModulo } from "@/features/bitacora/components/resumen-por-modulo"
-import { SearchBitacora } from "@/features/bitacora/components/search-bitacora"
+import { Combo, SearchBitacora } from "@/features/bitacora/components/search-bitacora"
 import { accionPorDefecto, useBitacoraFilters } from "@/features/bitacora/hooks/use-bitacora-filters"
+import { useModulosBitacora } from "@/features/bitacora/hooks/use-modulos-bitacora"
 import { fechaDia } from "@/features/bitacora/lib/textos"
 
 /** El `NoticeProvider` lo pone el layout de Registro de actividad. */
 export function BitacoraPage() {
-  return <BitacoraPageContent />
-}
+  const { filters } = useBitacoraFilters()
+  const { modulos, isLoading } = useModulosBitacora()
 
+  if (!isLoading && !modulos.includes(filters.modulo)) {
+    return modulos.length > 0 ? (
+      <Navigate
+        to={paths.app.bitacoraModulo.getHref(BITACORA_MODULO_SLUG[modulos[0]])}
+        search={(prev: object) => prev}
+        replace
+      />
+    ) : (
+      <Navigate to={paths.app.auditoriaSesiones.getHref()} replace />
+    )
+  }
+  return <BitacoraPageContent modulos={modulos} />
+}
 
 /** Lo que ClickHouse no tiene (persona, evento original, datos del acceso) llega con el estado. */
 const conEstado = (e: BitacoraEvento, estado: BitacoraEstado | undefined): BitacoraEvento => ({
@@ -63,7 +82,7 @@ const conEstado = (e: BitacoraEvento, estado: BitacoraEstado | undefined): Bitac
   acceso: estado?.acceso ?? e.acceso,
 })
 
-function BitacoraPageContent() {
+function BitacoraPageContent({ modulos }: { modulos: BitacoraModulo[] }) {
   const { notify } = useNotify()
   const { data: user } = useUser()
   const esSuperAdmin = Boolean(user?.isSuperAdmin)
@@ -135,6 +154,16 @@ function BitacoraPageContent() {
   const limpiarFiltrosOpcionales = () =>
     applyFilters({ ...filtrosUrl, sede: "", jornada: "", entidad: "", accion: accionPorDefecto(modulo) })
 
+  // Cada módulo tiene sus entidades y sus acciones; sede y jornada, solo algunos.
+  const cambiarModulo = (nuevo: BitacoraModulo) =>
+    applyFilters({
+      ...filtrosUrl,
+      modulo: nuevo,
+      entidad: "",
+      accion: accionPorDefecto(nuevo),
+      ...(moduloConSedeJornada(nuevo) ? {} : { sede: "", jornada: "" }),
+    })
+
   // Desde una Restauración: si el original ya está en la lista se expande; si no, se busca su día.
   const verEventoOriginal = (original: EventoOriginal) => {
     const fecha = new Date(original.fecha).getTime()
@@ -164,9 +193,8 @@ function BitacoraPageContent() {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle description={alcance}>
-          Bitácora · {BITACORA_MODULOS[modulo]}
-        </TableScreenTitle>
+        <TableScreenTitle description={alcance}>Registro de actividad</TableScreenTitle>
+        <AuditViewTabs />
         {/* B.1.LIS.1 / B.1.LIS.1a: las pestañas van arriba, antes del buscador (como en el prototipo). */}
         {!accesos && (
           <Tabs className="px-(--screen-spacing)" value={vista} onValueChange={(v) => setVista(v as "registros" | "resumen")}>
@@ -177,14 +205,29 @@ function BitacoraPageContent() {
           </Tabs>
         )}
         <TableScreenToolbar>
-          <SearchBitacora
-            filters={filters}
-            applyFilters={applyFilters}
-            clearAllFilters={clearAllFilters}
-            activeFilterCount={activeFilterCount}
-            esSuperAdmin={esSuperAdmin}
-            resumen={enResumen}
-          />
+          <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
+            {/* El resumen cuenta todos los módulos. */}
+            {!enResumen && (
+              <div className="w-full sm:w-60">
+                <Combo
+                  id="bitacora-modulo"
+                  label="Módulo"
+                  options={modulos.map((m) => ({ value: m, label: BITACORA_MODULOS[m] }))}
+                  value={modulo}
+                  onChange={(v) => v && cambiarModulo(v as BitacoraModulo)}
+                  obligatorio
+                />
+              </div>
+            )}
+            <SearchBitacora
+              filters={filters}
+              applyFilters={applyFilters}
+              clearAllFilters={clearAllFilters}
+              activeFilterCount={activeFilterCount}
+              esSuperAdmin={esSuperAdmin}
+              resumen={enResumen}
+            />
+          </div>
           {/* Exportar en la línea del buscador, a la derecha: el menú Excel / PDF común (CLAUDE.md §13), antes dos
               botones (B.1.LIS.1). Respeta la búsqueda y los filtros activos; en el Resumen, la tabla del resumen. */}
           <TableScreenActions>

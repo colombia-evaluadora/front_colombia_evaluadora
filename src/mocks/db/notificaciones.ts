@@ -7,6 +7,8 @@ import type {
   PreferenciaTipoRow,
   PrioridadNotificacion,
 } from "@/features/notificaciones/api/types"
+import { avisosLicencia } from "@/features/administration/licencia/lib/licencia"
+import { licenciaDb } from "@/mocks/db/licencia"
 import { matriculaDb } from "@/mocks/db/matricula"
 
 /**
@@ -370,7 +372,30 @@ matriculaDb.slice(0, 2).forEach((m, i) => {
   })
 })
 
-export const preferenciasTiposDb: PreferenciaTipoRow[] = [...TIPOS, ...TIPOS_MEMBRESIA, ...TIPOS_RESULTADOS, ...TIPOS_INFORMES, ...TIPOS_MATRICULA].map((t) => ({
+// S.15.AVI.1: con `licencia-mock-escenario` en una situación que restringe crear establecimientos (sso V588.17).
+const TIPOS_LICENCIA = [
+  { tipo: "LICENCIA_INSTALACION", categoria: "SISTEMA", etiqueta: "Avisos de la licencia", push: false, email: false, silenciable: false },
+] as const
+
+avisosLicencia(licenciaDb(), true).forEach((aviso, i) =>
+  notificacionesDb.unshift({
+    id: `licencia-${i}`,
+    tipo: "LICENCIA_INSTALACION",
+    categoria: "SISTEMA",
+    titulo: "Licencia de Colombia Evaluadora",
+    cuerpo_corto: aviso.texto,
+    deep_link: "/app/administracion/licencia",
+    prioridad: "ALTA",
+    creada_en: new Date(Date.now() - 30_000).toISOString(),
+    leida_en: null,
+    actores: null,
+    conteo: null,
+    archivada: false,
+    usuario: "admin@example.com",
+  }),
+)
+
+export const preferenciasTiposDb: PreferenciaTipoRow[] = [...TIPOS, ...TIPOS_MEMBRESIA, ...TIPOS_RESULTADOS, ...TIPOS_INFORMES, ...TIPOS_MATRICULA, ...TIPOS_LICENCIA].map((t) => ({
   tipo: t.tipo,
   categoria: t.categoria,
   etiqueta: t.etiqueta,

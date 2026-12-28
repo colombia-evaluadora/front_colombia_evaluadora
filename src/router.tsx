@@ -137,6 +137,7 @@ import { miCuentaSearchSchema } from "@/features/cuenta/api/schema"
 import { ayudaSearchSchema } from "@/features/ayuda/lib/schema"
 import { buscarArticulo } from "@/features/ayuda/lib/contenido"
 import { menuPermissionsQueryOptions } from "@/features/navigation/api/query/use-menu-permissions-query"
+import { esVistaNoIncluida } from "@/features/administration/licencia/api/query/rutas-no-incluidas"
 import { sinAccesoSearchSchema } from "@/features/navigation/api/schema"
 import { desgloseSearchSchema, estudiantesDesgloseSearchSchema, inicioSearchSchema } from "@/features/inicio/api/schema"
 import {
@@ -771,16 +772,19 @@ const appLayoutRoute = createRoute({
 
     // Una URL que no existe es un 404, no un "sin acceso".
     if (matches.some((match) => match.globalNotFound)) return
-    if (isAlwaysAllowedPath(location.pathname) || isRutaDelResponsable(location.pathname)) return
+    if (isAlwaysAllowedPath(location.pathname)) return
 
     // Si el menú no carga, el error va al ErrorPage: nunca se da acceso a ciegas.
     const items = await context.queryClient.ensureQueryData(navItemsQueryOptions)
-    if (!canAccessPath(location.pathname, getMenuUrls(items))) {
-      throw redirect({
-        to: paths.app.sinAcceso.getHref(),
-        search: { desde: location.pathname },
-      })
+    if (canAccessPath(location.pathname, getMenuUrls(items))) return
+    if (await esVistaNoIncluida(context.queryClient, location.pathname)) {
+      throw redirect({ to: paths.app.moduloNoDisponible.getHref() })
     }
+    if (isRutaDelResponsable(location.pathname)) return
+    throw redirect({
+      to: paths.app.sinAcceso.getHref(),
+      search: { desde: location.pathname },
+    })
   },
   component: ProtectedLayout,
 })
@@ -885,6 +889,16 @@ export const sinAccesoRoute = createRoute({
   validateSearch: sinAccesoSearchSchema,
   staticData: { breadcrumb: [{ label: "Sin acceso" }] },
   component: SinAccesoPage,
+})
+
+export const moduloNoDisponibleRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.moduloNoDisponible.path,
+  staticData: { breadcrumb: [{ label: "Módulo no disponible" }] },
+  component: lazyRouteComponent(
+    () => import("@/features/navigation/pages/modulo-no-disponible-page"),
+    "ModuloNoDisponiblePage",
+  ),
 })
 
 // Las reservas de cupo viven ahora en la pestaña "Reservas de cupo" de
@@ -1345,7 +1359,7 @@ export const auditoriaTablaDetalleRoute = createRoute({
 })
 
 /**
- * Ruta anterior de la Bitácora (el módulo iba en `?modulo=`): redirige al submenú del módulo, con los
+ * Ruta anterior de la Bitácora (el módulo iba en `?modulo=`): redirige a la ruta del módulo, con los
  * mismos filtros. Se conserva para enlaces guardados.
  */
 export const bitacoraRoute = createRoute({
@@ -1367,7 +1381,7 @@ const DocumentosEmitidosPage = lazyRouteComponent(
   "DocumentosEmitidosPage",
 )
 
-/** Bitácora · Documentos emitidos (B.8.LIS.1). */
+/** Registro de actividad · Documentos emitidos (B.8.LIS.1). */
 export const bitacoraDocumentosRoute = createRoute({
   getParentRoute: () => auditsLayoutRoute,
   path: paths.app.bitacoraDocumentos.path,
@@ -1375,14 +1389,13 @@ export const bitacoraDocumentosRoute = createRoute({
     breadcrumb: [
       ADMINISTRACION_CRUMB,
       REGISTRO_ACTIVIDAD_CRUMB,
-      { label: "Bitácora", to: paths.app.bitacoraModulo.getHref(BITACORA_MODULO_SLUG.ESTABLECIMIENTO) },
       { label: "Documentos emitidos", to: paths.app.bitacoraDocumentos.getHref() },
     ],
   },
   component: DocumentosEmitidosPage,
 })
 
-/** Bitácora de un módulo (B.1.LIS.1): cada módulo es un submenú; el módulo sale de la ruta. */
+/** Bitácora de un módulo (B.1.LIS.1): el módulo sale de la ruta y se cambia con el selector de la vista. */
 export const bitacoraModuloRoute = createRoute({
   getParentRoute: () => auditsLayoutRoute,
   path: paths.app.bitacoraModulo.path,
@@ -4015,6 +4028,7 @@ const routeTree = rootRoute.addChildren([
     estudiantesDesgloseRoute,
     consultaAcudientesRoute,
     sinAccesoRoute,
+    moduloNoDisponibleRoute,
     coberturaReservaCupoRoute,
     coberturaInscritosRoute,
     coberturaInscritoDetalleRoute,

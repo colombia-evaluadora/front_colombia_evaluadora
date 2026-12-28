@@ -49,8 +49,8 @@ function toRow<T>(body: unknown, url: string): T {
 
 export const evalCol = {
   /** GET que devuelve una lista (`{rows:[...]}` → `T[]`). */
-  async getRows<T>(url: string): Promise<T[]> {
-    return toRows<T>(await api.get(`${PREFIX}${url}`))
+  async getRows<T>(url: string, config?: AxiosRequestConfig): Promise<T[]> {
+    return toRows<T>(await api.get(`${PREFIX}${url}`, config))
   },
 
   /** GET que devuelve un único recurso (`{rows:[dto]}` → `dto`); tira si no hay filas. */

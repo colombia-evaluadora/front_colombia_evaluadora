@@ -24,6 +24,7 @@ import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-p
 import { getErrorMessage } from "@/lib/api-client"
 import { useUser } from "@/lib/auth"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
+import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
@@ -62,7 +63,7 @@ const fechaCorta = (v: string) => {
 }
 
 /**
- * Bitácora · Documentos emitidos (B.8.LIS.1): cada documento con código QR (informes, constancias,
+ * Registro de actividad · Documentos emitidos (B.8.LIS.1): cada documento con código QR (informes, constancias,
  * certificados, menciones), su estado y cuántas veces se consultó en la página de verificación. La paginación
  * es local: la vista no tiene filtros en la URL. El `NoticeProvider` lo pone el layout de Registro de actividad.
  */
@@ -145,7 +146,8 @@ function DocumentosContent() {
   return (
     <TableScreen>
       <TableScreenHeader>
-        <TableScreenTitle description={alcance}>Bitácora · Documentos emitidos</TableScreenTitle>
+        <TableScreenTitle description={alcance}>Registro de actividad</TableScreenTitle>
+        <AuditViewTabs />
         <TableScreenToolbar>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <SearchQueryBar

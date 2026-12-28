@@ -9,6 +9,7 @@ import { api } from "@/lib/api-client"
 import { licenciaKeys } from "@/features/administration/licencia/api/query-keys"
 import { CLAVE_ESCENARIO_LICENCIA } from "@/features/administration/licencia/lib/escenario-mock"
 import { establishmentKeys } from "@/features/establishment/institution/api/query-keys"
+import { navigationKeys } from "@/features/navigation/api/query-keys"
 
 interface EscenarioMock {
   clave: string
@@ -56,6 +57,7 @@ export function SelectorLicenciaMock() {
               predicate: (q) => q.queryKey[1] !== licenciaKeys.mockEscenarios[1],
             })
             void queryClient.invalidateQueries({ queryKey: establishmentKeys.all })
+            void queryClient.invalidateQueries({ queryKey: navigationKeys.all })
           }}
         >
           <SelectTrigger id="licencia-mock">

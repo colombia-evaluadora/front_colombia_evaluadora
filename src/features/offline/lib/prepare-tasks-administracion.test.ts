@@ -14,6 +14,7 @@ import { roleMenuKeys } from "@/features/administration/roles-menus/api/query-ke
 import { superadministradorKeys } from "@/features/administration/superadministradores/api/query-keys"
 import { supervisorKeys } from "@/features/administration/supervisores-territoriales/api/query-keys"
 import { bitacoraKeys } from "@/features/bitacora/api/query-keys"
+import { BITACORA_MODULO_MENU } from "@/features/bitacora/api/types/bitacora"
 import { filtrosVacios } from "@/features/bitacora/lib/filtros-por-defecto"
 import { chatKeys } from "@/features/comunicaciones/chat/api/query-keys"
 import { comunicadosSearchSchema } from "@/features/comunicaciones/comunicados/api/schema"
@@ -58,7 +59,10 @@ function cliente(menu: { url: string }[], crear: string[] = []) {
   queryClient.setQueryData(navigationKeys.menu, menu)
   queryClient.setQueryData(
     navigationKeys.permisosMenu,
-    crear.map((codigo) => ({ codigo, puede_crear: true })),
+    [
+      ...crear.map((codigo) => ({ codigo, puede_crear: true })),
+      ...Object.values(BITACORA_MODULO_MENU).map((codigo) => ({ codigo, puede_ver: true })),
+    ],
   )
   return queryClient
 }

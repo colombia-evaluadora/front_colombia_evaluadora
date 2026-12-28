@@ -12,7 +12,7 @@ const TODAS = "TODAS"
 export function useBitacoraFilters() {
   const search = bitacoraModuloRoute.useSearch()
   const navigate = bitacoraModuloRoute.useNavigate()
-  // El módulo es el submenú (la ruta), no un filtro de la URL.
+  // El módulo va en la ruta, no en los filtros de la URL.
   const modulo = moduloDeSlug(bitacoraModuloRoute.useParams().modulo)
   const base = filtrosVacios()
 
@@ -33,7 +33,7 @@ export function useBitacoraFilters() {
 
   function applyFilters(values: BitacoraFilters) {
     navigate({
-      // Otro módulo es otro submenú: se cambia de ruta y se conservan los filtros.
+      // Otro módulo es otra ruta: se conservan los filtros.
       to: paths.app.bitacoraModulo.getHref(BITACORA_MODULO_SLUG[values.modulo]),
       search: (prev) => ({
         ...prev,

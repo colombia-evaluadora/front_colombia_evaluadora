@@ -16,11 +16,12 @@ export interface ModuloLicencia {
 
 export interface Licencia {
   estado: EstadoLicencia
-  cliente: string
-  modalidad: ModalidadAlojamiento
+  /** Sin licencia recibida todavía, el servicio no ha dicho cliente, modalidad ni fechas. */
+  cliente: string | null
+  modalidad: ModalidadAlojamiento | null
   /** yyyy-MM-dd, en la zona horaria de la contratación. */
-  fechaInicio: string
-  fechaFin: string
+  fechaInicio: string | null
+  fechaFin: string | null
   zonaHoraria: string
   cupoContratado: number
   cupoUtilizado: number

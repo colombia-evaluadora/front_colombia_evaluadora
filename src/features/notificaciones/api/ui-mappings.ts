@@ -33,6 +33,9 @@ export const CATEGORIA_ICONS: Record<CategoriaNotificacion, typeof BellIcon> = {
   SISTEMA: GearIcon,
 }
 
+/** Situación de la licencia de la instalación (S.15.AVI.1): Administrador y Administrador territorial. */
+export const TIPO_LICENCIA = "LICENCIA_INSTALACION"
+
 /**
  * Texto del enlace que algunas notificaciones muestran bajo el cuerpo (toda la fila abre
  * el `deepLink`; esto solo dice a dónde lleva). Los avisos de vencimiento de roles
@@ -49,6 +52,7 @@ export const ENLACE_POR_TIPO: Record<string, string> = {
   ESPACIO_ACADEMICO: "Abrir el espacio",
   CUESTIONARIO_APROBADOS: "Abrir Registro de resultados",
   CUESTIONARIO_RECHAZADOS: "Abrir Registro de resultados",
+  [TIPO_LICENCIA]: "Ver licencia ›",
 }
 
 /**

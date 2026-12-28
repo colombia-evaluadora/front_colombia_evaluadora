@@ -5,30 +5,41 @@ import { Button } from "@/components/ui/button"
 import { CheckIcon } from "@/components/ui/icons"
 
 import type { ModuloLicencia } from "@/features/administration/licencia/api/types"
+import { SeccionLicencia } from "@/features/administration/licencia/components/seccion-licencia"
 
 export function ModulosLicencia({ modulos }: { modulos: ModuloLicencia[] }) {
-  const [abiertos, setAbiertos] = useState<string[]>(modulos.slice(0, 1).map((m) => m.codigo))
-  const todosAbiertos = abiertos.length === modulos.length
+  const desplegables = modulos.filter((m) => m.submodulos.length > 0).map((m) => m.codigo)
+  const [abiertos, setAbiertos] = useState<string[]>(desplegables.slice(0, 1))
+  const todosAbiertos = abiertos.length === desplegables.length
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
-        <Button
-          variant="outline"
-          color="neutral"
-          size="sm"
-          onClick={() => setAbiertos(todosAbiertos ? [] : modulos.map((m) => m.codigo))}
-        >
-          {todosAbiertos ? "Contraer todo" : "Expandir todo"}
-        </Button>
-      </div>
+    <SeccionLicencia
+      titulo="Módulos y submódulos habilitados"
+      accion={
+        desplegables.length > 0 && (
+          <Button
+            variant="outline"
+            color="neutral"
+            size="sm"
+            onClick={() => setAbiertos(todosAbiertos ? [] : desplegables)}
+          >
+            {todosAbiertos ? "Contraer todo" : "Expandir todo"}
+          </Button>
+        )
+      }
+    >
       <Accordion
         multiple
         value={abiertos}
         onValueChange={(v) => setAbiertos(v as string[])}
         className="gap-3"
       >
-        {modulos.map((m) => (
+        {modulos.map((m) => m.submodulos.length === 0 ? (
+          <div key={m.codigo} className="flex items-center gap-2 rounded-md border px-4 py-4 text-sm font-semibold">
+            <CheckIcon aria-hidden className="size-4 text-green" />
+            {m.nombre}
+          </div>
+        ) : (
           <AccordionItem key={m.codigo} value={m.codigo} className="rounded-md border">
             <AccordionTrigger className="px-4">
               <span className="flex items-baseline gap-2">
@@ -51,6 +62,6 @@ export function ModulosLicencia({ modulos }: { modulos: ModuloLicencia[] }) {
           </AccordionItem>
         ))}
       </Accordion>
-    </div>
+    </SeccionLicencia>
   )
 }
