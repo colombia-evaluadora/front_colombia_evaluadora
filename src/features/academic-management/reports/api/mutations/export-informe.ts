@@ -135,6 +135,25 @@ export function useExportTabla({
   return useMutation({ mutationFn: exportTabla, ...mutationConfig })
 }
 
+interface ExportPendientesInput {
+  vista: "estudiantes" | "responsables"
+  grupos: number[]
+  periodoId: number
+}
+
+function exportPendientes({ vista, grupos, periodoId }: ExportPendientesInput): Promise<ExportResult> {
+  return downloadReport(`informes-pendientes-${vista}`, {
+    format: "excel",
+    filters: { GRUPOS: grupos, PERIODOS: [periodoId] },
+  })
+}
+
+export function useExportPendientes({
+  mutationConfig,
+}: { mutationConfig?: MutationConfig<typeof exportPendientes> } = {}) {
+  return useMutation({ mutationFn: exportPendientes, ...mutationConfig })
+}
+
 export type AccionLibroCalificaciones = "IMPRIMIR" | "EXPORTAR_PDF" | "EXPORTAR_EXCEL"
 
 interface ExportLibroInput {

@@ -22,7 +22,6 @@ import {
 } from "@/features/academic-management/reports/components/dialogs/dialog-cerrar-sin-calificar"
 import { formatFecha } from "@/features/coverage/matricula/components/notas-homologadas/nota-format"
 
-const MOTIVO_NO_CIERRA = "No puedes cerrar esta asignatura como Sin calificar: lo hace el Rector o el Gestor administrativo."
 const SIN_PERIODO = "Esta habilitación no tiene período de evaluación asignado"
 const PAGE_SIZE_POR_DEFECTO = 10
 
@@ -210,29 +209,26 @@ export function AvisosCierre({ alcance, onIrAlGrupo, onIrAPlanilla, onCerrada }:
                         </TooltipTrigger>
                         {f.periodos.length === 0 && <TooltipContent>{SIN_PERIODO}</TooltipContent>}
                       </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger render={<span className="inline-flex" />}>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            color="destructive"
-                            size="xs"
-                            disabled={!f.puedeCerrar}
-                            onClick={() =>
-                              setCierre({
-                                matriculaId: f.matriculaId,
-                                asignaturaId: f.asignaturaId,
-                                estudiante: f.estudiante,
-                                asignatura: f.asignatura,
-                              })
-                            }
-                          >
-                            <LockIcon data-icon="inline-start" />
-                            Cerrar como Sin calificar
-                          </Button>
-                        </TooltipTrigger>
-                        {!f.puedeCerrar && <TooltipContent>{MOTIVO_NO_CIERRA}</TooltipContent>}
-                      </Tooltip>
+                      {/* Solo Administrador y Gestor lo ven (Regla 101). */}
+                      {f.puedeCerrar && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          color="destructive"
+                          size="xs"
+                          onClick={() =>
+                            setCierre({
+                              matriculaId: f.matriculaId,
+                              asignaturaId: f.asignaturaId,
+                              estudiante: f.estudiante,
+                              asignatura: f.asignatura,
+                            })
+                          }
+                        >
+                          <LockIcon data-icon="inline-start" />
+                          Cerrar como Sin calificar
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

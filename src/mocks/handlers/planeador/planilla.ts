@@ -3,7 +3,6 @@ import { http, HttpResponse, delay } from "msw"
 import { planeadorDb, registrarArchivoMaterial, registrarResultadoMock } from "@/mocks/db/planeador"
 import { rechazoNoEditable } from "@/mocks/handlers/_planeador-regla37"
 import { getCalificacionesByActividad } from "@/mocks/db/calificaciones"
-import { notaEnEscalaCinco } from "@/features/planeador/api/types/calificacion"
 import {
   addEvidencia,
   asignaturaIdDe,
@@ -30,10 +29,38 @@ import {
 } from "@/mocks/db/planilla"
 import {
   itemsPonderables,
-  notaDefinitiva,
   porcentajeFinal,
+  type NotaCriterio,
 } from "@/features/planeador/api/types/calificacion"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
+
+/**
+ * Nota definitiva de un estudiante: promedio ponderado del porcentaje que
+ * sacó en cada actividad sumativa (`esEvaluativa`), pesado por
+ * `actividad.ponderacion` — mismo criterio de normalización que
+ * `porcentajeFinal` (una actividad sin nota cargada no pesa 0, se ignora).
+ * `null` si el estudiante no tiene notas en ninguna actividad sumativa.
+ */
+function notaDefinitiva(
+  entries: { actividad: Actividad; notas: NotaCriterio[] }[],
+): number | null {
+  let suma = 0
+  let sumaPond = 0
+  for (const { actividad, notas } of entries) {
+    if (!actividad.esEvaluativa || actividad.ponderacion <= 0) continue
+    const porcentaje = porcentajeFinal(notas, itemsPonderables(actividad))
+    if (porcentaje === null) continue
+    suma += (porcentaje * actividad.ponderacion) / 100
+    sumaPond += actividad.ponderacion
+  }
+  if (sumaPond === 0) return null
+  return Math.round((suma * 100) / sumaPond)
+}
+
+/** Escala 1,0 a 5,0 de los datos de mock; la real sale del back. */
+function notaEnEscalaCinco(porcentaje: number): number {
+  return 1 + (porcentaje / 100) * 4
+}
 
 /**
  * Mocks del flujo real de la "Planilla de calificación" — confirmado contra
