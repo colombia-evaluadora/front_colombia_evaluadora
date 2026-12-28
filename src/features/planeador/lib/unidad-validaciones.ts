@@ -14,12 +14,13 @@ export const UNIDAD_LIMITES = {
   seccionDescripcion: 500,
 } as const
 
-/** Mínimos de §4 (`fn_unidad_validar_*`): descripción y objetivos solo si se llenan. */
+/** Mínimos de §4 (`fn_unidad_validar_*`): las descripciones y objetivos solo si se llenan. */
 export const UNIDAD_MINIMOS = {
   nombre: 4,
   descripcion: 10,
   objetivo: 3,
   seccionTitulo: 4,
+  seccionDescripcion: 10,
 } as const
 
 /**
@@ -93,8 +94,8 @@ export function validarUnidadDraft(draft: UnidadInfoGeneral): UnidadErrores {
       validarTexto(seccion.descripcion, {
         campo: `La descripción de la sección ${i + 1}`,
         max: UNIDAD_LIMITES.seccionDescripcion,
-        obligatorio: true,
-        mensajeVacio: `La descripción de la sección ${i + 1} está vacía: escríbela o quita la sección`,
+        min: UNIDAD_MINIMOS.seccionDescripcion,
+        obligatorio: false,
       }),
     )
   })

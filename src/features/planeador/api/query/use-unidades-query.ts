@@ -72,7 +72,7 @@ export interface UnidadRealRow extends DocenteDuenoRow {
   objetivos?: { pk: number; orden: number; descripcion: string }[]
   /** `titulo` (sso V492, `TUNIDAD_CONTENIDO.TITULO`) — `null`/ausente en
    *  secciones sin título (antes de V492, o guardadas sin uno). */
-  contenidos?: { pk: number; orden: number; titulo?: string | null; descripcion: string }[]
+  contenidos?: { pk: number; orden: number; titulo?: string | null; descripcion: string | null }[]
   active?: boolean
   /** Estado derivado de la unidad (`fn_unidad_listar`/`_buscar_por_pk`) —
    *  los MISMOS cuatro valores que ya deriva `/actividades` (colección
@@ -134,7 +134,7 @@ export function toUnidadTematica(row: UnidadRealRow): UnidadTematica {
     fechaFin: row.fecha_fin ?? "",
     descripcion: row.descripcion ?? "",
     objetivos: (row.objetivos ?? []).map((o) => o.descripcion),
-    contenidos: (row.contenidos ?? []).map((c) => ({ titulo: c.titulo ?? undefined, descripcion: c.descripcion })),
+    contenidos: (row.contenidos ?? []).map((c) => ({ titulo: c.titulo ?? undefined, descripcion: c.descripcion ?? "" })),
     metodoCalculo: metodoCalculoFromLabel(row.calculo_definitiva),
     grado: row.grado,
     nivelEnsenanza: row.nivel_ensenanza ?? undefined,
