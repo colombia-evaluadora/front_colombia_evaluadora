@@ -96,9 +96,21 @@ export function isAlwaysAllowedPath(pathname: string): boolean {
   return ALWAYS_ALLOWED_PATHS.includes(path) || ALWAYS_ALLOWED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
 }
 
+/**
+ * El estudiante del portal no trae los menús de Comunicaciones (`toNavItemDtos` se los quita del lateral), pero sus
+ * espacios académicos y el cuestionario en línea viven ahí (Comunicaciones 5.10, W.19.CUE.1). El backend decide por
+ * pertenencia a la actividad.
+ */
+const RUTA_ESPACIOS = "/app/comunicaciones/espacios"
+const RUTA_PORTAL_COMUNICADOS = "/app/portal/comunicados"
+
 /** Se prueba la ruta y su alias, por si el alias también es un ítem propio. */
 export function canAccessPath(pathname: string, menuUrls: readonly string[]): boolean {
-  return isAlwaysAllowedPath(pathname) || cuelgaDeAlguna(pathname, menuUrls)
+  return (
+    isAlwaysAllowedPath(pathname) ||
+    cuelgaDeAlguna(pathname, menuUrls) ||
+    (isUnder(pathname, RUTA_ESPACIOS) && menuUrls.includes(RUTA_PORTAL_COMUNICADOS))
+  )
 }
 
 /** También con su alias: así se decide si la vista es de un módulo que la licencia no incluye. */
