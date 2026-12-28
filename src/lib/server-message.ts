@@ -16,7 +16,8 @@
  *   varios pasos) se usa el texto local, que resume la operación completa;
  * - en Gestión Estudiantil no se anota (`usaTextoDeLaPantalla`): su etiqueta es
  *   para la bitácora («Prevención y retención: registra un contacto…») y la
- *   especificación del módulo fija el texto exacto de cada aviso.
+ *   especificación del módulo fija el texto exacto de cada aviso; al asignar el
+ *   evaluador de rectores tampoco: el aviso depende de cuántos cambiaron.
  */
 
 import { marcarSiAvisoCola } from "@/lib/offline/outbox/aviso-cola"
@@ -26,7 +27,7 @@ const TTL_MS = 8000
 let pending: { messages: string[]; at: number } | null = null
 
 /** Escrituras cuyo aviso de éxito es siempre el de la pantalla: su `X-Mensaje` es solo la etiqueta de la bitácora. */
-export const usaTextoDeLaPantalla = (url: string | undefined) => url != null && /\/gestion-estudiantil(\/|$|\?)/.test(url)
+export const usaTextoDeLaPantalla = (url: string | undefined) => url != null && /\/gestion-estudiantil(\/|$|\?)|\/ciclos-rectores\/\d+\/evaluadores$/.test(url)
 
 export function noteServerMessage(header: string | undefined | null) {
   if (!header) return

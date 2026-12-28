@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useStore } from "@tanstack/react-form"
+import { startOfToday } from "date-fns"
 
 import { FichaDatos, type DatoFicha } from "@/components/ficha-datos"
 import { MarcoOpciones } from "@/components/marco-opciones"
@@ -25,6 +26,7 @@ import { CampoProtocoloFirmado, DialogNotificar } from "@/features/evaluacion-de
 import type { PestanaFichaProps } from "@/features/evaluacion-desempeno/components/ficha/mapa-pestanas"
 import { useLista } from "@/features/evaluacion-desempeno/hooks/use-lista"
 import { fecha, fechaHora } from "@/features/evaluacion-desempeno/lib/formato"
+import { ayudaAsistio } from "@/features/evaluacion-desempeno/lib/notificacion"
 import { LUGAR_MAX } from "@/features/evaluacion-desempeno/lib/valoracion"
 
 /**
@@ -113,6 +115,8 @@ function NotificacionLectura({ ficha, n }: { ficha: FichaEvaluacion; n: Notifica
     </div>
   )
 }
+
+const DIAS_HABILES = [1, 2, 3, 4, 5]
 
 interface ValoresNotificar {
   tipo: TipoNotificacion | ""
@@ -205,7 +209,7 @@ function FormNotificar({ ficha, n }: { ficha: FichaEvaluacion; n: NotificacionEv
         <div className="grid items-start gap-x-4 gap-y-5 md:grid-cols-3">
           {valores.tipo === "PERSONAL" ? (
             <>
-              <form.AppField name="fechaHora">{(f) => <f.DateField label="Fecha y hora de la citación" required mode="datetime" />}</form.AppField>
+              <form.AppField name="fechaHora">{(f) => <f.DateField label="Fecha y hora de la citación" required mode="datetime" minDate={startOfToday()} enabledDaysOfWeek={DIAS_HABILES} />}</form.AppField>
               <form.AppField name="lugar">{(f) => <f.TextField label="Lugar" required maxLength={LUGAR_MAX} />}</form.AppField>
               <CampoAsistio n={n} vigente={r?.tipo === "PERSONAL" && valores.fechaHora === r.fechaHora && valores.lugar === r.lugar} />
             </>
@@ -279,7 +283,7 @@ function CampoAsistio({ n, vigente }: { n: NotificacionEvaluacion; vigente: bool
               { value: "S", label: "Sí" },
               { value: "N", label: "No" },
             ]}
-            description="Se registra después de la fecha de la citación."
+            description={ayudaAsistio(n, vigente)}
           />
         )}
       </form.AppField>

@@ -18,6 +18,7 @@ describe("server-message (header X-Mensaje)", () => {
   it("en Gestión Estudiantil gana el texto de la pantalla", () => {
     expect(usaTextoDeLaPantalla("/eval-col/gestion-estudiantil/prevencion/gestion-alertas/7/contactos")).toBe(true)
     expect(usaTextoDeLaPantalla("/files/eval-col/gestion-estudiantil/actividades/soporte")).toBe(true)
+    expect(usaTextoDeLaPantalla("/eval-col/evaluacion-desempeno/ciclos-rectores/7/evaluadores")).toBe(true)
     expect(usaTextoDeLaPantalla("/eval-col/sedes")).toBe(false)
     expect(usaTextoDeLaPantalla(undefined)).toBe(false)
   })
