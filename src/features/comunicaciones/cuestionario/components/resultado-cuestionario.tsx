@@ -18,9 +18,12 @@ export function ResultadoCuestionario({ c, actividadId }: { c: CuestionarioEstud
     <section className="space-y-3 rounded-md border p-4" aria-label="Estado de su intento">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-base font-semibold">Estado de su intento</h2>
-        <span className="text-sm text-muted-foreground">
-          Intento {r.numero} finalizado {format(new Date(r.finalizadoEn), "dd/MM HH:mm")}
-        </span>
+        {/* La valoración por medio alternativo no tiene intento. */}
+        {r.numero != null && r.finalizadoEn && (
+          <span className="text-sm text-muted-foreground">
+            Intento {r.numero} finalizado {format(new Date(r.finalizadoEn), "dd/MM HH:mm")}
+          </span>
+        )}
       </div>
       {r.publicado ? (
         <>
@@ -30,7 +33,8 @@ export function ResultadoCuestionario({ c, actividadId }: { c: CuestionarioEstud
             </Badge>
             <span className="font-semibold tabular-nums">
               {r.porcentaje != null && `${numero(r.porcentaje)} %`}
-              {r.nota != null && ` · ${numero(r.nota)}`} (intento {r.numero})
+              {r.nota != null ? ` · ${numero(r.nota)}` : r.valoracion ? ` · ${r.valoracion}` : ""}
+              {r.numero != null && ` (intento ${r.numero})`}
             </span>
           </p>
           {r.comentarios && (

@@ -22,6 +22,8 @@ export interface AsistenciaActividadInput {
   /** `PK_TACTIVIDAD_ESTUDIANTE`. */
   pkTactividadEstudiante: number
   tipo: Extract<TipoAsistencia, 1 | 2 | 5>
+  /** Obligatorio con el periodo No calificable: queda en aprobación. */
+  motivo?: string
 }
 
 registerOutboxHandler<AsistenciaActividadInput>({
@@ -32,7 +34,7 @@ registerOutboxHandler<AsistenciaActividadInput>({
   send: (input: AsistenciaActividadInput, ctx: SendCtx) =>
     evalCol.putRow(
       `/planeador/actividades/estudiantes/${input.pkTactividadEstudiante}/asistencia`,
-      { TIPO_ASISTENCIA: input.tipo },
+      { TIPO_ASISTENCIA: input.tipo, ...(input.motivo && { MOTIVO: input.motivo }) },
       { headers: outboxHeaders(ctx), background: ctx.background },
     ),
   invalidates: () => [planeadorKeys.planilla.calificaciones.all, ["planeador", "actividad"], ["asistencia"]],

@@ -111,6 +111,23 @@ export function CeldaObservacionTrigger({
   })
 
   const tieneObservacion = Boolean(observacionActual?.trim())
+  // Regla 55: registrado = texto, enlace o archivo.
+  const registrado =
+    tieneObservacion || Boolean(enlaceActual) || (notaActual?.evidencias.length || evidenciasActuales?.length || 0) > 0
+  const [evidencia, setEvidencia] = useState<{ archivo: File } | { pk: number } | null>(null)
+
+  function cambiarEvidencia(cambio: { archivo: File } | { pk: number }, motivo?: string) {
+    if (!fecha) return
+    if (periodoCerrado && registrado && !motivo) {
+      setEvidencia(cambio)
+      return
+    }
+    if ("archivo" in cambio) {
+      agregarEvidencia.mutate({ pkTactividadEstudiante, archivo: cambio.archivo, fecha, motivo })
+    } else {
+      quitarEvidencia.mutate({ pkTactividadSoporte: cambio.pk, pkTactividadEstudiante, fecha, motivo })
+    }
+  }
   const Icono = tieneObservacion ? EyeIcon : PlusIcon
   const etiqueta = tieneObservacion
     ? `Editar la observación de ${estudianteNombre}`
@@ -178,22 +195,16 @@ export function CeldaObservacionTrigger({
         onGuardar={(estudiante, texto, enlace, momento) => {
           if (!fecha) return
           // Regla 55: la primera observación se aplica; corregir una registrada en periodo No calificable pide motivo.
-          if (periodoCerrado && tieneObservacion) {
+          if (periodoCerrado && registrado) {
             setCorreccion({ texto: texto.trim(), enlace, momento })
             return
           }
           observar.mutate({ pkTactividadEstudiante: estudiante.id, actividadId, observacion: texto.trim(), fecha, enlace, momento })
         }}
-        onAgregarEvidencia={(archivo) => {
-          if (!fecha) return
-          agregarEvidencia.mutate({ pkTactividadEstudiante, archivo, fecha })
-        }}
+        onAgregarEvidencia={(archivo) => cambiarEvidencia({ archivo })}
         agregandoEvidencia={agregarEvidencia.isPending}
         errorEvidencia={errorEvidencia}
-        onQuitarEvidencia={(evidencia) => {
-          if (!fecha) return
-          quitarEvidencia.mutate({ pkTactividadSoporte: evidencia.pk, pkTactividadEstudiante, fecha })
-        }}
+        onQuitarEvidencia={(e) => cambiarEvidencia({ pk: e.pk })}
         quitandoEvidenciaPk={
           quitarEvidencia.isPending ? (quitarEvidencia.variables?.pkTactividadSoporte ?? null) : null
         }
@@ -223,6 +234,21 @@ export function CeldaObservacionTrigger({
           )
         }}
         onCancelar={() => setCorreccion(null)}
+      />
+      <DialogCorregirResultado
+        open={evidencia != null}
+        enviando={agregarEvidencia.isPending || quitarEvidencia.isPending}
+        descripcion={
+          <p>
+            El periodo ya está No calificable. El cambio en las evidencias de {estudianteNombre} necesita la aprobación
+            del Supervisor de sede. Mientras tanto, sigue vigente lo anterior.
+          </p>
+        }
+        onEnviar={(motivo) => {
+          if (evidencia) cambiarEvidencia(evidencia, motivo)
+          setEvidencia(null)
+        }}
+        onCancelar={() => setEvidencia(null)}
       />
       {destinosDuplicar && (
         <DialogDuplicarObservacion

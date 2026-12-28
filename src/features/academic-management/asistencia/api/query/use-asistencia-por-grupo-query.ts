@@ -98,6 +98,31 @@ export function toAsistenciaPorGrupo(rows: AsistenciaPorGrupoRow[]): AsistenciaP
   return { sesiones: ordenadas, estudiantes: [...estudiantes.values()] }
 }
 
+/** Grupo Diaria sin horario: no hay sesiones por clase, así que cada día de la planilla es una columna. */
+export function porDiasDiarios(
+  rows: {
+    fecha: string
+    dia_registrado: boolean
+    fk_tmatricula: number
+    estudiante: string
+    documento: string
+    tipo_valor: 1 | 2 | 5 | null
+    justificada: boolean
+    en_grupo: boolean
+  }[],
+): AsistenciaPorGrupo {
+  return toAsistenciaPorGrupo(
+    rows.map((r) => ({
+      ...r,
+      fk_tasignatura: 0,
+      asignatura: "Asistencia diaria",
+      bloque: null,
+      sesion_registrada: r.dia_registrado,
+      bloque_llegada: null,
+    })) as AsistenciaPorGrupoRow[],
+  )
+}
+
 async function fetchAsistenciaPorGrupo(params: AsistenciaPorGrupoParams): Promise<AsistenciaPorGrupo> {
   const raw = await api.get<{ rows: AsistenciaPorGrupoRow[] } | AsistenciaPorGrupoRow[]>(
     "/eval-col/asistencias/por-grupo",

@@ -1,8 +1,11 @@
+import { useState } from "react"
+
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PaperPlaneTiltIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { Textarea } from "@/components/ui/textarea"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { usePublicarCuestionarioMutation } from "@/features/planeador/api/mutations/use-cuestionario-mutaciones"
 import type { RevisionCuestionario } from "@/features/planeador/api/types/cuestionario"
@@ -14,6 +17,7 @@ import {
   formatoPorcentaje,
   mensajePublicacion,
   oportunidadesQueSeCierran,
+  requiereMotivoPublicacion,
   textoResultado,
 } from "@/features/planeador/lib/revision-cuestionario"
 
@@ -38,6 +42,11 @@ export function DialogPublicarCuestionario({ actividadId, filas, periodoCerrado,
       },
     },
   })
+
+  // Regla 57: corregir (o reenviar una corrección rechazada) lleva motivo; la valoración alternativa trae el suyo.
+  const [motivo, setMotivo] = useState("")
+  const pideMotivo = requiereMotivoPublicacion(filas, periodoCerrado)
+  const faltaMotivo = pideMotivo && motivo.trim().length < 10
 
   return (
     <Dialog open onOpenChange={(abierto) => !abierto && !publicar.isPending && onCerrar()}>
@@ -73,6 +82,12 @@ export function DialogPublicarCuestionario({ actividadId, filas, periodoCerrado,
             </Table>
           </div>
           {periodoCerrado && <AvisoAmbar>{avisoSolicitudes(filas.length)}</AvisoAmbar>}
+          {pideMotivo && (
+            <label className="flex flex-col gap-1 text-sm">
+              <span>Motivo de la corrección (10 a 500 caracteres)</span>
+              <Textarea value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} />
+            </label>
+          )}
           <ErrorNoticeBanner error={publicar.error} />
         </div>
         <DialogFooter>
@@ -83,8 +98,14 @@ export function DialogPublicarCuestionario({ actividadId, filas, periodoCerrado,
           <Button
             color="primary"
             type="button"
-            disabled={filas.length === 0 || publicar.isPending}
-            onClick={() => publicar.mutate({ actividadId, estudiantes: filas.map((f) => f.pkTactividadEstudiante) })}
+            disabled={filas.length === 0 || faltaMotivo || publicar.isPending}
+            onClick={() =>
+              publicar.mutate({
+                actividadId,
+                estudiantes: filas.map((f) => f.pkTactividadEstudiante),
+                ...(pideMotivo && { motivo }),
+              })
+            }
           >
             {publicar.isPending ? (
               <SpinnerIcon className="animate-spin" data-icon="inline-start" />

@@ -47,6 +47,7 @@ export interface ResultadoSolicitud {
 export interface ValorSolicitud extends Partial<NotaSolicitud> {
   /** Corrección que elimina el resultado. */
   eliminar?: boolean
+  capturas?: { operacion: string; estado?: string }[]
   resultado?: ResultadoSolicitud | null
   notaOriginal?: NotaSolicitud | null
   notaRecuperacion?: NotaSolicitud | null

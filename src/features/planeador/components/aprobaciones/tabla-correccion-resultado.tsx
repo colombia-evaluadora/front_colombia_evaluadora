@@ -24,6 +24,21 @@ function estadoResultado(e: CalificacionEstudiante | null): string {
     : "—"
 }
 
+/** Quitar o poner No presentó / No asistido viaja como captura ESTADO: esa es la novedad que se aprueba. */
+function CeldaEstado({ planilla, solicitud }: { planilla: CalificacionEstudiante | null; solicitud: SolicitudEstudiante | null }) {
+  const vigente = estadoResultado(planilla)
+  const captura = solicitud?.propuesto?.capturas?.findLast((c) => c.operacion === "ESTADO")
+  const nuevo = captura
+    ? estadoResultado({ estadoResultado: captura.estado } as CalificacionEstudiante)
+    : vigente
+  const cambia = nuevo !== vigente
+  return (
+    <td className={cn("px-3 py-2 align-top", cambia && CAMBIADA)}>
+      <Cambio nuevo={nuevo} anterior={vigente} cambio={cambia} />
+    </td>
+  )
+}
+
 function valorVigente(columna: ColumnaCriterio, e: CalificacionEstudiante | null): string {
   const nota = e?.notas.find((n) => n.criterioId === columna.criterioId)
   return nota ? columna.etiquetaValor(nota) : "—"
@@ -106,7 +121,7 @@ export function TablaCorreccionResultado({ solicitudes, planilla, columnas }: Ta
                     totalVigente(f.planilla)
                   )}
                 </td>
-                {conPlanilla && <td className="px-3 py-2 align-top">{estadoResultado(f.planilla)}</td>}
+                {conPlanilla && <CeldaEstado planilla={f.planilla} solicitud={s} />}
               </FilaCorreccion>
             )
           })}
