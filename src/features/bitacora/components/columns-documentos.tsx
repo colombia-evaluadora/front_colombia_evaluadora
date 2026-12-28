@@ -3,7 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Button } from "@/components/ui/button"
-import { InfoIcon, MinusIcon, PlusIcon } from "@/components/ui/icons"
+import { CaretDownIcon, CaretRightIcon, InfoIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import type { DocumentoEmitido } from "@/features/bitacora/api/types/documentos"
@@ -33,14 +33,14 @@ export function createDocumentosColumns({
                 <Button
                   variant="ghost"
                   color="neutral"
-                  size="icon-sm"
+                  size="icon-xs"
                   aria-label={`${label} de ${row.original.codigo}`}
                   aria-expanded={abierto}
                   onClick={() => onToggle(row.original)}
                 />
               }
             >
-              {abierto ? <MinusIcon /> : <PlusIcon />}
+              {abierto ? <CaretDownIcon /> : <CaretRightIcon />}
             </TooltipTrigger>
             <TooltipContent>{label}</TooltipContent>
           </Tooltip>

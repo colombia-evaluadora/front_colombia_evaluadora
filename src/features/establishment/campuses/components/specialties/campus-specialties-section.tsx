@@ -23,7 +23,9 @@ import {
 } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { actionsOverlayClass } from "@/components/table-row-actions"
+import { TarjetaFila } from "@/components/tarjeta-fila"
 import { useNotify } from "@/components/notice/notice-context"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { getErrorMessage, isConflictError } from "@/lib/api-client"
 import { SUCCESS_MESSAGES } from "@/lib/success-messages"
 
@@ -247,9 +249,68 @@ export function CampusSpecialtiesSection({ campusId, readOnly, adding, onAddingC
   const [deleting, setDeleting] = useState<CampusSpecialty | null>(null)
   const [changingStatus, setChangingStatus] = useState<CampusSpecialty | null>(null)
   const [viewing, setViewing] = useState<CampusSpecialty | null>(null)
+  const movil = useIsMobile()
+
+  function accionesDe(item: CampusSpecialty) {
+    // Las especialidades por convenio (Regla 115) solo se consultan: lo demás va deshabilitado.
+    const porConvenio = item.agreement != null
+    return (
+      <AccionesFila
+        etiqueta={`Acciones de la especialidad ${item.ownName ?? item.specialtyName}`}
+        acciones={[
+          { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => setViewing(item) },
+          ...(readOnly
+            ? []
+            : [
+                {
+                  id: "modificar",
+                  label: "Modificar",
+                  icon: <PencilIcon />,
+                  onSelect: () => setEditing(item),
+                  disabled: porConvenio,
+                },
+                {
+                  id: "estado",
+                  label: item.status === "A" ? "Inactivar" : "Activar",
+                  icon: item.status === "A" ? <PauseCircleIcon /> : <PlayCircleIcon />,
+                  onSelect: () => setChangingStatus(item),
+                  disabled: porConvenio,
+                },
+                {
+                  id: "eliminar",
+                  label: "Eliminar",
+                  icon: <TrashIcon />,
+                  onSelect: () => setDeleting(item),
+                  disabled: porConvenio,
+                  destructiva: true,
+                },
+              ]),
+        ]}
+      />
+    )
+  }
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Celular: una tarjeta por especialidad con las acciones al pie, como `DataTable`. */}
+      {movil && !isPending && !isError && items.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          {items.map((item) => (
+            <TarjetaFila
+              key={item.id}
+              inactiva={item.status === "I"}
+              titulo={item.ownName ?? item.specialtyName}
+              pares={[
+                { id: "caracter", etiqueta: "Carácter", valor: item.characterName },
+                { id: "especialidad", etiqueta: "Especialidad", valor: item.specialtyName },
+                { id: "convenio", etiqueta: "Convenio", valor: item.agreement ?? "—" },
+                { id: "estado", etiqueta: "Estado", valor: <CampusStatusBadge status={item.status} /> },
+              ]}
+              acciones={accionesDe(item)}
+            />
+          ))}
+        </div>
+      ) : (
       <div className="rounded-lg bg-card">
         <Table>
           <TableHeader>
@@ -282,9 +343,6 @@ export function CampusSpecialtiesSection({ campusId, readOnly, adding, onAddingC
               </TableRow>
             ) : (
               items.map((item) => {
-                // Las especialidades por convenio (Regla 115) solo se consultan: lo demás va deshabilitado.
-                const porConvenio = item.agreement != null
-                const nombre = item.ownName ?? item.specialtyName
                 const muted = item.status === "I" ? MUTED_CELL : undefined
                 return (
                   <TableRow key={item.id} className="group/row">
@@ -296,40 +354,7 @@ export function CampusSpecialtiesSection({ campusId, readOnly, adding, onAddingC
                       <span className={muted}>
                         <CampusStatusBadge status={item.status} />
                       </span>
-                      <div className={actionsOverlayClass(false, "background")}>
-                        <AccionesFila
-                          etiqueta={`Acciones de la especialidad ${nombre}`}
-                          acciones={[
-                            { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => setViewing(item) },
-                            ...(readOnly
-                              ? []
-                              : [
-                                  {
-                                    id: "modificar",
-                                    label: "Modificar",
-                                    icon: <PencilIcon />,
-                                    onSelect: () => setEditing(item),
-                                    disabled: porConvenio,
-                                  },
-                                  {
-                                    id: "estado",
-                                    label: item.status === "A" ? "Inactivar" : "Activar",
-                                    icon: item.status === "A" ? <PauseCircleIcon /> : <PlayCircleIcon />,
-                                    onSelect: () => setChangingStatus(item),
-                                    disabled: porConvenio,
-                                  },
-                                  {
-                                    id: "eliminar",
-                                    label: "Eliminar",
-                                    icon: <TrashIcon />,
-                                    onSelect: () => setDeleting(item),
-                                    disabled: porConvenio,
-                                    destructiva: true,
-                                  },
-                                ]),
-                          ]}
-                        />
-                      </div>
+                      <div className={actionsOverlayClass(false, "background")}>{accionesDe(item)}</div>
                     </TableCell>
                   </TableRow>
                 )
@@ -338,6 +363,7 @@ export function CampusSpecialtiesSection({ campusId, readOnly, adding, onAddingC
           </TableBody>
         </Table>
       </div>
+      )}
 
       <SpecialtyDetailDialog item={viewing} onClose={() => setViewing(null)} />
       {readOnly ? null : (

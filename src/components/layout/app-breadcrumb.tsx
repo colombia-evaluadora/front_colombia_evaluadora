@@ -56,24 +56,27 @@ export function AppBreadcrumb() {
           dangerouslySetInnerHTML={{ __html: jsonLd }}
         />
       )}
-      <BreadcrumbList className="flex-nowrap justify-center">
+      {/* `safe`: si no cabe se alinea a la izquierda (no se monta sobre el ≡) y las migas se truncan con «…». */}
+      <BreadcrumbList className="flex-nowrap justify-[safe_center]">
         {trail.map((crumb, index) => {
           const isLast = index === trail.length - 1
 
           return (
             <Fragment key={`${crumb.label}-${index}`}>
-              <BreadcrumbItem className={isLast ? "min-w-0" : "hidden sm:inline-flex"}>
+              <BreadcrumbItem className={isLast ? "min-w-0" : "hidden min-w-0 sm:inline-flex"}>
                 {isLast ? (
                   <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
                 ) : crumb.to && canLink(crumb.to) ? (
-                  <BreadcrumbLink render={<Link to={crumb.to} />}>{crumb.label}</BreadcrumbLink>
+                  <BreadcrumbLink className="min-w-0 truncate" render={<Link to={crumb.to} />}>
+                    {crumb.label}
+                  </BreadcrumbLink>
                 ) : (
                   // Sin `to` (o sin acceso a su destino) no hay enlace
                   // posible: texto, nunca un `<a>` vacío.
-                  <span>{crumb.label}</span>
+                  <span className="min-w-0 truncate">{crumb.label}</span>
                 )}
               </BreadcrumbItem>
-              {!isLast && <BreadcrumbSeparator className="hidden sm:inline-flex" />}
+              {!isLast && <BreadcrumbSeparator className="hidden shrink-0 sm:inline-flex" />}
             </Fragment>
           )
         })}

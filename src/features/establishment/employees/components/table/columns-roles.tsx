@@ -94,7 +94,7 @@ function ActionsCell({
 function Marca({ rol }: { rol: RolAsignado }) {
   if (rol.principalDe) {
     return (
-      <Badge variant="soft" color="info">
+      <Badge variant="soft" color="info" className="h-auto max-w-full text-left whitespace-normal">
         Asignado desde el Establecimiento
       </Badge>
     )
@@ -179,7 +179,7 @@ export function createRolesColumns(options: RolesColumnsOptions): ColumnDef<RolA
       // Con accessorFn para que salga en «Columnas visibles».
       accessorFn: (rol) => rol.principalDe ?? "",
       id: "mark",
-      meta: { label: "Marca" },
+      meta: { label: "Marca", prioridad: "baja" },
       enableSorting: false,
       header: "Marca",
       cell: ({ row }) => <Marca rol={row.original} />,

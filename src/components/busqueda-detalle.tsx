@@ -165,10 +165,10 @@ export function DetalleConBusqueda({
           pegada && "shadow-[0_8px_12px_-6px_rgb(0_0_0/0.18)]",
         )}
       >
-        {/* Una sola línea desde sm: las acciones no se encogen y el buscador toma lo que queda (no las empuja abajo). */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        {/* Buscador de 18rem como mínimo: si las acciones no caben a su lado, pasan a la línea siguiente, a la derecha. */}
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <SearchQueryBar
-            className="min-w-56 flex-1"
+            className="min-w-72 flex-1"
             id="buscar-en-detalle"
             label={etiqueta}
             placeholder={etiqueta}
@@ -177,7 +177,7 @@ export function DetalleConBusqueda({
             onClearAll={() => setBusqueda("")}
             activeFilterCount={0}
           />
-          {acciones ? <div className="shrink-0">{acciones}</div> : null}
+          {acciones ? <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-2 max-md:ml-0 max-md:justify-start">{acciones}</div> : null}
         </div>
         {buscando ? (
           <p role="status" className="text-xs text-muted-foreground">

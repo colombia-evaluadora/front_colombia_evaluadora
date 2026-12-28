@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { SortingState } from "@tanstack/react-table"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { AccionesSecundarias } from "@/components/layout/acciones-secundarias"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Pagination } from "@/components/pagination"
 import { WarningIcon } from "@/components/ui/icons"
@@ -97,16 +98,18 @@ export function TabStudyPlan({
         <h4 className="text-lg font-semibold">
           Plan de estudio{gradeName ? ` de ${gradeName}` : ""}
         </h4>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-md:ml-0 max-md:justify-start">
           {academicPeriodId != null && gradeId != null && (
-            <PrintReportButton
-              label="Imprimir plan de estudio"
-              report="periodo-planes-estudio"
-              filters={{ FK_PERIODO: academicPeriodId, FK_GRADOS: [gradeId] }}
-              emptyReason={
-                (data?.rows.length ?? 0) === 0 ? "El grado aún no tiene plan de estudio." : undefined
-              }
-            />
+            <AccionesSecundarias>
+              <PrintReportButton
+                label="Imprimir plan de estudio"
+                report="periodo-planes-estudio"
+                filters={{ FK_PERIODO: academicPeriodId, FK_GRADOS: [gradeId] }}
+                emptyReason={
+                  (data?.rows.length ?? 0) === 0 ? "El grado aún no tiene plan de estudio." : undefined
+                }
+              />
+            </AccionesSecundarias>
           )}
           {!readOnly && (
             <CreateStudyPlanDialog

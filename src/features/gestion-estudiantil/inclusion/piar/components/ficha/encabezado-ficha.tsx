@@ -28,7 +28,7 @@ export function EncabezadoFicha({ ficha }: { ficha: FichaPiar }) {
         // El regreso es la miga; «Cancelar» solo mientras se puede modificar.
         onVolver={regreso.volver}
         action={
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-md:ml-0 max-md:justify-start">
             {estado === "REVISION_CONCLUIDA" && <Button size="sm" disabled={!piar.puede_nueva_version} onClick={() => setDialogo({ tipo: "nuevaVersion" })}>Iniciar nueva versión</Button>}
             {piar.ve_sensible && (
               <Button {...SECUNDARIO} render={<Link to={paths.app.piarHistorial.getHref(piar.id)} />} nativeButton={false}>

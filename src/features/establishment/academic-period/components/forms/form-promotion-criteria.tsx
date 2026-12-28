@@ -189,7 +189,7 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
 
           {readOnly ? null : <NotaObligatorios />}
           <FormSection title="Parámetros de aprobación">
-            <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
+            <div className="grid gap-x-4 gap-y-5 lg:grid-cols-2">
               <form.Field name="curriculumNode">
                 {(field) => (
                   <Field variant="outlined">
@@ -241,7 +241,8 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                     <DecimalField
                       suffix="%"
                       field={field}
-                      label={`Porcentaje mínimo de inasistencia para reprobar una ${subjectLabel.toLowerCase()}`}
+                      label="Inasistencia para reprobar"
+                      ayuda={`Porcentaje mínimo de inasistencia para reprobar una ${subjectLabel.toLowerCase()}`}
                       required
                     />
                   )}
@@ -253,7 +254,8 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                   {(field) => (
                     <MarcoOpciones
                       id="complementary-for-promotion"
-                      label="Exigir aprobar la formación de la matrícula complementaria para promover"
+                      label="Exigir la complementaria"
+                      ayuda="Exigir aprobar la formación de la matrícula complementaria para promover"
                       required
                       descripcion="Con Sí, la principal espera el resultado de la complementaria y no se promueve si ella quedó Reprobado."
                     >
@@ -275,12 +277,13 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
           </FormSection>
 
           <FormSection title="Aprobación por rendimiento académico">
-            <div className="grid gap-x-4 gap-y-5 md:grid-cols-3">
+            <div className="grid gap-x-4 gap-y-5 lg:grid-cols-3">
             <form.Field name="applyAverageApproval">
               {(field) => (
                   <MarcoOpciones
                     id="apply-average-approval"
-                    label="¿Aplica aprobación por rendimiento?"
+                    label="¿Aplica aprobación?"
+                    ayuda="¿Aplica aprobación por rendimiento?"
                     required
                   >
                     <label className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed has-disabled:opacity-60">
@@ -323,7 +326,8 @@ export const PromotionCriteriaForm = forwardRef<PromotionCriteriaHandle, Promoti
                   <DecimalField
                     suffix="%"
                     field={field}
-                    label={`Porcentaje mínimo de Área/${subjectLabel}`}
+                    label={`Mínimo por Área/${subjectLabel}`}
+                    ayuda={`Porcentaje mínimo de Área/${subjectLabel}`}
                     required={applyAverageApproval}
                     disabled={!applyAverageApproval}
                     description={applyAverageApproval ? undefined : "Se habilita con Sí."}

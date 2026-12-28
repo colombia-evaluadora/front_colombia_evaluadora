@@ -40,6 +40,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useFilasResaltadas } from "@/components/use-filas-resaltadas"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { TarjetaFila } from "@/components/tarjeta-fila"
 
 declare module "@tanstack/react-table" {
   // El `header` de cada columna es JSX, así que no sirve como etiqueta
@@ -59,6 +60,11 @@ declare module "@tanstack/react-table" {
      * lo decide solo si todos los valores de la página son números o códigos numéricos (DANE, documento…).
      */
     numerica?: boolean
+    /**
+     * `"baja"`: columna secundaria; en tableta (768–1279 px) arranca oculta si el usuario no guardó su propia
+     * visibilidad (`useDataTable`). Sigue en «Columnas visibles»; en ≥ 1280 y en las tarjetas del celular se ve.
+     */
+    prioridad?: "baja"
   }
 }
 
@@ -162,6 +168,13 @@ interface DataTableProps {
 
 const MENSAJE_VISIBLE = "sticky left-0 px-4 py-2 whitespace-normal"
 
+const SIGUIENTE_AJUSTE = {
+  "una-linea": "partir-respiro",
+  "partir-respiro": "partir",
+  partir: "partir-titulos",
+  "partir-titulos": "partir-titulos",
+} as const
+
 export function DataTable({
   table,
   isPending,
@@ -213,7 +226,9 @@ export function DataTable({
   const [anchoContenedor, setAnchoContenedor] = useState(0)
   // «partir» parte solo los textos de las celdas (los títulos siguen en una línea); si aun así no cabe,
   // «partir-titulos» parte también los títulos (sobre todo los de columnas cortas, como Sí/No o números).
-  const [modoAjuste, setModoAjuste] = useState<"una-linea" | "partir" | "partir-titulos">("una-linea")
+  // «partir-respiro» es «partir» reservando el hueco del bloque de acciones, para que al pasar el mouse no tape texto;
+  // si así no cabe, se suelta el hueco y el bloque se dibuja encima solo durante el hover.
+  const [modoAjuste, setModoAjuste] = useState<"una-linea" | "partir-respiro" | "partir" | "partir-titulos">("una-linea")
   const datosTabla = table.options.data
   // Mensajes de vacío, error y sin conexión: del ancho visible del contenedor y fijos a la izquierda. Si la
   // tabla es más ancha que la pantalla (celular), centrados sobre todo su ancho quedaban cortados.
@@ -233,7 +248,7 @@ export function DataTable({
     const tabla = tablaRef.current
     const contenedor = tabla?.parentElement
     if (tabla && contenedor && tabla.scrollWidth > contenedor.clientWidth + 1)
-      setModoAjuste(modoAjuste === "una-linea" ? "partir" : "partir-titulos")
+      setModoAjuste(SIGUIENTE_AJUSTE[modoAjuste])
   }, [ajustarAlContenido, modoAjuste, datosTabla, anchoContenedor, visibleColumns.length, enTarjetas])
   const unaLinea = ajustarAlContenido && modoAjuste === "una-linea"
   const numericas = columnasNumericas(table)
@@ -327,10 +342,11 @@ export function DataTable({
   const rellenoFinal = conRellenoFinal ? <td aria-hidden className="p-0" style={rellenoStyle} /> : null
   const columnCount = visibleColumns.length + (hasActionsColumn ? 1 : 0) + (conRellenoFinal ? 1 : 0)
   const spacerWidth = actionsColumn?.getSize() ?? 96
-  // `ajustarAlContenido`: en una línea el respiro se lleva el sobrante; al partir no se reserva (si no, sus
-  // ~120px vacíos obligaban a partir los textos de más) y el overlay se dibuja encima solo durante el hover.
+  // `ajustarAlContenido`: en una línea el respiro se lleva el sobrante; al partir se reserva solo si así cabe
+  // («partir-respiro»); si no, el overlay se dibuja encima solo durante el hover.
+  const conRespiro = !ajustarAlContenido || modoAjuste === "partir-respiro"
   const spacerStyle = {
-    width: unaLinea && hayFilas ? "100%" : ajustarAlContenido && hayFilas ? undefined : spacerWidth,
+    width: unaLinea && hayFilas ? "100%" : !conRespiro && hayFilas ? undefined : spacerWidth,
   }
   const spacerCell = <td aria-hidden className="p-0" style={spacerStyle} />
 
@@ -341,48 +357,41 @@ export function DataTable({
           const celdas = row.getVisibleCells()
           const seleccion = celdas.find((c) => c.column.id === "select")
           const acciones = celdas.find((c) => isActionsColumn(c.column.id))
+          // La columna `expand` (flecha de la sub-fila) va antes del título, no como dato.
+          const expandir = celdas.find((c) => c.column.id === "expand")
           const datos = celdas.filter(
-            (c) => c !== seleccion && c !== acciones && c.column.columnDef.meta?.tarjeta !== "oculta",
+            (c) => c !== seleccion && c !== acciones && c !== expandir && c.column.columnDef.meta?.tarjeta !== "oculta",
           )
           const titulo = datos.find((c) => c.column.columnDef.meta?.tarjeta === "titulo") ?? datos[0]
           const resto = datos.filter((c) => c !== titulo)
-          const muted = isRowMuted?.(row) ?? false
           const subRow = renderSubRow?.(row)
           return (
-            <article
+            <TarjetaFila
               key={row.id}
               data-state={row.getIsSelected() ? "selected" : undefined}
               className={cn(
-                "rounded-lg border border-border bg-card p-3 text-sm data-[state=selected]:border-primary-stroke data-[state=selected]:bg-primary-22",
+                "data-[state=selected]:border-primary-stroke data-[state=selected]:bg-primary-22",
                 isRowHighlighted?.(row) && "border-blue-stroke bg-blue-22",
-                muted && "text-muted-foreground [&_*]:text-muted-foreground!",
               )}
-            >
-              <div className="flex items-start gap-3">
-                {seleccion ? <div className="pt-0.5">{flexRender(seleccion.column.columnDef.cell, seleccion.getContext())}</div> : null}
-                {titulo ? (
-                  <div className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
-                    {flexRender(titulo.column.columnDef.cell, titulo.getContext())}
-                  </div>
-                ) : null}
-              </div>
-              {resto.length > 0 ? (
-                <dl className="mt-2 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-3 gap-y-1.5">
-                  {resto.map((c) => (
-                    <Fragment key={c.id}>
-                      <dt className="text-muted-foreground">{c.column.columnDef.meta?.label ?? c.column.id}</dt>
-                      <dd className="min-w-0 text-left [overflow-wrap:anywhere] [&_*]:justify-start [&_*]:text-left">{flexRender(c.column.columnDef.cell, c.getContext())}</dd>
-                    </Fragment>
-                  ))}
-                </dl>
-              ) : null}
-              {subRow ? <div className="mt-2">{subRow}</div> : null}
-              {acciones ? (
-                <div className={cn("mt-3 flex flex-wrap justify-end gap-1 border-t border-border pt-2", ACTIONS_BUTTON_HOVER_CLASS)}>
-                  {flexRender(acciones.column.columnDef.cell, acciones.getContext())}
-                </div>
-              ) : null}
-            </article>
+              inactiva={isRowMuted?.(row) ?? false}
+              inicio={
+                seleccion || expandir ? (
+                  <span className="flex items-center gap-2">
+                    {seleccion ? flexRender(seleccion.column.columnDef.cell, seleccion.getContext()) : null}
+                    {expandir ? flexRender(expandir.column.columnDef.cell, expandir.getContext()) : null}
+                  </span>
+                ) : undefined
+              }
+              titulo={titulo ? flexRender(titulo.column.columnDef.cell, titulo.getContext()) : undefined}
+              pares={resto.map((c) => ({
+                id: c.id,
+                etiqueta: c.column.columnDef.meta?.label ?? c.column.id,
+                valor: flexRender(c.column.columnDef.cell, c.getContext()),
+              }))}
+              valorClassName="text-left [&_*]:max-w-full [&_*]:justify-start [&_*]:text-left [&_[data-slot=badge]]:whitespace-normal"
+              extra={subRow || undefined}
+              acciones={acciones ? flexRender(acciones.column.columnDef.cell, acciones.getContext()) : undefined}
+            />
           )
         })}
       </div>
