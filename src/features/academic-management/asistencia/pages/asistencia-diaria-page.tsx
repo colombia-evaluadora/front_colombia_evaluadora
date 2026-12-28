@@ -257,7 +257,8 @@ function PlanillaDiaria({
 
   /** La planilla completa: el back reemplaza cada fila y solo abre solicitud por la que cambia. */
   function armarRegistros(): DiariaRegistroEntrada[] {
-    return filas.map((r) => {
+    // Quien ya no está Cursando se muestra, pero no viaja: el back rechazaría la planilla entera.
+    return filas.filter((r) => !r.solo_lectura).map((r) => {
       const fk = r.fk_tmatricula
       const tipo = seleccion[fk] as TipoAsistenciaDiaria
       const conExcusa = tipo === NO_ASISTIO || tipo === LLEGO_TARDE

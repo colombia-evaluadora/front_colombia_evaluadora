@@ -21,6 +21,9 @@ export const asistenciaManualSearchSchema = z.object({
   // "Registrar sesión": la clase que se abre primero.
   grupo: z.coerce.number().optional().catch(undefined),
   asignatura: z.coerce.number().optional().catch(undefined),
+  // La clase exacta cuando el [Área] tiene varias el mismo día (bloque, o actividad en preescolar).
+  bloque: z.coerce.number().optional().catch(undefined),
+  formativa: z.coerce.number().optional().catch(undefined),
   // Sección 7: Volver regresa a la pestaña desde la que se abrió la planilla.
   // "seguimiento": abierta desde «Ver agenda», siempre solo lectura.
   desde: z.enum(["calendario", "grupo", "seguimiento"]).optional().catch(undefined),

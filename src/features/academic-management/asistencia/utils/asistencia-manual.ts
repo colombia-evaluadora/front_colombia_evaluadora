@@ -100,22 +100,20 @@ export function registrosPorBloque(
   for (const [fkMatriculaStr, tipo] of Object.entries(seleccion)) {
     const fkMatricula = Number(fkMatriculaStr)
 
-    if (tipo === LLEGO_TARDE && bloquesNumericos.length > 1) {
-      const bloqueLlegada = bloqueTarde[fkMatricula] ?? bloquesNumericos[0]
+    // §7: el bloque de llegada es opcional y se ignora con excusa o justificación; sin él no hay cascada.
+    const bloqueLlegada = bloqueTarde[fkMatricula]
+    const justificado =
+      Boolean(justificaciones[fkMatricula]?.justificacion) ||
+      bloques.some(
+        (b) =>
+          resolverArchivo(b, fkMatricula, soporte, soporteEliminado, rosterPorBloque) !== undefined ||
+          Boolean(rosterPorBloque.get(b)?.find((r) => r.fk_tmatricula === fkMatricula)?.justificacion),
+      )
+    if (tipo === LLEGO_TARDE && bloquesNumericos.length > 1 && bloqueLlegada != null && !justificado) {
       for (const bloque of bloquesNumericos) {
         const tipoBloque: TipoAsistencia =
           bloque < bloqueLlegada ? NO_ASISTIO : bloque === bloqueLlegada ? LLEGO_TARDE : ASISTIO
-        // El soporte va solo en el bloque "Llegó tarde", no en los que genera la cascada.
-        const archivo =
-          tipoBloque === LLEGO_TARDE && !justificaciones[fkMatricula]?.justificacion
-            ? resolverArchivo(bloque, fkMatricula, soporte, soporteEliminado, rosterPorBloque)
-            : undefined
-        porBloque.get(bloque)!.push({
-          fkMatricula,
-          tipoAsistencia: tipoBloque,
-          ...(archivo !== undefined && { fkArchivo: archivo }),
-          ...conJustificacion(fkMatricula, tipoBloque),
-        })
+        porBloque.get(bloque)!.push({ fkMatricula, tipoAsistencia: tipoBloque })
       }
       continue
     }
