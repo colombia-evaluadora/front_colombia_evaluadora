@@ -6,16 +6,16 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import {
   useSugerenciasPiarQuery,
+  type ContextoPiar,
   type SugerenciaPiar,
 } from "@/features/planeador/api/query/use-piar-actividad-queries"
 
 export type { SugerenciaPiar }
 
 interface Props {
-  actividadId: number
+  contexto: ContextoPiar
   /** Ajustes ya agregados como adaptación (salen de la lista; vuelven si se elimina su adaptación). */
   yaAgregadas: number[]
-  matriculasActividad: number[]
   disabled: boolean
   onAgregar: (sugerencias: SugerenciaPiar[]) => void
 }
@@ -25,10 +25,10 @@ interface Props {
  * registra planeación, no aplicación. La barrera y los apoyos se quedan en el PIAR; la meta se muestra
  * solo como referencia.
  */
-export function SugerenciasPiar({ actividadId, yaAgregadas, matriculasActividad, disabled, onAgregar }: Props) {
+export function SugerenciasPiar({ contexto, yaAgregadas, disabled, onAgregar }: Props) {
   const rotulos = useRotulos()
-  const { data, isPending } = useSugerenciasPiarQuery(actividadId)
-  if (isPending && actividadId > 0) {
+  const { data, isLoading } = useSugerenciasPiarQuery(contexto)
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-3 rounded-md border border-border p-3" aria-busy="true">
         <Skeleton className="h-4 w-44 rounded-xs" />
@@ -37,9 +37,7 @@ export function SugerenciasPiar({ actividadId, yaAgregadas, matriculasActividad,
       </div>
     )
   }
-  const pendientes = (data ?? []).filter(
-    (s) => !yaAgregadas.includes(s.fk_tpiar_ajuste) && matriculasActividad.includes(s.fk_tmatricula),
-  )
+  const pendientes = (data ?? []).filter((s) => !yaAgregadas.includes(s.fk_tpiar_ajuste))
   if (!pendientes.length) return null
   return (
     <section className="grid gap-2 rounded-md border border-border p-3 text-sm">

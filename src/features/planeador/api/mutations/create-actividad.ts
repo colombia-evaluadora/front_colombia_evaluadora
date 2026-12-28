@@ -76,11 +76,8 @@ export async function createActividad(actividad: Actividad, req?: WriteRequest):
     if (modalidadId != null) body.FK_TLV_MODALIDAD = modalidadId
   }
   Object.assign(body, programacionBody(actividad))
-  // Regla 112: cada grupo adicional es una actividad independiente (réplica); los estudiantes
-  // de las réplicas son los del grupo de destino, solo `FK_TMATRICULAS` acota el grupo principal.
-  if (actividad.gruposReplicasIds && actividad.gruposReplicasIds.length > 0) {
-    body.FK_TGRUPOS_REPLICAS = actividad.gruposReplicasIds
-  }
+  // Regla 112: las réplicas se crean al final del guardado (`replicar-actividad`), para que nazcan
+  // con materiales, instrumento y criterios.
   // Mutuamente excluyentes: sin estudiantes elegidos se asigna todo el grupo.
   if (actividad.matriculasIds.length > 0) {
     body.FK_TMATRICULAS = actividad.matriculasIds

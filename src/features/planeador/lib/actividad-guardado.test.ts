@@ -21,7 +21,7 @@ describe("actividad-guardado", () => {
     } as unknown as SetEstudiantesResult
     const texto = construirAvisoEstudiantes(conAvisos)
     expect(texto).toContain("Ana también salió(salieron)")
-    expect(texto).toContain("Luis tiene(n) discapacidad")
+    expect(texto).toContain("Luis tiene(n) PIAR")
   })
 
   it("detecta el rechazo por registro de aplicación", () => {

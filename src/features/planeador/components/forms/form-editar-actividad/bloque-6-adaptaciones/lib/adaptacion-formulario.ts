@@ -53,7 +53,7 @@ export function adaptacionDesdeSugerencia(s: SugerenciaPiar, tipos: TipoAdaptaci
   // El back puede mandar el `VALOR` o el `NOMBRE` de la lista: se resuelve contra la lista servida.
   const tipo = tipos.find((t) => t.tipo === s.tipo_adaptacion || t.nombre === s.tipo_adaptacion)?.tipo
   return {
-    piarAjusteId: s.fk_tpiar_ajuste,
+    piarAjusteIds: [s.fk_tpiar_ajuste],
     tipo: tipo ?? s.tipo_adaptacion,
     especificacionTipo: s.especificacion ?? "",
     descripcion: s.descripcion,

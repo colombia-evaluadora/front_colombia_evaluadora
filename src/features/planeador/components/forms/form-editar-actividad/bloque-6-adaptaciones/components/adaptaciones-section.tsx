@@ -15,7 +15,12 @@ import { AvisoCerrable } from "@/features/planeador/components/forms/form-editar
 import {
   EstudiantesActividadSelector,
 } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/estudiantes-actividad-selector"
-import { usePiarVinculosQuery } from "@/features/planeador/api/query/use-piar-actividad-queries"
+import {
+  useMatriculasConPiarQuery,
+  usePiarVinculosQuery,
+  useSugerenciasPiarQuery,
+} from "@/features/planeador/api/query/use-piar-actividad-queries"
+import { AjustesPiarSelector } from "@/features/planeador/components/forms/form-editar-actividad/bloque-6-adaptaciones/components/ajustes-piar-selector"
 import { Card } from "@/components/ui/card"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { CharacterCounter } from "@/components/ui/character-counter"
@@ -116,6 +121,10 @@ export function AdaptacionesSection({
     () => matriculas.filter((m) => esEstudianteDeLaActividad({ asignarTodoElGrupo, matriculasIds }, m.id)),
     [matriculas, asignarTodoElGrupo, matriculasIds],
   )
+  const asignaturaId = useSelector(form.store, (state) => state.values.asignaturaId)
+  const contextoPiar = { grupoId, asignaturaId, matriculas: estudiantesActividad.map((m) => m.id) }
+  const { data: ajustesPiar } = useSugerenciasPiarQuery(contextoPiar)
+  const { data: conPiar } = useMatriculasConPiarQuery(grupoId)
   // Adaptaciones ya guardadas ligadas a un ajuste del PIAR: ocultan su sugerencia y dan el aviso BL6.5.
   const { data: vinculos } = usePiarVinculosQuery(actividadId)
   const esEvaluativa = useSelector(form.store, (state) => state.values.esEvaluativa)
@@ -148,7 +157,7 @@ export function AdaptacionesSection({
           const modificados = vinculosVigentes.filter((v) => v.modificado)
           const ajustesYaLigados = [
             ...vinculosVigentes.map((v) => v.fk_tpiar_ajuste),
-            ...adaptaciones.flatMap((a) => (a.piarAjusteId ? [a.piarAjusteId] : [])),
+            ...adaptaciones.flatMap((a) => a.piarAjusteIds ?? []),
           ]
           const add = () => field.handleChange([...adaptaciones, adaptacionNueva(tipoPredeterminado)])
           const agregarSugerencias = (sugerencias: SugerenciaPiar[]) =>
@@ -200,9 +209,8 @@ export function AdaptacionesSection({
                 )}
                 <SoloEdicion>
                   <SugerenciasPiar
-                    actividadId={actividadId}
+                    contexto={contextoPiar}
                     yaAgregadas={ajustesYaLigados}
-                    matriculasActividad={estudiantesActividad.map((m) => m.id)}
                     disabled={disabled}
                     onAgregar={agregarSugerencias}
                   />
@@ -219,6 +227,12 @@ export function AdaptacionesSection({
                       index={aIndex}
                       adaptacion={adapt}
                       matriculas={estudiantesActividad}
+                      conPiar={conPiar ?? []}
+                      ajustesPiar={(ajustesPiar ?? []).filter((s) => adapt.estudiantesIds.includes(s.fk_tmatricula))}
+                      ajustesMarcados={
+                        adapt.piarAjusteIds ??
+                        vinculosVigentes.filter((v) => v.pk_tactividad_adaptacion === adapt.pk).map((v) => v.fk_tpiar_ajuste)
+                      }
                       disabled={disabled}
                       actividadId={actividadId}
                       grupoId={grupoId ?? 0}
@@ -302,6 +316,8 @@ function AdaptacionBibliotecaField({
       ...adaptacion,
       archivoId: item?.archivoId,
       archivoNombre: item?.nombreArchivo,
+      // El recurso puede tener hasta 3 archivos: viajan todos.
+      archivos: (item?.archivos ?? []).map((a) => ({ fkTarchivo: a.fkTarchivo, nombre: a.nombre })),
       // Sin blob: el recurso ya está en el servidor; si es de solo enlace viaja la URL.
       versionModificadaRef: item?.archivoId == null ? (item?.url ?? "") : "",
     })
@@ -347,6 +363,9 @@ function AdaptacionItem({
   index,
   adaptacion,
   matriculas,
+  conPiar,
+  ajustesPiar,
+  ajustesMarcados,
   disabled,
   actividadId,
   grupoId,
@@ -359,6 +378,9 @@ function AdaptacionItem({
   index: number
   adaptacion: Adaptacion
   matriculas: MatriculaGrupo[]
+  conPiar: number[]
+  ajustesPiar: SugerenciaPiar[]
+  ajustesMarcados: number[]
   disabled: boolean
   actividadId: number
   grupoId: number
@@ -490,6 +512,7 @@ function AdaptacionItem({
           className={TEXTAREA_OUTLINED}
           disabled={disabled}
         />
+        <FieldDescription>Mínimo 10 caracteres.</FieldDescription>
         <CharacterCounter value={adaptacion.descripcion} max={500} />
       </Field>
 
@@ -646,7 +669,7 @@ function AdaptacionItem({
             <Input
               type="url"
               placeholder="https://…"
-              maxLength={500}
+              maxLength={2048}
               value={adaptacion.versionModificadaRef}
               onChange={(e) =>
                 onChange({ ...adaptacion, versionModificadaRef: e.target.value })
@@ -655,7 +678,7 @@ function AdaptacionItem({
               aria-invalid={enlaceInvalido}
               disabled={disabled}
             />
-            <CharacterCounter value={adaptacion.versionModificadaRef} max={500} />
+            <CharacterCounter value={adaptacion.versionModificadaRef} max={2048} />
             {enlaceInvalido && (
               <FieldError
                 errors={[{ message: "Ingresá una URL válida (debe empezar con http:// o https://)." }]}
@@ -667,7 +690,7 @@ function AdaptacionItem({
 
       {!cuestionario && adaptacion.versionModificada === "biblioteca" && (
         <Field variant="outlined" className="mt-4">
-          <FieldLabel>Seleccionar desde biblioteca institucional</FieldLabel>
+          <FieldLabel>Seleccionar desde su biblioteca</FieldLabel>
           <AdaptacionBibliotecaField
             actividadId={actividadId}
             grupoId={grupoId}
@@ -687,7 +710,9 @@ function AdaptacionItem({
         <EstudiantesActividadSelector
           id={`adaptacion-${index}-estudiantes`}
           modo="chips"
-          opciones={opcionesEstudiantes}
+          opciones={opcionesEstudiantes.map((o) =>
+            conPiar.includes(o.id) ? { ...o, etiquetas: [...(o.etiquetas ?? []), { texto: "PIAR", tono: "info" as const }] } : o,
+          )}
           seleccionados={estudiantesSeleccionados}
           onChange={(ids) => {
             setTocoEstudiantes(true)
@@ -700,6 +725,13 @@ function AdaptacionItem({
         />
         {estudiantesInvalido && <FieldError errors={ERROR_OBLIGATORIO} />}
       </div>
+
+      <AjustesPiarSelector
+        ajustes={ajustesPiar}
+        seleccionados={ajustesMarcados}
+        disabled={disabled}
+        onChange={(piarAjusteIds) => onChange({ ...adaptacion, piarAjusteIds })}
+      />
     </li>
   )
 }
