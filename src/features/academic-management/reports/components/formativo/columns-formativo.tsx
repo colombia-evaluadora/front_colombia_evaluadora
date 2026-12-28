@@ -148,7 +148,7 @@ export function crearColumnasFormativo({
                 icon: <SparkleIcon />,
                 onSelect: () => onGenerar(estudiante),
                 disabled: !puedeObservar,
-                motivo: puedeObservar ? null : "Solo el director de grupo con permiso de edición registra la observación.",
+                motivo: puedeObservar ? null : "Su rol no permite registrar la observación de este grupo.",
               },
             ]}
           />
