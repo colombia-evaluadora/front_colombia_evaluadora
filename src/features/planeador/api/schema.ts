@@ -68,7 +68,8 @@ export const planeadorSearchSchema = z.object({
   // Actividad abierta en el panel de la derecha. Va en la URL —y no en
   // estado local— para que el detalle sea enlazable y sobreviva al refresh,
   // igual que el resto de los filtros del listado.
-  actividad: z.string().optional().catch(undefined),
+  // Con `coerce`: en un enlace `?actividad=123` el router entrega un número (V496.19).
+  actividad: z.coerce.string().optional().catch(undefined),
   /** Día activo de la barra "Hoy | MARTES 16 | < >" (`yyyy-MM-dd`), que
    *  pagina el rail por `?dia=` (`GET /actividades/mias`). Ausente = hoy. */
   dia: z.string().optional().catch(undefined),
