@@ -82,6 +82,8 @@ export type ReportKey =
   | "planeador-estadistica-caja"
   | "informes"
   | "informes-tabla"
+  | "informes-pendientes-estudiantes"
+  | "informes-pendientes-responsables"
   | "informes-libro-calificaciones"
   | "informes-consolidado-documento"
   | "informes-narrativo-periodo"

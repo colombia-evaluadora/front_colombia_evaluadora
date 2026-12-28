@@ -141,6 +141,9 @@ export function PendientesEstudiantesTable({ grupos, periodoId }: Props) {
         pageIndex={pageIndex}
         pageCount={pageCount}
         onPageChange={setPageIndex}
+        vista="estudiantes"
+        grupos={grupos}
+        periodoId={periodoId}
       />
     </>
   )

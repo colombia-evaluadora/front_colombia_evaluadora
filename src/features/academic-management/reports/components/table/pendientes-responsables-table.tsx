@@ -133,6 +133,9 @@ export function PendientesResponsablesTable({ grupos, periodoId }: Props) {
         pageIndex={pageIndex}
         pageCount={pageCount}
         onPageChange={setPageIndex}
+        vista="responsables"
+        grupos={grupos}
+        periodoId={periodoId}
       />
       <DialogRegistrarExternas
         open={registrar != null}
