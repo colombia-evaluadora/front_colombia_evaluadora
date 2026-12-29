@@ -404,7 +404,7 @@ export function DialogRenovarConvenio({ convenio: c, onOpenChange }: { convenio:
                 invalido={invalido}
               />
               <FieldDescription className={cn(invalido && "text-red")}>
-                {invalido ? "Elija al menos un período." : "Por defecto, los equivalentes de la misma sede y jornada."}
+                {data && !data.periodos.length ? "Aún no hay períodos académicos del año siguiente." : invalido ? "Elija al menos un período." : "Por defecto, los equivalentes de la misma sede y jornada."}
               </FieldDescription>
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
