@@ -8,6 +8,8 @@ import { setupServiceWorker } from "@/lib/offline/sw-update"
 async function enableMocking() {
   if (!env.ENABLE_API_MOCKING) return
   const { worker } = await import("./mocks/browser")
+  const { prepararRevision } = await import("./mocks/revision")
+  prepararRevision()
   return worker.start({
     // El worker intercepta *todo* lo que sale del origen, no solo el API:
     // módulos de Vite, HMR y los assets de los mocks (los PNG de

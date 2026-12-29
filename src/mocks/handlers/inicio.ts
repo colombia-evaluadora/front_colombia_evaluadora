@@ -198,9 +198,13 @@ export const inicioHandlers = [
   // Antes que el desglose: MSW toma el primer match.
   http.post(`${BASE}/indicadores/:codigo/desglose/estudiantes`, async ({ params, request }) => {
     await delay(250)
-    const body = (await request.json()) as { CLAVE: number; PAGE_INDEX?: number; PAGE_SIZE?: number }
+    const body = (await request.json()) as { CLAVE: number; TEXTO?: string; PAGE_INDEX?: number; PAGE_SIZE?: number }
     const lista = estudiantesDesglose(String(params.codigo), rolActivo().nivelDesglose === "TERRITORIAL", Number(body.CLAVE))
     if (!lista) return noEncontrada()
+    // Busca por nombre o documento, sin tildes ni mayúsculas.
+    const sinTildes = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    const texto = sinTildes(body.TEXTO).trim()
+    const filas = texto ? lista.filas.filter((f) => sinTildes(f.grupo).includes(texto) || sinTildes(f.c1).includes(texto)) : lista.filas
     const tam = body.PAGE_SIZE || 50
     const desde = (body.PAGE_INDEX ?? 0) * tam
     return rows([
@@ -208,9 +212,9 @@ export const inicioHandlers = [
         titulo: lista.titulo,
         descripcion: `${lista.filas.length} estudiantes · corte 30/04/2027`,
         columnas: lista.columnas,
-        filas: lista.filas.slice(desde, desde + tam),
+        filas: filas.slice(desde, desde + tam),
         total: null,
-        total_count: lista.filas.length,
+        total_count: filas.length,
       },
     ])
   }),
@@ -223,8 +227,9 @@ export const inicioHandlers = [
       AGRUPAR_POR: AgrupacionDesglose | null
       MOSTRAR: MostrarDesglose
       FILTROS?: Record<string, number[]>
+      TEXTO?: string
     }
-    return rows([desglose(codigo, body.AGRUPAR_POR, body.MOSTRAR ?? "RESULTADO", body.FILTROS ?? {})])
+    return rows([desglose(codigo, body.AGRUPAR_POR, body.MOSTRAR ?? "RESULTADO", body.FILTROS ?? {}, body.TEXTO ?? "")])
   }),
 
   http.get(`${BASE}/indicadores-apagados`, async () => {

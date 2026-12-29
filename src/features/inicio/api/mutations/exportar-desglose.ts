@@ -1,12 +1,13 @@
 import type { ExportFormat } from "@/features/establishment/institution/api/types/export"
 import { downloadReport } from "@/lib/report-client"
 
+import type { ParametrosEstudiantesDesglose } from "@/features/inicio/api/query/use-estudiantes-desglose-query"
 import type { ColumnaTabla, OpcionesDesglose, ParametrosDesglose } from "@/features/inicio/api/types/inicio"
 
 /** Columnas fijas del reporte `inicio-desglose` en el reporting-service (C01..C12). */
 export const MAX_COLUMNAS_DESGLOSE = 12
 
-const clave = (i: number) => `c${String(i + 1).padStart(2, "0")}`
+const claveColumna = (i: number) => `c${String(i + 1).padStart(2, "0")}`
 
 /** Membrete con nombres, no ids: los filtros elegidos y la agrupación. */
 export function membreteDesglose(opciones: OpcionesDesglose, params: ParametrosDesglose, nombreAgrupacion: (v: string) => string) {
@@ -17,6 +18,7 @@ export function membreteDesglose(opciones: OpcionesDesglose, params: ParametrosD
   })
   if (params.agruparPor) partes.push(`Agrupar por: ${nombreAgrupacion(params.agruparPor)}`)
   if (params.mostrar === "EXCLUIDOS") partes.push("Mostrar: Excluidos")
+  if (params.texto) partes.push(`Buscar: ${params.texto}`)
   return partes.join(" · ")
 }
 
@@ -24,9 +26,15 @@ export function membreteDesglose(opciones: OpcionesDesglose, params: ParametrosD
 export function cuerpoExportarDesglose(codigo: string, params: ParametrosDesglose, columnas: ColumnaTabla[]) {
   const usadas = columnas.slice(0, MAX_COLUMNAS_DESGLOSE)
   return {
-    filters: { CODIGO: codigo, FILTROS: params.filtros, AGRUPAR_POR: params.agruparPor, MOSTRAR: params.mostrar },
-    columns: usadas.map((_, i) => clave(i)),
-    columnLabels: Object.fromEntries(usadas.map((c, i) => [clave(i), c.rotulo])),
+    filters: {
+      CODIGO: codigo,
+      FILTROS: params.filtros,
+      AGRUPAR_POR: params.agruparPor,
+      MOSTRAR: params.mostrar,
+      ...(params.texto != null ? { TEXTO: params.texto } : {}),
+    },
+    columns: usadas.map((_, i) => claveColumna(i)),
+    columnLabels: Object.fromEntries(usadas.map((c, i) => [claveColumna(i), c.rotulo])),
   }
 }
 
@@ -37,3 +45,21 @@ export const exportarDesglose = (
   columnas: ColumnaTabla[],
   filtersLabel?: string,
 ) => downloadReport("inicio-desglose", { format, ...cuerpoExportarDesglose(codigo, params, columnas), filtersLabel: filtersLabel || undefined })
+
+/** `POST /reportes/inicio-desglose-estudiantes`: la lista de la celda (sin paginar) con el texto buscado. */
+export const exportarEstudiantesDesglose = (
+  format: ExportFormat,
+  codigo: string,
+  { clave, agruparPor, filtros, texto }: ParametrosEstudiantesDesglose,
+  columnas: ColumnaTabla[],
+  filtersLabel?: string,
+) => {
+  const usadas = columnas.slice(0, MAX_COLUMNAS_DESGLOSE)
+  return downloadReport("inicio-desglose-estudiantes", {
+    format,
+    filters: { CODIGO: codigo, CLAVE: clave, AGRUPAR_POR: agruparPor ?? null, FILTROS: filtros ?? {}, TEXTO: texto ?? "" },
+    columns: usadas.map((_, i) => claveColumna(i)),
+    columnLabels: Object.fromEntries(usadas.map((c, i) => [claveColumna(i), c.rotulo])),
+    filtersLabel: filtersLabel || undefined,
+  })
+}

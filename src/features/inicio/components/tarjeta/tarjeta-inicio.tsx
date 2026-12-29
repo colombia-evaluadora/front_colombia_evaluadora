@@ -150,6 +150,7 @@ export function TarjetaInicio({
               nativeButton={false}
               render={<Link to={t.estadoAccion.ruta} />}
             >
+              <ArrowSquareOutIcon data-icon="inline-start" />
               {t.estadoAccion.texto}
             </Button>
           )}

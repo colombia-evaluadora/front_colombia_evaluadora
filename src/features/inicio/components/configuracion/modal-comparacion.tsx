@@ -102,8 +102,7 @@ export function ModalComparacion({ codigo, titulo, onCerrar }: { codigo: string 
   const consulta = q.data?.modo === "CONSULTAR"
   return (
     <Dialog open={codigo != null} onOpenChange={(abierto) => !abierto && onCerrar()}>
-      {/* Sin X en la esquina: el pie ya tiene Cerrar o Cancelar (CLAUDE.md §13). */}
-      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {consulta ? "Ver configuración de la comparación" : "Configurar la comparación"} — {titulo}

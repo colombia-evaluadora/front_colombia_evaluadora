@@ -199,9 +199,17 @@ describe("Inicio: desglose (H.1.IND.2)", () => {
     expect(d.columnas.map((c) => c.rotulo)).toContain("Dónde está la otra matrícula")
   })
 
-  it("los desgloses sin agrupación no ofrecen Agrupar por (H.1.IND.20 y 22)", async () => {
-    const opciones = await fetchOpcionesDesglose("GE_ESTUDIANTES_POR_PROFESIONAL")
+  it("Condición especial con orientación no ofrece Agrupar por ni corte (H.1.IND.20)", async () => {
+    const opciones = await fetchOpcionesDesglose("GE_CONDICION_ORIENTACION")
     expect(opciones.agruparPor).toEqual([])
+    expect(opciones.corte).toBeNull()
+  })
+
+  it("Estudiantes por profesional agrupa por profesional o por Sede y Jornada, a la fecha de hoy (H.1.IND.22)", async () => {
+    const opciones = await fetchOpcionesDesglose("GE_ESTUDIANTES_POR_PROFESIONAL")
+    expect(opciones.agruparPor).toEqual(["PROFESIONAL", "SEDE_JORNADA"])
+    expect(opciones.agruparInicial).toBe("PROFESIONAL")
+    expect(opciones.corte).toBe("HOY")
   })
 })
 

@@ -264,6 +264,9 @@ export type OrdenAmpliar = "VALOR" | "NOMBRE" | "URGENCIA"
 
 export type TipoColumna = "TEXTO" | "CANTIDAD" | "PORCENTAJE" | "PROMEDIO" | "FECHA"
 
+/** Tono de la etiqueta de una columna de estado («Pendiente» naranja, «Sin solicitud» gris). */
+export type TonoEstado = "warning" | "muted" | "success" | "destructive" | "info"
+
 export interface ColumnaTabla {
   id: string
   rotulo: string
@@ -273,6 +276,8 @@ export interface ColumnaTabla {
   serie?: string | null
   /** ESTUDIANTES: la cifra abre la lista de estudiantes (H.1.IND.3); ESTABLECIMIENTO: el nombre abre su ficha (fila con id). */
   enlace?: "ESTUDIANTES" | "ESTABLECIMIENTO" | null
+  /** Columna de estado: cada valor se dibuja como etiqueta con su tono (el que no esté, gris). */
+  tonos?: Record<string, TonoEstado> | null
 }
 
 export type FilaTabla = Record<string, string | number | null>
@@ -356,6 +361,10 @@ export type AgrupacionDesglose =
   | "NIVEL_ENSENANZA"
   | "GRADO"
   | "GRUPO"
+  /** Una fila por profesional de orientación (H.1.IND.14 y 22). */
+  | "PROFESIONAL"
+  /** Docente o Coordinador (lista Agrupación del consolidado de la evaluación; H.1.IND.30 y 31). */
+  | "TIPO_EVALUADO"
 
 export type MostrarDesglose = "RESULTADO" | "EXCLUIDOS"
 
@@ -374,12 +383,18 @@ export interface OpcionesDesglose {
   agruparPor: AgrupacionDesglose[]
   agruparInicial: AgrupacionDesglose | null
   mostrar: boolean
+  /** Lista con «Buscar por nombre o documento» (H.1.IND.4). */
+  buscar: boolean
+  /** Ciclo de solo lectura que mide el desglose («Ciclo 2026 de los establecimientos», H.1.IND.30). */
+  ciclo: string | null
 }
 
 export interface ParametrosDesglose {
   filtros: Record<string, number[]>
   agruparPor: AgrupacionDesglose | null
   mostrar: MostrarDesglose
+  /** Nombre o documento buscado; solo en los desgloses con `buscar`. */
+  texto?: string
   page: number
   pageSize: number
 }

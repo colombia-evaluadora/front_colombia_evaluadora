@@ -197,7 +197,7 @@ export const tarjetasDb: TarjetaRecord[] = [
   {
     ...VACIA,
     pkTarjeta: 2,
-    titulo: "Inscripciones Pendientes por admitir",
+    titulo: "Inscripciones pendientes por admitir",
     ficha: "Inscripciones en estado Inscrita que aún esperan la decisión de admisión del establecimiento.",
     origen: "BASE",
     estado: "PUBLICADA",
