@@ -325,7 +325,29 @@ describe("ubicación y área de influencia", () => {
     expect(barrio?.precision).toBe("neighborhood")
     const nada = await geocodeCampusAddress({ address: "Calle sin mapa 2", neighborhood: "", municipality: "" })
     expect(nada).toBeNull()
-  })
+  }, 20_000)
+
+  it("con municipio acota la búsqueda a su caja y, si nada coincide, deja el punto en el municipio", async () => {
+    vi.stubGlobal("sessionStorage", undefined)
+    const consultas: URL[] = []
+    const original = globalThis.fetch
+    vi.stubGlobal("fetch", (input: Request | URL | string, init?: RequestInit) => {
+      consultas.push(new URL(input instanceof Request ? input.url : String(input)))
+      return original(input, init)
+    })
+    const municipio = await geocodeCampusAddress({ address: "Calle sin mapa 3 No. 4-5", municipality: "Valledupar", department: "Cesar" })
+    expect(municipio?.precision).toBe("municipality")
+    const busquedas = consultas.filter((u) => u.searchParams.has("viewbox"))
+    expect(busquedas.length).toBeGreaterThan(0)
+    for (const u of busquedas) expect(u.searchParams.get("bounded")).toBe("1")
+    // «No.» se entiende como «#» y el barrio ausente no se agrega a la consulta.
+    expect(busquedas[0].searchParams.get("q")).toBe("Calle sin mapa 3 # 4-5, Valledupar, Cesar, Colombia")
+    // Sin municipio no hay caja: la búsqueda queda abierta (y lo avisa la pantalla).
+    consultas.length = 0
+    await geocodeCampusAddress({ address: "Calle 7 # 1-1", municipality: "" })
+    expect(consultas.every((u) => !u.searchParams.has("viewbox"))).toBe(true)
+    vi.unstubAllGlobals()
+  }, 20_000)
 })
 
 describe("condiciones de la sede", () => {

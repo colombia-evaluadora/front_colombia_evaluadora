@@ -503,12 +503,17 @@ function CampusForm({
       autoPlacedLocation.current = formatLocation(result.location)
       form.setFieldValue("location", autoPlacedLocation.current)
       setRecenterVersion((v) => v + 1)
+      const sinMunicipio = municipality?.name
+        ? ""
+        : " No se pudo determinar el municipio del establecimiento, así que la búsqueda no se limitó a él."
       setLocateMessage(
-        result.precision === "address"
+        (result.precision === "address"
           ? "Ubicada con la dirección. Si no es exacta, arrastre el punto."
-          : result.precision === "neighborhood"
-            ? "No se encontró la dirección exacta: el punto quedó en el barrio. Arrástrelo hasta la sede."
-            : "No se encontró la dirección: el punto quedó en el municipio. Arrástrelo hasta la sede.",
+          : result.precision === "street"
+            ? "No se encontró el número de la dirección: el punto quedó en la calle. Arrástrelo hasta la sede."
+            : result.precision === "neighborhood"
+              ? "No se encontró la dirección: el punto quedó en el barrio. Arrástrelo hasta la sede."
+              : "No se encontró la dirección: el punto quedó en el municipio. Arrástrelo hasta la sede.") + sinMunicipio,
       )
     } catch (error) {
       setLocateMessage(error instanceof Error ? error.message : "No fue posible consultar el mapa.")

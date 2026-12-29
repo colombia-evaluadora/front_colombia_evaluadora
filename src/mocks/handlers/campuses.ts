@@ -279,7 +279,14 @@ export const campusHandlers = [
   // "sin mapa" no se encuentra; el resto cae cerca de Valledupar.
   http.get(env.GEOCODER_URL, async ({ request }) => {
     await delay(400)
-    const q = new URL(request.url).searchParams.get("q") ?? ""
+    const params = new URL(request.url).searchParams
+    const q = params.get("q") ?? ""
+    // Consulta del municipio (pide varios límites): devuelve su límite administrativo alrededor de Valledupar.
+    if (params.get("limit") === "10") {
+      return HttpResponse.json([
+        { lat: "10.4736", lon: "-73.2539", category: "boundary", type: "administrative", display_name: `${q}, Cesar, Colombia`, boundingbox: ["10.30", "10.65", "-73.45", "-73.05"] },
+      ])
+    }
     if (/sin mapa/i.test(q)) return HttpResponse.json([])
     return HttpResponse.json([{ lat: "10.473600", lon: "-73.253900", display_name: q }])
   }),
