@@ -8,6 +8,7 @@ import {
   columnasEdades,
   filasVisibles,
   indexar,
+  nivelesAgrupacion,
   nivelesMaximos,
   rangoEdades,
   type ConteoEdad,
@@ -89,5 +90,13 @@ describe("árbol y desglose", () => {
     expect(filasVisibles(raiz, new Set(), true).map((n) => n.label)).toEqual(["Sexto", "Séptimo"])
     expect(filasVisibles(raiz, abiertosHasta(raiz, 1), true).map((n) => n.label)).toEqual(["Sexto", "6-1", "Séptimo"])
     expect(filasVisibles(raiz, abiertosHasta(raiz, 1), false).map((n) => n.label)).toEqual(["Sexto", "Séptimo"])
+  })
+})
+
+describe("nivelesAgrupacion", () => {
+  it("sigue la jerarquía fija del desglose", () => {
+    expect(nivelesAgrupacion("GRADO")).toEqual(["GRADO", "GRUPO"])
+    expect(nivelesAgrupacion("SEDE")).toEqual(["SEDE", "JORNADA", "NIVEL", "GRADO", "GRUPO"])
+    expect(nivelesAgrupacion("METODOLOGIA")).toEqual(["METODOLOGIA", "GRADO", "GRUPO"])
   })
 })

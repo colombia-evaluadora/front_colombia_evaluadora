@@ -135,7 +135,7 @@ export function HojaApoyoC600({ encabezado }: { encabezado: ReactNode }) {
     <TableScreen>
       <TableScreenHeader>{encabezado}</TableScreenHeader>
       <TableScreenBody>
-        <div className="px-4 pt-4">
+        <div className="mb-4">
           <Caja tono="info" titulo="El formulario C600 se diligencia en el aplicativo del DANE.">
             Esta hoja trae, en Excel, los valores que la plataforma ya calcula, por módulo y pregunta, para copiarlos allí. Su
             estructura es fija: no tiene versión ni se configura.

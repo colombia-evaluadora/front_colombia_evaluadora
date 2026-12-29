@@ -41,6 +41,7 @@ import {
   columnasEdades,
   filasVisibles,
   indexar,
+  nivelesAgrupacion,
   nivelesMaximos,
   rangoEdades,
   SITUACIONES,
@@ -59,6 +60,7 @@ const pct = (n: number, t: number) => (t ? Math.round((n / t) * 100) : 0)
 const celda = (n: number, t: number) => (n ? `${n} · ${pct(n, t)} %` : "—")
 const decimal = (v: number | null) => (v == null ? "—" : String(Number(v).toFixed(1)).replace(".", ","))
 const centro = "px-3 py-2 text-center tabular-nums"
+const FEMENINOS = new Set(["Sede", "Jornada", "Metodología"])
 const unicos = (vs: string[]) => [...new Set(vs.filter(Boolean))].map((v) => ({ value: v, label: v }))
 
 function useConteos(search: InformesSearch) {
@@ -123,6 +125,10 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
   const generoDe = (n: NodoEdad) => new Map(de("G", n).map((c) => [c.clave ?? "Sin género", c]))
   const situacionDe = (n: NodoEdad) => new Map(de("S", n).map((c) => [c.clave ?? "SIN_CALCULAR", c.cantidad]))
   const total = raiz?.total.cantidad ?? 0
+  const encabezadoAgrupacion = nivelesAgrupacion(agrupar)
+    .slice(0, desglosar ? niveles + 1 : 1)
+    .map((v) => agrupaciones.find((a) => a.value === v)?.label ?? "Grado")
+    .join(" › ")
 
   const etiquetaFila = (n: NodoEdad) => (
     <span className="flex items-center gap-1" style={{ paddingLeft: `${(n.nivel - 1) * 1.25}rem` }}>
@@ -157,7 +163,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
             <ComboOpciones id="eda-columnas" label="Columnas" size="sm" todos={false} value={modo} options={modosColumnas} onChange={(v) => set("columnas", v)} />
           </div>
           {/* Como el prototipo: interruptores en línea y Niveles de detalle «[n] de N» junto a Desglosar. */}
-          <div className="flex h-9 flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex min-h-9 flex-wrap items-center gap-x-6 gap-y-2">
             <Interruptor
               label="Incluir estudiantes"
               checked={incluir}
@@ -209,7 +215,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
           <div className="flex flex-col gap-6">
             <Tabla
               cabecera={[
-                agrupaciones.find((a) => a.value === agrupar)?.label ?? "Grado",
+                encabezadoAgrupacion,
                 ...cols.map((c) => c.label),
                 ...(genero ? generos : []),
                 <TituloConAyuda
@@ -231,7 +237,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
                     ...(genero
                       ? generos.map((x) => {
                           const v = g.get(x)
-                          return v ? `${v.cantidad} · ${decimal(v.edadPromedio)} años` : "—"
+                          return v ? `${v.cantidad} · ${v.edadPromedio == null ? "—" : `${decimal(v.edadPromedio)} años`}` : "—"
                         })
                       : []),
                     String(t),
@@ -241,7 +247,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
             />
             <Tabla
               cabecera={[
-                agrupaciones.find((a) => a.value === agrupar)?.label ?? "Grado",
+                encabezadoAgrupacion,
                 <Tooltip key="recomendada">
                   <TooltipTrigger render={<span className="cursor-help underline decoration-dotted underline-offset-4" />}>
                     Edad recomendada
@@ -560,7 +566,7 @@ export function FiltrosEdades() {
   const multi = (id: string, label: string, value: string[], opciones: { value: string; label: string }[], onChange: (v: string[]) => void) => (
     <Field variant="outlined" className="gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <SelectOpciones id={id} size="sm" multiple placeholder="Todos" value={value} opciones={opciones} onValueChange={onChange} />
+      <SelectOpciones id={id} size="sm" multiple placeholder={FEMENINOS.has(label) ? "Todas" : "Todos"} value={value} opciones={opciones} onValueChange={onChange} />
     </Field>
   )
   const vacioANull = <T,>(v: T[]) => (v.length ? v : undefined)
