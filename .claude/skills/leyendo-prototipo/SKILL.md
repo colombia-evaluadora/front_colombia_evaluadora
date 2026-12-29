@@ -35,7 +35,7 @@ No se crea un HTML de prototipo ni se levanta la app.
 4. **Permisos por pantalla:** qué acciones ve cada rol según la especificación, mapeadas a
    `useMenuPermission` (código de menú), capacidades del back y `puede_*` por fila (`rules/permisos.md`).
    Lo que la especificación no aclare se anota como decisión pendiente, no se supone.
-5. **Contrato:** cruza la ficha con el endpoint real (`integrando-endpoint-front`): lo que el
+5. **Contrato:** cruza la ficha con el endpoint real (`rules/patrones-api.md`): lo que el
    back no tenga va a `pendientes-back.md`, no se simula.
 6. **Guarda la ficha** en `src/features/<f>/docs/<tema>.md` (o el `docs/` del módulo) con fecha:
    la siguiente sesión la lee en vez de volver a mirar las capturas.

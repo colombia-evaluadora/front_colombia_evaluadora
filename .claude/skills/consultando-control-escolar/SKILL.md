@@ -12,7 +12,7 @@ description: >-
 
 Fuente viva de **qué se dibuja y qué reglas aplican**. Solo lectura. El **cómo** se
 escribe en el front sigue en `.claude/rules/*` y `usando-fe-cli`; el contrato con el
-backend, en `integrando-endpoint-front`.
+backend, en `.claude/rules/patrones-api.md`.
 
 ## Acceso
 
@@ -64,7 +64,7 @@ linea_de_tiempo, control_segmentado, cifra, arbol, ruta_navegacion, avatar
    deshabilita según lo que el backend devuelva (`permisos.md`), no por duplicar la regla.
 6. Lo que la sección 9 (decisiones pendientes) deja abierto se pregunta; no se asume.
 7. Lo que el informe pide y el backend aún no entrega: anotarlo en pendientes-back
-   (`integrando-endpoint-front`), con mock según `mocks-y-contrato.md`.
+   (`rules/patrones-api.md`), con mock según `mocks-y-contrato.md`.
 
 ## Revisión visual contra el prototipo
 

@@ -9,6 +9,21 @@ paths:
 
 Plantillas: `pnpm fe new feature|query|mutation <área/nombre> <Entidad>` genera la factory de keys, el hook de query y las mutaciones (compilan con `tsc`); para ver uno real, `pnpm fe use <hook>`.
 
+## Conectar una pantalla con su endpoint
+
+1. **Contrato primero:** el endpoint vecino ya integrado y la colección o migración del back
+   (`path_template`, firma de `fn_*`). Los nombres no se inventan.
+2. **Cliente:** `evalCol` (preferido para eval-col), `api` (auth y sso-admin), `files` o `downloadReport`.
+   Con mocks, `apiPath(mock, real)`, sin `/eval-col` dentro de `realPath`.
+3. **Hook antes que handler:** en modo mock, la ruta y la forma las dicta el hook (`mocks-y-contrato.md`).
+4. **Paginación** con `toPaginated`, no `Math.ceil` a mano. **Entrada:** ids que el front ya tiene, no códigos.
+5. **Sin tocar la UI** (`ui-intocable.md`): si el modelo se parte en dos recursos, orquesta las llamadas
+   detrás del mismo diálogo (crear padre → id → hijos).
+6. Lo que el back no tenga se pide o se anota en `docs/<módulo>/pendientes-back.md`; no se simula.
+
+Trampas: un PUT de reemplazo total borra los archivos no reenviados por `archivoId`; con `NoticeProvider`
+los errores de axios no salen solos; `useMenuPermission` deniega todo mientras carga.
+
 ## Query hook
 
 - Keys: `["<kebab-plural>", params]` para listas; detalle con `enabled: Boolean(id)`. Si el detalle tiene key distinta a la lista, **invalidá ambas** al mutar. Catálogos: `staleTime: Infinity`.
