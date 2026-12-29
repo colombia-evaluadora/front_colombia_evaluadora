@@ -127,6 +127,10 @@ export function DialogRetirar({
           const { variant, texto } = mensajeLote(resultados, (n) =>
             uno && n === 1 ? `${nombreDe(matriculas[0])} quedó Retirado.` : `${plural(n, "matrícula quedó", "matrículas quedaron")} en Retirado.`,
           )
+          if (variant === "error") {
+            setError({ id: Date.now(), message: texto })
+            return
+          }
           notify(texto, { variant })
           onDone?.()
           onOpenChange(false)
@@ -170,7 +174,7 @@ export function DialogRetirar({
               onChange={(d) => setFecha(formatDateValue(d))}
             />
             <FieldDescription className={cn(intentado && !fechaValida && "text-red")}>
-              {minFecha ? `Entre el inicio del período (${inicioPeriodo}) y hoy.` : "No admite fechas futuras."}
+              {inicioPeriodo ? `Entre el inicio del período (${inicioPeriodo.split("-").reverse().join("/")}) y hoy.` : "No admite fechas futuras."}
             </FieldDescription>
           </Field>
           {porSolicitud ? (
