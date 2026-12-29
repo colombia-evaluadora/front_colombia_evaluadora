@@ -1,3 +1,4 @@
+import { CampoArchivo } from "@/components/campo-archivo"
 import { useState } from "react"
 
 import { useListaValores } from "@/features/coverage/shared/api/use-lista-valores"
@@ -8,16 +9,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
-import {
-  FileUpload,
-  FileUploadDropzone,
-  FileUploadItem,
-  FileUploadItemDelete,
-  FileUploadItemMetadata,
-  FileUploadItemPreview,
-  FileUploadList,
-} from "@/components/ui/file-upload"
-import { CheckIcon, SpinnerIcon, UploadSimpleIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -144,20 +136,6 @@ export function DialogCambiarGrado({
     setTipo(t)
     setGrado(null)
     setGrupo("")
-  }
-
-  function elegirActa(file: File | undefined) {
-    if (!file) return
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? ""
-    if (!SOPORTE_EXTENSIONES.includes(ext)) {
-      setError({ id: Date.now(), message: "El acta debe ser un archivo PDF, JPG o PNG." })
-      return
-    }
-    if (file.size > SOPORTE_MAX_MB * 1024 * 1024) {
-      setError({ id: Date.now(), message: `El acta supera los ${SOPORTE_MAX_MB} MB.` })
-      return
-    }
-    setActa(file)
   }
 
   function confirmar() {
@@ -326,37 +304,18 @@ export function DialogCambiarGrado({
                 </FieldDescription>
               </Field>
 
-              <Field variant="outlined" className="gap-1.5" data-invalid={(intentado && actaRequerida && !acta) || undefined}>
-                <FieldLabel>
-                  Acta o soporte{actaRequerida ? <span data-required-mark="">*</span> : null}
-                </FieldLabel>
-                <FileUpload
-                  value={acta ? [acta] : []}
-                  onValueChange={(files) => (files.length ? elegirActa(files[0]) : setActa(null))}
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  maxFiles={1}
-                  label="Acta o soporte"
-                >
-                  {!acta && (
-                    <FileUploadDropzone className="flex-row justify-start gap-2 px-3 py-2">
-                      <UploadSimpleIcon aria-hidden className="size-4 text-muted-foreground" />
-                      <span className="text-sm font-medium">Cargar archivo</span>
-                    </FileUploadDropzone>
-                  )}
-                  <FileUploadList>
-                    {acta && (
-                      <FileUploadItem value={acta}>
-                        <FileUploadItemPreview />
-                        <FileUploadItemMetadata />
-                        <FileUploadItemDelete />
-                      </FileUploadItem>
-                    )}
-                  </FileUploadList>
-                </FileUpload>
-                <FieldDescription className={cn(intentado && actaRequerida && !acta && "text-red")}>
-                  {actaRequerida ? "Acta del Consejo académico · " : ""}PDF, JPG o PNG · máx. {SOPORTE_MAX_MB} MB
-                </FieldDescription>
-              </Field>
+              <CampoArchivo
+                id="cambio-grado-acta"
+                label="Acta o soporte"
+                required={actaRequerida}
+                archivo={acta}
+                onChange={setActa}
+                accept={SOPORTE_EXTENSIONES.map((e) => `.${e}`).join(",")}
+                maxMb={SOPORTE_MAX_MB}
+                textoBoton="Cargar archivo"
+                descripcion={`${actaRequerida ? "Acta del Consejo académico · " : ""}PDF, JPG o PNG · máx. ${SOPORTE_MAX_MB} MB`}
+                error={intentado && actaRequerida && !acta ? "Adjunte el acta del Consejo académico." : undefined}
+              />
             </div>
 
             {correccion && r ? (
@@ -450,7 +409,7 @@ export function DialogCambiarGrado({
                   <>
                     se crea una nueva matrícula <EstadoBadge color="success">Cursando</EstadoBadge> en {destinoTexto}; la actual pasa
                     a <EstadoBadge color="muted">{promocion ? "Promovido" : "Reubicado"}</EstadoBadge> y conserva sus notas
-                    {emparejamiento ? ` · ${textoEmparejamiento(emparejamiento)}` : ""}
+                    {emparejamiento ? ` · ${textoEmparejamiento(emparejamiento, elegido)}` : ""}
                     {compRetirada ? ` · la complementaria de ${compRetirada.especialidad} pasa a Retirado` : ""}
                   </>
                 )}
