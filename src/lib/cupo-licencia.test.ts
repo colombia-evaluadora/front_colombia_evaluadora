@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
 
-import { conCupoReservado } from "@/lib/cupo-licencia"
+import { conCupoReservado, fetchEntorno } from "@/lib/cupo-licencia"
 
 const BASE = "*/sso-admin/licencia/COLOMBIA-EVALUADORA/reservas"
 const abandonadas: string[] = []
@@ -22,6 +22,13 @@ beforeEach(() => {
 })
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
+
+it("sin acceso al entorno se toma como producción", async () => {
+  server.use(
+    http.get("*/sso-admin/licencia/COLOMBIA-EVALUADORA/entorno", () => new HttpResponse(null, { status: 403 })),
+  )
+  await expect(fetchEntorno()).resolves.toBe("PRODUCCION")
+})
 
 it("aparta el cupo y crea", async () => {
   server.use(reservar(true))

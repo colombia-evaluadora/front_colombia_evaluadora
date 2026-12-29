@@ -218,8 +218,8 @@ export function buildColumnsAsistenciaManual({
               name={`asistencia-${fk}`}
               aria-label={`${label}: ${row.original.estudiante}`}
               checked={seleccion[fk] === tipo}
-              // Regla 36: con suspensión en firme la marca es fija.
-              disabled={soloLectura || Boolean(row.original.sancion) || Boolean(row.original.solo_lectura)}
+              // §7: el suspendido abre en No asistió y se puede cambiar si sí asistió.
+              disabled={soloLectura || Boolean(row.original.solo_lectura)}
               onChange={() => onChange(fk, tipo)}
               className="size-4 cursor-pointer accent-primary disabled:cursor-not-allowed"
             />
@@ -283,7 +283,7 @@ export function buildColumnsAsistenciaManual({
         const r = row.original
         const fk = r.fk_tmatricula
         const tipo = seleccion[fk]
-        if (r.sancion) return <Sancion fila={r} />
+        if (r.sancion && (tipo == null || tipo === NO_ASISTIO)) return <Sancion fila={r} />
         if (tipo !== NO_ASISTIO && tipo !== LLEGO_TARDE) {
           return <span className="text-muted-foreground">—</span>
         }

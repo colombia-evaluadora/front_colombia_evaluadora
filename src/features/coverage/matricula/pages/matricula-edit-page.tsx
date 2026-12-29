@@ -834,6 +834,8 @@ function MatriculaEditPageContent() {
                   departments={departments}
                   onCorrected={(student) => {
                     setValues((prev) => (prev ? { ...prev, student } : prev))
+                    // Ya quedó guardado: no cuenta como cambio pendiente.
+                    setInicial((prev) => (prev ? { ...prev, student } : prev))
                     cambiarCorrigiendo(false)
                     notify("Datos de identidad corregidos.")
                   }}

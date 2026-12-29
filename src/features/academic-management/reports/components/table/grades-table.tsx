@@ -1,3 +1,5 @@
+import { useRotuloArea } from "@/features/academic-management/reports/lib/rotulo-area-context"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { Checkbox } from "@/components/ui/checkbox"
 import { InfoIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -110,6 +112,7 @@ export function GradesTable({
   onAbrirHomologada,
   especiales,
 }: GradesTableProps) {
+  const areas = pluralizarRotulo(useRotuloArea())
   const conGrupos = especiales.adscripcion.length > 0 || especiales.externas.length > 0
   const rowSpan = conGrupos ? 2 : undefined
   const todosSeleccionados =
@@ -154,7 +157,7 @@ export function GradesTable({
                     {columna.label}
                     <InfoIcon className="size-3 text-muted-foreground" />
                   </TooltipTrigger>
-                  <TooltipContent>{columna.descripcion}</TooltipContent>
+                  <TooltipContent>{columna.descripcion.replace("Asignaturas", areas)}</TooltipContent>
                 </Tooltip>
               </th>
             ))}

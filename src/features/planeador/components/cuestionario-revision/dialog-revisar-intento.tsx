@@ -29,6 +29,7 @@ import {
   validarMotivoCorreccion,
   validarPuntosManual,
 } from "@/features/planeador/lib/revision-cuestionario"
+import { EnlaceArchivo } from "@/features/planeador/components/cuestionario-revision/enlace-archivo"
 
 interface DialogRevisarIntentoProps {
   actividadId: number
@@ -40,8 +41,10 @@ interface DialogRevisarIntentoProps {
 
 const puntosATexto = (valor: number | null) => (valor == null ? "" : valor.toFixed(1).replace(".", ","))
 
-function respuestaDe(pregunta: IntentoPregunta): string {
-  if (pregunta.archivos.length > 0) return pregunta.archivos.map((a) => a.nombre).join(", ")
+function respuestaDe(pregunta: IntentoPregunta): React.ReactNode {
+  if (pregunta.archivos.length > 0) {
+    return pregunta.archivos.map((a) => <EnlaceArchivo key={a.pkTarchivo} pk={a.pkTarchivo} nombre={a.nombre} />)
+  }
   if (pregunta.respuestaTexto?.trim()) return pregunta.respuestaTexto
   const elegidas = pregunta.opciones.filter((o) => pregunta.respuestaOpciones.includes(o.pkOpcion)).map((o) => o.texto)
   return elegidas.length > 0 ? elegidas.join(", ") : "Sin respuesta"

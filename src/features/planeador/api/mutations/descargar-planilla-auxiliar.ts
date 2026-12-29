@@ -1,7 +1,5 @@
 import { useMutation } from "@tanstack/react-query"
 
-import { api } from "@/lib/api-client"
-import { AUDIT_API_PREFIX } from "@/lib/api-routes"
 import { downloadReport } from "@/lib/report-client"
 import type { ExportResult } from "@/features/establishment/institution/api/types/export"
 
@@ -33,29 +31,13 @@ export function filtrosPlanillaAuxiliar(input: PlanillaAuxiliarInput) {
   }
 }
 
-/**
- * Descarga el PDF de la planilla y deja la generación en la Bitácora con el
- * mismo mecanismo que Imprimir de Asistencia por grupo (B3): un fallo del
- * registro no tumba una descarga que ya se hizo.
- */
-export async function descargarPlanillaAuxiliar(input: PlanillaAuxiliarInput): Promise<ExportResult> {
-  const filters = filtrosPlanillaAuxiliar(input)
-  const resultado = await downloadReport("planilla-auxiliar", {
+/** Descarga el PDF de la planilla; la generación la registra en la Bitácora el propio servidor. */
+export function descargarPlanillaAuxiliar(input: PlanillaAuxiliarInput): Promise<ExportResult> {
+  return downloadReport("planilla-auxiliar", {
     format: "pdf",
-    filters,
+    filters: filtrosPlanillaAuxiliar(input),
     params: { tipo: input.tipo.toLowerCase() },
   })
-  if (resultado.status === "ok") {
-    await api
-      .post(`${AUDIT_API_PREFIX}/bitacora/exportaciones`, {
-        MODULO: "PLANEADOR",
-        FORMATO: "PDF",
-        FILTROS: JSON.stringify({ reporte: "planilla-auxiliar", accion: "GENERAR", ...filters, ...input.etiquetas }),
-        FILAS: String(resultado.filas ?? 0),
-      })
-      .catch(() => undefined)
-  }
-  return resultado
 }
 
 export function useDescargarPlanillaAuxiliar() {

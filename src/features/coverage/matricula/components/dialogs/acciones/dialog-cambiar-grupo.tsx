@@ -109,6 +109,10 @@ function DialogCambiarGrupoIndividual({
               ? `${nombreDe(origen)} pasó a ${grupoDestino?.codigo ?? "el grupo nuevo"}.`
               : `${plural(n, "estudiante pasó", "estudiantes pasaron")} a ${grupoDestino?.codigo ?? "el grupo nuevo"}.`,
           )
+          if (variant === "error") {
+            setError({ id: Date.now(), message: texto })
+            return
+          }
           notify(texto, { variant })
           onDone?.()
           onOpenChange(false)
@@ -320,6 +324,10 @@ function DialogCambiarGrupoLote({ matriculas, onOpenChange, onDone }: Props) {
       {
         onSuccess: (resultados) => {
           const { variant, texto } = mensajeLote(resultados, (k) => `${plural(k, "estudiante pasó", "estudiantes pasaron")} a ${destino.codigo}.`)
+          if (variant === "error") {
+            setError({ id: Date.now(), message: texto })
+            return
+          }
           notify(texto, { variant })
           onDone?.()
           onOpenChange(false)

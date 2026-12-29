@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button"
 import { CaretLeftIcon, CaretRightIcon, FileDownloadOutlinedIcon } from "@/components/ui/icons"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { getErrorMessage } from "@/lib/api-client"
 
-const SIN_EXPORTACION = "La exportación de evaluaciones pendientes aún no está disponible."
+import { useExportPendientes } from "@/features/academic-management/reports/api/mutations/export-informe"
 
 interface Props {
   mostrados: number
@@ -10,10 +10,14 @@ interface Props {
   pageIndex: number
   pageCount: number
   onPageChange: (pageIndex: number) => void
+  vista: "estudiantes" | "responsables"
+  grupos: number[]
+  periodoId: number
 }
 
-/** PEN.2/PEN.3: «Mostrando N de M», paginación del servidor y Exportar (sin endpoint, deshabilitado). */
-export function PiePendientes({ mostrados, total, pageIndex, pageCount, onPageChange }: Props) {
+/** PEN.2/PEN.3: «Mostrando N de M», paginación del servidor y Exportar (Excel). */
+export function PiePendientes({ mostrados, total, pageIndex, pageCount, onPageChange, vista, grupos, periodoId }: Props) {
+  const exportar = useExportPendientes()
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-8 py-3">
       <span className="text-sm text-muted-foreground">
@@ -49,15 +53,23 @@ export function PiePendientes({ mostrados, total, pageIndex, pageCount, onPageCh
             </Button>
           </>
         )}
-        <Tooltip>
-          <TooltipTrigger render={<span className="inline-flex" />}>
-            <Button type="button" variant="outline" color="neutral" size="sm" disabled>
-              <FileDownloadOutlinedIcon data-icon="inline-start" />
-              Exportar
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{SIN_EXPORTACION}</TooltipContent>
-        </Tooltip>
+        <Button
+          type="button"
+          variant="outline"
+          color="neutral"
+          size="sm"
+          disabled={total === 0 || exportar.isPending}
+          onClick={() => exportar.mutate({ vista, grupos, periodoId })}
+        >
+          <FileDownloadOutlinedIcon data-icon="inline-start" />
+          Exportar
+        </Button>
+        {exportar.data && exportar.data.status !== "ok" && (
+          <span role="status" className="text-xs text-muted-foreground">{exportar.data.message}</span>
+        )}
+        {exportar.isError && (
+          <span role="alert" className="text-xs text-red">{getErrorMessage(exportar.error)}</span>
+        )}
       </div>
     </div>
   )

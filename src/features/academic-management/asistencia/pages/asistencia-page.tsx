@@ -335,7 +335,7 @@ function AsistenciaPageContent() {
           <AlertDescription>
             {soloLecturaCalendario
               ? "Elija un día con clases, hasta hoy, para consultar su asistencia en solo lectura."
-              : "Elija un día con clases, hasta hoy, para registrar o corregir su asistencia. En un período No calificable, la corrección y el registro de una sesión pendiente se envían a aprobación."}
+              : "Elija un día con clases, hasta hoy, para registrar o corregir su asistencia. En un período cerrado, la corrección y el registro de una sesión pendiente se envían a aprobación."}
           </AlertDescription>
         </Alert>
 

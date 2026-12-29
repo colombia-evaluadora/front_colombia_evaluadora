@@ -240,12 +240,22 @@ export interface Emparejamiento {
   escalaDistinta: boolean
 }
 
-interface EmparejamientoRow {
+export interface EmparejamientoRow {
   tipo: string
   mismo_plan: boolean
   periodos: { origen: string; en_curso: number | null; opciones: string[]; destino: string }[]
   asignaturas: { origen: string | null; destino: string | null; opciones: string[]; estado: EstadoAsignatura }[]
   escala_distinta: boolean
+}
+
+export function toEmparejamiento(e: EmparejamientoRow): Emparejamiento {
+  return {
+    tipo: e.tipo,
+    mismoPlan: e.mismo_plan,
+    periodos: e.periodos.map((p) => ({ origen: p.origen, enCurso: p.en_curso, opciones: p.opciones, destino: p.destino })),
+    asignaturas: e.asignaturas,
+    escalaDistinta: e.escala_distinta,
+  }
 }
 
 export function useEmparejamientoQuery(matriculaIds: string[], grupoId: number | null, periodoId: number | null = null) {
@@ -257,14 +267,7 @@ export function useEmparejamientoQuery(matriculaIds: string[], grupoId: number |
         FK_TGRUPO: grupoId,
         FK_PERIODO: periodoId,
       })
-      const e = row.emparejamiento
-      return {
-        tipo: e.tipo,
-        mismoPlan: e.mismo_plan,
-        periodos: e.periodos.map((p) => ({ origen: p.origen, enCurso: p.en_curso, opciones: p.opciones, destino: p.destino })),
-        asignaturas: e.asignaturas,
-        escalaDistinta: e.escala_distinta,
-      }
+      return toEmparejamiento(row.emparejamiento)
     },
     enabled: grupoId != null,
     staleTime: 0,
@@ -277,7 +280,7 @@ export interface EmparejamientoElegido {
   asignaturas: Record<string, string>
 }
 
-const toEmparejamientoBody = (e: EmparejamientoElegido | null) =>
+export const toEmparejamientoBody = (e: EmparejamientoElegido | null) =>
   e
     ? {
         PERIODOS: Object.entries(e.periodos).map(([ORIGEN, DESTINO]) => ({ ORIGEN, DESTINO })),

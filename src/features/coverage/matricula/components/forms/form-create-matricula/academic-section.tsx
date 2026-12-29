@@ -4,6 +4,9 @@ import { catalogLabelFor, catalogOptions } from "./catalog-utils"
 import { useContext, useEffect, type ReactNode } from "react"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
+import { env } from "@/config/env"
+import { gruposElegibles } from "@/features/coverage/matricula/utils/grupos-elegibles"
+import { useGruposDestinoQuery } from "@/features/coverage/matricula/api/acciones-lote"
 import { useMatriculaDependentCatalogsQuery } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
 import { usePeriodoResolverMatriculaQuery } from "@/features/coverage/matricula/api/query/use-periodo-resolver-matricula"
 import { useSedeOptionsQuery } from "@/features/establishment/academic-period/api/query/use-sede-options"
@@ -98,6 +101,15 @@ export function MatriculaAcademicSection({
   // Estado de la matrícula: lista ESTADO_MATRICULA (solo lectura en el alta).
   const { data: estadosMatricula = [] } = useMatriculaStatusOptionsQuery()
   const internadoNo = internado?.find((i) => /^no$/i.test(i.nombre.trim()))?.id
+  // Los grupos con cupo del mock no comparten ids con el catálogo de grupos.
+  const { data: gruposConCupo } = useGruposDestinoQuery({
+    sedeId: !env.ENABLE_API_MOCKING && !academicDisabled && sedeId != null ? String(sedeId) : "",
+    jornada: value.shift,
+    grado: value.grade ? Number(value.grade) : null,
+    periodoId,
+  })
+  const grupos = gruposElegibles(dependentCatalogs?.groups ?? [], gruposConCupo, value.group)
+  const sinCupo = Boolean(value.grade) && gruposConCupo?.length === 0
   const { data: especialidades } = useEspecialidadesQuery(periodoId ?? undefined)
   const especialidadNombreById = new Map((especialidades ?? []).map((e) => [String(e.id), e.label]))
   // AGR.2: por traslado se matricula en el mismo grado de origen.
@@ -183,14 +195,16 @@ export function MatriculaAcademicSection({
         label="Grupo"
         required
         value={value.group}
-        options={(dependentCatalogs?.groups ?? []).map((grupo) => String(grupo.id))}
+        options={grupos.map((grupo) => String(grupo.id))}
         labelFor={(option) =>
           dependentCatalogs?.groups.find((grupo) => String(grupo.id) === option)?.codigo ?? option
         }
         placeholder={!value.grade ? "Elija el grado primero" : gruposCargando ? "Cargando…" : "Elija un grupo"}
         disabled={academicDisabled || !value.grade}
         invalid={invalidFields.includes("matricula-group")}
-        description="Solo se listan los grupos con cupo disponible."
+        description={
+          sinCupo ? "No hay grupos con cupo disponible en este grado." : "Solo se listan los grupos con cupo disponible."
+        }
         onChange={(group) => onChange({ ...value, group })}
       />
       {isFieldVisible(fieldSettings, "matricula-specialty") && (

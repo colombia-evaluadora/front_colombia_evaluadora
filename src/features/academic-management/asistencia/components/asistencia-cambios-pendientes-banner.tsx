@@ -47,7 +47,7 @@ export function AsistenciaCambiosPendientesBanner() {
         <Banner
           color="orange"
           titulo="Docentes con cambios de asistencia pendientes de aprobación"
-          descripcion="Se corrigió asistencia de sesiones de un período que ya no es calificable. Estos cambios requieren su aprobación."
+          descripcion="Se corrigió asistencia de sesiones de un período ya cerrado. Estos cambios requieren su aprobación."
         >
           <Popover>
             <PopoverTrigger

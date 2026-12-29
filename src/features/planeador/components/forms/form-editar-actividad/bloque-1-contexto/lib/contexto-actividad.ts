@@ -53,13 +53,15 @@ export function completarContexto(
   docenteGradoAsignatura: ParGradoAsignatura[],
 ): Record<string, unknown> | null {
   const { gradoId, grupoId, asignaturaId, grado, asignatura } = estado
-  // `gradoId` ya resuelto: solo falta `grupoId`, se toma el primer grupo de ese grado.
+  // `gradoId` ya resuelto: solo falta `grupoId`. Con varios grupos del grado se deja elegir (Regla 23).
   if (gradoId != null) {
     if (grupoId != null) return null
-    const combo = docenteGrupos.find((g) => g.gradoId === gradoId)
+    const delGrado = docenteGrupos.filter((g) => g.gradoId === gradoId)
+    if (delGrado.length > 1) return null
+    const combo = delGrado[0]
     if (combo) return { grupoId: combo.grupoId, grupo: grupoLabel(combo) }
-    // Sin grupos del docente en este grado: se toma el primero del establecimiento.
-    if (gradoGrupos.length > 0) return { grupoId: gradoGrupos[0].grupoId, grupo: gradoGrupos[0].grupoCodigo }
+    // Sin grupos del docente en este grado: el del establecimiento, si es único.
+    if (gradoGrupos.length === 1) return { grupoId: gradoGrupos[0].grupoId, grupo: gradoGrupos[0].grupoCodigo }
     return null
   }
   if (grupoId != null) {
@@ -75,7 +77,8 @@ export function completarContexto(
       (p) => mismoNombre(p.gradoNombre, grado) && mismoNombre(p.asignaturaNombre, asignatura),
     )
     if (par) {
-      const combo = docenteGrupos.find((g) => g.gradoId === par.gradoId)
+      const delGrado = docenteGrupos.filter((g) => g.gradoId === par.gradoId)
+      const combo = delGrado.length === 1 ? delGrado[0] : undefined
       return {
         gradoId: par.gradoId,
         asignaturaId: par.asignaturaId,

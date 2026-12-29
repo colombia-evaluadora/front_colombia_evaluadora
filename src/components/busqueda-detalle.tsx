@@ -161,7 +161,7 @@ export function DetalleConBusqueda({
         ref={barra}
         style={{ top }}
         className={cn(
-          "sticky z-10 -mx-(--screen-spacing) -mt-2 flex flex-col gap-1.5 bg-card px-(--screen-spacing) pt-2 pb-3 transition-shadow",
+          "sticky z-15 -mx-(--screen-spacing) -mt-2 flex flex-col gap-1.5 bg-card px-(--screen-spacing) pt-2 pb-3 transition-shadow",
           pegada && "shadow-[0_8px_12px_-6px_rgb(0_0_0/0.18)]",
         )}
       >

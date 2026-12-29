@@ -1,9 +1,34 @@
 import { useMutation } from "@tanstack/react-query"
 
+import { api } from "@/lib/api-client"
+import { AUDIT_API_PREFIX } from "@/lib/api-routes"
+import { evalCol } from "@/lib/eval-col-client"
 import { downloadReport, MENSAJE_REPORTE_DEMASIADOS, type ReportKey } from "@/lib/report-client"
 import type { MutationConfig } from "@/lib/react-query"
 import type { ExportFormat, ExportResult } from "@/features/academic-management/reports/api/types/export"
 
+
+/** Los elegidos que no salen en el documento por no tener resultado definido (Regla 83). */
+async function sinResultado(
+  tipo: "BOLETIN" | "NARRATIVO_PERIODO" | "NARRATIVO_FINAL" | "INFORME_FINAL",
+  input: { grupoId: number; matriculaIds: number[]; periodoId?: number },
+): Promise<string[]> {
+  try {
+    const rows = await evalCol.postRows<{ estudiante: string }>("/informes/sin-resultado", {
+      FK_TGRUPO: input.grupoId,
+      FK_TPERIODO_EVALUACION: input.periodoId ?? null,
+      TIPO: tipo,
+      FK_TMATRICULAS: input.matriculaIds,
+    })
+    return rows.map((r) => r.estudiante)
+  } catch {
+    // El documento ya se descargó: no saber los nombres no lo convierte en un error.
+    return []
+  }
+}
+
+const avisoPendientes = (nombres: string[], periodo?: string) =>
+  `Sin resultado definido${periodo ? ` en ${periodo}` : ""} (no salen en el documento): ${nombres.join(", ")}.`
 
 interface ExportBoletinInput {
   grupoId: number
@@ -33,10 +58,12 @@ async function exportBoletin(input: ExportBoletinInput): Promise<ExportResult> {
       message: "No se generó el boletín: lo seleccionado no tiene notas consolidadas en el período.",
     }
   }
-  const n = input.matriculaIds.length
+  const pendientes = input.matriculaIds.length > 1 ? await sinResultado("BOLETIN", input) : []
+  const n = input.matriculaIds.length - pendientes.length
+  const generado = n === 1 ? "Boletín generado." : `${n} boletines generados en un solo documento.`
   return {
     status: "ok",
-    message: n === 1 ? "Boletín generado." : `${n} boletines generados en un solo documento.`,
+    message: pendientes.length > 0 ? `${generado} ${avisoPendientes(pendientes)}` : generado,
   }
 }
 
@@ -95,8 +122,19 @@ async function exportDocumento(input: ExportDocumentoInput): Promise<DocumentoRe
     }
   }
   if (result.status === "ok") {
-    const n = input.matriculaIds.length
-    return { ...result, message: n === 1 ? "Informe generado." : `${n} informes generados en un solo documento.` }
+    const tipo =
+      input.documento === "final"
+        ? "INFORME_FINAL"
+        : input.documento === "narrativo-final"
+          ? "NARRATIVO_FINAL"
+          : "NARRATIVO_PERIODO"
+    const pendientes = input.matriculaIds.length > 1 ? await sinResultado(tipo, input) : []
+    const n = input.matriculaIds.length - pendientes.length
+    const generado = n === 1 ? "Informe generado." : `${n} informes generados en un solo documento.`
+    return {
+      ...result,
+      message: pendientes.length > 0 ? `${generado} ${avisoPendientes(pendientes, input.periodoNombre)}` : generado,
+    }
   }
   return result
 }
@@ -117,22 +155,55 @@ interface ExportTablaInput {
   filtersLabel?: string
 }
 
-function exportTabla(input: ExportTablaInput): Promise<ExportResult> {
-  return downloadReport("informes-tabla", {
+async function exportTabla(input: ExportTablaInput): Promise<ExportResult> {
+  const filters = {
+    FK_TGRUPO: input.grupoId,
+    PERIODOS: input.periodos?.length ? input.periodos : null,
+    SEARCH: input.search?.trim() || null,
+  }
+  const resultado = await downloadReport("informes-tabla", {
     format: input.format,
-    filters: {
-      FK_TGRUPO: input.grupoId,
-      PERIODOS: input.periodos?.length ? input.periodos : null,
-      SEARCH: input.search?.trim() || null,
-    },
+    filters,
     filtersLabel: input.filtersLabel,
   })
+  if (resultado.status === "ok") {
+    // Toda exportación queda en la Bitácora (Regla 83); el registro no tumba una descarga ya hecha.
+    await api
+      .post(`${AUDIT_API_PREFIX}/bitacora/exportaciones`, {
+        MODULO: "GESTION_ACADEMICA",
+        FORMATO: input.format === "pdf" ? "PDF" : "EXCEL",
+        FILTROS: JSON.stringify({ reporte: "informes-tabla", ...filters }),
+        // Las filas del reporte son celdas, no estudiantes.
+        FILAS: String(resultado.filas ?? 0),
+      })
+      .catch(() => undefined)
+  }
+  return resultado
 }
 
 export function useExportTabla({
   mutationConfig,
 }: { mutationConfig?: MutationConfig<typeof exportTabla> } = {}) {
   return useMutation({ mutationFn: exportTabla, ...mutationConfig })
+}
+
+interface ExportPendientesInput {
+  vista: "estudiantes" | "responsables"
+  grupos: number[]
+  periodoId: number
+}
+
+function exportPendientes({ vista, grupos, periodoId }: ExportPendientesInput): Promise<ExportResult> {
+  return downloadReport(`informes-pendientes-${vista}`, {
+    format: "excel",
+    filters: { GRUPOS: grupos, PERIODOS: [periodoId] },
+  })
+}
+
+export function useExportPendientes({
+  mutationConfig,
+}: { mutationConfig?: MutationConfig<typeof exportPendientes> } = {}) {
+  return useMutation({ mutationFn: exportPendientes, ...mutationConfig })
 }
 
 export type AccionLibroCalificaciones = "IMPRIMIR" | "EXPORTAR_PDF" | "EXPORTAR_EXCEL"

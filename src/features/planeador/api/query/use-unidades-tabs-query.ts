@@ -39,6 +39,7 @@ interface UnidadTabOptionRow {
 interface UnidadTabRow {
   instrumento: string
   instrumento_info_adicional?: string | null
+  rotulo_area?: string | null
   pk_referente_curricular?: number | null
   grados?: (number | UnidadTabOptionRow)[]
   asignaturas?: (number | UnidadTabOptionRow)[]
@@ -66,6 +67,8 @@ export interface UnidadTab {
   referenteId: number | null
   grados: UnidadTabOption[]
   asignaturas: UnidadTabOption[]
+  /** Rótulo del área del referente (Regla 14). */
+  rotuloArea?: string
   /** Solo los ids de `grados` — lo que ya usan `planeador-unidades-page.tsx`
    *  (filtrar el listado) y `unidad-instrumento-label.ts` (resolver el
    *  rótulo por grado), que no necesitan el nombre. */
@@ -88,6 +91,7 @@ function toUnidadTab(row: UnidadTabRow): UnidadTab {
   return {
     instrumento: row.instrumento,
     descripcion: row.instrumento_info_adicional ?? null,
+    rotuloArea: row.rotulo_area ?? undefined,
     referenteId: row.pk_referente_curricular ?? null,
     grados,
     asignaturas: toOptions(row.asignaturas),

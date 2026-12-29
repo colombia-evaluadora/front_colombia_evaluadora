@@ -27,7 +27,7 @@ Subfeatures (ficheros): `prevencion` 255, `convivencia` 202, `inclusion` 76 (PIA
 - **Offline:** todo `/app/gestion-estudiantil/` ya encola sus escrituras (`FORMULARIOS_CON_COLA`); una mutación nueva se
   registra con `encolable` y su módulo se importa en `features/offline/register-handlers.ts`. Las raíces de key de este
   módulo están en `modulos-persistibles.ts`: una raíz nueva se añade ahí.
-- **Prototipos:** la comparación prototipo ↔ app de este módulo vive en `SSO/docs/gestion-estudiantil/Faltantes front - comparacion con prototipos.md`
-  (se edita al cerrar cada hallazgo). Lee primero la ficha, no vuelvas a mirar las capturas (`leyendo-prototipo`).
+- **Prototipos:** antes de volver a mirar capturas, busca la ficha ya hecha en `SSO/docs/gestion-estudiantil/`
+  (sin trackear, puede no estar en tu máquina); si no hay, skill `leyendo-prototipo`.
 - **Ramas y worktrees:** `feat/ge-<tema>` o `fix/ge-<tema>` en `../front-wt/ge-<tema>` (`pnpm fe worktree ge-<tema> <rama>`), un PR por rama.
 - Los listados llevan `AccionesFila` con «Ver detalle» primero; las que no aplican van deshabilitadas, no ocultas.

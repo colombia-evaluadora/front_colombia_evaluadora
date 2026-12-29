@@ -40,7 +40,7 @@ interface ActividadColumnsOptions {
 }
 
 export function esActividadPreescolar(actividad: Actividad): boolean {
-  return actividad.esFormativa === true || /experiencia/i.test(actividad.rotuloEjecucion ?? "")
+  return actividad.esFormativa === true
 }
 
 function fechaCorta(fecha: string): string {
@@ -146,10 +146,10 @@ export function createActividadColumns(options: ActividadColumnsOptions): Column
     },
     {
       id: "recuperacion",
-      accessorFn: (a) => (a.esRecuperacion ? "Sí" : "No"),
+      accessorFn: (a) => (a.esRecuperacion ? (a.modalidadRecuperacion ?? "Sí") : "—"),
       enableSorting: false,
-      meta: { label: "Recuperación" },
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Recuperación" />,
+      meta: { label: "Modalidad de recuperación" },
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Modalidad de recuperación" />,
     },
     {
       id: "registrados",
@@ -209,8 +209,17 @@ function AccionesActividad({ actividad, options }: { actividad: Actividad; optio
     }
   }
   acciones.push({ id: "exportar", label: "Exportar", icon: <FileDownloadOutlinedIcon />, onSelect: () => options.onExportar(actividad) })
-  if (actividad.puedeEliminar) {
-    acciones.push({ id: "eliminar", label: "Eliminar", icon: <TrashIcon />, destructiva: true, onSelect: () => options.onEliminar(actividad) })
+  // Regla 40-b: con un bloqueo se ve deshabilitado y dice por qué; sin permiso o sin autoría, no sale.
+  if (actividad.puedeEliminar || (actividad.puedeRegistrar && actividad.motivoNoEliminar)) {
+    acciones.push({
+      id: "eliminar",
+      label: "Eliminar",
+      icon: <TrashIcon />,
+      destructiva: true,
+      disabled: !actividad.puedeEliminar,
+      motivo: actividad.motivoNoEliminar,
+      onSelect: () => options.onEliminar(actividad),
+    })
   }
   return <AccionesFila etiqueta={etiqueta} acciones={acciones} />
 }

@@ -44,6 +44,7 @@ import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeado
 import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
 import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
 import { articuloDefinidoRotulo, pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { pesoLibreSin, pesoPorGrupo } from "@/features/planeador/lib/unidad-peso"
 import { avisoRecalculo } from "@/features/planeador/lib/unidad-recalculo"
 import { useRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
 
@@ -80,7 +81,7 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
         ? "puntaje"
         : "ninguno"
   const cuentan = useMemo(() => vinculadas.filter((a) => !a.esRefuerzo), [vinculadas])
-  const totalPeso = useMemo(() => cuentan.reduce((s, a) => s + a.ponderacion, 0), [cuentan])
+  const pesos = useMemo(() => pesoPorGrupo(vinculadas), [vinculadas])
   const totalPuntos = useMemo(() => cuentan.reduce((s, a) => s + (a.notaMaxima ?? 0), 0), [cuentan])
 
   const eliminar = useDeleteActividad({
@@ -108,7 +109,7 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
         rotulo,
         modo,
         esFormativa,
-        totalPeso,
+        pesos,
         puedeEditar,
         puedeEliminar,
         soloLectura: recalculando,
@@ -117,10 +118,12 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
             to: planeadorRoute.id,
             search: { sede: sedeId, ano: anio, jornada: jornadaId, docente: funcionario, actividad: String(a.actividadId) },
           }),
+        onModificar: (a) =>
+          void navigate({ to: paths.app.planeadorActividadEditar.getHref(String(a.actividadId)) }),
         onDesvincular: setDesvinculando,
         onEliminar: setEliminando,
       }),
-    [rotulo, modo, esFormativa, totalPeso, puedeEditar, puedeEliminar, recalculando, navigate, sedeId, anio, jornadaId, funcionario],
+    [rotulo, modo, esFormativa, pesos, puedeEditar, puedeEliminar, recalculando, navigate, sedeId, anio, jornadaId, funcionario],
   )
 
   const { table } = useDataTable({
@@ -156,15 +159,19 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
                 ayuda={`${plural} vinculad${rotulo.toLowerCase().endsWith("o") ? "o" : "a"}s a ${articuloDefinidoRotulo(rotuloUnidad) === "la" ? "la" : "el"} ${rotuloUnidad.toLowerCase()}.`}
               />
             </h4>
-            {modo === "peso" && (
-              <div className="flex items-center gap-3 text-sm">
-                <span>
-                  {"Suma de pesos: "}
-                  <strong>{`${formatoDecimal(totalPeso)}% de 100%`}</strong>
-                </span>
-                <Progress value={Math.min(totalPeso, 100)} max={100} className="w-32" aria-label="Suma de pesos" />
-              </div>
-            )}
+            {modo === "peso" &&
+              [...pesos].map(([grupo, total]) => {
+                const etiqueta = pesos.size > 1 ? `Suma de pesos de ${grupo}` : "Suma de pesos"
+                return (
+                  <div key={grupo} className="flex items-center gap-3 text-sm">
+                    <span>
+                      {`${etiqueta}: `}
+                      <strong>{`${formatoDecimal(total)}% de 100%`}</strong>
+                    </span>
+                    <Progress value={Math.min(total, 100)} max={100} className="w-32" aria-label={etiqueta} />
+                  </div>
+                )
+              })}
             {modo === "puntaje" && (
               <span className="text-sm">
                 {"Total de puntos: "}
@@ -215,7 +222,7 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
           isError={isError}
           onRetry={() => void refetch()}
           errorMessage={error ? getErrorMessage(error) : undefined}
-          emptyMessage={`Todavía no hay ${plural.toLowerCase()} vinculad${rotulo.toLowerCase().endsWith("o") ? "o" : "a"}s.`}
+          emptyMessage={`Aún no hay ${plural.toLowerCase()} vinculad${rotulo.toLowerCase().endsWith("o") ? "o" : "a"}s. Use + Agregar ${rotulo.toLowerCase()} o vincule una de ${articuloDefinidoRotulo(rotulo) === "el" ? "los" : "las"} ${plural.toLowerCase()} sin asignar.`}
         />
         <div className="flex justify-end">
           <DataTableViewOptions table={table} />
@@ -245,6 +252,9 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
             <AlertDialogTitle>{`Eliminar ${rotulo.toLowerCase()}`}</AlertDialogTitle>
             <AlertDialogDescription>
               {`Se eliminará permanentemente ${articuloDefinidoRotulo(rotulo)} ${rotulo.toLowerCase()} «${eliminando?.nombre ?? ""}». Esta acción no se puede deshacer.`}
+              {modo === "peso" && eliminando && eliminando.ponderacion > 0
+                ? ` La eliminación dejará ${formatoDecimal(pesoLibreSin(pesos, eliminando))}% libre en ${articuloDefinidoRotulo(rotuloUnidad)} ${rotuloUnidad.toLowerCase()}. Ajuste los pesos restantes para cerrar el 100%.`
+                : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

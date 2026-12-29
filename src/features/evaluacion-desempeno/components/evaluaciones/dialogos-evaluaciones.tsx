@@ -163,10 +163,18 @@ export function DialogAnularPorAutoridad({ evaluacion, onClose, onHecho }: { eva
 }
 
 /**
- * Reasignar al evaluador (D.2.FIC.9): la entidad territorial, desde el listado. El evaluador anterior pierde el acceso
+ * Reasignar al evaluador (D.2.FIC.9): la entidad territorial, desde el listado o el ciclo de rectores. El evaluador anterior pierde el acceso
  * a la evaluación.
  */
-export function DialogReasignarEvaluador({ evaluacion, onClose, onHecho }: { evaluacion: EvaluacionResumen; onClose: () => void; onHecho: (nombre: string) => void }) {
+export function DialogReasignarEvaluador({
+  evaluacion,
+  onClose,
+  onHecho,
+}: {
+  evaluacion: Pick<EvaluacionResumen, "id" | "tipoEvaluado"> & { funcionario: Pick<EvaluacionResumen["funcionario"], "nombre"> }
+  onClose: () => void
+  onHecho: (nombre: string) => void
+}) {
   const candidatos = useCandidatosEvaluadorQuery(evaluacion.id)
   const sinCandidatos = candidatos.data?.length === 0
   const reasignar = useReasignarEvaluador()

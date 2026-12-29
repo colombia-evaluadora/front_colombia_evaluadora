@@ -9,7 +9,7 @@ import { BadgeAviso } from "@/features/portal/academico/asistencia/components/ba
 import { ASISTENCIA_DIARIA } from "@/features/portal/academico/utils/asistencia"
 import { fechaCompleta } from "@/features/portal/academico/utils/fechas"
 
-const COLUMNAS: ColumnDef<RegistroAsistenciaFila>[] = [
+const columnas = (rotuloArea: string): ColumnDef<RegistroAsistenciaFila>[] => [
   {
     id: "fecha",
     accessorFn: (f) => fechaCompleta(f.fecha),
@@ -20,9 +20,9 @@ const COLUMNAS: ColumnDef<RegistroAsistenciaFila>[] = [
   {
     id: "asignatura",
     accessorFn: (f) => f.asignatura ?? ASISTENCIA_DIARIA,
-    header: "Asignatura",
+    header: rotuloArea,
     enableSorting: false,
-    meta: { label: "Asignatura" },
+    meta: { label: rotuloArea },
   },
   {
     id: "registro",
@@ -53,10 +53,10 @@ const COLUMNAS: ColumnDef<RegistroAsistenciaFila>[] = [
   },
 ]
 
-export function TablaPorFecha({ filas }: { filas: RegistroAsistenciaFila[] }) {
+export function TablaPorFecha({ filas, rotuloArea }: { filas: RegistroAsistenciaFila[]; rotuloArea: string }) {
   return (
     <TablaLocal
-      columns={COLUMNAS}
+      columns={columnas(rotuloArea)}
       data={filas}
       getRowId={(f) => `${f.fecha}-${f.asignaturaId ?? "diaria"}-${f.registro}`}
     />

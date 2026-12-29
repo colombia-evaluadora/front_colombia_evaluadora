@@ -85,6 +85,5 @@ export function articuloDefinido(instrumento: string): "la" | "el" {
  * inicial: queda a mitad de oración.
  */
 export function mensajeUnidadGuardada(accion: "creado" | "actualizado", instrumento: string): string {
-  const rotulo = instrumento.charAt(0).toLowerCase() + instrumento.slice(1)
-  return `Se ha ${accion} con éxito ${articuloDefinido(instrumento)} ${rotulo}.`
+  return `${instrumento} ${accion === "creado" ? "guardad" : "actualizad"}${articuloDefinido(instrumento) === "el" ? "o" : "a"}.`
 }

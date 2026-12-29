@@ -11,6 +11,7 @@ import {
   type ControlAcciones,
   type RegistroEstudiante,
 } from "@/features/planeador/components/cuestionario-revision/acciones-cuestionario"
+import { EnlaceArchivo } from "@/features/planeador/components/cuestionario-revision/enlace-archivo"
 import { CeldaAprobacion } from "@/features/planeador/components/planilla/celda-aprobacion"
 import { etiquetaEstadoResultado } from "@/features/planeador/components/planilla/resultado-estudiante"
 import {
@@ -70,6 +71,21 @@ export function createRevisionColumns({ control, registro, conAprobacion }: Opti
       enableSorting: false,
       meta: { label: "Intento seleccionado" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Intento seleccionado" />,
+      cell: ({ row, getValue }) => {
+        // Regla 111: la evidencia del medio alternativo se abre desde aquí.
+        const evidencia = row.original.evidencia
+        return (
+          <span className="flex flex-col gap-1">
+            {String(getValue())}
+            {evidencia?.archivos.map((a) => <EnlaceArchivo key={a.pk} pk={a.pk} nombre={a.nombre} />)}
+            {evidencia?.enlace && (
+              <a href={evidencia.enlace} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
+                Ver enlace
+              </a>
+            )}
+          </span>
+        )
+      },
     },
     {
       id: "total",

@@ -1,5 +1,16 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { quitadosConAdaptacion, sinEstudiantesEnAdaptaciones } from "@/features/planeador/lib/adaptacion-estudiantes"
+import { BotonSeguimientoAdaptaciones } from "@/features/planeador/components/boton-seguimiento-adaptaciones"
 import { type ReactNode, useMemo, useState } from "react"
-import { Button } from "@/components/ui/button"
 import { mensajeQuitarEstudianteConRegistro } from "@/features/planeador/lib/actividad-guardado"
 import { DialogoAviso } from "@/features/planeador/components/forms/form-editar-actividad/comun/components/dialogo-aviso"
 import { useSelector } from "@tanstack/react-form"
@@ -13,6 +24,7 @@ import {
   concordancia,
   conArticulo,
   conDemostrativo,
+  deConArticulo,
   conIndefinido,
 } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/rotulos-texto"
 import type { ActividadTab } from "@/features/planeador/api/query/use-actividades-tabs-query"
@@ -172,7 +184,7 @@ export function AsignaturaGradoSection({
   const grupoInvalido = useErrorObligatorio(form, grupoId == null)
   const asignaturaInvalida = useErrorObligatorio(form, asignaturaId == null)
 
-  const { avisoLimpieza, cambiarGrupos } = useCambioGrupos(form, docenteGrupos, onDependientesLimpiadas)
+  const { avisoLimpieza, cambiarGrupos } = useCambioGrupos(form, docenteGrupos, onDependientesLimpiadas, unidadBloqueada)
 
   // ----- Estudiantes -----
   const modoRecuperacion = esRecuperacion ? recuperacionDestino : ""
@@ -183,24 +195,32 @@ export function AsignaturaGradoSection({
     if (!hasGradoAsignatura) return []
     if (esRecuperacion) return opcionesEstudiantesRecuperacion(modoRecuperacion, configRecuperacion)
     const etiquetaGrupo = new Map(opcionesGrupo.map((o) => [o.grupoId, o.etiqueta.split("/").pop() ?? o.etiqueta]))
-    return padrones.flatMap((q, i) =>
+    return padrones.flatMap((q) =>
       (q.data ?? []).map((m) => ({
         id: m.id,
         nombre: m.nombre,
         grupoId: m.grupoId,
         grupo: etiquetaGrupo.get(m.grupoId),
-        // Las réplicas llevan a todos los estudiantes de su grupo (el backend no admite una lista por réplica).
-        fijo: gruposElegidos[i] !== grupoId,
       })),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `padrones` cambia de referencia en cada render; sus datos entran por `padronPrincipal` y `isPendingPadron`.
   }, [hasGradoAsignatura, esRecuperacion, modoRecuperacion, configRecuperacion, padronPrincipal, isPendingPadron, gruposElegidos, grupoId, opcionesGrupo])
 
   const idsPrincipal = useMemo(() => (padronPrincipal ?? []).map((m) => m.id), [padronPrincipal])
-  const seleccionados = esRecuperacion ? matriculasIds : asignarTodoElGrupo ? idsPrincipal : matriculasIds
+  // Regla 112: cada réplica lleva los de su grupo, menos los que el docente quite.
+  const matriculasReplicasIds = useSelector(form.store, (state) => state.values.matriculasReplicasIds)
+  const idsReplicas = multiGrupo ? opciones.filter((o) => o.grupoId !== grupoId).map((o) => o.id) : []
+  const seleccionados = esRecuperacion
+    ? matriculasIds
+    : [...(asignarTodoElGrupo ? idsPrincipal : matriculasIds), ...(matriculasReplicasIds ?? idsReplicas)]
 
   const conRegistroAplicacion = useSelector(form.store, (state) => state.values.matriculasConRegistroAplicacion)
   const [avisoRegistro, setAvisoRegistro] = useState<string | null>(null)
+  // Cambios de [Área] que limpiaron campos (su `key` vuelve a mostrar el aviso).
+  const [avisoArea, setAvisoArea] = useState(0)
+  // Regla 48: la selección pedida espera la confirmación si deja fuera a alguien con adaptaciones.
+  const adaptaciones = useSelector(form.store, (state) => state.values.adaptaciones)
+  const [porConfirmar, setPorConfirmar] = useState<{ ids: number[]; quitados: number[] } | null>(null)
 
   function cambiarEstudiantes(pedidos: number[]) {
     const protegidos = (conRegistroAplicacion ?? []).filter(
@@ -212,9 +232,27 @@ export function AsignaturaGradoSection({
         mensajeQuitarEstudianteConRegistro({ matriculasIds: pedidos, asignarTodoElGrupo: false }, protegidos, rotulos.actividad),
       )
     }
+    const quitados = quitadosConAdaptacion(adaptaciones, seleccionados, ids)
+    if (quitados.length > 0) {
+      setPorConfirmar({ ids, quitados })
+      return
+    }
+    aplicarSeleccion(ids)
+  }
+
+  function confirmarQuitar() {
+    if (!porConfirmar) return
+    form.setFieldValue("adaptaciones", sinEstudiantesEnAdaptaciones(adaptaciones, porConfirmar.quitados))
+    aplicarSeleccion(porConfirmar.ids)
+    setPorConfirmar(null)
+  }
+
+  function aplicarSeleccion(ids: number[]) {
     const { matriculasIds: nuevos, asignarTodoElGrupo: todo } = seleccionEstudiantes(ids, esRecuperacion, idsPrincipal)
     form.setFieldValue("matriculasIds", nuevos)
     form.setFieldValue("asignarTodoElGrupo", todo)
+    const enReplicas = idsReplicas.filter((id) => ids.includes(id))
+    form.setFieldValue("matriculasReplicasIds", enReplicas.length === idsReplicas.length ? undefined : enReplicas)
   }
 
   // Mismo criterio que `faltanEstudiantes`: «Ningún estudiante» con un grupo que sí los tiene.
@@ -223,6 +261,18 @@ export function AsignaturaGradoSection({
     form,
     hasGradoAsignatura && grupoTieneEstudiantes && !asignarTodoElGrupo && matriculasIds.length === 0,
   )
+  const fueraDeLaOriginal =
+    modoRecuperacion === "ACTIVIDAD"
+      ? (configRecuperacion?.origen?.estudiantes ?? []).filter(
+          (e) => !e.asignadoEnOriginal && matriculasIds.includes(e.pkTmatricula),
+        ).length
+      : 0
+  // Ningún grupo elegido puede quedar sin estudiantes (el back rechaza la réplica vacía).
+  const replicaVacia =
+    matriculasReplicasIds != null &&
+    gruposElegidos.some(
+      (g) => g !== grupoId && !opciones.some((o) => o.grupoId === g && matriculasReplicasIds.includes(o.id)),
+    )
 
   const gruposFiltro = useMemo(
     () =>
@@ -248,7 +298,8 @@ export function AsignaturaGradoSection({
     )
   }
 
-  const gruposBloqueados = soloLectura || bloqueadoPorRecuperacion || unidadBloqueada || !esNueva
+  // Desde una secuencia se hereda el grado; el grupo lo elige el docente (Regla 23).
+  const gruposBloqueados = soloLectura || bloqueadoPorRecuperacion || !esNueva
   const refuerzoActivo = bloqueadoPorRecuperacion && !soloLectura
   const estudiantesPorModalidad = esRecuperacion && modoRecuperacion !== ""
   const textoDefecto = multiGrupo
@@ -260,6 +311,11 @@ export function AsignaturaGradoSection({
       {avisoLimpieza > 0 && (
         <AvisoCerrable key={avisoLimpieza} cerrable>
           Se limpiaron los campos que dependen del Grado/Grupo.
+        </AvisoCerrable>
+      )}
+      {avisoArea > 0 && (
+        <AvisoCerrable key={`area-${avisoArea}`} cerrable>
+          {`Se limpiaron los campos que dependen ${deConArticulo(rotulos.area)}.`}
         </AvisoCerrable>
       )}
       {/* Grado/Grupo primero: Asignatura y Unidad dependen de él. */}
@@ -304,6 +360,10 @@ export function AsignaturaGradoSection({
                   form.setFieldValue("asignatura", par.asignaturaNombre)
                 }
                 // La unidad se identifica por (grado, asignatura) y el padrón depende de grupo + asignatura.
+                if (form.getFieldValue("unidad").id !== 0 || form.getFieldValue("evidenciasIds").length > 0) {
+                  setAvisoArea((n) => n + 1)
+                  onDependientesLimpiadas?.()
+                }
                 form.setFieldValue("unidad", { id: 0, nombre: "" })
                 form.setFieldValue("evidenciasIds", [])
                 form.setFieldValue("criteriosUnidadIds", [])
@@ -385,22 +445,47 @@ export function AsignaturaGradoSection({
           />
         )}
         {estudiantesInvalido && <FieldError errors={ERROR_OBLIGATORIO} />}
+        {esNueva && modoRecuperacion === "NOTA_FINAL" && configRecuperacion?.ventanaHabilitacion?.abierta === false && (
+          <FieldError errors={[{ message: configRecuperacion.ventanaHabilitacion.motivo ?? "" }]} />
+        )}
+        {fueraDeLaOriginal > 0 && (
+          <FieldDescription>
+            {fueraDeLaOriginal === 1
+              ? "1 estudiante elegido no estaba en la original: su nota no se aplicará."
+              : `${fueraDeLaOriginal} estudiantes elegidos no estaban en la original: su nota no se aplicará.`}
+          </FieldDescription>
+        )}
+        {replicaVacia && <FieldError errors={[{ message: "Cada grupo necesita al menos un estudiante." }]} />}
       </div>
+
+      <AlertDialog open={porConfirmar != null} onOpenChange={(abierto) => !abierto && setPorConfirmar(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Estudiantes con adaptaciones</AlertDialogTitle>
+            <AlertDialogDescription>
+              {porConfirmar &&
+                `${porConfirmar.quitados.length === 1 ? "1 estudiante que quitó tiene" : `${porConfirmar.quitados.length} estudiantes que quitó tienen`} adaptaciones en el Bloque 6: ${unirConY(
+                  porConfirmar.quitados.map((id) => opciones.find((o) => o.id === id)?.nombre ?? `matrícula ${id}`),
+                )}. Sus adaptaciones se eliminarán de ${conDemostrativo(rotulos.actividad)}. ¿Desea continuar?`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline" color="neutral">
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction type="button" color="primary" variant="fill" onClick={confirmarQuitar}>
+              Continuar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <DialogoAviso
         abierto={avisoRegistro != null}
         titulo="No se puede quitar al estudiante"
         onCerrar={() => setAvisoRegistro(null)}
         acciones={
-          <Button
-            type="button"
-            variant="outline"
-            color="neutral"
-            disabled
-            title="Disponible cuando exista la vista de Seguimiento de adaptaciones"
-          >
-            Ver Seguimiento de adaptaciones
-          </Button>
+          <BotonSeguimientoAdaptaciones />
         }
       >
         {avisoRegistro}

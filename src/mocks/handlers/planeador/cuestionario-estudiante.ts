@@ -50,7 +50,7 @@ export const cuestionarioEstudianteHandlers = [
   http.get(`${BASE}/actividades/:id/cuestionario`, async () => {
     await delay(120)
     if (c.intentoEnCurso) vigente(c.intentoEnCurso)
-    return filas([c])
+    return filas([{ cuestionario: c }])
   }),
   http.post(`${BASE}/actividades/:id/cuestionario/intentos`, async () => {
     await delay(150)
@@ -60,13 +60,13 @@ export const cuestionarioEstudianteHandlers = [
     const i = nuevoIntento()
     c.intentosUsados += 1
     c.intentoEnCurso = i.pkIntento
-    return filas([{ pkIntento: i.pkIntento, numero: i.numero, inicio: i.inicio, cierreEfectivo: i.cierreEfectivo }])
+    return filas([{ intento: { pkIntento: i.pkIntento, numero: i.numero, inicio: i.inicio, cierreEfectivo: i.cierreEfectivo } }])
   }),
   http.get(`${BASE}/cuestionario/intentos/:id`, async ({ params }) => {
     await delay(120)
     const pk = Number(params.id)
     if (!vigente(pk)) return error("El intento no existe.", 404)
-    return filas([conSoluciones(pk)])
+    return filas([{ intento: conSoluciones(pk) }])
   }),
   http.put(`${BASE}/cuestionario/intentos/:id/respuestas/:pregunta`, async ({ params, request }) => {
     await delay(100)
@@ -79,12 +79,12 @@ export const cuestionarioEstudianteHandlers = [
     p.respuestaOpciones = b.OPCIONES
     p.respuestaTexto = b.TEXTO
     i.guardadoEn = new Date().toISOString()
-    return filas([{ guardadoEn: i.guardadoEn }])
+    return filas([{ respuesta: { guardadoEn: i.guardadoEn } }])
   }),
   http.post(`${BASE}/cuestionario/intentos/:id/finalizar`, async ({ params }) => {
     await delay(150)
     const i = finalizar(Number(params.id))
     if (!i) return error("El intento no existe.", 404)
-    return filas([i])
+    return filas([{ intento: i }])
   }),
 ]

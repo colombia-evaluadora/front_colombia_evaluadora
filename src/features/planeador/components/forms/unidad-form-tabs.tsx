@@ -27,9 +27,7 @@ const PANEL =
  * no mantener dos editores de listas distintos.
  *
  * Sin `unidad` (alta: la unidad todavía no existe) "Rúbricas" y
- * "Actividades" quedan deshabilitadas — no hay a qué unidad engancharles un
- * criterio o una actividad todavía. Se habilitan solas apenas la página de
- * edición las monta con la unidad ya creada.
+ * "Actividades" no salen (§4: aparecen tras el primer guardado).
  *
  * "Rúbricas" además se SACA (no se deshabilita) cuando `esFormativo` —
  * mismo criterio que `getVisibleTabs` en `unidad-detalle-panel.tsx`: el
@@ -105,15 +103,16 @@ export function UnidadFormTabs({
             Información general
           </span>
         </TabsTrigger>
-        {!esFormativo && (
-          <TabsTrigger value="rubricas" disabled={!puedeEditarListas}>
+        {puedeEditarListas && !esFormativo && (
+          <TabsTrigger value="rubricas">
             <span className="inline-flex items-center gap-1.5">
               <FolderOpenIcon data-icon="inline-start" />
               Rúbricas
             </span>
           </TabsTrigger>
         )}
-        <TabsTrigger value="actividades" disabled={!puedeEditarListas}>
+        {puedeEditarListas && (
+        <TabsTrigger value="actividades">
           <span className="inline-flex items-center gap-1.5">
             <ClipboardCheckIcon data-icon="inline-start" />
             {/* Rótulo real (Regla 13) en plural, como en el detalle; sin unidad
@@ -121,6 +120,7 @@ export function UnidadFormTabs({
             {pluralizarRotulo(rotuloActividadVisible)}
           </span>
         </TabsTrigger>
+        )}
       </TabsList>
 
       <TabsContent value="general" className={PANEL}>

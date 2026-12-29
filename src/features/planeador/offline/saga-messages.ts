@@ -31,6 +31,8 @@ function fraseDePaso(kind: string, r: RotulosSaga): string | undefined {
     [SAGA_KINDS.actividadAdaptaciones]: "las adaptaciones curriculares",
     [SAGA_KINDS.actividadEstudiantes]: `los estudiantes ${deConArticulo(r.actividad)}`,
     [SAGA_KINDS.actividadCriterio]: `todos los criterios ${deConArticulo(r.unidad)}`,
+    [SAGA_KINDS.actividadReplicar]: "las copias de los demás grupos",
+    [SAGA_KINDS.actividadSincronizarReplicas]: "los materiales e instrumento de las réplicas",
     [SAGA_KINDS.actividadEditar]: `los datos ${deConArticulo(r.actividad)}`,
     [SAGA_KINDS.actividadUnidad]: `${conArticulo(r.unidad)} asociad${concordancia(r.unidad)}`,
   }

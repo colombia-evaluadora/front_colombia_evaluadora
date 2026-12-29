@@ -41,3 +41,11 @@ describe("contexto-actividad", () => {
     expect(seleccionEstudiantes([7], true, [1, 2])).toEqual({ matriculasIds: [7], asignarTodoElGrupo: false })
   })
 })
+
+describe("completarContexto con varios grupos del grado (Regla 23)", () => {
+  const dos = [...grupos, { grupoId: 6, gradoId: 1, gradoNombre: "Tercero", grupoCodigo: "302", grupoNombre: "Grupo 302" }]
+
+  it("no elige grupo por el docente", () => {
+    expect(completarContexto({ ...vacio, gradoId: 1 }, dos, [], pares)).toBeNull()
+  })
+})

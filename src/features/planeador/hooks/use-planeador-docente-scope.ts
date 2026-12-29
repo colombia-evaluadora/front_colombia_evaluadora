@@ -12,6 +12,8 @@ import {
  *  token). Hay un rector por establecimiento y su alcance es el EE entero
  *  (todas sus sedes); el backend lo resuelve del token. */
 const RECTOR_ROLE = "CEVAL-RECTOR"
+/** El Gestor administrativo filtra como el Supervisor (A.2.ACT.4). */
+const GESTOR_ROLE = "CEVAL-JEFE_SISTEMA_ESTABLECIMIENTO"
 
 /** Pantallas del Planeador que aceptan `?sede=&ano=&jornada=&docente=`: solo
  *  Actividades y Unidades (la planilla y los formularios de alta/edición
@@ -87,7 +89,8 @@ export function usePlaneadorDocenteScope(): PlaneadorDocenteScope {
   const esSuperAdmin = user?.isSuperAdmin ?? false
   const esCoordinador = !esSuperAdmin && esCoordinadorRol
   const esRector = !esSuperAdmin && (user?.roles.includes(RECTOR_ROLE) ?? false)
-  const eligeSoloDocente = esCoordinador || esRector
+  const esGestor = !esSuperAdmin && (user?.roles.includes(GESTOR_ROLE) ?? false)
+  const eligeSoloDocente = esCoordinador || esRector || esGestor
   const puedeElegirDocente = esSuperAdmin || eligeSoloDocente
 
   const activo = enVistaConSelector && puedeElegirDocente

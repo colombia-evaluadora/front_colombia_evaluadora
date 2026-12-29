@@ -22,7 +22,7 @@ export function construirAvisoEstudiantes(resultado: SetEstudiantesResult, rotul
   }
   if (resultado.avisosPiar.length > 0) {
     const nombres = resultado.avisosPiar.map((a) => a.estudiante).join(", ")
-    partes.push(`${nombres} tiene(n) discapacidad registrada y no quedó(quedaron) en ${conDemostrativo(rotulo)}.`)
+    partes.push(`${nombres} tiene(n) PIAR y no quedó(quedaron) en ${conDemostrativo(rotulo)}.`)
   }
   return partes.length > 0 ? ` ${partes.join(" ")}` : ""
 }

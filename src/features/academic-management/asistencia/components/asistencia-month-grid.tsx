@@ -356,6 +356,8 @@ function hrefPlanilla(item: AsistenciaDayEntry, sede: number) {
       sede,
       grupo: item.fkGrupo,
       asignatura: item.fkAsignatura,
+      ...(item.bloque != null && { bloque: item.bloque }),
+      ...(item.fkActividad != null && { formativa: item.fkActividad }),
       desde: "calendario" as const,
     },
   }

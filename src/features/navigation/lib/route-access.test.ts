@@ -184,3 +184,17 @@ describe("canAccessPath", () => {
     expect(canAccessPath("/app/administracion/roles-menus", menuRaro)).toBe(false)
   })
 })
+
+describe("espacios académicos desde el portal", () => {
+  const cuestionario = "/app/comunicaciones/espacios/cuestionario/12/intento/3"
+
+  it("abre espacios y cuestionario a quien tiene los comunicados del portal", () => {
+    expect(canAccessPath(cuestionario, ["/app/portal/comunicados"])).toBe(true)
+    expect(canAccessPath("/app/comunicaciones/espacios", ["/app/portal/comunicados"])).toBe(true)
+  })
+
+  it("no abre el resto de Comunicaciones ni los espacios sin ese menú", () => {
+    expect(canAccessPath("/app/comunicaciones/chat", ["/app/portal/comunicados"])).toBe(false)
+    expect(canAccessPath(cuestionario, ["/app/portal/academico"])).toBe(false)
+  })
+})

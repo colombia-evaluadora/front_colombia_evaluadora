@@ -56,6 +56,16 @@ export function formatoPorcentaje(valor: number | null | undefined): string {
   return valor == null || !Number.isFinite(valor) ? "—" : `${Math.round(valor)} %`
 }
 
+/** Regla 57: reenviar una corrección rechazada, o corregir con el período cerrado, exige motivo. */
+export function requiereMotivoPublicacion(
+  filas: Pick<RevisionCuestionario, "esAlternativa" | "estadoPublicacion" | "porcentajeVigente">[],
+  periodoCerrado: boolean,
+): boolean {
+  return filas.some(
+    (f) => !f.esAlternativa && (f.estadoPublicacion === "RECHAZADO" || (periodoCerrado && f.porcentajeVigente != null)),
+  )
+}
+
 /** Los intentos no usados dejan de estar disponibles al publicar (Regla 110). */
 export function oportunidadesQueSeCierran(fila: Pick<RevisionCuestionario, "intentosPermitidos" | "intentosUsados">): number {
   return Math.max(0, fila.intentosPermitidos - fila.intentosUsados)

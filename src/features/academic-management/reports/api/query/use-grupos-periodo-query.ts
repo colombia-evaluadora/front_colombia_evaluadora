@@ -55,6 +55,7 @@ export interface GruposPeriodoParams {
   sedeId: number | null
   anio: number | null
   jornadaId: number | null
+  periodoAcademicoId?: number | null
   search?: string
 }
 
@@ -70,6 +71,7 @@ export async function fetchGruposPeriodo(params: GruposPeriodoParams): Promise<G
     ANIO: params.anio,
     FK_TLV_JORNADA: params.jornadaId,
     SEARCH: params.search?.trim() || null,
+    FK_TPERIODO_ACADEMICO: params.periodoAcademicoId ?? null,
   })
   return rows.map(toGrupo)
 }

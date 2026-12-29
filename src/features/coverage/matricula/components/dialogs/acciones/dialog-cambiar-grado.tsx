@@ -183,6 +183,10 @@ export function DialogCambiarGrado({
               ? `${nombreDe(origen)} quedó en ${destino}.`
               : `${plural(n, "estudiante quedó", "estudiantes quedaron")} en ${destino}.`,
           )
+          if (variant === "error") {
+            setError({ id: Date.now(), message: texto })
+            return
+          }
           notify(texto, { variant })
           onDone?.()
           onOpenChange(false)

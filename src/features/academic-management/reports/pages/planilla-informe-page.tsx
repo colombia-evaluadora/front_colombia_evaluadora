@@ -60,7 +60,6 @@ import type {
   CeldaPlanilla,
   FilaPlanilla,
 } from "@/features/academic-management/reports/api/types"
-import { NOTA_MINIMA_APROBATORIA } from "@/features/planeador/api/types/calificacion"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import {
   ROTULO_ACTIVIDAD_FALLBACK,
@@ -120,7 +119,7 @@ function DefinitivaCelda({ fila }: { fila: FilaPlanilla }) {
   const valor = (
     // El color solo en la flecha; el número va en el color del texto.
     <span className="inline-flex items-center gap-0.5 font-semibold">
-      {nota >= NOTA_MINIMA_APROBATORIA ? (
+      {fila.notaMinimaAprobatoria == null ? null : nota >= fila.notaMinimaAprobatoria ? (
         <CaretUpIcon className="text-green" />
       ) : (
         <CaretDownIcon className="text-red" />
@@ -150,10 +149,11 @@ function DefinitivaCelda({ fila }: { fila: FilaPlanilla }) {
   )
 }
 
-/** Nota con ▲ verde / ▼ rojo según el mínimo aprobatorio. */
-function NotaConFlecha({ nota }: { nota: number | null }) {
+/** Nota con ▲ verde / ▼ rojo según el mínimo aprobatorio del colegio. */
+function NotaConFlecha({ nota, minima }: { nota: number | null; minima: number | null }) {
   if (nota == null) return <span className="text-right">—</span>
-  const aprueba = nota >= NOTA_MINIMA_APROBATORIA
+  if (minima == null) return <span className="text-right font-semibold">{formatNota(nota)}</span>
+  const aprueba = nota >= minima
   return (
     <span
       className={cn(
@@ -182,9 +182,11 @@ function CambioNota({ anterior, nueva }: { anterior: number | null; nueva: numbe
 function CeldaActividad({
   celda,
   rotuloActividad,
+  notaMinima,
 }: {
   celda: CeldaPlanilla | undefined
   rotuloActividad: string
+  notaMinima: number | null
 }) {
   if (!celda || celda.estado === "NO_ASIGNADA") return null
   if (celda.estadoResultado === "NO_PRESENTO") {
@@ -265,9 +267,9 @@ function CeldaActividad({
         </TooltipTrigger>
         <TooltipContent className="bg-popover text-popover-foreground ring-foreground/10 grid w-48 shadow-md ring-1 [&>[data-side]]:bg-popover [&>[data-side]]:fill-popover grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 p-3 text-sm">
           <span>Nota actual</span>
-          <NotaConFlecha nota={celda.notaAnterior} />
+          <NotaConFlecha nota={celda.notaAnterior} minima={notaMinima} />
           <span>Nota propuesta</span>
-          <NotaConFlecha nota={celda.nota} />
+          <NotaConFlecha nota={celda.nota} minima={notaMinima} />
           <span>Cambio</span>
           <CambioNota anterior={celda.notaAnterior} nueva={celda.nota} />
         </TooltipContent>
@@ -428,7 +430,11 @@ function PlanillaTable({ filas, busqueda }: { filas: FilaPlanilla[]; busqueda: s
                       (!celda || celda.estado === "NO_ASIGNADA") && "bg-muted/40",
                     )}
                   >
-                    <CeldaActividad celda={celda} rotuloActividad={rotuloActividad} />
+                    <CeldaActividad
+                      celda={celda}
+                      rotuloActividad={rotuloActividad}
+                      notaMinima={fila.notaMinimaAprobatoria}
+                    />
                   </td>
                 )
               })}

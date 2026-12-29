@@ -50,6 +50,7 @@ export interface PeriodosInformeParams {
   /** Número de año (2026), no una FK: `TANO_LECTIVO` es por establecimiento. */
   anio: number | null
   jornadaId: number | null
+  periodoAcademicoId?: number | null
 }
 
 export const periodosInformeQueryKey = (params: PeriodosInformeParams) =>
@@ -63,6 +64,7 @@ export async function fetchPeriodosInforme(params: PeriodosInformeParams): Promi
     FK_TSEDE: params.sedeId,
     ANIO: params.anio,
     FK_TLV_JORNADA: params.jornadaId,
+    FK_TPERIODO_ACADEMICO: params.periodoAcademicoId ?? null,
   })
   return rows.map(toPeriodo)
 }
