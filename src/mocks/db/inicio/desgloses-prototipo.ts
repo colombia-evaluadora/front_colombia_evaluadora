@@ -348,7 +348,8 @@ export const DESGLOSES_PROTOTIPO: Record<string, TablaPrototipo> = {
       {
         "id": "c3",
         "rotulo": "% con profesional a cargo",
-        "tipo": "PORCENTAJE"
+        "tipo": "PORCENTAJE",
+        "ayuda": "Sobre los estudiantes con condición especial: los que tienen profesional de orientación a cargo."
       }
     ],
     "filas": [

@@ -257,8 +257,11 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
     ),
     ver: verVista("/app/cobertura/informes-reportes", "Cupos y reservas por establecimiento"),
     ampliar: true,
+    // Ocupación de cupos (H.1.IND.CNF.1o; el Supervisor territorial la consulta, 2o).
+    engranaje: EDITAR,
     cifras: [pct(72.9, "ocupados 8.100 de 11.115 cupos de la entidad")],
     grafica: barras(ESTABLECIMIENTOS, ["Ocupados", "Reservados", "Disponibles"], CUPOS_RESERVAS),
+    nivel: nivel("Nivel de ocupación", "MEDIO", "Alto = más cupos ocupados; no es bueno ni malo", "SIN_JUICIO", 70, 90),
   }),
   tarjeta({
     codigo: "CO_AVANCE_MATRICULA",

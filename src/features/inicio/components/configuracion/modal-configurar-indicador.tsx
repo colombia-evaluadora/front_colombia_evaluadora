@@ -95,7 +95,7 @@ function Formulario({ codigo, config, onCerrar }: { codigo: string; config: Conf
           {config.plazo?.editable && !consulta && (
             <form.AppField name="plazo">
               {(f) => (
-                <f.NumberField label={config.plazo!.rotulo} required maxDigits={3} />
+                <f.NumberField label={config.plazo!.rotulo} required maxDigits={3} flechas />
               )}
             </form.AppField>
           )}
@@ -107,20 +107,25 @@ function Formulario({ codigo, config, onCerrar }: { codigo: string; config: Conf
                   <CampoSoloLectura id="inicio-alto" label="Nivel Alto desde (%)" valor={inicial.alto} />
                 </div>
               ) : (
+              <>
+              <div className="mb-2 flex flex-col gap-0.5">
+                <p className="text-sm font-bold">Niveles (opcionales)</p>
+                <p className="text-xs text-muted-foreground">
+                  Complete los dos o ninguno. Si los deja vacíos, la tarjeta muestra solo la cifra, sin nivel.
+                </p>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <form.AppField name="medio">
-                  {(f) => <f.TextField label="Nivel Medio desde (%) · opcional" transform={aDecimal} placeholder="Agregar" />}
+                  {(f) => <f.TextField label="Nivel Medio desde (%)" transform={aDecimal} placeholder="Agregar" flechas={{ max: 100 }} />}
                 </form.AppField>
                 <form.AppField name="alto">
-                  {(f) => <f.TextField label="Nivel Alto desde (%) · opcional" transform={aDecimal} placeholder="Agregar" />}
+                  {(f) => <f.TextField label="Nivel Alto desde (%)" transform={aDecimal} placeholder="Agregar" flechas={{ max: 100 }} />}
                 </form.AppField>
               </div>
+              </>
               )}
               <p className="text-xs text-muted-foreground">
                 Bajo: por debajo de Nivel Medio. Nivel Medio debe ser menor que Nivel Alto.
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Si los deja vacíos, la tarjeta muestra solo la cifra, sin nivel; complete los dos o ninguno.
               </p>
             </div>
           )}
@@ -165,8 +170,7 @@ export function ModalConfigurarIndicador({
   const consulta = config.data?.modo === "CONSULTAR"
   return (
     <Dialog open={codigo != null} onOpenChange={(abierto) => !abierto && onCerrar()}>
-      {/* Sin X en la esquina: el pie ya tiene Cerrar o Cancelar (CLAUDE.md §13). */}
-      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {consulta ? "Ver configuración" : "Configurar indicador"} — {titulo}

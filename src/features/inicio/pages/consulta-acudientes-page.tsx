@@ -150,7 +150,7 @@ function ConsultaAcudientesContenido() {
           <SearchQueryBar
             id="buscar-consulta-acudientes"
             label="Buscar por estudiante o acudiente"
-            placeholder="Buscar por estudiante o acudiente"
+            placeholder="Buscar"
             value={search}
             onValueChange={setSearch}
             onClearAll={() => {

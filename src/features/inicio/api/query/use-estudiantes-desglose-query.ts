@@ -24,19 +24,22 @@ export interface ParametrosEstudiantesDesglose {
   clave: number
   agruparPor?: AgrupacionDesglose | null
   filtros?: Record<string, number[]>
+  /** Nombre o documento buscado. */
+  texto?: string
   page: number
   pageSize: number
 }
 
 export const fetchEstudiantesDesglose = (
   codigo: string,
-  { clave, agruparPor, filtros, page, pageSize }: ParametrosEstudiantesDesglose,
+  { clave, agruparPor, filtros, texto, page, pageSize }: ParametrosEstudiantesDesglose,
 ) =>
   evalCol
     .postRows<EstudiantesDesgloseRow>(`${BASE_INICIO}/indicadores/${encodeURIComponent(codigo)}/desglose/estudiantes`, {
       CLAVE: clave,
       AGRUPAR_POR: agruparPor ?? null,
       FILTROS: filtros ?? {},
+      TEXTO: texto ?? "",
       PAGE_INDEX: page,
       PAGE_SIZE: pageSize,
     })

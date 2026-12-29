@@ -3,13 +3,14 @@ import { Link } from "@tanstack/react-router"
 
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { Button } from "@/components/ui/button"
-import { ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowSquareOutIcon, ArrowUpIcon, XIcon } from "@/components/ui/icons"
+import { ArrowDownIcon, ArrowSquareOutIcon, ArrowUpIcon, XIcon } from "@/components/ui/icons"
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
+import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
-import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
 import { useAmpliarTarjetaQuery } from "@/features/inicio/api/query/use-inicio-query"
@@ -20,7 +21,7 @@ import { Tendencia } from "@/features/inicio/components/graficas/tendencia"
 import { Cifra, Mensaje, Nivel } from "@/features/inicio/components/tarjeta/partes-tarjeta"
 import { Ficha } from "@/features/inicio/components/tarjeta/ficha"
 import { colorSerie } from "@/features/inicio/lib/colores"
-import { formatPromedio, formatValor } from "@/features/inicio/lib/formato"
+import { formatCelda, formatPromedio } from "@/features/inicio/lib/formato"
 import { enColumnas } from "@/features/inicio/lib/graficas"
 import { verDisponible } from "@/features/inicio/lib/rejilla"
 import { searchDeVer } from "@/features/inicio/lib/ver"
@@ -34,7 +35,7 @@ function TablaAmpliar({ tabla, tarjeta }: { tabla: TablaDatos; tarjeta: Tarjeta 
     tabla.columnas.map((c) => [c.id, Math.max(1, ...tabla.filas.map((f) => Number(f[c.id] ?? 0)))]),
   )
   const celda = (valor: string | number | null, tipo: string) =>
-    typeof valor !== "number" ? (valor ?? "—") : tipo === "PROMEDIO" ? formatPromedio(valor) : formatValor(valor, tipo === "PORCENTAJE")
+    typeof valor !== "number" ? (valor ?? "—") : tipo === "PROMEDIO" ? formatPromedio(valor) : formatCelda(valor, tipo === "PORCENTAJE")
 
   return (
     // Mide lo que su contenido (sin espacio en blanco debajo); si no cabe en el panel, se desplaza por dentro.
@@ -47,7 +48,7 @@ function TablaAmpliar({ tabla, tarjeta }: { tabla: TablaDatos; tarjeta: Tarjeta 
                 key={c.id}
                 scope="col"
                 title={c.ayuda ?? undefined}
-                className={cn("px-3 py-2 font-semibold", i === 0 || c.tipo === "TEXTO" ? "text-left" : "text-center")}
+                className={cn("px-3 py-2 font-bold", i === 0 || c.tipo === "TEXTO" ? "text-left" : "text-center")}
               >
                 <span className="inline-flex items-center gap-1.5">
                   {serieDe(c.serie) && (
@@ -141,7 +142,7 @@ function OrdenarPor({
 }) {
   const opciones: [OrdenAmpliar, string][] = lista ? [["URGENCIA", "Urgencia"], ["NOMBRE", "Nombre"]] : [["VALOR", "Valor"], ["NOMBRE", "Nombre"]]
   return (
-    <div className="flex items-center gap-2 text-sm">
+    <div className="flex items-center gap-2 text-sm max-sm:flex-col max-sm:items-start max-sm:gap-1">
       <span id="ampliar-ordenar" className="text-muted-foreground">
         Ordenar por
       </span>
@@ -182,7 +183,7 @@ function Contenido({ codigo, filtros, inicial }: { codigo: string; filtros: Filt
 
   // Mismo margen que la cabecera del Sheet (p-8): el título y el contenido arrancan en la misma línea.
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 px-8 pb-8">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pb-4 sm:px-8 sm:pb-8">
       <OrdenarPor
         lista={lista}
         orden={orden}
@@ -205,15 +206,15 @@ function Contenido({ codigo, filtros, inicial }: { codigo: string; filtros: Filt
       {g?.tipo === "MAPA_CALOR" && <MapaCalor grafica={g} />}
       {t.nivel && <Nivel nivel={t.nivel} />}
       {q.isError ? (
-        <div role="alert" className="flex flex-col items-start gap-2 rounded-md border border-red-stroke bg-red-22 p-3 text-sm">
-          {getErrorMessage(q.error)}
-          <Button variant="outline" color="neutral" size="sm" onClick={() => q.refetch()}>
-            <ArrowCounterClockwiseIcon data-icon="inline-start" />
-            Reintentar
-          </Button>
-        </div>
+        <ErrorNoticeBanner error={q.error} action={{ label: "Reintentar", onClick: () => void q.refetch() }} />
       ) : q.data ? (
-        <div className={cn("flex min-h-0 flex-col", q.isFetching && "opacity-70")}>
+        // Recalculando: un aviso arriba en vez de atenuar la tabla (la opacidad baja el contraste del texto).
+        <div className="flex min-h-0 flex-col gap-2" aria-busy={q.isFetching}>
+          {q.isFetching && (
+            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Spinner /> Actualizando la tabla…
+            </p>
+          )}
           <TablaAmpliar tabla={q.data.tabla} tarjeta={t} />
         </div>
       ) : (
@@ -239,12 +240,13 @@ export function PanelAmpliar({
   return (
     <Sheet open={tarjeta != null} onOpenChange={(abierto) => !abierto && onCerrar()}>
       {/* La X va con los demás controles de la cabecera, en su misma fila (no la de la esquina del Sheet). */}
-      <SheetContent side="right" showCloseButton={false} className="w-full gap-0 data-[side=right]:sm:max-w-3xl">
+      <SheetContent side="right" showCloseButton={false} className="w-full gap-0 data-[side=right]:max-sm:w-[90%] data-[side=right]:sm:max-w-3xl">
         {tarjeta && (
           <>
-            <SheetHeader className="flex-row items-center gap-2">
+            {/* En celular los íconos van en su propia fila, arriba a la derecha, y el título usa todo el ancho debajo. */}
+            <SheetHeader className="flex-row items-center gap-2 max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-1 max-sm:px-4 max-sm:pt-3 max-sm:pb-4">
               <SheetTitle className="min-w-0 flex-1">{tarjeta.titulo}</SheetTitle>
-              <div className={cn("flex items-center", ACTIONS_BUTTON_HOVER_CLASS)}>
+              <div className={cn("flex items-center max-sm:self-end", ACTIONS_BUTTON_HOVER_CLASS)}>
               <Ficha tarjeta={tarjeta} />
               {verDisponible(tarjeta) && (
                 <Tooltip>

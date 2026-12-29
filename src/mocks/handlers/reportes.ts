@@ -81,6 +81,7 @@ const NOMBRE_POR_CLAVE: Record<string, string> = {
   informes: "informes",
   "informes-tabla": "informe-tabla",
   "inicio-desglose": "desglose-indicador",
+  "inicio-desglose-estudiantes": "estudiantes-desglose",
   "referentes-curriculares": "referentes-curriculares",
   // Evaluación del Desempeño (D.2.LIS.1): funcionario, estado y etapa, sin calificaciones (Regla 3).
   "ed-evaluaciones": "evaluaciones-desempeno",
