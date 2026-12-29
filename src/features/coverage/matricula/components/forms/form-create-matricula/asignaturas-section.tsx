@@ -84,7 +84,7 @@ export function MatriculaAsignaturasSection({
     setGuardando(asignatura.id)
     try {
       await onGuardarFila(asignatura, matriculada)
-      notify(matriculada ? `Se matriculó ${asignatura.nombre}.` : `Se desmatriculó ${asignatura.nombre}.`)
+      notify(`${asignatura.nombre} ${matriculada ? "matriculada" : "desmatriculada"}.`)
     } catch (err) {
       notify(getErrorMessage(err), { variant: "error" })
     } finally {
