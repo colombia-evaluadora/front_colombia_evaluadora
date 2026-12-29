@@ -346,7 +346,7 @@ export function NumberField({
   maxDigits,
   max,
   suffix,
-  flechas = valueAs === "number",
+  flechas,
   ...frame
 }: NumberFieldProps) {
   const { field, value, invalid, errors, disabled } = useRegisteredField<string | number>(
@@ -383,7 +383,7 @@ export function NumberField({
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => handleChange(e.target.value),
     "aria-invalid": invalid,
   }
-  const conFlechas = flechas && !disabled && suffix == null
+  const conFlechas = (flechas ?? valueAs === "number") && !disabled && suffix == null
   const paso = (delta: number) => handleChange(pasoNumero(display, delta, { max }))
 
   return (
