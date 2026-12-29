@@ -142,7 +142,7 @@ const columnasNivelaciones: ColumnDef<Nivelacion>[] = [
       <div className="flex flex-wrap gap-1">
         {row.original.periodos.split(",").map((p) => (
           <Badge key={p} variant="soft" color="warning" className="text-xs">
-            {p}
+            <>{p}</>
           </Badge>
         ))}
       </div>

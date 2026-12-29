@@ -402,21 +402,30 @@ function AddMatriculaPageContent() {
 
   // Estudiante ya registrado: se precarga el acudiente de su última matrícula, si aún no hay otro.
   const ultimoAcudiente = estudianteExistente?.ultimoAcudiente ?? null
+  // Lo que había antes de precargarlo: si cambian el documento del estudiante, se devuelve.
+  const acudientePrecargado = useRef<{
+    documento: string
+    antes: Pick<CreateMatriculaInput["guardian"], "documentType" | "documentNumber" | "relationship">
+  } | null>(null)
   useEffect(() => {
-    if (!ultimoAcudiente?.documento) return
-    setValues((prev) =>
-      prev.guardian.documentNumber.trim()
-        ? prev
-        : {
-            ...prev,
-            guardian: {
-              ...prev.guardian,
-              documentType: ultimoAcudiente.tipoDocumentoId || prev.guardian.documentType,
-              documentNumber: ultimoAcudiente.documento,
-              relationship: ultimoAcudiente.parentescoId || prev.guardian.relationship,
-            },
-          },
-    )
+    const { documentType, documentNumber, relationship } = values.guardian
+    const precargado = acudientePrecargado.current
+    acudientePrecargado.current = null
+    const antes =
+      precargado && documentNumber.trim() === precargado.documento
+        ? precargado.antes
+        : { documentType, documentNumber, relationship }
+    if (ultimoAcudiente?.documento && !antes.documentNumber.trim()) {
+      acudientePrecargado.current = { documento: ultimoAcudiente.documento.trim(), antes }
+      const precarga = {
+        documentType: ultimoAcudiente.tipoDocumentoId || antes.documentType,
+        documentNumber: ultimoAcudiente.documento,
+        relationship: ultimoAcudiente.parentescoId || antes.relationship,
+      }
+      setValues((prev) => ({ ...prev, guardian: { ...prev.guardian, ...precarga } }))
+    } else if (precargado) {
+      setValues((prev) => ({ ...prev, guardian: { ...prev.guardian, ...antes } }))
+    }
   }, [ultimoAcudiente])
 
   useEffect(() => {
@@ -435,6 +444,7 @@ function AddMatriculaPageContent() {
     setValues(blank)
     antesPrecarga.current = null
     docPrecargado.current = ""
+    acudientePrecargado.current = null
     setFiles(createEmptySupportFiles())
     initialValuesRef.current = blank
     setMissingFields([])

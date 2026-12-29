@@ -70,10 +70,11 @@ export type FinalidadEntorno = "PRODUCCION" | "PRUEBA" | "RESPALDO"
 
 export async function fetchEntorno(): Promise<FinalidadEntorno> {
   try {
-    const { finalidad } = (await api.get(`${RUTA}/entorno`)) as unknown as { finalidad: FinalidadEntorno }
+    // En segundo plano: el aviso es opcional y un rechazo no debe mostrar un error en cada pantalla.
+    const { finalidad } = (await api.get(`${RUTA}/entorno`, { background: true })) as unknown as { finalidad: FinalidadEntorno }
     return finalidad
   } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 404) return "PRODUCCION"
+    if (isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)) return "PRODUCCION"
     throw error
   }
 }

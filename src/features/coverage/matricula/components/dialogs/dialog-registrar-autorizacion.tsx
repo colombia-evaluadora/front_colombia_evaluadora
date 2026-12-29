@@ -76,7 +76,7 @@ export function DialogRegistrarAutorizacion({
         </Field>
 
         <Field className="gap-1.5" data-invalid={(intentado && !confirmado) || undefined}>
-          <FieldLabel>
+          <FieldLabel className="text-sm font-medium normal-case">
             Autorización de tratamiento de datos<span data-required-mark="">*</span>
           </FieldLabel>
           <label className="flex items-start gap-2 text-sm">

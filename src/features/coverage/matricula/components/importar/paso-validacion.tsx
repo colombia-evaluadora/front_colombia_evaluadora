@@ -58,6 +58,7 @@ export function PasoValidacion({
   const totalArchivo = claves
     .filter((k) => k !== "SOLO_PLATAFORMA")
     .reduce((s, k) => s + (v.resumen[k] ?? 0), 0)
+  const nadaQueImportar = !simat && errores === totalArchivo
   const soloPlataforma = v.resumen.SOLO_PLATAFORMA ?? 0
 
   return (
@@ -83,7 +84,7 @@ export function PasoValidacion({
           <Alert variant="warning">
             <WarningIcon />
             <AlertDescription>
-              Se ignoraron {plural(v.columnasIgnoradas.length, "columna", "columnas")} que el sistema no reconoce:{" "}
+              {v.columnasIgnoradas.length === 1 ? "Se ignoró" : "Se ignoraron"} {plural(v.columnasIgnoradas.length, "columna", "columnas")} que el sistema no reconoce:{" "}
               {enumerar(v.columnasIgnoradas.map((c) => `«${c}»`))}.
             </AlertDescription>
           </Alert>
@@ -146,13 +147,13 @@ export function PasoValidacion({
           </Button>
         )}
         {conRevision ? (
-          <Button onClick={continuar}>
+          <Button disabled={nadaQueImportar} onClick={continuar}>
             Continuar a la revisión
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
         ) : (
           <Button
-            disabled={confirmar.isPending}
+            disabled={confirmar.isPending || nadaQueImportar}
             onClick={() => confirmar.mutate({ id: v.id, delArchivo: [] }, { onSuccess: onConfirmado })}
           >
             {confirmar.isPending ? <Spinner data-icon="inline-start" /> : <CheckIcon data-icon="inline-start" />}
