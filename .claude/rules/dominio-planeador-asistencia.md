@@ -20,7 +20,8 @@ Son decisiones del usuario; no se «mejoran» sin preguntar.
   quien está No asistió/No presentó. Con nota, la asistencia de la actividad queda congelada.
 - **Captura tardía = corrección (Regla 75):** la primera asistencia de un período cerrado no se
   guarda directa ni se bloquea: queda pendiente de aprobación del coordinador («Sin registro» →
-  valor). Contrato: `docs/asistencia-regla-75-contrato.md`.
+  valor). Ver
+  `academic-management/asistencia/api/mutations/use-aprobaciones-asistencia-mutation.ts`.
 - **Asistencia por grupo:** una columna por **día**; cualquier mezcla de bloques = Llegó tarde
   (Retraso, no Falla). Si las fallas de la Regla 106 cuentan días o bloques sigue abierto.
 - **Actividad formativa** = su unidad tiene referente curricular NO evaluativo; el front **lo
