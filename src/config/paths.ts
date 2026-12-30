@@ -1060,6 +1060,11 @@ export const paths = {
       path: "mi-cuenta",
       getHref: () => "/app/mi-cuenta",
     },
+    // Botones de evidencias del boletín digital (A.5.DOC.2): el permiso es del archivo, no del menú.
+    evidencia: {
+      path: "evidencia/$id",
+      getHref: (id: number | string) => `/app/evidencia/${id}`,
+    },
     // Centro de ayuda (S.8.AYU.1): de toda persona con sesión, sin depender de permisos.
     ayuda: {
       path: "ayuda",

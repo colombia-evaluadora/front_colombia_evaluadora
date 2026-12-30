@@ -32,7 +32,7 @@ import {
 import { abreviarEstadoMatricula } from "@/features/planeador/lib/estado-matricula"
 import { formatoNotaUnDecimal } from "@/features/planeador/lib/formato-resultados"
 import { CeldaEstadoResultado, type EstadoEscribible } from "@/features/planeador/components/planilla/celda-estado-resultado"
-import { columnasDeInstrumento } from "@/features/planeador/components/planilla/celdas-criterio"
+import { columnasDeInstrumento, totalDeEscala } from "@/features/planeador/components/planilla/celdas-criterio"
 import { DialogCorregirResultado } from "@/features/planeador/components/planilla/dialog-corregir-resultado"
 import { instrumentoCompletitud, resolverInstrumentoEfectivo } from "@/features/planeador/components/planilla/instrumento-grading"
 
@@ -82,6 +82,7 @@ function Planilla({
   const filtros = useTablePagination()
   const { data: instrumento } = useInstrumentoActividadQuery(actividad.id)
   const columnasInstrumento = columnasDeInstrumento(instrumento)
+  const sobreTotal = totalDeEscala(instrumento)
   const esCotejo = resolverInstrumentoEfectivo(instrumento).tipo === "LISTA_COTEJO"
   const [borradores, setBorradores] = useState<Record<number, { base: string; notas: NotaCriterio[] }>>({})
   const sinConfigurar = instrumento?.instrumento != null && instrumento.instrumento !== "OTRO" && !instrumento.definicion
@@ -183,7 +184,7 @@ function Planilla({
         header: () => (
           <span className="flex flex-col">
             <span>{c.titulo}</span>
-            {c.maximo && <span className="text-muted-foreground text-xs font-normal">máx. {c.maximo}</span>}
+            {c.rango && <span className="text-muted-foreground text-xs font-normal">{c.rango}</span>}
           </span>
         ),
         cell: ({ row }) => {
@@ -212,7 +213,12 @@ function Planilla({
     {
       id: "total",
       accessorFn: valor,
-      header: "Total",
+      header: () => (
+        <span className="flex flex-col">
+          <span>Total</span>
+          {sobreTotal && <span className="text-muted-foreground text-xs font-normal">{sobreTotal}</span>}
+        </span>
+      ),
       meta: { label: "Total" },
       cell: ({ row }) => {
         const e = row.original

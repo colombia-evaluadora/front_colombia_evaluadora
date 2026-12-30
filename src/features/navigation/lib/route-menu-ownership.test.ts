@@ -144,6 +144,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/portal/encuestas/responder/$id": MENU.portalEncuestas,
   // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
   "/app/ayuda": ALWAYS,
+  "/app/evidencia/$id": ALWAYS,
   "/app/ayuda/$modulo": ALWAYS,
   "/app/ayuda/$modulo/$articulo": ALWAYS,
 

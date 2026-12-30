@@ -7,6 +7,7 @@ import {
   DISPERSION_MOCK,
   evolucionMock,
   rankingMock,
+  TRANSICION_MOCK,
 } from "@/mocks/db/estadistica-vistas"
 
 const url = (path: string) => `/api/eval-col/informes/estadistica/${path}`
@@ -61,6 +62,7 @@ export const estadisticaHandlers = [
     return HttpResponse.json({ rows: evolucionMock(FK_TMATRICULAS) })
   }),
   fijas("actividades", ACTIVIDADES_MOCK),
+  fijas("transicion", TRANSICION_MOCK),
   fijas("caja", CAJA_MOCK),
   fijas("dispersion", DISPERSION_MOCK),
 ]
