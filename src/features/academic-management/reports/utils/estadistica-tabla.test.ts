@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest"
 
-import type { FilaTablaEstadistica } from "@/features/academic-management/reports/api/types/estadistica"
+import type { FilaTablaEstadistica, FilaTransicion } from "@/features/academic-management/reports/api/types/estadistica"
 import {
   aplanarArbol,
   armarArbol,
   cabeceraAgrupacion,
+  cabecerasTransicion,
   columnasValoracion,
   formatoCantidadPct,
   formatoPromedio,
+  formatoPromedioTransicion,
   nivelesEfectivos,
   nivelesMaximos,
 } from "@/features/academic-management/reports/utils/estadistica-tabla"
@@ -50,6 +52,47 @@ describe("formatoPromedio", () => {
   })
   it("no numérico muestra la valoración", () => {
     expect(formatoPromedio(fila(1, ["A"], { esNumerico: false, promedio: null, promedioValoracion: "Alto" }))).toBe("Alto")
+  })
+})
+
+describe("transición", () => {
+  const t = (extra: Partial<FilaTransicion> = {}): FilaTransicion => ({
+    grupoId: 1,
+    grupo: "6°A",
+    periodoInicial: "Período 1",
+    periodoFinal: "Período 2",
+    n: 32,
+    promedioInicial: 7.4,
+    promedioFinal: 7.6,
+    promedioInicialPct: 74,
+    promedioFinalPct: 76,
+    esNumerico: true,
+    noAprobatorios: 6,
+    pasan: 4,
+    pctTransicion: 66.67,
+    ...extra,
+  })
+  const abreviar = (nombre: string) => nombre.replace("Período ", "PE")
+
+  it("nombra los períodos cuando todos los grupos comparan los mismos", () => {
+    expect(cabecerasTransicion([t(), t()], abreviar, true)).toEqual({
+      promedioInicial: "Promedio PE1",
+      promedioFinal: "Promedio PE2",
+      noAprobatorios: "No aprob. en PE1",
+    })
+  })
+  it("con más de dos períodos no atribuye la suma de pares al primero", () => {
+    expect(cabecerasTransicion([t()], abreviar, false).noAprobatorios).toBe("No aprobatorios")
+  })
+  it("con períodos distintos por grupo usa primero y último", () => {
+    expect(cabecerasTransicion([t(), t({ periodoInicial: "Período 3" })], abreviar, true)).toMatchObject({
+      promedioInicial: "Prom. primer período",
+      noAprobatorios: "No aprobatorios",
+    })
+  })
+  it("con escala no numérica el promedio sale en %", () => {
+    expect(formatoPromedioTransicion(t(), "final")).toBe("7,6")
+    expect(formatoPromedioTransicion(t({ esNumerico: false, promedioFinal: null }), "final")).toBe("76 %")
   })
 })
 
