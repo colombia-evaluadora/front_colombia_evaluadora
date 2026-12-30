@@ -123,6 +123,11 @@ export function useObservacionForm({ modo, grupos, onClose }: Opciones) {
     }
   }
 
+  /** Confirmar (G.7.ACC.1): registra la observación. */
+  function confirmar() {
+    crear.mutate({ ...entradaResumen, ...cuerpo() })
+  }
+
   /** Guardar: valida y, en «nuevo», pasa a la confirmación. */
   function enviar() {
     s.setIntento(true)
@@ -136,11 +141,6 @@ export function useObservacionForm({ modo, grupos, onClose }: Opciones) {
     // La confirmación cuenta estudiantes con el resumen: sin él se registra directo.
     else if (!filasResumen) confirmar()
     else setConfirmando(true)
-  }
-
-  /** Confirmar (G.7.ACC.1): registra la observación. */
-  function confirmar() {
-    crear.mutate({ ...entradaResumen, ...cuerpo() })
   }
 
   return {

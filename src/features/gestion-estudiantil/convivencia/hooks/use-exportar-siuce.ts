@@ -21,6 +21,8 @@ import {
 const ESPERA_MS = 400
 const TODAS = SIUCE_COLUMNAS.map((c) => c.clave)
 
+const nuevoAviso = (message: string): Notice => ({ id: Date.now(), message })
+
 function useDebounced<T>(valor: T) {
   const [v, setV] = useState(valor)
   useEffect(() => {
@@ -77,16 +79,16 @@ export function useExportarSiuce(onClose: () => void) {
         descargarSiuce(filtros, claves),
         base === "HECHOS" ? contarSinFechaSiuce(filtros) : null,
       ])
-      if (r.status === "error") setNotice({ id: Date.now(), message: r.message })
+      if (r.status === "error") setNotice(nuevoAviso(r.message))
       // Sin filas no hay archivo: el diálogo sigue abierto para corregir el rango.
-      else if (r.filas === 0) setNotice({ id: Date.now(), message: textoSinCasos(soloPendientes, sinFecha, base) })
+      else if (r.filas === 0) setNotice(nuevoAviso(textoSinCasos(soloPendientes, sinFecha, base)))
       else {
         const fuera = textoSinFecha(sinFecha)
         notify(`${r.message} ${fuera}`.trim(), { variant: fuera ? "warning" : "success" })
         cerrar()
       }
     } catch (error) {
-      setNotice({ id: Date.now(), message: getErrorMessage(error) })
+      setNotice(nuevoAviso(getErrorMessage(error)))
     } finally {
       setPending(false)
     }
