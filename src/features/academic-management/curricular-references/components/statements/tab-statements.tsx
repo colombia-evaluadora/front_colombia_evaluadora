@@ -188,6 +188,15 @@ export function TabStatements({ reference }: TabStatementsProps) {
         </>
       )
     }
+    if (!target.item && emptyContext) {
+      const fijos = [gradeName ? "El grado" : null, hasAreas && areaName ? (gradeName ? "el área" : "El área") : null].filter(Boolean)
+      return (
+        <>
+          Se agregará a <strong className="text-foreground">{emptyContext}</strong> (filtros elegidos). {fijos.join(" y ")} no se{" "}
+          {fijos.length > 1 ? "pueden" : "puede"} cambiar después.
+        </>
+      )
+    }
     const index = target.item ? statements.findIndex((statement) => statement.id === target.item?.id) + 1 : 0
     return (
       <>
