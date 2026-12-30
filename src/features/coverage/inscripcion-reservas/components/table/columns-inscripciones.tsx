@@ -92,9 +92,12 @@ const ACTIONS_SIZE = anchoAccionesFila(6)
 export function createInscripcionesColumns({
   inscripcionCerrada,
   admisionAbierta,
+  sinOrden,
   fechaSorteo,
   onAction,
 }: {
+  /** Antes del sorteo no hay orden de admisión (C.3.INS.11). */
+  sinOrden: boolean
   /** Ya llegó la fecha de cierre o se hizo el sorteo: no se amplía (Regla 27). */
   inscripcionCerrada: boolean
   admisionAbierta: boolean
@@ -131,7 +134,7 @@ export function createInscripcionesColumns({
       meta: { label: "Pos." },
       header: "Pos.",
       enableSorting: false,
-      cell: ({ row }) => <span className="tabular-nums">{row.original.posicion}</span>,
+      cell: ({ row }) => <span className="tabular-nums">{sinOrden ? "—" : row.original.posicion}</span>,
     },
     {
       id: "numeroInscripcion",

@@ -331,7 +331,7 @@ function DialogGenerarExterno({ onClose }: { onClose: () => void }) {
               <XIcon data-icon="inline-start" />
               Cancelar
             </Button>
-            <Button type="button" variant="fill" color="primary" disabled={!input || !aviso || revisando || generar.isPending} onClick={confirmar}>
+            <Button type="button" variant="fill" color="primary" disabled={!input || !aviso?.totalFilas || revisando || generar.isPending} onClick={confirmar}>
               {generar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FileDownloadOutlinedIcon data-icon="inline-start" />}
               Generar
             </Button>
@@ -347,10 +347,18 @@ function DialogGenerarExterno({ onClose }: { onClose: () => void }) {
 
 /** «Faltan N datos obligatorios en M filas.» con Ver detalle (C.4.EXT.3). */
 function AvisoFaltantesCaja({ aviso, onDetalle }: { aviso: AvisoFaltantes; onDetalle: () => void }) {
+  if (!aviso.totalFilas) {
+    return (
+      <div className="flex items-center gap-3 rounded-md border border-yellow-stroke bg-yellow-22 px-3 py-2 text-sm">
+        <WarningCircleIcon className="size-5 shrink-0 text-yellow" />
+        No hay matrículas con este alcance y período: no hay nada que generar.
+      </div>
+    )
+  }
   if (!aviso.faltantes) {
     return (
       <div className="rounded-md border border-green-stroke bg-green-22 px-3 py-2 text-sm">
-        Todos los datos obligatorios están completos ({aviso.totalFilas.toLocaleString("es-CO")} filas).
+        Todos los datos obligatorios están completos ({aviso.totalFilas.toLocaleString("es-CO")} {aviso.totalFilas === 1 ? "fila" : "filas"}).
       </div>
     )
   }
@@ -360,7 +368,7 @@ function AvisoFaltantesCaja({ aviso, onDetalle }: { aviso: AvisoFaltantes; onDet
       <div className="flex flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-medium">
-            Faltan {aviso.faltantes.toLocaleString("es-CO")} datos obligatorios en {aviso.filasConFaltantes.toLocaleString("es-CO")} filas.
+            Faltan {aviso.faltantes.toLocaleString("es-CO")} datos obligatorios en {aviso.filasConFaltantes.toLocaleString("es-CO")} {aviso.filasConFaltantes === 1 ? "fila" : "filas"}.
           </span>
           <Button type="button" variant="outline" color="neutral" size="sm" onClick={onDetalle}>
             Ver detalle

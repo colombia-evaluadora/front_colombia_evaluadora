@@ -69,6 +69,7 @@ function DialogCambiarGrupoIndividual({
     sedeId: sede,
     jornada,
     grado: mismoGrado ? origen.grade : null,
+    matriculaId: origen.id,
   })
   const grupoId = grupo ? Number(grupo) : null
   const { data: emparejamiento, isFetching: cargandoEmparejamiento } = useEmparejamientoQuery(ids, grupoId)
@@ -89,7 +90,7 @@ function DialogCambiarGrupoIndividual({
     .map((g) => ({ value: String(g.id), label: `${g.codigo} (${plural(g.capacidad - g.ocupados, "cupo", "cupos")})` }))
   // Sin destino: se dice por qué, en vez de una lista vacía sin explicación.
   const sinGrupos = Boolean(jornada) && !cargandoGrupos && opcionesGrupo.length === 0
-  const motivoSinGrupos = `No hay otro grupo de ${gradeLabel(origen.grade)} con cupo en esta sede y jornada. Pruebe con otra jornada o sede.`
+  const motivoSinGrupos = `No hay otro grupo de ${gradeLabel(origen.grade)} con cupo en esta sede y jornada, de la misma modalidad y ciclo. Pruebe con otra jornada o sede.`
   const conComplementaria = matriculas.filter((m) => complementarias?.get(m.id))
   const choqueComplementaria = conComplementaria
     .map((m) => complementarias?.get(m.id))
@@ -241,7 +242,7 @@ function DialogCambiarGrupoIndividual({
                     elegido={elegido}
                     onChange={setElegido}
                   />
-                  <Resumen>{textoEmparejamiento(emparejamiento)}.</Resumen>
+                  <Resumen>{textoEmparejamiento(emparejamiento, elegido)}.</Resumen>
                 </section>
               )
             ) : null}
@@ -301,7 +302,7 @@ function DialogCambiarGrupoLote({ matriculas, onOpenChange, onDone }: Props) {
   const n = matriculas.length
   const { data: catalogs } = useMatriculaCampusesQuery()
   const sedeId = catalogs?.sedes.find((s) => s.nombre === origen.campus)?.id ?? ""
-  const { data: grupos = [], isFetching } = useGruposDestinoQuery({ sedeId, jornada: origen.shift, grado: origen.grade })
+  const { data: grupos = [], isFetching } = useGruposDestinoQuery({ sedeId, jornada: origen.shift, grado: origen.grade, matriculaId: origen.id })
   const cambiar = useCambiarGrupoLote()
   const [grupo, setGrupo] = useState("")
   const [intentado, setIntentado] = useState(false)

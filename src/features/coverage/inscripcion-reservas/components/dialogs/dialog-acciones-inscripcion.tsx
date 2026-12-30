@@ -222,6 +222,11 @@ function NoAdmitirContenido({ opciones, onOpenChange, onDone }: AccionProps) {
             />
           )}
         </form.AppField>
+        <Aviso tono="warning">
+          {n === 1
+            ? `La opción de ${opciones[0].aspirante} pasará a No admitida y se notificará al acudiente con el motivo.`
+            : `Las ${n} opciones pasarán a No admitida y se notificará a cada acudiente con el motivo.`}
+        </Aviso>
       </form>
       <DialogFooter>
         <Button variant="outline" color="neutral"
@@ -232,7 +237,7 @@ function NoAdmitirContenido({ opciones, onOpenChange, onDone }: AccionProps) {
           Cancelar
         </Button>
         <Button type="submit" form={NO_ADMITIR_FORM_ID} disabled={noAdmitir.isPending}>
-          {noAdmitir.isPending && <Spinner data-icon="inline-start" />}
+          {noAdmitir.isPending ? <Spinner data-icon="inline-start" /> : <XCircleIcon data-icon="inline-start" />}
           No admitir
         </Button>
       </DialogFooter>

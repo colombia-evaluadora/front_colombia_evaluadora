@@ -4,6 +4,7 @@ import { useListaValores } from "@/features/coverage/shared/api/use-lista-valore
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { useNotify } from "@/components/notice/notice-context"
+import { EstadoVacio } from "@/components/estado-vacio"
 import { Button } from "@/components/ui/button"
 import { FilePdfIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Switch } from "@/components/ui/switch"
@@ -100,9 +101,7 @@ export function LibroRegistroInforme({ encabezado }: { encabezado: ReactNode }) 
     <TableScreen>
       <TableScreenHeader>{encabezado}</TableScreenHeader>
       <TableScreenBody>
-        <p className="p-10 text-center text-sm text-muted-foreground">
-          {search.grado != null ? "Genere el libro: sale en PDF." : "Elija el grado y genere el libro."}
-        </p>
+        <EstadoVacio>{search.grado != null ? "Genere el libro: sale en PDF." : "Elija el grado y genere el libro."}</EstadoVacio>
       </TableScreenBody>
     </TableScreen>
   )

@@ -21,6 +21,7 @@ import { formatFecha } from "@/features/coverage/matricula/components/notas-homo
 
 // Base UI no admite null como valor de un ítem que se elige: «sin equivalente» va con un centinela.
 const PENDIENTE = "__pendiente__"
+const SOLO_HISTORIAL = "__solo_historial__"
 
 interface Props {
   matriculaId: string | number
@@ -48,7 +49,10 @@ export function DialogHomologarSnapshot({ matriculaId, snapshot, estudiante, onO
   const [error, setError] = useState<{ id: number; message: string } | null>(null)
   const homologar = useHomologarSnapshot()
 
-  const periodosItems = snapshot.periodosDestino.map((p) => ({ value: String(p.id), label: p.nombre }))
+  const periodosItems = [
+    ...snapshot.periodosDestino.map((p) => ({ value: String(p.id), label: p.nombre })),
+    { value: SOLO_HISTORIAL, label: "Solo historial" },
+  ]
   const asignaturasItems = [
     ...snapshot.asignaturasDestino.map((a) => ({ value: String(a.id), label: a.nombre })),
     { value: PENDIENTE, label: "Pendiente por nivelación" },
@@ -59,20 +63,21 @@ export function DialogHomologarSnapshot({ matriculaId, snapshot, estudiante, onO
   const periodoRepetido = new Set(destinosPeriodo).size !== destinosPeriodo.length
   const destinosAsignatura = asignaturas.map((a) => a.destino).filter((d) => d != null)
   const asignaturaRepetida = new Set(destinosAsignatura).size !== destinosAsignatura.length
-  const faltaPeriodo = periodos.some((p) => p.destino == null)
 
   // Las del plan que nadie recibe quedan pendientes en los períodos homologados (Regla 45).
   const sinEquivalente = snapshot.asignaturasDestino.filter((a) => !destinosAsignatura.includes(a.id))
   const periodosHomologados = enumerar(periodos.map((p) => nombrePeriodo(p.destino)).filter(Boolean))
   const resumen =
-    `${periodosHomologados} homologados en ${new Set(destinosAsignatura).size} asignaturas` +
-    (sinEquivalente.length > 0
+    (periodosHomologados
+      ? `${periodosHomologados} homologados en ${new Set(destinosAsignatura).size} asignaturas`
+      : "ningún período homologado; las notas quedan solo en el historial") +
+    (sinEquivalente.length > 0 && periodosHomologados
       ? ` · ${enumerar(sinEquivalente.map((a) => a.nombre))} ${sinEquivalente.length === 1 ? "sigue pendiente" : "siguen pendientes"} por nivelación en ${periodosHomologados}.`
       : ".")
 
   function confirmar() {
     setIntentado(true)
-    if (!autorizado || faltaPeriodo) return
+    if (!autorizado) return
     if (periodoRepetido) {
       setError({ id: Date.now(), message: "Dos períodos de origen no pueden ir al mismo período de destino." })
       return
@@ -170,9 +175,9 @@ export function DialogHomologarSnapshot({ matriculaId, snapshot, estudiante, onO
               selectDestino(
                 `Período de destino de ${p.origen}`,
                 periodosItems,
-                p.destino == null ? null : String(p.destino),
-                (v) => setPeriodos((prev) => prev.map((x, j) => (j === i ? { ...x, destino: v ? Number(v) : null } : x))),
-                intentado && p.destino == null,
+                p.destino == null ? SOLO_HISTORIAL : String(p.destino),
+                (v) => setPeriodos((prev) => prev.map((x, j) => (j === i ? { ...x, destino: !v || v === SOLO_HISTORIAL ? null : Number(v) } : x))),
+                false,
               ),
             ),
           )}

@@ -550,6 +550,9 @@ const PROBE_ENDPOINTS = [
   "/eval-col/health",
   // Contexto territorial: un 403/404 solo oculta la pestaña Entidad territorial.
   "/eval-col/cobertura-academica/entidad-territorial/contexto",
+  // Inscripciones: sin ellos la lista usa el cupo de la fila y el alta valida la vigente al guardar.
+  "/eval-col/cobertura-academica/inscripciones/cupos",
+  "/eval-col/cobertura-academica/inscripciones/vigentes",
   // Avisos de una conversación leída (campana): best-effort, la conversación ya quedó leída.
   "/notificaciones/leer-conversacion/",
   // Suscripciones Web Push: se dan de baja en segundo plano (logout, cambio

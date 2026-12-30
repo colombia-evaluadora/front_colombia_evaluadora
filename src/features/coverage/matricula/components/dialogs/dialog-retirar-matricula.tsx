@@ -87,6 +87,7 @@ export function DialogRetirar({
 
   const uno = matriculas.length === 1
   const conComplementaria = (previa ?? []).filter((p) => p.complementaria)
+  const idsConComplementaria = new Set(conComplementaria.map((p) => p.matriculaId))
   const hoy = new Date()
   const esTraslado = motivos.find((m) => String(m.id) === motivoRetiro)?.nombre === MOTIVO_TRASLADO
   // El back exige que no sea anterior al inicio del período (V179.3): el más tardío de la selección.
@@ -268,7 +269,7 @@ export function DialogRetirar({
                   const c = conComplementaria[0].complementaria
                   return c ? `Su matrícula complementaria (${c.sede} · ${c.jornada} · ${c.especialidad}) también pasará a Retirado.` : null
                 })()
-              : `${plural(conComplementaria.length, "estudiante tiene", "estudiantes tienen")} matrícula complementaria: también pasará a Retirado.`
+              : `Con matrícula complementaria, que también pasará a Retirado: ${matriculas.filter((m) => idsConComplementaria.has(m.id)).map(nombreDe).join(", ")}.`
             : null}
         </Aviso>
         {/* Regla 12: retirar la complementaria no toca la principal. */}

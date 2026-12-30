@@ -203,7 +203,9 @@ export function MatriculaAcademicSection({
         disabled={academicDisabled || !value.grade}
         invalid={invalidFields.includes("matricula-group")}
         description={
-          sinCupo ? "No hay grupos con cupo disponible en este grado." : "Solo se listan los grupos con cupo disponible."
+          sinCupo
+            ? `No hay ${value.group ? "otros " : ""}grupos con cupo disponible en este grado.`
+            : "Solo se listan los grupos con cupo disponible."
         }
         onChange={(group) => onChange({ ...value, group })}
       />
