@@ -36,6 +36,7 @@ import type {
 } from "@/features/planeador/api/query/use-unidad-reporte-query"
 import {
   capitalizar,
+  textoItemsCumplidos,
   textoRegistrados,
   unirRotulosPlurales,
 } from "@/features/planeador/components/unidades/unidad-reporte-utils"
@@ -265,6 +266,13 @@ function textoNota(e: { nota?: number | null; notaHomologada?: number | string |
   return e.nota != null ? `${formatoDecimal(e.nota)} %` : "—"
 }
 
+/** «90 % · 9,0»: el porcentaje de la lista de cotejo y su nota homologada. */
+function textoTotal(e: Parameters<typeof textoNota>[0]): string {
+  const nota = textoNota(e)
+  if (e.nota == null || e.notaHomologada == null || e.notaHomologada === "") return nota
+  return `${formatoDecimal(e.nota)} % · ${nota}`
+}
+
 function PaginaEjecucion({
   a,
   esFormativo,
@@ -279,6 +287,8 @@ function PaginaEjecucion({
   const ej = a.ejecucion ?? {}
   const estudiantes = ej.estudiantes ?? []
   const estado = ej.estado ?? a.estado ?? ""
+  const cotejo = estudiantes.some((e) => e.itemsTotal != null)
+  const columnas = cotejo ? ["Ítems cumplidos", "Total"] : ["Nota"]
   return (
     <section className="flex flex-col gap-2 break-before-page" style={{ breakBefore: "page" }}>
       <h2 className="text-lg font-bold">{`Ejecución · ${a.titulo}`}</h2>
@@ -311,7 +321,7 @@ function PaginaEjecucion({
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr>
-              {[capitalizar(estudiantesRotulo), "Nota", "Valoración", "Observaciones"].map((h) => (
+              {[capitalizar(estudiantesRotulo), ...columnas, "Valoración", "Observaciones"].map((h) => (
                 <th key={h} className="border p-1 text-left">
                   {h}
                 </th>
@@ -322,8 +332,9 @@ function PaginaEjecucion({
             {estudiantes.map((e, i) => (
               <tr key={e.pkTmatricula ?? i}>
                 <td className="border p-1">{e.estudiante}</td>
+                {cotejo && <td className="border p-1">{textoItemsCumplidos(e.itemsCumplidos, e.itemsTotal)}</td>}
                 <td className="border p-1">
-                  {(e as { estadoResultado?: string }).estadoResultado === "NO_PRESENTO" ? "No presentó" : textoNota(e)}
+                  {e.estadoResultado === "NO_PRESENTO" ? "No presentó" : cotejo ? textoTotal(e) : textoNota(e)}
                 </td>
                 <td className="border p-1">{e.valoracion ?? "—"}</td>
                 <td className="border p-1">

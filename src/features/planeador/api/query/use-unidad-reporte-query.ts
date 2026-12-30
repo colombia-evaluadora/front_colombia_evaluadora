@@ -91,6 +91,9 @@ export interface ReporteEjecucionEstudiante {
   notaHomologada?: number | string | null
   valoracion?: string | null
   formato?: string | null
+  /** Lista de cotejo: ítems cumplidos y total de la lista; `null` sin captura. */
+  itemsCumplidos?: number | null
+  itemsTotal?: number | null
   observacion?: string | null
   momento?: string | null
   enlace?: string | null

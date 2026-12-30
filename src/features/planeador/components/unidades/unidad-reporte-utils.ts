@@ -25,3 +25,7 @@ export function textoRegistrados(registrados: number | null | undefined, total: 
   const x = registrados ?? 0
   return total == null ? `Registrados: ${x}` : `Registrados: ${x} de ${total}`
 }
+
+/** «9 de 10»; sin captura en la lista de cotejo, una raya. */
+export const textoItemsCumplidos = (cumplidos?: number | null, total?: number | null): string =>
+  total == null ? "—" : `${cumplidos ?? 0} de ${total}`
