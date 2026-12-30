@@ -6,6 +6,9 @@ import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import {
+  CODIGO,
+  codigoDeOpcion,
+  formDesdeDetalle,
   integranteVacio,
   seccionDeError,
   type FormCaracterizacion,
@@ -18,19 +21,18 @@ import {
   contextoDe,
   datosParaGuardar,
   errorServidorFamilia,
-  formularioDeFamilia,
   hayCambios,
   validarFamilia,
   type ErrorServidorFamilia,
 } from "@/features/portal/seguimiento/familia/utils/familia"
 import { avisarExito } from "@/features/portal/utils/avisos"
 
-/** Sección plegable de cada prefijo de error (Internet y equipo viven en la socioeconómica). */
+/** Sección plegable de cada prefijo de error. */
 const SECCION: Record<string, string> = {
   hogar: "nucleo",
   integrante: "nucleo",
   vivienda: "vivienda",
-  internet: "socio",
+  internet: "internet",
   socio: "socio",
   situacion: "situacion",
   trayectoria: "trayectoria",
@@ -41,7 +43,7 @@ export function useFamiliaForm(matriculaId: number, datos: DatosFamilia, listas:
   const { notify } = useNotify()
   const guardarMutation = useGuardarFamilia()
   const lectura = !datos.puede_modificar
-  const [base, setBase] = useState<FormCaracterizacion>(() => formularioDeFamilia(datos, listas))
+  const [base, setBase] = useState<FormCaracterizacion>(() => formDesdeDetalle(datos))
   const [v, setV] = useState<FormCaracterizacion>(base)
   const [intento, setIntento] = useState(false)
   const [editando, setEditando] = useState<string | null>(null)
@@ -67,6 +69,26 @@ export function useFamiliaForm(matriculaId: number, datos: DatosFamilia, listas:
   const quitarIntegrante = (clave: string) => set({ integrantes: v.integrantes.filter((i) => i.clave !== clave) })
   const cambiarIntegrante = (clave: string, parche: Partial<IntegranteForm>) =>
     set({ integrantes: v.integrantes.map((i) => (i.clave === clave ? { ...i, ...parche } : i)) })
+
+  // Cambiar la respuesta principal avisa antes de limpiar las selecciones previas.
+  const [pendiente, setPendiente] = useState<{ campo: "servicios" | "programas"; valor: string } | null>(null)
+  // Al cancelar, el combo ya mostró la opción nueva: se vuelve a montar para que muestre la vigente.
+  const [reinicios, setReinicios] = useState(0)
+  const cambiarInfoServicios = (valor: string) => {
+    const deja = codigoDeOpcion(listas.INFO_SERVICIOS_VIVIENDA, valor) !== CODIGO.serviciosIdentificados
+    if (deja && v.servicios.length > 0) setPendiente({ campo: "servicios", valor })
+    else set({ infoServicios: valor })
+  }
+  const cambiarInfoProgramas = (valor: string) => {
+    const deja = codigoDeOpcion(listas.INFO_PROGRAMAS_SOCIALES, valor) !== CODIGO.recibeProgramas
+    if (deja && v.programas.length > 0) setPendiente({ campo: "programas", valor })
+    else set({ infoProgramas: valor })
+  }
+  const confirmarLimpieza = () => {
+    if (pendiente?.campo === "servicios") set({ infoServicios: pendiente.valor, servicios: [] })
+    if (pendiente?.campo === "programas") set({ infoProgramas: pendiente.valor, programas: [] })
+    setPendiente(null)
+  }
 
   const cambios = hayCambios(v, base)
   const puedeGuardar = !lectura && (cambios || datos.estado !== "CONFIRMADA")
@@ -105,6 +127,15 @@ export function useFamiliaForm(matriculaId: number, datos: DatosFamilia, listas:
     error,
     errorServidor,
     seccionConError,
+    reinicios,
+    cambiarInfoServicios,
+    cambiarInfoProgramas,
+    pendienteLimpieza: pendiente,
+    confirmarLimpieza,
+    cancelarLimpieza: () => {
+      setPendiente(null)
+      setReinicios((n) => n + 1)
+    },
     integrantes: {
       agregar: agregarIntegrante,
       quitar: quitarIntegrante,
