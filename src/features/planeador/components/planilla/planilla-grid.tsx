@@ -20,6 +20,7 @@ import {
 } from "@/features/planeador/components/planilla/celda-nota-popover"
 import { CeldaObservacionTrigger } from "@/features/planeador/components/planilla/celda-observacion-trigger"
 import { esColumnaFormativa } from "@/features/planeador/lib/actividad-formativa"
+import { formatoNotaUnDecimal } from "@/features/planeador/lib/formato-resultados"
 import { todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
 import { useStudyPlanSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
@@ -73,7 +74,7 @@ function CeldaPromedioUnidad({ fila, fkTunidad }: { fila: PlanillaFila; fkTunida
       ?.notaUnidadHomologada ?? null
   return (
     <td className="bg-muted/20 px-4 py-1.5 align-middle font-semibold" data-testid="promedio-unidad">
-      {promedio != null ? promedio.toFixed(2) : <span className="text-muted-foreground">—</span>}
+      {promedio != null ? formatoNotaUnDecimal(promedio) : <span className="text-muted-foreground">—</span>}
     </td>
   )
 }
@@ -350,10 +351,10 @@ export function PlanillaGrid({
                             original={celda.calificacionHomologada}
                             refuerzo={celda.recuperacionHomologada}
                             computa={nota}
-                            formato={(n) => n.toFixed(2)}
+                            formato={(n) => formatoNotaUnDecimal(n)}
                           />
                         ) : nota !== null ? (
-                          <span className="w-12 font-medium">{nota.toFixed(2)}</span>
+                          <span className="w-12 font-medium">{formatoNotaUnDecimal(nota)}</span>
                         ) : (
                           <span className="text-muted-foreground">Agregar</span>
                         )}
@@ -398,11 +399,11 @@ export function NotaConCambio({ nota, anterior, titulo }: { nota: number; anteri
   return (
     <div className="flex flex-col leading-tight" title={cambio ? titulo : undefined}>
       <span className="inline-flex items-center gap-0.5 font-medium">
-        {nota.toFixed(2)}
+        {formatoNotaUnDecimal(nota)}
         {cambio &&
           (nota > anterior ? <CaretUpIcon className="text-green" /> : <CaretDownIcon className="text-red" />)}
       </span>
-      {cambio && <span className="text-muted-foreground text-xs">{anterior.toFixed(2)}</span>}
+      {cambio && <span className="text-muted-foreground text-xs">{formatoNotaUnDecimal(anterior)}</span>}
     </div>
   )
 }

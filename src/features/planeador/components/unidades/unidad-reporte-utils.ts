@@ -25,3 +25,13 @@ export function textoRegistrados(registrados: number | null | undefined, total: 
   const x = registrados ?? 0
   return total == null ? `Registrados: ${x}` : `Registrados: ${x} de ${total}`
 }
+
+/** «9 de 10»; sin captura en la lista de cotejo, una raya. */
+export const textoItemsCumplidos = (cumplidos?: number | null, total?: number | null): string =>
+  total == null ? "—" : `${cumplidos ?? 0} de ${total}`
+
+const puntaje = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 })
+
+/** «Alto · 30»: nivel elegido y su puntaje; sin elegir, una raya. */
+export const textoCriterio = (c?: { nivel?: string | null; puntaje?: number | null }): string =>
+  [c?.nivel, c?.puntaje == null ? null : puntaje.format(c.puntaje)].filter(Boolean).join(" · ") || "—"

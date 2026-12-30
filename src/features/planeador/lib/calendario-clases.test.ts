@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest"
 
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
 import {
+  clasesDelNivel,
   clasesPendientes,
+  inhabilesEnTodas,
   clasesPorDia,
   diasConClase,
   estadoDeClase,
@@ -64,5 +66,25 @@ describe("clases del calendario", () => {
   it("el grupo de la clase es el rótulo del backend si llega y «grado-grupo» si no", () => {
     expect(etiquetaGrupoClase({ grado: "6", grupo: "A", grado_grupo: "6A" })).toBe("6A")
     expect(etiquetaGrupoClase({ grado: "6", grupo: "A" })).toBe("6-A")
+  })
+})
+
+describe("varias sedes y niveles", () => {
+  const clase = (fk_grupo: number, fk_asignatura: number) => ({ fk_grupo, fk_asignatura }) as SesionCalendario
+
+  it("el nivel elegido filtra las clases por grado y área", () => {
+    const grados = new Map([
+      [1, 4],
+      [2, 0],
+    ])
+    const clases = [clase(1, 10), clase(2, 10)]
+    expect(clasesDelNivel(clases, [{ gradoId: 0, asignaturaId: null }], grados)).toEqual([clases[1]])
+    expect(clasesDelNivel(clases, undefined, grados)).toEqual(clases)
+  })
+
+  it("solo es inhábil el día que lo es en todas las sedes", () => {
+    const a = [{ fecha: "2026-03-02" }, { fecha: "2026-03-03" }]
+    expect(inhabilesEnTodas([a, [{ fecha: "2026-03-03" }]])).toEqual([{ fecha: "2026-03-03" }])
+    expect(inhabilesEnTodas([a])).toEqual(a)
   })
 })

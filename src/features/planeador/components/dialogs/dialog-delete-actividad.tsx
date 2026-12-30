@@ -18,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-import { useDeleteActividad } from "@/features/planeador/api/mutations/delete-actividad"
+import { avisoDeBorrado, useDeleteActividad } from "@/features/planeador/api/mutations/delete-actividad"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
@@ -81,6 +81,8 @@ export function DialogDeleteActividad({
         notify(
           `${primeraMayuscula(rotuloLabelLower)} eliminad${terminacionRotulo(actividad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)} correctamente.`,
         )
+        const aviso = avisoDeBorrado(result)
+        if (aviso) notify(aviso, { variant: "warning" })
         setOpen(false)
         onDeleted?.()
       },

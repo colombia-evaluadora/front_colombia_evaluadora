@@ -42,4 +42,3 @@ export const toReferenteTextInput = (value: string) => value.replace(/[^A-Za-zÁ
 // Descripción, información adicional y normatividad admiten además números (p. ej. "Ley 115 de 1994").
 export const REFERENTE_LONG_TEXT_PATTERN = /^[A-Za-z0-9ÁÉÍÓÚáéíóúÜüÑñ '’-]*$/
 
-export const toReferenteLongTextInput = (value: string) => value.replace(/[^A-Za-z0-9ÁÉÍÓÚáéíóúÜüÑñ '’-]/g, "")

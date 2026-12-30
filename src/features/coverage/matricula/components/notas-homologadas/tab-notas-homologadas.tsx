@@ -141,7 +141,7 @@ export function TabNotasHomologadas({ matriculaId, contexto, estudiante, editabl
               { etiqueta: "Snapshot", valor: `${snapshot.motivo} · ${formatFecha(snapshot.fecha)}` },
               {
                 etiqueta: "Grupo de origen",
-                valor: `${snapshot.grupoOrigen} · ${snapshot.institucionOrigen} · ${snapshot.jornadaOrigen} · Resp. de enseñanza: ${snapshot.responsableEnsenanza}`,
+                valor: `${snapshot.grupoOrigen} · ${snapshot.institucionOrigen} · ${snapshot.jornadaOrigen}${snapshot.responsableEnsenanza ? ` · Resp. de enseñanza: ${snapshot.responsableEnsenanza}` : ""}`,
               },
               { etiqueta: "Grupo actual", valor: snapshot.grupoActual },
               { etiqueta: "Confirmado por", valor: snapshot.confirmadoPor },

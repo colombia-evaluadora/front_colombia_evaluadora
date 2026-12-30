@@ -4,6 +4,7 @@ import { useStore } from "@tanstack/react-form"
 
 import { cn } from "@/lib/utils"
 import { toDigitsOnly } from "@/lib/text-input"
+import { pasoNumero, teclaPaso } from "@/lib/paso-numero"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
 import {
   formatDateTimeValue,
@@ -19,6 +20,7 @@ import { isFieldInvalid, toFieldErrors } from "@/lib/forms/field-state"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DatePicker } from "@/components/date-picker"
+import { FlechasNumero } from "@/components/flechas-numero"
 import { SELECT_VACIO } from "@/components/select-opciones"
 import { IconoAyuda } from "@/components/titulo-con-ayuda"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -173,6 +175,8 @@ interface TextFieldProps extends BaseFieldProps {
   kind?: InputKind
   /** Con `maxLength`, muestra el conteo dentro del input, a la derecha. */
   showCounter?: boolean
+  /** Número escrito como texto (p. ej. un porcentaje con coma): flechas para subir y bajar, hasta `max`. */
+  flechas?: { max?: number }
 }
 
 export function TextField({
@@ -185,11 +189,17 @@ export function TextField({
   transform,
   kind,
   showCounter = false,
+  flechas,
   ...frame
 }: TextFieldProps) {
   const { field, value, invalid, errors, disabled } = useRegisteredField<string>(frame.disabled)
   const id = frame.id ?? field.name
   const counter = showCounter && maxLength != null
+  const conFlechas = flechas != null && !disabled && !readOnly
+  const paso = (delta: number) => {
+    const siguiente = pasoNumero(value ?? "", delta, { max: flechas?.max })
+    field.handleChange(transform ? transform(siguiente) : siguiente)
+  }
   const input = (
     <Input
       id={id}
@@ -205,8 +215,9 @@ export function TextField({
       value={value ?? ""}
       onBlur={field.handleBlur}
       onChange={(e) => field.handleChange(transform ? transform(e.target.value) : e.target.value)}
+      onKeyDown={conFlechas ? teclaPaso(paso) : undefined}
       aria-invalid={invalid}
-      className={counter ? "pr-16" : undefined}
+      className={counter ? "pr-16" : conFlechas ? "pr-8" : undefined}
     />
   )
   return (
@@ -220,6 +231,11 @@ export function TextField({
           >
             {(value ?? "").length} / {maxLength}
           </span>
+        </div>
+      ) : conFlechas ? (
+        <div className="group/numero relative">
+          {input}
+          <FlechasNumero onPaso={paso} />
         </div>
       ) : (
         input
@@ -312,6 +328,11 @@ interface NumberFieldProps extends BaseFieldProps {
   max?: number
   /** Texto fijo a la derecha del input, p. ej. `"%"`. */
   suffix?: ReactNode
+  /**
+   * Flechas para subir y bajar el número al pasar el mouse (campo numérico del prototipo). Por defecto solo en
+   * `valueAs="number"` (cantidades); un VARCHAR numérico (documento, DANE) no las lleva.
+   */
+  flechas?: boolean
 }
 
 /**
@@ -325,6 +346,7 @@ export function NumberField({
   maxDigits,
   max,
   suffix,
+  flechas,
   ...frame
 }: NumberFieldProps) {
   const { field, value, invalid, errors, disabled } = useRegisteredField<string | number>(
@@ -361,6 +383,8 @@ export function NumberField({
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => handleChange(e.target.value),
     "aria-invalid": invalid,
   }
+  const conFlechas = (flechas ?? valueAs === "number") && !disabled && suffix == null
+  const paso = (delta: number) => handleChange(pasoNumero(display, delta, { max }))
 
   return (
     <FieldFrame {...frame} htmlFor={id} invalid={invalid} errors={errors} disabled={disabled}>
@@ -371,6 +395,11 @@ export function NumberField({
             <InputGroupText>{suffix}</InputGroupText>
           </InputGroupAddon>
         </InputGroup>
+      ) : conFlechas ? (
+        <div className="group/numero relative">
+          <Input {...inputProps} onKeyDown={teclaPaso(paso)} className="pr-8" />
+          <FlechasNumero onPaso={paso} />
+        </div>
       ) : (
         <Input {...inputProps} />
       )}

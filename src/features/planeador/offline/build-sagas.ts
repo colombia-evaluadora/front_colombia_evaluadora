@@ -30,6 +30,8 @@ export const SAGA_LABELS = {
   estudiantes: "Estudiantes de la actividad",
   adaptaciones: "Adaptaciones curriculares",
   criterio: "Criterio de la unidad",
+  replicar: "Copias de los demás grupos",
+  sincronizarReplicas: "Materiales e instrumento de las réplicas",
   unidadCrear: "Crear la unidad",
   unidadEditar: "Datos de la unidad",
 } as const
@@ -132,6 +134,15 @@ export async function buildCrearActividadSaga(values: Actividad): Promise<CrearA
       after: [0],
     })
   }
+  // Regla 112: al final, para copiar la actividad ya completa a los demás grupos.
+  if (!values.esRecuperacion && (values.gruposReplicasIds?.length ?? 0) > 0) {
+    steps.push({
+      kind: SAGA_KINDS.actividadReplicar,
+      label: SAGA_LABELS.replicar,
+      payload: { actividadId: tmpId, gruposIds: values.gruposReplicasIds, matriculasIds: values.matriculasReplicasIds },
+      after: steps.map((_, i) => i),
+    })
+  }
   return { sagaId, tmpId, target: `actividad:${tmpId}`, titulo: `Crear "${values.nombre || "actividad"}"`, steps }
 }
 
@@ -218,6 +229,17 @@ export async function buildEditarActividadSaga(
       label: SAGA_LABELS.adaptaciones,
       payload: { actividadId, adaptaciones },
       files: filesAdaptaciones,
+    })
+  }
+  const tocaAnexos = steps.some(
+    (s) => s.kind === SAGA_KINDS.actividadMateriales || s.kind === SAGA_KINDS.actividadInstrumento,
+  )
+  if (values.aplicarReplicas && tocaAnexos) {
+    steps.push({
+      kind: SAGA_KINDS.actividadSincronizarReplicas,
+      label: SAGA_LABELS.sincronizarReplicas,
+      payload: { actividadId },
+      after: steps.map((_, i) => i),
     })
   }
   // La verificación contra el servidor va en el PRIMER paso (antes de escribir nada).

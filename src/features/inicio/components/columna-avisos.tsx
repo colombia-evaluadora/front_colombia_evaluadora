@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router"
 
+import { EstadoVacio } from "@/components/estado-vacio"
+import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { Button } from "@/components/ui/button"
-import { ArrowSquareOutIcon, WarningIcon } from "@/components/ui/icons"
+import { ArrowSquareOutIcon, BellIcon, WarningIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
@@ -17,7 +19,7 @@ const MAXIMO = 5
 
 /** Avisos de la columna derecha: los 5 más recientes de la campana, sin duplicarla, con un enlace a todos. */
 export function ColumnaAvisos() {
-  const { data, isPending, isError } = useNotificacionesInfiniteQuery()
+  const { data, isPending, isError, error, refetch } = useNotificacionesInfiniteQuery()
   const deLicencia = useAvisosLicencia()
   // Los vigentes de la licencia van arriba con su efecto; su copia de la campana no se repite.
   const avisos = (data?.pages[0]?.items ?? [])
@@ -78,9 +80,13 @@ export function ColumnaAvisos() {
             ))}
           </div>
         ) : isError ? (
-          <p className="text-sm text-muted-foreground">No se pudieron cargar los avisos.</p>
+          <ErrorNoticeBanner error={error} fallback="No se pudieron cargar los avisos." action={{ label: "Reintentar", onClick: () => void refetch() }} />
         ) : avisos.length === 0 ? (
-          deLicencia.length === 0 && <p className="text-sm text-muted-foreground">No tiene avisos.</p>
+          deLicencia.length === 0 && (
+            <EstadoVacio icono={<BellIcon />} className="py-4">
+              No tiene avisos.
+            </EstadoVacio>
+          )
         ) : (
           <ul className="divide-y divide-border text-sm">
             {avisos.map((a) => (

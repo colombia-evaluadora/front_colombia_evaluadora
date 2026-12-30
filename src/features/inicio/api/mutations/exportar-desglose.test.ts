@@ -43,6 +43,9 @@ describe("membreteDesglose", () => {
     ],
     agruparPor: ["SEDE_JORNADA", "GRUPO"],
     agruparInicial: "SEDE_JORNADA",
+    buscar: false,
+    ciclo: null,
+    ciclos: null,
     mostrar: true,
   }
 

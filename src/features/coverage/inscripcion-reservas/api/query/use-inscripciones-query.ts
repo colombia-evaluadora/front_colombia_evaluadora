@@ -1,3 +1,4 @@
+import type { PersonaRegistrada } from "@/features/coverage/shared/lib/persona-registrada"
 import type { InscripcionSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
 import { useQuery } from "@tanstack/react-query"
 
@@ -193,7 +194,7 @@ export async function fetchInscripciones(
     pageCount: pageSize > 0 ? Math.ceil(total / pageSize) : 0,
     totalCount: total,
     // El back la repite por fila; sin filas no hay de dónde leerla.
-    cuposDisponibles: rows[0]?.cupos_disponibles ?? 0,
+    cuposDisponibles: rows[0]?.cupos_disponibles ?? null,
   }
 }
 
@@ -207,6 +208,58 @@ export function useInscripcionesQuery(
     placeholderData: (previous) => previous,
     // Sin grupo ni grado no hay lista: el grado es obligatorio para admitir.
     enabled: Boolean(grupo && params.filters.grado),
+  })
+}
+
+/** Cupos del grado (y jornada, o todas) en el grupo de admisión, haya o no inscripciones. */
+export function useCuposGradoQuery(grupo: GrupoAdmision | undefined, grado: string, jornada?: string) {
+  return useQuery({
+    queryKey: [...all, "cupos", grupo?.id ?? "none", grado, jornada ?? null] as const,
+    queryFn: async () => {
+      const q = new URLSearchParams({
+        FK_TESTABLECIMIENTO: String(grupo?.establecimientoId),
+        FK_TGRUPO_ADMISION: String(grupo?.id),
+        GRADO: grado,
+        ...(jornada ? { JORNADA: jornada } : {}),
+      })
+      return Number(datos(await evalCol.getRow<{ datos: number }>(`${INSCRIPCIONES_BASE}/cupos?${q}`)))
+    },
+    enabled: Boolean(grupo && grado),
+    retry: false,
+  })
+}
+
+export interface InscripcionVigente {
+  id: number
+  numeroInscripcion: string
+  grado: string
+  grupoAdmision: string
+  ampliable: boolean
+}
+
+/** Inscripciones vigentes de ese documento, que impiden una nueva (Regla 27, C.3.INS.6). */
+export function useInscripcionesVigentesQuery(establecimientoId: number | undefined, documento: string, activa: boolean) {
+  return useQuery({
+    queryKey: [...all, "vigentes", establecimientoId ?? "none", documento] as const,
+    queryFn: async () => {
+      const q = new URLSearchParams({ FK_TESTABLECIMIENTO: String(establecimientoId), DOCUMENTO: documento })
+      return datos(await evalCol.getRow<{ datos: InscripcionVigente[] }>(`${INSCRIPCIONES_BASE}/vigentes?${q}`))
+    },
+    enabled: activa && establecimientoId != null && documento !== "",
+    retry: false,
+  })
+}
+
+/** Lo último registrado del aspirante o del acudiente con ese documento (Regla 8, C.3.INS.4); `null` si no existe. */
+export function usePersonaRegistradaDatosQuery(establecimientoId: number | undefined, documento: string, activa: boolean) {
+  return useQuery({
+    queryKey: [...all, "persona-registrada", establecimientoId ?? "none", documento] as const,
+    queryFn: async () => {
+      const q = new URLSearchParams({ FK_TESTABLECIMIENTO: String(establecimientoId), DOCUMENTO: documento })
+      return datos(await evalCol.getRow<{ datos: PersonaRegistrada | null }>(`${INSCRIPCIONES_BASE}/persona-registrada?${q}`))
+    },
+    enabled: activa && establecimientoId != null && documento !== "",
+    retry: false,
   })
 }
 
@@ -225,7 +278,28 @@ export interface PersonaInscripcionRow {
   telefono: string | null
   email: string | null
   parentesco?: string | null
+  municipioDocumentoId?: number | null
+  lugarExpedicion?: string | null
+  municipioNacimientoId?: number | null
+  lugarNacimiento?: string | null
+  municipioResidenciaId?: number | null
+  lugarResidencia?: string | null
+  direccion?: string | null
+  barrio?: string | null
+  ubicacion?: string | null
+  etniaId?: number | null
+  etnia?: string | null
+  estratoId?: number | null
+  sisbenId?: number | null
+  tipoSangreId?: number | null
+  profesion?: string | null
+  entidad?: string | null
+  direccionEntidad?: string | null
+  telefonoEntidad?: string | null
+  cargoEntidad?: string | null
 }
+
+const idTexto = (v: number | null | undefined) => (v == null ? "" : String(v))
 
 /** JSON de `fn_inscripcion_detalle_interno`. */
 export interface InscripcionDetalleRow {
@@ -301,10 +375,22 @@ export function toInscripcionDetalle(d: InscripcionDetalleRow): InscripcionDetal
       segundoApellido: e.segundoApellido ?? null,
       fechaNacimiento: e.fechaNacimiento ?? "",
       paisOrigen: d.paisOrigen ?? "",
-      // La inscripción todavía no los guarda.
-      lugarExpedicion: "",
-      lugarNacimiento: "",
-      etnia: "",
+      lugarExpedicion: e.lugarExpedicion ?? "",
+      lugarNacimiento: e.lugarNacimiento ?? "",
+      etnia: e.etnia ?? "",
+      telefono: e.telefono ?? "",
+      email: e.email ?? "",
+      direccion: e.direccion ?? "",
+      barrio: e.barrio ?? "",
+      ubicacion: e.ubicacion ?? "",
+      lugarResidencia: e.lugarResidencia ?? "",
+      municipioDocumentoId: idTexto(e.municipioDocumentoId),
+      municipioNacimientoId: idTexto(e.municipioNacimientoId),
+      municipioResidenciaId: idTexto(e.municipioResidenciaId),
+      etniaId: idTexto(e.etniaId),
+      estratoId: idTexto(e.estratoId),
+      sisbenId: idTexto(e.sisbenId),
+      tipoSangreId: idTexto(e.tipoSangreId),
       lenguaMaterna: d.lenguaMaterna ?? "",
       condicionMigratoria: d.condicionMigratoria ?? "",
     },
@@ -317,6 +403,16 @@ export function toInscripcionDetalle(d: InscripcionDetalleRow): InscripcionDetal
       segundoApellido: a?.segundoApellido ?? null,
       telefono: a?.telefono ?? "",
       email: a?.email ?? "",
+      direccion: a?.direccion ?? "",
+      lugarResidencia: a?.lugarResidencia ?? "",
+      lugarExpedicion: a?.lugarExpedicion ?? "",
+      municipioDocumentoId: idTexto(a?.municipioDocumentoId),
+      municipioResidenciaId: idTexto(a?.municipioResidenciaId),
+      profesion: a?.profesion ?? "",
+      entidad: a?.entidad ?? "",
+      direccionEntidad: a?.direccionEntidad ?? "",
+      telefonoEntidad: a?.telefonoEntidad ?? "",
+      cargoEntidad: a?.cargoEntidad ?? "",
     },
     soportes: (d.soportes ?? []).map((s) => ({
       id: String(s.tipoId),

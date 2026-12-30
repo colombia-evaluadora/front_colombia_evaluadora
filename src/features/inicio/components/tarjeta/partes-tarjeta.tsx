@@ -70,7 +70,7 @@ export function Variacion({ variacion }: { variacion: VariacionTarjeta }) {
         }
       >
         <Icono className="size-4" aria-hidden="true" />
-        {valor === 0 ? "igual al período anterior" : variacion.texto}
+        {valor === 0 ? "Igual al período anterior" : variacion.texto}
       </TooltipTrigger>
       <TooltipContent>{detalle}</TooltipContent>
     </Tooltip>

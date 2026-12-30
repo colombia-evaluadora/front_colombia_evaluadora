@@ -24,6 +24,8 @@ export interface LinkActividadInput {
    *  `DialogAgregarActividad`) solo ofrece huérfanas, así que siempre manda
    *  `false`; queda como parámetro para cuando ofrezca mover de unidad. */
   permitirMoverDeUnidad?: boolean
+  /** Puntaje en «Suma de puntos»: viaja en la misma petición (obligatorio si la actividad no lo tiene). */
+  notaMaxima?: number
 }
 
 interface LinkActividadResponse {
@@ -38,6 +40,7 @@ export function linkActividadUnidad(
   ponderacion,
   omitirPonderacion,
   permitirMoverDeUnidad,
+  notaMaxima,
 }: LinkActividadInput,
   req?: WriteRequest,
 ): Promise<LinkActividadResponse> {
@@ -45,6 +48,7 @@ export function linkActividadUnidad(
     PERMITIR_MOVER_DE_UNIDAD: permitirMoverDeUnidad ?? false,
   }
   if (!omitirPonderacion) body.PONDERACION = ponderacion
+  if (notaMaxima != null) body.NOTA_MAXIMA = notaMaxima
   return api.put(`/eval-col/planeador/unidades/${unidadId}/actividades/${actividadId}`, body, writeConfig(req))
 }
 

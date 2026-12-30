@@ -366,7 +366,7 @@ function AcademicPeriodConfigPageContent({ viewOnly }: { viewOnly: boolean }) {
                 <CaretRightIcon className="size-4" aria-hidden />
               </Link>
             </nav>
-            <h1 className="font-heading min-w-0 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{title}</h1>
+            <h1 className="font-heading min-w-0 text-lg font-bold [overflow-wrap:anywhere]">{title}</h1>
             </div>
             {detail && (
               <p className="flex flex-wrap items-center gap-2 text-sm">

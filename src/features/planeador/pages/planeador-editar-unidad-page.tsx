@@ -35,7 +35,8 @@ import {
   mensajeUnidadGuardada,
   useRotuloUnidad,
 } from "@/features/planeador/lib/unidad-instrumento-label"
-import { rotuloEnMinuscula } from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { ROTULO_ACTIVIDAD_FALLBACK, rotuloEnMinuscula } from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { planeadorUnidadEditarRoute } from "@/router"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { esAjena } from "@/features/planeador/lib/docente-dueno"
@@ -44,6 +45,7 @@ import {
   campoDeErrorBackend,
   validarUnidadDraft,
 } from "@/features/planeador/lib/unidad-validaciones"
+import { useEnunciadosDbaQuery } from "@/features/planeador/api/query/use-enunciados-dba"
 
 const FORM_ID = "editar-unidad-form"
 
@@ -158,6 +160,8 @@ function EditarUnidadPageContent({
     },
   })
 
+  const { enunciados, nivel1Etiqueta } = useEnunciadosDbaQuery(draft?.gradoId, draft?.asignaturaId)
+
   // draft/initialDraft se llenan juntos con unidad y referente para no arrancar dirty.
   const current = draft
 
@@ -172,7 +176,7 @@ function EditarUnidadPageContent({
   }, [initialDraft, unidad, referente, referentePending])
 
   const isDirty = current != null && initialDraft != null && JSON.stringify(current) !== JSON.stringify(initialDraft)
-  const erroresLocales = current ? validarUnidadDraft(current) : {}
+  const erroresLocales = current ? validarUnidadDraft(current, enunciados.length > 0 ? nivel1Etiqueta : null) : {}
   const erroresVista = errorServidor ? { ...erroresLocales, [errorServidor.id]: errorServidor.mensaje } : erroresLocales
 
   return (
@@ -282,6 +286,7 @@ function EditarUnidadPageContent({
         <DialogCambioCalculoUnidad
           unidadId={unidad.id}
           calculoId={calculoPendiente}
+          rotuloPestana={pluralizarRotulo(unidad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)}
           pending={updateMutation.isPending}
           onCancel={() => setCalculoPendiente(undefined)}
           onConfirm={() => current && updateMutation.mutate({ unidadId: unidad.id, data: draftToPayload(current) })}

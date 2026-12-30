@@ -1,3 +1,5 @@
+import { useRotuloArea } from "@/features/academic-management/reports/lib/rotulo-area-context"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { Checkbox } from "@/components/ui/checkbox"
 import { InfoIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -78,11 +80,27 @@ function SinResumen() {
 }
 
 const COLUMNAS_RESUMEN = [
-  { key: "promedio", label: "PR", descripcion: "Promedio general del período" },
-  { key: "puesto", label: "PU", descripcion: "Puesto dentro del grupo" },
-  { key: "aprobadas", label: "AP", descripcion: "Asignaturas aprobadas" },
-  { key: "reprobadas", label: "RE", descripcion: "Asignaturas reprobadas" },
+  { key: "puesto", label: "Pto.", descripcion: "Puesto dentro del grupo" },
+  { key: "promedio", label: "RA", descripcion: "Rendimiento académico" },
+  { key: "aprobadas", label: "Gan.", descripcion: "Asignaturas ganadas (aprobadas)" },
+  { key: "reprobadas", label: "Perd.", descripcion: "Asignaturas perdidas (reprobadas)" },
 ] as const
+
+/**
+ * A.5.LIS.4: de la casilla a «Perd.» quedan fijas al desplazar a lo ancho, así que su ancho no puede salir del
+ * contenido. En celular no se fijan: ocuparían toda la pantalla.
+ */
+const ANCHOS_FIJOS = [44, 216, 76, 56, 64, 56, 56] as const
+const FIJA = "md:sticky md:z-10"
+const fija = (i: number) => ({
+  left: ANCHOS_FIJOS.slice(0, i).reduce((suma, ancho) => suma + ancho, 0),
+  width: ANCHOS_FIJOS[i],
+  minWidth: ANCHOS_FIJOS[i],
+  maxWidth: ANCHOS_FIJOS[i],
+})
+/** Los bordes van en cada celda: con `border-collapse` no acompañan a las columnas fijas. */
+const TH = "border-b border-border py-3 font-bold"
+const TD = "border-b border-border"
 
 function valorResumen(fila: FilaInforme, key: (typeof COLUMNAS_RESUMEN)[number]["key"]) {
   switch (key) {
@@ -110,6 +128,7 @@ export function GradesTable({
   onAbrirHomologada,
   especiales,
 }: GradesTableProps) {
+  const areas = pluralizarRotulo(useRotuloArea())
   const conGrupos = especiales.adscripcion.length > 0 || especiales.externas.length > 0
   const rowSpan = conGrupos ? 2 : undefined
   const todosSeleccionados =
@@ -124,45 +143,45 @@ export function GradesTable({
   }
 
   return (
-    <div className="overflow-auto rounded-md border border-input">
-      <table className="w-full min-w-max text-sm">
-        <thead className="border-b bg-muted/10">
+    <div className="scrollbar-slim relative max-h-[70vh] overflow-auto rounded-md border border-input">
+      <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
+        <thead className="sticky top-0 z-20 [&_th]:bg-muted">
           <tr>
-            <th rowSpan={rowSpan} className="w-10 px-4 py-3 align-bottom">
+            <th rowSpan={rowSpan} style={fija(0)} className={cn(TH, FIJA, "px-3 align-bottom")}>
               <Checkbox
                 aria-label="Seleccionar todos"
                 checked={todosSeleccionados}
                 onCheckedChange={onToggleTodos}
               />
             </th>
-            <th rowSpan={rowSpan} className="px-4 py-3 text-left align-bottom font-semibold uppercase">
-              Apellidos y nombres
+            <th rowSpan={rowSpan} style={fija(1)} className={cn(TH, FIJA, "px-3 text-left align-bottom")}>
+              Estudiante
             </th>
-            <th rowSpan={rowSpan} className="border-l border-border px-2 py-3 text-center align-bottom font-semibold uppercase">
-              Pe
-              <InfoIcon className="ml-1 inline size-3 text-muted-foreground" />
+            <th rowSpan={rowSpan} style={fija(2)} className={cn(TH, FIJA, "border-l px-2 text-center align-bottom")}>
+              <Tooltip>
+                <TooltipTrigger className="outline-none">Per.</TooltipTrigger>
+                <TooltipContent>Período de evaluación</TooltipContent>
+              </Tooltip>
             </th>
-            <EncabezadoUltimaActualizacion className="align-bottom" rowSpan={rowSpan} />
-            {COLUMNAS_RESUMEN.map((columna) => (
+            {COLUMNAS_RESUMEN.map((columna, i) => (
               <th
                 key={columna.key}
                 rowSpan={rowSpan}
-                className="border-l border-border px-3 py-3 text-center font-semibold uppercase"
+                style={fija(3 + i)}
+                className={cn(TH, FIJA, "border-l px-1 text-center align-bottom")}
               >
                 <Tooltip>
-                  <TooltipTrigger className="inline-flex items-center gap-1 outline-none">
-                    {columna.label}
-                    <InfoIcon className="size-3 text-muted-foreground" />
-                  </TooltipTrigger>
-                  <TooltipContent>{columna.descripcion}</TooltipContent>
+                  <TooltipTrigger className="outline-none">{columna.label}</TooltipTrigger>
+                  <TooltipContent>{columna.descripcion.replace("Asignaturas", areas)}</TooltipContent>
                 </Tooltip>
               </th>
             ))}
+            <EncabezadoUltimaActualizacion className="border-b align-bottom font-bold normal-case" rowSpan={rowSpan} />
             {columnas.map((columna) => (
               <th
                 key={columna.id}
                 rowSpan={rowSpan}
-                className="border-l border-border px-3 py-3 text-center font-semibold uppercase"
+                className={cn(TH, "border-l px-3 text-center align-bottom")}
               >
                 <Tooltip>
                   <TooltipTrigger className="inline-flex items-center gap-1 outline-none">
@@ -181,20 +200,24 @@ export function GradesTable({
             </tr>
           )}
         </thead>
-        <tbody className="divide-y divide-border">
-          {estudiantes.map((estudiante) => (
+        <tbody>
+          {estudiantes.map((estudiante, orden) => (
+            // Fondo opaco: las celdas fijas lo heredan y tapan lo que pasa por debajo.
             <tr
               key={estudiante.matriculaId}
-              className={cn(seleccionados.has(estudiante.matriculaId) && "bg-primary/5")}
+              className={cn(
+                orden % 2 === 0 ? "bg-card" : "bg-[color-mix(in_srgb,var(--muted)_55%,var(--card))]",
+                seleccionados.has(estudiante.matriculaId) && "bg-[color-mix(in_srgb,var(--primary)_8%,var(--card))]",
+              )}
             >
-              <td className="px-4 py-3 align-middle">
+              <td style={fija(0)} className={cn(TD, FIJA, "bg-inherit px-3 py-3 text-center align-middle")}>
                 <Checkbox
                   aria-label={`Seleccionar ${estudiante.nombreCompleto}`}
                   checked={seleccionados.has(estudiante.matriculaId)}
                   onCheckedChange={() => onToggleEstudiante(estudiante.matriculaId)}
                 />
               </td>
-              <td className="px-4 py-3 align-middle font-medium whitespace-nowrap">
+              <td style={fija(1)} className={cn(TD, FIJA, "bg-inherit px-3 py-1.5 align-middle font-medium wrap-break-word")}>
                 {estudiante.nombreCompleto}
                 {formatoEstadoMatricula(estudiante.filas[0]?.estadoMatricula) && (
                   <Tooltip>
@@ -205,7 +228,7 @@ export function GradesTable({
                   </Tooltip>
                 )}
               </td>
-              <td className="border-l border-border p-0 text-center align-top text-muted-foreground">
+              <td style={fija(2)} className={cn(TD, FIJA, "border-l bg-inherit p-0 text-center align-top text-muted-foreground")}>
                 <div className="flex flex-col divide-y divide-border">
                   {estudiante.filas.map((fila) => (
                     <EtiquetaPeriodoMarcable
@@ -219,26 +242,15 @@ export function GradesTable({
                   ))}
                 </div>
               </td>
-              <td className="border-l border-border p-0 text-center align-top">
-                <div className="flex flex-col divide-y divide-border">
-                  {estudiante.filas.map((fila) => (
-                    <CeldaUltimaActualizacion
-                      key={fila.periodoId}
-                      fila={fila}
-                      fechas={fechas}
-                      className="px-3 py-1.5"
-                    />
-                  ))}
-                </div>
-              </td>
-              {COLUMNAS_RESUMEN.map((columna) => (
+              {COLUMNAS_RESUMEN.map((columna, i) => (
                 <td
                   key={columna.key}
-                  className="border-l border-border p-0 text-center align-top"
+                  style={fija(3 + i)}
+                  className={cn(TD, FIJA, "border-l bg-inherit p-0 text-center align-top tabular-nums")}
                 >
                   <div className="flex flex-col divide-y divide-border">
                     {estudiante.filas.map((fila) => (
-                      <div key={fila.periodoId} className="px-3 py-1.5">
+                      <div key={fila.periodoId} className="px-1 py-1.5">
                         {columna.key === "promedio" ? (
                           <CeldaPromedio fila={fila} />
                         ) : esResumenProyectado(fila) ? (
@@ -251,8 +263,20 @@ export function GradesTable({
                   </div>
                 </td>
               ))}
+              <td className={cn(TD, "border-l p-0 text-center align-top")}>
+                <div className="flex flex-col divide-y divide-border">
+                  {estudiante.filas.map((fila) => (
+                    <CeldaUltimaActualizacion
+                      key={fila.periodoId}
+                      fila={fila}
+                      fechas={fechas}
+                      className="px-3 py-1.5"
+                    />
+                  ))}
+                </div>
+              </td>
               {columnas.map((columna) => (
-                <td key={columna.id} className="border-l border-border p-0 text-center align-top">
+                <td key={columna.id} className={cn(TD, "border-l p-0 text-center align-top")}>
                   <div className="flex flex-col divide-y divide-border">
                     {estudiante.filas.map((fila) => (
                       <div key={fila.periodoId} className="px-3 py-1.5">

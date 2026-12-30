@@ -15,7 +15,8 @@ export interface ChipSeleccion<T extends string | number> {
 
 /**
  * Cuántos chips entran en una sola línea del contenedor: arranca con todos y, mientras desborde, quita
- * uno (el «+N» que aparece también tiene que entrar). Vuelve a medir al cambiar la cantidad o el ancho.
+ * uno (el «+N» que aparece también tiene que entrar), pero deja siempre el primero (se recorta con «…»).
+ * Vuelve a medir al cambiar la cantidad o el ancho.
  */
 function useChipsVisibles(contenedorRef: RefObject<HTMLDivElement | null>, total: number, firma: string): number {
   const [cantidad, setCantidad] = useState(total)
@@ -33,7 +34,7 @@ function useChipsVisibles(contenedorRef: RefObject<HTMLDivElement | null>, total
 
   useLayoutEffect(() => {
     const el = contenedorRef.current
-    if (el && el.clientWidth > 0 && el.scrollWidth > el.clientWidth && cantidad > 0) setCantidad((c) => c - 1)
+    if (el && el.clientWidth > 0 && el.scrollWidth > el.clientWidth && cantidad > 1) setCantidad((c) => c - 1)
   }, [contenedorRef, cantidad, medida])
 
   useLayoutEffect(() => {
@@ -76,10 +77,19 @@ export function ChipsSeleccion<T extends string | number>({ elementos, onQuitar,
       ref={contenedorRef}
       className={cn("pointer-events-none flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-hidden", className)}
     >
-      {mostrados.map((e) => (
-        <Badge key={e.id} variant="soft" color="muted" className="text-xs" title={e.label}>
+      {mostrados.map((e, i) => (
+        <Badge
+          key={e.id}
+          variant="soft"
+          color="muted"
+          // Solo el único chip a la vista se encoge: si todos pudieran, nunca desbordaría y no se mediría el «+N».
+          className={cn("text-xs", i === 0 && visibles === 1 && "min-w-0 shrink")}
+          title={e.label}
+        >
           {/* `data-sin-punto`: un chip no es una etiqueta de estado (el Badge soft pinta su punto si no). */}
-          <span data-sin-punto>{e.label}</span>
+          <span data-sin-punto className="min-w-0 truncate">
+            {e.label}
+          </span>
           {e.etiqueta && (
             <Badge variant="soft" color={e.etiqueta.tono} className="text-xs">
               <span data-sin-punto>{e.etiqueta.texto}</span>

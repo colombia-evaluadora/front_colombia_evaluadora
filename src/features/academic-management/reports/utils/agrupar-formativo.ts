@@ -80,6 +80,7 @@ export function agruparFormativo(filas: FilaFormativa[]): EstudianteFormativo[] 
       momentoNombre: fila.momentoNombre,
       evidencias: fila.evidencias,
       archivos: fila.archivos,
+      enlace: fila.enlace,
       actualizadoEn: fila.actualizadoEn,
     }
     area.registros.push(registro)

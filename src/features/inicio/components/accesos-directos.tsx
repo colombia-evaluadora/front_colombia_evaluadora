@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
+import { EstadoVacio } from "@/components/estado-vacio"
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { Button } from "@/components/ui/button"
 import { ArrowSquareOutIcon } from "@/components/ui/icons"
@@ -19,9 +20,7 @@ export function AccesosDirectos({ accesos }: { accesos: AccesoDirecto[] }) {
         Accesos directos
       </h2>
       {accesos.length === 0 ? (
-        <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
-          Su rol todavía no tiene vistas con Acceso.
-        </p>
+        <EstadoVacio className="rounded-lg border border-border bg-card">Su rol todavía no tiene vistas con Acceso.</EstadoVacio>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {accesos.map((a) => (

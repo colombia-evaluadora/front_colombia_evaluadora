@@ -29,10 +29,8 @@ function sendToggleStatus({
     // El mock reemplaza el registro completo.
     return api.put(url, { ...reference, active }, req)
   }
-  return api.patch(url, {
-    ESTADO: active ? "A" : "I",
-    ...(active ? {} : { ANIO_HASTA: new Date().getFullYear() }),
-  }, req)
+  // Sin año de fin: el referente no define vigencia por años y al reactivarlo vuelve a regir (10.4).
+  return api.patch(url, { ESTADO: active ? "A" : "I" }, req)
 }
 
 /**

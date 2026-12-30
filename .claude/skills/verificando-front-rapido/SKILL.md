@@ -18,7 +18,7 @@ Sin verificación visual (ni Storybook ni navegador) salvo que el usuario la pid
 | Tras editar lógica con test | test relacionado | `pnpm test:related <ficheros>` (o `pnpm test <ruta>.test.ts`) |
 | Fin de una fase (API → listado → formulario → …) | tipos | `pnpm typecheck` con `run_in_background` (una vez por fase, no por edición) |
 | Antes de dar por terminado | lo tocado + tipos + calidad React | `pnpm test:changed` + `pnpm typecheck` + `pnpm exec oxlint <tocados>` + `pnpm doctor:changed` (~10-30 s, en segundo plano) |
-| Antes del PR | suite entera | `pnpm test` en segundo plano; el CI la corre completa |
+| Antes del PR | suite entera, una vez | `pnpm test` en segundo plano. El CI corre solo lo relacionado con el diff: `pnpm fe test --plan` dice qué |
 
 Reglas:
 - **No correr `pnpm build`, `test-storybook` ni `test:e2e*`** para verificar un cambio.

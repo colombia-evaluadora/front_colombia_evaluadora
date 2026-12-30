@@ -772,6 +772,9 @@ export const evaluacionDesempenoCiclosHandlers = [
     if (!objetivo.length) return error(b.ASIGNAR_POR === "GRUPO" ? "Elija al menos un establecimiento." : "Elija al menos un rector.")
     // Cambiar un evaluador ya asignado es una reasignación (informe, Sección 3.3): aquí solo se llenan los vacíos.
     const sinEvaluador = objetivo.filter((e) => !e.evaluador)
+    if (!sinEvaluador.length) {
+      return error("No se asignó el evaluador: ningún rector elegido está pendiente de evaluador. Para cambiar uno ya asignado, use «Reasignar evaluador».")
+    }
     for (const e of sinEvaluador) e.evaluador = { id: u.id, nombre: u.nombre, cargo: u.rol }
     return rows([{ actualizadas: sinEvaluador.length }])
   }),

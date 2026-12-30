@@ -21,9 +21,8 @@
   ya hay uno, no levanta otro). Nada de Storybook ni `test:e2e`.
 - **El prototipo (capturas + texto) es la especificación**: se implementa en SSO y en el
   front siguiendo un feature hermano; no se crea un HTML de prototipo.
-- **Fuentes que no valen:** `docs/planeador-pendientes-integracion.md` está desactualizado, y
-  `docs/Cobertura Educativa.md` también: el informe vigente de Cobertura es
-  https://control-escolar-doc.pages.dev/informes/cobertura-educativa (leerlo publicado).
+- **Informe vigente de Cobertura:**
+  https://control-escolar-doc.pages.dev/informes/cobertura-educativa (leerlo publicado, no una copia).
 - **No tocar por ahora** `src/features/coverage/{reservations,pre-matricula,enrollments}`
   (prototipos solo-MSW): fuera de refactors, optimizaciones y búsquedas de mejoras.
 - **Matrícula se trabaja solo en front con MSW** (`src/mocks/db`, `src/mocks/handlers`): no se

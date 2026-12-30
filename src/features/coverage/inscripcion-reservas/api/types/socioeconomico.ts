@@ -15,8 +15,13 @@ export interface InscripcionSocioeconomico {
   fk_tmunicipio_victima: number | null
   seguridad_social_eps: string | null
   seguridad_social_ars: string | null
-  /** Situación en el SRPA (Regla 77): solo se envía; el detalle nunca la devuelve. */
+  ips?: string | null
+  /** Datos sensibles (Regla 77): solo se envían; el detalle nunca los devuelve. */
   fk_tlv_srpa?: number
+  fecha_inicio_medida?: string
+  fecha_fin_medida?: string
+  fk_tlv_apoyo_academico?: number
+  fk_tlv_trastorno?: number
   estudiante_subsidiado: SN
   fk_tlv_fuente_recurso: number | null
   beneficiario_cabeza_familia: SN
@@ -36,6 +41,19 @@ const sn = (v: string): SN => (v === "Sí" ? "S" : v === "No" ? "N" : null)
 const idTexto = (v: number | null) => (v == null ? "" : String(v))
 const snTexto = (v: SN) => (v === "S" ? "Sí" : v === "N" ? "No" : "")
 
+function sensibles({ complementary: c }: Secciones) {
+  const srpa = id(c.srpa ?? "")
+  const apoyo = id(c.apoyoAcademico ?? "")
+  const trastorno = id(c.trastorno ?? "")
+  return {
+    ...(srpa != null ? { fk_tlv_srpa: srpa } : {}),
+    ...(c.srpaInicio ? { fecha_inicio_medida: c.srpaInicio } : {}),
+    ...(c.srpaFin ? { fecha_fin_medida: c.srpaFin } : {}),
+    ...(apoyo != null ? { fk_tlv_apoyo_academico: apoyo } : {}),
+    ...(trastorno != null ? { fk_tlv_trastorno: trastorno } : {}),
+  }
+}
+
 /** Secciones del formulario (las mismas de la matrícula) → lo que guarda la inscripción. */
 export function aSocioeconomico(d: Secciones): InscripcionSocioeconomico {
   return {
@@ -51,10 +69,9 @@ export function aSocioeconomico(d: Secciones): InscripcionSocioeconomico {
     fk_tmunicipio_victima: id(d.conflictVictim.lastExpellingMunicipality),
     seguridad_social_eps: texto(d.complementary.eps),
     seguridad_social_ars: texto(d.complementary.ars),
-    // Sin valor no se manda la clave: el back conserva lo guardado (el detalle no lo trae al editar).
-    ...(d.complementary.srpa && !Number.isNaN(Number(d.complementary.srpa))
-      ? { fk_tlv_srpa: Number(d.complementary.srpa) }
-      : {}),
+    ips: texto(d.complementary.ips),
+    // Sin valor no se manda la clave: el back conserva lo guardado (el detalle no los trae al editar).
+    ...sensibles(d),
     estudiante_subsidiado: sn(d.benefits.subsidized),
     fk_tlv_fuente_recurso: id(d.benefits.fundingSource),
     beneficiario_cabeza_familia: sn(d.benefits.headOfHouseholdStudent),
@@ -89,6 +106,7 @@ export function conSocioeconomico<T extends Secciones>(base: T, s: InscripcionSo
       ...base.complementary,
       eps: s.seguridad_social_eps ?? "",
       ars: s.seguridad_social_ars ?? "",
+      ips: s.ips ?? "",
     },
     benefits: {
       subsidized: snTexto(s.estudiante_subsidiado),

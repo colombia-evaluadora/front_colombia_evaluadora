@@ -36,7 +36,7 @@ const TEXTOS: Record<string, TextosTarjetaPrototipo> = {
   "Establecimientos con demanda no atendida": {"ficha":"De mayor a menor cantidad de estudiantes sin atender; se muestran los 5 primeros y Ampliar abre la lista completa.","msg":"establecimientos con estudiantes sin atender","tcols":["Establecimiento","Sin atender"]},
   "Alertas abiertas por señal": {"ficha":"Alertas abiertas de prevención y retención por señal, sin las señales de salud mental.","msg":"alertas abiertas, sin las señales de salud mental","tcols":null},
   "Evolución de las alertas por mes": {"ficha":"Alertas nuevas por mes. Ficha Evolución de las alertas.","msg":"alertas nuevas en octubre · 12 menos que en septiembre","tcols":null},
-  "Inscripciones Pendientes por admitir": {"ficha":"Inscripciones en estado Pendiente. Muestra el plazo de la inscripción.","msg":"inscripciones pendientes por admitir · la inscripción cierra el 30/11/2026","tcols":null},
+  "Inscripciones pendientes por admitir": {"ficha":"Inscripciones en estado Pendiente. Muestra el plazo de la inscripción.","msg":"inscripciones pendientes por admitir · la inscripción cierra el 30/11/2026","tcols":null},
   "Solicitudes de corrección de datos": {"ficha":"Solicitudes de acudientes y estudiantes para corregir sus datos.","msg":"solicitudes de corrección de datos por atender","tcols":["Estudiante y grupo","Antigüedad"]},
   "Matrícula por sede y jornada": {"ficha":"Se ordena de mayor a menor matrícula.","msg":"estudiantes matriculados en ","tcols":null},
   "Ocupación de cupos y cupos por grado": {"ficha":"Se lee: a mayor porcentaje, más ocupados los cupos. Matrículas del grado ÷ capacidad × 100; disponibles = capacidad − comprometido.","msg":"matriculados ","tcols":null},

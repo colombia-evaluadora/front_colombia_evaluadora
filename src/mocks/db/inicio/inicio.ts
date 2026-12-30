@@ -40,6 +40,8 @@ export const LISTAS_INICIO: Record<string, [valor: string, nombre: string][]> = 
     ["NIVEL_ENSENANZA", "Nivel de enseñanza"],
     ["GRADO", "Grado"],
     ["GRUPO", "Grupo"],
+    ["PROFESIONAL", "Profesional de orientación"],
+    ["TIPO_EVALUADO", "Tipo de evaluado"],
   ],
   MOSTRAR_DESGLOSE: [
     ["RESULTADO", "Resultado"],
@@ -189,7 +191,7 @@ export function guardarUmbrales(codigo: string, medio: number | null, alto: numb
 function lecturaConfig(codigo: string, lectura: string | undefined): string {
   if (codigo.startsWith("GA_RENDIMIENTO")) return "Alto = mejor rendimiento"
   if (codigo.startsWith("CO_DESERCION")) return "Alto = más deserción"
-  if (codigo.startsWith("CO_OCUPACION")) return "Alto = más cupos ocupados; no es bueno ni malo"
+  if (codigo.startsWith("CO_OCUPACION") || codigo === "CO_CUPOS_RESERVAS") return "Alto = más cupos ocupados; no es bueno ni malo"
   if (codigo.startsWith("GE_CONVIVENCIA")) return "Alto = más estudiantes involucrados"
   if (lectura === "MAYOR_MEJOR") return "Alto = mejor cumplimiento oportuno"
   if (lectura === "MAYOR_PEOR") return "Alto = peor"
@@ -323,6 +325,8 @@ const GRUPOS_DESGLOSE: Record<AgrupacionDesglose, string[]> = {
   NIVEL_ENSENANZA: ["Preescolar", "Básica primaria", "Básica secundaria", "Media"],
   GRADO: ["6°", "7°", "8°", "9°", "10°", "11°"],
   GRUPO: ["6°A", "6°B", "7°A", "7°B", "8°A"],
+  PROFESIONAL: ["Laura Ortiz", "Andrea Pardo", "Diana Torres"],
+  TIPO_EVALUADO: ["Docente", "Coordinador"],
 }
 
 /** Indicadores de matrícula contratada: se agrupan y filtran por Oferente en lugar de Establecimiento. */
@@ -377,8 +381,10 @@ export function desglose(
   agruparPor: AgrupacionDesglose | null,
   mostrar: "RESULTADO" | "EXCLUIDOS",
   filtros: Record<string, number[]> = {},
+  texto = "",
+  ciclo?: number,
 ): DesgloseRow {
-  const delPrototipo = desglosePrototipo(codigo, rolActivo().nivelDesglose === "TERRITORIAL", agruparPor, mostrar, filtros)
+  const delPrototipo = desglosePrototipo(codigo, rolActivo().nivelDesglose === "TERRITORIAL", agruparPor, mostrar, filtros, texto, ciclo)
   if (delPrototipo) return delPrototipo
   const dimension = agruparPor ?? (rolActivo().nivelDesglose === "TERRITORIAL" ? "ESTABLECIMIENTO" : "SEDE_JORNADA")
   // Un filtro de la misma dimensión que la agrupación deja solo esas filas (los ids son la posición + 1).

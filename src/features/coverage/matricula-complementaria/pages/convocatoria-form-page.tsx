@@ -429,7 +429,7 @@ function Formulario({
           <NotaObligatorios />
           <Secciones abiertas={["datos", "postulacion", "fechas", "cupos"]}>
             <Seccion value="datos" titulo="1. Establecimientos" extra={<MarcaPendientes pendientes={pendientes.datos} />}>
-              <div className="grid gap-x-4 gap-y-5 md:grid-cols-[1fr_0.5fr_2fr]">
+              <div className="grid gap-x-4 gap-y-5 md:grid-cols-[1.3fr_0.5fr_1.7fr]">
                 <Field variant="outlined" className="gap-1.5">
                   <FieldLabel htmlFor="conv-establecimiento">Establecimiento que recibe</FieldLabel>
                   <div className="relative">
@@ -587,7 +587,7 @@ function Formulario({
               <div
                 className={cn(
                   "grid gap-x-4 gap-y-5",
-                  conPublicacion ? "md:grid-cols-4" : "md:grid-cols-3",
+                  conPublicacion ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-2 xl:grid-cols-3",
                 )}
               >
                 {fechaCampo(

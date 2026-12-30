@@ -15,6 +15,7 @@ import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
 
+import { useAlcanceInforme } from "@/features/coverage/informes-reportes/api/alcance"
 import {
   useDemandaContextoQuery,
   useGruposAdmisionQuery,
@@ -44,7 +45,7 @@ function Cargando() {
 
 /** Tabla de resumen con fila Total (C.4.COB.1, 4 y 6). */
 function TablaResumen({ filas, columnas, vacio }: { filas: Fila[]; columnas: Columna[]; vacio: string }) {
-  if (!filas.length) return <p className="p-10 text-center text-sm text-muted-foreground">{vacio}</p>
+  if (!filas.length) return <EstadoVacio>{vacio}</EstadoVacio>
   const primeraNum = columnas.findIndex((c) => c.num)
   return (
     <div className="overflow-x-auto rounded-md border border-border">
@@ -185,6 +186,7 @@ export function InformeInscripciones({ encabezado }: { encabezado: ReactNode }) 
 /** Demanda no atendida (C.4.COB.6; Regla 50). */
 export function InformeDemanda({ encabezado }: { encabezado: ReactNode }) {
   const { data: contexto } = useDemandaContextoQuery()
+  const { veVarios } = useAlcanceInforme()
   return (
     <Resumen
       encabezado={encabezado}
@@ -197,8 +199,12 @@ export function InformeDemanda({ encabezado }: { encabezado: ReactNode }) {
       columnas={[
         { key: "grado", label: "Grado" },
         { key: "modalidad", label: "Modalidad" },
-        { key: "municipio", label: "Municipio" },
-        { key: "establecimientoOrigen", label: "Establecimiento de origen" },
+        ...(veVarios
+          ? [
+              { key: "municipio", label: "Municipio" },
+              { key: "establecimientoOrigen", label: "Establecimiento de origen" },
+            ]
+          : []),
         { key: "enRedistribucion", label: "En redistribución", num: true },
         { key: "sinCupo", label: "Sin cupo en la plataforma", num: true },
         { key: "total", label: "Total", num: true },
@@ -320,7 +326,7 @@ export function InformeListaSorteo({ encabezado }: { encabezado: ReactNode }) {
       <TableScreenHeader>{encabezado}</TableScreenHeader>
       <TableScreenBody>
         {!search.grupoAdmision || search.grado == null || !search.jornada ? (
-          <p className="p-10 text-center text-sm text-muted-foreground">Elija la jornada, el grado y el grupo de admisión.</p>
+          <EstadoVacio>Elija la jornada, el grado y el grupo de admisión.</EstadoVacio>
         ) : isFetching ? (
           <Cargando />
         ) : isError ? (

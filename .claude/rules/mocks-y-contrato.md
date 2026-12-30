@@ -22,7 +22,8 @@ paths:
   (`POST /eval-col/grados/query/:FK_PERIODO`, `POST /eval-col/grados/:FK_GRADO/grupos/query`);
   la Jornada ya viene en cada grupo. Estado de matrícula es un slug snake_case del `NOMBRE`.
 - **Qué manda el motor:** sin DELETE (baja lógica `ACTIVE=false`), sin LIMIT/OFFSET propios, el
-  listado de WRITE no devuelve el id (releer por llave natural o función). Las rutas reales
+  WRITE con SQL directo no devuelve el id (releer por llave natural); el que llama a una función sí,
+  como `{ rows: [{ fn_x: id }] }` (`extractWriteResultId`). Las rutas reales
   están en `public.query.path_template`.
 - **Acciones por vista:** `TMENU.ADMITE_GUARDAR/ELIMINAR` es el tope para todos los roles; el
   permiso efectivo es lo marcado en el rol limitado por lo que admite la vista. Una acción que

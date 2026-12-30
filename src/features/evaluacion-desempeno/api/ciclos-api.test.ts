@@ -270,6 +270,9 @@ describe("vista territorial (D.1.REC)", () => {
 
     const { actualizadas } = await m.asignarEvaluadorRectores({ cicloId: id, asignarPor: "GRUPO", establecimientos: [12, 13], evaluaciones: [], usuarioId: 88, acto: "" })
     expect(actualizadas).toBe(2)
+    await expect(
+      m.asignarEvaluadorRectores({ cicloId: id, asignarPor: "GRUPO", establecimientos: [12, 13], evaluaciones: [], usuarioId: 89, acto: "" }),
+    ).rejects.toSatisfy((e) => mensaje(e)?.startsWith("No se asignó el evaluador") ?? false)
     await expect(m.asignarSuperiorJerarquico({ aplicaA: "CICLO_RECTORES", cicloId: id, usuarioId: 88, acto: "" })).rejects.toSatisfy(
       (e) => mensaje(e)?.startsWith("Jorge Salazar es evaluador de rectores") ?? false,
     )

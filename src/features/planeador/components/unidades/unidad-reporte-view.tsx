@@ -17,6 +17,17 @@ import type { UnidadTematica } from "@/features/planeador/api/types/unidad-temat
 import { formatDate } from "@/features/academic-management/commons/utils/fechas"
 import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
 import { deArticuloRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import {
+  DetalleInstrumento,
+  type DefinicionInstrumento,
+} from "@/features/planeador/components/unidades/unidad-reporte-instrumento"
+import {
+  comillasCss,
+  datosEncabezado,
+  datosPie,
+  ESTADOS_REPORTE as ESTADOS,
+  type FormatoReporte,
+} from "@/features/planeador/lib/unidad-reporte-formato"
 import type {
   ReporteEjecucion,
   ReporteFicha,
@@ -25,17 +36,14 @@ import type {
 } from "@/features/planeador/api/query/use-unidad-reporte-query"
 import {
   capitalizar,
+  textoCriterio,
+  textoItemsCumplidos,
   textoRegistrados,
   unirRotulosPlurales,
 } from "@/features/planeador/components/unidades/unidad-reporte-utils"
 
-/** Estados derivados de la actividad (`fn_actividad_estado`): son cuatro fijos del dominio, no una lista editable. */
-const ESTADOS: Record<string, string> = {
-  FINALIZADA: "Finalizada",
-  VENCIDA: "Vencida",
-  EN_EVALUACION: "En evaluación",
-  PENDIENTE_POR_EVALUAR: "Pendiente por evaluar",
-}
+/** Opción de Configuración de Reportes; sin `opciones` (mock) se muestra todo. */
+type Ver = (codigo: string) => boolean
 
 interface ReporteNivel {
   valoracion: string
@@ -69,35 +77,27 @@ interface ReporteReferente {
   enunciados?: { pk: number; texto: string }[] | null
 }
 
-interface ReporteMembrete {
-  establecimiento?: string | null
-  establecimiento_dane?: string | null
-  establecimiento_nit?: string | null
-  sede?: string | null
-  municipio?: string | null
-  departamento?: string | null
-  escudo_archivo?: number | string | null
-}
-
-/** Membrete (IMP.1): escudo, nombre del establecimiento y «DANE · NIT · Sede · Municipio»; lo que viene null se omite. */
-function MembreteReporte({ membrete, generado, generadoPor }: { membrete: ReporteMembrete; generado: string; generadoPor: string }) {
-  const escudo = membrete.escudo_archivo == null ? null : Number(membrete.escudo_archivo)
-  const datos = [
-    membrete.establecimiento_dane && `DANE ${membrete.establecimiento_dane}`,
-    membrete.establecimiento_nit && `NIT ${membrete.establecimiento_nit}`,
-    membrete.sede && `Sede ${membrete.sede}`,
-    membrete.municipio,
-  ].filter(Boolean)
+/** Encabezado y membrete configurados en Configuración de Reportes (Regla 11). */
+function MembreteReporte({ formato, generado, generadoPor }: { formato: FormatoReporte; generado: string; generadoPor: string }) {
+  const escudo = formato.escudo_archivo == null ? null : Number(formato.escudo_archivo)
+  const membrete = formato.membrete_archivo == null ? null : Number(formato.membrete_archivo)
+  const datos = datosEncabezado(formato)
   return (
-    <div className="flex items-center gap-4 border-b pb-3">
-      {escudo != null && Number.isFinite(escudo) && (
-        <ArchivoImage archivoId={escudo} alt="Escudo del establecimiento" className="size-16 shrink-0" fallback={null} />
+    <div className="flex flex-col gap-2 border-b pb-3">
+      {membrete != null && Number.isFinite(membrete) && (
+        <ArchivoImage archivoId={membrete} alt="Membrete del establecimiento" className="w-full" fallback={null} />
       )}
-      <div className="flex-1">
-        {membrete.establecimiento && <p className="text-base font-bold">{membrete.establecimiento}</p>}
-        {datos.length > 0 && <p className="text-xs">{datos.join(" · ")}</p>}
+      <div className="flex items-center gap-4">
+        {escudo != null && Number.isFinite(escudo) && (
+          <ArchivoImage archivoId={escudo} alt="Escudo del establecimiento" className="size-16 shrink-0" fallback={null} />
+        )}
+        <div className="flex-1">
+          {formato.ee_nombre && <p className="text-base font-bold">{formato.ee_nombre}</p>}
+          {datos.length > 0 && <p className="text-xs">{datos.join(" · ")}</p>}
+          {formato.lema && <p className="text-xs italic">{formato.lema}</p>}
+        </div>
+        <p className="text-right text-xs">{`Generado el ${generado}${generadoPor ? ` por ${generadoPor}` : ""}`}</p>
       </div>
-      <p className="text-right text-xs">{`Generado el ${generado}${generadoPor ? ` por ${generadoPor}` : ""}`}</p>
     </div>
   )
 }
@@ -162,7 +162,9 @@ function PaginaActividad({
   a,
   rotulos,
   esFormativo,
+  ver,
 }: {
+  ver: Ver
   a: ReporteActividad
   rotulos: { ejecucion: string; nivel1: string; nivel2: string; area: string; unidad: string }
   esFormativo: boolean
@@ -194,6 +196,7 @@ function PaginaActividad({
           <Propositos items={ident.propositos ?? []} rotuloNivel1={rotulos.nivel1} rotuloNivel2={rotulos.nivel2} />
         )}
       </Bloque>
+      {ver("RECURSOS_MATERIALES") && (
       <Bloque titulo="Bloque 3 · Recursos y materiales">
         <Linea etiqueta="Material requerido" valor={rec.materialRequerido} />
         {apoyo.map((m, i) => (
@@ -202,6 +205,7 @@ function PaginaActividad({
           </p>
         ))}
       </Bloque>
+      )}
       <Bloque titulo="Bloque 4 · Programación">
         <Linea etiqueta="Inicio" valor={formatDate(prog.fechaInicio)} />
         <Linea etiqueta="Cierre" valor={formatDate(prog.fechaCierre)} />
@@ -234,8 +238,10 @@ function PaginaActividad({
               ))}
             </div>
           ))}
+          <DetalleInstrumento definicion={(ev as { definicion?: DefinicionInstrumento }).definicion} />
         </Bloque>
       )}
+      {ver("ADAPTACIONES") && (
       <Bloque titulo="Bloque 6 · Adaptaciones">
         {adaptaciones.length === 0 ? (
           <p className="text-sm">Sin adaptaciones.</p>
@@ -247,6 +253,7 @@ function PaginaActividad({
           ))
         )}
       </Bloque>
+      )}
     </section>
   )
 }
@@ -260,10 +267,36 @@ function textoNota(e: { nota?: number | null; notaHomologada?: number | string |
   return e.nota != null ? `${formatoDecimal(e.nota)} %` : "—"
 }
 
-function PaginaEjecucion({ a, esFormativo, estudiantesRotulo }: { a: ReporteActividad; esFormativo: boolean; estudiantesRotulo: string }) {
+/** «90 % · 9,0»: el porcentaje del instrumento y su nota homologada. */
+function textoTotal(e: Parameters<typeof textoNota>[0]): string {
+  const nota = textoNota(e)
+  if (e.nota == null || e.notaHomologada == null || e.notaHomologada === "") return nota
+  return `${formatoDecimal(e.nota)} % · ${nota}`
+}
+
+function PaginaEjecucion({
+  a,
+  esFormativo,
+  estudiantesRotulo,
+  ver,
+}: {
+  a: ReporteActividad
+  esFormativo: boolean
+  estudiantesRotulo: string
+  ver: Ver
+}) {
   const ej = a.ejecucion ?? {}
   const estudiantes = ej.estudiantes ?? []
   const estado = ej.estado ?? a.estado ?? ""
+  const cotejo = estudiantes.some((e) => e.itemsTotal != null)
+  // El back manda todos los criterios a cada estudiante con captura: basta el primero para las columnas.
+  const criterios = estudiantes.find((e) => e.criteriosRubrica?.length)?.criteriosRubrica ?? []
+  const conInstrumento = cotejo || criterios.length > 0
+  const columnas = [
+    ...criterios.map((c) => ({ clave: String(c.pk), titulo: c.criterio ?? "" })),
+    ...(cotejo ? [{ clave: "items", titulo: "Ítems cumplidos" }] : []),
+    { clave: "nota", titulo: conInstrumento ? "Total" : "Nota" },
+  ]
   return (
     <section className="flex flex-col gap-2 break-before-page" style={{ breakBefore: "page" }}>
       <h2 className="text-lg font-bold">{`Ejecución · ${a.titulo}`}</h2>
@@ -277,7 +310,7 @@ function PaginaEjecucion({ a, esFormativo, estudiantesRotulo }: { a: ReporteActi
           .filter(Boolean)
           .join(" · ")}
       </p>
-      {estudiantes.length === 0 ? (
+      {!ver(esFormativo ? "REGISTRO_NARRATIVO" : "RESULTADOS_ESTUDIANTE") ? null : estudiantes.length === 0 ? (
         <p className="text-sm">{`Sin ${estudiantesRotulo} registrados.`}</p>
       ) : esFormativo ? (
         <ul className="flex flex-col gap-2 text-sm">
@@ -286,9 +319,8 @@ function PaginaEjecucion({ a, esFormativo, estudiantesRotulo }: { a: ReporteActi
               <strong>{e.estudiante}</strong>
               {e.momento && <p>{`Momento: ${e.momento}`}</p>}
               {e.observacion && <p>{e.observacion}</p>}
-              {(e.evidencias ?? []).length > 0 && (
-                <p>{`Evidencias: ${(e.evidencias ?? []).map((v) => v.nombre).filter(Boolean).join(", ")}`}</p>
-              )}
+              <AdaptacionesAplicadas estudiante={e} />
+              <Evidencias evidencias={e.evidencias} />
               {e.enlace && <p>{`Enlace: ${e.enlace}`}</p>}
             </li>
           ))}
@@ -297,9 +329,14 @@ function PaginaEjecucion({ a, esFormativo, estudiantesRotulo }: { a: ReporteActi
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr>
-              {[capitalizar(estudiantesRotulo), "Nota", "Valoración"].map((h) => (
-                <th key={h} className="border p-1 text-left">
-                  {h}
+              {[
+                { clave: "estudiante", titulo: capitalizar(estudiantesRotulo) },
+                ...columnas,
+                { clave: "valoracion", titulo: "Valoración" },
+                { clave: "observaciones", titulo: "Observaciones" },
+              ].map((c) => (
+                <th key={c.clave} className="border p-1 text-left">
+                  {c.titulo}
                 </th>
               ))}
             </tr>
@@ -308,14 +345,52 @@ function PaginaEjecucion({ a, esFormativo, estudiantesRotulo }: { a: ReporteActi
             {estudiantes.map((e, i) => (
               <tr key={e.pkTmatricula ?? i}>
                 <td className="border p-1">{e.estudiante}</td>
-                <td className="border p-1">{textoNota(e)}</td>
+                {criterios.map((c) => (
+                  <td key={c.pk} className="border p-1">
+                    {textoCriterio(e.criteriosRubrica?.find((x) => x.pk === c.pk))}
+                  </td>
+                ))}
+                {cotejo && <td className="border p-1">{textoItemsCumplidos(e.itemsCumplidos, e.itemsTotal)}</td>}
+                <td className="border p-1">
+                  {e.estadoResultado === "NO_PRESENTO" ? "No presentó" : conInstrumento ? textoTotal(e) : textoNota(e)}
+                </td>
                 <td className="border p-1">{e.valoracion ?? "—"}</td>
+                <td className="border p-1">
+                  {e.observacion}
+                  <AdaptacionesAplicadas estudiante={e} />
+                  <Evidencias evidencias={e.evidencias} />
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
     </section>
+  )
+}
+
+function AdaptacionesAplicadas({ estudiante }: { estudiante: unknown }) {
+  const lista = (estudiante as { adaptacionesAplicadas?: { tipo?: string | null; aplicacion?: string | null; observacion?: string | null }[] })
+    .adaptacionesAplicadas
+  return (lista ?? []).map((a, i) => (
+    <p key={i}>{`Adaptación: ${[a.tipo, a.aplicacion, a.observacion].filter(Boolean).join(" · ")}`}</p>
+  ))
+}
+
+/** Evidencias con miniatura; lo que no sea imagen queda con su nombre. */
+function Evidencias({ evidencias }: { evidencias?: { fkTarchivo?: number | null; nombre?: string | null }[] | null }) {
+  if (!evidencias?.length) return null
+  return (
+    <div className="flex flex-wrap gap-2">
+      {evidencias.map((v, i) => (
+        <figure key={v.fkTarchivo ?? i} className="flex w-24 flex-col gap-1">
+          {v.fkTarchivo != null && /\.(png|jpe?g|gif|webp)$/i.test(v.nombre ?? "") && (
+            <ArchivoImage archivoId={v.fkTarchivo} alt={v.nombre ?? "Evidencia"} className="w-24" fallback={null} />
+          )}
+          <figcaption className="text-xs break-all">{v.nombre}</figcaption>
+        </figure>
+      ))}
+    </div>
   )
 }
 
@@ -424,7 +499,10 @@ function Hoja({
   const criterios = (reporte.criterios ?? []) as ReporteCriterio[]
   const actividades = (reporte.actividades ?? []) as ReporteActividad[]
   const soloLoPropio = reporte.soloLoPropio === true
-  const membrete = (reporte.membrete ?? {}) as ReporteMembrete
+  const formato = (reporte.formato ?? {}) as FormatoReporte
+  const opciones = reporte.opciones as Record<string, boolean> | undefined
+  const ver: Ver = (codigo) => opciones == null || opciones[codigo] === true
+  const pie = datosPie(formato)
   const inicio = reporte.inicioPlaneacion as string | null | undefined
   const cierre = reporte.cierrePlaneacion as string | null | undefined
   // Misma fuente que el detalle y la ficha: el referente de la unidad.
@@ -450,7 +528,14 @@ function Hoja({
 
   return (
     <article className="hoja mx-auto flex max-w-[210mm] flex-col gap-5 bg-white p-8 text-black shadow">
-      <MembreteReporte membrete={membrete} generado={generado} generadoPor={generadoPor} />
+      {/* Regla 113: cada hoja lleva establecimiento, secuencia y «Página n de N». */}
+      <style>{`@media print { @page {
+        @top-left { content: ${comillasCss(formato.ee_nombre ?? "")}; font-size: 9px; }
+        @top-right { content: ${comillasCss(unidad.nombre)}; font-size: 9px; }
+        @bottom-left { content: ${comillasCss(pie.join(" · "))}; font-size: 9px; }
+        @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 9px; }
+      } }`}</style>
+      <MembreteReporte formato={formato} generado={generado} generadoPor={generadoPor} />
       <header className="border-b pb-3">
         <p className="text-xs tracking-wide uppercase">{rotuloUnidad}</p>
         <h1 className="text-xl font-bold">{unidad.nombre}</h1>
@@ -479,15 +564,19 @@ function Hoja({
         <p className="text-sm">
           {`Grado: ${unidad.grado} · ${rotulosFicha.area}: ${unidad.asignatura}`}
         </p>
+        {ver("FECHAS_PLANEACION") && (
         <p className="text-sm">
           {`Inicio de la planeación: ${formatDate(inicio) || "—"} · Cierre de la planeación: ${formatDate(cierre) || "—"}`}
         </p>
+        )}
         <Seccion titulo="Descripción">
           <p className="text-sm">{unidad.descripcion || "—"}</p>
         </Seccion>
-        <Seccion titulo="Objetivos específicos">
-          <Lista items={unidad.objetivos} />
-        </Seccion>
+        {ver("OBJETIVOS_ESPECIFICOS") && (
+          <Seccion titulo="Objetivos específicos">
+            <Lista items={unidad.objetivos} />
+          </Seccion>
+        )}
         {unidad.contenidos.length > 0 && (
           <Seccion titulo={`Estructura ${deArticuloRotulo(rotuloUnidad)} ${rotuloLower}`}>
             <ul className="text-sm">
@@ -500,6 +589,7 @@ function Hoja({
             </ul>
           </Seccion>
         )}
+        {ver("DBA_PROPOSITOS") && (
         <Seccion titulo={unirRotulosPlurales(nivel1, nivel2)}>
           {propositos.length > 0 ? (
             <Propositos items={propositos} rotuloNivel1={nivel1} rotuloNivel2={nivel2} />
@@ -507,7 +597,8 @@ function Hoja({
             <Lista items={(referente.enunciados ?? []).map((e) => e.texto)} />
           )}
         </Seccion>
-        {!esFormativo && (
+        )}
+        {!esFormativo && ver("FORMA_CALCULO_NOTA_MAXIMA") && (
           <Seccion titulo="Evaluación">
             <p className="text-sm">
               {`Forma de cálculo: ${unidad.calculoDefinitiva}`}
@@ -552,6 +643,7 @@ function Hoja({
         </Seccion>
       )}
 
+      {ver("TABLA_ACTIVIDADES") && (
       <Seccion titulo={soloLoPropio ? `${rotuloEjecucionPlural} planeadas (solo las suyas)` : `${rotuloEjecucionPlural} planeadas`}>
         <table className="w-full border-collapse text-xs">
           <thead>
@@ -590,13 +682,16 @@ function Hoja({
           {`Planeación ${deArticuloRotulo(rotuloUnidad)} ${rotuloLower}: del ${formatDate(inicio) || "—"} al ${formatDate(cierre) || "—"}.`}
         </p>
       </Seccion>
+      )}
 
+      {ver("FICHA_PLANEACION") &&
+        actividades.map((a) => (
+          <PaginaActividad key={`f-${a.pk}`} a={a} rotulos={rotulosFicha} esFormativo={esFormativo} ver={ver} />
+        ))}
       {actividades.map((a) => (
-        <PaginaActividad key={`f-${a.pk}`} a={a} rotulos={rotulosFicha} esFormativo={esFormativo} />
+        <PaginaEjecucion key={`e-${a.pk}`} a={a} esFormativo={esFormativo} estudiantesRotulo={estudiantesRotulo} ver={ver} />
       ))}
-      {actividades.map((a) => (
-        <PaginaEjecucion key={`e-${a.pk}`} a={a} esFormativo={esFormativo} estudiantesRotulo={estudiantesRotulo} />
-      ))}
+      {pie.length > 0 && <footer className="border-t pt-2 text-center text-xs print:hidden">{pie.join(" · ")}</footer>}
     </article>
   )
 }

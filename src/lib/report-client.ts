@@ -77,11 +77,14 @@ export type ReportKey =
   | "informes-estadistica-actividades"
   | "informes-estadistica-dispersion"
   | "informes-estadistica-evolucion"
+  | "informes-estadistica-transicion"
   | "planeador-estadistica-actividad"
   | "planeador-estadistica-ranking"
   | "planeador-estadistica-caja"
   | "informes"
   | "informes-tabla"
+  | "informes-pendientes-estudiantes"
+  | "informes-pendientes-responsables"
   | "informes-libro-calificaciones"
   | "informes-consolidado-documento"
   | "informes-narrativo-periodo"
@@ -89,6 +92,8 @@ export type ReportKey =
   | "informes-final-documento"
   // Desglose de un indicador del Inicio (H.1.IND.*): la agrupación y los filtros elegidos.
   | "inicio-desglose"
+  // Estudiantes de una celda del desglose (H.1.IND.3), con el texto buscado.
+  | "inicio-desglose-estudiantes"
   | "boletin"
   | "planeador-actividades"
   | "planeador-unidades"

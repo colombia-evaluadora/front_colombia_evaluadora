@@ -31,6 +31,7 @@ function fila(parcial: Partial<FilaFormativa>): FilaFormativa {
     momentoNombre: null,
     evidencias: 0,
     archivos: [],
+    enlace: null,
     actualizadoEn: null,
     estadoMatricula: null,
     estadoObservacion: null,

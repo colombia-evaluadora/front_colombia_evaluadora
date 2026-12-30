@@ -39,7 +39,7 @@ Convenciones (CLAUDE.md §7):
 |---|---|---|
 | `PERIODO_INICIO` | `VIGENTE` Vigente · `ACUMULADO` Acumulado · `PE1` Primer período · `PE2` Segundo período · `PE3` Tercer período · `PE4` Cuarto período | Selector *Período del Inicio* (Regla 45) |
 | `ORDEN_AMPLIAR` | `VALOR` Valor · `NOMBRE` Nombre · `URGENCIA` Urgencia | *Ordenar por* del panel Ampliar |
-| `AGRUPACION_DESGLOSE` | `ESTABLECIMIENTO` · `OFERENTE` · `SEDE_JORNADA` · `JORNADA` · `NIVEL_ENSENANZA` · `GRADO` · `GRUPO` | *Agrupar por* del desglose |
+| `AGRUPACION_DESGLOSE` | `ESTABLECIMIENTO` · `OFERENTE` · `SEDE_JORNADA` · `JORNADA` · `NIVEL_ENSENANZA` · `GRADO` · `GRUPO` · `PROFESIONAL` Profesional de orientación · `TIPO_EVALUADO` Tipo de evaluado (Docente o Coordinador) | *Agrupar por* del desglose |
 | `MOSTRAR_DESGLOSE` | `RESULTADO` Resultado · `EXCLUIDOS` Excluidos y sus motivos | *Mostrar* del desglose con excluidos |
 | `COMPARAR_CON` | `PE_ANTERIOR` Período de Evaluación anterior · `PA_ANTERIOR` Período Académico anterior · `MES_ANTERIOR` Mes anterior · `ANIO_ANTERIOR` Año anterior | Modal *Configurar la comparación* |
 
@@ -240,7 +240,7 @@ Devuelve el título, el corte, los filtros (selección múltiple, solo los del a
   "nivel": "TERRITORIAL",                          // TERRITORIAL | ESTABLECIMIENTO
   "descripcion": null,                             // opcional: línea bajo el título («14 estudiantes · hoy» en IND.4)
   "filtros": [{ "id": "ESTABLECIMIENTO", "rotulo": "Establecimiento", "opciones": [{ "id": 1, "nombre": "IE Central" }] }],
-  "agrupar_por": ["ESTABLECIMIENTO", "JORNADA", "NIVEL_ENSENANZA", "GRADO", "GRUPO"],  // [] en IND.12, 14, 20 y 22
+  "agrupar_por": ["ESTABLECIMIENTO", "JORNADA", "NIVEL_ENSENANZA", "GRADO", "GRUPO"],  // [] en IND.12 y 20
   "agrupar_inicial": "ESTABLECIMIENTO",
   "mostrar": false                                 // true en Cupo contratado, Alternativas educativas, PIAR elaborados y Apoyos y ajustes
 }] }
@@ -261,9 +261,17 @@ Devuelve el título, el corte, los filtros (selección múltiple, solo los del a
 - La primera columna lleva como rótulo el nombre de la agrupación elegida («Sede y Jornada», «Grado»…).
 - **Columnas propias de cada indicador**: el back manda las de su pantalla (p. ej. IND.1: Oferente, Cumplen, Deben cumplir, Resultado, Faltan por matricular; IND.18a: Sede y Jornada, Estudiante retirado, Condición especial retirada, Total excluidos). El front no conoce ninguna: pinta lo que llega.
 - **Listas sin agrupación** (IND.4 Matrícula duplicada, IND.14 y 22 Estudiantes por profesional, IND.32 Avance de los rectores): `agrupar_por: []`, `agrupar_inicial: null` y filas con varias columnas de texto.
+- **Buscar en una lista** (2026-12-29, prototipo H.1.IND.4 Matrícula duplicada): las opciones traen `"buscar": true` y `"corte": null` (la lista es a la fecha de hoy). El front dibuja «Buscar por nombre o documento» en lugar de filtros y agrupación, y solo entonces manda `"TEXTO"` (nombre o documento, sin tildes ni mayúsculas; vacío = todos) en el cuerpo del desglose y en `filters` de `inicio-desglose`; `total_count` cuenta lo encontrado.
+- **Tablas fijas** (2026-12-29, prototipos H.1.IND.12 y H.1.IND.20, Condición especial con profesional de orientación): a la fecha de hoy, sin filtros ni Agrupar por: `filtros: []`, `agrupar_por: []`, `agrupar_inicial: null` y `corte: null`. El encabezado «% con profesional a cargo» trae `ayuda` (la guía pide decir que es sobre los estudiantes con condición especial).
+- **Estudiantes por profesional de orientación** (2026-12-29, prototipos H.1.IND.14 y H.1.IND.22): filtro `ESTABLECIMIENTO` (en IND.22, `SEDE_JORNADA`), `agrupar_por: ["PROFESIONAL", "ESTABLECIMIENTO"]` (IND.22: `["PROFESIONAL", "SEDE_JORNADA"]`), `agrupar_inicial: "PROFESIONAL"` y `corte: "HOY"`. Con PROFESIONAL, una fila por profesional (nombre, Establecimiento, Sede y Jornada, Estudiantes a cargo) de mayor a menor carga; con ESTABLECIMIENTO o SEDE_JORNADA, por grupo: Profesionales, Estudiantes a cargo, Menor carga, Mayor carga y Estudiantes sin profesional a cargo, con Total.
+- **Corte a la fecha de hoy**: `corte: "HOY"` dibuja el Corte de solo lectura con «A la fecha de hoy» (los desgloses que se miden a hoy y sí muestran Corte, como IND.14).
+- **Avance de la evaluación de desempeño** (2026-12-29, prototipos H.1.IND.30 y 31): `ciclo: "Ciclo 2026 de los establecimientos"` (campo nuevo de las opciones: el front lo dibuja de solo lectura, antes de los filtros), `corte: null`, solo el filtro `ESTABLECIMIENTO` (IND.31: `SEDE_JORNADA`) y `agrupar_por: ["ESTABLECIMIENTO", "TIPO_EVALUADO"]` (IND.31: `["SEDE_JORNADA", "TIPO_EVALUADO"]`). IND.31 elige el ciclo, como dibuja la guía (2026-12-29): en lugar de `ciclo` manda `ciclos: [{ "id": 3, "nombre": "Ciclo 2026" }, { "id": 2, "nombre": "Ciclo 2025" }]` (el primero, el vigente) y el front dibuja el selector «Ciclo» y manda `"CICLO": 3` en el cuerpo del desglose y en `filters` de `inicio-desglose` (solo cuando hay `ciclos`; sin `CICLO`, el vigente). El membrete del Exportar lleva «Ciclo: …» en los tres.
+- **Avance de rectores** (2026-12-29, prototipo H.1.IND.32): `ciclo: "Ciclo de rectores 2026"`, `corte: null`, solo el filtro `ESTABLECIMIENTO`, `agrupar_por: []`; la columna Estado de la evaluación trae `tonos` (En seguimiento, Valorada y Notificada `info`; En recurso `warning`; En firme `success`).
+- **Porcentajes en las tablas** (desglose y Ampliar): siempre con un decimal («97,0 %»), como el prototipo; las barras y umbrales siguen como antes.
+- **Columnas de estado** (IND.4 Condición y Solicitud de retiro): la columna trae `"tonos": { "Pendiente": "warning", "Sin solicitud": "muted" }` (`warning` · `muted` · `success` · `destructive` · `info`) y cada valor se ve como etiqueta de ese tono; un valor sin tono va gris.
 - **Estudiantes de una celda** (H.1.IND.3): la columna con `"enlace": "ESTUDIANTES"` habilita en cada fila el ícono *Ver estudiantes* (la celda no es un enlace, regla de UI del proyecto), deshabilitado si la cifra es 0. Abre `/app/inicio/desglose/:CODIGO/estudiantes?clave=` con la miga «← Desglose», que vuelve a la misma agrupación y filtros.
 
-`POST /eval-col/inicio/indicadores/:CODIGO/desglose/estudiantes`. Cuerpo: `{ "CLAVE": 2, "AGRUPAR_POR": "OFERENTE", "FILTROS": { "JORNADA": [3] }, "PAGE_INDEX": 0, "PAGE_SIZE": 50 }` (`CLAVE` = `clave` de la fila; `AGRUPAR_POR` y `FILTROS` los del desglose de origen, porque la clave solo tiene sentido con ellos). Hoy solo la columna Faltan de Cupo contratado con ingreso confirmado; otro indicador da 400.
+`POST /eval-col/inicio/indicadores/:CODIGO/desglose/estudiantes`. Cuerpo: `{ "CLAVE": 2, "AGRUPAR_POR": "OFERENTE", "FILTROS": { "JORNADA": [3] }, "TEXTO": "", "SEDE": null, "GRADO": null, "PAGE_INDEX": 0, "PAGE_SIZE": 50 }` (`CLAVE` = `clave` de la fila; `AGRUPAR_POR` y `FILTROS` los del desglose de origen, porque la clave solo tiene sentido con ellos). Hoy solo la columna Faltan de Cupo contratado con ingreso confirmado; otro indicador da 400.
 
 ```jsonc
 { "rows": [{
@@ -277,6 +285,10 @@ Devuelve el título, el corte, los filtros (selección múltiple, solo los del a
 ```
 
 Solo datos no sensibles, y solo para los roles con acceso a la vista de origen (Regla 1).
+
+- **Buscar** (2026-12-29, prototipo H.1.IND.3): `TEXTO` filtra por nombre o documento, sin tildes ni mayúsculas (vacío = todos); `total_count` cuenta lo encontrado.
+- **Sede y Grado** (2026-12-29, embudo del buscador de H.1.IND.3): la respuesta trae `"sedes": [{ "id": 1, "nombre": "Sede 2" }]` y `"grados": [{ "id": 1, "nombre": "6°" }]` con los de los estudiantes de la celda (sin filtrar, para que las opciones no cambien al elegir); el front manda el id elegido en `SEDE` y `GRADO` (`null` = todas o todos).
+- **Exportar**: `POST /reportes/inicio-desglose-estudiantes` con `filters: { CODIGO, CLAVE, AGRUPAR_POR, FILTROS, TEXTO, SEDE, GRADO }` (sin paginar), columnas fijas `c01`…`c12` con `columnLabels`, como `inicio-desglose`.
 
 ## 8. Consulta de los acudientes del grupo (H.1.RGR.1b)
 

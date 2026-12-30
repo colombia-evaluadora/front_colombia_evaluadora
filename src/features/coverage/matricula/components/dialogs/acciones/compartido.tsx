@@ -194,8 +194,10 @@ export function CampoSelect({
   )
 }
 
+const SOLO_HISTORIAL = "__solo_historial__"
+
 export const elegidoInicial = (e: Emparejamiento): EmparejamientoElegido => ({
-  periodos: Object.fromEntries(e.periodos.map((p) => [p.origen, p.destino])),
+  periodos: Object.fromEntries(e.periodos.map((p) => [p.origen, p.destino ?? ""])),
   asignaturas: Object.fromEntries(
     e.asignaturas.filter((a) => a.estado === "EMPAREJADA" && a.origen).map((a) => [a.origen as string, a.destino ?? ""]),
   ),
@@ -208,6 +210,15 @@ function Fila({ origen, children }: { origen: ReactNode; children: ReactNode }) 
       <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden />
       {children}
     </div>
+  )
+}
+
+/** El período o la asignatura de origen no tiene a dónde ir: sus notas quedan solo en el historial. */
+function SinDestino() {
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+      —<EstadoBadge color="muted">Solo historial</EstadoBadge>
+    </span>
   )
 }
 
@@ -233,13 +244,22 @@ export function EmparejamientoNotas({
         <h3 className="text-xs font-semibold text-muted-foreground">{tituloPeriodos}</h3>
         {emparejamiento.periodos.map((p) => (
           <Fila key={p.origen} origen={p.enCurso != null ? `${p.origen} (en curso, ${p.enCurso} %)` : p.origen}>
-            <CampoSelect
-              id={`${idBase}-periodo-${p.origen}`}
-              value={elegido.periodos[p.origen] ?? ""}
-              onChange={(v) => onChange({ ...elegido, periodos: { ...elegido.periodos, [p.origen]: v } })}
-              opciones={p.opciones.map((o) => ({ value: o, label: o }))}
-              placeholder={`Destino de ${p.origen}`}
-            />
+            {p.opciones.length ? (
+              <CampoSelect
+                id={`${idBase}-periodo-${p.origen}`}
+                value={elegido.periodos[p.origen] || SOLO_HISTORIAL}
+                onChange={(v) =>
+                  onChange({ ...elegido, periodos: { ...elegido.periodos, [p.origen]: v === SOLO_HISTORIAL ? "" : v } })
+                }
+                opciones={[
+                  ...p.opciones.map((o) => ({ value: o, label: o })),
+                  { value: SOLO_HISTORIAL, label: "Solo historial" },
+                ]}
+                placeholder={`Destino de ${p.origen}`}
+              />
+            ) : (
+              <SinDestino />
+            )}
           </Fila>
         ))}
       </section>
@@ -269,9 +289,7 @@ export function EmparejamientoNotas({
             </Fila>
           ) : (
             <Fila key={`h-${a.origen}`} origen={a.origen}>
-              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
-                —<EstadoBadge color="muted">Solo historial</EstadoBadge>
-              </span>
+              <SinDestino />
             </Fila>
           ),
         )}
@@ -286,14 +304,19 @@ export function EmparejamientoNotas({
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 /** Texto del resumen del emparejamiento, como en el prototipo. */
-export function textoEmparejamiento(e: Emparejamiento) {
+export function textoEmparejamiento(e: Emparejamiento, elegido: EmparejamientoElegido | null) {
+  const destinoDe = (p: Emparejamiento["periodos"][number]) => (elegido ? elegido.periodos[p.origen] : p.destino)
+  // El período en curso no se homologa: su nota parcial se combina.
+  const homologados = e.periodos.filter((p) => p.enCurso == null && destinoDe(p)).length
+  const periodosSinDestino = e.periodos.filter((p) => !destinoDe(p)).length
   const pendientes = e.asignaturas.filter((a) => a.estado === "PENDIENTE_NIVELACION").length
   // Sin equivalente en el destino: sus notas quedan solo en el historial; no cuentan como «con equivalente».
   const soloHistorial = e.asignaturas.filter((a) => a.estado === "SOLO_HISTORIAL").length
-  const enCurso = e.periodos.find((p) => p.enCurso != null)
+  const enCurso = e.periodos.find((p) => p.enCurso != null && destinoDe(p))
   return [
-    `${plural(e.periodos.length, "período homologado", "períodos homologados")}`,
+    homologados ? plural(homologados, "período homologado", "períodos homologados") : "ningún período homologado",
     enCurso ? `${enCurso.origen} combina la nota parcial (${enCurso.enCurso} %) con las del grupo nuevo` : null,
+    periodosSinDestino ? `${plural(periodosSinDestino, "período queda", "períodos quedan")} solo en el historial` : null,
     pendientes ? `${plural(pendientes, "asignatura pendiente", "asignaturas pendientes")} por nivelación` : null,
     soloHistorial ? `${plural(soloHistorial, "asignatura sin equivalente", "asignaturas sin equivalente")} (solo historial)` : null,
     pendientes || soloHistorial ? null : "todas las asignaturas con equivalente",

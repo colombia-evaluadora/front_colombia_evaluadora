@@ -154,10 +154,6 @@ export function DialogCorregirIdentidadEstudiante({ open, onOpenChange, matricul
 
   function guardar() {
     setIntentado(true)
-    if (cambiados.length === 0) {
-      setError({ id: Date.now(), message: "No hay cambios en los datos de identidad." })
-      return
-    }
     if (hayErrores || !motivoId || !motivoValido || !soporte) return
     corregir.mutate(
       {
@@ -366,7 +362,7 @@ export function DialogCorregirIdentidadEstudiante({ open, onOpenChange, matricul
             <XIcon data-icon="inline-start" />
             Cancelar
           </Button>
-          <Button type="button" variant="fill" color="primary" size="sm" disabled={corregir.isPending} onClick={guardar}>
+          <Button type="button" variant="fill" color="primary" size="sm" disabled={corregir.isPending || cambiados.length === 0} onClick={guardar}>
             {corregir.isPending ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />
             ) : (

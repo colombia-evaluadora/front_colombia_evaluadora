@@ -99,7 +99,25 @@ export function TarjetaAjuste({ ajuste, indice, piarId, editaAjuste, puedeEditar
         {ajuste.apoyos_requeridos && <Par label="Apoyos requeridos">{ajuste.apoyos_requeridos}</Par>}
         {Boolean(ajuste.adaptaciones_planeadas?.length) && (
           <Par label="Planeado en actividades">
-            {ajuste.adaptaciones_planeadas?.map((a) => `${a.actividad}${a.fecha ? ` (${formatFecha(a.fecha)})` : ""}`).join(" · ")}
+            <ul className="grid gap-1">
+              {ajuste.adaptaciones_planeadas?.map((a, i) => (
+                <li key={i}>
+                  {a.actividad}
+                  {a.fecha ? ` (${formatFecha(a.fecha)})` : ""}
+                  <span className="block text-xs text-muted-foreground">
+                    {[
+                      a.aplicacion,
+                      a.fecha_aplicacion && formatFecha(a.fecha_aplicacion),
+                      a.observacion_aplicacion,
+                      a.registrado_por,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    {a.ajuste_usado && <span className="block">Planeado con: {a.ajuste_usado}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </Par>
         )}
         {sensible && (

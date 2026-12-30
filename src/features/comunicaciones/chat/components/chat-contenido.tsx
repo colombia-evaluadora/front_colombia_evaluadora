@@ -343,7 +343,7 @@ export function ChatContenido() {
   return (
     <div className="flex h-[calc(100dvh-4.5rem)] min-h-[32rem] flex-col overflow-hidden rounded-xl border bg-card">
       <div className="flex h-16 shrink-0 items-center border-b bg-chat-panel px-5">
-        <h1 className="text-2xl font-bold">Mensajería interna</h1>
+        <h1 className="text-lg font-bold">Mensajería interna</h1>
         {realtimeEnabled && <EstadoConexion />}
         <div className="ml-auto flex items-center gap-2">
           {/* Administrador del establecimiento (M.2.MOD.2 y M.2.MOD.3): Suspensiones y Configuración. */}

@@ -83,6 +83,12 @@ export interface ReporteFicha {
   } | null
   adaptaciones?: ReporteAdaptacion[] | null
 }
+export interface ReporteCriterioRubrica {
+  pk: number
+  criterio?: string | null
+  nivel?: string | null
+  puntaje?: number | null
+}
 export interface ReporteEjecucionEstudiante {
   pkTmatricula?: number | null
   estudiante?: string | null
@@ -91,6 +97,11 @@ export interface ReporteEjecucionEstudiante {
   notaHomologada?: number | string | null
   valoracion?: string | null
   formato?: string | null
+  /** Lista de cotejo: ítems cumplidos y total de la lista; `null` sin captura. */
+  itemsCumplidos?: number | null
+  itemsTotal?: number | null
+  /** Rúbrica: todos los criterios, con el nivel elegido; `null` sin captura. */
+  criteriosRubrica?: ReporteCriterioRubrica[] | null
   observacion?: string | null
   momento?: string | null
   enlace?: string | null

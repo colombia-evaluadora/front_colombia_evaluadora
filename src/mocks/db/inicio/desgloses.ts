@@ -4,7 +4,8 @@
  * En la agrupación inicial se ven las filas del prototipo; en las demás, sus totales repartidos entre los grupos.
  */
 import type { DesgloseRow, OpcionesDesgloseRow, TablaRow } from "@/features/inicio/api/rows"
-import type { AgrupacionDesglose, FilaTabla } from "@/features/inicio/api/types/inicio"
+import type { AgrupacionDesglose, FilaTabla, TonoEstado } from "@/features/inicio/api/types/inicio"
+import { DESGLOSES_POR_PROFESIONAL, desglosePorProfesional, opcionesPorProfesional } from "@/mocks/db/inicio/desglose-profesionales"
 import { DESGLOSES_PROTOTIPO, type TablaPrototipo } from "@/mocks/db/inicio/desgloses-prototipo"
 
 /** Pantallas del prototipo de cada indicador: territorial, del establecimiento y sus excluidos. */
@@ -46,6 +47,8 @@ const GRUPOS: Record<AgrupacionDesglose, string[]> = {
   NIVEL_ENSENANZA: ["Preescolar", "Básica primaria", "Básica secundaria", "Media"],
   GRADO: ["6°", "7°", "8°", "9°", "10°", "11°"],
   GRUPO: ["6°A", "6°B", "7°A", "7°B", "8°A"],
+  PROFESIONAL: ["Laura Ortiz", "Andrea Pardo", "Diana Torres"],
+  TIPO_EVALUADO: ["Docente", "Coordinador"],
 }
 
 const AGRUPACION_DE_ROTULO: Record<string, AgrupacionDesglose> = {
@@ -56,6 +59,54 @@ const AGRUPACION_DE_ROTULO: Record<string, AgrupacionDesglose> = {
 
 /** Columna que abre la lista de estudiantes (H.1.IND.3): «Faltan por matricular» del cupo contratado. */
 const COLUMNA_ESTUDIANTES: Record<string, string> = { "IND.1": "c4" }
+
+/** Listas de estudiantes con «Buscar por nombre o documento» y sin corte (a la fecha de hoy), como H.1.IND.4. */
+const CON_BUSCADOR = new Set(["IND.4"])
+
+/** Tablas fijas a la fecha de hoy, sin filtros, sin Agrupar por y sin corte (H.1.IND.12 y su versión del establecimiento, IND.20). */
+const SIN_FILTROS = new Set(["IND.12", "IND.20"])
+
+/** Avance de la evaluación de desempeño (H.1.IND.30 y 31): el ciclo de solo lectura en lugar del corte, solo el filtro
+ *  de la primera agrupación y Agrupar por ella o Tipo de evaluado. */
+const CICLO_EVALUACION: Record<string, string> = {
+  "IND.30": "Ciclo 2026 de los establecimientos",
+  "IND.31": "Ciclo 2026",
+  // Rectores: una fila por establecimiento, solo el filtro Establecimiento y sin Agrupar por.
+  "IND.32": "Ciclo de rectores 2026",
+}
+
+/** Ciclos que se pueden elegir (H.1.IND.31: «Ciclo [Ciclo 2026 ▾]»); el primero es el vigente. */
+const CICLOS_ELEGIBLES: Record<string, { id: number; nombre: string }[]> = {
+  "IND.31": [
+    { id: 3, nombre: "Ciclo 2026" },
+    { id: 2, nombre: "Ciclo 2025" },
+    { id: 1, nombre: "Ciclo 2024" },
+  ],
+}
+
+/** Un ciclo anterior ya cerró: todas sus evaluaciones quedaron en firme. */
+const cicloCerrado = (id: string, ciclo?: number) => {
+  const lista = CICLOS_ELEGIBLES[id]
+  return Boolean(lista && ciclo != null && ciclo !== lista[0].id)
+}
+const enFirme = (f: FilaTabla): FilaTabla => ({ ...f, c2: 0, c3: 0, c4: 0, c5: 0, c6: f.c1, c7: 100 })
+
+/** Columnas de estado de cada pantalla, con el tono de cada valor (prototipo H.1.IND.4). */
+const TONOS: Record<string, Record<string, Record<string, TonoEstado>>> = {
+  "IND.4": {
+    c4: { "Circuito oficial": "warning", "Otro oferente": "warning", "Duplicado en el SIMAT": "warning" },
+    c5: { Pendiente: "warning", "Sin solicitud": "muted" },
+  },
+  "IND.32": {
+    c1: { "En seguimiento": "info", Valorada: "info", Notificada: "info", "En recurso": "warning", "En firme": "success" },
+  },
+}
+
+const sinTildes = (s: unknown) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
 
 /** Pantalla del prototipo del indicador para el nivel del rol (la del otro nivel si ese no la tiene). */
 export function pantallaDesglose(codigo: string, territorial: boolean, excluidos = false): TablaPrototipo | null {
@@ -133,6 +184,7 @@ export function opcionesDesglosePrototipo(
 ): OpcionesDesgloseRow | null {
   const t = pantallaDesglose(codigo, territorial)
   if (!t) return null
+  if (DESGLOSES_POR_PROFESIONAL.has(idDe(t))) return opcionesPorProfesional(t, titulo, territorial)
   const primera = agrupacionDePantalla(t)
   const dimensiones: AgrupacionDesglose[] = !primera
     ? []
@@ -141,12 +193,40 @@ export function opcionesDesglosePrototipo(
       : [primera, "NIVEL_ENSENANZA", "GRADO", "GRUPO"]
   const opciones = (d: AgrupacionDesglose) => gruposDe(t, d).map((nombre, i) => ({ id: i + 1, nombre }))
   const rotulo = (d: AgrupacionDesglose) => (d === primera ? t.columnas[0].rotulo : ROTULOS[d])
+  const fija = SIN_FILTROS.has(idDe(t))
+  const ciclo = CICLO_EVALUACION[idDe(t)] ?? null
+  if (ciclo && !primera)
+    return {
+      titulo,
+      corte: null,
+      ciclo,
+      nivel: territorial ? "TERRITORIAL" : "ESTABLECIMIENTO",
+      descripcion: t.nota,
+      filtros: [{ id: "ESTABLECIMIENTO", rotulo: t.columnas[0].rotulo, opciones: t.filas.map((f, i) => ({ id: i + 1, nombre: String(f.grupo) })) }],
+      agrupar_por: [],
+      agrupar_inicial: null,
+      mostrar: false,
+    }
+  if (ciclo && primera)
+    return {
+      titulo,
+      corte: null,
+      ciclo: CICLOS_ELEGIBLES[idDe(t)] ? null : ciclo,
+      ciclos: CICLOS_ELEGIBLES[idDe(t)] ?? null,
+      nivel: territorial ? "TERRITORIAL" : "ESTABLECIMIENTO",
+      descripcion: t.nota,
+      filtros: [{ id: primera, rotulo: rotulo(primera), opciones: opciones(primera) }],
+      agrupar_por: [primera, "TIPO_EVALUADO"],
+      agrupar_inicial: primera,
+      mostrar: false,
+    }
   return {
     titulo,
-    corte: "2027-04-30",
+    corte: CON_BUSCADOR.has(idDe(t)) || fija ? null : "2027-04-30",
     nivel: territorial ? "TERRITORIAL" : "ESTABLECIMIENTO",
     descripcion: t.nota,
-    filtros: !primera
+    buscar: CON_BUSCADOR.has(idDe(t)),
+    filtros: !primera || fija
       ? []
       : [
           { id: primera, rotulo: rotulo(primera), opciones: opciones(primera) },
@@ -154,8 +234,8 @@ export function opcionesDesglosePrototipo(
           { id: "NIVEL_ENSENANZA", rotulo: "Nivel de enseñanza", opciones: opciones("NIVEL_ENSENANZA") },
           { id: "GRADO", rotulo: "Grado", opciones: opciones("GRADO") },
         ],
-    agrupar_por: dimensiones,
-    agrupar_inicial: primera,
+    agrupar_por: fija ? [] : dimensiones,
+    agrupar_inicial: fija ? null : primera,
     mostrar: tieneExcluidos(codigo, territorial),
   }
 }
@@ -168,6 +248,8 @@ const ROTULOS: Record<AgrupacionDesglose, string> = {
   NIVEL_ENSENANZA: "Nivel de enseñanza",
   GRADO: "Grado",
   GRUPO: "Grupo",
+  PROFESIONAL: "Profesional de orientación",
+  TIPO_EVALUADO: "Tipo de evaluado",
 }
 
 /** Desglose de un indicador con pantalla en el prototipo; null para usar el genérico. */
@@ -177,15 +259,24 @@ export function desglosePrototipo(
   agruparPor: AgrupacionDesglose | null,
   mostrar: "RESULTADO" | "EXCLUIDOS",
   filtros: Record<string, number[]>,
+  texto = "",
+  ciclo?: number,
 ): DesgloseRow | null {
   const base = pantallaDesglose(codigo, territorial)
   const t = mostrar === "EXCLUIDOS" ? pantallaDesglose(codigo, territorial, true) : base
   if (!t || !base) return null
+  if (DESGLOSES_POR_PROFESIONAL.has(idDe(base))) return desglosePorProfesional(base, agruparPor, filtros)
   // Listas sin agrupar (matrícula duplicada, estudiantes por profesional): las filas tal cual.
   const primera = agrupacionDePantalla(base)
   if (!primera) {
+    const buscado = sinTildes(texto).trim()
+    const elegidos = filtros.ESTABLECIMIENTO ?? []
     const filas = listaCompleta(codigo, t)
-    return { columnas: t.columnas, filas, total: t.total, total_count: filas.length }
+      .filter((f) => elegidos.length === 0 || elegidos.includes(Number(f.clave)))
+      .filter((f) => !buscado || sinTildes(f.grupo).includes(buscado) || sinTildes(f.c1).includes(buscado))
+    const tonos = TONOS[idDe(t)] ?? {}
+    const columnas = t.columnas.map((c) => (tonos[c.id] ? { ...c, tonos: tonos[c.id] } : c))
+    return { columnas, filas, total: t.total, total_count: filas.length }
   }
   const dimension = agruparPor ?? primera
   const elegidos = filtros[dimension] ?? []
@@ -202,10 +293,11 @@ export function desglosePrototipo(
         ? { ...c, enlace: "ESTUDIANTES" }
         : c,
   )
+  const cerrar = cicloCerrado(idDe(base), ciclo) ? enFirme : (f: FilaTabla) => f
   return {
     columnas,
-    filas,
-    total: elegidos.length === 0 && t.total ? t.total : totalDe(t, filas),
+    filas: filas.map(cerrar),
+    total: cerrar(elegidos.length === 0 && t.total ? t.total : totalDe(t, filas)),
     total_count: filas.length,
   }
 }

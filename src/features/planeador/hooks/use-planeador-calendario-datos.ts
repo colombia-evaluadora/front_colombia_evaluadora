@@ -1,5 +1,4 @@
 import { useSedesOpcionesQuery } from "@/features/academic-management/asistencia/api/query/use-sedes-opciones-query"
-import { useAsistenciaCalendarioMesesQuery } from "@/features/academic-management/asistencia/api/query/use-asistencia-calendario-query"
 import type { SesionCalendario } from "@/features/academic-management/asistencia/api/types/asistencia"
 import type { DiaInhabil } from "@/features/academic-management/asistencia/api/query/use-asistencia-dias-inhabiles-query"
 import {
@@ -12,7 +11,11 @@ import {
 } from "@/features/planeador/api/query/use-actividades-stats-query"
 import type { ActividadTab, ActividadTabPair } from "@/features/planeador/api/query/use-actividades-tabs-query"
 import type { UnidadTab } from "@/features/planeador/api/query/use-unidades-tabs-query"
-import { useDiasInhabilesMesesQuery } from "@/features/planeador/api/query/use-dias-inhabiles-meses-query"
+import { useClasesSedesQuery } from "@/features/planeador/api/query/use-clases-sedes-query"
+import { useDiasInhabilesSedesQuery } from "@/features/planeador/api/query/use-dias-inhabiles-meses-query"
+import { usePlaneadorPeriodosEvaluacionQuery } from "@/features/planeador/api/query/use-planeador-periodos-evaluacion-query"
+import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
+import { clasesDelNivel } from "@/features/planeador/lib/calendario-clases"
 import type { DocenteGrupo } from "@/features/planeador/api/query/use-docente-grupos-query"
 import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
 import type { PlaneadorCalendarioVista } from "@/features/planeador/hooks/use-planeador-calendario-vista"
@@ -93,10 +96,17 @@ export function usePlaneadorCalendarioDatos({
     rotuloUnidad,
   } = usePlaneadorNiveles({ nivel, rotulo, referente })
 
+  // Los contadores cuentan lo mismo que filtra el calendario: grupo, área y período.
+  const { data: periodos } = usePlaneadorPeriodosEvaluacionQuery()
+  const periodo = periodos?.find((p) => p.id === vista.filtros.periodoId)
   const { data: conteos, error: errorStats } = useActividadesStatsQuery({
     search: buscar,
     instrumento,
     gradoAsignaturaPares: pares,
+    grupo: vista.filtros.grupoId,
+    asignatura: vista.filtros.asignaturaId,
+    fechaDesde: periodo?.startDate,
+    fechaHasta: periodo?.endDate,
   })
   const { data: actividades = [], error: errorCalendario } = useActividadesCalendarioQuery({
     fechaDesde: vista.rango.desde,
@@ -111,17 +121,18 @@ export function usePlaneadorCalendarioDatos({
 
   const { data: sedes } = useSedesOpcionesQuery()
   const sede = scope.sedeId ?? sedes?.[0]?.pk_sede
-  const mesesConSede = sede == null ? [] : vista.meses
-  const clases = useAsistenciaCalendarioMesesQuery(
-    {
-      SEDE: sede ?? 0,
-      GRUPO: vista.filtros.grupoId,
-      ASIGNATURA: vista.filtros.asignaturaId,
-      MIAS: !scope.puedeElegirDocente,
-    },
-    mesesConSede,
+  // El docente ve las clases de todas sus sedes (Regla 56), aunque además coordine.
+  const { planea } = usePlaneadorSoloLectura()
+  const agendaPropia = !scope.puedeElegirDocente || (planea && !scope.esSuperAdmin && scope.funcionario == null)
+  const sedeIds =
+    scope.sedeId == null && agendaPropia ? (sedes ?? []).map((s) => s.pk_sede) : sede == null ? [] : [sede]
+  const todasLasClases = useClasesSedesQuery(
+    { GRUPO: vista.filtros.grupoId, ASIGNATURA: vista.filtros.asignaturaId, MIAS: agendaPropia },
+    sedeIds,
+    vista.meses,
   )
-  const diasInhabiles = useDiasInhabilesMesesQuery(sede, vista.meses)
+  const clases = clasesDelNivel(todasLasClases, pares, new Map(grupos.map((g) => [g.grupoId, g.gradoId])))
+  const diasInhabiles = useDiasInhabilesSedesQuery(sedeIds, vista.meses)
 
   return {
     tabs,

@@ -147,6 +147,10 @@ export function DialogReingresar({
           const { variant, texto } = mensajeLote(resultados, (n) =>
             uno && n === 1 ? `${nombreDe(matriculas[0])} volvió a Cursando.` : `${plural(n, "matrícula volvió", "matrículas volvieron")} a Cursando.`,
           )
+          if (variant === "error") {
+            setError({ id: Date.now(), message: texto })
+            return
+          }
           notify(texto, { variant })
           onDone?.()
           onOpenChange(false)

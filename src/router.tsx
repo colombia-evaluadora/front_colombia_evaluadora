@@ -3726,6 +3726,13 @@ const MisDispositivosPage = lazyRouteComponent(
 // se llega desde el menú de la cuenta. Solo en línea.
 const AYUDA_CRUMB = { label: "Ayuda", to: paths.app.ayuda.getHref() }
 
+export const evidenciaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.evidencia.path,
+  staticData: { breadcrumb: [{ label: "Evidencia" }] },
+  component: lazyRouteComponent(() => import("@/features/evidencia/pages/evidencia-page"), "EvidenciaPage"),
+})
+
 export const ayudaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.ayuda.path,
@@ -4272,6 +4279,7 @@ const routeTree = rootRoute.addChildren([
     portalComunicadosRoute,
     portalMensajesRoute,
     portalMisProcesosRoute,
+    evidenciaRoute,
     ayudaRoute,
     ayudaModuloRoute,
     ayudaArticuloRoute,

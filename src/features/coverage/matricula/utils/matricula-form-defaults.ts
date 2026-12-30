@@ -335,7 +335,7 @@ export function validateMatricula(
   for (const id of Object.keys(MATRICULA_FORMATOS)) {
     if (!missing.includes(id) && errorDeFormato(id, values)) missing.push(id)
   }
-  return missing
+  return [...new Set(missing)]
 }
 
 // Ids de campo de correo que `validateMatricula` marca como "invalid" tanto

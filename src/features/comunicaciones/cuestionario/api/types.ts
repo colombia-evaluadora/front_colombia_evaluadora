@@ -8,6 +8,8 @@ export interface ResultadoIntento {
   publicado: boolean
   porcentaje: number | null
   nota: number | null
+  /** Nombre de la valoración; es lo que se muestra con formato cualitativo (Regla 99). */
+  valoracion?: string | null
   comentarios: string | null
 }
 
@@ -29,6 +31,8 @@ export interface CuestionarioEstudiante {
   ultimoIntento: number | null
   estado: EstadoCuestionarioEstudiante
   resultado: ResultadoIntento | null
+  /** Publicado, pendiente, rechazado o valorado por otro medio: ya no hay intentos nuevos. */
+  oportunidadesCerradas?: boolean
   /** Cerraron las ventanas de todo el grupo, incluidas las adaptadas. */
   solucionesDisponibles: boolean
 }
@@ -48,6 +52,12 @@ export interface PreguntaIntento {
   opciones: OpcionIntento[]
   respuestaOpciones: number[] | null
   respuestaTexto: string | null
+  archivos?: ArchivoRespuesta[]
+}
+
+export interface ArchivoRespuesta {
+  pkTarchivo: number
+  nombre: string
 }
 
 /** Intento del estudiante, sin claves y en el orden de su semilla (`fn_cuestionario_intento_estudiante_interno`). */
@@ -69,4 +79,6 @@ export interface RespuestaIntento {
   pkPregunta: number
   opciones: number[]
   texto: string | null
+  /** Solo en preguntas tipo Archivo: el conjunto completo. */
+  archivos?: ArchivoRespuesta[]
 }

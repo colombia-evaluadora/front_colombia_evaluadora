@@ -36,14 +36,20 @@ export function useObservacionEstudiante({ avisarGuardado = true, onObservado, o
   const agregarEvidencia = useAgregarObservacionSoporteMutation({
     mutationConfig: {
       onSuccess: (pk) => {
-        // `null` = quedó en la outbox: aparece al sincronizar.
+        // `null` = quedó en la outbox: aparece al sincronizar; 0 = quedó en aprobación.
         if (pk == null) notify(QUEUED_MESSAGE, { variant: "info" })
+        else if (pk === 0) notify("Periodo cerrado: la evidencia quedó como solicitud al coordinador.", { variant: "info" })
         onGuardado?.()
       },
     },
   })
   const quitarEvidencia = useQuitarObservacionSoporteMutation({
-    mutationConfig: { onSuccess: () => onGuardado?.() },
+    mutationConfig: {
+      onSuccess: (_r, vars) => {
+        if (vars.motivo) notify("Periodo cerrado: el retiro quedó como solicitud al coordinador.", { variant: "info" })
+        onGuardado?.()
+      },
+    },
   })
   const errorEvidencia = agregarEvidencia.error ?? quitarEvidencia.error
 

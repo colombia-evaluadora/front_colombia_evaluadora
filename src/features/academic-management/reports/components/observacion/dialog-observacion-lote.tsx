@@ -101,7 +101,7 @@ export function DialogObservacionLote({
           </Accordion>
         )}
 
-        <AvisoIaObservacion />
+        <AvisoIaObservacion deIa={items.every((i) => i.propuesta.deIa)} />
 
         <DialogFooter>
           <Button type="button" variant="outline" color="neutral" disabled={guardando} onClick={onCerrar}>

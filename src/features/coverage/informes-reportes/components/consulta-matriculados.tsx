@@ -187,8 +187,9 @@ type Borrador = Omit<InformesSearch, "informe" | "page" | "pageSize">
 const CLAVES_TEXTO = ["q", "periodo", "anio", "sede", "jornada", "grado", "grupo", "estado", "tipo", "edad", "metodologia", "nuevo"] as const
 type FiltrosTexto = Record<(typeof CLAVES_TEXTO)[number], string>
 const NUMERICOS = new Set<string>(["anio", "periodo", "grado", "metodologia"])
+const estadoPeriodo = (p: PeriodoInforme) => (p.estado === "CERRADO" ? " (Cerrado)" : " (Abierto)")
 const etiquetaPeriodo = (p: PeriodoInforme) =>
-  `${[p.anio, p.nombre].filter(Boolean).join(" · ")} · ${p.sede} · ${p.jornada}${p.estado === "CERRADO" ? " (Cerrado)" : ""}`
+  `${[p.anio, p.nombre].filter(Boolean).join(" · ")} · ${p.sede} · ${p.jornada}${estadoPeriodo(p)}`
 // Cada campo de la cascada limpia los que dependen de él.
 const CASCADA = ["sede", "anio", "jornada", "periodo", "grado", "grupo"] as const
 
@@ -352,7 +353,7 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
                 value={b.periodo ? String(b.periodo) : ""}
                 options={enJornada.map((p) => ({
                   value: String(p.id),
-                  label: `${p.nombre}${b.sede ? "" : ` · ${p.sede}`}${b.jornada ? "" : ` · ${p.jornada}`}${p.estado === "CERRADO" ? " (Cerrado)" : ""}`,
+                  label: `${p.nombre}${b.sede ? "" : ` · ${p.sede}`}${b.jornada ? "" : ` · ${p.jornada}`}${estadoPeriodo(p)}`,
                 }))}
                 onChange={(v) => setCascada("periodo", v)}
               />

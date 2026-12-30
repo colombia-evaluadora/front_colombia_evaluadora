@@ -7,9 +7,10 @@ import { NoticeProvider } from "@/components/notice/notice-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { OfflineEmptyState } from "@/components/offline/offline-empty-state"
 import { useConnectivity } from "@/lib/offline/use-connectivity"
+import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
-import { CheckCircleIcon, InfoIcon, SlidersHorizontalIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, FunnelXIcon, InfoIcon, SlidersHorizontalIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -33,6 +34,14 @@ import { ZonasEstudiantes } from "@/features/inicio/components/zonas-estudiantes
 import { inicioRoute } from "@/router"
 
 const ROL_ESTUDIANTE = "Estudiante"
+
+// 3.5rem = barra superior de la app; 1rem de aire bajo la cabecera de la pantalla.
+const COLUMNA_DERECHA = cn(
+  "contents",
+  "@min-[900px]/inicio:sticky @min-[900px]/inicio:col-start-2 @min-[900px]/inicio:row-start-1 @min-[900px]/inicio:flex @min-[900px]/inicio:flex-col @min-[900px]/inicio:gap-6 @min-[900px]/inicio:self-start",
+  "@min-[900px]/inicio:top-[calc(3.5rem+var(--alto-encabezado-pantalla,0px)+1rem)] @min-[900px]/inicio:max-h-[calc(100dvh-3.5rem-var(--alto-encabezado-pantalla,0px)-2rem)]",
+  "@min-[900px]/inicio:-mx-1 @min-[900px]/inicio:overflow-y-auto @min-[900px]/inicio:px-1 @min-[900px]/inicio:pb-1",
+)
 
 function TodoAlDia() {
   return (
@@ -143,8 +152,10 @@ function InicioPageContent() {
 
       <TableScreenBody>
       <div className="@container/inicio">
+        {/* Angosto: Avisos arriba, luego las tarjetas y al final la Configuración del inicio. Ancho: tarjetas a la
+            izquierda y, a la derecha, Avisos sobre la Configuración, fijos bajo la cabecera al desplazar. */}
         <div className="grid gap-6 @min-[900px]/inicio:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="flex min-w-0 flex-col gap-6" aria-busy={actualizando}>
+          <div className="order-2 flex min-w-0 flex-col gap-6 @min-[900px]/inicio:col-start-1 @min-[900px]/inicio:row-start-1" aria-busy={actualizando}>
             {actualizando && datos && (
               <Alert variant="info" role="status">
                 <Spinner aria-hidden="true" />
@@ -170,15 +181,17 @@ function InicioPageContent() {
               <Alert variant="info" role="status">
                 <InfoIcon aria-hidden="true" />
                 <AlertDescription>
-                  <span>
-                    No hay datos para los filtros aplicados.{" "}
+                  <span className="flex flex-wrap items-center justify-between gap-2">
+                    No hay datos para los filtros aplicados.
                     <Button
-                      variant="link"
-                      className="h-auto p-0"
+                      variant="outline"
+                      color="neutral"
+                      size="sm"
                       onClick={() =>
                         cambiarFiltros({ ...filtros, establecimiento: null, sede: null, jornada: null, nivelEducativo: null, gradoGrupo: null })
                       }
                     >
+                      <FunnelXIcon data-icon="inline-start" />
                       Limpiar filtros
                     </Button>
                   </span>
@@ -207,12 +220,17 @@ function InicioPageContent() {
             )}
           </div>
 
-          <aside>
-            <div className="flex flex-col gap-6">
+          {/* `contents` en angosto: cada aside toma su lugar (order) en la rejilla. Si la columna no cabe, se desplaza sola. */}
+          <div className={COLUMNA_DERECHA}>
+            <aside className="order-1">
               <ColumnaAvisos />
-              {contexto.data?.configuracionInicio && <ConfiguracionInicio config={contexto.data.configuracionInicio} />}
-            </div>
-          </aside>
+            </aside>
+            {contexto.data?.configuracionInicio && (
+              <aside className="order-3 self-start @min-[900px]/inicio:self-auto">
+                <ConfiguracionInicio config={contexto.data.configuracionInicio} />
+              </aside>
+            )}
+          </div>
         </div>
       </div>
       </TableScreenBody>

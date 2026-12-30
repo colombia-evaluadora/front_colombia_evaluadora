@@ -25,11 +25,19 @@ describe("registrosPorBloque con justificación sin archivo", () => {
     expect(porBloque.get(null)).toEqual([{ fkMatricula: 10, tipoAsistencia: 1 }])
   })
 
-  it("en bloques seguidos la lleva la corrida No asistió / Llegó tarde, no los Asistió", () => {
+  it("con justificación se ignora el bloque de llegada: Llegó tarde justificado en toda la clase", () => {
     const porBloque = registrosPorBloque([0, 1, 2], { 10: 5 }, { 10: 1 }, {}, {}, new Map(), { 10: JUSTIFICACION })
-    expect(porBloque.get(0)?.[0]).toMatchObject({ tipoAsistencia: 2, justificacion: "Cita médica" })
-    expect(porBloque.get(1)?.[0]).toMatchObject({ tipoAsistencia: 5, justificacion: "Cita médica" })
-    expect(porBloque.get(2)?.[0]).toEqual({ fkMatricula: 10, tipoAsistencia: 1 })
+    for (const b of [0, 1, 2]) expect(porBloque.get(b)?.[0]).toMatchObject({ tipoAsistencia: 5, justificacion: "Cita médica" })
+  })
+
+  it("con bloque de llegada reparte la cascada", () => {
+    const porBloque = registrosPorBloque([0, 1, 2], { 10: 5 }, { 10: 1 }, {}, {}, new Map())
+    expect([0, 1, 2].map((b) => porBloque.get(b)?.[0].tipoAsistencia)).toEqual([2, 5, 1])
+  })
+
+  it("sin bloque de llegada (es opcional) guarda Llegó tarde sin cascada", () => {
+    const porBloque = registrosPorBloque([0, 1], { 10: 5 }, {}, {}, {}, new Map())
+    expect([0, 1].map((b) => porBloque.get(b)?.[0].tipoAsistencia)).toEqual([5, 5])
   })
 
   it("quitarla antes de guardar viaja como null", () => {

@@ -353,11 +353,11 @@ export function DialogPlanillasAuxiliares({ open, onOpenChange }: DialogPlanilla
 /**
  * Botón «Planillas auxiliares» de la barra de acciones del Planeador (secundario; en celular, ítem del ⋮
  * «Más acciones»); abre el modal.
- * Mismo gate que el back (`fn_asistencia_assert_puede_ver`): VER en ASISTENCIAS.
+ * Mismo gate que el back (`fn_planilla_auxiliar_puede_ver`): VER en PLANEADOR.
  */
 export function PlanillasAuxiliaresButton() {
   const [open, setOpen] = useState(false)
-  const { puedeVer } = useMenuPermission("ASISTENCIAS")
+  const { puedeVer } = useMenuPermission("PLANEADOR")
   if (!puedeVer) return null
   return (
     <>

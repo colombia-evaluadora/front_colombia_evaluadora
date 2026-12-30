@@ -71,7 +71,7 @@ export function MatriculaStudentSection({
         kind={extranjero ? "documento-alfanumerico" : "documento"}
         maxLength={20}
         disabled={identityDisabled}
-        description="Se busca al salir del campo."
+        description={identityDisabled ? undefined : "Se busca al salir del campo."}
         onChange={(documentNumber) => onChange({ ...value, documentNumber })}
       />
       <MatriculaTextField

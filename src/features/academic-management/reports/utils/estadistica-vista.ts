@@ -16,6 +16,7 @@ export type EndpointEstadistica =
   | "actividades"
   | "dispersion"
   | "evolucion"
+  | "transicion"
 
 export interface EntradaVista {
   forma: string

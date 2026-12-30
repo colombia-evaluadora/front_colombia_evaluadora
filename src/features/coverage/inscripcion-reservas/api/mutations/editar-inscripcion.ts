@@ -18,6 +18,7 @@ import {
   type PeriodoOpcionCupo,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
 import { aSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
+import { aPersona } from "@/features/coverage/inscripcion-reservas/api/types/persona"
 import type {
   EditarInscripcionInput,
   OpcionCupoInput,
@@ -103,6 +104,7 @@ const camposComunes = (
   CONDICION_MIGRATORIA: input.condicionMigratoria || null,
   // Lo leen los criterios de prioridad (sso TINSCRIPCION_SOCIOECONOMICO).
   SOCIOECONOMICO: JSON.stringify(aSocioeconomico(input.datos)),
+  PERSONA: JSON.stringify(aPersona(input.datos)),
   // JSONB viaja como texto JSON.
   OPCIONES: JSON.stringify(opciones),
 })

@@ -24,6 +24,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { SpinnerIcon, TrashIcon, UserSwitchIcon, XIcon } from "@/components/ui/icons"
 import { SelectOpciones } from "@/components/select-opciones"
 import { getErrorMessage } from "@/lib/api-client"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 import { useCederUnidad } from "@/features/planeador/api/mutations/ceder-unidad"
 import { useDeleteUnidad } from "@/features/planeador/api/mutations/delete-unidad"
@@ -32,7 +33,7 @@ import type { UnidadTematica } from "@/features/planeador/api/types/unidad-temat
 import { articuloDefinido } from "@/features/planeador/lib/unidad-instrumento-label"
 
 interface DialogEliminarUnidadProps {
-  unidad: Pick<UnidadTematica, "id" | "nombre" | "puedeEliminar" | "puedeCeder">
+  unidad: Pick<UnidadTematica, "id" | "nombre" | "puedeEliminar" | "puedeCeder" | "rotuloEjecucion">
   /** Rótulo de la pestaña ("Unidad temática"/"Proyecto pedagógico"). */
   rotuloUnidad: string
   open: boolean
@@ -58,6 +59,7 @@ function ConfirmarEliminar({ unidad, rotuloUnidad, open, onOpenChange }: DialogE
   const rotulo = rotuloUnidad.toLowerCase()
   const articulo = articuloDefinido(rotuloUnidad)
   const laUnidad = `${articulo} ${rotulo}`
+  const ejecuciones = pluralizarRotulo(unidad.rotuloEjecucion ?? "Actividad").toLowerCase()
 
   const eliminar = useDeleteUnidad({
     mutationConfig: {
@@ -79,8 +81,9 @@ function ConfirmarEliminar({ unidad, rotuloUnidad, open, onOpenChange }: DialogE
         <AlertDialogHeader>
           <AlertDialogTitle>Eliminar {rotulo}</AlertDialogTitle>
           <AlertDialogDescription>
-            Se eliminará permanentemente {laUnidad} &ldquo;{unidad.nombre}&rdquo; junto con sus criterios. Esta
-            acción no se puede deshacer.
+            Se eliminará permanentemente {laUnidad} &ldquo;{unidad.nombre}&rdquo; junto con sus criterios. Sus
+            {ejecuciones} vinculadas quedarán como {ejecuciones} sin asignar, igual que al desvincularlas. Esta acción no
+            se puede deshacer.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -124,6 +127,10 @@ function DialogCederUnidad({ unidad, rotuloUnidad, open, onOpenChange }: DialogE
     [colegas.data],
   )
 
+  // Regla 27: con un solo colega queda elegido.
+  const unico = opciones.length === 1 ? opciones[0].value : ""
+  const nuevoPropietario = elegido || unico
+
   function cerrar(next: boolean) {
     if (!next) setElegido("")
     onOpenChange(next)
@@ -161,7 +168,7 @@ function DialogCederUnidad({ unidad, rotuloUnidad, open, onOpenChange }: DialogE
             </FieldLabel>
             <SelectOpciones
               id="ceder-unidad-propietario"
-              value={elegido}
+              value={nuevoPropietario}
               onValueChange={setElegido}
               opciones={opciones}
               disabled={colegas.isPending || cederMutation.isPending}
@@ -189,9 +196,9 @@ function DialogCederUnidad({ unidad, rotuloUnidad, open, onOpenChange }: DialogE
           </Button>
           <Button
             type="button"
-            disabled={elegido === "" || cederMutation.isPending}
+            disabled={nuevoPropietario === "" || cederMutation.isPending}
             aria-busy={cederMutation.isPending}
-            onClick={() => cederMutation.mutate({ unidadId: unidad.id, nuevoFuncionarioId: Number(elegido) })}
+            onClick={() => cederMutation.mutate({ unidadId: unidad.id, nuevoFuncionarioId: Number(nuevoPropietario) })}
           >
             {cederMutation.isPending ? (
               <SpinnerIcon data-icon="inline-start" className="animate-spin" />

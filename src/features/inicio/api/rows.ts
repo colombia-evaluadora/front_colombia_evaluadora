@@ -26,6 +26,7 @@ import type {
   TarjetaPersonalizable,
   TarjetasInicio,
   TipoColumna,
+  TonoEstado,
   TipoGrafica,
   ValoracionBarra,
   ValorNivel,
@@ -249,6 +250,7 @@ export interface TablaRow {
     ayuda?: string | null
     serie?: string | null
     enlace?: "ESTUDIANTES" | "ESTABLECIMIENTO" | null
+    tonos?: Record<string, TonoEstado> | null
   }[]
   filas: FilaTabla[]
   total: FilaTabla | null
@@ -327,6 +329,9 @@ export interface OpcionesDesgloseRow {
   agrupar_por: AgrupacionDesglose[]
   agrupar_inicial: AgrupacionDesglose | null
   mostrar: boolean
+  buscar?: boolean
+  ciclo?: string | null
+  ciclos?: { id: number; nombre: string }[] | null
 }
 
 export const toOpcionesDesglose = (r: OpcionesDesgloseRow): OpcionesDesglose => ({
@@ -338,6 +343,9 @@ export const toOpcionesDesglose = (r: OpcionesDesgloseRow): OpcionesDesglose => 
   agruparPor: r.agrupar_por,
   agruparInicial: r.agrupar_inicial,
   mostrar: r.mostrar,
+  buscar: r.buscar ?? false,
+  ciclo: r.ciclo ?? null,
+  ciclos: r.ciclos?.length ? r.ciclos : null,
 })
 
 export interface DesgloseRow extends TablaRow {

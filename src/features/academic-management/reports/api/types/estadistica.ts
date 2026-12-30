@@ -126,6 +126,23 @@ export interface FilaEvolucion extends NotaEstadistica {
   formato: string | null
 }
 
+/** Transición de un grupo: promedios del primer y el último período; las cuentas suman los pares consecutivos. */
+export interface FilaTransicion {
+  grupoId: number
+  grupo: string
+  periodoInicial: string
+  periodoFinal: string
+  n: number
+  promedioInicial: number | null
+  promedioFinal: number | null
+  promedioInicialPct: number | null
+  promedioFinalPct: number | null
+  esNumerico: boolean
+  noAprobatorios: number
+  pasan: number
+  pctTransicion: number | null
+}
+
 export interface TramoDistribucion {
   valoracion: string
   cantidad: number

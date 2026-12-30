@@ -61,6 +61,18 @@ export function motivoNoEliminable(
   return conResultados ? MENSAJE_ACTIVIDAD_CON_RESULTADOS_NO_ELIMINABLE : undefined
 }
 
+const MOTIVOS_NO_ELIMINAR = {
+  APLICACION: "Tiene registros de aplicación de adaptaciones: corríjalos en Seguimiento de adaptaciones.",
+  RESULTADOS: MENSAJE_ACTIVIDAD_CON_RESULTADOS_NO_ELIMINABLE,
+  REFUERZO: "Es la original de un Refuerzo vigente: elimine primero el Refuerzo.",
+  CUESTIONARIO: "Su cuestionario tiene intentos iniciados.",
+}
+
+/** Texto del tooltip de «Eliminar» según `causa_no_eliminar` del listado. */
+export function motivoPorCausa(causa: keyof typeof MOTIVOS_NO_ELIMINAR | null | undefined): string | undefined {
+  return causa ? MOTIVOS_NO_ELIMINAR[causa] : undefined
+}
+
 /** `tiene_resultados` de una fila del backend; `undefined` si no viene. */
 export function tieneResultadosDeFila(row: { tiene_resultados?: "S" | "N" | null }): boolean | undefined {
   if (row.tiene_resultados === "S") return true

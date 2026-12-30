@@ -54,7 +54,7 @@ export function VistaActividades({
                 <Cabecera titulo="Promedio" />
                 <Cabecera
                   titulo="Desviación"
-                  ayuda="Desviación estándar: √(Σ(nota − promedio)² ÷ (calificaciones − 1)). Requiere al menos dos notas."
+                  ayuda="Qué tan dispersas están las notas: a menor desviación, actividad más homogénea. Requiere al menos dos notas."
                 />
                 <Cabecera titulo="% de aprobación" ayuda="Porcentaje de aprobación." />
                 <Cabecera titulo="% de reprobación" ayuda="Porcentaje de reprobación." />

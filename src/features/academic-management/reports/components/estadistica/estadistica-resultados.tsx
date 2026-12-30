@@ -23,6 +23,7 @@ import {
   VistaRanking,
   VistaSeleccion,
 } from "@/features/academic-management/reports/components/estadistica/vista-rankings"
+import { VistaTransicion } from "@/features/academic-management/reports/components/estadistica/vista-transicion"
 import type { OpcionesEstadistica } from "@/features/academic-management/reports/hooks/use-estadistica-opciones"
 import { cabeceraAgrupacion } from "@/features/academic-management/reports/utils/estadistica-tabla"
 import type { Vista } from "@/features/academic-management/reports/utils/estadistica-vista"
@@ -105,8 +106,8 @@ export function EstadisticaResultados(props: Props) {
 
   const avisos = contexto.data ?? []
   // En la transición insuficiente, el período sin definitivas ya va dentro de su propio aviso.
-  const insuficiente =
-    vista.tipo === "tabla" && periodos.length >= 2 && avisos.some((a) => a.tipo === "TRANSICION_INSUFICIENTE")
+  const comparaPeriodos = vista.tipo === "tabla" && periodos.length >= 2
+  const insuficiente = comparaPeriodos && avisos.some((a) => a.tipo === "TRANSICION_INSUFICIENTE")
   const sinDefinitivas = avisos.flatMap((a) =>
     a.tipo === "PERIODO_SIN_DEFINITIVAS" && a.periodoId != null
       ? [opciones.abreviarPeriodo(opciones.nombrePeriodo(a.periodoId))]
@@ -132,6 +133,14 @@ export function EstadisticaResultados(props: Props) {
         </Badge>
       </div>
       {contenido(props)}
+      {comparaPeriodos && contexto.data && !insuficiente && (
+        <VistaTransicion
+          grupos={grupos}
+          periodos={periodos}
+          etiqueta={props.titulo}
+          abreviarPeriodo={opciones.abreviarPeriodo}
+        />
+      )}
     </div>
   )
 }

@@ -43,6 +43,7 @@ Las definió el equipo de diseño (ajustadas a lo acordado en §7): el prototipo
 **Layout**
 - **En celular** (< 768 px) el título de la pantalla va en su propia línea y sus botones (Cerrar/Cancelar/Guardar) debajo, a la izquierda; lo mismo en la cabecera de un acordeón con botón (`accion`). Ya lo hacen `TableScreenTitle` y `AccordionTrigger`: no pongas el título y los botones en una fila propia. Decisión del usuario, 2026-12-15.
 - Páginas y secciones a todo el ancho: nada de `max-w-*` salvo en `DialogContent`.
+- **Título de la cabecera de toda pantalla: 18 px** (`text-lg font-bold`), en celular y en escritorio; ya lo pone `TableScreenTitle`. Un `<h1>` propio de pantalla lleva el mismo tamaño. Decisión del usuario, 2026-12-29.
 
 **Combos con búsqueda remota**
 - Al elegir una opción, Base UI reporta su id como texto de búsqueda. Filtrar por `details.reason` con `TYPING_REASONS` (`src/components/ui/combobox.tsx`): solo lo tecleado busca. Comparar con la etiqueta no sirve.

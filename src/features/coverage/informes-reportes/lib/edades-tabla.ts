@@ -179,3 +179,11 @@ export const nivelesMaximos = (raiz: NodoEdad): number => {
   const prof = (n: NodoEdad): number => (n.hijos.length ? 1 + Math.max(...n.hijos.map(prof)) : 0)
   return Math.max(prof(raiz) - 1, 0)
 }
+
+const JERARQUIA = ["ESTABLECIMIENTO", "SEDE", "JORNADA", "NIVEL", "GRADO", "GRUPO"]
+
+/** Niveles del desglose de una agrupación, de arriba abajo. */
+export function nivelesAgrupacion(agrupar: string): string[] {
+  const i = JERARQUIA.indexOf(agrupar)
+  return i >= 0 ? JERARQUIA.slice(i) : [agrupar, "GRADO", "GRUPO"]
+}

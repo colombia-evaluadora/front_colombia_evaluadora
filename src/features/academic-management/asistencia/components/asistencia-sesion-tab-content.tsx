@@ -315,16 +315,8 @@ export function AsistenciaSesionTabContent({
   })
 
   const seleccionLista = React.useMemo(() => {
-    const listos = Object.entries(seleccion).filter(([fkMatriculaStr, tipo]) => {
-      if (tipo !== LLEGO_TARDE || sesion.bloques.length <= 1) return true
-      const row = roster_.find((x) => x.fk_tmatricula === Number(fkMatriculaStr))
-      return bloqueTarde[Number(fkMatriculaStr)] != null || (row != null && tieneExcusa(row))
-    })
-    return Object.fromEntries(listos) as Record<number, TipoAsistencia>
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seleccion, bloqueTarde, sesion.bloques.length, roster_, soporte, soporteEliminado, justificacionLocal])
-  const pendientesPorBloqueTarde =
-    Object.keys(seleccion).length - Object.keys(seleccionLista).length
+    return seleccion
+  }, [seleccion])
   // Quien no estaba Cursando ese día se ve, pero no se marca ni cuenta.
   const marcables = roster_.filter((r) => !r.solo_lectura)
   const totalEstudiantes = roster_[0]?.total_estudiantes ?? marcables.length
@@ -403,8 +395,12 @@ export function AsistenciaSesionTabContent({
       tipoBase(registro.tipoAsistencia) === baseline.current[registro.fkMatricula] &&
       !(registro.fkArchivo instanceof File)
     const nuevos = new Map<number | null, AsistenciaRegistroManual[]>()
-    const correcciones: { fkMatricula: number; pk: number; registro: AsistenciaRegistroManual }[] =
-      []
+    const correcciones: {
+      fkMatricula: number
+      pk: number
+      registro: AsistenciaRegistroManual
+      quitaArchivo: boolean
+    }[] = []
     for (const [bloque, registros] of porBloque) {
       for (const registro of registros) {
         const actual = rosterPorBloque
@@ -425,6 +421,10 @@ export function AsistenciaSesionTabContent({
             fkMatricula: registro.fkMatricula,
             pk: actual.pk_tasistencia,
             registro,
+            // §7: al pasar a Asistió la excusa guardada se quita (el back no admite ambas).
+            quitaArchivo:
+              Boolean(soporteEliminado[registro.fkMatricula]) ||
+              (registro.tipoAsistencia === ASISTIO && actual.fk_soporte_archivo != null),
           })
         }
       }
@@ -492,14 +492,14 @@ export function AsistenciaSesionTabContent({
           }),
         ),
         Promise.allSettled(
-          correcciones.map(async ({ fkMatricula, pk, registro }) => {
+          correcciones.map(async ({ fkMatricula, pk, registro, quitaArchivo }) => {
             const { pendientes, actividades, queued } = await editarAsistencia({
               pks: [pk],
               ...(conVersiones && { versiones: { [pk]: versionDePk(pk) } }),
               body: {
                 TIPO_ASISTENCIA: registro.tipoAsistencia,
                 ...(registro.fkArchivo instanceof File && { SOPORTE_ARCHIVO: registro.fkArchivo }),
-                ...(soporteEliminado[fkMatricula] && { LIMPIAR_ARCHIVO: true }),
+                ...(quitaArchivo && { LIMPIAR_ARCHIVO: true }),
                 ...(motivo && { MOTIVO: motivo }),
               },
             })
@@ -580,7 +580,7 @@ export function AsistenciaSesionTabContent({
       notify(
         error instanceof OutboxRejectedError
           ? error.message
-          : "Ocurrió un error al guardar la asistencia.",
+          : getErrorMessage(error),
         {
           variant: "error",
         },
@@ -629,7 +629,7 @@ export function AsistenciaSesionTabContent({
         >
           <InfoIcon className="mt-0.5 size-4 shrink-0 text-orange" />
           <p className="text-muted-foreground">
-            <span className="font-semibold text-foreground">El período ya no es calificable.</span>{" "}
+            <span className="font-semibold text-foreground">{sesion.esFormativa ? "El período ya está cerrado." : "El período ya no es calificable."}</span>{" "}
             Lo que registres o corrijas queda pendiente hasta que el Supervisor de sede lo
             apruebe.
           </p>
@@ -676,13 +676,6 @@ export function AsistenciaSesionTabContent({
                 <CheckIcon className="size-3" /> Guardado
               </span>
             )
-          )}
-          {pendientesPorBloqueTarde > 0 && (
-            <span className="text-xs text-muted-foreground">
-              {pendientesPorBloqueTarde === 1
-                ? "1 estudiante espera el bloque de llegada"
-                : `${pendientesPorBloqueTarde} estudiantes esperan el bloque de llegada`}
-            </span>
           )}
         </div>
         <DialogSolicitarAprobacion

@@ -13,7 +13,6 @@ import {
 } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-acciones-inscripcion"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
-import { ExportDialog } from "@/components/export-dialog"
 import { Pagination } from "@/components/pagination"
 import {
   TableScreen,
@@ -50,6 +49,7 @@ import {
 import {
   formatGrupoAdmision,
   useGrupoAdmisionQuery,
+  useCuposGradoQuery,
   useInscripcionesQuery,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
 import {
@@ -137,6 +137,9 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
     pageSize: pagination.pageSize,
   })
 
+  const { data: cuposGrado } = useCuposGradoQuery(grupo, grado, search.inscJornada)
+  const cupos = cuposGrado ?? data?.cuposDisponibles ?? null
+
   const setSearch = (patch: Partial<typeof search>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch, page: 0 }), replace: true })
 
@@ -162,6 +165,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
     !!grupo?.fechaCierre &&
     grupo.fechaCierre <= format(new Date(), "yyyy-MM-dd") &&
     (grupo.desempate !== "SORTEO" || sorteoEjecutado)
+  const sinOrden = grupo?.desempate === "SORTEO" && !sorteoEjecutado
   // Ampliar se cierra con la fecha de cierre aunque no haya sorteo (desempate por orden).
   const inscripcionCerrada =
     sorteoEjecutado || (!!grupo?.fechaCierre && grupo.fechaCierre <= format(new Date(), "yyyy-MM-dd"))
@@ -180,6 +184,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
       createInscripcionesColumns({
         inscripcionCerrada,
         admisionAbierta,
+        sinOrden,
         fechaSorteo,
         onAction: (accion, o) => {
           setDesdeSeleccion(false)
@@ -201,7 +206,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
           }
         },
       }),
-    [inscripcionCerrada, admisionAbierta, fechaSorteo, grado, navigate],
+    [inscripcionCerrada, admisionAbierta, sinOrden, fechaSorteo, grado, navigate],
   )
 
   const { table, selectedIds, selectedRows, hasSelection, resetSelection } = useDataTable({
@@ -229,10 +234,10 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
             <Badge
               variant="soft"
               // Verde con cupo, rojo sin cupo; gris mientras carga.
-              color={data?.cuposDisponibles == null ? "neutral" : data.cuposDisponibles > 0 ? "success" : "destructive"}
+              color={cupos == null ? "neutral" : cupos > 0 ? "success" : "destructive"}
               className="text-xs font-medium tracking-normal"
             >
-              Cupos disponibles: {data?.cuposDisponibles ?? "…"}
+              Cupos disponibles: {cupos ?? (data ? "—" : "…")}
             </Badge>
           )}
           <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
@@ -298,6 +303,9 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
             <p className="text-sm text-muted-foreground">
               Orden de admisión: primero por prioridad y luego por{" "}
               {DESEMPATE_LABEL[grupo.desempate]}.
+              {sinOrden && fechaSorteo
+                ? ` El sorteo se ejecuta el ${fechaSorteo}; desde ese momento se habilita Admitir.`
+                : null}
             </p>
           )}
         </div>
@@ -305,7 +313,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
         <TableScreenToolbar>
           <SearchQueryBar
             id="inscripciones-search"
-            placeholder="Número de inscripción, nombre o documento"
+            placeholder="Buscar por número de inscripción, nombre o documento"
             value={texto}
             onValueChange={setTexto}
             onClearAll={() => {
@@ -389,14 +397,6 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
               </>
             ) : (
               <>
-                <ExportDialog
-                  label="Exportar inscripciones"
-                  description="Elige un formato para exportar las inscripciones del grado y la jornada elegidos."
-                  onExport={async (format) => ({
-                    status: "ok",
-                    message: `Se exportaron las inscripciones en ${format === "pdf" ? "PDF" : "Excel"}.`,
-                  })}
-                />
                 {/* Sin grupo no hay grados que elegir: el formulario no se podría guardar. El span
                     recibe el hover porque un botón deshabilitado no dispara eventos. */}
                 <Tooltip>
@@ -447,7 +447,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
 
       <AdmitirDialog
         opciones={porAdmitir}
-        cupos={data?.cuposDisponibles ?? 0}
+        cupos={cupos ?? 0}
         onOpenChange={(o) => !o && setPorAdmitir([])}
         onDone={desdeSeleccion ? resetSelection : undefined}
       />

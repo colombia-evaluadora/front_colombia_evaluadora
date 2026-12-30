@@ -182,6 +182,10 @@ export function formatoFechaHoraCorto(valor: string | null | undefined): string 
 
 export const NOMBRE_INSTRUMENTO_CUESTIONARIO = "Cuestionario en línea"
 
+/** A.2.CUE.1: se avisa antes de que ocurra, porque después ya no se puede corregir (Regla 39). */
+export const MENSAJE_CUESTIONARIO_PRIMER_INTENTO =
+  "Con el primer intento real de un estudiante, todo el Planeador queda en solo lectura, aunque no haya resultado publicado."
+
 export const MENSAJE_CUESTIONARIO_CON_INTENTOS =
   "Un estudiante ya inició un intento: la disponibilidad ya no se puede retirar y el Planeador queda en solo lectura (Regla 39)."
 
