@@ -43,6 +43,8 @@ export interface AnotacionRow {
   puede_anular: boolean
   /** Fin de la matrícula en observación (Regla 36); `null` si no lo está o quien consulta no ve lo sensible. */
   en_observacion_hasta?: string | null
+  /** Regla 15: la anotación viene de otro establecimiento (solo lectura); `null` si es de este. */
+  establecimiento_origen?: string | null
   total_count?: number
 }
 

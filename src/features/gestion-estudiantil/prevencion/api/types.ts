@@ -525,9 +525,10 @@ export interface IndicadorExtraedadRow {
   fk_testablecimiento: number
   total: number
   numerador: number
-  a_tiempo: number
-  tarde: number
-  vencidos: number
+  /** Los tres, null en los planes: solo tienen terminados y en curso. */
+  a_tiempo: number | null
+  tarde: number | null
+  vencidos: number | null
   pendientes: number
   exigibles: number
   en_curso_vencidos: number

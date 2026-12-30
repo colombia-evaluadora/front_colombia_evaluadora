@@ -27,6 +27,11 @@ function Seccion<T>({ titulo, filas, vacio, children }: { titulo: string; filas:
   )
 }
 
+/** Sin id: el archivo es de otro establecimiento y no se puede abrir desde aquí. */
+function Archivo({ id, nombre }: { id: number | null; nombre: string }) {
+  return id != null ? <EnlaceArchivo archivo={{ id, nombre }} /> : <span>{nombre}</span>
+}
+
 export function ContenidoHistoria({ contenido }: { contenido: HistoriaContenido }) {
   const certificado = contenido.certificado_medico
   return (
@@ -34,9 +39,13 @@ export function ContenidoHistoria({ contenido }: { contenido: HistoriaContenido 
       <Seccion titulo="PIAR por período académico" filas={contenido.piares ?? []} vacio="Sin PIAR.">
         {(p) => (
           <span className="flex flex-wrap items-center gap-2">
-            <Link className="text-primary hover:underline" to={paths.app.piarFicha.getHref(p.id)}>
-              {p.periodo_academico ?? "PIAR"}
-            </Link>
+            {p.consultable === false ? (
+              <span>{p.periodo_academico ?? "PIAR"}</span>
+            ) : (
+              <Link className="text-primary hover:underline" to={paths.app.piarFicha.getHref(p.id)}>
+                {p.periodo_academico ?? "PIAR"}
+              </Link>
+            )}
             <Badge variant="soft" color={COLOR_ESTADO[p.estado_codigo as EstadoPiar] ?? "muted"}>
               <span>{p.estado_nombre}</span>
             </Badge>
@@ -71,7 +80,7 @@ export function ContenidoHistoria({ contenido }: { contenido: HistoriaContenido 
       <Seccion titulo="Informes de profesionales" filas={contenido.informes_profesionales ?? []} vacio="Sin informes.">
         {(i) => (
           <span className="flex flex-wrap items-center gap-2">
-            <EnlaceArchivo archivo={{ id: i.fk_tarchivo, nombre: i.nombre }} />
+            <Archivo id={i.fk_tarchivo} nombre={i.nombre} />
             <span className="text-muted-foreground">{fecha(i.fecha)}</span>
           </span>
         )}
@@ -79,7 +88,7 @@ export function ContenidoHistoria({ contenido }: { contenido: HistoriaContenido 
       <Seccion titulo="Certificado médico" filas={certificado ? [certificado] : []} vacio="Sin certificado médico.">
         {(c) => (
           <span className="flex flex-wrap items-center gap-2">
-            <EnlaceArchivo archivo={{ id: c.fk_tarchivo, nombre: c.nombre }} />
+            <Archivo id={c.fk_tarchivo} nombre={c.nombre} />
             <span className="text-muted-foreground">{fecha(c.fecha)}</span>
           </span>
         )}

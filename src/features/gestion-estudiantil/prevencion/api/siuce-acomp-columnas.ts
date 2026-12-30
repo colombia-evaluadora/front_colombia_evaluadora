@@ -24,6 +24,7 @@ const FINAL: ColumnaSiuce[] = [
   { clave: "estado", rotulo: "Estado", grupo: S },
   { clave: "cerrado_en", rotulo: "Fecha y hora del cierre", grupo: C },
   { clave: "resumen_cierre", rotulo: "Resumen del cierre", grupo: C },
+  { clave: "cerrado_por", rotulo: "Cerrado por", grupo: C },
 ]
 
 /** Hojas relacionadas con la principal por el número de acompañamiento: una fila por acción, seguimiento o soporte. */
@@ -78,6 +79,7 @@ export const SIUCE_ACOMP_COLUMNAS: Record<TipoAcompanamiento, ColumnaSiuce[]> = 
     { clave: "apoyo_acudiente", rotulo: "Apoyo del acudiente", grupo: S },
     { clave: "descripcion", rotulo: "Descripción y necesidades de continuidad", grupo: S },
     { clave: "acuerdos", rotulo: "Acuerdos de continuidad educativa", grupo: S },
+    { clave: "atencion_origen", rotulo: "Atención de origen", grupo: S },
     ...FINAL,
     ...RELACIONADAS,
   ],

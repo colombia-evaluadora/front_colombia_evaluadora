@@ -58,7 +58,9 @@ export function TarjetasExtraedad({ filas, establecimientoId, puedeParametrizar 
                 </span>
                 {f.resultado_a_tiempo_pct != null && <span>A tiempo: {formatPorcentaje(f.resultado_a_tiempo_pct)}</span>}
                 <span>
-                  A tiempo {f.a_tiempo} · Tarde {f.tarde} · Vencidos {f.vencidos} · Pendientes {f.pendientes}
+                  {f.a_tiempo == null
+                    ? `En curso ${f.pendientes}`
+                    : `A tiempo ${f.a_tiempo} · Tarde ${f.tarde} · Vencidos ${f.vencidos} · Pendientes ${f.pendientes}`}
                 </span>
                 {f.en_curso_vencidos > 0 && <span>En curso con acción vencida: {f.en_curso_vencidos}</span>}
                 {f.excl_retirado + f.excl_cerrada + f.excl_sin_parametros > 0 && (

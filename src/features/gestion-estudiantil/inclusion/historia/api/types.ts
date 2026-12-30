@@ -66,16 +66,18 @@ export interface HistoriaDetalle {
   solo_lectura: boolean
   acciones: { cambiar_custodia: boolean; confirmar_recepcion: boolean; registrar_entrega: boolean }
   contenido?: HistoriaContenido | null
+  /** Regla 15: lo del establecimiento del que vino, en solo lectura; `null` si no hubo traslado. */
+  contenido_origen?: HistoriaContenido | null
 }
 
 /** Los soportes que reúne la historia (5.4); cada archivo se abre por el acceso a archivos de siempre. */
 export interface HistoriaContenido {
-  piares: { id: number; periodo_academico: string | null; estado_codigo: string; estado_nombre: string; version: string | number | null }[]
+  piares: { id: number; periodo_academico: string | null; estado_codigo: string; estado_nombre: string; version: string | number | null; consultable?: boolean }[]
   actas: { id: number; tipo?: "ACTA" | "ACTUALIZACION"; fk_tpiar: number; version: string | number | null; fecha: string | null; fk_tarchivo: number | null; archivo_nombre: string | null }[]
   seguimientos: { id: number; fk_tpiar: number; ajuste: string | null; periodo: string | null; fecha: string | null; decision: string | null }[]
   informes_anuales: { fk_tpiar: number; periodo_academico: string | null; texto: string | null; tipo: string | null }[]
-  informes_profesionales: { id: number; fk_tpiar: number; nombre: string; fecha: string | null; fk_tarchivo: number }[]
-  certificado_medico: { fk_tarchivo: number; nombre: string; fecha: string | null } | null
+  informes_profesionales: { id: number; fk_tpiar: number; nombre: string; fecha: string | null; fk_tarchivo: number | null }[]
+  certificado_medico: { fk_tarchivo: number | null; nombre: string; fecha: string | null } | null
   copias: { id: number; fk_tpiar: number; firmante: string | null; calidad: string | null; fecha: string | null; medio: string | null }[]
 }
 

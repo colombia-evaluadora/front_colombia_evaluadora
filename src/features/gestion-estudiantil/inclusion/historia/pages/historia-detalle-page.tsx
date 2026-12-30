@@ -109,6 +109,17 @@ export function HistoriaDetallePage() {
                   )}
                 </Seccion>
                 {data.contenido && <ContenidoHistoria contenido={data.contenido} />}
+                {data.contenido_origen && data.recepcion && (
+                  <section className="grid gap-6 border-t pt-6">
+                    <div className="grid gap-1">
+                      <h2 className="text-lg font-semibold">Historia recibida de {data.recepcion.establecimiento_origen}</h2>
+                      <p className="text-sm text-muted-foreground">
+                        En consulta, solo lectura. Los archivos sin enlace se conservan en el establecimiento de origen.
+                      </p>
+                    </div>
+                    <ContenidoHistoria contenido={data.contenido_origen} />
+                  </section>
+                )}
                 {data.recepcion?.confirmada_en && (
                   <Seccion titulo="Recepción">
                     <ListaDatos>

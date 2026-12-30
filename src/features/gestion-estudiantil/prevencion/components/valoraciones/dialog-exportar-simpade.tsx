@@ -12,6 +12,9 @@ import { useExportarSimpade } from "@/features/gestion-estudiantil/prevencion/ap
 import { useOpcionesPeriodosAcademicosQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-opciones-prevencion-query"
 import { useAmbitoPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-ambito-prevencion"
 
+/** Sin Período concreto el back toma el vigente de cada sede y jornada: un solo archivo con todas. */
+const VIGENTES = "VIGENTES"
+
 const DATOS = [
   "Cobertura Educativa: identificación, matrícula y sus condiciones, información del año anterior, retiro y su motivo, y reingreso.",
   "Gestión Académica: asistencia, áreas reprobadas y repitencia.",
@@ -53,14 +56,16 @@ export function DialogExportarSimpade({
   )
   const periodoOpciones = useMemo<Opcion[]>(() => {
     const variasSedes = new Set(filasPeriodo.map((p) => p.fk_tsede)).size > 1
-    return filasPeriodo.map((p) => ({
+    const concretos = filasPeriodo.map((p) => ({
       value: String(p.fk_tperiodo_academico),
       label: variasSedes ? `${p.nombre} · ${p.sede_nombre}` : p.nombre,
     }))
+    const variosVigentes = new Set(filasPeriodo.filter((p) => p.es_vigente).map((p) => p.fk_tperiodo_academico)).size > 1
+    return variosVigentes ? [{ value: VIGENTES, label: "Vigente en cada sede" }, ...concretos] : concretos
   }, [filasPeriodo])
-  // Un solo período, o el vigente, queda elegido sin pedirlo.
+  // Con varios períodos vigentes, todos a la vez; si no, el único o el vigente queda elegido sin pedirlo.
   const porDefecto =
-    periodoOpciones.length === 1
+    periodoOpciones[0]?.value === VIGENTES || periodoOpciones.length === 1
       ? periodoOpciones[0].value
       : String(filasPeriodo.find((p) => p.es_vigente)?.fk_tperiodo_academico ?? "")
   const periodo = periodoElegido != null && periodoOpciones.some((o) => o.value === periodoElegido) ? periodoElegido : porDefecto
@@ -85,7 +90,7 @@ export function DialogExportarSimpade({
     if (errorPeriodo || ambito.establecimientoId == null) return enfocarPrimerError()
     mut.mutate({
       ESTABLECIMIENTO: ambito.establecimientoId,
-      PERIODO_ACADEMICO: Number(periodo),
+      PERIODO_ACADEMICO: periodo === VIGENTES ? null : Number(periodo),
       SEDE: sede ? Number(sede) : null,
       JORNADA: jornada ? Number(jornada) : null,
     })
