@@ -34,6 +34,7 @@ import type {
 } from "@/features/coverage/inscripcion-reservas/api/types/configuracion"
 import {
   BotonesGuardar,
+  NoEditable,
   Opciones,
 } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-config-grupo"
 import { Aviso, CampoLectura } from "@/features/coverage/inscripcion-reservas/components/reserva-ui"
@@ -95,6 +96,7 @@ function ConfigPeriodoForm({
 
   const desde = periodo.fechaCierreInscripcion
   const hasta = periodo.fechaLimiteMatricula
+  const abierto = periodo.periodoAbierto === true
   const schema = z.object({
     fechaLiberacionReservas: z
       .string()
@@ -183,6 +185,7 @@ function ConfigPeriodoForm({
                   legend="Modo de aceptación de traslados"
                   value={f.state.value}
                   onChange={(v) => f.handleChange(v as ModoTraslado)}
+                  disabled={abierto}
                   opciones={[
                     ["MANUAL", "Manual"],
                     ["AUTOMATICA", "Automática"],
@@ -197,7 +200,8 @@ function ConfigPeriodoForm({
                   required
                   valueAs="number"
                   maxDigits={2}
-                  description="Días, de 1 a 60."
+                  disabled={abierto}
+                  description={abierto ? "Días. No editable con el período Abierto." : "Días, de 1 a 60."}
                 />
               )}
             </form.AppField>
@@ -205,12 +209,21 @@ function ConfigPeriodoForm({
 
           <form.Field name="requiereConfirmacionAcudiente">
             {(f) => (
-              <MarcoOpciones id="periodo-confirmacion-acudiente" label="Requiere confirmación del acudiente" required>
-                <label className="flex w-fit cursor-pointer items-center gap-2">
+              <MarcoOpciones
+                id="periodo-confirmacion-acudiente"
+                label={
+                  <>
+                    Requiere confirmación del acudiente<span className="text-red">*</span>
+                    {abierto && <NoEditable />}
+                  </>
+                }
+              >
+                <label className={`flex w-fit items-center gap-2 ${abierto ? "cursor-not-allowed" : "cursor-pointer"}`}>
                   <Switch
                     round
                     size="sm"
                     checked={f.state.value}
+                    disabled={abierto}
                     onCheckedChange={f.handleChange}
                     aria-labelledby="periodo-confirmacion-acudiente-label"
                   />
@@ -220,6 +233,11 @@ function ConfigPeriodoForm({
             )}
           </form.Field>
 
+          {abierto && (
+            <Aviso tono="warning">
+              El período ya está Abierto: solo se puede cambiar la fecha de liberación de reservas.
+            </Aviso>
+          )}
           <Aviso tono="info">
             Usa la Fecha límite de matrícula y Habilitar reserva de cupos del período académico (módulo
             Establecimiento).
