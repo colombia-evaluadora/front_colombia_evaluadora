@@ -1,5 +1,15 @@
 import { useAsistenteMatricula } from "@/features/coverage/matricula/hooks/use-asistente-matricula"
 import { useEstudianteExistenteQuery } from "@/features/coverage/matricula/api/query/use-estudiante-existente"
+import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { usePersonaRegistradaQuery } from "@/features/coverage/matricula/api/query/use-persona-registrada-query"
+import { useCargaRegistrada } from "@/features/coverage/shared/hooks/use-carga-registrada"
+import {
+  conAcudienteRegistrado,
+  conAspiranteRegistrado,
+  idPorNombre,
+  sinAcudienteRegistrado,
+  sinAspiranteRegistrado,
+} from "@/features/coverage/shared/lib/persona-registrada"
 import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import {
   AvisoCasoReintegracion,
@@ -195,6 +205,38 @@ function AddMatriculaPageContent() {
   // Reglas 3 y 8: el documento identifica al estudiante; si ya existe, se cargan sus
   // datos de identidad (en solo lectura) y se muestra la verificación.
   const { data: estudianteExistente } = useEstudianteExistenteQuery(values.student.documentNumber)
+  // Bloques 2.3 a 2.13: lo último registrado, completo y editable (Regla 8).
+  const { data: paises } = useMatriculaCatalogQuery("pais")
+  const { data: lenguas } = useMatriculaCatalogQuery("lenguaMaterna")
+  const { data: condiciones } = useMatriculaCatalogQuery("condicionMigratoria")
+  const documentoEstudiante = values.student.documentNumber.trim()
+  const { data: estudianteRegistrado } = usePersonaRegistradaQuery(documentoEstudiante, Boolean(estudianteExistente))
+  useCargaRegistrada({
+    documento: documentoEstudiante,
+    // Con los catálogos listos: país, lengua y condición migratoria llegan por nombre.
+    registrada: estudianteExistente && paises && lenguas && condiciones ? estudianteRegistrado : null,
+    datos: values,
+    cargar: (p) =>
+      setValues((prev) => {
+        const cargado = conAspiranteRegistrado(prev, p, {
+          paisOrigen: idPorNombre(paises, p.paisOrigen),
+          lenguaMaterna: idPorNombre(lenguas, p.lenguaMaterna),
+          condicionMigratoria: idPorNombre(condiciones, p.condicionMigratoria),
+        })
+        if (p.tipoDocumentoId == null) return cargado
+        return { ...cargado, student: { ...cargado.student, documentType: String(p.tipoDocumentoId) } }
+      }),
+    deshacer: (antes) => setValues((prev) => sinAspiranteRegistrado(prev, antes)),
+  })
+  const documentoAcudiente = values.guardian.documentNumber.trim()
+  const { data: acudienteRegistrado } = usePersonaRegistradaQuery(documentoAcudiente, guardianAccountFound === true)
+  useCargaRegistrada({
+    documento: documentoAcudiente,
+    registrada: guardianAccountFound ? acudienteRegistrado : null,
+    datos: values,
+    cargar: (p) => setValues((prev) => conAcudienteRegistrado(prev, p)),
+    deshacer: (antes) => setValues((prev) => sinAcudienteRegistrado(prev, antes)),
+  })
   // AGR.2: viene de un traslado y el grado elegido es otro.
   const traslado = estudianteExistente?.traslado ?? null
   const gradoDistintoTraslado = Boolean(
@@ -303,7 +345,8 @@ function AddMatriculaPageContent() {
           setStudentAccountFound(true)
           pkUsuarioEstudianteRef.current = found.pkTusuario
           setValues((prev) => {
-            const { firstName, secondName, lastName, secondLastName, birthDate, gender } = prev.student
+            // Si ya se precargó por el documento, lo anterior es lo que había antes de eso.
+            const { firstName, secondName, lastName, secondLastName, birthDate, gender } = antesPrecarga.current ?? prev.student
             preMatchEstudianteRef.current = {
               student: { firstName, secondName, lastName, secondLastName, birthDate, gender },
               studentContact: { phone: prev.studentContact.phone, email: prev.studentContact.email },
@@ -517,7 +560,7 @@ function AddMatriculaPageContent() {
         evidenciaRetiro: evidenciaRetiro ?? null,
       },
       {
-        onSuccess: async ({ matricula, failedOtherDocuments, asignaturasError, retiroError, queued }) => {
+        onSuccess: async ({ matricula, failedOtherDocuments, asignaturasError, retiroError, contactoError, queued }) => {
           setDialogoExistente(null)
           // Sin conexión: el alta completa (con sus archivos y la solicitud de retiro) quedó en la
           // cola y se envía sola al reconectar; la homologación se ofrece después, desde Editar.
@@ -536,6 +579,15 @@ function AddMatriculaPageContent() {
             notify(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${retiroError}`, {
               variant: "error",
             })
+          }
+          if (contactoError) {
+            notify(
+              `Estudiante matriculado, pero no se actualizó el teléfono o el correo: ${contactoError} ` +
+                "Corríjalo desde Editar matrícula.",
+              { variant: "error" },
+            )
+            navigate({ to: paths.app.coberturaMatricula.getHref() })
+            return
           }
           if (asignaturasError) {
             // La matrícula ya existe: el resto se corrige desde Editar matrícula.

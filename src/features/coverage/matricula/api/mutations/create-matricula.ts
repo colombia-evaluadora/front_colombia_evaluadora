@@ -27,6 +27,7 @@ import {
   hasAsignaturasParaGuardar,
   saveMatriculaAsignaturas,
 } from "@/features/coverage/matricula/api/mutations/save-matricula-asignaturas"
+import { updatePersona } from "@/features/coverage/matricula/api/mutations/update-persona"
 import { getErrorMessage } from "@/lib/api-client"
 
 export interface CreateMatriculaMutationInput {
@@ -121,6 +122,22 @@ export async function resolvePkUsuarioAcudiente(
 }
 
 /**
+ * Teléfono y correo escritos para una persona que ya existía: el alta no los lleva. Va después de
+ * matricular, cuando la persona ya es del establecimiento. Una cuenta recién creada no tiene diferencias.
+ */
+async function actualizarContacto(documento: string, { phone, email }: CreateMatriculaInput["studentContact"]) {
+  const actual = await findMatriculaUsuarioPorDocumento(null, documento)
+  if (!actual) return
+  const telefono = phone.trim()
+  const correo = email.trim()
+  const cambios = {
+    ...(telefono && telefono !== actual.phone ? { phone: telefono } : {}),
+    ...(correo && correo.toLowerCase() !== actual.email.toLowerCase() ? { email: correo } : {}),
+  }
+  if (Object.keys(cambios).length > 0) await updatePersona(actual.pkTusuario, cambios)
+}
+
+/**
  * Avance de un alta de matrícula, para que un reintento (de la cola sin conexión o tras un corte
  * a mitad) no repita lo que ya quedó hecho. El POST del alta es multipart y el gateway no aplica
  * idempotencia a multipart: la defensa es saber si ya salió (`enviado`) y con qué id volvió.
@@ -131,6 +148,7 @@ interface AvanceAlta {
   documentos: number[]
   asignaturas?: boolean
   retiro?: boolean
+  contacto?: boolean
 }
 
 interface Avance {
@@ -178,7 +196,7 @@ async function crearMatriculaPasos(
   files: MatriculaSupportFiles,
   evidenciaRetiro: File | null,
   avance: Avance,
-): Promise<CreateMatriculaResult & { nota?: string; retiroError?: string }> {
+): Promise<CreateMatriculaResult & { nota?: string; retiroError?: string; contactoError?: string }> {
   let estado = avance.leer()
   const marcar = (cambio: Partial<AvanceAlta>) => {
     estado = { ...estado, ...cambio }
@@ -290,7 +308,18 @@ async function crearMatriculaPasos(
     }
   }
 
-  return { ...resultadoLocal(values, matriculaId), failedOtherDocuments, asignaturasError, retiroError }
+  let contactoError: string | undefined
+  if (!estado.contacto) {
+    try {
+      await actualizarContacto(values.student.documentNumber.trim(), values.studentContact)
+      await actualizarContacto(values.guardian.documentNumber.trim(), values.guardianContact)
+      marcar({ contacto: true })
+    } catch (error) {
+      contactoError = getErrorMessage(error)
+    }
+  }
+
+  return { ...resultadoLocal(values, matriculaId), failedOtherDocuments, asignaturasError, retiroError, contactoError }
 }
 
 function resultadoLocal(values: CreateMatriculaInput, matriculaId: string): CreateMatriculaResult {
@@ -354,11 +383,12 @@ registerOutboxHandler<AltaPayload>({
     return crearMatriculaPasos(p, files, retiro, avance)
   },
   noteOf: (r) => {
-    const res = r as CreateMatriculaResult & { nota?: string; retiroError?: string }
+    const res = r as CreateMatriculaResult & { nota?: string; retiroError?: string; contactoError?: string }
     if (res?.nota) return res.nota
     if (res?.failedOtherDocuments?.length) return "Matrícula registrada, pero algunos documentos no se cargaron: agréguelos desde Editar matrícula."
     if (res?.retiroError) return `Matrícula registrada, pero no se envió la solicitud de retiro: ${res.retiroError}`
     if (res?.asignaturasError) return `Matrícula registrada, pero no se guardaron las asignaturas: ${res.asignaturasError}`
+    if (res?.contactoError) return `Matrícula registrada, pero no se actualizó el teléfono o el correo: ${res.contactoError}`
     return null
   },
   invalidates: () => [matriculaKeys.all],
@@ -373,7 +403,7 @@ async function createMatricula({
   files,
   evidenciaRetiro,
   ...datos
-}: CreateMatriculaMutationInput): Promise<CreateMatriculaResult & { queued?: boolean; retiroError?: string }> {
+}: CreateMatriculaMutationInput): Promise<CreateMatriculaResult & { queued?: boolean; retiroError?: string; contactoError?: string }> {
   const archivos: Record<string, File> = {}
   const clave = (nombre: string, file: File | undefined) => {
     if (!file) return null
@@ -391,7 +421,7 @@ async function createMatricula({
     otros: files.otherDocuments.map((f, i) => clave(`otro-${i}`, f) as string),
     retiro: clave("retiro", evidenciaRetiro ?? undefined),
   }
-  const r = await runOrQueue<AltaPayload, CreateMatriculaResult & { retiroError?: string }>("matricula.crear", payload, { files: archivos })
+  const r = await runOrQueue<AltaPayload, CreateMatriculaResult & { retiroError?: string; contactoError?: string }>("matricula.crear", payload, { files: archivos })
   return r.queued ? { ...resultadoLocal(datos.values, ""), queued: true } : r.result
 }
 
