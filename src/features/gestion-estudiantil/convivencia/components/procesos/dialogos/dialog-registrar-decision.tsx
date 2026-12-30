@@ -15,6 +15,7 @@ import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { BotonDocumento } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/boton-documento"
+import { borradorDecision } from "@/features/gestion-estudiantil/convivencia/utils/proceso-borrador"
 import { CampoArchivo }from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-archivo"
 import { CampoFecha } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-fecha"
 import { CampoOpcionUnica } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-opcion-unica"
@@ -146,7 +147,9 @@ export function DialogRegistrarDecision({ proceso: p, onClose }: Props) {
           obligatorio
         />
       )}
-      <BotonDocumento documento="resolucion" procesoId={p.id}>Generar resolución</BotonDocumento>
+      <BotonDocumento documento="resolucion" procesoId={p.id} borrador={() => borradorDecision(vv, v.resultado, catalogo)}>
+        Generar resolución
+      </BotonDocumento>
       <CampoArchivo
         label="Acto de decisión firmado*"
         soloPdf

@@ -12,6 +12,7 @@ import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/ap
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { BotonDocumento } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/boton-documento"
+import { borradorResolucion } from "@/features/gestion-estudiantil/convivencia/utils/proceso-borrador"
 import { CampoArchivo }from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-archivo"
 import { CampoFecha } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-fecha"
 import { CampoOpcionUnica } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-opcion-unica"
@@ -110,7 +111,9 @@ export function DialogResolverRecurso({ proceso: p, recurso: r, onClose }: Props
       {codigoResultado === "MODIFICA" && (
         <ConstructorSanciones filas={v.sanciones} onChange={setSanciones} catalogo={catalogo} sinCatalogo={catalogo.length ? undefined : motivoSinSanciones(r.instancia_resuelve.nombre, opcionesSancion.data)} limites={limites} errores={e} intento={intento} obligatorio />
       )}
-      <BotonDocumento documento="resolucion" procesoId={p.id} fkRecurso={r.id}>Generar resolución</BotonDocumento>
+      <BotonDocumento documento="resolucion" procesoId={p.id} fkRecurso={r.id} borrador={() => borradorResolucion(vv, v.resultado, catalogo)}>
+        Generar resolución
+      </BotonDocumento>
       <CampoArchivo label="Acto firmado*" soloPdf ayuda="PDF." archivos={v.acto} error={e.acto} onChange={(acto) => set({ acto })} />
       {aviso && (
         <Alert variant="info">

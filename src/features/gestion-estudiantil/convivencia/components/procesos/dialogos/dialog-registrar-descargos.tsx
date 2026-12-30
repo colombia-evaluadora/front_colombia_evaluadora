@@ -12,6 +12,7 @@ import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/format
 import { SiNo } from "@/features/gestion-estudiantil/convivencia/components/si-no"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
 import { BotonDocumento } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/boton-documento"
+import { borradorDescargos } from "@/features/gestion-estudiantil/convivencia/utils/proceso-borrador"
 import { CampoArchivo }from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-archivo"
 import { CampoFecha } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-fecha"
 import { ConstructorPruebasDescargos } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/constructor-pruebas-descargos"
@@ -124,7 +125,9 @@ export function DialogRegistrarDescargos({ proceso: p, onClose }: Props) {
             {e.otros && <FieldError>{e.otros}</FieldError>}
           </Field>
           <ConstructorPruebasDescargos pruebas={v.pruebas} onChange={(pruebas) => set({ pruebas })} errores={e} intento={intento} />
-          <BotonDocumento documento="acta_descargos" procesoId={p.id}>Generar acta de descargos</BotonDocumento>
+          <BotonDocumento documento="acta_descargos" procesoId={p.id} borrador={() => borradorDescargos(v)}>
+            Generar acta de descargos
+          </BotonDocumento>
           <CampoArchivo label="Acta de descargos firmada*" ayuda="PDF o imagen; máximo 10 MB." archivos={v.acta} error={e.acta} onChange={(acta) => set({ acta })} />
           <Alert variant="info">
             <InfoIcon aria-hidden="true" />

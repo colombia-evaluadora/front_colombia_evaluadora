@@ -13,16 +13,18 @@ interface Props {
   documento: DocumentoProceso
   procesoId: number
   fkRecurso?: number
+  /** Valores actuales del modal: el PDF sale con ellos aunque el acto aún no esté registrado. */
+  borrador?: () => Record<string, unknown>
   children: string
 }
 
 /** Genera el PDF que se firma y luego se carga en el mismo modal. */
-export function BotonDocumento({ documento, procesoId, fkRecurso, children }: Props) {
+export function BotonDocumento({ documento, procesoId, fkRecurso, borrador, children }: Props) {
   const [error, setError] = useState("")
   const descargar = async () => {
     setError("")
     try {
-      const r = await descargarDocumentoProceso(documento, procesoId, fkRecurso)
+      const r = await descargarDocumentoProceso(documento, procesoId, fkRecurso, borrador?.())
       if (r.status === "error") setError(r.message)
     } catch {
       setError("No se pudo descargar el documento. Intente de nuevo.")

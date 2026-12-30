@@ -182,6 +182,7 @@ Ruta base: `src/features/gestion-estudiantil/convivencia/`.
 
 - Descargos «No» sin probar en navegador (requiere plazo vencido).
 - Documentos (comunicación de cargos, acta de descargos, resolución): ya tienen endpoint (V721, V722) y `items-documentos.tsx` los habilita según `documentos` del detalle.
+- Los botones de los modales (`BotonDocumento`) mandan lo escrito en `FILTERS.BORRADOR` (JSON serializado, `utils/proceso-borrador.ts`); el backend solo lo acepta mientras ese acto no esté registrado.
 - Confirmación del acudiente en el portal (no existe en el backend).
 - Resuelto: en Gestión Estudiantil gana el texto de la pantalla (`usaTextoDeLaPantalla`, `src/lib/server-message.ts`).
 - Opciones de sanciones vacías sin mensaje.
