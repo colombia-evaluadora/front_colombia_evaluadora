@@ -153,6 +153,8 @@ export function FormularioPostulacion({
       )
   }
 
+  // Sin convocatorias no hay cupo que elegir: el aviso lo explica y no hay nada que guardar.
+  const sinConvocatorias = opciones.isSuccess && convocatorias.length === 0
   const abiertas = convocatorias.filter((c) => c.forma === "ABIERTA")
 
   const campos = (
@@ -311,7 +313,7 @@ export function FormularioPostulacion({
         <XIcon data-icon="inline-start" />
         {hayCambios ? "Cancelar" : "Cerrar"}
       </Button>
-      <Button type="button" variant="fill" color="primary" size="sm" disabled={pending || !hayCambios} onClick={() => enviar()}>
+      <Button type="button" variant="fill" color="primary" size="sm" disabled={pending || !hayCambios || sinConvocatorias} onClick={() => enviar()}>
         {pending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FloppyDiskIcon data-icon="inline-start" />}
         Guardar
       </Button>
