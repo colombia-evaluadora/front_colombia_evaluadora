@@ -16,6 +16,8 @@ export function membreteDesglose(opciones: OpcionesDesglose, params: ParametrosD
     const nombres = f.opciones.filter((o) => ids.has(o.id)).map((o) => o.nombre)
     return nombres.length > 0 ? [`${f.rotulo}: ${nombres.join(", ")}`] : []
   })
+  const ciclo = opciones.ciclos?.find((c) => c.id === params.ciclo)?.nombre ?? opciones.ciclo
+  if (ciclo) partes.unshift(`Ciclo: ${ciclo}`)
   if (params.agruparPor) partes.push(`Agrupar por: ${nombreAgrupacion(params.agruparPor)}`)
   if (params.mostrar === "EXCLUIDOS") partes.push("Mostrar: Excluidos")
   if (params.texto) partes.push(`Buscar: ${params.texto}`)
@@ -32,6 +34,7 @@ export function cuerpoExportarDesglose(codigo: string, params: ParametrosDesglos
       AGRUPAR_POR: params.agruparPor,
       MOSTRAR: params.mostrar,
       ...(params.texto != null ? { TEXTO: params.texto } : {}),
+      ...(params.ciclo != null ? { CICLO: params.ciclo } : {}),
     },
     columns: usadas.map((_, i) => claveColumna(i)),
     columnLabels: Object.fromEntries(usadas.map((c, i) => [claveColumna(i), c.rotulo])),
@@ -50,14 +53,14 @@ export const exportarDesglose = (
 export const exportarEstudiantesDesglose = (
   format: ExportFormat,
   codigo: string,
-  { clave, agruparPor, filtros, texto }: ParametrosEstudiantesDesglose,
+  { clave, agruparPor, filtros, texto, sede, grado }: ParametrosEstudiantesDesglose,
   columnas: ColumnaTabla[],
   filtersLabel?: string,
 ) => {
   const usadas = columnas.slice(0, MAX_COLUMNAS_DESGLOSE)
   return downloadReport("inicio-desglose-estudiantes", {
     format,
-    filters: { CODIGO: codigo, CLAVE: clave, AGRUPAR_POR: agruparPor ?? null, FILTROS: filtros ?? {}, TEXTO: texto ?? "" },
+    filters: { CODIGO: codigo, CLAVE: clave, AGRUPAR_POR: agruparPor ?? null, FILTROS: filtros ?? {}, TEXTO: texto ?? "", SEDE: sede ?? null, GRADO: grado ?? null },
     columns: usadas.map((_, i) => claveColumna(i)),
     columnLabels: Object.fromEntries(usadas.map((c, i) => [claveColumna(i), c.rotulo])),
     filtersLabel: filtersLabel || undefined,

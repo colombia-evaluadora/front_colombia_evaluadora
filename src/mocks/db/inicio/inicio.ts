@@ -382,8 +382,9 @@ export function desglose(
   mostrar: "RESULTADO" | "EXCLUIDOS",
   filtros: Record<string, number[]> = {},
   texto = "",
+  ciclo?: number,
 ): DesgloseRow {
-  const delPrototipo = desglosePrototipo(codigo, rolActivo().nivelDesglose === "TERRITORIAL", agruparPor, mostrar, filtros, texto)
+  const delPrototipo = desglosePrototipo(codigo, rolActivo().nivelDesglose === "TERRITORIAL", agruparPor, mostrar, filtros, texto, ciclo)
   if (delPrototipo) return delPrototipo
   const dimension = agruparPor ?? (rolActivo().nivelDesglose === "TERRITORIAL" ? "ESTABLECIMIENTO" : "SEDE_JORNADA")
   // Un filtro de la misma dimensión que la agrupación deja solo esas filas (los ids son la posición + 1).

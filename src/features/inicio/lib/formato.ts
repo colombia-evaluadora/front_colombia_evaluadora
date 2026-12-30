@@ -24,9 +24,10 @@ export function formatCifra(cifra: Pick<CifraTarjeta, "valor" | "unidad" | "text
   return formatCantidad(cifra.valor)
 }
 
-/** Celda de las tablas (desglose y Ampliar): los porcentajes siempre con un decimal («97,0 %»), como el prototipo. */
+/** Celda de las tablas (desglose y Ampliar): los porcentajes siempre con un decimal («97,0 %»), como el prototipo; el
+ *  espacio no se parte, para que el «%» no baje solo a otra línea en columnas angostas. */
 export const formatCelda = (n: number | null, porcentaje = false) =>
-  n == null ? "—" : porcentaje ? `${DECIMAL.format(n)} %` : formatCantidad(n)
+  n == null ? "—" : porcentaje ? `${DECIMAL.format(n)}\u00a0%` : formatCantidad(n)
 
 /** Valor de una barra o un umbral: porcentaje si la serie lo es, si no cantidad. */
 export const formatValor = (n: number | null, porcentaje = false) =>

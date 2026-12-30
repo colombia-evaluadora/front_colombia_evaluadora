@@ -28,6 +28,7 @@ export const toDesgloseBody = (p: ParametrosDesglose) => ({
   MOSTRAR: p.mostrar,
   // Solo los desgloses con buscador declaran TEXTO (el validador rechaza hojas no declaradas).
   ...(p.texto != null ? { TEXTO: p.texto } : {}),
+  ...(p.ciclo != null ? { CICLO: p.ciclo } : {}),
   PAGE_INDEX: p.page,
   PAGE_SIZE: p.pageSize,
 })

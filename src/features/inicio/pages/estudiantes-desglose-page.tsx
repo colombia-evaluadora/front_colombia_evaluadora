@@ -8,21 +8,21 @@ import {
   TableScreenToolbar,
 } from "@/components/layout/table-screen"
 import { NoticeProvider } from "@/components/notice/notice-context"
-import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
 
 import { exportarEstudiantesDesglose } from "@/features/inicio/api/mutations/exportar-desglose"
 import { useOpcionesDesgloseQuery } from "@/features/inicio/api/query/use-desglose-query"
 import { useEstudiantesDesgloseQuery } from "@/features/inicio/api/query/use-estudiantes-desglose-query"
+import { BuscarEstudiantes } from "@/features/inicio/components/desglose/buscar-estudiantes"
 import { TablaDesglose } from "@/features/inicio/components/desglose/tabla-desglose"
-import { useBusquedaDiferida } from "@/features/inicio/hooks/use-busqueda-diferida"
+import { aOpciones, filtrosEstudiantes, membreteEstudiantes } from "@/features/inicio/lib/filtros-estudiantes"
 import { estudiantesDesgloseRoute } from "@/router"
 
 /**
  * Estudiantes de una celda del desglose (H.1.IND.3): p. ej. los que faltan por matricular en el cupo contratado de
  * un oferente. Se llega con el ojo de la fila del desglose y se vuelve con la miga «← Desglose», a la misma
- * agrupación y filtros. Buscar por nombre o documento y Exportar la lista, como el prototipo.
+ * agrupación y filtros. Buscar por nombre o documento, filtrar por Sede y Grado y Exportar la lista, como el prototipo.
  */
 export function EstudiantesDesglosePage() {
   return (
@@ -42,14 +42,16 @@ function EstudiantesDesgloseContent() {
     agruparPor: search.desglose?.agrupar ?? null,
     filtros: search.desglose?.filtros ?? {},
     texto: search.q ?? "",
+    sede: search.sede ?? null,
+    grado: search.grado ?? null,
     page: search.page,
     pageSize: search.pageSize,
   }
   const lista = useEstudiantesDesgloseQuery(codigo, params, { enabled: search.clave != null })
   const d = lista.data
-  const { texto, buscar } = useBusquedaDiferida(params.texto, (q) =>
-    navigate({ search: (prev) => ({ ...prev, q: q || undefined, page: 0 }), replace: true }),
-  )
+  const sedes = aOpciones(d?.sedes)
+  const grados = aOpciones(d?.grados)
+  const filtros = filtrosEstudiantes(params.sede, params.grado)
 
   const volver = () =>
     navigate({
@@ -68,23 +70,27 @@ function EstudiantesDesgloseContent() {
           {opciones.data ? `${opciones.data.titulo} › Estudiantes` : "Estudiantes"}
         </TableScreenTitle>
         <TableScreenToolbar>
-          <SearchQueryBar
-            id="estudiantes-desglose-buscar"
-            label="Buscar por nombre o documento"
-            placeholder="Buscar"
-            value={texto}
-            onValueChange={buscar}
-            onClearAll={() => buscar("")}
-            activeFilterCount={0}
+          <BuscarEstudiantes
+            texto={params.texto}
+            filtros={filtros}
+            sedes={sedes}
+            grados={grados}
+            onBuscar={(q) => navigate({ search: (prev) => ({ ...prev, q: q || undefined, page: 0 }), replace: true })}
+            onFiltros={(f) =>
+              navigate({
+                search: (prev) => ({ ...prev, sede: f.sede ? Number(f.sede) : undefined, grado: f.grado ? Number(f.grado) : undefined, page: 0 }),
+                replace: true,
+              })
+            }
           />
           <TableScreenActions>
             <ExportDialog
               texto="Exportar"
               label="Exportar"
-              description="La lista de estudiantes con lo buscado."
+              description="La lista de estudiantes con lo buscado y filtrado."
               disabled={!d || d.filas.length === 0}
               onExport={(format) =>
-                exportarEstudiantesDesglose(format, codigo, params, d?.columnas ?? [], [d?.titulo, params.texto && `Buscar: ${params.texto}`].filter(Boolean).join(" · "))
+                exportarEstudiantesDesglose(format, codigo, params, d?.columnas ?? [], membreteEstudiantes(d?.titulo, params.texto, filtros, sedes, grados))
               }
             />
           </TableScreenActions>

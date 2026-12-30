@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatCantidad, formatCifra, formatPorcentaje } from "@/features/inicio/lib/formato"
+import { formatCantidad, formatCelda, formatCifra, formatPorcentaje } from "@/features/inicio/lib/formato"
 
 const cifra = (valor: number, unidad: "PORCENTAJE" | "CANTIDAD" | "DIAS" | "PROMEDIO", mensaje: string | null = null) =>
   formatCifra({ valor, unidad, texto: null, mensaje })
@@ -22,5 +22,11 @@ describe("cifras del Inicio", () => {
   it("no repite «días» si el mensaje ya empieza por ahí", () => {
     expect(cifra(12, "DIAS", "días hábiles para cerrar el Período 2")).toBe("12")
     expect(cifra(1, "DIAS")).toBe("1 día")
+  })
+
+  it("las celdas de porcentaje llevan un decimal y el % no se separa del número", () => {
+    expect(formatCelda(100, true)).toBe("100,0\u00a0%")
+    expect(formatCelda(73.3, true)).toBe("73,3\u00a0%")
+    expect(formatCelda(null, true)).toBe("—")
   })
 })

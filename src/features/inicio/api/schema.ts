@@ -50,6 +50,7 @@ export const desgloseSearchSchema = z.object({
   mostrar: z.enum(["RESULTADO", "EXCLUIDOS"]).optional().catch(undefined),
   filtros: z.record(z.string(), z.array(z.coerce.number().int())).optional().catch(undefined),
   q: z.string().optional().catch(undefined),
+  ciclo: z.coerce.number().int().optional().catch(undefined),
   page: z.coerce.number().int().min(0).catch(0).default(0),
   pageSize: z.coerce.number().int().min(1).catch(50).default(50),
 })
@@ -63,6 +64,8 @@ export type DesgloseSearch = z.infer<typeof desgloseSearchSchema>
 export const estudiantesDesgloseSearchSchema = z.object({
   clave: z.coerce.number().int().optional().catch(undefined),
   q: z.string().optional().catch(undefined),
+  sede: z.coerce.number().int().optional().catch(undefined),
+  grado: z.coerce.number().int().optional().catch(undefined),
   desglose: desgloseSearchSchema.partial().optional().catch(undefined),
   page: z.coerce.number().int().min(0).catch(0).default(0),
   pageSize: z.coerce.number().int().min(1).catch(50).default(50),

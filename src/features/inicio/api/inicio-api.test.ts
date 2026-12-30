@@ -189,6 +189,19 @@ describe("Inicio: desglose (H.1.IND.2)", () => {
     expect(lista.titulo).toBe("Faltan por matricular · Fundación Educativa del Caribe")
   })
 
+  it("la lista de estudiantes filtra por Sede y Grado de la celda (H.1.IND.3)", async () => {
+    forzarRolMock("ATE")
+    const d = await fetchDesglose("CO_CUPO_INGRESO", { filtros: {}, agruparPor: null, mostrar: "RESULTADO", page: 0, pageSize: 50 })
+    const clave = Number(d.filas.find((f) => f.grupo === "Fundación Educativa del Caribe")!.clave)
+    const todos = await fetchEstudiantesDesglose("CO_CUPO_INGRESO", { clave, page: 0, pageSize: 50 })
+    const sede = todos.sedes.find((o) => o.nombre === "Sede 2")!
+    const grado = todos.grados.find((o) => o.nombre === "6°")!
+    const filtrada = await fetchEstudiantesDesglose("CO_CUPO_INGRESO", { clave, sede: sede.id, grado: grado.id, page: 0, pageSize: 50 })
+    expect(filtrada.totalCount).toBeGreaterThan(0)
+    expect(filtrada.totalCount).toBeLessThan(todos.totalCount)
+    expect(filtrada.filas.every((f) => f.c2 === "Sede 2 · 6°")).toBe(true)
+  })
+
   it("Matrícula duplicada es una lista sin agrupación con su nota (H.1.IND.4)", async () => {
     forzarRolMock("ATE")
     const opciones = await fetchOpcionesDesglose("CO_MATRICULA_DUPLICADA")
@@ -210,6 +223,19 @@ describe("Inicio: desglose (H.1.IND.2)", () => {
     expect(opciones.agruparPor).toEqual(["PROFESIONAL", "SEDE_JORNADA"])
     expect(opciones.agruparInicial).toBe("PROFESIONAL")
     expect(opciones.corte).toBe("HOY")
+  })
+
+  it("el desglose del establecimiento elige el ciclo; el territorial lo muestra fijo (H.1.IND.30 y 31)", async () => {
+    forzarRolMock("ADM")
+    const adm = await fetchOpcionesDesglose("ED_AVANCE_EVALUACION")
+    expect(adm.ciclo).toBeNull()
+    expect(adm.ciclos?.map((c) => c.nombre)).toEqual(["Ciclo 2026", "Ciclo 2025", "Ciclo 2024"])
+    const anterior = await fetchDesglose("ED_AVANCE_EVALUACION", { filtros: {}, agruparPor: null, mostrar: "RESULTADO", ciclo: adm.ciclos![1].id, page: 0, pageSize: 50 })
+    expect(anterior.total?.c7).toBe(100)
+    forzarRolMock("ATE")
+    const ate = await fetchOpcionesDesglose("ED_AVANCE_EVALUACION")
+    expect(ate.ciclo).toBe("Ciclo 2026 de los establecimientos")
+    expect(ate.ciclos).toBeNull()
   })
 })
 
