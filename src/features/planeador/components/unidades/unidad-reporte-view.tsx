@@ -36,6 +36,7 @@ import type {
 } from "@/features/planeador/api/query/use-unidad-reporte-query"
 import {
   capitalizar,
+  textoCriterio,
   textoItemsCumplidos,
   textoRegistrados,
   unirRotulosPlurales,
@@ -266,7 +267,7 @@ function textoNota(e: { nota?: number | null; notaHomologada?: number | string |
   return e.nota != null ? `${formatoDecimal(e.nota)} %` : "—"
 }
 
-/** «90 % · 9,0»: el porcentaje de la lista de cotejo y su nota homologada. */
+/** «90 % · 9,0»: el porcentaje del instrumento y su nota homologada. */
 function textoTotal(e: Parameters<typeof textoNota>[0]): string {
   const nota = textoNota(e)
   if (e.nota == null || e.notaHomologada == null || e.notaHomologada === "") return nota
@@ -288,7 +289,14 @@ function PaginaEjecucion({
   const estudiantes = ej.estudiantes ?? []
   const estado = ej.estado ?? a.estado ?? ""
   const cotejo = estudiantes.some((e) => e.itemsTotal != null)
-  const columnas = cotejo ? ["Ítems cumplidos", "Total"] : ["Nota"]
+  // El back manda todos los criterios a cada estudiante con captura: basta el primero para las columnas.
+  const criterios = estudiantes.find((e) => e.criteriosRubrica?.length)?.criteriosRubrica ?? []
+  const conInstrumento = cotejo || criterios.length > 0
+  const columnas = [
+    ...criterios.map((c) => ({ clave: String(c.pk), titulo: c.criterio ?? "" })),
+    ...(cotejo ? [{ clave: "items", titulo: "Ítems cumplidos" }] : []),
+    { clave: "nota", titulo: conInstrumento ? "Total" : "Nota" },
+  ]
   return (
     <section className="flex flex-col gap-2 break-before-page" style={{ breakBefore: "page" }}>
       <h2 className="text-lg font-bold">{`Ejecución · ${a.titulo}`}</h2>
@@ -321,9 +329,14 @@ function PaginaEjecucion({
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr>
-              {[capitalizar(estudiantesRotulo), ...columnas, "Valoración", "Observaciones"].map((h) => (
-                <th key={h} className="border p-1 text-left">
-                  {h}
+              {[
+                { clave: "estudiante", titulo: capitalizar(estudiantesRotulo) },
+                ...columnas,
+                { clave: "valoracion", titulo: "Valoración" },
+                { clave: "observaciones", titulo: "Observaciones" },
+              ].map((c) => (
+                <th key={c.clave} className="border p-1 text-left">
+                  {c.titulo}
                 </th>
               ))}
             </tr>
@@ -332,9 +345,14 @@ function PaginaEjecucion({
             {estudiantes.map((e, i) => (
               <tr key={e.pkTmatricula ?? i}>
                 <td className="border p-1">{e.estudiante}</td>
+                {criterios.map((c) => (
+                  <td key={c.pk} className="border p-1">
+                    {textoCriterio(e.criteriosRubrica?.find((x) => x.pk === c.pk))}
+                  </td>
+                ))}
                 {cotejo && <td className="border p-1">{textoItemsCumplidos(e.itemsCumplidos, e.itemsTotal)}</td>}
                 <td className="border p-1">
-                  {e.estadoResultado === "NO_PRESENTO" ? "No presentó" : cotejo ? textoTotal(e) : textoNota(e)}
+                  {e.estadoResultado === "NO_PRESENTO" ? "No presentó" : conInstrumento ? textoTotal(e) : textoNota(e)}
                 </td>
                 <td className="border p-1">{e.valoracion ?? "—"}</td>
                 <td className="border p-1">
