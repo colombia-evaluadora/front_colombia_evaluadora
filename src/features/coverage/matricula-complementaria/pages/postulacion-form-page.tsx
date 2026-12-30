@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router"
 
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { NoticeProvider, queueNotice } from "@/components/notice/notice-context"
 import { SpinnerIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
@@ -51,14 +52,13 @@ function CambiarCupo({ postulacion: p }: { postulacion: Postulacion }) {
         queueNotice(mensaje, { variant: "success" })
         volver()
       }}
-      marco={({ campos, botones, nota, dialogos }) => (
+      marco={({ campos, botones, dialogos }) => (
         <TableScreen>
           <TableScreenHeader>
             <TableScreenTitle
               ruta="Matrícula complementaria"
               action={
                 <div className="flex items-center gap-2">
-                  {nota}
                   {botones}
                 </div>
               }
@@ -69,7 +69,10 @@ function CambiarCupo({ postulacion: p }: { postulacion: Postulacion }) {
               </span>
             </TableScreenTitle>
           </TableScreenHeader>
-          <TableScreenBody>{campos}</TableScreenBody>
+          <TableScreenBody>
+            <NotaObligatorios className="mb-4" />
+            {campos}
+          </TableScreenBody>
           {dialogos}
         </TableScreen>
       )}
