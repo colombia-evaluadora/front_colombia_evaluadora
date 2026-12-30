@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
+import { ESTADOS_ACTIVIDAD_FILTRO } from "@/features/gestion-estudiantil/actividades-extracurriculares/api/ui-mappings"
 import { CampoGrados } from "@/features/gestion-estudiantil/actividades-extracurriculares/components/form/campo-grados"
 import {
   DESCRIPCION_MAX,
@@ -108,7 +109,7 @@ function CampoFecha({
 
 /**
  * Campos de la actividad (G.5.ACT.NUE). Al modificar, Sede y Jornada van bloqueadas y no hay Estado
- * (se cambia con Activar/Inactivar). Entidad y Supervisor externos solo existen en Servicio social.
+ * (se cambia con Activar/Inactivar); en el alta sí. Entidad y Supervisor externos solo existen en Servicio social.
  */
 export function FormularioActividad({ f }: { f: ActividadForm }) {
   const sinSedeJornada = !f.sede || !f.jornada
@@ -300,6 +301,21 @@ export function FormularioActividad({ f }: { f: ActividadForm }) {
             />
           </div>
         </>
+      )}
+
+      {!f.edicion && (
+        <div className="sm:col-span-2">
+          <ComboOpciones
+            id="actividad-estado"
+            label="Estado"
+            required
+            size="default"
+            todos={false}
+            value={f.estado}
+            options={ESTADOS_ACTIVIDAD_FILTRO}
+            onChange={(v) => f.setEstado(v || "ACTIVA")}
+          />
+        </div>
       )}
 
       <div className="sm:col-span-6">

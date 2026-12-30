@@ -20,8 +20,8 @@ export function useReconocimientosFiltros(goToPage: (page: number) => void) {
   const [filtros, setFiltros] = useState<ReconocimientosFiltros>(RECONOCIMIENTOS_FILTROS_VACIOS)
   const [borrador, setBorrador] = useState<ReconocimientosFiltros>(RECONOCIMIENTOS_FILTROS_VACIOS)
 
-  const aplicadas = useOpcionesCascada(filtros.sede, filtros.jornada)
-  const delBorrador = useOpcionesCascada(borrador.sede, borrador.jornada)
+  const aplicadas = useOpcionesCascada(filtros.sede, filtros.jornada, filtros.establecimiento)
+  const delBorrador = useOpcionesCascada(borrador.sede, borrador.jornada, borrador.establecimiento)
   const sedes = useSedesGeQuery()
   const tipos = useCatalogo("TIPO_RECONOCIMIENTO")
 
@@ -51,12 +51,19 @@ export function useReconocimientosFiltros(goToPage: (page: number) => void) {
 
   const opciones = useMemo(
     () => ({
+      establecimientos: delBorrador.establecimientoOpciones,
       sedes: delBorrador.sedeOpciones,
       jornadas: delBorrador.jornadaOpciones,
       tipos: tipoOpciones,
       periodos: delBorrador.periodoOpciones,
     }),
-    [delBorrador.sedeOpciones, delBorrador.jornadaOpciones, delBorrador.periodoOpciones, tipoOpciones],
+    [
+      delBorrador.establecimientoOpciones,
+      delBorrador.sedeOpciones,
+      delBorrador.jornadaOpciones,
+      delBorrador.periodoOpciones,
+      tipoOpciones,
+    ],
   )
 
   return {

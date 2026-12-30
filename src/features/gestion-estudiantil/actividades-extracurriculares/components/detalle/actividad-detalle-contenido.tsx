@@ -8,6 +8,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TablePaginationProvider } from "@/hooks/use-table-pagination"
 
+import { useSedesGeQuery } from "@/features/gestion-estudiantil/commons/api/use-opciones-ge"
+import { DialogReconocerParticipante } from "@/features/gestion-estudiantil/reconocimientos/components/dialogos/dialog-reconocimiento-form"
 import {
   TIPO_SERVICIO_SOCIAL,
   type ActividadDetalle,
@@ -32,7 +34,7 @@ import { useNavegacionActividades } from "@/features/gestion-estudiantil/activid
 
 type Dialogo =
   | { tipo: "inscribir" | "sesion" | "estado" }
-  | { tipo: "retirar"; participante: ParticipanteRow }
+  | { tipo: "retirar" | "reconocer"; participante: ParticipanteRow }
   | { tipo: "ver-sesion" | "corregir-sesion"; id: number }
   | { tipo: "anular-sesion"; sesion: SesionRow }
 
@@ -43,6 +45,9 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
   const [dialogo, setDialogo] = useState<Dialogo | null>(null)
   const cerrar = useCallback(() => setDialogo(null), [])
   const onRetirar = useCallback((participante: ParticipanteRow) => setDialogo({ tipo: "retirar", participante }), [])
+  const onReconocer = useCallback((participante: ParticipanteRow) => setDialogo({ tipo: "reconocer", participante }), [])
+  const sedes = useSedesGeQuery()
+  const establecimiento = sedes.data?.find((s) => s.id === actividad.fk_tsede)?.establecimientoId ?? null
   const onVerSesion = useCallback((id: number) => setDialogo({ tipo: "ver-sesion", id }), [])
   const onCorregirSesion = useCallback((id: number) => setDialogo({ tipo: "corregir-sesion", id }), [])
   const onAnularSesion = useCallback((sesion: SesionRow) => setDialogo({ tipo: "anular-sesion", sesion }), [])
@@ -82,6 +87,7 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
                 actividadId={actividad.id}
                 puedeRetirar={actividad.puede_retirar}
                 onRetirar={onRetirar}
+                onReconocer={onReconocer}
                 acciones={
                   // Deshabilitado, el botón no recibe el mouse: el tooltip con el motivo va en un span que lo envuelve.
                   <Tooltip>
@@ -152,7 +158,16 @@ export function ActividadDetalleContenido({ actividad }: { actividad: ActividadD
       {dialogo?.tipo === "retirar" && (
         <DialogoRetirar actividadNombre={actividad.nombre} participante={dialogo.participante} onClose={cerrar} />
       )}
-      {dialogo?.tipo === "ver-sesion" && <DialogoVerSesion sesionId={dialogo.id} onClose={cerrar} />}
+      {dialogo?.tipo === "reconocer" && (
+        <DialogReconocerParticipante
+          establecimiento={establecimiento}
+          matricula={dialogo.participante.fk_tmatricula}
+          estudianteNombre={dialogo.participante.estudiante_nombre}
+          actividad={{ id: actividad.id, nombre: actividad.nombre }}
+          onClose={cerrar}
+        />
+      )}
+      {dialogo?.tipo === "ver-sesion" &&<DialogoVerSesion sesionId={dialogo.id} onClose={cerrar} />}
     </>
   )
 }

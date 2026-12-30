@@ -24,7 +24,8 @@ export function toObservacionesFilters(
   f: ObservacionesFiltros,
 ): ObservacionesQueryFilters {
   return {
-    FK_TESTABLECIMIENTO: establecimiento,
+    // Sin sede elegida el backend lista todo el alcance, aunque sea de varios colegios.
+    FK_TESTABLECIMIENTO: f.sede ? establecimiento : null,
     FK_TSEDE: id(f.sede),
     FK_TLV_JORNADA: id(f.jornada),
     FK_TGRUPO: id(f.grupo),

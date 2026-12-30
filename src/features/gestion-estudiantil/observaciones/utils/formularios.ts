@@ -33,6 +33,16 @@ export interface ValoresObservacion {
 
 export type ErroresObservacion = Partial<Record<"grupos" | "estudiantes" | "fecha" | "titulo" | "observacion", string>>
 
+/** «Seleccionar todos» de un grupo: suma sus matrículas sin repetir ni quitar las ya elegidas. */
+export function seleccionarGrupo(
+  elegidas: number[],
+  estudiantes: { fk_tmatricula: number; fk_tgrupo: number }[],
+  grupo: number,
+): number[] {
+  const delGrupo = estudiantes.filter((e) => e.fk_tgrupo === grupo).map((e) => e.fk_tmatricula)
+  return [...new Set([...elegidas, ...delGrupo])]
+}
+
 export function errorObservacion(texto: string): string | undefined {
   const n = texto.trim().length
   if (n < OBSERVACION_MIN) return MSG_OBSERVACION_MIN
