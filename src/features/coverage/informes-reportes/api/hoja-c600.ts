@@ -15,6 +15,7 @@ const BASE = "/informes-reportes/c600"
 const c600Keys = {
   all: [...informesKeys.all, "c600"] as const,
   generados: (body: unknown) => [...informesKeys.all, "c600", "generados", body] as const,
+  sedes: (periodo: number | undefined) => [...informesKeys.all, "c600", "sedes", periodo ?? "none"] as const,
   contenido: (id: number) => [...informesKeys.all, "c600", "contenido", id] as const,
 }
 
@@ -66,6 +67,16 @@ export function useContenidoC600Query(id: number) {
   return useQuery({
     queryKey: c600Keys.contenido(id),
     queryFn: async () => camelizar<FilaC600[]>(await evalCol.getRows(`${BASE}/${id}/contenido`)),
+  })
+}
+
+/** Todas las sedes activas del establecimiento del período, tengan o no período propio. */
+export function useSedesC600Query(periodo: number | undefined) {
+  return useQuery({
+    queryKey: c600Keys.sedes(periodo),
+    queryFn: async () => (await evalCol.getRows<{ nombre: string }>(`${BASE}/sedes/${periodo}`)).map((s) => s.nombre),
+    enabled: periodo != null,
+    staleTime: 5 * 60_000,
   })
 }
 
