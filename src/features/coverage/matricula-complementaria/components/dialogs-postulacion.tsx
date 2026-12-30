@@ -441,7 +441,8 @@ export function DialogCambiarEspecialidad({
   const [grupoId, setGrupoId] = useState("")
   const [intentado, setIntentado] = useState(false)
   const [aviso, setAviso] = useState<Aviso>(null)
-  const especialidad = data?.especialidades.find((e) => String(e.id) === especialidadId)
+  const otras = (data?.especialidades ?? []).filter((e) => e.nombre !== data?.especialidadActual)
+  const especialidad = otras.find((e) => String(e.id) === especialidadId)
   const grupo = especialidad?.grupos.find((g) => String(g.id) === grupoId)
 
   return (
@@ -470,7 +471,9 @@ export function DialogCambiarEspecialidad({
                   setEspecialidadId(v)
                   setGrupoId("")
                 }}
-                opciones={data.especialidades.map((e) => ({ value: String(e.id), label: e.nombre }))}
+                opciones={otras.map((e) => ({ value: String(e.id), label: e.nombre }))}
+                disabled={otras.length === 0}
+                descripcion={otras.length === 0 ? "No hay otra especialidad con un grupo de su grado y cupo disponible." : undefined}
                 invalido={intentado && !especialidad}
               />
               <CampoSelect

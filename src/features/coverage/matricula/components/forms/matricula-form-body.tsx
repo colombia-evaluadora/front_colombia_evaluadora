@@ -202,6 +202,7 @@ export function MatriculaFormBody({
         invalidFields={invalidFields}
         fieldSettings={fieldSettings}
       />
+      </MatriculaProtegidoContext.Provider>
 
       <MatriculaResidenceSection
         title="Domicilio del acudiente"
@@ -233,7 +234,6 @@ export function MatriculaFormBody({
         invalidFields={invalidFields}
         fieldSettings={fieldSettings}
       />
-      </MatriculaProtegidoContext.Provider>
       </MatriculaPrecargaContext.Provider>
     </MatriculaSectionDisabledContext.Provider>
   )
