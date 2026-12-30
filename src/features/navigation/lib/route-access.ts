@@ -26,8 +26,8 @@ export const ALWAYS_ALLOWED_PATHS: readonly string[] = [
   "/app/notificaciones/preferencias",
 ]
 
-/** Abiertas con todo lo que cuelga de ellas: el centro de ayuda es de toda persona con sesión (S.8.AYU.1). */
-export const ALWAYS_ALLOWED_PREFIXES: readonly string[] = ["/app/ayuda"]
+/** Abiertas con todo lo que cuelga de ellas: el centro de ayuda es de toda persona con sesión (S.8.AYU.1) y una evidencia la autoriza file-service por archivo. */
+export const ALWAYS_ALLOWED_PREFIXES: readonly string[] = ["/app/ayuda", "/app/evidencia"]
 
 /**
  * Rutas que no cuelgan de la URL de su ítem del menú, con la URL de ese ítem.
