@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { MarcaPendientes } from "@/components/marca-pendientes"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 
 import { conSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
 import {
@@ -111,6 +112,7 @@ const DOCUMENTO_HERMANO = /^[A-Za-z0-9]{5,20}$/
 /** Editar inscripción (Cobertura, Sección 3.3): los datos de la persona y sus opciones. */
 export function InscripcionEditarPage() {
   const { inscripcionId } = coberturaInscripcionEditarRoute.useParams()
+  const navigate = useNavigate()
   const { data, isPending, isError, error } = useInscripcionDetalleQuery(inscripcionId)
 
   if (isPending) {
@@ -135,6 +137,22 @@ export function InscripcionEditarPage() {
   if (data.datosRestringidos) {
     return (
       <TableScreen>
+        <TableScreenHeader>
+          <TableScreenTitle
+            action={
+              <Button
+                variant="outline"
+                color="neutral"
+                onClick={() => navigate({ to: `${paths.app.coberturaInscritos.getHref()}?tab=inscripciones` })}
+              >
+                <XIcon data-icon="inline-start" />
+                Cerrar
+              </Button>
+            }
+          >
+            Editar inscripción {data.numeroInscripcion}
+          </TableScreenTitle>
+        </TableScreenHeader>
         <TableScreenBody>
           <AvisoAutorizacionPendiente>
             El acudiente no ha autorizado el tratamiento de datos a este establecimiento: solo se ven
@@ -377,7 +395,10 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
   )
   const [grado, setGrado] = useState(inscripcion?.grado ?? "")
   // Cascada de las opciones con los períodos que ofrecen el grado elegido.
-  const { establecimientos, sedesDe, jornadasDe } = useCascadaOpciones(grado)
+  const { grados: ofrecidos, cargado: opcionesCargadas, establecimientos, sedesDe, jornadasDe } = useCascadaOpciones(grado)
+  // En el orden del grupo de admisión; al final, los que solo ofrecen otros establecimientos.
+  const conOferta = new Set(ofrecidos)
+  const grados = [...new Set([...(grupo?.grados ?? []).filter((x) => conOferta.has(x)), ...ofrecidos])]
   const [opciones, setOpciones] = useState<OpcionCupoInput[]>(() =>
     inscripcion
       ? inscripcion.opciones
@@ -405,6 +426,9 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
   const [autoriza, setAutoriza] = useState(false)
   const [registrada, setRegistrada] = useState<{ numeroInscripcion: string; autorizacionPendiente: boolean } | null>(null)
   const [intentado, setIntentado] = useState(false)
+  const estadoFormulario = JSON.stringify([datos, grado, opciones, hermano, autoriza])
+  const [estadoInicial] = useState(estadoFormulario)
+  const hayCambios = foto != null || estadoFormulario !== estadoInicial
   const documentoHermanoValido = !hermano.tiene || DOCUMENTO_HERMANO.test(hermano.documento)
 
   const departments: DepartmentOption[] = (() => {
@@ -541,7 +565,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
       <TableScreenHeader>
         <TableScreenTitle
           action={
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
               {totalPendientes > 0 && (
                 <Button variant="link" size="sm" onClick={verPendientes}>
                   Ver {totalPendientes} pendientes
@@ -555,9 +579,9 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                 onClick={volver}
               >
                 <XIcon data-icon="inline-start" />
-                Cancelar
+                {hayCambios ? "Cancelar" : "Cerrar"}
               </Button>
-              <Button type="submit" form={FORM_ID} disabled={editar.isPending}>
+              <Button type="submit" form={FORM_ID} disabled={editar.isPending || !hayCambios}>
                 {editar.isPending ? (
                   <Spinner data-icon="inline-start" />
                 ) : (
@@ -585,6 +609,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
             guardar()
           }}
         >
+          <NotaObligatorios className="mb-4" />
           <Secciones abiertas={abiertas} onAbiertasChange={setAbiertas} numeradas>
             <SeccionMatricula
               value="estudiante"
@@ -732,8 +757,17 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                     label="Grado"
                     required
                     value={grado}
-                    options={grupo?.grados ?? [grado]}
-                    onChange={setGrado}
+                    options={conValor(grados, grado)}
+                    onChange={(nuevo) => {
+                      setGrado(nuevo)
+                      // Las opciones eran de los períodos del grado anterior.
+                      setOpciones([vacia()])
+                    }}
+                    description={
+                      opcionesCargadas && !edicion && grados.length === 0
+                        ? "No hay períodos en Inscripciones que reciban solicitudes."
+                        : undefined
+                    }
                     invalid={intentado && !grado}
                     disabled={edicion}
                   />
