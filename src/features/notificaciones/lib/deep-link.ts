@@ -73,9 +73,12 @@ export function formatActores(actores: string[], conteo: number): string | null 
  */
 const TIPOS_SIN_PREFIJO_DE_ACTOR = new Set(["APP_ACCION", "INFORME_DESACTUALIZADO", "CIERRE_ACADEMICO"])
 
+/** El backend a veces manda como actor el id de la cuenta («197867») o el proceso («reintegracion»): no es un nombre. */
+const esNombre = (actor: string) => /\p{Lu}/u.test(actor)
+
 /** Título visible: con el prefijo de actores solo si los actores son otras personas. */
 export function tituloNotificacion(n: { tipo: string; titulo: string; actores: string[]; conteo: number }): string {
-  const actores = TIPOS_SIN_PREFIJO_DE_ACTOR.has(n.tipo) ? null : formatActores(n.actores, n.conteo)
+  const actores = TIPOS_SIN_PREFIJO_DE_ACTOR.has(n.tipo) || !n.actores.every(esNombre) ? null : formatActores(n.actores, n.conteo)
   return actores ? `${actores}: ${n.titulo}` : n.titulo
 }
 
