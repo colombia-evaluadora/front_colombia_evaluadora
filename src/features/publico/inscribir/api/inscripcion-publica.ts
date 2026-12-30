@@ -11,6 +11,7 @@ import type { DepartmentOption } from "@/features/coverage/matricula/components/
 import type { PeriodoOpcionCupo } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 import { publicService } from "@/features/publico/consultar/api/consulta-publica"
+import { aPersona } from "@/features/coverage/inscripcion-reservas/api/types/persona"
 import { aSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
 
 /**
@@ -129,7 +130,19 @@ interface PersonaPublica {
 
 export interface RegistroInput {
   datos: Pick<CreateMatriculaInput, "student" | "studentContact" | "guardian" | "guardianContact"> &
-    Partial<Pick<CreateMatriculaInput, "previousYear" | "originSector" | "conflictVictim" | "complementary" | "benefits">>
+    Partial<
+      Pick<
+        CreateMatriculaInput,
+        | "studentAddress"
+        | "guardianAddress"
+        | "guardianEmployment"
+        | "previousYear"
+        | "originSector"
+        | "conflictVictim"
+        | "complementary"
+        | "benefits"
+      >
+    >
   correo: string
   codigo: string
   /** `{periodo, grado}` ya resueltos de la cascada. */
@@ -186,6 +199,13 @@ export function toRegistroParams(input: RegistroInput): Record<string, unknown> 
   if (input.condicionMigratoria) params["BODY.CONDICION_MIGRATORIA"] = input.condicionMigratoria
   // Lo leen los criterios de prioridad (sso TINSCRIPCION_SOCIOECONOMICO).
   const { previousYear, originSector, conflictVictim, complementary, benefits } = input.datos
+  const { studentAddress, guardianAddress, guardianEmployment } = input.datos
+  // El back solo la guarda en las personas que crea: a las que ya existen no las toca (Regla 31).
+  if (studentAddress && guardianAddress && guardianEmployment && complementary) {
+    params["BODY.PERSONA"] = JSON.stringify(
+      aPersona({ student, studentAddress, studentContact, complementary, guardian, guardianAddress, guardianContact, guardianEmployment }),
+    )
+  }
   if (previousYear && originSector && conflictVictim && complementary && benefits) {
     params["BODY.SOCIOECONOMICO"] = JSON.stringify(
       aSocioeconomico({ previousYear, originSector, conflictVictim, complementary, benefits }),
