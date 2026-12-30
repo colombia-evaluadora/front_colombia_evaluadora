@@ -19,6 +19,19 @@ export const historiaKeys = {
   resumen: (p: unknown) => ["historia-escolar", "resumen", p] as const,
   detalle: (id: number) => ["historia-escolar", "detalle", id] as const,
   custodios: (id: number) => ["historia-escolar", "custodios", id] as const,
+  custodiosFiltro: () => ["historia-escolar", "custodios-filtro"] as const,
+}
+
+/** Responsables de custodia presentes en las historias del alcance (filtro del listado). */
+export function useCustodiosFiltroQuery() {
+  return useQuery({
+    queryKey: historiaKeys.custodiosFiltro(),
+    staleTime: 60_000,
+    queryFn: () =>
+      evalCol
+        .getRows<{ fk_tfuncionario: number; nombre: string }>(`${HISTORIA}/opciones/custodia`)
+        .then((r): Opcion[] => r.map((c) => ({ value: String(c.fk_tfuncionario), label: c.nombre }))),
+  })
 }
 
 const id = (v: string) => (v ? Number(v) : null)

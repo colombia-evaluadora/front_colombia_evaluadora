@@ -77,6 +77,7 @@ export interface ValoracionRow {
   anulada: boolean
   puede_registrar_avance: boolean
   puede_marcar: boolean
+  puede_modificar?: boolean
   puede_aceptar_presencial: boolean
   puede_anular: boolean
   puede_anular_valoracion: boolean
@@ -430,6 +431,7 @@ export interface OpcionPeriodo {
   fecha_inicio: string
   fecha_fin: string
   fk_tsede: number
+  sede_nombre?: string
   es_vigente: boolean
 }
 

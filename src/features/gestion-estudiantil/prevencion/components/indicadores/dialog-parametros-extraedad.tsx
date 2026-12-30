@@ -10,6 +10,7 @@ import { useGuardarParametroIndicador } from "@/features/gestion-estudiantil/pre
 import type { IndicadorExtraedadRow } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { CampoTexto } from "@/features/gestion-estudiantil/prevencion/components/estrategias/form/campo-texto"
 import {
+  erroresUmbrales,
   INDICADORES_EXTRAEDAD,
   parseDecimal,
   textoDecimal,
@@ -48,15 +49,7 @@ export function DialogParametrosExtraedad({ establecimientoId, fila, onClose }: 
     plazoN != null && (!Number.isInteger(plazoN) || plazoN < 1 || plazoN > PLAZO_MAX)
       ? `Entre 1 y ${PLAZO_MAX} días hábiles.`
       : undefined
-  const errUmbral = (v: number | null) => (v != null && (Number.isNaN(v) || v < 0 || v > 100) ? "Entre 0 y 100." : undefined)
-  const errMedio = errUmbral(medioN) ?? (medioN == null && altoN != null ? "Se fijan juntos: falta el umbral Medio." : undefined)
-  const errAlto =
-    errUmbral(altoN) ??
-    (altoN == null && medioN != null
-      ? "Se fijan juntos: falta el umbral Alto."
-      : medioN != null && altoN != null && altoN <= medioN
-        ? "El umbral Alto debe ser mayor que el Medio."
-        : undefined)
+  const { medio: errMedio, alto: errAlto } = erroresUmbrales(medioN, altoN)
 
   return (
     <DialogoOperacionShell

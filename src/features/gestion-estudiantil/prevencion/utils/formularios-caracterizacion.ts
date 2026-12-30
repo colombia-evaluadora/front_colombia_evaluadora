@@ -303,6 +303,7 @@ export function validarCaracterizacion(v: FormCaracterizacion, c: ContextoCaract
       "vivienda-descripcion-otra",
       v.descripcionOtra.trim() ? undefined : "Describa la otra vivienda o tenencia.",
     )
+  poner("vivienda-frecuencia-domicilio", obligatorio(v.frecuenciaDomicilio, "Seleccione la frecuencia de cambio de domicilio."))
   poner("vivienda-info-servicios", obligatorio(v.infoServicios, "Indique si la vivienda tiene servicios básicos."))
   const hayServicios = codigoDeOpcion(L.INFO_SERVICIOS_VIVIENDA, v.infoServicios) === CODIGO.serviciosIdentificados
   const internetSi = codigoDeOpcion(L.RESPUESTA_DISPONIBILIDAD, v.internetHogar) === CODIGO.si

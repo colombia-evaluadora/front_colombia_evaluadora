@@ -13,6 +13,8 @@ export interface AccesoInclusion {
   puede_crear_piar: boolean
   puede_crear_atencion: boolean
   puede_ver_informe: boolean
+  /** INCLUSION_HISTORIA_ESCOLAR/VER. */
+  puede_ver_historia: boolean
 }
 
 export const fetchAccesoInclusion = () =>
@@ -25,9 +27,9 @@ export function usePiarAccess() {
   return {
     cargando: q.isPending,
     veListado: Boolean(a?.puede_ver_piar),
-    // `/inclusion/acceso` no trae bandera de historia escolar: con acceso a Inclusión se muestra la pestaña y el gate
-    // INCLUSION_HISTORIA_ESCOLAR/VER del listado responde 42501 a quien no la tenga.
-    veHistoria: Boolean(a?.puede_ver),
+    error: q.error,
+    reintentar: () => q.refetch(),
+    veHistoria: Boolean(a?.puede_ver_historia),
     veOrientacion: Boolean(a?.puede_ver_orientacion),
     veAvisoSinPiar: Boolean(a?.puede_ver_aviso_sin_piar),
     veInforme: Boolean(a?.puede_ver_informe),

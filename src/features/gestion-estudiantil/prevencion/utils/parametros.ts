@@ -120,9 +120,11 @@ export function validarParametros(v: ValoresParametros): ErroresParametros {
   const caida = v.caidaRa.trim()
   if (caida) {
     const valor = parseDecimal(caida)
-    if (valor == null || valor < CAIDA_RA_MIN) e.caidaRa = "Debe ser un número desde 0,1, con un decimal."
+    if (valor == null || valor < CAIDA_RA_MIN || valor > 99.9) e.caidaRa = "Debe ser un número de 0,1 a 99,9, con un decimal."
   }
 
+  if (!e.inasistAlertaExtraedad && n.inasistAlertaExtraedad != null && n.inasistAlerta != null && n.inasistAlertaExtraedad > n.inasistAlerta)
+    e.inasistAlertaExtraedad = "No puede ser mayor que las inasistencias consecutivas para alerta."
   if (!e.intervencion && n.intervencion != null && n.inasistAlerta != null && n.intervencion <= n.inasistAlerta)
     e.intervencion = "Debe ser mayor que las inasistencias consecutivas para alerta."
   if (!e.reintConsec && n.reintConsec != null && n.intervencion != null && n.reintConsec <= n.intervencion)

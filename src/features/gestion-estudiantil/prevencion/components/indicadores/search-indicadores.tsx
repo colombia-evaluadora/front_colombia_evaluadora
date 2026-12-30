@@ -78,7 +78,7 @@ export function SearchIndicadores(props: Props) {
           todos="Todas"
           value={draft.sede}
           options={opciones.sedes}
-          onChange={(sede) => setDraft({ ...draft, sede, jornada: "" })}
+          onChange={(sede) => setDraft({ ...draft, sede, jornada: "", periodoAcademico: "", periodo: "" })}
         />
         <Combo
           id="prevencion-indicadores-jornada"

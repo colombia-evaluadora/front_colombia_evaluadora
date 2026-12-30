@@ -14,6 +14,7 @@ import {
 } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { useAmbitoPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-ambito-prevencion"
 import { AGRUPACIONES, toIndicadoresFilters } from "@/features/gestion-estudiantil/prevencion/utils/indicadores"
+import { opcionesPeriodoAcademico, opcionesPeriodoEvaluacion } from "@/features/gestion-estudiantil/prevencion/utils/periodos"
 
 /**
  * Filtros aplicados y borrador del panel de Indicadores. Sin período elegido el backend usa el vigente;
@@ -34,19 +35,11 @@ export function useIndicadoresFiltros() {
   })
   const motivos = useOpcionesMotivosRetiroQuery()
 
-  const periodoAcademicoOpciones = useMemo<Opcion[]>(() => {
-    const filas = periodosAcademicos.data ?? []
-    const variasSedes = new Set(filas.map((p) => p.fk_tsede)).size > 1
-    return filas.map((p) => ({
-      value: String(p.fk_tperiodo_academico),
-      label: variasSedes ? `${p.nombre} · ${p.sede_nombre}` : p.nombre,
-    }))
-  }, [periodosAcademicos.data])
-
-  const periodoOpciones = useMemo<Opcion[]>(
-    () => (periodos.data ?? []).map((p) => ({ value: String(p.fk_tperiodo_evaluacion), label: p.nombre })),
-    [periodos.data],
+  const periodoAcademicoOpciones = useMemo(
+    () => opcionesPeriodoAcademico(periodosAcademicos.data ?? [], borrador.sede),
+    [periodosAcademicos.data, borrador.sede],
   )
+  const periodoOpciones = useMemo(() => opcionesPeriodoEvaluacion(periodos.data ?? [], borrador.sede), [periodos.data, borrador.sede])
   const motivoOpciones = useMemo<Opcion[]>(
     () => (motivos.data ?? []).map((m) => ({ value: m.valor, label: m.nombre })),
     [motivos.data],

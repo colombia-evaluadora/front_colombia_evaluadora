@@ -37,10 +37,10 @@ export function useOpcionesPlan({ modo, matricula, establecimiento }: Opciones) 
     return () => clearTimeout(t)
   }, [texto])
   const responsables = useOpcionesResponsablesQuery({ establecimiento, search: busqueda })
-  const responsableActual = useMemo(() => {
-    const r = responsables.data?.find((o) => o.es_usuario_actual)
-    return r ? String(r.fk_tfuncionario) : ""
-  }, [responsables.data])
+  // Sin búsqueda: filtrar la lista no debe quitar el responsable por defecto de las demás acciones.
+  const todos = useOpcionesResponsablesQuery({ establecimiento })
+  const actual = todos.data?.find((o) => o.es_usuario_actual)
+  const responsableActual = actual ? String(actual.fk_tfuncionario) : ""
 
   const estrategias = useOpcionesEstrategiasQuery(matricula)
   const estrategiaOpciones = useMemo(() => {
@@ -62,8 +62,10 @@ export function useOpcionesPlan({ modo, matricula, establecimiento }: Opciones) 
   const responsableOpciones = useMemo(() => {
     const lista = (responsables.data ?? []).map((o) => ({ value: String(o.fk_tfuncionario), label: o.nombre }))
     for (const [value, label] of Object.entries(elegidos)) if (!lista.some((o) => o.value === value)) lista.push({ value, label })
+    if (actual && !lista.some((o) => o.value === String(actual.fk_tfuncionario)))
+      lista.push({ value: String(actual.fk_tfuncionario), label: actual.nombre })
     return lista
-  }, [responsables.data, elegidos])
+  }, [responsables.data, elegidos, actual])
 
   const recordarResponsable = useCallback(
     (value: string) => {

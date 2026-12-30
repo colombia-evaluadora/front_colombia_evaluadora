@@ -7,6 +7,20 @@ export const COLOR_ESTADO: Record<EstadoPiar, "success" | "muted" | "info"> = {
   CERRADO: "muted",
 }
 
+const NOMBRE_ESTADO: Record<EstadoPiar, string> = {
+  BORRADOR: "Borrador",
+  VIGENTE: "Vigente",
+  REVISION_CONCLUIDA: "Revisión concluida sin ajustes",
+  CERRADO: "Cerrado",
+}
+
+/** Para las respuestas que solo traen el código. */
+export const nombreEstado = (codigo: string) => NOMBRE_ESTADO[codigo as EstadoPiar] ?? codigo
+
+/** El nombre del informe depende del nivel del grado (Decreto 1421, 5.1). */
+export const rotuloInformeAnual = (preescolar: boolean | null | undefined) =>
+  preescolar ? "Informe anual de proceso pedagógico" : "Informe anual de competencias"
+
 export const COLOR_COBERTURA = { PENDIENTE_REVISION: "warning", CON_AJUSTES: "success", SIN_AJUSTES: "muted" } as const
 
 export const esEditable = (estado: EstadoPiar) => estado === "BORRADOR" || estado === "VIGENTE"

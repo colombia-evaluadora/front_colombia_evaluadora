@@ -8,7 +8,7 @@ import { useParticipantesOpcionQuery } from "@/features/gestion-estudiantil/incl
 import { FormDialogPiar } from "@/features/gestion-estudiantil/inclusion/piar/components/form-dialog-piar"
 import type { DialogoProps } from "@/features/gestion-estudiantil/inclusion/piar/components/dialogos/tipos"
 import { nulo, texto } from "@/features/gestion-estudiantil/inclusion/piar/components/dialogos/tipos"
-import { noPosteriorAHoy } from "@/features/gestion-estudiantil/inclusion/piar/utils/validaciones-piar"
+import { noAnteriorA, noPosteriorAHoy } from "@/features/gestion-estudiantil/inclusion/piar/utils/validaciones-piar"
 import { claveElemento, textosFaltantes } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
 
 const CAMPOS_AJUSTE = [
@@ -19,7 +19,7 @@ const CAMPOS_AJUSTE = [
   { value: "APOYOS_REQUERIDOS", label: "Apoyos requeridos" },
 ]
 
-export function DialogosActa({ piar, dialogo, onClose }: DialogoProps) {
+export function DialogosActa({ piar, dialogo, onClose, pendiente }: DialogoProps) {
   const ejecutar = useEjecutarPiar()
   const estudiante = piar.estudiante.nombre
   const tiposPersona = useCatalogo("TIPO_PERSONA_ACTA")
@@ -61,7 +61,7 @@ export function DialogosActa({ piar, dialogo, onClose }: DialogoProps) {
             { name: "tipo", label: "Tipo de persona", kind: "select", required: true, options: tiposPersona },
             { name: "persona", label: "Persona registrada", kind: "select", required: !fila, visible: (v) => !fila && Boolean(v.tipo) && v.tipo !== externo, options: (v) => personas.flatMap((p, i) => (p.tipo_persona === codigoTipo(v.tipo) ? [{ value: String(i), label: p.detalle ? `${p.nombre} · ${p.detalle}` : p.nombre }] : [])) },
             { name: "externo_nombre", label: "Persona externa", kind: "texto", required: true, max: 150, visible: (v) => v.tipo === externo },
-            { name: "externo_id", label: "Identificación", kind: "texto", max: 50, visible: (v) => v.tipo === externo },
+            { name: "externo_id", label: "Identificación", kind: "texto", min: 3, max: 150, visible: (v) => v.tipo === externo },
             { name: "calidad", label: "Calidad en que participa", kind: "select", required: true, options: calidades },
             { name: "otra", label: "Otra calidad y justificación", kind: "texto", required: true, min: 3, max: 300, visible: (v) => v.calidad === otra },
             texto("compromisos", "Compromisos asumidos", 2000),
@@ -93,7 +93,8 @@ export function DialogosActa({ piar, dialogo, onClose }: DialogoProps) {
         />
       )
     }
-    case "acta":
+    case "acta": {
+      const sinGuardar = pendiente?.()
       return (
         <FormDialogPiar
           {...comunes}
@@ -101,21 +102,25 @@ export function DialogosActa({ piar, dialogo, onClose }: DialogoProps) {
           descripcion="Al cargar el acta de acuerdo firmada, el PIAR pasa de Borrador a Vigente. Si la copia a la familia aún no se entregó, deje la entrega vacía: el sistema la recordará a los 5 días hábiles. Si la entregó solo a algunos firmantes, regístrela después por cada uno."
           confirmar="Activar PIAR"
           archivos={{ label: "Acta de acuerdo firmada", max: 1, required: true, ayuda: "PDF o imagen, máximo 10 MB." }}
+          inicial={{ fecha_acuerdo: sinGuardar?.acta.fecha_acuerdo || version?.fecha_acuerdo?.slice(0, 10) }}
           campos={[
+            { name: "fecha_acuerdo", label: "Fecha del acuerdo", kind: "fecha", required: true, validar: (v) => noAnteriorA(v, piar.fecha_elaboracion, "La fecha del acuerdo no puede ser anterior a la fecha de elaboración del PIAR.") ?? noPosteriorAHoy(v, "La fecha del acuerdo") },
             { name: "copia_fecha", label: "Copia a todos los firmantes: fecha de entrega", kind: "fecha", required: (v) => Boolean(v.copia_medio) },
             { name: "copia_medio", label: "Medio de entrega", kind: "select", options: medios, required: (v) => Boolean(v.copia_fecha) },
           ]}
           onSubmit={async (v, archivos) => {
+            if (sinGuardar?.datos) await ejecutar("put", `/${piar.id}`, sinGuardar.datos)
             await ejecutar("put", `/versiones/${version?.id}/acta`, {
-              FECHA_ACUERDO: version?.fecha_acuerdo,
-              COMPROMISOS_ESTABLECIMIENTO: version?.compromisos_establecimiento,
-              COMPROMISOS_FAMILIA: version?.compromisos_familia,
+              FECHA_ACUERDO: v.fecha_acuerdo,
+              COMPROMISOS_ESTABLECIMIENTO: sinGuardar ? sinGuardar.acta.compromisos_establecimiento.trim() || null : version?.compromisos_establecimiento,
+              COMPROMISOS_FAMILIA: sinGuardar ? sinGuardar.acta.compromisos_familia.trim() || null : version?.compromisos_familia,
               FK_ARCHIVO_ACTA: archivos[0],
             })
             return ejecutar("post", `/${piar.id}/activar`, { COPIA_FECHA: v.copia_fecha || null, FK_MEDIO_COPIA: v.copia_medio ? Number(v.copia_medio) : null })
           }}
         />
       )
+    }
     case "bloqueos":
       return (
         <Dialog open onOpenChange={(o) => !o && onClose()}>

@@ -12,6 +12,7 @@ export type Dialogo =
   | { tipo: "evidencia"; ajuste?: Ajuste }
   | { tipo: "actividad"; actividad?: ActividadFamiliar }
   | { tipo: "resultado"; actividad: ActividadFamiliar }
+  | { tipo: "quitarActividad"; actividad: ActividadFamiliar }
   | { tipo: "participante"; fila?: Participante; /** Versión a la que se firma, si no es la actual (historial). */ version?: number; /** Abre con el estado de firma en Firmó. */ firmando?: boolean }
   | { tipo: "red" }
   | { tipo: "informes" }
@@ -28,10 +29,17 @@ export type Dialogo =
   | { tipo: "copia"; firmante?: Participante }
   | { tipo: "emitir" }
 
+/** Lo escrito en la ficha y aún sin guardar: activar no debe perderlo. */
+export interface PendienteFicha {
+  datos: Record<string, unknown> | null
+  acta: { fecha_acuerdo: string; compromisos_establecimiento: string; compromisos_familia: string }
+}
+
 export interface DialogoProps {
   piar: PiarDetalle
   dialogo: Dialogo
   onClose: () => void
+  pendiente?: () => PendienteFicha
 }
 
 export const nulo = (v: string | undefined) => v || null
