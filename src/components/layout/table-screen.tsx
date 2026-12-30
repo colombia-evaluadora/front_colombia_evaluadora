@@ -67,9 +67,12 @@ function TableScreen({ children, className }: { children: ReactNode; className?:
 function useEncabezadoFijo() {
   const ref = useRef<HTMLElement>(null)
   const [fijo, setFijo] = useState(false)
+  // Con muchos filtros (celular) taparía la lista: por encima de media pantalla se desplaza con el contenido.
+  const [muyAlto, setMuyAlto] = useState(false)
   useEffect(() => {
     const medir = () => {
       const el = ref.current
+      if (el) setMuyAlto(el.offsetHeight > window.innerHeight / 2)
       // 56 px = la barra superior de la app (`top-14`); +1 por redondeos del navegador.
       if (el) setFijo(el.getBoundingClientRect().top <= 57 && (document.scrollingElement?.scrollTop ?? 0) + (el.parentElement?.scrollTop ?? 0) > 0)
     }
@@ -77,7 +80,10 @@ function useEncabezadoFijo() {
     // El alto del encabezado queda en `--alto-encabezado-pantalla` para lo que se fije debajo (columna de Avisos del Inicio).
     const el = ref.current
     const pantalla = el?.parentElement
-    const alto = new ResizeObserver(() => pantalla?.style.setProperty("--alto-encabezado-pantalla", `${el?.offsetHeight ?? 0}px`))
+    const alto = new ResizeObserver(() => {
+      pantalla?.style.setProperty("--alto-encabezado-pantalla", `${el?.offsetHeight ?? 0}px`)
+      medir()
+    })
     if (el) alto.observe(el)
     // En captura: el desplazamiento puede ser de la ventana o de un contenedor propio.
     document.addEventListener("scroll", medir, { capture: true, passive: true })
@@ -89,19 +95,20 @@ function useEncabezadoFijo() {
       window.removeEventListener("resize", medir)
     }
   }, [])
-  return { ref, fijo }
+  return { ref, fijo, muyAlto }
 }
 
 function TableScreenHeader({ children, className }: { children: ReactNode; className?: string }) {
-  const { ref, fijo } = useEncabezadoFijo()
+  const { ref, fijo, muyAlto } = useEncabezadoFijo()
   return (
     <header
       ref={ref}
       data-slot="table-screen-header"
-      data-fijo={fijo || undefined}
+      data-fijo={(fijo && !muyAlto) || undefined}
       className={cn(
         // Pegado arriba, una sombra suave bajo el encabezado separa lo que pasa por debajo.
         "sticky top-14 z-20 bg-sidebar transition-shadow data-fijo:shadow-[0_8px_12px_-8px_rgb(0_0_0/0.25)]",
+        muyAlto && "static",
         className,
       )}
     >
