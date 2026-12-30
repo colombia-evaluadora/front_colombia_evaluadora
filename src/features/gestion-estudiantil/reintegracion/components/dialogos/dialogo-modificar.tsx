@@ -17,7 +17,7 @@ import {
   errorOtraRazon,
   OBSERVACIONES_MAX,
   razonesDeCaso,
-  razonesParaBackend,
+  razonesParaModificar,
   type RazonesForm,
 } from "@/features/gestion-estudiantil/reintegracion/utils/razones"
 import { altaComplejidadFija } from "@/features/gestion-estudiantil/reintegracion/utils/alta-complejidad"
@@ -59,7 +59,7 @@ export function DialogoModificar({ caso: c, onClose }: { caso: CasoDetalle; onCl
       id: c.id,
       ALTA_COMPLEJIDAD: alta,
       OBSERVACIONES: observaciones.trim() || null,
-      ...razonesParaBackend(razones, opciones),
+      ...razonesParaModificar(razones, opciones),
     })
   }
 

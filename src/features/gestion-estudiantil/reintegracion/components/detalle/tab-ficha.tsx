@@ -13,6 +13,7 @@ import { useModificarCaso } from "@/features/gestion-estudiantil/reintegracion/a
 import type { CasoDetalle } from "@/features/gestion-estudiantil/reintegracion/api/types"
 import { BloqueCaracterizacion } from "@/features/gestion-estudiantil/reintegracion/components/detalle/bloque-caracterizacion"
 import { useNavegacionReintegracion } from "@/features/gestion-estudiantil/reintegracion/hooks/use-navegacion-reintegracion"
+import { resincronizarTexto } from "@/features/gestion-estudiantil/reintegracion/utils/observaciones"
 import { OBSERVACIONES_MAX } from "@/features/gestion-estudiantil/reintegracion/utils/razones"
 
 /**
@@ -23,9 +24,15 @@ export function TabFicha({ caso: c }: { caso: CasoDetalle }) {
   const { notify } = useNotify()
   const { irActualizarCaracterizacion } = useNavegacionReintegracion()
   const d = c.ficha.datos_matricula
-  const [observaciones, setObservaciones] = useState(c.ficha.observaciones_profesional ?? "")
+  const guardado = c.ficha.observaciones_profesional ?? ""
+  const [observaciones, setObservaciones] = useState(guardado)
+  const [base, setBase] = useState(guardado)
+  if (guardado !== base) {
+    setBase(guardado)
+    setObservaciones(resincronizarTexto(observaciones, base, guardado))
+  }
   const puedeEditar = c.banderas.puede_modificar
-  const sinCambios = observaciones === (c.ficha.observaciones_profesional ?? "")
+  const sinCambios = observaciones === guardado
 
   const mut = useModificarCaso({
     mutationConfig: { onSuccess: () => notify("Observaciones guardadas.", { variant: "success" }) },

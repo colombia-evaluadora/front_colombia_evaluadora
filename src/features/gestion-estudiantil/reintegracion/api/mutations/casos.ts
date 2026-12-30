@@ -4,7 +4,7 @@ import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
 import { clavesAfectadas } from "@/features/gestion-estudiantil/commons/api/invalidar-modulos"
 
-import { subirSoporteConvivencia } from "@/features/gestion-estudiantil/convivencia/api/mutations/casos"
+import { subirSoporteReintegracion } from "@/features/gestion-estudiantil/reintegracion/api/mutations/intervenciones"
 import type { CasoDatosInput } from "@/features/gestion-estudiantil/convivencia/api/types"
 import { desenvolver } from "@/features/gestion-estudiantil/commons/api/jsonb"
 import { BASE_REINTEGRACION } from "@/features/gestion-estudiantil/reintegracion/api/query/use-casos-query"
@@ -93,7 +93,8 @@ export interface AbrirConvivenciaInput {
  * primero a file-service y viaja como `FK_ARCHIVO_SOPORTE`. Responde el id del caso de convivencia.
  */
 const abrirConvivencia = async ({ casoId, datos, tipoId, rolId, soporte }: AbrirConvivenciaInput, req?: AxiosRequestConfig) => {
-  const archivo = soporte ? await subirSoporteConvivencia(soporte) : datos.FK_ARCHIVO_SOPORTE
+  // La subida de Convivencia exige CONVIVENCIA/CREAR, que Trabajo social no tiene.
+  const archivo = soporte ? await subirSoporteReintegracion(soporte) : datos.FK_ARCHIVO_SOPORTE
   return evalCol.postRow<ResultadoEscritura>(casoUrl(casoId, "/caso-convivencia"), {
     ...datos,
     FK_ARCHIVO_SOPORTE: archivo,
