@@ -198,13 +198,35 @@ export const inicioHandlers = [
   // Antes que el desglose: MSW toma el primer match.
   http.post(`${BASE}/indicadores/:codigo/desglose/estudiantes`, async ({ params, request }) => {
     await delay(250)
-    const body = (await request.json()) as { CLAVE: number; TEXTO?: string; PAGE_INDEX?: number; PAGE_SIZE?: number }
+    const body = (await request.json()) as {
+      CLAVE: number
+      TEXTO?: string
+      SEDE?: number | null
+      GRADO?: number | null
+      PAGE_INDEX?: number
+      PAGE_SIZE?: number
+    }
     const lista = estudiantesDesglose(String(params.codigo), rolActivo().nivelDesglose === "TERRITORIAL", Number(body.CLAVE))
     if (!lista) return noEncontrada()
     // Busca por nombre o documento, sin tildes ni mayúsculas.
     const sinTildes = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     const texto = sinTildes(body.TEXTO).trim()
-    const filas = texto ? lista.filas.filter((f) => sinTildes(f.grupo).includes(texto) || sinTildes(f.c1).includes(texto)) : lista.filas
+    // «Sede y grado» viene como «Sede 2 · 6°»: de ahí salen las opciones de Sede y de Grado de la celda.
+    const parte = (f: (typeof lista.filas)[number], i: number) => String(f.c2 ?? "").split(" · ")[i] ?? ""
+    const opcionesDe = (i: number) =>
+      [...new Set(lista.filas.map((f) => parte(f, i)).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
+        .map((nombre, k) => ({ id: k + 1, nombre }))
+    const sedes = opcionesDe(0)
+    const grados = opcionesDe(1)
+    const sede = sedes.find((o) => o.id === body.SEDE)?.nombre
+    const grado = grados.find((o) => o.id === body.GRADO)?.nombre
+    const filas = lista.filas.filter(
+      (f) =>
+        (!sede || parte(f, 0) === sede) &&
+        (!grado || parte(f, 1) === grado) &&
+        (!texto || sinTildes(f.grupo).includes(texto) || sinTildes(f.c1).includes(texto)),
+    )
     const tam = body.PAGE_SIZE || 50
     const desde = (body.PAGE_INDEX ?? 0) * tam
     return rows([
@@ -215,6 +237,8 @@ export const inicioHandlers = [
         filas: filas.slice(desde, desde + tam),
         total: null,
         total_count: filas.length,
+        sedes,
+        grados,
       },
     ])
   }),
@@ -228,8 +252,9 @@ export const inicioHandlers = [
       MOSTRAR: MostrarDesglose
       FILTROS?: Record<string, number[]>
       TEXTO?: string
+      CICLO?: number
     }
-    return rows([desglose(codigo, body.AGRUPAR_POR, body.MOSTRAR ?? "RESULTADO", body.FILTROS ?? {}, body.TEXTO ?? "")])
+    return rows([desglose(codigo, body.AGRUPAR_POR, body.MOSTRAR ?? "RESULTADO", body.FILTROS ?? {}, body.TEXTO ?? "", body.CICLO)])
   }),
 
   http.get(`${BASE}/indicadores-apagados`, async () => {

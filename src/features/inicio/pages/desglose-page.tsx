@@ -81,6 +81,7 @@ function DesgloseContent() {
     agruparPor: search.agrupar ?? o?.agruparInicial ?? null,
     mostrar: search.mostrar ?? "RESULTADO",
     texto: o?.buscar ? (search.q ?? "") : undefined,
+    ciclo: o?.ciclos ? (search.ciclo ?? o.ciclos[0].id) : undefined,
     page: search.page,
     pageSize: search.pageSize,
   }
@@ -95,7 +96,9 @@ function DesgloseContent() {
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const conFiltros = Boolean(o && o.filtros.length > 0)
 
-  const actualizar = (cambio: Partial<{ agrupar: AgrupacionDesglose; mostrar: MostrarDesglose; filtros: Record<string, number[]> }>) =>
+  const actualizar = (
+    cambio: Partial<{ agrupar: AgrupacionDesglose; mostrar: MostrarDesglose; filtros: Record<string, number[]>; ciclo: number }>,
+  ) =>
     navigate({ search: (prev) => ({ ...prev, ...cambio, page: 0 }), replace: true })
   const setFiltro = (id: string, valor: number[]) => {
     const filtros = { ...params.filtros, [id]: valor }
@@ -126,9 +129,33 @@ function DesgloseContent() {
   const columnas = Math.max(o?.filtros.length ?? 0, 4)
   // Si filtros, controles y Exportar caben en una línea (p. ej. H.1.IND.14), van juntos, como el prototipo.
   const controles =
-    Number(Boolean(o?.agruparPor.length)) + Number(Boolean(o?.mostrar)) + Number(Boolean(o?.corte)) + Number(Boolean(o?.ciclo))
+    Number(Boolean(o?.agruparPor.length)) + Number(Boolean(o?.mostrar)) + Number(Boolean(o?.corte)) + Number(Boolean(o?.ciclo || o?.ciclos))
   const unaLinea = (o?.filtros.length ?? 0) + controles + 1 <= columnas
   const anchoControl = movil ? "w-[calc(50%-0.5rem)]" : "w-full"
+  // H.1.IND.31 elige el ciclo; H.1.IND.30 y 32 lo muestran fijo, con candado.
+  const campoCiclo = o?.ciclos ? (
+    <Field variant="outlined" className={anchoControl}>
+      <FieldLabel htmlFor="desglose-ciclo">Ciclo</FieldLabel>
+      <Select
+        items={Object.fromEntries(o.ciclos.map((c) => [String(c.id), c.nombre]))}
+        value={String(params.ciclo)}
+        onValueChange={(v) => v && actualizar({ ciclo: Number(v) })}
+      >
+        <SelectTrigger id="desglose-ciclo">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {o.ciclos.map((c) => (
+            <SelectItem key={c.id} value={String(c.id)}>
+              {c.nombre}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  ) : o?.ciclo ? (
+    <CampoBloqueado id="desglose-ciclo" etiqueta="Ciclo" valor={o.ciclo} className={anchoControl} />
+  ) : null
 
   const filtrosFila = conFiltros && o ? (
     <div id="desglose-filtros" className={movil ? "flex flex-wrap items-end gap-4 max-md:order-last max-md:basis-full" : "contents"}>
@@ -179,7 +206,7 @@ function DesgloseContent() {
             style={movil ? undefined : { gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` }}
           >
             {/* El Ciclo va primero, antes de los filtros (H.1.IND.30). */}
-            {!movil && o?.ciclo && <CampoBloqueado id="desglose-ciclo" etiqueta="Ciclo" valor={o.ciclo} className={anchoControl} />}
+            {!movil && campoCiclo}
             {!movil && filtrosFila}
             <div className={movil ? "flex flex-wrap items-end gap-4" : unaLinea ? "contents" : "col-span-full grid grid-cols-subgrid items-end"}>
               {o && o.agruparPor.length > 0 && (
@@ -224,7 +251,7 @@ function DesgloseContent() {
                   </Select>
                 </Field>
               )}
-              {movil && o?.ciclo && <CampoBloqueado id="desglose-ciclo" etiqueta="Ciclo" valor={o.ciclo} className={anchoControl} />}
+              {movil && campoCiclo}
               {o?.corte && <CampoBloqueado id="desglose-corte" etiqueta="Corte" valor={fechaCorte(o.corte)} className={anchoControl} />}
               {!movil && (
                 <div className="flex items-end justify-end gap-2 [grid-column-end:-1]">

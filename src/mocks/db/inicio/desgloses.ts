@@ -75,6 +75,22 @@ const CICLO_EVALUACION: Record<string, string> = {
   "IND.32": "Ciclo de rectores 2026",
 }
 
+/** Ciclos que se pueden elegir (H.1.IND.31: «Ciclo [Ciclo 2026 ▾]»); el primero es el vigente. */
+const CICLOS_ELEGIBLES: Record<string, { id: number; nombre: string }[]> = {
+  "IND.31": [
+    { id: 3, nombre: "Ciclo 2026" },
+    { id: 2, nombre: "Ciclo 2025" },
+    { id: 1, nombre: "Ciclo 2024" },
+  ],
+}
+
+/** Un ciclo anterior ya cerró: todas sus evaluaciones quedaron en firme. */
+const cicloCerrado = (id: string, ciclo?: number) => {
+  const lista = CICLOS_ELEGIBLES[id]
+  return Boolean(lista && ciclo != null && ciclo !== lista[0].id)
+}
+const enFirme = (f: FilaTabla): FilaTabla => ({ ...f, c2: 0, c3: 0, c4: 0, c5: 0, c6: f.c1, c7: 100 })
+
 /** Columnas de estado de cada pantalla, con el tono de cada valor (prototipo H.1.IND.4). */
 const TONOS: Record<string, Record<string, Record<string, TonoEstado>>> = {
   "IND.4": {
@@ -195,7 +211,8 @@ export function opcionesDesglosePrototipo(
     return {
       titulo,
       corte: null,
-      ciclo,
+      ciclo: CICLOS_ELEGIBLES[idDe(t)] ? null : ciclo,
+      ciclos: CICLOS_ELEGIBLES[idDe(t)] ?? null,
       nivel: territorial ? "TERRITORIAL" : "ESTABLECIMIENTO",
       descripcion: t.nota,
       filtros: [{ id: primera, rotulo: rotulo(primera), opciones: opciones(primera) }],
@@ -243,6 +260,7 @@ export function desglosePrototipo(
   mostrar: "RESULTADO" | "EXCLUIDOS",
   filtros: Record<string, number[]>,
   texto = "",
+  ciclo?: number,
 ): DesgloseRow | null {
   const base = pantallaDesglose(codigo, territorial)
   const t = mostrar === "EXCLUIDOS" ? pantallaDesglose(codigo, territorial, true) : base
@@ -275,10 +293,11 @@ export function desglosePrototipo(
         ? { ...c, enlace: "ESTUDIANTES" }
         : c,
   )
+  const cerrar = cicloCerrado(idDe(base), ciclo) ? enFirme : (f: FilaTabla) => f
   return {
     columnas,
-    filas,
-    total: elegidos.length === 0 && t.total ? t.total : totalDe(t, filas),
+    filas: filas.map(cerrar),
+    total: cerrar(elegidos.length === 0 && t.total ? t.total : totalDe(t, filas)),
     total_count: filas.length,
   }
 }
