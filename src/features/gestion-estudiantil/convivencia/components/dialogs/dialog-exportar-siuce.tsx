@@ -6,6 +6,8 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 
 import { IconoCarga } from "@/features/gestion-estudiantil/commons/components/icono-carga"
 import { CamposRangoSiuce } from "@/features/gestion-estudiantil/convivencia/components/siuce/campos-rango-siuce"
+import { SelectorColumnasSiuce } from "@/features/gestion-estudiantil/convivencia/components/siuce/selector-columnas-siuce"
+import { VistaPreviaSiuce } from "@/features/gestion-estudiantil/convivencia/components/siuce/vista-previa-siuce"
 import { useExportarSiuce } from "@/features/gestion-estudiantil/convivencia/hooks/use-exportar-siuce"
 
 interface Props {
@@ -13,21 +15,21 @@ interface Props {
   onOpenChange: (open: boolean) => void
 }
 
-/**
- * Exportar para el SIUCE (G.2.CAS.SIU.1): Fecha de los hechos (rango), Con afectados pendientes de reporte y el aviso
- * del reporte de apoyo. Excel con una fila por afectado de cada caso Tipo II o III.
- */
+/** Exportar para el SIUCE (§3.4): filtros, selector de columnas y previsualización; una fila por afectado de cada caso Tipo II o III. */
 export function DialogExportarSiuce({ open, onOpenChange }: Props) {
   const f = useExportarSiuce(() => onOpenChange(false))
+  const vp = f.vistaPrevia
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !f.pending && f.cerrar()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Exportar para el SIUCE</DialogTitle>
         </DialogHeader>
         <NoticeBanner notice={f.notice} onClose={f.cerrarNotice} variant="error" />
-        <div className="flex flex-col gap-4">
+        <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1">
           <CamposRangoSiuce
+            base={f.base}
+            onBase={f.setBase}
             desde={f.desde}
             hasta={f.hasta}
             onDesde={f.setDesde}
@@ -36,6 +38,17 @@ export function DialogExportarSiuce({ open, onOpenChange }: Props) {
             onSoloPendientes={f.setSoloPendientes}
             errorRango={f.ver.rango}
           />
+          <SelectorColumnasSiuce
+            grupos={f.grupos}
+            seleccionadas={f.columnas}
+            onAlternar={f.alternarColumna}
+            onTodas={f.seleccionarTodas}
+            onLimpiar={f.limpiarColumnas}
+            busqueda={f.busqueda}
+            onBusqueda={f.setBusqueda}
+            error={f.ver.columnas}
+          />
+          <VistaPreviaSiuce rangoOk={f.rangoOk} isPending={vp.isPending} isError={vp.isError} data={vp.data} columnas={f.rotulosElegidos} />
           <Alert variant="info">
             <InfoIcon aria-hidden="true" />
             <AlertDescription>

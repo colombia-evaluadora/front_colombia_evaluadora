@@ -11,7 +11,8 @@ import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/format
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { enfocarPrimerError } from "@/features/gestion-estudiantil/commons/utils/validaciones"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
-import { CampoArchivo } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-archivo"
+import { BotonDocumento } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/boton-documento"
+import { CampoArchivo }from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-archivo"
 import { CampoFecha } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-fecha"
 import { CampoOpcionUnica } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-opcion-unica"
 import { ConstructorSanciones } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/constructor-sanciones"
@@ -109,6 +110,7 @@ export function DialogResolverRecurso({ proceso: p, recurso: r, onClose }: Props
       {codigoResultado === "MODIFICA" && (
         <ConstructorSanciones filas={v.sanciones} onChange={setSanciones} catalogo={catalogo} sinCatalogo={catalogo.length ? undefined : motivoSinSanciones(r.instancia_resuelve.nombre, opcionesSancion.data)} limites={limites} errores={e} intento={intento} obligatorio />
       )}
+      <BotonDocumento documento="resolucion" procesoId={p.id} fkRecurso={r.id}>Generar resolución</BotonDocumento>
       <CampoArchivo label="Acto firmado*" soloPdf ayuda="PDF." archivos={v.acto} error={e.acto} onChange={(acto) => set({ acto })} />
       {aviso && (
         <Alert variant="info">

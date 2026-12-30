@@ -41,14 +41,13 @@ export function TabEnElTiempo({ cabecera }: Props) {
   const est = useEstablecimientoTiempo()
   const acceso = useAccesoTiempoQuery(est)
   const a = acceso.data
-  const detalle = useMenuPermission("CONVIVENCIA_TIEMPO_DETALLE")
   const parametros = useMenuPermission("CONVIVENCIA_TIEMPO_PARAM")
   const f = useFiltrosTiempo(a)
   const [parametrosAbierto, setParametrosAbierto] = useState(false)
   const [exportando, setExportando] = useState(false)
 
   const semanas = useSemanasTiempoQuery(est, f.efectivos, a?.ve_semanas === true)
-  const llamados = useLlamadosTiempoQuery(est, f.efectivos, a?.ve_llamados === true && detalle.puedeVer)
+  const llamados = useLlamadosTiempoQuery(est, f.efectivos, a?.ve_llamados === true)
   const mapa = useMapaTiempoQuery(est, f.efectivos, a?.ve_mapa === true)
   const balance = useBalanceTiempoQuery(est, f.efectivos, a?.ve_balance === true)
 
@@ -104,7 +103,7 @@ export function TabEnElTiempo({ cabecera }: Props) {
                   <BloqueSemanas filas={semanas.data ?? []} acceso={a} />
                 </BloqueTiempo>
               )}
-              {a.ve_llamados && detalle.puedeVer && (
+              {a.ve_llamados && (
                 <BloqueTiempo
                   titulo="Estudiantes con llamados repetidos"
                   ayuda={AYUDAS.llamados}
