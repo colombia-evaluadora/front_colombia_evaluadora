@@ -6,18 +6,18 @@ import { DialogAcordarAlternativa } from "@/features/gestion-estudiantil/prevenc
 import { DialogCancelarAlternativa } from "@/features/gestion-estudiantil/prevencion/components/dialogos/dialog-cancelar-alternativa"
 import { DialogConfirmarInicioAlternativa } from "@/features/gestion-estudiantil/prevencion/components/dialogos/dialog-confirmar-inicio-alternativa"
 import { DialogAnularPrevencion } from "@/features/gestion-estudiantil/prevencion/components/dialogos/dialog-anular-prevencion"
-import { DialogMarcarPlan } from "@/features/gestion-estudiantil/prevencion/components/dialogos/dialog-marcar-plan"
+import { DialogMarcarPlan, type ResumenMarcarPlan } from "@/features/gestion-estudiantil/prevencion/components/dialogos/dialog-marcar-plan"
 import { DialogRegistrarAvance } from "@/features/gestion-estudiantil/prevencion/components/dialogos/dialog-registrar-avance"
 
 export type DialogoPrevencion =
   | { dialogo: "avance"; planId: number; estudiante: string; accionId?: number }
   | { dialogo: "aceptacion"; planId: number; estudiante: string }
-  | { dialogo: "marcar"; planId: number; estudiante: string; estado?: MarcarPlanInput["ESTADO"] }
+  | { dialogo: "marcar"; planId: number; estudiante: string; estado?: MarcarPlanInput["ESTADO"]; plan?: ResumenMarcarPlan }
   | { dialogo: "anular-plan"; planId: number; estudiante: string }
   | { dialogo: "anular-valoracion"; valoracionId: number; estudiante: string }
   | { dialogo: "iniciar-alternativa"; valoracionId: number; estudiante: string; alternativa?: string }
   | { dialogo: "cancelar-alternativa"; valoracionId: number; estudiante: string; alternativa: string }
-  | { dialogo: "acordar-alternativa"; valoracionId: number; estudiante: string }
+  | { dialogo: "acordar-alternativa"; valoracionId: number; estudiante: string; fechaValoracion?: string }
 
 /** Un solo modal de operación abierto a la vez; lo comparten el listado y el detalle. Cada uno se monta al abrir. */
 export function useDialogosPrevencion() {
@@ -35,7 +35,7 @@ export function useDialogosPrevencion() {
           <DialogAceptacionPresencial planId={d.planId} estudianteNombre={d.estudiante} onClose={cerrar} />
         )}
         {d.dialogo === "marcar" && (
-          <DialogMarcarPlan planId={d.planId} estudianteNombre={d.estudiante} estadoInicial={d.estado} onClose={cerrar} />
+          <DialogMarcarPlan plan={d.plan} planId={d.planId} estudianteNombre={d.estudiante} estadoInicial={d.estado} onClose={cerrar} />
         )}
         {d.dialogo === "anular-plan" && (
           <DialogAnularPrevencion objeto="plan" id={d.planId} estudianteNombre={d.estudiante} onClose={cerrar} />
@@ -52,7 +52,12 @@ export function useDialogosPrevencion() {
           />
         )}
         {d.dialogo === "acordar-alternativa" && (
-          <DialogAcordarAlternativa valoracionId={d.valoracionId} estudianteNombre={d.estudiante} onClose={cerrar} />
+          <DialogAcordarAlternativa
+            valoracionId={d.valoracionId}
+            estudianteNombre={d.estudiante}
+            fechaValoracion={d.fechaValoracion}
+            onClose={cerrar}
+          />
         )}
         {d.dialogo === "cancelar-alternativa" && (
           <DialogCancelarAlternativa

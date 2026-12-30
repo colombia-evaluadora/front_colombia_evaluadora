@@ -27,8 +27,20 @@ export function usePlanDetalle(p: PlanDetalle) {
   const { abrir } = dialogos
 
   const marcar = useCallback(
-    (estado: "SUPERADO" | "INCUMPLIDO") => abrir({ dialogo: "marcar", planId: p.id, estudiante, estado }),
-    [abrir, p.id, estudiante],
+    (estado: "SUPERADO" | "INCUMPLIDO") =>
+      abrir({
+        dialogo: "marcar",
+        planId: p.id,
+        estudiante,
+        estado,
+        plan: {
+          fecha: p.fecha_inicio,
+          estadoPlan: p.estado,
+          nivelValor: p.valoracion?.nivel_valor ?? null,
+          nivelNombre: p.valoracion?.nivel_nombre ?? null,
+        },
+      }),
+    [abrir, p.id, p.fecha_inicio, p.estado, p.valoracion, estudiante],
   )
   const registrarAvance = useCallback(
     (accionId?: number) => abrir({ dialogo: "avance", planId: p.id, estudiante, accionId }),

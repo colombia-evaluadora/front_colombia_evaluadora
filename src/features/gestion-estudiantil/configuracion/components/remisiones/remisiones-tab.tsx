@@ -65,7 +65,7 @@ export function RemisionesTab({ tabs, establecimiento, acceso }: Props) {
   }
   return (
     <FormPlazo
-      key={data.plazo_seguimiento_dias}
+      key={`${establecimiento}-${data.plazo_seguimiento_dias}`}
       plazo={data.plazo_seguimiento_dias}
       establecimiento={establecimiento}
       puedeEditar={acceso.puede_editar && data.puede_editar}

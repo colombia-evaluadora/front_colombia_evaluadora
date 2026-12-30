@@ -78,6 +78,12 @@ export function razonesParaBackend(f: RazonesForm, opciones: OpcionRazon[]) {
   }
 }
 
+/** En Modificar el backend conserva lo guardado si no llega `RAZONES`: desmarcar todas exige enviar `[]`. */
+export function razonesParaModificar(f: RazonesForm, opciones: OpcionRazon[]) {
+  if (f.marcadas.length === 0) return { RAZONES: [], OTRA_RAZON: null, FK_CAUSA_PRINCIPAL: null }
+  return razonesParaBackend(f, opciones)
+}
+
 /** Razones marcadas del caso, como las edita un formulario. */
 export const razonesDeCaso = (c: CasoDetalle): RazonesForm => ({
   marcadas: c.razones.flatMap((g) => g.razones.map((r) => r.id)),

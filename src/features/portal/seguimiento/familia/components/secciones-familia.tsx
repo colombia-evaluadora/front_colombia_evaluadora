@@ -2,14 +2,12 @@ import { FichaDatos } from "@/components/ficha-datos"
 import { LockIcon } from "@/components/ui/icons"
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
-import { CampoCasillas } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-casillas"
+import { CampoFecha } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-fecha"
 import { CampoLista } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-lista"
-import { CampoSiNo } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-si-no"
 import { CampoTexto } from "@/features/gestion-estudiantil/prevencion/components/estrategias/form/campo-texto"
 import {
   codigoDeOpcion,
   CODIGO,
-  esOtraVivienda,
   MAX,
 } from "@/features/gestion-estudiantil/prevencion/utils/formularios-caracterizacion"
 import type { DatosFamilia } from "@/features/portal/seguimiento/familia/api/types"
@@ -53,212 +51,39 @@ export function SeccionMatriculaFamilia({ datos }: { datos: DatosFamilia }) {
   )
 }
 
-/** Vivienda: tipo, tenencia, cambio de domicilio y servicios básicos (la casilla Internet marca el internet del hogar). */
-export function SeccionViviendaFamilia({ f }: { f: FormularioFamilia }) {
+/** Hábitos académicos que declara el acudiente; la tipología y los temas van en el núcleo familiar. */
+export function SeccionHabitosFamilia({ f }: { f: FormularioFamilia }) {
   const { v, set, listas } = f
-  const otra = esOtraVivienda(listas.TIPO_VIVIENDA, v.tipoVivienda) || esOtraVivienda(listas.TENENCIA_VIVIENDA, v.tenencia)
   return (
     <SeccionPlegable
       encuadrada
       comoSeccion
-      titulo="Vivienda"
-      forzarAbierta={f.seccionConError("vivienda")}
-      contentClassName="flex flex-col gap-4 px-4 py-4"
+      titulo="Hábitos académicos"
+      contentClassName="grid grid-cols-1 gap-4 px-4 py-4 lg:grid-cols-2 xl:grid-cols-3"
     >
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <CampoLista
-          id="vivienda-tipo"
-          label="Tipo de vivienda"
-          required
-          opciones={listas.TIPO_VIVIENDA}
-          value={v.tipoVivienda}
-          disabled={f.lectura}
-          error={f.error("vivienda-tipo")}
-          onChange={(tipoVivienda) => set({ tipoVivienda })}
-        />
-        <CampoLista
-          id="vivienda-tenencia"
-          label="Tenencia de la vivienda"
-          required
-          opciones={listas.TENENCIA_VIVIENDA}
-          value={v.tenencia}
-          disabled={f.lectura}
-          error={f.error("vivienda-tenencia")}
-          onChange={(tenencia) => set({ tenencia })}
-        />
-        <CampoLista
-          id="vivienda-frecuencia-domicilio"
-          label="Frecuencia de cambio de domicilio"
-          opciones={listas.FRECUENCIA_DOMICILIO}
-          value={v.frecuenciaDomicilio}
-          disabled={f.lectura}
-          onChange={(frecuenciaDomicilio) => set({ frecuenciaDomicilio })}
-        />
-        {otra && (
-          <div className="lg:col-span-2 xl:col-span-3">
-            <CampoTexto
-              id="vivienda-descripcion-otra"
-              label="Descripción de otra vivienda o tenencia"
-              required
-              max={MAX.descripcionOtra}
-              value={v.descripcionOtra}
-              disabled={f.lectura}
-              error={f.error("vivienda-descripcion-otra")}
-              onChange={(descripcionOtra) => set({ descripcionOtra })}
-            />
-          </div>
-        )}
-      </div>
-      <CampoCasillas
-        id="vivienda-servicios"
-        label="Servicios básicos"
-        opciones={listas.SERVICIO_BASICO_VIVIENDA}
-        value={v.servicios}
+      <CampoLista
+        id="familiar-desempeno"
+        label="Desempeño académico percibido"
+        opciones={listas.DESEMPENO_PERCIBIDO}
+        value={v.desempeno}
         disabled={f.lectura}
-        error={f.error("vivienda-servicios")}
-        onChange={(servicios) => set({ servicios })}
+        onChange={(desempeno) => set({ desempeno })}
       />
-    </SeccionPlegable>
-  )
-}
-
-/** Situación socioeconómica: ingresos, personas que aportan, equipo para estudiar y programas sociales. */
-export function SeccionSocioeconomicaFamilia({ f }: { f: FormularioFamilia }) {
-  const { v, set, listas } = f
-  return (
-    <SeccionPlegable
-      encuadrada
-      comoSeccion
-      titulo="Situación socioeconómica"
-      forzarAbierta={f.seccionConError("socio")}
-      contentClassName="flex flex-col gap-4 px-4 py-4"
-    >
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <CampoLista
-          id="socio-ingresos"
-          label="Ingresos mensuales del hogar"
-          opciones={listas.RANGO_INGRESOS_HOGAR}
-          value={v.ingresos}
-          disabled={f.lectura}
-          onChange={(ingresos) => set({ ingresos })}
-        />
-        <CampoTexto
-          id="socio-aportantes-conv"
-          label="Personas que aportan ingresos"
-          inputMode="numeric"
-          value={v.aportantesConv}
-          disabled={f.lectura}
-          ayuda="No mayor que Personas en el hogar."
-          error={f.error("socio-aportantes-conv")}
-          onChange={(t) => set({ aportantesConv: digitos(t, 2) })}
-        />
-        <CampoLista
-          id="internet-equipo"
-          label="Computador o tableta para estudiar"
-          required
-          opciones={listas.DISPONIBILIDAD_EQUIPO}
-          value={v.equipo}
-          disabled={f.lectura}
-          error={f.error("internet-equipo")}
-          onChange={(equipo) => set({ equipo })}
-        />
-      </div>
-      <CampoCasillas
-        id="socio-programas"
-        label="Programas sociales que recibe el hogar"
-        opciones={listas.PROGRAMA_SOCIAL_HOGAR}
-        value={v.programas}
+      <CampoLista
+        id="familiar-lugar-estudio"
+        label="Lugar adecuado para estudiar en casa"
+        opciones={listas.RESPUESTA_DISPONIBILIDAD}
+        value={v.lugarEstudio}
         disabled={f.lectura}
-        error={f.error("socio-programas")}
-        onChange={(programas) => set({ programas })}
+        onChange={(lugarEstudio) => set({ lugarEstudio })}
       />
-    </SeccionPlegable>
-  )
-}
-
-/** Situación del estudiante: vive solo, trabajo, hábitos de estudio y estrategias que requiere. */
-export function SeccionSituacionFamilia({ f }: { f: FormularioFamilia }) {
-  const { v, set, listas } = f
-  return (
-    <SeccionPlegable
-      encuadrada
-      comoSeccion
-      titulo="Situación del estudiante"
-      forzarAbierta={f.seccionConError("situacion")}
-      contentClassName="flex flex-col gap-4 px-4 py-4"
-    >
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <CampoSiNo
-          id="situacion-vive-solo"
-          label="Vive solo"
-          required
-          value={v.viveSolo}
-          disabled={f.lectura}
-          ayuda="Sí exige una persona en el hogar y ningún integrante conviviente."
-          error={f.error("situacion-vive-solo")}
-          onChange={(viveSolo) => set({ viveSolo })}
-        />
-        <CampoLista
-          id="situacion-trabajo"
-          label="Trabajo del estudiante"
-          required
-          opciones={listas.TRABAJO_ESTUDIANTE}
-          value={v.trabajo}
-          disabled={f.lectura}
-          error={f.error("situacion-trabajo")}
-          onChange={(trabajo) => set({ trabajo })}
-        />
-        <CampoLista
-          id="situacion-temprana-edad"
-          label="Madre o padre a temprana edad"
-          required
-          opciones={listas.RESPUESTA_ACOMPANAMIENTO}
-          value={v.tempranaEdad}
-          disabled={f.lectura}
-          error={f.error("situacion-temprana-edad")}
-          onChange={(tempranaEdad) => set({ tempranaEdad })}
-        />
-        <CampoTexto
-          id="situacion-desea"
-          label="Qué desea estudiar"
-          max={MAX.desea}
-          value={v.desea}
-          disabled={f.lectura}
-          onChange={(desea) => set({ desea })}
-        />
-        <CampoLista
-          id="familiar-desempeno"
-          label="Desempeño académico percibido"
-          opciones={listas.DESEMPENO_PERCIBIDO}
-          value={v.desempeno}
-          disabled={f.lectura}
-          onChange={(desempeno) => set({ desempeno })}
-        />
-        <CampoLista
-          id="familiar-lugar-estudio"
-          label="Lugar adecuado para estudiar en casa"
-          opciones={listas.RESPUESTA_DISPONIBILIDAD}
-          value={v.lugarEstudio}
-          disabled={f.lectura}
-          onChange={(lugarEstudio) => set({ lugarEstudio })}
-        />
-        <CampoLista
-          id="familiar-horas-estudio"
-          label="Horas diarias de estudio fuera del colegio"
-          opciones={listas.HORAS_ESTUDIO}
-          value={v.horasEstudio}
-          disabled={f.lectura}
-          onChange={(horasEstudio) => set({ horasEstudio })}
-        />
-      </div>
-      <CampoCasillas
-        id="estrategias-requeridas"
-        label="Estrategias que requiere el estudiante"
-        opciones={listas.TIPO_ESTRATEGIA_PERMANENCIA}
-        value={v.estrategias}
+      <CampoLista
+        id="familiar-horas-estudio"
+        label="Horas diarias de estudio fuera del colegio"
+        opciones={listas.HORAS_ESTUDIO}
+        value={v.horasEstudio}
         disabled={f.lectura}
-        ayuda="Las que necesitaría para permanecer, las reciba o no."
-        onChange={(estrategias) => set({ estrategias })}
+        onChange={(horasEstudio) => set({ horasEstudio })}
       />
     </SeccionPlegable>
   )
@@ -331,6 +156,21 @@ export function SeccionTrayectoriaFamilia({ f }: { f: FormularioFamilia }) {
           error={f.error("trayectoria-meses")}
           onChange={(t) => set({ meses: digitos(t, 3) })}
         />
+        <CampoTexto
+          id="trayectoria-fuente"
+          label="Fuente de estos conteos"
+          max={MAX.fuente}
+          value={v.trayectoriaFuente}
+          disabled={f.lectura}
+          onChange={(trayectoriaFuente) => set({ trayectoriaFuente })}
+        />
+        <CampoFecha
+          id="trayectoria-fecha-referencia"
+          label="Fecha de referencia de estos conteos"
+          value={v.trayectoriaFecha}
+          disabled={f.lectura}
+          onChange={(trayectoriaFecha) => set({ trayectoriaFecha })}
+        />
       </div>
       {!calculada.matricula_anio_anterior && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -396,6 +236,21 @@ export function SeccionTrayectoriaFamilia({ f }: { f: FormularioFamilia }) {
             onChange={(dificultadesCuales) => set({ dificultadesCuales })}
           />
         </div>
+        <CampoTexto
+          id="trayectoria-dificultades-fuente"
+          label="Fuente del diagnóstico"
+          max={MAX.fuente}
+          value={v.dificultadesFuente}
+          disabled={f.lectura}
+          onChange={(dificultadesFuente) => set({ dificultadesFuente })}
+        />
+        <CampoFecha
+          id="trayectoria-dificultades-fecha"
+          label="Fecha del diagnóstico"
+          value={v.dificultadesFecha}
+          disabled={f.lectura}
+          onChange={(dificultadesFecha) => set({ dificultadesFecha })}
+        />
       </div>
       <TextoLargo
         id="trayectoria-causas-repitencia"

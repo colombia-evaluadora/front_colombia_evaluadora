@@ -67,7 +67,7 @@ export function SeccionDatosSesion({
         <FieldLabel htmlFor="sesion-lugar">Lugar</FieldLabel>
         <Input placeholder="Agregar"
           id="sesion-lugar"
-          maxLength={LIM.lugar}
+          maxLength={LIM.lugar.max}
           value={v.lugar}
           aria-invalid={Boolean(errores.lugar) || undefined}
           onChange={(e) => set({ lugar: e.target.value })}

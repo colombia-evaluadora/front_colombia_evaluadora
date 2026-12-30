@@ -21,6 +21,8 @@ import {
   filaDeIntegrante,
   filaIntegranteVacia,
   integranteInput,
+  ocupaCargo,
+  periodosCopiablesDe,
   validarFilaIntegrante,
   type DatoCargo,
   type ErrorFilaIntegrante,
@@ -41,8 +43,6 @@ function cargosConocidos(comite: ComiteDetalle): Map<string, DatoCargo> {
   for (const c of comite.cargos_vacios) m.set(String(c.fk_tlv_cargo), c.dato)
   return m
 }
-
-const hoy = () => new Date().toISOString().slice(0, 10)
 
 /** Todos los cargos que se conocen del Comité, para elegirlos al agregar o avisar los que faltan. */
 function cargosDelComite(comite: ComiteDetalle, conocidos: Map<string, DatoCargo>) {
@@ -84,7 +84,7 @@ export function useComiteIntegrantes({ periodo, comite, periodos }: Params) {
   const cargos = [...cargosDelComite(comite, conocidos)].sort((a, b) => ordenDe(a.fk_tlv_cargo) - ordenDe(b.fk_tlv_cargo))
   // Un integrante vigente por cargo: los reemplazados son historia de las actas, no se editan aquí.
   const [filas, setFilas] = useState<FilaIntegrante[]>(() => [
-    ...comite.integrantes.filter((i) => !i.hasta || dia(i.hasta) >= hoy()).map((i) => filaDeIntegrante(i, datoDelCargo(conocidos, String(i.fk_tlv_cargo)))),
+    ...comite.integrantes.filter((i) => ocupaCargo(i.hasta)).map((i) => filaDeIntegrante(i, datoDelCargo(conocidos, String(i.fk_tlv_cargo)))),
     ...comite.cargos_vacios.map((c) => {
       const fila = filaDeCargoVacio(c, inicio)
       return c.cargo_codigo === CARGO_RECTOR && rector
@@ -109,7 +109,7 @@ export function useComiteIntegrantes({ periodo, comite, periodos }: Params) {
   const quitar = useQuitarIntegranteMutation()
   const actualizarComite = useActualizarComiteMutation()
 
-  const periodosCopiables = periodos.filter((p) => p.fk_comite != null && p.fk_periodo !== periodo.fk_periodo)
+  const periodosCopiables = periodosCopiablesDe(periodo, periodos)
 
   const conPersona = (f: FilaIntegrante) => f.fk_funcionario != null || f.fk_matricula != null || f.nombre.trim() !== ""
   const nuevas = filas.filter((f) => f.id == null)
@@ -228,6 +228,7 @@ export function useComiteIntegrantes({ periodo, comite, periodos }: Params) {
     criterio,
     setCriterio: setCriterioElegido,
     criterios,
+    periodos,
     periodosCopiables,
     cargosSinIntegrante,
     esRectorBloqueado,

@@ -57,8 +57,8 @@ export type CampoActividad =
 /**
  * Estado, validación y envío del formulario de la actividad (G.5.ACT.NUE): crea (sin `actividad`) o modifica.
  * Al modificar, Sede, Jornada, Período y Estado no cambian. El Período Académico no se elige: sale de la
- * Jornada de la sede (la cascada de Informes lo trae por jornada). La actividad nueva nace Activa (el md del
- * prototipo no tiene campo Estado); se inactiva después desde el listado o el detalle.
+ * Jornada de la sede (la cascada de Informes lo trae por jornada). El Estado (6.1) solo se elige en el alta;
+ * después cambia desde el listado o el detalle.
  */
 export function useActividadForm(
   actividad?: ActividadDetalle,
@@ -86,6 +86,7 @@ export function useActividadForm(
   const [entidad, setEntidad] = useState(actividad?.entidad_externa ?? "")
   const [supervisor, setSupervisor] = useState(actividad?.supervisor_externo ?? "")
   const [descripcion, setDescripcion] = useState(actividad?.descripcion ?? "")
+  const [estado, setEstado] = useState("ACTIVA")
 
   // «Guardar sin cambios = deshabilitado» (CLAUDE.md §13): lo actual contra lo que se abrió (vacío al crear,
   // lo guardado al modificar). Las fechas van como texto para que la comparación no dependa de la hora.
@@ -104,6 +105,7 @@ export function useActividadForm(
     entidad,
     supervisor,
     descripcion,
+    estado,
   }
   const [inicial] = useState(() => JSON.stringify(valores))
   const actual = JSON.stringify(valores)
@@ -126,6 +128,7 @@ export function useActividadForm(
     setEntidad(v.entidad)
     setSupervisor(v.supervisor)
     setDescripcion(v.descripcion)
+    setEstado(v.estado)
     s.setIntento(false)
     s.setError(null)
   }
@@ -275,7 +278,7 @@ export function useActividadForm(
         FK_SEDE: Number(sede),
         FK_JORNADA: Number(jornada),
         FK_PERIODO: periodo.id!,
-        ESTA_ACTIVA: true,
+        ESTA_ACTIVA: estado === "ACTIVA",
       })
   }
 
@@ -322,6 +325,8 @@ export function useActividadForm(
     setSupervisor,
     descripcion,
     setDescripcion,
+    estado,
+    setEstado,
     error,
     errorBackend: s.error,
     pending: crear.isPending || modificar.isPending,

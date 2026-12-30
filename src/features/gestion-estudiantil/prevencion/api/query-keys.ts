@@ -4,6 +4,7 @@ const all = ["prevencion"] as const
 export const prevencionKeys = {
   all,
   tablero: <P>(params: P) => [...all, "tablero", params] as const,
+  faltanDatos: <P>(params: P) => [...all, "tablero", "faltan-datos", params] as const,
   historial: (matricula: number | "none") => [...all, "historial", matricula] as const,
   alertas: (matricula: number | "none") => [...all, "alertas", matricula] as const,
   valoraciones: <P>(params: P) => [...all, "valoraciones", params] as const,

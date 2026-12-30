@@ -134,6 +134,7 @@ function ValorarContent({ matricula: matriculaInicial }: { matricula?: number })
             <DatePicker
               id="valoracion-fecha-alternativa"
               value={f.fechaAlternativa}
+              minDate={f.fecha}
               aria-invalid={Boolean(f.error("fechaAlternativa")) || undefined}
               onChange={f.setFechaAlternativa}
             />

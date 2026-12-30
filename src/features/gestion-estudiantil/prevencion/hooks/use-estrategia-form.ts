@@ -69,7 +69,9 @@ export function useEstrategiaForm(inicial?: EstrategiaDetalle) {
     return () => clearTimeout(t)
   }, [texto])
   const responsables = useOpcionesResponsablesQuery({ establecimiento: establecimientoId, search: busqueda })
-  const responsableActual = responsables.data?.find((o) => o.es_usuario_actual)
+  // Sin búsqueda: filtrar la lista no debe quitar el responsable por defecto.
+  const todos = useOpcionesResponsablesQuery({ establecimiento: establecimientoId })
+  const responsableActual = todos.data?.find((o) => o.es_usuario_actual)
   const responsable =
     responsableElegido ?? (inicial ? String(inicial.fk_tfuncionario_responsable) : responsableActual ? String(responsableActual.fk_tfuncionario) : "")
   const responsableOpciones = useMemo(() => {
@@ -77,8 +79,10 @@ export function useEstrategiaForm(inicial?: EstrategiaDetalle) {
     // El responsable guardado sigue visible aunque la búsqueda del servidor ya no lo traiga.
     if (inicial && !lista.some((o) => o.value === String(inicial.fk_tfuncionario_responsable)))
       lista.push({ value: String(inicial.fk_tfuncionario_responsable), label: inicial.responsable_nombre })
+    if (responsableActual && !lista.some((o) => o.value === String(responsableActual.fk_tfuncionario)))
+      lista.push({ value: String(responsableActual.fk_tfuncionario), label: responsableActual.nombre })
     return lista
-  }, [responsables.data, inicial])
+  }, [responsables.data, inicial, responsableActual])
 
   const valores = { nombre, tipo, periodo, inicio, fin, responsable, fuente, meta, descripcion, requisitos }
   const errores = validarEstrategia(valores, limites)

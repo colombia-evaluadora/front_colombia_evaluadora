@@ -25,7 +25,7 @@ const AFECTADOS = {
   convivencia: [convivenciaKeys.all, observadorKeys.all, citacionesKeys.all, prevencionKeys.all, reintegracionKeys.all],
   citaciones: [citacionesKeys.all, convivenciaKeys.all],
   // «Mis reportes y remisiones» del Observador (Orientación) lista los reportes de consumo y de salud mental.
-  prevencion: [prevencionKeys.all, orientacionKeys.all, convivenciaKeys.all, reintegracionKeys.all],
+  prevencion: [prevencionKeys.all, orientacionKeys.all, convivenciaKeys.all, reintegracionKeys.all, citacionesKeys.all],
   reintegracion: [reintegracionKeys.all, convivenciaKeys.all, prevencionKeys.all, orientacionKeys.all],
   orientacion: [orientacionKeys.all, prevencionKeys.all, piarKeys.all],
   piar: [piarKeys.all, orientacionKeys.all, HISTORIA, INFORME],

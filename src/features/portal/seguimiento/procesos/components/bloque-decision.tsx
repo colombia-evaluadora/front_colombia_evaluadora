@@ -9,7 +9,11 @@ export function BloqueDecision({ decision, matriculaId }: { decision: DecisionPr
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Decisión · notificada el {fechaOGuion(decision.notificadaEl)}</h3>
+        <h3 className="text-sm font-semibold">
+          {decision.notificadaEl
+            ? `Decisión · Notificada el ${fechaOGuion(decision.notificadaEl)}`
+            : `Decisión del ${fechaOGuion(decision.decididaEl ?? decision.fecha)}`}
+        </h3>
         <ConfirmarRecibido
           matriculaId={matriculaId}
           recibo={decision}

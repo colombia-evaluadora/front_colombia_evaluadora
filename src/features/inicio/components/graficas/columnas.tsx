@@ -7,6 +7,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import type { GraficaTarjeta } from "@/features/inicio/api/types/inicio"
 import { Leyenda } from "@/features/inicio/components/graficas/barras-horizontales"
 import { colorSerie } from "@/features/inicio/lib/colores"
+import { cifrasReservadas } from "@/features/inicio/lib/cifras-reservadas"
 
 /**
  * Tendencia en columnas (patrón 2 con barras): una columna por periodo, apilada por serie si la gráfica lo pide
@@ -18,10 +19,12 @@ export function Columnas({ grafica, alto = "h-28" }: { grafica: GraficaTarjeta; 
   ) satisfies ChartConfig
   const datos = grafica.categorias.map((categoria, i) => ({
     categoria,
-    ...Object.fromEntries(grafica.series.map((s, j) => [s.id, grafica.valores[i]?.[j] ?? 0])),
+    // Una cifra reservada llega null con su etiqueta: no se dibuja, y no es un 0.
+    ...Object.fromEntries(grafica.series.map((s, j) => [s.id, grafica.valores[i]?.[j] ?? (grafica.etiquetas?.[i] ? null : 0)])),
   }))
   const apiladas = grafica.tipo === "BARRAS_APILADAS"
   const ultima = grafica.series.length - 1
+  const reservadas = cifrasReservadas(grafica)
 
   return (
     <div className="flex flex-col gap-1">
@@ -44,6 +47,7 @@ export function Columnas({ grafica, alto = "h-28" }: { grafica: GraficaTarjeta; 
           ))}
         </BarChart>
       </ChartContainer>
+      {reservadas.length > 0 && <p className="text-xs text-muted-foreground">{reservadas.join(" · ")}</p>}
     </div>
   )
 }

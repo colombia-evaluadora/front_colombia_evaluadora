@@ -89,7 +89,7 @@ export function BloquePlazos({ establecimiento, puedeEditar }: Props) {
   }
   return (
     <FormPlazos
-      key={`${data.dias_descargos}-${data.dias_recursos}`}
+      key={`${establecimiento}-${data.dias_descargos}-${data.dias_recursos}`}
       plazos={data}
       establecimiento={establecimiento}
       puedeEditar={puedeEditar}

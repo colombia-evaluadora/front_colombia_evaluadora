@@ -43,6 +43,8 @@ export function validarValoracion(v: ValoresValoracion, ahora = new Date()): Err
     const largo = errorLargo(alt, ALTERNATIVA_MIN, ALTERNATIVA_MAX, "La alternativa educativa acordada")
     if (largo) e.alternativa = largo
     if (!v.fechaAlternativa) e.fechaAlternativa = "Indique la fecha acordada de inicio de la alternativa educativa."
+    else if (v.fecha && iso(v.fechaAlternativa) < iso(v.fecha))
+      e.fechaAlternativa = "La fecha acordada de inicio no puede ser anterior a la fecha de la valoración."
   } else if (v.fechaAlternativa) e.alternativa = "Indique la alternativa educativa acordada."
   return e
 }

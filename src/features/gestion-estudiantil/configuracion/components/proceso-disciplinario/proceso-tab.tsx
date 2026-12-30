@@ -68,6 +68,11 @@ export function ProcesoTab({ tabs, establecimiento, acceso }: Props) {
   const clasificacionesQ = useClasificacionesQuery(establecimiento)
   const [pageIndex, setPageIndex] = useState(0)
   const [pageSize, setPageSize] = useState(10)
+  const [eeDeLaPagina, setEeDeLaPagina] = useState(establecimiento)
+  if (eeDeLaPagina !== establecimiento) {
+    setEeDeLaPagina(establecimiento)
+    setPageIndex(0)
+  }
   const sancionesQ = useSancionesQuery(establecimiento, search, filtros, pageIndex, pageSize)
   const cambiarEstado = useCambiarEstadoProceso()
 

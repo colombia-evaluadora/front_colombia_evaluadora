@@ -18,6 +18,7 @@ import type { ResumenEstrategia } from "@/features/gestion-estudiantil/prevencio
 import { useAmbitoPrevencion } from "@/features/gestion-estudiantil/prevencion/hooks/use-ambito-prevencion"
 import { fechaParaBackend } from "@/features/gestion-estudiantil/prevencion/utils/formularios"
 import { validarCopia } from "@/features/gestion-estudiantil/prevencion/utils/formularios-estrategias"
+import { opcionesPeriodoAcademico } from "@/features/gestion-estudiantil/prevencion/utils/periodos"
 import { MarcoOpciones } from "@/components/marco-opciones"
 
 interface Props {
@@ -42,10 +43,8 @@ export function DialogCopiarEstrategia({ estrategia, onClose }: Props) {
   const [periodo, setPeriodo] = useState("")
   const [conBeneficiarios, setConBeneficiarios] = useState<"vacia" | "traer">("vacia")
 
-  const periodoOpciones = useMemo(
-    () => (periodos.data ?? []).map((p) => ({ value: String(p.fk_tperiodo_academico), label: p.nombre })),
-    [periodos.data],
-  )
+  const sede = detalle.data ? String(detalle.data.fk_tsede) : ""
+  const periodoOpciones = useMemo(() => opcionesPeriodoAcademico(periodos.data ?? [], sede), [periodos.data, sede])
   const copiables = detalle.data?.beneficiarios_copiables ?? 0
   const errores = validarCopia({ inicio, fin })
   const err = (c: keyof typeof errores) => (s.intento ? errores[c] : undefined)

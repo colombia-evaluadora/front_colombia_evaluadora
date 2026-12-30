@@ -77,6 +77,26 @@ export function ResumenCaso({ caso: c, onCasoAnterior, onCasoConvivencia }: Prop
         </p>
       )}
 
+      {c.validaciones.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <strong className="font-semibold">Validación del Administrador del establecimiento</strong>
+          {c.validaciones.map((v) => (
+            <p key={`${v.fecha}-${v.decision}`} className="[overflow-wrap:anywhere] whitespace-pre-line">
+              {v.decision === "DEVOLVER" ? "Devuelto" : "Validado"} el {formatFecha(v.fecha)} por{" "}
+              {abreviarPersona(v.usuario)}
+              {v.observacion ? `. Observación: ${v.observacion}` : ""}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {c.fecha_cierre && (
+        <p>
+          <strong className="font-semibold">Cierre del caso:</strong> {formatFecha(c.fecha_cierre)}
+          {c.motivo_cierre ? ` · ${c.motivo_cierre.nombre}` : ""}
+        </p>
+      )}
+
       {(c.caso_anterior || c.caso_convivencia) && (
         <p className="flex flex-wrap items-center gap-x-6">
           {c.caso_anterior && (

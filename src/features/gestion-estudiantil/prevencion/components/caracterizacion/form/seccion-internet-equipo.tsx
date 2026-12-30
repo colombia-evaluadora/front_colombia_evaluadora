@@ -1,9 +1,9 @@
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { CampoLista } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-lista"
-import type { FormularioCaracterizacion } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
+import type { FormularioSecciones } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
 
 /** Internet y equipo: conexión del hogar, acceso efectivo del estudiante y computador o tableta para estudiar. */
-export function SeccionInternetEquipo({ f }: { f: FormularioCaracterizacion }) {
+export function SeccionInternetEquipo({ f }: { f: FormularioSecciones }) {
   const { v, set, listas } = f
   return (
     <SeccionPlegable

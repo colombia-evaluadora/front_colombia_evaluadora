@@ -182,6 +182,7 @@ Ruta base: `src/features/gestion-estudiantil/convivencia/`.
 
 - Descargos «No» sin probar en navegador (requiere plazo vencido).
 - Documentos (comunicación de cargos, acta de descargos, resolución): ya tienen endpoint (V721, V722) y `items-documentos.tsx` los habilita según `documentos` del detalle.
+- Los botones de los modales (`BotonDocumento`) mandan lo escrito en `FILTERS.BORRADOR` (JSON serializado, `utils/proceso-borrador.ts`); el backend solo lo acepta mientras ese acto no esté registrado.
 - Confirmación del acudiente en el portal (no existe en el backend).
 - Resuelto: en Gestión Estudiantil gana el texto de la pantalla (`usaTextoDeLaPantalla`, `src/lib/server-message.ts`).
 - Opciones de sanciones vacías sin mensaje.
@@ -195,3 +196,4 @@ Ruta base: `src/features/gestion-estudiantil/convivencia/`.
 
 - 2026-12-22: Marca «En observación hasta <fecha>» (Regla 36, matrícula en observación): `commons/components/badge-en-observacion.tsx` en el listado y el detalle del Observador y en el historial de Prevención; la fecha (`en_observacion_hasta`) solo llega a quien ve lo sensible.
 - 2026-12-23: SSO #1344: seguimiento por su responsable y código del SIUCE con el caso cerrado (accion_unica), datos del SIUCE obligatorios antes del protocolo y del cierre, tipo solo hacia mayor gravedad, rol fijo de un afectado reportado.
+- 2026-12-30: defectos GE paquete A (documentos por acto, recurso tardío, SIUCE con base/columnas/vista previa, lugar 3-150, responsable de acción, comité por establecimiento)

@@ -77,6 +77,9 @@ export function buildColumnsAnotaciones({
         <span className="flex flex-col items-start gap-1">
           <span className="font-medium">{row.original.estudiante_nombre}</span>
           <BadgeEnObservacion hasta={row.original.en_observacion_hasta} />
+          {row.original.establecimiento_origen && (
+            <span className="text-xs text-muted-foreground">De {row.original.establecimiento_origen}</span>
+          )}
         </span>
       ),
     },

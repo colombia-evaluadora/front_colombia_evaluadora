@@ -14,6 +14,7 @@ import {
   TABLERO_FILTROS_VACIOS,
   type TableroFiltros,
 } from "@/features/gestion-estudiantil/prevencion/api/types"
+import { opcionesPeriodoEvaluacion } from "@/features/gestion-estudiantil/prevencion/utils/periodos"
 
 /**
  * Búsqueda, filtros aplicados y borrador del panel del Tablero. Sede → Jornada salen de
@@ -37,13 +38,13 @@ export function useTableroFiltros(goToPage: (page: number) => void) {
     jornada: borrador.jornada ? Number(borrador.jornada) : null,
   })
   const periodos = useOpcionesPeriodosQuery({ establecimiento: establecimientoId })
-  // La señal Salud mental es sensible (Regla 1): el filtro la ofrece solo a quien puede leer la pestaña.
+  // Salud mental y factores son sensibles (Regla 1): el filtro los ofrece solo a quien puede verlos.
   const verSaludMental = useAccesoPrevencionQuery(establecimientoId).data?.puede_salud_mental ?? false
 
   const nivelOpciones = useMemo(() => niveles.map((n) => ({ value: n.codigo, label: n.label })), [niveles])
   const senalOpciones = useMemo(
     () =>
-      SENALES_FILTRO.filter((s) => s !== "SALUD_MENTAL" || verSaludMental).map((s) => ({
+      SENALES_FILTRO.filter((s) => (s !== "SALUD_MENTAL" && s !== "FACTORES_VULNERABILIDAD") || verSaludMental).map((s) => ({
         value: s,
         label: etiquetaSenal(s),
       })),
@@ -53,14 +54,7 @@ export function useTableroFiltros(goToPage: (page: number) => void) {
     () => (grupos.data ?? []).map((g) => ({ value: String(g.fk_tgrupo), label: g.grado_grupo })),
     [grupos.data],
   )
-  const periodoOpciones = useMemo(
-    () =>
-      [...new Map((periodos.data ?? []).map((p) => [p.fk_tperiodo_evaluacion, p])).values()].map((p) => ({
-        value: String(p.fk_tperiodo_evaluacion),
-        label: p.nombre,
-      })),
-    [periodos.data],
-  )
+  const periodoOpciones = useMemo(() => opcionesPeriodoEvaluacion(periodos.data ?? [], borrador.sede), [periodos.data, borrador.sede])
 
   const onSearchChange = useCallback(
     (v: string) => {

@@ -23,7 +23,7 @@ interface PlanRow {
 }
 
 interface PiarRow {
-  version: { numero: string; fecha_acuerdo: string; estado: string } | null
+  version: { numero: string; fecha_acuerdo: string; estado: string; compromisos_familia?: string | null } | null
   actividades: Array<{
     id: number
     actividad: string | null
@@ -82,7 +82,12 @@ export function useAcuerdosPiarQuery(matriculaId: number | null) {
       )
       return {
         version: fila?.version
-          ? { numero: fila.version.numero, fechaAcuerdo: dia(fila.version.fecha_acuerdo), estado: fila.version.estado }
+          ? {
+              numero: fila.version.numero,
+              fechaAcuerdo: dia(fila.version.fecha_acuerdo),
+              estado: fila.version.estado,
+              compromisosFamilia: fila.version.compromisos_familia ?? "",
+            }
           : null,
         actividades: (fila?.actividades ?? []).map((a) => ({
           id: a.id,

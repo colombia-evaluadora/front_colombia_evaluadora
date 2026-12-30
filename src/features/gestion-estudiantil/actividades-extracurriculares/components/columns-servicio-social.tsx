@@ -93,7 +93,7 @@ export function buildColumnsServicioSocial({ onVer, onCertificado }: ColumnasOpc
                     label: "Certificado de servicio social",
                     icon: <FileTextIcon />,
                     // Las que no aplican se deshabilitan, no se ocultan (CLAUDE.md §13).
-                    disabled: row.original.estado !== "CUMPLIDO",
+                    disabled: row.original.estado !== "CUMPLIDO" || !row.original.puede_certificar,
                     onSelect: () => onCertificado(row.original),
                   },
                 ]

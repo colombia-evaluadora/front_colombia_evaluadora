@@ -10,10 +10,10 @@ export const CHIP_CITACION: Record<EstadoCitacion, EtiquetaChip> = {
   CANCELADA: { etiqueta: "Cancelada", tono: "neutral" },
 }
 
-/** La próxima citación Programada que el acudiente aún puede confirmar. */
-export function citacionPorConfirmar(citaciones: Citacion[]) {
+/** La próxima citación Programada, aún sin pasar, que el acudiente puede confirmar. */
+export function citacionPorConfirmar(citaciones: Citacion[], ahora = new Date()) {
   return citaciones
-    .filter((c) => c.estado === "PROGRAMADA" && c.puedeConfirmar)
+    .filter((c) => c.estado === "PROGRAMADA" && c.puedeConfirmar && new Date(c.fechaHora) >= ahora)
     .sort((a, b) => a.fechaHora.localeCompare(b.fechaHora))[0]
 }
 

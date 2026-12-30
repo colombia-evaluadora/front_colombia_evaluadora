@@ -16,5 +16,6 @@ export const actividadesKeys = {
     estudiante: (matricula: number | "none") => [...all, "servicio-social", "estudiante", matricula] as const,
     certificado: (matricula: number | "none") => [...all, "servicio-social", "certificado", matricula] as const,
     parametros: [...all, "servicio-social", "parametros"] as const,
+    grados: [...all, "servicio-social", "grados"] as const,
   },
 } as const

@@ -25,6 +25,7 @@ export type ModoReconocimiento =
   | { modo: "nuevo" }
   | { modo: "modificar"; id: number; detalle: ReconocimientoDetalle }
   | { modo: "otorgar"; sugerencia: SugerenciaPuesto }
+  | { modo: "participante"; matricula: number; actividadId: number }
 
 function valoresIniciales(m: ModoReconocimiento): ValoresReconocimiento {
   const vacio: ValoresReconocimiento = {
@@ -57,6 +58,7 @@ function valoresIniciales(m: ModoReconocimiento): ValoresReconocimiento {
       fecha: parseDateValue(s.fecha_cierre),
     }
   }
+  if (m.modo === "participante") return { ...vacio, estudiantes: [m.matricula], actividad: String(m.actividadId) }
   return vacio
 }
 
@@ -66,7 +68,7 @@ interface Opciones {
   onClose: () => void
 }
 
-/** Estado, validación y envío del formulario de reconocimiento en sus tres modos (nuevo, modificar, otorgar). */
+/** Estado, validación y envío del formulario de reconocimiento en sus modos (nuevo, modificar, otorgar, participante). */
 export function useReconocimientoForm({ modo, otorgantes, onClose }: Opciones) {
   const { notify } = useNotify()
   const s = useEstadoDialogo()
@@ -138,7 +140,8 @@ export function useReconocimientoForm({ modo, otorgantes, onClose }: Opciones) {
         FK_ACTIVIDAD: valores.actividad ? Number(valores.actividad) : null,
         FK_SOPORTE: soporte,
       }
-      if (modo.modo === "nuevo") crear.mutate({ ...comun, MATRICULAS: valores.estudiantes })
+      if (modo.modo === "nuevo" || modo.modo === "participante")
+        crear.mutate({ ...comun, MATRICULAS: valores.estudiantes })
       else if (modo.modo === "modificar") modificar.mutate({ ...comun, id: modo.id })
       else {
         const { FK_TIPO: _tipo, ...sinTipo } = comun // el tipo lo fuerza el backend

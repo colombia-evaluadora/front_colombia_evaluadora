@@ -38,6 +38,7 @@ export function useRegistrarAccion(caso: CasoResumen | null, onClose: () => void
   const [descripcion, setDescripcion] = useState("")
   const [entidad, setEntidad] = useState("")
   const [noAplica, setNoAplica] = useState(false)
+  const [responsable, setResponsable] = useState({ id: "", nombre: "" })
   const [resultado, setResultado] = useState("")
   const [codigos, setCodigos] = useState<CodigoSiuce[]>([])
   const [soportes, setSoportes] = useState<File[]>([])
@@ -66,6 +67,7 @@ export function useRegistrarAccion(caso: CasoResumen | null, onClose: () => void
     setDescripcion("")
     setEntidad("")
     setNoAplica(false)
+    setResponsable({ id: "", nombre: "" })
     setResultado("")
     setCodigos([])
     setSoportes([])
@@ -98,6 +100,7 @@ export function useRegistrarAccion(caso: CasoResumen | null, onClose: () => void
       FK_TLV_ACCION: Number(accion),
       FECHA: fechaHora.fecha,
       HORA: fechaHora.hora,
+      FK_RESPONSABLE: responsable.id ? Number(responsable.id) : null,
       DESCRIPCION: descripcion.trim(),
       FK_TLV_ENTIDAD: conEntidad && entidad ? Number(entidad) : null,
       NO_APLICA: condicional && noAplica,
@@ -125,6 +128,8 @@ export function useRegistrarAccion(caso: CasoResumen | null, onClose: () => void
     setEntidad,
     noAplica,
     setNoAplica,
+    responsable,
+    setResponsable,
     resultado,
     setResultado,
     codigos,

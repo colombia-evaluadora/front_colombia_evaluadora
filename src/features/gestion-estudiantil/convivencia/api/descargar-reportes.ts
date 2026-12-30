@@ -45,6 +45,19 @@ const CLAVE_DOCUMENTO_PROCESO = {
   resolucion: "convivencia-proceso-resolucion",
 } as const
 
-export function descargarDocumentoProceso(documento: DocumentoProceso, fkProceso: number): Promise<ExportResult> {
-  return downloadReport(CLAVE_DOCUMENTO_PROCESO[documento], { format: "pdf", filters: { FK_PROCESO: fkProceso } })
+/** `borrador`: lo escrito sin registrar; viaja serializado porque query-service aplana los objetos del cuerpo. */
+export function descargarDocumentoProceso(
+  documento: DocumentoProceso,
+  fkProceso: number,
+  fkRecurso?: number | null,
+  borrador?: Record<string, unknown>,
+): Promise<ExportResult> {
+  return downloadReport(CLAVE_DOCUMENTO_PROCESO[documento], {
+    format: "pdf",
+    filters: {
+      FK_PROCESO: fkProceso,
+      ...(fkRecurso != null && { FK_RECURSO: fkRecurso }),
+      ...(borrador && { BORRADOR: JSON.stringify(borrador) }),
+    },
+  })
 }

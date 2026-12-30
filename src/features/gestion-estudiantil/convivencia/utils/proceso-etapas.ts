@@ -212,6 +212,12 @@ export interface ValoresRecurso {
   instancia: string
 }
 
+/** Vencido el plazo todavía se puede registrar un recurso presentado a tiempo (línea 582). */
+export const plazoRecursoVencido = (hoy: string, limite: string | null) => Boolean(limite && limite < hoy)
+
+/** Con el plazo vencido no se propone hoy: se elige la fecha real de presentación. */
+export const fechaRecursoInicial = (hoy: string, limite: string | null) => (plazoRecursoVencido(hoy, limite) ? "" : hoy)
+
 export function validarRecurso(v: ValoresRecurso, hoy: string, desde: string | null, limite: string | null): Errores {
   const e: Errores = {}
   if (!v.tipo) e.tipo = "Elija el tipo de recurso."

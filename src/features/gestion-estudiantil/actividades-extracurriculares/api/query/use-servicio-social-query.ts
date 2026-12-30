@@ -79,6 +79,15 @@ export const fetchParametrosServicioSocial = () =>
     return datosOFila<ParametrosServicioSocial>(fila, "")
   })
 
+/** `GET /servicio-social/opciones/grados`: Grados del servicio social del alcance, para el filtro. */
+export function useGradosServicioSocialQuery() {
+  return useQuery({
+    queryKey: actividadesKeys.servicioSocial.grados,
+    queryFn: () => evalCol.getRows<{ pk: number; nombre: string }>(`${BASE_SERVICIO_SOCIAL}/opciones/grados`),
+    staleTime: 5 * 60_000,
+  })
+}
+
 /** `GET /servicio-social/parametros`: grados donde se cumple el servicio social. */
 export function useParametrosServicioSocialQuery(enabled = true) {
   return useQuery({

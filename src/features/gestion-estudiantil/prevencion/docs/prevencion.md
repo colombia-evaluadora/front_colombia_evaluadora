@@ -474,6 +474,7 @@ Comprobaciones:
 - Salud mental, Registrar atención (G.8.SAL.6) [CU-1dfvn9h9ttr]: con Entidad remitida pide también motivo, fecha esperada, fecha de respuesta, respuesta recibida y recordatorios (Regla 46). La fecha esperada la propone `GET /salud-mental/:ID/fecha-esperada` (V656-V657); si no responde, el campo queda vacío y la pone el backend al guardar. Los recordatorios se ocultan con Fecha de respuesta: el backend no los admite en una remisión ya respondida.
 - Señal de salud mental [CU-1dfvn9h9ttj]: lo observado, las notas de valoración, su historial y la acción realizada parten los textos largos sin espacios (`overflow-wrap:anywhere`).
 - 2026-12-23: SSO #1344: el plan exige valoración salvo para el Supervisor de una sede sin orientación (puede_crear_plan sin puede_valorar), instrucción pedagógica en Apoyo académico (se reemplaza, no se borra) y tope de la Caída del RA en su campo.
+- 2026-12-30: faltan-datos, filtro Señal completo, períodos por sede, textos de Marcar plan, fecha de alternativa >= valoración, frecuencia de domicilio obligatoria, remisión respondida bloqueada.
 
 ## Decisiones pendientes
 

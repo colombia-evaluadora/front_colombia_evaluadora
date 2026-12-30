@@ -56,7 +56,6 @@ import { SearchCitaciones } from "@/features/gestion-estudiantil/citaciones/comp
 import { SearchCompromisos } from "@/features/gestion-estudiantil/citaciones/components/search-compromisos"
 import { useCitacionesAccess } from "@/features/gestion-estudiantil/citaciones/hooks/use-citaciones-access"
 import {
-  atiendenDelListado,
   useCitacionesFiltros,
   useCompromisosFiltros,
 } from "@/features/gestion-estudiantil/citaciones/hooks/use-citaciones-filtros"
@@ -114,7 +113,7 @@ function PestanaCitaciones({ cabecera, onNuevoCompromiso }: PestanaProps & { onN
             applyFilters={f.applyFilters}
             onClearAll={f.onClearAll}
             onDraftChange={f.onDraftChange}
-            opciones={{ ...f.opciones, atienden: atiendenDelListado(data?.rows) }}
+            opciones={f.opciones}
           />
         </TableScreenToolbar>
       </TableScreenHeader>
