@@ -251,6 +251,7 @@ export function ConvocatoriasTab({ encabezado, accion }: { encabezado: ReactNode
           {/* Buscador con filtros escritos dentro (`estado:(En selección)`), como el Observador (CLAUDE.md §13). */}
           <Buscador
             id="convocatorias-buscar"
+            conEstablecimiento
             placeholder="Buscar por año o establecimiento de origen"
             texto={search.q ?? ""}
             filtros={[
@@ -292,7 +293,7 @@ export function ConvocatoriasTab({ encabezado, accion }: { encabezado: ReactNode
           emptyMessage={
             filtrando
               ? "Ninguna convocatoria coincide con la búsqueda."
-              : "Aún no hay convocatorias. Use Nueva convocatoria para abrir la del año."
+              : `Aún no hay convocatorias.${accion ? " Use Nueva convocatoria para abrir la del año." : ""}`
           }
         />
         {data ? (

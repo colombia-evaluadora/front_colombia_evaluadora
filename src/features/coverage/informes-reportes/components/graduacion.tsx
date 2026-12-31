@@ -50,7 +50,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { fetchGrados, fetchGrupos } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
-import { informesKeys } from "@/features/coverage/informes-reportes/api/informes"
+import { informesKeys, SOLO_CONSULTA, usePuedeOperarInformes } from "@/features/coverage/informes-reportes/api/informes"
 import {
   CAUSALES_DUPLICADO,
   SITUACIONES_GRADO,
@@ -87,7 +87,7 @@ function useEsGestorGraduacion() {
   )
 }
 
-function columnas(onAccion: (g: Graduando, a: Accion) => void, esAdministrador: boolean): ColumnDef<Graduando>[] {
+function columnas(onAccion: (g: Graduando, a: Accion) => void, esAdministrador: boolean, puedeOperar: boolean): ColumnDef<Graduando>[] {
   const c = (key: keyof Graduando, label: string, cell?: (g: Graduando) => ReactNode, centro = false): ColumnDef<Graduando> => ({
     id: key,
     accessorFn: (g) => g[key],
@@ -96,24 +96,25 @@ function columnas(onAccion: (g: Graduando, a: Accion) => void, esAdministrador: 
     cell: ({ row }) => (cell ? cell(row.original) : ((row.original[key] as ReactNode) ?? "—")),
     enableSorting: false,
   })
+  const seleccion: ColumnDef<Graduando> = {
+    id: "select",
+    header: ({ table }) => (
+      <Checkbox
+        aria-label="Seleccionar página"
+        checked={table.getIsAllPageRowsSelected()}
+        indeterminate={table.getIsSomePageRowsSelected()}
+        onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
+      />
+    ),
+    cell: ({ row }) => (
+      <Checkbox aria-label={`Seleccionar ${row.original.estudiante}`} checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(!!v)} />
+    ),
+    size: 40,
+    enableSorting: false,
+    enableHiding: false,
+  }
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <Checkbox
-          aria-label="Seleccionar página"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected()}
-          onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox aria-label={`Seleccionar ${row.original.estudiante}`} checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(!!v)} />
-      ),
-      size: 40,
-      enableSorting: false,
-      enableHiding: false,
-    },
+    ...(puedeOperar ? [seleccion] : []),
     c("documento", "Documento", (g) => <span className="tabular-nums">{g.documento}</span>),
     c("estudiante", "Estudiante", (g) => <span className="font-medium">{g.estudiante}</span>),
     c("grupo", "Grupo"),
@@ -152,17 +153,19 @@ function columnas(onAccion: (g: Graduando, a: Accion) => void, esAdministrador: 
           disabled: Boolean(motivo),
           motivo: motivo || null,
         })
+        const operar = (id: Accion, label: string, icon: ReactNode, motivo?: string | false) =>
+          accion(id, label, icon, puedeOperar ? motivo : SOLO_CONSULTA)
         return (
           <AccionesFila
             etiqueta={`Acciones de ${g.estudiante}`}
             acciones={[
               accion("detalle", "Ver detalle", <EyeIcon />),
               accion("requisitos", "Requisitos de grado", <ListChecksIcon />),
-              accion("registrar", "Registrar grado", <GraduationCapIcon />, g.estado !== "Aprobado" && (graduado ? "Ya está graduado." : "Solo con la matrícula Aprobado.")),
-              accion("diploma", "Generar diploma", <FilePdfIcon />, !graduado && "Solo con el estudiante Graduado."),
-              accion("entrega", "Registrar entrega del diploma", <PersonCheckIcon />, !g.diplomaEmitido && "Primero genere el diploma."),
-              accion("duplicado", "Expedir duplicado", <CopyIcon />, (!g.entrega || !esAdministrador) && (!g.entrega ? "Solo con el diploma entregado." : "Solo el Administrador del establecimiento.")),
-              accion("anular", "Anular graduación", <ArrowUUpLeftIcon />, (!graduado || g.diplomaEmitido || !esAdministrador) && (!graduado ? "No está graduado." : g.diplomaEmitido ? "El diploma ya fue emitido." : "Solo el Administrador del establecimiento.")),
+              operar("registrar", "Registrar grado", <GraduationCapIcon />, g.estado !== "Aprobado" && (graduado ? "Ya está graduado." : "Solo con la matrícula Aprobado.")),
+              operar("diploma", "Generar diploma", <FilePdfIcon />, !graduado && "Solo con el estudiante Graduado."),
+              operar("entrega", "Registrar entrega del diploma", <PersonCheckIcon />, !g.diplomaEmitido && "Primero genere el diploma."),
+              operar("duplicado", "Expedir duplicado", <CopyIcon />, (!g.entrega || !esAdministrador) && (!g.entrega ? "Solo con el diploma entregado." : "Solo el Administrador del establecimiento.")),
+              operar("anular", "Anular graduación", <ArrowUUpLeftIcon />, (!graduado || g.diplomaEmitido || !esAdministrador) && (!graduado ? "No está graduado." : g.diplomaEmitido ? "El diploma ya fue emitido." : "Solo el Administrador del establecimiento.")),
             ]}
           />
         )
@@ -199,6 +202,7 @@ export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
   const diplomas = useGenerarDiplomas()
   const esAdministrador = useEsAdministrador()
   const esGestor = useEsGestorGraduacion()
+  const puedeOperar = usePuedeOperarInformes()
   const navigate = useNavigate()
   const { table, selectedRows, hasSelection, resetSelection } = useDataTable({
     columns: columnas(
@@ -209,6 +213,7 @@ export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
             ? generarDiplomas([g])
             : setAccion({ sel: [g], a }),
       esAdministrador,
+      puedeOperar,
     ),
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
@@ -242,7 +247,7 @@ export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
       <TableScreenBody>
         {hasSelection ? (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-            <span className="mr-auto font-medium">{selectedRows.length} marcadas</span>
+            <span className="mr-auto font-medium">{selectedRows.length === 1 ? "1 marcada" : `${selectedRows.length} marcadas`}</span>
             {esGestor ? (
               <Button type="button" size="sm" variant="outline" color="neutral" onClick={() => setAccion({ sel: selectedRows, a: "marcar" })}>
                 <ListChecksIcon data-icon="inline-start" />
@@ -388,6 +393,7 @@ function DialogRequisitos({ g, onClose }: { g: Graduando; onClose: () => void })
   const { notify } = useNotify()
   const { data = [], isPending } = useRequisitosGradoQuery(g.matriculaId)
   const marcar = useMarcarRequisito()
+  const puedeOperar = usePuedeOperarInformes()
   const [cambios, setCambios] = useState<Record<string, boolean>>({})
   const [aviso, setAviso] = useState<Aviso>(null)
 
@@ -441,7 +447,7 @@ function DialogRequisitos({ g, onClose }: { g: Graduando; onClose: () => void })
                         <label className="flex items-center gap-2">
                           <Switch
                             checked={cumplido}
-                            disabled={g.estado === "Graduado"}
+                            disabled={g.estado === "Graduado" || !puedeOperar}
                             onCheckedChange={(v) => setCambios((c) => ({ ...c, [r.codigo]: v }))}
                           />
                           <span>{cumplido ? "Cumplido" : "Pendiente"}</span>

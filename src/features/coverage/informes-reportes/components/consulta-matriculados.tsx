@@ -28,7 +28,7 @@ import { MarcaComplementaria, MatriculaStatusBadge } from "@/features/coverage/m
 import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
 import { useListaFiltroQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
-import { informesKeys, useMatriculadosQuery, usePeriodosInformeQuery, type Matriculado, type PeriodoInforme } from "@/features/coverage/informes-reportes/api/informes"
+import { informesKeys, SOLO_CONSULTA, useMatriculadosQuery, usePeriodosInformeQuery, usePuedeOperarInformes, type Matriculado, type PeriodoInforme } from "@/features/coverage/informes-reportes/api/informes"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 import { CertificadoCalificacionesDialog } from "@/features/coverage/informes-reportes/components/certificado-calificaciones-dialog"
 
@@ -42,6 +42,7 @@ function columnas(
   gradeLabel: (g: number) => string,
   onCertificado: (m: Matriculado) => void,
   onVer: (m: Matriculado) => void,
+  puedeOperar: boolean,
 ): ColumnDef<Matriculado>[] {
   return [
     {
@@ -135,10 +136,12 @@ function columnas(
               label: "Generar certificado de calificaciones",
               icon: <FileTextIcon />,
               onSelect: () => onCertificado(row.original),
-              disabled: esFormativo(row.original),
-              motivo: esFormativo(row.original)
-                ? "Los grados de enfoque formativo no tienen certificado de calificaciones."
-                : null,
+              disabled: !puedeOperar || esFormativo(row.original),
+              motivo: !puedeOperar
+                ? SOLO_CONSULTA
+                : esFormativo(row.original)
+                  ? "Los grados de enfoque formativo no tienen certificado de calificaciones."
+                  : null,
             },
           ]}
         />
@@ -192,9 +195,13 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: (buscador: Re
   const [certificado, setCertificado] = useState<Matriculado | null>(null)
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = useMatriculadosQuery(search, { pageIndex, pageSize, sorting })
+  const puedeOperar = usePuedeOperarInformes()
   const { table } = useDataTable({
-    columns: columnas(gradeLabel, setCertificado, (m) =>
-      navigate({ to: paths.app.coberturaInformesMatricula.getHref(m.id) }),
+    columns: columnas(
+      gradeLabel,
+      setCertificado,
+      (m) => navigate({ to: paths.app.coberturaInformesMatricula.getHref(m.id) }),
+      puedeOperar,
     ),
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,

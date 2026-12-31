@@ -37,6 +37,9 @@ import { getErrorMessage } from "@/lib/api-client"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useCreateMatricula } from "@/features/coverage/matricula/api/mutations/create-matricula"
 import { checkMatriculaByDocument } from "@/features/coverage/matricula/api/query/use-matricula-document-check"
+import { useMatriculaPeriodosAbiertosQuery } from "@/features/coverage/matricula/api/query/use-matricula-periodos-abiertos"
+import { anioDePeriodo, matriculaPorRetirar } from "@/features/coverage/matricula/utils/retiro-otro-establecimiento"
+import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useMatriculaFieldConfigQuery } from "@/features/coverage/matricula/api/query/use-matricula-field-config-query"
 import { useEstablecimientoDeSede } from "@/features/coverage/matricula/api/query/use-establecimiento-de-sede"
 import { findMatriculaUsuarioPorDocumento } from "@/features/coverage/matricula/api/query/use-matricula-usuario-por-documento"
@@ -151,6 +154,12 @@ function AddMatriculaPageContent() {
 
   const [existingCheck, setExistingCheck] = useState<MatriculaDocumentCheckResult | null>(null)
   const existingMatricula = existingCheck?.matricula ?? null
+  const sedeId = values.academic.campusId ? Number(values.academic.campusId) : null
+  const { data: jornadas } = useSedeJornadasActivasQuery(sedeId)
+  const jornadaId = jornadas?.find((j) => j.nombre === values.academic.shift)?.id ?? null
+  const { data: periodos } = useMatriculaPeriodosAbiertosQuery(sedeId, jornadaId)
+  const anioDestino = anioDePeriodo(periodos?.find((p) => p.value === values.academic.periodoId)?.label ?? "")
+  const porRetirar = matriculaPorRetirar(existingCheck?.cursandoOtros ?? [], anioDestino)
   // AGR.6 (duplicado) o SOL.1 (sigue Cursando en otra IE): se abren al guardar.
   const [dialogoExistente, setDialogoExistente] = useState<{ tipo: "duplicado" | "solicitar"; mode: "again" | "close" } | null>(null)
 
@@ -537,12 +546,12 @@ function AddMatriculaPageContent() {
       const periodoElegido = values.academic.periodoId
       const mismoPeriodo =
         !periodoElegido || !existingCheck?.periodo || String(existingCheck.periodo.id) === periodoElegido
-      // AGR.6: mismo grado y período no se puede; si sigue Cursando en otra IE, se matricula y se pide el retiro (SOL.1).
+      // AGR.6: mismo grado y período no se puede; si sigue Cursando ese año en otra IE, se matricula y se pide el retiro (SOL.1).
       if (String(existingMatricula.grade) === values.academic.grade && mismoPeriodo) {
         setDialogoExistente({ tipo: "duplicado", mode })
         return
       }
-      if (existingCheck?.otroEstablecimiento && existingMatricula.status === "Cursando") {
+      if (porRetirar) {
         setDialogoExistente({ tipo: "solicitar", mode })
         return
       }
@@ -818,10 +827,10 @@ function AddMatriculaPageContent() {
         />
       )}
 
-      {existingMatricula && dialogoExistente?.tipo === "solicitar" && (
+      {porRetirar && dialogoExistente?.tipo === "solicitar" && (
         <DialogMatricularYSolicitar
           nombre={nombreEstudiante}
-          institucion={existingMatricula.institution}
+          institucion={porRetirar.institucion}
           saving={saving}
           onCancel={() => setDialogoExistente(null)}
           onConfirm={(evidencia) => crear(dialogoExistente.mode, evidencia)}

@@ -59,6 +59,7 @@ function AreasDelAnio({ r }: { r: Reprobado }) {
       </div>
     )
   if (!data) return <p className="text-sm text-red">{getErrorMessage(error)}</p>
+  if (!data.length) return <p className="text-sm text-muted-foreground">Su grado no tiene asignaturas en el plan de estudios de ese año.</p>
   return (
     <table className="w-full text-sm">
       <thead className="text-left">
@@ -77,9 +78,13 @@ function AreasDelAnio({ r }: { r: Reprobado }) {
             <td className="px-3 py-1.5 text-center tabular-nums">{a.ih}</td>
             <td className="px-3 py-1.5 text-center tabular-nums">{formatoNota(a.notaFinal)}</td>
             <td className="px-3 py-1.5">
-              <Badge variant="soft" color={a.aprobo ? "success" : "destructive"} className="text-xs font-medium tracking-normal">
-                {a.aprobo ? "Aprobó" : "Reprobó"}
-              </Badge>
+              {a.aprobo == null ? (
+                "Sin nota"
+              ) : (
+                <Badge variant="soft" color={a.aprobo ? "success" : "destructive"} className="text-xs font-medium tracking-normal">
+                  {a.aprobo ? "Aprobó" : "Reprobó"}
+                </Badge>
+              )}
             </td>
             <td className="px-3 py-1.5 text-center tabular-nums">{a.inasistencia} %</td>
           </tr>
@@ -92,6 +97,7 @@ function AreasDelAnio({ r }: { r: Reprobado }) {
 /** «2 · MATE, FISI»: cuántas y sus abreviaturas; más de tres se cortan con «…». */
 function textoAreas(r: Reprobado) {
   const abrev = r.areasReprobadas.map((a) => a.abreviatura)
+  if (!abrev.length) return "0"
   return `${abrev.length} · ${abrev.slice(0, 3).join(", ")}${abrev.length > 3 ? ", …" : ""}`
 }
 

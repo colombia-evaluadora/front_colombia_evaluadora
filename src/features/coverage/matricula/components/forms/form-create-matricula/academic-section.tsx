@@ -55,25 +55,6 @@ export function MatriculaAcademicSection({
   const lectura = useContext(MatriculaLecturaContext)
   // En Ver detalle no se enseña el id mientras llega el nombre del catálogo.
   const sinNombre = (id: string, cargando: boolean) => (lectura && cargando ? "Cargando…" : id)
-  // Sede → Jornada → Grado → Grupo — mismo criterio que "Modificar" (ver
-  // `dialog-modificar-matricula.tsx` y `use-matricula-dependent-catalogs-query.ts`).
-  const { data: dependentCatalogs, isPeriodoError, periodoError, gradosCargando, gruposCargando } = useMatriculaDependentCatalogsQuery({
-    campusId: value.campusId || undefined,
-    campus: value.campus || undefined,
-    shift: value.shift || undefined,
-    grade: value.grade ? Number(value.grade) : undefined,
-    periodoId: value.periodoId ? Number(value.periodoId) : null,
-  })
-  const gradoNombreByValor = new Map(
-    (dependentCatalogs?.grades ?? []).map((grado) => [String(grado.valor), grado.nombre]),
-  )
-
-  const { notify } = useNotify()
-  useEffect(() => {
-    if (isPeriodoError) notify(getErrorMessage(periodoError), { variant: "error" })
-  }, [isPeriodoError, periodoError, notify])
-
-
   const { data: sedes } = useSedeOptionsQuery()
   const sedeId = resolverSede(sedes, { campusId: value.campusId, campus: value.campus }).sede?.pk_sede
   // El select guarda el id; un valor viejo que solo trae el nombre se muestra
@@ -96,6 +77,25 @@ export function MatriculaAcademicSection({
           ? "La fecha límite de matrícula de sus períodos ya pasó."
           : undefined
   const periodoElegido = value.periodoId || (periodos.length === 1 && !periodos[0].vencido ? periodos[0].value : "")
+  // El único período abierto se elige solo: viaja con el grado para que se guarde el mismo que se ve.
+  const conPeriodo = { ...value, periodoId: periodoElegido }
+  // Sede → Jornada → Grado → Grupo — mismo criterio que "Modificar" (ver
+  // `dialog-modificar-matricula.tsx` y `use-matricula-dependent-catalogs-query.ts`).
+  const { data: dependentCatalogs, isPeriodoError, periodoError, gradosCargando, gruposCargando } = useMatriculaDependentCatalogsQuery({
+    campusId: value.campusId || undefined,
+    campus: value.campus || undefined,
+    shift: value.shift || undefined,
+    grade: value.grade ? Number(value.grade) : undefined,
+    periodoId: periodoElegido ? Number(periodoElegido) : null,
+  })
+  const gradoNombreByValor = new Map(
+    (dependentCatalogs?.grades ?? []).map((grado) => [String(grado.valor), grado.nombre]),
+  )
+
+  const { notify } = useNotify()
+  useEffect(() => {
+    if (isPeriodoError) notify(getErrorMessage(periodoError), { variant: "error" })
+  }, [isPeriodoError, periodoError, notify])
   const periodoId = periodoElegido ? Number(periodoElegido) : periodoResuelto
   const etiquetaPeriodo = new Map(periodos.map((p) => [p.value, p.label]))
   const anio = etiquetaPeriodo.get(periodoElegido)?.split(" · ")[0] ?? ""
@@ -111,7 +111,8 @@ export function MatriculaAcademicSection({
     periodoId,
   })
   const grupos = gruposElegibles(dependentCatalogs?.groups ?? [], gruposConCupo, value.group)
-  const sinCupo = Boolean(value.grade) && gruposConCupo?.length === 0
+  const sinCupo =
+    Boolean(value.grade) && !gruposCargando && gruposConCupo != null && gruposElegibles(dependentCatalogs?.groups ?? [], gruposConCupo, "").length === 0
   const { data: especialidades } = useEspecialidadesQuery(periodoId ?? undefined)
   const especialidadNombreById = new Map((especialidades ?? []).map((e) => [String(e.id), e.label]))
   // AGR.2: por traslado se matricula en el mismo grado de origen.
@@ -190,7 +191,7 @@ export function MatriculaAcademicSection({
         disabled={academicDisabled || !value.shift || (!periodoElegido && !value.grade)}
         invalid={invalidFields.includes("matricula-grade") || errorTraslado != null}
         description={errorTraslado ?? undefined}
-        onChange={(grade) => onChange({ ...value, grade, group: "" })}
+        onChange={(grade) => onChange({ ...conPeriodo, grade, group: "" })}
       />
       <MatriculaSelectField
         id="matricula-group"
@@ -207,10 +208,10 @@ export function MatriculaAcademicSection({
         invalid={invalidFields.includes("matricula-group")}
         description={
           sinCupo
-            ? `No hay ${value.group ? "otros " : ""}grupos con cupo disponible en este grado.`
-            : "Solo se listan los grupos con cupo disponible."
+            ? `No hay ${value.group ? "otros " : ""}grupos disponibles en este grado: no tienen cupo o falta aprobar su proyección.`
+            : "Solo se listan los grupos con cupo. Los de metodología distinta de Tradicional requieren la proyección aprobada."
         }
-        onChange={(group) => onChange({ ...value, group })}
+        onChange={(group) => onChange({ ...conPeriodo, group })}
       />
       {isFieldVisible(fieldSettings, "matricula-specialty") && (
         <MatriculaSelectField

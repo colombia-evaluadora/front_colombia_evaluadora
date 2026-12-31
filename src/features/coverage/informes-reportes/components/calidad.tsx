@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { ArrowUUpLeftIcon, CheckCircleIcon, CheckIcon, EyeIcon, FloppyDiskIcon, PencilIcon, SpinnerIcon, UsersIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -38,6 +38,7 @@ import {
   useHistorialHallazgoQuery,
   type Hallazgo,
 } from "@/features/coverage/informes-reportes/api/calidad"
+import { usePuedeGenerarExterno } from "@/features/coverage/informes-reportes/api/reportes-externos"
 import {
   corteElegido,
   MENSAJE_SIN_PARAMETROS,
@@ -155,6 +156,7 @@ export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = useHallazgosQuery(search, { pageIndex, pageSize })
   const { data: parametros } = useCortesCalidadQuery(search.periodo)
+  const puedeGenerar = usePuedeGenerarExterno()
   const [ver, setVer] = useState<Hallazgo | null>(null)
   const [accion, setAccion] = useState<{ h: Hallazgo; a: Accion } | null>(null)
   const { data: territorial } = useContextoTerritorialQuery()
@@ -206,7 +208,11 @@ export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
           isError={isError}
           onRetry={refetch}
           errorMessage={error ? getErrorMessage(error) : undefined}
-          emptyMessage="No hay hallazgos. Elija el período y use Generar para revisar la calidad de la matrícula."
+          emptyMessage={
+            puedeGenerar
+              ? "No hay hallazgos. Elija el período y use Generar para revisar la calidad de la matrícula."
+              : "No hay hallazgos. Los verá cuando el establecimiento genere el informe."
+          }
         />
         {data ? (
           <Pagination
@@ -260,6 +266,7 @@ export function FiltrosCalidad() {
 
 /** Generar (C.4.CAL.1): una generación nueva del período elegido a la fecha de corte. */
 export function GenerarCalidad() {
+  const puede = usePuedeGenerarExterno()
   const search = coberturaInformesReportesRoute.useSearch()
   const { notify } = useNotify()
   const generar = useGenerarCalidad()
@@ -272,6 +279,7 @@ export function GenerarCalidad() {
     setCorte(corteElegido(parametros?.cortes ?? [], search.corte) || new Date().toISOString().slice(0, 10))
     setAbierto(true)
   }
+  if (!puede) return null
   return (
     <>
       <Tooltip>
@@ -414,7 +422,7 @@ function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onC
             {t.campo}
             <span data-required-mark="">*</span>
           </FieldLabel>
-          <Textarea placeholder="Agregar" kind="texto-largo" id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Textarea className={TEXTAREA_OUTLINED} placeholder="Agregar" kind="texto-largo" id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
           <FieldDescription>{texto.length} / 500 · Mínimo 10 caracteres. No cambia el dato: para ajustarlo use la acción de su bloque.</FieldDescription>
         </Field>
         {errorEnvio ? <p className="text-sm text-red">{errorEnvio}</p> : null}

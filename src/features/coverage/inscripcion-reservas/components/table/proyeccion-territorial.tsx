@@ -72,7 +72,7 @@ const textoDeficit = (detalle: ProyeccionGrado[]) =>
     .join(", ")
 
 function MarcaMetodologia({ grado }: { grado: ProyeccionGrado }) {
-  const distintas = grado.metodologias.filter((m) => !/^tradicional/i.test(m.nombre))
+  const distintas = grado.metodologias.filter((m) => !/^(educaci[oó]n )?tradicional/i.test(m.nombre))
   if (!distintas.length) return <Marca label="Tradicional" color="neutral" punto={false} />
   const parcial = distintas.length === 1 && distintas[0].grupos < grado.grupos
   return (

@@ -338,9 +338,16 @@ export interface SolicitudRetiro {
   anularDestinoVenceEl?: string | null
   fechaResolucion: string | null
   evidencia: string | null
+  evidenciaArchivoId?: number | null
   motivoNovedad: string
   /** "M. Gómez (Administrador del establecimiento) · IE Central · 10/01/2027 — La estudiante sigue asistiendo." */
-  objecion: { autor: string; fecha: string; texto: string } | null
+  objecion: {
+    autor: string
+    fecha: string
+    texto: string
+    archivoId?: number | null
+    archivo?: string | null
+  } | null
   avisos: { fecha: string; autor: string; texto: string }[]
 }
 

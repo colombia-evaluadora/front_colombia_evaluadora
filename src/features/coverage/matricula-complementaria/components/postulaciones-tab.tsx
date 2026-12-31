@@ -182,6 +182,7 @@ export function PostulacionesTab({ encabezado, accion }: { encabezado: ReactNode
             // Se rearma cuando llega el año de la convocatoria: el texto muestra «convocatoria:(2027)», no el id.
             key={anio ?? "sin-anio"}
             id="postulaciones-buscar"
+            conEstablecimiento
             placeholder="Buscar por número de postulación, nombre o documento"
             texto={search.q ?? ""}
             filtros={[
@@ -217,7 +218,7 @@ export function PostulacionesTab({ encabezado, accion }: { encabezado: ReactNode
           emptyMessage={
             search.convocatoria != null || search.grado || search.q
               ? "No hay postulaciones que coincidan con la búsqueda y los filtros."
-              : "Aún no hay postulaciones. Use Nueva postulación para postular a un estudiante."
+              : `Aún no hay postulaciones.${accion ? " Use Nueva postulación para postular a un estudiante." : ""}`
           }
         />
         {data ? (

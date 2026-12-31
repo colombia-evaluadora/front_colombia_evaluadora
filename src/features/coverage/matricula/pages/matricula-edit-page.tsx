@@ -317,12 +317,16 @@ function MatriculaEditPageContent() {
     setMissingFields(sinBloqueados(validateMatricula(values, undefined, fieldSettings, undefined, validacion)))
   }, [values, hasSubmitted, fieldSettings])
 
+  // Solo se retira el aviso de pendientes: al abrir, el que dejó el alta (p. ej. la solicitud de retiro que falló) sigue a la vista.
+  const avisoPendientes = useRef(false)
   useEffect(() => {
     if (missingFields.length === 0) {
-      dismiss()
+      if (avisoPendientes.current) dismiss()
+      avisoPendientes.current = false
       return
     }
     if (!values) return
+    avisoPendientes.current = true
     notify(getMatriculaPendingMessage(missingFields, values), {
       variant: "error",
       autoCloseMs: 0,

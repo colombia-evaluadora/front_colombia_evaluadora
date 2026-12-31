@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { FichaDatos } from "@/components/ficha-datos"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { useNotify } from "@/components/notice/notice-context"
@@ -13,8 +14,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { CalendarDotsIcon, ChatCircleDotsIcon, EyeIcon, FileTextIcon, UsersIcon, XIcon } from "@/components/ui/icons"
-import { Textarea } from "@/components/ui/textarea"
+import { CalendarDotsIcon, ChatCircleDotsIcon, EyeIcon, FileTextIcon, SpinnerIcon, UsersIcon, XIcon } from "@/components/ui/icons"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -34,7 +35,13 @@ import {
   useTemasOrientacionQuery,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { informesKeys } from "@/features/coverage/informes-reportes/api/informes"
-import { filtrosFuera, SITUACIONES_FUERA, type FueraMatricula, type FueraPorEstablecimiento } from "@/features/coverage/informes-reportes/api/fuera-matricula"
+import {
+  filtrosFuera,
+  SITUACIONES_FUERA,
+  useHistorialFueraQuery,
+  type FueraMatricula,
+  type FueraPorEstablecimiento,
+} from "@/features/coverage/informes-reportes/api/fuera-matricula"
 
 const COLOR: Record<string, "neutral" | "destructive" | "warning"> = {
   RETIRADO: "neutral",
@@ -369,27 +376,41 @@ function FueraPorEstudiante({ encabezado }: { encabezado: ReactNode }) {
   )
 }
 
-/** Ver detalle (C.4.FUE.2): situación, fecha y motivo, sin datos sensibles ni de contacto. */
+/** Historial de la gestión (C.4.FUE.2), del más antiguo al más reciente. */
+function HistorialGestion({ clave }: { clave: string }) {
+  const { data: eventos = [], isPending, error } = useHistorialFueraQuery(clave)
+  if (isPending) return <SpinnerIcon className="animate-spin" />
+  if (error) return <p className="text-sm text-red">{getErrorMessage(error)}</p>
+  if (eventos.length === 0) return <p className="text-sm text-muted-foreground">Sin gestión registrada.</p>
+  return (
+    <ol className="flex flex-col gap-2 text-sm">
+      {eventos.map((e) => (
+        <li key={`${e.fecha}-${e.actor}-${e.texto}`}>
+          <p className="text-muted-foreground">
+            {fecha(e.fecha)} · {e.actor}
+          </p>
+          <p className="whitespace-pre-line [overflow-wrap:anywhere]">{e.texto}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Ver detalle (C.4.FUE.2): situaciones e historial de la gestión, sin datos sensibles ni de contacto. */
 function DialogDetalle({ f, onClose }: { f: FueraMatricula; onClose: () => void }) {
-  const filas: [string, ReactNode][] = [
-    ["Estudiante", f.estudiante],
-    ["Grado", f.grado ?? "—"],
-    ["Origen", [f.origen, f.municipio].filter(Boolean).join(" · ") || "—"],
-  ]
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Fuera de matrícula › {f.estudiante}</DialogTitle>
         </DialogHeader>
-        <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-          {filas.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <FichaDatos
+          datos={[
+            { etiqueta: "Estudiante", valor: f.estudiante, ancho: true },
+            { etiqueta: "Grado", valor: [f.grado, f.situaciones[0]?.anio].filter(Boolean).join(" · ") || "—", ancho: true },
+            { etiqueta: "Origen", valor: [f.origen, f.municipio].filter(Boolean).join(" · ") || "—", ancho: true },
+          ]}
+        />
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">Situaciones</p>
           <ul className="flex flex-col gap-2 text-sm">
@@ -410,6 +431,10 @@ function DialogDetalle({ f, onClose }: { f: FueraMatricula; onClose: () => void 
               </li>
             ))}
           </ul>
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">Historial de la gestión</p>
+          <HistorialGestion clave={f.clave} />
         </div>
         <DialogFooter>
           <Button type="button" variant="fill" color="primary" onClick={onClose}>
@@ -474,7 +499,7 @@ function DialogOrientar({ f, onClose }: { f: FueraMatricula; onClose: () => void
             <FieldLabel htmlFor="fue-orientacion">
               Orientación<span data-required-mark="">*</span>
             </FieldLabel>
-            <Textarea placeholder="Agregar" kind="texto-largo" id="fue-orientacion" maxLength={1000} value={texto} onChange={(e) => setTexto(e.target.value)} rows={5} />
+            <Textarea className={TEXTAREA_OUTLINED} placeholder="Agregar" kind="texto-largo" id="fue-orientacion" maxLength={1000} value={texto} onChange={(e) => setTexto(e.target.value)} rows={5} />
             <FieldDescription>
               {texto.length} / 1000 · No incluya datos sensibles de estudiantes.
             </FieldDescription>
