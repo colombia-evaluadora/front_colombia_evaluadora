@@ -3,18 +3,26 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { AccionesFila, anchoAccionesFila, type AccionFila } from "@/components/acciones-fila"
-import { DataTable, DataTableViewOptions } from "@/components/data-table"
+import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { ArrowCounterClockwiseIcon, EyeIcon, GearIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { getErrorMessage } from "@/lib/api-client"
 import type { PaginatedResult } from "@/lib/response-envelope"
 
-import type { DocumentoResumen } from "@/features/configuracion-reportes/api/types"
+import type { DocumentoResumen, OrdenDocumento } from "@/features/configuracion-reportes/api/types"
 import { EstadoDocumentoBadge } from "@/features/configuracion-reportes/components/estado-documento-badge"
 import { fechaDocumento } from "@/features/configuracion-reportes/lib/formato"
 
 const ACCIONES_POR_FILA = 3
+
+/** Columna de la tabla → `ORDEN` del back. */
+const ORDEN_POR_COLUMNA: Record<string, OrdenDocumento> = {
+  nombre: "DOCUMENTO",
+  modulo: "MODULO",
+  estado: "ESTADO",
+  ultimaModificacion: "ULTIMA_MODIFICACION",
+}
 
 /** Por qué no se puede restablecer: ya usa la base, o quien consulta no escribe (Superadministrador). */
 const motivoSinRestablecer = (d: DocumentoResumen) =>
@@ -34,6 +42,9 @@ export function TablaDocumentos({
   pageSize,
   onPage,
   onPageSize,
+  orden,
+  desc,
+  onOrdenar,
   hayFiltros,
   onConfigurar,
   onVistaPrevia,
@@ -48,6 +59,9 @@ export function TablaDocumentos({
   pageSize: number
   onPage: (page: number) => void
   onPageSize: (size: number) => void
+  orden: OrdenDocumento | undefined
+  desc: boolean | undefined
+  onOrdenar: (orden: OrdenDocumento | undefined, desc: boolean) => void
   hayFiltros: boolean
   onConfigurar: (d: DocumentoResumen) => void
   onVistaPrevia: (d: DocumentoResumen) => void
@@ -57,32 +71,28 @@ export function TablaDocumentos({
     {
       id: "nombre",
       accessorKey: "nombre",
-      header: "Documento",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Documento" />,
       meta: { label: "Documento" },
-      enableSorting: false,
       cell: ({ row }) => <span className="font-semibold whitespace-normal [overflow-wrap:anywhere]">{row.original.nombre}</span>,
     },
     {
       id: "modulo",
       accessorKey: "modulo",
-      header: "Módulo",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Módulo" />,
       meta: { label: "Módulo" },
-      enableSorting: false,
     },
     {
       id: "estado",
       accessorKey: "estado",
-      header: "Estado",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
       meta: { label: "Estado" },
-      enableSorting: false,
       cell: ({ row }) => <EstadoDocumentoBadge estado={row.original.estado} />,
     },
     {
       id: "ultimaModificacion",
       accessorFn: (d) => fechaDocumento(d.ultimaModificacion),
-      header: "Última modificación",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Última modificación" />,
       meta: { label: "Última modificación" },
-      enableSorting: false,
     },
     {
       id: "actions",
@@ -128,8 +138,10 @@ export function TablaDocumentos({
     pageSize,
     goToPage: onPage,
     setPageSize: onPageSize,
-    sorting: [],
-    setSorting: () => {},
+    sorting: Object.entries(ORDEN_POR_COLUMNA)
+      .filter(([, o]) => o === orden)
+      .map(([id]) => ({ id, desc: Boolean(desc) })),
+    setSorting: (s) => onOrdenar(ORDEN_POR_COLUMNA[s[0]?.id ?? ""], Boolean(s[0]?.desc)),
     columnVisibilityStorageKey: "configuracion-reportes-documentos-column-visibility",
   })
 
