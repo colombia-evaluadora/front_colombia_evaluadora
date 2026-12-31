@@ -84,7 +84,7 @@ export function RestorePasswordForm({ id, onSubmit, enlace, onListoChange }: Res
                     name={field.name}
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="Agregar"
+                    placeholder="Ingrese su nueva contraseña"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => {
@@ -138,7 +138,7 @@ export function RestorePasswordForm({ id, onSubmit, enlace, onListoChange }: Res
                     name={field.name}
                     type={showConfirmPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="Agregar"
+                    placeholder="Repita su nueva contraseña"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
