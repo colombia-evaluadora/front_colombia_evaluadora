@@ -62,7 +62,8 @@ export function DialogoConfirmar({
             disabled={pendiente}
             onClick={(e) => {
               e.preventDefault()
-              onConfirmar()
+              // El segundo clic de un doble clic llega antes de que `pendiente` deshabilite el botón.
+              if (e.detail <= 1) onConfirmar()
             }}
           >
             {pendiente ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : icono}
