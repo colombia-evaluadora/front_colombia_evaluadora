@@ -4,7 +4,7 @@
 
 Con la bandeja lista, faltan los productores. Hoy los eventos clave se descubren por banners y polling en cada pantalla: validación del coordinador en el planeador (`resolver-validacion-coordinador.ts`, `use-validacion-coordinador-query.ts`), solicitudes de corrección Regla 75 de asistencia (`/eval-col/aprobaciones/pendientes`), boletines y observaciones IA de informes, y cambios en asignaciones académicas.
 
-Fuente de diseño: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §11.1, §11.3, §13.2 (change 5).
+Fuente de diseño: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §11.1, §11.3, §13.2 (change 5).
 
 ## What Changes
 

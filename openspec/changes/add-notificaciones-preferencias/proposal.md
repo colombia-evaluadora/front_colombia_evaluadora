@@ -4,7 +4,7 @@
 
 Con la bandeja central cada usuario recibiría todos los tipos por todos los canales. Docentes, acudientes y sobre todo estudiantes necesitan decidir qué reciben por push o email, y la institución necesita un **horario silencioso** (p. ej. 8 pm–6 am para estudiantes) que proteja a menores sin perder la notificación en la bandeja.
 
-Fuente de diseño: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §6 (Horario), §11.2, §11.4, §13.2 (change 3), §13.3 `notificaciones-preferencias`.
+Fuente de diseño: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §6 (Horario), §11.2, §11.4, §13.2 (change 3), §13.3 `notificaciones-preferencias`.
 
 ## What Changes
 
