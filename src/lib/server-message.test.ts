@@ -31,6 +31,13 @@ describe("server-message (header X-Mensaje)", () => {
     expect(usaTextoDeLaPantalla(undefined)).toBe(false)
   })
 
+  it("en Referentes curriculares y su Gestor de contenido gana el texto de la pantalla", () => {
+    expect(usaTextoDeLaPantalla("/eval-col/referentes-curriculares")).toBe(true)
+    expect(usaTextoDeLaPantalla("/eval-col/referentes-curriculares/7")).toBe(true)
+    expect(usaTextoDeLaPantalla("/eval-col/referentes-curriculares/7/enunciados")).toBe(true)
+    expect(usaTextoDeLaPantalla("/eval-col/referentes-curriculares/enunciados/3/eliminar")).toBe(true)
+  })
+
   it("con varios mensajes distintos (borrado múltiple) usa el texto local", () => {
     noteServerMessage("Eliminación del área A")
     noteServerMessage("Eliminación del área B")

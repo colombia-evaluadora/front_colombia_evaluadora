@@ -33,6 +33,12 @@ export function lineaEvento(e: {
     .join(" · ")
 }
 
+/** Columna «Sede · jornada» y detalle. Lo de una entidad global no es de ninguna sede. */
+export function textoSedeJornada(e: Pick<BitacoraEvento, "sede" | "jornada" | "esGlobal">) {
+  if (e.esGlobal) return "Todos los establecimientos"
+  return [e.sede ?? "Todas", e.jornada].filter(Boolean).join(" · ")
+}
+
 export const esModeracion = (accion: BitacoraAccion) => accion === "SUSPENDER" || accion === "LEVANTAR"
 
 /** «Detalle del evento · Sede «Sede 2» · Modificar». */
