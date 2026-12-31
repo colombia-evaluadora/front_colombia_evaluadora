@@ -314,6 +314,7 @@ export function ContinuidadTab({ encabezado }: { encabezado: ReactNode }) {
             // Se rearma cuando llega el año de la convocatoria: el texto muestra «convocatoria:(2027)», no el id.
             key={anio ?? "sin-anio"}
             id="continuidad-buscar"
+            conEstablecimiento
             placeholder="Buscar por nombre o documento"
             texto={search.q ?? ""}
             filtros={[

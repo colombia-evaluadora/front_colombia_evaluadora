@@ -186,6 +186,7 @@ export function ConveniosTab({ encabezado, accion }: { encabezado: ReactNode; ac
         <TableScreenToolbar>
           <Buscador
             id="convenios-buscar"
+            conEstablecimiento
             placeholder="Buscar por establecimiento"
             texto={search.q ?? ""}
             filtros={[{ key: "anio", label: "Año", items: itemsFiltro("Todos", opciones?.anios), value: search.anio ? String(search.anio) : "" }]}
@@ -206,7 +207,7 @@ export function ConveniosTab({ encabezado, accion }: { encabezado: ReactNode; ac
           emptyMessage={
             search.anio || search.q
               ? "No hay convenios que coincidan con la búsqueda y los filtros."
-              : "Aún no hay convenios. Use Nuevo convenio para proponer uno a otro establecimiento."
+              : `Aún no hay convenios.${accion ? " Use Nuevo convenio para proponer uno a otro establecimiento." : ""}`
           }
         />
         {data ? (
