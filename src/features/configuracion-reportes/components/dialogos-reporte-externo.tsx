@@ -108,7 +108,6 @@ export function DialogosReporteExterno({ accion, onClose, onHecho }: Props) {
         titulo={`Inactivar ${etiqueta}`}
         accion="Inactivar"
         icono={<PowerIcon data-icon="inline-start" />}
-        destructiva
         pendiente={inactivar.isPending}
         error={inactivar.error}
         onClose={onClose}

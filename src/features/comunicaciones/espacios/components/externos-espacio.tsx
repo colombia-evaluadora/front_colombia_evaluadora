@@ -32,7 +32,7 @@ import {
   InfoIcon,
   PencilIcon,
   ProhibitIcon,
-  TrashIcon,
+  RemoveCircleOutlineIcon,
   WarningCircleIcon,
   WarningIcon,
   XIcon,
@@ -370,7 +370,7 @@ function AccionesRecurso({
           {
             id: "quitar",
             label: "Quitar",
-            icon: <TrashIcon />,
+            icon: <RemoveCircleOutlineIcon />,
             onSelect: () => onAccion("quitar"),
             disabled: cancelada,
             motivo: CANCELADA,

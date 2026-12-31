@@ -26,6 +26,7 @@ import { TablaPlantillas } from "@/features/configuracion-reportes/components/ta
 import { usePlantillasFiltros } from "@/features/configuracion-reportes/hooks/use-plantillas-filtros"
 import { BuscadorFiltros } from "@/features/evaluacion-desempeno/components/buscador-filtros"
 import { DialogoConfirmar } from "@/features/evaluacion-desempeno/components/dialogo-confirmar"
+import { etiquetaModulo } from "@/features/configuracion-reportes/api/types"
 
 const OPCIONES_ORIGEN = ORIGENES_PLANTILLA.map((o) => ({ value: o, label: ETIQUETA_ORIGEN_PLANTILLA[o] }))
 const OPCIONES_ESTADO = ESTADOS_PLANTILLA.map((e) => ({ value: e, label: ETIQUETA_ESTADO_PLANTILLA[e] }))
@@ -77,7 +78,7 @@ export function PlantillasDocumentos() {
           label="Buscar por documento"
           buscar={params.buscar}
           filtros={[
-            { clave: "modulo", label: "Módulo", opciones: (opciones.data?.modulos ?? []).map((m) => ({ value: m, label: m })) },
+            { clave: "modulo", label: "Módulo", opciones: (opciones.data?.modulos ?? []).map((m) => ({ value: m, label: etiquetaModulo(m) })) },
             { clave: "origen", label: "Origen", opciones: OPCIONES_ORIGEN },
             { clave: "estado", label: "Estado", opciones: OPCIONES_ESTADO },
           ]}
@@ -113,7 +114,6 @@ export function PlantillasDocumentos() {
           titulo="Inactivar documento"
           accion="Inactivar"
           icono={<PowerIcon data-icon="inline-start" />}
-          destructiva
           pendiente={cambiarEstado.isPending}
           error={cambiarEstado.error}
           onClose={cerrar}

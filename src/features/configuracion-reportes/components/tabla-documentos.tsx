@@ -10,19 +10,16 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { getErrorMessage } from "@/lib/api-client"
 import type { PaginatedResult } from "@/lib/response-envelope"
 
-import type { DocumentoResumen } from "@/features/configuracion-reportes/api/types"
+import { etiquetaModulo, type DocumentoResumen } from "@/features/configuracion-reportes/api/types"
 import { EstadoDocumentoBadge } from "@/features/configuracion-reportes/components/estado-documento-badge"
+import { motivoSinRestablecer } from "@/features/configuracion-reportes/lib/borrador"
 import { fechaDocumento } from "@/features/configuracion-reportes/lib/formato"
 
 const ACCIONES_POR_FILA = 3
 
-/** Por qué no se puede restablecer: ya usa la base, o quien consulta no escribe (Superadministrador). */
-const motivoSinRestablecer = (d: DocumentoResumen) =>
-  d.restablecible ? "Solo quien configura los documentos del establecimiento puede restablecerlos." : "El documento ya usa la plantilla base."
-
 /**
  * Tabla de Documentos (R.1.LIS.1): Documento, Módulo, Estado y Última modificación. Acciones por fila (LIS.2):
- * Configurar, Vista previa y Restablecer a la base, que solo se habilita en un documento Ajustado.
+ * Configurar (Consultar para quien solo consulta), Vista previa y Restablecer a la base, que solo se habilita en un documento Ajustado.
  */
 export function TablaDocumentos({
   datos,
@@ -35,6 +32,7 @@ export function TablaDocumentos({
   onPage,
   onPageSize,
   hayFiltros,
+  soloLectura,
   onConfigurar,
   onVistaPrevia,
   onRestablecer,
@@ -49,6 +47,8 @@ export function TablaDocumentos({
   onPage: (page: number) => void
   onPageSize: (size: number) => void
   hayFiltros: boolean
+  /** El Superadministrador abre el documento sin editarlo: la acción se llama «Consultar». */
+  soloLectura: boolean
   onConfigurar: (d: DocumentoResumen) => void
   onVistaPrevia: (d: DocumentoResumen) => void
   onRestablecer: (d: DocumentoResumen) => void
@@ -64,7 +64,7 @@ export function TablaDocumentos({
     },
     {
       id: "modulo",
-      accessorKey: "modulo",
+      accessorFn: (d) => etiquetaModulo(d.modulo),
       header: "Módulo",
       meta: { label: "Módulo" },
       enableSorting: false,
@@ -95,7 +95,7 @@ export function TablaDocumentos({
         const acciones: AccionFila[] = [
           {
             id: "configurar",
-            label: "Configurar",
+            label: soloLectura ? "Consultar" : "Configurar",
             icon: <GearIcon />,
             onSelect: () => onConfigurar(d),
           },

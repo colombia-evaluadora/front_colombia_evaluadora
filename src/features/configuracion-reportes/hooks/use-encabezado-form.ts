@@ -34,7 +34,7 @@ export function useEncabezadoForm({ encabezado, referencia }: { encabezado: Enca
         {
           onSuccess: (guardado) => {
             form.reset(borradorEncabezadoInicial(guardado))
-            notify("El encabezado y pie se guardó.", { variant: "success" })
+            notify("Encabezado y pie guardados. Se usarán en los documentos que se generen desde ahora.", { variant: "success" })
           },
         },
       )

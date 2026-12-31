@@ -7,10 +7,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import { ETIQUETA_PESTANA, PESTANAS_DOCUMENTO, type DocumentoDetalle, type PestanaDocumento } from "@/features/configuracion-reportes/api/types"
 import { EstadoDocumentoBadge } from "@/features/configuracion-reportes/components/estado-documento-badge"
+import { motivoSinRestablecer } from "@/features/configuracion-reportes/lib/borrador"
 
 /**
  * Cabecera del documento (R.1.TEX.1): ruta de regreso, título con su estado, las acciones (Restablecer a la base, Vista
- * previa, Cancelar y Guardar) y las pestañas. Una pestaña que el documento no tiene queda deshabilitada y dice por qué.
+ * previa, Cancelar y Guardar) y las pestañas que el documento tiene (las demás no se dibujan).
  * Quien solo consulta (Superadministrador) ve Vista previa y Cerrar.
  */
 export function CabeceraDocumento({
@@ -39,12 +40,23 @@ export function CabeceraDocumento({
 }) {
   const acciones = (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-      {!detalle.soloLectura && (
-        <Button type="button" size="sm" variant="outline" color="neutral" disabled={!detalle.puedeRestablecer || guardando} onClick={onRestablecer}>
-          <ArrowCounterClockwiseIcon data-icon="inline-start" />
-          Restablecer a la base
-        </Button>
-      )}
+      {!detalle.soloLectura &&
+        (detalle.puedeRestablecer ? (
+          <Button type="button" size="sm" variant="outline" color="neutral" disabled={guardando} onClick={onRestablecer}>
+            <ArrowCounterClockwiseIcon data-icon="inline-start" />
+            Restablecer a la base
+          </Button>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger render={<span tabIndex={0} className="inline-flex" />}>
+              <Button type="button" size="sm" variant="outline" color="neutral" disabled>
+                <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                Restablecer a la base
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{motivoSinRestablecer(detalle)}</TooltipContent>
+          </Tooltip>
+        ))}
       <Button type="button" size="sm" variant="outline" color="neutral" onClick={onVistaPrevia}>
         <EyeIcon data-icon="inline-start" />
         Vista previa
@@ -90,22 +102,11 @@ export function CabeceraDocumento({
       <TableScreenTabs>
         <Tabs value={pestana} onValueChange={(v) => onPestana(v as PestanaDocumento)}>
           <TabsList className="border-b-0" aria-label="Secciones del documento">
-            {PESTANAS_DOCUMENTO.map((p) =>
-              detalle.pestanas.includes(p) ? (
-                <TabsTrigger key={p} value={p}>
-                  {ETIQUETA_PESTANA[p]}
-                </TabsTrigger>
-              ) : (
-                <Tooltip key={p}>
-                  <TooltipTrigger render={<span tabIndex={0} className="inline-flex h-full" />}>
-                    <TabsTrigger value={p} disabled>
-                      {ETIQUETA_PESTANA[p]}
-                    </TabsTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent>Este documento no tiene {ETIQUETA_PESTANA[p].toLowerCase()}.</TooltipContent>
-                </Tooltip>
-              ),
-            )}
+            {PESTANAS_DOCUMENTO.filter((p) => detalle.pestanas.includes(p)).map((p) => (
+              <TabsTrigger key={p} value={p}>
+                {ETIQUETA_PESTANA[p]}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
       </TableScreenTabs>

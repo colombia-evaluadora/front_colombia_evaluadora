@@ -13,7 +13,7 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ControlPointIcon, FloppyDiskIcon, InfoIcon, LockIcon, PaperclipIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { ControlPointIcon, FloppyDiskIcon, InfoIcon, LockIcon, PaperclipIcon, PencilIcon, RemoveCircleOutlineIcon, TrashIcon, XIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SelectorChips } from "@/features/comunicaciones/chat/components/selector-chips"
@@ -839,7 +839,7 @@ function DialogoValoracion({ proceso, eleccion, onCerrar, onHecho }: { proceso: 
                           aria-label={`Quitar criterio ${c.nombre || i + 1}`}
                           onClick={() => setCriterios((prev) => prev.filter((_, j) => j !== i))} />
                       }>
-                        <TrashIcon />
+                        <RemoveCircleOutlineIcon />
                       </TooltipTrigger>
                       <TooltipContent>Quitar criterio</TooltipContent>
                     </Tooltip>

@@ -11,7 +11,7 @@ export const PESTANAS_REPORTES = ["REPORTES", "CALIDAD"] as const
 export type PestanaReportes = (typeof PESTANAS_REPORTES)[number]
 
 export const ETIQUETA_PESTANA_REPORTES: Record<PestanaReportes, string> = {
-  REPORTES: "Reportes externos",
+  REPORTES: "Reportes",
   CALIDAD: "Parámetros de calidad",
 }
 

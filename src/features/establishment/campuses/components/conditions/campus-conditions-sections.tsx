@@ -3,7 +3,7 @@ import { useStore } from "@tanstack/react-form"
 
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { Button } from "@/components/ui/button"
-import { TrashIcon } from "@/components/ui/icons"
+import { RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useFormDisabled, withForm } from "@/lib/forms"
 
@@ -171,7 +171,7 @@ export const CampusPlantsFields = withForm({
                         />
                       }
                     >
-                      <TrashIcon />
+                      <RemoveCircleOutlineIcon />
                     </TooltipTrigger>
                     <TooltipContent>Quitar planta física</TooltipContent>
                   </Tooltip>

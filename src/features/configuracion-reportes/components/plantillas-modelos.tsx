@@ -104,7 +104,6 @@ export function PlantillasModelos() {
           titulo="Inactivar modelo"
           accion="Inactivar"
           icono={<PowerIcon data-icon="inline-start" />}
-          destructiva
           pendiente={cambiarEstado.isPending}
           error={cambiarEstado.error}
           onClose={cerrar}

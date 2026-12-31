@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { MarcoOpciones, RADIOS_EN_COLUMNA } from "@/components/marco-opciones"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { FichaDatos } from "@/components/ficha-datos"
-import { CheckIcon, EyeIcon, FileDownloadOutlinedIcon, FileTextIcon, PaperclipIcon, SpinnerIcon, TrashIcon, UploadSimpleIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
+import { CheckIcon, EyeIcon, FileDownloadOutlinedIcon, FileTextIcon, PaperclipIcon, SpinnerIcon, RemoveCircleOutlineIcon, TrashIcon, UploadSimpleIcon, XIcon, ControlPointIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -622,7 +622,7 @@ function DialogQuitarSoporte({ matriculaId, fila, onClose }: { matriculaId: stri
               })
             }
           >
-            {quitar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <TrashIcon data-icon="inline-start" />}
+            {quitar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <RemoveCircleOutlineIcon data-icon="inline-start" />}
             Quitar
           </Button>
         </DialogFooter>

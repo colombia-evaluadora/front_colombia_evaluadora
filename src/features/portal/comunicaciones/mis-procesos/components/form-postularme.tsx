@@ -8,7 +8,7 @@ import { CharacterCounter } from "@/components/ui/character-counter"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { FileUploadOutlinedIcon, PaperPlaneTiltIcon, PersonIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { FileUploadOutlinedIcon, PaperPlaneTiltIcon, PersonIcon, RemoveCircleOutlineIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
@@ -196,7 +196,7 @@ function Formulario({ m, borrador, onSalir }: { m: MiProceso; borrador: Postulac
                     setQuitarFoto(true)
                   }}
                 >
-                  <TrashIcon data-icon="inline-start" />
+                  <RemoveCircleOutlineIcon data-icon="inline-start" />
                   Quitar
                 </Button>
               )}

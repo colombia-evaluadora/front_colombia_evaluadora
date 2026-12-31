@@ -35,7 +35,7 @@ const valoresDe = (c: ColumnaReporte): ColumnaValores => ({
 })
 
 /**
- * Columnas de un reporte (R.3.CFG.1 a 3): Modificar edita la fila en su sitio con Guardar y Cancelar; Eliminar pide confirmación
+ * Columnas de un reporte (R.3.CFG.1 a 3): Modificar edita la fila en su sitio con Cancelar (Cerrar sin cambios) y Guardar; Eliminar pide confirmación
  * (`onEliminar`). Sin permiso de edición (reporte no Borrador) las acciones quedan deshabilitadas.
  */
 export function TablaColumnasReporte({
@@ -81,6 +81,9 @@ export function TablaColumnasReporte({
 
   const opcionesDato = datos.map((d) => ({ value: String(d.id), label: d.nombre }))
   const enEdicion = (c: ColumnaReporte) => editando?.id === c.id
+  // Guardar sin cambios = deshabilitado: se compara la fila en edición con la columna tal como se abrió.
+  const filaEditada = editando ? columnas.find((c) => c.id === editando.id) : undefined
+  const hayCambiosFila = editando != null && filaEditada != null && JSON.stringify(editando.valores) !== JSON.stringify(valoresDe(filaEditada))
 
   const accionesDe = (c: ColumnaReporte): AccionFila[] => [
     {
@@ -212,13 +215,13 @@ export function TablaColumnasReporte({
       cell: ({ row }) =>
         enEdicion(row.original) ? (
           <div className="flex items-center justify-end gap-2">
-            <Button type="button" size="sm" disabled={guardar.isPending} onClick={guardarFila}>
-              {guardar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
-              Guardar
-            </Button>
             <Button type="button" size="sm" variant="outline" color="neutral" disabled={guardar.isPending} onClick={() => setEditando(null)}>
               <XIcon data-icon="inline-start" />
-              Cancelar
+              {hayCambiosFila ? "Cancelar" : "Cerrar"}
+            </Button>
+            <Button type="button" size="sm" disabled={!hayCambiosFila || guardar.isPending} onClick={guardarFila}>
+              {guardar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
+              Guardar
             </Button>
           </div>
         ) : (

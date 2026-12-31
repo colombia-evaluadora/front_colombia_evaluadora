@@ -18,15 +18,20 @@ const DISPOSICION: Record<string, { grupo: string; nivel: 0 | 1 }> = {
   OBSERVACIONES: { grupo: "Ejecución", nivel: 0 },
 }
 
-/** Textos de la Guía (R.1.OPC.3) que explican la opción; las demás no traen texto en la Guía y no llevan ⓘ. */
+/** Textos del prototipo (R.1.OPC.1 a 3) que explican la opción; las demás no traen texto y no llevan ⓘ. */
 const AYUDA_POR_CODIGO: Record<string, string> = {
-  RUBRICAS: "De las rúbricas solo salen los criterios que usan sus actividades.",
-  ADAPTACIONES: "Se ofrece apagada por ser datos de estudiantes con condición especial. Depende de la ficha de planeación.",
+  PUESTO: "Solo en el enfoque Evaluativo.",
+  RECONOCIMIENTOS: "Solo los del período; los anulados no salen.",
+  PORTAL: "El acudiente y el estudiante de Básica secundaria y Media la descargan desde el portal, solo con matrícula Cursando.",
+  FECHAS_PLANEACION: "Inicio de la primera actividad y cierre de la última.",
+  RUBRICAS: "Se imprimen los criterios asociados a las actividades de quien imprime; si no usa ninguno, la sección no sale.",
+  ADAPTACIONES: "Son datos sensibles de estudiantes con condición especial; por eso salen apagadas.",
+  EVIDENCIAS: "Pueden incluir fotos de los niños.",
 }
 
 const AYUDA_POR_ENFOQUE: Record<EnfoqueOpcion, string> = {
-  EVALUATIVO: "Es de enfoque evaluativo: se ignora donde no aplica.",
-  FORMATIVO: "Es de enfoque formativo: se ignora donde no aplica.",
+  EVALUATIVO: "Solo en el enfoque Evaluativo.",
+  FORMATIVO: "Solo en el enfoque Formativo.",
 }
 
 export interface OpcionEnGrupo {
@@ -59,8 +64,9 @@ export function agruparOpciones(opciones: OpcionDocumento[]): GrupoOpciones[] {
 /** El banner «Siempre salen…» acompaña al reporte agrupado. */
 export const estaAgrupado = (grupos: GrupoOpciones[]) => grupos.some((g) => g.titulo != null)
 
+/** Primero el enfoque y luego lo propio de la opción, como el prototipo; sin repetir (Puesto ya dice su enfoque). */
 export function ayudaDeOpcion(opcion: OpcionDocumento): string | null {
-  const textos = [AYUDA_POR_CODIGO[opcion.codigo], opcion.enfoque ? AYUDA_POR_ENFOQUE[opcion.enfoque] : undefined].filter(Boolean)
+  const textos = [...new Set([opcion.enfoque ? AYUDA_POR_ENFOQUE[opcion.enfoque] : undefined, AYUDA_POR_CODIGO[opcion.codigo]].filter(Boolean))]
   return textos.length > 0 ? textos.join(" ") : null
 }
 

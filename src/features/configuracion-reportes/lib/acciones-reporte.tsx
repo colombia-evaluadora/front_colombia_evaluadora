@@ -11,6 +11,9 @@ export interface AccionesReporte {
   onEliminar: (r: ReporteResumen) => void
 }
 
+/** Motivo del Inactivar deshabilitado: el back no da la causa en la fila (`puede_inactivar`), así que no se inventa una. */
+export const MOTIVO_NO_INACTIVABLE = "Este reporte no se puede inactivar."
+
 /** Acciones de la fila según el estado (R.3.REP.2 y 3); cada una se habilita con el `puede_*` de la fila. */
 export function accionesDeReporte(r: ReporteResumen, a: AccionesReporte): AccionFila[] {
   const ver: AccionFila = { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => a.onVer(r) }
@@ -41,7 +44,14 @@ export function accionesDeReporte(r: ReporteResumen, a: AccionesReporte): Accion
         motivo: r.puedeNuevaVersion ? null : "Ya hay una versión en Borrador de este reporte.",
         onSelect: () => a.onNuevaVersion(r),
       },
-      { id: "inactivar", label: "Inactivar", icon: <PowerIcon />, destructiva: true, disabled: !r.puedeInactivar, onSelect: () => a.onInactivar(r) },
+      {
+        id: "inactivar",
+        label: "Inactivar",
+        icon: <PowerIcon />,
+        disabled: !r.puedeInactivar,
+        motivo: r.puedeInactivar ? null : MOTIVO_NO_INACTIVABLE,
+        onSelect: () => a.onInactivar(r),
+      },
     ]
   }
   return [ver]

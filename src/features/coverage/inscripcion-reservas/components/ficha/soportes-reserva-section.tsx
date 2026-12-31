@@ -7,7 +7,7 @@ import { ArrowUUpLeftIcon,
   CheckIcon,
   EyeIcon,
   PaperclipIcon,
-  TrashIcon,
+  RemoveCircleOutlineIcon,
   UploadSimpleIcon, ControlPointIcon } from "@/components/ui/icons"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
@@ -319,7 +319,7 @@ function accionesSoporte({ editable, cargado, cambio, nuevo, onModal, onQuitar }
     {
       id: "quitar",
       label: "Quitar",
-      icon: <TrashIcon />,
+      icon: <RemoveCircleOutlineIcon />,
       onSelect: () => nuevo && onQuitar(nuevo.key),
       disabled: !nuevo,
       motivo: "Solo se quitan los archivos agregados aquí",

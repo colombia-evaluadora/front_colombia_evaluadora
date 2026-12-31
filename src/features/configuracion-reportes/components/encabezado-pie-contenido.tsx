@@ -50,17 +50,13 @@ function EncabezadoPieFormulario({ encabezado, referencia, onPestana, soloLectur
 
   const botones = soloConsulta ? null : (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        color="neutral"
-        disabled={form.guardando}
-        onClick={form.hayCambios ? form.cancelar : () => onPestana("DOCUMENTOS")}
-      >
-        <XIcon data-icon="inline-start" />
-        {form.hayCambios ? "Cancelar" : "Cerrar"}
-      </Button>
+      {/* Es una pestaña, no un formulario que se cierra: Cancelar solo aparece con cambios y vuelve a lo guardado. */}
+      {form.hayCambios ? (
+        <Button type="button" size="sm" variant="outline" color="neutral" disabled={form.guardando} onClick={form.cancelar}>
+          <XIcon data-icon="inline-start" />
+          Cancelar
+        </Button>
+      ) : null}
       <Button type="button" size="sm" disabled={!form.hayCambios || form.guardando} onClick={form.guardar}>
         <FloppyDiskIcon data-icon="inline-start" />
         Guardar
@@ -83,8 +79,8 @@ function EncabezadoPieFormulario({ encabezado, referencia, onPestana, soloLectur
           ) : undefined
         }
       />
-      <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       <TableScreenBody>
+        <NoticeOutlet className="mb-4" />
         <ErrorNoticeBanner error={form.errorGuardar} />
         <PestanaEncabezadoPie
           referencia={referencia}

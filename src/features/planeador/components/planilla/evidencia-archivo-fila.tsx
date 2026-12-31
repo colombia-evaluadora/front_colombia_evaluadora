@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { EyeIcon, FileDownloadOutlinedIcon, LinkIcon, PaperclipIcon, SpinnerIcon, TrashIcon } from "@/components/ui/icons"
+import { EyeIcon, FileDownloadOutlinedIcon, LinkIcon, PaperclipIcon, SpinnerIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 
 import { cn } from "@/lib/utils"
 import { useArchivoViewUrl } from "@/features/files/api/query/use-archivo-view-url"
@@ -83,7 +83,7 @@ export function EvidenciaArchivoFila({ nombre, archivoId, url, quitando, onQuita
         )}
         {onQuitar && (
           <AccionIcono etiqueta={`Quitar ${nombre}`} onClick={onQuitar} disabled={quitando}>
-            {quitando ? <SpinnerIcon className="animate-spin" /> : <TrashIcon />}
+            {quitando ? <SpinnerIcon className="animate-spin" /> : <RemoveCircleOutlineIcon />}
           </AccionIcono>
         )}
       </div>

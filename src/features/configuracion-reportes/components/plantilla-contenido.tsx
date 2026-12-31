@@ -88,8 +88,8 @@ export function PlantillaContenido({
           </Tabs>
         </TableScreenTabs>
       </TableScreenHeader>
-      <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       <TableScreenBody>
+        <NoticeOutlet className="mb-4" />
         <ErrorNoticeBanner error={form.errorGuardar} />
         {pestana === "GENERAL" && <PestanaGeneral {...comun} opciones={opciones} />}
         {pestana === "TEXTO" && <PestanaTextoPlantilla {...comun} opciones={opciones} />}

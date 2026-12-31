@@ -4,7 +4,7 @@ import { format } from "date-fns"
 import { es } from "date-fns/locale"
 
 import { Button } from "@/components/ui/button"
-import { TrashIcon } from "@/components/ui/icons"
+import { RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import {
   useDeletePushSuscripcion,
   usePushSuscripcionesQuery,
@@ -66,7 +66,7 @@ export function PushDevicesList() {
                   disabled={remove.isPending}
                   onClick={() => remove.mutate(device.id)}
                 >
-                  <TrashIcon />
+                  <RemoveCircleOutlineIcon />
                 </Button>
               )}
             </li>

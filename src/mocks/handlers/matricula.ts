@@ -158,6 +158,8 @@ function toRawMatriculaRow(row: Matricula, totalCount: number, totalEstudiantes:
     posible_duplicado: Number(row.id) % 7 === 0 ? "S" : "N",
     nuevo: esNuevo(Number(row.id)) ? "S" : "N",
     metodologia_grupo: metodologiaNombre(metodologiaDe(Number(row.id))),
+    // Año lectivo del período: lo lleva el detalle de «Generar [documento]» (R.2.CRE.5).
+    anio: row.anio ?? 2027,
     total_count: totalCount,
     total_estudiantes: totalEstudiantes,
   }

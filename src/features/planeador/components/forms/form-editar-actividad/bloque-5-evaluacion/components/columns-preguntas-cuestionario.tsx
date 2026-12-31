@@ -5,7 +5,7 @@ import type { ColumnDef, Row } from "@tanstack/react-table"
 
 import { AccionesFila, anchoAccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { DataTableColumnHeader } from "@/components/data-table"
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon, TrashIcon } from "@/components/ui/icons"
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import type { CuestionarioBorradorPregunta } from "@/features/planeador/api/types/cuestionario"
 import { parsePuntaje, validarPuntajeVersion } from "@/features/planeador/lib/cuestionario-validaciones"
@@ -154,7 +154,7 @@ export function createPreguntasColumns({
         {
           id: "quitar",
           label: "Quitar pregunta",
-          icon: <TrashIcon />,
+          icon: <RemoveCircleOutlineIcon />,
           disabled: bloqueado,
           onSelect: () => onQuitar(indice),
         },

@@ -48,7 +48,6 @@ export function MiCuentaPage() {
   return (
     // Diseño de la plataforma (CLAUDE.md §13): encabezado con título y pestañas, cuerpo a todo el ancho.
     <NoticeProvider>
-      <NoticeOutlet className="mb-4" />
       <AvisoAutorizacionFuncionario />
       <TableScreen>
         <TableScreenHeader>
@@ -71,6 +70,8 @@ export function MiCuentaPage() {
           </TableScreenTabs>
         </TableScreenHeader>
         <TableScreenBody>
+          {/* Dentro del cuerpo: fuera de las cajas el aviso quedaba sobre el fondo gris. */}
+          <NoticeOutlet className="mb-4" />
           {seccion === "datos" ? <MisDatos /> : null}
           {seccion === "actualizar" && conActualizar && portal.data ? <ActualizarDatos portal={portal.data} /> : null}
           {seccion === "seguridad" ? (

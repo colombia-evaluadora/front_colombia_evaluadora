@@ -228,7 +228,16 @@ pazYSalvo.texto = "[Establecimiento] certifica que [Estudiante] se encuentra a p
 pazYSalvo.general.dirigida_a = false
 pazYSalvo.general.estados = ["1", "4"]
 
-export const plantillasDb: PlantillaMock[] = [...documentosBaseDb.map((d) => delSistema(d.pk)), conductaBorrador, constanciaLaboral, pazYSalvo]
+// Activo, Dirigida a: Sí y con [Estudiante]: el modal de Generar en Matrícula se ve sin preparar datos (R.2.CRE.5).
+const buenaConducta: PlantillaMock = {
+  ...plantillaCreada(104, "Constancia de buena conducta", "MATRICULA"),
+  estado: "ACTIVO",
+  activada: true,
+  fecha: "2027-02-15T10:30:00",
+  texto: "El Rector(a) de [Establecimiento] hace constar que [Estudiante], identificado(a) con [Documento del estudiante], del grado [Grado], grupo [Grupo], ha observado buena conducta durante el año [Año].",
+}
+
+export const plantillasDb: PlantillaMock[] = [...documentosBaseDb.map((d) => delSistema(d.pk)), conductaBorrador, constanciaLaboral, pazYSalvo, buenaConducta]
 
 /** Archivos subidos en la sesión del mock (`pk_tarchivo` → nombre). */
 export const imagenesPlantillaDb: Record<number, string> = { 7001: "clasico.png", 7002: "moderno.png", 7003: "institucional.png", 7004: "horizontal.png" }

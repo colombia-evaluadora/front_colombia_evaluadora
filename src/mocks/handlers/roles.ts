@@ -248,6 +248,7 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
   97: "SEGUIMIENTO_ENSENANZA",
   311: "CONFIG_REPORTES_DOCUMENTOS",
   312: "CONFIG_REPORTES_PLANTILLAS",
+  313: "CONFIG_REPORTES_EXTERNOS",
   61: "CITACIONES_COMPROMISOS",
   62: "RECONOCIMIENTOS",
   63: "OBSERVACIONES_SUGERENCIAS",
@@ -271,6 +272,11 @@ const MENU_CODIGO_BY_ID: Record<number, string> = {
   88: "BITACORA_DOCUMENTOS",
   89: "BITACORA_CONFIG_REPORTES",
 }
+
+/** Menús que en el mock comparten el rol 1 (ADMIN) pero solo ve el Superadministrador (informe de Configuración de reportes). */
+const SOLO_SUPERADMINISTRADOR = new Set([312, 313])
+const ocultoPara = (user: ReturnType<typeof findUserByToken>, menu: MockMenu) =>
+  SOLO_SUPERADMINISTRADOR.has(menu.id) && !user?.roles.includes("CEVAL-SUPER_ADMINISTRADOR")
 
 function menuCodigo(menu: MockMenu): string {
   return (
@@ -409,7 +415,7 @@ export const rolesHandlers = [
     const ids = new Set<number>()
     const sinLicencia = menusNoIncluidos()
     for (const menu of navigationMenu) {
-      if (!menu.roleIds.includes(roleId) || sinLicencia.has(menu.id)) continue
+      if (!menu.roleIds.includes(roleId) || sinLicencia.has(menu.id) || ocultoPara(user, menu)) continue
       ids.add(menu.id)
       if (menu.idParent !== null) ids.add(menu.idParent)
     }
@@ -443,7 +449,7 @@ export const rolesHandlers = [
     }
 
     const permisos: MenuPermission[] = navigationMenu
-      .filter((menu) => menu.roleIds.includes(roleId) && menu.path)
+      .filter((menu) => menu.roleIds.includes(roleId) && menu.path && !ocultoPara(user, menu))
       .map((menu) => {
         // Configuración de reportes: el Superadministrador solo lee (sso V830.2).
         const esSuper = Boolean(user?.roles.includes("CEVAL-SUPER_ADMINISTRADOR"))

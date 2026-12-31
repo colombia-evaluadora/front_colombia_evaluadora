@@ -52,7 +52,6 @@ export function TablaModelos({
         id: "estado",
         label: activo ? "Inactivar" : "Activar",
         icon: <PowerIcon />,
-        destructiva: activo,
         disabled: noInactivable || !permisos.puedeEditar,
         motivo: noInactivable ? MOTIVO_PREDETERMINADO : null,
         onSelect: () => onCambiarEstado(m),

@@ -1,6 +1,7 @@
 import { AccionesFila } from "@/components/acciones-fila"
+import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { Badge } from "@/components/ui/badge"
-import { PencilIcon, TrashIcon } from "@/components/ui/icons"
+import { PencilIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 
 import type { Encargado } from "@/features/configuracion-reportes/api/types"
 import { encargadoVigente, fechaCorta } from "@/features/configuracion-reportes/lib/firmas"
@@ -37,24 +38,25 @@ export function ListaEncargados({
               )}
             </span>
             {editable && (
-              <AccionesFila
-                modo="menu"
-                etiqueta={`Acciones del firmante encargado de ${e.cargoNombre}`}
-                acciones={[
-                  {
-                    id: "modificar",
-                    label: "Modificar",
-                    icon: <PencilIcon />,
-                    onSelect: () => onModificar(e),
-                  },
-                  {
-                    id: "quitar",
-                    label: "Quitar",
-                    icon: <TrashIcon />,
-                    onSelect: () => onQuitar(e),
-                  },
-                ]}
-              />
+              <span className={ACTIONS_BUTTON_HOVER_CLASS}>
+                <AccionesFila
+                  etiqueta={`Acciones del firmante encargado de ${e.cargoNombre}`}
+                  acciones={[
+                    {
+                      id: "modificar",
+                      label: "Modificar",
+                      icon: <PencilIcon />,
+                      onSelect: () => onModificar(e),
+                    },
+                    {
+                      id: "quitar",
+                      label: "Quitar",
+                      icon: <RemoveCircleOutlineIcon />,
+                      onSelect: () => onQuitar(e),
+                    },
+                  ]}
+                />
+              </span>
             )}
           </li>
         ))}

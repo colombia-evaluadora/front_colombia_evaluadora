@@ -126,7 +126,7 @@ export const GRADOS_ESCALAFON: SelectCategoryRow[] = [
   })),
 ]
 
-const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
+export const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
   ...Object.fromEntries(
     LISTAS_TIC_SEDE.map(([k, base, filas]) => [
       k,
@@ -234,13 +234,16 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
       accion: null,
     })),
   // Nombres como en la Lista de Valores real ("Sexto"), VALOR "0".."11".
-  GRADOS: () =>
-    GRADES.map((grade, i) => ({
+  GRADOS: () => [
+    ...GRADES.map((grade, i) => ({
       pk_lista_valor: i + 1,
       nombre: GRADE_NAMES[grade] ?? formatGrade(grade),
       valor: String(grade),
       accion: null,
     })),
+    // Ciclos de adultos (grados 21 a 26), con el mismo pk = VALOR + 1.
+    ...[21, 22, 23, 24, 25, 26].map((valor) => ({ pk_lista_valor: valor + 1, nombre: `Ciclo ${valor}`, valor: String(valor), accion: null })),
+  ],
   TIPO_DOCUMENTO: () =>
     ["Registro civil", "Tarjeta de identidad", "Cédula de ciudadanía", "Cédula de extranjería", "Pasaporte"].map(
       (nombre, i) => ({ pk_lista_valor: i + 1, nombre, valor: nombre, accion: null }),
@@ -503,6 +506,9 @@ const CATALOGS_BY_CATEGORIA: Record<string, () => SelectCategoryRow[]> = {
       { nombre: "Por clase", valor: "POR_CLASE" },
       { nombre: "Diaria", valor: "DIARIA" },
     ].map(({ nombre, valor }, i) => ({ pk_lista_valor: i + 1, nombre, valor, accion: null })),
+  // Reportes externos (R.3.REP.4; sso V830.23).
+  UNIDAD_REPORTE: () => listaCodigos([["ESTUDIANTE", "Estudiante"], ["MATRICULA", "Matrícula"], ["ESTABLECIMIENTO", "Establecimiento"]], 9600),
+  FORMATO_ARCHIVO_REPORTE: () => listaCodigos([["EXCEL", "Excel"], ["CSV", "CSV"], ["TXT", "TXT"]], 9610),
   DOMINIO_MATERIAL_URL: () =>
     ["classroom.google.com", "youtube.com", "wikipedia.org", "moodle.org", "khanacademy.org"].map(
       (dominio, i) => ({ pk_lista_valor: i + 1, nombre: dominio, valor: dominio, accion: null }),

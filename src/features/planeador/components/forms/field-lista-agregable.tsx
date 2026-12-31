@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ControlPointIcon, TrashIcon } from "@/components/ui/icons"
+import { ControlPointIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 
 /**
@@ -173,7 +173,7 @@ export function ListaAgregableField({
                         />
                       }
                     >
-                      <TrashIcon />
+                      <RemoveCircleOutlineIcon />
                     </TooltipTrigger>
                     <TooltipContent>{`Quitar "${item}"`}</TooltipContent>
                   </Tooltip>
@@ -319,7 +319,7 @@ export function ListaAgregableCaja({
                           />
                         }
                       >
-                        <TrashIcon />
+                        <RemoveCircleOutlineIcon />
                       </TooltipTrigger>
                       <TooltipContent>{`Quitar "${item}"`}</TooltipContent>
                     </Tooltip>
@@ -478,7 +478,7 @@ export function ContenidosCaja({
                       />
                     }
                   >
-                    <TrashIcon />
+                    <RemoveCircleOutlineIcon />
                   </TooltipTrigger>
                   <TooltipContent>{`Quitar sección ${index + 1}`}</TooltipContent>
                 </Tooltip>
@@ -650,7 +650,7 @@ export function ListaAgregableCajaSelect({
                       />
                     }
                   >
-                    <TrashIcon />
+                    <RemoveCircleOutlineIcon />
                   </TooltipTrigger>
                   <TooltipContent>{`Quitar "${item.text}"`}</TooltipContent>
                 </Tooltip>

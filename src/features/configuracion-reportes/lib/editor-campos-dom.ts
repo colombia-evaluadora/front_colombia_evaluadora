@@ -2,16 +2,38 @@ import type { CampoDocumento } from "@/features/configuracion-reportes/api/types
 import { partirTexto, textoDeCampo } from "@/features/configuracion-reportes/lib/texto-campos"
 
 const ATRIBUTO_CAMPO = "data-campo"
-const CLASE_ETIQUETA = "mx-0.5 inline-block rounded-sm border border-blue-stroke bg-blue-22 px-1.5 text-foreground select-none"
+const ATRIBUTO_QUITAR = "data-quitar-campo"
+const CLASE_ETIQUETA = "mx-0.5 inline-flex items-center gap-1 rounded-sm border border-blue-stroke bg-blue-22 pr-0.5 pl-1.5 align-baseline leading-7 text-foreground select-none"
+// En solo lectura el editor lleva aria-readonly: la «×» no se muestra.
+const CLASE_QUITAR =
+  "inline-flex size-4 cursor-pointer items-center justify-center rounded-xs text-sm leading-none text-muted-foreground hover:bg-blue-stroke hover:text-foreground [[aria-readonly=true]_&]:hidden"
 
-/** La etiqueta `‹Campo›` del editor: no se edita por dentro y se borra entera. */
+/** La etiqueta `‹Campo›` del editor: no se edita por dentro, se borra entera y su «×» la quita con un clic. */
 export function crearEtiqueta(doc: Document, etiqueta: string): HTMLSpanElement {
   const el = doc.createElement("span")
   el.setAttribute(ATRIBUTO_CAMPO, etiqueta)
   el.contentEditable = "false"
   el.className = CLASE_ETIQUETA
-  el.textContent = etiqueta
+  el.append(doc.createTextNode(etiqueta))
+  const quitar = doc.createElement("button")
+  quitar.type = "button"
+  quitar.tabIndex = -1
+  quitar.setAttribute(ATRIBUTO_QUITAR, "")
+  quitar.setAttribute("aria-label", `Quitar ${etiqueta}`)
+  quitar.title = `Quitar ${etiqueta}`
+  quitar.className = CLASE_QUITAR
+  quitar.textContent = "×"
+  el.append(quitar)
   return el
+}
+
+/** Si el clic fue en la «×» de una etiqueta del editor, la quita y devuelve true. */
+export function quitarEtiquetaDelClic(raiz: HTMLElement, destino: EventTarget | null): boolean {
+  if (!(destino instanceof Element) || raiz.getAttribute("aria-readonly") === "true") return false
+  const etiqueta = destino.closest(`[${ATRIBUTO_QUITAR}]`)?.closest(`[${ATRIBUTO_CAMPO}]`)
+  if (!etiqueta || !raiz.contains(etiqueta)) return false
+  etiqueta.remove()
+  return true
 }
 
 /** Texto con `[Campo]` → nodos del editor. Un texto vacío entre etiquetas deja el cursor donde caer. */

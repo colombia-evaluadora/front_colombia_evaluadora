@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import { TrashIcon } from "@/components/ui/icons"
+import { RemoveCircleOutlineIcon, TrashIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface Props {
@@ -13,8 +13,8 @@ interface Props {
 }
 
 /**
- * Quitar una fila de un constructor repetible (estudiantes, involucrados, cargos, pruebas…): el ícono de
- * eliminar del proyecto con su tooltip, neutro como las demás acciones (hover azul).
+ * Quitar una fila de un constructor repetible (estudiantes, involucrados, cargos, pruebas…): círculo con menos ⊖,
+ * pareja del ⊕ de Agregar, neutro (hover azul). La papelera queda para lo que borra de verdad (`destructivo`).
  */
 export function BotonQuitar({ label, onClick, className, disabled, destructivo }: Props) {
   return (
@@ -33,7 +33,7 @@ export function BotonQuitar({ label, onClick, className, disabled, destructivo }
           />
         }
       >
-        <TrashIcon />
+        {destructivo ? <TrashIcon /> : <RemoveCircleOutlineIcon />}
       </TooltipTrigger>
       {/* El tooltip dice qué se quita (p. ej. «Quitar a Luis Pérez», «Retirar acta.pdf»); un nombre de archivo sin
           espacios se parte dentro de su ancho máximo en vez de salirse (G.2.CAS.ACC.11). */}

@@ -18,7 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { ControlPointIcon, DotsThreeVerticalIcon, InfoIcon, LockIcon, PencilIcon, TrashIcon, UsersIcon, WarningIcon, XIcon, ChartBarIcon } from "@/components/ui/icons"
+import { ControlPointIcon, DotsThreeVerticalIcon, InfoIcon, LockIcon, PencilIcon, RemoveCircleOutlineIcon, UsersIcon, WarningIcon, XIcon, ChartBarIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -183,7 +183,7 @@ function NuevaEncuestaDialog({
                       aria-label={`Quitar opción ${i + 1}`}
                       onClick={() => setOpciones((l) => l.filter((_, j) => j !== i))}
                     >
-                      <TrashIcon />
+                      <RemoveCircleOutlineIcon />
                     </Button>
                   )}
                 </div>

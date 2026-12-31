@@ -51,7 +51,6 @@ import {
   ControlPointIcon,
   EyeIcon,
   RemoveCircleOutlineIcon,
-  TrashIcon,
 } from "@/components/ui/icons"
 import type { Adaptacion, AdaptacionArchivo } from "@/features/planeador/api/types/actividad"
 import type { MatriculaGrupo } from "@/features/planeador/api/query/use-actividad-matriculas-grupo-query"
@@ -426,7 +425,7 @@ function AdaptacionItem({
               />
             }
           >
-            <TrashIcon />
+            <RemoveCircleOutlineIcon />
           </TooltipTrigger>
           <TooltipContent className="max-w-64">
             {mensajeRegistro ? "No se puede eliminar la adaptación: ya tiene un registro de aplicación." : `Quitar adaptación ${index + 1}`}

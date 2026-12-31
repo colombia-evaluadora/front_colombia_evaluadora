@@ -61,13 +61,14 @@ export function PestanaTexto({
               <CodeBlockIcon data-icon="inline-start" />
               Insertar campo
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            {/* Más ancho que el botón: cada campo y su marca «obligatorio» en una sola línea. */}
+            <DropdownMenuContent align="end" className="w-80">
               {(grupos ?? [{ titulo: null, campos: texto.campos.map((c) => c.etiqueta) }]).map((g) => (
                 <DropdownMenuGroup key={g.titulo ?? "campos"}>
                   {g.titulo && <DropdownMenuLabel>{g.titulo}</DropdownMenuLabel>}
                   {g.campos.map((etiqueta) => (
                     <DropdownMenuItem key={etiqueta} onClick={() => editor.insertarCampo(etiqueta)}>
-                      <span className="flex-1">{etiqueta}</span>
+                      <span className="flex-1 whitespace-nowrap">{etiqueta}</span>
                       {obligatorios.includes(etiqueta) && <span className="text-xs text-muted-foreground">obligatorio</span>}
                     </DropdownMenuItem>
                   ))}
