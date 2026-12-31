@@ -38,7 +38,7 @@ export function TarjetaAsistencia({
   const motivoNoPresento = soloEnLinea.disabled
     ? soloEnLinea.tooltip
     : actividadSinComenzar
-      ? "Esta actividad todavía no comienza."
+      ? "Todavía no comienza."
       : estudiante.asistencia.estado === "sin-registrar"
         ? "Disponible cuando la asistencia esté registrada."
         : tieneResultado

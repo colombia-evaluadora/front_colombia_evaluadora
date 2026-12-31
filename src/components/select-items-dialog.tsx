@@ -33,6 +33,11 @@ const COLUMNS = 3
 const ROWS = 6
 const PAGE_SIZE = COLUMNS * ROWS
 
+// Para buscar sin distinguir mayúsculas ni tildes.
+function sinTildes(texto: string): string {
+  return texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+}
+
 function buildPageRange(current: number, total: number): (number | "ellipsis")[] {
   const window = new Set<number>([1, total, current - 1, current, current + 1])
   const items: (number | "ellipsis")[] = []
@@ -168,9 +173,9 @@ export function SelectItemsDialog({
   const itemById = new Map(items.map((item) => [item.id, item]))
 
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase()
+    const query = sinTildes(search.trim())
     if (!query) return items
-    return items.filter((item) => item.label.toLowerCase().includes(query))
+    return items.filter((item) => sinTildes(item.label).includes(query))
   }, [items, search])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))

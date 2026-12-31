@@ -1,3 +1,4 @@
+import { fetchEstablecimientoId } from "@/features/coverage/inscripcion-reservas/api/establecimiento"
 import type { PersonaRegistrada } from "@/features/coverage/shared/lib/persona-registrada"
 import type { InscripcionSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
 import { useQuery } from "@tanstack/react-query"
@@ -5,7 +6,6 @@ import { useQuery } from "@tanstack/react-query"
 import { evalCol } from "@/lib/eval-col-client"
 import { toAutorizaciones } from "@/features/autorizacion-datos/lib/autorizaciones"
 import { fetchGrados } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
-import type { SedeOption } from "@/features/establishment/academic-period/api/types/sede-option"
 import type {
   EstadoInscripcion,
   EstadoOpcion,
@@ -35,16 +35,6 @@ export const inscripcionesKeys = {
   listaSorteo: (grupoId: string, grado: string, jornada: string | undefined) =>
     [...all, "lista-sorteo", grupoId, grado, jornada ?? null] as const,
   catalogos: [...all, "catalogos"] as const,
-}
-
-/**
- * Establecimiento que consulta: el de la primera de sus sedes. Sale de las sedes que lee el usuario en Inscripción
- * (pide VER sobre INSCRIPCIONES) y no de /establecimientos/sedes/opciones ni de /establecimientos/opciones, que
- * exigen los menús Sedes y Establecimiento y dan 403 a roles que solo reciben Inscritos (p. ej. el Coordinador).
- */
-export async function fetchEstablecimientoId(): Promise<number | null> {
-  const sedes = await evalCol.getRows<SedeOption>(`${INSCRIPCIONES_BASE}/sedes/opciones`)
-  return sedes[0]?.fk_establecimiento ?? null
 }
 
 // --- Grupos de admisión ------------------------------------------------------

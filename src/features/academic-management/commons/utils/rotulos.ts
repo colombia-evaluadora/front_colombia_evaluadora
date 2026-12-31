@@ -34,6 +34,11 @@ function primeraPalabra(rotulo: string): string {
 /** Género del sustantivo núcleo del rótulo. Sin palabra (rótulo vacío) cae
  *  a femenino, el de los dos genéricos ("Actividad"/"Unidad temática"). */
 export function generoRotulo(rotulo: string): GeneroRotulo {
+  // Siglas ("DBA"): masculinas, igual que en los mensajes del backend.
+  const entero = rotulo.trim()
+  if (entero.length >= 2 && entero.length <= 5 && entero === entero.toUpperCase() && entero !== entero.toLowerCase()) {
+    return "m"
+  }
   const palabra = primeraPalabra(rotulo)
   if (!palabra) return "f"
   if (MASCULINOS_EN_A.has(palabra)) return "m"

@@ -351,7 +351,7 @@ export function UnidadInfoGeneralFields({
     draft,
     onChange,
     unidadId,
-    metodosCalculo: METODO_CALCULO_OPTIONS.map((valor) => ({ valor, etiqueta: METODO_CALCULO_INFO[valor].label })),
+    metodosCalculo: METODO_CALCULO_OPTIONS.map((valor) => ({ valor, etiqueta: metodoInfo[valor].label })),
   })
 
   return (
@@ -592,7 +592,7 @@ export function UnidadInfoGeneralFields({
                 >
                   <span className="flex items-center gap-2 text-sm font-semibold">
                     <RadioGroupItem value={String(opcion.id)} />
-                    {opcion.nombre}
+                    {metodo ? metodoInfo[metodo].label : opcion.nombre}
                   </span>
                   {metodo && <span className="text-muted-foreground text-sm">{metodoInfo[metodo].description}</span>}
                 </label>

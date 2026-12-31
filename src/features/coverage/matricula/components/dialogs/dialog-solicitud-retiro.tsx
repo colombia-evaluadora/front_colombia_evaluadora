@@ -1,4 +1,4 @@
-import { useArchivoViewUrl } from "@/features/files/api/query/use-archivo-view-url"
+import { EvidenciaSolicitud } from "@/features/coverage/matricula/components/evidencia-solicitud"
 import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, EyeIcon, PaperclipIcon, PersonRemoveIcon, ProhibitIcon, SpinnerIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, EyeIcon, PersonRemoveIcon, ProhibitIcon, SpinnerIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -330,7 +330,7 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
             <Aviso
               tono="info"
               titulo={`La entidad territorial cerró la solicitud sin retiro: ${nombre} sigue en ${solicitud.establecimientoOrigen}.${
-                dias != null ? ` Lleva ${dias} ${dias === 1 ? "día" : "días"} sin anular su matrícula.` : ""
+                dias ? ` Lleva ${dias} ${dias === 1 ? "día" : "días"} sin anular su matrícula.` : ""
               }`}
             />
             <CampoSelect
@@ -350,7 +350,9 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
                   : "Esta matrícula no tiene registros."
               }
             >
-              Dejarán de verse y no se podrán restaurar; quedan en la Bitácora con su copia completa.
+              {lista.length > 0
+                ? "Dejarán de verse y no se podrán restaurar; quedan en la Bitácora con su copia completa."
+                : "Al anularla deja de contar para los cupos y los informes, y queda en la Bitácora."}
             </Aviso>
           </>
         )}
@@ -380,24 +382,5 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** La evidencia de quien pidió el retiro, con enlace para verla; sin archivo lo dice. */
-function EvidenciaSolicitud({ nombre, archivoId }: { nombre: string | null; archivoId: number | null }) {
-  const { data: url } = useArchivoViewUrl(archivoId)
-  if (archivoId == null) return <span className="text-muted-foreground">Sin evidencia adjunta</span>
-  const texto = nombre || "Ver evidencia"
-  return (
-    <span className="inline-flex items-center gap-1">
-      <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden />
-      {url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-4 hover:underline">
-          {texto}
-        </a>
-      ) : (
-        texto
-      )}
-    </span>
   )
 }

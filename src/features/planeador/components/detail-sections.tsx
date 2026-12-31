@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router"
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 
 import { formatDate } from "@/features/academic-management/commons/utils/fechas"
+import { deArticuloRotulo, terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { FichaDatos } from "@/components/ficha-datos"
 import { paths } from "@/config/paths"
 import { useNotify } from "@/components/notice/notice-context"
@@ -111,12 +112,12 @@ export function DetailSections({ actividad }: DetailSectionsProps) {
   return (
     <div className="flex flex-col gap-4">
       {/* 1) Identificación de la actividad */}
-      <Section title={`Identificación de la ${rotuloLabelLower}`}>
+      <Section title={`Identificación ${deArticuloRotulo(rotuloLabelLower)} ${rotuloLabelLower}`}>
         <FichaDatos
           datos={[
-            { etiqueta: `Nombre de la ${rotuloLabelLower}`, valor: actividad.nombre },
+            { etiqueta: `Nombre ${deArticuloRotulo(rotuloLabelLower)} ${rotuloLabelLower}`, valor: actividad.nombre },
             { etiqueta: `Tipo de ${rotuloLabelLower}`, valor: actividad.tipo },
-            { etiqueta: `${unidadLabel} asociada`, valor: actividad.unidad.nombre },
+            { etiqueta: `${unidadLabel} asociad${terminacionRotulo(unidadLabel)}`, valor: actividad.unidad.nombre },
             // Docente dueño (sso V553: quien dicta el grupo+asignatura o, sin
             // grupo, el autor de la unidad). Sirve sobre todo a Super Admin,
             // Rector y Coordinador mirando planeadores ajenos; se muestra
@@ -265,7 +266,7 @@ function EvaluacionDetalle({ actividad }: { actividad: Actividad }) {
       <FichaDatos
         datos={[
           {
-            etiqueta: `¿Es ${rotuloEnMinuscula(actividad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)} evaluativa?`,
+            etiqueta: `¿Es ${rotuloEnMinuscula(actividad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)} evaluativ${terminacionRotulo(actividad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)}?`,
             valor: actividad.esEvaluativa ? "Sí" : "No",
           },
           {
@@ -300,7 +301,7 @@ function RubricaDetalle({ rubrica }: { rubrica: Actividad["rubrica"] }) {
   return (
     <Section title="Definición de rúbrica" className="mt-4">
       {rubrica.criterios.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Esta actividad no tiene criterios definidos.</p>
+        <p className="text-muted-foreground text-sm">Sin criterios definidos.</p>
       ) : (
         <ul className="flex flex-col gap-4">
           {rubrica.criterios.map((criterio, index) => (
@@ -338,7 +339,7 @@ function ListaCotejoDetalle({ listaCotejo }: { listaCotejo: Actividad["listaCote
   return (
     <Section title="Definición de lista de cotejo" className="mt-4">
       {listaCotejo.items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Esta actividad no tiene ítems definidos.</p>
+        <p className="text-muted-foreground text-sm">Sin ítems definidos.</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {listaCotejo.items.map((item, index) => (
@@ -362,7 +363,7 @@ function EscalaValoracionDetalle({ escala }: { escala: Actividad["escalaValoraci
     <Section title="Definición de escala de valoración" className="mt-4">
       {escala.criterios.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          Esta actividad no tiene escala de valoración definida.
+          Sin escala de valoración definida.
         </p>
       ) : (
         <div className="space-y-4">
@@ -544,6 +545,7 @@ function UnidadFichaYEvidenciasDetalle({
           instrumentoLabel={instrumentoLabel}
           nivel1Etiqueta={referente.nivel1Etiqueta}
           nivel2Etiqueta={referente.nivel2Etiqueta}
+          actividadLabel={actividad.rotuloEjecucion ?? undefined}
           enunciados={referente.enunciados}
           seleccionadas={seleccionadas}
           onToggle={handleToggle}

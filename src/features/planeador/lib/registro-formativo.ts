@@ -4,6 +4,17 @@ import { OBSERVACION_MAX_CARACTERES } from "@/features/planeador/lib/observacion
 
 export const OBSERVACION_MIN_CARACTERES = 10
 
+/** «55 % · Bajo»; `null` si el estudiante no tenía nota. */
+export function textoNotaAnterior(
+  calificacion: number | null | undefined,
+  valoracion?: string | null,
+): string | null {
+  if (calificacion == null) return null
+  return [`${String(calificacion).replace(".", ",")} %`, valoracion?.trim()].filter(Boolean).join(" · ")
+}
+
+export const AYUDA_NOTA_ANTERIOR = "Nota puesta cuando el Referente era Evaluativo. Se conserva en solo lectura."
+
 export interface EstadoFormativo {
   etiqueta: string
   color: "neutral" | "success" | "warning"

@@ -34,6 +34,7 @@ import { fetchPeriodoResolverMatricula } from "@/features/coverage/matricula/api
 import { fetchSnapshotPendiente } from "@/features/coverage/matricula/api/query/use-snapshot-pendiente"
 import { fetchSoportes } from "@/features/coverage/matricula/api/soportes"
 // Inscripción y reservas
+import { fetchEstablecimientoId } from "@/features/coverage/inscripcion-reservas/api/establecimiento"
 import {
   configuracionKeys,
   fetchCatalogosConfiguracion,
@@ -44,7 +45,6 @@ import {
 } from "@/features/coverage/inscripcion-reservas/api/query/use-configuracion-query"
 import {
   fetchCatalogosInscripcion,
-  fetchEstablecimientoId,
   fetchGruposAdmision,
   fetchInscripcionDetalle,
   fetchInscripciones,

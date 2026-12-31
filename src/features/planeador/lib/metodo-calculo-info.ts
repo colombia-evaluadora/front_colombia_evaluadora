@@ -7,6 +7,21 @@ import { articuloDefinidoRotulo, pluralizarRotulo } from "@/features/academic-ma
  * está resuelto por Grado/Asignatura. `METODO_CALCULO_INFO` se conserva tal
  * cual para el form de actividad, que tiene su propio tratamiento.
  */
+/**
+ * Nombre de la forma de cálculo del catálogo (`CALCULO_DEFINITIVA`) dicho con el rótulo de la actividad: el
+ * catálogo trae «Actividades» fijo.
+ */
+export function formaCalculoConRotulo(nombre: string | null | undefined, rotuloActividad: string): string | undefined {
+  if (!nombre) return undefined
+  const lower = nombre.toLowerCase()
+  const metodo: MetodoCalculo = lower.includes("promediar")
+    ? "Promedio simple"
+    : lower.includes("suma")
+      ? "Suma de puntos"
+      : "Ponderado"
+  return metodoCalculoInfo(rotuloActividad)[metodo].label
+}
+
 export function metodoCalculoInfo(
   rotuloActividad: string,
 ): Record<MetodoCalculo, { label: string; description: string }> {

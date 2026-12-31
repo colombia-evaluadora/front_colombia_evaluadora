@@ -13,6 +13,8 @@ export interface SedeOption {
   direccion: string
   telefono: string
   fk_establecimiento: number
+  /** Nombre del establecimiento: solo en las opciones de Inscripción y reservas (sso V928). */
+  establecimiento?: string
   /**
    * A / I (`TSEDE.ESTADO`, sso V445.1). Una sede Inactiva no recibe registros
    * nuevos (Regla 100). Opcional: las opciones del Planeador no lo traen.

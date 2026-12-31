@@ -114,6 +114,7 @@ export async function fetchCurricularReference(id: number): Promise<CurricularRe
     fetchCurricularReferenceAreas(id),
   ])
   const areas = referenceAreas.map((area) => ({ id: area.id, code: "", name: area.name }))
+  if (raw.rows?.length === 0) throw new Error("No se encontró el referente curricular.")
   return toCurricularReference(unwrapRow(raw), areas)
 }
 

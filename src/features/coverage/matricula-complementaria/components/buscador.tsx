@@ -36,6 +36,8 @@ interface BuscadorProps {
   /** Filtros y texto de una vez (una sola navegación). */
   onBuscar: (valores: Record<string, string>, texto: string) => void
   onLimpiar: () => void
+  /** Selector de establecimiento de Matrícula complementaria: solo sus pestañas consultan por él. */
+  conEstablecimiento?: boolean
 }
 
 const TEXTO = "__texto"
@@ -46,7 +48,7 @@ const claveDe = (f: FiltroBuscador) => f.termino ?? f.label.toLowerCase().replac
  * con «Limpiar filtros» y «Aplicar filtros», y los filtros aplicados se escriben dentro del mismo buscador
  * (`estado:(Aceptado) especialidad:(Sistemas) texto`), sin una fila de chips aparte.
  */
-export function Buscador({ id, placeholder, texto, filtros, onBuscar, onLimpiar }: BuscadorProps) {
+export function Buscador({ id, placeholder, texto, filtros, onBuscar, onLimpiar, conEstablecimiento }: BuscadorProps) {
   const [open, setOpen] = useState(false)
   const aplicados = () => Object.fromEntries(filtros.map((f) => [f.key, f.value]))
   const [draft, setDraft] = useState<Record<string, string>>(aplicados)
@@ -132,7 +134,7 @@ export function Buscador({ id, placeholder, texto, filtros, onBuscar, onLimpiar 
         ) : null}
       </SearchQueryBar>
       </div>
-      <SelectorEstablecimientoComplementaria />
+      {conEstablecimiento ? <SelectorEstablecimientoComplementaria /> : null}
     </div>
   )
 }

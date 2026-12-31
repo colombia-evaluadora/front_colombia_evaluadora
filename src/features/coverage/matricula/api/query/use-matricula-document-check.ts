@@ -1,6 +1,7 @@
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 import { evalCol } from "@/lib/eval-col-client"
+import { anioDePeriodo } from "@/features/coverage/matricula/utils/retiro-otro-establecimiento"
 import type {
   Matricula,
   MatriculaDocumentCheckResult,
@@ -32,10 +33,11 @@ export async function checkMatriculaByDocument(documentNumber: string): Promise<
   if (env.ENABLE_API_MOCKING) {
     return api.get("/coverage/matricula/check", { params: { documentNumber } })
   }
-  const [r] = await evalCol.getRows<MatriculaExistenteRow>(
+  const rows = await evalCol.getRows<MatriculaExistenteRow>(
     `/cobertura-academica/matricula/existente?DOCUMENTO=${encodeURIComponent(documentNumber)}`,
   )
-  if (!r) return { exists: false, matricula: null, periodo: null, otroEstablecimiento: false }
+  const [r] = rows
+  if (!r) return { exists: false, matricula: null, periodo: null, cursandoOtros: [] }
   // Solo lo que usan los avisos de duplicado y de solicitud de retiro; el resto no aplica aquí.
   const matricula = {
     id: String(r.id),
@@ -50,6 +52,8 @@ export async function checkMatriculaByDocument(documentNumber: string): Promise<
     exists: true,
     matricula,
     periodo: { id: r.periodo_id, label: r.periodo },
-    otroEstablecimiento: r.otro_establecimiento,
+    cursandoOtros: rows
+      .filter((m) => m.otro_establecimiento && m.estado === "Cursando")
+      .map((m) => ({ institucion: m.institucion, anio: anioDePeriodo(m.periodo) })),
   }
 }

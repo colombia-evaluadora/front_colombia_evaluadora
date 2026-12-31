@@ -195,9 +195,9 @@ export function AsistenciaSelect({
   )
 
   const motivo = actividadSinComenzar
-    ? "Esta actividad todavía no comienza: no se puede tomar asistencia."
+    ? "Todavía no comienza: no se puede tomar asistencia."
     : congelada
-      ? "Ya tiene resultado: su asistencia en la actividad no se puede cambiar."
+      ? "Ya tiene resultado: su asistencia no se puede cambiar."
       : null
   if (!motivo) return campo
 

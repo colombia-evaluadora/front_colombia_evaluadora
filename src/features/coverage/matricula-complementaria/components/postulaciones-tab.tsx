@@ -30,7 +30,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { paths } from "@/config/paths"
 import { coberturaComplementariaRoute } from "@/router"
 
-import { accionesPostulacion, usePostulacionesQuery } from "@/features/coverage/matricula-complementaria/api/postulaciones"
+import { accionesPostulacion, motivosPostulacion, usePostulacionesQuery } from "@/features/coverage/matricula-complementaria/api/postulaciones"
 import type { Postulacion } from "@/features/coverage/matricula-complementaria/api/types"
 import { ESTADO_OPCION, Marca } from "@/features/coverage/matricula-complementaria/api/ui-mappings"
 import {
@@ -115,32 +115,23 @@ function AccionesPostulacion({ postulacion: p }: { postulacion: Postulacion }) {
   const navigate = useNavigate()
   const [abierto, setAbierto] = useState<Dialogo>(null)
   const a = accionesPostulacion(p)
+  const m = motivosPostulacion(p)
   const cerrar = (open: boolean) => !open && setAbierto(null)
 
   return (
     <>
       {/* Íconos con tooltip, «Ver detalle» primero; más de 6 van a «Más acciones» (CLAUDE.md §13). */}
-      <AccionesFila limite={6}>
+      <AccionesFila limite={6} inactivasAlMenu>
           <BotonAccion modo="icon" label="Ver detalle" Icon={EyeIcon} onClick={() => navigate({ to: paths.app.coberturaPostulacionDetalle.getHref(p.id) })} />
           {/* Cambiar cupo: con la forma Abierta va a la pantalla (como la postulación); por el origen, al modal. */}
-          {a.cambiarCupo ? (
-            <BotonAccion modo="icon" label="Cambiar cupo" Icon={ArrowsLeftRightIcon} onClick={() =>
-                p.forma === "ABIERTA"
-                  ? navigate({ to: paths.app.coberturaPostulacionCambiarCupo.getHref(p.id) })
-                  : setAbierto("cupo")
-              } />
-          ) : null}
-          {a.agregarMatricula ? (
-            <BotonAccion modo="icon" label="Agregar matrícula complementaria" Icon={PersonAddIcon} onClick={() => setAbierto("matricula")} />
-          ) : null}
-          {a.liberar ? (
-            <BotonAccion modo="icon" label="Liberar cupo" Icon={PersonRemoveIcon} onClick={() => setAbierto("liberar")} />
-          ) : null}
-          {a.anular ? (
-            <>
-              <BotonAccion modo="icon" label="Anular postulación" Icon={ProhibitIcon} destructivo onClick={() => setAbierto("anular")} />
-            </>
-          ) : null}
+          <BotonAccion modo="icon" label="Cambiar cupo" Icon={ArrowsLeftRightIcon} disabled={!a.cambiarCupo} motivoInactiva={m.cambiarCupo} onClick={() =>
+              p.forma === "ABIERTA"
+                ? navigate({ to: paths.app.coberturaPostulacionCambiarCupo.getHref(p.id) })
+                : setAbierto("cupo")
+            } />
+          <BotonAccion modo="icon" label="Agregar matrícula complementaria" Icon={PersonAddIcon} disabled={!a.agregarMatricula} motivoInactiva={m.agregarMatricula} onClick={() => setAbierto("matricula")} />
+          <BotonAccion modo="icon" label="Liberar cupo" Icon={PersonRemoveIcon} disabled={!a.liberar} motivoInactiva={m.liberar} onClick={() => setAbierto("liberar")} />
+          <BotonAccion modo="icon" label="Anular postulación" Icon={ProhibitIcon} destructivo disabled={!a.anular} motivoInactiva={m.anular} onClick={() => setAbierto("anular")} />
         </AccionesFila>
       {abierto === "matricula" ? <DialogAgregarMatriculaAdscripcion postulacion={p} onOpenChange={cerrar} /> : null}
       {abierto === "liberar" ? <DialogLiberarCupo postulacion={p} onOpenChange={cerrar} /> : null}
@@ -191,6 +182,7 @@ export function PostulacionesTab({ encabezado, accion }: { encabezado: ReactNode
             // Se rearma cuando llega el año de la convocatoria: el texto muestra «convocatoria:(2027)», no el id.
             key={anio ?? "sin-anio"}
             id="postulaciones-buscar"
+            conEstablecimiento
             placeholder="Buscar por número de postulación, nombre o documento"
             texto={search.q ?? ""}
             filtros={[
@@ -226,7 +218,7 @@ export function PostulacionesTab({ encabezado, accion }: { encabezado: ReactNode
           emptyMessage={
             search.convocatoria != null || search.grado || search.q
               ? "No hay postulaciones que coincidan con la búsqueda y los filtros."
-              : "Aún no hay postulaciones. Use Nueva postulación para postular a un estudiante."
+              : `Aún no hay postulaciones.${accion ? " Use Nueva postulación para postular a un estudiante." : ""}`
           }
         />
         {data ? (

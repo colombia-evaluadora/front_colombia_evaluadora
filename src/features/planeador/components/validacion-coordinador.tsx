@@ -94,7 +94,7 @@ export function ValidacionCoordinadorEstado({
 
       {data && data.estado === "PENDIENTE" && (
         <p className="text-muted-foreground text-sm">
-          Esta actividad requiere que el coordinador de la sede valide su planeación.
+          Requiere que el coordinador de la sede valide su planeación.
         </p>
       )}
       {data && (data.estado === "APROBADA" || data.estado === "DECLINADA") && (
@@ -249,9 +249,9 @@ function DialogValidarActividad({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Validar actividad</DialogTitle>
+          <DialogTitle>Validar planeación</DialogTitle>
           <DialogDescription>
-            Apruebe la planeación de la actividad o declínela indicando la observación para el docente.
+            Apruebe la planeación o declínela indicando la observación para el docente.
           </DialogDescription>
         </DialogHeader>
 
@@ -265,7 +265,7 @@ function DialogValidarActividad({
               id="observacion-validacion"
               rows={4}
               autoFocus
-              placeholder="Explique al docente por qué se declina la actividad"
+              placeholder="Explique al docente por qué se declina la planeación"
               maxLength={OBSERVACION_VALIDACION_MAX}
               value={observacion}
               onChange={(e) => setObservacion(e.target.value)}

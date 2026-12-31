@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
 import { toPaginated } from "@/lib/pagination"
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import type { AgeSituation, MatriculaStatus } from "@/features/coverage/matricula/api/types/matricula"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 
@@ -9,6 +10,11 @@ import type { InformesSearch } from "@/features/coverage/informes-reportes/api/s
 
 export const MENU_INFORMES_REPORTES = "INFORMES_REPORTES"
 const BASE = "/informes-reportes"
+
+/** Motivo de las acciones inactivas para quien solo consulta la vista (Sección 7: roles territoriales, entre otros). */
+export const SOLO_CONSULTA = "Su rol solo consulta esta información."
+
+export const usePuedeOperarInformes = () => useMenuPermission(MENU_INFORMES_REPORTES).puedeEditar
 
 const all = ["informes-reportes"] as const
 export const informesKeys = {

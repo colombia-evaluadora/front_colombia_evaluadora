@@ -11,13 +11,13 @@ import type { CurricularReferenceDraft } from "@/features/academic-management/cu
 function updateCurricularReference({
   id,
   values,
-  previousActive,
+  initial,
 }: {
   id: number
   values: CurricularReferenceDraft
-  previousActive?: boolean
+  initial?: CurricularReferenceDraft
 }, req?: AxiosRequestConfig) {
-  return update(id, values, previousActive, req)
+  return update(id, values, initial, req)
 }
 
 interface UseUpdateOptions {

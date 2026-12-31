@@ -2,16 +2,14 @@ import { z } from "zod"
 import type { ReactNode } from "react"
 
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
-import { Button } from "@/components/ui/button"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ArmchairIcon, ArrowsLeftRightIcon, CheckIcon, XIcon } from "@/components/ui/icons"
-import { Spinner } from "@/components/ui/spinner"
+import { ArmchairIcon, ArrowsLeftRightIcon, CheckIcon } from "@/components/ui/icons"
 import { useAppForm } from "@/lib/forms"
 import { required } from "@/lib/forms/messages"
 
@@ -180,21 +178,21 @@ function DialogUbicacion({
             </form.Subscribe>
           </div>
           {sinOpciones ? <Aviso tono="info">{mensajeSinOpciones}</Aviso> : aviso}
-          <p className="text-xs text-muted-foreground">
-            Los campos marcados con * son obligatorios
-          </p>
         </form>
 
-        <DialogFooter>
-          <Button variant="outline" color="neutral" disabled={enviar.isPending} onClick={cerrar}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="submit" form={FORM_ID} disabled={enviar.isPending || sinOpciones}>
-            {enviar.isPending ? <Spinner data-icon="inline-start" /> : icono}
-            {boton}
-          </Button>
-        </DialogFooter>
+        <form.Subscribe selector={(s) => s.values.jornada !== jornadaInicial || s.values.sede !== ""}>
+          {(cambios) => (
+            <PieDialogoGuardar
+              cambios={cambios}
+              onCerrar={cerrar}
+              accion={boton}
+              icono={icono}
+              formId={FORM_ID}
+              pendiente={enviar.isPending}
+              deshabilitado={sinOpciones}
+            />
+          )}
+        </form.Subscribe>
       </DialogContent>
     </Dialog>
   )

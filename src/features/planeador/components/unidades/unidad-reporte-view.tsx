@@ -16,7 +16,8 @@ import { toUnidadTematica, type UnidadRealRow } from "@/features/planeador/api/q
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import { formatDate } from "@/features/academic-management/commons/utils/fechas"
 import { formatoDecimal } from "@/features/academic-management/commons/utils/numeros"
-import { deArticuloRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { deArticuloRotulo, terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { formaCalculoConRotulo } from "@/features/planeador/lib/metodo-calculo-info"
 import {
   DetalleInstrumento,
   type DefinicionInstrumento,
@@ -181,7 +182,7 @@ function PaginaActividad({
   const rubrica = ev.rubrica ?? []
   return (
     <section className="flex flex-col gap-3 break-before-page" style={{ breakBefore: "page" }}>
-      <h2 className="text-lg font-bold">{`${rotulos.ejecucion} planeada: ${a.titulo}`}</h2>
+      <h2 className="text-lg font-bold">{`${rotulos.ejecucion} planead${terminacionRotulo(rotulos.ejecucion)}: ${a.titulo}`}</h2>
       <Bloque titulo="Bloque 0 y 1 · Tipo y contexto">
         <Linea etiqueta="Tipo" valor={ident.tipo ?? a.tipo} />
         <Linea etiqueta="Grupo" valor={ctx.grupo} />
@@ -545,7 +546,7 @@ function Hoja({
         <Alert variant="info">
           <AlertDescription>
             {`${rotuloUnidad} de ${propietario}. Este reporte incluye solo lo que usted creó o vinculó: ${
-              esFormativo ? "" : "los criterios que usan sus actividades, "
+              esFormativo ? "" : `los criterios que usan sus ${rotuloEjecucionPlural.toLowerCase()}, `
             }sus ${rotuloEjecucionPlural.toLowerCase()} y su ejecución.`}
           </AlertDescription>
         </Alert>
@@ -601,7 +602,7 @@ function Hoja({
         {!esFormativo && ver("FORMA_CALCULO_NOTA_MAXIMA") && (
           <Seccion titulo="Evaluación">
             <p className="text-sm">
-              {`Forma de cálculo: ${unidad.calculoDefinitiva}`}
+              {`Forma de cálculo: ${formaCalculoConRotulo(unidad.calculoDefinitiva, rotulosFicha.ejecucion)}`}
               {unidad.notaMaxima != null &&
                 ` · Nota máxima en la asignatura: ${formatoDecimal(unidad.notaMaxima)}${
                   unidad.formatoMaximo != null ? ` de ${formatoDecimal(unidad.formatoMaximo)}` : ""
@@ -612,7 +613,7 @@ function Hoja({
       </div>
 
       {!esFormativo && criterios.length > 0 && (
-        <Seccion titulo={`Rúbricas ${deArticuloRotulo(rotuloUnidad)} ${rotuloLower}: criterios que usan sus actividades`}>
+        <Seccion titulo={`Rúbricas ${deArticuloRotulo(rotuloUnidad)} ${rotuloLower}: criterios que usan sus ${rotuloEjecucionPlural.toLowerCase()}`}>
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr>
@@ -639,12 +640,16 @@ function Hoja({
               ))}
             </tbody>
           </table>
-          <p className="text-xs">Solo se imprimen los criterios asociados a sus actividades.</p>
+          <p className="text-xs">{`Solo se imprimen los criterios asociados a sus ${rotuloEjecucionPlural.toLowerCase()}.`}</p>
         </Seccion>
       )}
 
       {ver("TABLA_ACTIVIDADES") && (
-      <Seccion titulo={soloLoPropio ? `${rotuloEjecucionPlural} planeadas (solo las suyas)` : `${rotuloEjecucionPlural} planeadas`}>
+      <Seccion
+        titulo={`${rotuloEjecucionPlural} planead${terminacionRotulo(rotulosFicha.ejecucion)}s${
+          soloLoPropio ? ` (solo ${terminacionRotulo(rotulosFicha.ejecucion) === "o" ? "los suyos" : "las suyas"})` : ""
+        }`}
+      >
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr>

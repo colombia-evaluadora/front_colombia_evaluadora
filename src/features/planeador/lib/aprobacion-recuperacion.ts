@@ -49,7 +49,7 @@ export function textoModoCalculo(modo: ModoCalculoSolicitud | null, esRefuerzo: 
   const base = modo && descripcionModo(modo)
   if (!modo || !base) return null
   const tope = modo.notaMaxima != null ? `, con ${formatoNotaUnDecimal(modo.notaMaxima)} como tope` : ""
-  const destino = esRefuerzo ? "al resultado de la actividad original" : "a la Nota final"
+  const destino = esRefuerzo ? "al resultado original" : "a la Nota final"
   return `Modo de cálculo: ${base}${tope}. Cada nota se aplica ${destino} al aprobarla.`
 }
 
@@ -63,7 +63,7 @@ export function tituloDecisionNotas(decision: "aprobar" | "rechazar", n: number)
 
 export function textoAprobarNotas(n: number, aprobadas: number, esRefuerzo: boolean): string {
   const sujeto = n === 1 ? "Se aprobará la nota que sigue por decidir." : `Se aprobarán las ${n} notas que siguen por decidir.`
-  const destino = esRefuerzo ? "al resultado de la actividad original" : "a la Nota final"
+  const destino = esRefuerzo ? "al resultado original" : "a la Nota final"
   const aplica = `${n === 1 ? "La nota se aplica" : "Cada nota se aplica"} ${destino} desde ese momento`
   if (aprobadas === 0) return `${sujeto} ${aplica}.`
   return `${sujeto} ${aplica}; ${aprobadas === 1 ? "la ya aprobada no cambia" : "las ya aprobadas no cambian"}.`

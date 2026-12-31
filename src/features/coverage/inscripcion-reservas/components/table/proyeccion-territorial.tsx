@@ -2,6 +2,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -29,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
 import { cn } from "@/lib/utils"
@@ -70,8 +72,22 @@ const textoDeficit = (detalle: ProyeccionGrado[]) =>
     .map((g) => `${g.grado} (${conSigno(g.cupoLibre!)} cupos)`)
     .join(", ")
 
+/** Metodologías distintas de Tradicional (separadas por coma): con varias, cuántas son y sus nombres al pasar. */
+export function MarcaDistintas({ nombres }: { nombres: string }) {
+  const n = nombres.split(", ").length
+  if (n === 1) return <Marca label={`≠ Tradicional: ${nombres}`} color="orange" punto />
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span tabIndex={0} />}>
+        <Marca label={`≠ Tradicional: ${n} metodologías`} color="orange" punto />
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">{nombres}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 function MarcaMetodologia({ grado }: { grado: ProyeccionGrado }) {
-  const distintas = grado.metodologias.filter((m) => !/^tradicional/i.test(m.nombre))
+  const distintas = grado.metodologias.filter((m) => !/^(educaci[oó]n )?tradicional/i.test(m.nombre))
   if (!distintas.length) return <Marca label="Tradicional" color="neutral" punto={false} />
   const parcial = distintas.length === 1 && distintas[0].grupos < grado.grupos
   return (
@@ -138,9 +154,7 @@ export function ProyeccionDetalleVista({ id }: { id: number }) {
           {data.establecimiento} · {data.periodo}
         </span>
         <Marca {...ESTADO_PROYECCION_UI[data.estado]} />
-        {data.metodologiaDistinta && (
-          <Marca label={`≠ Tradicional: ${data.metodologiaDistinta}`} color="orange" punto />
-        )}
+        {data.metodologiaDistinta && <MarcaDistintas nombres={data.metodologiaDistinta} />}
         {deficit.length > 0 && (
           <Marca
             label={`${deficit.length} ${deficit.length === 1 ? "grado" : "grados"} con déficit`}
@@ -392,7 +406,7 @@ export function DevolverProyeccionDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Devolver la proyección — {nombre}</DialogTitle>
-          <DialogDescription>Los campos marcados con * son obligatorios</DialogDescription>
+          <DialogDescription className="sr-only">La proyección vuelve a Proyectada y se avisa al establecimiento.</DialogDescription>
         </DialogHeader>
         <form
           id="devolver-proyeccion-form"
@@ -414,20 +428,18 @@ export function DevolverProyeccionDialog({
             )}
           </form.AppField>
         </form>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" disabled={devolver.isPending} onClick={cerrar}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="submit" form="devolver-proyeccion-form" disabled={devolver.isPending}>
-            {devolver.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <ArrowUUpLeftIcon data-icon="inline-start" />
-            )}
-            Devolver
-          </Button>
-        </DialogFooter>
+        <form.Subscribe selector={(s) => s.values.observacion.trim() !== ""}>
+          {(cambios) => (
+            <PieDialogoGuardar
+              cambios={cambios}
+              onCerrar={cerrar}
+              accion="Devolver"
+              icono={<ArrowUUpLeftIcon data-icon="inline-start" />}
+              formId="devolver-proyeccion-form"
+              pendiente={devolver.isPending}
+            />
+          )}
+        </form.Subscribe>
       </DialogContent>
     </Dialog>
   )

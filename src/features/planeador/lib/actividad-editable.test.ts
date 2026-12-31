@@ -97,7 +97,7 @@ describe("resultadosSinSincronizar", () => {
 describe("motivoNoEliminable (Reglas 38/39)", () => {
   it("con resultados devuelve el texto de conservación de datos", () => {
     expect(motivoNoEliminable({ tieneResultados: true, evaluados: 0 })).toBe(
-      "No se puede eliminar una actividad con resultados registrados por normativa de conservación de datos",
+      "No se puede eliminar con resultados registrados, por normativa de conservación de datos",
     )
   })
 

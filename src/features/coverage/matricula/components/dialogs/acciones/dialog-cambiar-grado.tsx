@@ -38,6 +38,7 @@ import {
   nombreDe,
   plural,
   textoEmparejamiento,
+  textoRegistros,
   tituloAccion,
 } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 
@@ -328,9 +329,7 @@ export function DialogCambiarGrado({
                     </>
                   ) : (
                     <>
-                      En {gradeLabel(origen.grade)} ya hay registros en Gestión académica: resultados de{" "}
-                      {plural(r.actividades, "actividad", "actividades")}, definitivas de {r.definitivas.join(", ")} y
-                      asistencia de {plural(r.clases, "clase", "clases")}.
+                      En {gradeLabel(origen.grade)} ya hay registros en Gestión académica: {textoRegistros(r)}.
                     </>
                   )}
                 </Aviso>
@@ -397,8 +396,9 @@ export function DialogCambiarGrado({
               <Resumen>
                 {correccion ? (
                   <>
-                    se corrige el grado de la misma matrícula, que sigue <EstadoBadge color="success">Cursando</EstadoBadge>:{" "}
-                    {gradeLabel(origen.grade)} · {uno ? origen.group : "su grupo"} → {destinoTexto}.
+                    {uno ? "se corrige el grado de la misma matrícula, que sigue" : `se corrige el grado de las ${matriculas.length} matrículas, que siguen`}{" "}
+                    <EstadoBadge color="success">Cursando</EstadoBadge>: {gradeLabel(origen.grade)}
+                    {uno ? ` · ${origen.group}` : ""} → {destinoTexto}.
                     {pideRegistros
                       ? registros === "DESCARTAR"
                         ? ` Los registros de ${gradeLabel(origen.grade)} quedan anulados por corrección de grado.`

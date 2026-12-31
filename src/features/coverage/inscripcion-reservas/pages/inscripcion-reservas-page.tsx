@@ -11,6 +11,7 @@ import { ReservasCupoTable } from "@/features/coverage/inscripcion-reservas/comp
 import { InscripcionesTable } from "@/features/coverage/inscripcion-reservas/components/table/inscripciones-table"
 import { ConfiguracionTab } from "@/features/coverage/inscripcion-reservas/components/table/configuracion-tables"
 import { TerritorialTab } from "@/features/coverage/inscripcion-reservas/components/table/territorial-tab"
+import { SelectorEstablecimientoInscripcion } from "@/features/coverage/inscripcion-reservas/components/selector-establecimiento"
 import { useContextoTerritorialQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import {
   formatGrupoAdmision,
@@ -76,6 +77,12 @@ export function InscripcionReservasPage() {
           </TabsList>
         </Tabs>
       </TableScreenTabs>
+      {tabActual !== "territorial" && (
+        // Los filtros son del establecimiento anterior: solo queda la pestaña.
+        <SelectorEstablecimientoInscripcion
+          onCambio={() => navigate({ search: (prev) => ({ tab: prev.tab, conf: prev.conf }) })}
+        />
+      )}
     </>
   )
 

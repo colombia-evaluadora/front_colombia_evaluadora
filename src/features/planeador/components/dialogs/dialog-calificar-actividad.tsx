@@ -302,7 +302,7 @@ function RubricaExpandida({
   if (criterios.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
-        Esta actividad todavía no tiene criterios de rúbrica definidos.
+        Todavía no tiene criterios de rúbrica definidos.
       </p>
     )
   }

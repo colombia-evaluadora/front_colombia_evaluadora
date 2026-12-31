@@ -9,6 +9,7 @@ import { z } from "zod"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -20,7 +21,6 @@ import {
 } from "@/components/ui/dialog"
 import { ChatCircleTextIcon, EyeIcon, LockIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
 import { useDataTable } from "@/hooks/use-data-table"
 import { columnasCsv } from "@/lib/columnas-export"
 import { Paginas, usePaginado } from "./paginado-territorial"
@@ -384,28 +384,18 @@ function LiberarDialog({
             )}
           </form.AppField>
         </form>
-        <DialogFooter>
-          <Button variant="outline" color="neutral"
-            disabled={liberar.isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            form="liberar-ubicacion-form"
-            color="primary"
-            disabled={liberar.isPending}
-          >
-            {liberar.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <LockIcon data-icon="inline-start" />
-            )}
-            Liberar
-          </Button>
-        </DialogFooter>
+        <form.Subscribe selector={(s) => s.values.motivo.trim() !== ""}>
+          {(cambios) => (
+            <PieDialogoGuardar
+              cambios={cambios}
+              onCerrar={() => onOpenChange(false)}
+              accion="Liberar"
+              icono={<LockIcon data-icon="inline-start" />}
+              formId="liberar-ubicacion-form"
+              pendiente={liberar.isPending}
+            />
+          )}
+        </form.Subscribe>
       </DialogContent>
     </Dialog>
   )

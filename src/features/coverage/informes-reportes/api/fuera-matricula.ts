@@ -1,3 +1,8 @@
+import { useQuery } from "@tanstack/react-query"
+
+import { evalCol } from "@/lib/eval-col-client"
+import { camelizar } from "@/features/coverage/matricula-complementaria/api/convocatorias"
+import { informesKeys } from "@/features/coverage/informes-reportes/api/informes"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 
 // Estudiantes fuera de matrícula (C.4.FUE; Sección 3.9).
@@ -13,11 +18,14 @@ export interface SituacionFuera {
   situacion: string
   fecha: string | null
   motivo: string | null
+  /** Año del grado de esta situación. */
+  anio?: number | null
   liberadaPorRetiro: boolean
 }
 
 /** Una fila por estudiante, con una etiqueta por situación (Sección 3.9). */
 export interface FueraMatricula {
+  /** «E» + id del estudiante. */
   clave: string
   situaciones: SituacionFuera[]
   /** Resumen de las situaciones en texto (el export lo usa como columna). */
@@ -32,6 +40,25 @@ export interface FueraMatricula {
   matriculaId: number | null
   reservaId: number | null
   inscripcionId: number | null
+}
+
+/** Un paso de la gestión: retiro, liberación de la reserva, orientación enviada o su respuesta (C.4.FUE.2). */
+export interface EventoGestion {
+  fecha: string | null
+  actor: string
+  texto: string
+}
+
+export const estudianteDeClave = (clave: string) => Number(clave.replace(/^E/, ""))
+
+export function useHistorialFueraQuery(clave: string) {
+  return useQuery({
+    queryKey: [...informesKeys.all, "fuera-matricula-historial", clave] as const,
+    queryFn: async () =>
+      camelizar<EventoGestion[]>(
+        await evalCol.getRows(`/informes-reportes/fuera-matricula/${estudianteDeClave(clave)}/historial`),
+      ),
+  })
 }
 
 /** Fila de la agrupación por Establecimiento (C.4.FUE.1e). */

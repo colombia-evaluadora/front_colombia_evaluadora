@@ -28,7 +28,8 @@ export interface Reprobado {
   grado: string
   grupo: string
   areasReprobadas: AreaReprobada[]
-  rendimiento: number
+  /** null: sin notas del año (matrículas migradas). */
+  rendimiento: number | null
   /** Mayor porcentaje de inasistencia entre sus [Áreas]. */
   mayorInasistencia: number
 }
@@ -37,8 +38,9 @@ export interface Reprobado {
 export interface AreaDelAnio {
   area: string
   ih: number
-  notaFinal: number
-  aprobo: boolean
+  notaFinal: number | null
+  /** null: sin nota. */
+  aprobo: boolean | null
   inasistencia: number
 }
 

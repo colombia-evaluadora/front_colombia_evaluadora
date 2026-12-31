@@ -3,7 +3,7 @@ import type { AxiosRequestConfig } from "axios"
 import { encolable, porId } from "@/lib/offline/outbox/encolable"
 
 import { evalCol } from "@/lib/eval-col-client"
-import { fetchEstablecimientoId } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
+import { fetchEstablecimientoId } from "@/features/coverage/inscripcion-reservas/api/establecimiento"
 import {
   RESERVAS_BASE,
   reservasCupoKeys,
@@ -22,8 +22,9 @@ interface ResumenRow {
   }
 }
 
-async function reservarCupos({ periodoIds }: ReservarCuposInput, req?: AxiosRequestConfig): Promise<ReservarCuposResumen> {
-  const ee = await fetchEstablecimientoId()
+async function reservarCupos({ periodoIds, establecimientoId }: ReservarCuposInput, req?: AxiosRequestConfig): Promise<ReservarCuposResumen> {
+  // Encolado sin red, vale el establecimiento con que se pidió.
+  const ee = establecimientoId ?? (await fetchEstablecimientoId())
   const { datos } = await evalCol.postRow<ResumenRow>(`${RESERVAS_BASE}/reservar-cupos`, {
     FK_TESTABLECIMIENTO: ee,
     PERIODOS: periodoIds.map(Number),

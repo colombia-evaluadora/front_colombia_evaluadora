@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { evalCol } from "@/lib/eval-col-client"
+import { fetchEstablecimientoId } from "@/features/coverage/inscripcion-reservas/api/establecimiento"
 import {
   INSCRIPCIONES_BASE,
   datos,
   fetchCatalogosInscripcion,
-  fetchEstablecimientoId,
   fetchGruposAdmisionRows,
   type GrupoAdmisionRow,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"

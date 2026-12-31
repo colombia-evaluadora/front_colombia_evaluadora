@@ -44,6 +44,7 @@ interface SearchPlaneadorProps {
   /** Rótulo de la unidad ("Unidad temática"/"Proyecto pedagógico"/…) para la
    *  etiqueta del buscador. Sin él (pestaña de Actividades) queda el genérico. */
   rotuloUnidad?: string
+  rotuloArea?: string
   /** Pestaña de Actividades: suma Grado/Grupo, [Área], secuencia y Período de Evaluación. */
   conFiltrosDeActividad?: boolean
 }
@@ -62,6 +63,7 @@ export function SearchPlaneador({
   clearAllFilters,
   instrumentoOptions = [],
   rotuloUnidad,
+  rotuloArea,
   secuencia,
   conFiltrosDeActividad,
 }: SearchPlaneadorProps) {
@@ -130,7 +132,7 @@ export function SearchPlaneador({
           defaultValues={filters}
           onSubmit={handleApplyAdvanced}
           instrumentoOptions={instrumentoOptions}
-          camposDeActividad={conFiltrosDeActividad ? (campo) => <CamposFiltroActividad {...campo} rotuloUnidad={rotuloUnidad} /> : undefined}
+          camposDeActividad={conFiltrosDeActividad ? (campo) => <CamposFiltroActividad {...campo} rotuloUnidad={rotuloUnidad} rotuloArea={rotuloArea} /> : undefined}
           alcanceInicial={conAlcance ? alcanceSearchDe(scope) : undefined}
           secuencia={
             secuencia && { ...secuencia, opciones: { ...secuencia.opciones, conSedeJornada: !conAlcance } }

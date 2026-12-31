@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { toEmparejamientoBody, type Emparejamiento } from "@/features/coverage/matricula/api/acciones-lote"
-import { elegidoInicial, textoEmparejamiento } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
+import { elegidoInicial, textoEmparejamiento, textoRegistros } from "@/features/coverage/matricula/components/dialogs/acciones/compartido"
 
 const base: Emparejamiento = {
   tipo: "Cambio de jornada",
@@ -29,5 +29,15 @@ describe("emparejamiento de notas", () => {
 
   it("un período sin destino viaja como null", () => {
     expect(toEmparejamientoBody(elegidoInicial(base))?.PERIODOS[1]).toEqual({ ORIGEN: "P2", DESTINO: null })
+  })
+})
+
+describe("registros existentes al corregir el grado", () => {
+  it("nombra solo lo que hay", () => {
+    expect(textoRegistros({ actividades: 14, definitivas: ["P1"], clases: 32 })).toBe(
+      "resultados de 14 actividades, definitivas de P1 y asistencia de 32 clases",
+    )
+    expect(textoRegistros({ actividades: 4, definitivas: [], clases: 2 })).toBe("resultados de 4 actividades y asistencia de 2 clases")
+    expect(textoRegistros({ actividades: 0, definitivas: [], clases: 1 })).toBe("asistencia de 1 clase")
   })
 })

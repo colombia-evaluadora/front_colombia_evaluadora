@@ -200,9 +200,9 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     grado: [["Grado y modalidad", (r) => `${r.grado} · ${r.modalidad}`]],
     jornada: [["Jornada pedida", (r) => r.jornada]],
     distancia: [["Distancia (km)", (r) => km(r.distanciaKm)]],
-    cercana: [["Sede más cercana con cupo", (r) => cercana(r).sede]],
+    cercana: [["Sede cercana con cupo", (r) => cercana(r).sede]],
     area: [["Dentro del área de influencia", (r) => siNo(r.dentroAreaInfluencia)]],
-    establecimiento: [["Establecimiento", (r) => cercana(r).establecimiento]],
+    establecimiento: [["Establecimiento de la sede cercana", (r) => cercana(r).establecimiento]],
     origen: [["Establecimiento de origen", (r) => r.establecimientoOrigen]],
     dias: [["Días en redistribución", (r) => r.diasEnRedistribucion]],
     situacion: [
@@ -253,11 +253,11 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       accessorFn: () => null,
       header: () => (
         <TituloConAyuda
-          titulo="Sede más cercana con cupo"
+          titulo="Sede cercana con cupo"
           ayuda="Destino probable: la sede con cupo en el grado y la modalidad más cercana a la residencia del aspirante (Regla 51)."
         />
       ),
-      meta: { label: "Sede más cercana con cupo" },
+      meta: { label: "Sede cercana con cupo" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).sede}</span>,
     },
     {
@@ -272,11 +272,11 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
       accessorFn: () => null,
       header: () => (
         <TituloConAyuda
-          titulo="Establecimiento"
+          titulo="Establecimiento de la sede cercana"
           ayuda="Destino probable: el establecimiento de la sede más cercana con cupo, donde se ubicaría al aspirante."
         />
       ),
-      meta: { label: "Establecimiento" },
+      meta: { label: "Establecimiento de la sede cercana" },
       cell: ({ row }) => <span className={wrap}>{cercana(row.original).establecimiento}</span>,
     },
     {
@@ -337,8 +337,15 @@ function EnRedistribucionLista({ ver }: { ver: (id: number) => void }) {
     pageCount,
     getRowId: (r) => String(r.id),
     columnVisibilityStorageKey: "territorial-redistribucion-column-visibility",
-    // RED.1a y RED.1b juntos; la situación de edad queda en «Columnas visibles».
-    initialColumnVisibility: { situacion: false },
+    // RED.1: las demás quedan en «Columnas visibles».
+    initialColumnVisibility: {
+      jornada: false,
+      distancia: false,
+      establecimiento: false,
+      origen: false,
+      dias: false,
+      situacion: false,
+    },
   })
   // Los marcados en cualquier página, no solo en la que se ve.
   const elegidos = marcados
@@ -512,7 +519,7 @@ function RedistribucionDialog({ id, onCerrar }: { id: number; onCerrar: () => vo
               { etiqueta: "Establecimiento de origen", valor: r.establecimientoOrigen },
               { etiqueta: "Dentro del área de influencia", valor: siNo(r.dentroAreaInfluencia) },
               { etiqueta: "Distancia (km)", valor: km(r.distanciaKm) },
-              { etiqueta: "Sede más cercana con cupo", valor: r.sedeCercana },
+              { etiqueta: "Sede cercana con cupo", valor: r.sedeCercana },
               { etiqueta: "Días en redistribución", valor: r.diasEnRedistribucion },
               {
                 etiqueta: "Estado",

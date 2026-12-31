@@ -47,7 +47,7 @@ export function FiltrosInforme({
   const todos = (campo: Campo, texto = "Todos") => (obligatorios.includes(campo) ? "" : texto)
   const search = coberturaInformesReportesRoute.useSearch()
   const navigate = coberturaInformesReportesRoute.useNavigate()
-  const { data: periodos = [] } = usePeriodosInformeQuery()
+  const { data: periodos = [], isSuccess } = usePeriodosInformeQuery()
   const { data: grados = [] } = useQuery({
     queryKey: [...informesKeys.all, "grados", search.periodo ?? "none"] as const,
     queryFn: () => fetchGrados(search.periodo ?? 0),
@@ -104,6 +104,8 @@ export function FiltrosInforme({
             label: `${[p.anio, p.nombre].filter(Boolean).join(" · ")} (${p.estado === "CERRADO" ? "Cerrado" : "Abierto"})`,
           }))}
           onChange={(v) => set("periodo", v)}
+          disabled={isSuccess && soloCerrados && !enJornada.length}
+          placeholder={isSuccess && soloCerrados && !enJornada.length ? "No hay períodos cerrados" : undefined}
         />
       )}
       {campos.includes("grado") && (

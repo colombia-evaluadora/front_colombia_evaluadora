@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { CampoArchivo } from "@/components/campo-archivo"
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { MarcoOpciones, RADIOS_EN_COLUMNA } from "@/components/marco-opciones"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -492,17 +493,14 @@ export function DialogRevisarSoporte({
             De {OBS_MIN} a {OBS_MAX} caracteres.
           </FieldDescription>
         </Field>
-        <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" type="button" size="sm" disabled={revisar.isPending} onClick={onClose}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="button" variant="fill" color="primary" size="sm" disabled={revisar.isPending} onClick={guardar}>
-            {revisar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
-            Guardar revisión
-          </Button>
-        </DialogFooter>
+        <PieDialogoGuardar
+          cambios={resultado !== (s.revision === "SIN_REVISAR" ? null : s.revision) || observacion !== (s.observacion ?? "")}
+          onCerrar={onClose}
+          accion="Guardar revisión"
+          icono={<CheckIcon data-icon="inline-start" />}
+          onAccion={guardar}
+          pendiente={revisar.isPending}
+        />
       </DialogContent>
     </Dialog>
   )
@@ -574,17 +572,14 @@ export function DialogReemplazarSoporte({
             Bitácora.
           </p>
         ) : null}
-        <DialogFooter>
-          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
-          <Button variant="outline" color="neutral" type="button" size="sm" disabled={cargar.isPending} onClick={onClose}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="button" variant="fill" color="primary" size="sm" disabled={cargar.isPending} onClick={reemplazar}>
-            {cargar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <UploadSimpleIcon data-icon="inline-start" />}
-            Reemplazar
-          </Button>
-        </DialogFooter>
+        <PieDialogoGuardar
+          cambios={archivo != null}
+          onCerrar={onClose}
+          accion="Reemplazar"
+          icono={<UploadSimpleIcon data-icon="inline-start" />}
+          onAccion={reemplazar}
+          pendiente={cargar.isPending}
+        />
       </DialogContent>
     </Dialog>
   )

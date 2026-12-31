@@ -16,6 +16,7 @@ import {
 import { useAreasOficialesOpcionesQuery } from "@/features/administration/areas-oficiales/api/query/use-areas-oficiales-opciones-query"
 import { SelectGeneralAreasDialog } from "@/features/academic-management/curricular-references/components/dialogs/dialog-select-general-areas"
 import { ChipsSeleccion } from "@/components/chips-seleccion"
+import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { CountedTextarea } from "@/features/academic-management/curricular-references/components/forms/counted-textarea"
 import { FIELD_IDS } from "@/features/academic-management/curricular-references/utils/form-errors"
 
@@ -48,7 +49,7 @@ function CountedInput({
 }: React.ComponentProps<typeof Input> & { value: string; maxLength: number }) {
   return (
     <div className="relative">
-      <Input value={value} maxLength={maxLength} className={cn("pr-16", className)} placeholder="Agregar" {...props} />
+      <Input value={value} maxLength={maxLength} className={cn(maxLength >= 100 ? "pr-20" : "pr-16", className)} placeholder="Agregar" {...props} />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground tabular-nums"
@@ -138,12 +139,13 @@ export function CurricularReferenceDetailsForm({
     label: string,
     placeholder: string,
     maxLength: number,
+    className?: string,
   ) {
     return (
       <Field
         orientation="vertical"
         variant="outlined"
-        className="w-full md:col-span-2"
+        className={cn("w-full md:col-span-2", className)}
         data-invalid={errors[key] ? "true" : undefined}
       >
         <FieldLabel htmlFor={FIELD_IDS[key]}>
@@ -298,12 +300,18 @@ export function CurricularReferenceDetailsForm({
           <FieldError>{errors["evaluationType"]}</FieldError>
         </Field>
 
-        <Field orientation="vertical" variant="outlined" className="w-full">
+        <Field
+          orientation="vertical"
+          variant="outlined"
+          className="w-full"
+          data-invalid={errors["areas"] ? "true" : undefined}
+        >
           <FieldLabel htmlFor={FIELD_IDS.areas}>
             <Etiqueta texto="Áreas o dimensiones" />
           </FieldLabel>
           <SelectGeneralAreasDialog
             id={FIELD_IDS.areas}
+            invalid={Boolean(errors["areas"])}
             value={value.areas.map((area) => area.id)}
             selected={value.areas}
             onChange={(ids) =>
@@ -317,11 +325,20 @@ export function CurricularReferenceDetailsForm({
             }
             placeholder="Seleccione"
           />
-          <FieldDescription>Del catálogo de Áreas oficiales; no se escriben libremente.</FieldDescription>
+          {errors["areas"] ? (
+            <FieldError>{errors["areas"]}</FieldError>
+          ) : (
+            <FieldDescription>Del catálogo de Áreas oficiales; no se escriben libremente.</FieldDescription>
+          )}
         </Field>
       </div>
 
-      <p className="text-sm font-bold">Rótulos</p>
+      <p className="text-sm font-bold">
+        <TituloConAyuda
+          titulo="Rótulos"
+          ayuda="Son los nombres que verán los Responsables de enseñanza en las Secuencias de Actividades, el Planeador, los listados y los informes de este Referente."
+        />
+      </p>
       <div className={GRID}>
         {textField("level1", "Rótulo de Nivel 1", "Ej. DBA", 50)}
         {textField("level2", "Rótulo de Nivel 2", "Ej. Evidencia", 50)}
@@ -334,6 +351,8 @@ export function CurricularReferenceDetailsForm({
           "Información adicional de la Secuencia de Actividades",
           "Describa qué incluye la secuencia de actividades y cómo se utiliza.",
           400,
+          // En celular la etiqueta ocupa dos líneas y se montaba sobre el campo anterior.
+          "max-md:mt-6",
         )}
       </div>
 

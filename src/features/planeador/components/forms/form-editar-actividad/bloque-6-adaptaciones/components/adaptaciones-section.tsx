@@ -576,7 +576,7 @@ function AdaptacionItem({
           />
         ) : (
           <p className="text-muted-foreground mt-4 text-sm">
-            Guarde la actividad y su cuestionario para adaptarlo por estudiante.
+            Guarde primero el cuestionario para adaptarlo por estudiante.
           </p>
         ))}
 

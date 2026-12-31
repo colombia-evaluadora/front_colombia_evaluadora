@@ -2,7 +2,7 @@
 
 import { recordarNivel } from "@/features/planeador/lib/nivel-recordado"
 import { useAuth } from "@/features/auth/hooks/use-auth"
-import { useCallback, useMemo, useState } from "react"
+import { useEffect, useCallback, useMemo, useState } from "react"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
@@ -36,6 +36,7 @@ import { DialogExportUnidades } from "@/features/planeador/components/dialogs/di
 import { SearchPlaneador } from "@/features/planeador/components/search/search-planeador"
 import { PlaneadorPestanas } from "@/features/planeador/components/planeador-pestanas"
 import { PlaneadorSelectorNivel } from "@/features/planeador/components/planeador-selector-nivel"
+import { rotuloCompuesto } from "@/features/planeador/lib/rotulos-compuestos"
 import { usePlaneadorNiveles } from "@/features/planeador/hooks/use-planeador-niveles"
 import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
 import { armarPestanas, searchDeActividades, searchDeSecuencias, type PestanaPlaneador } from "@/features/planeador/lib/planeador-pestana"
@@ -106,13 +107,16 @@ function PlaneadorUnidadesPageContent() {
   const tabActiva =
     referenteElegido != null ? unidadTabs.find((t) => t.referenteId === referenteElegido) : undefined
 
+  // Sin pestaña elegida, la de la carga del usuario: la que se ve marcada, no la primera del alcance.
+  const tabResuelta =
+    tabActiva ?? unidadTabs.find((t) => t.referenteId === niveles.tabActiva?.referenteId) ?? unidadTabs[0]
   // El rótulo varía por referente ("Unidad temática"/"Proyecto pedagógico").
-  const rotuloUnidad = tabActiva?.instrumento ?? unidadTabs[0]?.instrumento ?? ROTULO_UNIDAD_FALLBACK
+  const rotuloUnidad = tabResuelta?.instrumento ?? ROTULO_UNIDAD_FALLBACK
   const tabLabel = rotuloUnidad.toLowerCase()
   const tabLabelPlural = pluralizarRotulo(tabLabel)
   const exportarLabel = `Exportar ${tabLabelPlural} filtrad${terminacionRotulo(rotuloUnidad)}s`
   // Viaja al crear para acotar Grado/Asignatura desde el primer render.
-  const instrumentoActivo = tabActiva?.instrumento ?? unidadTabs[0]?.instrumento
+  const instrumentoActivo = tabResuelta?.instrumento
 
   const filtered = useMemo(() => {
     const todas = unidades ?? []
@@ -142,11 +146,18 @@ function PlaneadorUnidadesPageContent() {
     IDS: filtered.map((u) => u.id),
   }
   const { data: actividadTabs = [] } = useActividadesTabsQuery()
-  const referenteActivo = tabActiva?.referenteId ?? unidadTabs[0]?.referenteId ?? null
+  const referenteActivo = tabResuelta?.referenteId ?? null
   const rotuloActividad =
     actividadTabs.find((t) => referenteActivo != null && t.referenteId === referenteActivo)?.rotulo ??
     (actividadTabs.length === 1 ? actividadTabs[0].rotulo : ROTULO_ACTIVIDAD_FALLBACK)
-  const rotulosExport = { unidad: rotuloUnidad, actividades: pluralizarRotulo(rotuloActividad) }
+  // Con varios referentes en el archivo («Todos los niveles»), rótulos compuestos.
+  const rotulosExport = {
+    unidad: (tabActiva ? undefined : rotuloCompuesto([niveles.rotuloUnidad])) ?? rotuloUnidad,
+    actividades: tabActiva
+      ? pluralizarRotulo(rotuloActividad)
+      : (rotuloCompuesto(niveles.tabsVisibles.map((t) => pluralizarRotulo(t.rotulo))) ?? pluralizarRotulo(rotuloActividad)),
+    area: rotuloCompuesto(filtered.map((u) => u.rotuloArea)),
+  }
 
   // Rótulos de columna: los del backend (Dimensión/Experiencias en Preescolar).
   const rotuloArea = filtered.find((u) => u.rotuloArea)?.rotuloArea ?? "Asignatura"
@@ -185,6 +196,21 @@ function PlaneadorUnidadesPageContent() {
       replace: true,
     })
   }
+
+  // La miga sale de `?instrumento=`: sin él diría «Unidad temática» aunque el rótulo sea otro.
+  const faltaInstrumento = !search.instrumento && tabResuelta != null
+  // En «Todos los niveles» se fija el referente de la pestaña marcada, como al pulsarla: sin él, el rótulo
+  // acotaría la pantalla a ese nivel.
+  const referenteMarcado =
+    niveles.hayVariosNiveles && niveles.nivelId == null ? (tabResuelta?.referenteId ?? undefined) : search.referente
+  useEffect(() => {
+    if (!faltaInstrumento) return
+    void navigate({
+      to: planeadorUnidadesRoute.id,
+      search: { ...search, instrumento: rotuloUnidad, referente: referenteMarcado },
+      replace: true,
+    })
+  }, [faltaInstrumento, rotuloUnidad, referenteMarcado, search, navigate])
 
   const [eliminando, setEliminando] = useState<UnidadTematica | null>(null)
 

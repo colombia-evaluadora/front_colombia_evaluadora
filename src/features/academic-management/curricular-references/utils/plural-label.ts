@@ -1,34 +1,9 @@
-// Palabras que cortan el plural: "Secuencia de actividades" -> "secuencias de actividades".
-const CONECTORES = new Set(["de", "del", "la", "el", "y", "en", "para", "por", "con", "a"])
+import { pluralizarRotulo as pluralizar } from "@/features/academic-management/commons/utils/rotulos"
 
-function pluralizarPalabra(palabra: string): string {
-  const ultima = palabra.slice(-1).toLowerCase()
-  if (ultima === "s") return palabra
-  if ("aeiouáéíóú".includes(ultima)) return `${palabra}s`
-  if (ultima === "z") return `${palabra.slice(0, -1)}ces`
-  // "Lección" -> "lecciones": el plural pierde la tilde de la última sílaba.
-  const sinTilde = palabra.slice(0, -2) + palabra.slice(-2).normalize("NFD").replace(/[̀-ͯ]/g, "")
-  return `${sinTilde}es`
-}
-
-/**
- * Plural, en minúscula, de un rótulo del referente ("Unidad temática" -> "unidades temáticas").
- * Se pluralizan las palabras previas al primer conector; el resto queda igual.
- */
+/** Plural, en minúscula, de un rótulo del referente ("Unidad temática" -> "unidades temáticas"). */
 export function pluralizarRotulo(rotulo: string): string {
   // Las siglas ("DBA") no cambian de forma en plural.
-  if (esSigla(rotulo)) return rotulo.trim()
-  const palabras = rotulo.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  let cortado = false
-  return palabras
-    .map((palabra) => {
-      if (cortado || CONECTORES.has(palabra)) {
-        cortado = true
-        return palabra
-      }
-      return pluralizarPalabra(palabra)
-    })
-    .join(" ")
+  return esSigla(rotulo) ? rotulo.trim() : pluralizar(rotulo.trim().toLowerCase())
 }
 
 /** "1 actividad" / "14 unidades temáticas": cuenta con el rótulo en singular o plural. */

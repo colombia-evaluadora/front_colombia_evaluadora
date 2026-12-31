@@ -30,6 +30,7 @@ import { ConfigGrupoDialog } from "@/features/coverage/inscripcion-reservas/comp
 import { ConfigPeriodoDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-config-periodo"
 import { ResultadoAdmisionDialog } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-resultado-admision"
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
+import { useOperaInscripcion } from "@/features/coverage/inscripcion-reservas/hooks/use-opera-inscripcion"
 
 const fecha = (iso: string | null) => (iso ? format(parseISO(iso), "dd/MM/yyyy") : "—")
 const MODO = { MANUAL: "Manual", AUTOMATICA: "Automática" } as const
@@ -95,6 +96,7 @@ function Acciones({
   /** Ver resultado (C.3.CFG.1a): `inactiva` dice por qué no se ofrece todavía. */
   resultado?: { onClick: () => void; inactiva?: string }
 }) {
+  const { opera } = useOperaInscripcion()
   const acciones: AccionFila[] = [
     ...(resultado
       ? [
@@ -108,8 +110,8 @@ function Acciones({
           },
         ]
       : []),
-    { id: "modificar", label: "Modificar", icon: <PencilIcon />, onSelect: onModificar },
-    ...(onCopiar ? [{ id: "copiar", label: "Copiar configuración", icon: <CopyIcon />, onSelect: onCopiar }] : []),
+    ...(opera ? [{ id: "modificar", label: "Modificar", icon: <PencilIcon />, onSelect: onModificar }] : []),
+    ...(opera && onCopiar ? [{ id: "copiar", label: "Copiar configuración", icon: <CopyIcon />, onSelect: onCopiar }] : []),
   ]
   return <AccionesFila etiqueta={`Acciones de ${etiqueta}`} acciones={acciones} />
 }
@@ -117,9 +119,10 @@ function Acciones({
 /** Modal Modificar abierto por `?modificar=id` (las rutas viejas de modificar redirigen aquí). */
 function useModificarEnUrl() {
   const { modificar } = coberturaInscritosRoute.useSearch()
+  const { opera } = useOperaInscripcion()
   const navigate = coberturaInscritosRoute.useNavigate()
   const ir = (id?: string) => navigate({ search: (prev) => ({ ...prev, modificar: id }) })
-  return { id: modificar ?? null, abrir: (id: string) => ir(id), cerrar: () => ir(undefined) }
+  return { id: (opera && modificar) || null, abrir: (id: string) => ir(id), cerrar: () => ir(undefined) }
 }
 
 const ACTIONS = {

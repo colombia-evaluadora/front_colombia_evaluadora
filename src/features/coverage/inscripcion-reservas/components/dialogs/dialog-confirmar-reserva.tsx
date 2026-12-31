@@ -149,7 +149,6 @@ export function CancelarTrasladoDialog({ reserva, ...props }: Props) {
       boton="Cancelar traslado"
       secundario="Cerrar"
       icono={<XCircleIcon data-icon="inline-start" />}
-      color="destructive"
       exito={`Se canceló el traslado de ${r.estudiante}.`}
       enviar={{
         mutateAsync: () => cancelar.mutateAsync(r.id),

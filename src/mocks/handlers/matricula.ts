@@ -701,9 +701,9 @@ export const matriculaHandlers = [
     return HttpResponse.json<MatriculaDocumentCheckResult>({
       exists: matricula !== null,
       matricula,
-      // Pendiente en el back: período de esa matrícula y si es de otro establecimiento (SOL.1).
       periodo: matricula ? { id: 1, label: "2026 · Anual · Ciclo 1" } : null,
-      otroEstablecimiento: matricula ? Number(matricula.id) % 3 === 0 : false,
+      cursandoOtros:
+        matricula?.status === "Cursando" && Number(matricula.id) % 3 === 0 ? [{ institucion: matricula.institution, anio: "2026" }] : [],
     })
   }),
 

@@ -158,7 +158,7 @@ export function CeldaObservacionTrigger({
             ? bloqueo
             : fecha === null
             ? actividadSinComenzar
-              ? "Esta actividad todavía no comienza: no se puede observar todavía."
+              ? "Todavía no comienza: no se puede observar."
               : `Sin asistencia registrada para ${estudianteNombre}`
             : etiqueta}
         </TooltipContent>
