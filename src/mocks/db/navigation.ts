@@ -367,7 +367,7 @@ export const navigationMenu: MockMenu[] = [
     idParent: 9,
     roleIds: [1],
   },
-  // V325: solo el Superadministrador. Código SUPERADMINISTRADORES, derivado del nombre.
+  // V325: solo el Superadministrador. Código SUPERADMINISTRADORES.
   {
     id: 46,
     name: "Administradores",
