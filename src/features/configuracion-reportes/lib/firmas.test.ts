@@ -11,6 +11,7 @@ import {
   puedeAgregarFirmante,
   requiereFuncionario,
   siguienteOrden,
+  textoSinFuncionario,
   tieneEncargado,
 } from "@/features/configuracion-reportes/lib/firmas"
 
@@ -166,7 +167,7 @@ describe("encargadoFormSchema", () => {
     ...extra,
   })
   const mensajes = (v: EncargadoFormValues) => {
-    const r = encargadoFormSchema.safeParse(v)
+    const r = encargadoFormSchema().safeParse(v)
     return r.success ? {} : Object.fromEntries(r.error.issues.map((i) => [String(i.path[0]), i.message]))
   }
 
@@ -190,5 +191,51 @@ describe("encargadoFormSchema", () => {
 
   it("el cargo que se muestra va de 3 a 60 caracteres", () => {
     expect(mensajes(valores({ cargoMostrado: "ab" })).cargoMostrado).toBe("El cargo que se muestra debe tener entre 3 y 60 caracteres.")
+  })
+})
+
+describe("firmantes de origen (sin cargo)", () => {
+  const origen = firmante({ cargo: null, cargoNombre: null, origen: "QUIEN_GENERA", funcionario: null, cargoMostrado: "Elaboró" })
+
+  it("se modifican sin elegir cargo; uno con cargo lo sigue exigiendo", () => {
+    const v: FirmanteFormValues = { cargo: "", fkFuncionario: "", cargoMostrado: "Elaboró", orden: "2" }
+    expect(firmanteFormSchema([], 3, false, true).safeParse(v).success).toBe(true)
+    expect(firmanteFormSchema([]).safeParse(v).error?.issues[0]?.message).toBe("Elija el cargo del firmante.")
+  })
+
+  it("la tabla no dice que la firma se omite", () => {
+    expect(textoSinFuncionario(origen, [], "2027-10-20")).toBe("Quien genera el documento")
+    expect(textoSinFuncionario({ ...origen, origen: "MATRICULA" }, [], "2027-10-20")).toBe("Lo pone la matrícula")
+    expect(textoSinFuncionario({ ...origen, origen: "PARTICIPANTES_ACTA" }, [], "2027-10-20")).toBe("Los participantes del acta")
+  })
+
+  it("un cargo sin titular dice quién es el encargado vigente", () => {
+    const sinTitular = firmante({ funcionario: null })
+    const e = encargado()
+    expect(textoSinFuncionario(sinTitular, [e], e.desde)).toBe(`Firma el encargado: ${e.funcionario}`)
+    expect(textoSinFuncionario(sinTitular, [e], "1999-01-01")).toBe("Sin funcionario: la firma se omite")
+  })
+})
+
+describe("rechazos del firmante encargado", () => {
+  const e = encargado()
+  const base: EncargadoFormValues = { cargo: e.cargo, fkFuncionario: "77", cargoMostrado: "Rector encargado", desde: e.desde, hasta: e.hasta }
+  const mensajes = (v: EncargadoFormValues) =>
+    encargadoFormSchema([e], [firmante({ fkFuncionario: 5 })])
+      .safeParse(v)
+      .error?.issues.map((i) => i.message) ?? []
+
+  it("vigencias que se cruzan en el mismo cargo, también por un solo día", () => {
+    expect(mensajes({ ...base, desde: e.hasta, hasta: "2099-12-31" })).toEqual(["Hay dos firmantes encargados de Rector(a) con vigencias que se cruzan."])
+    expect(mensajes({ ...base, desde: "2099-01-01", hasta: "2099-12-31" })).toEqual([])
+  })
+
+  it("el propio titular y el responsable de grupo", () => {
+    expect(mensajes({ ...base, fkFuncionario: "5", desde: "2099-01-01", hasta: "2099-12-31" })).toEqual([
+      "El firmante encargado de Rector(a) no puede ser su propio titular.",
+    ])
+    expect(mensajes({ ...base, cargo: "RESPONSABLE_GRUPO" })).toEqual([
+      "El cargo Responsable de grupo no admite firmante encargado: lo define el grupo de cada estudiante.",
+    ])
   })
 })
