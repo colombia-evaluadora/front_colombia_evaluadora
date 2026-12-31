@@ -9,6 +9,7 @@ import {
 
 interface DatosEstablecimientoRow {
   nombre: string
+  sede?: string | null
   codigo_dane?: string | null
   nit?: string | null
   resolucion?: string | null
@@ -48,6 +49,7 @@ const numeroONulo = (valor: number | string | null | undefined) => (valor != nul
 
 const toDatosEstablecimiento = (row: DatosEstablecimientoRow): DatosEstablecimientoEncabezado => ({
   nombre: row.nombre,
+  sede: row.sede ?? null,
   codigoDane: row.codigo_dane ?? null,
   nit: row.nit ?? null,
   resolucion: row.resolucion ?? null,

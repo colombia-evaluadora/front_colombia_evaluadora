@@ -1,3 +1,5 @@
+import { useState } from "react"
+
 import { DropzoneArchivo } from "@/components/dropzone-archivo"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
@@ -22,7 +24,8 @@ import {
 } from "@/features/configuracion-reportes/api/types"
 import { CampoTextoContador } from "@/features/configuracion-reportes/components/campos-documento"
 import { VistaPreviaEncabezado } from "@/features/configuracion-reportes/components/vista-previa-encabezado"
-import type { ErroresEncabezado } from "@/features/configuracion-reportes/lib/encabezado"
+import { errorMembreteVertical, type ErroresEncabezado } from "@/features/configuracion-reportes/lib/encabezado"
+import { medirImagen } from "@/features/configuracion-reportes/lib/medir-imagen"
 
 const AYUDA_MEMBRETE = "PNG, JPG o SVG, horizontal, máximo 2 MB. Reemplaza el escudo y los datos; el código QR se mantiene."
 
@@ -93,8 +96,14 @@ export function PestanaEncabezadoPie({
   const membrete = valor.tipo === "MEMBRETE_PROPIO"
   const nombreMembrete = valor.fkMembrete != null ? valor.membreteNombre || "Membrete guardado" : null
 
-  const subir = (archivo: File | null) => {
+  const [errorForma, setErrorForma] = useState<string | null>(null)
+
+  const subir = async (archivo: File | null) => {
     if (!archivo) return
+    const medida = await medirImagen(archivo)
+    const error = medida ? errorMembreteVertical(archivo.name, medida.ancho, medida.alto) : null
+    setErrorForma(error)
+    if (error) return
     subida.mutate({ ...referencia, archivo }, { onSuccess: (m) => onChange({ fkMembrete: m.id, membreteNombre: m.nombre }) })
   }
 
@@ -156,12 +165,12 @@ export function PestanaEncabezadoPie({
                 label="Membrete"
                 required
                 archivo={null}
-                onChange={subir}
+                onChange={(archivo) => void subir(archivo)}
                 accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml"
                 titulo="Arrastre o haga clic para cargar"
                 descripcion="PNG, JPG o SVG, máx. 2 MB"
                 disabled={soloLectura || subida.isPending}
-                error={errores.membrete}
+                error={errorForma ?? errores.membrete}
               />
             )}
             {subida.isPending && <p className="text-sm text-muted-foreground">Subiendo el membrete…</p>}

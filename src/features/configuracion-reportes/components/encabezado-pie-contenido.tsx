@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { TableScreenBody } from "@/components/layout/table-screen"
@@ -13,6 +13,7 @@ import type { EncabezadoPie, EncabezadoRef, PestanaPagina } from "@/features/con
 import { CabeceraDocumentos } from "@/features/configuracion-reportes/components/cabecera-documentos"
 import { PestanaEncabezadoPie } from "@/features/configuracion-reportes/components/pestana-encabezado-pie"
 import { useEncabezadoForm } from "@/features/configuracion-reportes/hooks/use-encabezado-form"
+import { useSalidaConCambios } from "@/features/configuracion-reportes/hooks/use-salida-con-cambios"
 
 interface CabeceraProps {
   onPestana: (pestana: PestanaPagina) => void
@@ -32,7 +33,13 @@ export function EncabezadoPieContenido({ referencia, habilitado, ...cabecera }: 
     return (
       <>
         <CabeceraDocumentos pestana="ENCABEZADO" onPestana={cabecera.onPestana} soloLectura={cabecera.soloLectura} acciones={cabecera.selector} />
-        <TableScreenBody>{q.isError ? <ErrorNoticeBanner error={q.error} /> : <Skeleton className="h-96 w-full" />}</TableScreenBody>
+        <TableScreenBody>
+          {q.isError ? (
+            <ErrorNoticeBanner error={q.error} action={{ label: "Reintentar", onClick: () => void q.refetch() }} />
+          ) : (
+            <Skeleton className="h-96 w-full" />
+          )}
+        </TableScreenBody>
       </>
     )
   }
@@ -43,10 +50,13 @@ export function EncabezadoPieContenido({ referencia, habilitado, ...cabecera }: 
 
 function EncabezadoPieFormulario({ encabezado, referencia, onPestana, soloLectura, selector }: CabeceraProps & { encabezado: EncabezadoPie; referencia: EncabezadoRef }) {
   const form = useEncabezadoForm({ encabezado, referencia })
-  const [destino, setDestino] = useState<PestanaPagina | null>(null)
   const soloConsulta = encabezado.soloLectura || soloLectura
-
-  const irA = (pestana: PestanaPagina) => (form.hayCambios ? setDestino(pestana) : onPestana(pestana))
+  // Cambiar de pestaña también desarma el formulario, aunque la ruta sea la misma.
+  const salida = useSalidaConCambios(
+    form.hayCambios,
+    (actual, siguiente) =>
+      actual.pathname !== siguiente.pathname || (siguiente.search as { pestana?: PestanaPagina }).pestana !== "ENCABEZADO",
+  )
 
   const botones = soloConsulta ? null : (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
@@ -72,7 +82,7 @@ function EncabezadoPieFormulario({ encabezado, referencia, onPestana, soloLectur
     <>
       <CabeceraDocumentos
         pestana="ENCABEZADO"
-        onPestana={irA}
+        onPestana={onPestana}
         soloLectura={soloConsulta}
         acciones={
           selector || botones ? (
@@ -95,11 +105,7 @@ function EncabezadoPieFormulario({ encabezado, referencia, onPestana, soloLectur
           errores={form.errores}
         />
       </TableScreenBody>
-      <ConfirmDiscardDialog
-        open={destino != null}
-        onOpenChange={(abierto) => !abierto && setDestino(null)}
-        onConfirm={() => destino && onPestana(destino)}
-      />
+      <ConfirmDiscardDialog open={salida.preguntando} onOpenChange={(abierto) => !abierto && salida.seguir()} onConfirm={salida.descartar} />
     </>
   )
 }

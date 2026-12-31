@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { useStore } from "@tanstack/react-form"
 
 import { useNotify } from "@/components/notice/notice-context"
@@ -14,6 +15,7 @@ import {
   validarEncabezado,
   type ErroresEncabezado,
 } from "@/features/configuracion-reportes/lib/encabezado"
+import { MENSAJE_ENCABEZADO_GUARDADO } from "@/features/configuracion-reportes/lib/mensajes"
 
 /**
  * Formulario del encabezado y pie: un borrador con todo lo que se edita. Guardar lo envía completo y, si el back responde,
@@ -22,19 +24,25 @@ import {
 export function useEncabezadoForm({ encabezado, referencia }: { encabezado: EncabezadoPie; referencia: EncabezadoRef }) {
   const { notify } = useNotify()
   const guardar = useGuardarEncabezado()
+  // `isPending` llega un render tarde para un doble clic.
+  const enviando = useRef(false)
   const inicial = borradorEncabezadoInicial(encabezado)
 
   const form = useAppForm({
     defaultValues: inicial,
     onSubmit: ({ value }) => {
-      if (!hayCambiosEncabezado(inicial, value)) return
+      if (!hayCambiosEncabezado(inicial, value) || enviando.current) return
       if (hayErroresEncabezado(validarEncabezado(value))) return
+      enviando.current = true
       guardar.mutate(
         { ...referencia, borrador: value },
         {
           onSuccess: (guardado) => {
             form.reset(borradorEncabezadoInicial(guardado))
-            notify("El encabezado y pie se guardó.", { variant: "success" })
+            notify(MENSAJE_ENCABEZADO_GUARDADO, { variant: "success" })
+          },
+          onSettled: () => {
+            enviando.current = false
           },
         },
       )

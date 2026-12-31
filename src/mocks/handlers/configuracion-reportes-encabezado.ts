@@ -74,6 +74,7 @@ export function filaEncabezado(establecimiento: number, soloLectura: boolean) {
     ultima_modificacion: guardado?.ultima_modificacion ?? null,
     establecimiento: {
       nombre: datos.nombre,
+      sede: datos.nombre,
       codigo_dane: datos.codigo_dane,
       nit: datos.nit,
       resolucion: datos.resolucion,
