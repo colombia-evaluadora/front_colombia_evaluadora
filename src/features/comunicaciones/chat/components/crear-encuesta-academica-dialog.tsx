@@ -11,7 +11,7 @@ import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { ControlPointIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { ControlPointIcon, RemoveCircleOutlineIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { getErrorMessage } from "@/lib/api-client"
@@ -194,7 +194,7 @@ export function CrearEncuestaAcademicaDialog({
                       disabled={opciones.length <= MIN_OPCIONES}
                       onClick={() => setOpciones((l) => l.filter((_, j) => j !== i))}
                     >
-                      <TrashIcon />
+                      <RemoveCircleOutlineIcon />
                     </Button>
                   </div>
                   {intentado && errores.porOpcion[i] && <FieldError>{errores.porOpcion[i]}</FieldError>}

@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type ClipboardEvent } from "react"
 
 import type { CampoDocumento } from "@/features/configuracion-reportes/api/types"
-import { construirContenido, insertarEnRango, rangoDentro, serializar } from "@/features/configuracion-reportes/lib/editor-campos-dom"
+import {
+  construirContenido,
+  insertarEnRango,
+  quitarEtiquetaDelClic,
+  rangoDentro,
+  serializar,
+} from "@/features/configuracion-reportes/lib/editor-campos-dom"
 import { textoDeCampo } from "@/features/configuracion-reportes/lib/texto-campos"
 
 /**
@@ -39,8 +45,19 @@ export function useEditorTexto({
         e.preventDefault()
       }
     }
+    // La «×» de una etiqueta la quita con un clic (otra forma, además de borrarla con el teclado).
+    const alHacerClic = (e: MouseEvent) => {
+      if (quitarEtiquetaDelClic(el, e.target)) {
+        e.preventDefault()
+        onChange(serializar(el))
+      }
+    }
     el.addEventListener("beforeinput", alAntesDeEscribir)
-    return () => el.removeEventListener("beforeinput", alAntesDeEscribir)
+    el.addEventListener("click", alHacerClic)
+    return () => {
+      el.removeEventListener("beforeinput", alAntesDeEscribir)
+      el.removeEventListener("click", alHacerClic)
+    }
   }, [onChange])
 
   const insertar = (contenido: Node) => {

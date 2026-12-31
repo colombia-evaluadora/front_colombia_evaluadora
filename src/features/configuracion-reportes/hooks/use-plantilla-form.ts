@@ -28,7 +28,8 @@ import {
 
 /**
  * Formulario único de un documento de la base, nuevo o existente: un borrador con una sección por pestaña. Guardar envía solo
- * lo que cambió; apagar un nivel ya ajustado se confirma antes (`CONFIRMAR`). Con un error, abre la pestaña donde está.
+ * lo que cambió; apagar un nivel ya ajustado se confirma antes (`CONFIRMAR`). Con un error de un campo, abre la pestaña donde está
+ * y el error queda solo bajo el campo; el aviso de la pantalla (`errorGuardar`) lleva únicamente lo que no es de un campo.
  */
 export function usePlantillaForm({
   detalle,
@@ -47,10 +48,8 @@ export function usePlantillaForm({
   // Cambia al cancelar o al cambiar la fuente: el editor del texto vive en el DOM y se vuelve a montar.
   const [version, setVersion] = useState(0)
 
-  const rechazar = (campo: CampoConErrorPlantilla, mensaje: string) => {
-    notify(mensaje, { variant: "error" })
-    onPestana(PESTANA_DE_CAMPO[campo])
-  }
+  // El error se pinta solo bajo su campo (errores): aquí basta con abrir la pestaña donde está, sin repetirlo en un aviso.
+  const mostrarCampo = (campo: CampoConErrorPlantilla) => onPestana(PESTANA_DE_CAMPO[campo])
 
   const enviar = (actual: BorradorPlantilla, confirmar: boolean) =>
     guardar.mutate(
@@ -62,9 +61,8 @@ export function usePlantillaForm({
           onGuardada?.(guardada)
         },
         onError: (error) => {
-          const mensaje = getErrorMessage(error)
-          const campo = campoDelErrorPlantilla(mensaje)
-          if (campo) rechazar(campo, mensaje)
+          const campo = campoDelErrorPlantilla(getErrorMessage(error))
+          if (campo) mostrarCampo(campo)
         },
       },
     )
@@ -75,7 +73,7 @@ export function usePlantillaForm({
       const errores = validarPlantilla(detalle, inicial, value, fuenteDe(opciones, value.general.fuente))
       const campo = (Object.keys(errores) as CampoConErrorPlantilla[]).find((c) => errores[c])
       if (campo) {
-        rechazar(campo, errores[campo] ?? "")
+        mostrarCampo(campo)
         return
       }
       enviar(value, nivelesPorDescartar(detalle, value).length > 0)

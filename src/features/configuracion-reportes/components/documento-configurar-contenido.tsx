@@ -53,8 +53,8 @@ export function DocumentoConfigurarContenido({ detalle, documento, onVolver }: {
         onVistaPrevia={vistaPrevia}
         onRestablecer={() => setDialogo({ tipo: "restablecer" })}
       />
-      <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       <TableScreenBody>
+        <NoticeOutlet className="mb-4" />
         <ErrorNoticeBanner error={form.errorGuardar} />
         {pestana === "TEXTO" && (
           <PestanaTexto

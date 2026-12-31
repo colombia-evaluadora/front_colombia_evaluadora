@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { SelectOpciones } from "@/components/select-opciones"
 import { TableScreen, TableScreenBody, TableScreenToolbar } from "@/components/layout/table-screen"
 import { NoticeProvider } from "@/components/notice/notice-context"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { paths } from "@/config/paths"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
@@ -13,6 +14,7 @@ import {
   ESTADOS_DOCUMENTO,
   ETIQUETA_ESTADO_DOCUMENTO,
   MODULOS_DOCUMENTO,
+  etiquetaModulo,
   type DocumentoResumen,
   type DocumentosParams,
 } from "@/features/configuracion-reportes/api/types"
@@ -24,7 +26,7 @@ import { TablaDocumentos } from "@/features/configuracion-reportes/components/ta
 import { useDocumentosFiltros } from "@/features/configuracion-reportes/hooks/use-documentos-filtros"
 import { BuscadorFiltros } from "@/features/evaluacion-desempeno/components/buscador-filtros"
 
-const OPCIONES_MODULO = MODULOS_DOCUMENTO.map((m) => ({ value: m, label: m }))
+const OPCIONES_MODULO = MODULOS_DOCUMENTO.map((m) => ({ value: m, label: etiquetaModulo(m) }))
 const OPCIONES_ESTADO = ESTADOS_DOCUMENTO.map((e) => ({
   value: e,
   label: ETIQUETA_ESTADO_DOCUMENTO[e],
@@ -70,17 +72,19 @@ function DocumentosContent() {
 
   const selector =
     soloLectura && establecimientos.data?.length ? (
-      <SelectOpciones
-        id="documentos-establecimiento"
-        aria-label="Establecimiento"
-        className="w-64"
-        opciones={establecimientos.data.map((e) => ({
-          value: String(e.id),
-          label: e.nombre,
-        }))}
-        value={establecimiento != null ? String(establecimiento) : ""}
-        onValueChange={(v) => elegirEstablecimiento(v ? Number(v) : null)}
-      />
+      <Field variant="outlined" className="w-64 shrink-0 gap-1.5">
+        <FieldLabel htmlFor="documentos-establecimiento">Establecimiento</FieldLabel>
+        <SelectOpciones
+          id="documentos-establecimiento"
+          variant="outlined"
+          opciones={establecimientos.data.map((e) => ({
+            value: String(e.id),
+            label: e.nombre,
+          }))}
+          value={establecimiento != null ? String(establecimiento) : ""}
+          onValueChange={(v) => elegirEstablecimiento(v ? Number(v) : null)}
+        />
+      </Field>
     ) : undefined
 
   if (pestana === "ENCABEZADO") {
@@ -103,6 +107,7 @@ function DocumentosContent() {
 
   return (
     <>
+      {/* El establecimiento (Superadministrador) aplica a las dos pestañas: va en la cabecera. */}
       <CabeceraDocumentos pestana="DOCUMENTOS" onPestana={elegirPestana} soloLectura={soloLectura} acciones={selector}>
         <TableScreenToolbar>
           <BuscadorFiltros
@@ -130,6 +135,7 @@ function DocumentosContent() {
           onPage={(page) => paginar({ page })}
           onPageSize={(pageSize) => paginar({ pageSize, page: 0 })}
           hayFiltros={hayFiltros}
+          soloLectura={soloLectura}
           onConfigurar={irAConfigurar}
           onVistaPrevia={setVistaPrevia}
           onRestablecer={setARestablecer}

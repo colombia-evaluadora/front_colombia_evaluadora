@@ -1,5 +1,6 @@
 import { DropzoneArchivo } from "@/components/dropzone-archivo"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { Button } from "@/components/ui/button"
@@ -154,12 +155,10 @@ export function PestanaEncabezadoPie({
               <DropzoneArchivo
                 id="encabezado-membrete"
                 label="Membrete"
-                required
                 archivo={null}
                 onChange={subir}
                 accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml"
                 titulo="Arrastre o haga clic para cargar"
-                descripcion="PNG, JPG o SVG, máx. 2 MB"
                 disabled={soloLectura || subida.isPending}
                 error={errores.membrete}
               />
@@ -201,7 +200,7 @@ export function PestanaEncabezadoPie({
           disabled={soloLectura}
           error={errores.textoPie}
         />
-        <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+        {!soloLectura && <NotaObligatorios />}
       </div>
       <VistaPreviaEncabezado borrador={valor} datos={datos} />
     </section>

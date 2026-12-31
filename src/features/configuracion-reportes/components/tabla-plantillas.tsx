@@ -13,6 +13,7 @@ import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import type { PaginatedResult } from "@/lib/response-envelope"
 
+import { etiquetaModulo } from "@/features/configuracion-reportes/api/types"
 import { ETIQUETA_ORIGEN_PLANTILLA, type PlantillaResumen } from "@/features/configuracion-reportes/api/types-plantillas"
 import { EstadoPlantillaBadge } from "@/features/configuracion-reportes/components/estado-plantilla-badge"
 
@@ -80,7 +81,6 @@ export function TablaPlantillas({
         id: "estado",
         label: p.puedeActivar ? "Activar" : "Inactivar",
         icon: <PowerIcon />,
-        destructiva: !p.puedeActivar,
         disabled: !permisos.puedeEditar,
         onSelect: () => onCambiarEstado(p),
       },
@@ -106,7 +106,7 @@ export function TablaPlantillas({
     },
     {
       id: "modulo",
-      accessorKey: "modulo",
+      accessorFn: (p) => etiquetaModulo(p.modulo),
       header: ({ column }) => <DataTableColumnHeader column={column} title="Módulo" />,
       meta: { label: "Módulo" },
     },

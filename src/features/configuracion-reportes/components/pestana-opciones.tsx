@@ -1,3 +1,4 @@
+import { MarcoOpciones } from "@/components/marco-opciones"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { InfoIcon } from "@/components/ui/icons"
@@ -13,8 +14,9 @@ const AVISO_AGRUPADO =
 
 /**
  * Pestaña Opciones (R.1.OPC.1 a 3): un interruptor Sí/No por opción del documento, en el orden y con las etiquetas que
- * trae el back. Las opciones que la pantalla sabe agrupar (el reporte de la unidad o el proyecto) salen con su título,
- * sus sangrías y el aviso de lo que siempre sale; las demás, en una lista simple.
+ * trae el back, con el interruptor junto a su etiqueta. Cada grupo va en su `MarcoOpciones`: las que la pantalla sabe
+ * agrupar (el reporte de la unidad o el proyecto) con su título, sus sangrías y el aviso de lo que siempre sale; las
+ * demás, en un recuadro sin título.
  */
 export function PestanaOpciones({
   opciones,
@@ -41,16 +43,20 @@ export function PestanaOpciones({
         </Alert>
       )}
       {grupos.map((g) => (
-        <div key={g.titulo ?? "sin-grupo"} className="flex flex-col gap-1">
-          {g.titulo && <h3 className="text-base font-bold">{g.titulo}</h3>}
-          <ul className="flex flex-col divide-y divide-border border-b border-border">
+        <MarcoOpciones
+          key={g.titulo ?? "sin-grupo"}
+          id={`opciones-${g.titulo ?? "sin-grupo"}`.replace(/\s+/g, "-").toLowerCase()}
+          label={g.titulo ?? undefined}
+          contentClassName="flex-col items-stretch gap-y-1"
+        >
+          <ul className="flex flex-col">
             {g.items.map(({ opcion, nivel }) => {
               const id = `opcion-${opcion.codigo}`
               const activa = valorDeOpcion(valor, opcion.codigo)
               const ayuda = ayudaDeOpcion(opcion)
               return (
-                <li key={opcion.codigo} className={cn("flex items-center justify-between gap-3 py-2", nivel === 1 && "pl-7")}>
-                  <span className="text-sm">{ayuda ? <TituloConAyuda titulo={opcion.etiqueta} ayuda={ayuda} /> : opcion.etiqueta}</span>
+                <li key={opcion.codigo} className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5", nivel === 1 && "pl-7")}>
+                  <span className={cn("text-sm sm:w-72 sm:shrink-0", nivel === 1 && "sm:w-65")}>{ayuda ? <TituloConAyuda titulo={opcion.etiqueta} ayuda={ayuda} /> : opcion.etiqueta}</span>
                   <span className="flex items-center gap-2 text-sm">
                     <Switch
                       round
@@ -66,7 +72,7 @@ export function PestanaOpciones({
               )
             })}
           </ul>
-        </div>
+        </MarcoOpciones>
       ))}
     </section>
   )

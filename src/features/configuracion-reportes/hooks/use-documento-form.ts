@@ -75,6 +75,8 @@ export function useDocumentoForm({ detalle, documento }: { detalle: DocumentoDet
   if (delBack?.pestana === "NUMERACION" && erroresPestanas.numeracion[delBack.campo] == null) {
     erroresPestanas.numeracion[delBack.campo] = errorGuardar ?? undefined
   }
+  // El aviso de la pantalla solo lleva lo que no se pintó en un campo: así el error no sale dos veces.
+  const errorEnCampo = esErrorDeTexto(errorGuardar) || delBack?.pestana === "PRESENTACION" || delBack?.pestana === "NUMERACION"
 
   // Editar descarta el rechazo anterior del back: ya no habla de lo que hay en pantalla.
   const editar = (cambiar: () => void) => {
@@ -87,7 +89,7 @@ export function useDocumentoForm({ detalle, documento }: { detalle: DocumentoDet
     cambios,
     hayCambios: hayCambios(cambios),
     guardando: guardar.isPending,
-    errorGuardar: guardar.error,
+    errorGuardar: errorEnCampo ? null : guardar.error,
     errorTexto,
     erroresPresentacion: erroresPestanas.presentacion,
     erroresNumeracion: erroresPestanas.numeracion,

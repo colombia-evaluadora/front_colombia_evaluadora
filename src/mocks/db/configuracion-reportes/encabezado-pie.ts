@@ -37,6 +37,18 @@ export const establecimientosEncabezadoDb: Record<number, EstablecimientoEncabez
     pagina_web: null,
     fk_escudo: null,
   },
+  3: {
+    nombre: "Institución Educativa IE Sur",
+    codigo_dane: "168001000789",
+    nit: "890.400.789-1",
+    resolucion: "1020 de 2015",
+    municipio: "Girón",
+    direccion: "Calle 30 # 25-14",
+    telefono: "607 653 4411",
+    correo: "secretaria@iesur.edu.co",
+    pagina_web: "www.iesur.edu.co",
+    fk_escudo: null,
+  },
 }
 
 /** Lo guardado en `TDOCUMENTO_ENCABEZADO_PIE` de un establecimiento. */
@@ -75,7 +87,9 @@ export const encabezadoPorDefecto = (): Omit<EncabezadoGuardadoMock, "ultima_mod
 })
 
 export const encabezadosDb: Record<number, EncabezadoGuardadoMock> = {
-  1: { ...encabezadoPorDefecto(), lema: "Formamos con excelencia", ultima_modificacion: "2027-02-03T11:20:00" },
+  // IE Central conserva el membrete ya subido (lo muestra al elegir Membrete propio); IE Sur lo usa.
+  1: { ...encabezadoPorDefecto(), lema: "Formamos con excelencia", fk_membrete: 9500, ultima_modificacion: "2027-02-03T11:20:00" },
+  3: { ...encabezadoPorDefecto(), tipo: "MEMBRETE_PROPIO", fk_membrete: 9490, ultima_modificacion: "2027-04-10T09:00:00" },
 }
 
 export const TIPOS_ENCABEZADO_MOCK = [
@@ -84,4 +98,4 @@ export const TIPOS_ENCABEZADO_MOCK = [
 ]
 
 /** Membretes ya subidos: pk del archivo → nombre. */
-export const archivosMembreteDb: Record<number, string> = { 9500: "membrete-iecentral.png" }
+export const archivosMembreteDb: Record<number, string> = { 9500: "membrete-iecentral.png", 9490: "membrete-iesur.png" }

@@ -15,7 +15,7 @@ import {
   FileUploadOutlinedIcon,
   InsertLinkOutlinedIcon,
   SpinnerIcon,
-  TrashIcon,
+  RemoveCircleOutlineIcon,
   WarningCircleIcon,
   XIcon,
 } from "@/components/ui/icons"
@@ -157,7 +157,7 @@ export function TarjetaEvidencias({
                 setPorQuitar(null)
               }}
             >
-              <TrashIcon data-icon="inline-start" />
+              <RemoveCircleOutlineIcon data-icon="inline-start" />
               Quitar
             </AlertDialogAction>
           </AlertDialogFooter>

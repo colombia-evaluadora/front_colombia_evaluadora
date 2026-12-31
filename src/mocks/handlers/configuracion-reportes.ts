@@ -2,8 +2,11 @@ import { delay, http, HttpResponse } from "msw"
 
 import type { DocumentoRow } from "@/features/configuracion-reportes/api/rows"
 import { findUserByToken } from "@/mocks/db/auth"
-import { restablecerDetalleDb } from "@/mocks/db/configuracion-reportes/detalle-documentos"
+import { ajustesDetalleDb, definicionesDocumentosDb, definicionGeneral, restablecerDetalleDb } from "@/mocks/db/configuracion-reportes/detalle-documentos"
 import { ajustesDb, documentosBaseDb, establecimientosDocumentosDb } from "@/mocks/db/configuracion-reportes/documentos"
+import { establecimientosEncabezadoDb } from "@/mocks/db/configuracion-reportes/encabezado-pie"
+import { plantillasDb } from "@/mocks/db/configuracion-reportes/plantillas-base"
+import { pdfDeEjemplo } from "@/mocks/handlers/configuracion-reportes-helpers"
 
 /**
  * Configuración de reportes › Documentos (R.1.LIS; sso V830.7). Quien consulta sale del token: el Superadministrador
@@ -27,6 +30,55 @@ function quienConsulta(request: Request) {
 }
 
 const numeroDe = (valor: string | null) => (valor ? Number(valor) : null)
+
+interface VistaPreviaFiltros {
+  ID: number
+  BASE?: boolean
+  ESTABLECIMIENTO?: number
+  TEXTO?: string
+}
+
+/** Estudiante de ejemplo con el que el back llena los campos de la vista previa. */
+const EJEMPLO: Record<string, string> = {
+  Estudiante: "Ana Sofía Pérez Gómez",
+  "Documento del estudiante": "TI 1098765432",
+  "Fecha de nacimiento": "14/03/2014",
+  Grado: "Sexto",
+  "Nivel de enseñanza": "Básica secundaria",
+  Grupo: "6°A",
+  Jornada: "Mañana",
+  Sede: "Sede principal",
+  Año: "2027",
+  "Fecha de expedición": "15/03/2027",
+  "Dirigida a": "A quien interese",
+  "Título otorgado": "Bachiller académico",
+  Acta: "012 de 2027",
+  Funcionario: "Sandra Rojas Gil",
+  "Documento del funcionario": "CC 53456789",
+}
+
+function vistaPrevia(f: VistaPreviaFiltros, superadministrador: boolean) {
+  const id = Number(f.ID)
+  const establecimiento = f.BASE ? 1 : superadministrador ? Number(f.ESTABLECIMIENTO ?? 1) : ESTABLECIMIENTO_PROPIO
+  const datos = establecimientosEncabezadoDb[establecimiento] ?? establecimientosEncabezadoDb[1]
+  const plantilla = plantillasDb.find((p) => p.pk === id)
+  const definicion = definicionesDocumentosDb[id] ?? (plantilla ? null : definicionGeneral)
+  const texto =
+    f.TEXTO ?? (f.BASE ? null : ajustesDetalleDb[establecimiento]?.[id]?.texto) ?? plantilla?.texto ?? definicion?.texto?.base ?? ""
+  const valores: Record<string, string> = { ...EJEMPLO, Establecimiento: datos.nombre, "Código DANE": datos.codigo_dane, Municipio: datos.municipio }
+  const firmas = plantilla?.firmantes.map((x) => x.cargo_mostrado) ?? definicion?.firmas?.firmantes.map((x) => x.cargo_mostrado) ?? []
+  return new Blob(
+    [
+      pdfDeEjemplo({
+        encabezado: [datos.nombre, `Código DANE ${datos.codigo_dane} · NIT ${datos.nit}`, `${datos.municipio} · ${datos.direccion} · ${datos.telefono}`],
+        titulo: plantilla?.nombre ?? documentosBaseDb.find((d) => d.pk === id)?.nombre ?? "Documento",
+        parrafos: [texto.replace(/\[([^\]]+)\]/g, (campo, etiqueta: string) => valores[etiqueta] ?? campo) || "Vista previa sin texto configurado."],
+        firmas,
+      }),
+    ],
+    { type: "application/pdf" },
+  )
+}
 
 export const configuracionReportesHandlers = [
   http.get(`${BASE}/establecimientos-opciones`, async ({ request }) => {
@@ -84,11 +136,10 @@ export const configuracionReportesHandlers = [
   }),
 
   // Antes del genérico de `handlers/reportes.ts` (primer match gana).
-  http.post("*/api/reportes/documento-vista-previa", async () => {
+  http.post("*/api/reportes/documento-vista-previa", async ({ request }) => {
     await delay(250)
-    const pdf =
-      "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
-    return new HttpResponse(new Blob([pdf], { type: "application/pdf" }), {
+    const { filters } = (await request.json()) as { filters: VistaPreviaFiltros }
+    return new HttpResponse(vistaPrevia(filters, quienConsulta(request).superadministrador), {
       headers: { "Content-Type": "application/pdf" },
     })
   }),

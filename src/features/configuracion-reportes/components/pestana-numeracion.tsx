@@ -1,3 +1,5 @@
+import { NotaObligatorios } from "@/components/nota-obligatorios"
+
 import { useListaOpcionesQuery } from "@/features/configuracion-reportes/api/query/use-lista-opciones-query"
 import {
   CATEGORIA_LIBRO_NUEVO_CADA,
@@ -7,9 +9,10 @@ import {
   type BorradorNumeracion,
   type NumeracionDocumento,
 } from "@/features/configuracion-reportes/api/types"
-import { CampoEntrada, CampoLista, TituloPestana } from "@/features/configuracion-reportes/components/campos-documento"
+import { CampoEntrada, CampoLista, CampoTextoContador, TituloPestana } from "@/features/configuracion-reportes/components/campos-documento"
 import {
   formatoFolio,
+  PREFIJO_MAX,
   type CampoNumeracion,
   type ErroresPestana,
 } from "@/features/configuracion-reportes/lib/validacion-pestanas"
@@ -37,6 +40,7 @@ export function PestanaNumeracion({ bloqueadaPorBase, ...variante }: VariantProp
     <section className="flex flex-col gap-4 pt-4 pb-6" aria-label="Numeración">
       <TituloPestana titulo="Numeración" queNoSeAjusta="la numeración" bloqueadaPorBase={bloqueadaPorBase} />
       {variante.valor.tipo === "LIBRO" ? <NumeracionLibro {...variante} /> : <NumeracionNumero {...variante} />}
+      {!variante.soloLectura && <NotaObligatorios />}
     </section>
   )
 }
@@ -99,9 +103,10 @@ function NumeracionNumero({ numeracion, valor, onChange, soloLectura, errores }:
         disabled={soloLectura}
         error={errores.siguienteNumero}
       />
-      <CampoEntrada
+      <CampoTextoContador
         id="numeracion-prefijo"
         label="Prefijo"
+        max={PREFIJO_MAX}
         value={valor.prefijo}
         onChange={(v) => onChange({ prefijo: v })}
         description="Opcional: letras, números y guion."

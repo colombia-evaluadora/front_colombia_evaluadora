@@ -51,15 +51,27 @@ describe("agruparOpciones", () => {
 })
 
 describe("ayudaDeOpcion", () => {
-  it("sin texto en la Guía no hay ayuda inventada", () => {
-    expect(ayudaDeOpcion(opcion("PUESTO"))).toBeNull()
+  it("sin texto en el prototipo no hay ayuda inventada", () => {
+    expect(ayudaDeOpcion(opcion("FOTO_ESTUDIANTE"))).toBeNull()
+    expect(ayudaDeOpcion(opcion("OBSERVACIONES"))).toBeNull()
   })
 
-  it("las de un solo enfoque lo dicen y Rúbricas suma su aviso", () => {
-    expect(ayudaDeOpcion(opcion("RESULTADOS_ESTUDIANTE", { enfoque: "EVALUATIVO" }))).toBe("Es de enfoque evaluativo: se ignora donde no aplica.")
+  it("lleva los textos del prototipo por código", () => {
+    expect(ayudaDeOpcion(opcion("RECONOCIMIENTOS"))).toBe("Solo los del período; los anulados no salen.")
+    expect(ayudaDeOpcion(opcion("FECHAS_PLANEACION"))).toBe("Inicio de la primera actividad y cierre de la última.")
+  })
+
+  it("las de un solo enfoque lo dicen primero y luego su propio texto", () => {
+    expect(ayudaDeOpcion(opcion("RESULTADOS_ESTUDIANTE", { enfoque: "EVALUATIVO" }))).toBe("Solo en el enfoque Evaluativo.")
+    expect(ayudaDeOpcion(opcion("EVIDENCIAS", { enfoque: "FORMATIVO" }))).toBe("Solo en el enfoque Formativo. Pueden incluir fotos de los niños.")
     expect(ayudaDeOpcion(opcion("RUBRICAS", { enfoque: "EVALUATIVO" }))).toBe(
-      "De las rúbricas solo salen los criterios que usan sus actividades. Es de enfoque evaluativo: se ignora donde no aplica.",
+      "Solo en el enfoque Evaluativo. Se imprimen los criterios asociados a las actividades de quien imprime; si no usa ninguno, la sección no sale.",
     )
+  })
+
+  it("no repite el enfoque si el texto propio ya lo dice", () => {
+    expect(ayudaDeOpcion(opcion("PUESTO"))).toBe("Solo en el enfoque Evaluativo.")
+    expect(ayudaDeOpcion(opcion("PUESTO", { enfoque: "EVALUATIVO" }))).toBe("Solo en el enfoque Evaluativo.")
   })
 })
 

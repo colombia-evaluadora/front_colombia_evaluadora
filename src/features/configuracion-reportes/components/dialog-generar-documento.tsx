@@ -5,10 +5,12 @@ import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FilePdfIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { formatDateValue } from "@/lib/date-value"
 
 import { useGenerarDocumentoCreado } from "@/features/configuracion-reportes/api/mutations/generar-documento-creado"
 import type { DocumentoCreado, GenerarDocumentoVars } from "@/features/configuracion-reportes/api/types-plantillas"
 import { CampoTextoContador } from "@/features/configuracion-reportes/components/campos-documento"
+import { fechaDocumento } from "@/features/configuracion-reportes/lib/formato"
 import { DIRIGIDA_MAX, DIRIGIDA_MIN, DIRIGIDA_POR_DEFECTO, dirigidaValida, mensajeGenerado } from "@/features/configuracion-reportes/lib/generar"
 import { CampoSoloLectura } from "@/features/evaluacion-desempeno/components/campos"
 
@@ -66,7 +68,7 @@ export function DialogGenerarDocumento({
             error={valida ? undefined : `Dirigida a debe tener entre ${DIRIGIDA_MIN} y ${DIRIGIDA_MAX} caracteres.`}
             disabled={generar.isPending}
           />
-          <CampoSoloLectura id="generar-fecha" label="Fecha de expedición" valor={new Date().toLocaleDateString("es-CO")} />
+          <CampoSoloLectura id="generar-fecha" label="Fecha de expedición" valor={fechaDocumento(formatDateValue(new Date()))} />
         </div>
         <DialogFooter className="items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>

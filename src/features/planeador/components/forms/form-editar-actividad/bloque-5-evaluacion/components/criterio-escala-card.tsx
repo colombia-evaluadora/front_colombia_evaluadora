@@ -3,7 +3,7 @@ import { CharacterCounter } from "@/components/ui/character-counter"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/features/planeador/components/forms/textarea-planeador"
-import { TrashIcon } from "@/components/ui/icons"
+import { RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import type { EscalaPrecarga } from "@/features/planeador/api/query/use-escala-precarga-query"
 import { nivelesIniciales, numeroDesdeInput, valorMaximoCriterio } from "@/features/planeador/components/forms/form-editar-actividad/bloque-5-evaluacion/lib/escala-criterios"
 import type { EscalaCriterio, EscalaValoracionTipo, Nivel } from "@/features/planeador/api/types/actividad"
@@ -158,7 +158,7 @@ export function CriterioEscalaCard({
             disabled={disabled}
             onClick={onRemove}
           >
-            <TrashIcon />
+            <RemoveCircleOutlineIcon />
           </Button>
         </SoloEdicion>
       </div>

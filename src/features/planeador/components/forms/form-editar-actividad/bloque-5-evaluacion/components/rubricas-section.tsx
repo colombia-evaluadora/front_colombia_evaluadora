@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ControlPointIcon, TrashIcon } from "@/components/ui/icons"
+import { ControlPointIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import type { Criterio, Nivel, Rubrica } from "@/features/planeador/api/types/actividad"
 import type { FormActividad } from "@/features/planeador/components/forms/form-editar-actividad/comun/types"
 import { cryptoId } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/helpers"
@@ -240,7 +240,7 @@ function CriterioItem({
                 />
               }
             >
-              <TrashIcon />
+              <RemoveCircleOutlineIcon />
             </TooltipTrigger>
             <TooltipContent>{`Quitar criterio ${index + 1}`}</TooltipContent>
           </Tooltip>

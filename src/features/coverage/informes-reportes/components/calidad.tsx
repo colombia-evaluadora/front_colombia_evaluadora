@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { ArrowUUpLeftIcon, CheckCircleIcon, EyeIcon, PencilIcon, SpinnerIcon, UsersIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
+import { ArrowUUpLeftIcon, CheckCircleIcon, EyeIcon, ListChecksIcon, PencilIcon, SpinnerIcon, UsersIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -289,10 +289,12 @@ export function GenerarCalidad() {
   return (
     <>
       <Tooltip>
-        <TooltipTrigger
-          render={<Button type="button" variant="fill" color="primary" size="sm" disabled={!puedeGenerarCalidad(estado)} onClick={abrir} />}
-        >
-          Generar
+        {/* Un botón deshabilitado no recibe el puntero: el tooltip del motivo va en un span que lo envuelve. */}
+        <TooltipTrigger render={<span tabIndex={0} className="inline-flex" />}>
+          <Button type="button" variant="fill" color="primary" size="sm" disabled={!puedeGenerarCalidad(estado)} onClick={abrir}>
+            <ListChecksIcon data-icon="inline-start" />
+            Generar
+          </Button>
         </TooltipTrigger>
         <TooltipContent>{motivo ?? "Revisar la calidad de la matrícula del período"}</TooltipContent>
       </Tooltip>
@@ -332,7 +334,7 @@ export function GenerarCalidad() {
                   )
                 }
               >
-                {generar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : null}
+                {generar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <ListChecksIcon data-icon="inline-start" />}
                 Generar
               </Button>
             </DialogFooter>

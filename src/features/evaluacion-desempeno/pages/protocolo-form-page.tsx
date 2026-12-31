@@ -13,7 +13,7 @@ import { NoticeProvider, queueNotice } from "@/components/notice/notice-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon, CopyIcon, FloppyDiskIcon, InfoIcon, PencilIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { ControlPointIcon, CopyIcon, FloppyDiskIcon, InfoIcon, PencilIcon, RemoveCircleOutlineIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -225,7 +225,7 @@ function FormProtocolo({
                     {
                       id: "quitar",
                       label: "Quitar",
-                      icon: <TrashIcon />,
+                      icon: <RemoveCircleOutlineIcon />,
                       onSelect: () => setCompetencias((lista) => lista.filter((x) => x !== c)),
                     },
                   ]}

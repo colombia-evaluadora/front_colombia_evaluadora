@@ -2,6 +2,7 @@ import { useState } from "react"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
@@ -66,8 +67,8 @@ export function AvisoContenido({ aviso, soloLectura, onVolver }: { aviso: AvisoC
           {aviso.nombre}
         </TableScreenTitle>
       </TableScreenHeader>
-      <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       <TableScreenBody>
+        <NoticeOutlet className="mb-4" />
         <ErrorNoticeBanner error={form.errorGuardar} />
         <section className="grid gap-x-4 gap-y-5 pt-6 pb-6 md:grid-cols-2" aria-label="Aviso por correo">
           <CampoSoloLectura id="aviso-nombre" label="Aviso" valor={`${aviso.nombre} · ${aviso.destinatario}`} />
@@ -110,8 +111,8 @@ export function AvisoContenido({ aviso, soloLectura, onVolver }: { aviso: AvisoC
                 </Badge>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
           </div>
+          {!soloLectura && <NotaObligatorios className="md:col-span-2" />}
         </section>
       </TableScreenBody>
 

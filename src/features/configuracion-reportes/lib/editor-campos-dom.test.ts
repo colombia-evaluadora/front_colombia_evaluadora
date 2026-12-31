@@ -2,7 +2,13 @@
 import { describe, expect, it } from "vitest"
 
 import type { CampoDocumento } from "@/features/configuracion-reportes/api/types"
-import { construirContenido, crearEtiqueta, insertarEnRango, serializar } from "@/features/configuracion-reportes/lib/editor-campos-dom"
+import {
+  construirContenido,
+  crearEtiqueta,
+  insertarEnRango,
+  quitarEtiquetaDelClic,
+  serializar,
+} from "@/features/configuracion-reportes/lib/editor-campos-dom"
 
 const campos: CampoDocumento[] = [
   { etiqueta: "Estudiante", obligatorio: true },
@@ -22,7 +28,8 @@ describe("editor del texto con etiquetas", () => {
     const etiquetas = [...raiz.querySelectorAll("[data-campo]")]
     expect(etiquetas.map((e) => e.getAttribute("data-campo"))).toEqual(["Estudiante", "Grado"])
     expect(etiquetas.every((e) => (e as HTMLElement).contentEditable === "false")).toBe(true)
-    expect(etiquetas[0].textContent).toBe("Estudiante")
+    // El nombre es el primer nodo; después va la «×» para quitarla.
+    expect(etiquetas[0].firstChild?.textContent).toBe("Estudiante")
   })
 
   it("serializar devuelve el texto con [Campo]: lo que se carga es lo que se guarda", () => {
@@ -51,5 +58,21 @@ describe("editor del texto con etiquetas", () => {
     const raiz = editor("Grado: ")
     insertarEnRango(raiz, crearEtiqueta(document, "Grado"), null)
     expect(serializar(raiz)).toBe("Grado: [Grado]")
+  })
+
+  it("la «×» de una etiqueta la quita con un clic; el texto alrededor queda igual", () => {
+    const raiz = editor("Hola [Estudiante], de [Grado].")
+    const quitar = raiz.querySelector('[data-campo="Estudiante"] button')
+    expect(quitar?.getAttribute("aria-label")).toBe("Quitar Estudiante")
+    expect(quitarEtiquetaDelClic(raiz, quitar)).toBe(true)
+    expect(serializar(raiz)).toBe("Hola , de [Grado].")
+  })
+
+  it("en solo lectura o fuera de una «×» el clic no quita nada", () => {
+    const raiz = editor("Hola [Estudiante]")
+    expect(quitarEtiquetaDelClic(raiz, raiz.querySelector("[data-campo]"))).toBe(false)
+    raiz.setAttribute("aria-readonly", "true")
+    expect(quitarEtiquetaDelClic(raiz, raiz.querySelector("[data-campo] button"))).toBe(false)
+    expect(serializar(raiz)).toBe("Hola [Estudiante]")
   })
 })

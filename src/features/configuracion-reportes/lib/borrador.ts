@@ -38,4 +38,8 @@ export const seccionesModificadas = (inicial: BorradorDocumento, actual: Borrado
   opciones: !igual(inicial.opciones, actual.opciones),
 })
 
+/** Por qué no se puede restablecer: ya usa la base, o quien consulta no escribe (Superadministrador). */
+export const motivoSinRestablecer = (d: { restablecible: boolean }) =>
+  d.restablecible ? "Solo quien configura los documentos del establecimiento puede restablecerlos." : "El documento ya usa la plantilla base."
+
 export const hayCambios = (cambios: SeccionesModificadas) => Object.values(cambios).some(Boolean)

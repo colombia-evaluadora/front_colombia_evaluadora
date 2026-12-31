@@ -148,7 +148,7 @@ export const TEXTO_BASE_CONSTANCIA =
 
 /**
  * Muestra de las definiciones por documento (pk de `documentosBaseDb`): una de texto y firmas editables (1), una de firmas
- * fijas (8, Regla 3), una sin Texto (5), una sin Firmas (4) y, para el resto, texto y firmas editables.
+ * fijas (8, 12 a 15, Regla 3), una sin Texto (5), una sin Firmas (4) y, para el resto, texto y firmas editables.
  */
 export const definicionesDocumentosDb: Record<number, DefinicionDocumentoMock> = {
   1: {
@@ -241,6 +241,45 @@ export const definicionesDocumentosDb: Record<number, DefinicionDocumentoMock> =
       ),
     },
     firmas: { fijas: true, firmantes: [rector, secretario] },
+  },
+  // Firmas fijas (Regla 3): Acta de graduación, certificados de estudios y Observador del estudiante.
+  12: {
+    pestanas: ["TEXTO", "FIRMAS", "PRESENTACION"],
+    texto: {
+      base: "En [Establecimiento], el Rector(a) y el Secretario(a) dan fe de que [Estudiante], identificado(a) con [Documento del estudiante], recibió el título de [Título otorgado] en el año [Año], según el acta [Acta].",
+      campos: obligatorios(campos("Establecimiento", "Estudiante", "Documento del estudiante", "Título otorgado", "Año", "Acta"), "Estudiante", "Acta"),
+    },
+    firmas: { fijas: true, firmantes: [rector, secretario] },
+    presentacion: { margenes: true, margenBase: 20, modelos: [] },
+  },
+  13: {
+    pestanas: ["TEXTO", "FIRMAS", "PRESENTACION", "NUMERACION"],
+    texto: {
+      base: "El Rector(a) y el Secretario(a) de [Establecimiento] certifican que [Estudiante], identificado(a) con [Documento del estudiante], cursó y aprobó el Bachillerato Básico en el año [Año].",
+      campos: CAMPOS_GENERALES,
+    },
+    firmas: { fijas: true, firmantes: [rector, secretario] },
+    presentacion: { margenes: true, margenBase: 20, modelos: [] },
+    numeracion: { tipo: "NUMERO", numero: 342, ultimoNumero: 341, ultimoTexto: "BB-341", prefijo: "BB", reinicio: "CONTINUO" },
+  },
+  14: {
+    pestanas: ["TEXTO", "FIRMAS"],
+    texto: {
+      base: "El Rector(a) y el Secretario(a) de [Establecimiento] certifican que [Estudiante], identificado(a) con [Documento del estudiante], cursó el grado Transición del nivel Preescolar en el año [Año].",
+      campos: CAMPOS_GENERALES,
+    },
+    firmas: { fijas: true, firmantes: [rector, secretario] },
+  },
+  15: {
+    pestanas: ["TEXTO", "FIRMAS"],
+    texto: {
+      base: "Observador de [Estudiante], identificado(a) con [Documento del estudiante], del grado [Grado] en [Establecimiento], año [Año].",
+      campos: CAMPOS_GENERALES,
+    },
+    firmas: {
+      fijas: true,
+      firmantes: [{ orden: 1, cargo: "RESPONSABLE_GRUPO", cargo_mostrado: "Director de grupo", fk_funcionario: null }],
+    },
   },
 }
 

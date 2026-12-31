@@ -27,7 +27,7 @@ import {
   FileDownloadOutlinedIcon,
   FolderOpenIcon,
   PaperclipIcon,
-  TrashIcon,
+  RemoveCircleOutlineIcon,
   XIcon,
 } from "@/components/ui/icons"
 import { useNotify } from "@/components/notice/notice-context"
@@ -114,7 +114,7 @@ function AdjuntosDropzone({
                         onQuitados?.(quitado ? quitados.filter((id) => id !== g.id) : [...quitados, g.id])
                       }
                     >
-                      {quitado ? <ArrowCounterClockwiseIcon /> : <TrashIcon />}
+                      {quitado ? <ArrowCounterClockwiseIcon /> : <RemoveCircleOutlineIcon />}
                     </AttachmentAction>
                   </AttachmentActions>
                 </Attachment>

@@ -36,7 +36,16 @@ function Membrete({ fkMembrete, nombre }: { fkMembrete: number | null; nombre: s
  * Vista previa en vivo del encabezado y el pie (R.1.ENC.1 y 2), armada en el cliente con lo que el formulario tiene y los
  * datos del establecimiento que devuelve el back: no genera ningún PDF. El código QR queda siempre a la derecha.
  */
-export function VistaPreviaEncabezado({ borrador, datos }: { borrador: BorradorEncabezado; datos: DatosEstablecimientoEncabezado }) {
+export function VistaPreviaEncabezado({
+  borrador,
+  datos,
+  titulo = "Vista previa",
+}: {
+  borrador: BorradorEncabezado
+  datos: DatosEstablecimientoEncabezado
+  /** En Presentación es «Vista previa del modelo» (R.1.PRE.1). */
+  titulo?: string
+}) {
   const encabezado = lineasEncabezado(borrador, datos)
   const pie = lineasPie(borrador, datos)
   const membrete = borrador.tipo === "MEMBRETE_PROPIO"
@@ -44,7 +53,7 @@ export function VistaPreviaEncabezado({ borrador, datos }: { borrador: BorradorE
   return (
     <section aria-label="Vista previa del encabezado y el pie" className="flex flex-col gap-2">
       <h2 className="text-sm font-bold">
-        <TituloConAyuda titulo="Vista previa" ayuda={AYUDA_VISTA_PREVIA} />
+        <TituloConAyuda titulo={titulo} ayuda={AYUDA_VISTA_PREVIA} />
       </h2>
       <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 shadow-sm">
         <div className="h-1 rounded-full bg-primary" aria-hidden="true" />

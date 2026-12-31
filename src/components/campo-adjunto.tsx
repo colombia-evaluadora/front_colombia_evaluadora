@@ -11,7 +11,7 @@ import {
   FileXlsIcon,
   ImageIcon,
   PaperclipIcon,
-  TrashIcon,
+  RemoveCircleOutlineIcon,
 } from "@/components/ui/icons"
 import { inputTriggerVariants, inputVariants } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -268,7 +268,7 @@ export function CampoAdjunto({
                       {!disabled && (
                         !esFijo(a) && (
                           <BotonIcono etiqueta={`Quitar ${nombreDe(a)}`} onClick={() => quitar(a)}>
-                            <TrashIcon />
+                            <RemoveCircleOutlineIcon />
                           </BotonIcono>
                         )
                       )}
@@ -292,7 +292,7 @@ export function CampoAdjunto({
                   )
                 ) : (
                   <BotonIcono etiqueta={`Quitar ${nombreDe(ultimo)}`} onClick={() => quitar(ultimo)}>
-                    <TrashIcon />
+                    <RemoveCircleOutlineIcon />
                   </BotonIcono>
                 )}
               </span>

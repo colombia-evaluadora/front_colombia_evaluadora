@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/features/planeador/components/forms/textarea-planeador"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ControlPointIcon, EyeIcon, FolderOpenIcon, TrashIcon } from "@/components/ui/icons"
+import { ControlPointIcon, EyeIcon, FolderOpenIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import { useDominioMaterialCatalog } from "@/features/planeador/api/query/catalogos-lista-valor"
 import { useProgramacionActividadQuery } from "@/features/planeador/api/query/use-programacion-actividad-query"
@@ -259,7 +259,7 @@ export function RecursosSection({
                               />
                             }
                           >
-                            <TrashIcon />
+                            <RemoveCircleOutlineIcon />
                           </TooltipTrigger>
                           <TooltipContent>Quitar material</TooltipContent>
                         </Tooltip>

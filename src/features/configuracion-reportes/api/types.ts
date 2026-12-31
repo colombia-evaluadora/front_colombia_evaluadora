@@ -9,6 +9,9 @@ export const ETIQUETA_ESTADO_DOCUMENTO: Record<EstadoDocumento, string> = {
 /** Módulos de `TDOCUMENTO_BASE.MODULO` (CHECK del back): no hay endpoint de módulos todavía (pendientes-back.md). */
 export const MODULOS_DOCUMENTO = ["Cobertura Educativa", "Gestión Estudiantil", "Gestión Académica", "Evaluación del Desempeño"] as const
 
+/** Lo que se muestra del módulo: mayúscula solo inicial; el valor del CHECK del back no cambia. */
+export const etiquetaModulo = (modulo: string) => modulo.charAt(0) + modulo.slice(1).toLowerCase()
+
 export interface DocumentoResumen {
   id: number
   codigo: string

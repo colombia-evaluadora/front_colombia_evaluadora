@@ -5,7 +5,7 @@ import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } fro
 import { Button } from "@/components/ui/button"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { PaperclipIcon, PaperPlaneTiltIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { PaperclipIcon, PaperPlaneTiltIcon, RemoveCircleOutlineIcon, XIcon } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
@@ -183,7 +183,7 @@ function SelectorDocumento({
             {archivo.name} <span className="text-muted-foreground">{peso(archivo.size)}</span>
           </span>
           <Button variant="ghost" color="neutral" size="icon-sm" aria-label="Quitar documento" disabled={disabled} onClick={() => onChange(undefined)}>
-            <TrashIcon />
+            <RemoveCircleOutlineIcon />
           </Button>
         </>
       ) : (

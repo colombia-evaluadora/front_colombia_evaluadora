@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { Checkbox } from "@/components/ui/checkbox"
 
 import {
@@ -58,7 +59,7 @@ export function PestanaGeneral(props: Props) {
         </div>
       )}
       <Formato {...props} creado={creado} />
-      <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
+      {!props.soloLectura && <NotaObligatorios />}
     </section>
   )
 }
@@ -227,7 +228,11 @@ function Formato({ detalle, opciones, form, soloLectura, creado }: Props & { cre
         label="Encabezado"
         valor={g.encabezado}
         onChange={(encabezado) => form.setGeneral({ encabezado })}
-        descripcion="Con el de Encabezado y pie del establecimiento."
+        descripcion={
+          detalle.general.encabezadoEditable
+            ? "Con el de Encabezado y pie del establecimiento."
+            : "Solo los documentos de la plataforma pueden ir sin encabezado: llevan su propio logo."
+        }
         disabled={soloLectura || !detalle.general.encabezadoEditable}
       />
       <CampoInterruptor id="general-pie" label="Pie" valor={g.pie} onChange={(pie) => form.setGeneral({ pie })} disabled={soloLectura} />

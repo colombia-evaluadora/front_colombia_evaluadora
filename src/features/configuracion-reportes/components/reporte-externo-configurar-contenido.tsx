@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
@@ -108,8 +109,8 @@ export function ReporteExternoConfigurarContenido({ detalle }: { detalle: Report
           </span>
         </TableScreenTitle>
       </TableScreenHeader>
-      <NoticeOutlet className="mx-(--screen-spacing) my-4" />
       <TableScreenBody>
+        <NoticeOutlet className="mb-4" />
         <ErrorNoticeBanner error={guardar.error} />
         <form
           noValidate
@@ -121,7 +122,6 @@ export function ReporteExternoConfigurarContenido({ detalle }: { detalle: Report
         >
           <CamposCabeceraReporte form={form} version={detalle.version} soloLectura={soloLectura} />
         </form>
-        {!soloLectura && <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>}
         <div className="mt-6 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Columnas ({detalle.columnas.length})</h2>
           <Button
@@ -142,6 +142,7 @@ export function ReporteExternoConfigurarContenido({ detalle }: { detalle: Report
           onEquivalencias={(columna) => setDialogo({ tipo: "equivalencias", columna })}
           onEliminar={(columna) => setDialogo({ tipo: "eliminar-columna", columna })}
         />
+        {!soloLectura && <NotaObligatorios />}
       </TableScreenBody>
       {dialogo?.tipo === "equivalencias" && (
         <DialogEquivalencias

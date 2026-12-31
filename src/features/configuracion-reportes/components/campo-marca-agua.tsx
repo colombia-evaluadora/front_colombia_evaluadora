@@ -3,7 +3,7 @@ import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
-import { ImageIcon, TrashIcon } from "@/components/ui/icons"
+import { ImageIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 /** Marca de agua de un documento: el PNG guardado con Quitar, o la zona para cargarlo (se sube al elegirlo y se referencia al guardar). */
@@ -43,7 +43,7 @@ export function CampoMarcaAgua({
                 <TooltipTrigger
                   render={<Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label="Quitar la marca de agua" onClick={onQuitar} />}
                 >
-                  <TrashIcon />
+                  <RemoveCircleOutlineIcon />
                 </TooltipTrigger>
                 <TooltipContent>Quitar la marca de agua</TooltipContent>
               </Tooltip>

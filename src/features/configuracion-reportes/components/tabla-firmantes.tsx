@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { DataTable } from "@/components/data-table"
-import { LockIcon, PencilIcon, TrashIcon } from "@/components/ui/icons"
+import { LockIcon, PencilIcon, RemoveCircleOutlineIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import type { SelectOption } from "@/lib/catalog-options"
 
@@ -110,7 +110,7 @@ export function TablaFirmantes({
                     {
                       id: "quitar",
                       label: "Quitar",
-                      icon: <TrashIcon />,
+                      icon: <RemoveCircleOutlineIcon />,
                       disabled: conEncargado,
                       motivo: conEncargado ? MOTIVO_CON_ENCARGADO : null,
                       onSelect: () => onQuitar(f),

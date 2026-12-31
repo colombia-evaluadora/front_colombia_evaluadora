@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 
 import { DatePicker } from "@/components/date-picker"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Badge } from "@/components/ui/badge"
@@ -38,16 +39,16 @@ function Seccion({ titulo, ayuda, accion, children }: { titulo: string; ayuda?: 
   )
 }
 
-/** Detalle de una versión de los parámetros de calidad (R.3.CAL.1): se edita solo en Borrador. */
-export function EditorCalidad({ id }: { id: number }) {
+/** Detalle de una versión de los parámetros de calidad (R.3.CAL.1): se edita solo en Borrador. `onCerrar` lo cierra (sin cambios). */
+export function EditorCalidad({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const q = useDetalleCalidadQuery(id)
   if (q.isError) return <ErrorNoticeBanner error={q.error} />
   if (!q.data) return <Skeleton className="h-64 w-full" />
   // Al guardar, el formulario se rearma con lo guardado.
-  return <FormularioCalidad key={`${q.data.id}|${JSON.stringify(toCalidadValores(q.data))}`} detalle={q.data} />
+  return <FormularioCalidad key={`${q.data.id}|${JSON.stringify(toCalidadValores(q.data))}`} detalle={q.data} onCerrar={onCerrar} />
 }
 
-function FormularioCalidad({ detalle }: { detalle: DetalleCalidad }) {
+function FormularioCalidad({ detalle, onCerrar }: { detalle: DetalleCalidad; onCerrar: () => void }) {
   const { notify } = useNotify()
   const guardar = useGuardarCalidad()
   const grados = useListaPkQuery("GRADOS")
@@ -96,11 +97,11 @@ function FormularioCalidad({ detalle }: { detalle: DetalleCalidad }) {
               size="sm"
               variant="outline"
               color="neutral"
-              disabled={guardar.isPending || !hayCambios}
-              onClick={() => setValores(inicial)}
+              disabled={guardar.isPending}
+              onClick={hayCambios ? () => setValores(inicial) : onCerrar}
             >
               <XIcon data-icon="inline-start" />
-              Cancelar
+              {hayCambios ? "Cancelar" : "Cerrar"}
             </Button>
             <Button type="button" size="sm" disabled={!hayCambios || guardar.isPending} onClick={enviar}>
               {guardar.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FloppyDiskIcon data-icon="inline-start" />}
@@ -140,7 +141,6 @@ function FormularioCalidad({ detalle }: { detalle: DetalleCalidad }) {
           <FieldDescription>Estudiantes con la misma dirección a partir de los cuales el control C7 avisa.</FieldDescription>
         </Field>
       </div>
-      {!soloLectura && <p className="text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>}
       <Seccion
         titulo="Fechas de corte"
         accion={agregar("Agregar corte", () => cambiar({ cortes: [{ nombre: "", mes: "", dia: "" }, ...valores.cortes] }))}
@@ -148,9 +148,9 @@ function FormularioCalidad({ detalle }: { detalle: DetalleCalidad }) {
         <TablaCortesCalidad cortes={valores.cortes} soloLectura={soloLectura} onChange={(cortes) => cambiar({ cortes })} />
       </Seccion>
       <Seccion
-        titulo="Límites de edad atípica"
+        titulo="Límites de edad atípica por grado"
         ayuda="Los grados sin límite no se evalúan en el control C4."
-        accion={agregar("Agregar límite", () => cambiar({ edades: [{ grado: "", edadMinima: "", edadMaxima: "" }, ...valores.edades] }))}
+        accion={agregar("Agregar grado", () => cambiar({ edades: [{ grado: "", edadMinima: "", edadMaxima: "" }, ...valores.edades] }))}
       >
         <TablaEdadesCalidad edades={valores.edades} grados={opcionesGrado} soloLectura={soloLectura} onChange={(edades) => cambiar({ edades })} />
       </Seccion>
@@ -166,6 +166,7 @@ function FormularioCalidad({ detalle }: { detalle: DetalleCalidad }) {
           Solo un Borrador se modifica
         </Badge>
       )}
+      {!soloLectura && <NotaObligatorios />}
     </div>
   )
 }

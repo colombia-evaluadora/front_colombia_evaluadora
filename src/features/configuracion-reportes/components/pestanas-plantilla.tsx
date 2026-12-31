@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { TituloConAyuda } from "@/components/titulo-con-ayuda"
 import { Button } from "@/components/ui/button"
 import { ControlPointIcon } from "@/components/ui/icons"
@@ -65,6 +66,7 @@ export function PestanaTextoPlantilla({ detalle, opciones, form, soloLectura }: 
         obligatorios={valores.obligatorios}
         grupos={agruparCampos(etiquetas, opciones, valores.general.fuente)}
       />
+      {!soloLectura && <NotaObligatorios />}
     </div>
   )
 }

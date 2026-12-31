@@ -603,6 +603,17 @@ export const navigationMenu: MockMenu[] = [
     idParent: 310,
     roleIds: [1],
   },
+  // Menú CONFIG_REPORTES_EXTERNOS (sso V830.23): Reportes externos y Parámetros de calidad, solo el Superadministrador.
+  {
+    id: 313,
+    name: "Reportes externos",
+    icon: "",
+    path: "/app/configuracion-reportes/reportes-externos",
+    menuOrder: 2,
+    type: "ITEM",
+    idParent: 310,
+    roleIds: [1],
+  },
   {
     id: 41,
     name: "Gestión comunicaciones",

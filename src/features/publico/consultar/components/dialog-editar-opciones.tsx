@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, TrashIcon, XIcon } from "@/components/ui/icons"
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, RemoveCircleOutlineIcon, XIcon } from "@/components/ui/icons"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -103,7 +103,7 @@ export function DialogEditarOpciones({
                   disabled={lista.length === 1 || trabajando}
                   onClick={() => setLista(lista.filter((x) => x.id !== o.id))}
                 >
-                  <TrashIcon />
+                  <RemoveCircleOutlineIcon />
                 </BotonIcono>
               </span>
             </li>

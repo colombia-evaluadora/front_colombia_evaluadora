@@ -45,7 +45,7 @@ export function CamposCabeceraReporte({
         {(f) => <f.TextField label="Periodicidad" maxLength={LIMITES_REPORTE.periodicidadMax} />}
       </form.AppField>
       {version != null ? <CampoSoloLectura id="reporte-version" label="Versión de la estructura" valor={version} required /> : null}
-      <form.AppField name="vigenteDesde">{(f) => <f.DateField label="Vigente desde" />}</form.AppField>
+      <form.AppField name="vigenteDesde">{(f) => <f.DateField label="Vigente desde" required />}</form.AppField>
     </FormDisabledProvider>
   )
 }
