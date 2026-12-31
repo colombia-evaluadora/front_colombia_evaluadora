@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 
 import { useReservarCupos } from "@/features/coverage/inscripcion-reservas/api/mutations/reservar-cupos"
-import { usePeriodosInscripcionesQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
+import { useEstablecimientoReservasQuery, usePeriodosInscripcionesQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
 import {
   Aviso,
   EstadoReservaBadge,
@@ -32,6 +32,7 @@ export function ReservarCuposDialog() {
   const [resumen, setResumen] = useState<(ReservarCuposResumen & { periodos: number }) | null>(null)
 
   const { data: periodos, isPending } = usePeriodosInscripcionesQuery()
+  const { data: ee } = useEstablecimientoReservasQuery()
   const reservar = useReservarCupos()
 
   const todosIds = periodos?.map((p) => p.id) ?? []
@@ -54,7 +55,7 @@ export function ReservarCuposDialog() {
 
   function handleSubmit() {
     reservar.mutate(
-      { periodoIds: seleccion },
+      { periodoIds: seleccion, establecimientoId: ee ?? undefined },
       {
         onSuccess: (r) => setResumen({ ...r, periodos: seleccion.length }),
       },
