@@ -150,9 +150,14 @@ export function DialogRetirar({
           {uno && conComplementaria.length ? <BadgeComplementaria /> : null}
           {porSolicitud ? (
             <p className="inline-flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-              Solicitud de {porSolicitud.establecimiento} · evidencia
-              <PaperclipIcon className="size-4" aria-hidden />
-              {porSolicitud.evidenciaNombre}
+              Solicitud de {porSolicitud.establecimiento}
+              {porSolicitud.evidenciaNombre ? (
+                <>
+                  {" · evidencia"}
+                  <PaperclipIcon className="size-4" aria-hidden />
+                  {porSolicitud.evidenciaNombre}
+                </>
+              ) : null}
             </p>
           ) : null}
         </DialogHeader>

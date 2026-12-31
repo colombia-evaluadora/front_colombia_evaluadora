@@ -4,6 +4,8 @@ import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-cata
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { SiNo } from "@/features/gestion-estudiantil/convivencia/components/si-no"
 import type { DatosSiuce } from "@/features/gestion-estudiantil/convivencia/api/form-types"
+import type { CasoDetalle } from "@/features/gestion-estudiantil/convivencia/api/types"
+import { conDanosGuardados, conGuardado } from "@/features/gestion-estudiantil/convivencia/utils/detalle"
 import { useSecuelasHabilitadas, type ErroresSiuce } from "@/features/gestion-estudiantil/convivencia/api/validaciones"
 import { MarcoOpciones } from "@/components/marco-opciones"
 
@@ -17,6 +19,8 @@ interface DatosSiuceFieldsProps {
   conEvento?: boolean
   /** Cambiar tipo (G.2.CAS.GES.4) no pide Secuelas físicas: se completa en Modificar. */
   conSecuelas?: boolean
+  /** El caso que se modifica: sus valores inactivos siguen visibles. */
+  guardado?: CasoDetalle
 }
 
 /** Campos que siguen el formulario del SIUCE: Tipo de daño, agresión, evento, repetitiva y secuelas. */
@@ -28,10 +32,11 @@ export function DatosSiuceFields({
   errores,
   conEvento = true,
   conSecuelas = true,
+  guardado,
 }: DatosSiuceFieldsProps) {
-  const danos = useCatalogo("TIPO_DANO")
-  const agresiones = useCatalogo("TIPO_AGRESION")
-  const eventos = useCatalogo("EVENTO_GENERADOR")
+  const danos = conDanosGuardados(useCatalogo("TIPO_DANO"), guardado?.tipos_dano, guardado?.tipos_dano_nombres)
+  const agresiones = conGuardado(useCatalogo("TIPO_AGRESION"), guardado?.fk_tlv_tipo_agresion, guardado?.tipo_agresion_nombre)
+  const eventos = conGuardado(useCatalogo("EVENTO_GENERADOR"), guardado?.fk_tlv_evento_generador, guardado?.evento_generador_nombre)
   const secuelasHabilitadas = useSecuelasHabilitadas(v)
 
   return (

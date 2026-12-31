@@ -10,7 +10,6 @@ import { ControlPointIcon } from "@/components/ui/icons"
 import { TableScreenActions, TableScreenBody, TableScreenHeader, TableScreenTabs, TableScreenTitle } from "@/components/layout/table-screen"
 import { getErrorMessage } from "@/lib/api-client"
 
-import { useSedesGeQuery } from "@/features/gestion-estudiantil/commons/api/use-opciones-ge"
 import { BarraBusquedaFiltros } from "@/features/gestion-estudiantil/commons/components/barra-busqueda-filtros"
 import { ComboOpciones as Combo } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { useSearchFiltros } from "@/features/gestion-estudiantil/commons/hooks/use-search-filtros"
@@ -20,6 +19,7 @@ import { useMisReportesConsumoQuery } from "@/features/gestion-estudiantil/preve
 import type { MiReporteConsumoRow } from "@/features/gestion-estudiantil/prevencion/api/types"
 import { ESTADO_REPORTE_CONSUMO_COLOR } from "@/features/gestion-estudiantil/prevencion/api/ui-mappings"
 import { useConsumoAccess } from "@/features/gestion-estudiantil/prevencion/api/use-consumo-access"
+import { useEstablecimientoElegible } from "@/features/gestion-estudiantil/prevencion/hooks/use-establecimiento-elegible"
 
 const DialogReportarConsumo = lazy(() =>
   import("@/features/gestion-estudiantil/prevencion/components/acompanamientos/dialogos/dialog-reportar-consumo").then((m) => ({
@@ -92,7 +92,7 @@ export function MisReportesConsumoTab({ tabs }: Props) {
   const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS)
   const [pag, setPag] = useState({ i: 0, s: 10 })
   const [reportar, setReportar] = useState(false)
-  const establecimiento = useSedesGeQuery().data?.[0]?.establecimientoId ?? null
+  const { establecimiento, establecimientos, elegirEstablecimiento } = useEstablecimientoElegible()
   const acceso = useConsumoAccess(establecimiento)
 
   const { data, isPending, isError, error, refetch } = useMisReportesConsumoQuery(
@@ -148,6 +148,21 @@ export function MisReportesConsumoTab({ tabs }: Props) {
                 />
               </div>
             </BarraBusquedaFiltros>
+            {establecimientos.length > 1 && (
+              <div className="min-w-64">
+                <Combo
+                  id="mis-reportes-establecimiento"
+                  label="Establecimiento"
+                  todos={false}
+                  value={String(establecimiento ?? "")}
+                  options={establecimientos}
+                  onChange={(v) => {
+                    elegirEstablecimiento(v)
+                    setPag((p) => ({ ...p, i: 0 }))
+                  }}
+                />
+              </div>
+            )}
             <TableScreenActions>
               <Button size="sm" type="button" disabled={!acceso.puedeReportar} onClick={() => setReportar(true)}>
                 <ControlPointIcon data-icon="inline-start" />
@@ -181,7 +196,7 @@ export function MisReportesConsumoTab({ tabs }: Props) {
       </TableScreenBody>
       {reportar && (
         <Suspense fallback={null}>
-          <DialogReportarConsumo onClose={() => setReportar(false)} />
+          <DialogReportarConsumo establecimiento={establecimiento} onClose={() => setReportar(false)} />
         </Suspense>
       )}
     </>

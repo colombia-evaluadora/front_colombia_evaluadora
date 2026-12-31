@@ -25,6 +25,8 @@ import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/format
 import type { MatriculaDisponible } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import { CAMPOS_VACIOS, datosAlBackend, datosDesdePiar, esquemaDatos } from "@/features/gestion-estudiantil/inclusion/piar/utils/datos-piar"
 
+const CAMPOS_DEL_PLAN_ANTERIOR = ["gustos", "expectativas_estudiante", "fuente_estudiante", "expectativas_familia", "fuente_familia", "fortalezas", "barreras", "apoyos", "productos", "valoracion"] as const
+
 /** Se consultan, no se digitan; las correcciones se hacen en Cobertura (5.1). */
 function DatosExistentesMatricula({ m }: { m: MatriculaDisponible }) {
   const si = (v: string | null) => v === "S" || v === "SI"
@@ -86,7 +88,7 @@ export function PiarNuevoPage() {
     const p = planAnterior.data
     if (!p) return
     const d = datosDesdePiar(p)
-    for (const k of ["gustos", "expectativas_estudiante", "fuente_estudiante", "expectativas_familia", "fuente_familia", "fortalezas", "barreras", "apoyos", "productos", "valoracion"] as const) {
+    for (const k of CAMPOS_DEL_PLAN_ANTERIOR) {
       form.setFieldValue(k, d[k])
     }
     // Solo cuando llega el plan elegido.
@@ -128,7 +130,14 @@ export function PiarNuevoPage() {
             placeholder="Seleccione"
             value={matricula}
             options={opciones}
-            onChange={setMatricula}
+            onChange={(v) => {
+              if (v === matricula) return
+              setMatricula(v)
+              setJustificacion("")
+              if (anterior == null) return
+              setAnterior(null)
+              for (const k of CAMPOS_DEL_PLAN_ANTERIOR) form.setFieldValue(k, "")
+            }}
             onInputChange={(texto) => !esOpcionElegida(texto, opciones) && setBusqueda(texto)}
           />
           <form.AppField name="fecha">{(f) => <f.DateField label="Fecha de elaboración" required />}</form.AppField>

@@ -12,6 +12,7 @@ export function datosPendientesCaso(caso: CasoDetalle): string[] {
     !caso.fk_tlv_manifestacion && "la manifestación",
     !caso.fk_tlv_lugar && "el lugar",
     !caso.descripcion?.trim() && "la descripción",
+    caso.estudiantes?.some((e) => !e.fk_tlv_rol) && "el rol de cada estudiante",
     grave && !caso.tipos_dano?.length && "el tipo de daño",
     grave && !caso.fk_tlv_tipo_agresion && "el tipo de agresión",
     grave && caso.situacion_repetitiva == null && "si la situación es repetitiva",

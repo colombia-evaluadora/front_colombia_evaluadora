@@ -68,8 +68,13 @@ export function DialogDetalleAnotacion({ anotacion, onClose }: { anotacion: Anot
               },
               { etiqueta: "Responsable de enseñanza", valor: a.responsable_nombre },
               { etiqueta: "Período de evaluación", valor: a.periodo_evaluacion_nombre },
-              { etiqueta: "Preocupa la permanencia", valor: a.preocupa_permanencia ? "Sí" : "No" },
-              { etiqueta: "Requiere mediación", valor: a.requiere_mediacion ? "Sí" : "No" },
+              // De otro establecimiento las marcas no viajan: se muestra de dónde viene en su lugar.
+              ...(a.establecimiento_origen
+                ? [{ etiqueta: "Establecimiento de origen", valor: a.establecimiento_origen }]
+                : [
+                    { etiqueta: "Preocupa la permanencia", valor: a.preocupa_permanencia ? "Sí" : "No" },
+                    { etiqueta: "Requiere mediación", valor: a.requiere_mediacion ? "Sí" : "No" },
+                  ]),
               ...(a.en_observacion_hasta
                 ? [{ etiqueta: "Matrícula", valor: <BadgeEnObservacion hasta={a.en_observacion_hasta} /> }]
                 : []),

@@ -34,6 +34,7 @@ import { useOpcionesCascada } from "@/features/gestion-estudiantil/commons/hooks
 import { colorDeTipo, MENSAJES } from "@/features/gestion-estudiantil/observador/api/ui-mappings"
 import type { AnotacionRow, CodigoAnotacion, EstudianteObservador } from "@/features/gestion-estudiantil/observador/api/types"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
+import { conCodigoActual, faltanParaMediacion } from "@/features/gestion-estudiantil/observador/utils/anotacion"
 import { observadorEditarRoute } from "@/router"
 import { MarcoOpciones } from "@/components/marco-opciones"
 
@@ -82,7 +83,7 @@ function desdeAnotacion(a: AnotacionRow | undefined): Valores {
 }
 
 /** Errores de cliente; las reglas que dependen de la base (período Calificable, alcance) las da el backend. */
-function validar(v: Valores, codigo: CodigoAnotacion | undefined) {
+function validar(v: Valores, codigo: CodigoAnotacion | undefined, editar: boolean) {
   const e: Partial<Record<keyof Valores, string>> = {}
   if (!v.estudiantes.length) e.estudiantes = "Seleccione al menos un estudiante."
   if (!v.fecha) e.fecha = "La fecha es obligatoria."
@@ -90,7 +91,7 @@ function validar(v: Valores, codigo: CodigoAnotacion | undefined) {
   if (!codigo) e.codigo = "El código es obligatorio."
   const largo = v.observacion.trim().length
   if (largo < OBS_MIN) e.observacion = `La observación debe tener al menos ${OBS_MIN} caracteres.`
-  if (v.mediacion && v.estudiantes.length < 2) e.mediacion = "Seleccione al menos dos estudiantes para una mediación."
+  if (faltanParaMediacion(v.mediacion, v.estudiantes.length, editar)) e.mediacion = "Seleccione al menos dos estudiantes para una mediación."
   return e
 }
 
@@ -110,7 +111,8 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
   const establecimientoId = establecimientoEstudiantes ?? opciones.establecimientoId
   const codigos = useCodigosAnotacionQuery(establecimientoId)
   const estudiantesQuery = b.estudiantes
-  const codigo = codigos.data?.find((c) => String(c.id) === v.codigo)
+  const catalogo = conCodigoActual(codigos.data ?? [], anotacion)
+  const codigo = catalogo.find((c) => String(c.id) === v.codigo)
 
   const tipoSituacion = codigo?.situacion_codigo
   const esGrave = codigo != null && esCodigoGrave(codigo)
@@ -118,7 +120,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
   const permanenciaHabilitada = v.estudiantes.length === 1
   const mediacionHabilitada = !editar && tipoSituacion === "TIPO_I" && v.estudiantes.length >= 2
 
-  const errores = intento ? validar(v, codigo) : {}
+  const errores = intento ? validar(v, codigo, editar) : {}
 
   const volver = () => navigate({ to: paths.app.observador.getHref() })
   const onError = (error: Error) => notify(getErrorMessage(error), { variant: "error" })
@@ -145,7 +147,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
 
   function guardar() {
     setIntento(true)
-    if (Object.keys(validar(v, codigo)).length) return
+    if (Object.keys(validar(v, codigo, editar)).length) return
     const base = {
       fecha: v.fecha,
       comportamientoId: Number(v.codigo),
@@ -164,7 +166,7 @@ function AnotacionForm({ anotacion }: { anotacion?: AnotacionRow }) {
   // Una Tipo II/III, o la que ya tiene caso, no cambia de código, y ninguna pasa a serlo: el caso, la citación y la
   // señal solo nacen al registrarla (Regla 8, V545.4).
   const codigoFijo = editar && (anotacion.confidencial || anotacion.fk_tcaso_convivencia != null)
-  const codigoOpciones = (codigos.data ?? [])
+  const codigoOpciones = catalogo
     .filter((c) => !editar || codigoFijo || !esCodigoGrave(c))
     .map((c) => ({ value: String(c.id), label: `${c.codigo} · ${c.descripcion}` }))
 

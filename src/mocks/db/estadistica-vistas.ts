@@ -82,6 +82,28 @@ export const ACTIVIDADES_MOCK = (
   ...ESCALA,
 }))
 
+export const TRANSICION_MOCK = (
+  [
+    [501, "6°A", 32, 7.4, 7.6, 6, 4, 66.67],
+    [502, "6°B", 30, 7.1, 7.3, 9, 5, 55.56],
+    [503, "7°A", 31, 7.6, 7.5, 5, 3, 60],
+  ] as const
+).map(([fk_tgrupo, grupo, n, inicial, final, noAprobatorios, pasan, pct]) => ({
+  fk_tgrupo,
+  grupo,
+  periodo_inicial: "Período 1",
+  periodo_final: "Período 3",
+  n,
+  promedio_inicial: inicial,
+  promedio_final: final,
+  promedio_inicial_pct: inicial * 10,
+  promedio_final_pct: final * 10,
+  no_aprobatorios_inicial: noAprobatorios,
+  pasan,
+  pct_transicion: pct,
+  ...ESCALA,
+}))
+
 export const CAJA_MOCK = (
   [
     ["6°A", 32, 3.8, 6.2, 7.4, 8.5, 9.8],

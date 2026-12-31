@@ -18,6 +18,7 @@ import type { AvisoSedeRow } from "@/features/gestion-estudiantil/inclusion/piar
 import { AvisoPiar, Vacio } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
 import { TablaDatos } from "@/features/gestion-estudiantil/inclusion/piar/components/tabla-datos"
 import { mensajePiar } from "@/features/gestion-estudiantil/inclusion/piar/utils/errores-piar"
+import { nombreEstado } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
 
 /** Agrupa por sede y jornada con el número de estudiantes de cada una. */
 function porSedeJornada(filas: AvisoSedeRow[]) {
@@ -43,7 +44,7 @@ function PiarEstado({ fila }: { fila: AvisoSedeRow }) {
   return fila.piar_estado === "SIN_PIAR" || fila.fk_tpiar == null ? (
     <Badge variant="soft" color="muted"><span>Sin PIAR</span></Badge>
   ) : (
-    <span>{fila.piar_estado}</span>
+    <span>{nombreEstado(fila.piar_estado)}</span>
   )
 }
 
@@ -69,11 +70,10 @@ interface SinProfesionalProps {
   onAsignar: (f: AvisoSedeRow) => void
   onAsignarVarios: (f: AvisoSedeRow[]) => void
   onTomar: (f: AvisoSedeRow) => void
-  puedeTomar: boolean
 }
 
 /** G.4.PIA.ASG.2: estudiantes sin profesional a cargo, en sedes y jornadas que sí tienen uno. */
-export function AvisoSinProfesional({ enabled, seleccion, onSeleccion, onAsignar, onAsignarVarios, onTomar, puedeTomar }: SinProfesionalProps) {
+export function AvisoSinProfesional({ enabled, seleccion, onSeleccion, onAsignar, onAsignarVarios, onTomar }: SinProfesionalProps) {
   const navigate = useNavigate()
   const [buscar, setBuscar] = useState("")
   const { data, isError, error } = useAvisoSinProfesionalQuery(buscar, enabled)
@@ -89,6 +89,7 @@ export function AvisoSinProfesional({ enabled, seleccion, onSeleccion, onAsignar
           <Checkbox
             aria-label={`Seleccionar ${row.original.estudiante_nombre}`}
             checked={seleccion.includes(row.original.fk_tmatricula)}
+            disabled={!row.original.puede_asignar_profesional}
             onCheckedChange={(v) =>
               onSeleccion(v ? [...seleccion, row.original.fk_tmatricula] : seleccion.filter((x) => x !== row.original.fk_tmatricula))
             }
@@ -112,14 +113,14 @@ export function AvisoSinProfesional({ enabled, seleccion, onSeleccion, onAsignar
             etiqueta={`Acciones de ${row.original.estudiante_nombre}`}
             acciones={[
               { id: "ver", label: "Ver detalle", icon: <EyeIcon />, disabled: row.original.fk_tpiar == null, onSelect: () => navigate({ to: paths.app.piarFicha.getHref(row.original.fk_tpiar as number) }) },
-              { id: "asignar", label: "Asignar profesional a cargo", icon: <PersonAddIcon />, onSelect: () => onAsignar(row.original) },
-              { id: "tomar", label: "Tomar a cargo", icon: <PersonCheckIcon />, disabled: !puedeTomar, onSelect: () => onTomar(row.original) },
+              { id: "asignar", label: "Asignar profesional a cargo", icon: <PersonAddIcon />, disabled: !row.original.puede_asignar_profesional, onSelect: () => onAsignar(row.original) },
+              { id: "tomar", label: "Tomar a cargo", icon: <PersonCheckIcon />, disabled: !row.original.puede_tomar_a_cargo, onSelect: () => onTomar(row.original) },
             ]}
           />
         ),
       },
     ],
-    [seleccion, onSeleccion, onAsignar, onTomar, puedeTomar, navigate],
+    [seleccion, onSeleccion, onAsignar, onTomar, navigate],
   )
   if (isError) return <AvisoPiar tipo="error">{mensajePiar(error)}</AvisoPiar>
   if (!filas.length && !buscar) return null

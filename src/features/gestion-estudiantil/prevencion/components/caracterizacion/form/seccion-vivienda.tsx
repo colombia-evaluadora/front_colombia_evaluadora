@@ -2,7 +2,7 @@ import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/componen
 import { CampoCasillas } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-casillas"
 import { CampoLista } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-lista"
 import { CampoTexto } from "@/features/gestion-estudiantil/prevencion/components/estrategias/form/campo-texto"
-import type { FormularioCaracterizacion } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
+import type { FormularioSecciones } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
 import {
   codigoDeOpcion,
   CODIGO,
@@ -11,7 +11,7 @@ import {
 } from "@/features/gestion-estudiantil/prevencion/utils/formularios-caracterizacion"
 
 /** Vivienda y servicios: tipo, tenencia, cambio de domicilio y servicios básicos (Internet sale de la disponibilidad del hogar). */
-export function SeccionVivienda({ f }: { f: FormularioCaracterizacion }) {
+export function SeccionVivienda({ f }: { f: FormularioSecciones }) {
   const { v, set, listas } = f
   const otra = esOtraVivienda(listas.TIPO_VIVIENDA, v.tipoVivienda) || esOtraVivienda(listas.TENENCIA_VIVIENDA, v.tenencia)
   const hayServicios = codigoDeOpcion(listas.INFO_SERVICIOS_VIVIENDA, v.infoServicios) === CODIGO.serviciosIdentificados
@@ -53,9 +53,11 @@ export function SeccionVivienda({ f }: { f: FormularioCaracterizacion }) {
         <CampoLista
           id="vivienda-frecuencia-domicilio"
           label="Frecuencia de cambio de domicilio"
+          required
           opciones={listas.FRECUENCIA_DOMICILIO}
           value={v.frecuenciaDomicilio}
           disabled={f.lectura}
+          error={f.error("vivienda-frecuencia-domicilio")}
           onChange={(frecuenciaDomicilio) => set({ frecuenciaDomicilio })}
         />
         {otra && (

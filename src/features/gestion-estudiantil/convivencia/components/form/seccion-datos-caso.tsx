@@ -1,9 +1,18 @@
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
+import type { CasoDetalle } from "@/features/gestion-estudiantil/convivencia/api/types"
 import type { CasoFormState } from "@/features/gestion-estudiantil/convivencia/hooks/use-caso-form"
+import { conGuardado } from "@/features/gestion-estudiantil/convivencia/utils/detalle"
 
 /** Tipo de situación, manifestación y lugar. */
-export function SeccionDatosCaso({ form }: { form: Pick<CasoFormState, "v" | "set" | "errores" | "editar" | "tipos" | "cambiarTipo"> }) {
+export function SeccionDatosCaso({
+  form,
+  caso,
+}: {
+  form: Pick<CasoFormState, "v" | "set" | "errores" | "editar" | "tipos" | "cambiarTipo">
+  /** El caso que se modifica. */
+  caso?: CasoDetalle
+}) {
   const { v, set, errores, editar, tipos, cambiarTipo } = form
   const manifestaciones = useCatalogo("MANIFESTACION_SITUACION")
   const lugares = useCatalogo("LUGAR_SITUACION")
@@ -30,7 +39,7 @@ export function SeccionDatosCaso({ form }: { form: Pick<CasoFormState, "v" | "se
             size="default"
             todos={false}
             value={v.manifestacion}
-            options={manifestaciones}
+            options={conGuardado(manifestaciones, caso?.fk_tlv_manifestacion, caso?.manifestacion_nombre)}
             error={errores.manifestacion}
             onChange={(manifestacion) => set({ manifestacion })}
           />
@@ -41,7 +50,7 @@ export function SeccionDatosCaso({ form }: { form: Pick<CasoFormState, "v" | "se
             size="default"
             todos={false}
             value={v.lugar}
-            options={lugares}
+            options={conGuardado(lugares, caso?.fk_tlv_lugar, caso?.lugar_nombre)}
             error={errores.lugar}
             onChange={(lugar) => set({ lugar })}
           />

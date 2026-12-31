@@ -35,7 +35,8 @@ import {
   mensajeUnidadGuardada,
   useRotuloUnidad,
 } from "@/features/planeador/lib/unidad-instrumento-label"
-import { rotuloEnMinuscula } from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { ROTULO_ACTIVIDAD_FALLBACK, rotuloEnMinuscula } from "@/features/planeador/api/query/use-rotulo-actividad-query"
+import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { planeadorUnidadEditarRoute } from "@/router"
 import { usePlaneadorSoloLectura } from "@/features/planeador/hooks/use-planeador-solo-lectura"
 import { esAjena } from "@/features/planeador/lib/docente-dueno"
@@ -285,6 +286,7 @@ function EditarUnidadPageContent({
         <DialogCambioCalculoUnidad
           unidadId={unidad.id}
           calculoId={calculoPendiente}
+          rotuloPestana={pluralizarRotulo(unidad.rotuloEjecucion ?? ROTULO_ACTIVIDAD_FALLBACK)}
           pending={updateMutation.isPending}
           onCancel={() => setCalculoPendiente(undefined)}
           onConfirm={() => current && updateMutation.mutate({ unidadId: unidad.id, data: draftToPayload(current) })}

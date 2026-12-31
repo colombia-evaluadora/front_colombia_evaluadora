@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { PERIODOS_DEMO } from "@/features/publico/inscribir/datos-demo"
 import {
+  errorOpciones,
   establecimientosDe,
   gradosDe,
   jornadasDe,
@@ -47,6 +48,9 @@ describe("cascada de opciones de la inscripción pública", () => {
     const semestral = opcion("IE Norte", "Sede 2", "Tarde", modalidades.find((m) => m.includes("Semestral")))
     expect(resolverOpcionPublica(PERIODOS_DEMO, "Sexto", semestral)).not.toBeNull()
     expect(mismoGrupoAdmision(PERIODOS_DEMO, "Sexto", [anual, semestral])).toBe(false)
+    expect(errorOpciones(PERIODOS_DEMO, "Sexto", [anual, semestral])).toContain("mismo año")
+    expect(errorOpciones(PERIODOS_DEMO, "Sexto", [anual, anual])).toContain("repetidas")
+    expect(errorOpciones(PERIODOS_DEMO, "Sexto", [anual, opcion("", "", "")])).toBeNull()
     expect(mismoGrupoAdmision(PERIODOS_DEMO, "Sexto", [anual, opcion("IE Sur", "Sede principal", "Mañana")])).toBe(true)
     expect(resolverOpcionPublica(PERIODOS_DEMO, "Sexto", opcion("IE Sur", "Sede 9", "Mañana"))).toBeNull()
   })

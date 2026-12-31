@@ -183,7 +183,7 @@ export function DetalleGestion({ d, onContacto, onVerAnterior, onRegistrarGestio
       </SeccionPlegable>
 
       <SeccionPlegable encuadrada comoSeccion defaultAbierta titulo="Causas y medidas" contentClassName="px-4 py-4">
-        <CausasMedidas key={`${d.id}-${d.medidas}-${d.fecha_prevista}-${d.causas.length}`} d={d} />
+        <CausasMedidas key={JSON.stringify([d.id, d.medidas, d.fecha_prevista, d.causas])} d={d} />
       </SeccionPlegable>
 
       <SeccionPlegable encuadrada comoSeccion defaultAbierta titulo="Ruta de protección" contentClassName="px-4 py-4">

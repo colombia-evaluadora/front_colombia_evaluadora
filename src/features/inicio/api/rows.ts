@@ -331,6 +331,7 @@ export interface OpcionesDesgloseRow {
   mostrar: boolean
   buscar?: boolean
   ciclo?: string | null
+  ciclos?: { id: number; nombre: string }[] | null
 }
 
 export const toOpcionesDesglose = (r: OpcionesDesgloseRow): OpcionesDesglose => ({
@@ -344,6 +345,7 @@ export const toOpcionesDesglose = (r: OpcionesDesgloseRow): OpcionesDesglose => 
   mostrar: r.mostrar,
   buscar: r.buscar ?? false,
   ciclo: r.ciclo ?? null,
+  ciclos: r.ciclos?.length ? r.ciclos : null,
 })
 
 export interface DesgloseRow extends TablaRow {

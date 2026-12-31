@@ -16,7 +16,7 @@ import type { MatriculaFiltersFormInput } from "@/features/coverage/shared/api/s
 import { useMatriculaCampusesQuery } from "@/features/coverage/matricula/api/query/use-matricula-campuses-query"
 import { useMatriculaDependentCatalogsQuery } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
 import { useMatriculaPeriodosAbiertosQuery } from "@/features/coverage/matricula/api/query/use-matricula-periodos-abiertos"
-import { useMatriculaCatalogQuery, useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { useEstadosMatriculaFiltroQuery, useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { toSelectItemsMap } from "@/lib/catalog-options"
 
 const SEARCH_INPUT_ID = "matricula-search"
@@ -118,7 +118,7 @@ export function SearchMatricula({ filters, applyFilters, clearAllFilters, active
     draft.campus ? sedeId : null,
     draft.shift ? jornadaId : null,
   )
-  const { data: STATUS_OPTIONS = [] } = useMatriculaStatusOptionsQuery()
+  const { data: STATUS_OPTIONS = [] } = useEstadosMatriculaFiltroQuery()
   const { data: metodologias } = useMatriculaCatalogQuery("metodologia")
 
 

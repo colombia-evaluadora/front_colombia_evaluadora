@@ -49,6 +49,7 @@ import {
   INSTRUCCIONES_MAX,
   INTENTOS_MAX,
   MENSAJE_CUESTIONARIO_CON_INTENTOS,
+  MENSAJE_CUESTIONARIO_PRIMER_INTENTO,
   PREGUNTAS_MAX,
   preguntaValida,
   textoIntentosIniciados,
@@ -305,12 +306,12 @@ export function CuestionarioSection({
                     </Button>
                   </div>
                 </div>
-                {tieneIntentos && (
-                  <Alert variant="info">
-                    <InfoIcon />
-                    <AlertDescription>{MENSAJE_CUESTIONARIO_CON_INTENTOS}</AlertDescription>
-                  </Alert>
-                )}
+                <Alert variant="info">
+                  <InfoIcon />
+                  <AlertDescription>
+                    {tieneIntentos ? MENSAJE_CUESTIONARIO_CON_INTENTOS : MENSAJE_CUESTIONARIO_PRIMER_INTENTO}
+                  </AlertDescription>
+                </Alert>
               </div>
             )}
 

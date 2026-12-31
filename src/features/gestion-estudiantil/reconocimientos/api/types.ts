@@ -92,7 +92,7 @@ export interface OpcionOtorganteReconocimiento {
   es_usuario_actual: boolean
 }
 
-/** Fila de `GET /gestion-estudiantil/actividades` que usa el selector «Actividad relacionada». */
+/** Fila de `GET /reconocimientos/opciones/actividades` (selector «Actividad relacionada»). */
 export interface ActividadOpcion {
   id: number
   nombre: string
@@ -101,6 +101,7 @@ export interface ActividadOpcion {
 // Filtros de la UI (valores de combo como texto; "" = sin filtro; `anulados` es "true" o "").
 
 export interface ReconocimientosFiltros {
+  establecimiento: string
   sede: string
   jornada: string
   tipo: string
@@ -109,6 +110,7 @@ export interface ReconocimientosFiltros {
 }
 
 export const RECONOCIMIENTOS_FILTROS_VACIOS: ReconocimientosFiltros = {
+  establecimiento: "",
   sede: "",
   jornada: "",
   tipo: "",

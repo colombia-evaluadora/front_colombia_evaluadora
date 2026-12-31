@@ -245,7 +245,10 @@ function filasFinalDeGrupo(grupoId: number, search: string | null) {
         observacion_desactualizada: false,
         tiene_cambios_propuestos: false,
         evidencias: grupo.cualitativo ? EVIDENCIAS_MOCK.length : 0,
-        estado_periodo: null as EstadoPeriodoMock | null,
+        // Como el back: solo si todos los períodos del año tienen definitivas.
+        estado_periodo: (PERIODOS_INFORME.every((p) => estadoPeriodoDe(grupoId, p.id) === "CON_DEFINITIVAS")
+          ? "CON_DEFINITIVAS"
+          : null) as EstadoPeriodoMock | null,
         puede_guardar_definitivas: false,
         estado_matricula: null,
       }

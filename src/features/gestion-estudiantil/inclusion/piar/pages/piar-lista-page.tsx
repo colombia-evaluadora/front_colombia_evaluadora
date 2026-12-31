@@ -8,7 +8,7 @@ import { TableScreen, TableScreenActions, TableScreenBody, TableScreenHeader, Ta
 import { NoticeOutlet, NoticeProvider } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Button } from "@/components/ui/button"
-import { ControlPointIcon, PersonAddIcon } from "@/components/ui/icons"
+import { ArrowCounterClockwiseIcon, ControlPointIcon, PersonAddIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -98,7 +98,7 @@ function PiarListaContent() {
   const { tab } = useSearch({ strict: false }) as { tab?: Pestana }
   const [elegida, setPestana] = useState<Pestana | null>(tab ?? null)
   // Sin pestaña elegida, la primera a la que el usuario tiene acceso (llega con `/inclusion/acceso`).
-  const pestana: Pestana = elegida ?? (access.veListado ? "piar" : access.veInforme ? "informe" : "piar")
+  const pestana: Pestana = elegida ?? (access.veListado ? "piar" : access.veInforme ? "informe" : access.veHistoria ? "historia" : "piar")
   const [search, setSearch] = useState("")
   const [filtros, setFiltros] = useState<PiarFiltros>(FILTROS_VACIOS)
 
@@ -149,7 +149,6 @@ function PiarListaContent() {
   // ASG.2: el aviso entrega filas mínimas; el modal solo usa nombre, grado, condición y matrícula.
   const [marcados, setMarcados] = useState<number[]>([])
   const comoPiarRow = (f: AvisoSedeRow) => ({ ...f, id: f.fk_tpiar ?? 0, fk_tfuncionario_cargo: null }) as unknown as PiarRow
-  const hayTomables = (data?.rows ?? []).some((r) => r.puede_tomar_a_cargo)
   const seleccionadas = selectedRows.filter((r) => r.puede_asignar_profesional)
 
   const badgeCount =Object.values(filtros).filter(Boolean).length
@@ -163,6 +162,15 @@ function PiarListaContent() {
           Inclusión y orientación
         </TableScreenTitle>
         <NoticeOutlet className="px-(--screen-spacing) pt-3" />
+        {access.error && (
+          <div className="grid justify-items-start gap-2 px-(--screen-spacing) pt-3">
+            <AvisoPiar tipo="error">{mensajePiar(access.error)}</AvisoPiar>
+            <Button size="sm" variant="outline" color="neutral" onClick={access.reintentar}>
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
+              Reintentar
+            </Button>
+          </div>
+        )}
         <Tabs value={pestana} onValueChange={(v) => setPestana(v as Pestana)}>
           <TabsList>
             {access.veListado && <TabsTrigger value="piar">PIAR</TabsTrigger>}
@@ -183,7 +191,6 @@ function PiarListaContent() {
                 onAsignar={(f) => setDialogoProfesional({ tipo: "asignar", filas: [comoPiarRow(f)] })}
                 onAsignarVarios={(fs) => setDialogoProfesional({ tipo: "asignar", filas: fs.map(comoPiarRow) })}
                 onTomar={(f) => setDialogoProfesional({ tipo: "tomar", fila: comoPiarRow(f) })}
-                puedeTomar={hayTomables}
               />
             </div>
           </div>
@@ -253,7 +260,14 @@ function PiarListaContent() {
         />
       </TableScreenBody>
       )}
-      <DialogProfesionalCargo dialogo={dialogoProfesional} onClose={() => setDialogoProfesional(null)} onHecho={resetSelection} />
+      <DialogProfesionalCargo
+        dialogo={dialogoProfesional}
+        onClose={() => setDialogoProfesional(null)}
+        onHecho={() => {
+          resetSelection()
+          setMarcados([])
+        }}
+      />
     </>
   )
 }

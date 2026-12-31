@@ -186,7 +186,13 @@ export interface ProcesoDetalle {
   }
   accion_principal: string | null
   acciones: ProcesoAcciones
-  documentos: { comunicacion_cargos: boolean; acta_descargos: boolean; resolucion: boolean }
+  documentos: {
+    comunicacion_cargos: boolean
+    acta_descargos: boolean
+    resolucion: boolean
+    /** La decisión (`fk_recurso` null) y cada recurso presentado, resuelto o no. */
+    resoluciones?: { tipo: "DECISION" | "RECURSO"; fk_recurso: number | null; etiqueta?: string | null; resuelto?: boolean }[]
+  }
   etapas: {
     apertura: {
       alcanzada: boolean

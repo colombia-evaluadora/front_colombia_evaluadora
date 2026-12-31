@@ -208,7 +208,7 @@ export function SeccionAjustes({ ficha: { piar, gestiona, estado, setDialogo } }
   return (
     <SeccionPlegable
       titulo={<Titulo>Ajustes razonables ({piar.ajustes.length})</Titulo>}
-      accion={borrador && piar.fk_tpiar_origen == null && <BotonSeccion disabled={!gestiona} onClick={() => setDialogo({ tipo: "ajuste" })}>Agregar ajuste</BotonSeccion>}
+      accion={borrador && <BotonSeccion disabled={!gestiona} onClick={() => setDialogo({ tipo: "ajuste" })}>Agregar ajuste</BotonSeccion>}
       contentClassName="grid gap-3 p-4"
     >
       {piar.ajustes.map((a, i) => <TarjetaAjuste key={a.id} ajuste={a} indice={i + 1} piarId={piar.id} editaAjuste={borrador} sensible puedeEditar puedeSeguimiento bloqueado={!gestiona} evidenciaBloqueada={!piar.puede_registrar_expediente} seguimientoBloqueado={!piar.puede_registrar_seguimiento} versionable={versionable} pendienteAcuerdo={pendiente.has(a.id)} onDialogo={setDialogo} />)}
@@ -231,6 +231,9 @@ export function SeccionActividades({ ficha: { piar, estado, setDialogo } }: { fi
           <header className="flex flex-wrap items-center gap-2">
             <strong>{a.actividad}</strong>
             <span className="ml-auto flex items-center gap-1">
+              {estado === "BORRADOR" && (
+                <BotonQuitar label={`Quitar ${a.actividad}`} disabled={!piar.puede_modificar_actividades} onClick={() => setDialogo({ tipo: "quitarActividad", actividad: a })} />
+              )}
               <Button size="xs" variant="ghost" color="neutral" type="button" disabled={!piar.puede_modificar_actividades} onClick={() => setDialogo({ tipo: "actividad", actividad: a })}>Modificar</Button>
               <BotonSeccion disabled={!piar.puede_registrar_resultado_actividad} onClick={() => setDialogo({ tipo: "resultado", actividad: a })}>Registrar resultado</BotonSeccion>
             </span>

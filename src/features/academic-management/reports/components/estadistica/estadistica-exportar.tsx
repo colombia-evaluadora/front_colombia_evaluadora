@@ -11,6 +11,7 @@ const CLAVES: Record<EndpointEstadistica, ReportKey> = {
   actividades: "informes-estadistica-actividades",
   dispersion: "informes-estadistica-dispersion",
   evolucion: "informes-estadistica-evolucion",
+  transicion: "informes-estadistica-transicion",
 }
 
 const CLAVES_PLANEADOR: Partial<Record<EndpointEstadistica, ReportKey>> = {

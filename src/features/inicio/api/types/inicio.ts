@@ -387,6 +387,8 @@ export interface OpcionesDesglose {
   buscar: boolean
   /** Ciclo de solo lectura que mide el desglose («Ciclo 2026 de los establecimientos», H.1.IND.30). */
   ciclo: string | null
+  /** Ciclos para elegir (H.1.IND.31); el primero es el vigente. `null` = no se elige. */
+  ciclos: OpcionFiltro[] | null
 }
 
 export interface ParametrosDesglose {
@@ -395,6 +397,8 @@ export interface ParametrosDesglose {
   mostrar: MostrarDesglose
   /** Nombre o documento buscado; solo en los desgloses con `buscar`. */
   texto?: string
+  /** Ciclo elegido; solo en los desgloses con `ciclos`. */
+  ciclo?: number
   page: number
   pageSize: number
 }

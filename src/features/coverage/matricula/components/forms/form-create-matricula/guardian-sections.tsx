@@ -17,6 +17,8 @@ interface GuardianSectionProps {
   identityDisabled?: boolean
   /** Acudiente ya registrado (Regla 8): nombres fijos; el documento sigue editable para cambiar de acudiente. */
   protegido?: boolean
+  /** Página pública: el documento no se busca (Regla 31). */
+  sinBusqueda?: boolean
 }
 
 export function MatriculaGuardianSection({
@@ -27,6 +29,7 @@ export function MatriculaGuardianSection({
   fieldSettings,
   identityDisabled,
   protegido,
+  sinBusqueda = false,
 }: GuardianSectionProps) {
   const { data: parentesco } = useMatriculaCatalogQuery("parentesco")
   const { data: tipoDocumento } = useMatriculaCatalogQuery("tipoDocumento")
@@ -67,7 +70,9 @@ export function MatriculaGuardianSection({
           kind={extranjero ? "documento-alfanumerico" : "documento"}
           maxLength={20}
           disabled={identityDisabled}
-          description="Si ya existe, carga sus datos protegidos; escriba otro documento para cambiar de acudiente."
+          description={
+            sinBusqueda ? undefined : "Si ya existe, carga sus datos protegidos; escriba otro documento para cambiar de acudiente."
+          }
           onChange={(documentNumber) => onChange({ ...value, documentNumber })}
         />
       )}

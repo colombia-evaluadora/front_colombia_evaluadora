@@ -3,11 +3,11 @@ import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/te
 import { CampoLista } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-lista"
 import { CampoSiNo } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-si-no"
 import { CampoTexto } from "@/features/gestion-estudiantil/prevencion/components/estrategias/form/campo-texto"
-import type { FormularioCaracterizacion } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
+import type { FormularioSecciones } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
 import { MAX } from "@/features/gestion-estudiantil/prevencion/utils/formularios-caracterizacion"
 
 /** Situación del estudiante: vive solo, trabajo, maternidad o paternidad temprana, protección del Estado y desplazamiento. */
-export function SeccionSituacionEstudiante({ f }: { f: FormularioCaracterizacion }) {
+export function SeccionSituacionEstudiante({ f }: { f: FormularioSecciones }) {
   const { v, set, listas } = f
   return (
     <SeccionPlegable

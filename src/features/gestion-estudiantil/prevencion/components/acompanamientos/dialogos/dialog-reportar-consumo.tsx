@@ -5,7 +5,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { InfoIcon, PaperPlaneTiltIcon } from "@/components/ui/icons"
 
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
-import { useSedesGeQuery } from "@/features/gestion-estudiantil/commons/api/use-opciones-ge"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { DialogoOperacionShell } from "@/features/gestion-estudiantil/commons/components/dialogo-operacion-shell"
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
@@ -16,6 +15,7 @@ import { useReportarConsumo } from "@/features/gestion-estudiantil/prevencion/ap
 import { useOpcionesEstudiantesReporteConsumoQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-acompanamientos-query"
 import { CampoFecha } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-fecha"
 import { CampoTexto } from "@/features/gestion-estudiantil/prevencion/components/estrategias/form/campo-texto"
+import { useEstablecimientoElegible } from "@/features/gestion-estudiantil/prevencion/hooks/use-establecimiento-elegible"
 import { fechaParaBackend } from "@/features/gestion-estudiantil/prevencion/utils/formularios"
 import {
   FUENTE_MAX,
@@ -32,6 +32,8 @@ interface Props {
   /** Desde la fila del Observador el estudiante ya se sabe (el gate del backend lo vuelve a validar); sin él se elige. */
   matricula?: number
   estudiante?: string
+  /** El que ya se eligió en la pantalla que abre el diálogo. */
+  establecimiento?: number | null
   onClose: () => void
 }
 
@@ -41,7 +43,7 @@ interface Props {
  * el bloque plegable «Si lo conoce (opcional)» con sustancia, lugar y semanas. Queda Pendiente de revisión y avisa a
  * orientación.
  */
-export function DialogReportarConsumo({ matricula, estudiante, onClose }: Props) {
+export function DialogReportarConsumo({ matricula, estudiante, establecimiento: inicial, onClose }: Props) {
   const { notify } = useNotify()
   const s = useEstadoDialogo()
   const prefijado = matricula != null
@@ -62,7 +64,7 @@ export function DialogReportarConsumo({ matricula, estudiante, onClose }: Props)
   const esOtraSustancia = codigoDe(sustancias, sustancia) === SUSTANCIA_OTRA
   const esOtroLugar = codigoDe(lugares, lugar) === LUGAR_OTRO
 
-  const establecimiento = useSedesGeQuery().data?.[0]?.establecimientoId
+  const { establecimiento, establecimientos, elegirEstablecimiento } = useEstablecimientoElegible(inicial)
   // Selector con el mismo gate del POST: carga o grupo, sede y jornada del Supervisor, establecimiento del
   // Administrador y del Gestor administrativo.
   const estudiantes = useOpcionesEstudiantesReporteConsumoQuery(
@@ -129,6 +131,21 @@ export function DialogReportarConsumo({ matricula, estudiante, onClose }: Props)
       }}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {!prefijado && establecimientos.length > 1 && (
+          <ComboOpciones
+            id="reporte-consumo-establecimiento"
+            label="Establecimiento"
+            required
+            size="default"
+            todos={false}
+            value={String(establecimiento ?? "")}
+            options={establecimientos}
+            onChange={(v) => {
+              elegirEstablecimiento(v)
+              setElegida("")
+            }}
+          />
+        )}
         {prefijado ? (
           <ComboOpciones
             id="reporte-consumo-estudiante"

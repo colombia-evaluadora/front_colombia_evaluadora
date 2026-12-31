@@ -46,6 +46,7 @@ export function DialogCerrarCaso({ caso, onClose }: Props) {
   const detalle = useCasoQuery(caso?.id).data
   const pendientes = detalle?.acceso_completo ? datosPendientesCaso(detalle) : []
   const manifestaciones = useCatalogo("MANIFESTACION_SITUACION")
+  const resultados = useCatalogo("RESULTADO_SEGUIMIENTO")
   const sesion = [...(detalle?.sesiones_comite ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
   const s = useEstadoDialogo(onClose)
   const mut = useCerrarCaso({
@@ -106,9 +107,9 @@ export function DialogCerrarCaso({ caso, onClose }: Props) {
         </AlertDescription>
       </Alert>
       <p className="text-sm text-muted-foreground">
-        {[caso?.tipo_nombre, nombreDe(manifestaciones, detalle?.fk_tlv_manifestacion)].filter(Boolean).join(" · ")}
+        {[caso?.tipo_nombre, detalle?.manifestacion_nombre ?? nombreDe(manifestaciones, detalle?.fk_tlv_manifestacion)].filter(Boolean).join(" · ")}
         {sesion && ` · Comité: sesión del ${formatFecha(sesion.fecha)}${sesion.con_quorum ? " con quórum" : " sin quórum"}`}
-        {detalle?.ultimo_seguimiento && ` · Último seguimiento: ${detalle.ultimo_seguimiento}`}
+        {detalle?.ultimo_seguimiento && ` · Último seguimiento: ${resultados.find((r) => r.codigo === detalle.ultimo_seguimiento)?.label ?? detalle.ultimo_seguimiento}`}
       </p>
       <TextoLargo
         id="cerrar-resumen"

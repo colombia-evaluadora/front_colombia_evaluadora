@@ -1,3 +1,4 @@
+import type { PersonaRegistrada } from "@/features/coverage/shared/lib/persona-registrada"
 import type { InscripcionSocioeconomico } from "@/features/coverage/inscripcion-reservas/api/types/socioeconomico"
 import { useQuery } from "@tanstack/react-query"
 
@@ -243,6 +244,19 @@ export function useInscripcionesVigentesQuery(establecimientoId: number | undefi
     queryFn: async () => {
       const q = new URLSearchParams({ FK_TESTABLECIMIENTO: String(establecimientoId), DOCUMENTO: documento })
       return datos(await evalCol.getRow<{ datos: InscripcionVigente[] }>(`${INSCRIPCIONES_BASE}/vigentes?${q}`))
+    },
+    enabled: activa && establecimientoId != null && documento !== "",
+    retry: false,
+  })
+}
+
+/** Lo último registrado del aspirante o del acudiente con ese documento (Regla 8, C.3.INS.4); `null` si no existe. */
+export function usePersonaRegistradaDatosQuery(establecimientoId: number | undefined, documento: string, activa: boolean) {
+  return useQuery({
+    queryKey: [...all, "persona-registrada", establecimientoId ?? "none", documento] as const,
+    queryFn: async () => {
+      const q = new URLSearchParams({ FK_TESTABLECIMIENTO: String(establecimientoId), DOCUMENTO: documento })
+      return datos(await evalCol.getRow<{ datos: PersonaRegistrada | null }>(`${INSCRIPCIONES_BASE}/persona-registrada?${q}`))
     },
     enabled: activa && establecimientoId != null && documento !== "",
     retry: false,

@@ -110,7 +110,7 @@ export function Seccion({
   titulo: string
   /** Badge junto al título (p. ej. el estado del traslado). */
   extra?: ReactNode
-  /** Botón a la derecha de la cabecera (p. ej. «Agregar cupo»), como `SeccionPlegable` de Gestión estudiantil. */
+  /** Botón a la derecha de la cabecera; en celular, debajo del título (p. ej. «Agregar cupo»), como `SeccionPlegable` de Gestión estudiantil. */
   accion?: ReactNode
   children: ReactNode
 }) {
@@ -137,7 +137,7 @@ export function Seccion({
       className="group/section overflow-hidden rounded-lg border border-border bg-background [counter-increment:seccion-form]"
     >
       {accion ? (
-        <div className="flex items-center gap-2 bg-table-screen-title px-4 py-2">
+        <div className="flex items-start gap-2 bg-table-screen-title px-4 py-2 max-md:flex-col md:items-center">
           {trigger}
           {accion}
         </div>

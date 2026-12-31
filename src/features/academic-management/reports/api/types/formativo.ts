@@ -19,6 +19,8 @@ export interface FilaFormativa {
   momentoNombre: string | null
   evidencias: number
   archivos: number[]
+  /** Evidencia por enlace: alternativa a los archivos. */
+  enlace: string | null
   actualizadoEn: string | null
   estadoMatricula: string | null
   estadoObservacion: string | null
@@ -34,6 +36,8 @@ export interface RegistroFormativo {
   momentoNombre: string | null
   evidencias: number
   archivos: number[]
+  /** Evidencia por enlace: alternativa a los archivos. */
+  enlace: string | null
   actualizadoEn: string | null
 }
 

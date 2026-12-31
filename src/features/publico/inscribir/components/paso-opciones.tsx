@@ -35,12 +35,14 @@ interface PasoOpcionesProps {
   onHermanoChange: (hermano: Hermano) => void
   /** El back no lo encontró con matrícula vigente en ningún establecimiento de las opciones. */
   hermanoNoEncontrado: boolean
+  /** Opciones repetidas o de distinto grupo de admisión. */
+  error: string | null
   /** Ya se intentó avanzar: marca los obligatorios vacíos. */
   intentado: boolean
 }
 
 /** Paso 4 · Grado y opciones de cupo (hasta 3, en orden de preferencia; se reordenan arrastrando). */
-export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opciones, onOpcionesChange, hermano, onHermanoChange, hermanoNoEncontrado, intentado }: PasoOpcionesProps) {
+export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opciones, onOpcionesChange, hermano, onHermanoChange, hermanoNoEncontrado, error, intentado }: PasoOpcionesProps) {
   const [arrastrando, setArrastrando] = useState<number | null>(null)
   const setOpcion = (i: number, patch: Partial<OpcionCupo>) =>
     onOpcionesChange(opciones.map((o, j) => (j === i ? { ...o, ...patch } : o)))
@@ -184,6 +186,12 @@ export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opci
           )
         })}
 
+        {error && (
+          <p role="alert" className="text-red text-xs">
+            {error}
+          </p>
+        )}
+
         {opciones.length < maxOpciones && (
           <Button
             type="button"
@@ -198,7 +206,7 @@ export function PasoOpciones({ periodos, maxOpciones, grado, onGradoChange, opci
         )}
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <MarcoOpciones
           id="inscribir-tiene-hermano"
           label="¿Tiene hermano en algún establecimiento de las opciones?"

@@ -46,6 +46,12 @@ export function TarjetaPiar({ acuerdos }: { acuerdos: AcuerdosPiar }) {
       titulo="Acuerdos familiares del PIAR"
       descripcion={acuerdos.version ? subtituloPiar(acuerdos.version.fechaAcuerdo, acuerdos.version.numero) : undefined}
     >
+      {acuerdos.version?.compromisosFamilia ? (
+        <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">
+          <span className="font-medium">Compromisos familiares: </span>
+          {acuerdos.version.compromisosFamilia}
+        </p>
+      ) : null}
       {acuerdos.version ? (
         <TablaLocal
           columns={COLUMNAS}

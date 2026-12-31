@@ -136,12 +136,9 @@ export function SelectorChips<T>({
           invalido && "border-red",
         )}
       >
-        {/* Fila de medición: todos los chips más un "+N" de muestra, invisibles. */}
-        <div
-          ref={medidas}
-          aria-hidden
-          className="pointer-events-none invisible absolute top-0 left-0 flex w-max gap-1 whitespace-nowrap"
-        >
+        {/* Fila de medición: todos los chips más un "+N" de muestra, invisibles; recortada para no ensanchar el modal. */}
+        <div aria-hidden className="pointer-events-none invisible absolute inset-0 overflow-hidden">
+        <div ref={medidas} className="flex w-max gap-1 whitespace-nowrap">
           {value.map((item) => (
             // Mismo ancho que el chip de abajo: texto + «×» de 12px.
             <span key={getId(item)} className={CHIP}>
@@ -152,6 +149,7 @@ export function SelectorChips<T>({
           <span className={CHIP}>
             <span>+{value.length}</span>
           </span>
+        </div>
         </div>
         <ComboboxValue>
           {() => (

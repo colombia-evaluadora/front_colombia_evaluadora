@@ -155,6 +155,12 @@ export interface CasoDetalle extends Partial<BanderasCaso> {
   numero_siuce?: string | null
   /** Soporte general del caso: nombre, tipo (extensión) y peso en bytes. */
   soporte?: { fk_archivo: number; nombre: string; tipo: string | null; peso: number | null } | null
+  /** Nombres de los valores guardados, aunque el catálogo ya no los ofrezca. */
+  manifestacion_nombre?: string | null
+  lugar_nombre?: string | null
+  tipos_dano_nombres?: string[] | null
+  tipo_agresion_nombre?: string | null
+  evento_generador_nombre?: string | null
   fk_funcionario_reporta?: number | null
   reporta_nombre?: string | null
   fk_funcionario_gestor?: number | null
@@ -283,6 +289,8 @@ export interface AccionInput {
   FK_TLV_ACCION: number
   FECHA: string
   HORA: string
+  /** Sin valor, el backend asigna a quien registra. */
+  FK_RESPONSABLE: number | null
   DESCRIPCION: string
   FK_TLV_ENTIDAD: number | null
   NO_APLICA: boolean

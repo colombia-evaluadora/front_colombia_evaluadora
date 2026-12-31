@@ -164,6 +164,7 @@ export interface ServicioSocialRow {
   horas: number
   horas_requeridas: number
   estado: EstadoServicioSocial
+  puede_certificar: boolean
   total_count: number
 }
 

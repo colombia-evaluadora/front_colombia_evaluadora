@@ -7,11 +7,17 @@ import type { FuncionarioInvolucrable } from "@/features/gestion-estudiantil/con
 
 const LIMITE = 50
 
-/**
- * Candidatos a «Quién atiende»: el mismo `GET /convivencia/funcionarios` del selector de Otros involucrados
- * (funcionarios del establecimiento del grupo de la matrícula). `TIPO_INVOLUCRADO` es opcional en el back,
- * así que aquí no se manda y la lista no se recorta por rol. Sin matrícula no hay alcance: queda deshabilitado.
- */
+/** Quienes atienden alguna citación visible para el usuario: opciones del filtro «Quién atiende». */
+export function useAtiendenFiltroQuery() {
+  return useQuery({
+    queryKey: [...citacionesKeys.all, "atienden-filtro"] as const,
+    queryFn: () =>
+      evalCol.getRows<{ fk_tfuncionario: number; nombre: string }>("/gestion-estudiantil/citaciones/opciones/atienden"),
+    staleTime: 30_000,
+  })
+}
+
+/** Candidatos a «Quién atiende» (funcionarios del establecimiento de la matrícula). Sin matrícula queda deshabilitado. */
 export function useAtiendenQuery(matricula: number | null, search: string) {
   const q = search.trim().slice(0, 100)
   return useQuery({
@@ -19,7 +25,7 @@ export function useAtiendenQuery(matricula: number | null, search: string) {
     queryFn: () => {
       const params = new URLSearchParams({ MATRICULA: String(matricula), LIMITE: String(LIMITE) })
       if (q) params.set("SEARCH", q)
-      return evalCol.getRows<FuncionarioInvolucrable>(`/gestion-estudiantil/convivencia/funcionarios?${params}`)
+      return evalCol.getRows<FuncionarioInvolucrable>(`/gestion-estudiantil/citaciones/opciones/funcionarios?${params}`)
     },
     enabled: matricula != null,
     staleTime: 30_000,

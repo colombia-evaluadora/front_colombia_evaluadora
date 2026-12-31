@@ -59,6 +59,25 @@ export function useTableroQuery(params: TableroParams) {
   })
 }
 
+/** Se calcula sobre todas las matrículas del alcance, no sobre la página visible. */
+export function useFaltanDatosQuery(filters: TableroQueryFilters | null) {
+  const params = filters && {
+    ESTABLECIMIENTO: filters.ESTABLECIMIENTO,
+    SEDE: filters.SEDE,
+    JORNADA: filters.JORNADA,
+    GRUPO: filters.GRUPO,
+    PERIODO: filters.PERIODO,
+  }
+  return useQuery({
+    queryKey: prevencionKeys.faltanDatos(params),
+    queryFn: () =>
+      evalCol
+        .getRows<{ faltan_datos: boolean }>(`${BASE_PREVENCION}/tablero/faltan-datos${queryString({ ...params })}`)
+        .then((r) => Boolean(r[0]?.faltan_datos)),
+    enabled: params != null,
+  })
+}
+
 const fetchHistorial = (matricula: number | undefined) =>
   evalCol
     .getRows<Record<string, unknown>>(`${BASE_PREVENCION}/estudiantes/${matricula}/historial`)

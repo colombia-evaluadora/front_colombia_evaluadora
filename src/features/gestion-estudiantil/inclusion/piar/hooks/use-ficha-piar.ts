@@ -73,6 +73,8 @@ export function useFichaPiar(piar: PiarDetalle) {
   // El servidor puede normalizar lo guardado (recortar textos): vale como sin cambios igualar cualquiera de las dos versiones.
   const hayCambios = actual !== guardado && actual !== JSON.stringify([datosDesdePiar(piar), actaDelServidor])
 
+  const pendiente = () => ({ datos: hayCambios ? datosAlBackend(form.state.values) : null, acta: acta.state.values })
+
   /** Con requisitos pendientes distintos del acta se explica qué falta (CIC.7) en vez de pedir el archivo. */
   const abrirActivacion = () =>
     setDialogo(soloFaltaActa(piar.activacion_faltantes) ? { tipo: "acta" } : { tipo: "bloqueos" })
@@ -91,7 +93,7 @@ export function useFichaPiar(piar: PiarDetalle) {
   }
   const quitar = (url: string) => guardar.mutateAsync({ method: "patch", url }).catch((error) => avisar(mensajePiar(error)))
 
-  return { piar, access, estado, version, gestiona, form, acta, guardando: guardar.isPending, hayCambios, dialogo, setDialogo, notice, setNotice, abrirActivacion, documento, quitar }
+  return { piar, access, estado, version, gestiona, form, acta, pendiente, guardando: guardar.isPending, hayCambios, dialogo, setDialogo, notice, setNotice, abrirActivacion, documento, quitar }
 }
 
 export type FichaPiar = ReturnType<typeof useFichaPiar>

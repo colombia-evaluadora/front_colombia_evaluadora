@@ -29,6 +29,7 @@ interface FilaFormativaRow {
   momento_nombre: string | null
   evidencias: number | null
   archivos: number[] | null
+  enlace?: string | null
   actualizado_en: string | null
   estado_matricula: string | null
   estado_observacion: string | null
@@ -56,6 +57,7 @@ function toFila(row: FilaFormativaRow): FilaFormativa {
     momentoNombre: row.momento_nombre,
     evidencias: Number(row.evidencias ?? 0),
     archivos: row.archivos ?? [],
+    enlace: row.enlace?.trim() || null,
     actualizadoEn: row.actualizado_en,
     estadoMatricula: row.estado_matricula?.trim() || null,
     estadoObservacion: row.estado_observacion,

@@ -22,13 +22,14 @@ import { LIM, periodoPorDefecto, rotuloPeriodo } from "@/features/gestion-estudi
 
 interface FormProps {
   periodo: PeriodoComite
+  periodos: PeriodoComite[]
   comite: ComiteDetalle
   sesion?: SesionDetalle
   /** Convocatoria que se registra como sesión (G.2.COM.SES.3c). */
   convocatoria?: SesionDetalle
 }
 
-function SesionForm({ periodo, comite, sesion, convocatoria }: FormProps) {
+function SesionForm({ periodo, periodos, comite, sesion, convocatoria }: FormProps) {
   const form = useSesionForm({ periodo: periodo.fk_periodo, comite, sesion, convocatoria })
   const { v, set, errores } = form
 
@@ -68,7 +69,7 @@ function SesionForm({ periodo, comite, sesion, convocatoria }: FormProps) {
           )}
           <SeccionDatosSesion
             form={form}
-            periodoRotulo={rotuloPeriodo(periodo)}
+            periodoRotulo={rotuloPeriodo(periodo, periodos)}
             inicio={periodo.fecha_inicio.slice(0, 10)}
             fin={periodo.fecha_fin.slice(0, 10)}
           />
@@ -143,6 +144,7 @@ export function SesionFormPage({ periodo, sesionId, convocatoriaId }: { periodo?
           <SesionForm
             key={sesion.data?.id ?? (convocatoria.data ? `conv-${convocatoria.data.id}` : "nueva")}
             periodo={actual}
+            periodos={lista}
             comite={comite.data}
             sesion={sesion.data ?? undefined}
             convocatoria={convocatoria.data ?? undefined}

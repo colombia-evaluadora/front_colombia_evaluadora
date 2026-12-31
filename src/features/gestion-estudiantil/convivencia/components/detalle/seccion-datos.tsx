@@ -24,8 +24,8 @@ export function SeccionDatosCasoDetalle({ caso }: { caso: CasoDetalle }) {
         datos={[
           { etiqueta: "Fecha de los hechos", valor: hora ? `${fecha} · ${hora}` : fecha },
           { etiqueta: "Fecha de conocimiento", valor: formatFecha(caso.fecha_conocimiento) },
-          { etiqueta: "Manifestación", valor: nombreDe(manifestaciones, caso.fk_tlv_manifestacion) },
-          { etiqueta: "Lugar", valor: nombreDe(lugares, caso.fk_tlv_lugar) },
+          { etiqueta: "Manifestación", valor: caso.manifestacion_nombre ?? nombreDe(manifestaciones, caso.fk_tlv_manifestacion) },
+          { etiqueta: "Lugar", valor: caso.lugar_nombre ?? nombreDe(lugares, caso.fk_tlv_lugar) },
           { etiqueta: "Reportado por", valor: caso.reporta_nombre },
           {
             etiqueta: "Gestor",

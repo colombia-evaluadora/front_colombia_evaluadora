@@ -1,7 +1,7 @@
 "use no memo"
 
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { flexRender, type Column, type Row, type RowData, type Table } from "@tanstack/react-table"
+import { flexRender, type Column, type ColumnDef, type Row, type RowData, type Table } from "@tanstack/react-table"
 import {
   ArrowCounterClockwiseIcon,
   ArrowDownIcon,
@@ -67,6 +67,10 @@ declare module "@tanstack/react-table" {
     prioridad?: "baja"
   }
 }
+
+/** Nombre visible de una columna fuera de la tabla: su etiqueta o, si no la declara, su título. */
+const etiquetaColumna = (def: ColumnDef<any>, id: string): string =>
+  def.meta?.label ?? (typeof def.header === "string" ? def.header : id)
 
 const VALOR_NUMERICO = /^\d[\d.,]*%?$/
 
@@ -385,7 +389,7 @@ export function DataTable({
               titulo={titulo ? flexRender(titulo.column.columnDef.cell, titulo.getContext()) : undefined}
               pares={resto.map((c) => ({
                 id: c.id,
-                etiqueta: c.column.columnDef.meta?.label ?? c.column.id,
+                etiqueta: etiquetaColumna(c.column.columnDef, c.column.id),
                 valor: flexRender(c.column.columnDef.cell, c.getContext()),
               }))}
               valorClassName="text-left [&_*]:max-w-full [&_*]:justify-start [&_*]:text-left [&_[data-slot=badge]]:whitespace-normal"
@@ -640,7 +644,7 @@ export function DataTableViewOptions({ table }: DataTableViewOptionsProps) {
               disabled={visibles === 1 && column.getIsVisible()}
               onCheckedChange={(value) => column.toggleVisibility(!!value)}
             >
-              {column.columnDef.meta?.label ?? column.id}
+              {etiquetaColumna(column.columnDef, column.id)}
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>

@@ -44,6 +44,8 @@ export interface PeriodoInscripcionConfig {
   modoTraslado: ModoTraslado
   plazoRespuestaTraslado: number
   requiereConfirmacionAcudiente: boolean
+  /** Con el período Abierto solo se ajusta la fecha de liberación (3.8). */
+  periodoAbierto?: boolean
   /** Topes de la fecha de liberación. */
   fechaCierreInscripcion: string | null
   fechaLimiteMatricula: string

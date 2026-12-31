@@ -223,6 +223,12 @@ function Exportar({ informe }: { informe: InformeId }) {
   )
 }
 
+/** Los que hay que elegir para ver o generar el informe. */
+const OBLIGATORIOS: typeof CAMPOS = {
+  "libro-calificaciones": ["periodo", "grado"],
+  "lista-sorteo": ["jornada", "grado", "grupoAdmision"],
+}
+
 /** Parámetros de cada informe de resumen, en la fila del selector (C.4.MAT). */
 const CAMPOS: Partial<Record<InformeId, Parameters<typeof FiltrosInforme>[0]["campos"]>> = {
   "informe-matricula": ["sede", "jornada", "periodo", "grado", "tipo", "edad", "metodologia", "nuevo"],
@@ -255,7 +261,7 @@ function Contenido() {
           <Suspense fallback={null}>
             {informe === "fuera-matricula" ? <FiltrosFuera /> : null}
             {informe === "edades" ? <FiltrosEdades /> : null}
-            {campos ? <FiltrosInforme campos={campos} soloCerrados={informe === "libro-calificaciones"} /> : null}
+            {campos ? <FiltrosInforme campos={campos} soloCerrados={informe === "libro-calificaciones"} obligatorios={OBLIGATORIOS[informe]} /> : null}
             {informe === "libro-calificaciones" ? <ControlesLibro /> : null}
             {informe === "graduacion" ? <FiltrosGraduacion /> : null}
             {informe === "actas-graduacion" ? <FiltrosActasGraduacion /> : null}

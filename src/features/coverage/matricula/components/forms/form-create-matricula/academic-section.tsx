@@ -53,6 +53,8 @@ export function MatriculaAcademicSection({
   aviso,
 }: AcademicSectionProps) {
   const lectura = useContext(MatriculaLecturaContext)
+  // En Ver detalle no se enseña el id mientras llega el nombre del catálogo.
+  const sinNombre = (id: string, cargando: boolean) => (lectura && cargando ? "Cargando…" : id)
   // Sede → Jornada → Grado → Grupo — mismo criterio que "Modificar" (ver
   // `dialog-modificar-matricula.tsx` y `use-matricula-dependent-catalogs-query.ts`).
   const { data: dependentCatalogs, isPeriodoError, periodoError, gradosCargando, gruposCargando } = useMatriculaDependentCatalogsQuery({
@@ -166,7 +168,7 @@ export function MatriculaAcademicSection({
         required
         value={periodoElegido}
         options={periodos.map((p) => p.value)}
-        labelFor={(id) => etiquetaPeriodo.get(id) ?? id}
+        labelFor={(id) => etiquetaPeriodo.get(id) ?? sinNombre(id, !periodosCargados)}
         disabledOptions={Object.fromEntries(
           periodos.filter((p) => p.vencido).map((p) => [p.value, "Fecha límite de matrícula vencida"]),
         )}
@@ -182,7 +184,7 @@ export function MatriculaAcademicSection({
         required
         value={value.grade}
         options={(dependentCatalogs?.grades ?? []).map((grado) => String(grado.valor))}
-        labelFor={(option) => gradoNombreByValor.get(option) ?? option}
+        labelFor={(option) => gradoNombreByValor.get(option) ?? sinNombre(option, gradosCargando)}
         placeholder={!periodoElegido ? "Elija el período primero" : gradosCargando ? "Cargando…" : "Seleccionar"}
         // Sin período elegido (o solo vencidos) no se elige grado; Editar ya trae el grado y no se bloquea.
         disabled={academicDisabled || !value.shift || (!periodoElegido && !value.grade)}
@@ -197,7 +199,8 @@ export function MatriculaAcademicSection({
         value={value.group}
         options={grupos.map((grupo) => String(grupo.id))}
         labelFor={(option) =>
-          dependentCatalogs?.groups.find((grupo) => String(grupo.id) === option)?.codigo ?? option
+          dependentCatalogs?.groups.find((grupo) => String(grupo.id) === option)?.codigo ??
+          sinNombre(option, gruposCargando || !dependentCatalogs?.groups.length)
         }
         placeholder={!value.grade ? "Elija el grado primero" : gruposCargando ? "Cargando…" : "Elija un grupo"}
         disabled={academicDisabled || !value.grade}

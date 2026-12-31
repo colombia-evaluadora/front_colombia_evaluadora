@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import { DatePicker } from "@/components/date-picker"
+import { parseDateValue } from "@/lib/date-value"
 import { useNotify } from "@/components/notice/notice-context"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { ControlPointIcon } from "@/components/ui/icons"
@@ -18,11 +19,12 @@ const ALT_MAX = 200
 interface Props {
   valoracionId: number
   estudianteNombre: string
+  fechaValoracion?: string
   onClose: () => void
 }
 
 /** Acordar otra alternativa tras cancelar la anterior: texto de 3 a 200 y fecha acordada (puede ser futura). */
-export function DialogAcordarAlternativa({ valoracionId, estudianteNombre, onClose }: Props) {
+export function DialogAcordarAlternativa({ valoracionId, estudianteNombre, fechaValoracion, onClose }: Props) {
   const { notify } = useNotify()
   const s = useEstadoDialogo()
   const [alternativa, setAlternativa] = useState("")
@@ -37,7 +39,12 @@ export function DialogAcordarAlternativa({ valoracionId, estudianteNombre, onClo
     },
   })
   const errAlt = errorLargo(alternativa, ALT_MIN, ALT_MAX, "La alternativa")
-  const errFecha = !fecha ? "La fecha acordada es obligatoria." : undefined
+  const desde = fechaValoracion ? parseDateValue(fechaValoracion.slice(0, 10)) : undefined
+  const errFecha = !fecha
+    ? "La fecha acordada es obligatoria."
+    : desde && fecha < desde
+      ? "La fecha acordada de inicio no puede ser anterior a la fecha de la valoración."
+      : undefined
 
   return (
     <DialogoOperacionShell
@@ -75,6 +82,7 @@ export function DialogAcordarAlternativa({ valoracionId, estudianteNombre, onClo
           <DatePicker
             id="alternativa-acordar-fecha"
             value={fecha}
+            minDate={desde}
             aria-invalid={Boolean(s.intento && errFecha) || undefined}
             onChange={setFecha}
           />

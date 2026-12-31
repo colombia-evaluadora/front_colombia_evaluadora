@@ -16,7 +16,7 @@ import { RecuadroIntegrantes } from "@/features/gestion-estudiantil/convivencia/
 import { SeccionSesiones } from "@/features/gestion-estudiantil/convivencia/components/comite/seccion-sesiones"
 import { useComiteNavegacion } from "@/features/gestion-estudiantil/convivencia/hooks/use-comite-navegacion"
 import { useComiteTab } from "@/features/gestion-estudiantil/convivencia/hooks/use-comite-tab"
-import { rotuloPeriodo } from "@/features/gestion-estudiantil/convivencia/utils/comite"
+import { establecimientosDe, periodoPorDefecto, rotuloPeriodo } from "@/features/gestion-estudiantil/convivencia/utils/comite"
 
 interface Props {
   periodo?: number
@@ -44,16 +44,36 @@ function Contenido({ periodo, onPeriodoChange, convocando = false, onConvocarCer
       </Alert>
     )
 
+  const establecimientos = establecimientosDe(tab.lista)
+
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <div className="w-full">
+      <div className="flex w-full flex-col gap-3 sm:flex-row">
+        {establecimientos.length > 1 && (
+          <ComboOpciones
+            id="comite-establecimiento"
+            label="Establecimiento"
+            size="default"
+            todos={false}
+            className="gap-2 sm:w-80"
+            value={String(actual.fk_establecimiento)}
+            options={establecimientos}
+            onChange={(v) => {
+              const destino = periodoPorDefecto(tab.lista.filter((p) => String(p.fk_establecimiento) === v))
+              if (destino) onPeriodoChange(destino.fk_periodo)
+            }}
+          />
+        )}
         <ComboOpciones
           id="comite-periodo"
           label="Período académico"
           size="default"
           todos={false}
+          className="min-w-0 flex-1 gap-2"
           value={String(actual.fk_periodo)}
-          options={tab.lista.map((p) => ({ value: String(p.fk_periodo), label: rotuloPeriodo(p) }))}
+          options={tab.lista
+            .filter((p) => p.fk_establecimiento === actual.fk_establecimiento)
+            .map((p) => ({ value: String(p.fk_periodo), label: rotuloPeriodo(p, tab.lista) }))}
           onChange={(v) => v && onPeriodoChange(Number(v))}
         />
       </div>

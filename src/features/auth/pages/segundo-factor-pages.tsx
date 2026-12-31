@@ -265,7 +265,7 @@ function CampoCodigo({
       <InputGroupAddon align="inline-start" className="ml-2">
         <KeyIcon className="size-4 text-muted-foreground" />
       </InputGroupAddon>
-      <InputGroupInput placeholder="Agregar" {...props} className="tracking-widest" onChange={(e) => onChange(e.target.value)} />
+      <InputGroupInput placeholder="Ingrese el código" {...props} className="tracking-widest" onChange={(e) => onChange(e.target.value)} />
     </InputGroup>
   )
 }

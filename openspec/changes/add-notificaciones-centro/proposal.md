@@ -4,7 +4,7 @@
 
 Hoy los eventos relevantes (validación del coordinador en el planeador, solicitudes Regla 75 de asistencia, boletines, asignaciones académicas, comunicados) se descubren **por banners o polling dentro de cada pantalla**. No hay campana global, ni bandeja persistente, ni leído/no leído: `notification-service` solo registra **entregas** (`notification_log`) y el front solo tiene la campana del prototipo de chat (`notificaciones-chat.tsx`, solo mock). El chat y las llamadas dependen de una bandeja común, así que se construye primero.
 
-Fuente de diseño: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §11.1–§11.5, §13.2 (change 2), §13.3 `notificaciones-centro`.
+Fuente de diseño: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §11.1–§11.5, §13.2 (change 2), §13.3 `notificaciones-centro`.
 
 ## What Changes
 

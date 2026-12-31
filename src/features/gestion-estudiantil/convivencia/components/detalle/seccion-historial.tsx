@@ -72,6 +72,7 @@ export function SeccionHistorial({ caso }: { caso: CasoDetalle }) {
             cerrado: esFinal(caso.estado_codigo),
             tieneSoporte: Boolean(caso.fk_tarchivo_soporte),
             soporte: caso.soporte ?? null,
+            puedeGestionar: caso.puede_registrar_accion === true,
           }}
           open
           onOpenChange={(o) => !o && setSoportes(null)}

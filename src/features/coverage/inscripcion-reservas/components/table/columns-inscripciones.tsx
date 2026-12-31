@@ -140,7 +140,7 @@ export function createInscripcionesColumns({
     {
       id: "numeroInscripcion",
       accessorKey: "numeroInscripcion",
-      meta: { label: "Insc." },
+      meta: { label: "Insc.", tarjeta: "titulo" },
       header: "Insc.",
       enableSorting: false,
       cell: ({ row }) => <span className="tabular-nums">{row.original.numeroInscripcion}</span>,

@@ -164,8 +164,9 @@ function ConfigGrupoForm({ grupo, onClose }: { grupo: GrupoAdmisionConfig; onClo
             <span className="text-sm font-medium">Períodos del grupo</span>
             <div className="flex flex-wrap gap-2">
               {grupo.periodos.map((p) => (
-                <Badge key={p} variant="soft" color="neutral" className="font-normal">
-                  <>{p}</>
+                <Badge key={p} variant="soft" color="neutral" className="h-auto max-w-full font-normal whitespace-normal">
+                  {/* En un span: Badge pasa a minúsculas el texto suelto y la sede es un nombre propio. */}
+                  <span>{p}</span>
                 </Badge>
               ))}
             </div>
@@ -328,7 +329,7 @@ export function BotonesGuardar({
 }
 
 /** Marca junto al título de un campo que ya no se puede cambiar. */
-function NoEditable() {
+export function NoEditable() {
   return (
     <span className="ml-2 inline-flex items-center gap-1 align-middle text-xs font-normal text-muted-foreground">
       <LockIcon className="size-3.5" aria-hidden />

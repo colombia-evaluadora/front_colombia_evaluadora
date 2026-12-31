@@ -135,11 +135,16 @@ const anularCaso = (i: { casoId: number; motivo: string }, req?: AxiosRequestCon
 function useConvivenciaMutation<F extends (input: any) => Promise<any>>(fn: F, mutationConfig?: MutationConfig<F>) {
   const queryClient = useQueryClient()
   const avisarSiEncolado = useAvisarSiEncolado()
-  const { onSuccess, ...rest } = mutationConfig ?? {}
+  const { onSuccess, onError, ...rest } = mutationConfig ?? {}
   return useMutation({
     mutationFn: fn,
     networkMode: "always",
     ...rest,
+    onError: (...args) => {
+      // Modificar hace varias llamadas: si una falla, lo ya guardado tiene que verse antes de reintentar.
+      invalidarModulos(queryClient, "convivencia")
+      onError?.(...args)
+    },
     onSuccess: (...args) => {
       invalidarModulos(queryClient, "convivencia")
       onSuccess?.(...args)

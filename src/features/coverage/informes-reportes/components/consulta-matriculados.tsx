@@ -23,7 +23,7 @@ import { coberturaInformesReportesRoute } from "@/router"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { useGradosCatalogQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { fetchGrados, fetchGrupos } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
-import { useMatriculaCatalogQuery, useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { useEstadosMatriculaFiltroQuery, useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { MarcaComplementaria, MatriculaStatusBadge } from "@/features/coverage/matricula/components/insignias-matricula"
 import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
@@ -162,8 +162,9 @@ type Borrador = Omit<InformesSearch, "informe" | "page" | "pageSize">
 const CLAVES_TEXTO = ["q", "periodo", "anio", "sede", "jornada", "grado", "grupo", "estado", "tipo", "edad", "metodologia", "nuevo"] as const
 type FiltrosTexto = Record<(typeof CLAVES_TEXTO)[number], string>
 const NUMERICOS = new Set<string>(["anio", "periodo", "grado", "metodologia"])
+const estadoPeriodo = (p: PeriodoInforme) => (p.estado === "CERRADO" ? " (Cerrado)" : " (Abierto)")
 const etiquetaPeriodo = (p: PeriodoInforme) =>
-  `${[p.anio, p.nombre].filter(Boolean).join(" · ")} · ${p.sede} · ${p.jornada}${p.estado === "CERRADO" ? " (Cerrado)" : ""}`
+  `${[p.anio, p.nombre].filter(Boolean).join(" · ")} · ${p.sede} · ${p.jornada}${estadoPeriodo(p)}`
 // Cada campo de la cascada limpia los que dependen de él.
 const CASCADA = ["sede", "anio", "jornada", "periodo", "grado", "grupo"] as const
 
@@ -216,7 +217,9 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: (buscador: Re
   }, [abierto, search])
 
   const { data: periodos = [] } = usePeriodosInformeQuery()
-  const { data: estados = [] } = useMatriculaStatusOptionsQuery()
+  const { data: todosEstados = [] } = useEstadosMatriculaFiltroQuery()
+  // Las Anuladas no aparecen en la consulta.
+  const estados = todosEstados.filter((e) => e.value !== "Anulado")
   const { data: metodologias = [] } = useMatriculaCatalogQuery("metodologia")
   // Situación de edad: lista SITUACION_EDAD (el valor es el código que filtra el back).
   const { data: edades = [] } = useListaFiltroQuery("SITUACION_EDAD", "codigo")
@@ -328,7 +331,7 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: (buscador: Re
                 value={b.periodo ? String(b.periodo) : ""}
                 options={enJornada.map((p) => ({
                   value: String(p.id),
-                  label: `${p.nombre}${b.sede ? "" : ` · ${p.sede}`}${b.jornada ? "" : ` · ${p.jornada}`}${p.estado === "CERRADO" ? " (Cerrado)" : ""}`,
+                  label: `${p.nombre}${b.sede ? "" : ` · ${p.sede}`}${b.jornada ? "" : ` · ${p.jornada}`}${estadoPeriodo(p)}`,
                 }))}
                 onChange={(v) => setCascada("periodo", v)}
               />

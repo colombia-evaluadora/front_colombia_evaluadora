@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { useNotify } from "@/components/notice/notice-context"
+import { isNetworkError } from "@/lib/api-client"
 import { parseDateValue } from "@/lib/date-value"
 
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
@@ -72,8 +73,10 @@ export function useObservacionForm({ modo, grupos, onClose }: Opciones) {
     [gruposEfectivos, valores.destinatario, valores.estudiantes, valores.fecha],
   )
   const resumen = useResumenObservacionQuery(entradaResumen, valores.fecha != null)
-  // Con la fecha vacía se ignora el resumen anterior que `placeholderData` deja a la vista.
-  const filasResumen = valores.fecha ? resumen.data : undefined
+  // Sin red no hay resumen que esperar: se guarda (queda en la cola) y el backend valida al sincronizar.
+  const sinRed = resumen.isPaused || (resumen.isError && isNetworkError(resumen.error))
+  // Con la fecha vacía (o sin red) se ignora el resumen anterior que `placeholderData` deja a la vista.
+  const filasResumen = valores.fecha && !(sinRed && resumen.isPlaceholderData) ? resumen.data : undefined
 
   const onError = (e: Error) => {
     setConfirmando(false)
@@ -120,22 +123,24 @@ export function useObservacionForm({ modo, grupos, onClose }: Opciones) {
     }
   }
 
+  /** Confirmar (G.7.ACC.1): registra la observación. */
+  function confirmar() {
+    crear.mutate({ ...entradaResumen, ...cuerpo() })
+  }
+
   /** Guardar: valida y, en «nuevo», pasa a la confirmación. */
   function enviar() {
     s.setIntento(true)
     s.setError(null)
     // El período de la fecha se valida con el resumen: se espera a que llegue antes de dejar pasar.
-    if (hayErroresObservacion(errores) || !valores.fecha || resumen.isFetching || !filasResumen) {
+    if (hayErroresObservacion(errores) || !valores.fecha || resumen.isFetching || (!filasResumen && !sinRed)) {
       enfocarPrimerError()
       return
     }
     if (modo.modo === "modificar") modificar.mutate({ id: modo.detalle.pk, ...cuerpo() })
+    // La confirmación cuenta estudiantes con el resumen: sin él se registra directo.
+    else if (!filasResumen) confirmar()
     else setConfirmando(true)
-  }
-
-  /** Confirmar (G.7.ACC.1): registra la observación. */
-  function confirmar() {
-    crear.mutate({ ...entradaResumen, ...cuerpo() })
   }
 
   return {
@@ -145,7 +150,7 @@ export function useObservacionForm({ modo, grupos, onClose }: Opciones) {
     gruposEfectivos,
     errores,
     intento: s.intento,
-    error: s.error,
+    error: s.error ?? (valores.fecha && !sinRed ? resumen.error : null),
     resumen: filasResumen,
     cargandoResumen: resumen.isFetching,
     confirmando,

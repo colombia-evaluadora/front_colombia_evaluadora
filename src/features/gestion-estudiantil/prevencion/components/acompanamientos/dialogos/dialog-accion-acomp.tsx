@@ -56,6 +56,8 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
   const entidades = useCatalogo("ENTIDAD_REMISION")
   const codigoTipo = codigoDe(tipos, v.tipo)
   const esRemision = codigoTipo === ACCION_REMISION
+  // Respondida, el backend rechaza cambiar entidad, motivo o fecha.
+  const respondida = accion?.remision?.estado === "RESPONDIDA"
 
   const [buscar, setBuscar] = useState("")
   const responsablesQ = useOpcionesResponsablesAcompQuery({ matricula: acomp.fk_tmatricula, soloOrientacion: false, search: buscar })
@@ -188,6 +190,7 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
               size="default"
               todos={false}
               placeholder="Seleccione"
+              disabled={respondida}
               value={v.entidad}
               options={entidades}
               error={error("entidad")}
@@ -197,6 +200,7 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
               id="accion-fecha-remision"
               label="Fecha de la remisión"
               required={acomp.tipo === "CONSUMO"}
+              disabled={respondida}
               value={v.fechaRemision}
               error={error("fechaRemision")}
               onChange={(fechaRemision) => set({ fechaRemision })}
@@ -208,6 +212,7 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
             required
             max={MOTIVO_REMISION_MAX}
             rows={2}
+            disabled={respondida}
             value={v.motivo}
             error={error("motivo")}
             onChange={(motivo) => set({ motivo })}
@@ -222,6 +227,7 @@ export function DialogAccionAcomp({ acomp, accion = null, onClose }: Props) {
             max={RESPUESTA_MAX}
             rows={2}
             placeholder="Se registra cuando se reciba"
+            disabled={respondida}
             value={v.respuesta}
             error={error("respuesta")}
             onChange={(respuesta) => set({ respuesta })}
