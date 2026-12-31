@@ -43,6 +43,7 @@ interface BitacoraRow {
   es_sistema: "S" | "N"
   sede: string | null
   jornada: string | null
+  es_global?: "S" | "N"
   entidad: string
   registro: string
   accion: BitacoraAccion
@@ -60,7 +61,7 @@ interface BitacoraRow {
   total_count: number | string
 }
 
-const toEvento = (row: BitacoraRow): BitacoraEvento => ({
+export const toEvento = (row: BitacoraRow): BitacoraEvento => ({
   id: row.pk_tbitacora,
   // Viene en hora de Colombia, sin zona.
   fecha: new Date(`${row.fecha}-05:00`),
@@ -68,6 +69,7 @@ const toEvento = (row: BitacoraRow): BitacoraEvento => ({
   esSistema: row.es_sistema === "S",
   sede: row.sede,
   jornada: row.jornada,
+  esGlobal: row.es_global === "S",
   entidad: row.entidad,
   registro: row.registro,
   accion: row.accion,
