@@ -63,6 +63,8 @@ export interface PlanillaCelda {
    *  el resultado crudo del instrumento (0-100). Es lo que debe pintar la
    *  celda, nunca `calificacion` sin convertir. */
   notaHomologada: number | null
+  /** Desempeño de la nota ("Bajo", "Alto"…). */
+  valoracion?: string | null
   /** Refuerzo aplicado (Reglas 70/71; sso V469.3): la original y la del refuerzo
    *  vigente, homologadas. Solo vienen cuando la actividad tiene un Refuerzo aplicado. */
   calificacionHomologada?: number | null
