@@ -1,8 +1,9 @@
 "use no memo"
 
-import { getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table"
+import type { ColumnDef, SortingState } from "@tanstack/react-table"
 
 import { DataTable } from "@/components/data-table"
+import { useDataTable } from "@/hooks/use-data-table"
 import { TableSortableHeader, type TableSort } from "@/components/table-sort-header"
 import { Badge } from "@/components/ui/badge"
 import { PencilIcon, TrashIcon } from "@/components/ui/icons"
@@ -31,6 +32,10 @@ interface EvidencesTableProps {
   onEdit: (evidence: CurricularEvidence) => void
   onDelete: (evidence: CurricularEvidence) => void
 }
+
+// Orden y paginación los lleva el gestor (encabezados propios y `Pagination`), no la tabla.
+const SIN_ORDEN: SortingState = []
+const sinAccion = () => {}
 
 /** Tabla de [Nivel 2] del gestor; en celular `DataTable` la pinta como tarjetas. */
 export function EvidencesTable({
@@ -117,14 +122,17 @@ export function EvidencesTable({
     },
   ]
 
-  const table = useReactTable({
+  const { table } = useDataTable({
     data: rows,
     columns,
-    getCoreRowModel: getCoreRowModel(),
+    pageCount: 1,
     getRowId: (row) => String(row.id),
-    manualPagination: true,
-    manualSorting: true,
-    state: { pagination: { pageIndex: 0, pageSize } },
+    pageIndex: 0,
+    pageSize,
+    goToPage: sinAccion,
+    setPageSize: sinAccion,
+    sorting: SIN_ORDEN,
+    setSorting: sinAccion,
   })
 
   return (
