@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 
 import {
   articuloIndefinidoRotulo,
+  deArticuloRotulo,
   demostrativoRotulo,
   pluralizarRotulo,
   terminacionRotulo,
@@ -208,7 +209,7 @@ export function EnunciadosEvidenciasChecklist({
   // evidencias" fijo (lo que decía antes): el título tiene que salir de
   // `nivel1Etiqueta`/`nivel2Etiqueta`, los mismos rótulos reales que ya
   // resuelve `EnunciadosEvidenciasChecklist` para el resto de sus textos.
-  const titulo = capitalizar(`${pluralizar(nivel1Etiqueta)} y ${pluralizar(nivel2Etiqueta)} del ${instrumentoLabel.toLowerCase()}`)
+  const titulo = capitalizar(`${pluralizar(nivel1Etiqueta)} y ${pluralizar(nivel2Etiqueta)} ${deArticuloRotulo(instrumentoLabel)} ${instrumentoLabel.toLowerCase()}`)
 
   if (enunciados.length === 0) {
     return (
@@ -295,6 +296,8 @@ interface CriteriosUnidadChecklistProps {
   /** Deshabilita TODO el checklist (form de actividad en solo lectura). */
   disabled?: boolean
   className?: string
+  /** Rótulo de Ejecución del referente. */
+  actividadLabel?: string
 }
 
 /**
@@ -312,6 +315,7 @@ export function CriteriosUnidadChecklist({
   disabledIds = [],
   disabled: disabledTodo = false,
   className,
+  actividadLabel = ROTULO_ACTIVIDAD_FALLBACK,
 }: CriteriosUnidadChecklistProps) {
   if (criterios.length === 0) return null
 
@@ -337,7 +341,7 @@ export function CriteriosUnidadChecklist({
       </ul>
       <div className="border-blue-stroke bg-blue-22 text-blue flex items-start gap-2 rounded-md border p-3 text-sm">
         <InfoIcon className="mt-0.5 size-4 shrink-0" />
-        Seleccione los criterios de la rúbrica de la unidad que aplican a esta actividad.
+        {`Seleccione los criterios de la rúbrica que aplican a ${demostrativoRotulo(actividadLabel)} ${actividadLabel.toLowerCase()}.`}
       </div>
     </div>
   )

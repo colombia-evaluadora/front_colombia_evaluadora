@@ -131,6 +131,7 @@ function UnidadFichaYEvidencias({
           seleccionados={criteriosSeleccionados}
           onToggle={onToggleCriterio}
           disabled={disabled}
+          actividadLabel={rotulos.actividad}
         />
       )}
     </div>

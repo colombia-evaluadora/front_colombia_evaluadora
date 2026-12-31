@@ -5,12 +5,14 @@ import {
   usePlaneadorExportarJson,
   type UsePlaneadorExportarJsonResult,
 } from "@/features/planeador/hooks/use-planeador-exportar-json"
+import { rotuloCompuesto } from "@/features/planeador/lib/rotulos-compuestos"
 import { resolverRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
 import { statusToEstadoDerivado } from "@/features/planeador/lib/estado-derivado"
 import type { ActividadStatus } from "@/features/planeador/api/types/actividad"
 
 interface Params {
-  tabActiva: ActividadTab | undefined
+  /** Pestañas de rótulo del nivel elegido (todas con «Todos los niveles»). */
+  tabs: ActividadTab[]
   /** Pares del nivel elegido; con «Todos los niveles» son los de todas las pestañas. */
   pares: ActividadTabPair[] | undefined
   buscar: string | undefined
@@ -20,7 +22,7 @@ interface Params {
 }
 
 /** Filtros del reporte `planeador-actividades` (sin `dia`, con alcance e instrumento), encabezados de la pestaña y el intercambio JSON. */
-export function usePlaneadorExportar({ tabActiva, pares, buscar, estado, instrumento, viendoOtroDocente }: Params) {
+export function usePlaneadorExportar({ tabs, pares, buscar, estado, instrumento, viendoOtroDocente }: Params) {
   const scope = usePlaneadorDocenteScope()
   const { data: unidadTabs } = useUnidadesTabsQuery()
   const json: UsePlaneadorExportarJsonResult = usePlaneadorExportarJson(scope, viendoOtroDocente)
@@ -35,10 +37,15 @@ export function usePlaneadorExportar({ tabActiva, pares, buscar, estado, instrum
     INSTRUMENTO: instrumento,
   }
   // El reporte trae fijos "Actividad"/"Unidad tematica": se reemplazan por los rótulos reales.
-  const rotulos = tabActiva
+  const rotulos = tabs.length
     ? {
-        actividad: tabActiva.rotulo,
-        unidad: resolverRotuloUnidad(tabActiva.referenteId, tabActiva.gradoIds[0], unidadTabs),
+        actividad: rotuloCompuesto(tabs.map((t) => t.rotulo)) ?? tabs[0].rotulo,
+        unidad:
+          rotuloCompuesto(tabs.map((t) => resolverRotuloUnidad(t.referenteId, t.gradoIds[0], unidadTabs))) ??
+          resolverRotuloUnidad(undefined, undefined, unidadTabs),
+        asignatura: rotuloCompuesto(
+          tabs.map((t) => unidadTabs?.find((u) => u.referenteId === t.referenteId)?.rotuloArea),
+        ),
       }
     : undefined
 

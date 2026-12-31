@@ -17,6 +17,7 @@ import {
   plural,
 } from "@/features/planeador/components/forms/form-editar-actividad/comun/lib/rotulos-texto"
 import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
+import { metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
 import { useReferenteCurricularQuery } from "@/features/planeador/api/query/use-referente-curricular-query"
@@ -26,7 +27,6 @@ import {
 } from "@/features/planeador/components/forms/field-lista-agregable"
 import { useEnunciadosDbaQuery } from "@/features/planeador/api/query/use-enunciados-dba"
 import {
-  METODO_CALCULO_INFO,
   METODO_CALCULO_OPTIONS,
 } from "@/features/planeador/components/forms/form-unidad-info-general"
 import { PlusCircleIcon, SpinnerIcon } from "@/components/ui/icons"
@@ -125,6 +125,7 @@ export function CrearUnidadPopover({
   // Sin "nuevo/nueva": el rótulo varía y no se concuerda el género.
   const rotulos = useRotulos()
   const crearLabel = `Crear ${enMinuscula(rotulos.unidad)}`
+  const metodoInfo = metodoCalculoInfo(rotulos.actividad)
 
   const {
     enunciados: enunciadosDisponibles,
@@ -289,12 +290,12 @@ export function CrearUnidadPopover({
                 onValueChange={(v) => v && setMetodoCalculo(v as MetodoCalculo)}
               >
                 <SelectTrigger>
-                  <SelectValue>{(v) => METODO_CALCULO_INFO[v as MetodoCalculo]?.label ?? v}</SelectValue>
+                  <SelectValue>{(v) => metodoInfo[v as MetodoCalculo]?.label ?? v}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {METODO_CALCULO_OPTIONS.map((option) => (
                     <SelectItem key={option} value={option}>
-                      {METODO_CALCULO_INFO[option].label}
+                      {metodoInfo[option].label}
                     </SelectItem>
                   ))}
                 </SelectContent>

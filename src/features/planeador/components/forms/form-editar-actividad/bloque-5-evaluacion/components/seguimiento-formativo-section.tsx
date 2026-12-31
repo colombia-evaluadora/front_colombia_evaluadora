@@ -45,7 +45,7 @@ export function SeguimientoFormativoSection() {
   return (
     <div className="flex flex-col gap-4" data-testid="seguimiento-formativo">
       <p className="text-sm text-muted-foreground">
-        Esta actividad usa seguimiento formativo. Por cada estudiante se diligenciará después, en el registro de
+        Se usa seguimiento formativo. Por cada estudiante se diligenciará después, en el registro de
         resultados, lo siguiente (vista previa: aquí no se escribe nada).
       </p>
       <ul className="grid gap-3 sm:grid-cols-3">

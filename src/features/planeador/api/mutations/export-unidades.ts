@@ -22,6 +22,8 @@ export interface PlaneadorUnidadesReportFilters {
 export interface RotulosExportUnidades {
   unidad: string
   actividades: string
+  /** Rótulo de Área; sin él, el del reporte. */
+  area?: string
 }
 
 interface ExportUnidadesInput {
@@ -34,10 +36,14 @@ export function exportUnidades({ filters, format, rotulos }: ExportUnidadesInput
   return downloadReport("planeador-unidades", {
     filters,
     format,
-    // `nombre` y `total_actividades` son las claves de esas columnas en el
+    // `nombre`, `total_actividades` y `asignatura` son las claves de esas columnas en el
     // reporte (reporting-service application.yml, planeador-unidades).
     columnLabels: rotulos
-      ? { nombre: rotulos.unidad, total_actividades: rotulos.actividades }
+      ? {
+          nombre: rotulos.unidad,
+          total_actividades: rotulos.actividades,
+          ...(rotulos.area ? { asignatura: rotulos.area } : {}),
+        }
       : undefined,
   })
 }

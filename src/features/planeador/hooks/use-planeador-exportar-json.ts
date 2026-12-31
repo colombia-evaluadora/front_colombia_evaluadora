@@ -31,9 +31,9 @@ export function usePlaneadorExportarJson(
     mutationConfig: {
       onSuccess: (actividadesExportadas) => {
         downloadJson(`actividades-planeador-${toDateOnly(new Date())}.json`, actividadesExportadas)
-        notify(`${actividadesExportadas.length} actividad(es) exportada(s).`)
+        notify(`${actividadesExportadas.length} registro(s) exportado(s).`)
       },
-      onError: () => notify("No se pudo exportar el JSON de actividades.", { variant: "error" }),
+      onError: () => notify("No se pudo exportar el JSON.", { variant: "error" }),
     },
   })
 
@@ -47,7 +47,7 @@ export function usePlaneadorExportarJson(
       })
       if (todas.length === 0) {
         notify(
-          viendoOtroDocente ? "El docente no tiene actividades para exportar." : "No tienes actividades para exportar.",
+          viendoOtroDocente ? "El docente no tiene nada planeado para exportar." : "No tienes nada planeado para exportar.",
           { variant: "error" },
         )
         setExportandoTodo(false)

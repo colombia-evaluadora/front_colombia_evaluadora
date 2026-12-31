@@ -104,10 +104,10 @@ export function validarAdaptacionCuestionario(
     if (apertura) errores.apertura = apertura
     if (cierre) errores.cierre = cierre
     if (!apertura && ventana.inicio && borrador.apertura.slice(0, 10) < ventana.inicio) {
-      errores.apertura = "La apertura debe estar dentro de las fechas de la actividad."
+      errores.apertura = "La apertura debe estar dentro de las fechas programadas."
     }
     if (!cierre && ventana.fin && borrador.cierre.slice(0, 10) > ventana.fin) {
-      errores.cierre = "El cierre debe estar dentro de las fechas de la actividad."
+      errores.cierre = "El cierre debe estar dentro de las fechas programadas."
     }
     if (!apertura && !cierre && !errores.cierre && borrador.cierre <= borrador.apertura) {
       errores.cierre = "El cierre debe ser posterior a la apertura."

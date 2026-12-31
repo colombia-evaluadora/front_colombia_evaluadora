@@ -1,5 +1,6 @@
 "use no memo"
 
+import { formaCalculoConRotulo } from "@/features/planeador/lib/metodo-calculo-info"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTableColumnHeader } from "@/components/data-table"
@@ -81,7 +82,8 @@ export function createUnidadColumns({
       enableSorting: false,
       meta: { label: "Forma de cálculo" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Forma de cálculo" />,
-      cell: ({ row }) => row.original.calculoDefinitiva || "—",
+      cell: ({ row }) =>
+        formaCalculoConRotulo(row.original.calculoDefinitiva, row.original.rotuloEjecucion ?? "Actividad") ?? "—",
     },
     {
       id: "actividades",

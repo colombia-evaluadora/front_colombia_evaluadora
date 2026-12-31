@@ -178,7 +178,7 @@ export function CalificacionesAprobacionView({
   if (calificaciones.length === 0) {
     return (
       <div className="text-muted-foreground px-6 py-12 text-center text-sm">
-        Esta actividad todavía no tiene estudiantes asignados.
+        Todavía no hay estudiantes asignados.
       </div>
     );
   }
@@ -203,7 +203,7 @@ export function CalificacionesAprobacionView({
 
       {sinSalida && (
         <p className="border-input text-muted-foreground rounded-md border px-4 py-3 text-sm">
-          Esta actividad todavía no se puede evaluar: no tiene instrumento, así
+          Todavía no se puede evaluar: no tiene instrumento, así
           que no hay nota que registrar. Defina un instrumento de evaluación.
         </p>
       )}

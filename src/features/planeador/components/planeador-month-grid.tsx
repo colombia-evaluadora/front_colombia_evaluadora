@@ -236,7 +236,7 @@ export function PlaneadorMonthGrid({
                   }
                   aria-label={
                     clickable
-                      ? `Crear actividad el ${date.toLocaleDateString("es-CO", { day: "2-digit", month: "long" })}`
+                      ? `Planear el ${date.toLocaleDateString("es-CO", { day: "2-digit", month: "long" })}`
                       : undefined
                   }
                   className={cn(
@@ -268,7 +268,7 @@ export function PlaneadorMonthGrid({
                           title={`${code} · ${label}`}
                           onPointerEnter={onEventHover ? () => onEventHover(id) : undefined}
                           onFocus={onEventHover ? () => onEventHover(id) : undefined}
-                          aria-label={onEventClick ? `Ver actividad ${code} · ${label}` : undefined}
+                          aria-label={onEventClick ? `Ver ${code} · ${label}` : undefined}
                           onClick={
                             onEventClick
                               ? (e) => {

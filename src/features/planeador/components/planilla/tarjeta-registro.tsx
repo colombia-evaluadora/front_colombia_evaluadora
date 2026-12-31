@@ -53,7 +53,7 @@ export function TarjetaRegistro({ actividad, estudiante, periodoCerrado, bloqueo
   // Regla 55: corregir lo registrado (texto, enlace o archivo) con el periodo No calificable pide motivo.
   const requiereMotivo = periodoCerrado && estudiante.registrado === true
   const [evidencia, setEvidencia] = useState<{ archivo: File } | { pk: number } | null>(null)
-  const motivoBloqueo = bloqueo ?? (fecha === null ? "Sin asistencia registrada en la ventana de la actividad." : soloEnLinea.tooltip)
+  const motivoBloqueo = bloqueo ?? (fecha === null ? "Sin asistencia registrada en las fechas programadas." : soloEnLinea.tooltip)
   const bloqueado = Boolean(motivoBloqueo)
   const enlaceGuardado = estudiante.evidenciaEnlace?.trim() ?? ""
 

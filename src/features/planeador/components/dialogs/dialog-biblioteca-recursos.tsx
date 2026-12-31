@@ -155,7 +155,7 @@ export function DialogBibliotecaRecursos({
         <DialogHeader className="shrink-0 px-6 pt-6">
           <DialogTitle>Biblioteca de recursos</DialogTitle>
           <p className="text-muted-foreground text-sm">
-            Recursos que ya subiste en otras actividades. Elegí uno para agregarlo sin volver a cargarlo.
+            Recursos que ya subiste antes. Elegí uno para agregarlo sin volver a cargarlo.
           </p>
         </DialogHeader>
 
@@ -187,7 +187,7 @@ export function DialogBibliotecaRecursos({
                 ? getErrorMessage(error)
                 : search.trim()
                   ? "Sin archivos que coincidan con la búsqueda."
-                  : "No hay archivos guardados en tus otras actividades todavía."}
+                  : "No hay archivos guardados todavía."}
           </div>
         ) : (
           <div

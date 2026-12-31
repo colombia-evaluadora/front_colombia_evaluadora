@@ -1,3 +1,4 @@
+import { rotuloCompuesto } from "@/features/planeador/lib/rotulos-compuestos"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { leerNivel } from "@/features/planeador/lib/nivel-recordado"
 import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
@@ -58,8 +59,13 @@ export function usePlaneadorNiveles({ nivel, rotulo, referente }: Params) {
   const tabsDeReferente = nivelId == null && referente != null ? tabsDeNivel(tabs, referente) : []
   const tabsPares = tabsDeReferente.length ? tabsDeReferente : tabsVisibles
 
+  const rotuloArea =
+    rotuloCompuesto(tabsVisibles.map((t) => unidadTabs?.find((u) => u.referenteId === t.referenteId)?.rotuloArea)) ??
+    "Asignatura"
+
   return {
     referentes,
+    rotuloArea,
     tabs,
     unidadTabs,
     grupos,
