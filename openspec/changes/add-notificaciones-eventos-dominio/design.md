@@ -1,6 +1,6 @@
 # Design: Eventos de dominio
 
-Fuente completa: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §11.1–§11.3. Restricción transversal: **solo componentes self-hosted** (RabbitMQ existente).
+Fuente completa: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §11.1–§11.3. Restricción transversal: **solo componentes self-hosted** (RabbitMQ existente).
 
 ## Context
 

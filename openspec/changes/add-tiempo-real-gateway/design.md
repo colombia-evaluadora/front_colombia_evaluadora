@@ -1,6 +1,6 @@
 # Design: Gateway de tiempo real
 
-Fuente completa: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §4.1, §11.5, §14. Restricción transversal: **solo componentes self-hosted**.
+Fuente completa: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §4.1, §11.5, §14. Restricción transversal: **solo componentes self-hosted**.
 
 ## Context
 
