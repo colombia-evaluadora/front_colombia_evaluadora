@@ -23,7 +23,7 @@ import { UnidadRubricasTab } from "@/features/planeador/components/unidades/unid
 import { UnidadReporteView } from "@/features/planeador/components/unidades/unidad-reporte-view"
 import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
 import { esAjena } from "@/features/planeador/lib/docente-dueno"
-import { metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
+import { formaCalculoConRotulo, metodoCalculoInfo } from "@/features/planeador/lib/metodo-calculo-info"
 import { deArticuloRotulo, pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { useRotuloUnidad } from "@/features/planeador/lib/unidad-instrumento-label"
 import { metodoDeOpcion } from "@/features/planeador/components/forms/form-unidad-info-general"
@@ -252,7 +252,7 @@ function InformacionGeneral({
         </Fila>
         {!esFormativo && (
           <Fila etiqueta="Forma de cálculo">
-            <span className="font-semibold">{unidad.calculoDefinitiva ?? unidad.metodoCalculo}</span>
+            <span className="font-semibold">{formaCalculoConRotulo(unidad.calculoDefinitiva, rotuloActividad) ?? unidad.metodoCalculo}</span>
             <span className="text-muted-foreground">{`: ${descripcionCalculo}`}</span>
           </Fila>
         )}

@@ -374,7 +374,7 @@ export function CuestionarioSection({
                   {mensajeDe("cierre") ? (
                     <FieldError errors={[{ message: mensajeDe("cierre") }]} />
                   ) : (
-                    <FieldDescription>Dentro de las fechas de la actividad.</FieldDescription>
+                    <FieldDescription>Dentro de las fechas programadas.</FieldDescription>
                   )}
                 </Field>
               </div>
@@ -437,7 +437,7 @@ export function CuestionarioSection({
               {!puedeHabilitar && !habilitado && (
                 <p className="text-muted-foreground text-xs">
                   {config == null
-                    ? "Guarde la actividad para poder habilitar el cuestionario."
+                    ? "Guarde los cambios para poder habilitar el cuestionario."
                     : sinGuardar
                       ? "Guarde los cambios para poder habilitar el cuestionario."
                       : null}

@@ -77,8 +77,12 @@ export type CalificacionEstudiante = Estudiante & {
   /** `calificacion` ya convertida a la escala real del período — lo que debe
    *  mostrarse en vez del porcentaje, igual que `PlanillaCelda.notaHomologada`. */
   notaHomologada?: number | null
+  /** Nota puesta cuando el referente era Evaluativo («55 % · Bajo»): en uno Formativo se ve en solo lectura. */
+  notaAnterior?: string | null
+  /** Cómo se obtuvo esa nota, por criterio. */
+  notaAnteriorDetalle?: string | null
   /** Observación del docente (`nota_observacion`) — en una actividad de
-   *  referente FORMATIVO reemplaza a la nota, que viene siempre `null`. */
+   *  referente FORMATIVO reemplaza a la nota. */
   observacion?: string | null
   /** Regla 61: enlace de la evidencia (`evidencia_enlace`), alternativo a los archivos. */
   evidenciaEnlace?: string | null

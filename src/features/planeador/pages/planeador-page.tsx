@@ -123,7 +123,7 @@ function PlaneadorPageContent() {
     pageSize: paginacion.pageSize,
   })
   const exportar = usePlaneadorExportar({
-    tabActiva,
+    tabs: datos.tabsVisibles,
     pares: datos.pares,
     buscar,
     estado,
@@ -249,6 +249,7 @@ function PlaneadorPageContent() {
                 clearAllFilters={clearAllFilters}
                 instrumentoOptions={instrumentoOptions}
                 rotuloUnidad={datos.rotuloUnidad}
+                rotuloArea={datos.rotuloArea}
                 conFiltrosDeActividad
               />
             )}
@@ -297,7 +298,7 @@ function PlaneadorPageContent() {
         <PlaneadorLecturaBanner className="mb-4" />
         {pestana === "calendario" ? (
           <section
-            aria-label={actividadId ? "Detalle de la actividad" : "Calendario del planeador"}
+            aria-label={actividadId ? "Detalle" : "Calendario del planeador"}
             className="md:flex md:min-h-0 md:flex-1 md:flex-col"
           >
             {detalle ?? (
@@ -329,7 +330,7 @@ function PlaneadorPageContent() {
         ) : (
           // `minmax(0,1fr)` y no `1fr`: `1fr` no baja del mínimo del contenido y una tabla ancha desborda.
           <section
-            aria-label={actividadId ? "Detalle de la actividad" : "Listado de actividades"}
+            aria-label={actividadId ? "Detalle" : "Listado"}
             className="md:flex md:min-h-0 md:flex-1 md:flex-col"
           >
             {detalle ?? (

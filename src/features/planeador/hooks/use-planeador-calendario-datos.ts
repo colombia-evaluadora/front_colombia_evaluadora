@@ -51,6 +51,8 @@ export interface PlaneadorCalendarioDatos {
   unidadTabs: UnidadTab[] | undefined
   /** Rótulo de la secuencia en plural y minúscula: «unidades temáticas». */
   rotulosUnidadPlural: string
+  /** Rótulo de Área de lo que se ve. */
+  rotuloArea: string
   /** Rótulo de la secuencia en singular de lo que se ve: encabezado de la columna. */
   rotuloUnidad: string
   errorTabs: unknown
@@ -94,6 +96,7 @@ export function usePlaneadorCalendarioDatos({
     rotulosPlural,
     rotulosUnidadPlural,
     rotuloUnidad,
+    rotuloArea,
   } = usePlaneadorNiveles({ nivel, rotulo, referente })
 
   // Los contadores cuentan lo mismo que filtra el calendario: grupo, área y período.
@@ -143,6 +146,7 @@ export function usePlaneadorCalendarioDatos({
     pares,
     unidadTabs,
     rotulosUnidadPlural,
+    rotuloArea,
     rotuloUnidad,
     errorTabs,
     errores: [errorTabs, errorStats, errorCalendario],

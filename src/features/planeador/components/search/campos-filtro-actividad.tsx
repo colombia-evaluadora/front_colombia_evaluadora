@@ -25,7 +25,8 @@ export function CamposFiltroActividad({
   valores,
   onChange,
   rotuloUnidad,
-}: CamposFiltroActividadProps & { rotuloUnidad?: string }) {
+  rotuloArea,
+}: CamposFiltroActividadProps & { rotuloUnidad?: string; rotuloArea?: string }) {
   const { data: grupos = [] } = useDocenteGruposQuery()
   const { data: pares = [] } = useDocenteGradoAsignaturaQuery()
   const { data: unidades } = useUnidadesQuery()
@@ -39,7 +40,7 @@ export function CamposFiltroActividad({
     },
     {
       campo: "area",
-      etiqueta: "Asignatura",
+      etiqueta: rotuloArea ?? "Asignatura",
       opciones: [...new Map(pares.map((p) => [String(p.asignaturaId), p.asignaturaNombre]))],
     },
     {

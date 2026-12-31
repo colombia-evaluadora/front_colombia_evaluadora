@@ -23,6 +23,7 @@ interface StatementRow {
   total_evidencias: number
   usos_unidades: number
   puede_eliminar: boolean
+  numero?: number
 }
 
 function toStatement(row: StatementRow, curricularReferenceId: number): CurricularStatement {
@@ -34,6 +35,7 @@ function toStatement(row: StatementRow, curricularReferenceId: number): Curricul
     gradeName: row.grado ?? null,
     text: row.texto,
     active: row.estado === "A",
+    number: row.numero == null ? undefined : Number(row.numero),
     evidenceCount: Number(row.total_evidencias ?? 0),
     usosUnidades: Number(row.usos_unidades ?? 0),
     canDelete: row.puede_eliminar === true,

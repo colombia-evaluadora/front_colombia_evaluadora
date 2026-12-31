@@ -13,7 +13,7 @@ import type { OutboxOp } from "@/lib/offline/outbox/types"
  * propio camino.
  */
 export const MENSAJE_ACTIVIDAD_NO_EDITABLE =
-  'No puedes editar esta actividad porque ya tiene calificaciones, observaciones o "No presentó" registrados.'
+  'No se puede editar porque ya tiene calificaciones, observaciones o "No presentó" registrados.'
 
 /**
  * Calificaciones u observaciones hechas sin red que todavía están en la
@@ -22,7 +22,7 @@ export const MENSAJE_ACTIVIDAD_NO_EDITABLE =
  * docente cambió después.
  */
 export const MENSAJE_RESULTADOS_SIN_SINCRONIZAR =
-  "No puedes editar esta actividad porque tiene calificaciones u observaciones guardadas en este equipo que aún no se sincronizan."
+  "No se puede editar porque tiene calificaciones u observaciones guardadas en este equipo que aún no se sincronizan."
 
 /**
  * Motivo por el que la actividad no se puede editar, o `undefined` si se
@@ -45,7 +45,7 @@ export function motivoNoEditable(
  * botón llega deshabilitado con este texto, sin esperar el rechazo.
  */
 export const MENSAJE_ACTIVIDAD_CON_RESULTADOS_NO_ELIMINABLE =
-  "No se puede eliminar una actividad con resultados registrados por normativa de conservación de datos"
+  "No se puede eliminar con resultados registrados, por normativa de conservación de datos"
 
 /**
  * Motivo preventivo para deshabilitar "Eliminar", o `undefined` si se puede

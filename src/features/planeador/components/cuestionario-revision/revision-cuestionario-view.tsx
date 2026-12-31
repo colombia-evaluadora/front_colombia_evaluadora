@@ -192,7 +192,7 @@ function Revision({ control, registro, conAprobacion }: RevisionCuestionarioView
         isError={isError}
         errorMessage={isError ? getErrorMessage(error) : undefined}
         onRetry={() => refetch()}
-        emptyMessage="Esta actividad todavía no tiene estudiantes asignados."
+        emptyMessage="Todavía no hay estudiantes asignados."
       />
       <Pagination
         viewOptions={<DataTableViewOptions table={table} />}

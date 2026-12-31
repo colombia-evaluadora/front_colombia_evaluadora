@@ -86,7 +86,7 @@ export function DialogCambioCalculoUnidad({
             )}
             {data.actividadesARecalcular > 0 && (
               <p className="text-sm">
-                {`Se recalcularán ${data.actividadesARecalcular} ${data.actividadesARecalcular === 1 ? "actividad" : "actividades"}${data.normaliza100 ? " y se normalizará a 100" : ""}.`}
+                {`Se recalcularán los resultados (${data.actividadesARecalcular} en total)${data.normaliza100 ? " y se normalizará a 100" : ""}.`}
               </p>
             )}
             {data.normaliza100 && data.actividadesARecalcular > 0 && (

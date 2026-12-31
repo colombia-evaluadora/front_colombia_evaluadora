@@ -65,7 +65,7 @@ export function InstrumentoGradingFields({
   if (!instrumento || !instrumento.instrumento) {
     return (
       <p className="text-muted-foreground text-sm">
-        Esta actividad todavía no tiene instrumento de evaluación definido.
+        Todavía no tiene instrumento de evaluación definido.
       </p>
     )
   }
@@ -102,7 +102,7 @@ function RubricaFields({
   if (criterios.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
-        Esta actividad todavía no tiene criterios de rúbrica definidos.
+        Todavía no tiene criterios de rúbrica definidos.
       </p>
     )
   }
@@ -208,7 +208,7 @@ function ListaCotejoSelect({
   if (items.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
-        Esta actividad todavía no tiene ítems de lista de cotejo definidos.
+        Todavía no tiene ítems de lista de cotejo definidos.
       </p>
     )
   }

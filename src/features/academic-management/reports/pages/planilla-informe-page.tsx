@@ -71,6 +71,7 @@ import {
   terminacionRotulo,
 } from "@/features/academic-management/commons/utils/rotulos"
 import { useExportLibroCalificaciones } from "@/features/academic-management/reports/api/mutations/export-informe"
+import { textoNotaAnterior } from "@/features/planeador/lib/registro-formativo"
 import { NotaRefuerzo } from "@/features/academic-management/reports/components/table/nota-recuperada"
 
 function formatNota(valor: number | null): string {
@@ -286,7 +287,9 @@ function CeldaActividad({
       />
     )
   }
-  return <span>{formatNota(celda.nota)}</span>
+  // Sin nota numérica (Cualitativa, o puesta antes de pasar el Referente a Formativo): porcentaje y desempeño.
+  const sinNumero = celda.nota == null ? textoNotaAnterior(celda.porcentaje, celda.valoracion) : null
+  return <span>{sinNumero ?? formatNota(celda.nota)}</span>
 }
 
 /**
@@ -655,7 +658,7 @@ function PlanillaInformeContent() {
                   "flex items-center justify-between gap-2 opacity-80",
                 )}
               >
-                <span className="min-w-0 truncate">{filtro ?? "Grupo / Asignatura / Periodo"}</span>
+                <span className="min-w-0 truncate">{filtro ?? "Grupo / Periodo"}</span>
                 <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
               </div>
             </Field>

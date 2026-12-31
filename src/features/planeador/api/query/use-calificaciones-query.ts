@@ -15,6 +15,7 @@ import type {
 } from "@/features/planeador/api/types/calificacion"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
 import { esInstrumentoCuestionario } from "@/features/planeador/api/query/use-instrumento-evaluacion-catalog"
+import { textoNotaAnterior } from "@/features/planeador/lib/registro-formativo"
 import { estudiantesMeta } from "@/lib/offline/query-meta"
 
 function calificacionesUrl(id: number, fecha?: string): string {
@@ -71,7 +72,9 @@ export interface CalificacionRow {
   /** Body de calificar de esa corrección (null si vino de un bloque). */
   calificacion_propuesta?: unknown
   /** Captura por criterio (`detalle`), la misma que devuelve `GET .../nota`. */
-  resultado_instrumento?: { detalle?: unknown } | null
+  resultado_instrumento?: { detalle?: unknown; resumen?: string | null } | null
+  /** Desempeño de la nota ("Bajo", "Alto"…). */
+  valoracion?: string | null
   cursando?: boolean | null
   estado_matricula?: string | null
   registrado?: boolean | null
@@ -180,6 +183,8 @@ export function toCalificacionEstudiante(row: CalificacionRow): CalificacionEstu
     notas: notasDeResultado(row.resultado_instrumento?.detalle),
     calificacion: row.calificacion,
     notaHomologada: row.nota_homologada,
+    notaAnterior: row.es_formativa ? textoNotaAnterior(row.calificacion, row.valoracion) : null,
+    notaAnteriorDetalle: row.es_formativa ? (row.resultado_instrumento?.resumen ?? null) : null,
     observacion: row.nota_observacion,
     evidenciaEnlace: row.evidencia_enlace ?? null,
     momento: row.momento ?? null,

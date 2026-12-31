@@ -54,7 +54,7 @@ interface Correccion {
   notas: NotaCriterio[]
 }
 
-const MOTIVO_SIN_CONFIGURAR = "El instrumento de esta actividad no está configurado."
+const MOTIVO_SIN_CONFIGURAR = "El instrumento no está configurado."
 const nombreDe = (e: CalificacionEstudiante) => `${e.nombres} ${e.apellidos}`.trim()
 
 export function PlanillaCriterios(props: PlanillaCriteriosProps) {

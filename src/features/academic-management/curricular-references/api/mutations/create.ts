@@ -51,15 +51,29 @@ export function create(values: CurricularReferenceDraft): Promise<CurricularRefe
   return api.post(url, env.ENABLE_API_MOCKING ? values : toRealPayload(values))
 }
 
+/** Solo los campos que cambiaron: así no se pisa lo que otra sesión guardó en los demás. */
+export function changedPayload(values: CurricularReferenceDraft, initial: CurricularReferenceDraft) {
+  const antes: Record<string, unknown> = toRealPayload(initial, true)
+  return Object.fromEntries(
+    Object.entries(toRealPayload(values, true)).filter(
+      ([campo, valor]) => JSON.stringify(valor) !== JSON.stringify(antes[campo]),
+    ),
+  )
+}
+
 export function update(
   id: number,
   values: CurricularReferenceDraft,
-  _previousActive?: boolean,
+  /** Valores al abrir el formulario. */
+  initial?: CurricularReferenceDraft,
   req?: AxiosRequestConfig,
 ): Promise<CurricularReferenceMutationResult> {
   const url = apiPath(`/academic-management/curricular-references/${id}`, `/referentes-curriculares/${id}`)
   if (env.ENABLE_API_MOCKING) {
     return api.put(url, values, req)
   }
-  return api.patch(url, toRealPayload(values, true), req)
+  const body = initial ? changedPayload(values, initial) : toRealPayload(values, true)
+  // Solo cambiaron espacios en las orillas: no hay nada que guardar.
+  if (Object.keys(body).length === 0) return Promise.resolve({ status: "ok" })
+  return api.patch(url, body, req)
 }

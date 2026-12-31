@@ -107,7 +107,7 @@ export function DialogImportarActividadesJson({
     // viene armado a mano.
     const list = Array.isArray(parsed) ? parsed : [parsed]
     if (list.length === 0) {
-      setParseError("El archivo no trae ninguna actividad.")
+      setParseError("El archivo no trae ningún registro.")
       return
     }
 
@@ -139,10 +139,10 @@ export function DialogImportarActividadesJson({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Importar actividades</DialogTitle>
+          <DialogTitle>Importar al Planeador</DialogTitle>
           <DialogDescription>
             Subí un archivo <code>.json</code> exportado desde el Planeador (o con el mismo formato)
-            para revisarlo antes de crear las actividades.
+            para revisarlo antes de crear su contenido.
           </DialogDescription>
         </DialogHeader>
 

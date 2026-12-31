@@ -31,6 +31,7 @@ export function datosCalendarioPortal(
     pares: undefined,
     unidadTabs: undefined,
     rotulosUnidadPlural: "",
+    rotuloArea: "Asignatura",
     rotuloUnidad: "",
     errorTabs: null,
     errores: [error],

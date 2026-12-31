@@ -204,7 +204,7 @@ export function ObservacionEvidenciasSeccion({
           <TooltipContent>
             {sinAsistencia
               ? actividadSinComenzar
-                ? "La actividad todavía no comienza: no se puede adjuntar evidencia todavía."
+                ? "Todavía no comienza: no se puede adjuntar evidencia."
                 : "Sin asistencia registrada todavía no se puede adjuntar evidencia."
               : tieneArchivos
                 ? "Archivos adjuntos: quítalos para usar un enlace."
