@@ -19,7 +19,8 @@
  *   especificación del módulo fija el texto exacto de cada aviso; al asignar el
  *   evaluador de rectores tampoco: el aviso depende de cuántos cambiaron; ni en Cobertura
  *   ni en sus Informes y reportes: la etiqueta nombra la acción («Generar hoja de apoyo C600»)
- *   o a un solo estudiante de un lote, no lo que pasó.
+ *   o a un solo estudiante de un lote, no lo que pasó; ni en Referentes curriculares (listado y Gestor
+ *   de contenido): «Creación del referente…» no es el «Referente guardado.» de la especificación.
  */
 
 import { marcarSiAvisoCola } from "@/lib/offline/outbox/aviso-cola"
@@ -29,7 +30,7 @@ const TTL_MS = 8000
 let pending: { messages: string[]; at: number } | null = null
 
 /** Escrituras cuyo aviso de éxito es siempre el de la pantalla: su `X-Mensaje` es solo la etiqueta de la bitácora. */
-export const usaTextoDeLaPantalla = (url: string | undefined) => url != null && /\/gestion-estudiantil(\/|$|\?)|\/ciclos-rectores\/\d+\/evaluadores$|\/cobertura-academica\/|\/informes-reportes\//.test(url)
+export const usaTextoDeLaPantalla = (url: string | undefined) => url != null && /\/gestion-estudiantil(\/|$|\?)|\/ciclos-rectores\/\d+\/evaluadores$|\/cobertura-academica\/|\/informes-reportes\/|\/referentes-curriculares(\/|$|\?)/.test(url)
 
 export function noteServerMessage(header: string | undefined | null) {
   if (!header) return

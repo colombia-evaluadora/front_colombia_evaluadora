@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react"
+import { useCallback, useRef, useState, type ReactNode } from "react"
 
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -42,6 +42,8 @@ export function useToggleReference(): UseToggleReference {
   const [levelConflict, setLevelConflict] = useState<ConflictoActivacion | null>(null)
 
   const nextActive = target ? !target.active : false
+  // `isPending` llega en el render siguiente: un doble clic mandaría dos PATCH.
+  const enviandoRef = useRef(false)
 
   const closeConfirm = useCallback(() => {
     setTarget(null)
@@ -72,6 +74,9 @@ export function useToggleReference(): UseToggleReference {
         notify(activated ? "El referente curricular se activó." : "El referente curricular se inactivó.")
       },
       onError: (error) => handleError(getErrorMessage(error)),
+      onSettled: () => {
+        enviandoRef.current = false
+      },
     },
   })
 
@@ -122,7 +127,8 @@ export function useToggleReference(): UseToggleReference {
   )
 
   const confirm = useCallback(() => {
-    if (!target) return
+    if (!target || enviandoRef.current) return
+    enviandoRef.current = true
     toggleMutation.mutate({ reference: target, active: !target.active })
   }, [target, toggleMutation])
 

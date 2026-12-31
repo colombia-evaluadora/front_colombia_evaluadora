@@ -44,7 +44,7 @@ import {
 import { contarRotulo } from "@/features/academic-management/curricular-references/utils/plural-label"
 import type { CurricularReferenceDraft } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
-import { useNotify } from "@/components/notice/notice-context"
+import { queueNotice, useNotify } from "@/components/notice/notice-context"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
 import { backendErrorField, focusFirstError } from "@/features/academic-management/curricular-references/utils/form-errors"
 import {
@@ -296,12 +296,14 @@ export function ManageCurricularReferenceDialog({
 
     setImpactAlerts([])
     setLevelConflict(null)
-    notify("Referente guardado.")
     onOpenChange(false)
-    // Un referente nuevo sigue en su Gestor de Contenido.
+    // Un referente nuevo sigue en su Gestor de Contenido: el aviso lo muestra esa pantalla.
     if (createdId != null) {
+      queueNotice("Referente guardado.")
       void navigate({ to: paths.app.gestionAcademicaReferentesCurricularesDetalle.getHref(createdId) })
+      return
     }
+    notify("Referente guardado.")
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -387,7 +389,7 @@ export function ManageCurricularReferenceDialog({
   const isLoadingDetail = isEditMode && (isDetailPending || isAreasPending)
 
   const isDirty = JSON.stringify(formValues) !== JSON.stringify(initialValuesRef.current)
-  const canSave = !isLoadingDetail
+  const canSave = !isLoadingDetail && isDirty
   const usageNotice = useMemo(() => {
     const units = curricularReference?.unitsInUse ?? 0
     const activities = curricularReference?.activitiesInUse ?? 0
@@ -470,7 +472,7 @@ export function ManageCurricularReferenceDialog({
             onClick={requestClose}
           >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {isDirty ? "Cancelar" : "Cerrar"}
           </Button>
           <Button
             size="sm"
