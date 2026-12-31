@@ -58,13 +58,10 @@ function ActividadesContent() {
         disabled={aplicado == null}
         onExport={(format) => exportar.mutateAsync({ pestana, filters: aplicado!.filters, orden: aplicado!.orden, format })}
       />
-      {/* «Nueva actividad» solo en la pestaña Actividades: Servicio social lista estudiantes, no actividades. */}
-      {pestana === "actividades" && (
-        <Button size="sm" type="button" disabled={!puedeCrearActividad} onClick={irNueva}>
-          <ControlPointIcon data-icon="inline-start" />
-          Nueva actividad
-        </Button>
-      )}
+      <Button size="sm" type="button" disabled={!puedeCrearActividad} onClick={irNueva}>
+        <ControlPointIcon data-icon="inline-start" />
+        Nueva actividad
+      </Button>
     </>
   )
 

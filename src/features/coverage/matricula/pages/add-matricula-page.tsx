@@ -576,12 +576,14 @@ function AddMatriculaPageContent() {
           }
           // La matrícula ya existe: si falló la solicitud de retiro, se avisa y se sigue.
           if (retiroError) {
-            notify(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${retiroError}`, {
+            queueNotice(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${retiroError}`, {
               variant: "error",
             })
+            navigate({ to: paths.app.coberturaMatriculaEditar.getHref(matricula.id) })
+            return
           }
           if (contactoError) {
-            notify(
+            queueNotice(
               `Estudiante matriculado, pero no se actualizó el teléfono o el correo: ${contactoError} ` +
                 "Corríjalo desde Editar matrícula.",
               { variant: "error" },
@@ -591,7 +593,7 @@ function AddMatriculaPageContent() {
           }
           if (asignaturasError) {
             // La matrícula ya existe: el resto se corrige desde Editar matrícula.
-            notify(
+            queueNotice(
               `Estudiante matriculado, pero no se guardaron las asignaturas ni la media técnica: ${asignaturasError} ` +
                 "Corríjalo desde Editar matrícula.",
               { variant: "error" },
@@ -682,7 +684,7 @@ function AddMatriculaPageContent() {
           // Miga: la pantalla cuelga de Matrícula (CLAUDE.md §13, encabezado con miga).
           ruta="Matrícula"
           action={
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
               {pendingFields.length > 0 ? (
                 <Button type="button" variant="link" color="primary" size="sm" onClick={showFirstPending}>
                   {pendingFields.length === 1 ? "Ver 1 pendiente" : `Ver ${pendingFields.length} pendientes`}

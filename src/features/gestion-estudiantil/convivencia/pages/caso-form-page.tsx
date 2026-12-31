@@ -46,7 +46,7 @@ function CasoForm({ caso }: { caso?: CasoDetalle }) {
 
       <TableScreenBody>
         <div className="flex flex-col gap-5 pb-6">
-          <SeccionDatosCaso form={form} />
+          <SeccionDatosCaso form={form} caso={caso} />
           <SeccionFechas form={form} />
 
           <TextoLargo
@@ -60,7 +60,7 @@ function CasoForm({ caso }: { caso?: CasoDetalle }) {
             error={errores.descripcion}
           />
 
-          <SeccionSiuce form={form} />
+          <SeccionSiuce form={form} caso={caso} />
           <GestorPrevisto previsto={form.gestorPrevisto} />
 
           <ConstructoresInvolucrados

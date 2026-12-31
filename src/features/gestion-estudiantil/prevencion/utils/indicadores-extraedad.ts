@@ -59,4 +59,22 @@ export function parseDecimal(texto: string): number | null {
   return t === "" ? null : Number(t)
 }
 
+/** Umbrales Medio (0,1 a 99,9) y Alto (0,2 a 100): juntos o ninguno, con un decimal y Alto mayor que Medio. */
+export function erroresUmbrales(medio: number | null, alto: number | null) {
+  const rango = (v: number | null, min: number, max: number) =>
+    v != null && !(v >= min && v <= max && Number(v.toFixed(1)) === v)
+      ? `De ${String(min).replace(".", ",")} a ${String(max).replace(".", ",")}, con un decimal.`
+      : undefined
+  return {
+    medio: rango(medio, 0.1, 99.9) ?? (medio == null && alto != null ? "Se fijan juntos: falta el umbral Medio." : undefined),
+    alto:
+      rango(alto, 0.2, 100) ??
+      (alto == null && medio != null
+        ? "Se fijan juntos: falta el umbral Alto."
+        : medio != null && alto != null && alto <= medio
+          ? "El umbral Alto debe ser mayor que el Medio."
+          : undefined),
+  }
+}
+
 export const textoDecimal = (v: number | null | undefined): string => (v == null ? "" : String(v).replace(".", ","))

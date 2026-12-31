@@ -198,7 +198,7 @@ export function FormularioPostulacion({
       </div>
 
       {/* Etiqueta sobre el borde del recuadro, como los demás campos («Matrícula principal*»). */}
-      <MarcoOpciones id="post-especialidad" label="Opción de especialidad" required contentClassName="block px-4 pt-5 pb-4">
+      <MarcoOpciones id="post-opcion" label="Opción de especialidad" required contentClassName="block px-4 pt-5 pb-4">
         {!matriculaId ? (
           <p className="py-4 text-center text-sm text-muted-foreground">
             Elija la matrícula principal para ver los cupos que puede tomar.
@@ -214,7 +214,7 @@ export function FormularioPostulacion({
             otra jornada.
           </Aviso>
         ) : (
-          <div className="grid gap-4 md:grid-cols-[1fr_1fr_2fr]">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_2fr]">
             <CampoSelect
               id="post-receptor"
               label="Establecimiento que recibe"
@@ -257,26 +257,28 @@ export function FormularioPostulacion({
                 </button>
               ) : null}
             </div>
-            <CampoSelect
-              id="post-cupo"
-              label="Cupo"
-              required
-              value={cupoId}
-              disabled={!especialidad}
-              onChange={setCupoId}
-              opciones={cupos.map((c) => ({
-                value: String(c.id),
-                // Sin lista de espera, el cupo en 0 se muestra deshabilitado (Sección 2.16.2).
-                disabled: porOrigen && !conv?.listaEspera && c.disponibles === 0,
-                label: porOrigen ? `${c.label} — Disponibles ${c.disponibles} de ${c.cupo}` : c.label,
-              }))}
-              descripcion={
-                porOrigen && conv?.listaEspera
-                  ? "Solo cupos de la especialidad elegida, del grado de la principal, en otra jornada. Con la lista de espera, un cupo sin disponibles se puede elegir para agregar a la lista."
-                  : "Solo cupos de la especialidad elegida, del grado de la principal, en otra jornada."
-              }
-              invalido={intentado && errores.cupo}
-            />
+            <div className="md:col-span-2 xl:col-span-1">
+              <CampoSelect
+                id="post-cupo"
+                label="Cupo"
+                required
+                value={cupoId}
+                disabled={!especialidad}
+                onChange={setCupoId}
+                opciones={cupos.map((c) => ({
+                  value: String(c.id),
+                  // Sin lista de espera, el cupo en 0 se muestra deshabilitado (Sección 2.16.2).
+                  disabled: porOrigen && !conv?.listaEspera && c.disponibles === 0,
+                  label: porOrigen ? `${c.label} — Disponibles ${c.disponibles} de ${c.cupo}` : c.label,
+                }))}
+                descripcion={
+                  porOrigen && conv?.listaEspera
+                    ? "Solo cupos de la especialidad elegida, del grado de la principal, en otra jornada. Con la lista de espera, un cupo sin disponibles se puede elegir para agregar a la lista."
+                    : "Solo cupos de la especialidad elegida, del grado de la principal, en otra jornada."
+                }
+                invalido={intentado && errores.cupo}
+              />
+            </div>
           </div>
         )}
       </MarcoOpciones>

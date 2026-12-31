@@ -48,7 +48,7 @@ export function InscripcionReservasPage() {
   const encabezadoCon = (accion?: ReactNode) => (
     <>
       <TableScreenTitle action={accion}>
-        <span className="flex items-center gap-3">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           Inscripción y reservas
           {contexto && (
             <Badge variant="soft" color="info" className="text-xs font-medium tracking-normal">

@@ -27,7 +27,7 @@ export function FormularioIntegrantes({ form, comite, puedeEscribir }: Props) {
           todos="Ninguno"
           description="Solo al crear el Comité. Trae los cargos de funcionarios con rol activo."
           value={form.copiarDe}
-          options={form.periodosCopiables.map((p) => ({ value: String(p.fk_periodo), label: rotuloPeriodo(p) }))}
+          options={form.periodosCopiables.map((p) => ({ value: String(p.fk_periodo), label: rotuloPeriodo(p, form.periodos) }))}
           onChange={form.setCopiarDe}
         />
       )}

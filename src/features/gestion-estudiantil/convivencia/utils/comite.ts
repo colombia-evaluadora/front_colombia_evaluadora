@@ -28,11 +28,28 @@ export function periodoPorDefecto(periodos: PeriodoComite[]): PeriodoComite | un
   return periodos.find((p) => p.abierto) ?? periodos[0]
 }
 
-/** Rótulo del selector: la etiqueta del período, o su nombre y sede/jornada si no la trae. */
-export function rotuloPeriodo(p: PeriodoComite): string {
-  if (p.etiqueta) return p.etiqueta
-  return [p.nombre, p.sede, p.jornada].filter(Boolean).join(" · ")
+const nombreEstablecimiento = (p: PeriodoComite) => p.establecimiento_nombre ?? p.establecimiento
+
+/** Un período por establecimiento (el primero), para el filtro de la pestaña. */
+export function establecimientosDe(periodos: PeriodoComite[]) {
+  return [...new Map(periodos.map((p) => [p.fk_establecimiento, nombreEstablecimiento(p)])).entries()].map(([id, nombre]) => ({
+    value: String(id),
+    label: nombre,
+  }))
 }
+
+/** La etiqueta del período (o su nombre y sede/jornada); con más de un establecimiento en `todos`, también su nombre. */
+export function rotuloPeriodo(p: PeriodoComite, todos: PeriodoComite[] = []): string {
+  const base = p.etiqueta || [p.nombre, p.sede, p.jornada].filter(Boolean).join(" · ")
+  return establecimientosDe(todos).length > 1 ? `${base} · ${nombreEstablecimiento(p)}` : base
+}
+
+/** Períodos de los que se pueden copiar integrantes: con Comité y del mismo establecimiento. */
+export const periodosCopiablesDe = (periodo: PeriodoComite, todos: PeriodoComite[]) =>
+  todos.filter((p) => p.fk_comite != null && p.fk_periodo !== periodo.fk_periodo && p.fk_establecimiento === periodo.fk_establecimiento)
+
+/** Vigente hoy para ocupar el cargo (D4): sin `hasta` o con `hasta` posterior a hoy. */
+export const ocupaCargo = (hasta: string | null | undefined, hoy = HOY()) => !hasta || dia(hasta) > hoy
 
 // ---------------------------------------------------------------------------------------------
 // Vigencia y quórum
@@ -188,12 +205,19 @@ export const LIM = {
   invitadoCalidad: { min: 3, max: 100 },
   decision: { min: 10, max: 3000 },
   otros: 5000,
-  lugar: 100,
+  lugar: { min: 3, max: 150 },
   objetivo: 300,
   ordenDia: 2000,
   forma: { min: 3, max: 300 },
   adjuntos: 5,
 } as const
+
+export const errorLugar = (lugar: string) => {
+  const n = lugar.trim().length
+  return n < LIM.lugar.min || n > LIM.lugar.max
+    ? `El lugar debe tener entre ${LIM.lugar.min} y ${LIM.lugar.max} caracteres.`
+    : undefined
+}
 
 export interface InvitadoFila {
   key: string
@@ -367,7 +391,7 @@ export function validarSesion(v: ValoresSesion, conformacion = false): ErroresSe
   }
 
   if (v.otros.length > LIM.otros) e.otros = `Máximo ${LIM.otros} caracteres.`
-  if (v.lugar.trim().length > LIM.lugar) e.lugar = `Máximo ${LIM.lugar} caracteres.`
+  if (v.lugar.trim()) e.lugar = errorLugar(v.lugar)
   if (v.objetivo.length > LIM.objetivo) e.objetivo = `Máximo ${LIM.objetivo} caracteres.`
   if (v.ordenDia.length > LIM.ordenDia) e.ordenDia = `Máximo ${LIM.ordenDia} caracteres.`
   if (v.elabora && !v.asistentes.includes(Number(v.elabora))) e.elabora = "Quien elabora el acta debe ser uno de los asistentes."

@@ -67,7 +67,7 @@ function Contenido({ periodo, periodos, comite, onPeriodo }: ContenidoProps) {
             todos={false}
             description="Un Comité por establecimiento y Período Académico."
             value={String(periodo.fk_periodo)}
-            options={periodos.map((p) => ({ value: String(p.fk_periodo), label: rotuloPeriodo(p) }))}
+            options={periodos.map((p) => ({ value: String(p.fk_periodo), label: rotuloPeriodo(p, periodos) }))}
             onChange={(v) => {
               if (!v) return
               onPeriodo(Number(v))

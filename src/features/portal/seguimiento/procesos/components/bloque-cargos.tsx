@@ -7,7 +7,9 @@ export function BloqueCargos({ cargos, matriculaId }: { cargos: ComunicacionCarg
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Cargos · comunicados el {fechaOGuion(cargos.comunicadoEl)}</h3>
+        <h3 className="text-sm font-semibold">
+          Cargos{cargos.comunicadoEl ? ` · comunicados el ${fechaOGuion(cargos.comunicadoEl)}` : ""}
+        </h3>
         <ConfirmarRecibido
           matriculaId={matriculaId}
           recibo={cargos}

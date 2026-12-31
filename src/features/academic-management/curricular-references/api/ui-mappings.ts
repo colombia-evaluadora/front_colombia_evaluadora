@@ -1,4 +1,15 @@
-export { toSentenceCase } from "@/lib/utils"
+import { toSentenceCase } from "@/lib/utils"
+
+export { toSentenceCase }
+
+/**
+ * Nombre de área, nivel o grado: se muestra como se escribió (siglas y números romanos); solo los que vienen
+ * en mayúsculas sostenidas pasan a inicial mayúscula.
+ */
+export function nombreVisible(value: string): string {
+  if (value !== value.toUpperCase()) return value
+  return toSentenceCase(value).replace(/\b(ii|iii|iv|vi|vii|viii|ix)\b/g, (romano) => romano.toUpperCase())
+}
 
 type BadgeColor = "success" | "neutral"
 

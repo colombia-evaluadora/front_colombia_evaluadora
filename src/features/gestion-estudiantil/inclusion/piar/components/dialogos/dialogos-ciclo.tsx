@@ -11,7 +11,7 @@ import { FormDialogPiar } from "@/features/gestion-estudiantil/inclusion/piar/co
 import type { DialogoProps } from "@/features/gestion-estudiantil/inclusion/piar/components/dialogos/tipos"
 import { texto } from "@/features/gestion-estudiantil/inclusion/piar/components/dialogos/tipos"
 import { hoyIso } from "@/features/gestion-estudiantil/inclusion/piar/utils/validaciones-piar"
-import { progresoBloques } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
+import { progresoBloques, rotuloInformeAnual } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
 
 export function DialogosCiclo({ piar, dialogo, onClose }: DialogoProps) {
   const ejecutar = useEjecutarPiar()
@@ -32,9 +32,9 @@ export function DialogosCiclo({ piar, dialogo, onClose }: DialogoProps) {
           }
           confirmar="Cerrar PIAR"
           confirmarColor="destructive"
-          campos={[texto("informe", "Informe anual de competencias", 5000, { required: true })]}
+          campos={[texto("informe", rotuloInformeAnual(piar.es_preescolar), 5000, { required: Boolean(piar.informe_anual_exigido) })]}
           // Sin MOTIVO: el backend lo deriva (RETIRO si la matrícula ya no está Cursando; si no, FIN_PERIODO).
-          onSubmit={(v) => ejecutar("post", `/${piar.id}/cerrar`, { INFORME_ANUAL: v.informe })}
+          onSubmit={(v) => ejecutar("post", `/${piar.id}/cerrar`, { INFORME_ANUAL: v.informe || null })}
         />
       )
     case "anular":

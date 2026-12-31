@@ -38,7 +38,7 @@ export interface ReciboNotificacion {
 }
 
 export interface ComunicacionCargos extends ReciboNotificacion {
-  comunicadoEl: string
+  comunicadoEl: string | null
   plazoDescargos: string | null
   pruebas: PruebaCargo[]
   items: CargoProceso[]
@@ -52,7 +52,9 @@ export interface SancionProceso {
 }
 
 export interface DecisionProceso extends ReciboNotificacion {
-  notificadaEl: string
+  notificadaEl: string | null
+  /** Solo llega sin notificación real. */
+  decididaEl: string | null
   limiteRecursos: string | null
   instancia: string
   fecha: string

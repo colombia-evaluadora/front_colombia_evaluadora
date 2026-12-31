@@ -40,10 +40,10 @@ export function PublicHeader() {
     <header className="bg-background/80 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 border-b border-border/60 backdrop-blur-xl print:hidden">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-8">
         <Link to={paths.home.getHref()} className="flex items-center gap-2 font-extrabold">
-          <img src={logo} alt={PUBLIC_SITE_NAME} width={1500} height={413} className="h-10 w-auto" />
+          <img src={logo} alt={PUBLIC_SITE_NAME} width={1500} height={413} className="h-10 w-auto object-contain object-left" />
         </Link>
 
-        <nav aria-label="Sitio público" className="ml-auto hidden items-center gap-8 md:flex">
+        <nav aria-label="Sitio público" className="ml-auto hidden shrink-0 items-center gap-4 whitespace-nowrap md:flex lg:gap-8">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.to}
@@ -98,7 +98,7 @@ function LoginButton({ className }: { className?: string }) {
     <Link
       to={paths.auth.login.getHref()}
       className={cn(
-        "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
+        "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center gap-2 rounded-full px-4 whitespace-nowrap text-sm font-medium transition-colors",
         className,
       )}
     >

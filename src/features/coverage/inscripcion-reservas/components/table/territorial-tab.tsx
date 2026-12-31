@@ -134,7 +134,7 @@ export function TerritorialTab({ encabezado }: { encabezado: (accion?: ReactNode
               })
             }
           >
-            <TabsList className="flex-wrap">
+            <TabsList>
               {SECCIONES.map((s) => (
                 <TabsTrigger key={s.value} value={s.value}>
                   {s.value === "redistribucion" && enRedistribucion

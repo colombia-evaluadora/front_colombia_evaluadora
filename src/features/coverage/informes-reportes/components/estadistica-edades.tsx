@@ -27,7 +27,7 @@ import { coberturaInformesReportesRoute } from "@/router"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { useContextoTerritorialQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { camelizar } from "@/features/coverage/matricula-complementaria/api/convocatorias"
-import { useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { useEstadosMatriculaFiltroQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import type { AgeSituation } from "@/features/coverage/matricula/api/types/matricula"
 import { useGradosCatalogQuery, useMetodologiasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
@@ -526,7 +526,7 @@ export function FiltrosEdades() {
   const navigate = coberturaInformesReportesRoute.useNavigate()
   const { data: periodos = [] } = usePeriodosInformeQuery()
   const { data: grados = [] } = useGradosCatalogQuery()
-  const { data: estados = [] } = useMatriculaStatusOptionsQuery()
+  const { data: estados = [] } = useEstadosMatriculaFiltroQuery()
   const { data: metodologias = [] } = useMetodologiasQuery()
 
   // Establecimiento solo para roles territoriales; sus períodos ya vienen limitados a su alcance (Regla 79).
@@ -539,6 +539,7 @@ export function FiltrosEdades() {
   const enSede = enEe.filter((p) => !sedes.length || sedes.includes(p.sede))
   const enAnio = enSede.filter((p) => !search.anio || p.anio === search.anio)
   const enJornada = enAnio.filter((p) => !jornadas.length || jornadas.includes(p.jornada))
+  const variasSedes = new Set(enJornada.map((p) => p.sede)).size > 1
 
   // El back filtra por períodos: con establecimientos elegidos y ningún período, van los de esos
   // establecimientos (con sede, año y jornada); [-1] si no hay ninguno, para no caer en «todos».
@@ -606,7 +607,8 @@ export function FiltrosEdades() {
         (search.ePeriodos ?? []).map(String),
         enJornada.map((p) => ({
           value: String(p.id),
-          label: `${[p.sede, p.jornada, p.nombre].filter(Boolean).join(" · ")} (${p.estado === "CERRADO" ? "Cerrado" : "Abierto"})`,
+          // La sede al final: es larga y tapaba lo que distingue a cada período.
+          label: `${p.nombre} · ${p.jornada} (${p.estado === "CERRADO" ? "Cerrado" : "Abierto"})${variasSedes ? ` · ${p.sede}` : ""}`,
         })),
         (v) => set({ ePeriodos: vacioANull(v.map(Number)) }),
       )}

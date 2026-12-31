@@ -132,11 +132,9 @@ export const reconocimientosHandlers = [
     return rows([{ pk_tarchivo: nextId([9101, ...Object.values(detallesReconocimientoDb).map((d) => d.fk_tarchivo_soporte ?? 0)], 9102) }])
   }),
 
-  // Selector «Actividad relacionada»: el listado de actividades de Gestión Estudiantil.
-  http.get("*/api/eval-col/gestion-estudiantil/actividades", async ({ request }) => {
+  http.get(`${BASE}/opciones/actividades`, async () => {
     await delay(100)
-    const texto = normalizar(new URL(request.url).searchParams.get("SEARCH") ?? "")
-    return rows(ACTIVIDADES_RECONOCIMIENTO_MOCK.filter((a) => normalizar(a.nombre).includes(texto)))
+    return rows(ACTIVIDADES_RECONOCIMIENTO_MOCK)
   }),
 
   http.post(BASE, async ({ request }) => {

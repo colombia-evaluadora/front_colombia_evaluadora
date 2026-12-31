@@ -101,7 +101,7 @@ export function HighImpactDialog({
             <Button
               size="sm"
               variant="fill"
-              color="primary"
+              color={alerts.some((alert) => alert.destructive) ? "destructive" : "primary"}
               disabled={(needsAck && !understood) || isPending || soloEnLinea.disabled}
               aria-busy={isPending}
               onClick={onConfirm}

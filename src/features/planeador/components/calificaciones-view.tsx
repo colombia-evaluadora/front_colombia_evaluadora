@@ -133,7 +133,7 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
   if (calificaciones.length === 0) {
     return (
       <div className="text-muted-foreground px-6 py-12 text-center text-sm">
-        Esta actividad todavía no tiene estudiantes asignados.
+        Todavía no hay estudiantes asignados.
       </div>
     )
   }

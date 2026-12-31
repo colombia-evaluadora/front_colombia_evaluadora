@@ -4,7 +4,7 @@
 
 `notification-service` solo tiene `FcmPushProvider` (Firebase Admin SDK, SaaS) y `FakePushProvider`; el front no maneja `push` en su Service Worker (`src/sw/sw.ts`). Para avisar a docentes y acudientes con la app cerrada se necesita Web Push estándar con **claves VAPID propias**, sin Firebase, OneSignal ni otro SaaS. El único tercero inevitable es el *push service* del navegador como transporte, con payload cifrado (RFC 8291) y mínimo.
 
-Fuente de diseño: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §4.5, §12, §13.2 (change 4), §13.3 `notificaciones-push`, §14.5.
+Fuente de diseño: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §4.5, §12, §13.2 (change 4), §13.3 `notificaciones-push`, §14.5.
 
 ## What Changes
 

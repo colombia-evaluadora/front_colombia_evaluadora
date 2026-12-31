@@ -52,7 +52,7 @@ const ACCIONES: Record<
   CANCELAR_TRASLADO: { label: "Cancelar traslado", icon: XCircleIcon },
   GENERAR_CONSTANCIA: { label: "Generar constancia", icon: FileTextIcon },
   REGISTRAR_RETIRO: { label: "Registrar retiro", icon: PersonRemoveIcon },
-  LIBERAR: { label: "Liberar manualmente", icon: LockIcon, destructiva: true },
+  LIBERAR: { label: "Liberar manualmente", icon: LockIcon },
   RESTITUIR: { label: "Restituir", icon: ArrowCounterClockwiseIcon },
   ACEPTAR_TRASLADO: { label: "Aceptar traslado", icon: CheckIcon },
   RECHAZAR_TRASLADO: { label: "Rechazar traslado", icon: XIcon, destructiva: true },

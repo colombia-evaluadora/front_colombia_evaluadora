@@ -350,20 +350,19 @@ export function DialogoNuevaSesion({ actividad: a, servicioSocial, onClose, sesi
             />
           </div>
 
-          {(exigeSoporte || servicioSocial) && (
-            <div className="flex flex-col gap-1 sm:col-span-2" data-invalid={Boolean(error("soporte")) || undefined}>
-              <span className="text-sm">Soporte{exigeSoporte && !tieneSoporte ? "*" : ""}</span>
-              <SoportesUpload label="Soporte de la sesión" archivos={soporte} onChange={setSoporte} max={1} />
-              {error("soporte") ? (
-                <FieldError>{error("soporte")}</FieldError>
-              ) : (
-                <FieldDescription>
-                  {tieneSoporte && "La sesión ya tiene un soporte; cargue otro solo para reemplazarlo. "}
-                  Reporte firmado por el supervisor externo. PDF o imagen, máximo 10 MB.
-                </FieldDescription>
-              )}
-            </div>
-          )}
+          <div className="flex flex-col gap-1 sm:col-span-2" data-invalid={Boolean(error("soporte")) || undefined}>
+            <span className="text-sm">Soporte{exigeSoporte && !tieneSoporte ? "*" : ""}</span>
+            <SoportesUpload label="Soporte de la sesión" archivos={soporte} onChange={setSoporte} max={1} />
+            {error("soporte") ? (
+              <FieldError>{error("soporte")}</FieldError>
+            ) : (
+              <FieldDescription>
+                {tieneSoporte && "La sesión ya tiene un soporte; cargue otro solo para reemplazarlo. "}
+                {exigeSoporte && "Reporte firmado por el supervisor externo. "}
+                PDF o imagen, máximo 10 MB.
+              </FieldDescription>
+            )}
+          </div>
         </div>
       </div>
     </DialogoOperacionShell>

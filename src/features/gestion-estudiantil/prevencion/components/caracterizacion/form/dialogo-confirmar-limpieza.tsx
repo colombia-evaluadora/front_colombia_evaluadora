@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { XIcon } from "@/components/ui/icons"
 
-import type { FormularioCaracterizacion } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
+import type { FormularioSecciones } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
 
 const TEXTO = {
   servicios: "los servicios básicos marcados",
@@ -18,7 +18,7 @@ const TEXTO = {
 } as const
 
 /** Avisa antes de limpiar las selecciones previas al cambiar la respuesta principal de servicios o programas. */
-export function DialogoConfirmarLimpieza({ f }: { f: FormularioCaracterizacion }) {
+export function DialogoConfirmarLimpieza({ f }: { f: FormularioSecciones }) {
   const pendiente = f.pendienteLimpieza
   return (
     <AlertDialog open={pendiente != null} onOpenChange={(abierto) => !abierto && f.cancelarLimpieza()}>

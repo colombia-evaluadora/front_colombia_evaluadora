@@ -72,7 +72,7 @@ Base: `/gestion-estudiantil/citaciones` y `/gestion-estudiantil/compromisos`, v�
 | 15 | POST | `/gestion-estudiantil/compromisos/soporte` | Soporte firmado (multipart, vía file-service) |
 | 16 | GET | `/gestion-estudiantil/citaciones/acudiente/:MATRICULA` | Acudiente de la matrícula (`acudiente_nombre`, null si no hay); alimenta el campo Acudiente de solo lectura |
 
-Búsqueda de estudiantes y de quién atiende: reutilizan endpoints de Convivencia (`/convivencia/funcionarios` y el de opciones de estudiantes de «Abrir proceso»), no los de este módulo.
+Búsqueda de estudiantes, quién atiende y filtro «Quién atiende»: endpoints propios `/citaciones/opciones/{estudiantes,funcionarios,atienden}` (2026-12-30).
 
 ## Ficheros
 
@@ -90,7 +90,7 @@ Ruta base: `src/features/gestion-estudiantil/citaciones/`.
 - `api/ui-mappings.ts`: colores de los badges de estado, enlace de «Registro de origen» y `accionesCompromiso` (acciones por estado, §12.4).
 - `api/query/use-citaciones-query.ts`: listado (`useCitacionesQuery`), detalle (`useCitacionQuery`), documento (`useCitacionDocumentoQuery`), acudiente de la matrícula (`useAcudienteQuery`, endpoint 16; solo se consulta con matrícula) y traducción de filtros (`toCitacionesFilters`).
 - `api/query/use-compromisos-query.ts`: listado (`useCompromisosQuery`), detalle (`useCompromisoQuery`), documento y traducción de filtros (`toCompromisosFilters`).
-- `api/query/use-atienden-query.ts`: candidatos a «Quién atiende» (`useAtiendenQuery`), con búsqueda en servidor; reutiliza `GET /convivencia/funcionarios` y queda deshabilitado sin matrícula.
+- `api/query/use-atienden-query.ts`: candidatos a «Quién atiende» (`useAtiendenQuery`), con búsqueda en servidor; lee `GET /citaciones/opciones/funcionarios` y queda deshabilitado sin matrícula. `useAtiendenFiltroQuery` alimenta el filtro del listado.
 - `api/mutations/use-citaciones-mutation.ts`: envoltorio común de escrituras; invalida `citacionesKeys.all`.
 - `api/mutations/crear-citacion.ts`: `useCrearCitacion` (endpoint 3).
 - `api/mutations/programar-citacion.ts`: `useProgramarCitacion` (endpoint 4).

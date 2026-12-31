@@ -1,5 +1,6 @@
 "use no memo"
 
+import { formaCalculoConRotulo } from "@/features/planeador/lib/metodo-calculo-info"
 import { useMemo, useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
@@ -147,7 +148,7 @@ export function UnidadActividadesTab({ unidad, rotuloUnidad: rotuloConocido }: {
       {recalculando && (
         <Alert variant="warning" role="status">
           <WarningIcon aria-hidden="true" />
-          <AlertDescription>{avisoRecalculo(rotulo, unidad.calculoDefinitiva || unidad.metodoCalculo)}</AlertDescription>
+          <AlertDescription>{avisoRecalculo(rotulo, formaCalculoConRotulo(unidad.calculoDefinitiva, rotulo) ?? unidad.metodoCalculo)}</AlertDescription>
         </Alert>
       )}
       <div className="flex flex-col gap-3">

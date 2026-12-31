@@ -63,24 +63,13 @@ export function useOpcionesOtorgantesQuery(params: OpcionesOtorgantesParams, ena
   })
 }
 
-export interface ActividadesParams {
-  search?: string
-}
-
-/**
- * `GET /gestion-estudiantil/actividades?SEARCH=`: selector «Actividad relacionada». No hay opciones
- * dedicadas; se reutiliza el listado de actividades. `PERIODO` de ese endpoint es el período ACADÉMICO y
- * el alcance ya lo aplica el backend, así que no se manda.
- */
-export function useActividadesOpcionesQuery(params: ActividadesParams, enabled = true) {
+/** `GET /reconocimientos/opciones/actividades`: las que el guardado acepta para esa matrícula (mismo período). */
+export function useActividadesOpcionesQuery(matricula: number | null) {
   return useQuery({
-    queryKey: reconocimientosKeys.actividades(params),
+    queryKey: reconocimientosKeys.actividades({ matricula }),
     queryFn: () =>
-      evalCol.getRows<ActividadOpcion>(
-        `/gestion-estudiantil/actividades${queryString({ SEARCH: params.search?.trim() || null })}`,
-      ),
-    enabled,
+      evalCol.getRows<ActividadOpcion>(`${BASE_RECONOCIMIENTOS}/opciones/actividades?MATRICULA=${matricula}`),
+    enabled: matricula != null,
     staleTime: 60_000,
-    placeholderData: (prev) => prev,
   })
 }

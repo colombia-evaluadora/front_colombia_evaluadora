@@ -70,3 +70,12 @@ describe("parámetros de riesgo", () => {
     expect(limpiarDecimal("12")).toBe("12")
   })
 })
+
+describe("topes de los parámetros", () => {
+  it("las inasistencias de extraedad no superan las de alerta y la caída del RA llega a 99,9", () => {
+    const v = valoresIniciales(base)
+    expect(validarParametros({ ...v, inasistAlertaExtraedad: "4" }).inasistAlertaExtraedad).toBeDefined()
+    expect(validarParametros({ ...v, caidaRa: "100" }).caidaRa).toBeDefined()
+    expect(validarParametros({ ...v, caidaRa: "99,9" }).caidaRa).toBeUndefined()
+  })
+})

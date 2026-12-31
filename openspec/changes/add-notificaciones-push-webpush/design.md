@@ -1,6 +1,6 @@
 # Design: Web Push con VAPID propio
 
-Fuente completa: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §12, §14.5. Restricción transversal: **solo componentes self-hosted**; excepción inevitable y documentada: el push service del navegador como transporte cifrado.
+Fuente completa: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §12, §14.5. Restricción transversal: **solo componentes self-hosted**; excepción inevitable y documentada: el push service del navegador como transporte cifrado.
 
 ## Context
 

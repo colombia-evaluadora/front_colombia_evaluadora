@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
@@ -324,6 +324,9 @@ const FUERA_DEL_MENU = ["Generar paquete de soporte"]
 /** Acciones de fila: hasta 6 como íconos y el resto en «Más acciones» (⁞), CLAUDE.md §13. */
 const ICONOS_FILA = 6
 
+const SOLO_CURSANDO = "Solo con la matrícula Cursando."
+const CON_ANULACION = "Tiene una anulación pendiente."
+
 /**
  * Acciones de la fila (C.1.LIS.3/3a-3d, SOL.4a/8a): las 6 primeras como íconos y el resto en el
  * menú ⁞, en el orden del prototipo. Sin conexión (P6) «Ver detalle» queda activo
@@ -365,18 +368,20 @@ function ActionsCell({ matricula }: { matricula: Matricula }) {
     )
 
   return (
-    <AccionesFila limite={ICONOS_FILA} ocultar={FUERA_DEL_MENU}>
+    <AccionesFila limite={ICONOS_FILA} ocultar={FUERA_DEL_MENU} inactivasAlMenu>
       {/* «Ver detalle» siempre es el primer ícono de la fila (CLAUDE.md §13); con solicitud pendiente, Responder
           o Anular va justo después (el prototipo SOL.4a/8a lo dejaba al final y el orden cambiaba entre filas). */}
       {verDetalle}
       <SolicitudRetiroAccion matricula={matricula} />
-      {puedeEditar && reactivar && matricula.status === "Cursando" && (
+      {puedeEditar && reactivar && (
         <OnlineOnlyAction>
           <BotonAccion
             modo="icon"
             label="Editar"
             ariaLabel={`Editar ${nombre}`}
             Icon={PencilIcon}
+            disabled={matricula.status !== "Cursando"}
+            motivoInactiva={SOLO_CURSANDO}
             onClick={() =>
               void navigate({ to: paths.app.coberturaMatriculaEditar.getHref(matricula.id), search: (prev) => ({ ...prev, accion: undefined }) })
             }
@@ -384,14 +389,28 @@ function ActionsCell({ matricula }: { matricula: Matricula }) {
         </OnlineOnlyAction>
       )}
       <RegistrarAutorizacionAccion matricula={matricula} />
-      {puedeEditar && operar && matricula.status === "Cursando" && !matricula.retiroSolicitado && !matricula.anulacionPendiente ? (
+      {puedeEditar && operar ? (
         <OnlineOnlyAction>
-          <RetirarMatriculaDialog matricula={matricula} />
+          <RetirarMatriculaDialog
+            matricula={matricula}
+            motivoInactiva={
+              matricula.status !== "Cursando"
+                ? SOLO_CURSANDO
+                : matricula.retiroSolicitado
+                  ? "Tiene una solicitud de retiro por responder."
+                  : matricula.anulacionPendiente
+                    ? CON_ANULACION
+                    : null
+            }
+          />
         </OnlineOnlyAction>
       ) : null}
-      {puedeEditar && operar && matricula.status === "Retirado" ? (
+      {puedeEditar && operar ? (
         <OnlineOnlyAction>
-          <ReingresarMatriculaDialog matricula={matricula} />
+          <ReingresarMatriculaDialog
+            matricula={matricula}
+            motivoInactiva={matricula.status !== "Retirado" ? "Solo con la matrícula Retirado." : null}
+          />
         </OnlineOnlyAction>
       ) : null}
       <ReactivarAccion matricula={matricula} />
@@ -400,7 +419,7 @@ function ActionsCell({ matricula }: { matricula: Matricula }) {
       <AccionesEditar matricula={matricula} parte="identidad" />
       <UnificarAccion matricula={matricula} />
       <HomologarSnapshotAccion matricula={matricula} />
-      <AccionesDocumentos matricula={matricula} />
+      <AccionesDocumentos matricula={matricula} motivoInactiva={matricula.status !== "Cursando" ? SOLO_CURSANDO : null} />
       <CambiarEspecialidadAccion matricula={matricula} />
       <AccionesDocumentosCreados matricula={matricula} />
     </AccionesFila>
@@ -463,11 +482,15 @@ function RetiroTrasladoAcciones({ matricula }: { matricula: Matricula }) {
 function RegistrarAutorizacionAccion({ matricula }: { matricula: Matricula }) {
   const { puedeEditar } = useMenuPermission("MATRICULA")
   const [abierto, setAbierto] = useState(false)
-  if (!puedeEditar || matricula.status !== "Cursando" || !matricula.sinAutorizacion) return null
+  if (!puedeEditar) return null
+  const motivo =
+    matricula.status !== "Cursando" ? SOLO_CURSANDO : !matricula.sinAutorizacion ? "Ya tiene la autorización de datos." : null
   return (
     <OnlineOnlyAction>
       <BotonAccion
         modo="icon"
+        disabled={motivo != null}
+        motivoInactiva={motivo ?? undefined}
         label="Registrar autorización de datos"
         ariaLabel={`Registrar autorización de datos de ${matricula.firstName} ${matricula.lastName}`}
         Icon={ShieldCheckIcon}
@@ -485,12 +508,16 @@ function RegistrarAutorizacionAccion({ matricula }: { matricula: Matricula }) {
 function CambiarEspecialidadAccion({ matricula }: { matricula: Matricula }) {
   const { puedeEditar } = useMenuPermission("MATRICULA")
   const [abierto, setAbierto] = useState(false)
-  if (!puedeEditar || matricula.status !== "Cursando" || matricula.tipo !== "COMPLEMENTARIA") return null
+  if (!puedeEditar) return null
+  const motivo =
+    matricula.tipo !== "COMPLEMENTARIA" ? "Solo desde la matrícula complementaria." : matricula.status !== "Cursando" ? SOLO_CURSANDO : null
   const nombre = `${matricula.firstName} ${matricula.lastName}`
   return (
     <OnlineOnlyAction>
       <BotonAccion
         modo="icon"
+        disabled={motivo != null}
+        motivoInactiva={motivo ?? undefined}
         label="Cambiar de especialidad"
         ariaLabel={`Cambiar de especialidad a ${nombre}`}
         Icon={StackIcon}
@@ -509,22 +536,26 @@ function CambiarEspecialidadAccion({ matricula }: { matricula: Matricula }) {
  * su grado y especialidad en otra jornada. El rol (Administrador, Gestor o
  * Supervisor con Guardar en la sede y jornada destino) lo valida el back.
  */
+function motivoAgregarComplementaria(m: Matricula): string | null {
+  if (m.status !== "Cursando") return SOLO_CURSANDO
+  if (m.tipo === "COMPLEMENTARIA") return "Ya es una matrícula complementaria."
+  if (m.tieneComplementaria) return "Ya tiene matrícula complementaria."
+  if (m.anulacionPendiente) return CON_ANULACION
+  if (!m.puedeAgregarComplementaria) return "Ninguna sede ofrece su grado y especialidad en otra jornada."
+  return null
+}
+
 function AgregarComplementariaAccion({ matricula }: { matricula: Matricula }) {
   const { puedeEditar } = useMenuPermission("MATRICULA")
   const [abierto, setAbierto] = useState(false)
-  if (
-    !puedeEditar ||
-    matricula.status !== "Cursando" ||
-    matricula.tipo === "COMPLEMENTARIA" ||
-    matricula.tieneComplementaria ||
-    !matricula.puedeAgregarComplementaria ||
-    matricula.anulacionPendiente
-  )
-    return null
+  if (!puedeEditar) return null
+  const motivo = motivoAgregarComplementaria(matricula)
   return (
     <OnlineOnlyAction>
       <BotonAccion
         modo="icon"
+        disabled={motivo != null}
+        motivoInactiva={motivo ?? undefined}
         label="Agregar matrícula complementaria"
         ariaLabel={`Agregar matrícula complementaria a ${matricula.firstName} ${matricula.lastName}`}
         Icon={StackIcon}
@@ -554,10 +585,11 @@ function AccionesEditar({ matricula, parte }: { matricula: Matricula; parte: "ca
   const [abierto, setAbierto] = useState<"grupo" | "grado" | null>(null)
   const [bloqueada, setBloqueada] = useState<string | null>(null)
   const capacidades = useMatriculaCapacidades()
-  if (!puedeEditar || matricula.status !== "Cursando") return null
-  // Con retiro solicitado (Regla 71) los cambios se muestran pero abren el aviso de
-  // acción bloqueada (SOL.4b); con anulación pendiente no se ofrecen. Corregir identidad sí.
-  const cambios = !matricula.anulacionPendiente
+  if (!puedeEditar) return null
+  // Con retiro solicitado (Regla 71) los cambios abren el aviso de acción bloqueada (SOL.4b);
+  // con anulación pendiente quedan inactivos. Corregir identidad sí.
+  const cursando = matricula.status === "Cursando"
+  const motivoCambios = !cursando ? SOLO_CURSANDO : matricula.anulacionPendiente ? CON_ANULACION : null
   const nombre = `${matricula.firstName} ${matricula.lastName}`
   const cerrar = (open: boolean) => !open && setAbierto(null)
   const abrir = (accion: "grupo" | "grado", label: string) =>
@@ -572,6 +604,8 @@ function AccionesEditar({ matricula, parte }: { matricula: Matricula; parte: "ca
           label="Corregir datos de identidad"
           ariaLabel={`Corregir datos de identidad de ${nombre}`}
           Icon={IdentificationCardIcon}
+          disabled={!cursando}
+          motivoInactiva={SOLO_CURSANDO}
           onClick={() =>
             void navigate({ to: paths.app.coberturaMatriculaEditar.getHref(matricula.id), search: (prev) => ({ ...prev, accion: "corregir-identidad" }) })
           }
@@ -580,19 +614,15 @@ function AccionesEditar({ matricula, parte }: { matricula: Matricula; parte: "ca
     )
   return (
     <>
-      {cambios ? (
-        <>
-          {capacidades.operar ? (
-          <OnlineOnlyAction>
-            <BotonAccion modo="icon" label="Cambiar de grupo" ariaLabel={`Cambiar de grupo a ${nombre}`} Icon={ArrowsLeftRightIcon} onClick={() => abrir("grupo", "Cambiar de grupo")} />
-          </OnlineOnlyAction>
-          ) : null}
-          {capacidades.cambiarGrado ? (
-            <OnlineOnlyAction>
-              <BotonAccion modo="icon" label="Cambiar de grado" ariaLabel={`Cambiar de grado a ${nombre}`} Icon={ArrowsDownUpIcon} onClick={() => abrir("grado", "Cambiar de grado")} />
-            </OnlineOnlyAction>
-          ) : null}
-        </>
+      {capacidades.operar ? (
+        <OnlineOnlyAction>
+          <BotonAccion modo="icon" label="Cambiar de grupo" ariaLabel={`Cambiar de grupo a ${nombre}`} Icon={ArrowsLeftRightIcon} disabled={motivoCambios != null} motivoInactiva={motivoCambios ?? undefined} onClick={() => abrir("grupo", "Cambiar de grupo")} />
+        </OnlineOnlyAction>
+      ) : null}
+      {capacidades.cambiarGrado ? (
+        <OnlineOnlyAction>
+          <BotonAccion modo="icon" label="Cambiar de grado" ariaLabel={`Cambiar de grado a ${nombre}`} Icon={ArrowsDownUpIcon} disabled={motivoCambios != null} motivoInactiva={motivoCambios ?? undefined} onClick={() => abrir("grado", "Cambiar de grado")} />
+        </OnlineOnlyAction>
       ) : null}
       {bloqueada ? <DialogAccionBloqueada matricula={matricula} accion={bloqueada} onClose={() => setBloqueada(null)} /> : null}
       {abierto === "grupo" ? <DialogCambiarGrupo matriculas={[matricula]} onOpenChange={cerrar} /> : null}
@@ -611,7 +641,15 @@ function UnificarAccion({ matricula }: { matricula: Matricula }) {
   const { notify } = useNotify()
   const [abierto, setAbierto] = useState(false)
   // Principal Cursando (C.1.LIS.3a); con duplicado del informe de calidad se activa. El alcance (Regla 72) lo valida el back.
-  if (!puedeEditar || matricula.status !== "Cursando" || matricula.tipo === "COMPLEMENTARIA") return null
+  if (!puedeEditar) return null
+  const motivo =
+    matricula.status !== "Cursando"
+      ? SOLO_CURSANDO
+      : matricula.tipo === "COMPLEMENTARIA"
+        ? "Solo en la matrícula principal."
+        : !matricula.posibleDuplicado
+          ? "No hay un registro duplicado de este estudiante"
+          : null
   const nombre = `${matricula.firstName} ${matricula.lastName}`
   return (
     <OnlineOnlyAction>
@@ -621,8 +659,8 @@ function UnificarAccion({ matricula }: { matricula: Matricula }) {
         ariaLabel={`Unificar estudiantes: ${nombre}`}
         Icon={UserSwitchIcon}
         onClick={() => setAbierto(true)}
-        disabled={!matricula.posibleDuplicado}
-        motivoInactiva="No hay un registro duplicado de este estudiante"
+        disabled={motivo != null}
+        motivoInactiva={motivo ?? undefined}
       />
       {abierto ? (
         <DialogUnificarEstudiantes
@@ -649,15 +687,25 @@ function SolicitudRetiroAccion({ matricula }: { matricula: Matricula }) {
   // Responder y anular: Administrador o Gestor con la sede y jornada (V439).
   const { reactivar } = useMatriculaCapacidades()
   const { notify } = useNotify()
-  const [abierto, setAbierto] = useState(false)
-  if (!puedeEditar || !reactivar || matricula.status !== "Cursando") return null
-  if (!matricula.retiroSolicitado && !matricula.anulacionPendiente) return null
-  const origen = Boolean(matricula.retiroSolicitado)
+  const navigate = useNavigate()
+  // El enlace del aviso trae la matrícula: abre su solicitud al entrar (C.1.SOL.2 y SOL.7).
+  const { responder } = useSearch({ strict: false })
+  const pendiente = matricula.status === "Cursando" && (matricula.retiroSolicitado || matricula.anulacionPendiente)
+  const desdeAviso = pendiente && responder != null && String(responder) === String(matricula.id)
+  const [pulsado, setPulsado] = useState(false)
+  const abierto = pulsado || desdeAviso
+  const setAbierto = (abrir: boolean) => {
+    setPulsado(abrir)
+    if (!abrir && desdeAviso) navigate({ to: ".", search: (prev) => ({ ...prev, responder: undefined }), replace: true })
+  }
+  if (!puedeEditar || !reactivar) return null
+  // Sin solicitud ni anulación pendiente, la acción queda inactiva con su motivo (no se oculta).
+  const origen = !pendiente || Boolean(matricula.retiroSolicitado)
   const label = origen ? "Responder solicitud de retiro" : "Anular matrícula"
   const Dialogo = origen ? DialogResponderSolicitudRetiro : DialogAnularMatricula
   return (
     <OnlineOnlyAction>
-      <BotonAccion modo="icon" label={label} ariaLabel={`${label}: ${matricula.firstName} ${matricula.lastName}`} Icon={origen ? EnvelopeIcon : ProhibitIcon} onClick={() => setAbierto(true)} destructivo={!origen} />
+      <BotonAccion modo="icon" label={label} ariaLabel={`${label}: ${matricula.firstName} ${matricula.lastName}`} Icon={origen ? EnvelopeIcon : ProhibitIcon} onClick={() => setAbierto(true)} destructivo={!origen} disabled={!pendiente} motivoInactiva={matricula.status !== "Cursando" ? SOLO_CURSANDO : "No hay una solicitud de retiro por responder."} />
       {abierto ? (
         <Dialogo
           matricula={matricula}
@@ -681,10 +729,10 @@ function ReactivarAccion({ matricula }: { matricula: Matricula }) {
   const { notify } = useNotify()
   const { reactivar } = useMatriculaCapacidades()
   const [abierto, setAbierto] = useState(false)
-  if (!puedeEditar || !reactivar || !ESTADOS_REACTIVABLES.includes(matricula.status)) return null
+  if (!puedeEditar || !reactivar) return null
   return (
     <OnlineOnlyAction>
-      <BotonAccion modo="icon" label={"Reactivar"} ariaLabel={`Reactivar la matrícula de ${matricula.firstName} ${matricula.lastName}`} Icon={ArrowCounterClockwiseIcon} onClick={() => setAbierto(true)} />
+      <BotonAccion modo="icon" disabled={!ESTADOS_REACTIVABLES.includes(matricula.status)} motivoInactiva="Solo con la matrícula Promovido, Reubicado, Aprobado o Reprobado." label={"Reactivar"} ariaLabel={`Reactivar la matrícula de ${matricula.firstName} ${matricula.lastName}`} Icon={ArrowCounterClockwiseIcon} onClick={() => setAbierto(true)} />
       {abierto ? (
         <DialogReactivarMatricula
           matricula={matricula}
@@ -707,11 +755,18 @@ function HomologarSnapshotAccion({ matricula }: { matricula: Matricula }) {
   const { puedeEditar } = useMenuPermission("MATRICULA")
   const [abierto, setAbierto] = useState(false)
   // Solo la principal llega por traslado con snapshot (C.1.LIS.3c); el rol lo valida el back (Regla 45).
-  if (!puedeEditar || matricula.status !== "Cursando" || matricula.tipo === "COMPLEMENTARIA" || !matricula.snapshotPendiente)
-    return null
+  if (!puedeEditar) return null
+  const motivo =
+    matricula.status !== "Cursando"
+      ? SOLO_CURSANDO
+      : matricula.tipo === "COMPLEMENTARIA"
+        ? "Solo en la matrícula principal."
+        : !matricula.snapshotPendiente
+          ? "No hay un traslado por homologar."
+          : null
   return (
     <OnlineOnlyAction>
-      <BotonAccion modo="icon" label={"Homologar desde snapshot"} ariaLabel={`Homologar desde snapshot: ${matricula.firstName} ${matricula.lastName}`} Icon={CloudSyncIcon} onClick={() => setAbierto(true)} />
+      <BotonAccion modo="icon" disabled={motivo != null} motivoInactiva={motivo ?? undefined} label={"Homologar desde snapshot"} ariaLabel={`Homologar desde snapshot: ${matricula.firstName} ${matricula.lastName}`} Icon={CloudSyncIcon} onClick={() => setAbierto(true)} />
       {abierto ? <HomologarSnapshotDialogo matricula={matricula} onClose={() => setAbierto(false)} /> : null}
     </OnlineOnlyAction>
   )

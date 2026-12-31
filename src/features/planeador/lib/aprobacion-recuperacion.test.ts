@@ -38,7 +38,7 @@ describe("textoModoCalculo", () => {
 
   it("promediado sin tope en un refuerzo apunta a la actividad original", () => {
     expect(textoModoCalculo({ calculo: "PROMEDIADO", aplicacion: "COMPUTAR", notaMaxima: null, ponderacion: null }, true)).toBe(
-      "Modo de cálculo: Promediar la nota original y la de recuperación. Cada nota se aplica al resultado de la actividad original al aprobarla.",
+      "Modo de cálculo: Promediar la nota original y la de recuperación. Cada nota se aplica al resultado original al aprobarla.",
     )
   })
 

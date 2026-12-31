@@ -132,6 +132,7 @@ export type ReportKey =
   | "reconocimiento-mencion-honor"
   | "reintegracion-acta-retiro"
   | "reintegracion-ficha-visita"
+  | "reintegracion-remisiones"
   | "actividades-extracurriculares"
   | "servicio-social"
   | "ed-evaluaciones"

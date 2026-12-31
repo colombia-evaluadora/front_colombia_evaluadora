@@ -24,6 +24,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import {
   historialQueryOptions,
   toTableroFilters,
+  useFaltanDatosQuery,
   useTableroQuery,
 } from "@/features/gestion-estudiantil/prevencion/api/query/use-tablero-query"
 import { useOpcionesGruposQuery } from "@/features/gestion-estudiantil/prevencion/api/query/use-opciones-prevencion-query"
@@ -102,7 +103,7 @@ export function TableroTab({ tabs }: Props) {
   })
 
   const total = data?.totalCount ?? 0
-  const faltanDatos = (data?.rows ?? []).some((r) => r.faltan_datos)
+  const faltanDatos = useFaltanDatosQuery(filters).data
 
   return (
     <>

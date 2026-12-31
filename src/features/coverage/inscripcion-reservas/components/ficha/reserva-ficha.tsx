@@ -310,7 +310,7 @@ function FichaFormulario({ ficha, modo }: { ficha: Ficha; modo: ModoFicha }) {
               onClick={cancelar}
             >
               <XIcon data-icon="inline-start" />
-              {asignar ? "Cancelar" : "Cerrar"}
+              {asignar && sucio ? "Cancelar" : "Cerrar"}
             </Button>
           }
         >

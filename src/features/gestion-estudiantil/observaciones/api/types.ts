@@ -95,7 +95,7 @@ export const OBSERVACIONES_FILTROS_VACIOS: ObservacionesFiltros = {
 
 /** Parámetros de `GET /observaciones-sugerencias` (query-string en MAYÚSCULAS exactas). */
 export interface ObservacionesQueryFilters {
-  FK_TESTABLECIMIENTO: number
+  FK_TESTABLECIMIENTO: number | null
   FK_TSEDE: number | null
   FK_TLV_JORNADA: number | null
   FK_TGRUPO: number | null

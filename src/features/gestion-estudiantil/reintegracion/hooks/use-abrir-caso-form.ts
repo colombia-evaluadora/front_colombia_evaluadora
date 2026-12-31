@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { getErrorMessage } from "@/lib/api-client"
-import { useNotify } from "@/components/notice/notice-context"
+import { queueNotice, useNotify } from "@/components/notice/notice-context"
+import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { useEstadoDialogo } from "@/features/gestion-estudiantil/commons/hooks/use-estado-dialogo"
@@ -30,7 +31,9 @@ const ESPERA_MS = 300
 const ORIGEN_APERTURA = "APERTURA_MANUAL"
 /** El backend responde 23505/409 con este texto cuando el estudiante ya tiene un caso abierto. */
 const YA_ABIERTO = /ya tiene un caso de reintegraci/i
-const etiquetaMatricula = (o: OpcionMatricula) => `${o.estudiante_nombre} · ${o.grado_grupo} · ${o.jornada_nombre}`
+// El combo refiltra por la etiqueta: sin el documento, buscar por él no muestra nada.
+const etiquetaMatricula = (o: OpcionMatricula) =>
+  `${o.estudiante_nombre} · ${o.estudiante_documento} · ${o.grado_grupo} · ${o.jornada_nombre}`
 
 /** Estado, validación y envío de «Abrir caso» (G.9.ABR.1). Origen y fecha de apertura no se piden. */
 export function useAbrirCasoForm() {
@@ -122,7 +125,12 @@ export function useAbrirCasoForm() {
 
   const mut = useAbrirCaso({
     mutationConfig: {
-      onSuccess: ({ id }) => {
+      onSuccess: ({ id, queued }) => {
+        if (queued) {
+          queueNotice(QUEUED_MESSAGE, { variant: "success" })
+          irBandeja()
+          return
+        }
         notify("Caso de reintegración abierto.", { variant: "success" })
         irCaso(id, true)
       },

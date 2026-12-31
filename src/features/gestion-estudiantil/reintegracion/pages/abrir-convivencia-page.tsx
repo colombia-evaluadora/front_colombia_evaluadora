@@ -16,8 +16,16 @@ export function AbrirConvivenciaPage({ casoId }: { casoId: number }) {
           <Skeleton className="m-6 h-96" />
         ) : q.isError || !q.data ? (
           <ErrorNoticeBanner error={q.error ?? true} fallback="No se encontró el caso solicitado." className="m-6" />
-        ) : q.data.caso_convivencia ? (
-          <ErrorNoticeBanner error fallback="Este caso ya tiene un caso de convivencia vinculado." className="m-6" />
+        ) : !q.data.banderas.puede_abrir_convivencia ? (
+          <ErrorNoticeBanner
+            error
+            fallback={
+              q.data.caso_convivencia
+                ? "Este caso ya tiene un caso de convivencia vinculado."
+                : "No puede abrir un caso de convivencia desde este caso."
+            }
+            className="m-6"
+          />
         ) : (
           <FormularioAbrirConvivencia caso={q.data} />
         )}

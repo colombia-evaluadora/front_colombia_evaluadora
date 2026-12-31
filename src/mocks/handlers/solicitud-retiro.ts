@@ -57,10 +57,10 @@ export const solicitudRetiroHandlers = [
   }),
 
   // SOL.1: el destino pide el retiro al matricular; la evidencia es obligatoria.
-  http.post(`*/api/files/eval-col/cobertura-academica/matricula/:id/solicitud-retiro`, async ({ request }) => {
+  http.post(`*/api/files/eval-col/cobertura-academica/matricula/:id/solicitud-retiro/evidencia`, async ({ request }) => {
     await delay(400)
     const form = await request.formData()
-    if (!(form.get("ARCHIVO") instanceof File)) {
+    if (!(form.get("EVIDENCIA") instanceof File)) {
       return HttpResponse.json({ message: "La evidencia es obligatoria." }, { status: 400 })
     }
     return HttpResponse.json({ rows: [{ solicitud: { estado: "PENDIENTE" } }] })

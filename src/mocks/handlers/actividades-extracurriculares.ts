@@ -16,9 +16,6 @@ import { nextId } from "@/mocks/db/next-id"
  * Actividades extracurriculares y Servicio social (Gestión Estudiantil §6): datos de prueba con los ejemplos
  * del prototipo (Club de Ciencias con el cupo completo, servicio social con entidad externa…). En memoria:
  * recargar la página los deja como al principio.
- *
- * Se registra antes que Reconocimientos: su selector «Actividad relacionada» lee el mismo
- * `GET /gestion-estudiantil/actividades` y le basta con `id` y `nombre`, que este listado también trae.
  */
 
 const BASE = "*/api/eval-col/gestion-estudiantil/actividades"
@@ -641,6 +638,14 @@ export const actividadesExtracurricularesHandlers = [
   }),
 
   // --- Servicio social ---
+  http.get(`${BASE_SS}/opciones/grados`, async () => {
+    await delay(100)
+    return rows([
+      { pk: 10, nombre: "Décimo" },
+      { pk: 11, nombre: "Undécimo" },
+    ])
+  }),
+
   http.get(`${BASE_SS}/parametros`, async () => {
     await delay(100)
     return rows([
@@ -694,6 +699,7 @@ export const actividadesExtracurricularesHandlers = [
         horas,
         horas_requeridas: HORAS_REQUERIDAS,
         estado,
+        puede_certificar: estado === "CUMPLIDO",
       }
     }).filter((e) => normalizar(e.estudiante_nombre).includes(texto) && (!estado || e.estado === estado))
     return rows(pagina(lista, url).map((e) => ({ ...e, total_count: lista.length })))

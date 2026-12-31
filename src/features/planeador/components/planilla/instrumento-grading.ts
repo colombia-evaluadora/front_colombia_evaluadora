@@ -137,7 +137,7 @@ export function instrumentoCompletitud(
   value: NotaCriterio[],
 ): { completo: boolean; mensaje?: string } {
   if (!instrumento || !instrumento.instrumento) {
-    return { completo: false, mensaje: "Esta actividad todavía no tiene instrumento definido." }
+    return { completo: false, mensaje: "Todavía no tiene instrumento definido." }
   }
   const efectivo = resolverInstrumentoEfectivo(instrumento)
   if (efectivo.tipo === "RUBRICA") {

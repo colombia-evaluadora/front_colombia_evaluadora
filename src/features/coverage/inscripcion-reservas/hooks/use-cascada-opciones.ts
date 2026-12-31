@@ -9,9 +9,11 @@ const unicos = (l: string[]) => [...new Set(l)]
  * los períodos que lo ofrecen.
  */
 export function useCascadaOpciones(grado?: string) {
-  const { data = [] } = useOpcionesCupoQuery()
+  const { data = [], isSuccess } = useOpcionesCupoQuery()
   const periodos = grado ? data.filter((p) => p.grados.some((g) => g.nombre === grado)) : data
 
+  // Grados que hoy ofrece algún período en Inscripciones.
+  const grados = unicos(data.flatMap((p) => p.grados.map((g) => g.nombre)))
   const establecimientos = unicos(periodos.map((p) => p.establecimiento))
   const sedesDe = (establecimiento: string) =>
     unicos(periodos.filter((p) => p.establecimiento === establecimiento).map((p) => p.sede))
@@ -21,7 +23,7 @@ export function useCascadaOpciones(grado?: string) {
         .filter((p) => p.establecimiento === o.establecimiento && p.sede === o.sede)
         .map((p) => p.jornada),
     )
-  return { establecimientos, sedesDe, jornadasDe }
+  return { grados, cargado: isSuccess, establecimientos, sedesDe, jornadasDe }
 }
 
 /** Conserva el valor guardado aunque ya no esté en la lista (p. ej. al editar). */

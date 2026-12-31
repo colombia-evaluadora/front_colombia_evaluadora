@@ -1,6 +1,6 @@
 "use no memo"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import type { SortingState } from "@tanstack/react-table"
 import { useNavigate } from "@tanstack/react-router"
 
@@ -10,10 +10,9 @@ import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 
 import { conOrdenServidor, ordenServidor } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
-import type { Opcion } from "@/features/gestion-estudiantil/commons/utils/opcion"
 import { columnasGestionables } from "@/features/gestion-estudiantil/inclusion/utils/columnas-gestionables"
 import { FILTROS_VACIOS, type HistoriaFiltros } from "@/features/gestion-estudiantil/inclusion/historia/api/types"
-import { useHistoriaListaQuery, useHistoriaResumenQuery } from "@/features/gestion-estudiantil/inclusion/historia/api/use-historia-query"
+import { useCustodiosFiltroQuery, useHistoriaListaQuery, useHistoriaResumenQuery } from "@/features/gestion-estudiantil/inclusion/historia/api/use-historia-query"
 import { BusquedaHistoria } from "@/features/gestion-estudiantil/inclusion/historia/components/busqueda-historia"
 import { buildColumnasHistoria, ORDEN_HISTORIA } from "@/features/gestion-estudiantil/inclusion/historia/components/columnas-historia"
 import { DialogosHistoria, type DialogoHistoria } from "@/features/gestion-estudiantil/inclusion/historia/components/dialogos-historia"
@@ -33,27 +32,8 @@ export function TabHistoria() {
   const resumen = useHistoriaResumenQuery(search, filtros)
   const grados = useGradosFiltroQuery()
 
-  // El backend no ofrece un selector de responsables para filtrar: salen de los que ya trajo el listado.
-  const [vistos, setVistos] = useState<Record<string, string>>({})
   const rows = lista.data?.rows
-  useEffect(() => {
-    if (!rows) return
-    setVistos((prev) => {
-      const m = { ...prev }
-      let cambio = false
-      for (const r of rows) {
-        const k = String(r.fk_tfuncionario_custodia)
-        if (r.fk_tfuncionario_custodia != null && r.custodia_nombre && m[k] !== r.custodia_nombre) {
-          m[k] = r.custodia_nombre
-          cambio = true
-        }
-      }
-      return cambio ? m : prev
-    })
-  }, [rows])
-  const custodios: Opcion[] = Object.entries(vistos)
-    .map(([value, label]) => ({ value, label }))
-    .sort((a, b) => a.label.localeCompare(b.label, "es"))
+  const custodios = useCustodiosFiltroQuery()
 
   const columns = conOrdenServidor(
     columnasGestionables(
@@ -102,7 +82,7 @@ export function TabHistoria() {
             setPag((p) => ({ ...p, i: 0 }))
           }}
           grados={grados.data ?? []}
-          custodios={custodios}
+          custodios={custodios.data ?? []}
         />
       </div>
       <DataTable

@@ -19,7 +19,13 @@ import { CampoFecha } from "@/features/gestion-estudiantil/convivencia/component
 import { CampoOpcionUnica } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-opcion-unica"
 import { DialogProcesoShell, ResumenProceso } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/dialog-proceso-shell"
 import { useResultadoEtapa } from "@/features/gestion-estudiantil/convivencia/hooks/use-resultado-etapa"
-import { hayErrores, validarRecurso, type ValoresRecurso } from "@/features/gestion-estudiantil/convivencia/utils/proceso-etapas"
+import {
+  fechaRecursoInicial,
+  hayErrores,
+  plazoRecursoVencido,
+  validarRecurso,
+  type ValoresRecurso,
+} from "@/features/gestion-estudiantil/convivencia/utils/proceso-etapas"
 
 interface Props {
   proceso: ProcesoDetalle
@@ -32,7 +38,7 @@ export function DialogRegistrarRecurso({ proceso: p, onClose }: Props) {
   const opciones = useOpcionesRecursoQuery(p.id).data
   const presentaciones = useCatalogo("PRESENTACION_RECURSO")
   const decision = p.etapas.decision as EtapaDecision
-  const [v, setV] = useState<ValoresRecurso>({ tipo: "", fecha: hoy, presentacion: "", argumentos: "", escrito: [], instancia: "" })
+  const [v, setV] = useState<ValoresRecurso>({ tipo: "", fecha: "", presentacion: "", argumentos: "", escrito: [], instancia: "" })
   const [intento, setIntento] = useState(false)
   const set = (patch: Partial<ValoresRecurso>) => setV((prev) => ({ ...prev, ...patch }))
 
@@ -50,9 +56,11 @@ export function DialogRegistrarRecurso({ proceso: p, onClose }: Props) {
     [opciones, esApelacion, instanciaDecision],
   )
   const instancia = v.instancia || (codigoTipo === "REPOSICION" ? instanciaDecision : "")
-  const vv = useMemo(() => ({ ...v, tipo, instancia }), [v, tipo, instancia])
   const desde = opciones?.fecha_notificacion ?? null
   const limite = opciones?.limite ?? null
+  const fecha = v.fecha || (opciones ? fechaRecursoInicial(hoy, limite) : "")
+  const vencido = plazoRecursoVencido(hoy, limite)
+  const vv = useMemo(() => ({ ...v, tipo, instancia, fecha }), [v, tipo, instancia, fecha])
   const e = useMemo(() => (intento ? validarRecurso(vv, hoy, desde, limite) : {}), [intento, vv, hoy, desde, limite])
 
   const { error, mutationConfig } = useResultadoEtapa(onClose, "Recurso registrado.")
@@ -63,7 +71,7 @@ export function DialogRegistrarRecurso({ proceso: p, onClose }: Props) {
     mut.mutate({
       procesoId: p.id,
       tipo: Number(tipo),
-      fecha: v.fecha,
+      fecha,
       presentacion: Number(v.presentacion),
       argumentos: v.argumentos,
       escrito: v.escrito[0],
@@ -102,8 +110,14 @@ export function DialogRegistrarRecurso({ proceso: p, onClose }: Props) {
           error={e.tipo}
           onChange={(t) => set({ tipo: t, instancia: "" })}
         />
-        <CampoFecha id="recurso-fecha" label="Fecha de presentación" value={v.fecha} min={desde} max={limite && limite < hoy ? limite : hoy} error={e.fecha} onChange={(fecha) => set({ fecha })} />
+        <CampoFecha id="recurso-fecha" label="Fecha de presentación" value={fecha} min={desde} max={vencido ? limite : hoy} error={e.fecha} onChange={(fecha) => set({ fecha })} />
       </div>
+      {vencido && (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          El plazo para recurrir venció el {formatFecha(limite)}. Solo se registra un recurso presentado
+          {desde ? ` entre el ${formatFecha(desde)} y ` : " hasta "}el {formatFecha(limite)}: cuenta la fecha de presentación, no la de registro.
+        </p>
+      )}
       <CampoOpcionUnica id="recurso-presentado" label="Presentado por" value={v.presentacion} options={presentaciones} error={e.presentacion} onChange={(presentacion) => set({ presentacion })} />
       <TextoLargo id="recurso-argumentos" label="Argumentos" required max={5000} rows={4} value={v.argumentos} error={e.argumentos} onChange={(argumentos) => set({ argumentos })} />
       <CampoArchivo label="Escrito del recurso*" ayuda="PDF o imagen; máximo 10 MB." archivos={v.escrito} error={e.escrito} onChange={(escrito) => set({ escrito })} />

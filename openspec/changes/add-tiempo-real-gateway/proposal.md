@@ -4,7 +4,7 @@
 
 Hoy no existe ningún `WebSocket`/`EventSource`/STOMP ni en el front ni en `sso`: todo "tiempo real" es *polling* (`refetchInterval` de 60 s en el prototipo de chat, banners por pantalla en planeador y asistencia). El centro de notificaciones, el chat y las llamadas necesitan un canal servidor→cliente de baja latencia (< 2 s) que respete la sesión con token en memoria y que sea **100 % self-hosted** (sin Pusher, Ably, Stream ni Firebase).
 
-Fuente de diseño: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §2.3, §4.1, §11.5, §13.2 (change 1), §13.3 `tiempo-real`, §14.
+Fuente de diseño: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §2.3, §4.1, §11.5, §13.2 (change 1), §13.3 `tiempo-real`, §14.
 
 ## What Changes
 

@@ -118,6 +118,7 @@ export function useSeguimientoAgendaDatos(
     pares: undefined,
     unidadTabs: undefined,
     rotulosUnidadPlural: "",
+    rotuloArea: "Asignatura",
     rotuloUnidad: "",
     errorTabs: null,
     errores: [actividadesQuery.error, clasesQuery.error, resumenQuery.error],

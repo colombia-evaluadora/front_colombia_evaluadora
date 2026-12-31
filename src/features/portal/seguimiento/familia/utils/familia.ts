@@ -3,10 +3,6 @@ import { format, parseISO } from "date-fns"
 import type { OpcionCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import {
   armarDatos,
-  CODIGO,
-  codigoDeOpcion,
-  esInternet,
-  formDesdeDetalle,
   validarCaracterizacion,
   type ContextoCaracterizacion,
   type ErroresCaracterizacion,
@@ -15,9 +11,6 @@ import {
   type ListasCaracterizacion,
 } from "@/features/gestion-estudiantil/prevencion/utils/formularios-caracterizacion"
 import type { DatosFamilia } from "@/features/portal/seguimiento/familia/api/types"
-
-const idDeCodigo = (opciones: OpcionCatalogo[] | undefined, codigo: string) =>
-  opciones?.find((o) => o.codigo === codigo)?.value ?? ""
 
 export const etiquetaDe = (opciones: OpcionCatalogo[] | undefined, value: string) =>
   value ? (opciones?.find((o) => o.value === value)?.label ?? "") : ""
@@ -30,68 +23,15 @@ export function contextoDe(datos: DatosFamilia, listas: ListasCaracterizacion): 
   }
 }
 
-/** La casilla «Internet» sale marcada cuando el hogar tiene internet: el back la agrega y no se captura dos veces. */
-export function formularioDeFamilia(datos: DatosFamilia, listas: ListasCaracterizacion): FormCaracterizacion {
-  const v = formDesdeDetalle(datos)
-  const internetSi = codigoDeOpcion(listas.RESPUESTA_DISPONIBILIDAD, v.internetHogar) === CODIGO.si
-  const internet = idDeCodigo(listas.SERVICIO_BASICO_VIVIENDA, CODIGO.internet)
-  if (internetSi && internet && !v.servicios.includes(internet)) {
-    return { ...v, servicios: [...v.servicios, internet] }
-  }
-  return v
+export function validarFamilia(v: FormCaracterizacion, c: ContextoCaracterizacion): ErroresCaracterizacion {
+  const e = validarCaracterizacion(v, c)
+  if (!v.frecuenciaDomicilio) e["vivienda-frecuencia-domicilio"] = "Seleccione la frecuencia de cambio de domicilio."
+  return e
 }
 
-/**
- * Las cuatro respuestas que exige el back y el prototipo no pregunta se derivan de las casillas
- * (simplificación pendiente de producto).
- */
-export function derivarRespuestas(
-  v: Pick<FormCaracterizacion, "servicios" | "programas">,
-  listas: ListasCaracterizacion,
-): Pick<FormCaracterizacion, "infoServicios" | "internetHogar" | "internetEstudiar" | "infoProgramas"> {
-  const internet = v.servicios.some((s) => esInternet(listas, s))
-  const disponibilidad = idDeCodigo(listas.RESPUESTA_DISPONIBILIDAD, internet ? "SI" : "NO")
-  return {
-    infoServicios: idDeCodigo(
-      listas.INFO_SERVICIOS_VIVIENDA,
-      v.servicios.length > 0 ? CODIGO.serviciosIdentificados : "NO_DISPONE",
-    ),
-    internetHogar: disponibilidad,
-    internetEstudiar: disponibilidad,
-    infoProgramas: idDeCodigo(
-      listas.INFO_PROGRAMAS_SOCIALES,
-      v.programas.length > 0 ? CODIGO.recibeProgramas : "NINGUNO",
-    ),
-  }
-}
-
-const conDerivadas = (v: FormCaracterizacion, listas: ListasCaracterizacion): FormCaracterizacion => ({
-  ...v,
-  ...derivarRespuestas(v, listas),
-})
-
-export const validarFamilia = (v: FormCaracterizacion, c: ContextoCaracterizacion): ErroresCaracterizacion =>
-  validarCaracterizacion(conDerivadas(v, c.listas), c)
-
-/** Lo que el prototipo no dibuja se conserva en el back si no se manda; mandarlo `null` lo borraría. */
-const NO_SE_ENVIAN = [
-  "fk_asistencia_acudiente",
-  "trayectoria_fuente",
-  "trayectoria_fecha_referencia",
-  "dificultades_fuente",
-  "dificultades_fecha",
-  "lugar_hermanos",
-  "fk_proteccion_estado",
-  "programas_complementarios",
-  "medio_transporte",
-  "tiempo_desplazamiento",
-  "otra_informacion",
-  "aportantes_externos",
-] as const
-
+/** La asistencia del acudiente la registra el colegio: no se manda, porque `null` la borraría. */
 export function datosParaGuardar(v: FormCaracterizacion, c: ContextoCaracterizacion): Record<string, unknown> {
-  const datos = armarDatos(conDerivadas(v, c.listas), c)
-  for (const clave of NO_SE_ENVIAN) delete datos[clave]
+  const { fk_asistencia_acudiente: _asistencia, ...datos } = armarDatos(v, c)
   return datos
 }
 

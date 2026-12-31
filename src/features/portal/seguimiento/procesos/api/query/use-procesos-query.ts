@@ -30,7 +30,7 @@ interface ProcesoRow {
   estado: ProcesoDisciplinario["estado"]
   cargos:
     | (ReciboRow & {
-        comunicado_el: string
+        comunicado_el: string | null
         plazo_descargos: string | null
         pruebas: Array<{ descripcion: string | null } & Partial<ArchivoRow>> | null
         items: Array<{
@@ -46,7 +46,8 @@ interface ProcesoRow {
     | null
   decision:
     | (ReciboRow & {
-        notificada_el: string
+        notificada_el: string | null
+        decidida_el?: string | null
         limite_recursos?: string | null
         instancia: string | null
         fecha: string
@@ -100,7 +101,7 @@ const toProceso = (r: ProcesoRow): ProcesoDisciplinario => ({
   cargos: r.cargos
     ? {
         ...toRecibo(r.cargos),
-        comunicadoEl: dia(r.cargos.comunicado_el),
+        comunicadoEl: diaOpcional(r.cargos.comunicado_el),
         plazoDescargos: diaOpcional(r.cargos.plazo_descargos),
         pruebas: (r.cargos.pruebas ?? []).map((p) => ({ descripcion: p.descripcion ?? "", archivo: toArchivo(p) })),
         items: (r.cargos.items ?? []).map((c) => ({
@@ -117,7 +118,8 @@ const toProceso = (r: ProcesoRow): ProcesoDisciplinario => ({
   decision: r.decision
     ? {
         ...toRecibo(r.decision),
-        notificadaEl: dia(r.decision.notificada_el),
+        notificadaEl: diaOpcional(r.decision.notificada_el),
+        decididaEl: diaOpcional(r.decision.decidida_el),
         limiteRecursos: diaOpcional(r.decision.limite_recursos),
         instancia: r.decision.instancia ?? "",
         fecha: dia(r.decision.fecha),

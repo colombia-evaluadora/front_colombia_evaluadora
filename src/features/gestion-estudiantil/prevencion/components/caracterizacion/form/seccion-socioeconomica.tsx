@@ -2,13 +2,13 @@ import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/componen
 import { CampoCasillas } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-casillas"
 import { CampoLista } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/campo-lista"
 import { CampoTexto } from "@/features/gestion-estudiantil/prevencion/components/estrategias/form/campo-texto"
-import type { FormularioCaracterizacion } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
+import type { FormularioSecciones } from "@/features/gestion-estudiantil/prevencion/hooks/use-caracterizacion-form"
 import { codigoDeOpcion, CODIGO } from "@/features/gestion-estudiantil/prevencion/utils/formularios-caracterizacion"
 
 const digitos = (t: string) => t.replace(/\D/g, "").slice(0, 2)
 
 /** Situación socioeconómica y programas: ingresos, aportantes (convivientes y externos) y programas sociales del hogar. */
-export function SeccionSocioeconomica({ f }: { f: FormularioCaracterizacion }) {
+export function SeccionSocioeconomica({ f }: { f: FormularioSecciones }) {
   const { v, set, listas } = f
   const recibe = codigoDeOpcion(listas.INFO_PROGRAMAS_SOCIALES, v.infoProgramas) === CODIGO.recibeProgramas
   return (

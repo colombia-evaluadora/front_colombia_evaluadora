@@ -467,24 +467,6 @@ const otrosHandlers = [
     await delay(200)
     return rows([nivelesConvivenciaDb])
   }),
-  http.put(`${BASE}/configuracion/niveles-convivencia`, async ({ request }) => {
-    await delay(300)
-    const b = await cuerpo(request)
-    const medio = b.UMBRAL_MEDIO == null ? null : Number(b.UMBRAL_MEDIO)
-    const alto = b.UMBRAL_ALTO == null ? null : Number(b.UMBRAL_ALTO)
-    const unDecimal = (n: number) => Math.round(n * 10) === n * 10
-    if ((medio == null) !== (alto == null))
-      return error(400, "Los dos umbrales del nivel de convivencia van juntos o ninguno.")
-    if (medio != null && alto != null) {
-      if (!unDecimal(medio) || !unDecimal(alto)) return error(400, "Los umbrales de convivencia admiten un decimal.")
-      if (medio < 0.1 || medio > 99.9) return error(400, "El Umbral del nivel Medio de convivencia debe estar entre 0.1 y 99.9.")
-      if (alto < 0.2 || alto > 100) return error(400, "El Umbral del nivel Alto de convivencia debe estar entre 0.2 y 100.")
-      if (alto <= medio)
-        return error(400, "El Umbral del nivel Alto de convivencia debe ser mayor que el Umbral del nivel Medio.")
-    }
-    Object.assign(nivelesConvivenciaDb, { umbral_medio: medio, umbral_alto: alto, configurado: medio != null })
-    return escrito(ESTABLECIMIENTO_CONFIGURACION)
-  }),
 ]
 
 // Rutas estáticas antes que las de `:id`/`:catalogo` (MSW usa el primer match).

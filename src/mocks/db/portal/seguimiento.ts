@@ -229,7 +229,12 @@ export const planDe = (matricula: number, nombre: string) => ({
 export function piarDe(matricula: number) {
   if (escenario("piar", "acordado") === "sin-version" || matricula !== 7001) return { version: null, actividades: [] }
   return {
-    version: { numero: "1.1", fecha_acuerdo: dia(-60), estado: "ACORDADA" },
+    version: {
+      numero: "1.1",
+      fecha_acuerdo: dia(-60),
+      estado: "ACORDADA",
+      compromisos_familia: "Acompañar la lectura diaria en casa.",
+    },
     actividades: [
       { id: 1, actividad: "Lectura con lupa", frecuencia: "Diaria", responsable: "Marcela Gómez", fecha_revision: dia(25), resultado: "Se cumplió la mayoría de los días." },
       { id: 2, actividad: "Pausas activas entre clases", frecuencia: "Cada clase", responsable: "Docente de aula", fecha_revision: dia(25), resultado: "" },

@@ -153,8 +153,8 @@ export const citacionesCompromisosHandlers = [
     )
   }),
 
-  // Candidatos a «Quién atiende» (selector de funcionarios de Convivencia; sin TIPO_INVOLUCRADO no recorta por rol).
-  http.get(`${BASE}/convivencia/funcionarios`, async ({ request }) => {
+  // Candidatos a «Quién atiende» del alta.
+  http.get(`${BASE}/citaciones/opciones/funcionarios`, async ({ request }) => {
     await delay(100)
     const texto = normalizar(new URL(request.url).searchParams.get("SEARCH") ?? "")
     return rows(
@@ -172,8 +172,14 @@ export const citacionesCompromisosHandlers = [
     )
   }),
 
-  // Búsqueda de estudiante del alta: el endpoint de opciones de Convivencia que reusan los combos (2 a 100 caracteres).
-  http.get(`${BASE}/convivencia/procesos/opciones/estudiantes`, async ({ request }) => {
+  http.get(`${BASE}/citaciones/opciones/atienden`, async () => {
+    await delay(100)
+    const unicos = new Map(citacionesDb.map((c) => [c.fk_tfuncionario_atiende, c.atiende_nombre]))
+    return rows([...unicos].map(([fk_tfuncionario, nombre]) => ({ fk_tfuncionario, nombre })))
+  }),
+
+  // Búsqueda de estudiante del alta (2 a 100 caracteres).
+  http.get(`${BASE}/citaciones/opciones/estudiantes`, async ({ request }) => {
     await delay(100)
     const texto = normalizar(new URL(request.url).searchParams.get("SEARCH") ?? "")
     if (texto.length < 2) return error(400, "La búsqueda debe tener entre 2 y 100 caracteres")

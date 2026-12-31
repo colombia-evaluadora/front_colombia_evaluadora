@@ -76,7 +76,7 @@ function Formulario({ comite, periodo, convocatoria, onClose }: FormProps) {
           <FieldLabel htmlFor="convocatoria-lugar">Lugar*</FieldLabel>
           <Input placeholder="Agregar"
             id="convocatoria-lugar"
-            maxLength={LIM.lugar}
+            maxLength={LIM.lugar.max}
             value={v.lugar}
             aria-invalid={Boolean(errores.lugar) || undefined}
             onChange={(e) => set({ lugar: e.target.value })}

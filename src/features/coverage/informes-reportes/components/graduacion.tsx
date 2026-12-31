@@ -2,37 +2,44 @@
 
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { AccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { CampoArchivo } from "@/components/campo-archivo"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { DatePicker } from "@/components/date-picker"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import {
   ArrowUUpLeftIcon,
+  CheckIcon,
   CopyIcon,
+  EyeIcon,
   FilePdfIcon,
+  FloppyDiskIcon,
   GraduationCapIcon,
   ListChecksIcon,
   PersonCheckIcon,
   SpinnerIcon,
   WarningCircleIcon,
+  XCircleIcon,
   XIcon,
 } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { publicarColumnasExport } from "@/lib/columnas-export"
 import { useTablePagination } from "@/hooks/use-table-pagination"
@@ -58,28 +65,12 @@ import {
   type Graduando,
 } from "@/features/coverage/informes-reportes/api/graduacion"
 
-type Accion = "requisitos" | "registrar" | "diploma" | "entrega" | "duplicado" | "anular"
+type Accion = "detalle" | "requisitos" | "registrar" | "diploma" | "entrega" | "duplicado" | "anular"
 type Aviso = { id: number; message: string } | null
 
 const fecha = (v: string | null) => (v ? v.slice(0, 10).split("-").reverse().join("/") : "—")
 const nuevoAviso = (err: unknown): Aviso => ({ id: Date.now(), message: getErrorMessage(err) })
 
-function Icono({ label, disabled, motivo, onClick, children }: { label: string; disabled?: boolean; motivo?: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span>
-            <Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={label} disabled={disabled} onClick={onClick}>
-              {children}
-            </Button>
-          </span>
-        }
-      />
-      <TooltipContent>{disabled && motivo ? `${label}: ${motivo}` : label}</TooltipContent>
-    </Tooltip>
-  )
-}
 
 /** Anular y expedir duplicado: solo el Administrador del establecimiento (Reglas 62 y 67) o el Superadministrador. */
 function useEsAdministrador() {
@@ -153,42 +144,27 @@ function columnas(onAccion: (g: Graduando, a: Accion) => void, esAdministrador: 
       cell: ({ row }) => {
         const g = row.original
         const graduado = g.estado === "Graduado"
+        const accion = (id: Accion, label: string, icon: ReactNode, motivo?: string | false): AccionFila => ({
+          id,
+          label,
+          icon,
+          onSelect: () => onAccion(g, id),
+          disabled: Boolean(motivo),
+          motivo: motivo || null,
+        })
         return (
-          <div className="flex items-center justify-end gap-1">
-            <Icono label="Requisitos de grado" onClick={() => onAccion(g, "requisitos")}>
-              <ListChecksIcon />
-            </Icono>
-            <Icono
-              label="Registrar grado"
-              onClick={() => onAccion(g, "registrar")}
-              disabled={g.estado !== "Aprobado"}
-              motivo={graduado ? "ya está graduado" : "solo con la matrícula Aprobado"}
-            >
-              <GraduationCapIcon />
-            </Icono>
-            <Icono label="Generar diploma" onClick={() => onAccion(g, "diploma")} disabled={!graduado} motivo="solo con el estudiante Graduado">
-              <FilePdfIcon />
-            </Icono>
-            <Icono label="Registrar entrega del diploma" onClick={() => onAccion(g, "entrega")} disabled={!g.diplomaEmitido} motivo="primero genere el diploma">
-              <PersonCheckIcon />
-            </Icono>
-            <Icono
-              label="Expedir duplicado"
-              onClick={() => onAccion(g, "duplicado")}
-              disabled={!g.entrega || !esAdministrador}
-              motivo={!g.entrega ? "solo con el diploma entregado" : "solo el Administrador del establecimiento"}
-            >
-              <CopyIcon />
-            </Icono>
-            <Icono
-              label="Anular graduación"
-              onClick={() => onAccion(g, "anular")}
-              disabled={!graduado || g.diplomaEmitido || !esAdministrador}
-              motivo={!graduado ? "no está graduado" : g.diplomaEmitido ? "el diploma ya fue emitido" : "solo el Administrador del establecimiento"}
-            >
-              <ArrowUUpLeftIcon />
-            </Icono>
-          </div>
+          <AccionesFila
+            etiqueta={`Acciones de ${g.estudiante}`}
+            acciones={[
+              accion("detalle", "Ver detalle", <EyeIcon />),
+              accion("requisitos", "Requisitos de grado", <ListChecksIcon />),
+              accion("registrar", "Registrar grado", <GraduationCapIcon />, g.estado !== "Aprobado" && (graduado ? "Ya está graduado." : "Solo con la matrícula Aprobado.")),
+              accion("diploma", "Generar diploma", <FilePdfIcon />, !graduado && "Solo con el estudiante Graduado."),
+              accion("entrega", "Registrar entrega del diploma", <PersonCheckIcon />, !g.diplomaEmitido && "Primero genere el diploma."),
+              accion("duplicado", "Expedir duplicado", <CopyIcon />, (!g.entrega || !esAdministrador) && (!g.entrega ? "Solo con el diploma entregado." : "Solo el Administrador del establecimiento.")),
+              accion("anular", "Anular graduación", <ArrowUUpLeftIcon />, (!graduado || g.diplomaEmitido || !esAdministrador) && (!graduado ? "No está graduado." : g.diplomaEmitido ? "El diploma ya fue emitido." : "Solo el Administrador del establecimiento.")),
+            ]}
+          />
         )
       },
       enableHiding: false,
@@ -223,8 +199,17 @@ export function GraduacionInforme({ encabezado }: { encabezado: ReactNode }) {
   const diplomas = useGenerarDiplomas()
   const esAdministrador = useEsAdministrador()
   const esGestor = useEsGestorGraduacion()
+  const navigate = useNavigate()
   const { table, selectedRows, hasSelection, resetSelection } = useDataTable({
-    columns: columnas((g, a) => (a === "diploma" ? generarDiplomas([g]) : setAccion({ sel: [g], a })), esAdministrador),
+    columns: columnas(
+      (g, a) =>
+        a === "detalle"
+          ? navigate({ to: paths.app.coberturaMatriculaDetalle.getHref(g.matriculaId) })
+          : a === "diploma"
+            ? generarDiplomas([g])
+            : setAccion({ sel: [g], a }),
+      esAdministrador,
+    ),
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
     getRowId: (g) => g.matriculaId,
@@ -344,19 +329,37 @@ export function FiltrosGraduacion() {
   )
 }
 
-function Pie({ pendiente, disabled, onCancel, onOk, label, obligatorios = true }: { pendiente: boolean; disabled?: boolean; onCancel: () => void; onOk: () => void; label: string; obligatorios?: boolean }) {
+function Pie({
+  pendiente,
+  disabled,
+  onCancel,
+  onOk,
+  label,
+  icono,
+  cambios,
+  obligatorios = true,
+}: {
+  pendiente: boolean
+  disabled?: boolean
+  onCancel: () => void
+  onOk: () => void
+  label: string
+  icono: ReactNode
+  /** Sin cambios: «Cerrar» y el primario deshabilitado. */
+  cambios: boolean
+  obligatorios?: boolean
+}) {
   return (
-    <DialogFooter className="items-center">
-      {obligatorios ? <span className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</span> : null}
-      <Button type="button" variant="outline" color="neutral" size="sm" onClick={onCancel} disabled={pendiente}>
-        <XIcon data-icon="inline-start" />
-        Cancelar
-      </Button>
-      <Button type="button" variant="fill" color="primary" size="sm" disabled={disabled || pendiente} onClick={onOk}>
-        {pendiente ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : null}
-        {label}
-      </Button>
-    </DialogFooter>
+    <PieDialogoGuardar
+      cambios={cambios}
+      onCerrar={onCancel}
+      accion={label}
+      icono={icono}
+      onAccion={onOk}
+      pendiente={pendiente}
+      deshabilitado={disabled}
+      nota={obligatorios}
+    />
   )
 }
 
@@ -454,7 +457,7 @@ function DialogRequisitos({ g, onClose }: { g: Graduando; onClose: () => void })
         {g.estado === "Graduado" ? (
           <p className="text-xs text-muted-foreground">La matrícula está Graduado: sus requisitos son de solo lectura.</p>
         ) : null}
-        <Pie pendiente={marcar.isPending} disabled={Object.keys(cambios).length === 0} onCancel={onClose} onOk={guardar} label="Guardar" obligatorios={false} />
+        <Pie pendiente={marcar.isPending} cambios={Object.keys(cambios).length > 0} onCancel={onClose} onOk={guardar} label="Guardar" icono={<FloppyDiskIcon data-icon="inline-start" />} obligatorios={false} />
       </DialogContent>
     </Dialog>
   )
@@ -500,8 +503,10 @@ function DialogMarcarRequisito({ sel, onClose, onDone }: { sel: Graduando[]; onC
         <Pie
           pendiente={marcar.isPending}
           disabled={!codigo || graduadas > 0}
+          cambios={codigo !== "" || !cumplido}
           onCancel={onClose}
           label="Marcar"
+          icono={<CheckIcon data-icon="inline-start" />}
           onOk={() =>
             marcar.mutate(
               { ids: sel.map((g) => g.matriculaId), codigo, cumplido },
@@ -526,6 +531,7 @@ function DialogRegistrarGrado({ sel, onClose, onDone }: { sel: Graduando[]; onCl
   const { notify } = useNotify()
   const registrar = useRegistrarGrado()
   const [fechaGrado, setFechaGrado] = useState<Date | undefined>(new Date())
+  const [hoy] = useState(() => new Date().toDateString())
   const [acta, setActa] = useState("")
   const [modalidad, setModalidad] = useState<"CEREMONIA" | "VENTANILLA">("CEREMONIA")
   const [observacion, setObservacion] = useState("")
@@ -587,8 +593,10 @@ function DialogRegistrarGrado({ sel, onClose, onDone }: { sel: Graduando[]; onCl
         <Pie
           pendiente={registrar.isPending}
           disabled={!valido || noCumplen.length === sel.length}
+          cambios={acta.trim() !== "" || observacion.trim() !== "" || modalidad !== "CEREMONIA" || fechaGrado?.toDateString() !== hoy}
           onCancel={onClose}
           label="Registrar grado"
+          icono={<GraduationCapIcon data-icon="inline-start" />}
           onOk={() =>
             registrar.mutate(
               { ids: sel.map((g) => g.matriculaId), fecha: fechaGrado as Date, acta, modalidad, observacion },
@@ -631,8 +639,10 @@ function DialogAnular({ g, onClose }: { g: Graduando; onClose: () => void }) {
         <Pie
           pendiente={anular.isPending}
           disabled={n < 10 || n > 500}
+          cambios={motivo.trim() !== ""}
           onCancel={onClose}
           label="Anular graduación"
+          icono={<XCircleIcon data-icon="inline-start" />}
           onOk={() =>
             anular.mutate(
               { id: g.matriculaId, motivo },
@@ -656,6 +666,7 @@ function DialogEntrega({ g, onClose }: { g: Graduando; onClose: () => void }) {
   const { notify } = useNotify()
   const entrega = useRegistrarEntrega()
   const [fechaEntrega, setFechaEntrega] = useState<Date | undefined>(new Date())
+  const [hoy] = useState(() => new Date().toDateString())
   const [recibe, setRecibe] = useState<"GRADUADO" | "AUTORIZADO">("GRADUADO")
   const [nombre, setNombre] = useState("")
   const [documento, setDocumento] = useState("")
@@ -710,8 +721,10 @@ function DialogEntrega({ g, onClose }: { g: Graduando; onClose: () => void }) {
         <Pie
           pendiente={entrega.isPending}
           disabled={!valido}
+          cambios={recibe !== "GRADUADO" || nombre.trim() !== "" || documento.trim() !== "" || observacion.trim() !== "" || fechaEntrega?.toDateString() !== hoy}
           onCancel={onClose}
           label="Registrar entrega"
+          icono={<CheckIcon data-icon="inline-start" />}
           onOk={() =>
             entrega.mutate(
               { id: g.matriculaId, fecha: fechaEntrega as Date, recibe, nombre, documento, observacion },
@@ -737,6 +750,7 @@ function DialogDuplicado({ g, onClose }: { g: Graduando; onClose: () => void }) 
   const [causal, setCausal] = useState("")
   const [soporte, setSoporte] = useState<File | null>(null)
   const [fechaExp, setFechaExp] = useState<Date | undefined>(new Date())
+  const [hoyExp] = useState(() => new Date().toDateString())
   const [observacion, setObservacion] = useState("")
   const [aviso, setAviso] = useState<Aviso>(null)
   const ayuda = CAUSALES_DUPLICADO.find((c) => c.value === causal)
@@ -783,8 +797,10 @@ function DialogDuplicado({ g, onClose }: { g: Graduando; onClose: () => void }) 
         <Pie
           pendiente={duplicado.isPending}
           disabled={!causal || !soporte || !fechaExp}
+          cambios={causal !== "" || soporte != null || observacion.trim() !== "" || fechaExp?.toDateString() !== hoyExp}
           onCancel={onClose}
           label="Expedir duplicado"
+          icono={<CopyIcon data-icon="inline-start" />}
           onOk={() =>
             duplicado.mutate(
               { id: g.matriculaId, causal, soporte: soporte as File, fecha: fechaExp as Date, observacion },

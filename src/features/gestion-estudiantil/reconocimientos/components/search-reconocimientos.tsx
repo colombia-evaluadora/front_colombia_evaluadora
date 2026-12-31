@@ -15,6 +15,8 @@ import { BarraBusquedaFiltros } from "@/features/gestion-estudiantil/commons/com
 import { MarcoOpciones } from "@/components/marco-opciones"
 
 export interface OpcionesFiltrosReconocimientos {
+  /** Vacío si las sedes del usuario son de un solo establecimiento. */
+  establecimientos: Opcion[]
   sedes: Opcion[]
   jornadas: Opcion[]
   tipos: Opcion[]
@@ -37,6 +39,7 @@ export function SearchReconocimientos(props: Props) {
     ...props,
     vacios: RECONOCIMIENTOS_FILTROS_VACIOS,
     terms: [
+      optionTerm("establecimiento", "establecimiento", opciones.establecimientos),
       optionTerm("sede", "sede", opciones.sedes),
       optionTerm("jornada", "jornada", opciones.jornadas),
       optionTerm("tipo", "tipo", opciones.tipos),
@@ -51,6 +54,17 @@ export function SearchReconocimientos(props: Props) {
   return (
     <BarraBusquedaFiltros id="reconocimientos-search" placeholder="Buscar por estudiante" estado={s}>
       <div className="grid grid-cols-1 gap-x-4 gap-y-2 px-4 md:grid-cols-3">
+        {opciones.establecimientos.length > 0 && (
+          <Combo
+            id="reconocimientos-establecimiento"
+            label="Establecimiento"
+            value={draft.establecimiento}
+            options={opciones.establecimientos}
+            onChange={(establecimiento) =>
+              setDraft({ ...draft, establecimiento, sede: "", jornada: "", periodo: "" })
+            }
+          />
+        )}
         <Combo
           id="reconocimientos-sede"
           label="Sede"

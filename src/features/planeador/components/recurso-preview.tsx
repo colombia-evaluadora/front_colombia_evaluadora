@@ -87,7 +87,7 @@ function MedioNoReproducible({
         <p className="font-semibold">No se pudo reproducir este archivo</p>
         <p className="text-muted-foreground mt-1 max-w-md">
           {esLocal
-            ? "El archivo todavía no está guardado: vive en la pestaña donde lo seleccionaste. Si recargaste esta página o la abriste en otra pestaña, volvé al formulario de la actividad y probá de nuevo desde ahí."
+            ? "El archivo todavía no está guardado: vive en la pestaña donde lo seleccionaste. Si recargaste esta página o la abriste en otra pestaña, volvé al formulario y probá de nuevo desde ahí."
             : "Puede que este navegador no soporte el formato. Descargalo para abrirlo con otra aplicación."}
         </p>
         {nombre && (
@@ -441,8 +441,8 @@ export function RecursoPreview({ recurso }: { recurso: Recurso }) {
         titulo="Este recurso no tiene una fuente cargada"
         mensaje={
           recurso.tipo === "Archivo"
-            ? "Elegí un archivo en el formulario de la actividad para poder previsualizarlo acá."
-            : "Agregá una URL en el formulario de la actividad para poder previsualizarlo acá."
+            ? "Elegí un archivo en el formulario para poder previsualizarlo acá."
+            : "Agregá una URL en el formulario para poder previsualizarlo acá."
         }
       />
     )

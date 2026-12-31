@@ -1,3 +1,4 @@
+import type { BaseFechaSiuce } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 import type { AfectadoSiuce } from "@/features/gestion-estudiantil/convivencia/api/types"
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 
@@ -64,7 +65,8 @@ export function textoSinFecha(casos: number | null) {
 }
 
 /** Por qué no se descargó el archivo cuando el rango no tiene casos. */
-export function textoSinCasos(soloPendientes: boolean, sinFecha: number | null) {
+export function textoSinCasos(soloPendientes: boolean, sinFecha: number | null, base: BaseFechaSiuce = "HECHOS") {
   const que = soloPendientes ? "casos Tipo II o III con afectados pendientes de reporte" : "casos Tipo II o III"
-  return `No se generó el archivo: no hay ${que} con fecha de los hechos en ese rango. ${textoSinFecha(sinFecha)}`.trim()
+  const fecha = base === "HECHOS" ? "fecha de los hechos" : "fecha de conocimiento"
+  return `No se generó el archivo: no hay ${que} con ${fecha} en ese rango. ${textoSinFecha(sinFecha)}`.trim()
 }

@@ -18,14 +18,15 @@ import { MAX_SOPORTES } from "@/features/gestion-estudiantil/convivencia/utils/s
 
 interface Props {
   accion: { id: number; nombre: string; fecha: string }
-  caso: { numero: string | number; cerrado: boolean; tieneSoporte: boolean; soporte: SoporteGeneral | null }
+  caso: { numero: string | number; cerrado: boolean; tieneSoporte: boolean; soporte: SoporteGeneral | null; puedeGestionar: boolean }
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
 /** Soportes de una acción (G.2.CAS.ACC.11): hasta 5 vigentes; con el caso cerrado, solo lectura. */
 export function DialogSoportesAccion({ accion, caso, open, onOpenChange }: Props) {
-  const f = useSoportesAccion({ accionId: accion.id, cerrado: caso.cerrado, open })
+  const bloqueado = caso.cerrado || !caso.puedeGestionar
+  const f = useSoportesAccion({ accionId: accion.id, cerrado: bloqueado, open })
   const [vincular, setVincular] = useState(false)
   const ocupado = f.agregando || f.pendingPanel
   return (
@@ -43,6 +44,7 @@ export function DialogSoportesAccion({ accion, caso, open, onOpenChange }: Props
                 </span>
               </Badge>
               {caso.cerrado && <span>El caso está cerrado: los soportes solo se pueden consultar.</span>}
+              {!caso.cerrado && !caso.puedeGestionar && <span>No gestiona este caso: los soportes solo se pueden consultar.</span>}
             </span>
           </DialogDescription>
         </DialogHeader>
@@ -68,7 +70,7 @@ export function DialogSoportesAccion({ accion, caso, open, onOpenChange }: Props
                 <FilaSoporte
                   key={s.id}
                   soporte={s}
-                  soloLectura={caso.cerrado || ocupado}
+                  soloLectura={bloqueado || ocupado}
                   onVer={() => f.ver(s)}
                   onSustituir={() => f.abrirPanel({ tipo: "sustituir", soporte: s })}
                   onRetirar={() => f.abrirPanel({ tipo: "retirar", soporte: s })}
@@ -90,7 +92,7 @@ export function DialogSoportesAccion({ accion, caso, open, onOpenChange }: Props
               onClose={() => setVincular(false)}
             />
           )}
-          {f.panel && !caso.cerrado && (
+          {f.panel && !bloqueado && (
             <PanelMotivoSoporte
               panel={f.panel}
               motivo={f.motivo}

@@ -1,6 +1,30 @@
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import type { CasoAccion, CasoDetalle } from "@/features/gestion-estudiantil/convivencia/api/types"
 
+/** El valor guardado sigue como opción aunque el catálogo ya no lo ofrezca (inactivo). */
+export function conGuardado<O extends { value: string; label: string }>(
+  opciones: O[],
+  id: number | null | undefined,
+  nombre: string | null | undefined,
+) {
+  const lista: { value: string; label: string }[] = opciones
+  return id && nombre && opciones.length && !opciones.some((o) => o.value === String(id))
+    ? [...lista, { value: String(id), label: nombre }]
+    : lista
+}
+
+/** Lo mismo para Tipo de daño: los nombres que sobran del catálogo son los de los ids que ya no ofrece. */
+export function conDanosGuardados(
+  opciones: { value: string; label: string }[],
+  ids: number[] | null | undefined,
+  nombres: string[] | null | undefined,
+) {
+  if (!opciones.length) return opciones
+  const faltan = (ids ?? []).filter((id) => !opciones.some((o) => o.value === String(id)))
+  const sobran = (nombres ?? []).filter((n) => !opciones.some((o) => o.label === n))
+  return [...opciones, ...faltan.map((id) => ({ value: String(id), label: faltan.length === 1 && sobran[0] ? sobran[0] : sobran.join(" / ") }))]
+}
+
 /** «Sí» / «No», o vacío si no se respondió. */
 export const siNoTexto = (b: boolean | null | undefined) => (b == null ? "" : b ? "Sí" : "No")
 

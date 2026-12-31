@@ -12,11 +12,11 @@ import {
   type DocumentoProceso,
 } from "@/features/gestion-estudiantil/convivencia/api/descargar-reportes";
 import type { ProcesoDetalle } from "@/features/gestion-estudiantil/convivencia/api/procesos-types";
+import { itemsResolucion } from "@/features/gestion-estudiantil/convivencia/utils/proceso-detalle";
 
 const DOCUMENTOS: { clave: DocumentoProceso; etiqueta: string }[] = [
   { clave: "comunicacion_cargos", etiqueta: "Descargar comunicación de cargos" },
   { clave: "acta_descargos", etiqueta: "Generar acta de descargos" },
-  { clave: "resolucion", etiqueta: "Generar resolución" },
 ];
 
 /**
@@ -25,9 +25,10 @@ const DOCUMENTOS: { clave: DocumentoProceso; etiqueta: string }[] = [
  */
 export function ItemsDocumentos({ procesoId, documentos }: { procesoId: number; documentos: ProcesoDetalle["documentos"] }) {
   const { notify } = useNotify();
-  const descargar = async (clave: DocumentoProceso) => {
+  const resoluciones = itemsResolucion(documentos);
+  const descargar = async (clave: DocumentoProceso, fkRecurso?: number | null) => {
     try {
-      const r = await descargarDocumentoProceso(clave, procesoId);
+      const r = await descargarDocumentoProceso(clave, procesoId, fkRecurso);
       if (r.status === "error") notify(r.message, { variant: "error" });
     } catch {
       notify("No se pudo descargar el documento. Intente de nuevo.", { variant: "error" });
@@ -40,6 +41,18 @@ export function ItemsDocumentos({ procesoId, documentos }: { procesoId: number; 
         <DropdownMenuLabel>Documentos</DropdownMenuLabel>
         {DOCUMENTOS.map(({ clave, etiqueta }) => (
           <DropdownMenuItem key={clave} disabled={!documentos?.[clave]} onClick={() => void descargar(clave)}>
+            <FilePdfIcon />
+            {etiqueta}
+          </DropdownMenuItem>
+        ))}
+        {resoluciones.length === 0 && (
+          <DropdownMenuItem disabled>
+            <FilePdfIcon />
+            Generar resolución
+          </DropdownMenuItem>
+        )}
+        {resoluciones.map(({ fkRecurso, etiqueta }) => (
+          <DropdownMenuItem key={fkRecurso ?? "decision"} onClick={() => void descargar("resolucion", fkRecurso)}>
             <FilePdfIcon />
             {etiqueta}
           </DropdownMenuItem>

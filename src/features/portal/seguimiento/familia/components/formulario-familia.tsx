@@ -9,11 +9,15 @@ import type { DatosFamilia } from "@/features/portal/seguimiento/familia/api/typ
 import { SeccionNucleoFamilia } from "@/features/portal/seguimiento/familia/components/seccion-nucleo-familia"
 import {
   SeccionMatriculaFamilia,
-  SeccionSituacionFamilia,
-  SeccionSocioeconomicaFamilia,
+  SeccionHabitosFamilia,
   SeccionTrayectoriaFamilia,
-  SeccionViviendaFamilia,
 } from "@/features/portal/seguimiento/familia/components/secciones-familia"
+import { DialogoConfirmarLimpieza } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/dialogo-confirmar-limpieza"
+import { SeccionEstrategias } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/seccion-estrategias"
+import { SeccionInternetEquipo } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/seccion-internet-equipo"
+import { SeccionSituacionEstudiante } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/seccion-situacion-estudiante"
+import { SeccionSocioeconomica } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/seccion-socioeconomica"
+import { SeccionVivienda } from "@/features/gestion-estudiantil/prevencion/components/caracterizacion/form/seccion-vivienda"
 import { useFamiliaForm } from "@/features/portal/seguimiento/familia/hooks/use-familia-form"
 import { bannerFamilia } from "@/features/portal/seguimiento/familia/utils/familia"
 import { BotonEnLinea } from "@/features/portal/seguimiento/components/boton-en-linea"
@@ -68,10 +72,14 @@ export function FormularioFamilia({
       )}
       <SeccionMatriculaFamilia datos={datos} />
       <SeccionNucleoFamilia f={f} />
-      <SeccionViviendaFamilia f={f} />
-      <SeccionSocioeconomicaFamilia f={f} />
-      <SeccionSituacionFamilia f={f} />
+      <SeccionVivienda f={f} />
+      <SeccionInternetEquipo f={f} />
+      <SeccionSocioeconomica f={f} />
+      <SeccionSituacionEstudiante f={f} />
+      <SeccionHabitosFamilia f={f} />
+      <SeccionEstrategias f={f} />
       <SeccionTrayectoriaFamilia f={f} />
+      <DialogoConfirmarLimpieza f={f} />
       <p className="pb-6 text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
     </PantallaPortal>
   )

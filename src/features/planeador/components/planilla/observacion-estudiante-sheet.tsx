@@ -211,8 +211,8 @@ export function ObservacionEstudianteSheet({
             <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
             {sinAsistencia
               ? actividadSinComenzar
-                ? "Esta actividad todavía no comienza: se podrá observar a este estudiante cuando empiece."
-                : "Este estudiante no tiene asistencia registrada en la ventana de la actividad. Regístrala desde Asistencia para poder observarlo."
+                ? "Todavía no comienza: se podrá observar a este estudiante cuando empiece."
+                : "Este estudiante no tiene asistencia registrada en las fechas programadas. Regístrala desde Asistencia para poder observarlo."
               : "La observacion que se añada se utilizara para construir el informe del periodo en el estudiante."}
           </div>
 

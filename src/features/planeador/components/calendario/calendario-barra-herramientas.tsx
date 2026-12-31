@@ -11,7 +11,7 @@ import type { PlaneadorCalendarioVista } from "@/features/planeador/hooks/use-pl
 import { etiquetaRango, type VistaCalendario } from "@/features/planeador/lib/calendario-fechas"
 
 const AYUDA =
-  "Pulse una barra para ver la actividad, una clase para registrar la asistencia y un día vacío para crear una actividad en esa fecha. Los días sin clase o inhábiles se ven atenuados."
+  "Pulse una barra para ver su detalle, una clase para registrar la asistencia y un día vacío para planear en esa fecha. Los días sin clase o inhábiles se ven atenuados."
 
 interface CalendarioBarraHerramientasProps {
   estado: PlaneadorCalendarioVista

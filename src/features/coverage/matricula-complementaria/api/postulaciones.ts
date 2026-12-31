@@ -222,3 +222,16 @@ export function accionesPostulacion(p: Postulacion) {
     anular: p.esOrigen && ["INSCRITO", "EN_LISTA_ESPERA", "REGISTRADO"].includes(p.estado),
   }
 }
+
+/** Por qué una acción de la fila no aplica: el texto del tooltip de la acción deshabilitada. */
+export function motivosPostulacion(p: Postulacion) {
+  const soloOrigen = "Lo hace el establecimiento de origen."
+  const soloReceptor = "Lo hace el establecimiento que recibe."
+  const registrada = "Solo con la postulación Registrado y antes de la fecha límite de matrícula."
+  return {
+    cambiarCupo: p.esOrigen ? "Solo mientras la convocatoria recibe postulaciones." : soloOrigen,
+    agregarMatricula: p.esReceptor ? registrada : soloReceptor,
+    liberar: !p.esReceptor ? soloReceptor : p.forma === "ABIERTA" ? "Solo en la forma por el establecimiento de origen." : registrada,
+    anular: p.esOrigen ? "Solo con la postulación Inscrito, En lista de espera o Registrado." : soloOrigen,
+  }
+}

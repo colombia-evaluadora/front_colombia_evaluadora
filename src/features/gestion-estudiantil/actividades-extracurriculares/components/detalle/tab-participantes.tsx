@@ -7,10 +7,12 @@ import { optionTerm } from "@/components/search/query-syntax"
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
-import { PersonRemoveIcon } from "@/components/ui/icons"
+import { MedalIcon, PersonRemoveIcon } from "@/components/ui/icons"
 import { getErrorMessage } from "@/lib/api-client"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
+
+import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
@@ -39,7 +41,12 @@ const columna = (id: string, titulo: string) => ({
 })
 
 /** Columnas de Participantes (G.5.ACT.DET): Estudiante (con documento) · Grado/Grupo · Fecha de inscripción · Estado. */
-function columnas(puedeRetirar: boolean, onRetirar: (p: ParticipanteRow) => void): ColumnDef<ParticipanteRow>[] {
+function columnas(
+  puedeRetirar: boolean,
+  veReconocimientos: boolean,
+  onRetirar: (p: ParticipanteRow) => void,
+  onReconocer: (p: ParticipanteRow) => void,
+): ColumnDef<ParticipanteRow>[] {
   return [
     {
       ...columna("estudiante", "Estudiante"),
@@ -67,11 +74,20 @@ function columnas(puedeRetirar: boolean, onRetirar: (p: ParticipanteRow) => void
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       enableHiding: false,
-      size: anchoAccionesFila(1),
+      size: anchoAccionesFila(2),
       cell: ({ row }) => (
         <AccionesFila
           etiqueta={`Acciones del participante ${row.original.estudiante_nombre}`}
           acciones={[
+            // `puede_retirar` es Responsable o Supervisor: justo quienes reconocen a sus participantes (7.1). Basta ver la
+            // vista: al Responsable de la actividad el back le deja guardar aunque su rol solo consulte.
+            {
+              id: "reconocer",
+              label: "Otorgar reconocimiento",
+              icon: <MedalIcon />,
+              disabled: !puedeRetirar || !veReconocimientos || row.original.estado_valor === "RETIRADO",
+              onSelect: () => onReconocer(row.original),
+            },
             // La bandera es de la actividad (rol y permiso); por fila solo cambia que el participante siga Inscrito.
             {
               id: "retirar",
@@ -92,11 +108,13 @@ export function TabParticipantes({
   actividadId,
   puedeRetirar,
   onRetirar,
+  onReconocer,
   acciones,
 }: {
   actividadId: number
   puedeRetirar: boolean
   onRetirar: (p: ParticipanteRow) => void
+  onReconocer: (p: ParticipanteRow) => void
   /** «Inscribir estudiante»: en la línea del buscador, a la derecha. */
   acciones?: ReactNode
 }) {
@@ -145,7 +163,11 @@ export function TabParticipantes({
     terms: [optionTerm("estado", "estado", estadoOpciones)],
   })
 
-  const cols = useMemo(() => columnas(puedeRetirar, onRetirar), [puedeRetirar, onRetirar])
+  const { puedeVer: veReconocimientos } = useMenuPermission("RECONOCIMIENTOS")
+  const cols = useMemo(
+    () => columnas(puedeRetirar, veReconocimientos, onRetirar, onReconocer),
+    [puedeRetirar, veReconocimientos, onRetirar, onReconocer],
+  )
   const { table } = useDataTable({
     columns: cols,
     data: query.data?.rows ?? [],

@@ -5,7 +5,7 @@ import { useNotify } from "@/components/notice/notice-context"
 import { codigoDe, useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import type { ConvocatoriaInput, PeriodoComite, SesionDetalle } from "@/features/gestion-estudiantil/convivencia/api/comite-types"
 import { useActualizarConvocatoriaMutation, useConvocarMutation } from "@/features/gestion-estudiantil/convivencia/api/mutations/comite"
-import { dia, HOY, LIM } from "@/features/gestion-estudiantil/convivencia/utils/comite"
+import { dia, errorLugar, HOY, LIM } from "@/features/gestion-estudiantil/convivencia/utils/comite"
 
 export interface CasoElegido {
   id: number
@@ -60,7 +60,7 @@ export function validarConvocatoria(v: ValoresConvocatoria, limites: { min: stri
   else if (limites.max && v.fecha > limites.max) e.fecha = "No puede ser posterior al fin del período."
   if (!v.hora) e.hora = "Indique la hora."
   if (!v.lugar.trim()) e.lugar = "Indique el lugar."
-  else if (v.lugar.trim().length > LIM.lugar) e.lugar = `Máximo ${LIM.lugar} caracteres.`
+  else if (errorLugar(v.lugar)) e.lugar = errorLugar(v.lugar)
   if (v.objetivo.length > LIM.objetivo) e.objetivo = `Máximo ${LIM.objetivo} caracteres.`
   if (v.ordenDia.length > LIM.ordenDia) e.ordenDia = `Máximo ${LIM.ordenDia} caracteres.`
   return e

@@ -69,7 +69,7 @@ export function useParametrosRiesgoForm({ parametros, causas, establecimiento }:
     setRechazoCaida(null)
   }, [inicial, causasIniciales])
 
-  const guardar = useCallback(() => {
+  const guardar = useCallback(async () => {
     setIntento(true)
     setError(null)
     if (hayErroresParametros(errores)) {
@@ -77,22 +77,25 @@ export function useParametrosRiesgoForm({ parametros, causas, establecimiento }:
       return
     }
     const causasCambiaron = [...reservadas].sort().join() !== [...causasIniciales].sort().join()
-    const terminar = () => notify("Parámetros de riesgo guardados.", { variant: "success" })
-    guardarParametros.mutate(parametrosParaBackend(establecimiento, valores), {
-      onSuccess: () =>
-        causasCambiaron
-          ? guardarCausas.mutate(
-              { establecimiento, causas: causasParaBackend(reservadas, causas.fijas) },
-              { onSuccess: terminar, onError: setError },
-            )
-          : terminar(),
-      onError: (e) => {
-        const mensaje = getErrorMessage(e)
-        if (!esErrorCaidaRa(mensaje)) return setError(e)
-        setRechazoCaida({ valor: valores.caidaRa, mensaje })
-        enfocarPrimerError()
-      },
-    })
+    // Con `mutateAsync`: guardar los parámetros remonta el formulario y los callbacks de `mutate` se perderían.
+    try {
+      await guardarParametros.mutateAsync(parametrosParaBackend(establecimiento, valores))
+    } catch (e) {
+      const mensaje = getErrorMessage(e)
+      if (!esErrorCaidaRa(mensaje)) return setError(e)
+      setRechazoCaida({ valor: valores.caidaRa, mensaje })
+      enfocarPrimerError()
+      return
+    }
+    if (causasCambiaron) {
+      try {
+        await guardarCausas.mutateAsync({ establecimiento, causas: causasParaBackend(reservadas, causas.fijas) })
+      } catch (e) {
+        notify(getErrorMessage(e), { variant: "error" })
+        return
+      }
+    }
+    notify("Parámetros de riesgo guardados.", { variant: "success" })
   }, [errores, reservadas, causasIniciales, guardarParametros, guardarCausas, establecimiento, valores, causas.fijas, notify])
 
   return {

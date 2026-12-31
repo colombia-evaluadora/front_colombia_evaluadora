@@ -65,6 +65,15 @@ export interface MatriculaStatusOption {
 const toMatriculaStatusOptions = (rows: SelectCategoryRow[]): MatriculaStatusOption[] =>
   rows.map((row) => ({ value: row.nombre as MatriculaStatus, label: row.nombre }))
 
+// Estados de la matrícula (Sección 4). La lista trae además valores heredados que ningún proceso asigna.
+const ESTADOS_VIGENTES = new Set(["Cursando", "Retirado", "Promovido", "Aprobado", "Reprobado", "Graduado", "Reubicado", "Anulado"])
+const toEstadosFiltro = (rows: SelectCategoryRow[]) => toMatriculaStatusOptions(rows.filter((r) => ESTADOS_VIGENTES.has(r.nombre)))
+
+/** Opciones del filtro Estado: solo los estados vigentes. */
+export function useEstadosMatriculaFiltroQuery() {
+  return useQuery({ ...selectCategoryQueryOptions("ESTADO_MATRICULA"), select: toEstadosFiltro })
+}
+
 export function useMatriculaStatusOptionsQuery() {
   return useQuery({ ...selectCategoryQueryOptions("ESTADO_MATRICULA"), select: toMatriculaStatusOptions })
 }

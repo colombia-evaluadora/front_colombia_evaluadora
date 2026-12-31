@@ -18,6 +18,22 @@ export interface FuncionariosInvolucrablesParams {
 
 const LIMITE = 50
 
+/** «Responsable» de una acción: el mismo endpoint, sin filtrar por tipo de involucrado. */
+export function useResponsablesAccionQuery(casoId: number | undefined, search: string) {
+  const q = search.trim().slice(0, 100)
+  return useQuery({
+    queryKey: convivenciaKeys.funcionarios({ casoId, uso: "responsable", q }),
+    queryFn: () => {
+      const params = new URLSearchParams({ CASO: String(casoId), LIMITE: "200" })
+      if (q) params.set("SEARCH", q)
+      return evalCol.getRows<FuncionarioInvolucrable>(`/gestion-estudiantil/convivencia/funcionarios?${params}`)
+    },
+    enabled: casoId != null,
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  })
+}
+
 /** `GET /convivencia/funcionarios`: funcionarios del establecimiento elegibles como otro involucrado. */
 export function useFuncionariosInvolucrablesQuery({ casoId, matricula, tipo, search, enabled = true }: FuncionariosInvolucrablesParams) {
   const q = search.trim().slice(0, 100)

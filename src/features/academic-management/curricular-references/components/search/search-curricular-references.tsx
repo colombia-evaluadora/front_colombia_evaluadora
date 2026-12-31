@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 
 import { SearchQueryBar } from "@/components/search/search-query-bar"
-import { optionsTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { useQuerySearch } from "@/components/search/use-query-search"
 import { Field, FieldLabel } from "@/components/ui/field"
 import {
@@ -13,6 +12,10 @@ import {
 } from "@/components/ui/combobox"
 
 import type { CurricularReferenceFiltersFormInput } from "@/features/academic-management/curricular-references/api/schema"
+import {
+  curricularReferenceSearchSyntax,
+  ESTADO_OPTIONS,
+} from "@/features/academic-management/curricular-references/utils/search-syntax"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
 
 const SEARCH_INPUT_ID = "curricular-references-search"
@@ -48,14 +51,7 @@ export function SearchCurricularReferences({
   const educationLevelOptions = toOptions(educationLevels)
   const pedagogicalApproachOptions = toOptions(pedagogicalApproaches)
 
-  const syntax: QuerySyntax<CurricularReferenceFiltersFormInput> = {
-      empty: { search: "", educationLevels: [], pedagogicalApproaches: [], evaluationTypes: [], active: "" },
-      freeText: { key: "texto", field: "search" },
-      terms: [
-        optionsTerm("nivel", "educationLevels", educationLevelOptions),
-        optionsTerm("enfoque", "pedagogicalApproaches", pedagogicalApproachOptions),
-      ],
-    }
+  const syntax = curricularReferenceSearchSyntax(educationLevelOptions, pedagogicalApproachOptions)
 
   const { search, setSearch, freeText } = useQuerySearch({ syntax, filters, applyFilters })
 
@@ -89,11 +85,7 @@ export function SearchCurricularReferences({
 
   const educationLevelItems = [{ value: "", label: "Todos" }, ...educationLevelOptions]
   const pedagogicalApproachItems = [{ value: "", label: "Todos" }, ...pedagogicalApproachOptions]
-  const activeItems = [
-    { value: "", label: "Todos" },
-    { value: "true", label: "Activo" },
-    { value: "false", label: "Inactivo" },
-  ]
+  const activeItems = [{ value: "", label: "Todos" }, ...ESTADO_OPTIONS]
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">

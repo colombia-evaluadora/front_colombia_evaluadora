@@ -212,7 +212,7 @@ export function TabNotasHomologadas({ matriculaId, contexto, estudiante, editabl
                       <TableCell>{n.valoracion ?? "—"}</TableCell>
                       <TableCell>
                         <Badge variant="soft" color={pendiente ? "warning" : "primary"}>
-                          {marcaDe(n, snapshot)}
+                          <>{marcaDe(n, snapshot)}</>
                         </Badge>
                       </TableCell>
                       <TableCell aria-hidden className="p-0" />

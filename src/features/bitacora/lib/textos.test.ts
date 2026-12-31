@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { BitacoraAccion, BitacoraCambio, BitacoraEvento } from "@/features/bitacora/api/types/bitacora"
-import { enMinuscula, fechaHora, lineaEvento, resumenCambio, tituloDetalle } from "@/features/bitacora/lib/textos"
+import { enMinuscula, fechaHora, lineaEvento, resumenCambio, textoSedeJornada, tituloDetalle } from "@/features/bitacora/lib/textos"
 
 const evento = (accion: BitacoraAccion, extra: Partial<BitacoraEvento> = {}) =>
   ({ entidad: "Sede", registro: "Sede 2", accion, descripcion: null, reservado: false, ...extra }) as BitacoraEvento
@@ -48,5 +48,16 @@ describe("textos de la Bitácora (B.1)", () => {
     ).toBe("28/09/2026 16:05 · Martha López (Administrador del establecimiento) · Sede 2 · Modificar")
     expect(fechaHora("no es fecha")).toBe("no es fecha")
     expect(enMinuscula("Es un cambio.")).toBe("es un cambio.")
+  })
+})
+
+describe("textoSedeJornada", () => {
+  it("lo de una entidad global es de todos los establecimientos", () => {
+    expect(textoSedeJornada({ sede: null, jornada: null, esGlobal: true })).toBe("Todos los establecimientos")
+  })
+
+  it("lo demás sigue igual", () => {
+    expect(textoSedeJornada({ sede: null, jornada: null })).toBe("Todas")
+    expect(textoSedeJornada({ sede: "Sede 2", jornada: "Mañana" })).toBe("Sede 2 · Mañana")
   })
 })

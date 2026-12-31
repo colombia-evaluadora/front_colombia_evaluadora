@@ -30,7 +30,7 @@ import { TarjetaAjuste } from "@/features/gestion-estudiantil/inclusion/piar/com
 import { AvisoPiar, ListaDatos, Par, Vacio } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
 import { useFichaPiar, type FichaPiar } from "@/features/gestion-estudiantil/inclusion/piar/hooks/use-ficha-piar"
 import { mensajePiar } from "@/features/gestion-estudiantil/inclusion/piar/utils/errores-piar"
-import { progresoBloques } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
+import { progresoBloques, rotuloInformeAnual } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
 
 function AvisosFicha({ piar }: { piar: PiarDetalle }) {
   const porMapear = piar.ajustes.filter((a) => a.por_mapear).length
@@ -124,7 +124,7 @@ function Expediente({ ficha }: { ficha: FichaPiar }) {
         <div className="p-4 text-sm">
           <ListaDatos>
             <Par label="Cerrado el">{formatFecha(piar.cierre.cerrado_en)}</Par>
-            <Par label="Informe">{piar.cierre.informe_anual}</Par>
+            <Par label={rotuloInformeAnual(piar.es_preescolar)}>{piar.cierre.informe_anual ?? "—"}</Par>
           </ListaDatos>
         </div>
       )}
@@ -151,7 +151,7 @@ function FichaContenido({ piar }: { piar: PiarDetalle }) {
         </p>
         {piar.ve_sensible ? <Expediente ficha={ficha} /> : <VistaDocente ficha={ficha} />}
       </TableScreenBody>
-      <DialogosPiar piar={piar} dialogo={dialogo} onClose={() => setDialogo(null)} />
+      <DialogosPiar piar={piar} dialogo={dialogo} onClose={() => setDialogo(null)} pendiente={ficha.pendiente} />
     </>
   )
 }
