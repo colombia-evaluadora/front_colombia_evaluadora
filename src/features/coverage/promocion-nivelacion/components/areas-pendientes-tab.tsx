@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { AccionesFila, anchoAccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
-import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenToolbar } from "@/components/layout/table-screen"
+import { TableScreen, TableScreenActions, TableScreenBody, TableScreenHeader, TableScreenToolbar } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { CalendarIcon, CheckIcon, PencilIcon, ProhibitIcon, SpinnerIcon } from "@/components/ui/icons"
@@ -29,7 +29,7 @@ import {
   DialogCorregirNivelacion,
   DialogRegistrarNivelacion,
 } from "@/features/coverage/promocion-nivelacion/components/dialogs-promocion"
-import { BotonExpandir, FiltrosFila } from "@/features/coverage/promocion-nivelacion/components/filtros"
+import { BotonExpandir, BuscadorFiltros, SelectorPantalla, type Filtro } from "@/features/coverage/promocion-nivelacion/components/filtros"
 import { LIMPIAR_POR_ESTABLECIMIENTO, useFiltroEstablecimiento } from "@/features/coverage/promocion-nivelacion/hooks/use-filtro-establecimiento"
 import { usePermisosPromocion } from "../hooks/use-permisos-promocion"
 
@@ -87,12 +87,12 @@ function TablaAreas({ p, d }: { p: Promovido; d: DetallePromocion }) {
   return (
     <>
       <table className="w-full text-sm">
-        <thead className="text-left text-muted-foreground">
+        <thead className="text-left">
           <tr>
-            <th className="px-3 py-1.5 font-medium">Área pendiente</th>
-            <th className="px-3 py-1.5 font-medium">Estado</th>
-            <th className="px-3 py-1.5 font-medium">Último registro</th>
-            <th className="px-3 py-1.5 text-center font-medium">Intentos</th>
+            <th className="px-3 py-1.5 font-bold">Área pendiente</th>
+            <th className="px-3 py-1.5 font-bold">Estado</th>
+            <th className="px-3 py-1.5 font-bold">Último registro</th>
+            <th className="px-3 py-1.5 text-center font-bold">Intentos</th>
             <th className="px-3 py-1.5">
               <span className="sr-only">Acciones</span>
             </th>
@@ -278,7 +278,7 @@ const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
   seguimiento: ["seguimiento"],
 }
 
-export function AreasPendientesTab({ encabezado }: { encabezado: ReactNode }) {
+export function AreasPendientesTab({ encabezado, acciones }: { encabezado: ReactNode; acciones?: ReactNode }) {
   const search = coberturaPromocionRoute.useSearch()
   const navigate = coberturaPromocionRoute.useNavigate()
   const { data: op } = useOpcionesPromocionQuery(search.ee ? Number(search.ee) : null)
@@ -311,8 +311,7 @@ export function AreasPendientesTab({ encabezado }: { encabezado: ReactNode }) {
       }),
       replace: true,
     })
-  const filtros = [
-    ...filtroEe,
+  const filtros = (): Filtro[] => [
     {
       key: "anio",
       label: "Año de la promoción",
@@ -329,13 +328,38 @@ export function AreasPendientesTab({ encabezado }: { encabezado: ReactNode }) {
       value: search.seguimiento ?? "",
     },
   ]
+  const aplicar = (v: Record<string, string>) =>
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        anio: v.anio ? Number(v.anio) : undefined,
+        sede: v.sede || undefined,
+        jornada: v.jornada || undefined,
+        grado: v.grado || undefined,
+        seguimiento: (v.seguimiento || undefined) as keyof typeof SEGUIMIENTO | undefined,
+        page: 0,
+      }),
+      replace: true,
+    })
+  const buscar = (q: string) => navigate({ search: (prev) => ({ ...prev, q: q || undefined, page: 0 }), replace: true })
 
   return (
     <TableScreen>
       <TableScreenHeader>
         {encabezado}
         <TableScreenToolbar>
-          <FiltrosFila id="pendientes" filtros={filtros} onChange={setFiltro} />
+          {filtroEe.map((f) => (
+            <SelectorPantalla key={f.key} id="pendientes" filtro={f} onChange={(v) => setFiltro(f.key, v)} />
+          ))}
+          <BuscadorFiltros
+            id="pendientes-buscar"
+            placeholder="Buscar por nombre o documento"
+            texto={search.q ?? ""}
+            filtros={filtros}
+            onBuscar={buscar}
+            onAplicar={aplicar}
+          />
+          {acciones ? <TableScreenActions>{acciones}</TableScreenActions> : null}
         </TableScreenToolbar>
       </TableScreenHeader>
       <TableScreenBody>

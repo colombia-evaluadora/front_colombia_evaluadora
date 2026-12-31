@@ -10,6 +10,7 @@ import { DataTable, DataTableViewOptions } from "@/components/data-table"
 import { FichaDatos } from "@/components/ficha-datos"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { Badge } from "@/components/ui/badge"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -25,6 +26,7 @@ import {
   ProhibitIcon,
   RemoveCircleOutlineIcon,
   XIcon,
+  CheckCircleIcon,
 } from "@/components/ui/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -660,28 +662,19 @@ function CerrarSinRetiroDialog({
             {solicitud?.estudiante}; hasta entonces tendrá alerta diaria y acciones administrativas
             bloqueadas.
           </Aviso>
-          <p className="text-xs text-muted-foreground">
-            Los campos marcados con * son obligatorios
-          </p>
         </form>
-        <DialogFooter>
-          <Button variant="outline" color="neutral"
-            disabled={cerrar.isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            form="cerrar-sin-retiro-form"
-            color="primary"
-            disabled={cerrar.isPending}
-          >
-            {cerrar.isPending && <Spinner data-icon="inline-start" />}
-            Cerrar sin retiro
-          </Button>
-        </DialogFooter>
+        <form.Subscribe selector={(s) => s.values.motivo.trim() !== ""}>
+          {(cambios) => (
+            <PieDialogoGuardar
+              cambios={cambios}
+              onCerrar={() => onOpenChange(false)}
+              accion="Cerrar sin retiro"
+              icono={<CheckCircleIcon data-icon="inline-start" />}
+              formId="cerrar-sin-retiro-form"
+              pendiente={cerrar.isPending}
+            />
+          )}
+        </form.Subscribe>
       </DialogContent>
     </Dialog>
   )

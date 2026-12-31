@@ -37,7 +37,7 @@ function pickStatus(): MatriculaStatus {
 }
 
 function createGuardianName(): string {
-  return `${faker.person.firstName()} ${faker.person.lastName()}`.toUpperCase()
+  return `${faker.person.firstName()} ${faker.person.lastName()}`
 }
 
 // Numérico como string, no UUID: el listado real (fn_matricula_listar) manda
@@ -54,8 +54,8 @@ function createMatricula(): Matricula {
   return {
     id: String(nextMatriculaId++),
     documentNumber: faker.string.numeric({ length: 10, allowLeadingZeros: false }),
-    firstName: `${faker.person.firstName()} ${faker.person.middleName()}`.toUpperCase(),
-    lastName: `${faker.person.lastName()} ${faker.person.lastName()}`.toUpperCase(),
+    firstName: `${faker.person.firstName()} ${faker.person.middleName()}`,
+    lastName: `${faker.person.lastName()} ${faker.person.lastName()}`,
     institution: faker.helpers.arrayElement(INSTITUTIONS),
     campus: faker.helpers.arrayElement(CAMPUSES),
     shift: pickJornada(),

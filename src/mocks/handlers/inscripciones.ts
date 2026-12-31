@@ -7,6 +7,8 @@ import type {
 import type { EstadoOpcion, SituacionEdad } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
 import { formatGrade } from "@/features/coverage/shared/api/ui-mappings"
 import { gruposDb, nombreGrupoMock } from "@/mocks/handlers/inscripciones-configuracion"
+import { toSedeOptionRow } from "@/mocks/handlers/campuses"
+import { campusesDb } from "@/mocks/db/campuses"
 import type { AutorizacionEstablecimiento } from "@/features/autorizacion-datos/api/types"
 import {
   autorizacionesInscripcionDb,
@@ -195,6 +197,12 @@ function noDecidibleEn(ids: number[]): string | null {
 }
 
 export const inscripcionesHandlers = [
+  // Sedes que lee quien tiene Inscripciones (de la primera sale el establecimiento que consulta).
+  http.get(`${BASE}/sedes/opciones`, async () => {
+    await delay(150)
+    return HttpResponse.json({ rows: campusesDb.map(toSedeOptionRow) })
+  }),
+
   // Antes que `/:id`: si no, "opciones-cupo" se toma como un id.
   http.get(`${BASE}/opciones-cupo`, async () => {
     await delay(150)

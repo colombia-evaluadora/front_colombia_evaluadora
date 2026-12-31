@@ -65,6 +65,7 @@ function Pie({
   destructivo,
   disabled,
   requeridos,
+  cambios,
 }: {
   onCancel: () => void
   pending: boolean
@@ -75,20 +76,22 @@ function Pie({
   disabled?: boolean
   /** Nota «Los campos marcados con * son obligatorios» en la línea de los botones (§13). */
   requeridos?: boolean
+  /** En los modales que guardan: sin cambios, «Cerrar» y el primario deshabilitado. */
+  cambios?: boolean
 }) {
   return (
     <DialogFooter>
       {requeridos ? <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p> : null}
       <Button variant="outline" color="neutral" type="button" size="sm" onClick={onCancel}>
         <XIcon data-icon="inline-start" />
-        Cancelar
+        {cambios === false ? "Cerrar" : "Cancelar"}
       </Button>
       <Button
         type="button"
         variant="fill"
         color={destructivo ? "destructive" : "primary"}
         size="sm"
-        disabled={pending || disabled}
+        disabled={pending || disabled || cambios === false}
         onClick={onConfirm}
       >
         {pending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : icon}
@@ -293,6 +296,7 @@ export function DialogCambiarCupo({ postulacion: p, onOpenChange }: { postulacio
         <Pie
           requeridos
           onCancel={() => onOpenChange(false)}
+          cambios={especialidad !== "" || cupoId !== ""}
           pending={cambiar.isPending}
           label="Cambiar cupo"
           icon={<ArrowsLeftRightIcon data-icon="inline-start" />}
@@ -395,6 +399,7 @@ export function DialogAgregarMatriculaAdscripcion({
         <Pie
           requeridos
           onCancel={() => onOpenChange(false)}
+          cambios={grupoId !== ""}
           pending={matricular.isPending}
           label="Guardar"
           icon={<FloppyDiskIcon data-icon="inline-start" />}
@@ -507,6 +512,7 @@ export function DialogCambiarEspecialidad({
         <Pie
           requeridos
           onCancel={() => onOpenChange(false)}
+          cambios={especialidadId !== "" || grupoId !== ""}
           pending={cambiar.isPending}
           label="Guardar"
           icon={<FloppyDiskIcon data-icon="inline-start" />}

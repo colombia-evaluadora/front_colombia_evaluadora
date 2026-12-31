@@ -28,7 +28,7 @@ import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaComplementariaRoute } from "@/router"
 
-import { accionesConvenio, useConveniosQuery } from "@/features/coverage/matricula-complementaria/api/convenios"
+import { accionesConvenio, motivosConvenio, useConveniosQuery } from "@/features/coverage/matricula-complementaria/api/convenios"
 import type { Convenio } from "@/features/coverage/matricula-complementaria/api/types"
 import { ESTADO_CONVENIO, Marca } from "@/features/coverage/matricula-complementaria/api/ui-mappings"
 import {
@@ -131,24 +131,19 @@ function AccionesConvenio({ convenio: c }: { convenio: Convenio }) {
   const { puedeEditar } = useMenuPermission(MENU_COMPLEMENTARIA)
   const [abierto, setAbierto] = useState<Dialogo>(null)
   const a = accionesConvenio(c)
+  const m = motivosConvenio(c)
   const cerrar = (open: boolean) => !open && setAbierto(null)
   return (
     <>
       {/* Íconos con tooltip, «Ver detalle» primero; más de 6 van a «Más acciones» (CLAUDE.md §13). */}
-      <AccionesFila limite={6}>
+      <AccionesFila limite={6} inactivasAlMenu>
           <BotonAccion modo="icon" label="Ver detalle" Icon={EyeIcon} onClick={() => setAbierto("detalle")} />
-          {puedeEditar && a.responder ? (
+          {puedeEditar ? (
             <>
-              <BotonAccion modo="icon" label="Aceptar" Icon={CheckIcon} onClick={() => setAbierto("aceptar")} />
-              <BotonAccion modo="icon" label="Rechazar" Icon={XIcon} destructivo onClick={() => setAbierto("rechazar")} />
-            </>
-          ) : null}
-          {puedeEditar && a.renovar ? (
-            <BotonAccion modo="icon" label="Renovar convenio" Icon={ArrowCounterClockwiseIcon} onClick={() => setAbierto("renovar")} />
-          ) : null}
-          {puedeEditar && a.finalizar ? (
-            <>
-              <BotonAccion modo="icon" label="Finalizar" Icon={ProhibitIcon} onClick={() => setAbierto("finalizar")} />
+              <BotonAccion modo="icon" label="Aceptar" Icon={CheckIcon} disabled={!a.responder} motivoInactiva={m.responder} onClick={() => setAbierto("aceptar")} />
+              <BotonAccion modo="icon" label="Rechazar" Icon={XIcon} destructivo disabled={!a.responder} motivoInactiva={m.responder} onClick={() => setAbierto("rechazar")} />
+              <BotonAccion modo="icon" label="Renovar convenio" Icon={ArrowCounterClockwiseIcon} disabled={!a.renovar} motivoInactiva={m.renovar} onClick={() => setAbierto("renovar")} />
+              <BotonAccion modo="icon" label="Finalizar" Icon={ProhibitIcon} disabled={!a.finalizar} motivoInactiva={m.finalizar} onClick={() => setAbierto("finalizar")} />
             </>
           ) : null}
         </AccionesFila>

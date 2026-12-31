@@ -6,6 +6,7 @@ import { z } from "zod"
 import { CampoAdjunto, type AdjuntoGuardado } from "@/components/campo-adjunto"
 import { FichaDatos } from "@/components/ficha-datos"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { SelectItemsDialog } from "@/components/select-items-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -609,21 +610,20 @@ function AmpliarContenido({
           />
         </FormDisabledProvider>
       </form>
-      <DialogFooter className="items-center">
-        <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
-        <Button variant="outline" color="neutral" disabled={ampliar.isPending} onClick={cerrar}>
-          <XIcon data-icon="inline-start" />
-          Cancelar
-        </Button>
-        <Button type="submit" form="ampliar-limite-form" disabled={ampliar.isPending}>
-          {ampliar.isPending ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <CalendarPlusIcon data-icon="inline-start" />
-          )}
-          Ampliar fecha
-        </Button>
-      </DialogFooter>
+      <form.Subscribe
+        selector={(s) => s.values.fecha !== "" || s.values.establecimientos.length > 0 || s.values.motivo.trim() !== ""}
+      >
+        {(escrito) => (
+          <PieDialogoGuardar
+            cambios={escrito || soporte != null || campo !== "FECHA_LIMITE_MATRICULA" || alcance !== "TODOS"}
+            onCerrar={cerrar}
+            accion="Ampliar fecha"
+            icono={<CalendarPlusIcon data-icon="inline-start" />}
+            formId="ampliar-limite-form"
+            pendiente={ampliar.isPending}
+          />
+        )}
+      </form.Subscribe>
     </>
   )
 }
@@ -792,28 +792,18 @@ function EnLineaContenido({
           </form.Subscribe>
         </FormDisabledProvider>
       </form>
-      <DialogFooter className="items-center">
-        <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
-        <Button variant="outline" color="neutral" disabled={cambiar.isPending} onClick={cerrar}>
-          <XIcon data-icon="inline-start" />
-          Cancelar
-        </Button>
-        <Button
-          type="submit"
-          form="inscripcion-en-linea-form"
-          color="primary"
-          disabled={cambiar.isPending}
-        >
-          {cambiar.isPending ? (
-            <Spinner data-icon="inline-start" />
-          ) : accion === "HABILITAR" ? (
-            <PlayCircleIcon data-icon="inline-start" />
-          ) : (
-            <PauseCircleIcon data-icon="inline-start" />
-          )}
-          {accion === "HABILITAR" ? "Habilitar inscripción" : "Suspender inscripción"}
-        </Button>
-      </DialogFooter>
+      <form.Subscribe selector={(s) => s.values.establecimientos.length > 0 || s.values.motivo.trim() !== ""}>
+        {(escrito) => (
+          <PieDialogoGuardar
+            cambios={escrito || accion !== "HABILITAR"}
+            onCerrar={cerrar}
+            accion={accion === "HABILITAR" ? "Habilitar inscripción" : "Suspender inscripción"}
+            icono={accion === "HABILITAR" ? <PlayCircleIcon data-icon="inline-start" /> : <PauseCircleIcon data-icon="inline-start" />}
+            formId="inscripcion-en-linea-form"
+            pendiente={cambiar.isPending}
+          />
+        )}
+      </form.Subscribe>
     </>
   )
 }

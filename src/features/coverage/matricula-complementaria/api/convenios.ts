@@ -137,3 +137,12 @@ export function accionesConvenio(c: Convenio) {
     finalizar: c.estado === "ACEPTADO" || (c.estado === "PROPUESTO" && c.soyReceptor),
   }
 }
+
+/** Por qué una acción de la fila no aplica: el texto del tooltip de la acción deshabilitada. */
+export function motivosConvenio(c: Convenio) {
+  return {
+    responder: c.estado !== "PROPUESTO" ? "Solo con el convenio Propuesto." : "Lo responde el establecimiento de origen.",
+    renovar: c.soyReceptor ? "Solo con el convenio Aceptado o Finalizado." : "Lo renueva el establecimiento que recibe.",
+    finalizar: c.estado === "PROPUESTO" ? "Mientras está Propuesto, solo lo finaliza quien lo propuso." : "Solo con el convenio Aceptado.",
+  }
+}
