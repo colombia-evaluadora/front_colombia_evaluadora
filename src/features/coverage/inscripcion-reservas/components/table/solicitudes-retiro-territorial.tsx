@@ -37,6 +37,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
 import { coberturaInscritosRoute } from "@/router"
 
+import { EvidenciaSolicitud } from "@/features/coverage/matricula/components/evidencia-solicitud"
 import { MatriculaSelectField } from "@/features/coverage/matricula/components/forms/form-create-matricula"
 import {
   useCerrarSinRetiro,
@@ -394,14 +395,21 @@ function SolicitudRetiroDialog({ id, onCerrar }: { id: number; onCerrar: () => v
               },
               {
                 etiqueta: "Evidencia de la matrícula en el destino",
-                valor: s.evidencia ?? "Sin evidencia.",
+                valor: <EvidenciaSolicitud nombre={s.evidencia} archivoId={s.evidenciaArchivoId} />,
                 ancho: true,
               },
               {
                 etiqueta: "Objeción del origen",
-                valor: s.objecion
-                  ? `${s.objecion.autor} · ${fecha(s.objecion.fecha)} — ${s.objecion.texto}`
-                  : "El origen no ha objetado.",
+                valor: s.objecion ? (
+                  <div className="grid gap-1">
+                    <span>{`${s.objecion.autor} · ${fecha(s.objecion.fecha)} — ${s.objecion.texto}`}</span>
+                    {s.objecion.archivoId != null && (
+                      <EvidenciaSolicitud nombre={s.objecion.archivo} archivoId={s.objecion.archivoId} />
+                    )}
+                  </div>
+                ) : (
+                  "El origen no ha objetado."
+                ),
                 ancho: true,
               },
               {
@@ -542,7 +550,10 @@ function RegistrarRetiroDialog({
               datos={[
                 { etiqueta: "Origen", valor: solicitud.origenDetalle },
                 { etiqueta: "Solicitante", valor: solicitud.solicitante },
-                { etiqueta: "Evidencia", valor: solicitud.evidencia },
+                { etiqueta: "Evidencia", valor: (
+                    <EvidenciaSolicitud nombre={solicitud.evidencia} archivoId={solicitud.evidenciaArchivoId} />
+                  ),
+                },
                 { etiqueta: "Motivo de la novedad", valor: solicitud.motivoNovedad },
               ]}
             />
