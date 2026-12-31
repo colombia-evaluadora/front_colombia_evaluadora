@@ -113,10 +113,19 @@ export function toCurricularReferencesFilters(filters: CurricularReferencesQuery
   }
 }
 
+// Id de columna → clave de `fn_refcurr_listar`: una que no conozca ordena por nombre, sin error.
+const SORT_IDS: Record<string, string> = {
+  name: "nombre",
+  educationLevel: "nivel_educativo",
+  pedagogicalApproach: "enfoque",
+  evaluationType: "tipo_evaluacion",
+  active: "estado",
+}
+
 /** Orden de la tabla → `SORTING` del backend real (un solo criterio). */
 export function toCurricularReferencesSorting(sorting: CurricularReferencesQueryRequest["sorting"]) {
   const [primary] = sorting
-  return primary ? { ID: primary.id, DESC: primary.desc } : { ID: null, DESC: null }
+  return primary ? { ID: SORT_IDS[primary.id] ?? primary.id, DESC: primary.desc } : { ID: null, DESC: null }
 }
 
 export async function fetchCurricularReferences(
