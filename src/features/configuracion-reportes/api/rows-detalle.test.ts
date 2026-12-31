@@ -356,7 +356,7 @@ describe("presentación, numeración y opciones del detalle", () => {
           modelo: "Clásico",
           modelos: [
             { id: "1", nombre: "Institucional", predeterminado: true },
-            { id: 2, nombre: "Clásico", predeterminado: false },
+            { id: 2, nombre: "Clásico", predeterminado: false, fk_archivo: "9" },
           ],
           tamanio_papel: "Carta",
           orientacion: "Vertical",
@@ -373,8 +373,8 @@ describe("presentación, numeración y opciones del detalle", () => {
       tamanioPapel: "Carta",
     })
     expect(d.presentacion.modelos).toEqual([
-      { id: 1, nombre: "Institucional", predeterminado: true },
-      { id: 2, nombre: "Clásico", predeterminado: false },
+      { id: 1, nombre: "Institucional", predeterminado: true, fkArchivo: null },
+      { id: 2, nombre: "Clásico", predeterminado: false, fkArchivo: 9 },
     ])
   })
 

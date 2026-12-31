@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 import type { BorradorOpcion, OpcionDocumento } from "@/features/configuracion-reportes/api/types"
 import { TituloPestana } from "@/features/configuracion-reportes/components/campos-documento"
-import { agruparOpciones, ayudaDeOpcion, estaAgrupado, valorDeOpcion } from "@/features/configuracion-reportes/lib/opciones"
+import { agruparOpciones, ayudaDeOpcion, estaAgrupado, estaSinEfecto, valorDeOpcion } from "@/features/configuracion-reportes/lib/opciones"
 
 const AVISO_AGRUPADO =
   "Siempre salen el nombre, el grado, el [Área] o Dimensión y la descripción. Lo demás se puede ocultar. Solo el Responsable de enseñanza imprime este reporte, y solo lo suyo (Gestión Académica, Regla 113)."
@@ -46,7 +46,8 @@ export function PestanaOpciones({
           <ul className="flex flex-col divide-y divide-border border-b border-border">
             {g.items.map(({ opcion, nivel }) => {
               const id = `opcion-${opcion.codigo}`
-              const activa = valorDeOpcion(valor, opcion.codigo)
+              const sinEfecto = estaSinEfecto(valor, opcion.codigo)
+              const activa = !sinEfecto && valorDeOpcion(valor, opcion.codigo)
               const ayuda = ayudaDeOpcion(opcion)
               return (
                 <li key={opcion.codigo} className={cn("flex items-center justify-between gap-3 py-2", nivel === 1 && "pl-7")}>
@@ -57,7 +58,7 @@ export function PestanaOpciones({
                       id={id}
                       aria-label={opcion.etiqueta}
                       checked={activa}
-                      disabled={soloLectura}
+                      disabled={soloLectura || sinEfecto}
                       onCheckedChange={(v) => onChange(opcion.codigo, v)}
                     />
                     <span className="w-5">{activa ? "Sí" : "No"}</span>

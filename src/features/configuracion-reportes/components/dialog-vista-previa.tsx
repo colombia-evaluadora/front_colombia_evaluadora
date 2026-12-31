@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useVistaPreviaQuery } from "@/features/configuracion-reportes/api/query/use-vista-previa-query"
 import type { VistaPreviaRef } from "@/features/configuracion-reportes/api/types"
 
-/** Vista previa del documento con un estudiante de ejemplo (R.1.ACC.1); no se registra como emitido. Con `texto`, previsualiza el texto sin guardar. */
+/** Vista previa del documento con un estudiante de ejemplo (R.1.ACC.1); no se registra como emitido. Con `texto` y `borrador`, incluye lo que no se ha guardado. */
 export function DialogVistaPrevia({ documento, onClose }: { documento: VistaPreviaRef & { nombre: string }; onClose: () => void }) {
   const vista = useVistaPreviaQuery(documento)
   const url = vista.data
@@ -28,7 +28,7 @@ export function DialogVistaPrevia({ documento, onClose }: { documento: VistaPrev
           <DialogTitle className="truncate pr-6">Vista previa · {documento.nombre}</DialogTitle>
         </DialogHeader>
         {vista.isError ? (
-          <ErrorNoticeBanner error={vista.error} />
+          <ErrorNoticeBanner error={vista.error} action={{ label: "Reintentar", onClick: () => void vista.refetch() }} />
         ) : url ? (
           <iframe src={url} title={`Vista previa de ${documento.nombre}`} className="h-[70dvh] w-full rounded-lg border" />
         ) : (

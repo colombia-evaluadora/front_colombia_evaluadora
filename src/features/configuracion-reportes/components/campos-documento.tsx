@@ -60,15 +60,25 @@ export function CampoEntrada({
   onChange,
   placeholder,
   entero = false,
+  numerico = false,
   maxDigits,
   ...base
-}: CampoBase & { value: string; onChange: (valor: string) => void; placeholder?: string; entero?: boolean; maxDigits?: number }) {
+}: CampoBase & {
+  value: string
+  onChange: (valor: string) => void
+  placeholder?: string
+  /** Descarta lo que no sea dígito. */
+  entero?: boolean
+  /** Teclado numérico sin descartar nada: lo que no sea un entero se avisa. */
+  numerico?: boolean
+  maxDigits?: number
+}) {
   return (
     <Marco {...base}>
       <Input
         id={base.id}
         type="text"
-        inputMode={entero ? "numeric" : undefined}
+        inputMode={entero || numerico ? "numeric" : undefined}
         autoComplete="off"
         placeholder={placeholder}
         disabled={base.disabled}

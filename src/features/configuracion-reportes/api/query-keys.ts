@@ -30,7 +30,7 @@ export const configuracionReportesKeys = {
       [...documentos, "funcionarios", params.id, establecimientoDe(params), params.cargo, params.buscar] as const,
     modelos: (ref: DocumentoRef) => [...documentos, "modelos", ref.id, establecimientoDe(ref)] as const,
     vistaPrevia: (ref: VistaPreviaRef) =>
-      [...documentos, "vista-previa", ref.id, ref.base ? "base" : establecimientoDe(ref), ref.texto ?? ""] as const,
+      [...documentos, "vista-previa", ref.id, ref.base ? "base" : establecimientoDe(ref), ref.texto ?? "", ref.borrador ?? {}] as const,
   },
   encabezado: (ref: EncabezadoRef) => [...all, "encabezado", ref.establecimiento ?? "none"] as const,
   establecimientos: [...all, "establecimientos"] as const,

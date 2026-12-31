@@ -11,6 +11,7 @@ const presentacion = (extra: Partial<PresentacionDocumento> = {}): PresentacionD
   marcaAgua: null,
   marcaAguaNombre: null,
   margenMm: 20,
+  margenBaseMm: 20,
   fkModelo: null,
   modelo: null,
   modelos: [],
@@ -90,6 +91,9 @@ describe("validarPresentacion", () => {
   it("un margen vacío usa los de la base y de 5 a 40 es válido", () => {
     expect(validarPresentacion(presentacion(), borradorPresentacion())).toEqual({})
     expect(validarPresentacion(presentacion(), borradorPresentacion({ margenMm: "5" }))).toEqual({})
+    for (const margenMm of ["7.5", "-8"]) {
+      expect(validarPresentacion(presentacion(), borradorPresentacion({ margenMm })).margenMm).toBe("El margen debe ser un número entero de milímetros.")
+    }
     expect(validarPresentacion(presentacion(), borradorPresentacion({ margenMm: "40" }))).toEqual({})
   })
 
@@ -149,6 +153,12 @@ describe("validarNumeracion de un documento numerado", () => {
     expect(validarNumeracion(numerado, borradorNumero({ siguienteNumero: "12" })).siguienteNumero).toBe(
       "El siguiente número debe ser mayor que 12, el último emitido (CE-2027-0012).",
     )
+  })
+
+  it("lo que no es un entero se avisa, no se convierte en otro número", () => {
+    for (const siguienteNumero of ["12.5", "-13", "1e3"]) {
+      expect(validarNumeracion(numerado, borradorNumero({ siguienteNumero })).siguienteNumero).toBe("El siguiente número debe ser un número entero.")
+    }
   })
 
   it("si cambia el reinicio el mínimo lo decide el back", () => {

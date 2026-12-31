@@ -5,6 +5,7 @@ import { useSubirMarcaAgua } from "@/features/configuracion-reportes/api/mutatio
 import type { BorradorPresentacion, DocumentoRef, PresentacionDocumento } from "@/features/configuracion-reportes/api/types"
 import { CampoMarcaAgua } from "@/features/configuracion-reportes/components/campo-marca-agua"
 import { CampoEntrada, CampoLista, TituloPestana } from "@/features/configuracion-reportes/components/campos-documento"
+import { VistaPreviaModelo } from "@/features/configuracion-reportes/components/vista-previa-modelo"
 import { MARGEN_MAX, MARGEN_MIN, type CampoPresentacion, type ErroresPestana } from "@/features/configuracion-reportes/lib/validacion-pestanas"
 
 /**
@@ -31,11 +32,13 @@ export function PestanaPresentacion({
   const modelos = useModelosOpcionesQuery(documento, presentacion.requiereModelo)
   const subida = useSubirMarcaAgua()
   const opcionesModelo = (modelos.data ?? []).map((m) => ({ value: String(m.id), label: m.nombre }))
+  const elegido = [...(modelos.data ?? []), ...presentacion.modelos].find((m) => m.id === valor.fkModelo)
 
   return (
     <section className="flex flex-col gap-4 pt-4 pb-6" aria-label="Presentación">
       <TituloPestana titulo="Presentación" queNoSeAjusta="la presentación" bloqueadaPorBase={bloqueadaPorBase} />
       <ErrorNoticeBanner error={modelos.error} />
+      <div className={presentacion.requiereModelo ? "grid items-start gap-x-8 gap-y-6 lg:grid-cols-2" : undefined}>
       <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
         {presentacion.requiereModelo && (
           <CampoLista
@@ -53,11 +56,10 @@ export function PestanaPresentacion({
           <CampoEntrada
             id="presentacion-margenes"
             label="Márgenes (mm)"
-            entero
-            maxDigits={2}
+            numerico
             value={valor.margenMm}
-            onChange={(v) => onChange({ margenMm: v })}
-            placeholder={presentacion.margenMm != null ? `${presentacion.margenMm} (el de la plantilla base)` : "El de la plantilla base"}
+            onChange={(v) => onChange({ margenMm: v.slice(0, 4) })}
+            placeholder={presentacion.margenBaseMm != null ? `${presentacion.margenBaseMm} (el de la plantilla base)` : "El de la plantilla base"}
             description={`De ${MARGEN_MIN} a ${MARGEN_MAX}, iguales en los cuatro lados; vacío usa los de la plantilla base.`}
             disabled={soloLectura}
             error={errores.margenMm}
@@ -78,6 +80,8 @@ export function PestanaPresentacion({
           soloLectura={soloLectura}
           error={errores.marcaAgua}
         />
+      </div>
+      {presentacion.requiereModelo && <VistaPreviaModelo establecimiento={documento.establecimiento} imagen={elegido?.fkArchivo ?? null} />}
       </div>
     </section>
   )
