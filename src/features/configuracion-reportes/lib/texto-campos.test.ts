@@ -52,6 +52,23 @@ describe("campos obligatorios", () => {
   })
 })
 
+describe("campos que no existen y conteo como la base", () => {
+  const conocidos = [{ etiqueta: "Estudiante", obligatorio: false }]
+
+  it("nombra lo que va entre corchetes y no es un campo, sin repetir", () => {
+    expect(validarTexto("El estudiante [Estudiante] firma [Foo].", conocidos)).toBe("El campo [Foo] no existe en este documento.")
+    const dos = validarTexto("El estudiante [Estudiante] firma [Foo], [Bar] y [Foo].", conocidos)
+    expect(dos).toBe("Estos campos no existen en el documento: [Foo], [Bar].")
+    expect(esErrorDeTexto(dos)).toBe(true)
+    expect(esErrorDeTexto("El campo [Foo] no existe en este documento.")).toBe(true)
+  })
+
+  it("un emoji cuenta como un carácter y los saltos no completan el mínimo", () => {
+    expect(validarTexto(`${"x".repeat(1990)}${"😀".repeat(10)}`, [])).toBeNull()
+    expect(validarTexto(`${"x".repeat(19)}\n\n\n`, [])).toBe("El texto debe tener entre 20 y 2000 caracteres.")
+  })
+})
+
 describe("validarTexto", () => {
   it("acepta un texto con todos los obligatorios", () => {
     expect(validarTexto(COMPLETO, campos)).toBeNull()

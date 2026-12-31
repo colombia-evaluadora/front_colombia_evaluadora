@@ -2,7 +2,7 @@ import type { CampoDocumento } from "@/features/configuracion-reportes/api/types
 import { partirTexto, textoDeCampo } from "@/features/configuracion-reportes/lib/texto-campos"
 
 const ATRIBUTO_CAMPO = "data-campo"
-const CLASE_ETIQUETA = "mx-0.5 inline-block rounded-sm border border-blue-stroke bg-blue-22 px-1.5 text-foreground select-none"
+const CLASE_ETIQUETA = "mx-0.5 inline-block rounded-sm border border-blue-stroke bg-blue-22 px-1.5 text-foreground"
 
 /** La etiqueta `‹Campo›` del editor: no se edita por dentro y se borra entera. */
 export function crearEtiqueta(doc: Document, etiqueta: string): HTMLSpanElement {
@@ -24,6 +24,17 @@ export function construirContenido(doc: Document, texto: string, campos: readonl
   }
   return fragmento
 }
+
+/**
+ * Un salto al final no se pinta en un `contentEditable`: sin algo detrás, el navegador devuelve el cursor antes del
+ * salto. El `<br>` de relleno (que `serializar` ignora) da esa línea.
+ */
+export function asegurarLineaFinal(raiz: HTMLElement): void {
+  if (serializar(raiz).endsWith("\n") && raiz.lastChild?.nodeName !== "BR") raiz.append(raiz.ownerDocument.createElement("br"))
+}
+
+/** Lo seleccionado como texto, con las etiquetas como `[Campo]`: es lo que va al portapapeles. */
+export const textoDelRango = (rango: Range): string => serializar(rango.cloneContents())
 
 /** Nodos del editor → texto con `[Campo]`. El `<br>` que el navegador deja en un editor vacío no cuenta. */
 export function serializar(raiz: Node): string {
