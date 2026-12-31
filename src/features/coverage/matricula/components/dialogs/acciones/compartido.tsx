@@ -303,6 +303,16 @@ export function EmparejamientoNotas({
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
+/** Registros existentes en una frase; lo que está en cero no se nombra. */
+export function textoRegistros(r: { actividades: number; definitivas: string[]; clases: number }) {
+  const partes = [
+    r.actividades ? `resultados de ${plural(r.actividades, "actividad", "actividades")}` : null,
+    r.definitivas.length ? `definitivas de ${r.definitivas.join(", ")}` : null,
+    r.clases ? `asistencia de ${plural(r.clases, "clase", "clases")}` : null,
+  ].filter((p) => p != null)
+  return partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}` : (partes[0] ?? "")
+}
+
 /** Texto del resumen del emparejamiento, como en el prototipo. */
 export function textoEmparejamiento(e: Emparejamiento, elegido: EmparejamientoElegido | null) {
   const destinoDe = (p: Emparejamiento["periodos"][number]) => (elegido ? elegido.periodos[p.origen] : p.destino)
