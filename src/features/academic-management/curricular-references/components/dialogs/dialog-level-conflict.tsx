@@ -7,7 +7,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { CheckIcon, EyeIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, EyeIcon, ProhibitIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { useNavigate } from "@tanstack/react-router"
 import { paths } from "@/config/paths"
 
@@ -19,6 +19,8 @@ interface LevelConflictDialogProps {
   /** Sin esta opción (toggle de la fila) solo se ofrece abrir el otro referente. */
   onSaveInactive?: () => void
   onCancel: () => void
+  /** Quien tiene un formulario abierto decide cómo salir de él; sin esta opción se navega de una vez. */
+  onOpenConflicting?: (referenceId: number) => void
 }
 
 // Regla 7: un solo referente activo por nivel educativo.
@@ -27,11 +29,16 @@ export function LevelConflictDialog({
   isPending = false,
   onSaveInactive,
   onCancel,
+  onOpenConflicting,
 }: LevelConflictDialogProps) {
   const navigate = useNavigate()
 
   function openConflicting() {
     if (conflict == null) return
+    if (onOpenConflicting) {
+      onOpenConflicting(conflict.referenceId)
+      return
+    }
     void navigate({ to: paths.app.gestionAcademicaReferentesCurricularesDetalle.getHref(conflict.referenceId) })
     onCancel()
   }
@@ -40,7 +47,10 @@ export function LevelConflictDialog({
     <AlertDialog open={conflict != null} onOpenChange={(next) => !next && !isPending && onCancel()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>No se puede activar el Referente</AlertDialogTitle>
+          <AlertDialogTitle className="flex items-center gap-2">
+            <ProhibitIcon aria-hidden className="size-5 shrink-0 text-red" />
+            No se puede activar el Referente
+          </AlertDialogTitle>
           <AlertDialogDescription render={<div />} className="flex flex-col gap-3 text-left">
             <p>
               No se puede guardar el Referente como Activo porque el nivel{" "}

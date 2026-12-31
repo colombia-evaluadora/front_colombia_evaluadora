@@ -119,3 +119,17 @@ Entorno: Vite con `VITE_APP_ENABLE_API_MOCKING=inactive` (contra `sso-postgres` 
 - **2026-12-01, fase 2 (formulario y detalle):** formulario con la tabla de campos de la spec, validación inline, rótulos con precarga al crear, Formativo fuerza Cualitativa; GES.1 de solo lectura.
 - **2026-12-01, fase 3 (diálogos y gestor):** modales de impacto CFG.2-6, conflicto de activación CFG.4, gestor GES.2-4 con estados vacíos de la spec y eliminar con 23503.
 - **2026-12-01, correcciones visuales:** iteraciones registradas en las capturas `f3-debug*`, `f3-descripcion-vaciada` y `f3-ges2-*`.
+- **2026-12-31, correcciones del formulario y el gestor:**
+  - «Abrir el Referente en conflicto» desde el formulario pide descartar, cierra y después navega; el diálogo del detalle lleva `key` por referente.
+  - Las áreas de texto no filtran caracteres: el backend no los restringe.
+  - Retirar un nivel o un área con contenido bloquea (antes avisaba que pasaría a Inactivo y el backend lo rechazaba).
+  - Las siglas de 2 a 5 letras son masculinas («el DBA»), como en los mensajes del backend; `plural-label.ts` reutiliza el pluralizador de `commons/utils/rotulos.ts`.
+  - Lo que reúne varios referentes («Todos los niveles», exportaciones) usa rótulos compuestos («Actividad / Experiencia», máx. 60).
+  - La tabla de Nivel 2 usa `DataTable` (tarjetas en celular, error con reintento).
+- **2026-12-31, decisiones del usuario:**
+  - El PATCH del referente manda solo los campos cambiados, para no pisar lo que guardó otra sesión.
+  - «Nuevo referente» abre los rótulos vacíos, con el ejemplo en gris.
+  - «Guardar como Inactivo» sobre un referente activo pide la misma confirmación que inactivarlo desde el listado.
+  - El backend rechaza nombres y descripciones repetidos sin mirar tildes, mayúsculas ni espacios de más, y evidencias nuevas en un Nivel 1 inactivo.
+  - Editar la descripción de un componente en uso avisa de que se verá en lo ya planeado.
+  - Con el Referente en Formativo, las notas anteriores se ven en solo lectura (registro de resultados y planillas).

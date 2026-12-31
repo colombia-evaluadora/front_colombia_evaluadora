@@ -47,6 +47,7 @@ const BACKEND_FIELD_PATTERNS: [RegExp, ReferenceFieldKey][] = [
   [/^informacion adicional/, "instrumentDescription"],
   [/^rotulo de ejecucion/, "executionLabel"],
   [/^normatividad/, "regulation"],
+  [/^no se (puede|pueden) (agregar|quitar)( el)? areas? o dimension/, "areas"],
   [/nivel educativo|nivel(es)? educativo/, "educationLevels"],
 ]
 

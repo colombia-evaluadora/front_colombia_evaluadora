@@ -8,6 +8,8 @@ export interface CurricularStatement {
   gradeName?: string | null
   text: string
   active: boolean
+  /** Número de la tarjeta: lo calcula el backend sin contar la búsqueda. */
+  number?: number
   /** Evidencias del enunciado (para el aviso de eliminar). */
   evidenceCount?: number
   /** Unidades que ya lo citan: con usos solo se puede inactivar. */
@@ -18,7 +20,7 @@ export interface CurricularStatement {
 
 export type CurricularStatementDraft = Omit<
   CurricularStatement,
-  "id" | "evidenceCount" | "usosUnidades" | "canDelete" | "gradeName"
+  "id" | "number" | "evidenceCount" | "usosUnidades" | "canDelete" | "gradeName"
 >
 
 export interface CurricularEvidence {

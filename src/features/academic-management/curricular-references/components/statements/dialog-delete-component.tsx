@@ -1,3 +1,5 @@
+import { useRef } from "react"
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,7 +45,13 @@ export function DeleteComponentDialog({ target, levelLabel, childLabel, onClose,
   const { notify } = useNotify()
   const soloEnLinea = useOfflineWritable()
 
+  // `isPending` llega en el render siguiente: un doble clic mandaría dos PATCH.
+  const enviandoRef = useRef(false)
+
   const mutationConfig = {
+    onSettled: () => {
+      enviandoRef.current = false
+    },
     onSuccess: (result: { queued?: boolean } | undefined) => {
       onClose()
       notify(result?.queued ? QUEUED_MESSAGE : "Eliminado correctamente.")
@@ -83,7 +91,8 @@ export function DeleteComponentDialog({ target, levelLabel, childLabel, onClose,
             disabled={isPending || soloEnLinea.disabled}
             aria-busy={isPending}
             onClick={() => {
-              if (!target) return
+              if (!target || enviandoRef.current) return
+              enviandoRef.current = true
               if (isStatement) deleteStatement.mutate(target.id)
               else deleteEvidence.mutate(target.id)
             }}
