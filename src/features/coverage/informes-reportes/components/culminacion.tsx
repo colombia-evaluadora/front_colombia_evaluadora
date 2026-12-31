@@ -20,6 +20,8 @@ import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
 
+import { useAuth } from "@/features/auth/hooks/use-auth"
+import { esUsuarioTerritorial } from "@/features/comunicaciones/territorial/lib/rol-territorial"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { fetchGrupos } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
 import { useGenerarCertificado } from "@/features/coverage/informes-reportes/api/certificado"
@@ -37,7 +39,7 @@ import { CertificadoCalificacionesDialog } from "@/features/coverage/informes-re
 
 const fecha = (v: string | null) => (v ? v.slice(0, 10).split("-").reverse().join("/") : "—")
 
-function Icono({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+function Icono({ label, disabled, motivo, onClick, children }: { label: string; disabled?: boolean; motivo?: string; onClick: () => void; children: ReactNode }) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -49,12 +51,12 @@ function Icono({ label, disabled, onClick, children }: { label: string; disabled
           </span>
         }
       />
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{motivo ? `${label}: ${motivo}` : label}</TooltipContent>
     </Tooltip>
   )
 }
 
-function columnas(pendiente: boolean, onGenerar: (c: Culminante) => void, onDescargar: (c: Culminante) => void): ColumnDef<Culminante>[] {
+function columnas(pendiente: boolean, onGenerar: (c: Culminante) => void, onDescargar: (c: Culminante) => void, soloConsulta: boolean): ColumnDef<Culminante>[] {
   const c = (key: keyof Culminante, label: string, cell?: (x: Culminante) => ReactNode, centro = false): ColumnDef<Culminante> => ({
     id: key,
     accessorFn: (x) => x[key],
@@ -63,24 +65,26 @@ function columnas(pendiente: boolean, onGenerar: (c: Culminante) => void, onDesc
     cell: ({ row }) => (cell ? cell(row.original) : ((row.original[key] as ReactNode) ?? "—")),
     enableSorting: false,
   })
+  const motivo = soloConsulta ? "los genera el establecimiento" : undefined
+  const seleccion: ColumnDef<Culminante> = {
+    id: "select",
+    header: ({ table }) => (
+      <Checkbox
+        aria-label="Seleccionar página"
+        checked={table.getIsAllPageRowsSelected()}
+        indeterminate={table.getIsSomePageRowsSelected()}
+        onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
+      />
+    ),
+    cell: ({ row }) => (
+      <Checkbox aria-label={`Seleccionar ${row.original.estudiante}`} checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(!!v)} />
+    ),
+    size: 40,
+    enableSorting: false,
+    enableHiding: false,
+  }
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <Checkbox
-          aria-label="Seleccionar página"
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected()}
-          onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox aria-label={`Seleccionar ${row.original.estudiante}`} checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(!!v)} />
-      ),
-      size: 40,
-      enableSorting: false,
-      enableHiding: false,
-    },
+    ...(soloConsulta ? [] : [seleccion]),
     c("documento", "Documento", (x) => <span className="tabular-nums">{x.documento}</span>),
     c("estudiante", "Estudiante", (x) => <span className="font-medium">{x.estudiante}</span>),
     c("grado", "Grado"),
@@ -102,12 +106,12 @@ function columnas(pendiente: boolean, onGenerar: (c: Culminante) => void, onDesc
         const x = row.original
         return (
           <div className="flex items-center justify-end gap-1">
-            <Icono label={x.generado ? "Volver a generar" : "Generar certificado"} disabled={pendiente} onClick={() => onGenerar(x)}>
+            <Icono label={x.generado ? "Volver a generar" : "Generar certificado"} disabled={pendiente || soloConsulta} motivo={motivo} onClick={() => onGenerar(x)}>
               <FilePdfIcon />
             </Icono>
             {/* Descargar el ya emitido (C.4.CUL.2); Quinto lo descarga desde su certificado de calificaciones. */}
             {x.generado && x.nivel !== "PRIMARIA" ? (
-              <Icono label="Descargar" disabled={pendiente} onClick={() => onDescargar(x)}>
+              <Icono label="Descargar" disabled={pendiente || soloConsulta} motivo={motivo} onClick={() => onDescargar(x)}>
                 <FileDownloadOutlinedIcon />
               </Icono>
             ) : null}
@@ -142,6 +146,8 @@ export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
   const calificaciones = useGenerarCertificado()
   const [quinto, setQuinto] = useState<Culminante | null>(null)
   const [lote, setLote] = useState(false)
+  // El SSO no deja generarlos ni descargarlos a los roles territoriales.
+  const soloConsulta = esUsuarioTerritorial(useAuth().user?.roles)
   const pendiente = generar.isPending || descargar.isPending || lote
 
   function generarPropios(sel: Culminante[]) {
@@ -175,6 +181,7 @@ export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
       pendiente,
       (x) => (x.nivel === "PRIMARIA" ? setQuinto(x) : generarPropios([x])),
       (x) => descargar.mutate({ ids: [x.matriculaId] }, { onError: (err) => notify(getErrorMessage(err), { variant: "error" }) }),
+      soloConsulta,
     ),
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
@@ -208,7 +215,7 @@ export function CulminacionInforme({ encabezado }: { encabezado: ReactNode }) {
       <TableScreenBody>
         {hasSelection ? (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-            <span className="mr-auto font-medium">{selectedRows.length} marcadas</span>
+            <span className="mr-auto font-medium">{selectedRows.length === 1 ? "1 marcada" : `${selectedRows.length} marcadas`}</span>
             {todosQuinto || ningunQuinto ? (
               <Button
                 type="button"
