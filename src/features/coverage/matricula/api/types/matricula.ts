@@ -1,3 +1,4 @@
+import type { CursandoOtroEstablecimiento } from "@/features/coverage/matricula/utils/retiro-otro-establecimiento"
 import type { EducationLevel } from "@/features/coverage/reservations/api/types/reservation"
 
 
@@ -410,8 +411,8 @@ export interface MatriculaDocumentCheckResult {
   matricula: Matricula | null
   /** Período de esa matrícula (pendiente en el back): para distinguir el duplicado (AGR.6). */
   periodo?: { id: number; label: string } | null
-  /** Es de otro establecimiento: se matricula igual y se pide el retiro allá (SOL.1). */
-  otroEstablecimiento?: boolean
+  /** Donde sigue Cursando en otros establecimientos: el retiro se pide donde coincide el año (SOL.1). */
+  cursandoOtros: CursandoOtroEstablecimiento[]
 }
 
 export type BulkGradeChangeSubKind = "promocion" | "correccion" | "reubicacion"
