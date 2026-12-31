@@ -74,6 +74,14 @@ export function mismoGrupoAdmision(periodos: PeriodoOpcionCupo[], grado: string,
   return grupos.size <= 1
 }
 
+/** Por qué las opciones, ya completas, no sirven juntas; `null` si están bien. */
+export function errorOpciones(periodos: PeriodoOpcionCupo[], grado: string, opciones: OpcionCupo[]) {
+  const elegidos = opciones.map((o) => resolverOpcionPublica(periodos, grado, o)?.periodo).filter((p) => p != null)
+  if (new Set(elegidos).size < elegidos.length) return "Hay opciones repetidas: cambie o elimine una."
+  if (!mismoGrupoAdmision(periodos, grado, opciones)) return "Todas las opciones deben ser del mismo año, modalidad y ciclo."
+  return null
+}
+
 export const hermanoValido = (h: Hermano) => h.tiene === false || (h.tiene === true && DOCUMENTO_HERMANO.test(h.documento))
 
 /** "diana.arias@gmail.com" → "di****@gm***.com" (Regla 31: no exponer datos). */

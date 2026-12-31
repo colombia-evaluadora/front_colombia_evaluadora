@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
  */
 export function PasosAsistente({ pasos, actual }: { pasos: string[]; actual: number }) {
   return (
-    <ol aria-label="Pasos de la inscripción" className="flex items-center gap-3">
+    <ol aria-label="Pasos de la inscripción" className="flex items-center gap-1.5 lg:gap-3">
       {pasos.map((paso, i) => {
         const hecho = i < actual
         const activo = i === actual
@@ -38,7 +38,7 @@ export function PasosAsistente({ pasos, actual }: { pasos: string[]; actual: num
               </span>
             </li>
             {i < pasos.length - 1 && (
-              <li aria-hidden className={cn("min-w-4 flex-1", hecho ? "bg-primary h-0.5" : "bg-border h-px")} />
+              <li aria-hidden className={cn("min-w-2 flex-1", hecho ? "bg-primary h-0.5" : "bg-border h-px")} />
             )}
           </Fragment>
         )

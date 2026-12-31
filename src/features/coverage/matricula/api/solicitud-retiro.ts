@@ -144,5 +144,5 @@ export function useAnularMatricula() {
  * estudiante sigue Cursando. La evidencia es obligatoria (PDF, JPG o PNG).
  */
 export async function solicitarRetiro(matriculaId: string, evidencia: File) {
-  await postMultipart(`/eval-col/cobertura-academica/matricula/${matriculaId}/solicitud-retiro`, {}, { ARCHIVO: evidencia })
+  await postMultipart(`/eval-col/cobertura-academica/matricula/${matriculaId}/solicitud-retiro/evidencia`, {}, { EVIDENCIA: evidencia })
 }

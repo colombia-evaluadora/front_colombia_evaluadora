@@ -34,7 +34,17 @@ const unicos = (vs: string[]) => [...new Set(vs.filter(Boolean))].map((v) => ({ 
  * Sede, Jornada, Período (Abiertos y Cerrados, con su estado) y Grado, más los
  * campos extra que pida el informe. Cambiar uno limpia los que dependen de él.
  */
-export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo[]; soloCerrados?: boolean }) {
+export function FiltrosInforme({
+  campos,
+  soloCerrados = false,
+  obligatorios = [],
+}: {
+  campos: Campo[]
+  soloCerrados?: boolean
+  /** Hay que elegir uno: sin la opción «Todos». */
+  obligatorios?: Campo[]
+}) {
+  const todos = (campo: Campo, texto = "Todos") => (obligatorios.includes(campo) ? "" : texto)
   const search = coberturaInformesReportesRoute.useSearch()
   const navigate = coberturaInformesReportesRoute.useNavigate()
   const { data: periodos = [] } = usePeriodosInformeQuery()
@@ -80,12 +90,13 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
         <ComboOpciones id="inf-f-sede" label="Sede" todos="Todas" size="sm" value={search.sede ?? ""} options={unicos(periodos.map((p) => p.sede))} onChange={(v) => set("sede", v)} />
       )}
       {campos.includes("jornada") && (
-        <ComboOpciones id="inf-f-jornada" label="Jornada" todos="Todas" size="sm" value={search.jornada ?? ""} options={unicos(enSede.map((p) => p.jornada))} onChange={(v) => set("jornada", v)} />
+        <ComboOpciones id="inf-f-jornada" label="Jornada" todos={todos("jornada", "Todas")} size="sm" value={search.jornada ?? ""} options={unicos(enSede.map((p) => p.jornada))} onChange={(v) => set("jornada", v)} />
       )}
       {campos.includes("periodo") && (
         <ComboOpciones
           id="inf-f-periodo"
           label="Período"
+          todos={todos("periodo")}
           size="sm"
           value={search.periodo ? String(search.periodo) : ""}
           options={enJornada.map((p) => ({
@@ -99,6 +110,7 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
         <ComboOpciones
           id="inf-f-grado"
           label="Grado"
+          todos={todos("grado")}
           size="sm"
           value={search.grado != null ? String(search.grado) : ""}
           options={opcionesGrado}
@@ -111,6 +123,7 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
         <ComboOpciones
           id="inf-f-grupo-admision"
           label="Grupo de admisión"
+          todos={todos("grupoAdmision")}
           size="sm"
           value={search.grupoAdmision ? String(search.grupoAdmision) : ""}
           options={grupos.map((g) => ({ value: String(g.id), label: g.nombre }))}

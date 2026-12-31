@@ -173,6 +173,8 @@ export const matriculaSearchSchema = z.object({
   metodologia: z.coerce.number().int().positive().optional().catch(undefined),
   solicitud: z.enum(["CON_SOLICITUD"]).optional().catch(undefined),
   nuevo: z.enum(["S", "N"]).optional().catch(undefined),
+  /** Matrícula cuya solicitud de retiro (o anulación pendiente) se abre al entrar desde el aviso (C.1.SOL.2 y SOL.7). */
+  responder: z.coerce.number().int().positive().optional().catch(undefined),
   /** Acción que se abre al entrar: las de la fila en Editar; "retirar" en Detalle (aviso de inasistencia). */
   accion: z.enum(["cambiar-grupo", "cambiar-grado", "corregir-identidad", "retirar"]).optional().catch(undefined),
 })

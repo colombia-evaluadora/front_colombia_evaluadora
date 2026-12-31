@@ -29,12 +29,12 @@ import {
   useContenidoC600Query,
   useGenerarC600,
   useHojasC600Query,
+  useSedesC600Query,
   type HojaC600,
 } from "@/features/coverage/informes-reportes/api/hoja-c600"
 import { usePuedeGenerarExterno } from "@/features/coverage/informes-reportes/api/reportes-externos"
 
 const fecha = (v: string | null) => (v ? v.slice(0, 10).split("-").reverse().join("/") : "—")
-const unicos = (xs: string[]) => [...new Set(xs.filter(Boolean))]
 
 function Icono({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
@@ -195,12 +195,13 @@ function DialogGenerarC600({ onClose }: { onClose: () => void }) {
   const { notify } = useNotify()
   const { data: periodos = [] } = usePeriodosInformeQuery()
   const generar = useGenerarC600()
-  const sedesTodas = unicos(periodos.map((p) => p.sede))
   const [periodo, setPeriodo] = useState("")
+  const elegido = periodos.find((p) => String(p.id) === periodo) ?? periodos[0]
+  const { data: sedesTodas = [], isPending: cargandoSedes, isError: sinSedes } = useSedesC600Query(elegido?.id)
   const [sedes, setSedes] = useState<string[] | null>(null)
   const [errorMsg, setErrorMsg] = useState<{ id: number; message: string } | null>(null)
   const elegidas = sedes ?? sedesTodas
-  const establecimiento = periodos[0]?.establecimiento
+  const establecimiento = elegido?.establecimiento
 
   function confirmar() {
     setErrorMsg(null)
@@ -231,7 +232,11 @@ function DialogGenerarC600({ onClose }: { onClose: () => void }) {
           todos=""
           value={periodo}
           options={periodosUnicos(periodos).map((p) => ({ value: String(p.id), label: p.nombre }))}
-          onChange={setPeriodo}
+          onChange={(v) => {
+            setPeriodo(v)
+            // Otro establecimiento tiene otras sedes: vuelve a «todas».
+            if (periodos.find((p) => String(p.id) === v)?.establecimiento !== establecimiento) setSedes(null)
+          }}
           description="Fija el año de referencia del formulario."
         />
         <Field variant="outlined" className="gap-1.5">
@@ -241,12 +246,14 @@ function DialogGenerarC600({ onClose }: { onClose: () => void }) {
           <SelectOpciones
             id="c600-sedes"
             multiple
-            placeholder="Seleccione"
+            placeholder={cargandoSedes ? "Cargando…" : "Seleccione"}
             value={elegidas}
             opciones={sedesTodas.map((s) => ({ value: s, label: s }))}
             onValueChange={setSedes}
           />
-          <FieldDescription>Las Sedes de su alcance; por defecto, todas.</FieldDescription>
+          <FieldDescription>
+            {sinSedes ? "No se pudieron cargar las sedes. Cierre y vuelva a intentarlo." : "Las Sedes de su alcance; por defecto, todas."}
+          </FieldDescription>
         </Field>
         <Caja tono="info" titulo="Un libro de Excel con ocho hojas, una por módulo.">
           I. Carátula · II. Organización institucional (con las otras plantas físicas) · III. Personal · IV y V. Matrícula y
@@ -292,7 +299,7 @@ function DialogContenidoC600({ hoja, onClose }: { hoja: HojaC600; onClose: () =>
           <p className="text-sm text-red">{getErrorMessage(error)}</p>
         ) : (
           <Tabs defaultValue="4">
-            <TabsList className="flex-wrap">
+            <TabsList>
               {MODULOS_C600.map((m) => (
                 <TabsTrigger key={m.hoja} value={String(m.hoja)}>
                   {m.nombre}

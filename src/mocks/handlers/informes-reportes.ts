@@ -209,6 +209,10 @@ export const informesReportesHandlers = [
       ]),
     })
   }),
+  http.get("*/api/eval-col/informes-reportes/c600/sedes/:periodo", async () => {
+    await delay(100)
+    return HttpResponse.json({ rows: [{ nombre: "IE Central" }, { nombre: "Sede 2" }] })
+  }),
   http.post("*/api/eval-col/informes-reportes/c600/generar", async () => {
     await delay(300)
     return HttpResponse.json({ rows: [{ generado: 3 }] })

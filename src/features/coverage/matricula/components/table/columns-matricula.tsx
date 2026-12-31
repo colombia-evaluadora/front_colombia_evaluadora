@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { Badge } from "@/components/ui/badge"
@@ -649,7 +649,16 @@ function SolicitudRetiroAccion({ matricula }: { matricula: Matricula }) {
   // Responder y anular: Administrador o Gestor con la sede y jornada (V439).
   const { reactivar } = useMatriculaCapacidades()
   const { notify } = useNotify()
-  const [abierto, setAbierto] = useState(false)
+  const navigate = useNavigate()
+  // El enlace del aviso trae la matrícula: abre su solicitud al entrar (C.1.SOL.2 y SOL.7).
+  const { responder } = useSearch({ strict: false })
+  const desdeAviso = responder != null && String(responder) === String(matricula.id)
+  const [pulsado, setPulsado] = useState(false)
+  const abierto = pulsado || desdeAviso
+  const setAbierto = (abrir: boolean) => {
+    setPulsado(abrir)
+    if (!abrir && desdeAviso) navigate({ to: ".", search: (prev) => ({ ...prev, responder: undefined }), replace: true })
+  }
   if (!puedeEditar || !reactivar || matricula.status !== "Cursando") return null
   if (!matricula.retiroSolicitado && !matricula.anulacionPendiente) return null
   const origen = Boolean(matricula.retiroSolicitado)

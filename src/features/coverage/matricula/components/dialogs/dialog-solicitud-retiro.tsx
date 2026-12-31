@@ -1,3 +1,4 @@
+import { useArchivoViewUrl } from "@/features/files/api/query/use-archivo-view-url"
 import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -120,10 +121,7 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
                     etiqueta: "Evidencia",
                     ancho: true,
                     valor: (
-                      <span className="inline-flex items-center gap-1">
-                        <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden />
-                        {solicitud.evidenciaNombre}
-                      </span>
+                      <EvidenciaSolicitud nombre={solicitud.evidenciaNombre} archivoId={solicitud.evidenciaArchivoId} />
                     ),
                   },
                 ]}
@@ -210,7 +208,7 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
             Cancelar
           </Button>
           <Button type="button" variant="fill" color="primary" size="sm" disabled={responder.isPending} onClick={objetar}>
-            {responder.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : null}
+            {responder.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
             Enviar objeción
           </Button>
         </DialogFooter>
@@ -382,5 +380,24 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** La evidencia de quien pidió el retiro, con enlace para verla; sin archivo lo dice. */
+function EvidenciaSolicitud({ nombre, archivoId }: { nombre: string | null; archivoId: number | null }) {
+  const { data: url } = useArchivoViewUrl(archivoId)
+  if (archivoId == null) return <span className="text-muted-foreground">Sin evidencia adjunta</span>
+  const texto = nombre || "Ver evidencia"
+  return (
+    <span className="inline-flex items-center gap-1">
+      <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden />
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-4 hover:underline">
+          {texto}
+        </a>
+      ) : (
+        texto
+      )}
+    </span>
   )
 }

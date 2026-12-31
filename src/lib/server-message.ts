@@ -17,10 +17,9 @@
  * - en Gestión Estudiantil no se anota (`usaTextoDeLaPantalla`): su etiqueta es
  *   para la bitácora («Prevención y retención: registra un contacto…») y la
  *   especificación del módulo fija el texto exacto de cada aviso; al asignar el
- *   evaluador de rectores tampoco: el aviso depende de cuántos cambiaron; ni al
- *   quitar un soporte ni al matricular una asignatura: su etiqueta no dice qué pasó;
- *   ni en las acciones por lote de Matrícula: su etiqueta nombra solo a un estudiante;
- *   ni al guardar la configuración de Actualización de datos, por lo mismo que las asignaturas.
+ *   evaluador de rectores tampoco: el aviso depende de cuántos cambiaron; ni en Cobertura
+ *   ni en sus Informes y reportes: la etiqueta nombra la acción («Generar hoja de apoyo C600»)
+ *   o a un solo estudiante de un lote, no lo que pasó.
  */
 
 import { marcarSiAvisoCola } from "@/lib/offline/outbox/aviso-cola"
@@ -30,7 +29,7 @@ const TTL_MS = 8000
 let pending: { messages: string[]; at: number } | null = null
 
 /** Escrituras cuyo aviso de éxito es siempre el de la pantalla: su `X-Mensaje` es solo la etiqueta de la bitácora. */
-export const usaTextoDeLaPantalla = (url: string | undefined) => url != null && /\/gestion-estudiantil(\/|$|\?)|\/ciclos-rectores\/\d+\/evaluadores$|\/actualizacion-datos\/configuracion$|\/matricula\/lote\/[a-z-]+$|\/matricula\/\d+\/(soportes\/\d+\/quitar|asignaturas)$/.test(url)
+export const usaTextoDeLaPantalla = (url: string | undefined) => url != null && /\/gestion-estudiantil(\/|$|\?)|\/ciclos-rectores\/\d+\/evaluadores$|\/cobertura-academica\/|\/informes-reportes\//.test(url)
 
 export function noteServerMessage(header: string | undefined | null) {
   if (!header) return

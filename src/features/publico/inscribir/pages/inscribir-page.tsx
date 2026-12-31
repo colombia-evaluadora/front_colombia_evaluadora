@@ -53,7 +53,7 @@ import {
 } from "@/features/publico/inscribir/datos-demo"
 import {
   hermanoValido,
-  mismoGrupoAdmision,
+  errorOpciones,
   opcionCompleta,
   opcionVacia,
   resolverOpcionPublica,
@@ -173,6 +173,11 @@ function AsistenteInscripcion({
   const g = datos.guardian
   const contacto = datos.guardianContact
 
+  const errorCupos = errorOpciones(periodos, grado, opciones)
+  // El back lo rechaza al guardar.
+  const mismaPersona =
+    g.documentNumber.trim() !== "" && g.documentType === s.documentType && g.documentNumber.trim() === s.documentNumber.trim()
+
   // Campos obligatorios vacíos del paso actual: [id del campo, sección que lo contiene].
   function faltantes(p: number): [string, string][] {
     const vacios = (pares: [string, unknown, string][]) =>
@@ -199,7 +204,7 @@ function AsistenteInscripcion({
       return vacios([
         ["guardian-relationship", g.relationship, "acudiente"],
         ["guardian-document-type", g.documentType, "acudiente"],
-        ["guardian-document-number", g.documentNumber, "acudiente"],
+        ["guardian-document-number", g.documentNumber && !mismaPersona, "acudiente"],
         ["guardian-first-name", g.firstName, "acudiente"],
         ["guardian-last-name", g.lastName, "acudiente"],
         ["guardian-gender", g.gender, "acudiente"],
@@ -208,7 +213,7 @@ function AsistenteInscripcion({
     if (p === 3)
       return vacios([
         ["grado", grado, ""],
-        ["opciones", opciones.every((o) => opcionCompleta(periodos, grado, o)) && mismoGrupoAdmision(periodos, grado, opciones), ""],
+        ["opciones", opciones.every((o) => opcionCompleta(periodos, grado, o)) && !errorCupos, ""],
         ["hermano", hermanoValido(hermano), ""],
       ])
     if (p === 4)
@@ -392,7 +397,11 @@ function AsistenteInscripcion({
         {intentado && pendientes.length > 0 && paso < ULTIMO && (
           <Alert variant="warning">
             <WarningIcon />
-            <AlertDescription>Complete los campos obligatorios marcados para continuar.</AlertDescription>
+            <AlertDescription>
+              {paso === 2 && mismaPersona
+                ? "El aspirante y el acudiente deben ser personas distintas: revise el documento del acudiente."
+                : (paso === 3 && errorCupos) || "Complete los campos obligatorios marcados para continuar."}
+            </AlertDescription>
           </Alert>
         )}
 
@@ -403,6 +412,7 @@ function AsistenteInscripcion({
         <MatriculaPendingContext value={invalidos}>
           <div hidden={paso !== 0} className="flex flex-col gap-4 [counter-reset:seccion_1]">
             <MatriculaStudentSection
+              sinBusqueda
               value={s}
               onChange={(student) => setDatos({ ...datos, student })}
               departments={departamentos}
@@ -469,6 +479,7 @@ function AsistenteInscripcion({
 
           <div hidden={paso !== 2} className="flex flex-col gap-4 [counter-reset:seccion_9]">
             <MatriculaGuardianSection
+              sinBusqueda
               value={g}
               onChange={(guardian) => setDatos({ ...datos, guardian })}
               departments={departamentos}
@@ -516,6 +527,7 @@ function AsistenteInscripcion({
             hermano={hermano}
             onHermanoChange={setHermano}
             hermanoNoEncontrado={hermanoNoEncontrado}
+            error={errorCupos}
             intentado={intentado}
           />
           {nota}

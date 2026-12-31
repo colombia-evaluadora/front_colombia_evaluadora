@@ -175,7 +175,7 @@ function MatriculaFieldConfigPageContent() {
           action={
             // Guardar arriba junto a Cerrar (como Agregar/Editar matrícula). Sin cambios: Cerrar y Guardar
             // deshabilitado; con cambios: Cancelar (vuelve a lo guardado) y Guardar (CLAUDE.md §13).
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
               {changes.length > 0 ? (
                 <Button
                   type="button"

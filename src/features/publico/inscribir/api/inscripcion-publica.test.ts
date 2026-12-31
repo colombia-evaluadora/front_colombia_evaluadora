@@ -44,6 +44,8 @@ describe("inscripción pública: contrato con el backend", () => {
     const v = createInitialMatriculaValues()
     v.student = { ...v.student, documentType: "7", documentNumber: " 1098 ", firstName: "Ana", lastName: "Ruiz", gender: "2", birthDate: "2016-03-01" }
     v.guardian = { ...v.guardian, relationship: "5", documentType: "8", documentNumber: "52111222", firstName: "Rosa", lastName: "Ruiz", gender: "2" }
+    v.studentAddress = { ...v.studentAddress, address: "Calle 10 # 5-20", municipality: "88" }
+    v.guardianEmployment = { ...v.guardianEmployment, profession: "Enfermera" }
     v.guardianContact = { ...v.guardianContact, phone: "3001112233", email: "Rosa@Correo.com" }
     const p = toRegistroParams({
       datos: v,
@@ -62,6 +64,10 @@ describe("inscripción pública: contrato con el backend", () => {
     expect(JSON.parse(p["BODY.ASPIRANTE"] as string)).toMatchObject({ tipoDocumento: 7, documento: "1098", genero: 2, fechaNacimiento: "2016-03-01" })
     expect(JSON.parse(p["BODY.ACUDIENTE"] as string)).toMatchObject({ documento: "52111222", telefono: "3001112233" })
     expect(p["BODY.PAIS_ORIGEN"]).toBe("Colombia")
+    expect(JSON.parse(p["BODY.PERSONA"] as string)).toMatchObject({
+      estudiante: { direccion_residencia: "Calle 10 # 5-20", fk_tmunicipio_residencia: 88 },
+      acudiente: { profesion: "Enfermera" },
+    })
     expect(p).not.toHaveProperty(["BODY.DOCUMENTO_HERMANO"])
     expect(p).not.toHaveProperty(["BODY.LENGUA_MATERNA"])
     expect(p["BODY.AUTORIZA_DATOS"]).toBe(false)
