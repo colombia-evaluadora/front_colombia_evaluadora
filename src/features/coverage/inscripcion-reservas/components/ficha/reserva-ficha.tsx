@@ -16,7 +16,6 @@ import { EyeIcon, PersonAddIcon, SpinnerIcon, WarningIcon, XIcon } from "@/compo
 import { Skeleton } from "@/components/ui/skeleton"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
-import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
 import { useMunicipalitiesQuery } from "@/features/establishment/institution/api/query/use-municipalities"
 import { findMatriculaUsuarioPorDocumento } from "@/features/coverage/matricula/api/query/use-matricula-usuario-por-documento"
 import { useMatriculaFieldConfigQuery } from "@/features/coverage/matricula/api/query/use-matricula-field-config-query"
@@ -56,6 +55,7 @@ import { Aviso, EstadoReservaBadge } from "@/features/coverage/inscripcion-reser
 import { ReservaEntranteDetalle } from "@/features/coverage/inscripcion-reservas/components/ficha/reserva-entrante-detalle"
 import { SeccionMatriculaReserva } from "@/features/coverage/inscripcion-reservas/components/ficha/seccion-matricula-reserva"
 import { SoportesReservaSection } from "@/features/coverage/inscripcion-reservas/components/ficha/soportes-reserva-section"
+import { useOperaInscripcion } from "@/features/coverage/inscripcion-reservas/hooks/use-opera-inscripcion"
 
 export type ModoFicha = "detalle" | "asignar"
 
@@ -109,7 +109,7 @@ function FichaFormulario({ ficha, modo }: { ficha: Ficha; modo: ModoFicha }) {
   const { reserva, details, sinAutorizacion } = ficha
   const navigate = useNavigate()
   const { notify } = useNotify()
-  const { puedeEditar, isLoading: permisoCargando } = useMenuPermission("INSCRIPCIONES")
+  const { opera: puedeEditar, isLoading: permisoCargando } = useOperaInscripcion()
   const asignable = reserva.estado === "RESERVADA"
   const asignar = modo === "asignar" && asignable
   const generada = reserva.fkTmatriculaGenerada != null ? String(reserva.fkTmatriculaGenerada) : undefined

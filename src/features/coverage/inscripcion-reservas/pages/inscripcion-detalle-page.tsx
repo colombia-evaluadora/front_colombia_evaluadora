@@ -58,6 +58,7 @@ import {
 } from "@/features/coverage/inscripcion-reservas/components/dialogs/dialog-ampliar-elegir"
 import { AvisoAutorizacionPendiente } from "@/features/autorizacion-datos/components/aviso-autorizacion-pendiente"
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
+import { useOperaInscripcion } from "@/features/coverage/inscripcion-reservas/hooks/use-opera-inscripcion"
 
 const proximamente = (accion: string) => toast.info(`${accion}: próximamente.`)
 
@@ -68,6 +69,7 @@ const VOLVER = { to: paths.app.coberturaInscritos.getHref(), search: { tab: "ins
 export function InscripcionDetallePage() {
   const { inscripcionId } = coberturaInscripcionDetalleRoute.useParams()
   const { data, isPending, isError, error } = useInscripcionDetalleQuery(inscripcionId)
+  const { opera } = useOperaInscripcion()
   const navigate = useNavigate()
   const volver = () => navigate(VOLVER)
   // Mientras se busca se abren todas las secciones (las cerradas no muestran datos); al borrar vuelven a como estaban.
@@ -114,7 +116,7 @@ export function InscripcionDetallePage() {
 
   // «Modificar» en modo ver es secundario y va en la línea del buscador (§13); no hay acción principal.
   const acciones =
-    editable || elegible ? (
+    opera && (editable || elegible) ? (
       <div className="flex flex-wrap justify-end gap-2">
         {elegible && <AccionBoton accion="elegir" objetivo={objetivo} />}
         {ampliable && <AccionBoton accion="ampliar" objetivo={objetivo} />}
