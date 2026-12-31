@@ -83,7 +83,8 @@ function LastModifiedCell({ reference }: { reference: CurricularReference }) {
   if (!date && !reference.lastModifiedBy) return <span className="text-sm">—</span>
 
   const text = [date, formatPersonShort(reference.lastModifiedBy)].filter(Boolean).join(" · ")
-  return <span className="whitespace-nowrap text-sm">{text}</span>
+  // En la tarjeta del celular puede partirse; en la tabla va en una línea.
+  return <span className="text-sm md:whitespace-nowrap">{text}</span>
 }
 
 export function createColumns({
