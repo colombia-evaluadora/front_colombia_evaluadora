@@ -137,14 +137,20 @@ export function bloqueoLote(r: ReservaCupo, base: ReservaCupo | undefined): stri
 }
 
 export function createColumns({
+  opera,
+  territorial,
   onAction,
   baseLote,
 }: {
+  /** Falso: solo consulta; un rol territorial además solicita el traslado a nombre del origen (3.2.1). */
+  opera: boolean
+  territorial: boolean
   onAction: (accion: AccionReserva, reserva: ReservaCupo) => void
   /** Primera reserva marcada: fija el grado, la sede y la jornada del lote. */
   baseLote?: ReservaCupo
 }): ColumnDef<ReservaCupo>[] {
-  return [
+  const permitida = (a: AccionReserva) => opera || a === "VER_DETALLE" || (territorial && a === "SOLICITAR_TRASLADO")
+  const columnas: ColumnDef<ReservaCupo>[] = [
     {
       id: "select",
       enableHiding: false,
@@ -247,7 +253,7 @@ export function createColumns({
       cell: ({ row }) => (
         <AccionesFila
           etiqueta={`Acciones de la reserva de ${row.original.estudiante}`}
-          acciones={accionesDeReserva(row.original).map((accion) => {
+          acciones={accionesDeReserva(row.original).filter(permitida).map((accion) => {
             const { label, icon: Icon, destructiva } = ACCIONES[accion]
             return { id: accion, label, icon: <Icon />, destructiva, onSelect: () => onAction(accion, row.original) }
           })}
@@ -255,6 +261,7 @@ export function createColumns({
       ),
     },
   ]
+  return opera ? columnas : columnas.filter((c) => c.id !== "select")
 }
 
 export { ACCIONES }

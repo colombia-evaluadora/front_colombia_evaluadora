@@ -134,9 +134,11 @@ function Contenido() {
                       <span>
                         Convenio {cv.origen}:{" "}
                         <b>
-                          {cv.adscritos} de {cv.maximo}
+                          {cv.adscritos}
+                          {cv.maximo == null ? "" : ` de ${cv.maximo}`}
                         </b>{" "}
-                        adscritos
+                        {cv.adscritos === 1 && cv.maximo == null ? "adscrito" : "adscritos"}
+                        {cv.maximo == null ? ", sin límite" : ""}
                       </span>
                     </Cifras>
                   ))}
@@ -276,7 +278,7 @@ function DialogConfirmarSeleccion({
         <NoticeBanner notice={aviso} onClose={() => setAviso(null)} variant="error" />
         <p className="text-sm">
           Hay {lugares} {lugares === 1 ? "lugar" : "lugares"} y {s.opciones.length}{" "}
-          {publicada ? "opciones en lista de espera" : "opciones postuladas"}. Según el orden de selección ({orden}):
+          {s.opciones.length === 1 ? "opción" : "opciones"} {publicada ? "en lista de espera" : s.opciones.length === 1 ? "postulada" : "postuladas"}. Según el orden de selección ({orden}):
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Conteo n={p.registrados} estado="REGISTRADO" />
@@ -285,7 +287,7 @@ function DialogConfirmarSeleccion({
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>
             {s.convenios
-              .map((cv) => `${cv.origen}: ${p.porOrigen.get(cv.origen) ?? 0} seleccionados de un cupo de convenio de ${cv.maximo}`)
+              .map((cv) => `${cv.origen}: ${p.porOrigen.get(cv.origen) ?? 0} ${p.porOrigen.get(cv.origen) === 1 ? "seleccionado" : "seleccionados"}${cv.maximo == null ? ", convenio sin límite de adscritos" : ` de un cupo de convenio de ${cv.maximo}`}`)
               .join(" · ")}
             .
           </li>

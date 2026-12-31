@@ -330,7 +330,7 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
             <Aviso
               tono="info"
               titulo={`La entidad territorial cerró la solicitud sin retiro: ${nombre} sigue en ${solicitud.establecimientoOrigen}.${
-                dias != null ? ` Lleva ${dias} ${dias === 1 ? "día" : "días"} sin anular su matrícula.` : ""
+                dias ? ` Lleva ${dias} ${dias === 1 ? "día" : "días"} sin anular su matrícula.` : ""
               }`}
             />
             <CampoSelect
@@ -350,7 +350,9 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
                   : "Esta matrícula no tiene registros."
               }
             >
-              Dejarán de verse y no se podrán restaurar; quedan en la Bitácora con su copia completa.
+              {lista.length > 0
+                ? "Dejarán de verse y no se podrán restaurar; quedan en la Bitácora con su copia completa."
+                : "Al anularla deja de contar para los cupos y los informes, y queda en la Bitácora."}
             </Aviso>
           </>
         )}

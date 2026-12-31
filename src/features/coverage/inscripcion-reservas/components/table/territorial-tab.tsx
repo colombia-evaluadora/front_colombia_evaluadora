@@ -69,6 +69,7 @@ import {
   AprobarProyeccionDialog,
   DevolverProyeccionDialog,
   ESTADO_PROYECCION_UI,
+  MarcaDistintas,
   ProyeccionDetalleVista,
 } from "@/features/coverage/inscripcion-reservas/components/table/proyeccion-territorial"
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
@@ -253,11 +254,7 @@ function ProyeccionSeccion() {
       meta: { label: "Metodologías" },
       cell: ({ row }) =>
         row.original.metodologiaDistinta ? (
-          <Marca
-            label={`Metodología distinta: ${row.original.metodologiaDistinta}`}
-            color="orange"
-            punto
-          />
+          <MarcaDistintas nombres={row.original.metodologiaDistinta} />
         ) : (
           <Marca label="Tradicional" color="neutral" punto={false} />
         ),

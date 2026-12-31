@@ -58,6 +58,7 @@ import {
   createColumns,
   type AccionReserva,
 } from "@/features/coverage/inscripcion-reservas/components/table/columns-reservas-cupo"
+import { useOperaInscripcion } from "@/features/coverage/inscripcion-reservas/hooks/use-opera-inscripcion"
 
 /** Los filtros que vacía "Limpiar" (todos menos la página y el orden). */
 // Columna de la tabla -> columnas del reporte `reservas-cupo` (application.yml); el resto sale solo en Excel.
@@ -140,6 +141,7 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
   const navigate = coberturaInscritosRoute.useNavigate()
   const pagination = useTablePagination()
   const { notify } = useNotify()
+  const { opera, territorial } = useOperaInscripcion()
 
   const filters: ReservasCupoFilters = {
     q: search.q,
@@ -183,6 +185,8 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
   const [baseLote, setBaseLote] = useState<ReservaCupo | undefined>(undefined)
 
   const columns = createColumns({
+    opera,
+    territorial,
     baseLote,
     onAction: (accion, r) => {
       switch (accion) {
@@ -232,7 +236,7 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
     ? "No hay traslados por responder."
     : hasFilters
       ? "No hay reservas que coincidan con la búsqueda y los filtros aplicados."
-      : "Aún no hay reservas. Use Reservar cupos para crear las de los estudiantes antiguos."
+      : `Aún no hay reservas.${opera ? " Use Reservar cupos para crear las de los estudiantes antiguos." : ""}`
 
   return (
     <TableScreen>
@@ -296,7 +300,7 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
                 )
               }
             />
-            <ReservarCuposDialog />
+            {opera ? <ReservarCuposDialog /> : null}
           </TableScreenActions>
         </TableScreenToolbar>
         )}

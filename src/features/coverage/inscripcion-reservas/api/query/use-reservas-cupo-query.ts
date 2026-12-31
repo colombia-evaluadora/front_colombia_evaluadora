@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { evalCol } from "@/lib/eval-col-client"
 import { toPageCount } from "@/lib/pagination"
 import { toSingleSort } from "@/lib/query-request-mapping"
-import { fetchEstablecimientoId } from "@/features/coverage/inscripcion-reservas/api/query/use-inscripciones-query"
+import { fetchEstablecimientoId } from "@/features/coverage/inscripcion-reservas/api/establecimiento"
 import type {
   EstadoReserva,
   EstadoTraslado,
@@ -31,7 +31,7 @@ export const reservasCupoKeys = {
   catalogos: (ee: number | "none") => [...all, "catalogos", ee] as const,
 }
 
-/** Establecimiento de la pestaña: el primero de los del usuario (como Inscripciones). */
+/** Establecimiento de la pestaña: el elegido, o el primero de los del usuario. */
 export function useEstablecimientoReservasQuery() {
   return useQuery({
     queryKey: reservasCupoKeys.establecimiento,

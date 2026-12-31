@@ -313,7 +313,8 @@ export function FiltrosGraduacion() {
     queryKey: [...informesKeys.all, "graduacion", "grupos", search.periodo ?? "none", search.jornada ?? ""] as const,
     queryFn: async () => {
       const grados = await fetchGrados(search.periodo ?? 0)
-      const ultimo = grados.filter((g) => g.valor >= 11).at(-1)
+      // Once o el Ciclo 6 de adultos: Doce y Trece son de la Normal Superior, no de la Media.
+      const ultimo = grados.find((g) => g.valor === 11 || g.valor === 26)
       return ultimo ? fetchGrupos(ultimo.id, search.jornada) : []
     },
     enabled: Boolean(search.periodo),

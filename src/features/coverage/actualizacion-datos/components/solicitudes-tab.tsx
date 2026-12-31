@@ -240,7 +240,11 @@ export function SolicitudesTab({ pestanas }: { pestanas: ReactNode }) {
           onRetry={refetch}
           errorMessage={error ? getErrorMessage(error) : undefined}
           emptyMessage={
-            conFiltro || search.q ? "No hay solicitudes de corrección que coincidan con la búsqueda y los filtros." : "Aún no hay solicitudes de corrección."
+            estado === "PENDIENTE" && !search.q
+              ? "No hay solicitudes de corrección pendientes."
+              : conFiltro || search.q
+                ? "No hay solicitudes de corrección que coincidan con la búsqueda y los filtros."
+                : "Aún no hay solicitudes de corrección."
           }
         />
         {data ? (

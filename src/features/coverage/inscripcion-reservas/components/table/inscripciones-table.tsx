@@ -67,6 +67,7 @@ import {
   admisible as decidible,
   createInscripcionesColumns,
 } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
+import { useOperaInscripcion } from "@/features/coverage/inscripcion-reservas/hooks/use-opera-inscripcion"
 
 const TODAS = "__todas__"
 
@@ -123,6 +124,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInscritosRoute.useSearch()
   const navigate = coberturaInscritosRoute.useNavigate()
   const pagination = useTablePagination()
+  const { opera } = useOperaInscripcion()
   const { data: grupo, grupos, isPending: gruposPending } = useGrupoAdmisionQuery(search.inscGrupo)
 
   // El grado es obligatorio: sin uno en la URL se toma el primero del grupo.
@@ -182,6 +184,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
   const columns = useMemo(
     () =>
       createInscripcionesColumns({
+        opera,
         inscripcionCerrada,
         admisionAbierta,
         sinOrden,
@@ -206,7 +209,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
           }
         },
       }),
-    [inscripcionCerrada, admisionAbierta, sinOrden, fechaSorteo, grado, navigate],
+    [opera, inscripcionCerrada, admisionAbierta, sinOrden, fechaSorteo, grado, navigate],
   )
 
   const { table, selectedIds, selectedRows, hasSelection, resetSelection } = useDataTable({
@@ -395,7 +398,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
                   Admitir seleccionadas
                 </Button>
               </>
-            ) : (
+            ) : opera ? (
               <>
                 {/* Sin grupo no hay grados que elegir: el formulario no se podría guardar. El span
                     recibe el hover porque un botón deshabilitado no dispara eventos. */}
@@ -416,7 +419,7 @@ export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
                   )}
                 </Tooltip>
               </>
-            )}
+            ) : null}
           </TableScreenActions>
         </TableScreenToolbar>
       </TableScreenHeader>
