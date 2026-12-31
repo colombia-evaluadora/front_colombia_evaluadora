@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
 import { cn } from "@/lib/utils"
@@ -70,6 +71,20 @@ const textoDeficit = (detalle: ProyeccionGrado[]) =>
   conDeficit(detalle)
     .map((g) => `${g.grado} (${conSigno(g.cupoLibre!)} cupos)`)
     .join(", ")
+
+/** Metodologías distintas de Tradicional (separadas por coma): con varias, cuántas son y sus nombres al pasar. */
+export function MarcaDistintas({ nombres }: { nombres: string }) {
+  const n = nombres.split(", ").length
+  if (n === 1) return <Marca label={`≠ Tradicional: ${nombres}`} color="orange" punto />
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span tabIndex={0} />}>
+        <Marca label={`≠ Tradicional: ${n} metodologías`} color="orange" punto />
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">{nombres}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 function MarcaMetodologia({ grado }: { grado: ProyeccionGrado }) {
   const distintas = grado.metodologias.filter((m) => !/^(educaci[oó]n )?tradicional/i.test(m.nombre))
@@ -139,9 +154,7 @@ export function ProyeccionDetalleVista({ id }: { id: number }) {
           {data.establecimiento} · {data.periodo}
         </span>
         <Marca {...ESTADO_PROYECCION_UI[data.estado]} />
-        {data.metodologiaDistinta && (
-          <Marca label={`≠ Tradicional: ${data.metodologiaDistinta}`} color="orange" punto />
-        )}
+        {data.metodologiaDistinta && <MarcaDistintas nombres={data.metodologiaDistinta} />}
         {deficit.length > 0 && (
           <Marca
             label={`${deficit.length} ${deficit.length === 1 ? "grado" : "grados"} con déficit`}
