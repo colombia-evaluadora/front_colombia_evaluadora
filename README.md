@@ -60,7 +60,7 @@ VITE_APP_ENABLE_API_MOCKING=active
 pnpm dev
 ```
 
-Abra <http://localhost:5173> y entre con `docente@example.com` y la contraseña `password`. La primera carga puede tardar cerca de medio minuto.
+Abra <http://localhost:5173> y entre con `docente@example.com` (escríbalo en «Número de documento») y la contraseña `password`. La primera carga puede tardar cerca de medio minuto.
 
 <details>
 <summary><b>Más usuarios de prueba</b></summary>
