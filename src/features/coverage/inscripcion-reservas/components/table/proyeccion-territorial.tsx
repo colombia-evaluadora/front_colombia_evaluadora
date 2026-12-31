@@ -2,6 +2,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -392,7 +393,7 @@ export function DevolverProyeccionDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Devolver la proyección — {nombre}</DialogTitle>
-          <DialogDescription>Los campos marcados con * son obligatorios</DialogDescription>
+          <DialogDescription className="sr-only">La proyección vuelve a Proyectada y se avisa al establecimiento.</DialogDescription>
         </DialogHeader>
         <form
           id="devolver-proyeccion-form"
@@ -414,20 +415,18 @@ export function DevolverProyeccionDialog({
             )}
           </form.AppField>
         </form>
-        <DialogFooter>
-          <Button variant="outline" color="neutral" disabled={devolver.isPending} onClick={cerrar}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="submit" form="devolver-proyeccion-form" disabled={devolver.isPending}>
-            {devolver.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <ArrowUUpLeftIcon data-icon="inline-start" />
-            )}
-            Devolver
-          </Button>
-        </DialogFooter>
+        <form.Subscribe selector={(s) => s.values.observacion.trim() !== ""}>
+          {(cambios) => (
+            <PieDialogoGuardar
+              cambios={cambios}
+              onCerrar={cerrar}
+              accion="Devolver"
+              icono={<ArrowUUpLeftIcon data-icon="inline-start" />}
+              formId="devolver-proyeccion-form"
+              pendiente={devolver.isPending}
+            />
+          )}
+        </form.Subscribe>
       </DialogContent>
     </Dialog>
   )

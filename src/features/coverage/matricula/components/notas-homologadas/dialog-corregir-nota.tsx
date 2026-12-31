@@ -1,8 +1,8 @@
 import { useState } from "react"
 
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
@@ -16,7 +16,7 @@ import {
   FileUploadItemPreview,
   FileUploadList,
 } from "@/components/ui/file-upload"
-import { ArrowRightIcon, FileUploadOutlinedIcon, FloppyDiskIcon, InfoIcon, LockIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { ArrowRightIcon, FileUploadOutlinedIcon, InfoIcon, LockIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
@@ -204,21 +204,13 @@ export function DialogCorregirNota({ matriculaId, nota, escala, contexto, marca,
           </div>
         </div>
 
-        <DialogFooter>
-          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
-          <Button variant="outline" color="neutral" type="button" size="sm" onClick={() => onOpenChange(false)}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="button" variant="fill" color="primary" size="sm" disabled={corregir.isPending} onClick={guardar}>
-            {corregir.isPending ? (
-              <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
-            Guardar corrección
-          </Button>
-        </DialogFooter>
+        <PieDialogoGuardar
+          cambios={texto.trim() !== "" || motivo.trim() !== "" || soporte != null}
+          onCerrar={() => onOpenChange(false)}
+          accion="Guardar corrección"
+          onAccion={guardar}
+          pendiente={corregir.isPending}
+        />
       </DialogContent>
     </Dialog>
   )

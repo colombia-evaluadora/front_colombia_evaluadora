@@ -2,16 +2,14 @@ import { z } from "zod"
 import type { ReactNode } from "react"
 
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
-import { Button } from "@/components/ui/button"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { LockIcon, PersonRemoveIcon, WarningIcon, XIcon } from "@/components/ui/icons"
-import { Spinner } from "@/components/ui/spinner"
 import { useAppForm } from "@/lib/forms"
 import { required } from "@/lib/forms/messages"
 
@@ -125,25 +123,20 @@ function DialogMotivo({
             )}
           </form.AppField>
           {efecto}
-          <p className="text-xs text-muted-foreground">
-            Los campos marcados con * son obligatorios
-          </p>
         </form>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            color="neutral"
-            disabled={enviar.isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="submit" form={FORM_ID} color={destructivo ? "destructive" : "primary"} disabled={enviar.isPending}>
-            {enviar.isPending ? <Spinner data-icon="inline-start" /> : icono}
-            {boton}
-          </Button>
-        </DialogFooter>
+        <form.Subscribe selector={(s) => s.values.motivo !== 0}>
+          {(cambios) => (
+            <PieDialogoGuardar
+              cambios={cambios}
+              onCerrar={() => onOpenChange(false)}
+              accion={boton}
+              icono={icono}
+              formId={FORM_ID}
+              pendiente={enviar.isPending}
+              destructivo={destructivo}
+            />
+          )}
+        </form.Subscribe>
       </DialogContent>
     </Dialog>
   )

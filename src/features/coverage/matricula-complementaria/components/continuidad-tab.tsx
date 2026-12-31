@@ -118,11 +118,11 @@ function AccionesContinuidad({ fila }: { fila: Continuidad }) {
   return (
     <>
       {/* Íconos con tooltip, «Ver detalle» primero; más de 6 van a «Más acciones» (CLAUDE.md §13). */}
-      <AccionesFila limite={6}>
+      <AccionesFila limite={6} inactivasAlMenu>
           <BotonAccion modo="icon" label="Ver detalle" Icon={EyeIcon} onClick={() => setAbierto("detalle")} />
           {/* Solo Pendiente de grupo; el back valida Guardar en la Sede y Jornada. */}
-          {puedeEditar && fila.estado === "PENDIENTE_GRUPO" ? (
-            <BotonAccion modo="icon" label="Asignar grupo" Icon={UsersIcon} onClick={() => setAbierto("grupo")} />
+          {puedeEditar ? (
+            <BotonAccion modo="icon" label="Asignar grupo" Icon={UsersIcon} disabled={fila.estado !== "PENDIENTE_GRUPO"} motivoInactiva="Solo con la continuidad Pendiente de grupo." onClick={() => setAbierto("grupo")} />
           ) : null}
         </AccionesFila>
       {abierto === "detalle" ? <DialogDetalleContinuidad fila={fila} onOpenChange={cerrar} /> : null}

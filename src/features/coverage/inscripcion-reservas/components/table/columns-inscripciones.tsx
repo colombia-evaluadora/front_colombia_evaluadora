@@ -79,7 +79,8 @@ export function Marca({
 }) {
   return (
     <Badge variant="soft" color={color} className="text-xs font-medium tracking-normal">
-      {label}
+      {/* La etiqueta ya viene con su forma (sedes, jornadas, siglas): Badge no la pasa a minúscula. */}
+      <>{label}</>
     </Badge>
   )
 }

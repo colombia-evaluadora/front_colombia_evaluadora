@@ -506,12 +506,15 @@ export function DialogRegistrarNivelacion({ promovido: p, detalle: d, area, onCl
   const funcionarios = useOpcionesFuncionariosQuery({ establecimiento: establecimientoId }).data ?? []
   const registrar = useRegistrarNivelacion()
   const [fecha, setFecha] = useState<Date | undefined>(() => new Date())
+  const [hoy] = useState(() => new Date().toDateString())
   const [nota, setNota] = useState("")
   const [responsable, setResponsable] = useState("")
   const [soporte, setSoporte] = useState<File | null>(null)
   const [observacion, setObservacion] = useState("")
   const [intento, setIntento] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const cambios =
+    nota !== "" || responsable !== "" || soporte != null || observacion.trim() !== "" || fecha?.toDateString() !== hoy
 
   const errores = {
     fecha: validarFecha(fecha, d.fechaActa),
@@ -531,9 +534,11 @@ export function DialogRegistrarNivelacion({ promovido: p, detalle: d, area, onCl
       error={error}
       pending={registrar.isPending}
       className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+      cancelarLabel={cambios ? "Cancelar" : "Cerrar"}
       confirmar={{
         label: "Registrar nivelación",
         icon: <CheckIcon data-icon="inline-start" />,
+        disabled: !cambios,
         onClick: () => {
           setIntento(true)
           setError(null)

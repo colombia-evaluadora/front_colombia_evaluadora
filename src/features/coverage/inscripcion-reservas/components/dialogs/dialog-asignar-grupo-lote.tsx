@@ -1,8 +1,8 @@
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { PersonAddIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { PersonAddIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
 
@@ -89,21 +89,15 @@ export function AsignarGrupoLoteDialog({
           </Aviso>
         ) : null}
 
-        <DialogFooter>
-          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
-          <Button variant="outline" color="neutral" type="button" size="sm" onClick={() => onOpenChange(false)}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="button" variant="fill" color="primary" size="sm" disabled={asignar.isPending || sinGrupos} onClick={confirmar}>
-            {asignar.isPending ? (
-              <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <PersonAddIcon data-icon="inline-start" />
-            )}
-            Asignar grupo
-          </Button>
-        </DialogFooter>
+        <PieDialogoGuardar
+          cambios={grupo !== ""}
+          onCerrar={() => onOpenChange(false)}
+          accion="Asignar grupo"
+          icono={<PersonAddIcon data-icon="inline-start" />}
+          onAccion={confirmar}
+          pendiente={asignar.isPending}
+          deshabilitado={sinGrupos}
+        />
       </DialogContent>
     </Dialog>
   )

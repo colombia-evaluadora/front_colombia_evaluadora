@@ -3,13 +3,13 @@
 import { useState, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle, TableScreenActions, TableScreenToolbar } from "@/components/layout/table-screen"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { CheckIcon, EyeIcon, FileDownloadOutlinedIcon, PaperclipIcon, SpinnerIcon, XCircleIcon } from "@/components/ui/icons"
+import { CheckIcon, EyeIcon, PaperclipIcon, XCircleIcon } from "@/components/ui/icons"
 import { useDataTable } from "@/hooks/use-data-table"
 import { useTablePagination } from "@/hooks/use-table-pagination"
 import { getErrorMessage } from "@/lib/api-client"
@@ -172,12 +172,8 @@ function ExportarExcel() {
     setPendiente(false)
     if (r.status === "error") notify(r.message, { variant: "error" })
   }
-  return (
-    <Button type="button" variant="outline" color="neutral" size="sm" disabled={pendiente} onClick={() => void exportar()}>
-      {pendiente ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FileDownloadOutlinedIcon data-icon="inline-start" />}
-      Exportar Excel
-    </Button>
-  )
+  // Solo el ícono con el tooltip «Exportar» (§13); este informe sale en Excel.
+  return <BotonExportar cargando={pendiente} onClick={() => void exportar()} />
 }
 
 /**

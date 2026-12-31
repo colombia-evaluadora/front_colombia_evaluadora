@@ -165,7 +165,7 @@ function ConfigGrupoForm({ grupo, onClose }: { grupo: GrupoAdmisionConfig; onClo
             <div className="flex flex-wrap gap-2">
               {grupo.periodos.map((p) => (
                 <Badge key={p} variant="soft" color="neutral" className="font-normal">
-                  {p}
+                  <>{p}</>
                 </Badge>
               ))}
             </div>

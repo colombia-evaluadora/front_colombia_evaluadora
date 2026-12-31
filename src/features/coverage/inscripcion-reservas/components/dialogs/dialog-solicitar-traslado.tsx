@@ -4,16 +4,14 @@ import { z } from "zod"
 import { CampoAdjunto } from "@/components/campo-adjunto"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
-import { Button } from "@/components/ui/button"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { PaperPlaneTiltIcon, XIcon } from "@/components/ui/icons"
-import { Spinner } from "@/components/ui/spinner"
+import { PaperPlaneTiltIcon } from "@/components/ui/icons"
 import { Switch } from "@/components/ui/switch"
 import { isFieldInvalid, useAppForm } from "@/lib/forms"
 import { maxLength, minLength, required } from "@/lib/forms/messages"
@@ -387,30 +385,22 @@ function Contenido({ reserva, onOpenChange, onDone }: Props & { reserva: Reserva
             }
           </form.Subscribe>
 
-          <p className="text-xs text-muted-foreground">
-            Los campos marcados con * son obligatorios
-          </p>
         </form>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            color="neutral"
-            disabled={solicitar.isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="submit" form={FORM_ID} disabled={solicitar.isPending}>
-            {solicitar.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneTiltIcon data-icon="inline-start" />
-            )}
-            Solicitar traslado
-          </Button>
-        </DialogFooter>
+        <form.Subscribe
+          selector={(s) => JSON.stringify({ ...s.values, territorial }) !== JSON.stringify({ ...valoresIniciales, territorial })}
+        >
+          {(cambios) => (
+            <PieDialogoGuardar
+              cambios={cambios}
+              onCerrar={() => onOpenChange(false)}
+              accion="Solicitar traslado"
+              icono={<PaperPlaneTiltIcon data-icon="inline-start" />}
+              formId={FORM_ID}
+              pendiente={solicitar.isPending}
+            />
+          )}
+        </form.Subscribe>
       </DialogContent>
     </Dialog>
   )

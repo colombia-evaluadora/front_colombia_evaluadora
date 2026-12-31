@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import { ImageUploadField } from "@/components/image-upload-field"
 import { MarcoOpciones } from "@/components/marco-opciones"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import {
   TableScreen,
   TableScreenBody,
@@ -335,6 +336,8 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
   // Regla 81: la autorización es opcional y solo se pide al crear; después la da el acudiente
   // (Consultar inscripción o Mi cuenta), por establecimiento.
   const [autoriza, setAutoriza] = useState(false)
+  const [inicial] = useState(() => JSON.stringify([datos, grado, opciones, hermano]))
+  const sucio = JSON.stringify([datos, grado, opciones, hermano]) !== inicial || foto != null || autoriza
   const [registrada, setRegistrada] = useState<{ numeroInscripcion: string; autorizacionPendiente: boolean } | null>(null)
   const [intentado, setIntentado] = useState(false)
   const documentoHermanoValido = !hermano.tiene || DOCUMENTO_HERMANO.test(hermano.documento)
@@ -481,9 +484,9 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
                 onClick={volver}
               >
                 <XIcon data-icon="inline-start" />
-                Cancelar
+                {sucio ? "Cancelar" : "Cerrar"}
               </Button>
-              <Button type="submit" form={FORM_ID} disabled={editar.isPending}>
+              <Button type="submit" form={FORM_ID} disabled={!sucio || editar.isPending}>
                 {editar.isPending ? (
                   <Spinner data-icon="inline-start" />
                 ) : (
@@ -511,6 +514,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
             guardar()
           }}
         >
+          <NotaObligatorios className="mb-4" />
           <Secciones abiertas={abiertas} onAbiertasChange={setAbiertas} numeradas>
             <SeccionMatricula
               value="estudiante"

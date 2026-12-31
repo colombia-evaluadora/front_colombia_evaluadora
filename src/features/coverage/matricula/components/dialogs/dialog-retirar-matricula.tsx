@@ -304,12 +304,14 @@ interface RetirarMatriculaDialogProps {
   trigger?: "icon" | "button"
   /** Enlace del aviso por inasistencia continua: abre el diálogo al entrar, con esa novedad. */
   porInasistencia?: boolean
+  /** En la fila: si no aplica, se ve inactiva (va al ⋮) en vez de desaparecer. */
+  motivoInactiva?: string | null
 }
 
-export function RetirarMatriculaDialog({ matricula, trigger = "icon", porInasistencia = false }: RetirarMatriculaDialogProps) {
+export function RetirarMatriculaDialog({ matricula, trigger = "icon", porInasistencia = false, motivoInactiva }: RetirarMatriculaDialogProps) {
   const [open, setOpen] = useState(porInasistencia)
   // Solo se retira una matrícula Cursando.
-  if (matricula.status !== "Cursando") return null
+  if (matricula.status !== "Cursando" && motivoInactiva === undefined) return null
   return (
     <>
       <BotonAccion
@@ -318,6 +320,8 @@ export function RetirarMatriculaDialog({ matricula, trigger = "icon", porInasist
         ariaLabel={`Retirar a ${nombreDe(matricula)}`}
         Icon={PersonRemoveIcon}
         onClick={() => setOpen(true)}
+        disabled={Boolean(motivoInactiva)}
+        motivoInactiva={motivoInactiva ?? undefined}
       />
       {open ? (
         <DialogRetirar
