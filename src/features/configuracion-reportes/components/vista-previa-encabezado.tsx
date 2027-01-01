@@ -36,15 +36,27 @@ function Membrete({ fkMembrete, nombre }: { fkMembrete: number | null; nombre: s
  * Vista previa en vivo del encabezado y el pie (R.1.ENC.1 y 2), armada en el cliente con lo que el formulario tiene y los
  * datos del establecimiento que devuelve el back: no genera ningún PDF. El código QR queda siempre a la derecha.
  */
-export function VistaPreviaEncabezado({ borrador, datos }: { borrador: BorradorEncabezado; datos: DatosEstablecimientoEncabezado }) {
+export function VistaPreviaEncabezado({
+  borrador,
+  datos,
+  titulo = "Vista previa",
+  imagen = null,
+}: {
+  borrador: BorradorEncabezado
+  datos: DatosEstablecimientoEncabezado
+  titulo?: string
+  /** `pk_tarchivo` del modelo gráfico: ocupa el lugar del contenido. */
+  imagen?: number | null
+}) {
+  const { data: imagenUrl } = useArchivoViewUrl(imagen)
   const encabezado = lineasEncabezado(borrador, datos)
   const pie = lineasPie(borrador, datos)
   const membrete = borrador.tipo === "MEMBRETE_PROPIO"
 
   return (
-    <section aria-label="Vista previa del encabezado y el pie" className="flex flex-col gap-2">
+    <section aria-label={titulo === "Vista previa" ? "Vista previa del encabezado y el pie" : titulo} className="flex flex-col gap-2">
       <h2 className="text-sm font-bold">
-        <TituloConAyuda titulo="Vista previa" ayuda={AYUDA_VISTA_PREVIA} />
+        <TituloConAyuda titulo={titulo} ayuda={AYUDA_VISTA_PREVIA} />
       </h2>
       <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 shadow-sm">
         <div className="h-1 rounded-full bg-primary" aria-hidden="true" />
@@ -69,7 +81,11 @@ export function VistaPreviaEncabezado({ borrador, datos }: { borrador: BorradorE
             QR
           </span>
         </div>
-        <p className="py-10 text-center text-xs text-muted-foreground">Contenido del documento</p>
+        {imagenUrl ? (
+          <img src={imagenUrl} alt="Imagen del modelo gráfico" className="max-h-64 w-full object-contain" />
+        ) : (
+          <p className="py-10 text-center text-xs text-muted-foreground">Contenido del documento</p>
+        )}
         <div className="flex items-end justify-between gap-3 border-t border-border pt-2 text-[11px] text-muted-foreground">
           <span className="flex min-w-0 flex-col gap-0.5">
             {pie.datos && <span>{pie.datos}</span>}

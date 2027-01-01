@@ -12,7 +12,7 @@ import {
 } from "@/components/layout/table-screen"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MatriculaStatusBadge } from "@/features/coverage/matricula/components/insignias-matricula"
+import { MarcaComplementaria, MatriculaStatusBadge } from "@/features/coverage/matricula/components/insignias-matricula"
 import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TabNotasHomologadas } from "@/features/coverage/matricula/components/notas-homologadas/tab-notas-homologadas"
@@ -60,6 +60,7 @@ function MatriculaDetailPageContent() {
     sedeId: data?.details?.sedeId,
     sedeNombre: data?.details?.academic.campus,
   })
+  const restricciones = data?.details?.restricciones
   const conNotas = useConNotasHomologadas(matriculaId)
   const { data: catalogs } = useMatriculaCampusesQuery()
   const { data: municipalities = [] } = useMunicipalitiesQuery()
@@ -114,8 +115,14 @@ function MatriculaDetailPageContent() {
           {data?.matricula ? `Detalle — ${data.matricula.firstName} ${data.matricula.lastName}` : "Detalle de matrícula"}
           {/* P.1: los badges del estado del registro junto al título, como en el listado. */}
           {data?.matricula && (
-            <span className="ml-2 inline-flex gap-2 align-middle">
+            <span className="ml-2 inline-flex flex-wrap gap-2 align-middle">
               <MatriculaStatusBadge status={data.matricula.status} />
+              {restricciones && <MarcaComplementaria matricula={restricciones} />}
+              {restricciones?.sinAutorizacion && (
+                <Badge variant="soft" color="warning" className="rounded-full text-xs font-medium tracking-normal">
+                  Sin autorización
+                </Badge>
+              )}
               {data.matricula.ageSituation && (
                 <Badge
                   variant="soft"
@@ -167,9 +174,8 @@ function MatriculaDetailPageContent() {
                   departments={departments}
                   disabled
                   fieldSettings={fieldSettings}
-                  datosProtegidos={
-                    Boolean(data.matricula.sinAutorizacion) || Boolean(data.details?.restricciones?.origenAdscripcion)
-                  }
+                  tipoMatricula={restricciones?.tipo === "COMPLEMENTARIA" ? "Complementaria" : "Principal"}
+                  datosProtegidos={Boolean(restricciones?.sinAutorizacion || restricciones?.origenAdscripcion)}
                 />
                 </MatriculaLecturaContext>
                 {/* Adjuntar y reemplazar se hacen en Editar; revisar, también aquí (manual §5.4). */}
@@ -177,9 +183,7 @@ function MatriculaDetailPageContent() {
                   matriculaId={data.matricula.id}
                   editable={false}
                   revisable={puedeEditarSoportes}
-                  porAdscripcion={
-                    data.details?.restricciones?.tipo === "COMPLEMENTARIA" && Boolean(data.details?.restricciones?.origenAdscripcion)
-                  }
+                  porAdscripcion={restricciones?.tipo === "COMPLEMENTARIA" && Boolean(restricciones?.origenAdscripcion)}
                 />
                 </DetalleConBusqueda>
               </div>

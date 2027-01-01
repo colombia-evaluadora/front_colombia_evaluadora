@@ -67,6 +67,7 @@ export function filaPresentacion(def: DefinicionDocumentoMock, ajuste: AjusteDet
     marca_agua: marca,
     marca_agua_nombre: marca != null ? (archivosMarcaAguaDb[marca] ?? "marca-agua.png") : null,
     margen_mm: base.margenes ? (propio?.margenMm ?? base.margenBase) : null,
+    margen_base_mm: base.margenes ? base.margenBase : null,
     fk_modelo: fk,
     modelo: modelos.find((m) => m.id === fk)?.nombre ?? null,
     modelos: modelos.map((m) => ({ id: m.id, nombre: m.nombre, predeterminado: m.predeterminado })),

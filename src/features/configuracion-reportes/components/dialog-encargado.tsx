@@ -24,6 +24,7 @@ const FORM_ID = "documento-encargado"
 export function DialogEncargado({
   documento,
   encargado,
+  encargados,
   firmantes,
   onGuardar,
   onClose,
@@ -31,6 +32,7 @@ export function DialogEncargado({
   documento: DocumentoRef
   /** null = registrar uno nuevo. */
   encargado: Encargado | null
+  encargados: readonly Encargado[]
   /** Los firmantes con cargo del documento: a quién se puede reemplazar. */
   firmantes: readonly Firmante[]
   onGuardar: (encargado: Encargado) => void
@@ -48,7 +50,12 @@ export function DialogEncargado({
   }
   const form = useAppForm({
     defaultValues: inicial,
-    validators: { onSubmit: encargadoFormSchema },
+    validators: {
+      onSubmit: encargadoFormSchema(
+        encargados.filter((e) => e !== encargado),
+        firmantes,
+      ),
+    },
     onSubmit: ({ value }) =>
       onGuardar({
         cargo: value.cargo as CargoFirmante,
@@ -66,7 +73,7 @@ export function DialogEncargado({
   const cerrar = () => (cambios ? setConfirmarDescarte(true) : onClose())
 
   const reemplazables = firmantes
-    .filter((f) => f.cargo)
+    .filter((f) => f.cargo && f.cargo !== "RESPONSABLE_GRUPO")
     .map((f) => ({
       value: f.cargo as string,
       label: f.funcionario ? `${etiquetaCargo(f.cargo)} · ${f.funcionario}` : etiquetaCargo(f.cargo),

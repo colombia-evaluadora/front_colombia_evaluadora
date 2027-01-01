@@ -26,16 +26,17 @@ const PATRON_PREFIJO = /^[A-Za-z0-9-]*$/
 /** Los folios de tres cifras llevan ceros a la izquierda, como los muestra el back («064»). */
 export const formatoFolio = (folio: number) => (folio >= 1000 ? String(folio) : String(folio).padStart(3, "0"))
 
-const fueraDeRango = (texto: string, minimo: number, maximo: number) => {
-  const n = Number(texto)
-  return !Number.isInteger(n) || n < minimo || n > maximo
-}
+const esEntero = (texto: string) => /^\d+$/.test(texto.trim())
+
+const fueraDeRango = (texto: string, minimo: number, maximo: number) => Number(texto) < minimo || Number(texto) > maximo
 
 /** Las mismas reglas y mensajes del back (V830.4) sobre márgenes y modelo; el archivo de la marca lo valida la subida. */
 export function validarPresentacion(base: PresentacionDocumento, borrador: BorradorPresentacion): ErroresPestana<CampoPresentacion> {
   const errores: ErroresPestana<CampoPresentacion> = {}
-  if (base.admiteMargenes && borrador.margenMm.trim() !== "" && fueraDeRango(borrador.margenMm, MARGEN_MIN, MARGEN_MAX)) {
-    errores.margenMm = `El margen debe estar entre ${MARGEN_MIN} y ${MARGEN_MAX} mm.`
+  const margen = borrador.margenMm.trim()
+  if (base.admiteMargenes && margen !== "") {
+    if (!esEntero(margen)) errores.margenMm = "El margen debe ser un número entero de milímetros."
+    else if (fueraDeRango(margen, MARGEN_MIN, MARGEN_MAX)) errores.margenMm = `El margen debe estar entre ${MARGEN_MIN} y ${MARGEN_MAX} mm.`
   }
   if (base.requiereModelo && borrador.fkModelo == null) errores.fkModelo = "Elija el modelo gráfico del documento."
   return errores
@@ -49,10 +50,12 @@ export function validarNumeracion(base: NumeracionDocumento, borrador: BorradorN
   const errores: ErroresPestana<CampoNumeracion> = {}
   if (borrador.tipo === "LIBRO") {
     if (borrador.libroEnCurso.trim() === "") errores.libroEnCurso = "Indique el libro en curso."
+    else if (!esEntero(borrador.libroEnCurso)) errores.libroEnCurso = "El libro en curso debe ser un número entero."
     else if (fueraDeRango(borrador.libroEnCurso, 1, LIBRO_MAX)) errores.libroEnCurso = `El libro en curso debe estar entre 1 y ${LIBRO_MAX}.`
 
     const folio = Number(borrador.siguienteFolio)
     if (borrador.siguienteFolio.trim() === "") errores.siguienteFolio = "Indique el siguiente folio."
+    else if (!esEntero(borrador.siguienteFolio)) errores.siguienteFolio = "El siguiente folio debe ser un número entero."
     else if (fueraDeRango(borrador.siguienteFolio, 1, FOLIO_MAX)) errores.siguienteFolio = `El siguiente folio debe estar entre 1 y ${FOLIO_MAX}.`
     else if (base.ultimoFolio != null && Number(borrador.libroEnCurso) === base.libroEnCurso && folio <= base.ultimoFolio) {
       errores.siguienteFolio = `El siguiente folio debe ser mayor que ${formatoFolio(base.ultimoFolio)}, el último emitido en el Libro ${base.libroEnCurso}.`
@@ -62,6 +65,7 @@ export function validarNumeracion(base: NumeracionDocumento, borrador: BorradorN
   } else if (borrador.tipo === "NUMERO") {
     const numero = Number(borrador.siguienteNumero)
     if (borrador.siguienteNumero.trim() === "") errores.siguienteNumero = "Indique el siguiente número."
+    else if (!esEntero(borrador.siguienteNumero)) errores.siguienteNumero = "El siguiente número debe ser un número entero."
     else if (fueraDeRango(borrador.siguienteNumero, 1, NUMERO_MAX)) errores.siguienteNumero = `El siguiente número debe estar entre 1 y ${NUMERO_MAX}.`
     else if (base.ultimoNumero != null && borrador.reinicio === base.reinicio && numero <= base.ultimoNumero) {
       errores.siguienteNumero = `El siguiente número debe ser mayor que ${base.ultimoNumero}, el último emitido (${base.ultimoTexto ?? base.ultimoNumero}).`

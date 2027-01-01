@@ -82,6 +82,8 @@ interface RawMatriculaCore {
   fk_testudiante: number
   fk_tlv_jornada: number
   jornada_nombre: string
+  ano_lectivo_nombre?: string | null
+  periodo_nombre?: string | null
   fk_tperiodo_academico: number
   created_at: string
   estado_matricula_nombre: string
@@ -221,6 +223,8 @@ export function toMatriculaDetailResult(ficha: RawMatriculaDetail, gradoValor: n
       campusId: m.fk_tsede != null ? String(m.fk_tsede) : "",
       shift: m.jornada_nombre,
       periodoId: toIdString(m.fk_tperiodo_academico),
+      anio: m.ano_lectivo_nombre ?? "",
+      periodoNombre: m.periodo_nombre ?? "",
       grade: toIdString(gradoValor ?? m.fk_tgrado),
       group: toIdString(m.fk_tgrupo),
       status,

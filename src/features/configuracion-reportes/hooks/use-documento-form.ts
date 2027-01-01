@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useStore } from "@tanstack/react-form"
 
 import { useNotify } from "@/components/notice/notice-context"
@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { useAppForm } from "@/lib/forms"
 
 import { useGuardarDocumento } from "@/features/configuracion-reportes/api/mutations/guardar-documento"
+import { toBorradorVistaPrevia } from "@/features/configuracion-reportes/api/rows"
 import type {
   BorradorNumeracion,
   BorradorPresentacion,
@@ -13,8 +14,10 @@ import type {
   DocumentoRef,
   Encargado,
   Firmante,
+  PestanaDocumento,
 } from "@/features/configuracion-reportes/api/types"
 import { borradorInicial, hayCambios, seccionesModificadas } from "@/features/configuracion-reportes/lib/borrador"
+import { mensajeGuardado } from "@/features/configuracion-reportes/lib/mensajes"
 import { conOpcion } from "@/features/configuracion-reportes/lib/opciones"
 import { esErrorDeTexto, validarTexto } from "@/features/configuracion-reportes/lib/texto-campos"
 import { campoDelError, erroresDePestanas, primerErrorDePestanas } from "@/features/configuracion-reportes/lib/validacion-pestanas"
@@ -24,9 +27,20 @@ import { campoDelError, erroresDePestanas, primerErrorDePestanas } from "@/featu
  * numeración y opciones). Guardar envía solo las secciones que cambiaron y, si el back responde, el borrador pasa a ser lo
  * guardado. Cancelar vuelve a como se abrió.
  */
-export function useDocumentoForm({ detalle, documento }: { detalle: DocumentoDetalle; documento: DocumentoRef }) {
-  const { notify } = useNotify()
+export function useDocumentoForm({
+  detalle,
+  documento,
+  onError,
+}: {
+  detalle: DocumentoDetalle
+  documento: DocumentoRef
+  /** El guardado se rechazó por algo de esta pestaña: la pantalla la abre y lleva el foco al campo. */
+  onError: (pestana: PestanaDocumento) => void
+}) {
+  const { notify, dismiss } = useNotify()
   const guardar = useGuardarDocumento()
+  // `isPending` llega un render tarde para un doble clic.
+  const enviando = useRef(false)
   const inicial = borradorInicial(detalle)
   // Cambia al cancelar: el editor del texto vive en el DOM y se vuelve a montar con lo guardado.
   const [version, setVersion] = useState(0)
@@ -35,23 +49,36 @@ export function useDocumentoForm({ detalle, documento }: { detalle: DocumentoDet
     defaultValues: inicial,
     onSubmit: ({ value }) => {
       const cambios = seccionesModificadas(inicial, value)
-      if (!hayCambios(cambios)) return
+      if (!hayCambios(cambios) || enviando.current) return
+      dismiss()
       const errorTexto = cambios.texto ? validarTexto(value.texto, detalle.texto.campos) : null
       if (errorTexto) {
         notify(errorTexto, { variant: "error" })
+        onError("TEXTO")
         return
       }
-      const errorPestana = primerErrorDePestanas(erroresDePestanas(detalle, value, cambios))
+      const errores = erroresDePestanas(detalle, value, cambios)
+      const errorPestana = primerErrorDePestanas(errores)
       if (errorPestana) {
         notify(errorPestana, { variant: "error" })
+        onError(Object.keys(errores.presentacion).length > 0 ? "PRESENTACION" : "NUMERACION")
         return
       }
+      enviando.current = true
       guardar.mutate(
         { ref: documento, borrador: value, cambios },
         {
           onSuccess: (guardado) => {
             form.reset(borradorInicial(guardado))
-            notify(`«${guardado.nombre}» se guardó.`, { variant: "success" })
+            notify(mensajeGuardado(cambios), { variant: "success" })
+          },
+          onError: (error) => {
+            const mensaje = getErrorMessage(error)
+            const pestana = esErrorDeTexto(mensaje) ? "TEXTO" : campoDelError(mensaje)?.pestana
+            if (pestana) onError(pestana)
+          },
+          onSettled: () => {
+            enviando.current = false
           },
         },
       )
@@ -76,9 +103,10 @@ export function useDocumentoForm({ detalle, documento }: { detalle: DocumentoDet
     erroresPestanas.numeracion[delBack.campo] = errorGuardar ?? undefined
   }
 
-  // Editar descarta el rechazo anterior del back: ya no habla de lo que hay en pantalla.
+  // Editar descarta el rechazo anterior y su aviso: ya no hablan de lo que hay en pantalla.
   const editar = (cambiar: () => void) => {
     guardar.reset()
+    if (intentos > 0) dismiss()
     cambiar()
   }
 
@@ -103,6 +131,7 @@ export function useDocumentoForm({ detalle, documento }: { detalle: DocumentoDet
     setOpcion: (codigo: string, valor: boolean) =>
       editar(() => form.setFieldValue("opciones", conOpcion(form.getFieldValue("opciones"), codigo, valor))),
     guardar: () => void form.handleSubmit(),
+    borradorSinGuardar: () => toBorradorVistaPrevia(documento, valores, cambios),
     cancelar: () => {
       guardar.reset()
       form.reset(inicial)

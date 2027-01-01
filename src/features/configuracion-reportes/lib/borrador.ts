@@ -1,5 +1,5 @@
 import type { SeccionesModificadas } from "@/features/configuracion-reportes/api/rows"
-import type { BorradorDocumento, DocumentoDetalle } from "@/features/configuracion-reportes/api/types"
+import type { BorradorDocumento, DocumentoDetalle, PestanaDocumento } from "@/features/configuracion-reportes/api/types"
 import { ordenarFirmantes } from "@/features/configuracion-reportes/lib/firmas"
 
 const comoTexto = (n: number | null) => (n != null ? String(n) : "")
@@ -39,3 +39,12 @@ export const seccionesModificadas = (inicial: BorradorDocumento, actual: Borrado
 })
 
 export const hayCambios = (cambios: SeccionesModificadas) => Object.values(cambios).some(Boolean)
+
+/**
+ * Las pestañas que se muestran: las que el documento admite y la plantilla base deja ajustar. Las firmas fijas
+ * (Regla 3) siguen a la vista, en solo lectura.
+ */
+export function pestanasVisibles(d: DocumentoDetalle): PestanaDocumento[] {
+  const seccion = { TEXTO: d.texto, FIRMAS: d.firmas, PRESENTACION: d.presentacion, NUMERACION: d.numeracion, OPCIONES: d.opciones }
+  return d.pestanas.filter((p) => seccion[p].ajustable || (p === "FIRMAS" && d.firmas.soloLectura))
+}

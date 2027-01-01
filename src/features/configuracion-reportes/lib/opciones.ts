@@ -66,5 +66,11 @@ export function ayudaDeOpcion(opcion: OpcionDocumento): string | null {
 
 export const valorDeOpcion = (borrador: BorradorOpcion[], codigo: string) => borrador.find((o) => o.codigo === codigo)?.valor ?? false
 
+/** Opciones que solo se imprimen con otra encendida (V830.37). */
+const DEPENDE_DE: Record<string, string> = { RECURSOS_MATERIALES: "FICHA_PLANEACION", ADAPTACIONES: "FICHA_PLANEACION" }
+
+export const estaSinEfecto = (borrador: BorradorOpcion[], codigo: string) =>
+  borrador.some((o) => o.codigo === DEPENDE_DE[codigo] && !o.valor)
+
 export const conOpcion = (borrador: BorradorOpcion[], codigo: string, valor: boolean): BorradorOpcion[] =>
   borrador.map((o) => (o.codigo === codigo ? { ...o, valor } : o))

@@ -10,7 +10,13 @@ import { useAppForm } from "@/lib/forms"
 
 import { firmanteFormSchema, type FirmanteFormValues } from "@/features/configuracion-reportes/api/schema"
 import { useFuncionariosOpcionesQuery } from "@/features/configuracion-reportes/api/query/use-funcionarios-opciones-query"
-import { ETIQUETA_CARGO_FIRMANTE, type CargoFirmante, type DocumentoRef, type Firmante } from "@/features/configuracion-reportes/api/types"
+import {
+  ETIQUETA_CARGO_FIRMANTE,
+  ETIQUETA_ORIGEN_FIRMANTE,
+  type CargoFirmante,
+  type DocumentoRef,
+  type Firmante,
+} from "@/features/configuracion-reportes/api/types"
 import { CampoFuncionario, type FuncionarioElegido } from "@/features/configuracion-reportes/components/campo-funcionario"
 import { PieDialogoFormulario } from "@/features/configuracion-reportes/components/pie-dialogo-formulario"
 import {
@@ -82,11 +88,17 @@ export function DialogFirmante({
         orden: String(firmante.orden),
       }
     : { cargo: "", fkFuncionario: "", cargoMostrado: "", orden: String(siguienteOrden(otros)) }
+  // Matrícula, Quien genera y Participantes del acta: firman sin cargo y el origen lo fija la base.
+  const deOrigen = !base && firmante != null && !firmante.cargo && Boolean(firmante.origen)
 
   const form = useAppForm({
     defaultValues: inicial,
-    validators: { onSubmit: firmanteFormSchema(otros, maximo, Boolean(base)) },
+    validators: { onSubmit: firmanteFormSchema(otros, maximo, Boolean(base), deOrigen) },
     onSubmit: ({ value }) => {
+      if (deOrigen && firmante) {
+        onGuardar({ ...firmante, cargoMostrado: value.cargoMostrado.trim(), orden: Number(value.orden) })
+        return
+      }
       if (base) {
         const esCargo = base.cargos.some((c) => c.value === value.cargo)
         onGuardar(
@@ -149,48 +161,61 @@ export function DialogFirmante({
               void form.handleSubmit()
             }}
           >
-            <form.AppField
-              name="cargo"
-              listeners={{
-                onChange: ({ value }) => {
-                  form.setFieldValue("fkFuncionario", "")
-                  setElegido(null)
-                  const mostrado = form.getFieldValue("cargoMostrado")
-                  const porDefecto = ETIQUETAS_POR_DEFECTO.has(mostrado) || [...etiquetasDeBase.values()].includes(mostrado)
-                  if (!mostrado || porDefecto) form.setFieldValue("cargoMostrado", base ? etiqueta(value) : cargoMostradoPorDefecto(value))
-                },
-              }}
-            >
-              {(f) => <f.SelectField label={base ? "Cargo u origen" : "Cargo"} required options={opcionesCargo} description={aviso} />}
-            </form.AppField>
-            {base ? (
-              <CampoSoloLectura
-                id="firmante-origen"
-                label="Origen del firmante"
-                valor={valores.cargo ? (base.todosLosOrigenes.find((o) => o.value === origenElegido)?.label ?? origenElegido) : ""}
-                descripcion="De dónde sale su nombre al generar el documento."
-              />
-            ) : (
-            <form.Field name="fkFuncionario">
-              {(f) => (
-                <CampoFuncionario
-                  id="firmante-funcionario"
-                  label="Funcionario"
-                  required={eligeFuncionario}
-                  documento={documento}
-                  cargo={cargo}
-                  disabled={!eligeFuncionario}
-                  value={eligeFuncionario ? f.state.value : delEstablecimiento ? String(delEstablecimiento.id) : ""}
-                  actual={eligeFuncionario ? elegido : delEstablecimiento ? { id: delEstablecimiento.id, nombre: delEstablecimiento.nombre } : null}
-                  placeholder={textoSinElegir(cargo)}
-                  error={isFieldInvalid(f, intentos) ? mensaje(f.state.meta.errors) : undefined}
-                  onChange={(valor, opcion) => {
-                    setElegido(opcion ? { id: opcion.id, nombre: opcion.nombre } : null)
-                    f.handleChange(valor)
-                  }}
+            {deOrigen ? (
+              <div className="sm:col-span-2">
+                <CampoSoloLectura
+                  id="firmante-origen"
+                  label="Origen del firmante"
+                  valor={ETIQUETA_ORIGEN_FIRMANTE[firmante?.origen ?? ""] ?? firmante?.origen ?? ""}
+                  descripcion="De dónde sale su nombre al generar el documento; lo fija la plantilla base."
                 />
-              )}
-            </form.Field>
+              </div>
+            ) : (
+              <>
+                <form.AppField
+                  name="cargo"
+                  listeners={{
+                    onChange: ({ value }) => {
+                      form.setFieldValue("fkFuncionario", "")
+                      setElegido(null)
+                      const mostrado = form.getFieldValue("cargoMostrado")
+                      const porDefecto = ETIQUETAS_POR_DEFECTO.has(mostrado) || [...etiquetasDeBase.values()].includes(mostrado)
+                      if (!mostrado || porDefecto) form.setFieldValue("cargoMostrado", base ? etiqueta(value) : cargoMostradoPorDefecto(value))
+                    },
+                  }}
+                >
+                  {(f) => <f.SelectField label={base ? "Cargo u origen" : "Cargo"} required options={opcionesCargo} description={aviso} />}
+                </form.AppField>
+                {base ? (
+                  <CampoSoloLectura
+                    id="firmante-origen"
+                    label="Origen del firmante"
+                    valor={valores.cargo ? (base.todosLosOrigenes.find((o) => o.value === origenElegido)?.label ?? origenElegido) : ""}
+                    descripcion="De dónde sale su nombre al generar el documento."
+                  />
+                ) : (
+                <form.Field name="fkFuncionario">
+                  {(f) => (
+                    <CampoFuncionario
+                      id="firmante-funcionario"
+                      label="Funcionario"
+                      required={eligeFuncionario}
+                      documento={documento}
+                      cargo={cargo}
+                      disabled={!eligeFuncionario}
+                      value={eligeFuncionario ? f.state.value : delEstablecimiento ? String(delEstablecimiento.id) : ""}
+                      actual={eligeFuncionario ? elegido : delEstablecimiento ? { id: delEstablecimiento.id, nombre: delEstablecimiento.nombre } : null}
+                      placeholder={textoSinElegir(cargo)}
+                      error={isFieldInvalid(f, intentos) ? mensaje(f.state.meta.errors) : undefined}
+                      onChange={(valor, opcion) => {
+                        setElegido(opcion ? { id: opcion.id, nombre: opcion.nombre } : null)
+                        f.handleChange(valor)
+                      }}
+                    />
+                  )}
+                </form.Field>
+                )}
+              </>
             )}
             <form.AppField name="cargoMostrado">{(f) => <f.TextField label="Cargo que se muestra" required maxLength={60} showCounter />}</form.AppField>
             <form.AppField name="orden">{(f) => <f.NumberField label="Orden" required maxDigits={1} placeholder="1 a 3" />}</form.AppField>

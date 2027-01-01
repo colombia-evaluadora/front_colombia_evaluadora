@@ -27,13 +27,13 @@ export function DocumentoConfigurarPage() {
 function Pantalla() {
   const navigate = useNavigate()
   const { id } = configuracionReportesDocumentoConfigurarRoute.useParams()
-  const { nombre, establecimiento } = configuracionReportesDocumentoConfigurarRoute.useSearch()
+  const { nombre, establecimiento, lista } = configuracionReportesDocumentoConfigurarRoute.useSearch()
   const documento = { id: Number(id), establecimiento: establecimiento ?? null }
   const q = useDocumentoQuery(documento)
   const volver = () =>
     navigate({
       to: paths.app.configuracionReportesDocumentos.getHref(),
-      search: establecimiento != null ? { establecimiento } : {},
+      search: { ...lista, ...(establecimiento != null ? { establecimiento } : {}) },
     })
 
   if (!q.data) {

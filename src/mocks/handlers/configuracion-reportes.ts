@@ -56,6 +56,14 @@ export const configuracionReportesHandlers = [
       .filter((d) => !modulo || d.modulo === modulo)
       .filter((d) => !estado || estado === (ajustes[d.pk] ? "AJUSTADO" : "BASE"))
 
+    const orden = url.searchParams.get("ORDEN")
+    if (orden) {
+      const clave = (d: (typeof filtradas)[number]) =>
+        orden === "MODULO" ? d.modulo : orden === "ESTADO" ? (ajustes[d.pk] ? "Ajustado" : "Base") : orden === "ULTIMA_MODIFICACION" ? (ajustes[d.pk] ?? "") : d.nombre
+      filtradas.sort((a, b) => clave(a).localeCompare(clave(b), "es"))
+      if (url.searchParams.get("DESC") === "true") filtradas.reverse()
+    }
+
     const pagina: DocumentoRow[] = filtradas.slice(page * size, page * size + size).map((d) => ({
       pk: d.pk,
       codigo: d.codigo,

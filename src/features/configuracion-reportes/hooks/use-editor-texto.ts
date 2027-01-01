@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type ClipboardEvent } from "react"
 
 import type { CampoDocumento } from "@/features/configuracion-reportes/api/types"
-import { construirContenido, insertarEnRango, rangoDentro, serializar } from "@/features/configuracion-reportes/lib/editor-campos-dom"
+import {
+  asegurarLineaFinal,
+  construirContenido,
+  insertarEnRango,
+  rangoDentro,
+  serializar,
+  textoDelRango,
+} from "@/features/configuracion-reportes/lib/editor-campos-dom"
 import { textoDeCampo } from "@/features/configuracion-reportes/lib/texto-campos"
 
 /**
@@ -24,6 +31,7 @@ export function useEditorTexto({
 
   useEffect(() => {
     raiz.current?.replaceChildren(construirContenido(document, montado, campos))
+    if (raiz.current) asegurarLineaFinal(raiz.current)
   }, [montado, campos])
 
   // Enter inserta un salto de línea en el texto (no un bloque nuevo) y soltar contenido no trae HTML ajeno.
@@ -34,6 +42,7 @@ export function useEditorTexto({
       if (e.inputType === "insertParagraph" || e.inputType === "insertLineBreak") {
         e.preventDefault()
         insertarEnRango(el, document.createTextNode("\n"), rangoDentro(el))
+        asegurarLineaFinal(el)
         onChange(serializar(el))
       } else if (e.inputType === "insertFromDrop") {
         e.preventDefault()
@@ -46,8 +55,18 @@ export function useEditorTexto({
   const insertar = (contenido: Node) => {
     if (!raiz.current) return
     insertarEnRango(raiz.current, contenido, rangoGuardado.current)
+    asegurarLineaFinal(raiz.current)
     rangoGuardado.current = rangoDentro(raiz.current)
     onChange(serializar(raiz.current))
+  }
+
+  // El portapapeles del navegador no se lleva las etiquetas como `[Campo]`: se escribe a mano.
+  const copiar = (e: ClipboardEvent<HTMLDivElement>): Range | null => {
+    const rango = raiz.current ? rangoDentro(raiz.current) : null
+    if (!rango || rango.collapsed) return null
+    e.preventDefault()
+    e.clipboardData.setData("text/plain", textoDelRango(rango))
+    return rango
   }
 
   return {
@@ -65,6 +84,15 @@ export function useEditorTexto({
       const texto = e.clipboardData.getData("text/plain")
       if (!raiz.current || !texto) return
       insertarEnRango(raiz.current, construirContenido(document, texto, campos), rangoDentro(raiz.current))
+      asegurarLineaFinal(raiz.current)
+      onChange(serializar(raiz.current))
+    },
+    alCopiar: (e: ClipboardEvent<HTMLDivElement>) => void copiar(e),
+    alCortar: (e: ClipboardEvent<HTMLDivElement>) => {
+      const rango = copiar(e)
+      if (!rango || !raiz.current || raiz.current.getAttribute("contenteditable") !== "true") return
+      // `execCommand` conserva el deshacer del navegador; donde no exista, se borra el rango.
+      if (!document.execCommand?.("delete")) rango.deleteContents()
       onChange(serializar(raiz.current))
     },
   }

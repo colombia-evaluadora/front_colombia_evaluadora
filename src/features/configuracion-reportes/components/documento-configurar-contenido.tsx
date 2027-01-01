@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { TableScreenBody } from "@/components/layout/table-screen"
@@ -16,12 +16,16 @@ import { PestanaOpciones } from "@/features/configuracion-reportes/components/pe
 import { PestanaPresentacion } from "@/features/configuracion-reportes/components/pestana-presentacion"
 import { PestanaTexto } from "@/features/configuracion-reportes/components/pestana-texto"
 import { useDocumentoForm } from "@/features/configuracion-reportes/hooks/use-documento-form"
+import { useSalidaConCambios } from "@/features/configuracion-reportes/hooks/use-salida-con-cambios"
+import { pestanasVisibles } from "@/features/configuracion-reportes/lib/borrador"
 
-type Dialogo = { tipo: "vista-previa"; texto?: string } | { tipo: "restablecer" } | { tipo: "salir" } | null
+type Dialogo = { tipo: "vista-previa"; texto?: string; borrador?: Record<string, string> } | { tipo: "restablecer" } | null
 
-/** La pestaña pedida si el documento la tiene; si no, la primera que tiene. */
-const pestanaActiva = (detalle: DocumentoDetalle, pedida: PestanaDocumento | undefined): PestanaDocumento =>
-  pedida && detalle.pestanas.includes(pedida) ? pedida : (detalle.pestanas[0] ?? "TEXTO")
+/** La pestaña pedida si está a la vista; si no, la primera que lo está. */
+const pestanaActiva = (detalle: DocumentoDetalle, pedida: PestanaDocumento | undefined): PestanaDocumento => {
+  const visibles = pestanasVisibles(detalle)
+  return pedida && visibles.includes(pedida) ? pedida : (visibles[0] ?? "TEXTO")
+}
 
 /**
  * El documento abierto: cabecera con sus acciones y la pestaña activa sobre un formulario único (R.1.TEX, FIR, PRE, NUM,
@@ -30,24 +34,40 @@ const pestanaActiva = (detalle: DocumentoDetalle, pedida: PestanaDocumento | und
 export function DocumentoConfigurarContenido({ detalle, documento, onVolver }: { detalle: DocumentoDetalle; documento: DocumentoRef; onVolver: () => void }) {
   const search = configuracionReportesDocumentoConfigurarRoute.useSearch()
   const navigate = configuracionReportesDocumentoConfigurarRoute.useNavigate()
-  const form = useDocumentoForm({ detalle, documento })
+  const verPestana = (p: PestanaDocumento) => void navigate({ search: (prev) => ({ ...prev, pestana: p }), replace: true })
+  // Cada rechazo pide el foco de nuevo, aunque la pestaña ya sea esa.
+  const [rechazos, setRechazos] = useState(0)
+  const form = useDocumentoForm({
+    detalle,
+    documento,
+    onError: (p) => {
+      verPestana(p)
+      setRechazos((n) => n + 1)
+    },
+  })
   const [dialogo, setDialogo] = useState<Dialogo>(null)
   const pestana = pestanaActiva(detalle, search.pestana)
   const soloConsulta = detalle.soloLectura
+  const salida = useSalidaConCambios(form.hayCambios)
 
-  const salir = () => (form.hayCambios ? setDialogo({ tipo: "salir" }) : onVolver())
-  // Con texto sin guardar, la vista previa lo usa en lugar del guardado.
-  const vistaPrevia = () => setDialogo({ tipo: "vista-previa", texto: form.cambios.texto ? form.valores.texto : undefined })
+  useEffect(() => {
+    if (rechazos === 0) return
+    const cuadro = requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+    return () => cancelAnimationFrame(cuadro)
+  }, [rechazos, pestana])
+
+  // La vista previa incluye todo lo que aún no se ha guardado.
+  const vistaPrevia = () => setDialogo({ tipo: "vista-previa", ...form.borradorSinGuardar() })
 
   return (
     <>
       <CabeceraDocumento
         detalle={detalle}
         pestana={pestana}
-        onPestana={(p) => navigate({ search: (prev) => ({ ...prev, pestana: p }), replace: true })}
+        onPestana={verPestana}
         hayCambios={form.hayCambios}
         guardando={form.guardando}
-        onSalir={salir}
+        onSalir={onVolver}
         onCancelar={form.cancelar}
         onGuardar={form.guardar}
         onVistaPrevia={vistaPrevia}
@@ -110,10 +130,13 @@ export function DocumentoConfigurarContenido({ detalle, documento, onVolver }: {
       </TableScreenBody>
 
       {dialogo?.tipo === "vista-previa" && (
-        <DialogVistaPrevia documento={{ ...documento, nombre: detalle.nombre, texto: dialogo.texto }} onClose={() => setDialogo(null)} />
+        <DialogVistaPrevia
+          documento={{ ...documento, nombre: detalle.nombre, texto: dialogo.texto, borrador: dialogo.borrador }}
+          onClose={() => setDialogo(null)}
+        />
       )}
       {dialogo?.tipo === "restablecer" && <DialogRestablecerDocumento documento={{ ...documento, nombre: detalle.nombre }} onClose={() => setDialogo(null)} />}
-      <ConfirmDiscardDialog open={dialogo?.tipo === "salir"} onOpenChange={(abierto) => !abierto && setDialogo(null)} onConfirm={onVolver} />
+      <ConfirmDiscardDialog open={salida.preguntando} onOpenChange={(abierto) => !abierto && salida.seguir()} onConfirm={salida.descartar} />
     </>
   )
 }

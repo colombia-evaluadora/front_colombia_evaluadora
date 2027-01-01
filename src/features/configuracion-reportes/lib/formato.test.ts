@@ -8,6 +8,10 @@ describe("fechaDocumento", () => {
     expect(fechaDocumento("2027-01-20")).toBe("20/01/2027")
   })
 
+  it("el día es el de Colombia: a las 02:00 UTC todavía es la víspera", () => {
+    expect(fechaDocumento("2027-01-01T02:00:00")).toBe("31/12/2026")
+  })
+
   it("sin fecha (documento Base) muestra «—»", () => {
     expect(fechaDocumento(null)).toBe("—")
     expect(fechaDocumento("")).toBe("—")

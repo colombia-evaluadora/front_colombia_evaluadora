@@ -47,6 +47,24 @@ export function encargadoVigente(encargados: readonly Encargado[], hoy: string):
   return [...encargados].sort((a, b) => b.desde.localeCompare(a.desde)).find((e) => e.desde <= hoy && hoy <= e.hasta) ?? null
 }
 
+const MOTIVO_ORIGEN: Record<string, string> = {
+  GRUPO_ESTUDIANTE: "El del grupo del estudiante",
+  MATRICULA: "Lo pone la matrícula",
+  QUIEN_GENERA: "Quien genera el documento",
+  PARTICIPANTES_ACTA: "Los participantes del acta",
+}
+
+/** Lo que dice la columna Funcionario cuando el firmante no trae nombre: de dónde saldrá, o quién firma por él hoy. */
+export function textoSinFuncionario(firmante: Firmante, encargados: readonly Encargado[], hoy: string): string {
+  if (firmante.cargo === "RESPONSABLE_GRUPO") return MOTIVO_ORIGEN.GRUPO_ESTUDIANTE
+  if (!firmante.cargo) return MOTIVO_ORIGEN[firmante.origen ?? ""] ?? "Se completa al generar el documento"
+  const vigente = encargadoVigente(
+    encargados.filter((e) => e.cargo === firmante.cargo),
+    hoy,
+  )
+  return vigente ? `Firma el encargado: ${vigente.funcionario}` : "Sin funcionario: la firma se omite"
+}
+
 export const hoyISO = (ahora = new Date()) =>
   `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`
 

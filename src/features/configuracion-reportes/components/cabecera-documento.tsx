@@ -3,14 +3,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowCounterClockwiseIcon, EyeIcon, FloppyDiskIcon, XIcon } from "@/components/ui/icons"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-import { ETIQUETA_PESTANA, PESTANAS_DOCUMENTO, type DocumentoDetalle, type PestanaDocumento } from "@/features/configuracion-reportes/api/types"
+import { ETIQUETA_PESTANA, type DocumentoDetalle, type PestanaDocumento } from "@/features/configuracion-reportes/api/types"
 import { EstadoDocumentoBadge } from "@/features/configuracion-reportes/components/estado-documento-badge"
+import { pestanasVisibles } from "@/features/configuracion-reportes/lib/borrador"
 
 /**
  * Cabecera del documento (R.1.TEX.1): ruta de regreso, título con su estado, las acciones (Restablecer a la base, Vista
- * previa, Cancelar y Guardar) y las pestañas. Una pestaña que el documento no tiene queda deshabilitada y dice por qué.
+ * previa, Cancelar y Guardar) y las pestañas. Una pestaña que el documento no tiene, o que la base no deja ajustar, no sale.
  * Quien solo consulta (Superadministrador) ve Vista previa y Cerrar.
  */
 export function CabeceraDocumento({
@@ -90,22 +90,11 @@ export function CabeceraDocumento({
       <TableScreenTabs>
         <Tabs value={pestana} onValueChange={(v) => onPestana(v as PestanaDocumento)}>
           <TabsList className="border-b-0" aria-label="Secciones del documento">
-            {PESTANAS_DOCUMENTO.map((p) =>
-              detalle.pestanas.includes(p) ? (
-                <TabsTrigger key={p} value={p}>
-                  {ETIQUETA_PESTANA[p]}
-                </TabsTrigger>
-              ) : (
-                <Tooltip key={p}>
-                  <TooltipTrigger render={<span tabIndex={0} className="inline-flex h-full" />}>
-                    <TabsTrigger value={p} disabled>
-                      {ETIQUETA_PESTANA[p]}
-                    </TabsTrigger>
-                  </TooltipTrigger>
-                  <TooltipContent>Este documento no tiene {ETIQUETA_PESTANA[p].toLowerCase()}.</TooltipContent>
-                </Tooltip>
-              ),
-            )}
+            {pestanasVisibles(detalle).map((p) => (
+              <TabsTrigger key={p} value={p}>
+                {ETIQUETA_PESTANA[p]}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
       </TableScreenTabs>

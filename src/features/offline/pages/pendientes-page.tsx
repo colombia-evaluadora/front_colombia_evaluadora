@@ -176,7 +176,7 @@ export function PendientesPage() {
                 <TableHead>Estado</TableHead>
                 <TableHead>Intentos</TableHead>
                 <TableHead>Último error</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
+                <TableHead className="sticky right-0 bg-card text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -243,7 +243,7 @@ export function PendientesPage() {
                     <TableCell className={cn("max-w-xs text-xs", op.lastError && "text-red")}>
                       {op.lastError?.message ?? "—"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="sticky right-0 bg-card">
                       <div className="flex justify-end gap-1">
                         {op.status === "conflict" && (
                           <Button size="sm" variant="soft" color="warning" onClick={() => setConflicto(op)}>

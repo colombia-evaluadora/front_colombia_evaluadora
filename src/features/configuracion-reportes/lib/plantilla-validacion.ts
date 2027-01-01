@@ -7,7 +7,7 @@ import {
 } from "@/features/configuracion-reportes/api/types-plantillas"
 import type { PestanaPlantilla } from "@/features/configuracion-reportes/lib/plantilla-borrador"
 import { camposDelTexto } from "@/features/configuracion-reportes/lib/plantilla-borrador"
-import { MAX_TEXTO, MIN_TEXTO, textoDeCampo } from "@/features/configuracion-reportes/lib/texto-campos"
+import { contarCaracteres, MAX_TEXTO, MIN_TEXTO, textoDeCampo } from "@/features/configuracion-reportes/lib/texto-campos"
 import { MARGEN_MAX, MARGEN_MIN } from "@/features/configuracion-reportes/lib/validacion-pestanas"
 
 export const NOMBRE_MIN = 3
@@ -46,7 +46,7 @@ function validarTextoPlantilla(detalle: PlantillaDetalle, inicial: BorradorPlant
   // Al cambiar la fuente el back no vuelve a mirar el texto guardado: sus campos podrían ser los de la otra.
   const cambiaFuente = b.general.fuente !== inicial.general.fuente && b.texto !== ""
   if (b.texto !== inicial.texto || cambiaFuente || (creado && activo)) {
-    if (b.texto.trim().length < MIN_TEXTO || b.texto.length > MAX_TEXTO) return `El texto debe tener entre ${MIN_TEXTO} y ${MAX_TEXTO} caracteres.`
+    if (contarCaracteres(b.texto.trim()) < MIN_TEXTO || contarCaracteres(b.texto) > MAX_TEXTO) return `El texto debe tener entre ${MIN_TEXTO} y ${MAX_TEXTO} caracteres.`
     const conocidos = new Set(camposDelTexto(detalle, fuente).map((c) => c.etiqueta))
     const ajeno = camposEscritos(b.texto).find((c) => !conocidos.has(c))
     if (ajeno) return `El campo ${textoDeCampo(ajeno)} no está disponible en este documento.`

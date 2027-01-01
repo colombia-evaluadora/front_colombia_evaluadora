@@ -83,7 +83,7 @@ export function PestanaFirmas({
               variant="outline"
               color="neutral"
               size="sm"
-              disabled={!firmantes.some((f) => f.cargo)}
+              disabled={!firmantes.some((f) => f.cargo && f.cargo !== "RESPONSABLE_GRUPO")}
               onClick={() => setDialogo({ tipo: "encargado", encargado: null })}
             >
               <PersonAddIcon data-icon="inline-start" />
@@ -145,6 +145,7 @@ export function PestanaFirmas({
         <DialogEncargado
           documento={documento}
           encargado={dialogo.encargado}
+          encargados={encargados}
           firmantes={firmantes}
           onGuardar={guardarEncargado}
           onClose={() => setDialogo(null)}
