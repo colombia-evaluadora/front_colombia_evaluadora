@@ -175,6 +175,7 @@ export function FiltrosActasGraduacion() {
     <ComboOpciones
       id="act-anio"
       label="Año"
+      todos=""
       size="sm"
       value={String(anioActas(search.anio))}
       options={[0, 1, 2, 3, 4].map((i) => ({ value: String(actual - i), label: String(actual - i) }))}

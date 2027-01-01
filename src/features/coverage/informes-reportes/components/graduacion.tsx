@@ -485,7 +485,7 @@ function DialogMarcarRequisito({ sel, onClose, onDone }: { sel: Graduando[]; onC
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Marcar requisito</DialogTitle>
-          <DialogDescription>{sel.length} matrículas marcadas</DialogDescription>
+          <DialogDescription>{sel.length === 1 ? "1 matrícula marcada" : `${sel.length} matrículas marcadas`}</DialogDescription>
         </DialogHeader>
         <NoticeBanner notice={aviso} onClose={() => setAviso(null)} variant="error" />
         {graduadas ? (
@@ -494,7 +494,7 @@ function DialogMarcarRequisito({ sel, onClose, onDone }: { sel: Graduando[]; onC
             Quítelas de la selección.
           </p>
         ) : null}
-        <ComboOpciones id="gra-marcar-req" label="Requisito *" value={codigo} options={manuales} onChange={setCodigo} />
+        <ComboOpciones id="gra-marcar-req" label="Requisito" required todos="" value={codigo} options={manuales} onChange={setCodigo} />
         <MarcoOpciones id="gra-marcar-estado" label="Estado">
           <RadioGroup value={cumplido ? "S" : "N"} onValueChange={(v) => setCumplido(v === "S")} className="flex gap-x-5">
             <label className="flex items-center gap-2 text-sm">
@@ -519,7 +519,7 @@ function DialogMarcarRequisito({ sel, onClose, onDone }: { sel: Graduando[]; onC
               { ids: sel.map((g) => g.matriculaId), codigo, cumplido },
               {
                 onSuccess: () => {
-                  notify(`Se marcó el requisito en ${sel.length} matrículas.`)
+                  notify(`Se marcó el requisito en ${sel.length === 1 ? "1 matrícula" : `${sel.length} matrículas`}.`)
                   onDone()
                   onClose()
                 },
