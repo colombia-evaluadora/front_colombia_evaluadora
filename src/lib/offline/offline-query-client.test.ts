@@ -115,7 +115,7 @@ describe("OfflineAwareQueryClient sin red", () => {
 
   it("al fallar por red conserva el dato armado desde lo guardado y lo pide al volver", async () => {
     const queryFn = vi.fn<() => Promise<string>>().mockRejectedValueOnce(networkError()).mockResolvedValue("del servidor")
-    const observer = new QueryObserver(client, { queryKey: ["armada"], queryFn, placeholderData: () => "guardado" })
+    const observer = new QueryObserver<string>(client, { queryKey: ["armada"], queryFn, placeholderData: () => "guardado" })
     const unsubscribe = observer.subscribe(() => undefined)
     await settle(observer)
     expect(observer.getCurrentResult()).toMatchObject({ data: "guardado", isPlaceholderData: true, isError: false })
