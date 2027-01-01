@@ -367,7 +367,7 @@ export function DialogAgregarMatriculaAdscripcion({
                     <span className="inline-flex items-center gap-1.5">
                       {p.principal}
                       {/* Datos del estudiante protegidos y en solo lectura para quien recibe (Regla 8). */}
-                      <LockIcon className="size-3.5 text-muted-foreground" aria-label="Datos protegidos" />
+                      <LockIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label="Datos protegidos" />
                     </span>
                   ),
                 },
