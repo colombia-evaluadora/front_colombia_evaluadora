@@ -205,7 +205,7 @@ export function RegistrarRetiroDialog({ reserva, ...props }: DialogProps) {
         </>
       }
       campo="Motivo de retiro"
-      ayuda="¿Se va a otro colegio? Elija Solicitar traslado."
+      ayuda="¿Se va a otro establecimiento educativo? Elija Solicitar traslado."
       motivos={catalogos?.motivosRetiro ?? []}
       efecto={
         <Aviso tono="info">
