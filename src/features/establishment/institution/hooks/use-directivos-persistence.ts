@@ -17,6 +17,7 @@ import {
 } from "@/features/establishment/employees/api/mutations/use-reactivar-por-cambio-de-correo"
 import type { Employee } from "@/features/establishment/employees/api/types/employee"
 import { personDataChangedSinceMatch, type Person } from "@/features/establishment/employees/api/types/person"
+import { isPersonEmpty } from "@/features/establishment/institution/utils/validate-form"
 
 type Notify = (message: string, options?: { variant?: "error" | "warning" | "success" | "info" }) => void
 
@@ -47,25 +48,6 @@ export function createEmptyEmployeeShell(): Omit<Employee, "person"> {
     permissions: [],
     status: "ACTIVE",
   }
-}
-
-export function personHasAnyData(person: Person | null): boolean {
-  if (!person) {
-    return false
-  }
-
-  return Boolean(
-    person.documentType?.id ||
-      person.identification.trim() ||
-      person.firstName.trim() ||
-      person.lastName.trim() ||
-      person.middleName?.trim() ||
-      person.secondLastName?.trim() ||
-      person.birthDate.trim() ||
-      person.gender?.id ||
-      person.email.trim() ||
-      person.phone.trim()
-  )
 }
 
 /**
@@ -132,7 +114,7 @@ export function useDirectivosPersistence(notify: Notify) {
     /** `null` si no hubo match o el match traía `id`. */
     matchSnapshot: Partial<Person> | null,
   ): Promise<PersistedPerson | null> {
-    if (!person || !personHasAnyData(person)) {
+    if (!person || isPersonEmpty(person)) {
       return null
     }
 
