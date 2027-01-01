@@ -4,6 +4,7 @@ import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 import { CATALOGS } from "@/lib/catalogs"
 import { unwrapRows } from "@/lib/response-envelope"
+import { esRolDePigse } from "@/lib/rol-de-pigse"
 
 import { getCatalog } from "@/features/establishment/employees/api/query/use-catalogs"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
@@ -30,7 +31,7 @@ export async function fetchEmployeeRoles(): Promise<CatalogItem[]> {
     | { rows: RealEmployeeRoleRow[] }
     | RealEmployeeRoleRow[]
   const rows = unwrapRows<RealEmployeeRoleRow>(response)
-  return rows.map((row) => ({
+  return rows.filter((row) => !esRolDePigse(row.nombre)).map((row) => ({
     id: row.pk_rol,
     code: row.codigo,
     name: row.nombre,
