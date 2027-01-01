@@ -420,7 +420,7 @@ export function GroupScreen({
                     <FieldLabel htmlFor="grade-group-cupo-contratado">
                       <TituloConAyuda
                         titulo="Cupo contratado"
-                        ayuda="Solo en establecimientos oferentes de cupo contratado. Lo define el Administrador territorial desde Cobertura Educativa."
+                        ayuda="Solo en establecimientos oferentes de cupo contratado. Lo define la secretaría de educación desde PIGSE."
                       />
                     </FieldLabel>
                     <InputGroup className="h-10 rounded-sm border border-input bg-muted/50 px-3">
