@@ -1,4 +1,4 @@
-import { contextoBandeja, tituloConversacion } from "@/features/comunicaciones/chat/lib/asunto"
+import { coincideConversacion, contextoBandeja, tituloConversacion } from "@/features/comunicaciones/chat/lib/asunto"
 import { CHAT_FUNCIONES, PROXIMAMENTE } from "@/features/comunicaciones/chat/lib/funciones-disponibles"
 import { useEffect, useState, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
@@ -214,13 +214,13 @@ export function ChatSidebar({
   // con 2+ letras, también busca personas: elegir una abre "Nuevo mensaje" con ella en Para (cada
   // directo es un hilo por asunto, SSO #1006: ya no se reutiliza el existente).
   // Con filtros del panel la lista es la que devuelve el servidor; con solo palabras, las que
-  // coinciden por nombre más las que tienen mensajes con esas palabras.
+  // coinciden por asunto o nombre más las que tienen mensajes con esas palabras.
   // "Solo no leídas" (M.2.BAN.1): comms-service no lo filtra, así que se aplica sobre lo ya cargado.
   const [soloNoLeidas, setSoloNoLeidas] = useState(false)
   const coincidentes = conPanel
     ? conversaciones.filter((c) => delServidor.has(c.id))
     : t
-      ? conversaciones.filter((c) => c.nombre.toLowerCase().includes(t) || delServidor.has(c.id))
+      ? conversaciones.filter((c) => coincideConversacion(c, texto) || delServidor.has(c.id))
       : conversaciones
   const visibles = soloNoLeidas ? coincidentes.filter((c) => c.noLeidos > 0) : coincidentes
   const personasQuery = usePersonasQuery(t.length >= 2, texto)

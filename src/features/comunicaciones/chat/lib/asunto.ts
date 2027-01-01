@@ -1,3 +1,4 @@
+import { normalizarBusqueda } from "@/features/comunicaciones/chat/api/query/use-personas-query"
 import type { Conversacion, Miembro } from "@/features/comunicaciones/chat/api/types"
 
 /**
@@ -16,6 +17,12 @@ export const MAX_DESTINATARIOS_SEPARADO = 200
 /** Título del hilo: el asunto o, sin él, el nombre de la conversación. */
 export function tituloConversacion(c: Pick<Conversacion, "asunto" | "nombre">): string {
   return c.asunto?.trim() || c.nombre
+}
+
+/** La fila muestra el asunto y a la persona o el grupo: se encuentra por cualquiera de los dos. */
+export function coincideConversacion(c: Pick<Conversacion, "asunto" | "nombre">, texto: string): boolean {
+  const t = normalizarBusqueda(texto)
+  return [c.asunto, c.nombre].some((x) => x != null && normalizarBusqueda(x).includes(t))
 }
 
 /** "Nelly Silva" → "N. Silva"; un solo nombre queda igual. */

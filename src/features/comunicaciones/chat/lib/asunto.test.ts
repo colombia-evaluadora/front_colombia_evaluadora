@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   abreviarNombre,
+  coincideConversacion,
   contextoBandeja,
   eventoMembresia,
   lineaParticipantesGrupo,
@@ -14,6 +15,14 @@ describe("asunto de la mensajería", () => {
     expect(tituloConversacion({ asunto: "Salida pedagógica", nombre: "Nelly Silva" })).toBe("Salida pedagógica")
     expect(tituloConversacion({ asunto: null, nombre: "Nelly Silva" })).toBe("Nelly Silva")
     expect(tituloConversacion({ asunto: "  ", nombre: "#general" })).toBe("#general")
+  })
+
+  it("encuentra la conversación por su asunto o por su nombre, sin importar tildes", () => {
+    const c = { asunto: "Reporte de matrícula", nombre: "Camila Rojas" }
+    expect(coincideConversacion(c, " MATRICULA")).toBe(true)
+    expect(coincideConversacion(c, "rojas")).toBe(true)
+    expect(coincideConversacion(c, "boletín")).toBe(false)
+    expect(coincideConversacion({ asunto: null, nombre: "#general" }, "gener")).toBe(true)
   })
 
   it("abrevia el nombre de pila", () => {

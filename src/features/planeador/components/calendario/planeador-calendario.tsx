@@ -40,6 +40,8 @@ interface PlaneadorCalendarioProps {
   onAbrirClase?: (clase: SesionCalendario) => void
   /** Crear con `fechaInicio = desde` y `fechaCierre = hasta` (un clic es un solo día); sin permiso, ausente. */
   onCrearRango?: (desde: string, hasta: string) => void
+  /** La agenda del estudiante no lleva los contadores del docente (W.1.AGE.1). */
+  sinContadores?: boolean
   /** Agenda de solo lectura: las tarjetas informan, no filtran. */
   contadoresInformativos?: boolean
   /** Período que aplica el backend aunque no se haya elegido: chip azul fijo. */
@@ -63,6 +65,7 @@ export function PlaneadorCalendario({
   onPrefetchActividad,
   onAbrirClase,
   onCrearRango,
+  sinContadores = false,
   contadoresInformativos,
   periodoEfectivo,
   cargando = false,
@@ -122,20 +125,22 @@ export function PlaneadorCalendario({
 
   return (
     <div className="flex flex-col gap-4">
-      <CalendarioContadores
-        conteos={datos.conteos}
-        informativas={contadoresInformativos}
-        estado={estado}
-        soloAsistenciasPendientes={vista.soloAsistenciasPendientes}
-        onEstado={(siguiente) => {
-          if (siguiente && vista.soloAsistenciasPendientes) vista.alternarAsistenciasPendientes()
-          onEstado(siguiente)
-        }}
-        onAsistenciasPendientes={() => {
-          if (!vista.soloAsistenciasPendientes && estado) onEstado(undefined)
-          vista.alternarAsistenciasPendientes()
-        }}
-      />
+      {!sinContadores && (
+        <CalendarioContadores
+          conteos={datos.conteos}
+          informativas={contadoresInformativos}
+          estado={estado}
+          soloAsistenciasPendientes={vista.soloAsistenciasPendientes}
+          onEstado={(siguiente) => {
+            if (siguiente && vista.soloAsistenciasPendientes) vista.alternarAsistenciasPendientes()
+            onEstado(siguiente)
+          }}
+          onAsistenciasPendientes={() => {
+            if (!vista.soloAsistenciasPendientes && estado) onEstado(undefined)
+            vista.alternarAsistenciasPendientes()
+          }}
+        />
+      )}
       <CalendarioBarraHerramientas
         estado={{ ...vista, setFiltros: cambiarFiltros }}
         opcionesGrupo={opcionesGrupo}

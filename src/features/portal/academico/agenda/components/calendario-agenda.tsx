@@ -31,6 +31,7 @@ export function CalendarioAgenda({
     <PlaneadorCalendario
       vista={vista}
       datos={datos}
+      sinContadores
       estado={undefined}
       onEstado={() => {}}
       periodos={contexto.periodos.map((p) => ({ id: p.id, nombre: p.nombre, startDate: p.desde, endDate: p.hasta }))}
