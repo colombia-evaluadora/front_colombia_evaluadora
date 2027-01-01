@@ -736,7 +736,13 @@ function ListasValorPageContent() {
                       )}
                       {/* El botón primario va siempre al final del grupo. */}
                       {permisos.puedeCrear && (
-                        <Button size="sm" color="primary" onClick={() => setDialogValor({})}>
+                        <Button
+                          size="sm"
+                          color="primary"
+                          // Sin los valores cargados el orden propuesto sería 1 y el alta desplazaría a los demás.
+                          disabled={valoresPending || valoresError}
+                          onClick={() => setDialogValor({})}
+                        >
                           <ControlPointIcon data-icon="inline-start" />
                           Nuevo valor
                         </Button>
