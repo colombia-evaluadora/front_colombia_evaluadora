@@ -712,7 +712,7 @@ function MatriculaEditPageContent() {
                 acciones={
               <div className="flex flex-wrap items-center gap-2 md:justify-end">
                 {/* Regla 43: la identidad no se edita aquí; el back limita a Administrador y Gestor administrativo. */}
-                {puedeEditar && data.matricula.status === "Cursando" && !restricciones?.origenAdscripcion ? (
+                {puedeEditar && data.matricula.status === "Cursando" && restricciones?.tipo !== "COMPLEMENTARIA" ? (
                   <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setCorrigiendo(true)}>
                     <PencilIcon data-icon="inline-start" />
                     Corregir datos de identidad

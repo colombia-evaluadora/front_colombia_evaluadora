@@ -590,6 +590,14 @@ function AccionesEditar({ matricula, parte }: { matricula: Matricula; parte: "ca
   // con anulación pendiente quedan inactivos. Corregir identidad sí.
   const cursando = matricula.status === "Cursando"
   const motivoCambios = !cursando ? SOLO_CURSANDO : matricula.anulacionPendiente ? CON_ANULACION : null
+  // Regla 43: solo desde la matrícula principal; por adscripción, la tiene el establecimiento de origen.
+  const motivoIdentidad = !cursando
+    ? SOLO_CURSANDO
+    : matricula.tipo === "COMPLEMENTARIA"
+      ? matricula.origenAdscripcion
+        ? `Los corrige ${matricula.origenAdscripcion}, donde tiene la matrícula principal.`
+        : "Se corrigen desde su matrícula principal."
+      : null
   const nombre = `${matricula.firstName} ${matricula.lastName}`
   const cerrar = (open: boolean) => !open && setAbierto(null)
   const abrir = (accion: "grupo" | "grado", label: string) =>
@@ -604,8 +612,8 @@ function AccionesEditar({ matricula, parte }: { matricula: Matricula; parte: "ca
           label="Corregir datos de identidad"
           ariaLabel={`Corregir datos de identidad de ${nombre}`}
           Icon={IdentificationCardIcon}
-          disabled={!cursando}
-          motivoInactiva={SOLO_CURSANDO}
+          disabled={motivoIdentidad != null}
+          motivoInactiva={motivoIdentidad ?? undefined}
           onClick={() =>
             void navigate({ to: paths.app.coberturaMatriculaEditar.getHref(matricula.id), search: (prev) => ({ ...prev, accion: "corregir-identidad" }) })
           }
