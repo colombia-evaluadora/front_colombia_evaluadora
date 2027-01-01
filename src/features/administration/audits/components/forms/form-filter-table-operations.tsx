@@ -119,7 +119,7 @@ export function FilterTableOperationsForm({
                 type="text"
                 size="sm"
                 autoComplete="off"
-                placeholder="Agregar"
+                placeholder="Buscar"
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
@@ -363,7 +363,7 @@ function FieldFilterSection({ availableFields }: FieldFilterSectionProps) {
               type="text"
               size="sm"
               autoComplete="off"
-              placeholder="Agregar"
+              placeholder="Buscar"
               value={composerValue}
               onChange={(event) => setComposerValue(event.target.value)}
             />

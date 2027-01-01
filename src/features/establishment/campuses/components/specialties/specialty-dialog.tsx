@@ -208,7 +208,7 @@ function SpecialtyForm({ campusId, item, onClose }: { campusId: number; item: Ca
                   label="Descripción"
                   maxLength={1000}
                   rows={3}
-                  description="Ficha: la ven los colegios de origen con convenio."
+                  description="Ficha: la ven los establecimientos educativos de origen con convenio."
                 />
               )}
             </form.AppField>

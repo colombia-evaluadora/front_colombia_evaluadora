@@ -380,6 +380,7 @@ export function PlanillaGrid({
                             pkTactividadEstudiante={celda.pkTactividadEstudiante}
                             fecha={fechaParaGuardar(columna, celda) ?? columna.fechaInicio}
                             estudianteNombre={fila.nombreEstudiante}
+                            actividadNombre={columna.titulo}
                             onGuardado={() =>
                               setRefrescando((prev) => new Set(prev).add(claveCelda))
                             }

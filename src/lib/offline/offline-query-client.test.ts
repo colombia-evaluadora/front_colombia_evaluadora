@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { MutationObserver, QueryObserver, onlineManager } from "@tanstack/react-query"
+import { MutationObserver, QueryObserver, keepPreviousData, onlineManager } from "@tanstack/react-query"
 
 import { AUTO_NETWORK_MODE, OfflineAwareQueryClient, applyAutoNetworkMode, autoNetworkMode } from "@/lib/offline/offline-query-client"
 import { queryConfig } from "@/lib/react-query"
@@ -111,6 +111,29 @@ describe("OfflineAwareQueryClient sin red", () => {
     const result = observer.getCurrentResult()
     unsubscribe()
     expect(result.data).toBe("ok")
+  })
+
+  it("al fallar por red conserva el dato armado desde lo guardado y lo pide al volver", async () => {
+    const queryFn = vi.fn<() => Promise<string>>().mockRejectedValueOnce(networkError()).mockResolvedValue("del servidor")
+    const observer = new QueryObserver<string>(client, { queryKey: ["armada"], queryFn, placeholderData: () => "guardado" })
+    const unsubscribe = observer.subscribe(() => undefined)
+    await settle(observer)
+    expect(observer.getCurrentResult()).toMatchObject({ data: "guardado", isPlaceholderData: true, isError: false })
+    onlineManager.setOnline(true)
+    await new Promise((r) => setTimeout(r, 30))
+    const result = observer.getCurrentResult()
+    unsubscribe()
+    expect(result.data).toBe("del servidor")
+  })
+
+  it("el dato anterior de una paginación no tapa que la página no está guardada", async () => {
+    const queryFn = vi.fn().mockRejectedValue(networkError())
+    const observer = new QueryObserver(client, { queryKey: ["pagina", 2], queryFn, placeholderData: keepPreviousData })
+    const unsubscribe = observer.subscribe(() => undefined)
+    await settle(observer)
+    const result = observer.getCurrentResult()
+    unsubscribe()
+    expect(result.isError).toBe(true)
   })
 
   it("las mutaciones no quedan pausadas: fallan y el botón sale de 'Guardando…'", async () => {

@@ -13,9 +13,9 @@ import { auditKeys } from "@/features/administration/audits/api/query-keys"
  * devolvería 404.
  */
 const OPERATION_TYPE_OPTIONS: OperationTypeOption[] = [
-  { key: "INSERT", label: "Insert" },
-  { key: "UPDATE", label: "Update" },
-  { key: "DELETE", label: "Delete" },
+  { key: "INSERT", label: "Creación" },
+  { key: "UPDATE", label: "Modificación" },
+  { key: "DELETE", label: "Eliminación" },
 ]
 
 function fetchAuditOperationTypes(): Promise<OperationTypeOption[]> {

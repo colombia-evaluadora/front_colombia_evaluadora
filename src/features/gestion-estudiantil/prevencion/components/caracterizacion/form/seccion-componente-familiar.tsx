@@ -46,7 +46,7 @@ export function SeccionComponenteFamiliar({ f }: { f: FormularioCaracterizacion 
         <CampoLista
           id="familiar-horas-estudio"
           className="gap-2 lg:col-span-2 xl:col-span-1"
-          label="Horas diarias de estudio fuera del colegio"
+          label="Horas diarias de estudio fuera del establecimiento educativo"
           opciones={listas.HORAS_ESTUDIO}
           value={v.horasEstudio}
           disabled={f.lectura}

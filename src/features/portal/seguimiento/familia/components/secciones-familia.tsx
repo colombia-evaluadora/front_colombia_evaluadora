@@ -79,7 +79,7 @@ export function SeccionHabitosFamilia({ f }: { f: FormularioFamilia }) {
       />
       <CampoLista
         id="familiar-horas-estudio"
-        label="Horas diarias de estudio fuera del colegio"
+        label="Horas diarias de estudio fuera del establecimiento educativo"
         opciones={listas.HORAS_ESTUDIO}
         value={v.horasEstudio}
         disabled={f.lectura}

@@ -254,7 +254,7 @@ export function FormPrematricula({
                   required
                   options={motivosRetiro.map((m) => ({ value: m.id, label: m.nombre }))}
                   emptyValue={null}
-                  description="¿Se va a otro colegio? Elija Solicita traslado."
+                  description="¿Se va a otro establecimiento educativo? Elija Solicita traslado."
                 />
               )}
             </form.AppField>
