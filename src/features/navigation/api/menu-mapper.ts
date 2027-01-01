@@ -33,6 +33,9 @@ const RUTA_PORTAL_COMUNICACIONES = "/app/portal/comunicados"
 const RUTA_NOTIFICACIONES = "/app/notificaciones"
 const PREFIJO_COMUNICACIONES = "/app/comunicaciones/"
 
+/** El grupo «Administración» trae esta misma ruta: sin el submódulo Registro de actividad no puede abrirla. */
+const RUTA_REGISTRO_ACTIVIDAD = "/app/registro-de-actividad/sesiones"
+
 /**
  * Aplana el catálogo a lo que pinta el sidebar: un árbol de un solo nivel
  * {title,url,icon,items?:{title,url}[]}.
@@ -94,7 +97,7 @@ export function toNavItemDtos(menus: MenuSource[]): NavItemDto[] {
     .map((menu): NavItemDto | null => {
       const children = (childrenByParent.get(menu.id) ?? []).filter((child) => child.path)
       const url = children[0]?.path ?? menu.path ?? null
-      if (!url) return null
+      if (!url || (!children.length && url === RUTA_REGISTRO_ACTIVIDAD)) return null
 
       return {
         title: menu.name,

@@ -64,6 +64,15 @@ describe("toNavItemDtos", () => {
     ])
   })
 
+  it("sin el submódulo Registro de actividad, el grupo Administración no abre esa pantalla", () => {
+    const administracion = menu({ id: 856, name: "Administración", path: "/app/registro-de-actividad/sesiones" })
+    const registro = menu({ id: 857, name: "Registro de actividad", path: "/app/registro-de-actividad/sesiones", idParent: 856 })
+    const roles = menu({ id: 858, name: "Roles y menús", path: "/app/administracion/roles-menus", idParent: 856 })
+    expect(toNavItemDtos([administracion])).toEqual([])
+    expect(toNavItemDtos([administracion, roles])[0].url).toBe("/app/administracion/roles-menus")
+    expect(toNavItemDtos([administracion, registro])[0].items).toHaveLength(1)
+  })
+
   it("descarta una raíz sin hijos ni ruta y los menús ocultos", () => {
     const items = toNavItemDtos([
       menu({ id: 1, name: "Vacío" }),
