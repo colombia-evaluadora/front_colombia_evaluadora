@@ -42,56 +42,7 @@ const PDF_MINIMO = [
   "%%EOF",
 ].join("\n")
 
-// Reportes "simples": sin filtros propios en el mock, cuentan fijo (42) —
-// alcanza para que la descarga se ejercite; el número no representa nada.
-// `asistencia`/`matricula` estaban en `ReportKey` (lib/report-client.ts) pero
-// faltaban acá: con mocking activo, exportar matrícula o asistencia daba 404
-// contra este mismo handler aunque el botón existiera y el backend real
-// funcionara — bug de este catálogo, no del backend.
-const NOMBRE_POR_CLAVE: Record<string, string> = {
-  "matricula-complementaria-sorteo": "lista-sorteo",
-  "matricula-carne": "carnes-estudiantiles",
-  "matricula-hoja": "hoja-matricula",
-  "matricula-constancia": "constancia-estudio",
-  "matricula-paquete-soporte": "paquete-soporte",
-  // Acta de retiro (RET.5 / SIMPADE): estaba en `ReportKey` pero faltaba acá y «Generar acta» daba 404 en mock.
-  "matricula-acta-retiro": "acta-retiro",
-  "promocion-reprobados": "reprobados",
-  "promocion-areas-pendientes": "areas-pendientes",
-  funcionarios: "funcionarios",
-  establecimientos: "establecimientos",
-  sedes: "sedes",
-  "periodos-academicos": "periodos-academicos",
-  "periodos-evaluacion": "periodos-evaluacion",
-  "plan-estudio": "plan-estudio",
-  "periodo-planes-estudio": "planes-de-estudio",
-  "periodo-horarios": "horarios",
-  grados: "grados",
-  areas: "areas",
-  escalas: "escalas",
-  asignaciones: "asignaciones",
-  asistencia: "asistencia",
-  "asistencia-por-grupo": "asistencia-por-grupo",
-  "seguimiento-ensenanza": "seguimiento-ensenanza",
-  "planeador-estadistica-actividad": "planeador-estadistica-actividades",
-  "planeador-estadistica-ranking": "planeador-estadistica-ranking",
-  "planeador-estadistica-caja": "planeador-estadistica-caja",
-  "planilla-auxiliar": "planilla-auxiliar",
-  matricula: "matricula",
-  informes: "informes",
-  "informes-tabla": "informe-tabla",
-  "inicio-desglose": "desglose-indicador",
-  "inicio-desglose-estudiantes": "estudiantes-desglose",
-  "referentes-curriculares": "referentes-curriculares",
-  // Evaluación del Desempeño (D.2.LIS.1): funcionario, estado y etapa, sin calificaciones (Regla 3).
-  "ed-evaluaciones": "evaluaciones-desempeno",
-  // D.2.DOC.1 y 2: el protocolo (con calificaciones) y el edicto (sin calificaciones) de una evaluación; ver
-  // `documentoDesempeno`, que valida quién lo descarga.
-  "ed-protocolo": "protocolo-evaluacion-desempeno",
-  "ed-edicto": "edicto-notificacion",
-  // D.4.CON.1 y 2: avance o resultados agregados (VISTA), con las mismas celdas reservadas que la pantalla.
-  "ed-consolidado": "consolidado-evaluacion-desempeno",
-}
+const FILAS_SIN_FILTRO = 42
 
 function fecha() {
   const hoy = new Date()
@@ -324,17 +275,7 @@ export const reportesHandlers = [
 
     let filas: number
     try {
-      const conFiltro = contarFilas(clave, body)
-      if (conFiltro != null) {
-        filas = conFiltro
-      } else {
-        const base = NOMBRE_POR_CLAVE[clave]
-        if (!base) {
-          // Mismo 404 que da el servicio para una clave que no está en su catálogo.
-          return HttpResponse.json({ message: `No existe el reporte '${clave}'.` }, { status: 404 })
-        }
-        filas = 42
-      }
+      filas = contarFilas(clave, body) ?? FILAS_SIN_FILTRO
     } catch (error) {
       if (error instanceof ReportError) {
         return HttpResponse.json({ message: error.message }, { status: error.status })
