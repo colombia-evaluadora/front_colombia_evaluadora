@@ -9,6 +9,8 @@ import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components
 export interface FiltroBuscador {
   /** Campo del filtro y clave de la sintaxis (`estado:(Abierto)`). */
   clave: string
+  /** Lo que se escribe en el campo, si la clave no sirve como texto (`módulo`). */
+  termino?: string
   label: string
   opciones: { value: string; label: string }[]
 }
@@ -50,7 +52,7 @@ export function BuscadorFiltros({
   const syntax: QuerySyntax<Valores> = {
     empty: { ...vacios, search: "" },
     freeText: { key: "texto", field: "search" },
-    terms: filtros.map((f) => optionTerm<Valores>(f.clave, f.clave, f.opciones)),
+    terms: filtros.map((f) => optionTerm<Valores>(f.termino ?? f.clave, f.clave, f.opciones)),
   }
   const { search: texto, setSearch: setTexto } = useQuerySearch({
     syntax,

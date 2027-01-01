@@ -30,6 +30,7 @@ const borrador: BorradorEncabezado = {
 
 const datos: DatosEstablecimientoEncabezado = {
   nombre: "Institución Educativa IE Central",
+  sede: "IE Central",
   codigoDane: "168001000123",
   nit: "890.200.123-4",
   resolucion: "0456 de 2010",
@@ -92,7 +93,7 @@ describe("vista previa", () => {
     expect(lineasEncabezado(borrador, datos)).toEqual({
       nombre: "Institución Educativa IE Central",
       datos: "DANE 168001000123 · NIT 890.200.123-4 · Res. 0456 de 2010",
-      sede: "Sede Institución Educativa IE Central",
+      sede: "Sede IE Central",
       lema: "Formamos con excelencia",
     })
     const sin = lineasEncabezado({ ...borrador, encNit: false, encSede: false, encMunicipio: true, lema: "  " }, datos)

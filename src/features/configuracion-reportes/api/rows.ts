@@ -71,6 +71,10 @@ export function toDocumentosQuery(p: DocumentosParams): string {
   if (p.modulo) query.set("MODULO", p.modulo)
   if (p.estado) query.set("ESTADO", p.estado)
   if (p.establecimiento != null) query.set("ESTABLECIMIENTO", String(p.establecimiento))
+  if (p.orden) {
+    query.set("ORDEN", p.orden)
+    query.set("DESC", String(Boolean(p.desc)))
+  }
   query.set("PAGE", String(p.page))
   query.set("SIZE", String(p.pageSize))
   return query.toString()
@@ -80,12 +84,19 @@ export function toDocumentosQuery(p: DocumentosParams): string {
  * Body de la vista previa (`POST /reportes/documento-vista-previa`): los filtros viajan bajo `filters`; `TEXTO` solo si hay texto
  * sin guardar y `BASE` para la plantilla base, con un establecimiento de ejemplo.
  */
-export const toVistaPreviaFilters = ({ id, establecimiento, texto, base }: VistaPreviaRef) => ({
+export const toVistaPreviaFilters = ({ id, establecimiento, texto, borrador, base }: VistaPreviaRef) => ({
   ID: id,
   ...(base ? { BASE: true } : {}),
   ...(establecimiento != null ? { ESTABLECIMIENTO: establecimiento } : {}),
   ...(texto != null ? { TEXTO: texto } : {}),
+  ...borrador,
 })
+
+/** Lo que aún no se guarda, con la forma del `PUT`: el texto aparte y las demás pestañas como JSON. */
+export function toBorradorVistaPrevia(ref: DocumentoRef, borrador: BorradorDocumento, cambios: SeccionesModificadas) {
+  const { ESTABLECIMIENTO: _establecimiento, TEXTO, ...resto } = toGuardarBody(ref, borrador, cambios)
+  return { texto: TEXTO, borrador: resto as Record<string, string> }
+}
 
 /** Body de `POST /configuracion-reportes/documentos/:ID/restablecer`. */
 export const toRestablecerBody = ({ establecimiento }: DocumentoRef) => (establecimiento != null ? { ESTABLECIMIENTO: establecimiento } : {})
@@ -138,9 +149,10 @@ interface PresentacionRow extends PestanaBasicaRow {
   marca_agua?: number | string | null
   marca_agua_nombre?: string | null
   margen_mm?: number | string | null
+  margen_base_mm?: number | string | null
   fk_modelo?: number | string | null
   modelo?: string | null
-  modelos?: { id: number | string; nombre: string; predeterminado: boolean }[]
+  modelos?: ModeloOpcionRow[]
   tamanio_papel?: string | null
   orientacion?: string | null
 }
@@ -175,6 +187,7 @@ export interface ModeloOpcionRow {
   id: number | string
   nombre: string
   predeterminado: boolean
+  fk_archivo?: number | string | null
 }
 
 /** Fila de `GET /configuracion-reportes/documentos/:ID` y de la respuesta de `PUT` (V830.5, `fn_reporte_documento_detalle_interno`). */
@@ -257,6 +270,7 @@ export const toModeloGrafico = (row: ModeloOpcionRow): ModeloGrafico => ({
   id: Number(row.id),
   nombre: row.nombre,
   predeterminado: Boolean(row.predeterminado),
+  fkArchivo: numeroONulo(row.fk_archivo),
 })
 
 const toPresentacion = (row: PresentacionRow): PresentacionDocumento => ({
@@ -267,6 +281,7 @@ const toPresentacion = (row: PresentacionRow): PresentacionDocumento => ({
   marcaAgua: numeroONulo(row.marca_agua),
   marcaAguaNombre: row.marca_agua_nombre ?? null,
   margenMm: numeroONulo(row.margen_mm),
+  margenBaseMm: numeroONulo(row.margen_base_mm),
   fkModelo: numeroONulo(row.fk_modelo),
   modelo: row.modelo ?? null,
   modelos: (row.modelos ?? []).map(toModeloGrafico),

@@ -9,14 +9,13 @@ import { useDataTable } from "@/hooks/use-data-table"
 import type { SelectOption } from "@/lib/catalog-options"
 
 import { ETIQUETA_ORIGEN_FIRMANTE, type Encargado, type Firmante } from "@/features/configuracion-reportes/api/types"
-import { tieneEncargado } from "@/features/configuracion-reportes/lib/firmas"
+import { hoyISO, textoSinFuncionario, tieneEncargado } from "@/features/configuracion-reportes/lib/firmas"
 
 const MOTIVO_CON_ENCARGADO = "Quite primero el firmante encargado de este cargo."
 
-function FuncionarioDelFirmante({ firmante }: { firmante: Firmante }) {
+function FuncionarioDelFirmante({ firmante, encargados }: { firmante: Firmante; encargados: readonly Encargado[] }) {
   if (!firmante.funcionario) {
-    const motivo = firmante.cargo === "RESPONSABLE_GRUPO" ? "El del grupo del estudiante" : "Sin funcionario: la firma se omite"
-    return <span className="text-muted-foreground">{motivo}</span>
+    return <span className="whitespace-normal text-muted-foreground">{textoSinFuncionario(firmante, encargados, hoyISO())}</span>
   }
   if (!firmante.protegido) return <span className="whitespace-normal [overflow-wrap:anywhere]">{firmante.funcionario}</span>
   return (
@@ -77,7 +76,7 @@ export function TablaFirmantes({
           header: "Funcionario",
           meta: { label: "Funcionario" },
           enableSorting: false,
-          cell: ({ row }) => <FuncionarioDelFirmante firmante={row.original} />,
+          cell: ({ row }) => <FuncionarioDelFirmante firmante={row.original} encargados={encargados} />,
         },
     {
       id: "cargoMostrado",

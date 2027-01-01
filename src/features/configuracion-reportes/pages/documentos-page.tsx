@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 
 import { SelectOpciones } from "@/components/select-opciones"
@@ -48,7 +48,7 @@ function DocumentosContent() {
   const navigate = useNavigate()
   const permiso = useMenuPermission("CONFIG_REPORTES_DOCUMENTOS")
   const soloLectura = !permiso.isLoading && permiso.puedeVer && !permiso.puedeEditar
-  const { search, filtrar, elegirEstablecimiento, paginar, elegirPestana } = useDocumentosFiltros()
+  const { search, filtrar, elegirEstablecimiento, paginar, ordenar, elegirPestana } = useDocumentosFiltros()
   const establecimientos = useEstablecimientosOpcionesQuery(soloLectura)
   const [vistaPrevia, setVistaPrevia] = useState<DocumentoResumen | null>(null)
   const [aRestablecer, setARestablecer] = useState<DocumentoResumen | null>(null)
@@ -60,6 +60,8 @@ function DocumentosContent() {
     modulo: search.modulo ?? "",
     estado: search.estado ?? "",
     establecimiento,
+    orden: search.orden,
+    desc: search.desc,
     page: search.page,
     pageSize: search.pageSize,
   }
@@ -67,6 +69,12 @@ function DocumentosContent() {
   const listo = !permiso.isLoading && (!soloLectura || establecimiento != null)
   const q = useDocumentosQuery(params, listo && pestana === "DOCUMENTOS")
   const hayFiltros = Boolean(params.buscar || params.modulo || params.estado)
+
+  // El total llega en las filas: una página fuera de rango viene vacía y sin total, así que se vuelve a la primera.
+  const fueraDeRango = params.page > 0 && !q.isPlaceholderData && q.data?.rows.length === 0
+  useEffect(() => {
+    if (fueraDeRango) paginar({ page: 0 })
+  }, [fueraDeRango, paginar])
 
   const selector =
     soloLectura && establecimientos.data?.length ? (
@@ -98,7 +106,19 @@ function DocumentosContent() {
   const irAConfigurar = (d: DocumentoResumen) =>
     navigate({
       to: paths.app.configuracionReportesDocumentoConfigurar.getHref(d.id),
-      search: { nombre: d.nombre, ...(establecimiento != null ? { establecimiento } : {}) },
+      search: {
+        nombre: d.nombre,
+        ...(establecimiento != null ? { establecimiento } : {}),
+        lista: {
+          buscar: search.buscar,
+          modulo: search.modulo,
+          estado: search.estado,
+          orden: search.orden,
+          desc: search.desc,
+          page: search.page,
+          pageSize: search.pageSize,
+        },
+      },
     })
 
   return (
@@ -110,7 +130,7 @@ function DocumentosContent() {
             label="Buscar por documento"
             buscar={params.buscar}
             filtros={[
-              { clave: "modulo", label: "Módulo", opciones: OPCIONES_MODULO },
+              { clave: "modulo", termino: "módulo", label: "Módulo", opciones: OPCIONES_MODULO },
               { clave: "estado", label: "Estado", opciones: OPCIONES_ESTADO },
             ]}
             valores={{ modulo: params.modulo, estado: params.estado }}
@@ -129,6 +149,9 @@ function DocumentosContent() {
           pageSize={params.pageSize}
           onPage={(page) => paginar({ page })}
           onPageSize={(pageSize) => paginar({ pageSize, page: 0 })}
+          orden={params.orden}
+          desc={params.desc}
+          onOrdenar={ordenar}
           hayFiltros={hayFiltros}
           onConfigurar={irAConfigurar}
           onVistaPrevia={setVistaPrevia}

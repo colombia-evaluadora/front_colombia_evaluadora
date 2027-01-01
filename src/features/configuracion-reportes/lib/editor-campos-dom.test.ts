@@ -2,7 +2,14 @@
 import { describe, expect, it } from "vitest"
 
 import type { CampoDocumento } from "@/features/configuracion-reportes/api/types"
-import { construirContenido, crearEtiqueta, insertarEnRango, serializar } from "@/features/configuracion-reportes/lib/editor-campos-dom"
+import {
+  asegurarLineaFinal,
+  construirContenido,
+  crearEtiqueta,
+  insertarEnRango,
+  serializar,
+  textoDelRango,
+} from "@/features/configuracion-reportes/lib/editor-campos-dom"
 
 const campos: CampoDocumento[] = [
   { etiqueta: "Estudiante", obligatorio: true },
@@ -45,6 +52,22 @@ describe("editor del texto con etiquetas", () => {
     rango.collapse(true)
     insertarEnRango(raiz, construirContenido(document, "[Estudiante]", campos), rango)
     expect(serializar(raiz)).toBe("Hola [Estudiante], bienvenido")
+  })
+
+  it("un salto al final deja un <br> de relleno que no se guarda", () => {
+    const raiz = editor("Fin.")
+    insertarEnRango(raiz, document.createTextNode("\n"), null)
+    asegurarLineaFinal(raiz)
+    asegurarLineaFinal(raiz)
+    expect(raiz.querySelectorAll("br")).toHaveLength(1)
+    expect(serializar(raiz)).toBe("Fin.\n")
+  })
+
+  it("lo seleccionado conserva las etiquetas como [Campo]", () => {
+    const raiz = editor("Hola [Estudiante], grado [Grado].")
+    const rango = document.createRange()
+    rango.selectNodeContents(raiz)
+    expect(textoDelRango(rango)).toBe("Hola [Estudiante], grado [Grado].")
   })
 
   it("sin rango inserta al final", () => {

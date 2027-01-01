@@ -32,8 +32,8 @@ export function DialogRestablecerDocumento({ documento, onClose }: { documento: 
       }
     >
       <p>
-        El documento <strong>{documento.nombre}</strong> volverá a la plantilla base y perderá sus ajustes de texto, firmas, presentación y opciones. Los
-        documentos ya emitidos no cambian.
+        El documento <strong>{documento.nombre}</strong> volverá a la plantilla base y perderá sus ajustes de texto, firmas, presentación y opciones. La
+        numeración (libro, folio, número, prefijo y reinicio) se conserva. Los documentos ya emitidos no cambian.
       </p>
     </DialogoConfirmar>
   )

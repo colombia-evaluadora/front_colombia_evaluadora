@@ -22,7 +22,13 @@ export interface DocumentoResumen {
   restablecible: boolean
 }
 
+/** Columnas por las que ordena el listado (`ORDEN` del back). */
+export const ORDENES_DOCUMENTO = ["DOCUMENTO", "MODULO", "ESTADO", "ULTIMA_MODIFICACION"] as const
+export type OrdenDocumento = (typeof ORDENES_DOCUMENTO)[number]
+
 export interface DocumentosParams {
+  orden?: OrdenDocumento
+  desc?: boolean
   buscar: string
   modulo: string
   estado: EstadoDocumento | ""
@@ -45,6 +51,8 @@ export interface DocumentoRef {
 /** Vista previa del documento: con `texto` se previsualiza el texto aún sin guardar. */
 export interface VistaPreviaRef extends DocumentoRef {
   texto?: string
+  /** Las demás pestañas sin guardar (`FIRMAS`, `ENCARGADOS`, `PRESENTACION`, `NUMERACION`, `OPCIONES`), como JSON. */
+  borrador?: Record<string, string>
   /** La plantilla base (R.2), no la versión de un establecimiento. */
   base?: boolean
 }
@@ -146,6 +154,8 @@ export interface ModeloGrafico {
   id: number
   nombre: string
   predeterminado: boolean
+  /** `pk_tarchivo` de la imagen del modelo, si tiene. */
+  fkArchivo: number | null
 }
 
 export interface PresentacionDocumento extends PestanaBasica {
@@ -157,6 +167,8 @@ export interface PresentacionDocumento extends PestanaBasica {
   marcaAgua: number | null
   marcaAguaNombre: string | null
   margenMm: number | null
+  /** El margen de la plantilla base, el que rige con el campo vacío. */
+  margenBaseMm: number | null
   fkModelo: number | null
   modelo: string | null
   modelos: ModeloGrafico[]
@@ -306,6 +318,7 @@ export const TEXTO_PIE_MAX = 200
 /** Datos del establecimiento con los que se arma la vista previa del encabezado y el pie. */
 export interface DatosEstablecimientoEncabezado {
   nombre: string
+  sede: string | null
   codigoDane: string | null
   nit: string | null
   resolucion: string | null

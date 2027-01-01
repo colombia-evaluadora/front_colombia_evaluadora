@@ -40,6 +40,10 @@ export function validarEncabezado(b: BorradorEncabezado): ErroresEncabezado {
   return errores
 }
 
+/** El membrete ocupa el ancho de la hoja: solo sirve apaisado. Sin medidas (no es una imagen) decide el servidor. */
+export const errorMembreteVertical = (nombre: string, ancho: number, alto: number): string | null =>
+  ancho > 0 && alto >= ancho ? `El membrete debe ser una imagen horizontal (más ancha que alta): "${nombre}" mide ${ancho} × ${alto}.` : null
+
 export const hayErroresEncabezado = (errores: ErroresEncabezado) => Object.keys(errores).length > 0
 
 /** El error del back que habla de un campo del formulario, para pintarlo junto a él. */
@@ -73,8 +77,7 @@ export function lineasEncabezado(b: BorradorEncabezado, e: DatosEstablecimientoE
   return {
     nombre: e.nombre,
     datos: datos.join(" · "),
-    // La sede que el back no devuelve se muestra con el nombre del establecimiento (pendientes-back.md).
-    sede: b.encSede ? `Sede ${e.nombre}` : null,
+    sede: b.encSede && lleno(e.sede) ? `Sede ${e.sede}` : null,
     lema: lleno(b.lema),
   }
 }

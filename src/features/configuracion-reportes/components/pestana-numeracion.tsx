@@ -51,7 +51,7 @@ function NumeracionLibro({ numeracion, valor, onChange, soloLectura, errores }: 
         id="numeracion-libro"
         label="Libro en curso"
         required
-        entero
+        numerico
         value={valor.libroEnCurso}
         onChange={(v) => onChange({ libroEnCurso: v })}
         disabled={soloLectura}
@@ -61,7 +61,7 @@ function NumeracionLibro({ numeracion, valor, onChange, soloLectura, errores }: 
         id="numeracion-folio"
         label="Siguiente folio"
         required
-        entero
+        numerico
         value={valor.siguienteFolio}
         onChange={(v) => onChange({ siguienteFolio: v })}
         description={ayudaFolio}
@@ -92,7 +92,7 @@ function NumeracionNumero({ numeracion, valor, onChange, soloLectura, errores }:
         id="numeracion-numero"
         label="Siguiente número"
         required
-        entero
+        numerico
         value={valor.siguienteNumero}
         onChange={(v) => onChange({ siguienteNumero: v })}
         description={ultimo ? `Último número emitido: ${ultimo}.` : undefined}
