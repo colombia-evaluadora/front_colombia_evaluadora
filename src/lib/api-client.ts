@@ -548,7 +548,7 @@ const PROBE_ENDPOINTS = [
   "/auth/register/cval/funcionario/estado-cuenta",
   // Heartbeat de conectividad: falla justamente cuando no hay red.
   "/eval-col/health",
-  // Contexto territorial: un 403/404 solo oculta la pestaña Entidad territorial.
+  // Contexto territorial: un 403/404 solo significa que el usuario no es territorial.
   "/eval-col/cobertura-academica/entidad-territorial/contexto",
   // Inscripciones: sin ellos la lista usa el cupo de la fila y el alta valida la vigente al guardar.
   "/eval-col/cobertura-academica/inscripciones/cupos",

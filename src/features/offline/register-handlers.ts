@@ -83,7 +83,6 @@ import "@/features/coverage/inscripcion-reservas/api/mutations/asignar-grupo-res
 import "@/features/coverage/inscripcion-reservas/api/mutations/configuracion"
 import "@/features/coverage/inscripcion-reservas/api/mutations/editar-inscripcion"
 import "@/features/coverage/inscripcion-reservas/api/mutations/reservar-cupos"
-import "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
 import "@/features/coverage/actualizacion-datos/api/actualizacion"
 import "@/features/coverage/promocion-nivelacion/api/promocion"
 // Fase 2: Establecimiento educativo.
@@ -156,7 +155,6 @@ import "@/features/academic-management/asistencia/api/mutations/use-asistencia-j
 import "@/features/academic-management/curricular-references/api/mutations/use-update"
 import "@/features/academic-management/reports/api/mutations/use-aprobar-planilla"
 import "@/features/academic-management/reports/api/mutations/use-rechazar-planilla"
-import "@/features/administration/administradores-territoriales/api/mutations/administrador-mutations"
 import "@/features/administration/areas-oficiales/api/mutations/delete-area-oficial"
 import "@/features/administration/areas-oficiales/api/mutations/estado-area-oficial"
 import "@/features/administration/areas-oficiales/api/mutations/save-area-oficial"
@@ -188,6 +186,5 @@ import "@/features/administration/roles-menus/api/mutations/set-menu-state"
 import "@/features/administration/roles-menus/api/mutations/update-role-menus"
 import "@/features/administration/superadministradores/api/mutations/estado-superadministrador"
 import "@/features/administration/superadministradores/api/mutations/save-superadministrador"
-import "@/features/administration/supervisores-territoriales/api/mutations/supervisor-mutations"
 // Fase 2: moderación del chat (reportar, revisar, configuración).
 import "@/features/comunicaciones/chat/api/use-moderacion"

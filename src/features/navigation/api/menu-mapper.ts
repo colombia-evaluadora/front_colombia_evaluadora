@@ -1,4 +1,5 @@
 import type { NavItemDto, NavMaxLines } from "@/features/navigation/api/types/nav-item"
+import { esMenuDePigse } from "@/features/navigation/lib/menus-de-pigse"
 
 /**
  * Lo que el mapper necesita de un menú. Lo cumplen tanto `MenuDto` de eval-col
@@ -74,6 +75,7 @@ export function toNavItemDtos(menus: MenuSource[]): NavItemDto[] {
   const visibles = menus.filter(
     (menu) =>
       menu.visible !== false &&
+      !esMenuDePigse(menu) &&
       !ocultoPorPortal(menu) &&
       !OCULTAR_SI_TIENE.some((regla) => menu.path === regla.ruta && rutas.has(regla.siTiene)),
   )

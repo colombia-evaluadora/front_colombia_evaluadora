@@ -10,7 +10,7 @@ Todo va al back real por `/eval-col/...`, con mocks de MSW equivalentes. Solo `r
 | Subfeature | Ruta bajo `/app/cobertura` | Qué es | Endpoints |
 |---|---|---|---|
 | `matricula/` | `matricula` | Lista, alta, detalle, edición, configuración de campos, importaciones | `/matricula/query`, `/matricula/configuracion`, `/cobertura-academica/matricula` |
-| `inscripcion-reservas/` | `inscritos` | Pestañas Reservas de cupo, Inscripciones, Configuración y Entidad territorial | `/cobertura-academica/{reservas-cupo,inscripciones,entidad-territorial}` |
+| `inscripcion-reservas/` | `inscritos` | Pestañas Reservas de cupo, Inscripciones y Configuración | `/cobertura-academica/{reservas-cupo,inscripciones,entidad-territorial}` |
 | `matricula-complementaria/` | `matricula-complementaria` | Pestañas Convocatorias, Postulaciones, Convenios y Continuidad | `/cobertura-academica/matricula-complementaria/*` |
 | `promocion-nivelacion/` | `promocion-nivelacion` | Pestañas Reprobados y Áreas pendientes | `/cobertura-academica/promocion-nivelacion` |
 | `actualizacion-datos/` | `actualizacion-datos` | Pestañas Configuración y Solicitudes | `/cobertura-academica/actualizacion-datos` |
@@ -33,7 +33,7 @@ Todo va al back real por `/eval-col/...`, con mocks de MSW equivalentes. Solo `r
 
 - Menús: `MATRICULA`, `INSCRIPCIONES`, `MATRICULA_COMPLEMENTARIA`, `PROMOCION_NIVELACION`, `ACTUALIZACION_DATOS`.
 - Además del menú, matrícula usa `useMatriculaCapacidades` (el back decide operar, cambiar de grado y reactivar) y promoción `usePermisosPromocion`.
-- La pestaña Entidad territorial solo aparece si el back devuelve contexto territorial (`useContextoTerritorialQuery`).
+- La gestión de la entidad territorial (Sección 3.10) y las acciones de la secretaría en Informes están en PIGSE, no aquí. Del back solo se lee `entidad-territorial/contexto` (alcance de los roles territoriales).
 
 ## Restos del prototipo
 

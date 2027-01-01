@@ -19,10 +19,10 @@ const RAICES = new Set([
   "actualizacion-datos", "enrollments", "informes-reportes", "entidad-territorial", "inscripcion-configuracion", "inscripciones",
   "matricula", "matricula-complementaria", "promocion-nivelacion", "reservas-cupo", "reservations",
   // Administración
-  "administradores-territoriales", "areas-oficiales", "audits", "audit-tables", "audit-operation-types", "audit-session-statuses", "bitacora",
+  "areas-oficiales", "audits", "audit-tables", "audit-operation-types", "audit-session-statuses", "bitacora",
   "conservacion-datos", "criterios-prioridad", "festivos", "listas-valor", "menus",
   "parametros-edad", "plans", "relaciones-alumno-grupo", "role-menus", "roles",
-  "superadministradores", "supervisores-territoriales",
+  "superadministradores",
   // Establecimiento
   "academic-periods", "academic-period", "academic-calendar", "area-subjects", "academic-assignments",
   "assignment-subjects", "assignment-teachers", "campuses", "evaluation-criteria", "evaluation-periods",

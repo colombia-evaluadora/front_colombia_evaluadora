@@ -31,10 +31,12 @@ import {
   buildMenuTree,
   partitionKnownMenus,
 } from "@/features/administration/roles-menus/api/types/role-menu"
+import { viewsDePigse } from "@/features/administration/roles-menus/api/types/role-views"
 import type { RoleViews } from "@/features/administration/roles-menus/api/types/role-views"
 import { MenuCatalog } from "@/features/administration/roles-menus/components/menu-catalog"
 import { RoleViewsEditor } from "@/features/administration/roles-menus/components/role-views-editor"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
+import { esMenuDePigse } from "@/features/navigation/lib/menus-de-pigse"
 
 
 /** El provider va acá: `useNotify` lee el contexto de sus ancestros, no del mismo componente. */
@@ -62,7 +64,7 @@ function RolesMenusPageContent() {
   const { data: menus = [], isPending: menusPending } = useMenusQuery()
   const { data: roleMenus = [], isPending: assignedPending } = useRoleMenusQuery(roleId)
 
-  const tree = useMemo(() => buildMenuTree(menus), [menus])
+  const tree = useMemo(() => buildMenuTree(menus.filter((menu) => !esMenuDePigse(menu))), [menus])
 
   // Asignados sin padre activo: el backend rechaza la lista entera si viajan.
   const savedViews: RoleViews = useMemo(() => {
@@ -77,6 +79,11 @@ function RolesMenusPageContent() {
         .map((menu) => [menu.id, { acceso: true, guardar: menu.guardar, eliminar: menu.eliminar }]),
     )
   }, [roleMenus, tree])
+  // Guardar reemplaza la lista completa del rol: lo de PIGSE viaja como estaba para no quitarlo.
+  const pigseViews = useMemo(
+    () => viewsDePigse(roleMenus, menus.filter(esMenuDePigse)),
+    [roleMenus, menus],
+  )
   // Acciones bloqueadas para el rol (roles territoriales): no se activan desde la pantalla.
   const locks = useMemo(
     () => new Map(roleMenus.filter((menu) => menu.bloqueos).map((menu) => [menu.id, menu.bloqueos!])),
@@ -195,6 +202,7 @@ function RolesMenusPageContent() {
                     roleName={roleName}
                     tree={tree}
                     saved={savedViews}
+                    pigse={pigseViews}
                     locks={locks}
                     roleSelect={roleSelect}
                     onDirtyChange={setViewsDirty}

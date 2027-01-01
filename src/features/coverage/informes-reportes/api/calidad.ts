@@ -120,7 +120,7 @@ export function useGenerarCalidad() {
 export function useCambiarEstadoHallazgo() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (v: { id: number; accion: "JUSTIFICAR" | "MODIFICAR" | "DEVOLVER"; texto: string }) =>
+    mutationFn: (v: { id: number; accion: "JUSTIFICAR" | "MODIFICAR"; texto: string }) =>
       evalCol.put(`${BASE}/${v.id}/estado`, { ACCION: v.accion, TEXTO: v.texto }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: calidadKeys.all }),
   })
