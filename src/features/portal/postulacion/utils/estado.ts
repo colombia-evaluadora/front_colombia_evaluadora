@@ -116,7 +116,7 @@ export function textoResultado(estudiante: string, v: PostulacionVigente) {
 }
 
 export const textoColegioPostula = (p: Postulacion) =>
-  `Tu colegio (${p.establecimiento}) hace la postulación a especialidades.`
+  `Tu establecimiento educativo (${p.establecimiento}) hace la postulación a especialidades.`
 
 export const textoAyudaPostular = (cierre: string, publicacion: string | null) =>
   publicacion
@@ -137,7 +137,7 @@ export function pieOrigen(p: Postulacion, v: PostulacionVigente) {
   if (v.estado === "EN_LISTA_ESPERA" && p.convocatoria) {
     return {
       tono: "warning" as const,
-      texto: `Si se libera un cupo, tu colegio te avisará. Podrá cambiarte de especialidad hasta el cierre de la postulación (${fechaCorta(p.convocatoria.cierre)}).`,
+      texto: `Si se libera un cupo, tu establecimiento educativo te avisará. Podrá cambiarte de especialidad hasta el cierre de la postulación (${fechaCorta(p.convocatoria.cierre)}).`,
     }
   }
   return null

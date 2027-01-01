@@ -165,7 +165,7 @@ export function DialogCalificarActividad({
       })
       return
     }
-    calificar.mutate({ ...input, actividadId })
+    calificar.mutate({ ...input, actividadId, etiqueta: `${estudianteNombre} · ${actividadNombre}` })
   }
 
   if (!puedeEditar) return null

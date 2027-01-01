@@ -4,7 +4,7 @@ import type { OperationTypeOption } from "@/features/administration/audits/api/t
 // entrega el backend (`key` + `label`), de modo que el front no hardcodee
 // las opciones del select ni sus etiquetas.
 export const auditOperationTypesDb: OperationTypeOption[] = [
-  { key: "INSERT", label: "Insert" },
-  { key: "UPDATE", label: "Update" },
-  { key: "DELETE", label: "Delete" },
+  { key: "INSERT", label: "Creación" },
+  { key: "UPDATE", label: "Modificación" },
+  { key: "DELETE", label: "Eliminación" },
 ]

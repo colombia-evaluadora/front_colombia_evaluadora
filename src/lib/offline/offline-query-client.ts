@@ -117,10 +117,23 @@ function conDerivacionSinRed<T extends { queryKey?: QueryKey; placeholderData?: 
  * "no está guardada" con "Mostrando 1-1 de 1 registros" al pie. Pasa al cortarse
  * la red, antes de que el heartbeat lo note. Se vuelve a `success` marcada como
  * vencida, para que se pida de nuevo al volver la conexión.
+ *
+ * Sin dato propio pero con uno armado desde lo guardado, vuelve a `pending`: en
+ * `error` TanStack descarta el `placeholderData` y la pantalla quedaba vacía.
  */
 function conservarDatoSinRed(query: Query): void {
-  if (query.state.data === undefined || !isNetworkError(query.state.error)) return
-  query.setState({ status: "success", error: null, fetchStatus: "idle", isInvalidated: true })
+  if (!isNetworkError(query.state.error)) return
+  if (query.state.data !== undefined) {
+    query.setState({ status: "success", error: null, fetchStatus: "idle", isInvalidated: true })
+  } else if (query.observers.some(({ options }) => tieneDatoArmado(options.placeholderData))) {
+    query.setState({ status: "pending", error: null, fetchStatus: "idle" })
+  }
+}
+
+/** Sin dato anterior: `keepPreviousData` no cuenta, mostraría otra página u otra búsqueda. */
+function tieneDatoArmado(placeholderData: unknown): boolean {
+  const dato = typeof placeholderData === "function" ? placeholderData(undefined, undefined) : placeholderData
+  return dato !== undefined
 }
 
 export class OfflineAwareQueryClient extends QueryClient {

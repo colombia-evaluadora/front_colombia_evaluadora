@@ -20,6 +20,15 @@ import {
 } from "@/components/layout/table-screen"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import { NoticeBanner } from "@/components/notice/notice-banner"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -138,6 +147,39 @@ function Contenido() {
 
 type Texto = { titulo: string; etiqueta?: string; descripcion?: string; accion: string; metodo?: "patch"; campo?: string; extra?: Record<string, unknown> }
 
+type Paso = { titulo: string; consecuencia: string; boton: string; ruta: string; mensaje: string }
+
+const PASOS = {
+  abrir: {
+    titulo: "¿Abrir la votación?",
+    consecuencia: "Se avisa a las personas habilitadas y desde ahora pueden votar. El padrón y las candidaturas quedan como están y no se puede volver atrás.",
+    boton: "Abrir votación",
+    ruta: "abrir-votacion",
+    mensaje: "Votación abierta.",
+  },
+  cerrar: {
+    titulo: "¿Cerrar la votación y escrutar?",
+    consecuencia: "Nadie más podrá votar y se cuentan los votos recibidos. No se puede volver a abrir.",
+    boton: "Cerrar y escrutar",
+    ruta: "cerrar-votacion",
+    mensaje: "Votación cerrada y escrutinio generado.",
+  },
+  publicar: {
+    titulo: "¿Publicar los resultados provisionales?",
+    consecuencia: "Se avisa a votantes y candidatos y, si la elección tiene plazo de reclamaciones, empieza a correr. No se puede deshacer.",
+    boton: "Publicar resultados",
+    ruta: "publicar-resultados",
+    mensaje: "Resultados provisionales publicados.",
+  },
+  formalizar: {
+    titulo: "¿Formalizar la elección?",
+    consecuencia: "Se genera el acta definitiva con los resultados actuales. No se puede deshacer.",
+    boton: "Formalizar",
+    ruta: "formalizar",
+    mensaje: "Acta definitiva generada.",
+  },
+} satisfies Record<string, Paso>
+
 function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionProceso; onHecho: (m: string) => void }) {
   const mias = (f: Funcion) => proceso.misFunciones.includes(f)
   const [editar, setEditar] = useState(false)
@@ -151,9 +193,17 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
   const admin = mias("ADMINISTRADOR")
   const m = useAccionProceso()
   const { notify } = useNotify()
-  const ejecutar = (ruta: string, mensaje: string) =>
-    m.mutate({ ruta }, { onSuccess: () => notify(mensaje), onError: (x) => notify(getErrorMessage(x), { variant: "error" }) })
+  const [paso, setPaso] = useState<Paso | null>(null)
   const base = `/elecciones/${e.id}`
+  const ejecutar = ({ ruta, mensaje }: Paso) =>
+    m.mutate(
+      { ruta: `${base}/${ruta}` },
+      {
+        onSuccess: () => notify(mensaje),
+        onError: (x) => notify(getErrorMessage(x), { variant: "error" }),
+        onSettled: () => setPaso(null),
+      },
+    )
   const cerrada = ["RESULTADOS", "RECLAMACIONES", "FORMALIZACION", "CERRADA"].includes(e.etapa)
   return (
     <div className="flex flex-col gap-4 pt-2">
@@ -167,12 +217,12 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
       <div className="flex flex-wrap gap-2">
         {admin && e.condicion !== "ANULADA" && e.etapa !== "CERRADA" && <Button size="sm" variant="outline" color="neutral" onClick={() => setEditar(true)}>Modificar</Button>}
         {admin && e.etapa === "PREPARACION" && <Button size="sm" variant="outline" color="destructive" onClick={() => setBorrar(true)}>Eliminar</Button>}
-        {admin && e.etapa === "DECISION" && e.metodo === "VOTACION" && !e.canal && <Button size="sm" onClick={() => ejecutar(`${base}/abrir-votacion`, "Votación abierta.")}>Abrir votación</Button>}
-        {mias("ESCRUTINIO") && e.etapa === "DECISION" && e.canal && <Button size="sm" onClick={() => ejecutar(`${base}/cerrar-votacion`, "Votación cerrada y escrutinio generado.")}>Cerrar y escrutar</Button>}
+        {admin && e.etapa === "DECISION" && e.metodo === "VOTACION" && !e.canal && <Button size="sm" onClick={() => setPaso(PASOS.abrir)}>Abrir votación</Button>}
+        {mias("ESCRUTINIO") && e.etapa === "DECISION" && e.canal && <Button size="sm" onClick={() => setPaso(PASOS.cerrar)}>Cerrar y escrutar</Button>}
         {mias("SELECTOR") && e.etapa === "DECISION" && e.metodo !== "VOTACION" && <Button size="sm" onClick={() => setDecidir("seleccion")}>Registrar selección</Button>}
-        {(mias("ESCRUTINIO") || mias("SELECTOR")) && e.etapa === "RESULTADOS" && <Button size="sm" onClick={() => ejecutar(`${base}/publicar-resultados`, "Resultados provisionales publicados.")}>Publicar resultados</Button>}
+        {(mias("ESCRUTINIO") || mias("SELECTOR")) && e.etapa === "RESULTADOS" && <Button size="sm" onClick={() => setPaso(PASOS.publicar)}>Publicar resultados</Button>}
         {(mias("ESCRUTINIO") || mias("SELECTOR") || mias("RECLAMACIONES")) && ["RESULTADOS", "RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" variant="outline" color="neutral" onClick={() => setDecidir("decision")}>Decisión documentada</Button>}
-        {mias("FORMALIZACION") && ["RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" onClick={() => ejecutar(`${base}/formalizar`, "Acta definitiva generada.")}>Formalizar</Button>}
+        {mias("FORMALIZACION") && ["RECLAMACIONES", "FORMALIZACION"].includes(e.etapa) && <Button size="sm" onClick={() => setPaso(PASOS.formalizar)}>Formalizar</Button>}
         {admin && e.condicion === "NORMAL" && e.etapa !== "CERRADA" && e.etapa !== "PREPARACION" && <Button size="sm" variant="outline" color="neutral" onClick={() => setSuspender(true)}>Suspender</Button>}
         {admin && e.condicion === "SUSPENDIDA" && <Button size="sm" variant="outline" color="neutral" onClick={() => setReanudar(true)}>Reanudar</Button>}
         {proceso.puedeAnular && e.condicion !== "ANULADA" && e.etapa !== "PREPARACION" && <Button size="sm" variant="outline" color="destructive" onClick={() => setAnular(true)}>Anular</Button>}
@@ -200,12 +250,31 @@ function PanelEleccion({ proceso, e, onHecho }: { proceso: Proceso; e: EleccionP
             e={e}
             admin={admin && (cerrada || e.condicion === "ANULADA")}
             puedePublicar={(mias("ESCRUTINIO") || mias("SELECTOR")) && e.etapa === "RESULTADOS"}
-            onPublicar={() => ejecutar(`${base}/publicar-resultados`, "Resultados provisionales publicados.")}
+            onPublicar={() => setPaso(PASOS.publicar)}
             onVinculada={() => setVinculada(true)}
           />
         </TabsContent>
         <TabsContent value="reclamaciones"><ReclamacionesFormalizacion proceso={proceso} e={e} reclamaciones={mias("RECLAMACIONES")} formalizacion={mias("FORMALIZACION")} onRepetir={() => setVinculada(true)} onAnular={proceso.puedeAnular ? () => setAnular(true) : undefined} /></TabsContent>
       </Tabs>
+      <AlertDialog open={paso != null} onOpenChange={(abierto) => !abierto && !m.isPending && setPaso(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{paso?.titulo}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {e.nombre}. {paso?.consecuencia}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline" color="neutral" disabled={m.isPending}>
+              Cancelar
+            </AlertDialogCancel>
+            <Button disabled={m.isPending} aria-busy={m.isPending} onClick={() => paso && ejecutar(paso)}>
+              {m.isPending && <Spinner data-icon="inline-start" />}
+              {paso?.boton}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {editar && eleccionesEnDecision([e]).length > 0 && <DialogoDecisionIniciada nombre={e.nombre} onCerrar={() => setEditar(false)} />}
       {editar && eleccionesEnDecision([e]).length === 0 && <DialogoEleccion proceso={proceso} eleccion={e} onCerrar={() => setEditar(false)} onHecho={(x) => { setEditar(false); onHecho(x) }} />}
       {texto && <DialogoTexto {...texto} onCerrar={() => setTexto(null)} onHecho={(x) => { setTexto(null); onHecho(x) }} />}

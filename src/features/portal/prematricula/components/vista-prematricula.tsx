@@ -193,7 +193,7 @@ export function VistaPrematricula({
       {pendiente ? (
         <Aviso tono="info">
           Mientras {t?.destino} responde, {primerNombre(p.estudiante)} conserva su reserva en este
-          colegio.
+          establecimiento educativo.
         </Aviso>
       ) : null}
 

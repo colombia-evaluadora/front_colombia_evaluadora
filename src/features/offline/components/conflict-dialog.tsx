@@ -25,9 +25,13 @@ export function legible(value: unknown): string {
     .join(" · ")
 }
 
+/** Lo que registró la persona en un cambio pendiente. */
+export const valorDeOp = (op: OutboxOp): string =>
+  getOutboxHandler(op.kind)?.valor?.(op.payload as never) ?? legible(op.payload)
+
 /**
- * Resolución de conflictos (plan §7.7): "Conservar el mío" reenvía sobre la
- * versión del servidor, "Usar el del servidor" descarta el cambio local y
+ * Resolución de conflictos (plan §7.7): "Conservar mi cambio" reenvía sobre la
+ * versión del servidor, "Usar lo guardado" descarta el cambio local y
  * "Editar" lleva a la pantalla del dato. Asistencia muestra filas por estudiante.
  */
 export function ConflictDialog({ op, onClose }: { op: OutboxOp | null; onClose: () => void }) {
@@ -40,26 +44,26 @@ export function ConflictDialog({ op, onClose }: { op: OutboxOp | null; onClose: 
     <Dialog open={op != null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-xl" data-slot="conflict-dialog">
         <DialogHeader>
-          <DialogTitle>Este dato cambió mientras estabas sin conexión</DialogTitle>
+          <DialogTitle>Este dato cambió mientras usted estaba sin conexión</DialogTitle>
           <DialogDescription>{description ? `${description.titulo}. ${description.detalle}` : null}</DialogDescription>
         </DialogHeader>
         {op && (
           <div className="grid gap-3 text-sm sm:grid-cols-2">
             <div className="rounded-md border p-3">
               <p className="font-semibold">
-                Tu cambio ({format(op.createdAt, "d MMM, HH:mm", { locale: es })})
+                Su cambio ({format(op.createdAt, "d MMM, HH:mm", { locale: es })})
               </p>
-              <p className="text-muted-foreground mt-1 break-words">{legible(op.payload)}</p>
+              <p className="text-muted-foreground mt-1 break-words">{valorDeOp(op)}</p>
             </div>
             <div className="rounded-md border p-3">
-              <p className="font-semibold">Versión actual en el servidor</p>
+              <p className="font-semibold">Lo que ya está guardado</p>
               <p className="text-muted-foreground mt-1 break-words">{legible(op.conflict?.server)}</p>
             </div>
             {rows.length > 0 && (
               <ul className="col-span-full space-y-1 text-xs">
                 {rows.map((r) => (
                   <li key={r.key}>
-                    {r.label ?? `Estudiante ${r.key}`}: tuyo {legible(r.local)} · servidor {legible(r.server)}
+                    {r.label ?? `Estudiante ${r.key}`}: suyo {legible(r.local)} · guardado {legible(r.server)}
                   </li>
                 ))}
               </ul>
@@ -85,7 +89,7 @@ export function ConflictDialog({ op, onClose }: { op: OutboxOp | null; onClose: 
               onClose()
             }}
           >
-            Usar el del servidor
+            Usar lo guardado
           </Button>
           <Button
             variant="fill"
@@ -95,7 +99,7 @@ export function ConflictDialog({ op, onClose }: { op: OutboxOp | null; onClose: 
               onClose()
             }}
           >
-            Conservar el mío
+            Conservar mi cambio
           </Button>
         </DialogFooter>
       </DialogContent>
