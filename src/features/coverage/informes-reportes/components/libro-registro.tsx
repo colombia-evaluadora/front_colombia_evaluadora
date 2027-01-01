@@ -53,6 +53,7 @@ export function ControlesLibro() {
       <ComboOpciones
         id="inf-f-libro-modo"
         label="Generar por"
+        todos=""
         size="sm"
         value={modo}
         options={formasLibro}
